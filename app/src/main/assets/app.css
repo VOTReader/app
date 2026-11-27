@@ -5718,7 +5718,14 @@
     .rd-label { margin: 16px 2px 8px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .rd-note-sheet .rd-colors { margin: 12px 1px 14px; }
     .rd-note-nb, .nb-picker-list { margin: 0 0 14px; }
-    .note-edit-nb-row .ui-row-value { margin-left: auto; }
+    /* The Notebook row: "Notebook" is one short word and keeps its letters; the names beside it shrink with the row (.ui-row-value
+       is flex: none) and break anywhere, so a notebook name with no space (40 letters, "Commandmentsofobedience") stays on the
+       sheet. At large text the title is a bare .ui-row-title, not a .ui-row-text, so it takes the text row by name; without
+       that it fell into the lead column and left the names a 35-70 px sliver; under it the names start where it starts. */
+    .note-edit-nb-row > .ui-row-title { flex: none; }
+    .note-edit-nb-row .ui-row-value { margin-left: auto; flex-shrink: 1; min-width: 0; overflow-wrap: anywhere; }
+    .vot-large-text .note-edit-nb-row > .ui-row-title { grid-area: text; }
+    .vot-large-text .note-edit-nb-row .ui-row-value { margin-left: 0; }   /* under the title it starts where the title starts (the grid's justify-self: start), not pushed right */
     .note-sheet-menu .ui-confirm { padding: 4px 0; }
     .nb-picker-row { display: flex; align-items: center; padding-right: 12px; border-top: 1px solid var(--hairline); }
     .nb-picker-none + .nb-picker-row, .nb-picker-row + .nb-picker-row { border-top: 1px solid var(--hairline); }
