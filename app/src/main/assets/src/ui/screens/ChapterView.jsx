@@ -14,6 +14,7 @@ import { tapToggle } from '../../utils/tap-guard.js';
 import { getEchoesForVerse, getNotesForVerse } from '../../utils/scripture-parse.js';
 import { studyHlKey } from '../../utils/hl-keys.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
+import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
 
 export function ChapterView(props) {
@@ -121,6 +122,16 @@ export function ChapterView(props) {
     [chapter.num],
   );
 
+  /* intuit-fix #79: a Bible chapter names itself once its hero has scrolled away (MiniTitleBand, "John · Chapter 3");
+     the study chapter named nothing. It has the same band now, in its hero's own words: the study's name and the
+     chapter over the summary shown under the title (the book's subtitle when that is hidden). */
+  const heroRef = React.useRef(null);
+  const heroPlace = bookLabel ? bookLabel + ' Study Bible' : 'Study Bible';
+  const heroLine = chapter.title && showChapterTitle && !titleFocusHidden ? chapter.title : (book.subtitle || '');
+  const miniTitle = (
+    <MiniTitleBand heroRef={heroRef} pageKey={(book && book.id) + ':' + chapter.num} eyebrow={heroPlace + ' \xB7 Chapter ' + chapter.num} title={heroLine} />
+  );
+
   return (
     <ScreenLayout
       inert={inert}
@@ -153,16 +164,18 @@ export function ChapterView(props) {
         onSettings, onHistory, onSearch, theme, onThemeChange,
       })}
     >
-      <BackHintPill backHint={backHint} onClick={onTapThroughBack} />
+      {backHint
+        ? <BackHintPill backHint={backHint} onClick={onTapThroughBack}>{miniTitle}</BackHintPill>
+        : <div className="mini-title-anchor">{miniTitle}</div>}
       {/* Plain black, no amber banner (Corbin 2026-11-01), like every reading page. */}
-      <header className="hero">
+      <header className="hero" ref={heroRef}>
         <div className="hero-content">
           {/* A02.12: the heading said "Chapter N" under an eyebrow that already said it. It is the chapter's title,
               as the Bible hero's is (tap it to hide it; the book's subtitle stands in), and the eyebrow names the
               study edition (A02.2), so it never reads as the plain Matthew. */}
           {/* r-study (W2h): place "Matthew Study Bible", title "Matthew 1", the chapter's summary in italics under it
               (tap to hide; the book's subtitle stands in), then Listen and the study-notes switch in words. */}
-          <div className="hero-eyebrow">{bookLabel ? bookLabel + ' Study Bible' : 'Study Bible'}</div>
+          <div className="hero-eyebrow">{heroPlace}</div>
           <h1 className="hero-title">{(bookLabel || book.title || '') + ' ' + chapter.num}</h1>
           {chapter.title && showChapterTitle && !titleFocusHidden ? (
             <button type="button" className="hero-title-action rd-hero-sub"
