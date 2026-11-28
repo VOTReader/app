@@ -176,7 +176,7 @@ describe('axe — BookmarkCreateSheet', () => {
 describe('axe — BookmarkPopover', () => {
   it('two bookmarks on one place, then a delete confirm', async () => {
     stub({ BookmarkStore: { get: (id) => ({ id, label: id === 'b1' ? 'Genesis 1:1' : 'Creation', created: Date.now() - 86400000, thought: id === 'b2' ? 'An old thought' : '' }), remove: vi.fn() } });
-    render(<BookmarkPopover bkmIds={['b1', 'b2']} x={100} y={120} onClose={noop} onNavigate={noop} />);
+    render(<BookmarkPopover bkmIds={['b1', 'b2']} x={100} y={120} onClose={noop} />);
     expectModal('Bookmark actions');
     expect(await seriousViolations(document)).toEqual([]);
     fireEvent.click(screen.getAllByText('Delete')[0]);

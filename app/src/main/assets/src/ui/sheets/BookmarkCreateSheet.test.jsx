@@ -194,7 +194,7 @@ describe('BookmarkPopover accessibility', () => {
       get: () => ({ id: 'b1', label: 'A bookmark', created: 1 }),
       remove: vi.fn(),
     };
-    render(<BookmarkPopover bkmIds={['b1']} x={100} y={100} onClose={() => {}} onNavigate={() => {}} onDeleteDone={() => {}} />);
+    render(<BookmarkPopover bkmIds={['b1']} x={100} y={100} onClose={() => {}} onDeleteDone={() => {}} />);
     const dialog = screen.getByRole('dialog', { name: 'Bookmark actions' });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.contains(document.activeElement)).toBe(true);

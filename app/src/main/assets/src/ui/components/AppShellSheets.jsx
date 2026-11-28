@@ -274,21 +274,13 @@ export function AppShellSheets({
       {bookmarkPopoverPayload && (
         <BookmarkPopover
           // BookmarkPopover's signature is ({ bkmIds, x, y, onClose,
-          // onNavigate, onDeleteDone }) — pass the unpacked payload, not a
-          // `payload` prop. (Pre-2026-05-20 this render passed `payload` +
-          // `onNavigateToSource`, which the component never read, so the
-          // popover silently returned null. Fixed: real props now.)
+          // onDeleteDone }) — pass the unpacked payload, not a `payload` prop.
+          // (Pre-2026-05-20 this render passed `payload`, which the component
+          // never read, so the popover silently returned null.) It has no Open
+          // since intuit-fix #58: it opens only on the place its bookmarks mark.
           bkmIds={bookmarkPopoverPayload.bkmIds}
           x={bookmarkPopoverPayload.x}
           y={bookmarkPopoverPayload.y}
-          onNavigate={(bkm) => {
-            // Resolve the bookmark's source hlKey to an endpoint, then route
-            // through navigateToLink so the back-pill is wired. Mirrors the
-            // BookmarkCreateSheet "Open Source" path below.
-            const endpoint = (typeof _bookmarkSourceEndpoint === 'function') ? _bookmarkSourceEndpoint(bkm.hlKey) : null;
-            setBookmarkPopoverPayload(null);
-            if (endpoint) navigateToLink(endpoint, { sourceLetterTitle: 'Bookmark' });
-          }}
           onDeleteDone={() => {}}
           onClose={() => setBookmarkPopoverPayload(null)}
         />

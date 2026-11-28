@@ -31,12 +31,12 @@ const top = (c) => parseFloat(c.querySelector('.bkm-popover').style.top);
 
 describe('BookmarkPopover stays on screen (n6-13)', () => {
   it('opens below a tap near the top', () => {
-    const { container } = render(<BookmarkPopover bkmIds={['b1']} x={100} y={120} onClose={() => {}} onNavigate={() => {}} />);
+    const { container } = render(<BookmarkPopover bkmIds={['b1']} x={100} y={120} onClose={() => {}} />);
     expect(top(container)).toBe(120);
   });
 
   it('opens above a tap near the bottom, so all of it shows', () => {
-    const { container } = render(<BookmarkPopover bkmIds={['b1']} x={100} y={740} onClose={() => {}} onNavigate={() => {}} />);
+    const { container } = render(<BookmarkPopover bkmIds={['b1']} x={100} y={740} onClose={() => {}} />);
     expect(top(container) + 200).toBeLessThanOrEqual(800 - 8);
     expect(top(container)).toBeGreaterThanOrEqual(8);
   });

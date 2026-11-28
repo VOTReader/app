@@ -16,7 +16,7 @@
 import { relativeDate } from '../../utils/dates.js';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 
-export function BookmarkPopover({ bkmIds, x, y, onClose, onNavigate, onDeleteDone }) {
+export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone }) {
   var useState = React.useState;
   var _ci = useState(null); var confirmingId = _ci[0]; var setConfirmingId = _ci[1];
 
@@ -77,7 +77,10 @@ export function BookmarkPopover({ bkmIds, x, y, onClose, onNavigate, onDeleteDon
                       removed (owner call, 2026-07-12). */}
                   {hasThought && <div className="bkm-popover-thought">{bkm.thought}</div>}
                   <div className="bkm-popover-actions">
-                    <button className="bkm-popover-btn" onClick={function() { onNavigate(bkm); onClose(); }}>Open</button>
+                    {/* intuit-fix #58: the popover opens only where its bookmarks are (the top bar's bookmark on a
+                        bookmarked chapter, a verse icon carrying more than one), so Open went to the page the reader
+                        was on. Edit opens the edit sheet a single bookmark's icon opens, told the reader is there. */}
+                    <button className="bkm-popover-btn" onClick={function() { onClose(); if (window.__bookmarkEdit) window.__bookmarkEdit(bkm.id, { atSource: true }); }}>Edit</button>
                     <button className="bkm-popover-btn bkm-popover-btn-danger" onClick={function() { setConfirmingId(bkm.id); }}>Delete</button>
                   </div>
                 </>
