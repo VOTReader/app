@@ -304,7 +304,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
                 focusScrollsRef.current.add(t);
               }}
             />
-            <div className="rd-label">Colour</div>
+            {/* intuit-fix #78: the switch and the colours under it change how the marked words look, not only their colour */}
+            <div className="rd-label">How it looks in the text</div>
             <div className="ui-seg rd-seg" role="group" aria-label="Style">
               {styleBtn('highlight', 'Highlight', 'Highlighter')}
               {styleBtn('underline', 'Underline', 'Underline')}
