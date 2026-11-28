@@ -140,6 +140,10 @@ export function cardHeads(doc) {
   }
   // A study note leads with its verse and names the letter it quotes under it (notes-index.js keeps that in `heading`).
   if (doc.kind === 'study-note' && doc.heading) locLine = doc.heading;
+  // intuit-fix #82: an entry's ref is its collection and a bare number (index-builder.js "Words To Live By: Part One 71");
+  // the card says "· Entry 71" the way a letter's says "· Letter 7". The index keeps its ref (cached indexes hold it).
+  const bare = PLACE_UNIT[doc.kind] === 'entry' ? /^(.*\S) (\d+)$/.exec(locLine) : null;
+  if (bare) locLine = bare[1] + ' \u00b7 Entry ' + bare[2];
   return { named, headline, locLine };
 }
 
