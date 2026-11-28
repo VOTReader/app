@@ -2,7 +2,7 @@
    ─────────────────────────────────────────────────────────────────────
    journal-styles.js is a self-contained CSS injection: a global-scope
    IIFE, loaded via <script src> (and imported in stores/_entry-b.js),
-   that builds 286 rules with R() and injects them as one
+   that builds 287 rules with R() and injects them as one
    <style id="jrn-styles"> into document.head.
 
    Two things are pinned here, and neither is string containment:
@@ -93,9 +93,9 @@ describe('journal-styles — injection', () => {
     expect(el.parentElement).toBe(document.head);
   });
 
-  it('the sheet is 286 rules, one per line, with no blank lines', () => {
+  it('the sheet is 287 rules, one per line, with no blank lines', () => {
     const lines = css.split('\n');
-    expect(lines).toHaveLength(286);
+    expect(lines).toHaveLength(287);
     expect(lines.every((l) => l.length > 0)).toBe(true);
   });
 
@@ -122,8 +122,8 @@ describe('journal-styles — injection', () => {
 });
 
 describe('journal-styles — the injected sheet parses', () => {
-  it('parses into 286 top-level rules, each with at least one declaration', () => {
-    expect(rules).toHaveLength(286);
+  it('parses into 287 top-level rules, each with at least one declaration', () => {
+    expect(rules).toHaveLength(287);
     for (const r of rules) {
       expect(r.selector.length, r.selector).toBeGreaterThan(0);
       expect(r.body, r.selector).toContain(':');
