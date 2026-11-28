@@ -162,6 +162,14 @@ for (const [key, rows] of Object.entries(AUDIO_MANIFEST)) for (const r of rows) 
 for (const [key, pairs] of Object.entries(AUDIO_ALTERNATES)) for (const p of pairs) offer(key, p[0]);
 
 const letters = coverage.letters || {};
+// Flock readings as M (gen-audio-manifest.mjs, tools/flock-readings.json): each named one must be offered as
+// exactly that one asset, and only beside a default reader.
+const flockOf = coverage.flock || {};
+for (const [key, asset] of Object.entries(flockOf)) {
+  const m = (AUDIO_ALTERNATES[key] || []).find((p) => p[0] === 'M');
+  if (!AUDIO_MANIFEST[key]) fail(`${key}: flock reading ${asset} is offered on a letter with no default reader`);
+  if (!m || m[1].length !== 1 || m[1][0][0] !== asset) fail(`${key}: coverage names flock reading ${asset} as M but the manifest offers ${JSON.stringify(m && m[1])}`);
+}
 const readersOf = (key) => (letters[key] && letters[key].readers) || {};
 const lost = [];
 for (const key of Object.keys(letters)) {
@@ -212,6 +220,8 @@ for (const [key, readers] of offered) {
   if (!letters[key]) { fail(`${key}: the manifest offers audio the coverage file has never heard of — one of the two is stale`); continue; }
   const known = readersOf(key);
   for (const reader of readers) {
+    // A flock reading offered as M (tools/flock-readings.json) has no listing file; the sidecar's "flock" names it.
+    if (reader === 'M' && !('M' in known) && flockOf[key]) continue;
     if (!(reader in known)) fail(`${key}: reader ${reader} is offered but supplied no candidate — manifest and coverage disagree`);
   }
 }

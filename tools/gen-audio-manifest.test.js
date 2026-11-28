@@ -330,4 +330,66 @@ describe('gen-audio-manifest', () => {
     expect(out.status).toBe(1);
     expect(out.stderr).toContain('FATAL: two recordings claim one study chapter');
   });
+
+  // Flock readings (songs-sort, 2026-11-28): tools/flock-readings.json offers a
+  // flock member's spoken reading with music as reader M, only where the
+  // Letter has a default reader and no M yet. The default reader never moves.
+  describe('flock readings as reader M', () => {
+    const AI_DUP = { id: 'drv-v1-001-ai', path: '1. Volume One/V1.001_First Letter Title (Full Letter) (read by AI with music).mp3' };
+    const FLOCK = {
+      note: 'fixture',
+      readings: [
+        { letter: 'one:first-letter', asset: 'flock-reading-aaaaaaaaaaaa', code: 'V1.001' },   // has M already
+        { letter: 'one:third-letter', asset: 'flock-reading-bbbbbbbbbbbb', code: 'V1.003' },   // gains M
+        { letter: 'one:second-letter', asset: 'flock-reading-cccccccccccc', code: 'V1.002' },  // gains M (no alternates)
+        { letter: 'three:v3-one', asset: 'flock-reading-dddddddddddd', code: 'V3.001' },       // no default reader
+      ],
+    };
+    const block = (dir) => {
+      const t = readFileSync(join(dir, 'app', 'src', 'main', 'assets', 'src', 'data', 'audio-manifest.js'), 'utf8');
+      return t.slice(t.indexOf('var AUDIO_MANIFEST = {'), t.indexOf('var AUDIO_ALTERNATES = {'));
+    };
+    const withFlock = (listing, flock) => {
+      const dir = buildMirror(listing);
+      writeFileSync(join(dir, 'tools', 'flock-readings.json'), JSON.stringify(flock));
+      return dir;
+    };
+
+    it('leaves every default reader (AUDIO_MANIFEST and AUDIO_SECTIONS) byte-identical', () => {
+      const listing = [...LISTING, AI_DUP];
+      const plain = buildMirror(listing);
+      const flock = withFlock(listing, FLOCK);
+      const a = runManifest(plain);
+      const b = runManifest(flock);
+      expect(a.status).toBe(0);
+      expect(b.status).toBe(0);
+      expect(block(flock)).toBe(block(plain));
+      expect(b.manifest).toEqual(a.manifest);
+      const { flock: flockCov, ...rest } = b.coverage;
+      expect(rest).toEqual(a.coverage);   // the books are the listing's; flock readings sit beside them
+      expect(flockCov).toEqual({ 'one:second-letter': 'flock-reading-cccccccccccc', 'one:third-letter': 'flock-reading-bbbbbbbbbbbb' });
+      expect(a.coverage.flock).toBeUndefined();
+    });
+
+    it('adds M last, only where the Letter has a default reader and no M', () => {
+      const listing = [...LISTING, AI_DUP];
+      const a = runManifest(buildMirror(listing));
+      const b = runManifest(withFlock(listing, FLOCK));
+      expect(b.alternates['one:first-letter']).toEqual(a.alternates['one:first-letter']);
+      expect(a.alternates['one:first-letter'].map((p) => p[0])).toContain('M');
+      expect(b.alternates['one:third-letter']).toEqual([
+        ...a.alternates['one:third-letter'],
+        ['M', [['flock-reading-bbbbbbbbbbbb']]],
+      ]);
+      expect(b.alternates['one:second-letter']).toEqual([['M', [['flock-reading-cccccccccccc']]]]);
+      expect(b.alternates['three:v3-one']).toBeUndefined();
+      expect(b.stdout).toMatch(/flock readings: 2 added as reader M, 2 skipped/);
+    });
+
+    it('refuses an asset id the gate would refuse', () => {
+      const out = runManifest(withFlock(LISTING, { readings: [{ letter: 'one:third-letter', asset: 'fr-short' }] }));
+      expect(out.status).toBe(1);
+      expect(out.stderr).toContain('FATAL: flock reading asset');
+    });
+  });
 });

@@ -1,0 +1,60 @@
+{
+ "note": "Flock readings offered as reader M ('Read with music'), read by tools/gen-audio-manifest.mjs. Written from D:/FlockSync/discord-songs/flock-readings.json (python D:/FlockSync/readings.py flock-list), the 'in' rows only; each asset is on audio-v1 as <asset>.mp3 before this file ships.",
+ "readings": [
+  {
+   "letter": "timothy:the-parable-of-the-great-landowner-and-his-beloved-sheep",
+   "asset": "1uUnq_yhYJIR5c3dzAiYEfJSyqVWUY9m3",
+   "code": "LFT.012"
+  },
+  {
+   "letter": "timothy:the-shadow-of-the-almighty",
+   "asset": "1wJ_7-dzWccA8m1sRq8YdNzgdURJPXL3u",
+   "code": "LFT.002"
+  },
+  {
+   "letter": "wtlb2:the-perfect-reflection",
+   "asset": "1fXFZGtNasFo2_PYui0bkaqeo5i4vur_E",
+   "code": "WTLB2.029"
+  },
+  {
+   "letter": "wtlb1:introduction",
+   "asset": "1nrU8te-UGnVKU6rloJ4WMEuklsLyoo1P",
+   "code": "WTLB_001"
+  },
+  {
+   "letter": "seven:lost-sheep",
+   "asset": "1Uf-7VKwuX7FNzLx0Zvd2_eSbEJ3qFqRa",
+   "code": "V7.044"
+  },
+  {
+   "letter": "seven:the-fatherless-widow",
+   "asset": "1tOZ3h090Kan08VDTUhs7IZ9o7nXWW-_Q",
+   "code": "V7.031"
+  },
+  {
+   "letter": "six:without-condition",
+   "asset": "1xMmjQZcO0fkHUO_Ox4DD5g3pWCk7of1T",
+   "code": "V6.029"
+  },
+  {
+   "letter": "wtlb2:one-salvation",
+   "asset": "1OvNB6ivKe-cM_21WFgPn_I1ouMyega4u",
+   "code": "WTLB2.197"
+  },
+  {
+   "letter": "one:remember-the-sabbath-and-your-god-and-he-shall-remember-you",
+   "asset": "1OSM0KAdh3gxBgxNhR5-TR-OcbwMeLsvX",
+   "code": "V1.025"
+  },
+  {
+   "letter": "wtlb2:the-truth",
+   "asset": "1na5jLIT-YjjNw9FQH2NVkvE7TAjizwnL",
+   "code": "WTLB2.032"
+  },
+  {
+   "letter": "one:chosen-by-god",
+   "asset": "flock-reading-bcf5e4d52ab9",
+   "code": "V1.001"
+  }
+ ]
+}

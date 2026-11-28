@@ -334,4 +334,45 @@ describe('check-audio-manifest — notes are honest, books balance', { timeout: 
     expect(r.all).toContain('reader V:');
     expect(r.all).toContain('but the listing holds');
   });
+  // Flock readings as M (gen-audio-manifest.mjs + tools/flock-readings.json, songs-sort 2026-11-28): an M with no
+  // listing file is offered only when the sidecar's "flock" names that exact asset.
+  const FLOCK_ASSET = 'flock-reading-aaaaaaaaaaaa';
+  function offerFlockM(root, key, asset = FLOCK_ASSET) {
+    const m = readManifest(root);
+    m.AUDIO_ALTERNATES[key] = [...(m.AUDIO_ALTERNATES[key] || []), ['M', [[asset]]]];
+    writeManifest(root, m);
+  }
+
+  it('FLOCK: an M the sidecar names as a flock reading passes', () => {
+    const root = mirror();
+    const cov = readCoverage(root);
+    const key = findSingleReaderLetter(cov);
+    offerFlockM(root, key);
+    cov.flock = { [key]: FLOCK_ASSET };
+    writeCoverage(root, cov);
+    const r = runGate(root);
+    expect(r.all).toContain('OK');
+    expect(r.status).toBe(0);
+  });
+
+  it('FLOCK: an M with no flock entry is still stale', () => {
+    const root = mirror();
+    const key = findSingleReaderLetter(readCoverage(root));
+    offerFlockM(root, key);
+    const r = runGate(root);
+    expect(r.status).toBe(1);
+    expect(r.all).toContain(`${key}: reader M is offered but supplied no candidate`);
+  });
+
+  it('FLOCK: a flock entry whose asset the manifest does not offer fails', () => {
+    const root = mirror();
+    const cov = readCoverage(root);
+    const key = findSingleReaderLetter(cov);
+    offerFlockM(root, key, 'flock-reading-bbbbbbbbbbbb');
+    cov.flock = { [key]: FLOCK_ASSET };
+    writeCoverage(root, cov);
+    const r = runGate(root);
+    expect(r.status).toBe(1);
+    expect(r.all).toContain(`${key}: coverage names flock reading ${FLOCK_ASSET} as M`);
+  });
 });
