@@ -108,9 +108,9 @@ export function _epSearchText(ep) {
 
 /* ── LinkRow (mock v2 l-links): From and To, each opening its own end; a door to My Web; ONE menu ── */
 /**
- * @param {{ key?: any, lnk: any, onNavigateSource: any, onNavigateTarget: any, onMenu: any, onMyWeb?: any }} props
+ * @param {{ key?: any, lnk: any, onNavigateSource: any, onNavigateTarget: any, onMenu: any }} props
  */
-export function LinkRow({ lnk, onNavigateSource, onNavigateTarget, onMenu, onMyWeb }) {
+export function LinkRow({ lnk, onNavigateSource, onNavigateTarget, onMenu }) {
   var src = lnk.source;
   var tgt = lnk.target;
   var date = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
@@ -134,7 +134,7 @@ export function LinkRow({ lnk, onNavigateSource, onNavigateTarget, onMenu, onMyW
       {half(tgt, 'To', onNavigateTarget)}
       <div className="link-foot">
         <span className="link-foot-date">{date}</span>
-        {onMyWeb ? <button type="button" className="ui-link link-foot-web" onClick={function() { onMyWeb(lnk); }}>See in My Web<UiIcon name="chev" size="sm" /></button> : null}
+        {/* intuit-fix #26: the gold "See in My Web" that sat here was the loudest thing on the card; it is in the ⋯ */}
         <button type="button" className="ui-row-menu" onClick={function() { if (onMenu) onMenu(lnk); }} aria-label="Link options" title="Link options" aria-haspopup="dialog">
           <UiIcon name="more" />
         </button>
@@ -152,7 +152,8 @@ export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateT
   var when = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
   /** @type {any[]} */
   var actions = [
-    { id: 'from', icon: 'note', label: 'Open ' + from, onSelect: function() { onNavigateSource(lnk); } },
+    // intuit-fix #85: both ends open the same way, so they wear the same icon
+    { id: 'from', icon: 'book', label: 'Open ' + from, onSelect: function() { onNavigateSource(lnk); } },
     { id: 'to', icon: 'book', label: 'Open ' + to, onSelect: function() { onNavigateTarget(lnk); } },
   ];
   if (onMyWeb) actions.push({ id: 'web', icon: 'web', label: 'See in My Web', onSelect: function() { onMyWeb(lnk); } });
@@ -321,7 +322,7 @@ export function LinksScreen(props) {
                 <div className="notes-index-list">
                   {displayLinks.map(function(lnk) {
                     return <LinkRow key={lnk.id} lnk={lnk} onNavigateSource={onNavigateSource} onNavigateTarget={onNavigateTarget}
-                      onMenu={setActionTarget} onMyWeb={onMyWeb} />;
+                      onMenu={setActionTarget} />;
                   })}
                 </div>
               )}

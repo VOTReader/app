@@ -1,0 +1,40 @@
+// @ts-nocheck — free-var globals stubbed per test (bundle-d screen contract)
+/* intuit-fix #26: the loudest thing on each link card was a gold "See in My Web", which the card's ⋯ already offers;
+   the card is the two ends and their words, with My Web in the menu. intuit-fix #85: the menu opened the two ends
+   with two different icons (a note and a book) for the same act. */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup } from '@testing-library/react';
+import * as ReactDOM from 'react-dom';
+import { LinkRow, LinkRowActionSheet } from './LinksScreen.jsx';
+
+const LNK = { id: 'l1', created: 1, source: { label: 'John 3:16', text: 'For God so loved the world' }, target: { label: 'Romans 5:8', text: 'while we were still sinners' } };
+
+beforeEach(() => {
+  globalThis.ReactDOM = ReactDOM;
+  globalThis._linkEndpointCategory = () => '';
+  globalThis.relativeDate = () => 'Today';
+});
+afterEach(() => { cleanup(); delete globalThis.ReactDOM; delete globalThis._linkEndpointCategory; delete globalThis.relativeDate; });
+
+describe('LinkRow (intuit-fix #26)', () => {
+  it('shows both ends with their words, and no My Web door on the card', () => {
+    const { container } = render(<LinkRow lnk={LNK} onNavigateSource={vi.fn()} onNavigateTarget={vi.fn()} onMenu={vi.fn()} />);
+    expect([...container.querySelectorAll('.link-half-quote')].map((q) => q.textContent)).toEqual(['For God so loved the world', 'while we were still sinners']);
+    expect(container.textContent).not.toMatch(/My Web/);
+    expect(container.querySelector('[aria-label="Link options"]')).not.toBeNull();
+  });
+});
+
+describe('LinkRowActionSheet', () => {
+  it('keeps See in My Web in the menu (intuit-fix #26), and opens both ends with one icon (intuit-fix #85)', () => {
+    render(<LinkRowActionSheet lnk={LNK} onClose={vi.fn()} onNavigateSource={vi.fn()} onNavigateTarget={vi.fn()} onMyWeb={vi.fn()} onDelete={vi.fn()} />);
+    expect(document.body.textContent).toContain('See in My Web');
+    const icons = ['Open John 3:16', 'Open Romans 5:8'].map((label) => {
+      const item = [...document.querySelectorAll('button')].find((b) => b.textContent.includes(label));
+      const svg = item && item.querySelector('svg[data-icon]');
+      return svg ? svg.getAttribute('data-icon') : null;
+    });
+    expect(icons[0]).toBeTruthy();
+    expect(icons[0]).toBe(icons[1]);
+  });
+});

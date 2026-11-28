@@ -5362,7 +5362,6 @@
     .link-join span { position: absolute; left: 50%; top: -14px; display: grid; place-items: center; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: var(--surface-2); color: var(--accent); }
     .link-foot { display: flex; align-items: center; gap: var(--sp-3); padding: 2px 4px 2px var(--card-pad); border-top: 1px solid var(--hairline); }
     .link-foot-date { flex: 1; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
-    .link-foot-web { display: inline-flex; align-items: center; gap: 2px; min-height: var(--tap); }
     .link-arrow { color: var(--accent); }
     .links-broken { margin-top: var(--sp-3); }
     .links-empty-web { display: flex; justify-content: center; margin-top: var(--sp-2); }   /* POL4: the mock's air under Start reading (it sat on the button) */
