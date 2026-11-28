@@ -7935,9 +7935,11 @@
     }
     .sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn.is-on { background: rgba(255, 255, 255, 0.1); color: var(--sw-title); box-shadow: inset 0 0 0 1px rgba(214, 179, 95, 0.45); }
     .sw-filter-dot { flex: none; width: 8px; height: 8px; border-radius: 4px; }
-    .sw-filter-dot.is-near { background: #6fbf73; }
-    .sw-filter-dot.is-middle { background: #e0a05a; }
-    .sw-filter-dot.is-far { background: #a66fd0; }
+    /* intuit-fix #15: each band's dot is the key's own colour inside that band (palette.js distanceRampRGB: near at .14,
+       middle at .37, far at the far end), so Nearby is purple and Far green, as the key and the arcs are */
+    .sw-filter-dot.is-near { background: #b054c7; }
+    .sw-filter-dot.is-middle { background: #4f70d4; }
+    .sw-filter-dot.is-far { background: #54c25e; }
     .sw-filter-toggles, .sw-filter-books { display: flex; align-items: center; gap: 8px; }
     .sw-root .sw-filter-toggles .sw-toggle { flex: 1 1 0; min-width: 0; min-height: 38px; justify-content: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 var(--fsc-14) var(--font-ui); }
     .sw-root .sw-filter-toggles .sw-toggle.is-on { background: var(--sw-active-fill); color: var(--sw-gold); box-shadow: inset 0 0 0 1px var(--sw-active-border); }
