@@ -112,7 +112,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(screen.getByRole('heading', { name: 'The Narrow Path' })).toBeTruthy();   // no part label: the title alone
     fireEvent.click(screen.getByRole('button', { name: 'Continue listening: The Narrow Path' }));
     expect(player.playTrack).toHaveBeenCalledWith(recentTrack);
-    expect([...document.querySelectorAll('.root-section')].map((h) => h.textContent)).toEqual(['Listen to', 'On this phone', 'Recently played']);
+    expect([...document.querySelectorAll('.root-section')].map((h) => h.textContent)).toEqual(['Listen to', 'Your listening', 'Recently played']);
     // The saved shelf is a doorway, with its count.
     expect(screen.queryByText('The Wide Path')).toBeNull();
     const saved = screen.getByRole('button', { name: /^Saved/ });

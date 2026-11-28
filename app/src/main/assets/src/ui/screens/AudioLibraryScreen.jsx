@@ -180,7 +180,7 @@ const HEADPHONES_ICON = <svg {...ICON}><path d="M4 16v-4a8 8 0 0116 0v4M4 16a2 2
 
 /**
  * The LISTEN tab's root (the layout pass, 2026-11-10, mock listen.png): Continue listening; "Listen to": the
- * Volumes, the Bible (its editions open in place), Studies and Songs; "On this phone": Downloads with a live line,
+ * Volumes, the Bible (its editions open in place), Studies and Songs; "Your listening": Downloads with a live line,
  * Saved recordings with their count and the Letter voice setting with its value; then Recently played, as before.
  * Every destination the hub had is still one tap away; only the arrangement changed.
  * @param {{
@@ -315,7 +315,9 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
           ) : null}
         </div>
 
-        <h2 className="root-section">On this phone</h2>
+        {/* Downloads, Saved and the Letter voice: the listener's own things (walk #50: "On this phone" is kept for
+            files on the phone; it named this group, a Downloads tab and a storage line). */}
+        <h2 className="root-section">Your listening</h2>
         <div className="root-list">
           {offline ? (
             <ListRow icon={DOWNLOAD_ICON} title="Downloads" className="listen-downloads" onClick={() => { if (onOpenOffline) onOpenOffline(); }}
