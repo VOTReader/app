@@ -2,7 +2,7 @@
 /* "Download the files" (songs-sort, Corbin 2026-11-28): real MP3s outside the app, named, in playlist order, from the
    publisher's ready-made zip where there is one, else streamed into a folder or one song at a time; resumable. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SongFiles, songFileName, setFileName } from './song-files.js';
+import { SongFiles, songFileName, setFileName, unpackWords } from './song-files.js';
 import { SongCatalog, adoptSongCatalog, _resetSongCatalogForTests } from './song-catalog.js';
 import { SONG_FIXTURE } from './song-catalog.fixture.js';
 import { OfflineAudio } from './offline-audio.js';
@@ -39,6 +39,34 @@ describe('file names', () => {
     expect(songFileName({ t: 'What? Is: "This" / That...', cr: 'a|b' })).toBe('What Is This That - a b.mp3');
     expect(songFileName({ t: '', cr: null })).toBe('Song.mp3');
     expect(setFileName('The Letters’ words, sung')).toBe('The Letters’ words, sung');
+  });
+});
+
+describe('what to do with a zip, on this device', () => {
+  function as(ua, platform, touch = 0) {
+    Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => ua });
+    Object.defineProperty(navigator, 'platform', { configurable: true, get: () => platform });
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, get: () => touch });
+  }
+  afterEach(() => { for (const k of ['userAgent', 'platform', 'maxTouchPoints']) Reflect.deleteProperty(navigator, k); });
+
+  it('a phone opens it in Files; Windows extracts it; a Mac double-clicks', () => {
+    as('Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131 Mobile', 'Linux armv8l');
+    expect(unpackWords()).toBe('Open it in your Files app to unpack the songs');
+    as('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)', 'iPhone');
+    expect(unpackWords()).toBe('Open it in your Files app to unpack the songs');
+    as('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari', 'MacIntel', 5);   // an iPad asks for the desktop site
+    expect(unpackWords()).toBe('Open it in your Files app to unpack the songs');
+    as('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131', 'Win32');
+    expect(unpackWords()).toBe('Right-click it and choose Extract All to unpack the songs');
+    as('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131', 'MacIntel');
+    expect(unpackWords()).toBe('Double-click it to unpack the songs');
+  });
+
+  it('the Android app is a phone', () => {
+    as('Mozilla/5.0 (X11; Linux x86_64) wv', 'Linux x86_64');
+    vi.spyOn(OfflineAudio, 'native').mockReturnValue(true);
+    expect(unpackWords()).toBe('Open it in your Files app to unpack the songs');
   });
 });
 

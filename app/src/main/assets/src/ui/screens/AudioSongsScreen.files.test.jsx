@@ -25,7 +25,7 @@ import { SongCatalog, adoptSongCatalog, _resetSongCatalogForTests } from '../../
 import { SONG_FIXTURE } from '../../utils/song-catalog.fixture.js';
 import { NetStatus } from '../../utils/net-status.js';
 import { utilityNav } from '../components/RootNav.jsx';
-import { SongFiles } from '../../utils/song-files.js';
+import { SongFiles, unpackWords } from '../../utils/song-files.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
 
 let store;
@@ -132,6 +132,7 @@ describe('a playlist\'s Download the files', () => {
     let sheet = screen.getByRole('dialog', { name: 'Download the files' });
     expect(within(sheet).getByText('One zip file, the songs numbered in playlist order, with a playlist file')).toBeTruthy();
     expect(within(sheet).getByText('Saved to your Downloads folder')).toBeTruthy();
+    expect(within(sheet).getByText(unpackWords())).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: 'Download · ' + formatSongBytes(ZIP.b) })).toBeTruthy();
     cleanup();
     renderScreen([{ k: 'list', v: 'set:spoken' }]);
@@ -176,6 +177,25 @@ describe('a playlist\'s Download the files', () => {
     prog.mockReturnValue({ cur: { total: songs.length, done: songs.length, busy: false, how: 'files', end: 'done', where: '' }, before: 0 });
     act(() => { SongFiles._resetForTests(); });
     expect(screen.getByText('All ' + songs.length + ' saved to your Downloads folder')).toBeTruthy();
+  });
+
+  it('after the zip starts: the browser owns it, so the line says where to look and how to unpack it', async () => {
+    adoptSongCatalog({ ...SORTED, zips: { words: ZIP } });
+    await install();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    renderScreen([{ k: 'list', v: 'set:words' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Download · ' + formatSongBytes(ZIP.b) })); });
+    expect(screen.getByText('Downloading the zip to your Downloads folder')).toBeTruthy();
+    expect(screen.getByText('Your browser shows how far it has got. It is done when the file is in your Downloads folder.')).toBeTruthy();
+    expect(screen.getByText(unpackWords() + '.')).toBeTruthy();
+  });
+
+  it('Not sorted yet has no Download the files (no ready-made file; not a playlist to hand on)', async () => {
+    await install();
+    renderScreen([{ k: 'list', v: 'set:unsorted' }]);
+    expect(screen.getByRole('button', { name: /^Keep all / })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Download the files' })).toBeNull();
   });
 
   it('the Android app with no ready-made zip: no Download the files', async () => {

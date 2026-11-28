@@ -12,7 +12,7 @@
    is MP3s outside it. The sheet says both, so the two are told apart.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { SongFiles } from '../../utils/song-files.js';
+import { SongFiles, unpackWords } from '../../utils/song-files.js';
 import { formatSongBytes } from '../../utils/song-keep.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useSongsOnline } from './SongKeepParts.jsx';
@@ -82,6 +82,7 @@ export function SongFilesSheet({ open, onClose, pkey, title, songs, onKeep = nul
       <p className="songs-keep-facts"><UiIcon name="list" size="sm" /><span>{way === 'zip' ? (parts > 1 ? 'In ' + parts + ' zip files' : 'One zip file') + ', the songs numbered in playlist order, with a playlist file' : 'Numbered in playlist order, with a playlist file'}</span></p>
       {newer ? <p className="songs-files-note">{'The file has ' + n.toLocaleString('en-US') + '; ' + (newer === 1 ? '1 newer song plays here and joins it' : newer + ' newer songs play here and join it') + ' within a week.'}</p> : null}
       <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{where}</span></p>
+      {way === 'zip' ? <p className="songs-keep-facts"><UiIcon name="info" size="sm" /><span>{unpackWords()}</span></p> : null}
       <p className="songs-keep-facts"><UiIcon name="music" size="sm" /><span>They play in any music player and can be passed on</span></p>
       {way === 'files' ? <p className="songs-files-note">Your browser may ask once to allow several downloads.</p> : null}
       {onKeep ? (
@@ -124,7 +125,14 @@ export function SongFilesAction({ pkey, title, songs, onAsk }) {
     body = <p className="song-keep-line is-kept"><FileIcon /><span>{'All ' + cur.total + ' saved to ' + into}</span></p>;
   } else if (cur && cur.end === 'started') {
     const thing = parts > 1 ? parts + ' zip files' : 'the zip';
-    body = <p className="song-keep-line is-kept" role="status"><FileIcon /><span>{(files.availability() === 'native' ? 'Your browser is saving ' : 'Downloading ') + thing + ' to your Downloads folder'}</span></p>;
+    // The browser owns the download: the app cannot see it finish, so it says where to look and what comes next.
+    body = (
+      <>
+        <p className="song-keep-line is-kept" role="status"><FileIcon /><span>{(files.availability() === 'native' ? 'Your browser is saving ' : 'Downloading ') + thing + ' to your Downloads folder'}</span></p>
+        <p className="song-files-after">{'Your browser shows how far it has got. It is done when ' + (parts > 1 ? 'the files are' : 'the file is') + ' in your Downloads folder.'}</p>
+        <p className="song-files-after">{unpackWords() + '.'}</p>
+      </>
+    );
   } else {
     const left = cur && (cur.end === 'stopped' || cur.end === 'failed') ? cur.total - cur.done : before ? n - before : 0;
     // The count and size are the sheet's to show before it starts; the button stays short beside Share.

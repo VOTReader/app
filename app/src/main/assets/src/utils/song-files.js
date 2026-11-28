@@ -35,6 +35,22 @@ function availability() {
   return 'files';
 }
 
+/**
+ * What to do with a zip once it is in Downloads, true on this device: phones open it in their Files app (Android's
+ * Files offers Extract, iPhone's unpacks on a tap), Windows extracts from the right-click menu, a Mac on a
+ * double-click. @returns {string}
+ */
+export function unpackWords() {
+  const nav = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator) : {};
+  const ua = String(nav.userAgent || '');
+  const plat = String((nav.userAgentData && nav.userAgentData.platform) || nav.platform || '');
+  if (OfflineAudio.native() || /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(plat) && nav.maxTouchPoints > 1)) {
+    return 'Open it in your Files app to unpack the songs';
+  }
+  if (/Win/i.test(plat) || /Windows/i.test(ua)) return 'Right-click it and choose Extract All to unpack the songs';
+  return 'Double-click it to unpack the songs';
+}
+
 /** Characters no file system takes in a name (control characters among them). */
 // eslint-disable-next-line no-control-regex -- control characters are exactly what a file name may not hold
 const BAD_NAME = /[\\/:*?"<>|\u0000-\u001f]+/g;

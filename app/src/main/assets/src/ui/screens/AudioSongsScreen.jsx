@@ -978,7 +978,8 @@ function PlaylistTools({ pkey, title, one, every, library }) {
   const cat = catalog();
   // Download the files: one of each song, what Play all plays, in its order (the ready-made zip's contents too).
   const songs = React.useMemo(() => (cat ? one.map((id) => cat.songById(id)).filter(Boolean) : []), [cat, one]);
-  const canFiles = !!SongFiles.wayFor(pkey);
+  // Not sorted yet has no ready-made file (songs-sort 11-28): it is a waiting room, not a playlist to hand on.
+  const canFiles = pkey !== 'unsorted' && !!SongFiles.wayFor(pkey);
   const [said, setSaid] = React.useState('');
   const kept = keptSets(library).find((x) => x.k === pkey) || null;
   const ids = kept && kept.all ? every : one;
@@ -990,12 +991,12 @@ function PlaylistTools({ pkey, title, one, every, library }) {
   return (
     <div className="songs-set-tools">
       <SongKeepAction ids={ids} noteKey={'keep-set-' + pkey} label={'Keep all ' + songCountLabel(ids.length)} onAsk={() => setSheet('keep')} />
-      <SongFilesAction pkey={pkey} title={title} songs={songs} onAsk={() => setSheet('files')} />
+      {canFiles ? <SongFilesAction pkey={pkey} title={title} songs={songs} onAsk={() => setSheet('files')} /> : null}
       <UiButton icon="share" className="songs-share-btn" onClick={share}>Share</UiButton>
       {said ? <p className="song-keep-note" role="status">{said}</p> : null}
       <KeepSheet open={sheet === 'keep'} onClose={() => setSheet('')} pkey={pkey} title={title} one={one} every={every} library={library}
         onFiles={canFiles ? () => setSheet('files') : null} />
-      <SongFilesSheet open={sheet === 'files'} onClose={() => setSheet('')} pkey={pkey} title={title} songs={songs}
+      <SongFilesSheet open={canFiles && sheet === 'files'} onClose={() => setSheet('')} pkey={pkey} title={title} songs={songs}
         onKeep={() => setSheet('keep')} />
     </div>
   );
