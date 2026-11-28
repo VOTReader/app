@@ -3,8 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
    One slim row per running plan (two at most), then the Continue row Home
    passes in as children, all in one card (the hub's mock read.png). A plan
-   row: the eyebrow "Today · Day 47 of 365" (the plan's name instead of
-   "Today" when two run), the portion, a solid Read pill and a Listen pill
+   row: the eyebrow "Bible in a Year · Day 47 of 365" (walk #37), the portion, a solid Read pill and a Listen pill
    that says how long today's portion plays ("12 min") once the lengths are
    known. Each state is ONE row (plans2, P2-plans-design.md 3.9):
      - no plan, offer not dismissed: "Start a reading plan ›" and a small ×
@@ -13,8 +12,8 @@
      - a plan just finished: "You finished Bible in a Year ›" until its page
        is opened or the row dismissed (never dropped silently)
      - 2235: the row's eyebrow carries the plan's one status (planStatus, the
-       same words as the Plans list and the plan page): "On track · Day 47 of
-       365", or "3 days behind · finishes Nov 14 ›", a tap that opens the plan
+       same words as the Plans list and the plan page): on track, the day
+       ("Day 47 of 365"), or "3 days behind · finishes Nov 14 ›", a tap that opens the plan
        page on Catch up. Its height is the same in every state.
      - a paused plan is one quiet line, "Bible in a Year · Paused" and Resume
        (2235), inside the same two-row limit
@@ -138,10 +137,10 @@ export function PlanListen({ refs, tracksOf, label, disabled = false, onListen, 
 
 /**
  * One plan's row. A tap on its text opens the plan's own page.
- * @param {{ r: TodayRow, many: boolean, onRead: (next: any, planId: string) => void, onListen: (items: any[], planId: string) => void,
+ * @param {{ r: TodayRow, onRead: (next: any, planId: string) => void, onListen: (items: any[], planId: string) => void,
  *   onOpenPlan?: (planId: string, opt?: { catchUp?: boolean, manage?: boolean }) => void, onOpenPlans: () => void, tracksOf?: (refs: any[]) => any[], now: Date }} props
  */
-function PlanRow({ r, many, onRead, onListen, onOpenPlan, onOpenPlans, tracksOf, now }) {
+function PlanRow({ r, onRead, onListen, onOpenPlan, onOpenPlans, tracksOf, now }) {
   const open = () => (onOpenPlan ? onOpenPlan(r.id) : onOpenPlans());
   if (r.paused && !r.finished) {
     // 2235: a paused plan is one quiet line and the one way back.
@@ -179,8 +178,10 @@ function PlanRow({ r, many, onRead, onListen, onOpenPlan, onOpenPlans, tracksOf,
   const st = r.status || { key: '', text: '', behind: 0 };
   const behind = !r.loading && st.key === 'behind';
   // 2310: a plan not started yet says so in the eyebrow (its status), and the title names its first day's reading.
-  const eyebrow = behind || st.key === 'starts' ? [many ? r.name : '', st.text].filter(Boolean).join(' · ')
-    : [many ? r.name : (st.key === 'ontrack' ? 'On track' : 'Today'), many && st.key === 'ontrack' ? 'On track' : dayText].filter(Boolean).join(' · ');
+  // Intuitiveness walk #37 (2026-11-27): the eyebrow leads with the plan's name ("Bible in a Year · Day 6 of 365"):
+  // it read "On track · Day 6 of 365" and the plan was named nowhere on Home. On track is the quiet case; behind and
+  // not started keep their status words after the name.
+  const eyebrow = [r.name, behind || st.key === 'starts' ? st.text : dayText].filter(Boolean).join(' · ');
   const doneToday = !r.loading && r.done;
   // A spread-out plan's empty day: nothing is due today; the next reading and its day.
   const rest = !r.loading && !r.done && !!r.rest;
@@ -195,7 +196,7 @@ function PlanRow({ r, many, onRead, onListen, onOpenPlan, onOpenPlans, tracksOf,
       <div className="upnext-head">
         {behind && onOpenPlan ? (
           <button type="button" className="upnext-eyebrow upnext-status-btn" onClick={() => onOpenPlan(r.id, { catchUp: true })}
-            aria-label={(many ? r.name + ': ' : '') + st.text + '. Catch up'}>{eyebrow}</button>
+            aria-label={r.name + ': ' + st.text + '. Catch up'}>{eyebrow}</button>
         ) : <span className="upnext-eyebrow">{eyebrow}</span>}
         {/* 0130: the way to pause, change or stop the plan, in a word: the plan page on its Manage sheet. The status
             keeps its tap to Catch up; this is the row's one chevron. */}
@@ -240,13 +241,12 @@ export function TodayCard({ rows, onRead, onListen, onOpenPlans, onOpenPlan, off
   const live = all.filter((r) => !r.paused && !r.finished).concat(all.filter((r) => r.paused && !r.finished), all.filter((r) => r.finished));
   const shown = live.slice(0, TODAY_MAX_ROWS);
   const more = live.length - shown.length;
-  const full = shown.filter((r) => !(r.paused && !r.finished)).length;
   const offer = !shown.length && !!offerStart;
   if (!shown.length && !offer && !children) return null;
   return (
     <section className="upnext" aria-label="Up next">
       {shown.map((r) => (
-        <PlanRow key={r.id} r={r} many={full > 1} onRead={onRead} onListen={onListen} onOpenPlans={onOpenPlans}
+        <PlanRow key={r.id} r={r} onRead={onRead} onListen={onListen} onOpenPlans={onOpenPlans}
           onOpenPlan={onOpenPlan} tracksOf={tracksOf} now={now} />
       ))}
       {more > 0 ? <button type="button" className="upnext-textlink upnext-more" onClick={onOpenPlans}>{'+' + more + ' more'}</button> : null}

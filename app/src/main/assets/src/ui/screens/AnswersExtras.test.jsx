@@ -114,7 +114,7 @@ describe('Saved answers (O5)', () => {
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
     expect(screen.getByText('No saved answers yet')).toBeTruthy();
     expect(screen.getByText('Tap the bookmark at the top of an answer, or hold a line and pick a colour. Both are kept here.')).toBeTruthy();   // intuit-fix #27
-    expect(screen.getByRole('button', { name: 'Open Start here' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open the “Start here” page' })).toBeTruthy();
     expect(document.querySelector('.ans-saved-note')).toBeNull();
     act(() => s.set({ 'wtlb:there-is-no-other:5': [mark('g2', 0, 'there is no other')] }));
     expect(NB(document.querySelector('.ans-saved-note').textContent)).toMatch(/^1 highlight in 1 topic, in the site’s order/);

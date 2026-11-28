@@ -55,7 +55,8 @@ export function writePlanNote(run, day, openEditor) {
   const have = planNoteOf(run, day);
   if (have) { back(have); openEditor(have); return; }
   const health = g.StorageHealth;
-  if (health && typeof health.checkFirstDataCreation === 'function' && health.checkFirstDataCreation().shouldBlock) return;
+  // walk #46: the Safari 7-day warning hands the gesture back once answered, so the reader's first note is written.
+  if (health && typeof health.checkFirstDataCreation === 'function' && health.checkFirstDataCreation(() => writePlanNote(run, day, openEditor)).shouldBlock) return;
   const e = journal.add({ title: runName(run, null) + ' · Day ' + (day + 1) });
   if (!e || !e.id) return;
   // The editor records a new entry's stats on its first save (the key useJournalMutations sets).

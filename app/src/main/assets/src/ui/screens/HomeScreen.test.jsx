@@ -144,10 +144,13 @@ describe('HomeScreen — the Read root', () => {
     const onPlanRead = vi.fn();
     const today = new Date();
     const start = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-    const { container } = renderHome({ readingPlans: [{ id: 'bible-year', start }], isRead: () => false, markAsReadEnabled: true, onPlanRead, onPlansMoved: vi.fn() });
+    const { container } = renderHome({ readingPlans: [{ id: 'bible-year', start }], isRead: () => false, markAsReadEnabled: true, onPlanRead, onPlansMoved: vi.fn(), history: [], onStartHere: vi.fn() });
     const card = container.querySelector('.upnext');
     expect(card.querySelectorAll('[data-plan]')).toHaveLength(1);
     expect(card.textContent).toContain('Genesis 1-3');
+    // walk #37: the row names its plan, and Start here does not sit under a plan's Read as a second start.
+    expect(card.querySelector('.upnext-eyebrow').textContent).toMatch(/^Bible in a Year · /);
+    expect(screen.queryByRole('button', { name: /^Start here/ })).toBeNull();
     const search = container.querySelector('.root-search');
     expect(search.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Read Genesis 1-3' }));

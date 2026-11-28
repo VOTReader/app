@@ -110,6 +110,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   // newcomer (2026-11-27): an unasked offer, so it waits for the first finished reading and for a session nothing
   // else has spoken in (utils/unasked.js).
   const offerPlan = useUnasked('plan', planWanted);
+  const startHere = todayRows.length ? undefined : onStartHere;
   const hideOffer = () => { setOfferHidden(true); try { localStorage.setItem(PLAN_OFFER_KEY, '1'); } catch (_e) { /* private window: hidden for this visit */ } };
 
   /** @type {Record<string, { eyebrow: string, title: string, detail: string }>} */
@@ -183,7 +184,8 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
           offerStart={offerPlan} onHideOffer={hideOffer}>
           {/* n131/n352 (A07.2, L1.1, U02.1): the newest place is one tap (Continue), and before any reading the row
               says where to start: the card's last row (the layout pass, 2026-11-10). */}
-          {historyEnabled !== false && hasContinueRow(newest, onContinue, onStartHere) ? <ContinueRow entry={newest} onContinue={onContinue} onStartHere={onStartHere} /> : null}
+          {/* walk #37: while a plan runs, its Read is where to start; Start here under it was a second "start" call. */}
+          {historyEnabled !== false && hasContinueRow(newest, onContinue, startHere) ? <ContinueRow entry={newest} onContinue={onContinue} onStartHere={startHere} /> : null}
         </TodayCard>
 
         <h2 className="root-section">Read</h2>

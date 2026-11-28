@@ -16,12 +16,12 @@ describe('TodayCard (the up-next card)', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('one plan: one slim row, "Today · Day 47 of 365", the portion, Read, and a Listen pill for today’s portion', () => {
+  it('one plan: one slim row, "Bible in a Year · Day 47 of 365" (walk #37: the plan is named), the portion, Read, and a Listen pill for today’s portion', () => {
     const onRead = vi.fn(), onListen = vi.fn();
     const { container } = render(<TodayCard rows={[row({ todayTicked: 2, listen: [{ bid: 'genesis', cid: 49 }, { bid: 'genesis', cid: 50 }], next: { bid: 'genesis', cid: 49 } })]}
       onRead={onRead} onListen={onListen} onOpenPlans={vi.fn()} markAsReadEnabled />);
     expect(container.querySelectorAll('.upnext-row')).toHaveLength(1);
-    expect(screen.getByText('Today · Day 47 of 365')).toBeTruthy();
+    expect(screen.getByText('Bible in a Year · Day 47 of 365')).toBeTruthy();
     expect(screen.getByText('Genesis 47-50')).toBeTruthy();
     expect(container.textContent).not.toMatch(/%|Plans/);   // C10: no percentage; plans live in the Library
     fireEvent.click(screen.getByRole('button', { name: 'Read Genesis 47-50' }));
@@ -73,7 +73,7 @@ describe('TodayCard (the up-next card)', () => {
     const { container } = render(<TodayCard rows={[row({ id: 'p', name: 'Psalms', paused: true }), row({ id: 'n', notStarted: true, start: key, status: { key: 'starts', text: 'Starts tomorrow', behind: 0 } })]} onRead={vi.fn()} onListen={vi.fn()} onOpenPlans={vi.fn()} />);
     expect([...container.querySelectorAll('[data-plan]')].map((el) => el.getAttribute('data-plan'))).toEqual(['n', 'p']);
     // 2310: the eyebrow is the status, the title the first day's reading (it said 'Today' over 'Starts ...').
-    expect(container.querySelector('[data-plan="n"] .upnext-eyebrow').textContent).toBe('Starts tomorrow');
+    expect(container.querySelector('[data-plan="n"] .upnext-eyebrow').textContent).toBe('Bible in a Year · Starts tomorrow');
     expect(container.querySelector('[data-plan="n"] .upnext-title').textContent).toBe('Genesis 47-50');
     expect(container.querySelector('.upnext-paused').textContent).toBe('Psalms · PausedResume plan');
     expect(screen.getByRole('button', { name: 'Resume Psalms' })).toBeTruthy();
@@ -83,9 +83,9 @@ describe('TodayCard (the up-next card)', () => {
   it('the eyebrow is the plan\'s status: On track, or N days behind, which opens the plan on Catch up (2235)', () => {
     const onOpenPlan = vi.fn();
     const { container, rerender } = render(<TodayCard rows={[row({ status: { key: 'ontrack', text: 'On track', behind: 0 } })]} onRead={vi.fn()} onListen={vi.fn()} onOpenPlans={vi.fn()} onOpenPlan={onOpenPlan} />);
-    expect(container.querySelector('.upnext-eyebrow').textContent).toMatch(/^On track · Day /);
+    expect(container.querySelector('.upnext-eyebrow').textContent).toBe('Bible in a Year · Day 47 of 365');
     rerender(<TodayCard rows={[row({ status: { key: 'behind', text: '3 days behind · finishes Nov 14', behind: 3 } })]} onRead={vi.fn()} onListen={vi.fn()} onOpenPlans={vi.fn()} onOpenPlan={onOpenPlan} />);
-    fireEvent.click(screen.getByRole('button', { name: '3 days behind · finishes Nov 14. Catch up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bible in a Year: 3 days behind · finishes Nov 14. Catch up' }));
     expect(onOpenPlan).toHaveBeenCalledWith('bible-year', { catchUp: true });
     expect(screen.getByRole('button', { name: /^Read / })).toBeTruthy();
   });
@@ -93,7 +93,7 @@ describe('TodayCard (the up-next card)', () => {
   it("0130: 'Manage ›' ends the eyebrow and opens the plan on Manage; the behind status keeps Catch up without a chevron", () => {
     const onOpenPlan = vi.fn();
     const { container } = render(<TodayCard rows={[row({ status: { key: 'behind', text: '3 days behind · finishes Nov 14', behind: 3 } })]} onRead={vi.fn()} onListen={vi.fn()} onOpenPlans={vi.fn()} onOpenPlan={onOpenPlan} />);
-    expect(container.querySelector('.upnext-status-btn').textContent).toBe('3 days behind · finishes Nov 14');
+    expect(container.querySelector('.upnext-status-btn').textContent).toBe('Bible in a Year · 3 days behind · finishes Nov 14');
     fireEvent.click(screen.getByRole('button', { name: 'Manage Bible in a Year' }));
     expect(onOpenPlan).toHaveBeenCalledWith('bible-year', { manage: true });
     expect(container.querySelector('.upnext-manage').textContent).toBe('Manage ›');

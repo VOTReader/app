@@ -13,6 +13,7 @@ describe('safari 7-day gate callers hand over their gesture', () => {
     'ui/sheets/SelectionToolbar.jsx',
     'ui/components/ChapterBookmarkBtn.jsx',
     'hooks/use-journal-mutations.js',
+    'ui/screens/PlansHub.jsx',   // walk #46: the plan-day note
   ])('%s passes a resume to checkFirstDataCreation', (rel) => {
     const src = readFileSync(resolve(SRC, rel), 'utf8');
     expect(src).toMatch(/checkFirstDataCreation\(/);
