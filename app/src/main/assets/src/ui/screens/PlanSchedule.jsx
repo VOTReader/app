@@ -41,7 +41,7 @@ export function DaySheet({ run, day, now, preview = false, onClose, onRead, read
   const title = 'Day ' + (d.day + 1) + (d.date ? ' · ' + dayDate(d.date) : '');
   const canAct = !preview && run.status !== 'stopped';
   return (
-    <PlanSheet id="plan-day-sheet" title={title} onClose={onClose} closeLabel={canAct ? 'Cancel' : 'Close'}
+    <PlanSheet id="plan-day-sheet" title={title} onClose={onClose}
       actions={canAct ? (
         d.done
           ? <button type="button" className="plan-text-btn" onClick={() => { saveRun(markDay(run, d.day, false, new Date())); onClose(); }}>Not read yet</button>

@@ -91,10 +91,11 @@ export const GEAR = (
 
 /**
  * A bottom sheet over the plan screens, in the app's select-sheet grammar: the phone's Back, Escape, the backdrop,
- * a drag on the handle and the worded close all close it. `actions` (worded buttons) sit at its foot beside the close.
- * @param {{ id: string, title: string, onClose: () => void, closeLabel?: string, actions?: any, children: any }} props
+ * a drag on the handle and its x all close it (#11: its controls act at once, so no worded Cancel or Done). `actions`
+ * (worded buttons that do something) sit at its foot.
+ * @param {{ id: string, title: string, onClose: () => void, actions?: any, children: any }} props
  */
-export function PlanSheet({ id, title, onClose, closeLabel = 'Cancel', actions, children }) {
+export function PlanSheet({ id, title, onClose, actions, children }) {
   useModalRegistry({ id, dismiss: onClose });
   const trapRef = useFocusTrap(true);
   const node = (
@@ -104,10 +105,7 @@ export function PlanSheet({ id, title, onClose, closeLabel = 'Cancel', actions, 
         <SheetHandle onClose={onClose} />
         <h2 className="plan-sheet-title" id={id + '-t'}>{title}</h2>
         <div className="plan-sheet-body">{children}</div>
-        <div className="plan-sheet-foot">
-          <button type="button" className="plan-text-btn" onClick={onClose}>{closeLabel}</button>
-          {actions || null}
-        </div>
+        {actions ? <div className="plan-sheet-foot">{actions}</div> : null}
       </section>
     </div>
   );

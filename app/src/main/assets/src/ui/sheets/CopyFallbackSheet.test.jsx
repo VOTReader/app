@@ -70,9 +70,10 @@ describe('CopyFallbackSheet', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();   // the sheet stays up
   });
 
-  it('Close dismisses', () => {
+  it('#11: its x (Close) dismisses; no worded Close at the foot beside Try again', () => {
     const { onClose } = renderSheet();
-    fireEvent.click(screen.getByText('Close'));
+    expect(screen.queryByText('Close')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

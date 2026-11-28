@@ -1828,7 +1828,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             </>
           ) : importConfirm ? <p className="ws3-sheet-text">{importConfirm.message}</p> : null}
         </ActionSheet>
-        {/* WS3 settings (st-verify): a check ends in a verdict, the counts, then Restore it or Done. */}
+        {/* WS3 settings (st-verify): a check ends in a verdict, the counts, then Restore it. #11: a sheet you look at, so
+            its x closes it (no Done), and Restore it sits in its own row, not a .ui-sheet-foot (that foot hides the x). */}
         {(() => {
           if (!verifyReport) return null;
           const v = _verifyWords(verifyReport);
@@ -1837,10 +1838,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               title={v.title} sub={v.sub}>
               {v.s ? <BackupCounts s={v.s} /> : null}
               <p className="ws3-sheet-text">{v.line}</p>
-              <div className="ui-sheet-foot ws3-sheet-foot">
-                {v.s ? <UiButton disabled={backupBusy} onClick={() => { setVerifyReport(null); _runBackupOperation(importPersonalData); }}>Restore it</UiButton> : <span />}
-                <UiButton kind="primary" onClick={() => setVerifyReport(null)}>Done</UiButton>
-              </div>
+              {v.s ? (
+                <div className="ws3-verify-acts">
+                  <UiButton disabled={backupBusy} onClick={() => { setVerifyReport(null); _runBackupOperation(importPersonalData); }}>Restore it</UiButton>
+                </div>
+              ) : null}
             </ActionSheet>
           );
         })()}

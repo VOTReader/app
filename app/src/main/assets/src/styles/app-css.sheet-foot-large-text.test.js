@@ -50,7 +50,9 @@ describe('a sheet foot at large text keeps its buttons on the screen', () => {
     expect(rule('.ui-sheet-foot .ui-nowrap')).toMatch(/white-space:\s*nowrap/);
   });
 
-  it('large text: the Verify sheet\'s empty stand-in for Restore it takes no row', () => {
-    expect(rule('.vot-large-text .ui-sheet-foot > span:empty')).toMatch(/display:\s*none/);
+  it('#11: the Verify sheet has no foot (its x closes it); Restore it sits alone, full width, and wraps', () => {
+    expect(rule('.vot-large-text .ui-sheet-foot > span:empty')).toBeNull();
+    expect(rule('.ws3-verify-acts')).toMatch(/display:\s*grid/);
+    expect(rule('.ws3-verify-acts > .ui-btn')).toMatch(/white-space:\s*normal/);
   });
 });

@@ -132,7 +132,6 @@
         background: var(--bg3); box-shadow: 0 -12px 30px rgba(0,0,0,0.38);
       }
       body.light .copy-fallback { background: #faf8f4; }
-      .copy-fallback-handle { width: 40px; height: 4px; margin: 0 auto 18px; border-radius: 4px; background: var(--gold-border); }
       /* Fix list #53: title, words and buttons are the app's sheet parts (ui-sheet-title, ui-sheet-body, ui-btn);
          these rules keep only the spacing, and the box is a field like the app's others. */
       .copy-fallback-title { margin: 0 2px 7px; }
@@ -5496,23 +5495,25 @@
     .sheet-handle-grab { align-items: flex-start; padding-top: 8px; }
     .sheet-handle-back { position: absolute; top: calc(100% - 26px); right: -10px; margin: 0; color: var(--text-2); }
     /* what follows the grabber (the title, or a head with its own words at the right) leaves the x its room */
-    .sheet-handle-row + :not(:is(.plan-sheet, .ui-sheet:has(> .ui-sheet-foot), .jrn-insert-sheet, .fn-sheet, .audio-manager-sheet, .ans-sheet, .ui-row-sheet) *) { padding-right: 34px; }
+    /* #11 (2026-11-28): the plan, footnote / Scripture Reference and row sheets show their x now, so their title takes the room too */
+    .sheet-handle-row + :not(:is(.ui-sheet:has(> .ui-sheet-foot), .jrn-insert-sheet, .fn-sheet:has(.fn-sheet-x), .audio-manager-sheet, .ans-sheet) *) { padding-right: 34px; }
     .sheet-handle-back:active { color: var(--text-1); }
     .sheet-handle-bar { width: 36px; height: 4px; background: var(--surface-3); }
-    /* POL1 (rule 13): a sheet with worded actions (Cancel | Save, Done) closes by its words, so it draws no x.
-       The grabber stays; the words are the screen-reader and keyboard close. */
-    .plan-sheet .sheet-handle-back, .ui-sheet:has(> .ui-sheet-foot) .sheet-handle-back, .jrn-insert-sheet .sheet-handle-back { display: none; }
+    /* #11 close rule (hub 02:39, revises POL1 and POL6): a sheet you look at or pick from shows its x, top right, muted,
+       level with its title. A sheet that asks or holds unsaved input (Cancel | Save at its foot) closes by its words and
+       draws no x; the grabber stays and the words are the screen-reader and keyboard close. */
+    .ui-sheet:has(> .ui-sheet-foot) .sheet-handle-back, .jrn-insert-sheet .sheet-handle-back { display: none; }
     /* POL6 (mock library .sheet .who): a row's actions sheet (a bookmark, a note, a link, a journal entry) is led by
-       the row itself - its title at the row's size (serif 600 18/23), the muted line under it, no x (the grabber, the
-       scrim and Back close it). Opt in with className="ui-row-sheet"; a titled menu keeps the sheet title and x.
-       Fix list #31: the x is hidden from sight only, so it stays the screen reader's Close (SheetHandle's one Close stop). */
-    .ui-row-sheet .sheet-handle-back { width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+       the row itself - its title at the row's size (serif 600 18/23), the muted line under it. Opt in with
+       className="ui-row-sheet". #11: it shows its x like every pick sheet (it was hidden from sight). */
     .ui-row-sheet .ui-sheet-head { margin: 0 0 12px; padding-top: 8px; }
     .ui-row-sheet .ui-sheet-title { font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); }
     /* the full player's put-away chevron and the Answers sheets keep theirs at the left (mock listen p-full, answers) */
     .audio-manager-sheet .sheet-handle-row, .ans-sheet .sheet-handle-row { position: static; margin: -0.25rem 0 var(--sp-1); }
     .audio-manager-sheet .sheet-handle-grab, .ans-sheet .sheet-handle-grab { align-items: center; padding-top: 0; }
-    .audio-manager-sheet .sheet-handle-back, .ans-sheet .sheet-handle-back { position: static; grid-column: 1; justify-self: start; margin: 0 0 0 -8px; }
+    .audio-manager-sheet .sheet-handle-back { position: static; grid-column: 1; justify-self: start; margin: 0 0 0 -8px; }
+    /* #11: the Answers sheets' x sits at the right of their head row, after the count (see .select-sheet.ans-sheet) */
+    .ans-sheet .sheet-handle-back { position: static; margin: 0; }
     .sheet-handle-grab:active .sheet-handle-bar { background: var(--text-3); }
     @media (hover:hover) { .sheet-handle-back:hover { color: var(--text-1); } .sheet-handle-grab:hover .sheet-handle-bar { background: var(--text-3); } }
     .select-sheet-eyebrow, .ui-sheet-label { margin: 0 2px 2px; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 600; letter-spacing: var(--track-label); text-transform: uppercase; text-align: left; line-height: var(--lh-label); }
@@ -5576,7 +5577,6 @@
        too wide wraps at its spaces in a px inline padding (as #54's Safari buttons), so the words get the width. */
     .vot-large-text .ui-sheet-foot { grid-template-columns: minmax(0, 1fr); }
     .vot-large-text .ui-sheet-foot > .ui-btn { min-width: 0; height: auto; white-space: normal; text-align: center; padding: 6px 12px; border-radius: var(--r-card); }
-    .vot-large-text .ui-sheet-foot > span:empty { display: none; }   /* the Verify sheet's stand-in for a missing Restore it */
     /* A run inside a wrapping label that stays on one line, as a size's number and unit ("1.24 GB"). */
     .ui-sheet-foot .ui-nowrap { white-space: nowrap; }
     /* the ⋯ dropdown (MoreMenu.jsx) on the tokens: a surface card with no outline, worded rows in the UI
@@ -5758,7 +5758,9 @@
     .fn-sheet-num-row { margin-bottom: 4px; }
     .fn-sheet-num-row + .fn-sheet-link-btn { margin-top: 0; }
     .fn-sheet .fn-sheet-url-extra .fn-link { min-height: 48px; }
-    .fn-sheet .sheet-handle-back { display: none; }
+    /* #11: the Scripture Reference sheets show the grabber's x (it was display: none for every fn-sheet); the footnote
+       sheet draws its own x in its number row (.fn-sheet-x, level with "Footnote 1"), so the grabber's stays hidden there */
+    .fn-sheet:has(.fn-sheet-x) .sheet-handle-back { display: none; }
     .fn-sheet-num-row { flex-wrap: nowrap; gap: 4px; }
     .fn-sheet-num-row .fn-sheet-num { flex: 1; min-width: 0; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-sheet); font-weight: 700; letter-spacing: 0; text-transform: none; }
     .fn-sheet-num-of { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 400; letter-spacing: 0; }
@@ -5973,7 +5975,8 @@
     .vot-large-text .ws3-counts.has-here .ws3-count.is-head .ws3-count-pair > .ws3-count-n:last-child { margin-left:calc(-0.5 * var(--sp-4)); }
     .ws3-count.is-head { min-height:0; padding-top:var(--sp-2); padding-bottom:var(--sp-2); }
     .ws3-count.is-head .ws3-count-n { color:var(--text-3, var(--text-2)); font-size:var(--ts-meta); }
-    .ws3-sheet-foot { margin-top:0; }
+    .ws3-verify-acts { display:grid; margin-top:0; }   /* #11: Backup check's Restore it, alone and full width (it lost Done) */
+    .ws3-verify-acts > .ui-btn { min-width:0; height:auto; white-space:normal; text-align:center; text-wrap:balance; padding:6px 12px; background:var(--surface-2); }
     .ws3-prog { overflow:hidden; }
     .ws3-prog .progress-row { flex-wrap:nowrap; gap:var(--sp-3); padding:var(--sp-2) var(--card-pad); border-bottom:1px solid var(--hairline); background:none; }
     .ws3-prog .progress-section-toggle { display:flex; flex:1; align-items:center; gap:var(--sp-3); min-width:0; min-height:var(--tap); padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
@@ -8827,11 +8830,18 @@ nav:has(.ans-bar-field) .tabs-hint-wrap{display:none}
 .ans-sheet .ans-sheet-head .sheet-handle-row{display:contents}
 .select-sheet.ans-sheet .sheet-handle-grab{order:-1;flex:0 0 100%;height:14px;padding:0;display:flex;align-items:flex-start;justify-content:center}
 .select-sheet.ans-sheet .sheet-handle-bar{width:36px;height:4px;margin:0;border-radius:2px;background:var(--surface-3)}
-.select-sheet.ans-sheet .sheet-handle-back{flex:none;width:var(--tap);height:48px;color:var(--text-1)}
+/* #11 (hub 02:39): the x last in the row, after the count, muted, and at the top when the kicker wraps (180%) */
+.select-sheet.ans-sheet .sheet-handle-back{order:1;align-self:flex-start;flex:none;width:var(--tap);height:48px;color:var(--text-2)}
 .ans-sheet-head>h2.ans-row-title{flex:1;min-width:0}
 .ans-sh-t{flex:1;min-width:0;margin:0;padding-left:2px;font-family:var(--font-serif);font-size:var(--ts-sheet);line-height:1.2;font-weight:700;color:var(--text-1)}
 .ans-sheet-head .ans-sh-k{flex:1;min-width:0;padding-left:2px}
-.ans-sh-m{flex:none;padding-right:12px;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
+.ans-sh-m{flex:none;padding-right:0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
+/* #11 (hub 02:39: the x level with the first title line at 180%): the x keeps the row's top, and the kicker, count and
+   title each drop so their FIRST line is centred on the x's middle (24 px down its 48 px box). Unwrapped (100%) that is
+   where centring put them; wrapped, line one stays level with the x instead of the x sliding to the middle of two lines. */
+.ans-sheet .ans-sheet-head>.ans-sh-k{align-self:flex-start;margin-top:max(0px,calc(24px - var(--ts-label) * var(--lh-label) / 2))}
+.ans-sheet .ans-sheet-head>.ans-sh-m{align-self:flex-start;margin-top:max(0px,calc(24px - var(--ts-meta) * var(--lh-meta) / 2))}
+.ans-sheet .ans-sheet-head>.ans-sh-t{align-self:flex-start;margin-top:max(0px,calc(24px - var(--ts-sheet) * 0.6))}
 .ans-sheet-head+.ans-box{margin-top:8px}
 .ans-box.is-inset{background:var(--surface-2)}
 .ans-sheet .ans-box .ans-row-title{font-size:var(--ts-body)}

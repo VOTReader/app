@@ -81,15 +81,19 @@ describe('Verify a Backup (web)', () => {
     setup(await buildVotbak());
     renderSettings();
     await clickVerify();
-    // WS3 settings (st-verify): a verdict sheet, the counts, then Done.
+    // WS3 settings (st-verify): a verdict sheet, the counts, then Restore it. #11: it is a sheet you look at, so it
+    // closes by its x: no Done, and no .ui-sheet-foot straight under it (that foot hides the x, the asking sheets' rule).
     const sheet = (await screen.findByText('This backup is intact')).closest('[role="dialog"]');
     expect(sheet.textContent).toContain('integrity check passed');
     expect(sheet.textContent).toMatch(/Notes\s*3/);
     expect(sheet.textContent).toMatch(/Bookmarks\s*2/);
     expect(sheet.textContent).toContain('1 media file');
     expect(sheet.textContent).toContain('Restore it');
-    const done = Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Done');
-    await act(async () => { done.click(); });
+    expect(Array.from(sheet.querySelectorAll('button')).some((b) => b.textContent === 'Done')).toBe(false);
+    expect(sheet.querySelector(':scope > .ui-sheet-foot')).toBeNull();
+    const x = sheet.querySelector('.sheet-handle-back');
+    expect(x.getAttribute('aria-label')).toBe('Close');
+    await act(async () => { x.click(); });
     expect(screen.queryByText('This backup is intact')).toBeNull();
   });
 

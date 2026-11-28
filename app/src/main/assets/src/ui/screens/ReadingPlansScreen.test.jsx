@@ -222,6 +222,8 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
     expect(document.querySelector('.plan-status').textContent).toBe(said);
     fireEvent.click(screen.getByRole('button', { name: 'Catch up' }));
     const sheet = screen.getByRole('dialog', { name: 'Catch up' });
+    // #11: Catch up's three ways forward act at once; it closes by its x, no Cancel at its foot
+    expect(within(sheet).queryByRole('button', { name: 'Cancel' })).toBeNull();
     expect(within(sheet).getByText(said)).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: /^Read two days today/ })).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: /^Finish on time/ })).toBeTruthy();
@@ -338,7 +340,9 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
     expect(barTitle()).toBe('Bible in a Year');
     expect(screen.getByRole('dialog', { name: 'Manage plan' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Stop plan' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    // #11: Manage plan's controls apply at once, so it closes by its x (Close), not a worded Done at its foot
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog', { name: 'Manage plan' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Whole schedule' }));
     expect(document.querySelector('.plan-sched-status').textContent).toMatch(/behind · finishes /);
@@ -399,7 +403,7 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
     expect(runStatus(runs()[0], new Date()).total).toBe(730);
     expect(runStatus(runs()[0], new Date()).itemsDone).toBe(3);
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'Pause plan' })); });
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByText(/^Paused since /)).toBeTruthy();
   });
 
@@ -433,6 +437,9 @@ describe('Reading plans: the whole schedule and the day sheet (3.4)', () => {
     expect(screen.getByRole('tab', { name: 'Coming up' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText(/Genesis finished/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Day 2, .*: Genesis 4-7/ }));
+    // #11: the day sheet keeps its one action at the foot and closes by its x, no Cancel beside it
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Cancel' })).toBeNull();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' })).toBeTruthy();
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'Mark day as read' })); });
     expect(dayItems(runs()[0], 1).every((it) => it.k in runs()[0].ticks)).toBe(true);
     fireEvent.click(screen.getByRole('tab', { name: 'What I’ve read' }));
@@ -723,7 +730,7 @@ describe('Reading plans: Manage on every plan surface a reader meets (0430, seco
     expect(dialog()).toBeTruthy();
     expect(dialog().id).toBe('plan-settings');
     expect(barTitle()).toBe('Bible in a Year · Schedule');
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(dialog()).toBeNull();
     expect(barTitle()).toBe('Bible in a Year · Schedule');
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
@@ -827,7 +834,7 @@ describe("Reading plans: Manage's 'Count only this plan's reading' (0450)", () =
     fireEvent.click(screen.getByRole('button', { name: 'Manage Psalms' }));
     expect(screen.getByRole('dialog', { name: 'Manage plan' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Count only this plan’s reading' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(screen.getByRole('button', { name: 'Manage Bible in a Year' }));
     expect(screen.getByRole('dialog', { name: 'Manage plan' })).toBeTruthy();

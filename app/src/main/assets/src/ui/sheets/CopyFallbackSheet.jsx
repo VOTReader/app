@@ -19,6 +19,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { copyFromSelection } from '../../utils/copy-share.js';
+import { SheetHandle } from '../components/SheetHandle.jsx';
 
 /**
  * @param {{ text: string, verb?: 'copy' | 'share', what?: string, onClose: () => void, onCopied: () => void }} props
@@ -58,7 +59,8 @@ export function CopyFallbackSheet({ text, verb, what = 'passage', onClose, onCop
         aria-describedby="copy-fallback-help"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="copy-fallback-handle" aria-hidden="true" />
+        {/* #11: the app's grabber and x (a look sheet), in place of a drawn bar and a worded Close at the foot */}
+        <SheetHandle onClose={() => onClose()} />
         <h2 id="copy-fallback-title" className="ui-sheet-title copy-fallback-title">
           {verb === 'share' ? 'Couldn’t share' : 'Couldn’t copy'}
         </h2>
@@ -77,7 +79,6 @@ export function CopyFallbackSheet({ text, verb, what = 'passage', onClose, onCop
         />
         <div className="copy-fallback-actions">
           <button type="button" className="ui-btn is-primary copy-fallback-btn primary" onClick={retry}>Try again</button>
-          <button type="button" className="ui-btn copy-fallback-btn" onClick={() => onClose()}>Close</button>
         </div>
       </div>
     </div>

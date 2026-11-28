@@ -143,15 +143,7 @@ export function TabActionSheet({ idx, total, tabs = null, tab, onCloseOthers, on
                 : (pinnedWhere((i) => i > idx) ? 'Only pinned tabs to the right; they stay open.' : 'No tabs to the right.')}</div>
             </button>
           )}
-          <button
-            className="select-sheet-option"
-            onClick={onDismiss}
-            style={{ borderStyle: 'dashed' }}
-          >
-            <div className="select-sheet-option-main">
-              <span className="select-sheet-option-label">Cancel</span>
-            </div>
-          </button>
+          {/* #11: no Cancel row; the sheet's x (SheetHandle) closes it, as on every sheet you pick from */}
         </div>
       </div>
     </>

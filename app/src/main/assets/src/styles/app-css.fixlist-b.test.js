@@ -46,11 +46,9 @@ describe('#20 a row with a value beside it wraps its words instead of cutting th
 });
 
 describe('#31 option sheets keep a Close a screen reader can reach', () => {
-  it('the row sheet hides its × visually, not from assistive tech', () => {
-    const b = rule('.ui-row-sheet .sheet-handle-back');
-    expect(b).not.toMatch(/display:\s*none/);
-    expect(b).toMatch(/clip-path:\s*inset\(50%\)/);
-    expect(b).toMatch(/width:\s*1px/);
+  it('the row sheet never takes its × from assistive tech (#11 shows it on screen too)', () => {
+    // #31 hid it from sight only; #11 (2026-11-28) shows it, so no rule may hide it at all
+    expect(rule('.ui-row-sheet .sheet-handle-back')).toBeNull();
   });
 });
 

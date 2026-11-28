@@ -153,7 +153,7 @@ export function PlanSettings({ run, now, tracksOf, onClose, onStopped, onStartOv
   const [notify, setNotify] = React.useState(() => reminderStatus());
   const remindable = reminderSupported() && !st.finished;
   return (
-    <PlanSheet id="plan-settings" title="Manage plan" onClose={onClose} closeLabel="Done">
+    <PlanSheet id="plan-settings" title="Manage plan" onClose={onClose}>
       {st.finished ? null : (
         <div className="plan-opts">
           {onEdit && run.plan === 'custom' ? (
