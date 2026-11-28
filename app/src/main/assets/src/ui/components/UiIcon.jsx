@@ -39,6 +39,8 @@ export const UI_ICONS = {
   note: [["path",{"d":"M6 4h9l4 4v12H6zM15 4v4h4M9 13h6M9 16.5h4"}]],
   pen: [["path",{"d":"M14.5 5.5l4 4L9 19H5v-4zM4 21h16"}]],
   // intuit-fix #59: a highlighter (a chisel-tipped marker over its ink line) for Highlights; the pen means Edit
+  // intuit-fix #72: a painter's palette for a colour choice (the sparkle stays What's new's)
+  palette: [["path",{"d":"M12 3.5a8.5 8.5 0 100 17c1.2 0 1.8-.8 1.8-1.7 0-1-.8-1.4-.8-2.4 0-1 .8-1.7 1.9-1.7h2.2c2 0 3.4-1.5 3.4-3.6C20.5 6.9 16.7 3.5 12 3.5z"}],["circle",{"cx":"7.8","cy":"11","r":"1.1"}],["circle",{"cx":"10.5","cy":"7.4","r":"1.1"}],["circle",{"cx":"15","cy":"7.6","r":"1.1"}]],
   marker: [["path",{"d":"M13.5 3.5l6 6-7 7-6-6z"}],["path",{"d":"M6.5 10.5L4 18l2 2 7.5-2.5"}],["path",{"d":"M14 21h7"}]],
   journal: [["rect",{"x":"6","y":"3.5","width":"13","height":"17","rx":"2"}],["path",{"d":"M9.5 3.5v17M4 8h3M4 12h3M4 16h3"}]],
   link: [["path",{"d":"M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"}]],

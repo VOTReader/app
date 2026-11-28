@@ -41,19 +41,25 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
   const Exp = typeof JrnExpandable !== 'undefined' ? JrnExpandable : null;
   const bodyText = note.body || '';
   const anchorText = normalizeExcerptDisplay(note.fullText);
+  // intuit-fix #72: the bar beside the quoted words wears the colour they are marked in (none for No color), set on
+  // the row as --note-mark so the long-quote ExpandableText (no style prop) wears it too
+  /** @type {any} */
+  const rowStyle = swatchBg && anchorText ? { '--note-mark': swatchBg } : undefined;
   // The row was role=button around its segment buttons (a nested control, sweep mw10). Now the row only
   // keeps the pointer tap, and .note-row-open, a full-row button laid behind the segment and Show more
   // buttons, is the keyboard / screen-reader control; its click bubbles to the row's onClick.
   return (
     <div
       className="note-row"
+      style={rowStyle}
       onClick={() => onTap(note)}
     >
       <button type="button" className="note-row-open"
         aria-label={'Open note: ' + (segments.length > 0 ? segments.map((seg) => seg.label).join(' · ') : sourceLabel)} />
       <span className="note-row-body">
         <span className="note-row-source-line">
-          <span className={'note-row-swatch' + (blank ? ' is-blank' : '')} style={swatchBg ? { background: swatchBg } : undefined} />
+          {/* intuit-fix #72: the colour draws the bar by the marked words below; the dot stays only with no words quoted */}
+          {anchorText ? null : <span className={'note-row-swatch' + (blank ? ' is-blank' : '')} style={swatchBg ? { background: swatchBg } : undefined} />}
           {segments.length > 0 ? (
             <span className="note-row-source">
               {segments.map((seg, i) => (
@@ -81,8 +87,8 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
           ? <Exp text={bodyText} threshold={160} className="note-row-preview note-row-preview-expandable" tapToToggle={true} />
           : <span className="note-row-preview">{bodyText}</span>)}
         {anchorText && (Exp && anchorText.length > 160
-          ? <Exp text={anchorText} threshold={160} className="note-row-anchor note-row-anchor-expandable" tapToToggle={true} />
-          : <span className="note-row-anchor">{anchorText}</span>)}
+          ? <Exp text={anchorText} threshold={160} className={'note-row-anchor note-row-anchor-expandable' + (swatchBg ? ' is-marked' : '')} tapToToggle={true} />
+          : <span className={'note-row-anchor' + (swatchBg ? ' is-marked' : '')}>{anchorText}</span>)}
         {noteNbs.length > 0 && (
           <span className="note-row-tags">
             {noteNbs.slice(0, 2).map(nb => (

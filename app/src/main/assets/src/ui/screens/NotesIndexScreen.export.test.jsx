@@ -70,6 +70,10 @@ describe('NotesIndexScreen Share as text', () => {
     drillInto(utils, 'Devotional');
     fireEvent.click(utils.getByRole('button', { name: 'Notebook options' }));
     expect(menuLabels()).toEqual(['Share as text', 'Rename', 'Colour', 'Delete notebook']);
+    // intuit-fix #72: Colour wears a palette, not the sparkle What's new uses
+    const colourRow = [...document.querySelectorAll('.ui-sheet .ui-row-press')].find((b) => b.textContent.includes('Colour'));
+    expect(colourRow.querySelector('svg[data-icon]').getAttribute('data-icon')).toBe('palette');
+    expect(colourRow.querySelector('svg circle')).not.toBeNull();   // drawn, not the info fallback's lone circle + line
     fireEvent.click([...document.querySelectorAll('.ui-sheet .ui-row-press')][0]);
     expect(shareNotesExport).toHaveBeenCalledTimes(1);
     const arg = vi.mocked(shareNotesExport).mock.calls[0][0];
