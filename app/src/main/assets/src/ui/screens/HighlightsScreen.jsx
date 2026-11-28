@@ -12,6 +12,7 @@ import { ListSearch, ListLine } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
+import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { copyNow } from '../../utils/copy-share.js';
 import { snapshotGroups, offerUndoRemoved } from '../../utils/annotation-undo.js';
 
@@ -166,6 +167,7 @@ export function HighlightsScreen(props) {
   var _tf = useState('all'); var typeFilter = _tf[0]; var setTypeFilter = _tf[1];
   var _cf = useState(null); var colorFilter = _cf[0]; var setColorFilter = _cf[1];
   var _mn = useState(null); var menuMark = _mn[0]; var setMenuMark = _mn[1];
+  var _tr = useState(null); var toRemove = _tr[0]; var setToRemove = _tr[1];
 
   /* One walk of the store and one source label per mark per store version (sweep W69): a fresh
      _collectMarks() per render kept both memos below from ever holding, and the search and every
@@ -243,7 +245,7 @@ export function HighlightsScreen(props) {
 
   var TYPES = [['all', 'All'], ['highlight', 'Highlighter'], ['underline', 'Underline'], ['squiggle', 'Squiggle']];
 
-  // intuit-fix #25: the row ⋯. Remove is one tap with Undo, as the reader's own chip does; a mark that holds a note
+  // intuit-fix #25: the row ⋯. Remove asks first and then offers Undo, as the chip in the text does (hub 03:28); a mark that holds a note
   // goes with its note (Notes), so here it says so instead of offering Remove.
   function removeMark(m) {
     var gone = snapshotGroups([m.groupId]);
@@ -255,7 +257,7 @@ export function HighlightsScreen(props) {
     { id: 'open', icon: 'book', label: 'Open in the text', onSelect: function() { var m = menuMark; setMenuMark(null); navigate(m); } },
     { id: 'copy', icon: 'copy', label: 'Copy the words', onSelect: function() { var m = menuMark; setMenuMark(null); copyMarkWords(m.text); } },
   ].concat(menuHasNote ? [] : [
-    { id: 'remove', icon: 'trash', label: 'Remove highlight', danger: true, onSelect: function() { var m = menuMark; setMenuMark(null); removeMark(m); } },
+    { id: 'remove', icon: 'trash', label: 'Remove highlight', danger: true, onSelect: function() { var m = menuMark; setMenuMark(null); setToRemove(m); } },
   ]) : [];
 
   return (
@@ -308,6 +310,9 @@ export function HighlightsScreen(props) {
           actions={menuActions}>
           {menuHasNote ? <p className="hlx-sheet-note">It holds a note, so it goes when the note does. Delete the note in Notes to remove both.</p> : null}
         </ActionSheet>
+        <ActionSheet open={!!toRemove} onClose={function() { setToRemove(null); }} portal title="Remove this highlight?"
+          sub={toRemove ? ['The words stay in the text.', uncoveredLine([toRemove.groupId], AnnotationStore)].filter(Boolean).join(' ') : ''}
+          confirm={{ label: 'Remove', danger: true, onConfirm: function() { var m = toRemove; setToRemove(null); if (m) removeMark(m); } }} />
       </div>
     </ScreenLayout>
   );

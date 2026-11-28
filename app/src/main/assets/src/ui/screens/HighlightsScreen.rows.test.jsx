@@ -59,10 +59,13 @@ describe('HighlightsScreen — a ⋯ on every row (intuit-fix #25)', () => {
     const labels = [...document.querySelectorAll('.action-sheet-item, [role="dialog"] button')].map((b) => b.textContent.trim());
     expect(labels).toEqual(expect.arrayContaining(['Open in the text', 'Copy the words', 'Remove highlight']));
   });
-  it('Remove takes the mark away and offers Undo', () => {
+  it('Remove asks first, as the chip in the text does (hub 03:28), then takes the mark away and offers Undo', () => {
     show();
     fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[1]);
     fireEvent.click(screen.getByText('Remove highlight'));
+    expect(removed).toEqual([]);
+    expect(screen.getByText('Remove this highlight?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(removed).toEqual(['g1']);
     const toast = document.getElementById('vot-toast-mark-removed');
     expect(toast && toast.textContent).toContain('Highlight removed');
