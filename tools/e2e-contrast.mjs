@@ -486,7 +486,13 @@ async function runTheme(theme) {
       await tab('Library'); await tap(re); await sleep(900); await top(); await stop(`lib-${id}`);
       if (id === 'progress') { await scrollTo('end'); await stop('lib-progress-2'); return; }
       if (await click('.screen-scroll .ui-row-menu, .screen-scroll [aria-label$="options"], .screen-scroll [aria-label^="More"]')) { await sleep(900); await stop(`lib-${id}-menu`); await esc(); }
-      if (id === 'highlights' && await click('[aria-label="Colour"]')) { await sleep(900); await stop('lib-highlights-colour'); await esc(); }
+      // CI 46197307522 + 46198183177: the row menus (#25) run first now, and after them this step read the audio bar's
+      // number over a highlight's fill (2.31 and 1.54:1) on the runner only; here it passes. Colour has been a row of
+      // chips on the page since the filter redesign (a role=group), so the click opened nothing: it centred the group and
+      // measured the list again. The step now needs a Colour control that opens something; the shot keeps the state
+      // after a row menu closes, so the runner's picture can be looked at (ci.yml uploads the shots).
+      if (id === 'highlights' && SHOTS) await page.screenshot({ path: resolve(SHOTS, `${theme}-lib-highlights-after-menu.png`) });
+      if (id === 'highlights' && await click('button[aria-label="Colour"], [aria-haspopup][aria-label="Colour"]')) { await sleep(900); await stop('lib-highlights-colour'); await esc(); }
       if (id === 'notes') {   // with a notebook, Notes opens on Notebooks: a notebook, then All notes
         if (await click('.screen-scroll .ui-row-press, .screen-scroll .ui-row-main, .screen-scroll .ui-row', 'steadfast')) { await sleep(900); await top(); await stop('lib-notebook'); await esc(); await sleep(400); }
         if (await click('button, [role="tab"]', '^all notes')) { await sleep(900); await top(); await stop('lib-notes-all'); }

@@ -663,7 +663,18 @@ jobs:
         # against what is painted under it (4.5:1, large text and control graphics 3:1); literal dark-theme colours
         # in light, an unreached stop or a wrong theme-color meta fail. Excepted sites are listed at the top of the
         # file with their reasons. ~TIMING.
-        run: npm run e2e:contrast
+        run: npm run e2e:contrast -- --shots e2e-shots/contrast
+
+      - name: Keep the contrast walk's pictures
+        # A reading that fails here and passes on a desk cannot be judged from its numbers (11-28: the audio bar's
+        # number over a highlight's fill, on the runner only). One frame per stop and theme, three days.
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: contrast-walk-shots
+          path: e2e-shots/contrast/
+          retention-days: 3
+          if-no-files-found: ignore
 
       - name: The app never calls itself official (never-official walk)
         # tools/e2e-never-official.mjs (vot-ui task-0211, 2026-11-18; Corbin: "It should NEVER look like it's
