@@ -1296,7 +1296,10 @@ export function createBackupFlow(ctx) {
   });
 
   // The wipe itself. clearAllPersonalData (below) runs it with every live writer frozen.
-  const _wipeAllPersonalData = async () => {
+  /** @param {{ removeAudio?: () => (void | Promise<void>) }} [opts] removeAudio: the confirm's switch was on (held4):
+   *  downloaded recordings and kept songs go too (downloaded-audio.js's clearDownloadedAudio, passed in so this module
+   *  stays clear of the audio store) */
+  const _wipeAllPersonalData = async (opts) => {
     // W8: whether the library database went (the other tabs' fence stays up if it did).
     let libraryDeleted = false;
     // v033: a user-data delete the browser is still running when the wait ends.
@@ -1359,6 +1362,10 @@ export function createBackupFlow(ctx) {
       // the rest. Taken only now, like the copies below: a wipe that did not finish keeps the memos the journal may still
       // need to recover. Best-effort; a no-op on web, which keeps no memos on the device.
       try { PlatformBridge.nativeClearRecordings(); } catch (_e) { /* best-effort native memo wipe */ }
+      // held4 (Corbin 11-28, the hub's ruling): "all" means all. With the confirm's switch on (its default), the
+      // downloaded recordings and kept songs go too, the index and the stored bytes (downloaded-audio.js); off, they
+      // stay and keep playing. Taken only now, like the memos: a wipe that did not finish leaves them.
+      if (opts && typeof opts.removeAudio === 'function') { try { await opts.removeAudio(); } catch (_e) { /* best-effort */ } }
       // datasafe 10-05: the automatic snapshots copy the data being cleared; they
       // go with it (the phone app keeps them outside the database, so the deletes
       // above did not reach them).
@@ -1436,7 +1443,8 @@ export function createBackupFlow(ctx) {
   // Runs via _runLockedBackupOperation (mutex + cross-tab lock live there).
   // v04-02: the persist sink AND every store write stay frozen from before the
   // deletes until the reload, so nothing still in memory can recreate the data.
-  const clearAllPersonalData = () => _withLiveWritersFrozen(_wipeAllPersonalData, { fenceStores: true });
+  /** @param {{ removeAudio?: () => (void | Promise<void>) }} [opts] */
+  const clearAllPersonalData = (opts) => _withLiveWritersFrozen(() => _wipeAllPersonalData(opts), { fenceStores: true });
 
   return {
     _scheduleBackupReload,

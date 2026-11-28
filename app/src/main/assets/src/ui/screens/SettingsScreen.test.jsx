@@ -958,6 +958,53 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
     await vi.waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
   });
 
+  /* held4 (Corbin 11-28, the hub's ruling on "Clear all leaves downloaded audio"): "all" means all, and the reader
+     sees the cost first. With downloads on the phone the confirm gains one switch, on by default, naming them and
+     their real size; with none, the sheet is as it was. */
+  describe('the downloaded-audio switch (held4)', () => {
+    const downloads = (on = true) => {
+      vi.spyOn(OfflineAudio, 'available').mockReturnValue(on);
+      vi.spyOn(OfflineAudio, 'native').mockReturnValue(false);
+      vi.spyOn(OfflineAudio, 'items').mockReturnValue(on ? [{ url: 'u1', key: 'k', title: 'Letter 1', bytes: 1.2e9 }] : []);
+      vi.spyOn(OfflineAudio, 'totalBytes').mockReturnValue(on ? 1.2e9 : 0);
+      vi.spyOn(OfflineAudio, 'songItems').mockReturnValue([]);
+      return vi.spyOn(OfflineAudio, 'remove').mockImplementation(() => {});
+    };
+    afterEach(() => { vi.restoreAllMocks(); });
+    const sw = () => screen.queryByRole('switch', { name: /^Downloaded audio/ });
+
+    it('with nothing downloaded there is no switch', () => {
+      downloads(false);
+      openWipeDialog();
+      expect(sw()).toBeNull();
+      expect(screen.getByRole('dialog').textContent).not.toMatch(/Downloaded audio/);
+    });
+
+    it('with downloads it is on by default, names their size, and the words say they go', async () => {
+      const remove = downloads(true);
+      openWipeDialog();
+      expect(sw()).toBeTruthy();
+      expect(sw().checked).toBe(true);
+      expect(screen.getByRole('dialog').textContent).toContain('Downloaded audio · 1.2 GB');
+      expect(screen.getByRole('dialog').textContent).toContain('Downloaded audio goes too.');
+      fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } });
+      fireEvent.click(screen.getByText('Delete everything'));
+      await vi.waitFor(() => expect(remove).toHaveBeenCalledWith(['*']));
+    });
+
+    it('turned off, the words say they stay, and the wipe leaves them', async () => {
+      const remove = downloads(true);
+      openWipeDialog();
+      fireEvent.click(sw());
+      expect(sw().checked).toBe(false);
+      expect(screen.getByRole('dialog').textContent).toContain('Downloaded audio stays and keeps playing.');
+      fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } });
+      fireEvent.click(screen.getByText('Delete everything'));
+      await vi.waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
+      expect(remove).not.toHaveBeenCalled();
+    });
+  });
+
   it('reports a failed personal-data deletion as failure and does not reload', async () => {
     // A failed delete (onerror). A blocked one is still running, not failed (sweep v033:
     // backup-flow.test.js). The library's own delete: when only the media's fails, the

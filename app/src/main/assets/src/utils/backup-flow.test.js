@@ -18,6 +18,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createBackupFlow, _savedBackupToast } from './backup-flow.js';
 import { IDBFactory } from 'fake-indexeddb';
 import { readMergeUndo, MERGE_RESULT_KEY } from './merge-undo.js';
+// held4: Clear all's downloaded-audio switch passes the remover in; the store side is downloaded-audio.test.js
+const clearDownloadedAudio = vi.fn(async () => {});
 import { writeContainer, readContainer, isContainerMagic } from './backup-container.js';
 import { validateImportEnvelope, isNewerBackup } from './import-validators.js';
 import { summarizeBackupManifest, formatVerifyReport, describeBackupKinds } from './backup-verify.js';
@@ -782,6 +784,31 @@ describe('Clear All Personal Data', () => {
     expect(lastToast()).toBe('All personal data cleared. Reloading…');
     vi.advanceTimersByTime(600);
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  /* held4 (Corbin 11-28, the hub's ruling): "all" means all. The confirm's switch, on by default, takes the downloaded
+     recordings and kept songs too; off, they stay. Taken only once the databases went, like the voice memos. */
+  it('with the switch on, downloaded audio and kept songs go too; off (or not offered), they stay', async () => {
+    clearDownloadedAudio.mockClear();
+    await createBackupFlow(ctx).clearAllPersonalData({ removeAudio: clearDownloadedAudio });
+    expect(clearDownloadedAudio).toHaveBeenCalledTimes(1);
+    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    clearDownloadedAudio.mockClear();
+    await createBackupFlow(ctx).clearAllPersonalData({});
+    await createBackupFlow(ctx).clearAllPersonalData();
+    expect(clearDownloadedAudio).not.toHaveBeenCalled();
+  });
+
+  it('a failed wipe leaves the downloaded audio where it was', async () => {
+    clearDownloadedAudio.mockClear();
+    globalThis.indexedDB.deleteDatabase.mockImplementation((name) => {
+      const req = {};
+      queueMicrotask(() => (name === 'votreader' ? req.onerror() : req.onsuccess()));
+      return req;
+    });
+    await createBackupFlow(ctx).clearAllPersonalData({ removeAudio: clearDownloadedAudio });
+    expect(lastToast()).toBe('Clear did not finish. Please try again.');
+    expect(clearDownloadedAudio).not.toHaveBeenCalled();
   });
 
   it('deletes the snapshots and the weekly copies in Downloads, and a weekly copy turned off stays off (vs3)', async () => {

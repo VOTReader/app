@@ -57,9 +57,9 @@ const RELEASE = /^https:\/\/github\.com\/VOTReader\/votreader-assets\/releases\/
 const SIZE_LOOKUPS = 4;
 const PROGRESS_MS = 250;
 /** What is saved, kept beside the cache and read synchronously at boot (section 7 item 18). Not in backups. */
-const INDEX_KEY = 'vot.offlineAudioIndex';
+export const INDEX_KEY = 'vot.offlineAudioIndex';
 /** The queue, paused and the batch's counts, so a reload or a closed tab finds them again (brief section 7 item 11). */
-const QUEUE_KEY = 'vot.offlineAudioQueue';
+export const QUEUE_KEY = 'vot.offlineAudioQueue';
 /** Quick retries of a failed fetch (the phone app's RETRY_DELAYS); then it moves to the "will try again" list. */
 const RETRY_MS = [5000, 20000, 60000];
 /** The "will try again" list's gaps: growing, capped at 30 min. */

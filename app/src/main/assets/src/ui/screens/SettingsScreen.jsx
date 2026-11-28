@@ -6,6 +6,7 @@ import { settingsGlance, daysAgo } from '../../utils/settings-glance.js';
 import { letterVoiceOptions } from './AudioLibraryScreen.jsx';
 import { createBackupFlow } from '../../utils/backup-flow.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
+import { downloadedAudioSummary, downloadedAudioWords, clearDownloadedAudio } from '../../utils/downloaded-audio.js';
 import { canTell, networkType } from '../../utils/download-gate.js';
 import { OfflineLibraryStatus, OfflineLibraryReady } from '../components/OfflineLibraryBanner.jsx';
 import { useBuildInfo, versionWords } from '../components/about-parts.jsx';
@@ -1041,7 +1042,16 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // self-registers with the modal registry — the same pattern NoteSheet /
   // ConfirmStrip use — so the single dispatcher dismisses the DIALOG first.
   // The legacy window.__closeSheet system is deliberately NOT involved.
-  const closeWipe = () => { setWipeConfirm(false); setWipeText(''); };
+  const closeWipe = () => { setWipeConfirm(false); setWipeText(''); setWipeAudio(true); };
+  // held4: the wipe dialog's downloaded-audio switch (on by default) and what it covers, read live while it is open
+  const [wipeAudio, setWipeAudio] = React.useState(true);
+  React.useSyncExternalStore(
+    React.useCallback((cb) => (wipeConfirm ? OfflineAudio.subscribe(cb) : () => {}), [wipeConfirm]),
+    () => (wipeConfirm ? OfflineAudio.getVersion() : 0)
+  );
+  const wipeAudioSum = wipeConfirm ? downloadedAudioSummary() : null;
+  const wipeAudioWords = wipeAudioSum ? downloadedAudioWords(wipeAudioSum) : null;
+  const wipeAll = () => clearAllPersonalData(wipeAudioWords && wipeAudio ? { removeAudio: clearDownloadedAudio } : {});
   useModalRegistry({ id: 'settings-wipe-dialog', dismiss: closeWipe, active: wipeConfirm });
   // [13] focus traps: Tab must not walk out of an open dialog into the
   // inert page behind it. One trap per dialog, engaged by the same flag
@@ -1783,8 +1793,23 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <div className="note-sheet ws3-dialog" ref={wipeTrapRef} role="dialog" aria-modal="true" aria-labelledby="settings-wipe-title" aria-describedby="settings-wipe-text" onClick={(e) => e.stopPropagation()}>
               <h2 className="ws3-dialog-title" id="settings-wipe-title">Delete all your data?</h2>
               <p className="ws3-dialog-text" id="settings-wipe-text">
-                This removes every note, highlight, notebook, journal entry, bookmark, link, reading mark, history record and saved tab, the search cache and the automatic copies of your data{weekly && weekly.supported ? ', including the weekly copies in Downloads/VOTReader' : ''}. Settings go back to their defaults. This cannot be undone.
+                This removes every note, highlight, notebook, journal entry, bookmark, link, reading mark, history record and saved tab{wipeAudioSum && wipeAudioSum.webSongs ? ', the songs kept on this phone' : ''}, the search cache and the automatic copies of your data{weekly && weekly.supported ? ', including the weekly copies in Downloads/VOTReader' : ''}.{wipeAudioWords ? ' ' + (wipeAudio ? wipeAudioWords.goes : wipeAudioWords.stays) : ''} Settings go back to their defaults. This cannot be undone.
               </p>
+              {/* held4 (Corbin 11-28, the hub's ruling): "all" means all, and the reader sees the cost first. With downloads
+                  on the phone, one switch, on by default, with their real size; with none, the dialog is as it was. */}
+              {wipeAudioWords ? (
+                <div className="settings-row ws3-wipe-audio">
+                  <div className="settings-row-head">
+                    <SetRowText label={wipeAudioWords.label} />
+                    <label className="settings-toggle">
+                      <input type="checkbox" role="switch" checked={wipeAudio} aria-checked={wipeAudio} aria-label={wipeAudioWords.label}
+                        onChange={() => setWipeAudio((v) => !v)} />
+                      <div className="settings-toggle-track" />
+                      <div className="settings-toggle-thumb" />
+                    </label>
+                  </div>
+                </div>
+              ) : null}
               {/* WS3 settings (st-wipe): Back up first, inside the dialog; the dialog stays open while it runs. */}
               <UiButton wide icon="dl" className="ws3-dialog-backup" disabled={backupBusy}
                 onClick={() => { setWipeBackup(null); _runLockedBackupOperation(async () => { setWipeBackup((await exportPersonalData()) ? 'saved' : 'none'); }); }}>Back up first</UiButton>
@@ -1806,12 +1831,12 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 placeholder="Type DELETE to confirm"
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setWipeText(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && wipeOk && !backupBusy) { closeWipe(); _runLockedBackupOperation(clearAllPersonalData); } }}
+                onKeyDown={(e) => { if (e.key === 'Enter' && wipeOk && !backupBusy) { closeWipe(); _runLockedBackupOperation(wipeAll); } }}
               />
               <div className="ui-btn-row">
                 <UiButton onClick={() => { closeWipe(); }}>Cancel</UiButton>
                 <UiButton danger disabled={!wipeOk || backupBusy}
-                  onClick={() => { if (!wipeOk || backupBusy) return; closeWipe(); _runLockedBackupOperation(clearAllPersonalData); }}>Delete everything</UiButton>
+                  onClick={() => { if (!wipeOk || backupBusy) return; closeWipe(); _runLockedBackupOperation(wipeAll); }}>Delete everything</UiButton>
               </div>
             </div>
           </div>
