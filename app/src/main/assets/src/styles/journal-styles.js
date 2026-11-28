@@ -406,6 +406,8 @@
   // The bottom bar: Insert (gold) + Photo, Voice, Excerpt, above the system bar and any player.
   R('.jrn-ebar { position: fixed; left: 0; right: 0; bottom: calc(max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); z-index: 40; display: flex; gap: var(--sp-2); padding: 10px 12px 12px; background: var(--bg); border-top: 1px solid var(--hairline); overflow-x: auto; }');
   R('.jrn-ebar .ui-btn { flex: 0 0 auto; gap: 6px; }');
+  // intuit-fix #68: at large text the bar still scrolls; its far edge fades so a cut button reads as more, not broken.
+  R('.vot-large-text .jrn-ebar { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }');
   // Insert: ten tiles in four groups, one view.
   R('.jrn-ins-groups { padding: 0 0 var(--sp-5); overflow-y: auto; }');
   // POL1: the mock's sheet: grabber on top, the gutter at the sides, tiles the sheet's full width.

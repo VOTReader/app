@@ -1509,7 +1509,8 @@ export function JournalEditorScreen(props) {
           <button type="button" className="ui-btn is-primary is-small jrn-ebar-insert" onClick={openInsertSheet}><UiIcon name="plus" size="sm" />Insert</button>
           <button type="button" className="ui-btn is-small" onClick={handleInsertImage}><UiIcon name="img" size="sm" />Photo</button>
           <button type="button" className="ui-btn is-small" onClick={handleInsertAudio}><UiIcon name="mic" size="sm" />Voice</button>
-          <button type="button" className="ui-btn is-small" onClick={function() { openJournalLinkPicker('excerpt', handleBlockInsert); }}><UiIcon name="quote" size="sm" />Excerpt</button>
+          {/* intuit-fix #68: Excerpt is an icon with its name, so the four fit at 360 px (it is also inside Insert) */}
+          <button type="button" className="ui-btn is-small jrn-ebar-excerpt" aria-label="Excerpt" title="Excerpt" onClick={function() { openJournalLinkPicker('excerpt', handleBlockInsert); }}><UiIcon name="quote" size="sm" /></button>
         </div>
       )}
       {showEntryMenu && storedEntry && (

@@ -23,6 +23,7 @@ import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'Indexed
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
+import { JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
@@ -656,6 +657,23 @@ describe('JournalEditorScreen — P1-7: blank entries prune on exit', () => {
     unmount();
     const saved = JournalStore.get(entry.id);
     expect(saved.blocks.find((b) => b.type === 'audio').caption).toBe('Morning walk');
+  });
+
+  /* intuit-fix #68: the bar's fourth tool sat half off-screen ("Exc…"), and a voice note's delete was a trash can
+     where every other block wears an ×. */
+  it('(intuit-fix #68) the bar\'s Excerpt is an icon with its name; every block deletes with the same ×', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'a' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const ex = document.querySelector('.jrn-ebar-excerpt');
+    expect(ex.getAttribute('aria-label')).toBe('Excerpt');
+    expect(ex.textContent).toBe('');
+    const blockX = document.querySelector('.jrn-block-del-btn svg').innerHTML;
+    const had = window.JournalMediaStore;
+    window.JournalMediaStore = { objectUrl: () => Promise.resolve('blob:memo'), get: () => Promise.resolve(null) };
+    try {
+      await act(async () => { render(<JournalAudioBlock mediaId="m1" duration={3} editable onRequestDelete={() => {}} />); });
+      expect(document.querySelector('.jrn-aud-delete svg').innerHTML).toBe(blockX);
+    } finally { window.JournalMediaStore = had; }
   });
 
   it('the prune clears a stale JRNL-1 draft for the removed entry', () => {
