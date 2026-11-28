@@ -1241,7 +1241,7 @@ describe('SelectionToolbar — Repeat', () => {
     const row = /** @type {HTMLElement} */ (tb.querySelector('.rd-pair'));
     const btn = /** @type {HTMLButtonElement} */ (row.querySelector('.sel-repeat-btn'));
     expect(btn).not.toBeNull();
-    expect(btn.textContent.trim()).toBe('Repeat');
+    expect(btn.textContent.trim()).toBe('Play 3 times');   // intuit-fix #47: says what it does
     expect(btn.getAttribute('aria-label')).toBe('Repeat this passage 3 times');
     expect([...row.querySelectorAll('button')].map((b) => b.className)).toEqual(['rd-pair-btn sel-listen-btn', 'rd-pair-btn sel-repeat-btn']);
     act(() => { fire(btn, 'click'); });
@@ -1828,13 +1828,13 @@ describe('SelectionToolbar — the Scripture Web door', () => {
     expect(document.querySelector('.sel-toolbar')).toBeNull();
   });
 
-  it('a letter: "Its Scriptures", for the page\'s own letter', async () => {
+  it('a letter: "Scriptures it cites", for the page\'s own letter (intuit-fix #47)', async () => {
     const open = vi.fn(() => true);
     /** @type {any} */ (window).__openScriptureWeb = open;
     const c = readingContainer('letter:the-wide-path:4', 'Enter by the narrow gate');
     mount();
     const btn = door(await raise(c, 0, 9));
-    expect(btn.textContent.trim()).toBe('Its Scriptures');
+    expect(btn.textContent.trim()).toBe('Scriptures it cites');
     act(() => { btn.click(); });
     expect(open).toHaveBeenCalledWith('this-letter');
   });
@@ -1929,7 +1929,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
       mount();
       const tb = await raise(c, 0, 22);
       const web = /** @type {HTMLButtonElement} */ (tb.querySelector('[data-door="web"]'));
-      expect(web.textContent.trim()).toBe('Its Scriptures');
+      expect(web.textContent.trim()).toBe('Scriptures it cites');
       act(() => { web.click(); });
       expect(open).toHaveBeenCalledWith('this-letter');
     } finally { delete /** @type {any} */ (window).__openScriptureWeb; }

@@ -88,8 +88,9 @@ function webDoorOf(selInfo) {
     return open(start, { check: true }) ? { start, label: 'Show in Scripture Web' } : null;
   }
   if (/^(letter|wtlb):/.test(key)) {
-    // r-sel: "Its Scriptures", half the pair row; it reads for a letter and an Answers topic alike
-    return open('this-letter', { check: true }) ? { start: 'this-letter', label: 'Its Scriptures' } : null;
+    // r-sel: half the pair row; it reads for a letter and an Answers topic alike. intuit-fix #47: "Scriptures it cites"
+    // says what opens (was "Its Scriptures")
+    return open('this-letter', { check: true }) ? { start: 'this-letter', label: 'Scriptures it cites' } : null;
   }
   return null;
 }
@@ -1472,7 +1473,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onBookmarkReque
             <button type="button" className="rd-pair-btn sel-listen-btn" onClick={handleListen}><UiIcon name="play" filled /><span>Listen from here</span></button>
           )}
           {selInfo.listen && selInfo.repeat && (
-            <button type="button" className="rd-pair-btn sel-repeat-btn" onClick={handleRepeat} aria-label={'Repeat this passage ' + REPEAT_TIMES + ' times'}><UiIcon name="repeat" /><span>Repeat</span></button>
+            <button type="button" className="rd-pair-btn sel-repeat-btn" onClick={handleRepeat} aria-label={'Repeat this passage ' + REPEAT_TIMES + ' times'}><UiIcon name="repeat" /><span>{'Play ' + REPEAT_TIMES + ' times'}</span></button>
           )}
           {webDoor && (
             <button type="button" className="rd-pair-btn sel-web-btn" data-door="web" onClick={handleWeb}><UiIcon name="web" /><span>{webDoor.label}</span></button>
