@@ -39,8 +39,6 @@
 
 /** Parts a merge never writes: the phone's own setup (rule 9). */
 export const MERGE_PHONE_ONLY = Object.freeze(['vot-garden-pos', 'vot-home-order', 'vot-library-order', 'vot-note-default', 'vot-prophecy-cards']);
-/** Parts rebuilt from the merged data, never merged (rule 11). */
-export const MERGE_REBUILT = Object.freeze(['vot-journal-index']);
 /** vot-state's session fields, always the phone's (rule 9). */
 const SESSION_FIELDS = ['tabs', 'activeTabIdx', 'theme', 'settings', 'activeReadKey'];
 const HISTORY_CAP = 2000;        // history-store.js
