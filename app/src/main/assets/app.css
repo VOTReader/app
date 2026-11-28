@@ -1485,6 +1485,7 @@
       /* sweep item 6: a status at the head's right (the sleep timer's "Off" / time left) keeps clear of the close x, not on its hit box */
       .np-sheet > .sheet-handle-row + .np-sheet-head:has(> .np-sheet-status, > .np-sheet-link) { padding-right: 56px; }
       .np-sheet-head > .np-sheet-link { align-self: flex-start; margin-top: calc(var(--ts-sheet) * 0.625 - 22px); }
+      .np-upnext-foot { display: flex; justify-content: center; margin-top: var(--sp-2); }
       .np-chips, .np-grid { display: grid; gap: var(--sp-2); grid-template-columns: repeat(var(--np-cols, 3), minmax(0, 1fr)); }
       .np-sleep-mins { --np-cols: 4; }
       .np-sleep-ends { --np-cols: 2; margin-top: var(--sp-2); }

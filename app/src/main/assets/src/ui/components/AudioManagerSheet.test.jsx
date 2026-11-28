@@ -885,6 +885,17 @@ describe('AudioManagerSheet — Up next editing (L3)', () => {
     expect(upcomingTitles()).toEqual(['The Wide Path', 'The Seventh Day', 'Grafted In']);
   });
 
+  it('Clear upcoming sits at the foot, under the list, away from the sheet\'s × (walk #53)', () => {
+    startCollection();
+    openSheet();
+    openUpNext();
+    const clear = within(upNext()).getByRole('button', { name: 'Clear upcoming' });
+    expect(clear.closest('.np-sheet-head')).toBeNull();
+    const list = upNext().querySelector('.np-upnext-list');
+    expect(list.compareDocumentPosition(clear) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(clear.textContent).toBe('Clear upcoming');
+  });
+
   it('the Undo goes after 5 seconds', () => {
     vi.useFakeTimers();
     startCollection();

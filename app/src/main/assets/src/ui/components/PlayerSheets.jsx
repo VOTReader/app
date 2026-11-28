@@ -432,7 +432,6 @@ export function UpNextSheet({ state, onClose }) {
   return (
     <PlayerSheet
       id="np-upnext" title="Up next" sub={sub} onClose={onClose} className="np-upnext-sheet audio-manager-queue"
-      aside={upcoming > 0 && !restoring ? <button type="button" className="np-sheet-link" aria-label="Clear upcoming" onClick={clear}>Clear</button> : null}
     >
       <div className="np-upnext-now" aria-current="true">
         <span className="np-upnext-now-copy">
@@ -471,6 +470,10 @@ export function UpNextSheet({ state, onClose }) {
         }}>{'Show ' + Math.min(QUEUE_PAGE, queue.length - to) + ' later'}</button>
       ) : null}
       {upcoming > 0 && !restoring ? <p className="np-sheet-note np-upnext-note">Drag the handle to reorder. Tap × to take one out.</p> : null}
+      {/* At the foot, under what it clears, a thumb's width from nothing (walk #53: it sat beside the sheet's ×). */}
+      {upcoming > 0 && !restoring ? (
+        <div className="np-upnext-foot"><button type="button" className="np-sheet-link" onClick={clear}>Clear upcoming</button></div>
+      ) : null}
       {upcoming > 0 ? null : <p className="audio-manager-empty">Play a collection to line up more recordings, or choose Play next or Add to queue on any recording.</p>}
       {undo ? (
         <div className="np-undo" role="status">
