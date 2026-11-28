@@ -198,8 +198,8 @@ export function shelfSections(items, readerOf) {
 }
 
 /** Where the next opening of the screen lands: a header's "Choose…" opens the tree at its collection (D3b). */
-let _openAt = /** @type {null | { tab: 'choose' | 'phone', focus?: string | null }} */ (null);
-/** @param {{ tab: 'choose' | 'phone', focus?: string | null }} at */
+let _openAt = /** @type {null | { tab: 'choose' | 'phone', focus?: string | null, pick?: string | null }} */ (null);
+/** @param {{ tab: 'choose' | 'phone', focus?: string | null, pick?: string | null }} at  pick = a letter to come ticked */
 export function openDownloadsAt(at) { _openAt = at; }
 
 /** What is on its way, by the shelf branch it lands in (a collection's volKey, a Bible book's key, 'study'): what is
@@ -371,7 +371,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
           {top}
           <div role="tabpanel" id="dl-tabpanel" aria-labelledby="dl-tab-choose">
             <DownloadQueue off={off} only="failed" />
-            <DownloadChooser key={focus || ''} off={off} bibleAudio={bibleAudio} focus={focus}
+            <DownloadChooser key={focus || ''} off={off} bibleAudio={bibleAudio} focus={focus} pick={(at && at.pick) || null}
               letterReader={letterReader} after={byThemselves} />
           </div>
         </div>

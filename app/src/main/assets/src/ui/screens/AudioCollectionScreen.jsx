@@ -378,6 +378,11 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                 sub: [label, !bible && item.num ? Noun + ' ' + item.num : null, reader, length].filter(Boolean).join(' · '),
                 actions: [
                   ...(opensText ? [{ id: 'open', icon: 'book', label: 'Open the ' + noun, onSelect: openText }] : []),
+                  // Walk #30 (hub 11-28, under Corbin's 11-11 "no individual download button on every letter"): no
+                  // button on the row; the menu opens the one Downloads screen at this collection with the letter ticked.
+                  ...(offline && !bible && !(held && held.state === 'saved') && typeof window.__openDownloads === 'function'
+                    ? [{ id: 'download', icon: 'dl', label: 'Download this ' + noun + '…',
+                      onSelect: () => window.__openDownloads({ tab: 'choose', focus: volKey, pick: volKey + ':' + item.id }, label) }] : []),
                   ...queued.map((q) => ({ id: q.id, icon: q.id === 'next' ? 'next' : 'plus', label: q.id === 'queue' ? 'Add to the end of Up next' : q.text, onSelect: q.onSelect })),
                   ...(starTrack ? [{ id: 'save', icon: 'star', label: starred ? 'Remove from Saved' : 'Save', onSelect: toggleStar }] : []),
                   ...renditions.filter((/** @type {any} */ r) => r !== reading).map((/** @type {any} */ r) => ({

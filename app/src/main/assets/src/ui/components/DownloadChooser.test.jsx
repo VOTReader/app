@@ -56,6 +56,25 @@ const footer = (c) => c.querySelector('.dl-footer');
 const box = (c, name) => within(c).getByRole('checkbox', { name });
 
 describe('Choose: ticks and the footer', () => {
+  it('opened from a letter\'s menu, that letter comes ticked and the footer offers it (walk #30)', () => {
+    const { container } = render(<DownloadChooser off={off} focus="v2" pick="v2:one" />);
+    expect(box(container, 'Letter One').getAttribute('aria-checked')).toBe('true');
+    expect(footer(container).textContent).toMatch(/^1 recording · 7 MB/);
+    expect(within(footer(container)).getByRole('button').textContent).toBe('Download');
+  });
+
+  it('a letter already on the phone comes as it is: nothing to add', () => {
+    off.st.saved.set(U('v2-one'), {});
+    const { container } = render(<DownloadChooser off={off} focus="v2" pick="v2:one" />);
+    expect(box(container, 'Letter One').getAttribute('aria-checked')).toBe('true');
+    expect(footer(container)).toBeNull();
+  });
+
+  it('a volume counts in letters in the tree, as in its confirm (walk #44)', () => {
+    const { container } = render(<DownloadChooser off={off} />);
+    expect(container.querySelector('[data-node="v1"]').textContent).toMatch(/2 letters/);
+  });
+
   it('what is on the phone starts ticked; parents read all, some or none', () => {
     off.st.saved.set(U('v1-warning'), {});
     const { container } = render(<DownloadChooser off={off} />);

@@ -345,6 +345,17 @@ describe('a recordings screen in the phone app: downloads', () => {
     expect(store.download.mock.calls[0][0].map((t) => t.url)).toEqual([URL_OF('idA'), URL_OF('idC1'), URL_OF('idC2')]);
   });
 
+  it('the row menu\'s Download this letter… opens the one Downloads screen at the collection with that letter ticked (walk #30; Corbin 11-11: no download on rows)', () => {
+    fakeStore();
+    window.__openDownloads = vi.fn();
+    renderScreen('one');
+    expect(document.querySelector('.offline-row')).toBeNull();
+    openMenu('Letter C');
+    expect(sheetRows().filter((t) => /download/i.test(t))).toEqual(['Download this letter…']);
+    pick('Download this letter…');
+    expect(window.__openDownloads).toHaveBeenCalledWith({ tab: 'choose', focus: 'one', pick: 'one:letter-c' }, 'Volume One');
+  });
+
   it('the sheet\'s Voice picks the reading to download, and Open Downloads opens the tree at the collection', () => {
     const store = fakeStore();
     store.sizeOf = () => 5e6;

@@ -225,7 +225,7 @@ function GroupRow({ node, noun, wanted, off, open, onOpen, onBox, sub, level, ch
   const s = statsOf(off, node.units);
   const state = checkState(node, wanted);
   // listen.html au-dlpick: a collection ticked whole says "All 29 recordings · 238 MB".
-  const line = sub != null ? sub : (state === 'all' && s.count > 1 && noun === 'recording' ? 'All ' : '') + statsLine(s, noun);
+  const line = sub != null ? sub : (state === 'all' && s.count > 1 && noun !== 'chapter' ? 'All ' : '') + statsLine(s, noun);
   const removing = node.units.filter((u) => !wanted.has(u.id) && unitHeld(off, u)).length;
   const panel = 'dl-panel-' + node.id.replace(/[^a-z0-9]+/gi, '-');
   return (
@@ -573,12 +573,12 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
 
 /**
  * The Choose tab.
- * @param {{ off: any, bibleAudio?: string, focus?: string | null, letterReader?: string, after?: any }} props
+ * @param {{ off: any, bibleAudio?: string, focus?: string | null, pick?: string | null, letterReader?: string, after?: any }} props
  *   bibleAudio = Settings' Bible Audio choice (the edition chip picked first); focus = a collection or edition volKey
  *   to open the tree at (a header's "Choose…"); letterReader = Settings' Letter Voice, the voice a download takes
  *   unless its own sheet names another (W3b); after = what sits above the foot bar (the By themselves group)
  */
-export function DownloadChooser({ off, bibleAudio, focus, letterReader, after = null }) {
+export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null, letterReader, after = null }) {
   const lengthsStore = typeof AudioLengths !== 'undefined' ? AudioLengths.lengthsStore : null;
   useStoreVersion(lengthsStore);
   React.useEffect(() => {
@@ -614,7 +614,9 @@ export function DownloadChooser({ off, bibleAudio, focus, letterReader, after = 
 
   // The ticks: what is held now, with the listener's changes over it (so a download finishing keeps its tick, and an
   // edit the phone has caught up with changes nothing).
-  const [edits, setEdits] = React.useState(() => /** @type {Map<string, boolean>} */ (new Map()));
+  // Opened from a letter's row menu (walk #30, "Download this letter…"), that letter comes ticked; one already on the
+  // phone settles at once below, so nothing is offered twice.
+  const [edits, setEdits] = React.useState(() => /** @type {Map<string, boolean>} */ (pickUnit ? new Map([[pickUnit, true]]) : new Map()));
   const base = initialWanted(off, allUnits);
   const wanted = new Set(base);
   for (const [id, on] of edits) { if (on) wanted.add(id); else wanted.delete(id); }
@@ -723,7 +725,7 @@ export function DownloadChooser({ off, bibleAudio, focus, letterReader, after = 
               const at = pre && col.units[0] && col.units[0].id === pre ? 0 : 1;
               return (
                 <div key={col.id} data-node={col.id}>
-                  <GroupRow node={col} noun="recording" wanted={wanted} off={off} level={1}
+                  <GroupRow node={col} noun={col.noun || 'recording'} wanted={wanted} off={off} level={1}
                     open={open.has(col.id)} onOpen={() => flip(col.id)} onBox={() => setWanted(toggleNode(col, wanted))}>
                     {col.units.map((u, i) => unitRow(u, i + at))}
                   </GroupRow>
