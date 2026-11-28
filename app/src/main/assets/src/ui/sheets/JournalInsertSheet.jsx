@@ -174,7 +174,7 @@ export function JournalInsertSheet(props) {
         {searchPill()}
         <div className="jrn-picker-results">
           {filtered.length === 0
-            ? <div className="jrn-picker-empty">{bms.length === 0 ? 'No bookmarks yet. Select text in any chapter or letter and tap Bookmark.' : 'No matches.'}</div>
+            ? <div className="jrn-picker-empty">{bms.length === 0 ? 'No bookmarks yet. Tap the bookmark at the top of any letter or chapter and your place is kept here.' : 'No matches.'}</div>
             : filtered.map(function(b) {
                 return (
                   <button key={b.id} type="button" className="jrn-picker-item" onClick={function() { chooseBookmark(b); }}>

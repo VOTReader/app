@@ -92,7 +92,8 @@ describe('bookmark drill', () => {
     window.BookmarkStore = { all: () => [] };
     mountSheet();
     fireEvent.click(screen.getByText('Bookmark'));
-    expect(screen.getByText(/^No bookmarks yet\. Select text in any chapter or letter and tap Bookmark\.$/)).toBeTruthy();
+    // feat-audit 3: the same words as the Bookmarks list's empty state (a bookmark is a place, made from the top bar)
+    expect(screen.getByText(/^No bookmarks yet\. Tap the bookmark at the top of any letter or chapter and your place is kept here\.$/)).toBeTruthy();
   });
 
   it('choosing a bookmark emits a bookmark-card with its id', () => {
