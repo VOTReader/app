@@ -4669,6 +4669,17 @@
     .rd-colors .sel-color-btn.active { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--text-1); }
     .rd-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .rd-tiles.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    /* feat-audit 1 (hub ruling 11-28): the hold menu's tiles leave no hole. Six tracks, two per tile; a last row of
+       one tile takes the row, a last row of two takes half each. At large text, two columns: a lone last tile takes
+       the row. The resets carry the same weight as the rules they undo and come after them. */
+    .rd-tiles.sel-toolbar-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .sel-toolbar-actions > .rd-tile { grid-column: span 2; }
+    .sel-toolbar-actions > .rd-tile:last-child:nth-child(3n+1) { grid-column: span 6; }
+    .sel-toolbar-actions > .rd-tile:last-child:nth-child(3n+2),
+    .sel-toolbar-actions > .rd-tile:nth-last-child(2):nth-child(3n+1) { grid-column: span 3; }
+    .vot-large-text .rd-tiles.sel-toolbar-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vot-large-text .sel-toolbar-actions > .rd-tile:nth-child(n) { grid-column: auto; }
+    .vot-large-text .sel-toolbar-actions > .rd-tile:last-child:nth-child(odd) { grid-column: span 2; }
     .rd-tile, .rd-pair-btn, .sel-link-choice-btn {
       display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-field);
       background: var(--surface-2); color: var(--text-1); font-family: var(--font-ui); font-weight: 500;

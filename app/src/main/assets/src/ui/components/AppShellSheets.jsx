@@ -164,7 +164,6 @@ export function AppShellSheets({
       <SelectionToolbar
         onLinkRequest={openLinkPicker}
         onNoteRequest={openNoteSheet}
-        onBookmarkRequest={function(_bkm) { /* bookmark created; icon injected via applyDOMBookmarks */ }}
       />
       {annChip && (
         <AnnotationActionChip

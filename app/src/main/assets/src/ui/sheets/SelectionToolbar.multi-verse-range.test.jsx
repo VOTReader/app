@@ -104,7 +104,7 @@ beforeEach(() => {
   g.ConfirmStrip = ConfirmStrip;   // the real strip: the test presses its Yes
   chapter();
   onNoteRequest = vi.fn();
-  render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={onNoteRequest} onBookmarkRequest={() => {}} />);
+  render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={onNoteRequest} />);
 });
 
 afterEach(() => {

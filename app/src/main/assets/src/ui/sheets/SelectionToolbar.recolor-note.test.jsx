@@ -110,7 +110,7 @@ beforeEach(() => {
   g.snapSelectionRange = (_c, _t, s, e) => ({ start: s, end: e });
   g.hlId = () => 'hl_new_' + (++_n);
   chapter();
-  render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onBookmarkRequest={() => {}} />);
+  render(<SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} />);
 });
 
 afterEach(() => {

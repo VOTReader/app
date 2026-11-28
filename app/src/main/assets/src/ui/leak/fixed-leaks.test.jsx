@@ -65,7 +65,7 @@ describe('SelectionToolbar', () => {
     });
     h = installLeakHarness();
     try {
-      await expectNoLeaks(h, () => render(<SelectionToolbar onLinkRequest={noop} onNoteRequest={noop} onBookmarkRequest={noop} />), {
+      await expectNoLeaks(h, () => render(<SelectionToolbar onLinkRequest={noop} onNoteRequest={noop} />), {
         label: 'SelectionToolbar',
         interact: () => { document.dispatchEvent(new Event('selectionchange')); },
         unmountAt: 'interact',

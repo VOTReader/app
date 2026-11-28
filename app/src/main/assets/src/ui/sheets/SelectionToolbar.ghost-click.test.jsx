@@ -53,7 +53,7 @@ function tapNoteMarker() {
   p.setAttribute('data-hl-key', 'bible:john:3:16');
   p.innerHTML = 'so loved<span class="hl-note-icon" data-group-id="g1">*</span> the world';
   document.body.appendChild(p);
-  render(<SelectionToolbar onLinkRequest={vi.fn()} onNoteRequest={vi.fn()} onBookmarkRequest={vi.fn()} />);
+  render(<SelectionToolbar onLinkRequest={vi.fn()} onNoteRequest={vi.fn()} />);
   const icon = p.querySelector('.hl-note-icon');
   act(() => {
     fire(icon, 'pointerdown', { clientX: 50, clientY: 100 });

@@ -83,7 +83,7 @@ function fire(target, type, opts = {}) {
 
 function mount() {
   return render(
-    <SelectionToolbar onLinkRequest={vi.fn()} onNoteRequest={vi.fn()} onBookmarkRequest={vi.fn()} />,
+    <SelectionToolbar onLinkRequest={vi.fn()} onNoteRequest={vi.fn()} />,
   );
 }
 
@@ -144,7 +144,7 @@ describe('SelectionToolbar — W4.5 mouse-drag selection', () => {
     expect(tb).not.toBeNull();
     expect(tb.querySelector('.sel-toolbar-colors')).not.toBeNull();
     expect([...tb.querySelectorAll('.sel-action-btn span')].map((s) => s.textContent))
-      .toEqual(['Note', 'Link', 'Bookmark', 'Copy', 'Share', 'Search']);
+      .toEqual(['Note', 'Link', 'Copy', 'Share', 'Search']);
   });
 
   it('does not raise the toolbar on a plain click (collapsed selection)', async () => {
@@ -1185,7 +1185,7 @@ describe('SelectionToolbar — Listen from here', () => {
     expect(iListen).toBeGreaterThan(rows.findIndex((cl) => /sel-toolbar-actions/.test(cl)));
     // The six actions are untouched.
     expect([...tb.querySelectorAll('.sel-action-btn span')].map((s) => s.textContent))
-      .toEqual(['Note', 'Link', 'Bookmark', 'Copy', 'Share', 'Search']);
+      .toEqual(['Note', 'Link', 'Copy', 'Share', 'Search']);
     expect(start).not.toHaveBeenCalled();
   });
 
@@ -1850,7 +1850,7 @@ describe('SelectionToolbar — the Scripture Web door', () => {
     expect(row.querySelectorAll('button')).toHaveLength(1);
     expect(btn.classList.contains('sel-action-btn'), 'not a seventh cell in the grid').toBe(false);
     expect([...tb.querySelectorAll('.sel-toolbar-actions .sel-action-btn span')].map((s) => s.textContent))
-      .toEqual(['Note', 'Link', 'Bookmark', 'Copy', 'Share', 'Search']);
+      .toEqual(['Note', 'Link', 'Copy', 'Share', 'Search']);
     const rows = [...tb.children];
     expect(rows.indexOf(row)).toBeGreaterThan(rows.findIndex((r) => r.classList.contains('sel-toolbar-actions')));
   });
@@ -1911,7 +1911,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
     expect(btn.textContent.trim()).toBe('Share as a card');
     expect(btn.closest('.rd-pair')).not.toBeNull();
     expect([...tb.querySelectorAll('.sel-toolbar-actions .sel-action-btn span')].map((s) => s.textContent))
-      .toEqual(['Note', 'Link', 'Bookmark', 'Copy', 'Share', 'Search']);
+      .toEqual(['Note', 'Link', 'Copy', 'Share', 'Search']);
     act(() => { btn.click(); });
     expect(document.querySelector('.sel-toolbar')).toBeNull();
     const sheet = document.querySelector('[role="dialog"][aria-label="Share as a card"]');

@@ -21,7 +21,6 @@ import { UiIcon } from '../components/UiIcon.jsx';
 // The chrome list is shared with applyDOMHighlights' re-anchor (v05-02): what the recorder leaves out, the re-finder must too.
 import { ANNOTATION_CHROME } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, offerUndoAdded } from '../../utils/annotation-undo.js';
-import { sentenceAround, isShortLabel } from '../../utils/bookmark-sentence.js';
 
 /** The Undo toast's word for a new mark (U06.2). @param {string} kind */
 const markedLabel = (kind) => (kind === 'underline' ? 'Underlined' : kind === 'squiggle' ? 'Squiggled' : 'Highlighted');
@@ -205,7 +204,7 @@ function recolourExactGroups(groupIds, planned, kind, color) {
   return restyled;
 }
 
-export function SelectionToolbar({ onLinkRequest, onNoteRequest, onBookmarkRequest }) {
+export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   const [visible, setVisible] = React.useState(false);
   // cp1 sweep: true while a RAISED toolbar's selection is being changed — the
   // toolbar fades out of the way until the selection settles (SETTLE_MS).
@@ -1220,120 +1219,9 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onBookmarkReque
   }, [selInfo]);
 
 
-  const handleBookmark = React.useCallback(() => {
-    if (!selInfo) return;
-    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => handleBookmark()).shouldBlock) return;
-    // Determine the hlKey: single-container uses selInfo.hlKey;
-    // multi-container uses the first container's key.
-    var hlKey = selInfo.hlKey;
-    if (selInfo.multiVerse && selInfo.multiContainers && selInfo.multiContainers.length > 0) {
-      hlKey = selInfo.multiContainers[0].dataset.hlKey;
-    }
-    if (!hlKey) { window.getSelection().removeAllRanges(); setVisible(false); return; }
-
-    // Snap selection range to word boundaries (single-container only;
-    // multi-container bookmarks use the first-container start as a proxy).
-    var container = document.querySelector('[data-hl-key="' + hlKey.replace(/"/g, '\\"') + '"]');
-    var containerText = container ? container.textContent : (selInfo.text || '');
-    var snap = (typeof snapSelectionRange === 'function')
-      ? snapSelectionRange(container, containerText, selInfo.start || 0, selInfo.end || 0)
-      : { start: selInfo.start || 0, end: selInfo.end || 0 };
-    // The snapped words as the reader sees them. containerText is the raw
-    // textContent, which carries footnote bubble digits and icon glyphs
-    // ("Lord1 is my"); hlDisplayText leaves that chrome out and breaks the
-    // line between blocks. The label, the excerpt and the stored `text` all
-    // read from it (sweep v080; W48 for `text`).
-    var shownText = (container && snap.end > snap.start)
-      ? hlDisplayText(container, containerText, snap.start, snap.end)
-      : '';
-
-    // Derive label from the highlighted text. Two-strategy approach so the
-    // label is reliably the user's actual selection across every selection
-    // shape:
-    //   1. Container slice with word-boundary snap — preferred when we have
-    //      the source container and a valid offset range. Keeps the label
-    //      tidy when the user's drag ends mid-word. A label is one line, so
-    //      a block break reads as a space.
-    //   2. Raw selInfo.text fallback — needed for multi-container
-    //      selections (start/end are 0 in that branch) and for the rare case
-    //      where the container DOM has unmounted between selection and tap.
-    //   3. Source-style fallback ("Bookmark in <Title>") only if both
-    //      above produced nothing — defensive last resort.
-    var labelText = shownText.split('\n').map(function(line) { return line.trim(); }).join(' ').trim();
-    if (!labelText && selInfo.text) {
-      labelText = selInfo.text.trim();
-    }
-    // A06.9: a word or two names nothing in the Bookmarks list; the sentence around it does.
-    if (labelText && container && snap.end > snap.start && isShortLabel(labelText)) {
-      var sent = sentenceAround(containerText, snap.start, snap.end);
-      var sentText = sent.end > sent.start
-        ? hlDisplayText(container, containerText, sent.start, sent.end).split('\n').map(function(line) { return line.trim(); }).join(' ').trim()
-        : '';
-      if (sentText.length > labelText.length) labelText = sentText;
-    }
-    // Truncate very long auto-labels to 120 chars so they read as a short tag
-    if (labelText.length > 120) labelText = labelText.slice(0, 117) + '...';
-    if (!labelText) {
-      // Build a human-readable fallback from the container key kind
-      var parts = hlKey.split(':');
-      var kind = parts[0];
-      if (kind === 'bible' || kind === 'study') {
-        labelText = 'Bookmark';
-      } else if (kind === 'letter' || kind === 'wtlb' || kind === 'blessed' || kind === 'holy-days') {
-        var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind) : null;
-        labelText = ctx && ctx.title ? ('Bookmark in ' + ctx.title) : 'Bookmark';
-      } else {
-        labelText = 'Bookmark';
-      }
-    }
-
-    // Build the stored hlKey: append :start-end if we have a valid range.
-    var storedKey = hlKey;
-    if (snap.end > snap.start) {
-      storedKey = hlKey + ':' + snap.start + '-' + snap.end;
-    }
-
-    // Excerpt: same two-strategy pattern as labelText so the preview block
-    // in the BookmarkCreateSheet always shows the actual highlight.
-    var excerpt = shownText;
-    if (!excerpt && selInfo.text) {
-      excerpt = selInfo.text;
-    }
-    if (excerpt.length > 220) excerpt = excerpt.slice(0, 217) + '...';
-    // W48: the words themselves, in the form applyDOMBookmarks re-finds them
-    // (as a highlight's `text`), so the icon follows them after an edit.
-    var anchorText = shownText;
-
-    // Source label: re-use the same derivation that BookmarksScreen rows do.
-    var sourceLabel = (typeof _bookmarkSourceLabel === 'function')
-      ? _bookmarkSourceLabel(storedKey)
-      : '';
-
-    window.getSelection().removeAllRanges();
-    setVisible(false);
-
-    // Open the pre-commit BookmarkCreateSheet — replaces the previous
-    // silent BookmarkStore.add. The sheet lets the user refine the
-    // auto-derived label BEFORE persisting, then commits on its own
-    // (App-level onConfirm wires the store write).
-    if (typeof window.__bookmarkCreate === 'function') {
-      window.__bookmarkCreate(Object.assign({
-        hlKey: storedKey,
-        sourceLabel: sourceLabel,
-        excerpt: excerpt,
-        defaultLabel: labelText
-      }, anchorText ? { text: anchorText } : {}));
-    } else {
-      // Fallback: defensive path if the App-level bridge wasn't installed
-      // yet — directly persist so we never lose the user's intent.
-      BookmarkStore.add(Object.assign({
-        id: (typeof bkmId === 'function') ? bkmId() : ('bkm_' + Date.now()),
-        hlKey: storedKey, label: labelText, thought: '',
-        created: Date.now(), updated: Date.now()
-      }, anchorText ? { text: anchorText } : {}));
-    }
-    if (typeof onBookmarkRequest === 'function') onBookmarkRequest(storedKey);
-  }, [selInfo, onBookmarkRequest]);
+  // feat-audit 1 (hub ruling 11-28): no Bookmark here. A bookmark is a place, made from the top bar; marking a line
+  // is what a highlight is for and saying something about it is what a note is for. Old line bookmarks keep their
+  // margin icon, popover and list row (dom-bookmarks.js, BookmarksScreen).
 
   if (card) return <AnswersCardSheet card={card} onClose={() => setCard(null)} />;
   if (copyFallback) {
@@ -1451,7 +1339,6 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest, onBookmarkReque
         {showColors && (
           <button className="rd-tile sel-action-btn" onClick={handleLink} title="Link" aria-haspopup="dialog"><UiIcon name="link" /><span>Link</span></button>
         )}
-        <button className="rd-tile sel-action-btn" onClick={handleBookmark} title="Bookmark" aria-haspopup="dialog"><UiIcon name="mark" /><span>Bookmark</span></button>
         <button className="rd-tile sel-action-btn" onClick={copyText} title="Copy"><UiIcon name="copy" /><span>Copy</span></button>
         <button
           className="rd-tile sel-action-btn"

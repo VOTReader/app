@@ -87,7 +87,7 @@ beforeEach(() => {
   lf = { has: vi.fn((/** @type {string} */ k) => k.startsWith('bible:john:3:')), start: vi.fn(() => true), repeat: vi.fn(() => true) };
   window.__votListenFrom = lf;
   chapter();
-  render(<SelectionToolbar onLinkRequest={vi.fn()} onNoteRequest={vi.fn()} onBookmarkRequest={vi.fn()} />);
+  render(<SelectionToolbar onLinkRequest={vi.fn()} onNoteRequest={vi.fn()} />);
 });
 
 afterEach(() => {

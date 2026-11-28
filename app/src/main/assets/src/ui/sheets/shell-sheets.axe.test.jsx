@@ -377,7 +377,7 @@ describe('axe — SelectionToolbar', () => {
       toString: () => range.toString(), focusNode: range.endContainer, focusOffset: range.endOffset,
     });
     try {
-      render(<SelectionToolbar onLinkRequest={noop} onNoteRequest={noop} onBookmarkRequest={noop} />);
+      render(<SelectionToolbar onLinkRequest={noop} onNoteRequest={noop} />);
       act(() => { p.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 })); });
       await act(async () => {
         p.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 80, clientY: 5 }));
