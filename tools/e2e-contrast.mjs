@@ -446,7 +446,7 @@ async function runTheme(theme) {
       await typeIn('input[type="search"], input', 'John 15'); await sleep(2000); await tap('john 15new testament'); await sleep(1500);
       await tap('^select verse 5$'); await tap('^link to john 15'); await sleep(900); await tap('^done$');
     });
-    await soft('bookmark', async () => { await ev(() => { if (window.__hideSelectionToolbar) window.__hideSelectionToolbar(); getSelection().removeAllRanges(); }); await tap('^bookmark this chapter'); await sleep(900); await tap('^save bookmark$'); });
+    await soft('bookmark', async () => { await ev(() => { if (window.__hideSelectionToolbar) window.__hideSelectionToolbar(); getSelection().removeAllRanges(); }); await tap('^bookmark this place'); await sleep(900); /* bookmarks 2 (bc436b8b9): the top-bar bookmark saves on the tap, no sheet */ });
     // every colour in every mark style, as rows the Highlights list draws (copies of the real highlight's place)
     await ev(() => {
       const AS = window.AnnotationStore; if (!AS) return;
@@ -570,7 +570,7 @@ async function runTheme(theme) {
     await tap('^auto-scroll'); await stop('st-auto'); await tap('^back to reading'); await back();
     await tap('^a return to the garden'); await stop('st-garden-quality'); await esc();
     await tap('^listening'); await stop('st-listening'); await back();
-    await tap('^buttons and tools'); await stop('st-tools'); await back();
+    await tap('^search, tabs and history'); await stop('st-tools'); await back();
     await tap('^sharing'); await stop('st-sharing'); await back();
     await tap('^your data'); await scrollTo('end'); await stop('st-data-2'); await back();
     await scrollTo('end'); await tap('^about votreader'); await sleep(900);

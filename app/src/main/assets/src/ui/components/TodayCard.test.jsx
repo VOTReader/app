@@ -99,7 +99,11 @@ describe('TodayCard (the up-next card)', () => {
   it("0130: 'Manage ›' ends the eyebrow and opens the plan on Manage; the behind status keeps Catch up without a chevron", () => {
     const onOpenPlan = vi.fn();
     const { container } = render(<TodayCard rows={[row({ status: { key: 'behind', text: '3 days behind · finishes Nov 14', behind: 3 } })]} onRead={vi.fn()} onListen={vi.fn()} onOpenPlans={vi.fn()} onOpenPlan={onOpenPlan} />);
-    expect(container.querySelector('.upnext-status-btn').textContent).toBe('Bible in a Year · 3 days behind · finishes Nov 14');
+    // stack-check (2026-11-28): with #37's name in front, the finish date wrapped the eyebrow at phone width and put
+    // Manage on a line alone (the behind card 178 px vs on track 146 px); Home names the slip, the date stays in the
+    // button's name, the plan list and Catch up.
+    expect(container.querySelector('.upnext-status-btn').textContent).toBe('Bible in a Year · 3 days behind');
+    expect(container.querySelector('.upnext-status-btn').getAttribute('aria-label')).toBe('Bible in a Year: 3 days behind · finishes Nov 14. Catch up');
     fireEvent.click(screen.getByRole('button', { name: 'Manage Bible in a Year' }));
     expect(onOpenPlan).toHaveBeenCalledWith('bible-year', { manage: true });
     expect(container.querySelector('.upnext-manage').textContent).toBe('Manage ›');

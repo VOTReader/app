@@ -101,8 +101,8 @@ try {
     const h = out.home;
     need(h.behind.card === h.ontrack.card, `H behind: Home's card ${h.behind.card}px vs on track ${h.ontrack.card}px`);
     need(h.donetoday.card <= h.ontrack.card, `H done today: Home's card ${h.donetoday.card}px > on track ${h.ontrack.card}px`);
-    need(/^On track · Day /.test(h.ontrack.eyebrows[0] || ''), `H on track eyebrow: ${h.ontrack.eyebrows[0]}`);
-    need(/^3 days behind · finishes /.test(h.behind.eyebrows[0] || ''), `H behind eyebrow: ${h.behind.eyebrows[0]}`);
+    need(/^Bible in a Year · Day /.test(h.ontrack.eyebrows[0] || ''), `H on track eyebrow: ${h.ontrack.eyebrows[0]}`);
+    need(/^Bible in a Year · 3 days behind$/.test(h.behind.eyebrows[0] || ''), `H behind eyebrow: ${h.behind.eyebrows[0]}`);
     need(h.paused.rows.length === 1 && /Paused/.test(h.paused.eyebrows[0]) && h.paused.rows[0] < h.ontrack.rows[0], `H paused line: ${JSON.stringify(h.paused)}`);
     need(h.finished.rows.length === 1 && h.finished.eyebrows[0] === 'Plan finished', `H finished eyebrow (0430): ${JSON.stringify(h.finished)}`);
 
