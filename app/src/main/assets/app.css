@@ -6396,6 +6396,9 @@
     .rd-bindex.rd-genre { justify-content: flex-start; min-height: 0; }
     .rd-bindex .ui-row-text, .vot-large-text .lib-row .ui-row-text { flex: 1 0 auto; max-width: 100%; }
     .rd-bindex .ui-row-value, .vot-large-text .lib-row .ui-row-value { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: right; }
+    /* intuit-fix #59 follow-up: an empty row's hint wraps inside the row; the rule above (a count beside the title)
+       kept the text column at its full width, so at 180% the hint pushed the › past the card's edge. */
+    .vot-large-text .lib-row.is-empty .ui-row-text { flex: 1 1 auto; min-width: 0; }
     /* POL4: a Bible index name is never cut (it wraps), and at large text the count is its own line under the name
        (it wrapped to four short lines beside it at 2). */
     .rd-bindex .ui-row-title { white-space: normal; }
