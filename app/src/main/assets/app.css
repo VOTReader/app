@@ -4057,6 +4057,10 @@
     /* The songs line wraps (it read "13 songs …" at 300% and lost its last word from 170%); a long query breaks. */
     .srch-songs-row .srch-songs-row-text { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
     .srch-results-summary { margin:var(--label-above) var(--gutter) var(--label-below); }
+    /* feat-audit 5: the Yours card. Its label on the page gutter, in line with the count over it; "All N of yours"
+       is the way on, an accent link in the ui face, not a row title. */
+    .srch-yours .ui-label { margin-left: calc(var(--gutter) + 2px); margin-right: var(--gutter); }
+    .srch-yours-all .ui-row-title { font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; color: var(--accent); }
     .srch-summary-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-height:var(--tap); margin:-10px 0 -8px; }
     .srch-sort { display:inline-flex; flex:none; }
     .srch-sort-btn { min-height:var(--tap); padding:0 12px; border:6px solid transparent; background:none; background-clip:padding-box; border-radius:var(--r-pill); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); white-space:nowrap; cursor:pointer; }
