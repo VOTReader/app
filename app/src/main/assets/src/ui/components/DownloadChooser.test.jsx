@@ -344,7 +344,11 @@ describe('Choose: mobile data', () => {
     fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 150 MB' }));
     const ask = getByRole('dialog');
     expect(ask.textContent).toMatch(/Download 150 MB on mobile data\?/);
-    fireEvent.click(within(ask).getByRole('button', { name: 'Download now' }));
+    // held4 #52 (Corbin 11-28, hub ruling): waiting is the gold answer; going ahead is the plain one and names the size.
+    expect(within(ask).getByRole('button', { name: 'Wait for Wi-Fi' }).className).toMatch(/\bis-primary\b/);
+    const now = within(ask).getByRole('button', { name: 'Download now · 150 MB' });
+    expect(now.className).not.toMatch(/\bis-primary\b/);
+    fireEvent.click(now);
     expect(off.download).toHaveBeenCalledTimes(1);
   });
 

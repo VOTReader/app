@@ -485,6 +485,8 @@ function ApplySheet({ plan, groups, off, free, voice, onCancel, onApply }) {
 
 /**
  * Over 100 MB on mobile data (brief 3e, picture 07).
+ * held4 #52 (Corbin 11-28, the hub's ruling): waiting is the gold button; "Download now" is the plain one and names the
+ * size it spends ("Download now · 48 MB"). Nothing else on the sheet moves.
  * @param {{ size: string, onWait: () => void, onNow: () => void, onCancel: () => void }} props
  */
 function MobileSheet({ size, onWait, onNow, onCancel }) {
@@ -492,8 +494,8 @@ function MobileSheet({ size, onWait, onNow, onCancel }) {
     <Sheet id="dl-mobile-sheet" title={'Download ' + size + ' on mobile data?'} onClose={onCancel}>
       <p className="dl-sheet-summary">The phone is not on Wi-Fi. Waiting starts it by itself once it is.</p>
       <div className="dl-sheet-actions">
-        <button type="button" className="ui-btn" onClick={onWait} data-autofocus>Wait for Wi-Fi</button>
-        <button type="button" className="ui-btn is-primary" onClick={onNow}>Download now</button>
+        <button type="button" className="ui-btn is-primary" onClick={onWait} data-autofocus>Wait for Wi-Fi</button>
+        <button type="button" className="ui-btn" onClick={onNow}>{size ? 'Download now · ' + size : 'Download now'}</button>
       </div>
     </Sheet>
   );
