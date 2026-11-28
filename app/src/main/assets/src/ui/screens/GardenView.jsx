@@ -483,14 +483,14 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
       <div className="garden-bottom-bar">
         <div className="garden-ctl">
           <button className="garden-arrow-btn" onClick={goPrev} disabled={page <= 1} title="Previous page" aria-label="Previous page">
-            <UiIcon name="prev" />
+            <UiIcon name="back" />
           </button>
           <button className="garden-page-counter" onClick={openJump} aria-label={`Page ${page} of ${GARDEN_TOTAL}: go to a page`}>
             {`Page ${page} of ${GARDEN_TOTAL}`}
             <UiIcon name="down" size="sm" className="garden-page-chevron" />
           </button>
           <button className="garden-arrow-btn" onClick={goNext} disabled={page >= GARDEN_TOTAL} title="Next page" aria-label="Next page">
-            <UiIcon name="next" />
+            <UiIcon name="chev" />
           </button>
           <span className="garden-ctl-gap" />
           <button className="garden-arrow-btn" onClick={() => zoomBy(1 / ZOOM_STEP)} disabled={failed} title="Zoom out" aria-label="Zoom out">
