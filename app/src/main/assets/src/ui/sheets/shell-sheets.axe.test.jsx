@@ -491,7 +491,7 @@ describe('axe — the shell’s nav cluster', () => {
         <main><h1>A letter</h1><BackHintPill backHint={{ title: 'The Wide Path', volumeLabel: 'Volume Two' }} onClick={noop} /></main>
       </TabsContext.Provider>,
     );
-    expect(screen.getByRole('button', { name: 'Open tabs (3 open)' }).getAttribute('aria-haspopup')).toBe('dialog');
+    expect(screen.getByRole('button', { name: 'Open tabs, 3 tabs open' }).getAttribute('aria-haspopup')).toBe('dialog');
     expect(await seriousViolations(document)).toEqual([]);
     localStorage.removeItem('vot-tabs-hint-seen');
   });

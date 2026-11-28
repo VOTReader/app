@@ -26,6 +26,32 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); });
 
+/* Walk #4 (batch C, 2026-11-28): a bare "1" in a box read as a badge, a page or a count. The button says what it
+   is in words ("1 tab", "12 tabs"), always shown (it is the only door to New tab), and its accessible name keeps
+   the "Open tabs" lead the walks find it by while containing the words a reader sees (label in name). */
+describe('TabsNavBtn — worded count (walk #4)', () => {
+  const words = (n) => {
+    const { container } = renderBtn({ enabled: true, count: n, onOpen: vi.fn() });
+    const btn = container.querySelector('.tabs-nav-btn');
+    const out = { text: btn.querySelector('.tabs-nav-btn-count').textContent, name: btn.getAttribute('aria-label') };
+    cleanup();
+    return out;
+  };
+
+  it('says "1 tab" with one tab open, and still draws the button', () => {
+    expect(words(1)).toEqual({ text: '1 tab', name: 'Open tabs, 1 tab open' });
+  });
+
+  it('says "N tabs" up to the 50-tab limit', () => {
+    expect(words(12)).toEqual({ text: '12 tabs', name: 'Open tabs, 12 tabs open' });
+    expect(words(50)).toEqual({ text: '50 tabs', name: 'Open tabs, 50 tabs open' });
+  });
+
+  it('caps a count past 99 at "99+ tabs" (the limit is 50; kept safe anyway)', () => {
+    expect(words(120)).toEqual({ text: '99+ tabs', name: 'Open tabs, 99+ tabs open' });
+  });
+});
+
 describe('TabsNavBtn — UX5 first-use hint', () => {
   it('renders nothing when tabs are disabled', () => {
     const { container } = renderBtn({ enabled: false, count: 3, onOpen: vi.fn() });

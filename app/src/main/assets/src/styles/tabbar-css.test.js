@@ -24,6 +24,15 @@ describe('the tab bar CSS', () => {
     expect(rule('    .tabbar-tab')).toMatch(/min-height: 44px/);
   });
 
+  it('draws the tabs button as a worded pill (walk #4): words at 12px, a 44px press, no fixed 22px box', () => {
+    const pill = rule('    .top-nav .tabs-nav-btn-count');
+    expect(pill).not.toMatch(/width: 22px/);
+    expect(pill).toMatch(/white-space: nowrap/);
+    expect(pill).toMatch(/border-radius: var\(--r-pill\)/);
+    expect(css).toContain('.top-nav .tabs-nav-btn-count { font-size: var(--fsc-12); }');
+    expect(rule('    .top-nav .tabs-nav-btn')).toMatch(/min-width: var\(--tap\); height: var\(--tap\)/);
+  });
+
   it('steps aside, with the mini player, while the keyboard is up', () => {
     expect(css).toContain('html.kb-up .tabbar { display: none; }');
     expect(css).toContain('html.kb-up .audio-bar { display: none; }');

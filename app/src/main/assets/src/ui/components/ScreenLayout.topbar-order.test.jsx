@@ -36,7 +36,7 @@ describe('top bar keyboard order', () => {
   it('a screen with the bar: Back, Search, Tabs, gear (NavButtons draws the gear after Tabs)', () => {
     const { container } = render(<SL navChildren={LibraryNav({ backLabel: 'Volumes', showHome: false, onSettings() {}, onHistory() {}, onSearch() {}, hide: ['history', 'theme'] })}><p>x</p></SL>);
     const names = order(container).filter((n) => !/^More$/.test(n));
-    expect(names).toEqual(['Back to Volumes', 'Search', 'Open tabs (1 open)', 'Settings']);
+    expect(names).toEqual(['Back to Volumes', 'Search', 'Open tabs, 1 tab open', 'Settings']);
     // The gear sits after Tabs inside the bar's own slot; no CSS `order` is needed to put it there.
     expect(container.querySelector('.top-nav > .nav-gear-slot .settings-gear-btn')).not.toBeNull();
   });
@@ -52,7 +52,7 @@ describe('top bar keyboard order', () => {
 
   it('a tab root keeps Search, Tabs, then its own gear', () => {
     const { container } = render(<SL root navChildren={rootNavStart({ title: 'Library', onSearch() {} })} navEnd={<RootGear onSettings={() => {}} />}><p>x</p></SL>);
-    expect(order(container)).toEqual(['Search', 'Open tabs (1 open)', 'Settings']);
+    expect(order(container)).toEqual(['Search', 'Open tabs, 1 tab open', 'Settings']);
   });
 
   it('NavButtons with no ScreenLayout around it renders the gear inline, first, as before', () => {

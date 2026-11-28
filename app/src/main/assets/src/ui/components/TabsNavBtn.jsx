@@ -23,7 +23,8 @@ export function TabsNavBtn() {
   }, []);
   if (!ctx || !ctx.enabled) return null;
   const { count, onOpen, isOnTabsScreen } = ctx;
-  const label = count > 99 ? '99+' : String(count);
+  // Walk #4: words, not a bare number in a box ("1 tab", "12 tabs"). The limit is 50 (use-tab-actions MAX_TABS).
+  const label = count > 99 ? '99+ tabs' : `${count} tab${count === 1 ? '' : 's'}`;
   // Only coach once there's actually something to switch between — a lone tab
   // needs no switcher, so the hint would just be noise on a fresh first boot.
   const hintVisible = showHint && count > 1;
@@ -32,11 +33,11 @@ export function TabsNavBtn() {
       <button
         className={`tabs-nav-btn${isOnTabsScreen ? ' active' : ''}`}
         onClick={() => { dismissHint(); onOpen(); }}
-        title={`${count} tab${count === 1 ? '' : 's'} open`}
-        aria-label={`Open tabs (${count} open)`}
+        title={`${label} open`}
+        aria-label={`Open tabs, ${label} open`}
         aria-haspopup="dialog"
       >
-        {/* the UI pass (W1): the number in a 22 px rounded square is the whole button; no glyph beside it */}
+        {/* walk #4 (2026-11-28): the count in words in a pill is the whole button (it was a bare number in a 22 px square) */}
         <span className="tabs-nav-btn-count">{label}</span>
       </button>
       {hintVisible ? (

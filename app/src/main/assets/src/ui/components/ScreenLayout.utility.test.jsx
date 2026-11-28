@@ -33,7 +33,7 @@ describe('the utility bar', () => {
     const nav = container.querySelector('.top-nav');
     expect(nav.classList.contains('top-nav-utility')).toBe(true);
     expect(nav.querySelector('h1.bar-title').textContent).toBe('Notes');
-    expect(names(container)).toEqual(['Back to Library', 'Search notes', 'Open tabs (1 open)', 'Notes options']);
+    expect(names(container)).toEqual(['Back to Library', 'Search notes', 'Open tabs, 1 tab open', 'Notes options']);
     fireEvent.click(container.querySelector('.bar-back'));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
@@ -43,7 +43,7 @@ describe('the utility bar', () => {
     expect(container.querySelector('.nav-gear-slot')).toBeNull();
     expect(container.querySelector('.nav-more-btn')).toBeNull();
     expect(container.querySelector('.reading-dot-nav')).toBeNull();
-    expect(names(container)).toEqual(['Back', 'Open tabs (1 open)']);
+    expect(names(container)).toEqual(['Back', 'Open tabs, 1 tab open']);
   });
 
   it('holds at most two actions and says so when given more', () => {
@@ -59,9 +59,9 @@ describe('the utility bar', () => {
     expect(container.querySelector('.bar-text-action').textContent).toBe('Done');
   });
 
-  it('the Tabs counter is the number alone', () => {
+  it('the Tabs counter says its count in words (walk #4: a bare number read as a badge)', () => {
     const { container } = render(<SL utility={{ title: 'X' }}><p>x</p></SL>);
-    expect(container.querySelector('.tabs-nav-btn').textContent).toBe("1");
+    expect(container.querySelector('.tabs-nav-btn').textContent).toBe("1 tab");
   });
 
   it('the hairline is off at rest and on once the page scrolls', () => {
