@@ -128,7 +128,7 @@ export function setupSettingsGlobals(overrides = {}) {
   // Select option tables (index.html globals in the real app).
   put('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: '' }]);
   put('ARROW_LAYOUT_OPTIONS', [{ id: 'split', label: 'Split', desc: '' }]);
-  put('SCRIPTURE_LAYOUT_OPTIONS', [{ id: 'genre', label: 'Genre', desc: '' }]);
+  put('SCRIPTURE_LAYOUT_OPTIONS', [{ id: 'genre', label: 'Groups', desc: '' }, { id: 'canon', label: 'All books', desc: '' }]);
   put('GARDEN_TIERS', [{ id: 'balanced', label: 'Balanced', desc: '' }]);
   put('GARDEN_DEFAULT_TIER', 'balanced');
 

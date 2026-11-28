@@ -1799,3 +1799,15 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
     expect(document.body.textContent).not.toContain('Weekly copy');
   });
 });
+
+/* intuit-fix #73: "Scripture browser · Genre grid" was builder words for the Bible book list's two views */
+describe('How books are listed (intuit-fix #73)', () => {
+  it('names the book list\'s two views, and an old layout value reads as All books', () => {
+    renderSettings({ scriptureLayout: 'compact' });
+    expect(screen.getByRole('button', { name: 'How books are listed: All books' })).toBeTruthy();
+    cleanup();
+    renderSettings({});
+    expect(screen.getByRole('button', { name: 'How books are listed: Groups' })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Scripture browser|Genre grid/);
+  });
+});
