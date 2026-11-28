@@ -3266,9 +3266,15 @@
     .ui-chip::after { content: ''; position: absolute; inset: -3px 0; }
     .ui-chip[aria-pressed="true"], .ui-chip.is-on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
     /* the segmented control: a surface-1 track, 3 px inset; the selected item surface-3 with a thin gold inner ring */
-    .ui-seg { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; padding: 3px; border-radius: var(--r-field); background: var(--surface-1); }
+    /* colour-seg (11-27): it was a grid of equal minmax(0, 1fr) columns with nowrap, overflow: hidden items, so a label wider
+       than its share was cut on both sides (Edit note's "Highlighter" read "ighlighte" at 360 px, 160-175 %). Now the items
+       share the row equally while every label fits (flex: 1 1 0, the same widths the grid gave), none gets narrower than its
+       longest word, a label wraps at its spaces, and a segment that still cannot fit moves to a second row, as at large text.
+       The inline padding is 4 px (was 6): a centred label draws the same either way, and the old nowrap label could run into
+       its padding before a letter was lost, so at 6 px a label main showed whole (0.05-0.4 px into the padding) would wrap. */
+    .ui-seg { display: flex; flex-wrap: wrap; padding: 3px; border-radius: var(--r-field); background: var(--surface-1); }
     .ui-card .ui-seg, .ui-sheet .ui-seg { background: var(--surface-2); }
-    .ui-seg-item { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--seg-h); padding: 0 6px; border: 0; border-radius: 9px; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .ui-seg-item { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--seg-h); padding: 0 4px; border: 0; border-radius: 9px; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; flex: 1 1 0; min-width: min-content; white-space: normal; text-align: center; text-wrap: balance; overflow-wrap: break-word; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
     .ui-seg-item::after { content: ''; position: absolute; inset: -4px 0; }
     .ui-seg-item:is([aria-checked="true"], [aria-selected="true"]) { background: var(--surface-3); color: var(--text-1); box-shadow: inset 0 0 0 1px var(--accent-ring); }
     /* a tool that shows its value (rule 14): the icon, its name, what it is set to. Tiles in a row of up to four, or a chip. */
@@ -6449,6 +6455,8 @@
     .rd-bindex-screen .bar-title { font-size: var(--fsc-18); }   /* W2i: the capped 18 px, as bar titles are, so it fits at large text */
     .rd-bindex-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; margin: 0 0 var(--sp-2); }
     .rd-bindex-tools .ui-seg { flex: none; width: auto; }
+    :where(:root:not(.vot-large-text)) .rd-bindex-tools .ui-seg { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; }   /* sized to its labels: two equal halves, each the wider word (a flex track would give each its own) */
+    :where(:root:not(.vot-large-text)) .rd-bindex-tools .ui-seg-item { padding: 0 6px; }   /* and its labels' width sets the track's, so it keeps the 6 px the others gave up */
     .rd-trans-pill { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--chip-h); max-width: 100%; padding: 0 var(--sp-3); border: 1px solid var(--hairline); border-radius: var(--r-pill); background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-value); cursor: pointer; }
     .rd-trans-pill.is-still { cursor: default; }
     .rd-trans-pill:active { background: var(--surface-2); }
