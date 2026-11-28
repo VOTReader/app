@@ -174,7 +174,7 @@ try {
     await sleep(500);
     const undone = await page.evaluate(() => ({ status: window.ReadingPlanStore.get('st-missed3').status, rows: document.querySelectorAll('.plan-run-row').length }));
     out.manage = { actions, afterStop, undone };
-    need(JSON.stringify(actions) === JSON.stringify(['Pause plan', 'Start over', 'Stop plan']), `M actions: ${JSON.stringify(actions)}`);
+    need(JSON.stringify(actions) === JSON.stringify(['Pause plan', 'Start again from day 1', 'Stop plan']), `M actions: ${JSON.stringify(actions)}`);
     need(afterStop.status === 'stopped' && afterStop.list && /^Stopped Three|^Stopped Bible in a Year/.test(afterStop.toast), `M stop: ${JSON.stringify(afterStop)}`);
     need(undone.status === 'running' && undone.rows === 7, `M undo: ${JSON.stringify(undone)}`);
 

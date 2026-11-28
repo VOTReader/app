@@ -41,7 +41,7 @@ describe('intuit-fix #8: Manage plan says what each choice does before the tap',
     const { sheet } = openManage();
     const pause = within(sheet).getByRole('button', { name: 'Pause plan' });
     const stop = within(sheet).getByRole('button', { name: 'Stop plan' });
-    const over = within(sheet).getByRole('button', { name: 'Start over' });
+    const over = within(sheet).getByRole('button', { name: 'Start again from day 1' });
     expect(stop.className).toMatch(/\bis-danger\b/);
     expect(pause.className).not.toMatch(/\bis-danger\b/);
     expect(pause.parentElement).not.toBe(stop.parentElement);

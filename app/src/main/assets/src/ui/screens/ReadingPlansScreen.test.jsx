@@ -373,6 +373,9 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
     expect(within(past).getByRole('button').textContent).toMatch(/Stopped [A-Z][a-z]{2} [0-9]+ · day 2 of 365/);
     fireEvent.click(within(past).getByRole('button'));
     expect(screen.getByText('You stopped Bible in a Year')).toBeTruthy();
+    // intuit-fix #62: Continue says where it picks up and the finish it moves to, before the tap
+    expect(document.querySelector('.plan-continue-note').textContent).toMatch(/^Picks up at day 2 · finishes [A-Z][a-z]{2} [0-9]+/);
+    expect(screen.getByRole('button', { name: 'Start again from day 1' })).toBeTruthy();
     act(() => { fireEvent.click(screen.getByRole('button', { name: 'Continue where I stopped' })); });
     expect(runs().map((r) => [r.id, r.status, Object.keys(r.ticks).length])).toEqual([[run.id, 'running', 3]]);
     expect(barTitle()).toBe('Bible in a Year');
@@ -384,7 +387,7 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
     render(<PlansHub {...base()} />);
     openRow();
     fireEvent.click(screen.getByRole('button', { name: 'Manage plan' }));
-    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Start over' })); });
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Start again from day 1' })); });
     expect(runs().length).toBe(1);
     expect(runs()[0].id).not.toBe(run.id);
     expect(runStatus(runs()[0], new Date()).itemsDone).toBe(0);
@@ -477,7 +480,8 @@ describe('Reading plans: finished (3.7)', () => {
     fireEvent.click(within(fin).getByRole('button'));
     expect(screen.getByText('You finished Psalms')).toBeTruthy();
     expect(ReadingPlanStore.get(run.id).seen).toBe(true);
-    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Run it again' })); });
+    expect(screen.getByRole('button', { name: 'Find another plan' })).toBeTruthy();   // intuit-fix #62
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Start again from day 1' })); });
     expect(runs().map((r) => r.plan)).toEqual(['psalms']);
     expect(screen.getByRole('group', { name: 'This week' })).toBeTruthy();
   });
@@ -699,7 +703,7 @@ describe('changing a custom plan after it starts (2310)', () => {
     openRow();
     fireEvent.click(screen.getByRole('button', { name: 'Manage plan' }));
     expect(screen.queryByRole('button', { name: 'Change what\u2019s in it' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Start over' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start again from day 1' })).toBeTruthy();
   });
 });
 
@@ -760,7 +764,7 @@ describe('Reading plans: Manage on every plan surface a reader meets (0430, seco
     render(<PlansHub {...base()} />);
     toSchedule();
     fireEvent.click(screen.getByRole('button', { name: 'Manage plan' }));
-    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Start over' })); });
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'Start again from day 1' })); });
     expect(runs().length).toBe(1);
     expect(runs()[0].id).not.toBe(run.id);
     expect(barTitle()).toBe('Bible in a Year');

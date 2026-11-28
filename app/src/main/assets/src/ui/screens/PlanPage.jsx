@@ -218,7 +218,7 @@ export function PlanSettings({ run, now, tracksOf, onClose, onStopped, onStartOv
         </div>
       )}
       <div className="plan-sheet-actions plan-sheet-end">
-        {onStartOver ? <button type="button" className="ui-btn" onClick={onStartOver}>Start over</button> : null}
+        {onStartOver ? <button type="button" className="ui-btn" onClick={onStartOver}>Start again from day 1</button> : null}
         <button type="button" className="ui-btn is-danger plan-stop-btn" onClick={() => { const prev = run; stopRun(run, new Date()); onStopped(prev); }}>Stop plan</button>
       </div>
     </PlanSheet>

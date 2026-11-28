@@ -86,8 +86,8 @@ function PlanFinished({ run, onFind, onAgain, onDone }) {
         <div className="plan-fact"><b>{days.toLocaleString('en-US')}</b><span>{days === 1 ? 'day' : 'days'}</span></div>
         {parts.map((p) => { const [n, ...w] = p.split(' '); return <div key={p} className="plan-fact"><b>{n}</b><span>{w.join(' ')}</span></div>; })}
       </div>
-      <button type="button" className="ui-btn is-primary is-wide" onClick={onFind}>Find the next plan</button>
-      <button type="button" className="ui-btn is-wide" onClick={onAgain}>Run it again</button>
+      <button type="button" className="ui-btn is-primary is-wide" onClick={onFind}>Find another plan</button>
+      <button type="button" className="ui-btn is-wide" onClick={onAgain}>Start again from day 1</button>
       <div className="plan-links plan-links-center"><button type="button" className="plan-text-btn plan-link" onClick={onDone}>Done</button></div>
     </div>
   );
@@ -101,13 +101,18 @@ function PlanFinished({ run, onFind, onAgain, onDone }) {
 function PlanStopped({ run, now, onContinue, onStartOver, onDone }) {
   const st = runStatus(run, now);
   const row = runRow(run, now);
+  const ahead = React.useMemo(() => {
+    try { const s = runStatus(continueRun(run, now), now); return s && s.projected && !s.finished ? { day: Math.min(st.total, heldDay(run, st) + 1), projected: s.projected } : null; } catch (_e) { return null; }
+  }, [run, now, st]);
   return (
     <div className="root-screen plans-hub plan-finished plan-stopped">
       <h2 className="plan-daydone-title">{'You stopped ' + runName(run, null)}</h2>
       <p className="plan-daydone-sub">{(run.stopped ? 'Stopped ' + finishDate(run.stopped, new Date()) + ' · ' : '') + 'day ' + Math.min(st.total, heldDay(run, st) + 1) + ' of ' + st.total.toLocaleString('en-US')}</p>
       <p className="plan-daydone-sub">{row.counts + ' read'}</p>
       <button type="button" className="ui-btn is-primary is-wide" onClick={onContinue}>Continue where I stopped</button>
-      <button type="button" className="ui-btn is-wide" onClick={onStartOver}>Start over from day 1</button>
+      {/* intuit-fix #62: what Continue does to the dates, before the tap (the stopped days become a pause) */}
+      {ahead ? <p className="plan-daydone-sub plan-continue-note">{'Picks up at day ' + ahead.day + ' · finishes ' + finishDate(ahead.projected, now)}</p> : null}
+      <button type="button" className="ui-btn is-wide" onClick={onStartOver}>Start again from day 1</button>
       <div className="plan-links plan-links-center"><button type="button" className="plan-text-btn plan-link" onClick={onDone}>Done</button></div>
     </div>
   );
