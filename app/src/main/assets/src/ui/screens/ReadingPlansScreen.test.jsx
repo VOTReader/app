@@ -46,8 +46,18 @@ describe('Reading plans: the list (3.1)', () => {
     expect(barTitle()).toBe('Reading plans');
     expect(screen.getByText(/Pick a plan below/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Find a plan' })).toBeTruthy();
+    // intuit-fix #63: a reader who knows what they want builds from the empty card, or from the top of Find a plan
+    expect(document.querySelector('.plan-empty').textContent).toContain('Build your own');
+    const find = document.querySelector('.plan-find-title');
+    expect(find.nextElementSibling.querySelector('.plan-build-row')).toBeTruthy();
     expect([...document.querySelectorAll('.plan-group-title')].map((h) => h.textContent)).toEqual(['Start here', 'The Scriptures', 'The Letters', 'Together']);
     expect(screen.getByRole('button', { name: /^Bible in a Year: Genesis to Revelation, \d+ min a day, 365 days$/ })).toBeTruthy();
+  });
+
+  it('(intuit-fix #63) the empty card\'s Build your own opens the builder', () => {
+    render(<PlansHub {...base()} />);
+    fireEvent.click(document.querySelector('.plan-empty').querySelector('button:not(.is-primary)'));
+    expect(screen.getByText(/Step 1 of 2/)).toBeTruthy();
   });
 
   it('a tap on a catalog plan opens its preview and never starts it', () => {

@@ -13,8 +13,8 @@
    - Past plans (2235): finished and stopped plans, kept for good, newest
      first; a tap opens the finish page, or a stopped plan's page with
      Continue and Start over.
-   - Find a plan: Start here, The Scriptures, The Letters, Together, then
-     Build your own plan. Each row says what it is and its minutes a day
+   - Find a plan: Build your own plan first (intuit-fix #63), then Start here,
+     The Scriptures, The Letters, Together. Each row says what it is and its minutes a day
      and days, computed from its items. A tap opens the preview; it never
      starts a plan.
    Free globals: React.
@@ -113,7 +113,11 @@ export function ReadingPlansScreen({ runs, finished, now, lettersReady, onOpenPl
       ) : (
         <div className="ui-card plan-empty">
           <p className="plan-empty-text">Pick a plan below and today’s reading shows here and on the Read tab.</p>
-          <button type="button" className="ui-btn is-primary" onClick={goFind}>Find a plan</button>
+          {/* intuit-fix #63: a reader who already knows what they want builds from here, not three screens down */}
+          <div className="plan-empty-btns">
+            <button type="button" className="ui-btn is-primary" onClick={goFind}>Find a plan</button>
+            <button type="button" className="ui-btn" onClick={onBuild}>Build your own</button>
+          </div>
         </div>
       )}
 
@@ -138,6 +142,18 @@ export function ReadingPlansScreen({ runs, finished, now, lettersReady, onOpenPl
       ) : null}
 
       <h2 className="root-section plan-find-title" tabIndex={-1} ref={(el) => { findRef.current = el; }}>Find a plan</h2>
+      {/* intuit-fix #63: Build your own heads Find a plan (it was the last row, after every catalog plan) */}
+      <ul className="root-list plan-list plan-build-list">
+        <li>
+          <button type="button" className="root-row plan-build-row" onClick={onBuild}>
+            <span className="root-row-text">
+              <span className="root-row-title">Build your own plan</span>
+              <span className="root-row-sub">Pick any books and letters</span>
+            </span>
+            {CHEVRON}
+          </button>
+        </li>
+      </ul>
       {PLAN_GROUPS.map(([g, title]) => (
         <section key={g} className="plan-group" aria-label={title}>
           <h3 className="plan-group-title">{title}</h3>
@@ -162,17 +178,6 @@ export function ReadingPlansScreen({ runs, finished, now, lettersReady, onOpenPl
           </ul>
         </section>
       ))}
-      <ul className="root-list plan-list plan-build-list">
-        <li>
-          <button type="button" className="root-row plan-build-row" onClick={onBuild}>
-            <span className="root-row-text">
-              <span className="root-row-title">Build your own plan</span>
-              <span className="root-row-sub">Pick any books and letters</span>
-            </span>
-            {CHEVRON}
-          </button>
-        </li>
-      </ul>
       <p className="plan-foot-note">A chapter or letter counts when you read it to the end or listen to it all. Your plans stay on this phone.</p>
     </div>
   );
