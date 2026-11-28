@@ -666,3 +666,16 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     expect(img.style.transform).toMatch(/scale\(2\.71/);
   });
 });
+
+/* intuit-fix #66: the landing had two look-alike magnifiers, the bar's (the whole app) and the field's (Answers only).
+   The field now says which it is, in words a reader sees, tied to the field. */
+describe('AnswersHome — the field says what it searches (intuit-fix #66)', () => {
+  it('a visible "Search Answers" label names the field', () => {
+    render(<AnswersHome {...base} />);
+    const label = document.querySelector('label.ans-ask-label');
+    expect(label.textContent).toBe('Search Answers');
+    const input = document.querySelector('.ans-search-input');
+    expect(label.getAttribute('for')).toBe(input.id);
+    expect(screen.getByLabelText('Search Answers')).toBe(input);
+  });
+});

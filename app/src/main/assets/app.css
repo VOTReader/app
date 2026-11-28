@@ -8737,6 +8737,7 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-group-topic:active{background:var(--gold-faint)}
 .ans-group-topic .ans-read{margin-left:6px}
 .ans-group-topic .ans-topic-name{flex:1;min-width:0}
+.ans-ask .ans-ask-label{display:block;margin:0 0 6px}
 .ans-group-all{margin:2px 0 0 28px}
 .ans-icon-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--text-1)}
 .ans-icon-row>svg:first-child{flex:none;color:var(--accent)}

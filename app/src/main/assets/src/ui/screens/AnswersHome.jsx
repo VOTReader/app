@@ -562,7 +562,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const field = (
     <div className={'ans-search' + (query ? ' has-q' : '') + (asking ? ' ans-bar-field' : '')}>
       {asking ? <span className="ans-search-lead" aria-hidden="true"><AnsIcon name="search" /></span> : null}
-      <input ref={inputRef} className="ans-search-input" type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
+      <input ref={inputRef} id="ans-q" className="ans-search-input" type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
         value={query} placeholder={placeholder} aria-label="Search Answers"
         onChange={(e) => { hadFocus.current = true; setQuery(e.target.value); }}
         onFocus={() => { hadFocus.current = true; setRecent(readRecent()); setFocused(true); }}
@@ -590,6 +590,8 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
             <p className="ans-lede">{(site && site.tagline) || ANSWERS_TAGLINE}</p>
           </div>
           <section className="ans-ask" aria-label="Start with a question" role="search">
+            {/* intuit-fix #66: the bar's magnifier searches the whole app, this field Answers only: it says so in words */}
+            {asking ? null : <label className="ans-label ans-ask-label" htmlFor="ans-q">Search Answers</label>}
             {asking ? null : field}
             {asking || recentMode ? null : (
               <>
