@@ -1877,12 +1877,13 @@ describe('SearchScreen (search200 UX, track B)', () => {
     const line = () => document.querySelector('.srch-syn-line');
     expect(line(), 'the line is there').toBeTruthy();
     // WA3: the line always renders, and reads "In N sections. Also matching a, b and c. Turn off"
-    expect(line().textContent, 'a word no result holds is not named').toBe('In 1 section. Also matching trust, belief and believe. Turn off');
-    fireEvent.click(screen.getByRole('button', { name: 'Turn off' }));
+    // intuit-fix #38: the switch is the app-wide setting, and says so
+    expect(line().textContent, 'a word no result holds is not named').toBe('In 1 section. Also matching trust, belief and believe. Turn off for all searches');
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off for all searches' }));
     expect(changed).toEqual([['searchSynonyms', false]]);
     r.rerender(<SearchScreen {...props} query="faith" settings={{ searchSynonyms: false }} />);
     await commit();
-    expect(line() && line().textContent, 'off, it says so once, with the way back').toBe('In 1 section. Related words are off. Turn on');
+    expect(line() && line().textContent, 'off, it says so once, with the way back').toBe('In 1 section. Related words are off for every search. Turn on');
     fireEvent.click(screen.getByRole('button', { name: 'Turn on' }));
     expect(changed[1]).toEqual(['searchSynonyms', true]);
     cleanup();

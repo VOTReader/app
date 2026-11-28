@@ -1317,11 +1317,12 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
               {settings.searchSynonyms !== false && relatedShown.length > 0 ? (
                 <>
                   {'Also matching ' + (relatedShown.length > 5 ? relatedShown.slice(0, 5).join(', ') + ' and ' + (relatedShown.length - 5) + ' more' : andList(relatedShown)) + '. '}
-                  <button type="button" className="srch-more-link" onClick={() => { setSynOffFor(qTrim); onSettingsChange('searchSynonyms', false); }}>Turn off</button>
+                  <button type="button" className="srch-more-link" onClick={() => { setSynOffFor(qTrim); onSettingsChange('searchSynonyms', false); }}>Turn off for all searches</button>
                 </>
               ) : settings.searchSynonyms === false && synOffFor !== '' && synOffFor === qTrim ? (
                 <>
-                  {'Related words are off. '}
+                  {/* intuit-fix #38: it is the app-wide setting (Settings > Search), not this search only */}
+                  {'Related words are off for every search. '}
                   <button type="button" className="srch-more-link" onClick={() => { setSynOffFor(''); onSettingsChange('searchSynonyms', true); }}>Turn on</button>
                 </>
               ) : null}
