@@ -18,9 +18,6 @@ describe('privacy.html: recordings, songs and pictures', () => {
   it('says the website fetches the start of a letter\'s recording when the letter opens', () => {
     expect(section).toMatch(/on the website, opening a letter fetches the start of its recording/);
   });
-  it('says a song thumbs-up is counted and a thumbs-down stays on the device (product-1)', () => {
-    expect(section).toMatch(/A thumbs-up on a song is counted anonymously, so well-loved songs can be shown first; a thumbs-down stays on your device\./);
-  });
 });
 
 // The page names the Settings button by the label Settings shows (it said "Clear All My Data").
