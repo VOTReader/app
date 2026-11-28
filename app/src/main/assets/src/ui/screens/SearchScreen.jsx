@@ -875,14 +875,15 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     </>
   );
 
-  /* WA3 (s-empty "Go to"): the doors Search holds besides its words. Surprise me is the "/random" shortcut, named. */
+  /* WA3 (s-empty "Go to"): the doors Search holds besides its words. Surprise me is the "/random" shortcut, named
+     (intuit-fix #60: no code chip on the row; the › its neighbours carry). */
   const goRows = (
     <>
       <h2 className="srch-section-label">Go to</h2>
       <div className="ui-group srch-goto">
         <button type="button" className="srch-row" onClick={() => { if (onCommand) onCommand('random'); }}>
           <span className="srch-row-ic" aria-hidden="true"><UiIcon name="shuffle" /></span>
-          <span className="srch-row-t">Surprise me</span><kbd className="srch-kbd">/random</kbd>
+          <span className="srch-row-t">Surprise me</span><UiIcon name="chev" size="sm" />
         </button>
         {typeof onOpenPlans === 'function' ? (
           <button type="button" className="srch-row" onClick={() => onOpenPlans()}>

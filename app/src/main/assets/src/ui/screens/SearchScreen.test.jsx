@@ -307,6 +307,16 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     expect(screen.getByRole('combobox', { name: 'Search' }).getAttribute('type')).toBe('search');
   });
 
+  /* intuit-fix #60: Surprise me showed a "/random" code chip; a reader sees a plain row with the › its neighbours have */
+  it('(#60) Surprise me carries no "/random" code, only the row chevron', () => {
+    const { container } = render(<SearchScreen {...baseProps()} />);
+    const row = [...container.querySelectorAll('.srch-goto .srch-row')].find((b) => /Surprise me/.test(b.textContent));
+    expect(row).toBeTruthy();
+    expect(row.textContent).not.toMatch(/\/random/);
+    expect(row.querySelector('kbd')).toBeNull();
+    expect(row.querySelector('svg:last-child')).not.toBeNull();
+  });
+
   /* v07-12: the empty state promised study notes and footnotes, which the
      index never holds (index-builder.js NOT emitted, an agent design choice). */
   it('(v07-12) the empty state names only what search searches', () => {
