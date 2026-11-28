@@ -120,7 +120,7 @@ export function SleepSheet({ state, noun, onClose }) {
   const [custom, setCustom] = React.useState(customArmed ? state.sleepMinutes : 20);
   const off = !state.sleepEndsAt && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd;
   const status = state.sleepAtTrackEnd ? 'Stops after this ' + noun
-    : state.sleepAtQueueEnd ? 'Stops at the end of the queue'
+    : state.sleepAtQueueEnd ? 'Stops when Up next ends'
       : left > 0 ? 'Stops in ' + countdown(left) : off ? 'Off' : '';
   /** @param {string} key a stable key (the presets render from a list) @param {string} label @param {boolean} on @param {() => void} act */
   const chip = (key, label, on, act) => (
@@ -138,7 +138,8 @@ export function SleepSheet({ state, noun, onClose }) {
       </div>
       <div className="np-grid np-sleep-ends" role="group" aria-label="Sleep at the end">
         {chip('track-end', 'End of this ' + noun, !!state.sleepAtTrackEnd, () => AudioPlayer.setSleepAtTrackEnd())}
-        {chip('queue-end', 'End of the queue', !!state.sleepAtQueueEnd, () => AudioPlayer.setSleepAtQueueEnd())}
+        {/* intuit-fix #83: the player calls its list Up next everywhere else */}
+        {chip('queue-end', 'End of Up next', !!state.sleepAtQueueEnd, () => AudioPlayer.setSleepAtQueueEnd())}
       </div>
       <div className={'np-custom' + (customArmed ? ' is-active' : '')} role="group" aria-label="Your own time">
         <span className="np-custom-label">Your own</span>

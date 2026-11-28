@@ -543,7 +543,7 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
     // listen.html au-sleep: four lengths, the two ends, your own time as its own row, Off wide; the head says Off.
     const labels = subSheet('np-sleep-sheet').querySelectorAll('.np-grid button');
     expect(Array.from(labels).map((b) => b.textContent))
-      .toEqual(['15 min', '30 min', '45 min', '60 min', 'End of this letter', 'End of the queue', 'Off']);
+      .toEqual(['15 min', '30 min', '45 min', '60 min', 'End of this letter', 'End of Up next', 'Off']);
     expect(subSheet('np-sleep-sheet').querySelector('.np-custom-label').textContent).toBe('Your own');
     expect(sleepStatus()).toBe('Off');
     expect(sleepChip('Off').getAttribute('aria-pressed')).toBe('true');
@@ -584,10 +584,11 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
     expect(minutes.map((m) => sleepChip(m).getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
 
     // The sleep modes replace each other, so arming End of the queue disarms the countdown — and the chips say so.
-    fireEvent.click(sleepChip('End of the queue'));
+    fireEvent.click(sleepChip('End of Up next'));
     expect(AudioPlayer.getState().sleepAtQueueEnd).toBe(true);
-    expect(sleepStatus()).toBe('Stops at the end of the queue');
-    expect(sleepChip('End of the queue').getAttribute('aria-pressed')).toBe('true');
+    // intuit-fix #83: the chip and the status line say Up next, the name the player uses everywhere else
+    expect(sleepStatus()).toBe('Stops when Up next ends');
+    expect(sleepChip('End of Up next').getAttribute('aria-pressed')).toBe('true');
     expect(minutes.map((m) => sleepChip(m).getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'false']);
   });
 
