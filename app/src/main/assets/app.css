@@ -4146,6 +4146,13 @@
     .srch-no-results-tip, .srch-fewer { display:block; margin-top:4px; }
     /* FA2 (s-results): a go-to suggestion's chevron, quiet as the rows' */
     .srch-suggest-item > .ui-i:last-child { flex:none; margin-left:-6px; color:var(--text-3); }
+    /* intuit-fix-180: at large text a shortcut row's name was cut beside its hint ("Fai..." | "Hebrews 11"): the row
+       becomes a grid, icon | name over hint | chevron, and the name wraps whole. */
+    .vot-large-text .srch-suggest-item { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; column-gap:14px; row-gap:2px; }
+    .vot-large-text .srch-suggest-item > .srch-row-ic { grid-column:1; grid-row:1 / span 2; align-self:center; }
+    .vot-large-text .srch-suggest-item > .srch-suggest-label { grid-column:2; grid-row:1; white-space:normal; overflow:visible; }
+    .vot-large-text .srch-suggest-item > .srch-suggest-hint, .vot-large-text .srch-suggest-item > .srch-kbd { grid-column:2; grid-row:2; justify-self:start; }
+    .vot-large-text .srch-suggest-item > .ui-i:last-child { grid-column:3; grid-row:1 / span 2; align-self:center; margin-left:0; }
     /* FA2 (s-sections): under "Where it appears" a card's passage is two lines (SrchSnippet reads the box's height, so its
        mark stays in them), cut with an ellipsis when the passage starts at its top */
     .srch-groups.is-where .srch-group-items .srch-snippet-scroll { max-height:3em; }
