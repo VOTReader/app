@@ -1088,7 +1088,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         <div className="srch-corpus-row" role="tablist" aria-label="Search corpus">
           {[
             { k: 'all', label: 'All' },
-            { k: 'scriptures', label: 'Scriptures' },
+            { k: 'scriptures', label: 'Bible' },   // intuit-fix #3: the app's own name for it (Listen and Home say Bible)
             { k: 'volumes', label: 'Volumes' }
           ].map((opt) => {
             const active = (settings.searchCorpus || 'all') === opt.k;

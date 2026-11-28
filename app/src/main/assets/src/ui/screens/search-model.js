@@ -111,7 +111,7 @@ const NUMBERED_LETTERS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'timothy', '
 export function scopeConflict(scope, corpus) {
   if (!scope) return null;
   if (corpus === 'volumes' && scope.bookId && scope.bookId !== 'matthew') return { home: 'the Scriptures', tab: 'Volumes' };
-  if (corpus === 'scriptures' && scope.volumeId && String(scope.volumeId).indexOf('matthew') !== 0) return { home: 'the Volumes', tab: 'Scriptures' };
+  if (corpus === 'scriptures' && scope.volumeId && String(scope.volumeId).indexOf('matthew') !== 0) return { home: 'the Volumes', tab: 'Bible' };   // intuit-fix #3: the tab's name
   return null;
 }
 

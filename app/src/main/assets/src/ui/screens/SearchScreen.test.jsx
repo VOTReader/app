@@ -478,7 +478,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     expect(document.querySelectorAll('.srch-filter-chip')).toHaveLength(0);
     expect(document.body.textContent).not.toMatch(/\bWTLB\b/);
     // The corpus row is THE chip row: three pills, once.
-    expect([...document.querySelectorAll('.srch-corpus-btn')].map((b) => b.textContent)).toEqual(['All', 'Scriptures', 'Volumes']);
+    expect([...document.querySelectorAll('.srch-corpus-btn')].map((b) => b.textContent)).toEqual(['All', 'Bible', 'Volumes']);   // intuit-fix #3: the Bible is the Bible on this tab too
     // Two verses in a scripture group: the order switch shows, alone in its group beside the count, both orders named (sr12).
     // WA3: the old separate .srch-filter-row is gone; the switch sits in the summary head.
     expect(document.querySelector('.srch-filter-row')).toBeNull();
@@ -1806,7 +1806,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     const v7 = { kind: 'volume', volumeId: 'v7', label: 'Volume Seven' };
     searchReturns({ results: [] });
     await typeIn({ ...baseProps(), settings: { searchCorpus: 'scriptures' }, searchScope: v7, searchContext: v7 }, 'vengeance repay');
-    expect(document.querySelector('.search-no-results').textContent).toContain('Volume Seven is in the Volumes, and the Scriptures tab is on.');
+    expect(document.querySelector('.search-no-results').textContent).toContain('Volume Seven is in the Volumes, and the Bible tab is on.');
     expect(screen.getByRole('button', { name: 'Search Volume Seven' })).toBeTruthy();
   });
 
