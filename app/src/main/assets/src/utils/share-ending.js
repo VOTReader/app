@@ -32,6 +32,8 @@
    the name stays (a letter's "Link" gives its title) and nothing is made up.
    =================================================================== */
 
+import { readableUrl } from './site-link.js';
+
 /** @typedef {{ kind: 'scripture' | 'letter', place: string, translation: string, title: string, citation: string,
      siteLink: string, appLink: string }} PassageSource */
 /** @typedef {'copy' | 'share'} ShareAction */
@@ -91,7 +93,9 @@ export function quotedPassage(body) {
 /** The link to add: the chosen one, else the other, else ''.
     @param {PassageSource} src @param {'site' | 'app'} target */
 export function sourceLink(src, target) {
-  return target === 'app' ? (src.appLink || src.siteLink || '') : (src.siteLink || src.appLink || '');
+  const link = target === 'app' ? (src.appLink || src.siteLink || '') : (src.siteLink || src.appLink || '');
+  // Corbin 11-28: the text a person reads shows the bare site, "thevolumesoftruth.com/..." (the app's own link keeps https)
+  return readableUrl(link);
 }
 
 /** What goes after the words for this source and choice ('' for nothing).

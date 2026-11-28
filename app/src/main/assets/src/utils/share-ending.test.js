@@ -9,7 +9,8 @@ import { sharedText, endingChoice, canSwapLink, SHARE_ENDING_DEFAULTS, SCRIPTURE
 const g = /** @type {any} */ (globalThis);
 const W = 'For God so loved the world';
 const APP = 'https://votreader.github.io/app/?p=';
-const SITE = 'https://www.thevolumesoftruth.com/The_Wide_Path';
+// Corbin 11-28: a link a person reads is the bare site, "thevolumesoftruth.com/...", no https://www.
+const SITE = 'thevolumesoftruth.com/The_Wide_Path';
 /** @type {Record<string, any>} */
 let settings = {};
 
@@ -78,7 +79,7 @@ describe('From the letters, on Copy and on Share, each set on its own', () => {
     expect(text('share', key, { shareLink: 'app', shareLetters: 'title' })).toBe('"' + W + '"\n\nThe Wide Path\n' + app);
   });
   it('a letter without a number (a preface) is cited by its title and collection', () => {
-    expect(text('share', ['letter:v1-preface:0'], { shareLetters: 'citation' })).toMatch(/^"For God so loved the world"\n\nPreface \(Volume One\)\nhttps:\/\//);
+    expect(text('share', ['letter:v1-preface:0'], { shareLetters: 'citation' })).toMatch(/^"For God so loved the world"\n\nPreface \(Volume One\)\nthevolumesoftruth\.com\//);   // Corbin 11-28: bare site
   });
   it('a page the website does not have (an Answers topic with no address) gets the app\'s link; the journal travels as the words alone', () => {
     const src = passageSourceFor(['wtlb:prayer:0']);

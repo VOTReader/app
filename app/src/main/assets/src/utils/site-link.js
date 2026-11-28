@@ -36,6 +36,25 @@
 
 export const SITE_URL = 'https://www.thevolumesoftruth.com/';
 
+/** The app's own host: its links keep https, the one scheme Android hands to the installed app (AndroidManifest.xml). */
+const APP_HOST = 'votreader.github.io';
+
+/**
+ * A link as a person reads it (Corbin 11-28: "Get rid of https www when copying and sharing and stuff, just
+ * thevolumesoftruth.com"): "https://www.thevolumesoftruth.com/X#..." → "thevolumesoftruth.com/X#...", the same for
+ * answersonlygodcangive.com and any other site the app writes. Only for text a person reads (copied and shared
+ * words, Copy website link): an href, window.open and the like keep the full address. The app's own link stays
+ * whole, since without https a tap opens the browser, not the installed app. Anything else passes through.
+ * @param {string} url
+ * @returns {string}
+ */
+export function readableUrl(url) {
+  const s = String(url || '');
+  const m = /^https?:\/\/(?:www\.)?([^/?#]+)(.*)$/i.exec(s);
+  if (!m || m[1].toLowerCase() === APP_HOST) return s;
+  return m[1].toLowerCase() + m[2];
+}
+
 /** App titles whose page the site names differently. @type {Record<string, string>} */
 export const SITE_ALIASES = {
   'Do Not Look Back; Escape to The Fathers House': 'Do Not Look Back; Escape to The Father’s House',

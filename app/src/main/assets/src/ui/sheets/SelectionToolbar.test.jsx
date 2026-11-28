@@ -1424,11 +1424,11 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
       raise();
       press('Copy');
       expect(written).toEqual(['"' + words + '"\n\n'
-        + 'https://www.thevolumesoftruth.com/The_Wide_Path']);
+        + 'thevolumesoftruth.com/The_Wide_Path']);
       raise();
       press('Share');
       await act(async () => { for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0); });
-      expect(sent[0].text).toBe('"' + words + '"\n\nhttps://www.thevolumesoftruth.com/The_Wide_Path');
+      expect(sent[0].text).toBe('"' + words + '"\n\nthevolumesoftruth.com/The_Wide_Path');
       g.StateStore = { get: () => ({ settings: { shareLink: 'app' } }) };
       raise();
       press('Share');
@@ -1604,7 +1604,7 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
   const g = /** @type {any} */ (globalThis);
   const WORDS = 'Yet in your arrogance, you continue to forsake your Maker.';
   // cp3: a website link names the letter alone unless Highlight the Passage is on.
-  const SITE = 'https://www.thevolumesoftruth.com/The_Wide_Path';
+  const SITE = 'thevolumesoftruth.com/The_Wide_Path';
   /** @type {any[]} */ let sent;
   /** @type {PropertyDescriptor | undefined} */ let origShare;
   beforeEach(() => {

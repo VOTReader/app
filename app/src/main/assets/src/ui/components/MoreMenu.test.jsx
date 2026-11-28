@@ -271,7 +271,7 @@ describe('MoreMenuBtn — Copy website link (cp2)', () => {
     expect(document.querySelector('.more-menu [role="menuitem"]')).toBe(item);
     expect(item.querySelector('.more-menu-item-sub').textContent).toBe('thevolumesoftruth.com');
     await act(async () => { fireEvent.click(item); });
-    expect(written).toEqual(['https://www.thevolumesoftruth.com/The_Wide_Path']);
+    expect(written).toEqual(['thevolumesoftruth.com/The_Wide_Path']);
     expect(g.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Link copied: The Wide Path (Volume Two)' }));
     expect(document.querySelector('.more-menu')).toBeNull();
     expect(document.activeElement).toBe(document.querySelector('.nav-more-btn'));
@@ -282,7 +282,7 @@ describe('MoreMenuBtn — Copy website link (cp2)', () => {
     const { open } = setup();
     open();
     await act(async () => { fireEvent.click(linkItem()); });
-    expect(written).toEqual(['https://www.thevolumesoftruth.com/Words_To_Live_By:_Part_One#Come.2C_Love_Awaits_You']);
+    expect(written).toEqual(['thevolumesoftruth.com/Words_To_Live_By:_Part_One#Come.2C_Love_Awaits_You']);
   });
 
   it('the Bible (no page on the site), a screen that is no reading page, and a swipe preview offer none', () => {
@@ -309,7 +309,7 @@ describe('MoreMenuBtn — Copy website link (cp2)', () => {
     open();
     await act(async () => { fireEvent.click(linkItem()); });
     const box = document.querySelector('.copy-fallback-text');
-    expect(box.value).toBe('https://www.thevolumesoftruth.com/The_Wide_Path');
+    expect(box.value).toBe('thevolumesoftruth.com/The_Wide_Path');
     expect(document.querySelector('.copy-fallback-help').textContent).toBe('Copy the selected link below, or try again.');
   });
 });

@@ -40,6 +40,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { pageSiteLink } from '../../utils/passage-copy.js';
+import { readableUrl } from '../../utils/site-link.js';
 import { copyText } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { SelectSheet } from './SelectField.jsx';
@@ -198,9 +199,11 @@ export function MoreMenuBtn() {
     const here = page;
     close(true);
     if (!here) return;
-    copyText(here.link).then((outcome) => {
+    // Corbin 11-28: the copied link is the bare site, "thevolumesoftruth.com/..."
+    const link = readableUrl(here.link);
+    copyText(link).then((outcome) => {
       if (outcome === 'copied') toast('Link copied: ' + here.reference);
-      else setFallback(here.link);
+      else setFallback(link);
     });
   };
   // A Bible chapter's translation, picked from here as from Settings > Reading (mw17 A02.1).
