@@ -70,6 +70,14 @@ describe('ChapterView (Matthew Study) — the sticky mini title (intuit-fix #79)
     expect(band().classList.contains('shown')).toBe(true);
   });
 
+  it('keeps a summary\'s "·" at the end of a line, never leading the second (hub nit 02:16)', () => {
+    const two = { ...MT, chapters: [CH(1, 'The Genealogy of YahuShua \xB7 The Birth of YahuShua')] };
+    render(<ChapterView book={two} chapter={two.chapters[0]} mode="pdf" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} showChapterTitle={true} />);
+    const name = band().querySelector('.mini-title-name').textContent;
+    expect(name).toBe('The Genealogy of YahuShua\xA0\xB7 The Birth of YahuShua');
+    expect(name).not.toMatch(/ \xB7/);
+  });
+
   it('says the book subtitle when the summary is hidden', () => {
     render(at(2, { titleFocusHidden: true }));
     expect(band().querySelector('.mini-title-name').textContent).toBe('The Gospel According to Matthew');

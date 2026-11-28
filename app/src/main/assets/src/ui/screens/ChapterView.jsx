@@ -128,8 +128,11 @@ export function ChapterView(props) {
   const heroRef = React.useRef(null);
   const heroPlace = bookLabel ? bookLabel + ' Study Bible' : 'Study Bible';
   const heroLine = chapter.title && showChapterTitle && !titleFocusHidden ? chapter.title : (book.subtitle || '');
+  // hub nit 02:16: the band's two lines broke before a summary's " · ", so line two led with the dot; a no-break
+  // space ties the dot to the word before it and the break falls after it.
+  const bandLine = heroLine.replace(/ \xB7 /g, '\xA0\xB7 ');
   const miniTitle = (
-    <MiniTitleBand heroRef={heroRef} pageKey={(book && book.id) + ':' + chapter.num} eyebrow={heroPlace + ' \xB7 Chapter ' + chapter.num} title={heroLine} />
+    <MiniTitleBand heroRef={heroRef} pageKey={(book && book.id) + ':' + chapter.num} eyebrow={heroPlace + ' \xB7 Chapter ' + chapter.num} title={bandLine} />
   );
 
   return (
