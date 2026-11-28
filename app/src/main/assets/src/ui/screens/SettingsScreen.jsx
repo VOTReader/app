@@ -471,6 +471,17 @@ export function RestoreSkipNote({ s, here = null }) {
   return <p className="ws3-sheet-text ws3-skip-note">{"This app can't read the skipped kinds in this backup, so the restore leaves the ones on this phone as they are."}</p>;
 }
 
+/**
+ * intuit-fix #45: the restore confirm's line naming the other kinds the backup replaces (settings and tabs, history,
+ * the streak, Listen, the Garden, tips), from the summary's alsoReplaced; nothing when there are none.
+ * @param {{ s: any }} props
+ */
+export function RestoreAlsoNote({ s }) {
+  const also = Array.isArray(s && s.alsoReplaced) ? s.alsoReplaced : [];
+  if (!also.length) return null;
+  return <p className="ws3-sheet-text ws3-also-note">{'The backup also replaces: ' + also.join(' · ') + '.'}</p>;
+}
+
 /* WS3 settings (st-restore, st-verify): what a backup file holds, one line per kind. */
 export function BackupCounts({ s, here = null }) {
   const keys = _backupCountRows(s, here);
@@ -1808,6 +1819,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <>
               <BackupCounts s={importConfirm.summary} here={importConfirm.here || null} />
               <RestoreSkipNote s={importConfirm.summary} here={importConfirm.here || null} />
+              <RestoreAlsoNote s={importConfirm.summary} />
               <p className="ws3-sheet-text">Restoring <strong>overwrites</strong> the kinds of data this backup contains. Any kind it does not include is left unchanged.{importConfirm.space || ''} This cannot be undone.</p>
             </>
           ) : importConfirm ? <p className="ws3-sheet-text">{importConfirm.message}</p> : null}

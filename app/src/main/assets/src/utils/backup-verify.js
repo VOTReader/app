@@ -61,9 +61,24 @@ import { storesSkippedWith, isSkippedWithSource } from './backup-related.js';
  *   notes: number, highlights: number, annotatedPassages: number,
  *   journal: number, bookmarks: number,
  *   links: number, plans: number, notebooks: number, journalNotebooks: number, readMarks: number,
- *   absent: string[], skipped: string[], skippedStores: string[], unknown: string[]
+ *   absent: string[], skipped: string[], skippedStores: string[], unknown: string[], alsoReplaced: string[]
  * }}
  */
+/**
+ * intuit-fix #45: the parts of a backup with no row on the counts sheet, grouped as a reader knows them, in the order
+ * the restore confirm names them. Parts that only serve another (the journal's index and stats) are not named.
+ * @type {Array<[string, string[]]>}
+ */
+export const ALSO_REPLACED = [
+  ['settings and open tabs', ['vot-state', 'vot-note-default', 'vot-home-order', 'vot-library-order', 'vot-prophecy-cards']],
+  ['reading history', ['vot-history', 'vot-recent-nav']],
+  ['reading streak and stats', ['vot-reading-streak', 'vot-reading-stats']],
+  ['saved and recent recordings in Listen', ['vot-audio-library']],
+  ['your place in each recording', ['vot-audio-positions']],
+  ['your place in the Garden', ['vot-garden-pos']],
+  ['which tips you have seen', ['vot-welcomed', 'vot-about-seen', 'vot-garden-warning-acked', 'vot-ann-hint-dismissed', 'vot-tour-done']],
+];
+
 export function summarizeBackupManifest(manifest) {
   const counts = (manifest && manifest.counts && typeof manifest.counts === 'object')
     ? manifest.counts : {};
@@ -168,6 +183,9 @@ export function summarizeBackupManifest(manifest) {
   row('vot-journal-notebooks', ['journalNotebooks']);
   row('vot-state', ['readMarks'], !!stores);
   if (!(Array.isArray(media) || (media && typeof media === 'object') || (exportVersion !== 1 && typeof counts._media === 'number'))) absent.push('mediaCount');
+  // intuit-fix #45: the other kinds the restore writes, those with no count row, in a reader's words (the restore confirm
+  // names them); a group is named when the file carries any of its parts and the restore writes it.
+  const alsoReplaced = ALSO_REPLACED.filter(([, names]) => names.some((n) => writes(n))).map(([words]) => words);
   return {
     date: (manifest && typeof manifest.exportDate === 'string') ? manifest.exportDate : null,
     records,
@@ -190,6 +208,7 @@ export function summarizeBackupManifest(manifest) {
     skipped,
     skippedStores: [...skippedStores],
     unknown,
+    alsoReplaced,
   };
 }
 
