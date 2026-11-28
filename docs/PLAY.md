@@ -14,7 +14,7 @@ This page is the handover: what is built, how to build it, and what is left that
 | Key password | Stored in the DPAPI secret store `D:\AgentBackbone\secrets\secrets.xml` as `VOT_UPLOAD_PASSWORD`. Only Corbin's Windows account on this laptop can decrypt it. Not in git, not in any doc. |
 | Privacy policy | https://votreader.github.io/app/privacy.html (`app/src/main/assets/privacy.html`, pp1). |
 | Icon | The slender flame (Corbin 2026-10-14). Both builds use `app/src/main/res/`: an adaptive icon with a background, a transparent vector foreground inside the 66 dp safe zone, and a one-colour monochrome layer (Android 13+ themed icons). The store build has no icon of its own. |
-| Already compliant | targetSdk/compileSdk 36 (Play's API 36 rule from 2026-08-31), edge-to-edge, predictive back, POST_NOTIFICATIONS asked in context, both media services typed `mediaPlayback`, no native libraries (16 KB pages fine), cleartext off, backup off. |
+| Already compliant | targetSdk/compileSdk 36 (Play's API 36 rule from 2026-08-31), edge-to-edge, predictive back, POST_NOTIFICATIONS asked in context, both media services typed `mediaPlayback`, no native libraries (16 KB pages fine), cleartext off, backup on (one snapshot through Google's backup; see CLAUDE.md "Android Google backup is on"). |
 
 ## Build the bundle
 
@@ -36,6 +36,7 @@ The phone app sends nothing since bc1 (992bf257): the Cloudflare visit count loa
   - Notes, highlights, journal (photos, voice memos), bookmarks, progress, history and settings stay on the device. Play does not count on-device processing as collection.
   - Backups are files the user saves where they choose; the weekly copy goes to Downloads/VOTReader on the phone.
   - Audio, songs and pictures are downloads from GitHub release files and the app's own relay (no logs); a download request is not user data collection.
+  - A song thumbs-up is sent to the app's own counter (votes/README.md); weigh it when the form is filed.
 - Is all user data encrypted in transit? **Yes** (HTTPS only; cleartext is off).
 - Can users request deletion? Nothing is held off the device. Uninstall or Settings › Your data › Erase deletes it.
 - Ads: **No.** Account creation: **None.** App access: everything works without login.
