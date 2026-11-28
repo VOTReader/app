@@ -104,6 +104,12 @@ export function NotebookPickerSheet({ groupId, onClose }) {
     onClose();
   }
 
+  /* intuit-fix #31: every choice row wears a mark, an empty ring while unpicked and the tick once picked; an
+     unpicked row used to show only its name and the bin, so the bin read as what the row does. */
+  const choiceMark = (/** @type {boolean} */ on) => on
+    ? <span className="ui-row-mark is-tick"><UiIcon name="check" size="sm" /></span>
+    : <span className="ui-row-mark is-tick is-off" aria-hidden="true" />;
+
   // r-nbpick (the UI pass, mock v2 readers): "Move to a notebook". A card of choices, first "Not in a
   // notebook" (ticked while the note is in none; a tap takes it out of every one), then each notebook with
   // its tick and a bin; "New notebook" with a field and Create; Cancel | Save at the foot.
@@ -112,12 +118,13 @@ export function NotebookPickerSheet({ groupId, onClose }) {
       <div className="nb-picker rd-form-sheet rd-nb-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="notebook-picker-title" onClick={e => e.stopPropagation()}>
         <div className="ui-sheet-head">
           <h2 className="ui-sheet-title" id="notebook-picker-title">Move to a notebook</h2>
+          <p className="ui-sheet-sub nb-picker-sub">A note can be in more than one.</p>
         </div>
         <div className="ui-group is-inset nb-picker-list">
           <button type="button" className={'ui-row is-one no-lead ui-row-press nb-picker-none' + (selected.size === 0 ? ' checked' : '')}
             role="checkbox" aria-checked={selected.size === 0} onClick={() => setSelected(new Set())}>
             <span className="ui-row-title">{NOT_IN_A_NOTEBOOK}</span>
-            {selected.size === 0 && <span className="ui-row-mark is-tick"><UiIcon name="check" size="sm" /></span>}
+            {choiceMark(selected.size === 0)}
           </button>
           {notebooks.map(nb => {
             if (confirmDeleteNb === nb.id) {
@@ -136,7 +143,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
               <div key={nb.id} className={'nb-picker-row' + (checked ? ' checked' : '')} onClick={() => toggle(nb.id)}>
                 <button type="button" className="ui-row is-one no-lead nb-picker-row-toggle" role="checkbox" aria-checked={checked}>
                   <span className="ui-row-title nb-picker-name">{nb.name}</span>
-                  {checked && <span className="ui-row-mark is-tick"><UiIcon name="check" size="sm" /></span>}
+                  {choiceMark(checked)}
                 </button>
                 <button
                   type="button"
