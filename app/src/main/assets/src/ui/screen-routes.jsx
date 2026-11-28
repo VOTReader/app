@@ -1852,6 +1852,9 @@ export function buildScreenRoutes({
         }}
         onBack={goHome}
         onSearch={goSearch}
+        // intuit-fix #40: each row's progress, by the keys the study's own page reads (Matthew by chapter number)
+        markAsReadEnabled={settings.markAsRead}
+        isStudyChapterRead={(s, ch) => (s.isMatthewStudy ? isRead('matthew', ch.num) : isRead(studyReadKey(s.slug), ch.id))}
       />
     ),
     'bible-idx': () => {

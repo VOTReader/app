@@ -14,9 +14,9 @@ import { ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { coverageCopy } from '../../utils/audio-coverage.js';
-import { studyTitleParts } from '../../utils/study-titles.js';
+import { studyTitleParts, studyReadingOrder } from '../../utils/study-titles.js';
 
-export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, onSearch }) {
+export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, onSearch, markAsReadEnabled = false, isStudyChapterRead = null }) {
   // Q8.2: pre-fire the Matthew Study Bible corpus load. By the time the
   // user picks a study from the list, the 618 KB corpus is already
   // downloading in parallel.
@@ -43,6 +43,15 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
      BEFORE the tap. 52 study chapters have no recording at all (align's
      census), which nothing on the way in used to admit. The word carries the
      sentence behind it in its title. A locked study promises nothing yet. */
+  /* intuit-fix #40: a started study says how far the reader has got, "N of M read", where its size went, counted over
+     the order its own page counts (studyReadingOrder); nothing while Mark as read is off or nothing is read yet. */
+  const progressOf = (s) => {
+    if (!markAsReadEnabled || typeof isStudyChapterRead !== 'function') return null;
+    const order = studyReadingOrder(s);
+    const n = order.filter((ch) => isStudyChapterRead(s, ch)).length;
+    return n > 0 ? n + ' of ' + order.length + ' read' : null;
+  };
+
   const factsOf = (s) => {
     if (s.locked) return 'Coming soon';
     const coverage = studyCoverage(s);
@@ -51,7 +60,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     // Half-baked 10 (main e6a9d2638): plain words. No recording is "Text only"; a partly recorded study says how
     // much has audio ("Audio for 14 of 16 parts"); a fully recorded one keeps its state's own word.
     const label = coverage.state === 'no-recording' ? 'Text only' : detail ? 'Audio for ' + detail : copy.label;
-    return <>{sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
+    return <>{progressOf(s) || sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
   };
 
   return (

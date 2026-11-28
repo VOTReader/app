@@ -12,7 +12,7 @@ import { BarAction } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
 import { countOf } from '../../utils/download-tree.js';
-import { studyTitleParts, chapterTitleParts, studyNextStep } from '../../utils/study-titles.js';
+import { studyTitleParts, chapterTitleParts, studyNextStep, studyReadingOrder } from '../../utils/study-titles.js';
 
 export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChapter, isRead, readCount, progressKeyFor, markAsReadEnabled, backHint = null, onTapThroughBack, onListen = null }) {
   const [expandedPart, setExpandedPart] = React.useState(null);
@@ -37,9 +37,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
   const { head, tail, extensive } = studyTitleParts(study.title, study.subtitle);
 
   // The study in reading order: the preface, then each part's sections; a study without parts is its list.
-  const order = study.parts
-    ? [study.prefaceId ? resolveChapter(study.prefaceId) : null, ...study.parts.flatMap((p) => p.chapterIds.map(resolveChapter))].filter(Boolean)
-    : chapters;
+  const order = studyReadingOrder(study);
   const read = (ch) => !!(markAsReadEnabled && ch && isRead(ch.id));
   const readN = order.filter(read).length;
   const next = studyNextStep(order, currentChapter, read);

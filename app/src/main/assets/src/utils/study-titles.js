@@ -53,6 +53,19 @@ export function chapterTitleParts(title, studyHead) {
 }
 
 /**
+ * A study's chapters in reading order: the preface, then each part's sections; a study without parts is its list.
+ * The study's own page (BibleStudyIndex) and the Studies shelf count progress over this one order (intuit-fix #40).
+ * @param {any} study
+ * @returns {any[]}
+ */
+export function studyReadingOrder(study) {
+  const chapters = (study && study.chapters) || [];
+  if (!study || !study.parts) return chapters;
+  const byId = (/** @type {any} */ cid) => chapters.find((/** @type {any} */ c) => c.id === cid);
+  return [study.prefaceId ? byId(study.prefaceId) : null, ...study.parts.flatMap((/** @type {any} */ p) => p.chapterIds.map(byId))].filter(Boolean);
+}
+
+/**
  * Where the reader goes next in a study, and what to call it.
  * @param {any[]} order            the study's chapters in reading order
  * @param {string | null} currentId  the chapter last open, if any
