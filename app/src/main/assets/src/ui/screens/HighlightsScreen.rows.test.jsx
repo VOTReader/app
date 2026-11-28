@@ -75,6 +75,17 @@ describe('HighlightsScreen — a ⋯ on every row (intuit-fix #25)', () => {
     show();
     fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[0]);   // newest: John 3:16, has a note
     expect(screen.queryByText('Remove highlight')).toBeNull();
-    expect(document.body.textContent).toContain('It holds a note');
+    // held4 #32: it says where its note is and how to remove either (the note's delete offers both)
+    expect(document.body.textContent).toContain('Its note is in Notes. Delete the note there to keep this highlight or remove both.');
+    expect(document.body.textContent).not.toContain('goes when the note does');
+  });
+  it('names the notebook its note is in', () => {
+    globalThis.NoteStore.get = (g) => (g === 'g2' ? { groupId: 'g2', body: 'a note', notebookIds: ['nb1'] } : null);
+    globalThis.NotebookStore = { get: (id) => (id === 'nb1' ? { id: 'nb1', name: 'Prayer' } : null) };
+    try {
+      show();
+      fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[0]);
+      expect(document.body.textContent).toContain('Its note is in Notes, in the notebook Prayer.');
+    } finally { delete globalThis.NotebookStore; }
   });
 });

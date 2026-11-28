@@ -37,6 +37,48 @@ export function offerUndoRemoved(snaps, text) {
   showUndoToast('vot-toast-mark-removed', text || 'Highlight removed', () => restoreGroups(snaps));
 }
 
+/**
+ * held4 #32 (Corbin 11-28, the hub's ruling): whether deleting a note can leave its words highlighted. A note on a
+ * no-colour highlight (the icon-only note) has nothing to leave, so its delete takes both.
+ * @param {any} note the NoteStore record @param {{ key: string, ann: any }[]} segs its group's segments
+ */
+export function noteCanKeepHighlight(note, segs) {
+  if (!segs || !segs.length) return false;
+  const kind = segs[0].ann ? segs[0].ann.kind : 'highlight';
+  const color = (note && note.color) || (segs[0].ann && segs[0].ann.color) || 'blank';
+  return !((kind === 'highlight' || kind === 'note' || !kind) && color === 'blank');
+}
+
+/**
+ * held4 #32: delete a note, keeping its highlight (keep) or with it, and offer Undo, which brings back exactly what
+ * was there. Kept, the words stay highlighted in the note's colour and style as a plain highlight: the NoteStore
+ * record goes and the segments stay (an old 'note'-kind segment becomes a 'highlight', so it still paints). Backups
+ * keep their shape: a note and its highlight were always two records on one groupId.
+ * @param {string} groupId @param {boolean} keep
+ */
+export function deleteNoteWithUndo(groupId, keep) {
+  // the store itself, even a partial one (a screen's test stub has remove without get): the note must go
+  const notes = /** @type {any} */ (globalThis).NoteStore || null;
+  const ann = _ann();
+  const snaps = snapshotGroups([groupId]);
+  const segs = snaps[0].segs;
+  if (keep && noteCanKeepHighlight(snaps[0].note, segs)) {
+    const legacy = segs.some((s) => s.ann && s.ann.kind === 'note');
+    if (legacy && ann && typeof ann.convertGroup === 'function') ann.convertGroup(groupId, 'highlight');
+    if (notes && typeof notes.remove === 'function') notes.remove(groupId);
+    showUndoToast('vot-toast-mark-removed', 'Note deleted', () => {
+      // the segments as they were (a converted kind back too), then the note
+      if (legacy && ann) { ann.removeGroup(groupId); restoreGroups(snaps); return; }
+      if (snaps[0].note && notes && typeof notes.set === 'function') notes.set(groupId, snaps[0].note);
+    });
+    return;
+  }
+  if (ann) ann.removeGroup(groupId);
+  if (notes && typeof notes.remove === 'function') notes.remove(groupId);
+  const visible = noteCanKeepHighlight(snaps[0].note, segs);
+  offerUndoRemoved(snaps, visible ? 'Note and highlight deleted' : 'Note deleted');
+}
+
 /** "Highlighted · Undo" after a new mark: Undo takes it off again. @param {string} groupId @param {string} [text] */
 export function offerUndoAdded(groupId, text) {
   showUndoToast('vot-toast-mark-added', text || 'Highlighted', () => _ann().removeGroup(groupId));

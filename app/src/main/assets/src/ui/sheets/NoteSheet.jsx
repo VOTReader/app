@@ -4,6 +4,8 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
+import { noteCanKeepHighlight, deleteNoteWithUndo } from '../../utils/annotation-undo.js';
+import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from '../../utils/copy-share.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
@@ -201,19 +203,17 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     if (typeof NoteDefaultStore !== 'undefined') NoteDefaultStore.set(style, c);
   };
 
-  // ds5 A06.1: the delete takes the note's mark with it, so the confirm says so, as the toolbar's
-  // remove does. An icon-only note (a blank highlight) has no visible mark to name.
-  // RC.11: and when that mark sat over an older one, the older one comes back, so it says that too.
-  const deleteQuestion = [(curStyle === 'highlight' && color === 'blank')
-    ? 'Delete this note?'
-    : `Delete this note and its ${curStyle === 'highlight' ? 'highlight' : curStyle === 'underline' ? 'underline' : 'squiggle'}?`,
-  uncoveredLine([groupId], AnnotationStore)].filter(Boolean).join(' ');
+  // held4 #32 (Corbin 11-28, the hub's ruling): the delete offers the note alone (gold; its words stay highlighted)
+  // or the note and its highlight. RC.11: when that highlight sat over an older one, the older one comes back once it
+  // goes, so the confirm says that too. Either way a toast's Undo brings back exactly what was there.
+  const canKeep = noteCanKeepHighlight({ color }, segs);
+  const uncovered = uncoveredLine([groupId], AnnotationStore);
 
-  const remove = () => {
+  /** @param {boolean} keep */
+  const remove = (keep) => {
     discardedRef.current = true;   // dl4: a deleted note keeps no draft
     clearNoteDraft(groupId);
-    AnnotationStore.removeGroup(groupId);
-    NoteStore.remove(groupId);
+    deleteNoteWithUndo(groupId, keep);
     onClose();
   };
 
@@ -351,7 +351,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             <div className="note-sheet-date">{[when, where].filter(Boolean).join(' · ')}</div>
             {confirmDelete ? (
               <div className="note-sheet-menu">
-                <ConfirmStrip question={deleteQuestion} onCancel={() => setConfirmDelete(false)} onConfirm={remove} />
+                <NoteDeleteChoice question="Delete this note?" canKeep={canKeep} uncovered={canKeep ? uncovered : ''} back
+                  onKeep={() => remove(true)} onBoth={() => remove(false)} onCancel={() => setConfirmDelete(false)} />
               </div>
             ) : (
               <div className="rd-tiles is-4">

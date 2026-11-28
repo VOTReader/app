@@ -21,6 +21,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { NoteSheet } from './NoteSheet.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
+import { _resetToasts } from '../../utils/toast.js';
 
 /** @type {any} */ (globalThis).ConfirmStrip = ConfirmStrip;
 
@@ -383,49 +384,112 @@ describe('NoteSheet edit-mode style and colour buttons', () => {
   });
 });
 
-/* ds5 A06.1 (idea sweep 2026-10-22): Delete note removes the note's mark too, and the confirm said
-   only 'Delete this note?'. It now names the mark, as the toolbar's remove confirm does. */
-describe('NoteSheet delete confirm names the mark that goes with the note (ds5 A06.1)', () => {
-  const openDelete = (_container) => {
-        fireEvent.click(screen.getByText('Delete'));
-  };
+/* held4 #32 (Corbin 11-28, the hub's ruling): deleting a note asked one question and took the highlight under it
+   too. The confirm now offers both, the lighter one gold: "Delete note" leaves the words highlighted as a plain
+   highlight; "Delete note and highlight" removes both. Either way a toast's Undo brings back exactly what was there,
+   and the words say "highlight", never "mark". */
+describe('NoteSheet delete: the note alone, or the note and its highlight (held4 #32)', () => {
+  const openDelete = () => { fireEvent.click(screen.getByText('Delete')); };
+  const confirm = (container) => container.querySelector('.note-sheet-menu');
+  afterEach(() => { _resetToasts(); });
 
-  it('a coloured highlight: "Delete this note and its highlight?"', () => {
+  it('asks "Delete this note?", says the highlight can stay, and makes Delete note the gold button', () => {
     setupStores({ body: 'my reflection' });
     const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete(container);
-    expect(container.querySelector('.note-sheet-menu').textContent).toContain('Delete this note and its highlight?');
+    openDelete();
+    const box = confirm(container);
+    expect(box.textContent).toContain('Delete this note?');
+    expect(box.textContent).toContain('The highlight can stay in the text.');
+    expect(box.textContent).not.toMatch(/\bmarks?\b/);
+    const keep = screen.getByRole('button', { name: 'Delete note' });
+    const both = screen.getByRole('button', { name: 'Delete note and highlight' });
+    expect(keep.className).toMatch(/\bis-primary\b/);
+    expect(both.className).not.toMatch(/\bis-primary\b/);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
   });
 
-  it('an underline names the underline', () => {
+  it('an underline is called a highlight too', () => {
     setupStores({ body: 'my reflection' });
     window.AnnotationStore.getByGroup = () => [{ key: 'k', ann: { id: 'g1', groupId: 'g1', kind: 'underline', color: 'blue', text: 'anchor' } }];
     const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete(container);
-    expect(container.querySelector('.note-sheet-menu').textContent).toContain('Delete this note and its underline?');
+    openDelete();
+    expect(confirm(container).textContent).toContain('The highlight can stay in the text.');
+    expect(screen.getByRole('button', { name: 'Delete note and highlight' })).toBeTruthy();
   });
 
-  it('an icon-only note (blank highlight) asks only about the note', () => {
+  it('Delete note keeps the highlight; Undo puts the note back as it was', () => {
+    setupStores({ body: 'my reflection' });
+    const rec = window.NoteStore.get();
+    window.NoteStore.get = () => rec;
+    window.NoteStore.set = vi.fn();
+    window.AnnotationStore.add = vi.fn();
+    const onClose = vi.fn();
+    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={onClose} />);
+    openDelete();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
+    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
+    expect(window.AnnotationStore.removeGroup).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+    const toast = document.getElementById('vot-toast-mark-removed');
+    expect(toast.textContent).toMatch(/^Note deleted/);
+    fireEvent.click(toast.querySelector('.vot-undo-btn'));
+    expect(window.NoteStore.set).toHaveBeenCalledWith('g1', rec);
+  });
+
+  it('a legacy note-kind segment stays as a plain highlight in its colour', () => {
+    setupStores({ body: 'my reflection' });
+    window.AnnotationStore.getByGroup = () => [{ key: 'k', ann: { id: 'g1', groupId: 'g1', kind: 'note', color: 'green', text: 'anchor' } }];
+    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
+    openDelete();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
+    expect(window.AnnotationStore.convertGroup).toHaveBeenCalledWith('g1', 'highlight');
+    expect(window.AnnotationStore.recolorGroup).not.toHaveBeenCalled();
+  });
+
+  it('Delete note and highlight removes both; Undo puts both back', () => {
+    setupStores({ body: 'my reflection' });
+    const seg = { key: 'k', ann: { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'anchor' } };
+    window.AnnotationStore.getByGroup = () => [seg];
+    const rec = window.NoteStore.get();
+    window.NoteStore.get = () => rec;
+    window.NoteStore.set = vi.fn();
+    window.AnnotationStore.add = vi.fn();
+    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
+    openDelete();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete note and highlight' }));
+    expect(window.AnnotationStore.removeGroup).toHaveBeenCalledWith('g1');
+    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
+    const toast = document.getElementById('vot-toast-mark-removed');
+    expect(toast.textContent).toMatch(/^Note and highlight deleted/);
+    fireEvent.click(toast.querySelector('.vot-undo-btn'));
+    expect(window.AnnotationStore.add).toHaveBeenCalledWith('k', seg.ann);
+    expect(window.NoteStore.set).toHaveBeenCalledWith('g1', rec);
+  });
+
+  it('an icon-only note (no colour) has no highlight to keep: one Delete note, and it takes both', () => {
     setupStores({ body: 'my reflection' });
     const get = window.NoteStore.get;
     window.NoteStore.get = () => ({ ...get(), color: 'blank' });
     const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete(container);
-    const text = container.querySelector('.note-sheet-menu').textContent;
+    openDelete();
+    const text = confirm(container).textContent;
     expect(text).toContain('Delete this note?');
     expect(text).not.toContain('highlight');
+    expect(screen.queryByRole('button', { name: 'Delete note and highlight' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
+    expect(window.AnnotationStore.removeGroup).toHaveBeenCalledWith('g1');
+    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
   });
 
-  // RC.11 (UX sweep 2026-10-22, sel/21 -> sel/26): the green note's highlight covered an older yellow, and the
-  // yellow came back after the delete with no word. The confirm now says so.
+  // RC.11 (UX sweep 2026-10-22, sel/21 -> sel/26): the green note's highlight covered an older yellow, which comes back
+  // once the highlight goes. The confirm says so, for the button that takes it.
   it('says when the yellow under the note highlight shows again', () => {
     setupStores({ body: 'my reflection' });
     const green = { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'green', text: 'anchor', start: 0, end: 20, created: 2 };
     window.AnnotationStore.getByGroup = () => [{ key: 'k', ann: green }];
     window.AnnotationStore.get = () => [{ id: 'y1', groupId: 'y1', kind: 'highlight', color: 'yellow', start: 5, end: 9, created: 1 }, green];
     const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete(container);
-    expect(container.querySelector('.note-sheet-menu').textContent)
-      .toContain('Delete this note and its highlight? The yellow under it shows again.');
+    openDelete();
+    expect(confirm(container).textContent).toContain('If the highlight goes, the yellow under it shows again.');
   });
 });

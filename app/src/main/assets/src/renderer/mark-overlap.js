@@ -65,5 +65,5 @@ export function uncoveredLine(groupIds, store) {
     });
   });
   if (!labels.size) return '';
-  return labels.size === 1 ? 'The ' + [...labels][0] + ' under it shows again.' : 'The marks under it show again.';
+  return labels.size === 1 ? 'The ' + [...labels][0] + ' under it shows again.' : 'The highlights under it show again.';
 }

@@ -3347,6 +3347,10 @@
     .ui-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin-left: auto; }
     /* Two buttons that do not fit side by side stack, each the full width, so neither floats alone at the right. */
     .ui-confirm-actions > .ui-btn { flex: 1 0 auto; max-width: 100%; }
+    /* held4 #32: a note's delete offers two answers and Cancel, stacked the full width under the words (gold first). */
+    .note-delete-choice { display: block; }
+    .note-delete-actions { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: 10px; }
+    .note-delete-actions > .ui-btn { white-space: normal; text-align: center; }
     /* x2.0 at 360: 'Cancel downloads' alone is wider than its card; it wraps inside the card instead of running past it. */
     .vot-large-text .ui-confirm-actions > .ui-btn { white-space: normal; text-align: center; padding-block: 6px; }
     @media (hover:hover) {

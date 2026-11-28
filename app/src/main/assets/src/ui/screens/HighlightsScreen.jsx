@@ -252,6 +252,14 @@ export function HighlightsScreen(props) {
     AnnotationStore.removeGroup(m.groupId);
     offerUndoRemoved(gone, 'Highlight removed');
   }
+  /* held4 #32: a highlight that holds a note says where its note is ("Its note is in Notes, in the notebook Prayer.");
+     the note's own Delete offers to keep the highlight or remove both. */
+  function noteWhere(gid) {
+    var n = NoteStore.get(gid);
+    var nb = typeof NotebookStore !== 'undefined' && NotebookStore && typeof NotebookStore.get === 'function'
+      ? ((n && n.notebookIds) || []).map(function(id) { var b = NotebookStore.get(id); return b ? b.name : null; }).filter(Boolean) : [];
+    return 'Its note is in Notes' + (nb.length ? ', in the notebook' + (nb.length > 1 ? 's ' : ' ') + nb.join(', ') : '') + '.';
+  }
   var menuHasNote = !!(menuMark && typeof NoteStore !== 'undefined' && NoteStore && typeof NoteStore.get === 'function' && NoteStore.get(menuMark.groupId));
   var menuActions = menuMark ? [
     { id: 'open', icon: 'book', label: 'Open in the text', onSelect: function() { var m = menuMark; setMenuMark(null); navigate(m); } },
@@ -308,7 +316,7 @@ export function HighlightsScreen(props) {
         <ActionSheet open={!!menuMark} onClose={function() { setMenuMark(null); }} portal className="ui-row-sheet"
           title={menuMark ? menuMark.text : ''} sub={menuMark && sourceOf.get(menuMark) ? sourceOf.get(menuMark).text : undefined}
           actions={menuActions}>
-          {menuHasNote ? <p className="hlx-sheet-note">It holds a note, so it goes when the note does. Delete the note in Notes to remove both.</p> : null}
+          {menuHasNote ? <p className="hlx-sheet-note">{noteWhere(menuMark.groupId)} Delete the note there to keep this highlight or remove both.</p> : null}
         </ActionSheet>
         <ActionSheet open={!!toRemove} onClose={function() { setToRemove(null); }} portal title="Remove this highlight?"
           sub={toRemove ? ['The words stay in the text.', uncoveredLine([toRemove.groupId], AnnotationStore)].filter(Boolean).join(' ') : ''}

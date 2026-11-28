@@ -75,7 +75,7 @@ describe('uncoveredLine (RC.11)', () => {
       ann({ id: 'p', color: 'pink', start: 5, end: 8, created: 1 }),
       ann({ id: 'g', color: 'green', start: 0, end: 10, created: 2 }),
     ] });
-    expect(uncoveredLine(['g'], store)).toBe('The marks under it show again.');
+    expect(uncoveredLine(['g'], store)).toBe('The highlights under it show again.');
   });
 
   it('follows a group across verses, and ignores marks deleted with it', () => {

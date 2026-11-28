@@ -306,7 +306,7 @@ describe('NotesIndexScreen — a note’s menu', () => {
     delete window.navHandoff;
   });
 
-  it('Delete note asks first, then removes the note and its mark', () => {
+  it('Delete note asks first, then removes the note (no highlight to keep)', () => {
     localStorage.setItem('vot-notes-tab', 'all-notes');
     const remove = vi.fn(), removeGroup = vi.fn();
     window.NoteStore.remove = remove;
@@ -315,14 +315,15 @@ describe('NotesIndexScreen — a note’s menu', () => {
     fireEvent.click(getAllByRole('button', { name: 'Note options' })[0]);
     fireEvent.click(rowNamed(document.body, 'Delete note'));
     expect(remove).not.toHaveBeenCalled();
-    fireEvent.click(getByRole('button', { name: 'Delete' }));
+    // held4 #32: with no visible highlight there is nothing to keep, so the one answer is Delete note
+    fireEvent.click(getByRole('button', { name: 'Delete note' }));
     expect(removeGroup).toHaveBeenCalledWith('g1');
     expect(remove).toHaveBeenCalledWith('g1');
   });
 
   /* PL-SEARCH 5: the reader's own Remove offers Undo (AnnotationActionChip); this delete lost the note and its
      mark for good on one mistaken confirm. Undo puts back the very records the stores held. */
-  it('Delete note offers Undo, which puts the mark and the note back as they were', () => {
+  it('Delete note and highlight offers Undo, which puts the highlight and the note back as they were', () => {
     localStorage.setItem('vot-notes-tab', 'all-notes');
     // a highlight segment and its note record, shaped as main writes them
     const seg = { key: 'bible:genesis:1:1', ann: { kind: 'highlight', color: 'yellow', groupId: 'g1', start: 0, end: 14, text: 'my anchor text', created: 1 } };
@@ -338,15 +339,45 @@ describe('NotesIndexScreen — a note’s menu', () => {
       const { getAllByRole, getByRole } = render(<NotesIndexScreen {...props} />);
       fireEvent.click(getAllByRole('button', { name: 'Note options' })[0]);
       fireEvent.click(rowNamed(document.body, 'Delete note'));
-      fireEvent.click(getByRole('button', { name: 'Delete' }));
+      // held4 #32: the confirm offers the note alone (gold) or the note and its highlight
+      expect(document.body.textContent).toContain('The highlight can stay in the text.');
+      expect(getByRole('button', { name: 'Delete note' }).className).toMatch(/\bis-primary\b/);
+      fireEvent.click(getByRole('button', { name: 'Delete note and highlight' }));
       expect(marks.has('g1')).toBe(false);
       expect(notes.has('g1')).toBe(false);
       const toast = document.getElementById('vot-toast-mark-removed');
-      expect(toast.textContent).toMatch(/^Note deleted/);
+      expect(toast.textContent).toMatch(/^Note and highlight deleted/);
       fireEvent.click(toast.querySelector('.vot-undo-btn'));
       expect(add).toHaveBeenCalledTimes(1);
       expect(add).toHaveBeenCalledWith('bible:genesis:1:1', seg.ann);
       expect(set).toHaveBeenCalledWith('g1', rec);
+    } finally { _resetToasts(); }
+  });
+
+  // held4 #32: the gold answer deletes the note only; its words stay highlighted, and Undo brings the note back.
+  it('Delete note keeps the highlight, and Undo puts the note back as it was', () => {
+    localStorage.setItem('vot-notes-tab', 'all-notes');
+    const seg = { key: 'bible:genesis:1:1', ann: { kind: 'highlight', color: 'yellow', groupId: 'g1', start: 0, end: 14, text: 'my anchor text', created: 1 } };
+    const rec = { body: 'The covenant of peace', created: 1, updated: 6, notebookIds: ['nb1'] };
+    const marks = new Map([['g1', [seg]]]);
+    const notes = new Map([['g1', rec]]);
+    const set = vi.fn((g, r) => notes.set(g, r));
+    window.AnnotationStore = { getByGroup: (g) => marks.get(g) || [], removeGroup: (g) => marks.delete(g), add: (k, a) => marks.set(a.groupId, [{ key: k, ann: a }]) };
+    window.NoteStore.get = (g) => notes.get(g) || null;
+    window.NoteStore.remove = (g) => notes.delete(g);
+    window.NoteStore.set = set;
+    try {
+      const { getAllByRole, getByRole } = render(<NotesIndexScreen {...props} />);
+      fireEvent.click(getAllByRole('button', { name: 'Note options' })[0]);
+      fireEvent.click(rowNamed(document.body, 'Delete note'));
+      fireEvent.click(getByRole('button', { name: 'Delete note' }));
+      expect(marks.get('g1')).toEqual([seg]);
+      expect(notes.has('g1')).toBe(false);
+      const toast = document.getElementById('vot-toast-mark-removed');
+      expect(toast.textContent).toMatch(/^Note deleted/);
+      fireEvent.click(toast.querySelector('.vot-undo-btn'));
+      expect(set).toHaveBeenCalledWith('g1', rec);
+      expect(marks.get('g1')).toEqual([seg]);
     } finally { _resetToasts(); }
   });
 });

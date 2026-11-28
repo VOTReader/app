@@ -7,7 +7,9 @@
    bundle-d fills — one copy of each law, and no second module state. */
 import { composeNotesExport, notesExportFilename, shareNotesExport } from '../../utils/notes-export.js';
 import { clearNoteDraft } from '../../utils/note-draft.js';
-import { snapshotGroups, offerUndoRemoved } from '../../utils/annotation-undo.js';
+import { deleteNoteWithUndo, noteCanKeepHighlight } from '../../utils/annotation-undo.js';
+import { uncoveredLine } from '../../renderer/mark-overlap.js';
+import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { relativeDate } from '../../utils/dates.js';
@@ -251,14 +253,13 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
     setDrilledNbId(null);
   };
   /** @param {any} note */
-  const deleteNote = (note) => {
-    // The reader's own Remove offers Undo (AnnotationActionChip); so does this one: the note and its mark come back as they were.
-    const snaps = typeof AnnotationStore !== 'undefined' ? snapshotGroups([note.groupId]) : [];
+  const deleteNote = (note, keep) => {
+    // PL-SEARCH 5: Undo puts back what was there. held4 #32: keep leaves the note's words highlighted (deleteNoteWithUndo).
     clearNoteDraft(note.groupId);
-    if (typeof AnnotationStore !== 'undefined') AnnotationStore.removeGroup(note.groupId);
-    NoteStore.remove(note.groupId);
-    offerUndoRemoved(snaps, 'Note deleted');
+    deleteNoteWithUndo(note.groupId, keep);
   };
+  const deleteSegs = noteToDelete && typeof AnnotationStore !== 'undefined' ? AnnotationStore.getByGroup(noteToDelete.groupId) || [] : [];
+  const deleteCanKeep = !!noteToDelete && noteCanKeepHighlight(noteToDelete, deleteSegs);
 
   // "Share as text" — compose the visible list as a markdown document and
   // hand it to the platform share/save path (notes-export.js owns the
@@ -408,9 +409,15 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
       <ActionSheet open={!!noteMenu} onClose={closeNoteMenu} title={noteMenu ? noteHead(noteMenu) : ''}
         sub={noteMenu ? [noteSourceLabel(noteMenu), relativeDate(noteMenu.updated || noteMenu.created)].filter(Boolean).join(' · ') : ''}
         actions={noteMenu ? noteActions(noteMenu) : []} portal className="ui-row-sheet" />
-      <ActionSheet open={!!noteToDelete} onClose={closeDelete} title="Delete this note?"
-        confirm={{ label: 'Delete', danger: true, onConfirm: () => deleteNote(noteToDelete) }} portal>
-        The note and the mark it sits on are removed from this phone.
+      {/* held4 #32: the note alone (gold; its words stay highlighted) or the note and its highlight */}
+      <ActionSheet open={!!noteToDelete} onClose={closeDelete} title="Delete this note?" portal className="note-delete-sheet">
+        {noteToDelete ? (
+          <NoteDeleteChoice canKeep={deleteCanKeep}
+            uncovered={deleteCanKeep && typeof AnnotationStore !== 'undefined' && typeof AnnotationStore.get === 'function' ? uncoveredLine([noteToDelete.groupId], AnnotationStore) : ''}
+            onKeep={() => { const n = noteToDelete; closeDelete(); deleteNote(n, true); }}
+            onBoth={() => { const n = noteToDelete; closeDelete(); deleteNote(n, false); }}
+            onCancel={closeDelete} />
+        ) : null}
       </ActionSheet>
       <ActionSheet open={nbSheet === 'new' || nbSheet === 'rename'} onClose={closeNbSheet}
         title={nbSheet === 'rename' ? 'Rename notebook' : 'New notebook'}
