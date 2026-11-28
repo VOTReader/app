@@ -13,6 +13,9 @@ describe('the Yours card CSS', () => {
   it('its label sits on the page gutter', () => {
     expect(rule('    .srch-yours .ui-label')).toMatch(/margin-left: calc\(var\(--gutter\) \+ 2px\)/);
   });
+  it('keeps the gap the result cards keep under it', () => {
+    expect(rule('    .srch-yours')).toMatch(/margin-bottom: 12px/);
+  });
   it('All N of yours is an accent link in the ui face', () => {
     const r = rule('    .srch-yours-all .ui-row-title');
     expect(r).toMatch(/color: var\(--accent\)/);
