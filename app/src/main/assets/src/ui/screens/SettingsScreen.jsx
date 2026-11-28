@@ -28,7 +28,8 @@ import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-ve
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
   appearance: 'Appearance', reading: 'Reading', listening: 'Listening', autoscroll: 'Auto-scroll',
-  features: 'Buttons and tools', share: 'Sharing', garden: 'A Return to The Garden', data: 'Your data',
+  // intuit-fix #74: the group holds Search, Tabs, History and the top bar's bookmark switch, named for what a reader looks for
+  features: 'Search, tabs and history', share: 'Sharing', garden: 'A Return to The Garden', data: 'Your data',
   progress: 'Reading progress', help: 'Help',
 };
 

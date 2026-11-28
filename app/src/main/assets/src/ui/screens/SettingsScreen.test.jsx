@@ -404,11 +404,11 @@ describe('Listening group', () => {
     expect(reading).toContain('Chapter titles');
   });
 
-  it('sits between Reading and Buttons and tools', () => {
+  it('sits between Reading and Search, tabs and history', () => {
     renderSettings({}, {}, { expandGroups: false });
     const labels = groupHeads().map((h) => h.querySelector('.settings-section-label').textContent.trim());
     expect(labels.indexOf('Listening')).toBe(labels.indexOf('Reading') + 1);
-    expect(labels.indexOf('Buttons and tools')).toBe(labels.indexOf('Listening') + 1);
+    expect(labels.indexOf('Search, tabs and history')).toBe(labels.indexOf('Listening') + 1);
   });
 
   it('keeps the read-along disclosure discipline inside its new group', () => {
@@ -1432,7 +1432,7 @@ describe('Android v3 import — native stream not closed until the confirm settl
    screen-reader order, same discipline as the auto-scroll disclosure.
    ─────────────────────────────────────────────────────────────────────── */
 describe('settings groups — each group is its own screen (WS1 st-root)', () => {
-  const GROUPS = ['Appearance', 'Reading', 'Listening', 'Buttons and tools', 'Sharing', 'A Return to The Garden',
+  const GROUPS = ['Appearance', 'Reading', 'Listening', 'Search, tabs and history', 'Sharing', 'A Return to The Garden',
     'Your data', 'Reading progress'];
   const back = () => fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }));
 
@@ -1551,7 +1551,7 @@ describe('dependency-gated rows unmount with their dependency', () => {
 
   // The three tabs (2026-11-10): one top bar everywhere, so the Compact | Icons choice and the gear, History and theme
   // chips changed nothing and left Settings (their stored keys stay); the bookmark is the one icon left to choose.
-  it('Buttons and tools holds the reading page’s bookmark switch and nothing that does nothing', () => {
+  it('Search, tabs and history holds the reading page’s bookmark switch and nothing that does nothing', () => {
     const onToggle = vi.fn();
     renderSettings({}, { onToggle });
     expect(screen.queryByRole('radiogroup', { name: 'Top Bar' })).toBeNull();
