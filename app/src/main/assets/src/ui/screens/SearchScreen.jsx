@@ -6,6 +6,8 @@ import { foldReprints } from '../components/srch-reprints.js';
 import { cardPassage } from '../components/SrchCard.jsx';
 import { pickTopic, topicTexts, withOwnPassage } from '../components/srch-topic.js';
 import { SrchTopicCard } from '../components/SrchTopicCard.jsx';
+import { SrchYours } from '../components/SrchYours.jsx';
+import { findYours } from './search-yours.js';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { SelectSheet } from '../components/SelectField.jsx';
@@ -168,7 +170,7 @@ export function useImeHideBlur(inputRef) {
   }, []);
 }
 
-export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, searchScope, searchContext, onToggleScope, onCommand, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null }) {
+export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, searchScope, searchContext, onToggleScope, onCommand, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null, onOpenJournal = null }) {
   // Songs of the Letters (L8): ONE shortcut row at the top when the LOADED song catalog matches the query — a
   // pure in-memory filter (findSongFamilies, bundle-d). Songs never join the MiniSearch index, so a daily catalog
   // change never forces the index rebuild; a catalog not yet loaded shows nothing and is not fetched from here.
@@ -764,6 +766,25 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // out of the doc and land the reader ON the passage (use-search.js).
   // `state.stopTyped`: the landing's find pill finds what the card marked (search200 UX D6).
   const handleSelect = (entry) => { recordSearch(); onSelect(entry, state.terms, (query || '').trim(), state.stopTyped); };
+  /* feat-audit 5 (hub ruling 11-28): the reader's own bookmarks, notes and journal entries that hold the search, read
+     from the stores on this device (search-yours.js), under All only; SrchYours draws them first. */
+  const yoursRows = React.useMemo(() => {
+    if ((settings.searchCorpus || 'all') !== 'all' || state.phase !== 'done' || !state.parsed || state.parsed.kind !== 'text') return [];
+    const g = /** @type {any} */ (globalThis);
+    return findYours(String(state.q || query || ''), {
+      bookmarks: g.BookmarkStore && g.BookmarkStore.all ? g.BookmarkStore.all() : [],
+      notes: g.NoteStore && g.NoteStore.list ? g.NoteStore.list() : [],
+      journal: g.JournalStore && g.JournalStore.all ? g.JournalStore.all() : [],
+      entryTitle: g.JournalHelpers && g.JournalHelpers.entryDisplayTitle ? (/** @type {any} */ e) => g.JournalHelpers.entryDisplayTitle(e) : undefined,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the list's memo names the query and tab it was searched with.
+  }, [state.memo, state.phase, settings.searchCorpus]);
+  /** @param {any} r */
+  const openYours = (r) => {
+    recordSearch();
+    if (r.kind === 'journal') { if (onOpenJournal) onOpenJournal(r.entryId); }
+    else if (r.endpoint && onOpenCite) onOpenCite(r.endpoint);
+  };
 
   // The box keeps the focus: the button that cleared it goes away with the query,
   // and the focus went with it (the keyboard closed under the reader's thumb).
@@ -1334,6 +1355,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             sheet (a typed change landing, a setting) took the sheet away mid-pick. */}
         <SelectSheet open={sortOpen} onClose={() => setSortOpen(false)} title="Order results" value={sortMode}
           options={[{ id: 'relevance', label: 'Relevance' }, { id: 'canonical', label: 'Book order' }]} onChange={(v) => setSortMode(v)} />
+
+        {yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}
 
         {!bookOrder && topic ? <SrchTopicCard topic={topic} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} /> : null}
 

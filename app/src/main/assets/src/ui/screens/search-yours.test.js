@@ -1,0 +1,66 @@
+// @ts-nocheck
+/* feat-audit 5 (hub ruling 11-28): Search finds the reader's own words. Bookmarks by name, notes by their own
+   words (the matched line, then where), journal entries by what was typed (not the letter text in an excerpt).
+   Highlights and links never join. Newest first. */
+import { describe, it, expect } from 'vitest';
+import { findYours, matchedLine } from './search-yours.js';
+
+const kept = {
+  bookmarks: [
+    { id: 'b1', hlKey: 'bible:john:3:16', label: 'Christmas morning verse', created: 30 },
+    { id: 'b2', hlKey: 'letter:x:4', label: 'Where I stopped', text: 'christmas is in the letter words', created: 40 },
+  ],
+  notes: [
+    { groupId: 'n1', body: 'First line about nothing.\nWhat this says about Christmas surprised me', keys: ['bible:john:3:16'], updated: 50 },
+    { groupId: 'n2', body: 'A note on something else', keys: ['bible:john:3:17'], updated: 60 },
+  ],
+  journal: [
+    { id: 'j1', title: 'December', blocks: [{ type: 'paragraph', text: 'We talked about **Christmas** at dinner' }], updated: 20 },
+    { id: 'j2', title: 'Reading', blocks: [{ type: 'journal-excerpt', text: 'Christmas is from the letter' }], updated: 70 },
+    { id: 'j3', title: 'Christmas thoughts', blocks: [], updated: 10 },
+  ],
+};
+
+describe('findYours', () => {
+  it('finds a bookmark by its name, a note by its words and a journal entry by what was typed, newest first', () => {
+    const r = findYours('christmas', kept);
+    expect(r.map((x) => x.kind + ':' + x.id)).toEqual(['note:n1', 'bookmark:b1', 'journal:j1', 'journal:j3']);
+  });
+  it('a bookmark\'s page words, letter text in an excerpt, and a short query do not count', () => {
+    const ids = findYours('christmas', kept).map((x) => x.id);
+    expect(ids).not.toContain('b2');
+    expect(ids).not.toContain('j2');
+    expect(findYours('c', kept)).toEqual([]);
+  });
+  it('a note row is its matched line, then where it is; a bookmark row is its name', () => {
+    const r = findYours('christmas', kept);
+    const n = r.find((x) => x.id === 'n1');
+    expect(n.title).toBe('What this says about Christmas surprised me');
+    expect(n.where).toMatch(/^Note · /);
+    expect(n.endpoint).toMatchObject({ type: 'bible', bookId: 'john', chapter: 3, verse: 16 });
+    const b = r.find((x) => x.id === 'b1');
+    expect(b.title).toBe('Christmas morning verse');
+    expect(b.where).toMatch(/^Bookmark/);
+  });
+  it('a journal row is the typed line without its marks, then the entry; a title-only hit is the title', () => {
+    const r = findYours('christmas', kept);
+    expect(r.find((x) => x.id === 'j1')).toMatchObject({ title: 'We talked about Christmas at dinner', where: 'Journal · December', entryId: 'j1' });
+    expect(r.find((x) => x.id === 'j3')).toMatchObject({ title: 'Christmas thoughts', where: 'Journal' });
+  });
+  it('accents and case fold, and the whole phrase must be there', () => {
+    expect(findYours('CHRISTMAS DINNER', kept)).toEqual([]);
+    expect(findYours('about christmas', kept).map((x) => x.id)).toEqual(['n1', 'j1']);
+    expect(findYours('café', { notes: [{ groupId: 'c', body: 'the Cafe talk', keys: [] }] }).map((x) => x.id)).toEqual(['c']);
+  });
+});
+
+describe('matchedLine', () => {
+  it('starts a few words before a hit far into a long line, and cuts at a word', () => {
+    const long = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen target words follow here and then many more words to run past the end of the line for sure';
+    const l = matchedLine(long, 'target');
+    expect(l.startsWith('…')).toBe(true);
+    expect(l).toContain('target words');
+    expect(l.endsWith('…')).toBe(true);
+    expect(l.length).toBeLessThanOrEqual(92);
+  });
+});
