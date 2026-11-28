@@ -66,3 +66,19 @@ describe('the Ten Commandments rows at Text Size 2+', () => {
     expect(decls('.ans-ts2 .ans-tablet .ans-row-sub')['margin-left']).toBe('auto');
   });
 });
+
+/* intuit-fix-180 (hub 04:33): from the large-text step (1.8) the two tablet columns put one word per line ("No /
+   adultery", "The / Sabbath"); the Text Size 2 layout (one column, numeral beside the name) starts there instead. */
+describe('the Ten Commandments rows at large text (1.8 and up)', () => {
+  it('stand in one column, numeral beside the name', () => {
+    expect(decls('.vot-large-text .ans-tablets')['grid-template-columns']).toBe('1fr');
+    expect(decls('.vot-large-text .ans-tablets')['grid-auto-flow']).toBe('row');
+    expect(decls('.vot-large-text .ans-tablet')['flex-direction']).toBe('row');
+    expect(decls('.vot-large-text .ans-tablet .ans-num').flex).toBe('0 0 max(40px,2.4em)');
+  });
+  it('wrap the count under the name the same way', () => {
+    expect(decls('.vot-large-text .ans-tablet')['flex-wrap']).toBe('wrap');
+    expect(decls('.vot-large-text .ans-tablet .ans-row-title')['min-width']).toBe('50%');
+    expect(decls('.vot-large-text .ans-tablet .ans-row-sub')['margin-left']).toBe('auto');
+  });
+});

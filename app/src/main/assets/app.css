@@ -8463,20 +8463,21 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 .ans-gallery{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
 .ans-thumb img{aspect-ratio:3/2;object-fit:cover}
 
-/* Large text: Text Size 2 and up (class on the Answers .screen-layout at fontScale >= 2) */
+/* Large text: Text Size 2 and up (class on the Answers .screen-layout at fontScale >= 2); the tablets take the
+   ts2 layout from the app's large-text step (1.8, .vot-large-text) on (intuit-fix-180: two columns put one word per line) */
 .ans-ts2 .ans-reading :is(.is-center,.letter-poetry){text-align:left}
 .ans-ts2 .ans-reading .letter-poetry{display:block;margin-left:0}
 .ans-ts2 .ans-reading{-webkit-hyphens:auto;hyphens:auto} /* heads inherit it, but Blink hyphenates only lowercase English words
    (5+ letters, 2+2), so this serves the body; heads keep words whole by size (the 10vw stop above) */
 .ans-ts2 .ans-display:not(.is-long){font-size:min(var(--fs-36),10vw)} /* r2: the title meets the heads' 10vw stop at Text Size 2+
    (36 at 360, was 32.4), so no head outgrows its page title; every word of the 120 titles fits ("Commandments" 280 of 312px) */
-.ans-ts2 .ans-tablets{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
-.ans-ts2 .ans-tablet{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:56px} /* justify: A25 */
-.ans-ts2 .ans-tablet .ans-num{flex:0 0 max(40px,2.4em);font-size:min(var(--fs-18),7vw)} /* r2: 2.4em holds "VIII" (about 2em), so every label starts on one line */
+.ans-ts2 .ans-tablets,.vot-large-text .ans-tablets{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
+.ans-ts2 .ans-tablet,.vot-large-text .ans-tablet{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:56px} /* justify: A25 */
+.ans-ts2 .ans-tablet .ans-num,.vot-large-text .ans-tablet .ans-num{flex:0 0 max(40px,2.4em);font-size:min(var(--fs-18),7vw)} /* r2: 2.4em holds "VIII" (about 2em), so every label starts on one line */
 /* large-text-n4: the row wraps; the name keeps half of it and "2 topics ›" goes under it at the right (it ran 69 px past the card at 300%) */
-.ans-ts2 .ans-tablet{flex-wrap:wrap}
-.ans-ts2 .ans-tablet .ans-row-title{flex:1 1 0;min-width:50%}
-.ans-ts2 .ans-tablet .ans-row-sub{margin-left:auto}
+.ans-ts2 .ans-tablet,.vot-large-text .ans-tablet{flex-wrap:wrap}
+.ans-ts2 .ans-tablet .ans-row-title,.vot-large-text .ans-tablet .ans-row-title{flex:1 1 0;min-width:50%}
+.ans-ts2 .ans-tablet .ans-row-sub,.vot-large-text .ans-tablet .ans-row-sub{margin-left:auto}
 
 /* Desktop. The rail shows at 1024 and up only (A13) */
 .ans-rail{display:none}
