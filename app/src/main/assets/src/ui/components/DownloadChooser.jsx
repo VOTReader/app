@@ -447,6 +447,8 @@ function ApplySheet({ plan, groups, off, free, voice, onCancel, onApply }) {
   const split = splitWords(plan.add, voice);
   const title = add.length && remove.length ? 'Download and remove?' : add.length ? 'Download these?' : 'Remove these?';
   const size = plan.addBytes != null ? formatBytes(plan.addBytes) : plan.addKnown ? 'at least ' + formatBytes(plan.addKnown) : '';
+  // The button says what it does (walk #49: it said "Apply"): "Download 238 MB", "Remove", "Download and remove".
+  const go = add.length && remove.length ? 'Download and remove' : add.length ? (plan.addBytes != null ? 'Download ' + size : 'Download') : 'Remove';
   const after = free >= 0 && plan.addBytes != null ? free - plan.addBytes + plan.removeBytes : -1;
   const summary = [
     add.length && size ? 'Downloads ' + size : '',
@@ -475,7 +477,7 @@ function ApplySheet({ plan, groups, off, free, voice, onCancel, onApply }) {
       {summary ? <p className="dl-sheet-summary">{summary}</p> : null}
       <div className="dl-sheet-actions">
         <button type="button" className="ui-btn" onClick={onCancel}>Cancel</button>
-        <button type="button" className="ui-btn is-primary" onClick={onApply} data-autofocus>Apply</button>
+        <button type="button" className="ui-btn is-primary" onClick={onApply} data-autofocus>{go}</button>
       </div>
     </Sheet>
   );

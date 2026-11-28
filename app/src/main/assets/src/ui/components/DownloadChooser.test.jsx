@@ -77,7 +77,7 @@ describe('Choose: ticks and the footer', () => {
     const sheet = getByRole('dialog');
     expect(sheet.textContent).toMatch(/Download these\?/);
     expect(sheet.textContent).toMatch(/Volume One2 recordings · 14 MB/);
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Download 14 MB' }));
     expect(off.download).toHaveBeenCalledWith([
       { url: U('v1-warning'), key: 'v1:warning', title: 'A Word of Warning' },
       { url: U('xmas-1'), key: 'v1:christmas', title: 'Christmas · Part 1' },
@@ -90,7 +90,7 @@ describe('Choose: ticks and the footer', () => {
     fireEvent.click(within(container).getByRole('button', { name: /^Volume Two/ }));
     fireEvent.click(box(container, 'Letter One'));
     fireEvent.click(within(footer(container)).getByRole('button'));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 7 MB' }));
     expect(off.download).toHaveBeenCalledWith([{ url: U('v2-one'), key: 'v2:one', title: 'Letter One' }], { priority: 'tap' });
   });
 
@@ -102,7 +102,7 @@ describe('Choose: ticks and the footer', () => {
     fireEvent.click(within(container).getByRole('button', { name: /^Volume Two/ }));
     fireEvent.click(box(container, 'Letter One'));
     fireEvent.click(within(footer(container)).getByRole('button'));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 7 MB' }));
     expect(box(container, 'Letter One').getAttribute('aria-checked')).toBe('true');
     off.st.status.delete(U('v2-one'));   // cancelled or removed from On this phone
     rerender(<DownloadChooser off={off} />);
@@ -128,7 +128,7 @@ describe('Choose: ticks and the footer', () => {
     fireEvent.click(within(footer(container)).getByRole('button', { name: 'Apply' }));
     const sheet = getByRole('dialog');
     expect(sheet.textContent).toMatch(/Remove these\?/);
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Remove' }));
     expect(off.remove).toHaveBeenCalledWith([U('v2-one')]);
     expect(off.download).not.toHaveBeenCalled();
   });
@@ -141,6 +141,9 @@ describe('Choose: ticks and the footer', () => {
     expect(footer(container).textContent).toMatch(/^Add 2 · 14 MB/);
     expect(container.querySelector('.dl-footer-warn').textContent).toBe('Remove 1 · 7 MB');
     expect(within(footer(container)).getByRole('button').textContent).toBe('Apply');
+    // walk #49: the confirm says what it does, not "Apply".
+    fireEvent.click(within(footer(container)).getByRole('button', { name: 'Apply' }));
+    expect(within(document.querySelector('[role=dialog]')).getByRole('button', { name: 'Download and remove' })).toBeTruthy();
   });
 
   it('not enough room: Apply is off and the footer says how much more is needed', () => {
@@ -208,7 +211,7 @@ describe('Choose: voices and readings', () => {
     fireEvent.click(within(xmas).getByRole('button', { name: 'Timothy' }));
     expect(footer(container).textContent).toMatch(/^1 recording · 4 MB/);
     fireEvent.click(within(footer(container)).getByRole('button'));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 4 MB' }));
     expect(off.download).toHaveBeenCalledWith([{ url: U('xmas-tim'), key: 'v1:christmas', title: 'Christmas' }], { priority: 'tap' });
     expect(off.remove).not.toHaveBeenCalled();
   });
@@ -283,7 +286,7 @@ describe('Choose: one that did not download yet', () => {
     expect(box(container, 'Letter One').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(box(container, 'Letter One'));
     fireEvent.click(within(footer(container)).getByRole('button', { name: 'Apply' }));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Remove' }));
     expect(off.cancel).toHaveBeenCalledWith([U('v2-one')]);
     expect(off.remove).not.toHaveBeenCalled();
   });
@@ -324,7 +327,7 @@ describe('Choose: mobile data', () => {
     const { container, getByRole } = render(<DownloadChooser off={off} />);
     fireEvent.click(box(container, 'Volume Two'));
     fireEvent.click(within(footer(container)).getByRole('button'));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 150 MB' }));
     const ask = getByRole('dialog');
     expect(ask.textContent).toMatch(/Download 150 MB on mobile data\?/);
     fireEvent.click(within(ask).getByRole('button', { name: 'Download now' }));
@@ -342,7 +345,7 @@ describe('Choose: mobile data', () => {
     const { container, getByRole } = render(<DownloadChooser off={off} />);
     fireEvent.click(box(container, 'Volume Two'));
     fireEvent.click(within(footer(container)).getByRole('button'));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 150 MB' }));
     fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Wait for Wi-Fi' }));
     expect(off.download).toHaveBeenCalledWith([{ url: U('v2-one'), key: 'v2:one', title: 'Letter One', wifi: true }]);
     expect(container.textContent).toMatch(/Waiting for Wi-Fi · 1 recording/);
@@ -363,7 +366,7 @@ describe('Choose: mobile data', () => {
     const { container, getByRole } = render(<DownloadChooser off={off} />);
     fireEvent.click(box(container, 'Volume Two'));
     fireEvent.click(within(footer(container)).getByRole('button'));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 150 MB' }));
     fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Wait for Wi-Fi' }));
     expect(off.resume).not.toHaveBeenCalled();
   });
@@ -379,7 +382,7 @@ describe('Choose: mobile data', () => {
     const first = render(<DownloadChooser off={off} />);
     fireEvent.click(box(first.container, 'Volume Two'));
     fireEvent.click(within(footer(first.container)).getByRole('button'));
-    fireEvent.click(within(first.getByRole('dialog')).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(within(first.getByRole('dialog')).getByRole('button', { name: 'Download 150 MB' }));
     fireEvent.click(within(first.getByRole('dialog')).getByRole('button', { name: 'Wait for Wi-Fi' }));
     first.unmount();
     const { container } = render(<DownloadChooser off={off} />);
