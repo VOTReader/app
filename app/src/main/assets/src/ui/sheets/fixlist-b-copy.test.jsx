@@ -49,7 +49,8 @@ describe("#53 'Couldn't copy' uses the shared title, body and button classes", (
     expect(s).toMatch(/className="ui-sheet-title copy-fallback-title"/);
     expect(s).toMatch(/className="ui-sheet-body copy-fallback-help"/);
     expect(s).toMatch(/className="ui-btn is-primary copy-fallback-btn primary"/);
-    expect(s).toMatch(/className="ui-btn copy-fallback-btn"/);
+    // #11: its worded Close went; the app's SheetHandle (x) closes it
+    expect(s).toMatch(/<SheetHandle onClose=/);
   });
 });
 

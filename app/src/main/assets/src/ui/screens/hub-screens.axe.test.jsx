@@ -229,10 +229,10 @@ describe('axe — Reading plans and the plan builder', () => {
       await check();
       fireEvent.click(getByRole('button', { name: 'Manage plan' }));
       await check();
-      fireEvent.click(getByRole('button', { name: 'Done' }));
+      fireEvent.click(getByRole('button', { name: 'Close' }));   // #11: the plan sheets close by their x
       fireEvent.click(getByRole('button', { name: 'Catch up' }));
       await check();
-      fireEvent.click(getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(getByRole('button', { name: 'Close' }));
       fireEvent.click(getAllByRole('button', { name: 'Whole schedule' })[0]);
       await check();
       fireEvent.click(getByRole('tab', { name: 'What I’ve read' }));
