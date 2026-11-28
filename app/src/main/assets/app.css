@@ -5719,8 +5719,8 @@
     /* intuit-fix #31: an unpicked choice wears an empty ring the tick's size, so each row says it can be picked */
     .nb-picker-list .ui-row-mark.is-off { box-sizing: border-box; border: 1.5px solid var(--text-3); background: transparent; }
     .nb-picker-sub { margin-top: 2px; }
-    .nb-picker-new { display: flex; gap: 8px; }
-    .nb-picker-new .ui-field { flex: 1; }
+    .nb-picker-new { display: flex; flex-wrap: wrap; gap: 8px; }   /* intuit-fix-180: Create ran off the sheet at 180% */
+    .nb-picker-new .ui-field { flex: 1 1 10em; min-width: 0; }
     .nb-picker-new-btn { flex: none; border-radius: var(--r-field); background: var(--surface-2); }
     .nb-picker-new-btn:disabled { opacity: 0.45; cursor: default; }
     .rd-nb-sheet .rd-note { margin-bottom: 0; }

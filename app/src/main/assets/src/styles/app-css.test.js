@@ -1034,3 +1034,14 @@ describe('app.css — an Answers link row breaks a long address inside the card'
     expect(ruleBlock(CSS, '\na.ans-row .ans-row-sub{')).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
+
+/* intuit-fix-180 (hub 04:33): at 180% "Move to a notebook" pushed Create past the sheet's edge: the name field kept
+   its input's natural width. The field may shrink, and below ~10em it lets Create wrap under it. */
+describe('app.css — New notebook keeps Create on the sheet', () => {
+  it('the row wraps and the field may shrink', () => {
+    expect(ruleBlock(CSS, '\n    .nb-picker-new {')).toMatch(/flex-wrap:\s*wrap/);
+    const f = ruleBlock(CSS, '\n    .nb-picker-new .ui-field {');
+    expect(f).toMatch(/flex:\s*1 1 10em/);
+    expect(f).toMatch(/min-width:\s*0/);
+  });
+});
