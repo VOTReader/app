@@ -121,12 +121,12 @@ describe('OfflineLibraryStatus (the Settings line)', () => {
     expect(offlineLibraryWords('incomplete', 3)).toBe('Not ready. 3 files are missing.');
     expect(offlineLibraryWords('dismissed', 1)).toBe('Not ready. 1 file is missing.');
     expect(offlineLibraryWords('retrying', 2)).toBe('Downloading 2 missing files…');
-    expect(offlineLibraryWords('unknown', 0)).toBe('Not ready yet.');
+    expect(offlineLibraryWords('unknown', 0)).toBe('Not checked yet. The app saves every book on this phone by itself while it has a connection.');   // intuit-fix #6: a reason, and what happens next
   });
 
   it('says what the worker found, and offers Retry while files are missing', async () => {
     const { container } = render(<OfflineLibraryStatus />);
-    expect(container.textContent).toBe('Not ready yet.');
+    expect(container.textContent).toBe('Not checked yet. The app saves every book on this phone by itself while it has a connection.');
     await act(async () => { await OfflineLibrary.check(() => fakeWorker({ CHECK_OFFLINE: status(['a.js', 'b.js']) })); });
     await settle();
     expect(container.textContent).toBe('Not ready. 2 files are missing. Retry');

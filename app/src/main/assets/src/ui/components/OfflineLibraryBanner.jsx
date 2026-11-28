@@ -56,7 +56,8 @@ export function offlineLibraryWords(phase, missing) {
   if (phase === 'complete' || phase === 'fixed') return 'Ready. Every book opens without a connection.';
   if (phase === 'retrying') return 'Downloading ' + count(missing, 'missing file', 'missing files') + '…';
   if (phase === 'incomplete' || phase === 'still' || phase === 'dismissed') return 'Not ready. ' + count(missing, 'file is', 'files are') + ' missing.';
-  return 'Not ready yet.';
+  // intuit-fix #6: the worker has not answered yet (still saving on a first visit, or none here): say why and what follows
+  return 'Not checked yet. The app saves every book on this phone by itself while it has a connection.';
 }
 
 /** The Settings line, with Retry while files are missing. */
