@@ -42,7 +42,8 @@ const renderLibrary = (props = {}) => render(
 );
 
 const tile = (title) => [...document.querySelectorAll('.lib-row')].find((t) => t.querySelector('.ui-row-title').textContent === title);
-const tileLine = (title) => tile(title).querySelector('.ui-row-value').textContent;
+// the count at the right, or (intuit-fix #59) an empty row's hint under its title
+const tileLine = (title) => (tile(title).querySelector('.ui-row-value') || tile(title).querySelector('.ui-row-meta')).textContent;
 
 describe('LibraryScreen — the Library root', () => {
   it('is a root titled Library, with Search and the gear', () => {
@@ -88,9 +89,26 @@ describe('LibraryScreen — the Library root', () => {
     expect(tileLine('Highlights')).toBe('1');
     expect(tileLine('Bookmarks')).toBe('1');
     expect(tileLine('Journal')).toBe('4');
-    expect(tileLine('Links')).toBe('None yet');
-    expect(tile('Links').querySelector('.ui-row-value').classList.contains('is-none')).toBe(true);
+    // intuit-fix #59: an empty row says what the list is for, in place of "None yet"
+    expect(tile('Links').querySelector('.ui-row-value')).toBeNull();
+    expect(tile('Links').querySelector('.ui-row-meta').textContent).toBe('Two passages you join together');
+    expect(tile('Links').textContent).not.toMatch(/None yet/);
     expect(tile('Notes').querySelector('.ui-row-value').classList.contains('is-none')).toBe(false);
+    expect(tile('Notes').querySelector('.ui-row-meta')).toBeNull();
+  });
+
+  it('empty rows say what each list holds; Highlights wears a marker, not the pencil Edit uses (intuit-fix #59)', () => {
+    setupGlobals();
+    renderLibrary();
+    const hint = (t) => { const m = tile(t).querySelector('.ui-row-meta'); return m ? m.textContent : null; };
+    expect(hint('Notes')).toBe('Your thoughts on a passage');
+    expect(hint('Highlights')).toBe('Words you mark as you read');
+    expect(hint('Bookmarks')).toBe('Places to come back to');
+    expect(hint('Journal')).toBe('Entries you write, with photos and voice notes');
+    expect(hint('Links')).toBe('Two passages you join together');
+    const ic = tile('Highlights').querySelector('svg[data-icon]');
+    expect(ic.getAttribute('data-icon')).toBe('marker');
+    expect(ic.querySelector('circle')).toBeNull();   // a drawn marker, not UiIcon's fallback (info)
   });
 
   it('a blank-colour note is not counted as a highlight (n363)', () => {

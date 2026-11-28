@@ -218,7 +218,7 @@ export function HighlightsScreen(props) {
     <ScreenLayout utility={{ title: 'Highlights', onBack: onBack }}>
       <div className="hlx-screen lib-screen">
         {marks.length === 0 ? (
-          <EmptyState icon="pen" title="No highlights yet"
+          <EmptyState icon="marker" title="No highlights yet"
             text="Select some words while you read and tap a colour; every mark you make collects here."
             action={props.onStartReading ? { label: 'Start reading', onClick: props.onStartReading } : null} />
         ) : (

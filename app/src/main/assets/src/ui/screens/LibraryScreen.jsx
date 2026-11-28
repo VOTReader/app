@@ -145,13 +145,15 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
     [annVer],
   );
 
-  // "Yours" (mock v2 l-root): five one-line rows, the live count at the right, "None yet" while one is empty.
+  // "Yours" (mock v2 l-root): five rows, the live count at the right. intuit-fix #59: an empty one says what the list
+  // holds (a reader new to the app met five "None yet"s and no word of what a Link or the Journal is); Highlights
+  // wears a marker, since the pen is Edit everywhere else.
   const ROWS = [
-    { id: 'notes', icon: 'note', title: 'Notes', n: noteCount, onClick: onOpenNotes },
-    { id: 'highlights', icon: 'pen', title: 'Highlights', n: highlightCount, onClick: onOpenHighlights },
-    { id: 'bookmarks', icon: 'mark', title: 'Bookmarks', n: bookmarkCount, onClick: onOpenBookmarks },
-    { id: 'journal', icon: 'journal', title: 'Journal', n: journalCount, onClick: onOpenJournal },
-    { id: 'links', icon: 'link', title: 'Links', n: linkCount, onClick: onOpenLinks },
+    { id: 'notes', icon: 'note', title: 'Notes', n: noteCount, hint: 'Your thoughts on a passage', onClick: onOpenNotes },
+    { id: 'highlights', icon: 'marker', title: 'Highlights', n: highlightCount, hint: 'Words you mark as you read', onClick: onOpenHighlights },
+    { id: 'bookmarks', icon: 'mark', title: 'Bookmarks', n: bookmarkCount, hint: 'Places to come back to', onClick: onOpenBookmarks },
+    { id: 'journal', icon: 'journal', title: 'Journal', n: journalCount, hint: 'Entries you write, with photos and voice notes', onClick: onOpenJournal },
+    { id: 'links', icon: 'link', title: 'Links', n: linkCount, hint: 'Two passages you join together', onClick: onOpenLinks },
   ];
 
   const recent = historyEnabled !== false && Array.isArray(history) ? recentPlaces(history) : [];
@@ -166,8 +168,9 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
 
         <ListGroup label="Yours" className="lib-yours">
           {ROWS.map((r) => (
-            <ListRow key={r.id} one icon={r.icon} title={r.title} className="lib-row"
-              value={r.n > 0 ? r.n.toLocaleString('en-US') : 'None yet'} valueNone={!(r.n > 0)} onClick={r.onClick} />
+            r.n > 0
+              ? <ListRow key={r.id} one icon={r.icon} title={r.title} className="lib-row" value={r.n.toLocaleString('en-US')} onClick={r.onClick} />
+              : <ListRow key={r.id} icon={r.icon} title={r.title} className="lib-row is-empty" meta={r.hint} onClick={r.onClick} />
           ))}
         </ListGroup>
 

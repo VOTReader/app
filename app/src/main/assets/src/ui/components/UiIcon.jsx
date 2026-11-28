@@ -38,6 +38,8 @@ export const UI_ICONS = {
   pdf: [["path",{"d":"M7 3.5h7l4 4V20.5H7zM14 3.5v4h4M9.5 13h5M9.5 16.5h5"}]],
   note: [["path",{"d":"M6 4h9l4 4v12H6zM15 4v4h4M9 13h6M9 16.5h4"}]],
   pen: [["path",{"d":"M14.5 5.5l4 4L9 19H5v-4zM4 21h16"}]],
+  // intuit-fix #59: a highlighter (a chisel-tipped marker over its ink line) for Highlights; the pen means Edit
+  marker: [["path",{"d":"M13.5 3.5l6 6-7 7-6-6z"}],["path",{"d":"M6.5 10.5L4 18l2 2 7.5-2.5"}],["path",{"d":"M14 21h7"}]],
   journal: [["rect",{"x":"6","y":"3.5","width":"13","height":"17","rx":"2"}],["path",{"d":"M9.5 3.5v17M4 8h3M4 12h3M4 16h3"}]],
   link: [["path",{"d":"M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"}]],
   cal: [["rect",{"x":"4","y":"5.5","width":"16","height":"14","rx":"2.5"}],["path",{"d":"M4 10h16M8.5 3.5v3M15.5 3.5v3"}]],
