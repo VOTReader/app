@@ -8733,9 +8733,10 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-groups .ans-group-row{width:100%;border-bottom:0}
 .ans-group.is-open>.ans-group-row .ans-row-title{color:var(--accent)}
 .ans-group-topics{margin:0;padding:0 0 var(--sp-2);list-style:none}
-.ans-group-topic{display:block;width:100%;min-height:var(--tap);padding:10px 16px 10px 28px;text-align:left;color:var(--text-1);font-family:var(--font-serif);font-size:var(--ts-body);line-height:1.35}
+.ans-group-topic{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--tap);padding:10px 16px 10px 28px;text-align:left;color:var(--text-1);font-family:var(--font-serif);font-size:var(--ts-body);line-height:1.35}
 .ans-group-topic:active{background:var(--gold-faint)}
 .ans-group-topic .ans-read{margin-left:6px}
+.ans-group-topic .ans-topic-name{flex:1;min-width:0}
 .ans-group-all{margin:2px 0 0 28px}
 .ans-icon-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--text-1)}
 .ans-icon-row>svg:first-child{flex:none;color:var(--accent)}

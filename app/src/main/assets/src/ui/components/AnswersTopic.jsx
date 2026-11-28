@@ -309,7 +309,7 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
         {/* no line once the sidecars are in without this topic's row, or could not load. 0125 D: one quiet line,
             "22 min · 7 parts", that opens the parts (the row of part chips is gone; the bar's parts button stays). */}
         {meta ? (n >= 2
-          ? <button type="button" className="ans-meta ans-contents-line" aria-haspopup="dialog" onClick={onContents}>{line}<Chev dir="down" /></button>
+          ? <button type="button" className="ans-meta ans-contents-line" aria-haspopup="dialog" onClick={onContents}>{line}{SEP}<span className="ans-more">Contents</span><Chev dir="down" /></button>
           : <p className="ans-meta">{line}</p>) : pending ? <p className="ans-meta"><em>Loading contents…</em></p> : null}
       </header>
     </>
@@ -723,7 +723,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
 
   const top = meta ? answersTopSections(meta).length : 0;
   const passages = answersPassageCount(entry);
-  const sheetMeta = entry.id === ANSWERS_FD_INDEX_ID ? pl(top, 'category') : [pl(top, 'section'), passages ? pl(passages, 'passage') : ''].filter(Boolean).join(SEP);
+  const sheetMeta = entry.id === ANSWERS_FD_INDEX_ID ? pl(top, 'category') : [pl(top, 'part'), passages ? pl(passages, 'passage') : ''].filter(Boolean).join(SEP);   // intuit-fix #41: 'part', the page's word
 
   return (
     <div className="ans-page">

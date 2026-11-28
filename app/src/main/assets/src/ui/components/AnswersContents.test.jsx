@@ -124,3 +124,19 @@ describe('AnswersTopic — a Contents jump (U4)', () => {
     raf.mockRestore();
   });
 });
+
+/* intuit-fix #41 (walk #9): the page's contents hid behind a small grey ⌄ under the title, and the page called its pieces
+   "parts" while the sheet called them "sections". The line now says Contents, and both say parts. */
+describe('AnswersTopic — the Contents door says its name (intuit-fix #41)', () => {
+  it('the hero line is a button that says Contents; the sheet counts the same pieces as parts', () => {
+    render(<AnswersTopic entry={HD} entries={A} meta={M[HD.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+      mainRef={{ current: null }} isRead={() => false} pathOn={true} findOn={false} act={{ cite: () => {}, source: () => {}, letter: () => {}, jump: () => {} }} nav={{}} />);
+    const btn = document.querySelector('button.ans-contents-line');
+    expect(btn.querySelector('.ans-more').textContent).toBe('Contents');
+    expect(btn.textContent.replace(/\u00a0/g, ' ')).toContain(' parts · Contents');
+    fireEvent.click(btn);
+    const sh = document.querySelector('.ans-sheet');
+    expect(sh.textContent).toMatch(/\d+\s+parts/);
+    expect(sh.textContent).not.toMatch(/\d+\s+sections/);
+  });
+});

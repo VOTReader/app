@@ -372,6 +372,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
                       <li key={e.id}>
                         <button type="button" className="ans-group-topic" onClick={() => openTopic(e.id, g.title)}>
                           <span className="ans-topic-name"><LeadTitle title={e.title} />{isRead(e.id) ? <ReadMark bare /> : null}</span>
+                          {/* intuit-fix #41: the › says it opens; the name stays plain (0125 B) */}<Chev />
                         </button>
                       </li>
                     ))}

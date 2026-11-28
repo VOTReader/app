@@ -84,6 +84,8 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect(list.querySelectorAll('.ans-group-topic .ans-read').length).toBe(3);          // the read ticks kept
     expect(list.querySelector('.ans-group-topic .ans-lead')).toBeTruthy();              // "Regarding" dimmed
     expect(list.querySelector('.ans-group-topic .ans-row-sub')).toBeNull();             // plain names, no counts
+    // intuit-fix #41: each name wears the › every other row that opens a page wears, so it reads as a door
+    expect(list.querySelectorAll('.ans-group-topic .ans-chev').length).toBe(9);
     fireEvent.click(list.querySelector('.ans-group-topic'));
     expect(onOpenTopic).toHaveBeenLastCalledWith(expect.any(String), null, 'Scripture & doctrine');
     fireEvent.click(within(list).getByText('Read all 9 in order'));

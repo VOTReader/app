@@ -168,7 +168,7 @@ describe('AnswersTopic — the hero\'s "Loading contents…" ends', () => {
     cleanup();
     expect(hero({ meta: null, metaAll: null, metaFailed: true })).toBeNull();
     cleanup();
-    expect(hero({ meta: M[E.id], metaAll: M }).split(String.fromCharCode(160)).join(' ')).toBe('31 min · 15 parts');   // 0125 D: one quiet line
+    expect(hero({ meta: M[E.id], metaAll: M }).split(String.fromCharCode(160)).join(' ')).toBe('31 min · 15 parts · Contents');   // 0125 D: one quiet line; intuit-fix #41: it names its door
   });
 
   it('the sidecars are tried once more 3 s after a load that left none, then reported failed', async () => {
