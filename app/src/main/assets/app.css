@@ -3557,6 +3557,15 @@
     .plan-sched-status { margin: 0 0 10px; color: var(--gold); font-family: var(--font-ui); font-size: var(--ts-meta); }
     /* 0130: Pause, Start over and Stop drawn as buttons (outlined) at the sheet's foot; Resume stays the solid one. */
     :is(.plan-sheet-actions .ui-btn:not(.is-primary), .plan-own-only-btn) { background: none; border: 1px solid var(--gold-border); }
+    /* intuit-fix #8: the line that reading stays marked comes first; Pause has its own row; Stop, which ends the run,
+       is in the danger tone so it no longer looks like Pause */
+    .plan-sheet-keep { margin-top: 14px; }
+    .plan-sheet-calm { grid-template-columns: minmax(0, 1fr); }
+    .plan-sheet-actions .ui-btn.is-danger { border-color: var(--tone-danger); color: var(--tone-danger); }
+    /* intuit-fix #8: a length chip carries its cost a day on a second line */
+    .plan-chips .ui-chip.has-sub { flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding-top: 6px; padding-bottom: 6px; border-radius: 14px; line-height: 1.2; }
+    .plan-chip-sub { color: var(--text-2); font-size: var(--ts-meta); }
+    .plan-chips .ui-chip.has-sub.is-on .plan-chip-sub { color: inherit; opacity: 0.8; }
     /* 2310: at large text a fact tile's word ('chapters', 'reading') is wider than a third of the phone: one tile a row, number beside its words */
     .vot-large-text :is(.plan-facts, .prg-tiles) { grid-template-columns: minmax(0, 1fr); }
     .vot-large-text :is(.plan-fact, .prg-tile) { display: flex; flex-direction: row; align-items: baseline; gap: 0 10px; }

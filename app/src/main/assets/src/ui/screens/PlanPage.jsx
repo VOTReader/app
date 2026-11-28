@@ -119,6 +119,19 @@ function Parts({ text }) {
 }
 
 /**
+ * intuit-fix #8: about how many minutes a day a length asks, from the re-plan the chip's tap makes (changePace) averaged
+ * over the reading days it leaves; 0 when it cannot say.
+ * @param {any} run @param {import('../../data/plan-engine.js').PlanPace} pace @param {Date} now
+ */
+function paceMinutes(run, pace, now) {
+  try {
+    const days = schedule(changePace(run, pace, now), now, bookTitle).filter((d) => !d.done && d.items.length);
+    if (!days.length) return 0;
+    return Math.max(1, Math.round(days.reduce((s, d) => s + (Number(d.minutes) || 0), 0) / days.length));
+  } catch (_e) { return 0; }
+}
+
+/**
  * Manage plan (the bar's Manage). Stop and Start over are one tap each: the toast that follows has Undo (PlansHub).
  * @param {{ run: any, now: Date, tracksOf?: (refs: any[]) => any[], onClose: () => void, onStopped: (prev: any) => void, onStartOver?: () => void,
  *   onEdit?: () => void, onOwnOnly?: () => void }} props
@@ -128,9 +141,15 @@ function Parts({ text }) {
 export function PlanSettings({ run, now, tracksOf, onClose, onStopped, onStartOver, onEdit, onOwnOnly }) {
   const st = runStatus(run, now);
   const def = planDef(run.plan);
-  const paces = paceChoices(def, run);
+  // intuit-fix #8: each length says what it asks a day before the tap, worked out by the same re-plan the tap makes
+  const paces = React.useMemo(() => paceChoices(def, run).map((p) => {
+    const min = st.finished ? 0 : paceMinutes(run, /** @type {any} */ ({ mode: p.mode, n: p.n }), now);
+    return min ? { ...p, sub: 'about ' + min + ' min a day' } : p;
+  }), [run, now]);  // eslint-disable-line react-hooks/exhaustive-deps
   const cur = run.pace && run.pace.mode !== 'by' ? run.pace.mode + ':' + run.pace.n : '';
-  const [by, setBy] = React.useState(run.pace && run.pace.mode === 'by' ? run.pace.date || '' : '');
+  // intuit-fix #8: Finish by shows the date the plan finishes now (it sat blank, mm/dd/yyyy); Set waits for another one
+  const byNow = run.pace && run.pace.mode === 'by' ? run.pace.date || '' : st.projected || '';
+  const [by, setBy] = React.useState(byNow);
   const [notify, setNotify] = React.useState(() => reminderStatus());
   const remindable = reminderSupported() && !st.finished;
   return (
@@ -151,7 +170,7 @@ export function PlanSettings({ run, now, tracksOf, onClose, onStopped, onStartOv
             <div className="plan-opt-line">
               <span className="plan-opt-text">Finish by</span>
               <input type="date" className="plan-date" aria-label="Finish by" value={by} min={firstRecutDate(run, now)} onChange={(e) => setBy(e.target.value)} />
-              <button type="button" className="plan-text-btn" disabled={!by} onClick={() => saveRun(changePace(run, { mode: 'by', date: by }, new Date()))}>Set</button>
+              <button type="button" className="plan-text-btn" disabled={!by || by === byNow} onClick={() => saveRun(changePace(run, { mode: 'by', date: by }, new Date()))}>Set</button>
             </div>
             <p className="plan-opt-note">{'Finishes ' + finishDate(st.projected, new Date()) + ' · what you have read stays read'}</p>
           </PlanOptRow>
@@ -188,14 +207,20 @@ export function PlanSettings({ run, now, tracksOf, onClose, onStopped, onStartOv
           ) : null}
         </div>
       )}
-      <div className="plan-sheet-actions">
-        {st.finished ? null : st.paused
-          ? <button type="button" className="ui-btn is-primary" onClick={() => saveRun(resumeRun(run, new Date()))}>Resume plan</button>
-          : <button type="button" className="ui-btn" onClick={() => saveRun(pauseRun(run, new Date()))}>Pause plan</button>}
+      {/* intuit-fix #8: the reassurance before the choices; Pause (or Resume) on its own row; Start over and Stop, the
+          two that end this run, below it, Stop in the danger tone. Each is still one tap with Undo (2235). */}
+      <p className="plan-opt-note plan-sheet-keep">Your reading stays marked whatever you choose here.</p>
+      {st.finished ? null : (
+        <div className="plan-sheet-actions plan-sheet-calm">
+          {st.paused
+            ? <button type="button" className="ui-btn is-primary" onClick={() => saveRun(resumeRun(run, new Date()))}>Resume plan</button>
+            : <button type="button" className="ui-btn" onClick={() => saveRun(pauseRun(run, new Date()))}>Pause plan</button>}
+        </div>
+      )}
+      <div className="plan-sheet-actions plan-sheet-end">
         {onStartOver ? <button type="button" className="ui-btn" onClick={onStartOver}>Start over</button> : null}
-        <button type="button" className="ui-btn plan-stop-btn" onClick={() => { const prev = run; stopRun(run, new Date()); onStopped(prev); }}>Stop plan</button>
+        <button type="button" className="ui-btn is-danger plan-stop-btn" onClick={() => { const prev = run; stopRun(run, new Date()); onStopped(prev); }}>Stop plan</button>
       </div>
-      <p className="plan-opt-note">Your reading stays marked whatever you choose here.</p>
     </PlanSheet>
   );
 }

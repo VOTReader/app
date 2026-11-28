@@ -117,14 +117,21 @@ export function PlanSec({ title, link, onLink, id }) {
 }
 
 /**
- * A row of chips, one chosen (role radiogroup). @param {{ label: string, options: { id: string, label: string }[],
+ * A row of chips, one chosen (role radiogroup). @param {{ label: string, options: { id: string, label: string, sub?: string }[],
  *   value: string, onChange: (id: string) => void }} props
  */
 export function PlanChips({ label, options, value, onChange }) {
+  const uid = 'plan-chip' + React.useId().replace(/[^\w-]/g, '');
   return (
     <div className="ui-chips plan-chips" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={o.id === value} className={'ui-chip' + (o.id === value ? ' is-on' : '')} onClick={() => onChange(o.id)}>{o.label}</button>
+      {options.map((o, i) => (o.sub
+        // intuit-fix #8: a chip that changes the plan says what it asks a day before the tap ("90 days / about 45 min a day");
+        // its name stays the length, the cost is its description
+        ? <button key={o.id} type="button" role="radio" aria-checked={o.id === value} aria-label={o.label} aria-describedby={uid + '-' + i}
+          className={'ui-chip has-sub' + (o.id === value ? ' is-on' : '')} onClick={() => onChange(o.id)}>
+          <span className="plan-chip-name">{o.label}</span><span className="plan-chip-sub" id={uid + '-' + i}>{o.sub}</span>
+        </button>
+        : <button key={o.id} type="button" role="radio" aria-checked={o.id === value} className={'ui-chip' + (o.id === value ? ' is-on' : '')} onClick={() => onChange(o.id)}>{o.label}</button>
       ))}
     </div>
   );
