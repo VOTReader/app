@@ -200,3 +200,25 @@ describe('BookmarkPopover accessibility', () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 });
+
+/* feat-audit 2 (hub ruling 11-28): the sheet is the rename sheet now (Edit in the popover and the list). A bookmark
+   below a page's top says where it opens under its place; the helper text does not repeat it. */
+describe('BookmarkCreateSheet: where a bookmark opens', () => {
+  it('EDIT shows the Opens at line under the place', () => {
+    const { container } = render(
+      <BookmarkCreateSheet
+        pending={{ editId: 'b1', hlKey: 'letter:x:4', currentLabel: 'The Wide Path', opensAt: 'Opens at \u201cIn the beginning\u2026\u201d' }}
+        onConfirm={() => {}} onCancel={() => {}}
+      />
+    );
+    const line = container.querySelector('.bkm-create-opens');
+    expect(line && line.textContent).toBe('Opens at \u201cIn the beginning\u2026\u201d');
+    expect(container.querySelector('.rd-note')).toBeNull();
+  });
+  it('a bookmark at a page\'s top has no such line', () => {
+    const { container } = render(
+      <BookmarkCreateSheet pending={{ editId: 'b1', hlKey: 'letter:x', currentLabel: 'The Wide Path', opensAt: '' }} onConfirm={() => {}} onCancel={() => {}} />
+    );
+    expect(container.querySelector('.bkm-create-opens')).toBeNull();
+  });
+});

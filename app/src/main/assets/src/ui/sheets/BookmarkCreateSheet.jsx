@@ -143,6 +143,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
         <div className="ui-sheet-head">
           <h2 className="ui-sheet-title" id="bookmark-create-title">{title}</h2>
           {whereLine(pending) && <div className="ui-sheet-sub bkm-create-source">{whereLine(pending)}</div>}
+          {pending.opensAt && <div className="ui-sheet-sub bkm-create-opens">{pending.opensAt}</div>}
         </div>
         <div className="bkm-create-body">
           <div className="ui-field is-square rd-field">

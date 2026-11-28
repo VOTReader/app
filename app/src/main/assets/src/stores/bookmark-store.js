@@ -18,6 +18,11 @@
                            //   hlDisplayText's form (W48, 2026-10-13; older
                            //   records have none): its icon follows them
                            //   when text in front of it is edited.
+                           //   A place (feat-audit 2, 11-28: the top bar's
+                           //   bookmark on a paragraph key) keeps its
+                           //   paragraph's opening words here: the
+                           //   "Opens at '...'" line. Read only for ranged
+                           //   keys by the icon re-finder.
        created: number,    // Date.now() at creation
        updated: number     // Date.now() at last edit
      }>

@@ -9,7 +9,7 @@
      - noteSheetTarget state     { groupId, startInEditMode } | null
      - notebookPickerTarget state  groupId | null
      - multiNotePayload state    { groupIds, x, y } | null
-     - bookmarkPopoverPayload state  { bkmIds, x, y, hlKey } | null
+     - bookmarkPopoverPayload state  { bkmIds, x, y, hlKey, here } | null (here: the top bar's place in view, feat-audit 2)
      - bookmarkCreatePending state   { hlKey, sourceLabel, excerpt,
                                        defaultLabel, ... } | null
      - inboundJournalPayload state   { refKey, label } | null
@@ -74,6 +74,7 @@
 
 import { useLinkPickerOrchestration } from './use-link-picker-orchestration.js';
 import { BookmarkStore } from '../stores/bookmark-store.js';
+import { opensAtLine } from '../ui/components/bookmark-place.js';
 
 /**
  * Sheet/overlay state container + window-bridge wirings. Owns the transient
@@ -133,7 +134,7 @@ export function useSheetOrchestration({
   React.useEffect(() => { window.__openNote = openNoteSheet; return () => { delete window.__openNote; }; }, [openNoteSheet]);
   React.useEffect(() => { window.__showAnnChip = (x, y, hlKey, groupId) => setAnnChip({ x, y, hlKey, groupId }); return () => { delete window.__showAnnChip; }; }, []);
   React.useEffect(() => { window.__showMultiNote = (groupIds, x, y) => setMultiNotePayload({ groupIds, x, y }); return () => { delete window.__showMultiNote; }; }, []);
-  React.useEffect(() => { window.__openBookmarkPopover = (bkmIds, x, y, hlKey) => setBookmarkPopoverPayload({ bkmIds, x, y, hlKey }); return () => { delete window.__openBookmarkPopover; }; }, []);
+  React.useEffect(() => { window.__openBookmarkPopover = (bkmIds, x, y, hlKey, here) => setBookmarkPopoverPayload({ bkmIds, x, y, hlKey, here: here || null }); return () => { delete window.__openBookmarkPopover; }; }, []);
   // Bridge for SelectionToolbar + ChapterBookmarkBtn to open the
   // pre-commit BookmarkCreateSheet instead of silently adding to the
   // store. `info` shape: { hlKey, sourceLabel, excerpt, defaultLabel }.
@@ -172,7 +173,9 @@ export function useSheetOrchestration({
         defaultLabel: bkm.label || '',
         currentLabel: bkm.label || '',
         currentThought: bkm.thought || '',
-        atSource: !!(opts && opts.atSource)
+        atSource: !!(opts && opts.atSource),
+        // feat-audit 2: where a bookmark below a page's top opens, shown under its place in the rename sheet
+        opensAt: opensAtLine(bkm)
       });
     };
     return () => { delete window.__bookmarkEdit; };

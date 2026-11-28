@@ -280,6 +280,7 @@ export function AppShellSheets({
           bkmIds={bookmarkPopoverPayload.bkmIds}
           x={bookmarkPopoverPayload.x}
           y={bookmarkPopoverPayload.y}
+          here={bookmarkPopoverPayload.here || null}
           onDeleteDone={() => {}}
           onClose={() => setBookmarkPopoverPayload(null)}
         />

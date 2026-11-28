@@ -15,8 +15,16 @@
 
 import { relativeDate } from '../../utils/dates.js';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
+import { showUndoToast } from '../../utils/toast.js';
+import { opensAtLine, paragraphOf } from '../components/bookmark-place.js';
 
-export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone }) {
+/* feat-audit 2 (hub ruling 11-28): `here` is the place in view, handed over by the top bar's bookmark
+   ({ key, words }; bookmark-place.js). Each bookmark shows where it opens; Move here, shown only where the place
+   in view is not the bookmark's own paragraph, moves it there (key and words) with Undo. A margin icon hands
+   over no place, so no Move here. */
+/** @param {{ bkmIds: string[], x: number, y: number, onClose: () => void, onDeleteDone?: () => void, onNavigate?: any,
+ *   here?: { key: string, words: string } | null }} props */
+export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone, here }) {
   var useState = React.useState;
   var _ci = useState(null); var confirmingId = _ci[0]; var setConfirmingId = _ci[1];
 
@@ -46,6 +54,13 @@ export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone }) {
     else setConfirmingId(null);
   }
 
+  function moveHere(bkm) {
+    var before = { hlKey: bkm.hlKey, text: bkm.text };
+    BookmarkStore.update(bkm.id, { hlKey: here.key, text: here.words || undefined });
+    onClose();
+    showUndoToast('vot-toast-bookmark-moved', 'Bookmark moved here.', function() { BookmarkStore.update(bkm.id, before); });
+  }
+
   var popX = Math.max(8, Math.min(x - 80, window.innerWidth - 320));
   var popY = fitTop != null ? fitTop : Math.max(8, y);
 
@@ -65,12 +80,15 @@ export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone }) {
           var isConfirming = confirmingId === bkm.id;
           var dateStr = relativeDate(bkm.created);
           var hasThought = !!(bkm.thought && bkm.thought.trim().length);
+          var opens = opensAtLine(bkm);
+          var canMove = !!(here && here.key && here.key !== paragraphOf(bkm.hlKey));
 
           return (
             <div key={bkm.id} className="bkm-popover-item">
               {!isConfirming && (
                 <>
                   <div className="bkm-popover-label">{bkm.label || '(no label)'}</div>
+                  {opens && <div className="bkm-popover-opens">{opens}</div>}
                   {dateStr && <div className="bkm-popover-date">{dateStr}</div>}
                   {/* Legacy records may still carry a saved thought — keep
                       DISPLAYING user data; only the add/edit affordance was
@@ -81,6 +99,7 @@ export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone }) {
                         bookmarked chapter, a verse icon carrying more than one), so Open went to the page the reader
                         was on. Edit opens the edit sheet a single bookmark's icon opens, told the reader is there. */}
                     <button className="bkm-popover-btn" onClick={function() { onClose(); if (window.__bookmarkEdit) window.__bookmarkEdit(bkm.id, { atSource: true }); }}>Edit</button>
+                    {canMove && <button className="bkm-popover-btn" onClick={function() { moveHere(bkm); }}>Move here</button>}
                     <button className="bkm-popover-btn bkm-popover-btn-danger" onClick={function() { setConfirmingId(bkm.id); }}>Delete</button>
                   </div>
                 </>

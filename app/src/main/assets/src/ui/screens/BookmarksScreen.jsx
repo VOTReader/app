@@ -21,6 +21,7 @@ import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmar
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
+import { opensAtLine } from '../components/bookmark-place.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 
 /* The bundle-d slots, guarded so that rendering this screen alone (a test,
@@ -59,12 +60,15 @@ export function BookmarkRow({ bkm, source = '', onNavigate, onMenu }) {
   var sourceLabel = source || srcLabel(bkm.hlKey);
   var words = bookmarkWords(bkm, sourceLabel);
   var date = (typeof relativeDate === 'function') ? relativeDate(bkm.updated || bkm.created) : '';
+  // feat-audit 2: a bookmark below a page's top says where it opens, on its own line above the place and date.
+  var opens = opensAtLine(bkm);
+  var rest = date && words.where
+    // Fix list #20: the place is cut, the date stays whole (it read "2 …").
+    ? <><span className="ui-meta-cut">{words.where}</span><span className="ui-meta-keep">{' · ' + date}</span></>
+    : (words.where || date);
   return (
     <ListRow icon="mark" className="bkm-row" title={words.name}
-      meta={date && words.where
-        // Fix list #20: the place is cut, the date stays whole (it read "2 …").
-        ? <><span className="ui-meta-cut">{words.where}</span><span className="ui-meta-keep">{' · ' + date}</span></>
-        : (words.where || date)}
+      meta={opens ? <><span className="bkm-row-opens">{opens}</span>{rest}</> : rest}
       onClick={function() { if (onNavigate) onNavigate(bkm); }}
       menu={{ label: 'Bookmark options', onClick: function() { if (onMenu) onMenu(bkm); } }} />
   );

@@ -3,7 +3,15 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { showUndoToast } from '../../utils/toast.js';
+import { placeInView } from './bookmark-place.js';
 
+/* feat-audit 2 (hub ruling 11-28): a bookmark is a place. One tap saves the paragraph in view (bookmark-place.js)
+   under the page's own paragraph key, named as the page, its opening words in `text`; a toast says where it went,
+   with Undo. No name sheet: that step turned a place into a one-line note and raised the keyboard for one gesture
+   (the sheet is the rename sheet now, from Edit). A page holding any bookmark, at its own key or below it (old line
+   bookmarks too), lights the ribbon; the tap then opens the popover with them and the place in view, for Move here.
+   The top bar never adds a second bookmark to a page that has one. */
 export function ChapterBookmarkBtn({ chapterBookmark }) {
   // Subscribe to BookmarkStore mutations. Guard with typeof check —
   // BookmarkStore is a cross-bundle global that may not be defined yet
@@ -12,7 +20,7 @@ export function ChapterBookmarkBtn({ chapterBookmark }) {
   useStoreVersionByName('BookmarkStore');
   const hlKey = chapterBookmark && chapterBookmark.hlKey;
   const existing = (hlKey && typeof BookmarkStore !== 'undefined')
-    ? BookmarkStore.getForKey(hlKey)
+    ? BookmarkStore.getForKeyPrefix(hlKey)
     : [];
   if (!hlKey || typeof BookmarkStore === 'undefined') return null;
   const isBookmarked = existing.length > 0;
@@ -20,11 +28,12 @@ export function ChapterBookmarkBtn({ chapterBookmark }) {
   const onClick = (e) => {
     e.stopPropagation();
     if (isBookmarked) {
-      // Open the popover near the button so the user can edit thought / delete.
+      // The popover near the button: Edit, Delete, and Move here when the paragraph in view is not a bookmark's own.
       const rect = e.currentTarget.getBoundingClientRect();
       const ids = existing.map(b => b.id);
+      const here = placeInView(hlKey) || { key: hlKey, words: '' };
       if (window.__openBookmarkPopover) {
-        window.__openBookmarkPopover(ids, rect.left + rect.width / 2, rect.bottom + 4, chapterBookmark.hlKey);
+        window.__openBookmarkPopover(ids, rect.left + rect.width / 2, rect.bottom + 4, hlKey, here);
       }
       return;
     }
@@ -34,36 +43,27 @@ export function ChapterBookmarkBtn({ chapterBookmark }) {
 
   // The gesture itself; the Safari 7-day gate runs it again once its warning is answered (fix list #1).
   const create = () => {
-    // Open the pre-commit create sheet so the user can refine label +
-    // attach a thought before persisting. Same flow as the
-    // SelectionToolbar bookmark action — consistent experience whether
-    // the user bookmarks a phrase or a whole chapter.
-    if (window.__bookmarkCreate) {
-      window.__bookmarkCreate({
-        hlKey: chapterBookmark.hlKey,
-        sourceLabel: chapterBookmark.label || '',
-        excerpt: '',
-        defaultLabel: chapterBookmark.label || 'Chapter bookmark'
-      });
-    } else {
-      // Fallback (bridge missing): silent-add so the action is never lost.
-      BookmarkStore.add({
-        id: (typeof bkmId === 'function') ? bkmId() : ('bkm_' + Date.now()),
-        hlKey: chapterBookmark.hlKey,
-        label: chapterBookmark.label || 'Chapter bookmark',
-        thought: '',
-        created: Date.now(),
-        updated: Date.now()
-      });
-    }
+    const here = placeInView(hlKey);
+    const now = Date.now();
+    const rec = {
+      id: (typeof bkmId === 'function') ? bkmId() : ('bkm_' + now),
+      hlKey: here ? here.key : hlKey,
+      label: chapterBookmark.label || 'Bookmark',
+      thought: '',
+      created: now,
+      updated: now,
+      ...(here && here.words ? { text: here.words } : {}),
+    };
+    BookmarkStore.add(rec);
+    showUndoToast('vot-toast-bookmark-added', 'Bookmarked this place. In Library, under Bookmarks.', () => BookmarkStore.remove(rec.id));
   };
 
   return (
     <button
       className={"nav-bookmark-btn" + (isBookmarked ? " nav-bookmark-btn-active" : "")}
       onClick={onClick}
-      title={isBookmarked ? "Open bookmark options" : "Bookmark this chapter"}
-      aria-label={isBookmarked ? "Open bookmark options" : "Bookmark this chapter"}
+      title={isBookmarked ? "Open bookmark options" : "Bookmark this place"}
+      aria-label={isBookmarked ? "Open bookmark options" : "Bookmark this place"}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill={isBookmarked ? "currentColor" : "none"} />

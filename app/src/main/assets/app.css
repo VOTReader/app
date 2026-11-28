@@ -6179,6 +6179,15 @@
     .bkm-popover-btn:active, .bkm-popover-btn:hover { background: var(--gold-faint); color: var(--gold); }
     .bkm-popover-btn-danger { color: var(--danger); }
     .bkm-popover-btn-danger:active, .bkm-popover-btn-danger:hover { background: rgba(244,143,177,0.12); color: var(--accent-pink); }
+    /* feat-audit 2: where a bookmark below a page's top opens, under its name (popover, rename sheet, list row). */
+    .bkm-popover-opens {
+      font-family: var(--font-ui); font-size: var(--ts-meta, var(--fs-13)); color: var(--text-2);
+      padding: 0 12px 4px; line-height: 1.35; overflow-wrap: break-word;
+    }
+    .bkm-create-opens { overflow-wrap: break-word; }
+    .bkm-row .ui-row-meta:has(> .bkm-row-opens) { flex-wrap: wrap; }
+    .bkm-row-opens { display: block; flex: 0 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .vot-large-text .bkm-row-opens { white-space: normal; }
     /* Relative date below the bookmark label, subtle Cinzel caps. */
     .bkm-popover-date {
       font-family: 'Cinzel', serif; font-size: var(--fs-10);

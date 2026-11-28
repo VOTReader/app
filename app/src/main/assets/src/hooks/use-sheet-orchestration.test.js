@@ -30,7 +30,7 @@ beforeEach(() => {
     _bookmarkSourceLabel: window._bookmarkSourceLabel,
     hideSelectionToolbar: window.__hideSelectionToolbar,
   };
-  window.BookmarkStore = { get: vi.fn((id) => (id === 'bk1' ? { id: 'bk1', hlKey: 'bible:genesis:1:1', label: 'L', thought: 'T' } : id === 'bk2' ? { id: 'bk2', hlKey: 'bible:exodus:2:2' } : null)) };
+  window.BookmarkStore = { get: vi.fn((id) => (id === 'bk1' ? { id: 'bk1', hlKey: 'bible:genesis:1:1', label: 'L', thought: 'T' } : id === 'bk2' ? { id: 'bk2', hlKey: 'bible:exodus:2:2' } : id === 'bk3' ? { id: 'bk3', hlKey: 'letter:x:4', label: 'X', text: 'In the beginning God' } : null)) };
   window._bookmarkSourceLabel = () => 'Genesis 1:1';
   window.__hideSelectionToolbar = vi.fn();
 });
@@ -76,7 +76,10 @@ describe('window bridges', () => {
     act(() => window.__showMultiNote(['g1', 'g2'], 1, 2));
     expect(result.current.multiNotePayload).toEqual({ groupIds: ['g1', 'g2'], x: 1, y: 2 });
     act(() => window.__openBookmarkPopover(['b1'], 3, 4, 'k'));
-    expect(result.current.bookmarkPopoverPayload).toEqual({ bkmIds: ['b1'], x: 3, y: 4, hlKey: 'k' });
+    expect(result.current.bookmarkPopoverPayload).toEqual({ bkmIds: ['b1'], x: 3, y: 4, hlKey: 'k', here: null });
+    // feat-audit 2: the top bar hands over the place in view, for Move here
+    act(() => window.__openBookmarkPopover(['b1'], 3, 4, 'k', { key: 'k:2', words: 'W' }));
+    expect(result.current.bookmarkPopoverPayload.here).toEqual({ key: 'k:2', words: 'W' });
     act(() => window.__bookmarkCreate({ hlKey: 'k', defaultLabel: 'D' }));
     expect(result.current.bookmarkCreatePending).toEqual({ hlKey: 'k', defaultLabel: 'D' });
     act(() => window.__openJournalInbound('letter:two/x', 'X'));
@@ -87,8 +90,14 @@ describe('window bridges', () => {
     const { result } = setup();
     act(() => window.__bookmarkEdit('bk1', { atSource: true }));
     expect(result.current.bookmarkCreatePending).toMatchObject({
-      editId: 'bk1', hlKey: 'bible:genesis:1:1', currentLabel: 'L', currentThought: 'T', atSource: true,
+      editId: 'bk1', hlKey: 'bible:genesis:1:1', currentLabel: 'L', currentThought: 'T', atSource: true, opensAt: '',
     });
+  });
+
+  it('__bookmarkEdit tells the rename sheet where a bookmark below the top opens (feat-audit 2)', () => {
+    const { result } = setup();
+    act(() => window.__bookmarkEdit('bk3'));
+    expect(result.current.bookmarkCreatePending.opensAt).toBe('Opens at “In the beginning God…”');
   });
 });
 

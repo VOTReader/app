@@ -16,3 +16,21 @@ describe('BookmarkRow meta keeps the date whole', () => {
     expect(container.querySelector('.ui-row-meta .ui-meta-cut')).not.toBeNull();
   });
 });
+
+/* feat-audit 2 (hub ruling 11-28): a bookmark below a page's top says where it opens, in the list as in the popover. */
+describe('BookmarkRow: where a bookmark opens', () => {
+  it('a place half-way down a letter shows its Opens at line, and the date stays whole', () => {
+    globalThis.relativeDate = () => '1 min ago';
+    globalThis._bookmarkSourceLabel = () => 'The Wide Path';
+    const { container } = render(<BookmarkRow bkm={{ id: 'b', hlKey: 'letter:x:4', label: 'The Wide Path', text: 'In the beginning was the Word and the Word was with God', created: 1, updated: 1 }} />);
+    const opens = container.querySelector('.ui-row-meta .bkm-row-opens');
+    expect(opens && opens.textContent).toBe('Opens at \u201cIn the beginning was the Word and the\u2026\u201d');
+    expect(container.querySelector('.ui-row-meta').textContent).toMatch(/1 min ago$/);
+  });
+  it('a bookmark at a page\'s top has no such line', () => {
+    globalThis.relativeDate = () => '1 min ago';
+    globalThis._bookmarkSourceLabel = () => 'The Wide Path';
+    const { container } = render(<BookmarkRow bkm={{ id: 'b', hlKey: 'letter:x', label: 'The Wide Path', created: 1, updated: 1 }} />);
+    expect(container.querySelector('.bkm-row-opens')).toBeNull();
+  });
+});
