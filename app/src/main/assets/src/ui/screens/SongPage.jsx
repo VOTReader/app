@@ -25,6 +25,22 @@ const VERSIONS_SHOWN = 4;
 /** Other songs of the same letter shown under MORE SONGS FROM THIS LETTER. */
 const MORE_SHOWN = 3;
 
+/**
+ * What a song is, in the words of its shelf: by its sorted basis (bs) where the catalog has one, so a song not sorted
+ * yet says nothing about what it is (hub 11-28); else (an older catalog) by its family's collection.
+ * @param {any} song @param {string} col @param {any} letter
+ */
+function songWhat(song, col, letter) {
+  const bs = song && song.bs;
+  if (!bs) return letter ? letter.colLabel : shelfWords(col);
+  if (bs === 'letter-words' || bs === 'letter-inspired') return letter ? letter.colLabel : '';
+  if (bs === 'bible-words' || bs === 'bible-inspired') return shelfWords('bible');
+  if (bs === 'original') return shelfWords('originals');
+  if (bs === 'prayer') return shelfWords('prayers');
+  if (bs === 'inspired') return shelfWords('inspired');
+  return '';
+}
+
 /** What a song without a letter is, in the words of its shelf. @param {string} col */
 function shelfWords(col) {
   if (col === 'bible') return 'A Bible song';
@@ -63,7 +79,6 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   // The verbatim gate (Corbin 2026-09-25): only a song that sings the letter's own words may say it is "from the
   // letter" or that its words are the letter's. The link names the version the page leads with (and PLAY plays);
   // the lyrics footer names the version whose words it shows. A catalog without `vs` claims nothing.
-  const leadVerbatim = cat.isVerbatimSong(lead);
   const wordsVerbatim = cat.isVerbatimSong(worded);
   const isCurrent = familyIsPlaying(fam.id, playingId);
   // n3-08: the desk saves the version playing, so the page counts ANY version
@@ -100,7 +115,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   const filesHere = SongFiles.availability();
   const canFile = filesHere === 'folder' || filesHere === 'files';
   // listen.html au-song: the cover, the title, one line, Play | Save, the vote, From the letter and Lyrics, more songs.
-  const line = [letter ? letter.colLabel : shelfWords(fam.col), versions.length > 1 ? versions.length + ' versions' : songClock(lead.d), makersLine(versions)]
+  const line = [songWhat(lead, fam.col, letter), versions.length > 1 ? versions.length + ' versions' : songClock(lead.d), makersLine(versions)]
     .filter(Boolean).join(' · ');
 
   return (
@@ -119,7 +134,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
       {letter || instrumental || lines.length || canFile ? (
         <ListGroup ariaLabel="About this song" className="song-page-about">
           {letter ? (
-            <ListRow icon="book" over={leadVerbatim ? 'From the letter' : 'Inspired by the letter'} title={letter.title || 'Open the letter'} onClick={openLetter} />
+            <ListRow icon="book" over={cat.songLetterOver(lead)} title={letter.title || 'Open the letter'} onClick={openLetter} />
           ) : null}
           {instrumental ? <ListRow icon="quote" title="Lyrics" meta="Instrumental" /> : lines.length ? (
             <ListRow icon="quote" title="Lyrics" meta={songLyricsFoot(wordsVerbatim, letter)}

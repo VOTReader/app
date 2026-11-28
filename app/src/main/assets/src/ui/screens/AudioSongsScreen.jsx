@@ -294,9 +294,9 @@ function keptSongs(ids) {
   return out;
 }
 
-/** The italic line of a single song: its maker, else its shelf. @param {any} song */
+/** The italic line of a single song: its maker, else its shelf by its sorted basis (none for Not sorted yet). @param {any} song */
 function songLine(song) {
-  return song.cr || catalog().songAlbumLabel(song);
+  return song.cr || catalog().songShelfLabel(song);
 }
 
 /**

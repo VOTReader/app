@@ -774,18 +774,58 @@ export function basisLabel(basis) {
   return (_catalog && _catalog.bases[basis]) || '';
 }
 
+/** A letter collection's name from the app's registry, or ''. @param {string} col */
+function _volumeLabel(col) {
+  const reg = /** @type {any} */ (globalThis).COL_BY_KEY;
+  const entry = col && reg && typeof reg.get === 'function' ? reg.get(col) : null;
+  return (entry && typeof entry.label === 'string' && entry.label) || '';
+}
+
+/** The shelf each sorted basis names (a Letter's songs name their volume instead). */
+const BASIS_SHELVES = Object.freeze({
+  'bible-words': COL_LABELS.bible,
+  'bible-inspired': COL_LABELS.bible,
+  inspired: COL_LABELS.inspired,
+  original: COL_LABELS.originals,
+  prayer: COL_LABELS.prayers,
+});
+
 /**
- * The shelf a song belongs to, as the media card's album line: its family's
- * letter collection, or Bible / Inspired / originals / prayers.
+ * The shelf a song sits on, for a row's line, a menu and the media card: by its sorted basis (bs), so a song
+ * filed under one collection and sorted as another says what it was sorted as (hub 11-28). A Letter's words or a
+ * song about a Letter names its volume; Not sorted yet names nothing (''). A catalog with no bs keeps the old
+ * rule: the family's collection.
+ * @param {Song | null | undefined} song @returns {string}
+ */
+export function songShelfLabel(song) {
+  if (!song) return '';
+  const fam = familyById(song.f);
+  const col = fam ? fam.col : '';
+  if (song.bs) {
+    if (song.bs === 'letter-words' || song.bs === 'letter-inspired') return _volumeLabel(col);
+    return Object.prototype.hasOwnProperty.call(BASIS_SHELVES, song.bs) ? BASIS_SHELVES[/** @type {keyof typeof BASIS_SHELVES} */ (song.bs)] : '';
+  }
+  if (col && Object.prototype.hasOwnProperty.call(COL_LABELS, col)) return COL_LABELS[/** @type {keyof typeof COL_LABELS} */ (col)];
+  return _volumeLabel(col);
+}
+
+/**
+ * The small line over a song's letter link: "From the letter" for a song that sings its words (the verbatim gate),
+ * "Inspired by the letter" for one about it, and a plain "Linked to the letter" for a song not sorted yet, which may
+ * claim neither (hub 11-28).
+ * @param {Song | null | undefined} song @returns {string}
+ */
+export function songLetterOver(song) {
+  if (isVerbatimSong(song)) return 'From the letter';
+  return song && song.bs === 'unsorted' ? 'Linked to the letter' : 'Inspired by the letter';
+}
+
+/**
+ * The media card's album line: the song's shelf, or the app's own "Songs of the Letters" where it has none.
  * @param {Song | null | undefined} song @returns {string}
  */
 export function songAlbumLabel(song) {
-  const fam = song ? familyById(song.f) : null;
-  const col = fam ? fam.col : '';
-  if (col && Object.prototype.hasOwnProperty.call(COL_LABELS, col)) return COL_LABELS[/** @type {keyof typeof COL_LABELS} */ (col)];
-  const reg = /** @type {any} */ (globalThis).COL_BY_KEY;
-  const entry = col && reg && typeof reg.get === 'function' ? reg.get(col) : null;
-  return (entry && typeof entry.label === 'string' && entry.label) || DEFAULT_ALBUM;
+  return songShelfLabel(song) || DEFAULT_ALBUM;
 }
 
 /* ── order ────────────────────────────────────────────────────────────── */
@@ -1006,6 +1046,8 @@ export const SongCatalog = {
   isSpokenSong,
   isVerbatimSong,
   songAlbumLabel,
+  songShelfLabel,
+  songLetterOver,
   songAssetUrl,
   songThumbUrl,
   isSongKey,

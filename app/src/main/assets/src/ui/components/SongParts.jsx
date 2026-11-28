@@ -236,7 +236,8 @@ export function SongMenuSheet({ song, title, line = '', onOpenPage, onClose }) {
   const saved = !!library && typeof library.isSongSaved === 'function' && library.isSongSaved(id);
   const letter = songLetterOf(song);
   // The song's collection, not the row's line (a style list's row names its maker): "Letters from Timothy · 2:53".
-  const sub = [SongCatalog.songAlbumLabel(song) || line, songClock(song.d)].filter(Boolean).join(' · ');
+  // Its shelf by its sorted basis; a song not sorted yet names none (hub 11-28).
+  const sub = [SongCatalog.songShelfLabel(song) || (song.bs === 'unsorted' ? '' : line), songClock(song.d)].filter(Boolean).join(' · ');
   const say = (/** @type {string} */ text) => { if (typeof showToast === 'function') showToast({ id: AUDIO_TOAST_ID, className: 'vot-toast', text, ariaLive: 'polite' }); };
   const actions = [
     ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []).map((m) => ({

@@ -25,7 +25,7 @@
 import { UiIcon } from './UiIcon.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered, displayPartLabel, queuePlace, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
-import { songById, familyById, versionsOf, isVerbatimSong } from '../../utils/song-catalog.js';
+import { songById, familyById, versionsOf, songLetterOver } from '../../utils/song-catalog.js';
 import { SongCover, ChoiceSheet, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, songClock, songLetterOf } from './SongParts.jsx';
 import { SongLyricsCard } from './SongDeskParts.jsx';
 import { SongVoteAsk } from './SongVoteParts.jsx';
@@ -372,7 +372,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const letter = song ? songLetterOf(song) : null;
   // The verbatim gate (Corbin 2026-09-25): an interpretation keeps the way to its letter but never says it is the
   // letter's words.
-  const fromWords = isVerbatimSong(song) ? 'From the letter' : 'Inspired by the letter';
+  const fromWords = songLetterOver(song);
   const canPage = !!(song && song.f) && typeof window !== 'undefined' && typeof window.__openSongs === 'function';
   const name = heading || current.title || (songId ? 'this song' : 'this recording');
   const starOn = songId ? !!(library && typeof library.isSongSaved === 'function' && library.isSongSaved(songId)) : saved;

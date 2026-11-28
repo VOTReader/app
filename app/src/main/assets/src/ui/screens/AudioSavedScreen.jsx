@@ -135,7 +135,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
 
   const songRows = shownSongs.map((song) => {
     const playing = songNow === song.id && active;
-    const line = song.cr || (cat && typeof cat.songAlbumLabel === 'function' ? cat.songAlbumLabel(song) : '');
+    const line = song.cr || (cat && typeof cat.songShelfLabel === 'function' ? cat.songShelfLabel(song) : '');
     return (
       <ListRow key={'song:' + song.id} current={songNow === song.id}
         lead={<RowPlay label={(playing ? 'Pause ' : 'Play ') + song.t} playing={playing} onClick={() => playSong(song)} />}
