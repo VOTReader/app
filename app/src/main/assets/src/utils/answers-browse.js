@@ -458,6 +458,16 @@ export function answersMediaPlace(entries, id, shortTitle) {
 }
 
 /** A web address's host without "www.": "https://www.youtube.com/x" → "youtube.com". */
+/** intuit-fix #67: the day the site's words were copied, as a reader writes it ("2026-10-19" -> "Oct 19, 2026").
+ *  Anything that is not a plain ISO day passes through unchanged; nothing stays nothing. */
+const COPIED_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function answersCopiedOn(iso) {
+  const s = String(iso || '');
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m || +m[2] < 1 || +m[2] > 12) return s;
+  return COPIED_MONTHS[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1];
+}
+
 export function answersDomain(url) {
   const s = String(url || '');
   const at = s.indexOf('//');

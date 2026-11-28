@@ -367,7 +367,7 @@ describe('AnswersHome — the sheets (f03, f01b, f12)', () => {
       for (const at of ['aria-label', 'title', 'alt']) expect(el.getAttribute(at) || '').not.toMatch(/official/i);
     }
     expect(d.textContent).toContain('Copyright © 2004-2024 ~ All Rights Reserved.');
-    expect(d.textContent).toContain('2026-10-19');
+    expect(d.textContent).toContain('Copied on\u00a0Oct 19, 2026');   // intuit-fix #67 (was "Captured 2026-10-19")
     expect(d.textContent).toContain('The words, headings and order are the site’s.');
     // 0125 C: the self-explanations the screens carried, said once here
     expect(d.textContent).toContain('the short names are ours. The site’s “Other Topics” is called The Lord and His Word here.');

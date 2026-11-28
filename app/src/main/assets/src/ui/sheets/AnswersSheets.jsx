@@ -20,8 +20,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { h, Fragment } from '../jsx-h.js';
-import { ANSWERS_COMMANDMENTS } from '../../utils/answers-shelves.js';
-import { ANSWERS_QUESTIONS, SEP, NBSP, answersRowSub, answersSizeWords, answersDomain, answersMediaSource, answersSisterRow, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
+import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
+import { ANSWERS_QUESTIONS, SEP, NBSP, answersRowSub, answersSizeWords, answersDomain, answersMediaSource, answersSisterRow, answersCopiedOn, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
 import { AnsIcon, AnsRow, Chev, LeadTitle, ReadMark } from '../components/AnswersParts.jsx';
 import { sheetReference } from '../../utils/passage-copy.js';
 
@@ -150,13 +150,14 @@ export function AboutSheet({ site, onOpenTopic, onClose }) {
     <AnsSheet label="About this collection" tall onClose={onClose} head={<h2 className="ans-sh-t">About this collection</h2>}>
       {/* WA2 (a-about): what this is, the two in-app doors in one card, then the web links in another */}
       <h3 className="ans-about-t">{about.title}</h3>
-      <p className="ans-about-lede">{'Passages from The Volumes of Truth gathered by topic, as arranged on ' + answersDomain(site.site) + '. Captured' + NBSP + site.capturedAt + '.'}</p>
+      <p className="ans-about-lede">{'Passages from The Volumes of Truth gathered by topic, as arranged on ' + answersDomain(site.site) + '. Copied on' + NBSP + answersCopiedOn(site.capturedAt) + '.'}</p>
       <div className="ans-box is-inset">
+        {/* intuit-fix #67: the site's "Main Page" is the page Answers calls Start here everywhere else */}
         {(about.see || []).map((r) => (
-          <AnsRow key={'s' + r.id} one title={<><span className="ans-lead">See:</span>{' ' + r.title}</>} onClick={() => onOpenTopic(r.id, null, 'Answers')} />
+          <AnsRow key={'s' + r.id} one title={<><span className="ans-lead">See:</span>{' ' + (r.id === ANSWERS_MAIN_PAGE_ID ? 'Start here' : r.title)}</>} onClick={() => onOpenTopic(r.id, null, 'Answers')} />
         ))}
         {(about.alsoSee || []).map((r) => (
-          <AnsRow key={'a' + r.id} one title={<><span className="ans-lead">Also See:</span>{' ' + r.title}</>} onClick={() => onOpenTopic(r.id, null, 'Answers')} />
+          <AnsRow key={'a' + r.id} one title={<><span className="ans-lead">Also See:</span>{' ' + (r.id === ANSWERS_MAIN_PAGE_ID ? 'Start here' : r.title)}</>} onClick={() => onOpenTopic(r.id, null, 'Answers')} />
         ))}
       </div>
       <div className="ans-sechead"><h3 className="ans-h2">Sister Sites</h3><span className="ans-count">Open in your browser</span></div>
@@ -189,7 +190,7 @@ export function AboutSheet({ site, onOpenTopic, onClose }) {
       ))}
       <p className="ans-credit">
         {site.copyright}<br />
-        {'This is the site’s page “My wiki:About”, captured from ' + answersDomain(site.site) + ' on' + NBSP + site.capturedAt + '.'}<br />
+        {'This is the site’s page “My wiki:About”, copied from ' + answersDomain(site.site) + ' on' + NBSP + answersCopiedOn(site.capturedAt) + '.'}<br />
         The words, headings and order are the site’s. These are the app’s: the group short names, the commandment short labels (“No other gods” to “Do not covet”), the “Topics & Doctrines” label, Charts & videos, the questions, Surprise me and the reading path.<br />
         {/* 0125 C: the self-explanations the screens carried, here once */}
         {'The site numbers its twelve “Thus Says The Lord...” groups; the short names are ours. The site’s “Other Topics” is called ' + ANSWERS_OTHER_LABEL + ' here.'}<br />

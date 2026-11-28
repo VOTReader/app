@@ -14,7 +14,7 @@
 import { h, Fragment } from '../jsx-h.js';
 import { answersShortTitle } from '../../utils/answers-shelves.js';
 import {
-  SEP, pl, answersMediaIndex, answersMediaPlace, answersMediaTitle, answersMediaLines, answersMediaSub, answersDomain,
+  SEP, pl, answersMediaIndex, answersMediaPlace, answersMediaTitle, answersMediaLines, answersMediaSub, answersDomain, answersCopiedOn,
 } from '../../utils/answers-browse.js';
 import { AnsIcon, Chev, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { ChartViewer, AboutSheet } from '../sheets/AnswersSheets.jsx';
@@ -110,7 +110,7 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onHis
         ) : <p className="ans-meta" role="status">Loading…</p>}
         {site ? (
           <p className="ans-credit">
-            {'From ' + answersDomain(site.site)}<br />{'Captured ' + site.capturedAt}<br />
+            {'From ' + answersDomain(site.site)}<br />{'Copied on ' + answersCopiedOn(site.capturedAt)}<br />{/* intuit-fix #67 */}
             <a href="#" role="button" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); setAbout(true); }}>About this collection<Chev /></a>
           </p>
         ) : null}

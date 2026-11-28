@@ -27,7 +27,7 @@ import { h, Fragment } from '../jsx-h.js';
 import { AnsIcon, AnsRow, Chev, LeadTitle, ReadMark } from './AnswersParts.jsx';
 import { FoldRow, TocRows, AnswersContentsSheet } from './AnswersContents.jsx';
 import { AnsSheet, ChartViewer, CommandmentSheet } from '../sheets/AnswersSheets.jsx';
-import { SEP, NBSP, pl, isDateHead, answersRowSub, answersPlaceOf, answersLeadSplit, answersTopSections, answersShelfByKey, answersBrowseShelves, ANSWERS_FD_INDEX_SHORT } from '../../utils/answers-browse.js';
+import { SEP, NBSP, pl, answersCopiedOn, isDateHead, answersRowSub, answersPlaceOf, answersLeadSplit, answersTopSections, answersShelfByKey, answersBrowseShelves, ANSWERS_FD_INDEX_SHORT } from '../../utils/answers-browse.js';
 import { ANSWERS_MAIN_PAGE_ID, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
 import {
@@ -748,7 +748,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
           ) : null}
           {ready && site ? (
             <p className="ans-credit">
-              From answersonlygodcangive.com<br />{'Captured ' + site.capturedAt}<br />{site.copyright}
+              From answersonlygodcangive.com<br />{'Copied on ' + answersCopiedOn(site.capturedAt)}<br />{/* intuit-fix #67 */}{site.copyright}
               {entry.siteUrl ? <><br /><a href={entry.siteUrl} target="_blank" rel="noopener noreferrer">View this page on the site<AnsIcon name="ext" /></a></> : null}
             </p>
           ) : null}

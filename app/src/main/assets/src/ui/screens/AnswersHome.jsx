@@ -33,7 +33,7 @@ import { h, Fragment } from '../jsx-h.js';
 import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID, answersShortTitle } from '../../utils/answers-shelves.js';
 import { ANSWERS_SIDEBAR, ANSWERS_FD_INDEX_ID, ANSWERS_FD_INDEX_TEXT, answersSiteOrder } from '../../utils/answers-site.js';
 import {
-  NBSP, SEP, pl, ANSWERS_QUESTIONS, ANSWERS_AZ_KEYS, ANSWERS_TAGLINE, answersSizeWords, answersBrowseShelves,
+  NBSP, SEP, pl, answersCopiedOn, ANSWERS_QUESTIONS, ANSWERS_AZ_KEYS, ANSWERS_TAGLINE, answersSizeWords, answersBrowseShelves,
   answersPlaceOf, answersAZGroups, answersOpenablePool, answersPathState, answersMediaIndex, answersMediaSummary, answersTopSections,
   answersSearchSum, answersSearchSub, answersHitSource, answersClosest, answersDomain, answersMinWords, ANSWERS_OTHER_LABEL,
   ANSWERS_BAR_TITLE, answersBarTitleFit,
@@ -397,7 +397,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
           </div>
           {site ? (
             <p className="ans-credit">
-              {'From ' + answersDomain(site.site)}<br />{'Captured ' + site.capturedAt}<br />
+              {'From ' + answersDomain(site.site)}<br />{'Copied on ' + answersCopiedOn(site.capturedAt)}<br />{/* intuit-fix #67 */}
               <a href="#" role="button" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); openSheet({ kind: 'about' }); }}>About this collection<Chev /></a>
             </p>
           ) : null}

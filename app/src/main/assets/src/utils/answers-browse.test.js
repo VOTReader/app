@@ -9,7 +9,7 @@ import {
   NBSP, SEP, pl, answersLeadSplit, isDateHead, dateOfHead, answersMinutes, answersMediaKinds, answersSizeWords,
   answersRowSub, answersPlaceOf, answersBrowseShelves, answersShelfByKey, ANSWERS_QUESTIONS, answersAZGroups,
   answersSourceParts, answersInlinePieces, answersWordCount, answersBarTitleFit, ANSWERS_BAR_MIN_PX, answersSisterRow, answersMinWords,
-  answersOpenablePool, answersPathState, answersMediaIndex, ANSWERS_TAGLINE, answersDomain, answersMediaTitle, answersMediaLines,
+  answersOpenablePool, answersCopiedOn, answersPathState, answersMediaIndex, ANSWERS_TAGLINE, answersDomain, answersMediaTitle, answersMediaLines,
   answersMediaSource, answersMediaSub, answersMediaSummary, answersSearchSum, answersSearchSub, answersHitSource, answersClosest,
 } from './answers-browse.js';
 import { answersShortTitle } from './answers-shelves.js';
@@ -273,5 +273,26 @@ describe('About this collection rows', () => {
       .toMatchObject({ title: 'X page', sub: 'x.com/DailyTrumpet' });
     expect(answersSisterRow({ label: 'TheVolumesofTruth.com', url: 'https://www.thevolumesoftruth.com/Main_Page' }))
       .toMatchObject({ title: 'TheVolumesofTruth.com', sub: 'thevolumesoftruth.com' });
+  });
+});
+
+/* intuit-fix #67: the site's copy date read "Captured 2026-10-19", a machine date with a word for a photo. It is
+   "copied from <site> on Oct 19, 2026" wherever a footer or the About sheet names it. */
+describe('answersCopiedOn (intuit-fix #67)', () => {
+  it('says an ISO day the way a reader writes it', () => {
+    expect(answersCopiedOn('2026-10-19')).toBe('Oct 19, 2026');
+    expect(answersCopiedOn('2024-01-05')).toBe('Jan 5, 2024');
+  });
+  it('passes anything that is not a plain day through, and nothing stays nothing', () => {
+    expect(answersCopiedOn('autumn 2026')).toBe('autumn 2026');
+    expect(answersCopiedOn('')).toBe('');
+    expect(answersCopiedOn(undefined)).toBe('');
+  });
+  it('no Answers screen still says "Captured"', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    for (const f of ['../ui/screens/AnswersHome.jsx', '../ui/screens/AnswersMedia.jsx', '../ui/components/AnswersTopic.jsx', '../ui/sheets/AnswersSheets.jsx']) {
+      const src = readFileSync(resolve(here, f), 'utf8');
+      expect(src, f).not.toMatch(/['"]Captured|captured from|site\.capturedAt\b(?!\))/);
+    }
   });
 });
