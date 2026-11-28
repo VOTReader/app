@@ -56,15 +56,15 @@ export function settingsGlance(o) {
     reading: [
       (o && o.translationLabel) || String(s.translation || 'nkjv').toUpperCase(),
       'Headings ' + onOff(s.showSectionHeadings !== false),
-      // The switch is the pill on reading pages; auto-scroll itself always starts from a reader's menu.
-      'Auto-scroll pill ' + onOff(!!s.autoScroll),
+      // The switch is the play button on reading pages (the ⋯ menu's Auto-scroll row flips the same setting).
+      'Auto-scroll button ' + onOff(!!s.autoScroll),
     ].join(' · '),
     share: 'Links point to the ' + (s.shareLink === 'app' ? 'app' : 'website') + ' · Highlight ' + onOff(!!s.linkHighlight),
     listening: [
       (o && o.readerLabel) || 'Default voice',
       'Read-along ' + onOff(s.readAlongHighlight !== false),
     ].join(' · '),
-    autoscroll: lpm + ' lines a minute · Pill ' + onOff(!!s.autoScroll),
+    autoscroll: lpm + ' lines a minute · Button ' + onOff(!!s.autoScroll),
     topnav: 'Bookmark on reading pages ' + onOff(s.showBookmarkNav !== false),
     features: offs.length === 0 ? names(feats.map(([n]) => String(n))) + ' on'
       : offs.length === feats.length ? names(feats.map(([n]) => String(n))) + ' off'

@@ -149,7 +149,7 @@ describe('harness', () => {
   it('renders the whole screen with the real row components', () => {
     renderSettings();
     expect(screen.getByTestId('screen-layout')).toBeTruthy();
-    expect(rowLabels()).toContain('Auto-scroll pill on reading pages');
+    expect(rowLabels()).toContain('Auto-scroll button on reading pages');
     expect(rowLabels().length).toBeGreaterThan(10);
   });
 });
@@ -193,7 +193,7 @@ describe('auto-scroll settings (every row always shown)', () => {
   it('shows every auto-scroll row whatever the switches say', () => {
     for (const settings of [{ autoScroll: false }, { autoScroll: true }, { autoScroll: false, autoScrollNext: true }, { autoScroll: true, autoScrollNext: true }]) {
       renderSettings(settings);
-      expect(row('Auto-scroll pill on reading pages')).toBeTruthy();
+      expect(row('Auto-scroll button on reading pages')).toBeTruthy();
       expect(speedRow()).toBeTruthy();
       expect(row('Go on to the next page')).toBeTruthy();
       expect(row('Wait before going on')).toBeTruthy();
@@ -214,7 +214,7 @@ describe('auto-scroll settings (every row always shown)', () => {
     const onToggle = vi.fn();
     const onSetting = vi.fn();
     renderSettings({ autoScroll: false, autoScrollLpm: '16', autoScrollEndMs: '2500' }, { onToggle, onSetting });
-    fireEvent.click(within(row('Auto-scroll pill on reading pages')).getByRole('switch'));
+    fireEvent.click(within(row('Auto-scroll button on reading pages')).getByRole('switch'));
     expect(onToggle).toHaveBeenCalledWith('autoScroll');
     fireEvent.click(within(row('Go on to the next page')).getByRole('switch'));
     expect(onToggle).toHaveBeenCalledWith('autoScrollNext');
@@ -719,7 +719,7 @@ describe('auto-scroll controls', () => {
   it('toggling auto-scroll goes through onToggle so the key stays canonical', () => {
     const onToggle = vi.fn();
     renderSettings({ autoScroll: false }, { onToggle });
-    fireEvent.click(row('Auto-scroll pill on reading pages').querySelector('.settings-toggle input[type="checkbox"]'));
+    fireEvent.click(row('Auto-scroll button on reading pages').querySelector('.settings-toggle input[type="checkbox"]'));
     expect(onToggle).toHaveBeenCalledWith('autoScroll');
   });
 
@@ -1468,11 +1468,26 @@ describe('settings groups — each group is its own screen (WS1 st-root)', () =>
     expect(onThemeChange).toHaveBeenCalledWith('light');
   });
 
+  it('Auto-scroll says what is on screen in plain words, in one unit (intuit-fix #22)', () => {
+    renderSettings({ autoScroll: true }, {}, { expandGroups: false });
+    fireEvent.click(groupHead('Reading'));
+    const nav = screen.getByRole('button', { name: /^Auto-scroll/ });
+    expect(nav.textContent).toContain('Turn it on here or from the ⋯ menu on any reading page.');
+    fireEvent.click(nav);
+    const page = document.querySelector('.settings-screen, main, body').textContent;
+    expect(page).not.toMatch(/\bpill\b/i);
+    expect(page).not.toMatch(/reader[’']s menu/);
+    expect(page).not.toMatch(/words a minute/);
+    expect(row('Auto-scroll button on reading pages')).toBeTruthy();
+    expect(page).toContain('The ⋯ menu on any reading page turns it on and off too.');
+    expect(page).toContain('The − and + beside the play button change this too, without leaving the page.');
+  });
+
   it('Auto-scroll is a screen inside Reading, and Back goes to Reading', () => {
     renderSettings({ autoScroll: true, autoScrollNext: true }, {}, { expandGroups: false });
     fireEvent.click(groupHead('Reading'));
     fireEvent.click(screen.getByRole('button', { name: /^Auto-scroll/ }));
-    expect(row('Auto-scroll pill on reading pages')).toBeTruthy();
+    expect(row('Auto-scroll button on reading pages')).toBeTruthy();
     expect(row('16 lines a minute')).toBeTruthy();
     expect(row('Wait before going on')).toBeTruthy();
     expect(row('Chapter titles')).toBeUndefined();

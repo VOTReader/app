@@ -102,7 +102,7 @@ function AutoScrollDwellRow({ value, onChange }) {
   const secs = Math.round(ms / 100) / 10;
   const set = (/** @type {number} */ n) => onChange(String(clampEndDwell(n)));
   return (
-    <SettingsStepRow label="Wait before going on" desc="The countdown shows on the pill; Cancel stops it"
+    <SettingsStepRow label="Wait before going on" desc="The countdown shows on the play button; Cancel stops it"
       find="auto continue pause dwell countdown" value={secs === 0 ? 'None' : secs + ' s'}
       lessLabel="Shorter wait" moreLabel="Longer wait" lessDisabled={ms <= 0} moreDisabled={ms >= 15000}
       onLess={() => set(ms - 500)} onMore={() => set(ms + 500)} />
@@ -1238,7 +1238,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onSelect={(id) => onSetting("fontStyle", id)}
             />
           </SettingsSection>
-          <p className="ws1-note">Theme and text size are also in every reader’s menu.</p>
+          <p className="ws1-note">Theme and text size are also in the ⋯ menu on every reading page.</p>
         </SettingsGroup>
 
         {/* WS2 settings (st-read, st-read2): three sections, The Bible, The page, Your place, each row its name, the
@@ -1308,7 +1308,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
             {/* st-read2: Auto-scroll is a screen inside Reading; its row says the speed it is set to. */}
             {mode === 'screen' && (
-              <SettingsNavRow label="Auto-scroll" desc="Hands-free reading. Start it from a reader’s menu."
+              <SettingsNavRow label="Auto-scroll" desc="Hands-free reading. Turn it on here or from the ⋯ menu on any reading page."
                 value={clampLpm(settings.autoScrollLpm || '16') + ' lines a minute'} onClick={() => openScreen('autoscroll')} />
             )}
             <SettingsRow
@@ -1320,7 +1320,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
             <SettingsRow
               label="Double-tap for full screen"
-              desc="Double-tap an open area. Also in a reader’s menu."
+              desc="Double-tap an open area. Also in the ⋯ menu on reading pages."
               find="fullscreen click"
               checked={settings.doubleTapFullscreen !== false}
               onToggle={() => onToggle("doubleTapFullscreen")}
@@ -1546,9 +1546,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           {mode === 'screen' && <p className="ws1-note ws2-intro">Scrolls the page for you at a steady reading pace. Touching the screen pauses it; it picks back up a moment after you lift your finger.</p>}
           <div className="settings-card">
             <SettingsRow
-              label="Auto-scroll pill on reading pages"
-              desc="A small play and pause pill on chapters and letters. Off: start it from a reader’s menu."
-              find="auto scroll hands free"
+              label="Auto-scroll button on reading pages"
+              desc="A small play and pause button on chapters and letters. The ⋯ menu on any reading page turns it on and off too."
+              find="auto scroll hands free pill"
               checked={!!settings.autoScroll}
               onToggle={() => onToggle("autoScroll")}
             />
@@ -1559,7 +1559,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onChange={(v) => onSetting("autoScrollLpm", v)}
             />
           </SettingsSection>
-          <p className="ws1-note">The − and + on the pill change this too, without leaving the page, and the pill shows your words a minute.</p>
+          {/* intuit-fix #22: one unit on this screen (lines a minute); the play button's own words-a-minute figure is not repeated here */}
+          <p className="ws1-note">The − and + beside the play button change this too, without leaving the page.</p>
           <SettingsSection label="At the end of the page">
             <SettingsRow
               label="Go on to the next page"
