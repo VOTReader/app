@@ -221,12 +221,11 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
     );
   }
 
-  // listen.html au-coll: "29 letters · 2 h 5 min", counted in the collection's own word as the Volumes list counts it
-  // (walk #44: "30 letters" there, "30 recordings" here).
+  // listen.html au-coll: "29 recordings · 2 h 5 min" (the hero's long sentence went with the hero).
   const countLine = bible
     ? (playable.length === 1 ? 'One book' : playable.length + ' books')
     : study ? 'Bible/Letter Study · ' + playable.length + (playable.length === 1 ? ' chapter' : ' chapters')
-      : playable.length + ' ' + itemNoun(col, playable.length);
+      : playable.length + (playable.length === 1 ? ' recording' : ' recordings');
 
   // The reading each row's own Play plays: what a download saves (AudioPlayer.playbackTracks, item 8).
   const ownTracks = (item) => (typeof AudioPlayer.playbackTracks === 'function'
@@ -333,7 +332,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
         ) : null}
 
         {playable.length ? (
-          <ListGroup className="listen-recs" ariaLabel={playable.length + ' ' + itemNoun(col, playable.length)}>
+          <ListGroup className="listen-recs" ariaLabel={playable.length + ' recordings'}>
             {shownItems.map((item) => {
               const key = srcKey + ':' + item.id;
               const renditions = AudioPlayer.renditionsFor(srcKey, item, label);

@@ -70,11 +70,6 @@ describe('Choose: ticks and the footer', () => {
     expect(footer(container)).toBeNull();
   });
 
-  it('a volume counts in letters in the tree, as in its confirm (walk #44)', () => {
-    const { container } = render(<DownloadChooser off={off} />);
-    expect(container.querySelector('[data-node="v1"]').textContent).toMatch(/2 letters/);
-  });
-
   it('what is on the phone starts ticked; parents read all, some or none', () => {
     off.st.saved.set(U('v1-warning'), {});
     const { container } = render(<DownloadChooser off={off} />);
@@ -95,7 +90,7 @@ describe('Choose: ticks and the footer', () => {
     expect(off.download).not.toHaveBeenCalled();
     const sheet = getByRole('dialog');
     expect(sheet.textContent).toMatch(/Download these\?/);
-    expect(sheet.textContent).toMatch(/Volume One2 letters · 14 MB/);
+    expect(sheet.textContent).toMatch(/Volume One2 recordings · 14 MB/);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Download 14 MB' }));
     expect(off.download).toHaveBeenCalledWith([
       { url: U('v1-warning'), key: 'v1:warning', title: 'A Word of Warning' },

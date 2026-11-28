@@ -113,7 +113,7 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
   it('lists only letters with recordings, titled in the bar, and says plainly how many still await one', () => {
     renderScreen('one');
     expect(screen.getByRole('heading', { name: 'Volume One' })).toBeTruthy();
-    expect(screen.getByText('2 letters')).toBeTruthy();
+    expect(screen.getByText('2 recordings')).toBeTruthy();
     expect(screen.getByText('Letter A')).toBeTruthy();
     expect(screen.getByText('Letter C')).toBeTruthy();
     expect(screen.queryByText('Letter B (no audio)')).toBeNull();
@@ -211,12 +211,12 @@ describe('AudioCollectionScreen -- recording lengths', () => {
     renderScreen('one');
     expect(metas()[0]).toContain('2:21');
     expect(metas()[1]).toContain('61:00');
-    expect(screen.getByText('2 letters · 1 h 3 min')).toBeTruthy();
+    expect(screen.getByText('2 recordings · 1 h 3 min')).toBeTruthy();
   });
   it('no length is guessed while one is unknown', () => {
     globalThis.AUDIO_LENGTHS = { idA: [1e6, 141] };
     renderScreen('one');
-    expect(screen.getByText('2 letters')).toBeTruthy();
+    expect(screen.getByText('2 recordings')).toBeTruthy();
   });
 });
 

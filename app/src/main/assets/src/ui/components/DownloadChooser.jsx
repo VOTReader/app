@@ -225,7 +225,7 @@ function GroupRow({ node, noun, wanted, off, open, onOpen, onBox, sub, level, ch
   const s = statsOf(off, node.units);
   const state = checkState(node, wanted);
   // listen.html au-dlpick: a collection ticked whole says "All 29 recordings · 238 MB".
-  const line = sub != null ? sub : (state === 'all' && s.count > 1 && noun !== 'chapter' ? 'All ' : '') + statsLine(s, noun);
+  const line = sub != null ? sub : (state === 'all' && s.count > 1 && noun === 'recording' ? 'All ' : '') + statsLine(s, noun);
   const removing = node.units.filter((u) => !wanted.has(u.id) && unitHeld(off, u)).length;
   const panel = 'dl-panel-' + node.id.replace(/[^a-z0-9]+/gi, '-');
   return (
@@ -725,7 +725,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
               const at = pre && col.units[0] && col.units[0].id === pre ? 0 : 1;
               return (
                 <div key={col.id} data-node={col.id}>
-                  <GroupRow node={col} noun={col.noun || 'recording'} wanted={wanted} off={off} level={1}
+                  <GroupRow node={col} noun="recording" wanted={wanted} off={off} level={1}
                     open={open.has(col.id)} onOpen={() => flip(col.id)} onBox={() => setWanted(toggleNode(col, wanted))}>
                     {col.units.map((u, i) => unitRow(u, i + at))}
                   </GroupRow>

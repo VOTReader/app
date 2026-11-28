@@ -20,8 +20,6 @@
    recordings stay keyed by their URL, so what was downloaded before is recognised as it was.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { itemNoun } from './item-noun.js';
-
 /** @typedef {{ url: string, key?: string, title?: string, partLabel?: string | null, readerCode?: string }} Track */
 /** @typedef {{ reader: string, tracks: Track[] }} Reading */
 /**
@@ -48,7 +46,7 @@ export function readingsOf(unit) {
   return unit.readings && unit.readings.length ? unit.readings : [{ reader: unit.reader || '', tracks: unit.tracks }];
 }
 /**
- * @typedef {{ id: string, title: string, noun: string, units: Unit[], children?: TreeNode[],
+ * @typedef {{ id: string, title: string, noun: 'recording' | 'chapter', units: Unit[], children?: TreeNode[],
  *   volKey?: string, suffix?: string }} TreeNode  units = every unit under the node, in order; suffix = what the
  *   confirm sheet adds after its name (a book's edition)
  */
@@ -103,8 +101,7 @@ export function buildTvot({ collections, itemsOf, player, voice = '', only = fal
         tracks: chosen.tracks, reader: chosen.reader, readings, fallback,
       });
     }
-    // A volume's group counts in its own word ("30 letters", "12 entries"), as Listen's Volumes list does (walk #44).
-    if (units.length) children.push({ id: col.volKey, volKey: col.volKey, title: label, noun: itemNoun(col, 1), units });
+    if (units.length) children.push({ id: col.volKey, volKey: col.volKey, title: label, noun: 'recording', units });
   }
   return { id: 'tvot', title: 'The Volumes of Truth', noun: 'recording', children, units: _unitsUnder(children) };
 }
