@@ -1056,3 +1056,13 @@ describe('app.css — the Garden bar keeps both zoom buttons on screen at large 
     expect(ruleBlock(CSS, '.vot-large-text .garden-ctl-gap {')).toMatch(/flex:\s*0 0 100%/);
   });
 });
+
+/* intuit-fix-180, after 9c90ba6af's pictures: at 200% "Page 1 of 209" still left no room for the next-page arrow,
+   which wrapped alone onto its own line. From the large-text step the page pill's words stop at 5.6vw (20 px at 360). */
+describe('app.css — the Garden page pill leaves room for both arrows at large text', () => {
+  it('caps its size and inline padding', () => {
+    const b = ruleBlock(CSS, '.vot-large-text .garden-page-counter {');
+    expect(b).toMatch(/font-size:\s*min\(var\(--ts-value\), 5\.6vw\)/);
+    expect(b).toMatch(/padding:\s*0 var\(--sp-2\)/);
+  });
+});

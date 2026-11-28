@@ -3740,6 +3740,7 @@
     .garden-arrow-btn:active, .garden-back-btn:active { background:var(--surface-2); }
     .garden-arrow-btn:disabled { opacity:0.35; pointer-events:none; }
     .garden-page-counter { display:inline-flex; align-items:center; gap:var(--sp-1); min-height:var(--tap); padding:0 var(--sp-3); border:0; border-radius:var(--r-pill); background:var(--surface-2); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:600; cursor:pointer; white-space:nowrap; }
+    .vot-large-text .garden-page-counter { font-size:min(var(--ts-value), 5.6vw); padding:0 var(--sp-2); }   /* intuit-fix-180: at 200% the next arrow wrapped alone */
     .garden-page-chevron { flex:none; opacity:0.75; }
     .garden-fullscreen.is-bare .garden-top-bar, .garden-fullscreen.is-bare .garden-bottom-bar { display:none; }
     .garden-unbare-btn { position:absolute; z-index:11; top:max(var(--sp-2), var(--inset-top, 0px)); right:var(--sp-2); width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; border:0; border-radius:var(--r-pill); background:rgba(0,0,0,0.45); color:var(--text-1); opacity:0.7; cursor:pointer; }
