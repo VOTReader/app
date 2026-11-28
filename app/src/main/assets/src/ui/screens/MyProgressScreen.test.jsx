@@ -163,8 +163,9 @@ describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
     const { container } = renderScreen({ readItems: { 'v1:mark:1': 1, 'v1:mark:2': 1 } });
     expect(summaryOf(container)).toBe('2 chapters and letters read, a 12-day reading streak and 4 journal entries.');
     expect(tile(container, 'chapters and letters read')).toBe('2');
-    expect(tile(container, 'days in a row')).toBe('12');
-    expect(fact(container, 'Days in a row')).toBe('6');
+    // intuit-fix #71: two "days in a row" on one screen said which is which
+    expect(tile(container, 'days reading in a row')).toBe('12');
+    expect(fact(container, 'Days writing in a row')).toBe('6');
     expect(fact(container, 'Entries')).toBe('4');
   });
 
@@ -184,7 +185,7 @@ describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
     setupGlobals({ readStreak: 1 });
     const { container } = renderScreen({ readItems: { 'v1:mark:1': 1 } });
     expect(summaryOf(container)).toBe('1 chapter or letter read.');
-    expect(tile(container, 'day in a row')).toBe('1');
+    expect(tile(container, 'day reading in a row')).toBe('1');
   });
 
   it('a day that counted with nothing finished says the 1-day streak, never "Nothing read yet" (U01.2)', () => {
@@ -257,11 +258,12 @@ describe('MyProgressScreen — last-14-days bars', () => {
     expect(bars[13].style.height).toBe('50%');
     expect(bars[0].style.height).toBe('');
     const summaries = [...wrap.querySelectorAll('.sr-only')].map((el) => el.textContent);
-    expect(summaries[0]).toBe('750 words this week');
-    expect(summaries[1]).toContain('d12: 500 words');
-    expect(summaries[1]).toContain('d13: 250 words');
-    expect(wrap.querySelector('.prg-days-head').textContent).toContain('Last 14 days');
-    expect(wrap.querySelector('.prg-days-head').textContent).toContain('750 words this week');
+    expect(summaries[0]).toContain('d12: 500 words');
+    expect(summaries[0]).toContain('d13: 250 words');
+    // intuit-fix #71: the week's words are said once, on the tile above; the chart's head names only its span
+    expect(wrap.querySelector('.prg-days-head').textContent).toBe('Last 14 days');
+    expect(tile(container, 'words read this week')).toBe('750');
+    expect(container.textContent.match(/words? (read )?this week/g)).toHaveLength(1);
   });
 
   it('renders no bars at all when ReadingStatsStore is absent', () => {

@@ -278,7 +278,8 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
   ];
   const journalFacts = [
     { label: 'Entries', value: journalCount.toLocaleString('en-US') },
-    { label: 'Days in a row', value: streak.toLocaleString('en-US') },
+    // intuit-fix #71: the reading tile above also counts days in a row; this one is the journal's
+    { label: 'Days writing in a row', value: streak.toLocaleString('en-US') },
     ...(journalWords !== null ? [{ label: 'Words written', value: _fmtWords(journalWords) }] : []),
     ...(voiceMins > 0 ? [{ label: 'Voice memos', value: voiceMins + ' min' }] : []),
   ];
@@ -372,7 +373,6 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
     const m = wordDays && wordDays.length ? /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(wordDays[0].date) : null;
     return m && typeof MONTH_ABBR !== 'undefined' ? MONTH_ABBR[Number(m[2]) - 1] + ' ' + Number(m[3]) : '';
   })();
-  const weekLine = _fmtWords(weekWords) + ' ' + (weekWords === 1 ? 'word' : 'words') + ' this week';
 
   return (
     <ScreenLayout utility={{ title: 'Progress', onBack, backLabel: 'Back to Library',
@@ -389,22 +389,20 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
         ) : <>
         <p className="sr-only prg-summary">{summary}</p>
         <div className="prg-tiles">
-          <div className="prg-tile"><b>{readStreak.toLocaleString('en-US')}</b><span>{readStreak === 1 ? 'day in a row' : 'days in a row'}</span></div>
+          <div className="prg-tile"><b>{readStreak.toLocaleString('en-US')}</b><span>{readStreak === 1 ? 'day reading in a row' : 'days reading in a row'}</span></div>
           <div className="prg-tile"><b>{totalRead.toLocaleString('en-US')}</b><span>{readSaid}</span></div>
-          {wordDays ? <div className="prg-tile"><b>{_fmtWords(weekWords)}</b><span>{weekWords === 1 ? 'word this week' : 'words this week'}</span></div>
+          {wordDays ? <div className="prg-tile"><b>{_fmtWords(weekWords)}</b><span>{weekWords === 1 ? 'word read this week' : 'words read this week'}</span></div>
             : <div className="prg-tile"><b>{journalCount.toLocaleString('en-US')}</b><span>{journalCount === 1 ? 'journal entry' : 'journal entries'}</span></div>}
         </div>
         {wordDays ? (() => {
           const max = Math.max(0, ...wordDays.map((d) => d.words));
           return (
             <div className="ui-card prg-days-wrap" role="group" aria-label="Words read, last 14 days">
-              <span className="sr-only">{weekLine}</span>
               <span className="sr-only">
                 {wordDays.map((d) => `${d.date}: ${_fmtWords(d.words)} words`).join('; ')}
               </span>
               <div className="prg-days-head" aria-hidden="true">
                 <span>Last 14 days</span>
-                <span>{weekLine}</span>
               </div>
               <div className="prg-days-bars" aria-hidden="true">
                 {wordDays.map((d) => (
