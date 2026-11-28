@@ -59,8 +59,8 @@ describe('StudiesHome -- the read-along badge', () => {
     renderHome();
     const badge = badgeOf('Purity');
     expect(badge).toBeTruthy();
-    expect(badge.textContent).toBe('Read-along');
-    expect(badge.parentElement.textContent).toBe('2 parts \u00b7 Read-along');
+    expect(badge.textContent).toBe('Listen along');   // intuit-fix #65: one audio phrase, all 'Listen ...'
+    expect(badge.parentElement.textContent).toBe('2 parts \u00b7 Listen along');
   });
 
   it('marks a partly recorded study read-along AND says how much of it is recorded', () => {
@@ -68,7 +68,7 @@ describe('StudiesHome -- the read-along badge', () => {
     const card = rowOf('Lamb of God');
     // n6-12: a study in parts counts its recorded CHAPTERS - the row already
     // says "1 part", and "1 of 2 parts" beside it contradicted it
-    expect(card.querySelector('.ui-row-meta').textContent).toBe('1 part \u00b7 Audio for 1 of 2 chapters');   // half-baked 10 (main e6a9d2638)
+    expect(card.querySelector('.ui-row-meta').textContent).toBe('1 part \u00b7 Listen to 1 of 2 chapters');   // half-baked 10 (main e6a9d2638)
   });
 
   it('(n6-12) a study with no parts keeps "parts", which agrees with its row', () => {
@@ -77,7 +77,7 @@ describe('StudiesHome -- the read-along badge', () => {
     window.AUDIO_MANIFEST['study:grace-ch1'] = [['g', 'V']];
     render(<StudiesHome studies={two} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
     const card = rowOf('Grace');
-    expect(card.querySelector('.ui-row-meta').textContent).toBe('2 parts \u00b7 Audio for 1 of 2 parts');
+    expect(card.querySelector('.ui-row-meta').textContent).toBe('2 parts \u00b7 Listen to 1 of 2 parts');
   });
 
   it('marks a study with no recording, so a listener knows before tapping', () => {
@@ -90,13 +90,13 @@ describe('StudiesHome -- the read-along badge', () => {
     renderHome();
     const badge = badgeOf('Purity');
     expect(badge.getAttribute('title')).toMatch(/light/i);
-    expect(screen.getAllByText(/^(Read-along|Audio for)/).length).toBe(2);
+    expect(screen.getAllByText(/^Listen (along|to)/).length).toBe(2);
   });
 
   it('marks the Matthew Study Bible read-along -- its recording is a Bible edition', () => {
     window.BIBLE_AUDIO_MANIFEST = { 'bible-tsot-matthew:matthew': [['m', 'B']] };
     render(<StudiesHome studies={[{ id: 'matthew-study', slug: 'matthew-study', title: 'Matthew Study Bible', isMatthewStudy: true, chapters: [{ id: 'mt-1' }] }]} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
-    expect(badgeOf('Matthew Study Bible').textContent).toBe('Read-along');
+    expect(badgeOf('Matthew Study Bible').textContent).toBe('Listen along');
     delete window.BIBLE_AUDIO_MANIFEST;
   });
 

@@ -57,9 +57,11 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     const coverage = studyCoverage(s);
     const copy = coverageCopy(coverage.state);
     const detail = studyCoverageDetail(coverage, s.parts ? 'chapters' : 'parts');
-    // Half-baked 10 (main e6a9d2638): plain words. No recording is "Text only"; a partly recorded study says how
-    // much has audio ("Audio for 14 of 16 parts"); a fully recorded one keeps its state's own word.
-    const label = coverage.state === 'no-recording' ? 'Text only' : detail ? 'Audio for ' + detail : copy.label;
+    // Half-baked 10 (main e6a9d2638): plain words. intuit-fix #65: one audio phrase, every recorded row starts "Listen":
+    // "Listen along" (all of it, words light), "Listen to 14 of 16 parts" (part of it), "Listen" (recorded, untimed);
+    // no recording stays "Text only" (hub 09-22: the row admits it before the tap). The title keeps the sentence.
+    const label = coverage.state === 'no-recording' ? 'Text only' : detail ? 'Listen to ' + detail
+      : coverage.state === 'listening-only' ? 'Listen' : 'Listen along';
     return <>{progressOf(s) || sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
   };
 
@@ -73,7 +75,8 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
         <header className="sty-hero">
           <div className="root-eyebrow">In-Depth Bible Studies</div>
           <h1>Studies</h1>
-          <p>Bible/Letter Studies & The VOT Matthew Study Bible</p>
+          {/* intuit-fix #65: plain words, no slashes or "VOT" */}
+          <p>Studies of the Bible and the Letters, and the Matthew Study Bible</p>
         </header>
         {list.length === 0 && studiesLoading && (
           <div className="sty-note" role="status">Loading studies…</div>

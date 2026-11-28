@@ -40,14 +40,14 @@ const text = (el, sel) => (q(sel, el) ? q(sel, el).textContent : null);
 describe('BibleStudyIndex: the hero', () => {
   it('sets the name as the heading and the tag as the label; the title’s tag is not said twice', () => {
     render(<BibleStudyIndex {...common} />);
-    expect(text(document, '.sty-hero .root-eyebrow')).toBe('Bible/Letter Study');
+    expect(text(document, '.sty-hero .root-eyebrow')).toBe('A study of the Bible and the Letters');   // intuit-fix #65: no slash
     expect(text(document, '.sty-hero h1')).toBe('Purity');
     expect(q('.sty-hero p')).toBeNull();
   });
   it('a long title: the name, the rest under it, and "Extensive" in the label; every word is still on the page', () => {
     const title = 'YAHUSHUA More Than a Man: YahuShua Is The Fulfillment of All Messianic Prophecy (Extensive Bible/Letter Study)';
     render(<BibleStudyIndex {...common} study={{ ...STUDY, title }} />);
-    expect(text(document, '.sty-hero .root-eyebrow')).toBe('Extensive Bible/Letter Study');
+    expect(text(document, '.sty-hero .root-eyebrow')).toBe('An extensive study of the Bible and the Letters');
     expect(text(document, '.sty-hero h1')).toBe('YAHUSHUA More Than a Man');
     expect(text(document, '.sty-hero p')).toBe('YahuShua Is The Fulfillment of All Messianic Prophecy');
   });

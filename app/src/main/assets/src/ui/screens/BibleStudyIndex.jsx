@@ -122,7 +122,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       )}
       <div className="sty">
         <header className="sty-hero">
-          <div className="root-eyebrow">{extensive ? 'Extensive Bible/Letter Study' : 'Bible/Letter Study'}</div>
+          <div className="root-eyebrow">{/* intuit-fix #65: plain words, no slash */}{extensive ? 'An extensive study of the Bible and the Letters' : 'A study of the Bible and the Letters'}</div>
           <h1>{head}</h1>
           {tail ? <p>{tail}</p> : null}
         </header>

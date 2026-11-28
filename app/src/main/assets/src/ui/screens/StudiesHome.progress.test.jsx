@@ -51,3 +51,12 @@ describe('Studies shelf: how far you are in each study (intuit-fix #40)', () => 
     expect(studyReadingOrder(STUDIES[0]).map((c) => c.id)).toEqual(['p1', 'p2', 'p3']);
   });
 });
+
+describe('StudiesHome -- the hero says what is on the shelf in plain words (intuit-fix #65)', () => {
+  it('names the shelf without slashes or "VOT"', () => {
+    const { container } = home(true);
+    const sub = container.querySelector('.sty-hero p').textContent;
+    expect(sub).toBe('Studies of the Bible and the Letters, and the Matthew Study Bible');
+    expect(sub).not.toMatch(/\/|VOT/);
+  });
+});
