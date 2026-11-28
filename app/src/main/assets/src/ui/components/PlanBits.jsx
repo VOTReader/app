@@ -65,6 +65,21 @@ export function PlanTick({ on }) {
   );
 }
 
+/**
+ * A reading's lead in a plan's lists (intuit-fix #10): the filled tick once read; before that a book, since a tap on the
+ * row opens the reading (an empty circle read as a tick box, and nothing ticked). @param {{ on: boolean }} props
+ */
+export function PlanItemMark({ on }) {
+  if (on) return <PlanTick on />;
+  return (
+    <span className="plan-item-glyph" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+        <path d="M12 6.5C10.3 5.2 7.6 4.6 4 4.8v13c3.6-.2 6.3.4 8 1.7 1.7-1.3 4.4-1.9 8-1.7v-13c-3.6-.2-6.3.4-8 1.7z" /><path d="M12 6.5v13" />
+      </svg>
+    </span>
+  );
+}
+
 export const CHEVRON = <svg className="plan-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
 
 export const GEAR = (

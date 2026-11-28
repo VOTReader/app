@@ -3406,6 +3406,7 @@
     .plan-ring-big { width: 92px; height: 92px; }
     .plan-ring-big b { font-size: var(--fs-20); font-weight: 400; }
     .plan-tick { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1.5px solid var(--gold-dim); border-radius: 50%; box-sizing: border-box; color: var(--bg); }
+    .plan-item-glyph { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--gold-dim); }   /* intuit-fix #10: an unread reading leads with a book, not a tick box */
     .plan-tick[data-done="1"] { border-color: var(--gold); background: var(--gold); }
     /* Buttons are the shared .ui-btn (primary, plain, is-wide); here only the worded ones. */
     .plan-text-btn { min-height: var(--tap); min-width: var(--tap); padding: 0 6px; border: 0; background: transparent; color: var(--cream-muted); font-family: var(--pl-ui); font-size: var(--fs-15); cursor: pointer; }

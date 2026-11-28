@@ -19,7 +19,7 @@
 import { schedule, itemsLabel, markDay, dayNum, todayKey, dateOf, monthCells } from '../../data/plan-engine.js';
 import { bookTitle } from '../../data/plan-catalog.js';
 import { saveRun, planStatus } from '../../utils/plan-runs-view.js';
-import { PlanSheet, PlanTick, dayDate, minText, WEEK_LETTERS } from '../components/PlanBits.jsx';
+import { PlanSheet, PlanTick, PlanItemMark, dayDate, minText, WEEK_LETTERS } from '../components/PlanBits.jsx';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -54,13 +54,13 @@ export function DaySheet({ run, day, now, preview = false, onClose, onRead, read
             {canAct ? (
               <button type="button" className="root-row plan-item-row" onClick={() => { onClose(); onRead(d.day, it.k); }}
                 aria-label={'Read ' + itemsLabel([it], bookTitle) + (it.k in ticks ? ', read' : '')}>
-                <PlanTick on={it.k in ticks} />
+                <PlanItemMark on={it.k in ticks} />
                 <span className="root-row-title">{itemsLabel([it], bookTitle)}</span>
                 <span className="plan-item-meta">{it.k in ticks ? 'read' : minText((Number(it.w) || 0) / 200)}</span>
               </button>
             ) : (
               <span className="root-row plan-item-row">
-                <PlanTick on={false} />
+                <PlanItemMark on={false} />
                 <span className="root-row-title">{itemsLabel([it], bookTitle)}</span>
                 <span className="plan-item-meta">{minText((Number(it.w) || 0) / 200)}</span>
               </span>

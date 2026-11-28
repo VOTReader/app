@@ -33,7 +33,7 @@ import { supported as reminderSupported, reminderStatus, askForReminders, openRe
 import { canTell } from '../../utils/download-gate.js';
 import { OfflineCollectionAction, useOfflineAudio } from '../components/OfflineAudioControls.jsx';
 import { PlanListen } from '../components/TodayCard.jsx';
-import { PlanRing, PlanTick, PlanSheet, PlanSec, PlanChips, PlanDays, PlanSwitch, PlanOptRow, PlanCountLine, dayDate, monthDay, minText, countOf, paceChoices, WEEK_LETTERS, WEEK_NAMES } from '../components/PlanBits.jsx';
+import { PlanRing, PlanTick, PlanItemMark, PlanSheet, PlanSec, PlanChips, PlanDays, PlanSwitch, PlanOptRow, PlanCountLine, dayDate, monthDay, minText, countOf, paceChoices, WEEK_LETTERS, WEEK_NAMES } from '../components/PlanBits.jsx';
 
 const REMIND_AT = '07:30';
 const QUIET_ASKED = 'vot-plan-quiet-asked';
@@ -355,7 +355,7 @@ export function PlanPage({ run, now, settingsOpen, onSettings, catchUpAtOpen = f
             <li key={it.k}>
               <button type="button" className="plan-item-row" onClick={() => onRead(st.day, it.k)}
                 aria-label={'Read ' + itemsLabel([it], bookTitle) + (it.k in ticks ? ', read' : '')}>
-                <PlanTick on={it.k in ticks} />
+                <PlanItemMark on={it.k in ticks} />
                 <span className="plan-item-name">{itemsLabel([it], bookTitle)}</span>
                 <span className="plan-item-meta">{it.k in ticks ? 'read' : minText((Number(it.w) || 0) / 200)}</span>
               </button>
@@ -368,6 +368,10 @@ export function PlanPage({ run, now, settingsOpen, onSettings, catchUpAtOpen = f
             <PlanListen refs={listenRefs} tracksOf={tracksOf} label={'Listen to today: ' + itemsLabel(left, bookTitle)}
               onListen={() => onListen(listenRefs, name, run.id)} />
           ) : null}
+        </div>
+        {/* intuit-fix #10: the hand tick in sight (read on paper, or elsewhere), the Day sheet's Mark day as read for today */}
+        <div className="plan-links">
+          <button type="button" className="plan-text-btn plan-link" onClick={() => saveRun(markDay(run, st.day, true, new Date()))}>Mark today as read</button>
         </div>
       </div>
     );
