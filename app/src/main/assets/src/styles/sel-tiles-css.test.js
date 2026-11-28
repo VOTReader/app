@@ -31,4 +31,16 @@ describe('the hold menu tiles leave no hole in their last row', () => {
     has('.vot-large-text .sel-toolbar-actions > .rd-tile:last-child:nth-child(odd)', 'grid-column: span 2');
     expect(reset).toBeGreaterThan(base);
   });
+  it('at large text the pair row leaves no hole either: Repeat, alone on its row, grows to fill it', () => {
+    has('.vot-large-text .rd-pair-btn.sel-repeat-btn', 'flex-grow: 1');
+  });
+});
+
+/* feat-audit 2: the bookmark popover's Edit / Move here / Delete keep one line each (at 180% "Move here" broke
+   in two); a row too narrow for all three wraps whole buttons. */
+describe('the bookmark popover buttons', () => {
+  it('keep their words on one line and wrap as whole buttons', () => {
+    has('.bkm-popover-btn', 'white-space: nowrap');
+    has('.bkm-popover-actions', 'flex-wrap: wrap');
+  });
 });

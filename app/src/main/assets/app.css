@@ -4689,6 +4689,8 @@
     .rd-pair { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
     .rd-pair-btn, .sel-link-choice-btn { flex: 1 1 40%; gap: 7px; min-height: var(--tap); padding: 0 12px; font-size: var(--ts-value); white-space: nowrap; }
     .rd-pair-btn.sel-repeat-btn { flex: 0 1 auto; }
+    /* feat-audit 1: at large text Repeat wraps onto a row of its own; it fills that row, no hole beside it. */
+    .vot-large-text .rd-pair-btn.sel-repeat-btn { flex-grow: 1; }
     .rd-tile svg, .rd-pair-btn svg { flex-shrink: 0; color: var(--accent); }
     .rd-tile:active, .rd-pair-btn:active, .sel-link-choice-btn:active { background: var(--surface-3); }
     :is(.rd-tile, .rd-pair-btn).is-danger, :is(.rd-tile, .rd-pair-btn).is-danger svg { color: var(--tone-danger); }
@@ -6165,9 +6167,10 @@
     }
     .bkm-popover-actions {
       display: flex; gap: 0; padding: 0 8px 8px;
+      flex-wrap: wrap;   /* feat-audit 2: three buttons at large text wrap whole */
     }
     .bkm-popover-btn {
-      flex: 1; padding: 6px 8px;
+      flex: 1 0 auto; padding: 6px 8px; white-space: nowrap;
       background: none; border: none; cursor: pointer;
       font-family: 'Cinzel', serif; font-size: var(--fs-10);
       letter-spacing: 0.1em; text-transform: uppercase;
