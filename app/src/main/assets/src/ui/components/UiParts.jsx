@@ -83,7 +83,8 @@ export function ListRow({ icon, lead, over, title, meta, value, valueNone = fals
           ? <span className="ui-row-mark is-tick" role="img" aria-label={mark.label}><UiIcon name="check" size="sm" /></span>
           : <span className="ui-row-mark">{mark.icon ? <UiIcon name={mark.icon} size="sm" /> : null}{mark.label}</span>
       ) : null}
-      {showChev ? <UiIcon name="chev" className="ui-row-chev" /> : null}
+      {/* intuit-fix #64: a row that opens a list under itself wears ⌄ (turned up while open); › is "goes to a page" */}
+      {showChev ? (expanded === undefined ? <UiIcon name="chev" className="ui-row-chev" /> : <UiIcon name="down" className={cx('ui-row-chev', 'is-expander', expanded && 'is-open')} />) : null}
     </>
   );
   const rowCls = cx('ui-row', one && 'is-one', (noLead || !leading) && 'no-lead', split && 'is-split', className);

@@ -3123,6 +3123,8 @@
     .root-row-chev { flex: none; padding: 0 2px; color: var(--text-3); font-size: var(--fs-24); line-height: 1; transition: transform 0.15s ease; }
     .ui-row-chev { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--text-3); transition: transform 0.15s ease; }
     .root-row-chev.is-open, .ui-row-chev.is-open, [aria-expanded="true"] > .ui-row-chev { transform: rotate(90deg); }
+    /* intuit-fix #64: an expander is drawn ⌄ already, so open turns it up, not a quarter */
+    .ui-row-chev.is-expander.is-open, [aria-expanded="true"] > .ui-row-chev.is-expander { transform: rotate(180deg); }
     /* a state (On this phone, Saved, Read) is a mark, never a button */
     .ui-row-mark { flex: none; display: inline-flex; align-items: center; gap: 3px; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 500; }
     .ui-row-mark svg { width: 14px; height: 14px; stroke-width: 2.4; }

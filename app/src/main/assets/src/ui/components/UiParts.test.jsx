@@ -163,3 +163,22 @@ describe('the icon set', () => {
     expect(svgs[1].children.length).toBe(UI_ICONS.info.length);
   });
 });
+
+/* intuit-fix #64: a row that opens a list under itself (a study's Part) wore the › that every other row uses for
+   "goes to a page", so it read as a door. It wears ⌄, turned up while open. */
+describe('ListRow: a row that expands in place (intuit-fix #64)', () => {
+  it('shows ⌄ (down), not ›, and says it is shut or open', () => {
+    const { container, rerender } = render(<ListRow title="Part 1" expanded={false} onClick={() => {}} />);
+    const ic = () => container.querySelector('.ui-row-chev');
+    expect(ic().getAttribute('data-icon')).toBe('down');
+    expect(ic().classList.contains('is-expander')).toBe(true);
+    expect(container.querySelector('[aria-expanded="false"]')).not.toBeNull();
+    rerender(<ListRow title="Part 1" expanded={true} onClick={() => {}} />);
+    expect(ic().getAttribute('data-icon')).toBe('down');
+    expect(container.querySelector('[aria-expanded="true"]')).not.toBeNull();
+  });
+  it('a row that goes somewhere keeps ›', () => {
+    const { container } = render(<ListRow title="Chapter 1" onClick={() => {}} />);
+    expect(container.querySelector('.ui-row-chev').getAttribute('data-icon')).toBe('chev');
+  });
+});
