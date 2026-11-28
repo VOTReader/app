@@ -967,6 +967,15 @@ describe('app.css — the plan end card\'s button wraps a long reading name', ()
     expect(block).not.toMatch(/overflow:\s*hidden/);   // nothing of the name is cut
     expect(block).toMatch(/border-radius:\s*28px/);     // a tall button is a rounded box: a full pill's curve crowds the words
   });
+  /* intuit-fix C2 pictures: at 180% the stopped page's "Continue where I stopped" ran past both pill edges ("ontinue
+     where I stoppe"); a finished or stopped plan page's wide buttons wrap the same way. */
+  it('the wide buttons of a finished or stopped plan page wrap too', () => {
+    const block = ruleBlock(CSS, '.plan-finished > .ui-btn.is-wide {');
+    expect(block).not.toBeNull();
+    expect(block).toMatch(/white-space:\s*normal/);
+    expect(block).toMatch(/height:\s*auto/);
+    expect(block).not.toMatch(/overflow:\s*hidden/);
+  });
   it('the shared button stays one line everywhere else', () => {
     expect(ruleBlock(CSS, '\n    .ui-btn {')).toMatch(/white-space:\s*nowrap/);
   });

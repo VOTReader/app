@@ -3655,6 +3655,8 @@
        title wraps inside the button, which grows, instead of running out of it on both sides. The corners stop at 28px: one
        and two lines are still a pill, and a taller button (large text) is a rounded box whose corners clear the words. */
     .plan-end > .ui-btn.is-wide { height: auto; padding-block: 10px; border-radius: 28px; white-space: normal; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+    /* intuit-fix C2: a finished or stopped plan page's wide buttons wrap at large text ("Continue where I stopped" ran past both edges at 180%). */
+    .plan-finished > .ui-btn.is-wide { height: auto; padding-block: 10px; border-radius: 28px; white-space: normal; text-align: center; text-wrap: balance; }
     .plan-end-read { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; color: var(--cream); font-size: var(--fs-18); }
     .plan-end-note { margin: 10px 0 0; color: var(--cream-dim); font-family: var(--pl-ui); font-size: var(--fs-14); }
     /* The Read tab's plan row: its text opens the plan's page. */
