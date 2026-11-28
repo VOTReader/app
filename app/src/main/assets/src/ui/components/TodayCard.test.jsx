@@ -21,7 +21,7 @@ describe('TodayCard (the up-next card)', () => {
     const { container } = render(<TodayCard rows={[row({ todayTicked: 2, listen: [{ bid: 'genesis', cid: 49 }, { bid: 'genesis', cid: 50 }], next: { bid: 'genesis', cid: 49 } })]}
       onRead={onRead} onListen={onListen} onOpenPlans={vi.fn()} markAsReadEnabled />);
     expect(container.querySelectorAll('.upnext-row')).toHaveLength(1);
-    expect(screen.getByText('Bible in a Year · Day 47 of 365')).toBeTruthy();
+    expect(container.querySelector('.upnext-eyebrow').textContent).toBe('Bible in a Year · Day 47 of 365');
     expect(screen.getByText('Genesis 47-50')).toBeTruthy();
     expect(container.textContent).not.toMatch(/%|Plans/);   // C10: no percentage; plans live in the Library
     fireEvent.click(screen.getByRole('button', { name: 'Read Genesis 47-50' }));
@@ -51,8 +51,7 @@ describe('TodayCard (the up-next card)', () => {
       row({ id: 'third', name: 'Third', label: 'Psalm 1' })];
     const { container } = render(<TodayCard rows={rows} onRead={onRead} onListen={vi.fn()} onOpenPlans={vi.fn()} markAsReadEnabled />);
     expect(container.querySelectorAll('[data-plan]')).toHaveLength(2);
-    expect(screen.getByText('Bible in a Year · Day 47 of 365')).toBeTruthy();
-    expect(screen.getByText('The Volumes in Order · Day 12 of 120')).toBeTruthy();
+    expect([...container.querySelectorAll('[data-plan] .upnext-eyebrow')].map((e) => e.textContent)).toEqual(['Bible in a Year · Day 47 of 365', 'The Volumes in Order · Day 12 of 120']);
     expect(screen.queryByText('Psalm 1')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Read Volume Two, Letters 14-15' }));
     expect(onRead).toHaveBeenCalledWith({ bid: 'volume-two', cid: 'x' }, 'volumes');
@@ -88,6 +87,13 @@ describe('TodayCard (the up-next card)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bible in a Year: 3 days behind · finishes Nov 14. Catch up' }));
     expect(onOpenPlan).toHaveBeenCalledWith('bible-year', { catchUp: true });
     expect(screen.getByRole('button', { name: /^Read / })).toBeTruthy();
+  });
+
+  it('walk #37 at 180%: "Day 47 of 365" stays on one line after the plan name (it broke as "Day 47 of" / "365")', () => {
+    const { container } = render(<TodayCard rows={[row({ status: { key: 'ontrack', text: 'On track', behind: 0 } })]} onRead={vi.fn()} onListen={vi.fn()} onOpenPlans={vi.fn()} onOpenPlan={vi.fn()} />);
+    const eb = container.querySelector('.upnext-eyebrow');
+    expect(eb.textContent).toBe('Bible in a Year · Day 47 of 365');
+    expect(eb.querySelector('.upnext-keep').textContent).toBe('Day 47 of 365');
   });
 
   it("0130: 'Manage ›' ends the eyebrow and opens the plan on Manage; the behind status keeps Catch up without a chevron", () => {

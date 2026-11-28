@@ -181,7 +181,11 @@ function PlanRow({ r, onRead, onListen, onOpenPlan, onOpenPlans, tracksOf, now }
   // Intuitiveness walk #37 (2026-11-27): the eyebrow leads with the plan's name ("Bible in a Year · Day 6 of 365"):
   // it read "On track · Day 6 of 365" and the plan was named nowhere on Home. On track is the quiet case; behind and
   // not started keep their status words after the name.
-  const eyebrow = [r.name, behind || st.key === 'starts' ? st.text : dayText].filter(Boolean).join(' · ');
+  const statusText = behind || st.key === 'starts' ? st.text : dayText;
+  // #37 at 180%: the day count keeps its number with its words (it broke as "Day 6 of" / "365"); the name and a
+  // longer status still wrap.
+  const eyebrow = <>{r.name}{r.name && statusText ? ' · ' : ''}{statusText && statusText === dayText
+    ? <span className="upnext-keep">{statusText}</span> : statusText}</>;
   const doneToday = !r.loading && r.done;
   // A spread-out plan's empty day: nothing is due today; the next reading and its day.
   const rest = !r.loading && !r.done && !!r.rest;
