@@ -28,7 +28,8 @@ const SVG = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', stroke
 const ICONS = {
   read: <svg {...SVG}><path d="M12 6c-2-1.6-4.6-2-8-2v14c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V4c-3.4 0-6 .4-8 2zM12 6v14" /></svg>,
   listen: <svg {...SVG}><path d="M4 14v-2a8 8 0 0116 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /></svg>,
-  library: <svg {...SVG}><path d="M6 3h12v18l-6-4-6 4z" /></svg>,
+  // walk #5: books on a shelf, so the bookmark ribbon means only "bookmark" (the Bookmarks row, "Bookmark this")
+  library: <svg {...SVG}><rect x="3.5" y="4" width="4" height="16" rx="1" /><rect x="9" y="6.5" width="4" height="13.5" rx="1" /><path d="M14.6 7.6l3.7-1 3.4 12.8-3.7 1z" /></svg>,
 };
 
 /** A class on <html>, kept live. @param {string} name @returns {boolean} */
