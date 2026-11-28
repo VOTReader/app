@@ -66,7 +66,10 @@ const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
  * @typedef {{ key: string, song: string | null, d: number }} SongReading
  * @typedef {{ schema: number, version: string, generated: string, songs: Song[], families: SongFamily[],
  *   readings: SongReading[], styles: Record<string, string>, bases: Record<string, string>,
- *   byId: Map<string, Song>, famById: Map<string, SongFamily>, versions: Map<string, Song[]> }} SongCatalogData
+ *   byId: Map<string, Song>, famById: Map<string, SongFamily>, versions: Map<string, Song[]>,
+ *   zips: Record<string, SongZip> }} SongCatalogData
+ * @typedef {{ u: string, b: number, n: number, at: string, p: { u: string, b: number, n: number }[] }} SongZip  a playlist's
+ *   ready-made zip ("Download the files"): one file (u), or a set over 1 GB in parts (p, in order; u ''), b and n the totals
  * @typedef {{ col?: string, style?: string, letter?: string, family?: string, q?: string, lang?: string, dl?: string }} SongFilter
  */
 
@@ -222,12 +225,29 @@ export function normalizeSongCatalog(value) {
   if (raw.bases && typeof raw.bases === 'object') {
     for (const k of BASES) { const label = _str(raw.bases[k], 60); if (label) bases[k] = label; }
   }
+  // "Download the files" (songs-sort 11-28): the publisher's ready-made zip per playlist key, https only.
+  /** @type {Record<string, SongZip>} */
+  const zips = {};
+  if (raw.zips && typeof raw.zips === 'object' && !Array.isArray(raw.zips)) {
+    const httpsUrl = (/** @type {any} */ u) => (typeof u === 'string' && u.length <= 500 && /^https:\/\/[^\s]+$/.test(u) ? u : '');
+    for (const k of Object.keys(raw.zips)) {
+      const z = raw.zips[k];
+      if (!z || typeof z !== 'object' || !isPlaylistKey(k) || !(_num(z.b) > 0) || !(_num(z.n) > 0)) continue;
+      const parts = Array.isArray(z.p)
+        ? z.p.slice(0, 20).map((/** @type {any} */ x) => ({ u: httpsUrl(x && x.u), b: _num(x && x.b), n: Math.round(_num(x && x.n)) })) : [];
+      // A set in parts takes every part or none: a missing one would leave songs out without a word.
+      if (parts.length && parts.some((x) => !x.u || !(x.b > 0))) continue;
+      const u = parts.length ? '' : httpsUrl(z.u);
+      if (!u && !parts.length) continue;
+      zips[k] = { u, b: _num(z.b), n: Math.round(_num(z.n)), at: _str(z.at, 32), p: parts };
+    }
+  }
   const readings = (Array.isArray(raw.readings) ? raw.readings : [])
     .filter((r) => r && typeof r.key === 'string' && r.key)
     .map((r) => ({ key: _str(r.key, 240), song: isSongId(r.song) ? r.song : null, d: _num(r.d) }));
   return {
     schema: SONG_CATALOG_SCHEMA, version: _str(raw.version, 64), generated: _str(raw.generated, 64),
-    songs, families: Array.from(famById.values()), readings, styles, bases, byId, famById, versions,
+    songs, families: Array.from(famById.values()), readings, styles, bases, byId, famById, versions, zips,
   };
 }
 
@@ -625,6 +645,26 @@ export function isSongSet(name) {
   return typeof name === 'string' && (SONG_SETS.indexOf(name) >= 0 || (name.indexOf(MAKER) === 0 && name.length > MAKER.length && name.length <= 90));
 }
 
+/** The volumes a playlist key may name ('col:<vol>'). */
+const PLAYLIST_COLS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'rebuke', 'wtlb1', 'wtlb2', 'blessed', 'flock', 'timothy'];
+
+/**
+ * A playlist key (what keeping, ?songs= links and ready-made zips name): a set ('words', 'maker:<cr>'), a volume
+ * ('col:<vol>') or a volume's split ('col:<vol>:words' | 'col:<vol>:about').
+ * @param {unknown} key @returns {boolean}
+ */
+export function isPlaylistKey(key) {
+  if (typeof key !== 'string') return false;
+  if (key.indexOf('col:') !== 0) return isSongSet(key);
+  const [col, split, extra] = key.slice(4).split(':');
+  return PLAYLIST_COLS.indexOf(col) >= 0 && (split === undefined || split === 'words' || split === 'about') && extra === undefined;
+}
+
+/** A playlist's ready-made zip, or null. @param {unknown} key @returns {SongZip | null} */
+export function zipOf(key) {
+  return _catalog && typeof key === 'string' && Object.prototype.hasOwnProperty.call(_catalog.zips, key) ? _catalog.zips[key] : null;
+}
+
 /** @param {string} name @param {Song} s @returns {boolean} */
 function _inSet(name, s) {
   if (name === 'words') return basisOf(s) === 'letter-words' && !isSpokenSong(s);
@@ -959,6 +999,8 @@ export const SongCatalog = {
   joinedSince,
   songMakers,
   isSongSet,
+  isPlaylistKey,
+  zipOf,
   basisOf,
   basisLabel,
   isSpokenSong,

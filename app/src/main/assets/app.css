@@ -1963,7 +1963,12 @@
       .songs-set-row.is-muted .ui-row-title { color: var(--text-2); }
       .songs-set-what { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
       .songs-set-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: var(--sp-3); }
-      .songs-set-tools .song-keep-action { flex: 1 1 14em; min-width: 0; }
+      /* Keep takes the first line; Download the files and Share share the second (songs-sort 11-28) */
+      .songs-set-tools .song-keep-action { flex: 1 1 100%; min-width: 0; }
+      .songs-set-tools .song-files-action { flex: 1 1 12em; min-width: 0; display: grid; gap: .35rem; }
+      .songs-outline-action.song-files-btn { width: 100%; font-size: var(--fs-15); }
+      .songs-outline-action.song-files-btn:disabled { opacity: .5; cursor: default; }
+      .song-files-action p.song-keep-line > span:last-child, .song-files-action .song-keep-line-label > span:last-child { flex: 1 1 0; min-width: 0; }
       .songs-set-tools .songs-share-btn { flex: 0 0 auto; }
       .songs-set-tools > .song-keep-note { flex-basis: 100%; margin: 0; }
       .songs-set-chips { flex-wrap: wrap; margin: 0 0 var(--sp-2); }
@@ -1973,6 +1978,9 @@
       .songs-keep-sheet .ui-group { margin-bottom: var(--sp-3); }
       .songs-keep-facts { display: flex; align-items: center; gap: 10px; margin: 6px 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
       .songs-keep-facts .song-keep-svg, .songs-keep-facts .ui-i { flex: none; width: 18px; height: 18px; }
+      /* Download the files (songs-sort 11-28): the sheet's browser note, and the other way under each sheet */
+      .songs-files-note { margin: 4px 2px 0 30px; color: var(--text-3); font-family: var(--font-ui); font-size: var(--ts-meta); }
+      .songs-keep-sheet .songs-files-other { margin: var(--sp-3) 0 0; }
       .songs-makers-note { margin-top: var(--sp-3); }
       .reading-list { display: grid; gap: .6rem; }
       .reading-row { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .6rem; padding: .55rem .6rem .55rem .95rem; border: 1px solid var(--gold-border); border-radius: 10px; }

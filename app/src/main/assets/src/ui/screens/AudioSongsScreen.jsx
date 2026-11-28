@@ -25,10 +25,12 @@ import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
+import { SongFilesAction, SongFilesSheet } from '../components/SongFilesParts.jsx';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { shareText } from '../../utils/copy-share.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { songsFrameOfKey } from '../../utils/songs-route.js';
+import { SongFiles } from '../../utils/song-files.js';
 
 /** The first chips after All, in the pictures' order; the rest go under More. */
 const PRIMARY_STYLES = ['worship', 'pop', 'hip-hop', 'cinematic', 'folk'];
@@ -912,9 +914,10 @@ function MakersPage({ onPush }) {
  * Keep a playlist (picture sheet-3): one of each song (what Play all plays) or every version, keep new songs as they
  * join, what is on the phone already and the room left; one button. Keeping records the playlist (audio library
  * songSets, so the backup carries it and Kept lists it by name) and hands the songs to song-keep.
- * @param {{ open: boolean, onClose: () => void, pkey: string, title: string, one: string[], every: string[], library: any }} props
+ * `onFiles`: the other way, "Or download the files" (MP3s outside the app), where this device can.
+ * @param {{ open: boolean, onClose: () => void, pkey: string, title: string, one: string[], every: string[], library: any, onFiles?: (() => void) | null }} props
  */
-function KeepSheet({ open, onClose, pkey, title, one, every, library }) {
+function KeepSheet({ open, onClose, pkey, title, one, every, library, onFiles = null }) {
   const keep = useSongKeep();
   const kept = keptSets(library).find((x) => x.k === pkey) || null;
   const [all, setAll] = React.useState(!!(kept && kept.all));
@@ -955,6 +958,11 @@ function KeepSheet({ open, onClose, pkey, title, one, every, library }) {
       </ListGroup>
       {p.kept ? <p className="songs-keep-facts"><KeptIcon /><span>{(p.kept === p.total ? 'All ' + p.total : p.kept) + ' on this phone already'}</span></p> : null}
       {room >= 0 ? <p className="songs-keep-facts"><UiIcon name="phone" size="sm" /><span>{formatSongBytes(room) + ' free on this phone'}</span></p> : null}
+      {onFiles ? (
+        <ListGroup className="songs-files-other">
+          <ListRow noLead title="Or download the files" meta="MP3s for any music player, to keep or pass on" onClick={onFiles} />
+        </ListGroup>
+      ) : null}
     </ActionSheet>
   );
 }
@@ -965,7 +973,12 @@ function KeepSheet({ open, onClose, pkey, title, one, every, library }) {
  * @param {{ pkey: string, title: string, one: string[], every: string[], library: any }} props
  */
 function PlaylistTools({ pkey, title, one, every, library }) {
-  const [sheet, setSheet] = React.useState(false);
+  // The one sheet open: '' none, 'keep' Keep on this phone, 'files' Download the files.
+  const [sheet, setSheet] = React.useState('');
+  const cat = catalog();
+  // Download the files: one of each song, what Play all plays, in its order (the ready-made zip's contents too).
+  const songs = React.useMemo(() => (cat ? one.map((id) => cat.songById(id)).filter(Boolean) : []), [cat, one]);
+  const canFiles = !!SongFiles.wayFor(pkey);
   const [said, setSaid] = React.useState('');
   const kept = keptSets(library).find((x) => x.k === pkey) || null;
   const ids = kept && kept.all ? every : one;
@@ -976,10 +989,14 @@ function PlaylistTools({ pkey, title, one, every, library }) {
   };
   return (
     <div className="songs-set-tools">
-      <SongKeepAction ids={ids} noteKey={'keep-set-' + pkey} label={'Keep all ' + songCountLabel(ids.length)} onAsk={() => setSheet(true)} />
+      <SongKeepAction ids={ids} noteKey={'keep-set-' + pkey} label={'Keep all ' + songCountLabel(ids.length)} onAsk={() => setSheet('keep')} />
+      <SongFilesAction pkey={pkey} title={title} songs={songs} onAsk={() => setSheet('files')} />
       <UiButton icon="share" className="songs-share-btn" onClick={share}>Share</UiButton>
       {said ? <p className="song-keep-note" role="status">{said}</p> : null}
-      <KeepSheet open={sheet} onClose={() => setSheet(false)} pkey={pkey} title={title} one={one} every={every} library={library} />
+      <KeepSheet open={sheet === 'keep'} onClose={() => setSheet('')} pkey={pkey} title={title} one={one} every={every} library={library}
+        onFiles={canFiles ? () => setSheet('files') : null} />
+      <SongFilesSheet open={sheet === 'files'} onClose={() => setSheet('')} pkey={pkey} title={title} songs={songs}
+        onKeep={() => setSheet('keep')} />
     </div>
   );
 }

@@ -17,6 +17,8 @@
 import { useOnline } from '../components/OfflineAudioControls.jsx';
 import { SongVotePair, SongVoteAsk } from '../components/SongVoteParts.jsx';
 import { ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
+import { SongFileRow } from '../components/SongFilesParts.jsx';
+import { SongFiles } from '../../utils/song-files.js';
 
 /** Version rows before "Show all N versions". */
 const VERSIONS_SHOWN = 4;
@@ -95,6 +97,8 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   const lines = lyrics ? lyrics.lines : [];
 
   const instrumental = lead.dl === 'instrumental';
+  const filesHere = SongFiles.availability();
+  const canFile = filesHere === 'folder' || filesHere === 'files';
   // listen.html au-song: the cover, the title, one line, Play | Save, the vote, From the letter and Lyrics, more songs.
   const line = [letter ? letter.colLabel : shelfWords(fam.col), versions.length > 1 ? versions.length + ' versions' : songClock(lead.d), makersLine(versions)]
     .filter(Boolean).join(' · ');
@@ -111,7 +115,8 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
         <UiButton icon="star" className={'song-page-save' + (saved ? ' is-saved' : '')} onClick={toggleSave}>{saved ? 'Saved' : 'Save'}</UiButton>
       </div>
       {versions.length === 1 ? <SongVoteAsk song={lead} title={fam.t} /> : null}
-      {letter || instrumental || lines.length ? (
+      {/* Download the MP3 (songs-sort 11-28) is the group's last row; the group shows for it alone too. */}
+      {letter || instrumental || lines.length || canFile ? (
         <ListGroup ariaLabel="About this song" className="song-page-about">
           {letter ? (
             <ListRow icon="book" over={leadVerbatim ? 'From the letter' : 'Inspired by the letter'} title={letter.title || 'Open the letter'} onClick={openLetter} />
@@ -120,6 +125,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
             <ListRow icon="quote" title="Lyrics" meta={songLyricsFoot(wordsVerbatim, letter)}
               ariaLabel={(lyricsOpen ? 'Hide the lyrics of ' : 'Show the lyrics of ') + fam.t} onClick={() => setLyricsOpen(!lyricsOpen)} />
           ) : null}
+          {canFile ? <SongFileRow song={lead} /> : null}
         </ListGroup>
       ) : null}
       {lyricsOpen && lines.length ? (
