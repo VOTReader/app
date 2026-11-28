@@ -23,8 +23,8 @@ import { PlanSheet, PlanTick, PlanItemMark, dayDate, minText, WEEK_LETTERS } fro
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** A day's eyebrow: "Today", else "Day 12". @param {any} d */
-const dayEyebrow = (d) => (d.today ? 'Today' : 'Day ' + (d.day + 1));
+/** A day's eyebrow: "Today", else "Day 12"; a preview (a plan not started) has no today (intuit-fix #18). @param {any} d @param {boolean} [preview] */
+const dayEyebrow = (d, preview = false) => (d.today && !preview ? 'Today' : 'Day ' + (d.day + 1));
 
 /**
  * A day's sheet: its items, Read this day, Mark day as read / Not read yet. Inside a sitting the strip names the big
@@ -47,7 +47,7 @@ export function DaySheet({ run, day, now, preview = false, onClose, onRead, read
           ? <button type="button" className="plan-text-btn" onClick={() => { saveRun(markDay(run, d.day, false, new Date())); onClose(); }}>Not read yet</button>
           : <button type="button" className="plan-text-btn" onClick={() => { saveRun(markDay(run, d.day, true, new Date())); onClose(); }}>Mark day as read</button>
       ) : null}>
-      <p className="plan-sheet-sub">{itemsLabel(d.items, bookTitle) + ' · ' + minText(d.minutes)}</p>
+      <p className="plan-sheet-sub">{itemsLabel(d.items, bookTitle) + ' · ' + minText(d.minutes) + (preview ? ' · not started' : '')}</p>
       <ul className="root-list plan-items" aria-label={'Day ' + (d.day + 1)}>
         {d.items.map((it) => (
           <li key={it.k}>
@@ -74,17 +74,18 @@ export function DaySheet({ run, day, now, preview = false, onClose, onRead, read
   );
 }
 
-/** One schedule row. @param {{ d: any, run: any, onOpen: () => void, note?: boolean, read?: boolean }} props */
-function DayRow({ d, run, onOpen, note, read }) {
+/** One schedule row. @param {{ d: any, run: any, onOpen: () => void, note?: boolean, read?: boolean, preview?: boolean }} props */
+function DayRow({ d, run, onOpen, note, read, preview = false }) {
+  const today = d.today && !preview;
   const when = read ? (d.doneOn ? dayDate(d.doneOn) : 'Read before the start') : dayDate(d.date);
   return (
-    <li className={'plan-sched-item' + (d.today ? ' is-today' : '')} data-day={d.day}>
+    <li className={'plan-sched-item' + (today ? ' is-today' : '')} data-day={d.day}>
       <button type="button" className="plan-day-row plan-day-btn" onClick={onOpen}
-        aria-label={dayEyebrow(d) + ', ' + when + ': ' + itemsLabel(d.items, bookTitle) + (d.done ? ', read' : ', ' + minText(d.minutes))}>
-        <span className="plan-day-when"><span className="plan-day-n">{dayEyebrow(d)}</span><span className="plan-day-date">{when}</span></span>
+        aria-label={dayEyebrow(d, preview) + ', ' + when + ': ' + itemsLabel(d.items, bookTitle) + (d.done ? ', read' : ', ' + minText(d.minutes))}>
+        <span className="plan-day-when"><span className="plan-day-n">{dayEyebrow(d, preview)}</span><span className="plan-day-date">{when}</span></span>
         <span className="plan-day-portion">{itemsLabel(d.items, bookTitle)}</span>
         {note ? <span className="plan-note-mark" aria-hidden="true">✎</span> : null}
-        {d.done ? <PlanTick on /> : <span className="plan-day-min">{d.today && d.items.length > 1 ? d.items.filter((it) => it.k in ((run && run.ticks) || {})).length + ' of ' + d.items.length : minText(d.minutes)}</span>}
+        {d.done ? <PlanTick on /> : <span className="plan-day-min">{today && d.items.length > 1 ? d.items.filter((it) => it.k in ((run && run.ticks) || {})).length + ' of ' + d.items.length : minText(d.minutes)}</span>}
       </button>
     </li>
   );
@@ -146,7 +147,8 @@ export function PlanSchedule({ run, now, tab = 'ahead', at, preview = false, onT
   return (
     <div className="root-screen plans-hub plan-schedule">
       {/* 0130: the plan's one status, the same words as Home, the list and the plan page. */}
-      {preview ? null : <p className="plan-sched-status">{planStatus(run, now).text}</p>}
+      {/* intuit-fix #18: a preview said Today and 0 of 3 like a running plan; it says it has not started */}
+      <p className="plan-sched-status">{preview ? 'Not started yet. Go back and tap Start plan to begin.' : planStatus(run, now).text}</p>
       {preview ? null : (
         <div className="ui-seg plan-seg" role="tablist" aria-label="Schedule">
           <button type="button" role="tab" aria-selected={shown === 'ahead'} className="ui-seg-item" onClick={() => pick('ahead')}>Coming up</button>
@@ -157,7 +159,7 @@ export function PlanSchedule({ run, now, tab = 'ahead', at, preview = false, onT
         <ol className="root-list plan-sched" ref={(el) => { listRef.current = el; }} aria-label="Coming up">
           {ahead.map((d) => (
             <React.Fragment key={d.day}>
-              <DayRow d={d} run={run} onOpen={() => setSheet(d.day)} note={!!(noteOf && noteOf(d.day))} />
+              <DayRow d={d} run={run} preview={preview} onOpen={() => setSheet(d.day)} note={!!(noteOf && noteOf(d.day))} />
               {d.ends.map((name) => (
                 <li key={'e' + name} className="plan-sched-end"><span aria-hidden="true">◆</span>{' ' + name + ' finished'}</li>
               ))}
