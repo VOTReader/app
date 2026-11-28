@@ -348,7 +348,7 @@ describe('check-audio-manifest — notes are honest, books balance', { timeout: 
     const cov = readCoverage(root);
     const key = findSingleReaderLetter(cov);
     offerFlockM(root, key);
-    cov.flock = { [key]: FLOCK_ASSET };
+    cov.flock = { ...(cov.flock || {}), [key]: FLOCK_ASSET };   // beside the real flock readings, not instead of them
     writeCoverage(root, cov);
     const r = runGate(root);
     expect(r.all).toContain('OK');
@@ -369,7 +369,7 @@ describe('check-audio-manifest — notes are honest, books balance', { timeout: 
     const cov = readCoverage(root);
     const key = findSingleReaderLetter(cov);
     offerFlockM(root, key, 'flock-reading-bbbbbbbbbbbb');
-    cov.flock = { [key]: FLOCK_ASSET };
+    cov.flock = { ...(cov.flock || {}), [key]: FLOCK_ASSET };   // beside the real flock readings, not instead of them
     writeCoverage(root, cov);
     const r = runGate(root);
     expect(r.status).toBe(1);
