@@ -3122,7 +3122,8 @@
     .root-row-icon, .ui-row-lead { flex: none; display: flex; align-items: center; justify-content: center; width: var(--icon-chip); height: var(--icon-chip); border-radius: var(--r-chip); background: var(--surface-2); color: var(--accent); }
     .ui-group.is-inset .ui-row-lead { background: var(--surface-3); }
     .root-row-icon svg, .ui-row-lead svg { width: 20px; height: 20px; }
-    .ui-row-lead.is-play { padding: 0; border: 0; border-radius: var(--r-pill); cursor: pointer; } .ui-row-lead.is-play:not([aria-pressed=true]) { background: var(--accent); color: var(--accent-ink); } /* a button: no UA border (it drew a grey ring) */
+    .ui-row-lead.is-play { padding: 0; border: 0; border-radius: var(--r-pill); cursor: pointer; background: var(--accent); color: var(--accent-ink); } /* a button: no UA border (it drew a grey ring); gold playing or not (walk #39: a grey Pause read as off) */
+    .listen-screen .ui-row-main[aria-current="true"] .ui-row-title { color: var(--accent); }
     .ui-row-lead.is-play svg { width: 14px; height: 14px; margin-left: 1px; }
     .ui-row-lead.is-cover { background: radial-gradient(circle at 30% 25%, #463812, #17120a 72%); font-family: var(--font-serif); font-size: var(--fs-14); font-weight: 700; }
     .root-row-text, .ui-row-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
