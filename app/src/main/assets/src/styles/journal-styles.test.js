@@ -2,7 +2,7 @@
    ─────────────────────────────────────────────────────────────────────
    journal-styles.js is a self-contained CSS injection: a global-scope
    IIFE, loaded via <script src> (and imported in stores/_entry-b.js),
-   that builds 288 rules with R() and injects them as one
+   that builds 290 rules with R() and injects them as one
    <style id="jrn-styles"> into document.head.
 
    Two things are pinned here, and neither is string containment:
@@ -93,9 +93,9 @@ describe('journal-styles — injection', () => {
     expect(el.parentElement).toBe(document.head);
   });
 
-  it('the sheet is 288 rules, one per line, with no blank lines', () => {
+  it('the sheet is 290 rules, one per line, with no blank lines', () => {
     const lines = css.split('\n');
-    expect(lines).toHaveLength(288);
+    expect(lines).toHaveLength(290);
     expect(lines.every((l) => l.length > 0)).toBe(true);
   });
 
@@ -122,8 +122,8 @@ describe('journal-styles — injection', () => {
 });
 
 describe('journal-styles — the injected sheet parses', () => {
-  it('parses into 288 top-level rules, each with at least one declaration', () => {
-    expect(rules).toHaveLength(288);
+  it('parses into 290 top-level rules, each with at least one declaration', () => {
+    expect(rules).toHaveLength(290);
     for (const r of rules) {
       expect(r.selector.length, r.selector).toBeGreaterThan(0);
       expect(r.body, r.selector).toContain(':');
@@ -158,6 +158,17 @@ describe('journal-styles — the editor title at large text (intuit-fix-180)', (
     const r = rulesFor(rules, '.vot-large-text .jrn-editor-title');
     expect(r).toHaveLength(1);
     expect(decl(r[0].body, 'font-size')).toBe('min(var(--ts-display), 9vw)');
+  });
+});
+
+describe('journal-styles — New entry at large text (intuit-fix-180)', () => {
+  it('is the round 56 px pen button, its words hidden (the button keeps aria-label New entry): at 180% the pill covered a card', () => {
+    const b = rulesFor(rules, '.vot-large-text .jrn-fab-newentry');
+    expect(b).toHaveLength(1);
+    expect(decl(b[0].body, 'width')).toBe('56px');
+    expect(decl(b[0].body, 'height')).toBe('56px');
+    expect(decl(b[0].body, 'border-radius')).toBe('50%');
+    expect(decl(rulesFor(rules, '.vot-large-text .jrn-fab-newentry-label')[0].body, 'display')).toBe('none');
   });
 });
 

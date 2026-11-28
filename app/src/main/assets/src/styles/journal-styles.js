@@ -390,6 +390,8 @@
   R('.jrn-fab-newentry { width: auto; min-width: 56px; height: var(--btn-h); border-radius: var(--r-pill); padding: 0 20px 0 16px; gap: 8px; font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 600; color: var(--accent-ink); }');
   R('.jrn-fab-newentry svg { width: 19px; height: 19px; }');
   R('.jrn-fab-newentry-label { white-space: nowrap; }');
+  R('.vot-large-text .jrn-fab-newentry { width: 56px; height: 56px; padding: 0; border-radius: 50%; }');   // intuit-fix-180: at 180% the pill covered a card's words; the round pen button (aria-label New entry) takes less
+  R('.vot-large-text .jrn-fab-newentry-label { display: none; }');
 
   // ── W2c (mock v2 l-jview, l-jedit, l-jins, l-jrec) ─────────────────────────────
   // The entry's head: the title in the reader's face, the date as a plain meta line.
