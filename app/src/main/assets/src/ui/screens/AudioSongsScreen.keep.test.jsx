@@ -106,13 +106,13 @@ describe('Keep on this phone -- one place to download (U 8.6)', () => {
 });
 
 describe('Keep on this phone -- lists, the hub row and the Kept list', () => {
-  it('a collection offers no Keep all, and the hub no Kept row, even with songs kept', async () => {
+  it('songs-sort slice 2: a collection keeps as one playlist (its one keep control, 11-11), and the hub lists Kept once songs are kept', async () => {
     await install({ kept: ['aaaaaaaaaaa1'] });
     renderScreen([{ k: 'list', v: 'col:wtlb1' }]);
-    expect(screen.queryByRole('button', { name: /^Keep all/ })).toBeNull();
+    expect(document.querySelectorAll('.songs-set-tools .song-keep-action')).toHaveLength(1);   // kept already: its one line says so
     cleanup();
     renderScreen([{ k: 'hub' }]);
-    expect(screen.queryByText(/Kept on this phone/)).toBeNull();
+    expect(screen.getByRole('button', { name: /Kept on this phone/ })).toBeTruthy();
   });
 
   it('the Kept list plays its songs, removes one, and Remove all asks first', async () => {

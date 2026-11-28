@@ -40,6 +40,7 @@ declare const useScrollMemory: typeof import('../app/src/main/assets/src/hooks/u
 declare const useSearch: typeof import('../app/src/main/assets/src/hooks/use-search.js').useSearch;
 declare const useSettings: typeof import('../app/src/main/assets/src/hooks/use-settings.js').useSettings;
 declare const useSharedPassageLink: typeof import('../app/src/main/assets/src/hooks/use-shared-passage-link.js').useSharedPassageLink;
+declare const useSharedSongsLink: typeof import('../app/src/main/assets/src/hooks/use-shared-songs-link.js').useSharedSongsLink;
 declare const useSheetOrchestration: typeof import('../app/src/main/assets/src/hooks/use-sheet-orchestration.js').useSheetOrchestration;
 declare const useStorageInfo: typeof import('../app/src/main/assets/src/hooks/use-storage-info.js').useStorageInfo;
 declare const useSurprise: typeof import('../app/src/main/assets/src/hooks/use-surprise.js').useSurprise;

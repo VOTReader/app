@@ -689,7 +689,8 @@ export function songsInVolume(col, split) {
   for (const fam of families()) {
     if (fam.col !== col) continue;
     const list = versionsOf(fam).filter((s) => !want || basisOf(s) === want);
-    for (const s of _vfeatFirst(fam, list)) out.push(s);
+    // The Letter's words lead with the version "Hear it sung" plays; otherwise the family's featured order.
+    for (const s of want === 'letter-words' ? _vfeatFirst(fam, list) : list) out.push(s);
   }
   return out;
 }

@@ -60,6 +60,10 @@ async function install({ kept = [] } = {}) {
     kept: kept.slice(),
     songKept() { return this.kept.slice(); },
     setSongsKept: vi.fn(function (ids, on) { const rest = this.kept.filter((x) => ids.indexOf(x) < 0); this.kept = on ? ids.concat(rest) : rest; }),
+    sets: [],
+    songSets() { return this.sets.map((x) => ({ ...x })); },
+    setSongSet: vi.fn(function (k, o) { this.sets = [{ k, all: !!o.all, grow: !!o.grow, at: 1 }].concat(this.sets.filter((x) => x.k !== k)); return true; }),
+    removeSongSet: vi.fn(function (k) { this.sets = this.sets.filter((x) => x.k !== k); return true; }),
   };
   globalThis.AudioLibraryStore = library;
   SongKeep._reset();
@@ -145,14 +149,18 @@ describe('a set\'s list', () => {
     expect(player.playSongs).toHaveBeenLastCalledWith(expect.objectContaining({ ids: set.leads.map((s) => s.id), shuffle: false, label: 'The Letters’ words, sung' }));
   });
 
-  it('Keep all keeps what Play all plays, says how many and how big, and reads kept once they are all here', async () => {
+  it('Keep all asks in the keep sheet, keeps what Play all plays by default, and reads kept once they are all here', async () => {
     await install();
     const keepSpy = vi.spyOn(SongKeep, 'keep').mockResolvedValue(undefined);
     renderScreen([{ k: 'list', v: 'set:words' }]);
     const set = setOf('words');
     const btn = screen.getByRole('button', { name: 'Keep all ' + Parts.songCountLabel(set.leads.length) + ' · ' + formatSongBytes(set.bytes) });
     await act(async () => { fireEvent.click(btn); });
+    expect(keepSpy).not.toHaveBeenCalled();
+    const sheet = screen.getByRole('dialog', { name: 'Keep on this phone' });
+    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'Keep ' + Parts.songCountLabel(set.leads.length) + ' · ' + formatSongBytes(set.bytes) })); });
     expect(keepSpy).toHaveBeenCalledWith(set.leads.map((s) => s.id), 'keep-set-words');
+    expect(library.setSongSet).toHaveBeenCalledWith('words', { all: false, grow: true });
     cleanup();
     await install({ kept: setOf('words').leads.map((s) => s.id) });
     renderScreen([{ k: 'list', v: 'set:words' }]);
@@ -173,7 +181,7 @@ describe('a set\'s list', () => {
     const onPush = renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:spoken' }]);
     const set = setOf('spoken');
     expect(document.querySelector('.bar-title').textContent).toBe('Spoken word');
-    expect(screen.getByText('Read aloud rather than sung.')).toBeTruthy();
+    expect(screen.getByText('Read aloud over music rather than sung.')).toBeTruthy();
     expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent))
       .toEqual(set.leads.map((s) => SongCatalog.familyById(s.f).t));
     const readings = rowOf('Whole Letters', 'Letters read with music');

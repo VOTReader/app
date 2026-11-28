@@ -39,6 +39,7 @@ declare const useScrollMemory: any;
 declare const useSearch: any;
 declare const useSettings: any;
 declare const useSharedPassageLink: any;
+declare const useSharedSongsLink: any;
 declare const useSheetOrchestration: any;
 declare const useStorageInfo: any;
 declare const useSurprise: any;

@@ -464,6 +464,8 @@ function App() {
   // A8: a shared link (…/app/?p=<public passage key>) opens that passage once,
   // at boot, over whatever route the app restored.
   useSharedPassageLink(navigateToLink);
+  // songs-sort: a shared playlist link (…/app/?songs=<key>) opens Songs on it, once, at boot.
+  useSharedSongsLink();
 
   const { createAndEditJournal } = useJournalMutations({
     setJournalEntryId, setScreen,

@@ -26,6 +26,9 @@ import { ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiPart
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { shareText } from '../../utils/copy-share.js';
+import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
+import { songsFrameOfKey } from '../../utils/songs-route.js';
 
 /** The first chips after All, in the pictures' order; the rest go under More. */
 const PRIMARY_STYLES = ['worship', 'pop', 'hip-hop', 'cinematic', 'folk'];
@@ -53,12 +56,76 @@ const SHELVES = [
   { v: 'shelf:bible', title: 'Bible songs', cols: ['bible'] },
   { v: 'shelf:originals', title: 'Flock originals and prayers', cols: ['originals', 'prayers'] },
 ];
-/* songs-sort (Corbin 2026-11-27, Timothy's two playlists: songs that use the Letters' actual words, and the spoken
-   ones): the sorted sets, first on the hub. What each holds is SongCatalog.songsInSet's to say (utils/song-catalog.js). */
+/* songs-sort (Corbin 2026-11-27, Timothy's playlists: songs that use the Letters' actual words, and the spoken ones;
+   pictures out/songs-sort/sheet-1..3): the sorted sets, first on the hub as Playlists. What each holds is
+   SongCatalog.songsInSet's to say (utils/song-catalog.js, from the catalog's bs and dv). `line` is the hub row's,
+   `about` the set page's. Not sorted yet is last and muted: nothing undecided is shown as anything else. */
 const SETS = [
-  { v: 'set:words', name: 'words', title: 'The Letters’ words, sung', about: 'Songs that sing a Letter’s own words.' },
-  { v: 'set:spoken', name: 'spoken', title: 'Spoken word', about: 'Read aloud rather than sung.' },
+  { name: 'words', title: 'The Letters’ words, sung', line: 'Every word sung from a Letter', about: 'Songs that sing a Letter’s own words.' },
+  { name: 'spoken', title: 'Spoken word', line: 'Spoken over music, and whole Letters read', about: 'Read aloud over music rather than sung.' },
+  { name: 'about', title: 'About a Letter', line: 'A Letter’s message in the maker’s words', about: 'Songs about one Letter, in the maker’s own words.' },
+  { name: 'inspired', title: 'Inspired by the Letters', line: 'The makers’ own words, from the Letters', about: 'Songs the Letters inspired, in the makers’ own words.' },
+  { name: 'bible', title: 'Bible songs', line: 'Scripture’s words, and songs about a passage', about: 'Songs that sing Scripture’s own words, and songs about a passage.' },
+  { name: 'originals', title: 'Flock originals', line: 'The flock’s own words', about: 'The flock’s own words.' },
+  { name: 'prayers', title: 'Flock prayers', line: 'Prayers the flock sing', about: 'Prayers the flock sing.' },
+  { name: 'unsorted', title: 'Not sorted yet', line: 'Songs still waiting to be sorted', about: 'Songs still waiting to be sorted.', muted: true },
 ];
+const MAKER = 'maker:';
+/** The volume page's chips: every song, or split by what their words are. */
+const SPLITS = [
+  { sp: '', label: 'All' },
+  { sp: 'words', label: 'The Letter’s words' },
+  { sp: 'about', label: 'About the Letter' },
+];
+
+/**
+ * A playlist's key and words for a list frame: a sorted set ('set:words'), a maker ('set:maker:<cr>') or a volume
+ * ('col:<vol>', its chip in sp). The key is what keeping it remembers (audio library songSets) and what ?songs= opens.
+ * @param {any} frame @returns {{ key: string, title: string, about: string, eyebrow: string } | null}
+ */
+function playlistOf(frame) {
+  const v = String((frame && frame.v) || '');
+  if (v.indexOf('set:') === 0) {
+    const name = v.slice(4);
+    if (name.indexOf(MAKER) === 0 && name.length > MAKER.length) {
+      return { key: name, title: name.slice(MAKER.length), about: 'Songs by ' + name.slice(MAKER.length) + '.', eyebrow: 'By maker' };
+    }
+    const set = SETS.find((x) => x.name === name);
+    return set ? { key: set.name, title: set.title, about: set.about, eyebrow: 'Playlists' } : null;
+  }
+  if (v.indexOf('col:') === 0) {
+    const col = v.slice(4);
+    const sp = frame.sp === 'words' || frame.sp === 'about' ? frame.sp : '';
+    return { key: 'col:' + col + (sp ? ':' + sp : ''), title: colLabel(col), about: '', eyebrow: 'From the letters' };
+  }
+  return null;
+}
+
+/** The list frame a kept playlist's key opens (songs-route's reader, the one ?songs= uses). @param {string} key @returns {any} */
+function frameOfKey(key) {
+  return songsFrameOfKey(key) || { k: 'list', v: 'set:' + key };
+}
+
+/** A kept playlist's name in the Kept list. @param {string} key @returns {string} */
+function keyTitle(key) {
+  const p = playlistOf(frameOfKey(key));
+  if (!p) return key;
+  if (key.indexOf('col:') === 0) {
+    const split = SPLITS.find((x) => x.sp && key.endsWith(':' + x.sp));
+    return p.title + (split ? ' · ' + split.label : '');
+  }
+  return p.title;
+}
+
+/** The playlists kept on this phone (audio library songSets), or none. @param {any} library @returns {any[]} */
+function keptSets(library) {
+  return library && typeof library.songSets === 'function' ? library.songSets() : [];
+}
+
+/** The link that opens the app on a playlist (?songs=), for Share. @param {string} key */
+function playlistLink(key) {
+  return PUBLIC_APP_URL + '?songs=' + encodeURIComponent(key);
+}
 
 /** @returns {any} the catalog store, or null before bundle-d published it */
 function catalog() {
@@ -125,18 +192,37 @@ function byLetters(fams) {
   return out.concat(fams.filter((f) => LETTER_COLS.indexOf(f.col) < 0));
 }
 
-/** A set's families, in reading order. @param {string} name @returns {any[]} */
-function setFamilies(name) {
+/** The families of a list of songs, once each, in reading order. @param {any[]} songs @returns {any[]} */
+function familiesOfSongs(songs) {
   const cat = catalog();
   const seen = new Set();
   const fams = [];
-  for (const s of cat.songsInSet(name)) {
+  for (const s of songs) {
     if (seen.has(s.f)) continue;
     seen.add(s.f);
     const fam = cat.familyById(s.f);
     if (fam) fams.push(fam);
   }
   return byLetters(fams);
+}
+
+/** Up to four covers for a playlist row: its first songs, one per family. @param {any[]} songs @returns {any[]} */
+function coversOf(songs) {
+  return catalog().leadsOf(songs).slice(0, 4);
+}
+
+/**
+ * A playlist row (picture sheet-1): a mosaic of up to four covers, the name, what it is, how many.
+ * @param {{ covers: any[], title: string, line?: string, value?: any, muted?: boolean, onClick: () => void,
+ *   remove?: { label: string, onClick: () => void } | null }} props
+ */
+function PlaylistRow({ covers, title, line, value, muted = false, onClick, remove = null }) {
+  const lead = (
+    <span className="ui-row-lead is-cover songs-set-cover" aria-hidden="true">
+      {covers.map((s) => <SongCover key={s.id} song={s} className="songs-set-cover-cell" />)}
+    </span>
+  );
+  return <ListRow lead={lead} title={title} meta={line} value={value} remove={remove} onClick={onClick} className={'songs-set-row' + (muted ? ' is-muted' : '')} />;
 }
 
 /** The newest visible songs by first-seen date (a tie keeps the later catalog row first). @param {number} n */
@@ -216,7 +302,7 @@ function songLine(song) {
  * @param {string} v @param {any} library
  * @returns {{ eyebrow: string, title: string, about?: string, families: any[] | null, songs: any[] | null, empty: string }}
  */
-function listContent(v, library) {
+function listContent(v, library, sp) {
   const cat = catalog();
   if (v === 'saved' || v === 'recent') {
     const ids = library ? (v === 'saved' ? library.songSaved() : library.songRecent()) : [];
@@ -260,8 +346,9 @@ function listContent(v, library) {
     const letter = songLetterOf({ src: { k: 'letter', id: key, c: 'h' } });
     return { eyebrow: 'Songs from this letter', title: (letter && letter.title) || 'Songs from this letter', families: fams, songs: null, empty: 'No songs from this letter yet.' };
   }
-  const set = SETS.find((x) => x.v === v);
-  if (set) return { eyebrow: 'Playlists', title: set.title, about: set.about, families: setFamilies(set.name), songs: null, empty: 'No songs here yet.' };
+  if (v === 'makers') return { eyebrow: 'Playlists', title: 'By maker', families: null, songs: null, empty: '' };
+  const pl = v.indexOf('set:') === 0 ? playlistOf({ v }) : null;
+  if (pl) return { eyebrow: pl.eyebrow, title: pl.title, about: pl.about, families: familiesOfSongs(cat.songsForKey(pl.key, false)), songs: null, empty: 'No songs here yet.' };
   const shelf = SHELVES.find((x) => x.v === v);
   if (shelf) {
     /** @type {any[]} */
@@ -270,7 +357,9 @@ function listContent(v, library) {
     return { eyebrow: 'Songs of the Letters', title: shelf.title, families: fams, songs: null, empty: 'No songs here yet.' };
   }
   const col = v.indexOf('col:') === 0 ? v.slice(4) : '';
-  return { eyebrow: 'From the letters', title: col ? colLabel(col) : 'Songs', families: col ? letterOrder(cat.familiesFor({ col }), col) : [], songs: null, empty: 'No songs here yet.' };
+  // songs-sort: a volume's chip keeps the families with songs of that kind (SongCatalog.songsInVolume).
+  const fams = !col ? [] : sp ? letterOrder(familiesOfSongs(cat.songsInVolume(col, sp)), col) : letterOrder(cat.familiesFor({ col }), col);
+  return { eyebrow: 'From the letters', title: col ? colLabel(col) : 'Songs', families: fams, songs: null, empty: sp === 'about' ? 'No songs about a Letter here yet.' : 'No songs here yet.' };
 }
 
 /** The title a frame shows, for the back pill of the frame above it. @param {any} frame @param {any} library */
@@ -279,7 +368,7 @@ export function songsFrameTitle(frame, library) {
   if (frame.k === 'readings') return 'Letters read with music';
   const cat = catalog();
   if (frame.k === 'song') { const fam = cat && cat.loaded ? cat.familyById(frame.v) : null; return (fam && fam.t) || 'Song'; }
-  return cat && cat.loaded ? listContent(frame.v, library).title : 'Songs';
+  return cat && cat.loaded ? listContent(frame.v, library, frame.sp).title : 'Songs';
 }
 
 /**
@@ -478,7 +567,9 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   } else if (top.k === 'list' && String(top.v || '').indexOf('top:') === 0) {
     body = <SongsTopPage frame={top} playingId={playingId} active={active} onPush={onPush} onReplaceTop={onReplaceTop} />;
   } else if (top.k === 'list') {
-    body = <SongsList frame={top} library={library} playingId={playingId} active={active} onPush={onPush} />;
+    body = top.v === 'makers'
+      ? <MakersPage onPush={onPush} />
+      : <SongsList frame={top} library={library} playingId={playingId} active={active} onPush={onPush} onReplaceTop={onReplaceTop} />;
   } else {
     body = <SongsHub frame={top} library={library} playingId={playingId} active={active} onPush={onPush} onReplaceTop={onReplaceTop} onBack={onBack} />;
   }
@@ -572,10 +663,14 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
 
   // The shelves are sorts over the whole catalog: work them out again only when the catalog or the letters change.
   const corpusVersion = typeof window.__votCorpus !== 'undefined' ? window.__votCorpus.getVersion() : 0;
-  const { newest, readings, tiles, shelves, sets } = React.useMemo(() => ({
+  const { newest, readings, tiles, shelves, sets, makers } = React.useMemo(() => ({
     newest: newestSongs(NEW_TOTAL),
     // Only a set the catalog has songs for is offered; its count is its songs, one per family, as its page says.
-    sets: SETS.map((set) => ({ set, n: setFamilies(set.name).length })).filter((x) => x.n > 0),
+    sets: SETS.map((set) => {
+      const songs = cat.songsInSet(set.name);
+      return { set, n: cat.leadsOf(songs).length, covers: coversOf(songs) };
+    }).filter((x) => x.n > 0),
+    makers: cat.songMakers(),
     readings: readingLetters(),
     // The biggest collections first (ties keep reading order); the rest one tap away.
     tiles: LETTER_COLS.map((col, i) => {
@@ -602,6 +697,9 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
   const liked = likedSongs();
   const playLiked = useLatestFn((s) => playShelf(s, liked, 'Liked Songs'));
   const savedCount = library ? songsOfIds(library.songSaved()).length : 0;
+  const keptCount = typeof SongKeep !== 'undefined' ? SongKeep.keptIds().length : 0;
+  // The catalog sorts its songs (bs) once a set beyond the two slice-1 ones has songs; a spoken set holds the readings.
+  const sorted = sets.some((x) => x.set.name !== 'words' && x.set.name !== 'spoken') && sets.some((x) => x.set.name === 'spoken');
   const recentCount = library ? songsOfIds(library.songRecent()).length : 0;
   const shownTiles = allTiles ? tiles : tiles.slice(0, TILES_FIRST);
   const moreChip = more.indexOf(style) >= 0 ? style : '';
@@ -663,9 +761,16 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
       ) : (
         <>
           {sets.length ? (
-            <ListGroup label="Playlists" className="songs-cols songs-sets">
-              {sets.map(({ set, n }) => (
-                <ListRow key={set.v} noLead one title={set.title} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: set.v })} />
+            <ListGroup label="Playlists" className="songs-sets">
+              {sets.filter((x) => !x.set.muted).map(({ set, n, covers }) => (
+                <PlaylistRow key={set.name} covers={covers} title={set.title} line={set.line} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: 'set:' + set.name })} />
+              ))}
+              {makers.length ? (
+                <PlaylistRow covers={makers.slice(0, 4).map((m) => coversOf(cat.songsInSet(MAKER + m.name))[0]).filter(Boolean)} title="By maker"
+                  line="Hear one maker’s songs" value={songCountLabel(makers.length, 'maker', 'makers')} onClick={() => open({ k: 'list', v: 'makers' })} />
+              ) : null}
+              {sets.filter((x) => x.set.muted).map(({ set, n, covers }) => (
+                <PlaylistRow key={set.name} muted covers={covers} title={set.title} line={set.line} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: 'set:' + set.name })} />
               ))}
             </ListGroup>
           ) : null}
@@ -693,6 +798,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
           <ListGroup label="Your songs">
             <ListRow icon="star" one title="Saved songs" value={savedCount || 'None yet'} valueNone={!savedCount} onClick={() => open({ k: 'list', v: 'saved' })} />
             <ListRow icon="clock" one title="Recently played" value={recentCount || 'None yet'} valueNone={!recentCount} onClick={() => open({ k: 'list', v: 'recent' })} />
+            {keptCount ? <ListRow icon="dl" one title="Kept on this phone" value={keptCount} onClick={() => open({ k: 'list', v: 'kept' })} /> : null}
           </ListGroup>
 
           {tiles.length ? (
@@ -708,7 +814,9 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
             </ListGroup>
           ) : null}
 
-          {shelves.length || readings.length ? (
+          {/* The shelves by collection, and the readings, until the catalog sorts its songs (bs, songs-sort): then the
+              Playlists hold them all, and the readings sit on Spoken word. */}
+          {!sorted && (shelves.length || readings.length) ? (
             <ListGroup label="More to hear" className="songs-cols">
               {shelves.map(({ shelf, n }) => (
                 <ListRow key={shelf.v} noLead one title={shelf.title} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: shelf.v })} />
@@ -773,30 +881,177 @@ function SongsTopPage({ frame, playingId, active, onPush, onReplaceTop }) {
 }
 
 /**
- * A collection's or shelf's list: its title, Play all and Shuffle, its rows.
- * @param {{ frame: any, library: any, playingId: string, active: boolean, onPush: (f: any) => void }} props
+ * By maker (picture sheet-2): each credited maker as a playlist row, most songs first. Only consented handles (`cr`).
+ * @param {{ onPush: (f: any) => void }} props
  */
-function SongsList({ frame, library, playingId, active, onPush }) {
+function MakersPage({ onPush }) {
+  const cat = catalog();
+  const makers = cat.songMakers();
+  const total = makers.reduce((n, m) => n + m.n, 0);
+  return (
+    <>
+      <header className="songs-hero songs-list-hero">
+        {makers.length ? <p className="songs-intro">{songCountLabel(makers.length, 'maker', 'makers') + ' · ' + songCountLabel(total)}</p> : null}
+      </header>
+      <section className="songs-section" aria-label="By maker">
+        {makers.length ? (
+          <ListGroup className="songs-sets">
+            {makers.map((m) => (
+              <PlaylistRow key={m.name} covers={coversOf(cat.songsInSet(MAKER + m.name))} title={m.name} value={songCountLabel(m.n)}
+                onClick={() => onPush({ k: 'list', v: 'set:' + MAKER + m.name })} />
+            ))}
+          </ListGroup>
+        ) : null}
+        <p className="songs-empty songs-makers-note">A song shows here once its maker has said it may carry their name.</p>
+      </section>
+    </>
+  );
+}
+
+/**
+ * Keep a playlist (picture sheet-3): one of each song (what Play all plays) or every version, keep new songs as they
+ * join, what is on the phone already and the room left; one button. Keeping records the playlist (audio library
+ * songSets, so the backup carries it and Kept lists it by name) and hands the songs to song-keep.
+ * @param {{ open: boolean, onClose: () => void, pkey: string, title: string, one: string[], every: string[], library: any }} props
+ */
+function KeepSheet({ open, onClose, pkey, title, one, every, library }) {
+  const keep = useSongKeep();
+  const kept = keptSets(library).find((x) => x.k === pkey) || null;
+  const [all, setAll] = React.useState(!!(kept && kept.all));
+  const [grow, setGrow] = React.useState(kept ? kept.grow : true);
+  const [room, setRoom] = React.useState(-1);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    setAll(!!(kept && kept.all));
+    setGrow(kept ? kept.grow : true);
+    void keep.roomLeft().then((n) => { if (live) setRoom(n); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once each time the sheet opens
+  }, [open]);
+  const ids = all ? every : one;
+  const p = keep.progressOf(ids);
+  const left = p.total - p.kept;
+  const pOne = keep.progressOf(one);
+  const pAll = keep.progressOf(every);
+  const go = () => {
+    if (library && typeof library.setSongSet === 'function') library.setSongSet(pkey, { all, grow });
+    if (left) void keep.keep(ids, 'keep-set-' + pkey);
+  };
+  return (
+    <ActionSheet open={open} onClose={onClose} title="Keep on this phone" className="songs-keep-sheet"
+      confirm={{ label: left ? 'Keep ' + songCountLabel(left) + ' · ' + formatSongBytes(p.needBytes) : 'Keep these choices', onConfirm: go }}>
+      <p className="songs-keep-for">{title}</p>
+      <ListGroup>
+        <ListRow noLead title="One of each song" meta={songCountLabel(one.length) + ' · ' + formatSongBytes(pOne.bytes) + ' · what Play all plays'}
+          mark={!all ? { label: 'Chosen', tick: true } : null} onClick={() => setAll(false)} chevron={false} />
+        {every.length > one.length ? (
+          <ListRow noLead title="Every version" meta={songCountLabel(every.length) + ' · ' + formatSongBytes(pAll.bytes)}
+            mark={all ? { label: 'Chosen', tick: true } : null} onClick={() => setAll(true)} chevron={false} />
+        ) : null}
+      </ListGroup>
+      <ListGroup>
+        <ListRow noLead title="Keep new songs as they join" meta="On Wi-Fi, when the flock adds a song here" switchOn={grow} onClick={() => setGrow(!grow)} />
+      </ListGroup>
+      {p.kept ? <p className="songs-keep-facts"><KeptIcon /><span>{(p.kept === p.total ? 'All ' + p.total : p.kept) + ' on this phone already'}</span></p> : null}
+      {room >= 0 ? <p className="songs-keep-facts"><UiIcon name="phone" size="sm" /><span>{formatSongBytes(room) + ' free on this phone'}</span></p> : null}
+    </ActionSheet>
+  );
+}
+
+/**
+ * A playlist's keep and share line under Play all: the keep line (keep, keeping, kept) opens the keep sheet, and
+ * Share sends the link that opens the app on this playlist.
+ * @param {{ pkey: string, title: string, one: string[], every: string[], library: any }} props
+ */
+function PlaylistTools({ pkey, title, one, every, library }) {
+  const [sheet, setSheet] = React.useState(false);
+  const [said, setSaid] = React.useState('');
+  const kept = keptSets(library).find((x) => x.k === pkey) || null;
+  const ids = kept && kept.all ? every : one;
+  const share = () => {
+    void shareText(title + ' · Songs of the Letters\n' + playlistLink(pkey)).then((r) => {
+      setSaid(r === 'copied-instead' ? 'Link copied' : r === 'failed' ? 'Could not share' : '');
+    });
+  };
+  return (
+    <div className="songs-set-tools">
+      <SongKeepAction ids={ids} noteKey={'keep-set-' + pkey} label={'Keep all ' + songCountLabel(ids.length)} onAsk={() => setSheet(true)} />
+      <UiButton icon="share" className="songs-share-btn" onClick={share}>Share</UiButton>
+      {said ? <p className="song-keep-note" role="status">{said}</p> : null}
+      <KeepSheet open={sheet} onClose={() => setSheet(false)} pkey={pkey} title={title} one={one} every={every} library={library} />
+    </div>
+  );
+}
+
+/**
+ * The playlists kept on this phone, by name, above the songs kept one by one (picture sheet-3, Kept). Each says how
+ * far its keep has got, or what joined it since. Forget takes the playlist off the list; its songs stay.
+ * @param {{ library: any, onPush: (f: any) => void }} props
+ */
+function KeptPlaylists({ library, onPush }) {
+  const cat = catalog();
+  const keep = useSongKeep();
+  const rows = keptSets(library);
+  if (!rows.length) return null;
+  return (
+    <ListGroup label="Playlists" className="songs-sets">
+      {rows.map((r) => {
+        const songs = cat.songsForKey(r.k, !r.all);
+        const ids = songs.map((s) => s.id);
+        const p = keep.progressOf(ids);
+        const fresh = r.grow ? [] : cat.joinedSince(songs, r.at).filter((s) => !keep.isKept(s.id));
+        const line = !ids.length ? 'No songs here now'
+          : p.busy ? 'Keeping ' + Math.min(p.total, p.kept + 1) + ' of ' + p.total + '…'
+            : p.kept === p.total ? 'All ' + p.total + ' on this phone · ' + formatSongBytes(p.bytes)
+              : p.kept + ' of ' + p.total + ' on this phone' + (fresh.length ? ' · ' + songCountLabel(fresh.length, 'new song', 'new songs') : '');
+        return (
+          <PlaylistRow key={r.k} covers={coversOf(songs)} title={keyTitle(r.k)} line={line} onClick={() => onPush(frameOfKey(r.k))}
+            remove={{ label: 'Forget ' + keyTitle(r.k) + ' (its songs stay on this phone)', onClick: () => { library.removeSongSet(r.k); } }} />
+        );
+      })}
+    </ListGroup>
+  );
+}
+
+/**
+ * A collection's or shelf's list: its title, Play all and Shuffle, its rows.
+ * @param {{ frame: any, library: any, playingId: string, active: boolean, onPush: (f: any) => void, onReplaceTop?: (f: any) => void }} props
+ */
+function SongsList({ frame, library, playingId, active, onPush, onReplaceTop }) {
   const cat = catalog();
   const keep = useSongKeep();
   const [askingRemoveAll, setAskingRemoveAll] = React.useState(false);
   const keptList = frame.v === 'kept';
-  const content = listContent(frame.v, library);
+  const content = listContent(frame.v, library, frame.sp);
   const fams = content.families;
   // A family row in a letter's list leads with that letter's own version.
   const letterKey = frame.v.indexOf('letter:') === 0 ? frame.v.slice(7) : '';
   // The letter card's list ('sung:') holds only the versions that sing the letter's words, each family's vfeat first.
   const sungKey = frame.v.indexOf('sung:') === 0 ? frame.v.slice(5) : '';
-  // A sorted set (songs-sort) holds only its own versions, each family's lead first, as the letter card's list does.
-  const set = SETS.find((x) => x.v === frame.v) || null;
-  const onlySongs = sungKey ? cat.songsForLetter(sungKey, { verbatim: true }) : set ? cat.songsInSet(set.name) : null;
+  // A playlist (songs-sort: a sorted set, a maker, a volume) can be kept and shared by its key; a sorted set or a
+  // volume's chip holds only its own versions, each family's lead first, as the letter card's list does.
+  const pl = playlistOf(frame);
+  const col = frame.v.indexOf('col:') === 0 ? frame.v.slice(4) : '';
+  const split = col && (frame.sp === 'words' || frame.sp === 'about') ? frame.sp : '';
+  const onlySongs = sungKey ? cat.songsForLetter(sungKey, { verbatim: true })
+    : pl && !col ? cat.songsForKey(pl.key, false) : split ? cat.songsInVolume(col, split) : null;
+  const setName = pl && !col ? pl.key : '';
   const versionsHere = (fam) => (onlySongs ? onlySongs.filter((s) => s.f === fam.id) : cat.versionsOf(fam));
   const leadFor = (fam) => (onlySongs ? versionsHere(fam)[0] || null
     : (letterKey ? cat.versionsOf(fam).find((s) => s.src && s.src.id === letterKey) : null) || cat.featuredOf(fam));
   const leads = fams ? fams.map(leadFor).filter(Boolean) : content.songs || [];
   const count = fams ? (onlySongs ? onlySongs.length : songsIn(fams)) : leads.length;
   // Spoken word: the whole Letters read with music sit one tap away, beside the spoken songs.
-  const readings = set && set.name === 'spoken' ? readingLetters() : [];
+  const readings = setName === 'spoken' ? readingLetters() : [];
+  // A volume's chips, each with its count of songs (one per family), shown once the catalog sorts that volume.
+  const chips = React.useMemo(() => {
+    if (!col) return [];
+    const n = { '': cat.familiesFor({ col }).length, words: cat.leadsOf(cat.songsInVolume(col, 'words')).length, about: cat.leadsOf(cat.songsInVolume(col, 'about')).length };
+    return n.words || n.about ? SPLITS.map((x) => ({ ...x, n: n[x.sp] })) : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the catalog's version is what these read
+  }, [col, cat.getVersion()]);
+  const every = onlySongs ? onlySongs.map((s) => s.id) : fams ? fams.reduce((a, fam) => a.concat(cat.versionsOf(fam).map((s) => s.id)), []) : [];
   const seconds = (fams ? fams.reduce((sum, fam) => sum + versionsHere(fam).reduce((a, s) => a + s.d, 0), 0) : leads.reduce((a, s) => a + s.d, 0));
   const hours = seconds >= 3600 ? (Math.round(seconds / 360) / 10) + ' h' : Math.max(1, Math.round(seconds / 60)) + ' min';
   const ids = leads.map((s) => s.id);
@@ -813,7 +1068,17 @@ function SongsList({ frame, library, playingId, active, onPush }) {
   return (
     <>
       <header className="songs-hero songs-list-hero">
-        {content.about ? <p className="songs-intro songs-set-about">{content.about}</p> : null}
+        {content.about ? <p className="songs-set-what">{content.about}</p> : null}
+        {chips.length ? (
+          <div className="ui-chips songs-chips songs-set-chips" role="group" aria-label="Which songs">
+            {chips.map((x) => (
+              <button key={x.sp || 'all'} type="button" className="ui-chip" aria-pressed={x.sp === split}
+                onClick={() => { if (x.sp !== split && onReplaceTop) onReplaceTop(x.sp ? { k: 'list', v: frame.v, sp: x.sp } : { k: 'list', v: frame.v }); }}>
+                {x.label}<span className="songs-chip-n">{x.n}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         {count ? <p className="songs-intro">{fams && count > fams.length
           // n3-09: Play all plays one version per song, so the songs and their versions are counted apart
           ? songCountLabel(fams.length) + ' · ' + songCountLabel(count, 'version', 'versions')
@@ -824,9 +1089,9 @@ function SongsList({ frame, library, playingId, active, onPush }) {
             {ids.length > 1 ? <UiButton icon="shuffle" onClick={() => play(null, true)}>Shuffle</UiButton> : null}
           </div>
         ) : null}
-        {/* songs-sort: a set keeps what Play all plays, one version of each song; "Keep the other N" once some are
-            here, "All N on this phone" once all are (SongKeepAction, the letter card's keep line). */}
-        {set && ids.length ? <SongKeepAction ids={ids} noteKey={'keep-set-' + set.name} label={'Keep all ' + songCountLabel(ids.length)} /> : null}
+        {/* songs-sort: a playlist keeps what Play all plays by default (the keep sheet offers every version and the
+            grow switch); "Keep the other N" once some are here, "All N on this phone" once all are. Share sends its link. */}
+        {pl && ids.length ? <PlaylistTools pkey={pl.key} title={keyTitle(pl.key)} one={ids} every={every} library={library} /> : null}
         {keptList && missing.length ? (
           <div className="song-keep-restore">
             <p>{'Your backup lists ' + songCountLabel(missing.length) + ' kept on this phone that are not on it now.'}</p>
@@ -847,6 +1112,7 @@ function SongsList({ frame, library, playingId, active, onPush }) {
           )
         ) : null}
       </header>
+      {keptList ? <KeptPlaylists library={library} onPush={onPush} /> : null}
       {readings.length ? (
         <ListGroup label="Whole Letters" className="songs-cols">
           <ListRow noLead one title="Letters read with music" value={songCountLabel(readings.length, 'letter', 'letters')} onClick={() => onPush({ k: 'readings' })} />
@@ -854,6 +1120,7 @@ function SongsList({ frame, library, playingId, active, onPush }) {
       ) : null}
       <section className="songs-section" aria-label={content.title}>
         {readings.length && fams && fams.length ? <SectionLabel>Spoken songs</SectionLabel> : null}
+        {keptList && content.songs && content.songs.length && keptSets(library).length ? <SectionLabel>Songs kept</SectionLabel> : null}
         {fams && fams.length ? (
           <div className="ui-group songs-list">{fams.map((fam) => <FamilyRow key={fam.id} fam={fam} song={leadFor(fam)} playingId={playingId} active={active} onPlay={playRow} onOpen={openFamily} inList />)}</div>
         ) : content.songs && content.songs.length ? (

@@ -133,6 +133,7 @@ import { useTabTitleMemo } from '../hooks/use-tab-title-memo.js';
 import { useLazyBundles } from '../hooks/use-lazy-bundles.js';
 import { useDesktopKeyboard } from '../hooks/use-desktop-keyboard.js';
 import { useSharedPassageLink } from '../hooks/use-shared-passage-link.js';
+import { useSharedSongsLink } from '../hooks/use-shared-songs-link.js';
 import { useStorageInfo } from '../hooks/use-storage-info.js';
 import { formatBytes } from '../utils/format-bytes.js';
 import { StorageHealth } from '../utils/storage-health.js';
@@ -282,6 +283,7 @@ Object.assign(window, {
   useLazyBundles,
   useDesktopKeyboard,
   useSharedPassageLink,
+  useSharedSongsLink,
   useStorageInfo,
   formatBytes,
   StorageHealth,

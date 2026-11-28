@@ -16,7 +16,8 @@
      { k: 'list', v }        a collection or shelf: 'col:<volKey>', 'shelf:inspired' | 'shelf:bible' |
                              'shelf:originals', 'saved', 'recent', 'new', 'kept' (on this phone, K1), 'letter:<volKey:letterId>',
                              'sung:<volKey:letterId>' (only its verbatim songs),
-                             'set:words' | 'set:spoken' (the sorted sets, songs-sort; SongCatalog.songsInSet)
+                             'set:<name>' | 'set:maker:<cr>' (the sorted sets, songs-sort; SongCatalog.songsInSet),
+                             'makers' (By maker); sp?: 'words' | 'about' on 'col:' (the volume's chip)
      { k: 'song', v }        one song (a family id) and its versions
      { k: 'readings' }       the letters read with music
    ═══════════════════════════════════════════════════════════════════════ */
@@ -28,7 +29,7 @@ const KINDS = ['hub', 'list', 'song', 'readings'];
  *  frames above the root give way first. */
 const MAX_FRAMES = 12;
 
-/** @typedef {{ k: 'hub' | 'list' | 'song' | 'readings', v?: string, q?: string, st?: string }} SongsFrame */
+/** @typedef {{ k: 'hub' | 'list' | 'song' | 'readings', v?: string, q?: string, st?: string, sp?: string }} SongsFrame */
 
 /** @param {unknown} v @returns {string} */
 const str = (v) => (typeof v === 'string' ? v.slice(0, 160) : '');
@@ -50,7 +51,9 @@ function frameOf(raw) {
   }
   if (r.k === 'readings') return { k: 'readings' };
   const v = str(r.v);
-  return v ? { k: r.k, v } : null;
+  if (!v) return null;
+  // songs-sort: a volume's chip (the Letter's words / about the Letter) rides its list frame, so Back returns to it.
+  return r.k === 'list' && (r.sp === 'words' || r.sp === 'about') ? { k: 'list', v, sp: r.sp } : { k: r.k, v };
 }
 
 /**
@@ -98,4 +101,22 @@ export function popSongsFrame(key) {
  */
 export function replaceSongsTop(key, frame) {
   return encodeSongsRoute(/** @type {unknown[]} */ (decodeSongsRoute(key).slice(0, -1)).concat([frame]));
+}
+
+/**
+ * The list frame a playlist key opens (songs-sort: a kept playlist, a ?songs= link): 'col:<vol>' and its chips
+ * 'col:<vol>:words' | 'col:<vol>:about', a sorted set ('words', 'spoken' ...) or a maker ('maker:<cr>'). Null for
+ * anything else: a key that is not one of these opens nothing.
+ * @param {unknown} key @returns {SongsFrame | null}
+ */
+export function songsFrameOfKey(key) {
+  // eslint-disable-next-line no-control-regex -- a key with a control character is refused
+  if (typeof key !== 'string' || !key || key.length > 120 || /[\u0000-\u001f]/.test(key)) return null;
+  if (key.indexOf('col:') === 0) {
+    const [col, sp, more] = key.slice(4).split(':');
+    if (!/^[a-z0-9-]{1,40}$/.test(col) || more !== undefined || (sp !== undefined && sp !== 'words' && sp !== 'about')) return null;
+    return sp ? { k: 'list', v: 'col:' + col, sp } : { k: 'list', v: 'col:' + col };
+  }
+  if (/^maker:.+/.test(key) || /^[a-z]{3,20}$/.test(key)) return { k: 'list', v: 'set:' + key };
+  return null;
 }

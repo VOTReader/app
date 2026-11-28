@@ -72,9 +72,10 @@ function waitsForWifi(keep) {
 /**
  * One line of keep: a list's "Keep all 110 · 380 MB", a letter card's "Keep these songs · 10 MB".
  * `label` is the words before the size ("Keep all 110" → "Keep all 110 · 380 MB"), or holds `{size}` where it goes.
- * @param {{ ids: string[], noteKey: string, label: string }} props
+ * `onAsk` (a playlist, songs-sort): the keep button asks first (the keep sheet) instead of keeping at once.
+ * @param {{ ids: string[], noteKey: string, label: string, onAsk?: () => void }} props
  */
-export function SongKeepAction({ ids, noteKey, label }) {
+export function SongKeepAction({ ids, noteKey, label, onAsk }) {
   const keep = useSongKeep();
   const online = useSongsOnline();
   const avail = keep.availability();
@@ -99,7 +100,7 @@ export function SongKeepAction({ ids, noteKey, label }) {
     // "Keep all 110" once some are on the phone reads "Keep the other 108": the size is theirs.
     const words = p.kept && /^Keep all /.test(label) ? 'Keep the other ' + (p.total - p.kept).toLocaleString('en-US') : label;
     body = (
-      <button type="button" className="songs-outline-action song-keep-btn" disabled={!online} onClick={() => { void keep.keep(list, noteKey); }}>
+      <button type="button" className="songs-outline-action song-keep-btn" disabled={!online} aria-haspopup={onAsk ? 'dialog' : undefined} onClick={() => { if (onAsk) onAsk(); else void keep.keep(list, noteKey); }}>
         <KeepIcon /><span>{words.indexOf('{size}') >= 0 ? words.replace('{size}', formatSongBytes(p.needBytes)) : words + ' · ' + formatSongBytes(p.needBytes)}</span>
       </button>
     );
