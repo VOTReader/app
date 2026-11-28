@@ -1,0 +1,77 @@
+// @ts-nocheck — free-var globals stubbed per test (bundle-d screen contract)
+/* intuit-fix #25: Highlights put rows of filter chips before the first highlight even when they could filter nothing
+   (one kind of mark, one colour), and its rows had no ⋯ while Notes, Bookmarks, Links and Journal rows all do.
+   Each chip row shows only when it can narrow the list; each row has a ⋯ with Open, Copy the words and Remove. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
+import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import * as ReactDOM from 'react-dom';
+import { HighlightsScreen } from './HighlightsScreen.jsx';
+
+const GLOBALS = ['ReactDOM', 'ScreenLayout', 'LibraryNav', 'AnnotationStore', 'NoteStore', 'relativeDate', '_bookmarkSourceLabel', 'showToast'];
+let MARKS;
+let removed;
+
+beforeEach(() => {
+  removed = [];
+  MARKS = {
+    'bible:psalms:23:1': [{ id: 'a1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'The Lord is my shepherd', created: 100, updated: 100 }],
+    'bible:john:3:16': [{ id: 'a2', groupId: 'g2', kind: 'highlight', color: 'yellow', text: 'For God so loved the world', created: 200, updated: 200 }],
+  };
+  globalThis.ReactDOM = ReactDOM;
+  globalThis.ScreenLayout = ({ children, navChildren }) => <div>{navChildren}{children}</div>;
+  globalThis.LibraryNav = () => null;
+  globalThis.relativeDate = () => '';
+  globalThis.normalizeExcerptDisplay = normalizeExcerptDisplay;
+  globalThis._bookmarkSourceLabel = (hlKey) => hlKey;
+  globalThis.showToast = vi.fn();
+  globalThis.NoteStore = { get: (g) => (g === 'g2' ? { groupId: 'g2', body: 'a note' } : null), remove: vi.fn() };
+  globalThis.AnnotationStore = {
+    subscribe: () => () => {}, getVersion: () => 0, all: () => MARKS,
+    getByGroup: (g) => Object.entries(MARKS).flatMap(([key, arr]) => arr.filter((a) => a.groupId === g).map((ann) => ({ key, ann }))),
+    removeGroup: (g) => { removed.push(g); },
+  };
+});
+
+afterEach(() => { cleanup(); GLOBALS.forEach((k) => { delete globalThis[k]; }); });
+
+const show = (extra = {}) => render(<HighlightsScreen onBack={() => {}} onNavigateToSource={() => {}} theme="dark" onThemeChange={() => {}} {...extra} />);
+
+describe('HighlightsScreen — filters only when they can filter (intuit-fix #25)', () => {
+  it('one kind and one colour: no chip rows at all', () => {
+    show();
+    expect(document.querySelector('.hlx-chips')).toBeNull();
+  });
+  it('two kinds: the kind row comes back', () => {
+    MARKS['bible:john:3:16'][0].kind = 'underline';
+    show();
+    expect(document.querySelector('.hlx-chips[aria-label="Kind"]')).not.toBeNull();
+    expect(document.querySelector('.hlx-chips[aria-label="Colour"]')).toBeNull();
+  });
+});
+
+describe('HighlightsScreen — a ⋯ on every row (intuit-fix #25)', () => {
+  it('each row has Highlight options with Open, Copy the words and Remove', () => {
+    show();
+    const menus = screen.getAllByRole('button', { name: 'Highlight options' });
+    expect(menus).toHaveLength(2);
+    fireEvent.click(menus[1]);   // oldest last: Psalm 23, no note
+    const labels = [...document.querySelectorAll('.action-sheet-item, [role="dialog"] button')].map((b) => b.textContent.trim());
+    expect(labels).toEqual(expect.arrayContaining(['Open in the text', 'Copy the words', 'Remove highlight']));
+  });
+  it('Remove takes the mark away and offers Undo', () => {
+    show();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[1]);
+    fireEvent.click(screen.getByText('Remove highlight'));
+    expect(removed).toEqual(['g1']);
+    const toast = document.getElementById('vot-toast-mark-removed');
+    expect(toast && toast.textContent).toContain('Highlight removed');
+    expect(toast.querySelector('.vot-undo-btn')).not.toBeNull();
+  });
+  it('a highlight that holds a note sends its removal to the note, not here', () => {
+    show();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[0]);   // newest: John 3:16, has a note
+    expect(screen.queryByText('Remove highlight')).toBeNull();
+    expect(document.body.textContent).toContain('It holds a note');
+  });
+});
