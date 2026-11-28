@@ -3581,7 +3581,7 @@
     .plan-sheet-body .root-list { margin-bottom: 4px; }
     /* 11-18: the sheet's foot is a two-column grid of equal buttons (Pause | Start over, then Stop), not a wrapping row that left Stop alone at the right; one column at large text */
     .plan-sheet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 14px; }
-    .plan-sheet-actions > .ui-btn { min-width: 0; }
+    .plan-sheet-actions > .ui-btn { min-width: 0; white-space: normal; text-align: center; text-wrap: balance; padding-block: 6px; }   /* intuit-fix C2: a label too long for its half wraps inside */
     .vot-large-text .plan-sheet-actions { grid-template-columns: minmax(0, 1fr); }
     .vot-large-text .plan-sheet-actions > .ui-btn { white-space: normal; }
     /* 2235 (Corbin 11-16: reading plans "intuitive and easy to understand at a glance"). One status on every plan

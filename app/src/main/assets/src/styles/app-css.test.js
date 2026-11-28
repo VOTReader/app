@@ -891,6 +891,8 @@ describe('app.css — Manage plan: labels over stacks, one grid at the foot', ()
   it('the actions are a two-column grid, one column at large text, and Stop is not pushed right', () => {
     expect(ruleBlock(CSS, '\n    .plan-sheet-actions {')).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
     expect(ruleBlock(CSS, '.vot-large-text .plan-sheet-actions {')).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/);
+    // intuit-fix C2: 'Start again from day 1' (#62) filled its half of the row edge to edge at 360 px; a narrower phone or a long label wraps inside the button
+    expect(ruleBlock(CSS, '.plan-sheet-actions > .ui-btn {')).toMatch(/white-space:\s*normal/);
     expect(CSS).not.toMatch(/\.plan-stop-btn \{ margin-left: auto/);
     expect(CSS).not.toMatch(/\.plan-danger/);
   });
