@@ -1696,6 +1696,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <h2 className="ws3-backup-title">{_lastBackupAt() ? 'Backed up ' + _daysAgo(_lastBackupAt()) : 'Not backed up from this phone yet'}</h2>
               <p className="ws3-backup-line">One file (.votbak) with every note, highlight, notebook, journal entry, bookmark, link, reading mark, history record, open tab and setting. No login details, only your data.</p>
               <UiButton kind="primary" wide icon="dl" disabled={backupBusy} onClick={() => { _runLockedBackupOperation(exportPersonalData); }}>Back up now</UiButton>
+              {/* intuit-fix #28: where it goes (a save picker where the phone or browser has one, else Downloads) and how to keep it */}
+              <p className="ws3-backup-line ws3-backup-where">It is saved where you choose, or to your Downloads folder. To keep it safe if this phone is lost, also send it to yourself or copy it to another device.</p>
             </div>
           </Findable>}
           <div className="settings-card">

@@ -1811,3 +1811,17 @@ describe('How books are listed (intuit-fix #73)', () => {
     expect(document.body.textContent).not.toMatch(/Scripture browser|Genre grid/);
   });
 });
+
+/* intuit-fix #28: the backup card never said where the file goes or how to keep it off the phone */
+describe('Backup says where the file goes (intuit-fix #28)', () => {
+  it('names the place under Back up now', () => {
+    renderSettings({});
+    const card = document.querySelector('.ws3-backup');
+    expect(card).toBeTruthy();
+    const where = card.querySelector('.ws3-backup-where');
+    expect(where && where.textContent).toBe('It is saved where you choose, or to your Downloads folder. To keep it safe if this phone is lost, also send it to yourself or copy it to another device.');
+    // the line comes after the button
+    const btn = [...card.querySelectorAll('button')].find((b) => /Back up now/.test(b.textContent));
+    expect(btn.compareDocumentPosition(where) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

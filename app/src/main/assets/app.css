@@ -5896,6 +5896,8 @@
     .ws3-backup-label, .ws3-prog-genre { color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); letter-spacing:var(--track-label); text-transform:uppercase; }
     .ws3-backup-title { margin:var(--sp-1) 0 0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-weight:600; }
     .ws3-backup-line { margin:var(--sp-2) 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
+    /* intuit-fix #28: the where-it-goes line sits under the button, the card's last thing */
+    .ws3-backup-line.ws3-backup-where { margin:var(--sp-3) 0 0; }
     .ws3-nav:disabled { opacity:.5; }
     .ws3-nav .ws2-opt-lead { margin-right:0; }
     .ws3-meter .ui-progress { display:block; }
