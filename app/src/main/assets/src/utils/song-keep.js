@@ -37,7 +37,7 @@
    Downloads run one at a time, while the app is open.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { songById, songAssetUrl, SongCatalog } from './song-catalog.js';
+import { songById, songAssetUrl, SongCatalog, songsForKey, joinedSince } from './song-catalog.js';
 import { isSongId, isSongUrl } from './audio-track.js';
 import { OfflineAudio } from './offline-audio.js';
 import { downloadsWait, onGateChange } from './download-gate.js';
@@ -391,6 +391,39 @@ async function keep(ids, key = '') {
   return { ok: true, text: '' };
 }
 
+/**
+ * Kept playlists that grow (songs-sort slice 2, the keep sheet's "Keep new songs as they join"): each kept set with
+ * the switch on keeps its songs first seen after the day it was kept (one of each, or every version, as it was kept).
+ * Runs when a catalog arrives; the Wi-Fi rule and the room check are keep()'s as for any keep. A song that leaves a
+ * set stays on the phone (Corbin 10-23: never delete unasked).
+ * @returns {number} how many songs it asked to keep
+ */
+function keepGrowingSets() {
+  const lib = _library();
+  if (!lib || typeof lib.songSets !== 'function' || availability() !== 'ok') return 0;
+  let n = 0;
+  for (const r of lib.songSets()) {
+    if (!r || !r.grow) continue;
+    const ids = joinedSince(songsForKey(r.k, !r.all), r.at).map((s) => s.id).filter((id) => statusOf(id) === 'none');
+    if (!ids.length) continue;
+    n += ids.length;
+    void keep(ids, 'keep-set-' + r.k);
+  }
+  return n;
+}
+
+let _growHooked = false;
+/** Once: a catalog that arrives (or changes) gives the growing playlists their new songs, after it settles. */
+function _hookGrow() {
+  if (_growHooked || typeof SongCatalog.subscribe !== 'function') return;
+  _growHooked = true;
+  SongCatalog.subscribe(() => { setTimeout(() => { if (SongCatalog.loaded) keepGrowingSets(); }, 0); });
+}
+_hookGrow();
+
+/** The free room keeping can use, in bytes (-1 when the browser will not say). @returns {Promise<number>} */
+function roomLeft() { return _room(); }
+
 /** @param {ArrayBuffer} buf @returns {Promise<string>} lowercase hex SHA-256 */
 async function _sha256(buf) {
   const digest = await crypto.subtle.digest('SHA-256', buf);
@@ -619,6 +652,8 @@ function clearNote(key) {
 }
 
 export const SongKeep = {
+  keepGrowingSets,
+  roomLeft,
   /** @param {() => void} cb @returns {() => void} */
   subscribe(cb) {
     _listeners.add(cb);

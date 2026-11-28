@@ -848,3 +848,33 @@ describe('song-keep in the phone app — the edges', () => {
     expect(lib.kept).toEqual([]);
   });
 });
+
+/* songs-sort slice 2: a kept playlist with "Keep new songs as they join" keeps the songs that join it after it was
+   kept (first seen on a later day), when the catalog brings them; with the switch off nothing is fetched unasked. */
+describe('song-keep — kept playlists that grow', () => {
+  const grown = () => ({ ...smallCatalog(), songs: smallCatalog().songs.map((s) => (s.id === A2 ? { ...s, fs: '2026-12-01' } : s)) });
+  const sets = (rows) => { lib.songSets = () => rows.map((r) => ({ ...r })); };
+
+  it('keeps only the set\'s songs first seen after it was kept, and only with grow on', async () => {
+    sets([{ k: 'words', all: true, grow: false, at: Date.parse('2026-11-28T10:00:00Z') }]);
+    Songs.adoptSongCatalog(grown());
+    expect(SongKeep.keepGrowingSets()).toBe(0);
+    sets([{ k: 'words', all: true, grow: true, at: Date.parse('2026-11-28T10:00:00Z') }]);
+    expect(SongKeep.keepGrowingSets()).toBe(1);
+    await vi.waitFor(() => { expect(SongKeep.isKept(A2)).toBe(true); });
+    expect(SongKeep.isKept(A1)).toBe(false);
+    expect(SongKeep.keepGrowingSets()).toBe(0);    // kept already: nothing new
+  });
+
+  it('runs by itself when a catalog arrives', async () => {
+    sets([{ k: 'words', all: true, grow: true, at: Date.parse('2026-11-28T10:00:00Z') }]);
+    Songs.adoptSongCatalog(grown());
+    await vi.waitFor(() => { expect(SongKeep.isKept(A2)).toBe(true); });
+  });
+
+  it('a library with no kept playlists, or none at all, keeps nothing', () => {
+    expect(SongKeep.keepGrowingSets()).toBe(0);
+    delete globalThis.AudioLibraryStore;
+    expect(SongKeep.keepGrowingSets()).toBe(0);
+  });
+});

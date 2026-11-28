@@ -4,7 +4,7 @@
    them with no app build. No count is fixed here beyond the fixture's own rows. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  SongCatalog, adoptSongCatalog, songsInSet, songsInVolume, songMakers, isSongSet, basisOf, basisLabel, SONG_SETS,
+  SongCatalog, adoptSongCatalog, songsInSet, songsInVolume, songMakers, isSongSet, basisOf, basisLabel, SONG_SETS, songsForKey, leadsOf, joinedSince,
   _resetSongCatalogForTests,
 } from './song-catalog.js';
 import { SONG_FIXTURE } from './song-catalog.fixture.js';
@@ -148,5 +148,26 @@ describe('the sets on bs and dv', () => {
     expect(basisLabel('letter-words')).toBe('A Letter\'s own words');
     expect(basisLabel('bogus')).toBe('');
     expect(basisLabel('prayer')).toBe('');
+  });
+});
+
+describe('a kept playlist by its key', () => {
+  beforeEach(() => { adoptSongCatalog(SORTED); });
+
+  it('reads a set, a maker, a volume and a volume split; one of each takes each family\'s lead', () => {
+    expect(ids(songsForKey('maker:Sky', false))).toEqual(['a00000000001', 'a00000000003']);
+    expect(ids(songsForKey('maker:Sky', true))).toEqual(['a00000000001']);
+    expect(ids(songsForKey('col:one:words', false))).toEqual(['a00000000001', 'a00000000002']);
+    expect(ids(songsForKey('col:one', true))).toEqual(['a00000000001', 'd00000000001']);
+    expect(ids(songsForKey('bible', true))).toEqual(['b00000000001']);
+    expect(songsForKey('col:one:bogus', false)).toEqual([]);
+    expect(songsForKey(7, false)).toEqual([]);
+    expect(ids(leadsOf(songsInSet('bible')))).toEqual(['b00000000001']);
+  });
+
+  it('joinedSince: songs first seen on a later day than the keep, none for no date', () => {
+    const list = [{ id: '1', fs: '2026-11-27' }, { id: '2', fs: '2026-11-28' }, { id: '3', fs: '' }, { id: '4', fs: '2026-11-29T01:00:00Z' }];
+    expect(joinedSince(list, Date.parse('2026-11-27T20:00:00Z')).map((s) => s.id)).toEqual(['2', '4']);
+    expect(joinedSince(list, 0)).toEqual([]);
   });
 });

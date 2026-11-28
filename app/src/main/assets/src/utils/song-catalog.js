@@ -694,6 +694,40 @@ export function songsInVolume(col, split) {
   return out;
 }
 
+/**
+ * A kept playlist's songs by its key (audio library songSets): a set ('words', 'maker:<cr>'), a volume
+ * ('col:<vol>') or a volume's split ('col:<vol>:words' | 'col:<vol>:about'). `one`: only each family's lead, what
+ * Play all plays; else every version. [] for a key this build does not read.
+ * @param {unknown} key @param {boolean} one @returns {Song[]}
+ */
+export function songsForKey(key, one) {
+  if (typeof key !== 'string') return [];
+  /** @type {Song[]} */
+  let list;
+  if (key.indexOf('col:') === 0) {
+    const [col, split] = key.slice(4).split(':');
+    list = split && split !== 'words' && split !== 'about' ? [] : songsInVolume(col, split || 'all');
+  } else list = songsInSet(key);
+  return one ? leadsOf(list) : list;
+}
+
+/** The first song of each family in a family-grouped list (each family's lead). @param {Song[]} list @returns {Song[]} */
+export function leadsOf(list) {
+  const seen = new Set();
+  return list.filter((s) => (seen.has(s.f) ? false : (seen.add(s.f), true)));
+}
+
+/**
+ * Songs of a kept playlist that joined the catalog after it was kept: first seen (`fs`) on a later day than `at`.
+ * What "Keep new songs as they join" keeps, and what the Kept list offers when it is off.
+ * @param {Song[]} list @param {number} at @returns {Song[]}
+ */
+export function joinedSince(list, at) {
+  if (!(at > 0)) return [];
+  const day = new Date(at).toISOString().slice(0, 10);
+  return list.filter((s) => !!s.fs && s.fs.slice(0, 10) > day);
+}
+
 /** The catalog's own words for a basis (its `bases` table), or ''. @param {string} basis */
 export function basisLabel(basis) {
   return (_catalog && _catalog.bases[basis]) || '';
@@ -919,6 +953,9 @@ export const SongCatalog = {
   songsForLetter,
   songsInSet,
   songsInVolume,
+  songsForKey,
+  leadsOf,
+  joinedSince,
   songMakers,
   isSongSet,
   basisOf,
