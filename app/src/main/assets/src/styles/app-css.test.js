@@ -1026,3 +1026,11 @@ describe('app.css — a Search shortcut row keeps its whole name at large text',
     expect(ruleBlock(CSS, '.vot-large-text .srch-suggest-item > .srch-suggest-hint, .vot-large-text .srch-suggest-item > .srch-kbd {')).toMatch(/grid-row:\s*2/);
   });
 });
+
+/* intuit-fix-180 (hub 04:33): at 180% "thevolumesoftruth.bandcamp.com" under a sister-site row in Answers' About sheet
+   ran past the card (one word, nowhere to break). A link row's address line breaks anywhere it must. */
+describe('app.css — an Answers link row breaks a long address inside the card', () => {
+  it('a.ans-row .ans-row-sub wraps anywhere', () => {
+    expect(ruleBlock(CSS, '\na.ans-row .ans-row-sub{')).toMatch(/overflow-wrap:\s*anywhere/);
+  });
+});
