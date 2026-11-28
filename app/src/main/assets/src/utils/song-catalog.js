@@ -50,6 +50,8 @@ const COL_LABELS = Object.freeze({
 const DEFAULT_ALBUM = 'Songs of the Letters';
 const SRC_KINDS = ['letter', 'bible', 'study', 'none'];
 const DELIVERIES = ['sung', 'spoken', 'instrumental'];
+/** A song's basis (catalog-schema.md, songs-sort): what its words are. */
+const BASES = ['letter-words', 'letter-inspired', 'bible-words', 'bible-inspired', 'inspired', 'prayer', 'original', 'unsorted'];
 /** The filter vocabulary a songs queue descriptor may carry — all strings, so
  *  a restored snapshot can be validated key by key. */
 const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
@@ -58,12 +60,12 @@ const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
  * @typedef {{ k: string, id: string, c: string }} SongSource
  * @typedef {{ id: string, t: string, f: string, v: string, st: string[], dl: string, lang: string | null,
  *   src: SongSource, d: number, b: number, sh: number, cr: string | null, lyr: number, rd: string | null,
- *   fs: string, hid: boolean, dup: string | null, vb: number | null, vs: boolean }} Song
+ *   fs: string, hid: boolean, dup: string | null, vb: number | null, vs: boolean, bs: string, dv: string }} Song
  * @typedef {{ id: string, t: string, feat: string, n: number, col: string, src: SongSource, lb: string,
  *   vs: boolean, vfeat: string, nvs: number }} SongFamily
  * @typedef {{ key: string, song: string | null, d: number }} SongReading
  * @typedef {{ schema: number, version: string, generated: string, songs: Song[], families: SongFamily[],
- *   readings: SongReading[], styles: Record<string, string>,
+ *   readings: SongReading[], styles: Record<string, string>, bases: Record<string, string>,
  *   byId: Map<string, Song>, famById: Map<string, SongFamily>, versions: Map<string, Song[]> }} SongCatalogData
  * @typedef {{ col?: string, style?: string, letter?: string, family?: string, q?: string, lang?: string, dl?: string }} SongFilter
  */
@@ -153,6 +155,10 @@ function _song(raw) {
     // literal `true` passes, so an older cached catalog without `vs` offers no "Hear it sung" and makes no claim.
     vb: typeof raw.vb === 'number' && raw.vb >= 0 && raw.vb <= 1 ? raw.vb : null,
     vs: raw.vs === true,
+    // songs-sort (catalog 2026-11-27.2157.2): the song's basis and delivery. '' when the catalog has none or a value
+    // this build does not know, so an older catalog makes no claim (basisOf and isSpokenSong read them).
+    bs: BASES.indexOf(raw.bs) >= 0 ? raw.bs : '',
+    dv: typeof raw.dv === 'string' && /^[a-z-]{1,24}$/.test(raw.dv) ? raw.dv : '',
   };
 }
 
@@ -211,12 +217,17 @@ export function normalizeSongCatalog(value) {
   if (raw.styles && typeof raw.styles === 'object') {
     for (const k of Object.keys(raw.styles)) { const label = _str(raw.styles[k], 60); if (label) styles[k] = label; }
   }
+  /** @type {Record<string, string>} */
+  const bases = {};
+  if (raw.bases && typeof raw.bases === 'object') {
+    for (const k of BASES) { const label = _str(raw.bases[k], 60); if (label) bases[k] = label; }
+  }
   const readings = (Array.isArray(raw.readings) ? raw.readings : [])
     .filter((r) => r && typeof r.key === 'string' && r.key)
     .map((r) => ({ key: _str(r.key, 240), song: isSongId(r.song) ? r.song : null, d: _num(r.d) }));
   return {
     schema: SONG_CATALOG_SCHEMA, version: _str(raw.version, 64), generated: _str(raw.generated, 64),
-    songs, families: Array.from(famById.values()), readings, styles, byId, famById, versions,
+    songs, families: Array.from(famById.values()), readings, styles, bases, byId, famById, versions,
   };
 }
 
@@ -573,40 +584,119 @@ export function songsForLetter(letterKey, opts) {
 }
 
 /**
- * The sorted sets the Songs hub offers as playlists (songs-sort, Corbin 2026-11-27: "if I want all the letters that
- * are spoken ... download that playlist"). They read only the catalog's own fields, so a corrected catalog fills them
- * with no app build. This is the one place that says what a set holds:
- *   words   the Letters' own words, sung: the verbatim gate (`vs`), sung, linked to a shown Letter (a song verbatim to
- *           the Bible is not the Letters' words);
- *   spoken  every song spoken rather than sung (`dl`), from a Letter or not.
+ * What a song's words are (catalog-schema.md `bs`, songs-sort 2026-11-27): one of BASES, or '' when the catalog does
+ * not say. An older catalog with no `bs` still names the songs the verbatim gate passed for a shown Letter as
+ * 'letter-words' (what "Hear it sung" already claims), and nothing else.
+ * @param {Song | null | undefined} song @returns {string}
  */
-export const SONG_SETS = Object.freeze(['words', 'spoken']);
+export function basisOf(song) {
+  if (!song) return '';
+  if (song.bs) return song.bs;
+  return isVerbatimSong(song) && song.src.k === 'letter' && _shown(song.src) ? 'letter-words' : '';
+}
 
-/** @param {string} name @param {Song} s @returns {boolean} */
-function _inSet(name, s) {
-  if (name === 'words') return isVerbatimSong(s) && s.dl === 'sung' && s.src.k === 'letter' && _shown(s.src);
-  return name === 'spoken' && s.dl === 'spoken';
+/** Spoken rather than sung: `dv` 'spoken-music' or 'spoken', else (an older catalog) `dl`. @param {Song} song */
+export function isSpokenSong(song) {
+  return song.dv ? song.dv.indexOf('spoken') === 0 : song.dl === 'spoken';
 }
 
 /**
- * The visible songs of one set, grouped by family in catalog order, each family's lead first: for `words` its
- * `vfeat` when that is in the set (the version "Hear it sung" plays), otherwise its featured order. [] for a set
- * this build does not know, or before the catalog loads.
+ * The sorted sets the Songs hub offers as playlists (songs-sort, Corbin 2026-11-27: "if I want all the letters that
+ * are spoken ... download that playlist"). They read only the catalog's own fields, so a corrected catalog fills them
+ * with no app build. This is the one place that says what a set holds:
+ *   words      the Letters' own words, sung (bs letter-words, not spoken)
+ *   spoken     every song spoken over music or plain, from a Letter or not
+ *   about      about one Letter, in the maker's own words (bs letter-inspired)
+ *   inspired   inspired by the Letters in general (bs inspired)
+ *   bible      Scripture's own words, or about a passage (bs bible-words, bible-inspired)
+ *   originals  the flock's own words (bs original)
+ *   prayers    the flock's prayers (bs prayer)
+ *   unsorted   nothing decided it yet (bs unsorted): never shown as any of the above
+ *   maker:<cr> one maker's credited songs
+ */
+export const SONG_SETS = Object.freeze(['words', 'spoken', 'about', 'inspired', 'bible', 'originals', 'prayers', 'unsorted']);
+/** @type {Record<string, string[]>} */
+const SET_BASES = { about: ['letter-inspired'], inspired: ['inspired'], bible: ['bible-words', 'bible-inspired'],
+  originals: ['original'], prayers: ['prayer'], unsorted: ['unsorted'] };
+const MAKER = 'maker:';
+
+/** Is this a set this build knows: one of SONG_SETS, or 'maker:<name>'? @param {unknown} name @returns {boolean} */
+export function isSongSet(name) {
+  return typeof name === 'string' && (SONG_SETS.indexOf(name) >= 0 || (name.indexOf(MAKER) === 0 && name.length > MAKER.length && name.length <= 90));
+}
+
+/** @param {string} name @param {Song} s @returns {boolean} */
+function _inSet(name, s) {
+  if (name === 'words') return basisOf(s) === 'letter-words' && !isSpokenSong(s);
+  if (name === 'spoken') return isSpokenSong(s);
+  if (name.indexOf(MAKER) === 0) return s.cr === name.slice(MAKER.length);
+  const bases = SET_BASES[name];
+  return !!bases && bases.indexOf(s.bs) >= 0;
+}
+
+/** A family's versions with its `vfeat` (the version "Hear it sung" plays) moved first when it is among them. */
+function _vfeatFirst(fam, list) {
+  const at = list.findIndex((s) => s.id === fam.vfeat);
+  return at > 0 ? [list[at]].concat(list.slice(0, at), list.slice(at + 1)) : list;
+}
+
+/**
+ * The visible songs of one set, grouped by family in catalog order, each family's lead first: its `vfeat` when
+ * that is in the set, otherwise its featured order. [] for a set this build does not know, or before the catalog loads.
  * @param {unknown} name @returns {Song[]}
  */
 export function songsInSet(name) {
-  if (typeof name !== 'string' || SONG_SETS.indexOf(name) < 0) return [];
+  if (!isSongSet(name)) return [];
+  const key = /** @type {string} */ (name);
   /** @type {Song[]} */
   const out = [];
   for (const fam of families()) {
-    let list = versionsOf(fam).filter((s) => _inSet(name, s));
-    if (name === 'words') {
-      const at = list.findIndex((s) => s.id === fam.vfeat);
-      if (at > 0) list = [list[at]].concat(list.slice(0, at), list.slice(at + 1));
-    }
-    for (const s of list) out.push(s);
+    for (const s of _vfeatFirst(fam, versionsOf(fam).filter((x) => _inSet(key, x)))) out.push(s);
   }
   return out;
+}
+
+/**
+ * The credited makers (`cr`, a consented handle) with how many songs (families) each has shown, most first.
+ * @returns {{ name: string, n: number }[]}
+ */
+export function songMakers() {
+  /** @type {Map<string, Set<string>>} */
+  const by = new Map();
+  for (const fam of families()) {
+    for (const s of versionsOf(fam)) {
+      if (!s.cr) continue;
+      const set = by.get(s.cr) || new Set();
+      set.add(fam.id);
+      by.set(s.cr, set);
+    }
+  }
+  return Array.from(by, ([name, fams]) => ({ name, n: fams.size }))
+    .sort((x, y) => y.n - x.n || x.name.localeCompare(y.name));
+}
+
+/**
+ * One volume's songs split by what their words are (the volume page's chips): 'words' the Letter's own words
+ * (sung or spoken), 'about' about the Letter in the maker's words; anything else gives every visible version.
+ * Grouped by family in catalog order, `vfeat` first.
+ * @param {unknown} col @param {unknown} split @returns {Song[]}
+ */
+export function songsInVolume(col, split) {
+  if (typeof col !== 'string' || !col) return [];
+  const want = split === 'words' ? 'letter-words' : split === 'about' ? 'letter-inspired' : '';
+  /** @type {Song[]} */
+  const out = [];
+  for (const fam of families()) {
+    if (fam.col !== col) continue;
+    const list = versionsOf(fam).filter((s) => !want || basisOf(s) === want);
+    for (const s of _vfeatFirst(fam, list)) out.push(s);
+  }
+  return out;
+}
+
+/** The catalog's own words for a basis (its `bases` table), or ''. @param {string} basis */
+export function basisLabel(basis) {
+  return (_catalog && _catalog.bases[basis]) || '';
 }
 
 /**
@@ -828,6 +918,12 @@ export const SongCatalog = {
   featuredOf,
   songsForLetter,
   songsInSet,
+  songsInVolume,
+  songMakers,
+  isSongSet,
+  basisOf,
+  basisLabel,
+  isSpokenSong,
   isVerbatimSong,
   songAlbumLabel,
   songAssetUrl,

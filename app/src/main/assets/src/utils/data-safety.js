@@ -773,6 +773,7 @@ export function mergeForRestore(name, live, snap, opts) {
         recent: _unionBy(arr(L.recent), arr(S.recent), (e) => e && e.key),
         saved: _unionBy(arr(L.saved), arr(S.saved), (e) => e && (e.key || e.url)),
       });
+      if (Array.isArray(L.songSets) || Array.isArray(S.songSets)) out.songSets = _unionBy(arr(L.songSets), arr(S.songSets), (e) => e && e.k);
       for (const k of ['songSaved', 'songRecent']) if (Array.isArray(L[k]) || Array.isArray(S[k])) out[k] = _unionBy(arr(L[k]), arr(S[k]), (e) => e && (e.key || e.id || e.url));
       for (const k of ['plays', 'completions']) if (typeof L[k] === 'number' || typeof S[k] === 'number') out[k] = Math.max(+L[k] || 0, +S[k] || 0);
       if (wiped && 'rate' in S) out.rate = S.rate;            // the reader's speed, not the default

@@ -3,7 +3,10 @@
    the two sets the Songs hub offers, read from the catalog's own fields (vs, dl, src) so a corrected catalog fills
    them with no app build. No count is fixed here beyond the fixture's own rows. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SongCatalog, adoptSongCatalog, songsInSet, SONG_SETS, _resetSongCatalogForTests } from './song-catalog.js';
+import {
+  SongCatalog, adoptSongCatalog, songsInSet, songsInVolume, songMakers, isSongSet, basisOf, basisLabel, SONG_SETS,
+  _resetSongCatalogForTests,
+} from './song-catalog.js';
 import { SONG_FIXTURE } from './song-catalog.fixture.js';
 
 const song = (o) => ({
@@ -40,9 +43,12 @@ const ids = (list) => list.map((s) => s.id);
 beforeEach(() => { _resetSongCatalogForTests(); });
 
 describe('songsInSet', () => {
-  it('names the two sets the hub offers', () => {
-    expect(SONG_SETS).toEqual(['words', 'spoken']);
+  it('names the sets the hub offers, and a maker\'s', () => {
+    expect(SONG_SETS).toEqual(['words', 'spoken', 'about', 'inspired', 'bible', 'originals', 'prayers', 'unsorted']);
     expect(SongCatalog.songsInSet).toBe(songsInSet);
+    expect(isSongSet('maker:Sky')).toBe(true);
+    expect(isSongSet('maker:')).toBe(false);
+    expect(isSongSet('shelf:inspired')).toBe(false);
   });
 
   it('words: only visible songs that sing a shown Letter\'s own words, the family\'s vfeat first', () => {
@@ -61,10 +67,86 @@ describe('songsInSet', () => {
     expect(ids(songsInSet('spoken'))).toEqual(['bbbbbbbbbbb1']);
   });
 
-  it('an unknown set, or no catalog yet, is empty', () => {
+  it('an unknown set, or no catalog yet, is empty; a catalog with no bs fills no basis set', () => {
     expect(songsInSet('words')).toEqual([]);
     adoptSongCatalog(EDGES);
     expect(songsInSet('inspired')).toEqual([]);
+    expect(songsInSet('unsorted')).toEqual([]);
+    expect(songsInSet('nonsense')).toEqual([]);
     expect(songsInSet(undefined)).toEqual([]);
+  });
+});
+
+/* songs-sort slice 2: the catalog's own basis (bs) and delivery (dv), catalog 2026-11-27.2157.2 on. */
+const SORTED = {
+  schema: 1, version: 'sets.2', generated: '', readings: [], styles: {},
+  bases: { 'letter-words': 'A Letter\'s own words', original: 'Flock originals', bogus: 'never read' },
+  songs: [
+    song({ id: 'a00000000001', f: 'w', bs: 'letter-words', dv: 'sung', src: { k: 'letter', id: 'one:a', c: 'h' }, cr: 'Sky' }),
+    song({ id: 'a00000000002', f: 'w', bs: 'letter-words', dv: 'spoken-music', dl: 'spoken', src: { k: 'letter', id: 'one:a', c: 'h' } }),
+    song({ id: 'a00000000003', f: 'w', bs: 'letter-inspired', dv: 'sung', src: { k: 'letter', id: 'one:a', c: 'h' }, cr: 'Sky' }),
+    song({ id: 'b00000000001', f: 'b', bs: 'bible-words', dv: 'sung', vs: true, src: { k: 'bible', id: 'john:1', c: 'h' } }),
+    song({ id: 'b00000000002', f: 'b', bs: 'bible-inspired', dv: 'sung' }),
+    song({ id: 'e00000000001', f: 'g', bs: 'inspired', dv: 'spoken-music', dl: 'spoken', cr: 'Ana' }),
+    song({ id: 'f00000000001', f: 'o', bs: 'original', dv: 'sung', cr: 'Ana' }),
+    song({ id: 'c00000000001', f: 'p', bs: 'prayer', dv: 'sung' }),
+    song({ id: 'd00000000001', f: 'u', bs: 'unsorted', dv: 'sung', vs: true, src: { k: 'letter', id: 'one:b', c: 'h' } }),
+    song({ id: 'ab0000000001', f: 'x', bs: 'made-up', dv: 'sung', hid: false }),
+    song({ id: 'ae0000000001', f: 'h', bs: 'original', dv: 'sung', hid: true, cr: 'Hidden' }),
+  ],
+  families: [
+    fam({ id: 'w', t: 'W', feat: 'a00000000001', n: 3, col: 'one', vfeat: 'a00000000001' }),
+    fam({ id: 'b', t: 'B', feat: 'b00000000001', n: 2, col: 'bible' }),
+    fam({ id: 'g', t: 'G', feat: 'e00000000001' }),
+    fam({ id: 'o', t: 'O', feat: 'f00000000001', col: 'originals' }),
+    fam({ id: 'p', t: 'P', feat: 'c00000000001', col: 'prayers' }),
+    fam({ id: 'u', t: 'U', feat: 'd00000000001', col: 'one' }),
+    fam({ id: 'x', t: 'X', feat: 'ab0000000001' }),
+    fam({ id: 'h', t: 'H', feat: 'ae0000000001', col: 'originals' }),
+  ],
+};
+
+describe('the sets on bs and dv', () => {
+  beforeEach(() => { adoptSongCatalog(SORTED); });
+
+  it('words is bs letter-words and not spoken; the vs gate alone no longer decides it', () => {
+    expect(ids(songsInSet('words'))).toEqual(['a00000000001']);
+  });
+
+  it('spoken is every dv spoken-*, whatever its basis', () => {
+    expect(ids(songsInSet('spoken'))).toEqual(['a00000000002', 'e00000000001']);
+  });
+
+  it('each basis set holds only its own basis; unsorted is never inspired', () => {
+    expect(ids(songsInSet('about'))).toEqual(['a00000000003']);
+    expect(ids(songsInSet('bible'))).toEqual(['b00000000001', 'b00000000002']);
+    expect(ids(songsInSet('inspired'))).toEqual(['e00000000001']);
+    expect(ids(songsInSet('originals'))).toEqual(['f00000000001']);
+    expect(ids(songsInSet('prayers'))).toEqual(['c00000000001']);
+    expect(ids(songsInSet('unsorted'))).toEqual(['d00000000001']);
+  });
+
+  it('a basis this build does not know is no basis', () => {
+    expect(basisOf(SongCatalog.songById('ab0000000001'))).toBe('');
+    for (const name of SONG_SETS) expect(ids(songsInSet(name))).not.toContain('ab0000000001');
+  });
+
+  it('makers: credited, visible songs counted by family, most first; a maker set holds their songs', () => {
+    expect(songMakers()).toEqual([{ name: 'Ana', n: 2 }, { name: 'Sky', n: 1 }]);
+    expect(ids(songsInSet('maker:Sky'))).toEqual(['a00000000001', 'a00000000003']);
+    expect(songsInSet('maker:Hidden')).toEqual([]);
+  });
+
+  it('a volume splits into the Letter\'s words (sung or spoken) and about the Letter', () => {
+    expect(ids(songsInVolume('one', 'words'))).toEqual(['a00000000001', 'a00000000002']);
+    expect(ids(songsInVolume('one', 'about'))).toEqual(['a00000000003']);
+    expect(ids(songsInVolume('one', 'all'))).toEqual(['a00000000001', 'a00000000002', 'a00000000003', 'd00000000001']);
+    expect(songsInVolume('', 'all')).toEqual([]);
+  });
+
+  it('basis words come from the catalog, only for a basis it knows', () => {
+    expect(basisLabel('letter-words')).toBe('A Letter\'s own words');
+    expect(basisLabel('bogus')).toBe('');
+    expect(basisLabel('prayer')).toBe('');
   });
 });

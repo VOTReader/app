@@ -1117,6 +1117,13 @@ describe('mergeForRestore: the stores no restore test reached yet (votreader-tes
     expect(lib).toMatchObject({ plays: 9, completions: 4 });
   });
 
+  it('audio library: kept playlists (songSets) union by key, this phone\'s choice first', () => {
+    const lib = mergeForRestore('vot-audio-library',
+      { songSets: [{ k: 'words', all: false, grow: false, at: 2 }] },
+      { songSets: [{ k: 'spoken', all: false, grow: true, at: 1 }, { k: 'words', all: true, grow: true, at: 1 }] });
+    expect(lib.songSets).toEqual([{ k: 'words', all: false, grow: false, at: 2 }, { k: 'spoken', all: false, grow: true, at: 1 }]);
+  });
+
   it('an unknown store: a flag either side set, an emptied list, plain values, and counters', () => {
     expect(mergeForRestore('vot-unknown-store', true, false)).toBe(true);
     expect(mergeForRestore('vot-unknown-store', [], [1, 2])).toEqual([1, 2]);

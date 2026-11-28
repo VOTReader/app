@@ -277,7 +277,7 @@ function libraryRecords(opts = {}) {
     'vot-note-default': { style: 'underline', color: 'green' },
     'vot-state': { theme: 'light', settings: { fontStyle: 'modern', fontScale: '1.1', translation: 'nkjv' }, tabs: [{ id: 't1', screen: 'home' }],
       activeTabIdx: 0, readItems: { 'v1:psalms:23': 2, 'volume-two:the-wide-path': 1 }, lastReadChapters: { psalms: 23 }, lastReadLetterMap: {}, activeReadKey: null },
-    'vot-audio-library': { v: 1, saved: [], recent: [], rate: 1.25, plays: 3, completions: 1, songSaved: [], songRecent: [], songKept: [] },
+    'vot-audio-library': { v: 1, saved: [], recent: [], rate: 1.25, plays: 3, completions: 1, songSaved: [], songRecent: [], songKept: [], songSets: [] },
     'vot-audio-positions': { v: 1, positions: { [POS_URL]: { t: 90, d: 600, at: T } } },
     'vot-welcomed': true, 'vot-about-seen': false, 'vot-garden-warning-acked': true, 'vot-ann-hint-dismissed': true, 'vot-tour-done': true,
   };

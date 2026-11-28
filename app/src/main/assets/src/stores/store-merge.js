@@ -496,6 +496,29 @@ function _mergeStringSet(b, o, t) {
   return unionStrings(o, t).filter((x) => !(B.has(x) && (!O.has(x) || !T.has(x))));
 }
 
+/**
+ * Kept playlists (audio library songSets), three ways by key: a set either tab kept stays, one either tab took off
+ * (it was in the base) goes, and a set both have takes the side that changed it since the base, else the later
+ * `at`. Newest first.
+ * @param {unknown} b @param {unknown} o @param {unknown} t @returns {any[]}
+ */
+function _mergeSongSets(b, o, t) {
+  /** @param {unknown} x @returns {Map<string, any>} */
+  const byKey = (x) => new Map(_arr(x).filter((r) => r && typeof r.k === 'string').map((r) => [r.k, r]));
+  const B = byKey(b), O = byKey(o), T = byKey(t);
+  /** @type {any[]} */
+  const out = [];
+  for (const k of new Set([...O.keys(), ...T.keys()])) {
+    const ob = O.get(k), th = T.get(k), was = B.get(k);
+    if (was && (!ob || !th)) continue;                       // taken off in one tab
+    if (!ob || !th) { out.push(ob || th); continue; }        // kept in one tab
+    if (was && !_changed(was, th)) out.push(ob);
+    else if (was && !_changed(was, ob)) out.push(th);
+    else out.push(_tally(ob.at) >= _tally(th.at) ? ob : th);
+  }
+  return out.sort((x, y) => _tally(y.at) - _tally(x.at));
+}
+
 /** One in-progress place: the side that touched it since the base, else the later touch. @param {any} b @param {any} o @param {any} t */
 function _progressMerge(b, o, t) {
   if (b !== undefined && b !== null) {
@@ -623,6 +646,7 @@ const AUDIO_RECENT_CAP = 30;
 const SONG_SAVED_CAP = 500;
 const SONG_RECENT_CAP = 30;
 const SONG_KEPT_CAP = 5000;
+const SONG_SETS_CAP = 200;    // audio-library-store's MAX_SONG_SETS
 const AUDIO_POSITIONS_CAP = 200;
 
 /** A recording's identity in the library: its release URL. @param {any} r @returns {string} */
@@ -694,6 +718,7 @@ export function mergeAudioLibraryStore(base, ours, theirs) {
     songSaved: _mergeStringSet(B.songSaved, O.songSaved, T.songSaved).slice(0, SONG_SAVED_CAP),
     songRecent: _mergeStringSet(B.songRecent, O.songRecent, T.songRecent).slice(0, SONG_RECENT_CAP),
     songKept: _mergeStringSet(B.songKept, O.songKept, T.songKept).slice(0, SONG_KEPT_CAP),
+    songSets: _mergeSongSets(B.songSets, O.songSets, T.songSets).slice(0, SONG_SETS_CAP),
   });
 }
 

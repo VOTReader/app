@@ -420,7 +420,7 @@ describe('h1104-16 — the listening library and the places in recordings', () =
   const U = (n) => 'https://github.com/VOTReader/votreader-assets/releases/download/audio-v1/track_' + n + '.mp3';
   const saved = (n, at) => ({ key: null, title: 'T' + n, sub: null, url: U(n), readerCode: 'wmb', partLabel: null, savedAt: at });
   const played = (n, at) => ({ ...saved(n, 0), playedAt: at });
-  const lib = (o) => ({ v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], ...o });
+  const lib = (o) => ({ v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [], ...o });
 
   it("library: no base, or nothing stored, keeps this tab's copy; in one tab, this tab's copy exactly", () => {
     const ours = lib({ saved: [saved(1, 5)], plays: 3 });

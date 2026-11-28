@@ -25,6 +25,8 @@ export const MAX_SAVED_SONGS = 500;
 export const MAX_RECENT_SONGS = 30;
 /** Songs kept on this phone (K1): every song the catalog holds, with room to grow. */
 export const MAX_KEPT_SONGS = 5000;
+/** Kept playlists (songs-sort slice 2): more than anyone keeps; the bound is for a hostile import. */
+export const MAX_SONG_SETS = 200;
 
 /**
  * @typedef {{
@@ -41,7 +43,8 @@ export const MAX_KEPT_SONGS = 5000;
 /** @typedef {SavedAudioTrack & { playedAt: number }} RecentAudioTrack */
 
 /**
- * @typedef {{ v: 1, saved: SavedAudioTrack[], recent: RecentAudioTrack[], rate: number, plays: number, completions: number, songSaved: string[], songRecent: string[], songKept: string[] }} AudioLibraryData
+ * @typedef {{ v: 1, saved: SavedAudioTrack[], recent: RecentAudioTrack[], rate: number, plays: number, completions: number, songSaved: string[], songRecent: string[], songKept: string[], songSets: SongSetKept[] }} AudioLibraryData
+ * @typedef {{ k: string, all: boolean, grow: boolean, at: number }} SongSetKept
  */
 
 /** Lifetime counters are monotonic and bounded — one ceiling for both. */
@@ -63,7 +66,34 @@ function _empty() {
   // `songKept` (2026-09-25, K1): the ids of the songs kept on this phone, newest
   // first. Only the LIST travels in the backup; the bytes live in the
   // offline-songs store, which no backup carries, so a restore offers them again.
-  return { v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [] };
+  // `songSets` (2026-11-27, songs-sort slice 2): the sorted sets kept as playlists, newest first, each by its key
+  // ('words', 'maker:<name>', 'col:<vol>:words' ...) with the keeper's two choices: every version or one of each
+  // (`all`), and keep its new songs as they join (`grow`). Additive to v1: an older record has none.
+  return { v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [] };
+}
+
+/** A kept playlist's key: 1-120 characters, no control characters. @param {unknown} k @returns {k is string} */
+function _setKey(k) {
+  // eslint-disable-next-line no-control-regex
+  return typeof k === 'string' && k.length > 0 && k.length <= 120 && !/[\u0000-\u001f\u007f]/.test(k);
+}
+
+/**
+ * Stored or imported kept playlists: valid rows only, the first of a key wins, flags only when literally true.
+ * @param {unknown} value @returns {SongSetKept[]}
+ */
+function _songSets(value) {
+  /** @type {SongSetKept[]} */
+  const out = [];
+  const seen = new Set();
+  for (const row of Array.isArray(value) ? value : []) {
+    if (!row || typeof row !== 'object' || !_setKey(row.k) || seen.has(row.k)) continue;
+    seen.add(row.k);
+    const at = Number(row.at);
+    out.push({ k: row.k, all: row.all === true, grow: row.grow === true, at: Number.isFinite(at) && at > 0 ? at : 0 });
+    if (out.length >= MAX_SONG_SETS) break;
+  }
+  return out;
 }
 
 /**
@@ -174,6 +204,7 @@ export function normalizeAudioLibrary(value) {
     songSaved: _songIds(raw.songSaved, MAX_SAVED_SONGS),
     songRecent: _songIds(raw.songRecent, MAX_RECENT_SONGS),
     songKept: _songIds(raw.songKept, MAX_KEPT_SONGS),
+    songSets: _songSets(raw.songSets),
   };
 }
 
@@ -555,6 +586,40 @@ export const AudioLibraryStore = extendStore(
       this._cache = data;
       this._save();
       this._bump();
+    },
+
+    /** The sorted sets kept as playlists, newest first (copies). @returns {SongSetKept[]} */
+    songSets() { return _readView(this).songSets.map((x) => ({ ...x })); },
+
+    /**
+     * Keep a sorted set as a playlist (or change its choices): to the top, stamped now. The songs themselves are
+     * song-keep's to fetch; this is the record the Kept list names and the backup carries.
+     * @param {unknown} k @param {{ all?: boolean, grow?: boolean }} [opts] @returns {boolean} false for a bad key
+     */
+    setSongSet(k, opts) {
+      if (!_setKey(k)) return false;
+      const row = { k, all: !!(opts && opts.all === true), grow: !!(opts && opts.grow === true), at: Date.now() };
+      if (this._shouldDefer('setSongSet', k, opts)) return true;
+      const data = _writeableData(this);
+      data.songSets = [row].concat(data.songSets.filter((x) => x.k !== k)).slice(0, MAX_SONG_SETS);
+      this._cache = data;
+      this._save();
+      this._bump();
+      return true;
+    },
+
+    /** Forget a kept playlist (its songs stay on the phone). @param {unknown} k @returns {boolean} whether it was there */
+    removeSongSet(k) {
+      if (!_setKey(k) || !_readView(this).songSets.some((x) => x.k === k)) return false;
+      if (this._shouldDefer('removeSongSet', k)) return true;
+      const data = _writeableData(this);
+      const rest = data.songSets.filter((x) => x.k !== k);
+      if (rest.length === data.songSets.length) return false;
+      data.songSets = rest;
+      this._cache = data;
+      this._save();
+      this._bump();
+      return true;
     },
 
     /** @param {unknown} rate @returns {number} */

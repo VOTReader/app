@@ -40,7 +40,7 @@ afterEach(async () => { if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync
 
 describe('AudioLibraryStore — normalized metadata', () => {
   it('starts with a conservative empty library and normal playback speed', () => {
-    expect(AudioLibraryStore.get()).toEqual({ v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [] });
+    expect(AudioLibraryStore.get()).toEqual({ v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [] });
   });
 
   it('recordPlayed keeps the recent shelf without crediting a lifetime play', () => {
@@ -162,7 +162,7 @@ describe('normalizeAudioLibrary — import boundary', () => {
       recent: [{ ...track(2), url: 'javascript:alert(1)', playedAt: 30 }],
       rate: 2,
     });
-    expect(data).toEqual({ v: 1, saved: [], recent: [], rate: 2, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [] });
+    expect(data).toEqual({ v: 1, saved: [], recent: [], rate: 2, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [] });
   });
 
   it('bounds an imported plays counter', () => {
@@ -487,7 +487,7 @@ describe('AudioLibraryStore — guards and junk input (tests-7 item 8)', () => {
   const song = (n) => ({ key: 'song:' + sid(n), title: 'Song ' + n, sub: null, url: 'https://votreader.github.io/songs-1/' + sid(n) + '.mp3', readerCode: '', partLabel: 'Pop' });
 
   it('normalizeAudioLibrary answers the empty library for anything that is not a record', () => {
-    const empty = { v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [] };
+    const empty = { v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [] };
     expect(normalizeAudioLibrary(null)).toEqual(empty);
     expect(normalizeAudioLibrary('a library, honest')).toEqual(empty);
     expect(normalizeAudioLibrary([track(1)])).toEqual(empty);
