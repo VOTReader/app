@@ -370,13 +370,14 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const starred = !!(library && starTrack && typeof library.isSaved === 'function' && library.isSaved(starTrack));
               const name = item.title || label;
               const toggleStar = () => { if (starTrack) toggleSavedRecording(library, starTrack); };
-              // The menu (au-rowmenu): Play next, Add to the end of Up next, Save, Open the letter; a letter read by
-              // more than one voice offers the others here, a Bible book its chapters. No download: Downloads has it.
+              // The menu (au-rowmenu): Open the letter first (walk #17: it sat fifth), Play next, Add to the end of Up
+              // next, Save; a letter read by more than one voice offers the others here, a Bible book its chapters.
               const queued = unavailable ? [] : queueMenuItems({ tracks: plays, name });
               sheets[item.id] = {
                 title: name,
                 sub: [label, !bible && item.num ? Noun + ' ' + item.num : null, reader, length].filter(Boolean).join(' · '),
                 actions: [
+                  ...(opensText ? [{ id: 'open', icon: 'book', label: 'Open the ' + noun, onSelect: openText }] : []),
                   ...queued.map((q) => ({ id: q.id, icon: q.id === 'next' ? 'next' : 'plus', label: q.id === 'queue' ? 'Add to the end of Up next' : q.text, onSelect: q.onSelect })),
                   ...(starTrack ? [{ id: 'save', icon: 'star', label: starred ? 'Remove from Saved' : 'Save', onSelect: toggleStar }] : []),
                   ...renditions.filter((/** @type {any} */ r) => r !== reading).map((/** @type {any} */ r) => ({
@@ -385,14 +386,14 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                   })),
                   ...(chapters ? [{ id: 'chapters', icon: 'list', label: chaptersOpen ? 'Hide the chapters' : 'Show the ' + chapters.length + ' chapters',
                     onSelect: () => setOpenChapters(chaptersOpen ? null : item.id) }] : []),
-                  ...(opensText ? [{ id: 'open', icon: 'book', label: 'Open the ' + noun, onSelect: openText }] : []),
                 ],
               };
               return (
                 <React.Fragment key={item.id}>
                   <ListRow
                     className={'listen-rec' + (unavailable ? ' is-unavailable' : '') + (chapters ? ' listen-book' : '') + (chaptersOpen ? ' is-open' : '')}
-                    onClick={chapters ? () => setOpenChapters(chaptersOpen ? null : item.id) : undefined} chevron={!!chapters}
+                    // A book opens its chapters; a letter's title plays it, as Up next's rows do (walk #17).
+                    onClick={chapters ? () => setOpenChapters(chaptersOpen ? null : item.id) : unavailable ? undefined : () => playFrom(item)} chevron={!!chapters}
                     ariaLabel={chapters ? (chaptersOpen ? 'Hide the chapters of ' : 'Show the chapters of ') + name : undefined}
                     current={isCurrent}
                     lead={<RowPlay label={(rowPlaying ? 'Pause ' : 'Play ') + (item.title || 'this recording')} playing={rowPlaying} onClick={() => playFrom(item)} />}

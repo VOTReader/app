@@ -128,18 +128,28 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
     expect(AudioPlayer.getState().qi).toBe(0);
   });
 
+  it('tapping a row\'s title plays it, as its Play does (walk #17: the title did nothing)', () => {
+    renderScreen('one');
+    const row = [...document.querySelectorAll('.listen-rec')].find((r) => r.querySelector('.ui-row-title')?.textContent.endsWith('Letter C'));
+    const main = row.querySelector('button.ui-row-main');
+    expect(main).toBeTruthy();
+    fireEvent.click(main);
+    expect(queueUrls()).toEqual([URL_OF('idC1'), URL_OF('idC2')]);
+    expect(row.querySelector('.ui-row-chev')).toBeNull();
+  });
+
   it('Play all queues the whole source from its first recording', () => {
     renderScreen('one');
     fireEvent.click(screen.getByRole('button', { name: /Play all/ }));
     expect(queueUrls()).toEqual([URL_OF('idA'), URL_OF('idC1'), URL_OF('idC2')]);
   });
 
-  it('the row menu is a sheet: Play next, Add to the end of Up next, Save, the other voice, Open the letter', () => {
+  it('the row menu is a sheet: Open the letter first (walk #17), Play next, Add to the end of Up next, Save, the other voice', () => {
     renderScreen('one');
     openMenu('Letter C');
     expect(screen.getByRole('dialog', { name: 'Letter C' })).toBeTruthy();
     expect(document.querySelector('.ui-sheet-sub').textContent).toBe('Volume One · Letter 3 · Read by Timothy');
-    expect(sheetRows()).toEqual(['Play next', 'Add to the end of Up next', 'Save', 'Play in another voice: Text-to-speech', 'Open the letter']);
+    expect(sheetRows()).toEqual(['Open the letter', 'Play next', 'Add to the end of Up next', 'Save', 'Play in another voice: Text-to-speech']);
     pick('Play in another voice');
     expect(queueUrls()).toEqual([URL_OF('idC1v'), URL_OF('idC2v')]);
     expect(screen.queryByRole('dialog')).toBeNull();
