@@ -1045,3 +1045,14 @@ describe('app.css — New notebook keeps Create on the sheet', () => {
     expect(f).toMatch(/min-width:\s*0/);
   });
 });
+
+/* intuit-fix-180 (hub 04:33): at 180% the Garden's "Page 1 of 209" pill pushed Zoom out to a sliver at the screen's
+   edge and Zoom in off it. From the large-text step the bar wraps: page controls, then the zoom pair centred under. */
+describe('app.css — the Garden bar keeps both zoom buttons on screen at large text', () => {
+  it('wraps, and the spacer becomes a line break', () => {
+    const bar = ruleBlock(CSS, '.vot-large-text .garden-ctl {');
+    expect(bar).toMatch(/flex-wrap:\s*wrap/);
+    expect(bar).toMatch(/justify-content:\s*center/);
+    expect(ruleBlock(CSS, '.vot-large-text .garden-ctl-gap {')).toMatch(/flex:\s*0 0 100%/);
+  });
+});
