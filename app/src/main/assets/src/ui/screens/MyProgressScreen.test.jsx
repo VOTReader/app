@@ -298,7 +298,7 @@ describe('MyProgressScreen — journaling section', () => {
     ] });
     const { container } = renderScreen();
     await flush();
-    expect(fact(container, 'Voice memos')).toBe('4 min');
+    expect(fact(container, 'Voice notes')).toBe('4 min');
   });
 
   it('omits the voice-memo row entirely at 0 minutes', async () => {
@@ -306,7 +306,7 @@ describe('MyProgressScreen — journaling section', () => {
     const { container } = renderScreen({ historyCount: 1 });
     await flush();
     expect(container.textContent).toContain('Words written');
-    expect(container.textContent).not.toContain('Voice memos');
+    expect(container.textContent).not.toContain('Voice notes');
   });
 
   it('hides the written-words row (not the section) when the word counter and media store are absent', () => {

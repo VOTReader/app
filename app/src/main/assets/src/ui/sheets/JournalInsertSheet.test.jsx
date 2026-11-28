@@ -79,7 +79,7 @@ describe('menu → direct block emission', () => {
     const onRecordAudio = vi.fn();
     const { onClose, onInsertBlock } = mountSheet({ onInsertImage, onRecordAudio });
     fireEvent.click(screen.getByText('Photo'));
-    fireEvent.click(screen.getByText('Voice recording'));
+    fireEvent.click(screen.getByText('Voice note'));
     expect(onInsertImage).toHaveBeenCalled();
     expect(onRecordAudio).toHaveBeenCalled();
     expect(onInsertBlock).not.toHaveBeenCalled();
@@ -233,7 +233,7 @@ describe('journal drill — entry → block picker', () => {
     const { onInsertBlock } = mountSheet();
     fireEvent.click(screen.getByText('Journal entry'));
     fireEvent.click(screen.getByText('Morning Entry'));
-    fireEvent.click(screen.getByText(/— sunrise/)); // describeBlock: "[Image] — sunrise"
+    fireEvent.click(screen.getByText(/— sunrise/)); // describeBlock: "[Photo] — sunrise"
     const block = onInsertBlock.mock.calls[0][0];
     expect(block.type).toBe('image');
     expect(block.mediaId).toBe('m9');

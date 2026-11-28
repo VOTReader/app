@@ -22,14 +22,14 @@ describe('BackupCounts (data-2)', () => {
     expect(rows(container)).toEqual([
       ['', 'Backup', 'This phone'],
       ['Notes', '0', '6'], ['Highlights', '0', '55'], ['Journal entries', '0', '4'], ['Bookmarks', '1', '2'],
-      ['Photos and recordings', '0', '3'],
+      ['Photos and voice notes', '0', '3'],
     ]);
   });
 
   it('without it (the backup check sheet) one column, as before, plus the media line', () => {
     const { container } = render(<BackupCounts s={{ ...file, mediaCount: 7 }} />);
     expect(container.querySelector('.ws3-counts').className).not.toContain('has-here');
-    expect(rows(container)[4]).toEqual(['Photos and recordings', '7']);
+    expect(rows(container)[4]).toEqual(['Photos and voice notes', '7']);
     expect(rows(container)).toHaveLength(5);
   });
 });
@@ -44,19 +44,19 @@ describe('BackupCounts: the kinds past the first four (data-7)', () => {
     expect(rows(container)).toEqual([
       ['Notes', '0'], ['Highlights', '0'], ['Journal entries', '0'], ['Bookmarks', '0'],
       ['Links', '3'], ['Notebooks', '1'], ['Reading plans', '1'], ['Marked read', '4'],
-      ['Photos and recordings', '0'],
+      ['Photos and voice notes', '0'],
     ]);
   });
 
   it('beside this phone: a kind only the phone holds still gets its row, so a reader sees what goes', () => {
     const { container } = render(<BackupCounts s={{ ...four, links: 0, plans: 0, notebooks: 0, readMarks: 0 }}
       here={{ ...four, links: 0, plans: 2, notebooks: 0, readMarks: 627 }} />);
-    expect(rows(container).slice(5)).toEqual([['Reading plans', '0', '2'], ['Marked read', '0', '627'], ['Photos and recordings', '0', '0']]);
+    expect(rows(container).slice(5)).toEqual([['Reading plans', '0', '2'], ['Marked read', '0', '627'], ['Photos and voice notes', '0', '0']]);
   });
 
   it('an old summary without those fields (or a phone count that failed) shows the first rows only, and no crash', () => {
     const { container } = render(<BackupCounts s={four} here={{}} />);
-    expect(rows(container).map((r) => r[0])).toEqual(['', 'Notes', 'Highlights', 'Journal entries', 'Bookmarks', 'Photos and recordings']);
+    expect(rows(container).map((r) => r[0])).toEqual(['', 'Notes', 'Highlights', 'Journal entries', 'Bookmarks', 'Photos and voice notes']);
   });
 });
 
@@ -72,7 +72,7 @@ describe('BackupCounts: a dash for a kind the file does not carry', () => {
       ['', 'Backup', 'This phone'],
       ['Notes', '0', '6'], ['Highlights', '–', '55'], ['Journal entries', '–', '4'], ['Bookmarks', '–', '2'],
       ['Links', '1', '0'], ['Marked read', '–', '627'],
-      ['Photos and recordings', '–', '3'],
+      ['Photos and voice notes', '–', '3'],
     ]);
     const dash = [...container.querySelectorAll('.ws3-count-n')].find((x) => vis(x) === '–');
     expect(spoken(dash)).toBe('Not in this backup');
@@ -81,7 +81,7 @@ describe('BackupCounts: a dash for a kind the file does not carry', () => {
   it('the check sheet (one column) shows the same dashes', () => {
     const { container } = render(<BackupCounts s={sum({ stores: { 'vot-bookmarks': [] }, media: [] })} />);
     expect(rows(container)).toEqual([
-      ['Notes', '–'], ['Highlights', '–'], ['Journal entries', '–'], ['Bookmarks', '0'], ['Photos and recordings', '0'],
+      ['Notes', '–'], ['Highlights', '–'], ['Journal entries', '–'], ['Bookmarks', '0'], ['Photos and voice notes', '0'],
     ]);
   });
 

@@ -1,0 +1,48 @@
+/* intuit-fix #70: the journal named one thing five ways: photo / image, voice / voice memo / voice recording.
+   A reader now meets "photo" and "voice note" everywhere the app speaks of them. */
+import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JournalHelpers } from './journal-helpers.js';
+
+vi.mock('./scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; }, get findEntryContext() { return /** @type {any} */ (globalThis).findEntryContext; } }; });
+vi.mock('../stores/note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return /** @type {any} */ (globalThis).NoteStore; } }; });
+
+const img = { id: 'i', type: 'image', mediaId: 'm1', caption: '' };
+const voice = { id: 'a', type: 'audio', mediaId: 'm2', caption: '', duration: 42 };
+
+describe('journal helpers say photo and voice note (intuit-fix #70)', () => {
+  it('an entry of only a photo or only a voice note previews as one', () => {
+    expect(JournalHelpers.previewText({ blocks: [img] }, 160)).toBe('[Photo]');
+    expect(JournalHelpers.previewText({ blocks: [voice] }, 160)).toBe('[Voice note]');
+  });
+  it('the attachment line counts photos and voice notes', () => {
+    const labels = JournalHelpers.attachmentSummary({ blocks: [img, img, voice] }).map((x) => x.label);
+    expect(labels).toContain('2 photos');
+    expect(labels.join(' ')).not.toMatch(/image|memo/i);
+    expect(JournalHelpers.attachmentSummary({ blocks: [img] }).map((x) => x.label)).toContain('1 photo');
+    expect(JournalHelpers.attachmentSummary({ blocks: [voice] }).map((x) => x.label)).toEqual(['Voice note · 0:42']);
+    expect(JournalHelpers.attachmentSummary({ blocks: [voice, voice] }).map((x) => x.label)).toEqual(['2 voice notes']);
+  });
+  it('the block picker describes them the same way', () => {
+    expect(JournalHelpers.describeBlock(img)).toBe('[Photo]');
+    expect(JournalHelpers.describeBlock(voice)).toBe('[Voice note · 0:42]');
+  });
+});
+
+describe('no journal screen still says voice memo, voice recording or image (intuit-fix #70)', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const FILES = ['../ui/screens/JournalEditorScreen.jsx', '../ui/screens/JournalViewerScreen.jsx', '../ui/screens/JournalHubScreen.jsx',
+    '../ui/sheets/JournalInsertSheet.jsx', '../ui/sheets/JournalRecordingSheet.jsx', '../ui/screens/MyProgressScreen.jsx',
+    '../ui/screens/AboutScreen.jsx', '../ui/screens/SettingsScreen.jsx', './journal-helpers.js'];
+  const OLD = /[Vv]oice memo|[Vv]oice [Rr]ecording|Image removed|'\[Image\]'|' image' :|'Image'|Photos and recordings/;
+  for (const f of FILES) {
+    it(f, () => {
+      const said = readFileSync(resolve(here, f), 'utf8').split('\n')
+        .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).map((l) => l.replace(/\/\/.*$/, ''))
+        .filter((l) => OLD.test(l));
+      expect(said).toEqual([]);
+    });
+  }
+});

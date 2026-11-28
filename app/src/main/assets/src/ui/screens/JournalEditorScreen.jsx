@@ -141,7 +141,7 @@ var JRN_NEW_ENTRY_STATS_KEY = 'vot-journal-new-entry-stats';
 
 /* True when a block list carries any user content: non-empty text/cite on a
    text block, or ANY non-text block (image, audio, card, divider — an entry
-   that is only a voice memo is content). The default single empty paragraph
+   that is only a voice note is content). The default single empty paragraph
    is NOT content. Shared by the first-save stats trigger and prune-on-exit. */
 function _blocksHaveContent(blocks) {
   var arr = Array.isArray(blocks) ? blocks : [];
@@ -659,8 +659,8 @@ export function JournalEditorScreen(props) {
           _maybeRecordNewEntryStats(eid, titleRef.current, back);
         }
       };
-      var label = removed.type === 'audio' ? 'Voice memo removed.'
-        : removed.type === 'image' ? 'Image removed.' : 'Block deleted.';
+      var label = removed.type === 'audio' ? 'Voice note removed.'
+        : removed.type === 'image' ? 'Photo removed.' : 'Block deleted.';
       showToast({
         // ds5 L2.7: its own id. A tab close's Undo (use-tab-actions) shares the look, not the toast:
         // one id let either replace the other's button mid-window.
@@ -1418,7 +1418,7 @@ export function JournalEditorScreen(props) {
             type="text"
             className="jrn-img-caption jrn-aud-caption-input"
             placeholder="Caption (optional)"
-            aria-label="Voice memo caption"
+            aria-label="Voice note caption"
             value={b.caption || ''}
             onChange={function(e) { patchBlock(idx, { caption: e.target.value }); }}
             onBlur={function() { commitSave(); }}

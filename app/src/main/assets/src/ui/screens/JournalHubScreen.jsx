@@ -187,7 +187,7 @@ export function JournalHubScreen(props) {
   function renderCard(entry) {
     var title = JournalHelpers.entryDisplayTitle(entry);
     var preview = JournalHelpers.previewText(entry, 160);
-    // An untitled entry takes its title from this same preview: say it once ("[Voice recording]", a short note). A
+    // An untitled entry takes its title from this same preview: say it once ("[Voice note]", a short note). A
     // longer note's title is its first words cut short ("Grace for today and…"): the preview goes on from there.
     if (preview && title && !(entry.title && entry.title.trim())) {
       // A title that shows the whole text (a short note, even one ending in its own "…") leaves nothing to preview.
@@ -327,7 +327,7 @@ export function JournalHubScreen(props) {
               action={{ label: 'All entries', onClick: function() { setTab('all'); } }} />
           ) : (
             <EmptyState icon="journal" title="No entries yet"
-              text="Write what you are learning; an entry can hold letters, bookmarks, photos and voice recordings."
+              text="Write what you are learning; an entry can hold letters, bookmarks, photos and voice notes."
               action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
           )
         ) : (

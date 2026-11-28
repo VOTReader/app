@@ -363,7 +363,7 @@ export function JournalRecordingSheet({ onSave, onClose }) {
          over the ceiling and empty, deliberately — so from the read alone "your
          recording held nothing" and "your recording is missing" are the same
          value, and they are very different things to tell someone about their own
-         voice memo. The listing carries the distinction in one direction only: a
+         voice note. The listing carries the distinction in one direction only: a
          zero-byte file is LISTED, with "size": 0, while a swept one is absent.
          That asymmetry is why a zero-byte memo is listed at all.
 
@@ -998,7 +998,7 @@ export function JournalRecordingSheet({ onSave, onClose }) {
     <div className="note-sheet-overlay" onClick={function(e) { if (e.target === e.currentTarget) requestDiscard(); }}>
       <div className="note-sheet jrn-rec-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="journal-recording-title" onClick={function(e) { e.stopPropagation(); }}>
         <div className="note-sheet-header">
-          <span className="note-sheet-title" id="journal-recording-title" style={{ flex: 1 }}>{stage === 'preview' ? 'Review recording' : 'Voice recording'}</span>
+          <span className="note-sheet-title" id="journal-recording-title" style={{ flex: 1 }}>{stage === 'preview' ? 'Review voice note' : 'Record a voice note'}</span>
         </div>
         {renderContent()}
       </div>

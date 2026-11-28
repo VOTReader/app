@@ -158,8 +158,8 @@ export var JournalHelpers = (function() {
     // No prose blocks — describe embeds
     for (var j = 0; j < blocks.length; j++) {
       var b2 = blocks[j];
-      if (b2.type === 'image') return '[Image]';
-      if (b2.type === 'audio') return '[Voice recording]';
+      if (b2.type === 'image') return '[Photo]';   // intuit-fix #70: photo and voice note, everywhere
+      if (b2.type === 'audio') return '[Voice note]';
       if (b2.type === 'letter-card') {
         var ctx = (typeof findEntryContext === 'function') ? findEntryContext(b2.letterId, 'letter') : null;
         return ctx && ctx.title ? '[Letter: ' + ctx.title + ']' : '[Letter]';
@@ -271,8 +271,8 @@ export var JournalHelpers = (function() {
     if (counts.verse) out.push({ kind: 'verse', label: counts.verse + (counts.verse === 1 ? ' scripture' : ' scriptures') });
     if (counts.bookmark) out.push({ kind: 'bookmark', label: counts.bookmark + (counts.bookmark === 1 ? ' bookmark' : ' bookmarks') });
     if (counts.note) out.push({ kind: 'note', label: counts.note + (counts.note === 1 ? ' note' : ' notes') });
-    if (counts.image) out.push({ kind: 'image', label: counts.image + (counts.image === 1 ? ' image' : ' images') });
-    if (counts.audio) out.push({ kind: 'audio', label: 'Voice · ' + (counts.audio > 1 ? counts.audio + ' clips' : (blocks.find(function(b){return b.type==='audio';})?.duration ? formatDuration(blocks.find(function(b){return b.type==='audio';}).duration) : 'memo')) });
+    if (counts.image) out.push({ kind: 'image', label: counts.image + (counts.image === 1 ? ' photo' : ' photos') });
+    if (counts.audio) { var a1 = blocks.find(function(b){return b.type==='audio';}); out.push({ kind: 'audio', label: counts.audio > 1 ? counts.audio + ' voice notes' : 'Voice note' + (a1 && a1.duration ? ' · ' + formatDuration(a1.duration) : '') }); }
     if (counts.journal) out.push({ kind: 'journal', label: counts.journal + (counts.journal === 1 ? ' link' : ' links') });
     return out;
   }
@@ -386,12 +386,12 @@ export var JournalHelpers = (function() {
   }
 
   /* For the block-picker UI: produce a short label describing a block
-     ("Image", "Voice memo · 0:42", first 60 chars of text, etc.). */
+     ("[Photo]", "[Voice note · 0:42]", first 60 chars of text, etc.). */
   function describeBlock(block) {
     if (!block) return '';
     switch (block.type) {
-      case 'image':         return '[Image]' + (block.caption ? ' — ' + block.caption : '');
-      case 'audio':         return '[Voice memo' + (block.duration ? ' · ' + formatDuration(block.duration) : '') + ']' + (block.caption ? ' — ' + block.caption : '');
+      case 'image':         return '[Photo]' + (block.caption ? ' — ' + block.caption : '');
+      case 'audio':         return '[Voice note' + (block.duration ? ' · ' + formatDuration(block.duration) : '') + ']' + (block.caption ? ' — ' + block.caption : '');
       case 'p':
       case 'h2':            {
         var t = (block.text || '').replace(/\{\{ref:([^}]+)\}\}/g, '$1').replace(/\[\[(letter|bookmark|journal):[^\]]+\]\]/g, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/_(.+?)_/g, '$1').replace(/\s+/g, ' ').trim();

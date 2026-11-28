@@ -650,7 +650,7 @@ describe('JournalEditorScreen — P1-7: blank entries prune on exit', () => {
   it('a voice memo takes a caption, saved with the block', () => {
     const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('audio', { mediaId: 'm_1', duration: 3 })] });
     const { getByLabelText, unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
-    const field = getByLabelText('Voice memo caption');
+    const field = getByLabelText('Voice note caption');
     fireEvent.change(field, { target: { value: 'Morning walk' } });
     fireEvent.blur(field);
     unmount();

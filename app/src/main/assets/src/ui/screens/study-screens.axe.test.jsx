@@ -611,7 +611,7 @@ describe('axe — JournalRecordingSheet', () => {
       nativeListRecordings: () => '[]', nativeRecordCancel: noop, nativeRecordStop: noop, nativeDeleteRecording: noop,
     });
     render(<JournalRecordingSheet onSave={noop} onClose={noop} />);
-    const dialog = screen.getByRole('dialog', { name: 'Voice recording' });
+    const dialog = screen.getByRole('dialog', { name: 'Record a voice note' });
     expect(await seriousViolations(dialog)).toEqual([]);
     expect(within(dialog).getByRole('status').textContent).toMatch(/microphone/i);
   });

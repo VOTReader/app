@@ -314,7 +314,7 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     // id-datasafe 156: the CRC covers the manifest (every record); media frames are only
     // walked to their declared lengths, so say what was checked and no more.
     tail = s.mediaCount
-      ? 'Checksum passed: your records read back intact. Photos and voice memos were checked for size, not content.'
+      ? 'Checksum passed: your records read back intact. Photos and voice notes were checked for size, not content.'
       : 'Checksum passed: your records read back intact.';
   } else if (integrity === 'absent') {
     tail = 'Contents read back correctly. (No checksum — this backup predates integrity checksums; your next Export will include one.)';

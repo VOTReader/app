@@ -480,7 +480,7 @@ export function JournalAudioBlock(props) {
         if (err && err.name === 'AbortError') return;
         console.warn('journal memo: play failed', mediaId, err);
         if (typeof showToast === 'function') {
-          showToast({ id: 'vot-toast-memo-play', className: 'vot-toast', text: 'This voice memo can’t be played on this device.', ariaLive: 'assertive' });
+          showToast({ id: 'vot-toast-memo-play', className: 'vot-toast', text: 'This voice note can’t be played on this device.', ariaLive: 'assertive' });
         }
       });
     }
@@ -602,7 +602,7 @@ export function JournalAudioBlock(props) {
         {editable && confirming ? (
           <ConfirmStrip
             className="jrn-aud-confirm"
-            question="Remove this voice memo?"
+            question="Remove this voice note?"
             yesLabel="Yes, remove"
             onCancel={props.onCancelDelete}
             onConfirm={props.onConfirmDelete}
@@ -611,7 +611,7 @@ export function JournalAudioBlock(props) {
           <>
             <div className="jrn-aud-body">
               <div className="jrn-aud-meta">
-                <span>{caption || 'Voice memo'}</span>
+                <span>{caption || 'Voice note'}</span>
               </div>
               <div className="jrn-aud-missing">Recording missing</div>
             </div>
@@ -632,7 +632,7 @@ export function JournalAudioBlock(props) {
       {editable && confirming ? (
         <ConfirmStrip
           className="jrn-aud-confirm"
-          question="Remove this voice memo?"
+          question="Remove this voice note?"
           yesLabel="Yes, remove"
           onCancel={props.onCancelDelete}
           onConfirm={props.onConfirmDelete}
@@ -667,7 +667,7 @@ export function JournalAudioBlock(props) {
               {bars}
             </div>
             <div className="jrn-aud-meta">
-              <span>{caption || 'Voice memo'}</span>
+              <span>{caption || 'Voice note'}</span>
               <span>{timeStr}</span>
             </div>
           </div>

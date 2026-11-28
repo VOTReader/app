@@ -49,13 +49,13 @@ const card = (container, title) => Array.from(container.querySelectorAll('.jrn-c
   .find((c) => c.querySelector('.jrn-card-title').textContent === title);
 
 describe('a journal card says its words once', () => {
-  it('a recording with no title: the title says "[Voice recording]" and no preview repeats it', () => {
+  it('a recording with no title: the title says "[Voice note]" and no preview repeats it', () => {
     const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
-    const c = card(container, '[Voice recording]');
+    const c = card(container, '[Voice note]');
     expect(c).toBeTruthy();
     expect(c.querySelector('.jrn-card-preview')).toBeNull();
-    expect(c.textContent.split('[Voice recording]').length - 1).toBe(1);
-    expect(c.querySelector('.jrn-card-attachments').textContent).toBe('Voice · 0:42');
+    expect(c.textContent.split('[Voice note]').length - 1).toBe(1);
+    expect(c.querySelector('.jrn-card-attachments').textContent).toBe('Voice note · 0:42');
   });
   it('a short untitled note shows its words once; a titled one keeps its preview', () => {
     const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);

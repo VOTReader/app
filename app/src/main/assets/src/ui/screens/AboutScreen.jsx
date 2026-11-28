@@ -47,7 +47,7 @@ const LIBRARY_POINTS = [
 ];
 const TOOL_POINTS = [
   'Highlight, underline, bookmark, and note, anywhere.',
-  'A private journal with photos and voice memos, kept on your device.',
+  'A private journal with photos and voice notes, kept on your device.',
   'Full-text search across the entire library.',
   'Reading plans: the Bible in a year, the letters, or any mix you build.',
   'Reading works offline. Listening needs a connection unless you download it. Your notes never leave this device.',

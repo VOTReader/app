@@ -86,7 +86,7 @@ describe('formatVerifyReport', () => {
     expect(r.message).toContain('67 records across 5 data stores');
     expect(r.message).toContain('2 media files');
     // id-datasafe 156: the CRC covers the records; media was only checked for size.
-    expect(r.message).toContain('Checksum passed: your records read back intact. Photos and voice memos were checked for size, not content.');
+    expect(r.message).toContain('Checksum passed: your records read back intact. Photos and voice notes were checked for size, not content.');
     expect(formatVerifyReport({ ...s, mediaCount: 0 }, 'ok', 'v3').message).not.toContain('Photos');
   });
 

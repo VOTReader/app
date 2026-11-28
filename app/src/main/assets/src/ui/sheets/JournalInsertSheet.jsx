@@ -117,7 +117,7 @@ export function JournalInsertSheet(props) {
         <div className="jrn-ins-label">Capture</div>
         <div className="jrn-ins-tiles">
           {tile('img', 'Photo', pickImage)}
-          {tile('mic', 'Voice recording', pickAudio)}
+          {tile('mic', 'Voice note', pickAudio)}
         </div>
         <div className="jrn-ins-label">Text</div>
         <div className="jrn-ins-tiles">
@@ -331,7 +331,7 @@ export function JournalInsertSheet(props) {
                     <span className="jrn-picker-spine">{spine}</span>
                     <span className="jrn-picker-text">
                       <span className="jrn-picker-label">
-                        {b.type === 'image' ? 'Image' : b.type === 'audio' ? 'Voice Recording' : 'Text Excerpt'}
+                        {b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : 'Text Excerpt'}
                       </span>
                       <span className="jrn-picker-cat">{desc}</span>
                     </span>

@@ -447,7 +447,7 @@ function growthLine(samples) {
  */
 function _backupCountRows(s, here = null) {
   /** @type {Array<[string, string]>} */
-  const keys = [['Notes', 'notes'], ['Highlights', 'highlights'], ['Journal entries', 'journal'], ['Bookmarks', 'bookmarks'], ['Photos and recordings', 'mediaCount']];
+  const keys = [['Notes', 'notes'], ['Highlights', 'highlights'], ['Journal entries', 'journal'], ['Bookmarks', 'bookmarks'], ['Photos and voice notes', 'mediaCount']];
   if (s.annotatedPassages) keys.splice(2, 0, ['Annotated passages', 'annotatedPassages']);
   const unknown = Array.isArray(s.unknown) ? s.unknown : [];
   const skipped = Array.isArray(s.skipped) ? s.skipped : [];
@@ -541,7 +541,7 @@ function _verifyWords(r) {
     line = s.records.toLocaleString('en-US') + (s.records === 1 ? ' record' : ' records') + ' across ' + s.storeCount
       + (s.storeCount === 1 ? ' data store' : ' data stores')
       + (s.mediaCount ? ', plus ' + s.mediaCount + (s.mediaCount === 1 ? ' media file' : ' media files') + (s.mediaBytes ? ' (' + formatBytes(s.mediaBytes) + ')' : '') : '')
-      + '.' + (s.mediaCount && r.integrity === 'ok' ? ' Photos and voice memos were checked for size, not content.' : '');
+      + '.' + (s.mediaCount && r.integrity === 'ok' ? ' Photos and voice notes were checked for size, not content.' : '');
   }
   return { s, title, sub, line };
 }

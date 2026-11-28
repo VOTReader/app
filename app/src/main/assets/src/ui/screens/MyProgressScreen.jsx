@@ -281,7 +281,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
     // intuit-fix #71: the reading tile above also counts days in a row; this one is the journal's
     { label: 'Days writing in a row', value: streak.toLocaleString('en-US') },
     ...(journalWords !== null ? [{ label: 'Words written', value: _fmtWords(journalWords) }] : []),
-    ...(voiceMins > 0 ? [{ label: 'Voice memos', value: voiceMins + ' min' }] : []),
+    ...(voiceMins > 0 ? [{ label: 'Voice notes', value: voiceMins + ' min' }] : []),
   ];
   /* Listening (2026-08-09). Three facts the Listening Library already keeps,
      each a DIFFERENT act: pressing play, finishing what you started, and

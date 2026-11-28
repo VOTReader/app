@@ -287,7 +287,7 @@ describe('JournalRecordingSheet audio-session lifecycle', () => {
 
   it('acquires the web audio session before capture and releases it on Finish', () => {
     render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
-    expect(screen.getByRole('dialog', { name: 'Voice recording' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Record a voice note' })).toBeTruthy();
     act(() => { vi.advanceTimersByTime(10); });
 
     expect(MockBridge.startAudioSession).toHaveBeenCalledTimes(1);
