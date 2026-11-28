@@ -22,8 +22,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { copyNow } from '../../utils/copy-share.js';
 import { relativeDate } from '../../utils/dates.js';
 import { ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
-import { LeadTitle, useAnswersMeta, useAnswersSaved, answersLayoutClass } from '../components/AnswersParts.jsx';
-
+import { AnsRow, LeadTitle, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
 /* Fix list 7: copy inside the tap (copyNow) and say how it went; the words wear one pair of quotes, as the list
    shows them, even when the marked text already opens on a curly quote. */
 function copyWords(/** @type {string} */ text) {
@@ -41,6 +40,7 @@ function copyWords(/** @type {string} */ text) {
 export function AnswersSaved({ entries, fontScale, onBack, onSearch, onHistory, onSettings, theme, onThemeChange, onOpenTopic }) {
   const meta = useAnswersMeta();
   const saved = useAnswersSaved(entries);
+  const marked = useAnswersBookmarks(entries);   // intuit-fix #27
   const sum = answersSavedSum(saved);
   const index = React.useMemo(() => (sum ? answersIndexOf(entries) : []), [entries, sum]);
   const itemOf = React.useMemo(() => new Map(index.map((t) => [t.entry.id, t])), [index]);
@@ -72,11 +72,21 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onHistory, 
         leftExtras: <h1 className="ans-bar-title is-on">Saved answers</h1> })}>
       <div className="ans-page ans-saved-page">
         {/* WA2 (a-saved, a-saved0): one quiet line, then a card per topic; nothing saved: how, and a door */}
-        {sum ? <p className="ans-saved-note">{sum + ', in the site’s order. They also sit with your other highlights in the Library.'}</p> : (
-          <EmptyState icon="star" title="No saved answers yet" text="Hold a line in any answer and pick a colour. It is kept here and with your highlights."
+        {/* intuit-fix #27: the topic page's bookmark is the obvious way to keep an answer: those topics head the page */}
+        {marked.length ? (
+          <section aria-labelledby="ans-saved-bkm">
+            <div className="ans-sechead"><h2 className="ans-h2" id="ans-saved-bkm">Bookmarked answers</h2><span className="ans-count">{marked.length}</span></div>
+            <div className="ans-box">
+              {marked.map((m) => <AnsRow key={m.entry.id} title={<LeadTitle title={m.entry.title} />} sub={m.created ? 'Bookmarked ' + relativeDate(m.created) : null}
+                onClick={() => onOpenTopic(m.entry.id, null, 'Saved answers')} />)}
+            </div>
+          </section>
+        ) : null}
+        {sum ? <p className="ans-saved-note">{sum + ', in the site’s order. They also sit with your other highlights in the Library.'}</p> : marked.length ? null : (
+          <EmptyState icon="mark" title="No saved answers yet" text="Tap the bookmark at the top of an answer, or hold a line and pick a colour. Both are kept here."
             action={{ label: 'Open Start here', onClick: () => onOpenTopic(ANSWERS_MAIN_PAGE_ID, null, 'Saved answers') }} />
         )}
-        {sum ? null : <button type="button" className="ans-textbtn ans-saved-surprise" onClick={surprise}>Surprise me</button>}
+        {sum || marked.length ? null : <button type="button" className="ans-textbtn ans-saved-surprise" onClick={surprise}>Surprise me</button>}
         {saved.topics.map((t) => {
           const id = t.entry.id;
           const sections = (meta && meta[id] && meta[id].sections) || null;

@@ -30,7 +30,7 @@ function stores(marks, notes = {}) {
 }
 const mark = (gid, start, text, kind = 'highlight') => ({ id: gid + start, groupId: gid, kind, color: 'yellow', start, end: start + text.length, text });
 
-const GLOBALS = ['ScreenLayout', 'LibraryNav', 'SheetHandle', 'useFocusTrap', 'ReactDOM', 'ANSWERS_META', 'AnnotationStore', 'NoteStore', 'PlatformBridge', 'showToast'];
+const GLOBALS = ['ScreenLayout', 'LibraryNav', 'SheetHandle', 'useFocusTrap', 'ReactDOM', 'ANSWERS_META', 'AnnotationStore', 'NoteStore', 'PlatformBridge', 'showToast', 'BookmarkStore'];
 beforeEach(() => {
   resetAnswersLanding();
   try { localStorage.clear(); } catch (_e) { /* */ }
@@ -113,7 +113,7 @@ describe('Saved answers (O5)', () => {
     const s = stores({});
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
     expect(screen.getByText('No saved answers yet')).toBeTruthy();
-    expect(screen.getByText('Hold a line in any answer and pick a colour. It is kept here and with your highlights.')).toBeTruthy();
+    expect(screen.getByText('Tap the bookmark at the top of an answer, or hold a line and pick a colour. Both are kept here.')).toBeTruthy();   // intuit-fix #27
     expect(screen.getByRole('button', { name: 'Open Start here' })).toBeTruthy();
     expect(document.querySelector('.ans-saved-note')).toBeNull();
     act(() => s.set({ 'wtlb:there-is-no-other:5': [mark('g2', 0, 'there is no other')] }));
@@ -228,5 +228,46 @@ describe('Share as a card (O6)', () => {
     expect(window.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Couldn’t share the card.' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     toDataURL.mockRestore();
+  });
+});
+
+/* intuit-fix #27: the topic page's bookmark is the obvious way to keep an answer, but Saved answers listed only
+   highlights and notes, so a bookmarked topic was nowhere here. Bookmarked answers now head the page. */
+describe('Saved answers lists bookmarked topics (intuit-fix #27)', () => {
+  function bookmarks(list) {
+    let v = 1; const subs = new Set();
+    window.BookmarkStore = { all: () => list, subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); }, getVersion: () => v };
+    return { set(next) { list = next; v++; subs.forEach((cb) => cb()); } };
+  }
+  const bkm = (hlKey, label, created) => ({ id: 'bkm_' + hlKey, hlKey, label, created, updated: created });
+
+  it('a bookmarked topic heads the page and opens the topic; a letter\'s bookmark (same wtlb: key shape) is not an answer', () => {
+    stores({});
+    bookmarks([bkm('wtlb:there-is-no-other', 'There Is No Other', 2), bkm('wtlb:not-an-answers-id', 'Some WTLB letter', 3)]);
+    const onOpenTopic = vi.fn();
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
+    const sec = screen.getByRole('region', { name: 'Bookmarked answers' });
+    const rows = sec.querySelectorAll('.ans-row');
+    expect(rows.length).toBe(1);
+    expect(NB(rows[0].textContent)).toContain(ANSWERS.find((e) => e.id === 'there-is-no-other').title);
+    expect(screen.queryByText('No saved answers yet')).toBeNull();
+    fireEvent.click(rows[0]);
+    expect(onOpenTopic).toHaveBeenCalledWith('there-is-no-other', null, 'Saved answers');
+  });
+
+  it('a bookmark made elsewhere appears at once; nothing saved says both ways to keep one', () => {
+    stores({});
+    const b = bookmarks([]);
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
+    expect(screen.getByText('Tap the bookmark at the top of an answer, or hold a line and pick a colour. Both are kept here.')).toBeTruthy();
+    act(() => b.set([bkm('wtlb:there-is-no-other', 'x', 5)]));
+    expect(screen.getByRole('region', { name: 'Bookmarked answers' })).toBeTruthy();
+  });
+
+  it('the landing\'s row counts bookmarked answers too', () => {
+    stores({});
+    bookmarks([bkm('wtlb:there-is-no-other', 'x', 5)]);
+    render(<AnswersHome {...nav} entries={ANSWERS} site={SITE} isRead={() => false} onOpenTopic={noop} onOpenMedia={noop} onOpenSaved={noop} />);
+    expect(NB(screen.getByRole('button', { name: /^Saved answers/ }).getAttribute('aria-label'))).toBe('Saved answers, 1 bookmarked answer');
   });
 });

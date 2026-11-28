@@ -42,7 +42,7 @@ import { answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, ans
 import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ranked.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { AnsIcon, AnsRow, Chev, LeadTitle, ReadMark, useAnswersMeta, useAnswersSaved, answersLayoutClass } from '../components/AnswersParts.jsx';
+import { AnsIcon, AnsRow, Chev, LeadTitle, ReadMark, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { MoreQuestionsSheet, CommandmentSheet, AboutSheet } from '../sheets/AnswersSheets.jsx';
 import { answersSavedSum } from '../../utils/answers-extras.js';
 import { answersFromSearch, setAnswersFromSearch } from '../../utils/answers-from-search.js';
@@ -393,7 +393,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
               <UiIcon name="film" size="sm" /><span className="ans-row-body"><span className="ans-row-title">Charts and videos</span></span><Chev />
             </button>
             <button type="button" className="ans-row ans-icon-row" onClick={() => onOpenSaved && onOpenSaved()} aria-label={savedLabel}>
-              <UiIcon name="star" size="sm" /><span className="ans-row-body"><span className="ans-row-title">Saved answers</span></span><Chev />
+              <UiIcon name="mark" size="sm" /><span className="ans-row-body"><span className="ans-row-title">Saved answers</span></span><Chev />
             </button>
           </div>
           {site ? (
@@ -467,6 +467,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const media = React.useMemo(() => (loaded && meta ? answersMediaIndex(list, meta) : null), [loaded, list, meta]);
   // O5: the Tools row counts the reader's marks live, and shows only when there are any.
   const savedSum = answersSavedSum(useAnswersSaved(loaded ? list : null));
+  const savedBkm = useAnswersBookmarks(loaded ? list : null).length;   // intuit-fix #27
 
   // Back with a query typed clears it before it leaves the screen (Android Back order, §2.5).
   // Opened from Search's "Or ask" with his words still in the box, Back goes straight back to Search (PL-SEARCH 2).
@@ -516,7 +517,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const openSheet = (s) => { if (loaded) setSheet(s); };
   const cmdShelf = sheet && sheet.kind === 'cmd' ? shelves.commandments.find((s) => s.num === sheet.n) : null;
   const mediaLabel = 'Charts and videos' + (media ? ', ' + answersMediaSummary(media) : '');
-  const savedLabel = 'Saved answers' + (savedSum ? ', ' + savedSum : '');
+  const savedLabel = ['Saved answers', savedBkm ? pl(savedBkm, 'bookmarked answer') : '', savedSum].filter(Boolean).join(', ');
   const browse = <Browse loaded={loaded} byId={byId} shelves={shelves} meta={meta} isRead={isRead} site={site} path={path} open={open} setOpen={setOpen}
     onOpenTopic={onOpenTopic} setSheet={setSheet} onOpenMedia={onOpenMedia} onOpenSaved={onOpenSaved} mediaLabel={mediaLabel} savedLabel={savedLabel} />;
 

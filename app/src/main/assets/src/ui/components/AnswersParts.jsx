@@ -166,6 +166,32 @@ export function useAnswersSaved(entries) {
   [entries, ver, has]);
 }
 
+/**
+ * intuit-fix #27: the Answers topics the reader bookmarked (the topic page's bar bookmark keeps 'wtlb:<topic id>'),
+ * newest first, one row per topic, live from BookmarkStore. Only ids in `entries` count, so a Words to Live By
+ * letter's bookmark (the same key shape) is never taken for an answer.
+ * @param {any[] | null} entries
+ * @returns {{ entry: any, created: number }[]}
+ */
+export function useAnswersBookmarks(entries) {
+  const has = typeof BookmarkStore !== 'undefined';
+  const subscribe = React.useCallback((/** @type {() => void} */ cb) => (has ? BookmarkStore.subscribe(cb) : () => {}), [has]);
+  const ver = React.useSyncExternalStore(subscribe, () => (has ? BookmarkStore.getVersion() : 0));
+  return React.useMemo(() => {
+    if (!has || !entries) return [];
+    const byId = new Map(entries.map((e) => [e.id, e]));
+    /** @type {Map<string, number>} */
+    const at = new Map();
+    for (const b of BookmarkStore.all() || []) {
+      const m = /^wtlb:([^:]+)/.exec((b && b.hlKey) || '');
+      if (!m || !byId.has(m[1])) continue;
+      at.set(m[1], Math.max(at.get(m[1]) || 0, b.created || 0));
+    }
+    return [...at].sort((a, b) => b[1] - a[1]).map(([id, created]) => ({ entry: byId.get(id), created }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- ver is the store's version: a new one means new bookmarks
+  }, [entries, ver, has]);
+}
+
 /* The reading path (f01 #8, U16): the topic finished last, kept on this device only. The landing's
    Continue row goes on from it in the site's order. Settings › Reading › Answers Reading Path off
    stops the writes and hides the path; what is kept stays. */
