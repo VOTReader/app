@@ -2,7 +2,7 @@
    ─────────────────────────────────────────────────────────────────────
    journal-styles.js is a self-contained CSS injection: a global-scope
    IIFE, loaded via <script src> (and imported in stores/_entry-b.js),
-   that builds 287 rules with R() and injects them as one
+   that builds 288 rules with R() and injects them as one
    <style id="jrn-styles"> into document.head.
 
    Two things are pinned here, and neither is string containment:
@@ -93,9 +93,9 @@ describe('journal-styles — injection', () => {
     expect(el.parentElement).toBe(document.head);
   });
 
-  it('the sheet is 287 rules, one per line, with no blank lines', () => {
+  it('the sheet is 288 rules, one per line, with no blank lines', () => {
     const lines = css.split('\n');
-    expect(lines).toHaveLength(287);
+    expect(lines).toHaveLength(288);
     expect(lines.every((l) => l.length > 0)).toBe(true);
   });
 
@@ -122,8 +122,8 @@ describe('journal-styles — injection', () => {
 });
 
 describe('journal-styles — the injected sheet parses', () => {
-  it('parses into 287 top-level rules, each with at least one declaration', () => {
-    expect(rules).toHaveLength(287);
+  it('parses into 288 top-level rules, each with at least one declaration', () => {
+    expect(rules).toHaveLength(288);
     for (const r of rules) {
       expect(r.selector.length, r.selector).toBeGreaterThan(0);
       expect(r.body, r.selector).toContain(':');
@@ -150,6 +150,14 @@ describe('journal-styles — the injected sheet parses', () => {
     for (const r of rules) counts.set(r.selector, (counts.get(r.selector) || 0) + 1);
     const dups = [...counts.entries()].filter(([, n]) => n > 1).map(([s]) => s).sort();
     expect(dups).toEqual(['.jrn-editor-meta', '.jrn-expand-toggle']);
+  });
+});
+
+describe('journal-styles — the editor title at large text (intuit-fix-180)', () => {
+  it("caps the title's size so 'Title (optional)' fits a 360 px phone (an input cannot wrap; it read 'Title (optio...' at 180%)", () => {
+    const r = rulesFor(rules, '.vot-large-text .jrn-editor-title');
+    expect(r).toHaveLength(1);
+    expect(decl(r[0].body, 'font-size')).toBe('min(var(--ts-display), 9vw)');
   });
 });
 

@@ -397,6 +397,7 @@
   R('.jrn-viewer-title.untitled { font-style: italic; color: var(--text-2); font-weight: 400; }');
   R('.jrn-editor-title { width: 100%; background: none; border: none; outline: none; padding: 0; }');
   R('.jrn-editor-title::placeholder { color: var(--text-3); font-style: italic; font-weight: 400; }');
+  R('.vot-large-text .jrn-editor-title { font-size: min(var(--ts-display), 9vw); }');   // intuit-fix-180: an input cannot wrap; at 180% the placeholder read 'Title (optio...'
   R('.jrn-viewer-date, .jrn-editor-date { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-top: var(--sp-1); }');
   R('.jrn-editor-meta { padding: 14px 22px 4px; }');
   R('.jrn-saved-ind { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); padding: 0 var(--sp-1); margin-left: auto; }');
