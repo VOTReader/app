@@ -49,9 +49,11 @@ function warmBibleCorpus() {
  * names the ref. On a sheet that heads with the ref (footnote, scripture, inline ref) the action is the title (hub 11-15:
  * the ref three times in a row read as noise; what differs between the rows is the action). A cite of several passages
  * (Matthew study) draws one row each: there the refs are what differ, so those rows lead with the ref too.
- * @param {{ refStr?: string | null, onGo?: ((endpoint: any) => void) | null, refFirst?: boolean }} props
+ * compact (intuit-fix #61): a small text link instead of a card, for the end-of-page list, where the reference is
+ * printed just above it: "Go to Scripture ›", or the passage's own name when the cite holds several.
+ * @param {{ refStr?: string | null, onGo?: ((endpoint: any) => void) | null, refFirst?: boolean, compact?: boolean }} props
  */
-export function GoToRefButton({ refStr, onGo, refFirst = false }) {
+export function GoToRefButton({ refStr, onGo, refFirst = false, compact = false }) {
   const retryRef = React.useRef(/** @type {any} */ (null));
   const firstBtnRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   React.useEffect(() => () => {
@@ -98,6 +100,19 @@ export function GoToRefButton({ refStr, onGo, refFirst = false }) {
       if (went) noteDone(); else noteGaveUp('Couldn’t open ' + (label || 'that passage') + '. Tap again.');
     }, 250);
   };
+  if (compact) {
+    return (
+      <>
+        {targets.map((part, i) => (
+          <button key={i} ref={i === 0 ? firstBtnRef : undefined} type="button" className="fn-list-act sc-sheet-goto-btn"
+            aria-label={'Go to ' + part.ref}
+            onPointerDown={warmBibleCorpus} onFocus={warmBibleCorpus} onClick={() => go(part.parsed, part.ref)}>
+            {targets.length > 1 ? part.ref : 'Go to Scripture'}<UiIcon name="chev" size="sm" />
+          </button>
+        ))}
+      </>
+    );
+  }
   return (
     <>
       {targets.map((part, i) => (

@@ -45,10 +45,11 @@ export function webDoorsOf(fn) {
 /**
  * "Show in Scripture Web ›" for a scripture footnote, or nothing when it has no door; with
  * several passages, one row holding a button for each.
- * @param {{ fn: any, onBefore?: () => void, refFirst?: boolean }} props  onBefore: runs first (the sheet closes);
- *   refFirst: the ref is the title (the letter-end list), else the action is (a sheet that heads with the ref)
+ * @param {{ fn: any, onBefore?: () => void, refFirst?: boolean, compact?: boolean }} props  onBefore: runs first (the sheet closes);
+ *   refFirst: the ref is the title (the letter-end list), else the action is (a sheet that heads with the ref);
+ *   compact (intuit-fix #61): a small text link, not a card (the end-of-page list, under the printed reference)
  */
-export function WebDoorButton({ fn, onBefore, refFirst = false }) {
+export function WebDoorButton({ fn, onBefore, refFirst = false, compact = false }) {
   const doors = webDoorsOf(fn);
   if (!doors.length) return null;
   /** @param {any} e @param {any} start */
@@ -58,6 +59,23 @@ export function WebDoorButton({ fn, onBefore, refFirst = false }) {
     if (onBefore) onBefore();
     /** @type {any} */ (window).__openScriptureWeb(start);
   };
+  if (compact) {
+    if (doors.length > 1) {
+      return (
+        <span className="fn-list-act-group" role="group" aria-label="Show in Scripture Web" data-door="web">
+          <span className="fn-list-act-label" aria-hidden="true">Show in Scripture Web:</span>
+          {doors.map((d) => (
+            <button key={d.ref} type="button" className="fn-list-act" onClick={(e) => go(e, d.start)}
+              aria-label={'Show ' + d.ref + ' in Scripture Web'}>{d.ref}</button>
+          ))}
+        </span>
+      );
+    }
+    return (
+      <button type="button" className="fn-list-act" data-door="web" onClick={(e) => go(e, doors[0].start)}
+        aria-label={'Show ' + fn.ref + ' in Scripture Web'}>Show in Scripture Web<UiIcon name="chev" size="sm" /></button>
+    );
+  }
   const lead = <span className="ui-row-lead fn-sheet-link-lead" aria-hidden="true"><UiIcon name="web" /></span>;
   if (doors.length > 1) {
     // one door, a kit chip per passage (not a row each: Corbin asked "Too much bloat?")

@@ -60,6 +60,8 @@ export function FootnoteListSection({ footnotes, nkjv, onInAppLink, onGoToRef, o
                   return v ? <ExpandableVerse text={v} refStr={fn.ref} /> :
                     <span className="footnote-list-missing">{" — verse text not available"}</span>;
                 })()}
+                {/* intuit-fix #61: one line of two small links, not two full-width cards that repeat the ref above */}
+                <div className="footnote-list-acts">
                 {typeof GoToRefButton !== 'undefined' && onGoToRef && (
                   // The in-body footnote LIST was the one scripture surface with
                   // no go-to-scripture affordance — the same GoToRefButton the
@@ -67,11 +69,12 @@ export function FootnoteListSection({ footnotes, nkjv, onInAppLink, onGoToRef, o
                   // The list item is itself role=button (scroll back to the
                   // bubble); swallow the click so the two don't fight.
                   <span onClick={(e) => e.stopPropagation()}>
-                    <GoToRefButton refStr={fn.ref} onGo={onGoToRef} refFirst />
+                    <GoToRefButton refStr={fn.ref} onGo={onGoToRef} compact />
                   </span>
                 )}
                 {/* and the sheet's other door: the web opens on this verse (ideas audit s14.5) */}
-                <WebDoorButton fn={fn} refFirst />
+                <WebDoorButton fn={fn} compact />
+                </div>
                 {fn.seeAlso && (
                   <div className="footnote-list-also">
                     <span className="footnote-list-also-label">Also see:</span>
