@@ -76,7 +76,7 @@ describe('Choose: ticks and the footer', () => {
     expect(off.download).not.toHaveBeenCalled();
     const sheet = getByRole('dialog');
     expect(sheet.textContent).toMatch(/Download these\?/);
-    expect(sheet.textContent).toMatch(/Volume One2 recordings · 14 MB/);
+    expect(sheet.textContent).toMatch(/Volume One2 letters · 14 MB/);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Download 14 MB' }));
     expect(off.download).toHaveBeenCalledWith([
       { url: U('v1-warning'), key: 'v1:warning', title: 'A Word of Warning' },
