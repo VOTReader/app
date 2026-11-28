@@ -1640,7 +1640,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
         {/* Sharing (cp3, Corbin 2026-09-27). A copy of a letter ends with its link on thevolumesoftruth.com
             (utils/site-link.js); so does Share, unless the reader picks the app's. WS2 settings (st-share): the choice
-            as two rows on the screen, Highlight the passage, then what a shared passage looks like. */}
+            as two rows on the screen, Open at the words you shared (intuit-fix #43: "highlight" is kept for the reader's own marks), then what a shared passage looks like. */}
         <SettingsGroup sub={glance.share} {...groupProps('share')}>
           {/* SHARE1 (Corbin 2026-11-12, "For links, make it controllable ... Share should be a different thing"): what
               Copy and Share add after the words, each set on its own, with what it sends under each. */}
@@ -1654,9 +1654,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <p className="ws1-note">Wherever Copy or Share adds a link, it is this one; a passage with no page on the website, like the Bible, gets the app’s. After a share, the note at the bottom of the screen has “Use the other link” to send the other one for that share; holding Share, or right-clicking it on a computer, offers both first.</p>
           <SettingsSection label="Website links">
             <SettingsRow
-              label="Highlight the passage"
-              desc="The link opens the letter scrolled to the words you shared, highlighted. Off: it opens the letter itself."
-              find="share link words"
+              label="Open at the words you shared"
+              desc="The link opens the letter scrolled to the words you shared, with them marked. Off: it opens the letter itself."
+              find="share link words highlight"
               checked={!!settings.linkHighlight}
               onToggle={() => onToggle("linkHighlight")}
             />

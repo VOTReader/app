@@ -68,7 +68,7 @@ describe('Saved answers (O5)', () => {
     const sabbath = ANSWERS.find((e) => e.id === 'god-speaks-about-the-sabbath');
     expect(onOpenTopic).toHaveBeenCalledWith('god-speaks-about-the-sabbath', sabbath.paragraphs[2].text, 'Saved answers', null, null, 2);
     // WA2 (a-saved): each row has a menu that opens the same place
-    fireEvent.click(screen.getAllByRole('button', { name: 'Saved line options' })[2]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[2]);
     fireEvent.click(screen.getByText('Open in the answer'));
     expect(onOpenTopic).toHaveBeenLastCalledWith('god-speaks-about-the-sabbath', expect.anything(), 'Saved answers', null, null, expect.any(Number));
   });
@@ -81,7 +81,7 @@ describe('Saved answers (O5)', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     window.showToast = vi.fn();
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Saved line options' })[1]);   // “Thus says The Lord
+    fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[1]);   // “Thus says The Lord
     await act(async () => { fireEvent.click(screen.getByText('Copy the words')); });
     expect(writeText).toHaveBeenCalledWith('“Thus says The Lord”');
     expect(window.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Copied' }));
@@ -93,10 +93,20 @@ describe('Saved answers (O5)', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true });
     window.showToast = vi.fn();
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Saved line options' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[0]);
     await act(async () => { fireEvent.click(screen.getByText('Copy the words')); });
     expect(window.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Could not copy' }));
     delete navigator.clipboard;
+  });
+
+  /* intuit-fix #43: "highlight" is the reader's own mark everywhere; Answers called the same mark a "saved line" */
+  it('calls a saved mark a highlight in its menu and its remove sheet', () => {
+    stores(MARKS);
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[0]);
+    fireEvent.click(screen.getByText('Remove'));
+    expect(screen.getByText('Remove this highlight?')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/saved line/i);
   });
 
   it('empty: says how to save one; a mark made elsewhere appears at once', () => {

@@ -294,21 +294,21 @@ describe('Copy & Share group', () => {
   it('holds Links I share point to (the website link by default, share-fn 2026-10-25) and Highlight the passage (off by default)', () => {
     renderSettings();
     const labels = groupRowLabels('Sharing');
-    expect(labels).toEqual(expect.arrayContaining(['The website', 'The app', 'Highlight the passage']));
+    expect(labels).toEqual(expect.arrayContaining(['The website', 'The app', 'Open at the words you shared']));
     const radios = within(linkGroup()).getAllByRole('radio');
     expect(radios.map((r) => r.querySelector('.settings-row-label').textContent)).toEqual(['The website', 'The app']);
     expect(within(linkGroup()).getByRole('radio', { name: /^The website/ }).getAttribute('aria-checked')).toBe('true');
     expect(within(linkGroup()).getByRole('radio', { name: /^The app/ }).getAttribute('aria-checked')).toBe('false');
-    expect(within(row('Highlight the passage')).getByRole('switch').getAttribute('aria-checked')).toBe('false');
-    expect(groupHead('Sharing').textContent).toContain('Links point to the website · Highlight off');
+    expect(within(row('Open at the words you shared')).getByRole('switch').getAttribute('aria-checked')).toBe('false');
+    expect(groupHead('Sharing').textContent).toContain('Links point to the website · Opens at your words off');
   });
 
   it('writes through the keys Copy and Share read', () => {
     const onToggle = vi.fn();
     const onSetting = vi.fn();
     renderSettings({ shareLink: 'site', linkHighlight: true }, { onToggle, onSetting });
-    expect(groupHead('Sharing').textContent).toContain('Links point to the website · Highlight on');
-    fireEvent.click(within(row('Highlight the passage')).getByRole('switch'));
+    expect(groupHead('Sharing').textContent).toContain('Links point to the website · Opens at your words on');
+    fireEvent.click(within(row('Open at the words you shared')).getByRole('switch'));
     expect(onToggle).toHaveBeenCalledWith('linkHighlight');
     fireEvent.click(within(linkGroup()).getByRole('radio', { name: /^The app/ }));
     expect(onSetting).toHaveBeenCalledWith('shareLink', 'app');

@@ -94,7 +94,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onHistory, 
                         {/* ODDS1 (a-saved): the source, then when it was marked */}
                         {src || it.created ? <span className="ans-hit-src">{[src, relativeDate(it.created)].filter(Boolean).join(' · ')}</span> : null}
                       </button>
-                      <button type="button" className="ans-saved-menu" aria-haspopup="dialog" aria-label="Saved line options"
+                      <button type="button" className="ans-saved-menu" aria-haspopup="dialog" aria-label="Highlight options"
                         onClick={() => setMenu({ id, it, title: t.entry.title })}><UiIcon name="more" /></button>
                     </div>
                   );
@@ -110,7 +110,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onHistory, 
           { id: 'copy', icon: 'copy', label: 'Copy the words', onSelect: () => { const m = menu; setMenu(null); copyWords(m.it.text); } },
           { id: 'remove', icon: 'trash', label: 'Remove', danger: true, onSelect: () => { const m = menu; setMenu(null); setToRemove(m.it); } },
         ] : []} />
-      <ActionSheet open={!!toRemove} onClose={closeRemove} title="Remove this saved line?"
+      <ActionSheet open={!!toRemove} onClose={closeRemove} title="Remove this highlight?"
         sub={toRemove && toRemove.note ? 'Its note goes with it. The words stay in the answer.' : 'The words stay in the answer.'}
         confirm={{ label: 'Remove', danger: true, onConfirm: () => remove(toRemove) }} />
     </ScreenLayout>

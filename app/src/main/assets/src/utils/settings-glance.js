@@ -59,7 +59,7 @@ export function settingsGlance(o) {
       // The switch is the play button on reading pages (the ⋯ menu's Auto-scroll row flips the same setting).
       'Auto-scroll button ' + onOff(!!s.autoScroll),
     ].join(' · '),
-    share: 'Links point to the ' + (s.shareLink === 'app' ? 'app' : 'website') + ' · Highlight ' + onOff(!!s.linkHighlight),
+    share: 'Links point to the ' + (s.shareLink === 'app' ? 'app' : 'website') + ' · Opens at your words ' + onOff(!!s.linkHighlight),
     listening: [
       (o && o.readerLabel) || 'Default voice',
       'Read-along ' + onOff(s.readAlongHighlight !== false),
