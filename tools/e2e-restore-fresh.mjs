@@ -326,6 +326,9 @@ try {
   const [chooser] = await Promise.all([B.page.waitForFileChooser({ timeout: 10000 }), click(B.page, 'Restore from a backup')]);
   await chooser.accept([backupPath]);
   try {
+    // ORDER-merge (11-28): the sheet asks Merge or Replace first; this walk restores, so Replace, then today's confirm.
+    await B.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace'), { timeout: 15000 });
+    await click(B.page, 'Replace');
     await B.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Restore and overwrite'), { timeout: 15000 });
   } catch (e) {
     // Beside-run timeouts here (rel11, rel15, rel16) never said which sub-step was lost: print what the page shows.
@@ -381,7 +384,9 @@ try {
   await openYourData(C.page);
   const [chooserC] = await Promise.all([C.page.waitForFileChooser({ timeout: 10000 }), click(C.page, 'Restore from a backup')]);
   await chooserC.accept([cut]);
-  const confirmShown = await C.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Restore and overwrite'), { timeout: 8000 }).then(() => true, () => false);
+  const replaceShown = await C.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace'), { timeout: 8000 }).then(() => true, () => false);
+  if (replaceShown) await click(C.page, 'Replace');   // ORDER-merge: Replace first, then today's confirm
+  const confirmShown = replaceShown && await C.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Restore and overwrite'), { timeout: 8000 }).then(() => true, () => false);
   let cToast;
   if (confirmShown) {
     await click(C.page, 'Restore and overwrite');

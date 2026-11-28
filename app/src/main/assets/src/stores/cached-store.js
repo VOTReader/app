@@ -1486,6 +1486,8 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-auto-restore',             // utils/data-safety.js AUTO_RESTORE_KEY
   'vot-media-orphans-seen',       // hooks/use-journal-media-sweep.js ORPHANS_SEEN_KEY (data-1)
   'vot-restored-note',            // utils/data-safety.js RESTORED_NOTE_KEY
+  'vot-merge-result',             // utils/merge-undo.js MERGE_RESULT_KEY — a merge's result, shown on the boot after
+  'vot-merge-undone',             // utils/merge-undo.js MERGE_UNDONE_KEY — "Merge undone", said once
   'vot-ls-cleanup-done',          // LS_CLEANUP_DONE_KEY below
   // AOGCG (2026-10-22): the Answers landing's reading path (the topic finished last) and its
   // recent searches, both kept on this device only (ui/components/AnswersParts.jsx, AnswersHome.jsx).

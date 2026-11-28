@@ -23,6 +23,8 @@
 import { backupWarn } from './backup-warn.js';
 import { storeLabel } from './store-labels.js';
 import { isSkippedWithSource } from './backup-related.js';
+import { mergeBackup, backupStoresOf } from './backup-merge.js';
+import { takeMergeUndo, saveMergeUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB } from './merge-undo.js';
 
 /** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
  *  is UTC, so an evening export in the Americas was named for tomorrow (lw1).
@@ -650,6 +652,8 @@ export function createBackupFlow(ctx) {
         details,
       );
       if (!confirmed) return;                       // Cancel / backdrop / Back / Escape
+      // ORDER-merge (Corbin 11-28): the sheet's gold answer adds the file to what is here; Replace is today's restore.
+      if (confirmed === 'merge') { await _withLiveWritersFrozen(() => _applyConfirmedMerge(parsed, applyFn, getIntegrity)); return; }
       // v04-01: the stale pre-import state must not be written over the restore.
       await _withLiveWritersFrozen(() => _applyConfirmedImport(parsed, applyFn, getIntegrity));
     };
@@ -805,6 +809,118 @@ export function createBackupFlow(ctx) {
       _scheduleBackupReload(problems.length ? 5000 : 600);
     };
 
+    /**
+     * ORDER-merge (Corbin 11-28: "merging data should be an option too in the app"): the gold answer on the restore
+     * sheet. The phone's library and the file's are merged in memory first (backup-merge.js, pure), the phone's
+     * library as it is now is kept for Undo (merge-undo.js) BEFORE the first write, and the merged set goes through
+     * the same guarded write as Replace: the same checks, the restore-inflight marker, frozen writers, the
+     * durability barrier, the reload. The result (counts, Undo) is a sheet on the boot after (MergeResultSheet).
+     * @param {any} parsed @param {(storesMap: any, flagMap: any, merge?: any) => Promise<any>} applyFn @param {(() => string) | undefined} getIntegrity
+     */
+    const _applyConfirmedMerge = async (parsed, applyFn, getIntegrity) => {
+      _showToast('Merging… please wait.', 0);
+      const storesMap = _exportableStores();
+      const flagMap = _flagStores();
+      const hasUnavailableStore = Object.values(storesMap).some(({ store }) => store.getState() !== 'loaded')
+        || Object.values(flagMap).some((s) => s.getState() !== 'loaded');
+      if (hasUnavailableStore) {
+        hideToast(_TOAST_ID);
+        _showToast('Storage is temporarily unavailable. Please try again in a moment.');
+        return NOTHING_WRITTEN;
+      }
+      if (typeof heldByOtherTab === 'function' && heldByOtherTab()) {
+        hideToast(_TOAST_ID);
+        _showToast('Your library was changed in another tab. Reload this tab, then merge again.');
+        return NOTHING_WRITTEN;
+      }
+      // This phone as stored, after this session's own saves land (the copy read below must be the whole truth).
+      /** @type {Record<string, any>} */ const phone = {};
+      /** @type {string[]} */ let phoneMedia = [];
+      try {
+        await Promise.all(Object.values(storesMap).map(({ store }) => (typeof store.whenSaved === 'function' ? store.whenSaved() : true)));
+        for (const name of Object.keys(storesMap)) {
+          const v = await IDBAdapter.get(name, 'v');
+          if (v !== undefined) phone[name] = v;
+        }
+        phoneMedia = (await JournalMediaStore.allIds()) || [];
+      } catch (e) {
+        backupWarn('merge: could not read this phone', e);
+        hideToast(_TOAST_ID);
+        _showToast('Could not read this phone’s data, so nothing was merged. Please try again.');
+        return NOTHING_WRITTEN;
+      }
+      const fileMedia = Array.isArray(parsed.media) ? parsed.media.map((/** @type {any} */ m) => m && m.id).filter(Boolean)
+        : (parsed.media && typeof parsed.media === 'object' ? Object.keys(parsed.media) : []);
+      const res = mergeBackup(phone, backupStoresOf(parsed, Object.keys(storesMap)), { validate: validateStorePayload, phoneMediaIds: phoneMedia, fileMediaIds: fileMedia });
+      const newMedia = fileMedia.filter((/** @type {string} */ id) => phoneMedia.indexOf(id) < 0);
+      const names = Object.keys(res.stores).concat('vot-journal' in res.stores ? ['vot-journal-index'] : []);
+      // Undo first: what the merge will write, as it is now, the media ids, the Liked Songs. No copy, no merge.
+      let undoToken = '';
+      try {
+        const copy = await takeMergeUndo(names, { idb: IDBAdapter, mediaStore: JournalMediaStore }, Date.now());
+        if (!(await saveMergeUndo(copy))) throw new Error('not saved');
+        undoToken = copy.token;
+      } catch (e) {
+        backupWarn('merge: undo copy failed', e);
+        hideToast(_TOAST_ID);
+        _showToast('Could not keep a copy to undo the merge with, so nothing was merged. Free some space and try again.');
+        return NOTHING_WRITTEN;
+      }
+      if (typeof DataSafety !== 'undefined' && typeof DataSafety.savePreImport === 'function') {
+        try { await DataSafety.savePreImport(); } catch (_e) { /* best effort: Undo's copy is the one that counts */ }
+      }
+      let restoreMarker = /** @type {{ previous: string | null, token: string } | null} */ (null);
+      try {
+        restoreMarker = { previous: localStorage.getItem(RESTORE_INFLIGHT_KEY), token: String(Date.now()) + ':' + String(Math.random()) };
+        localStorage.setItem(RESTORE_INFLIGHT_KEY, restoreMarker.token);
+      } catch (_e) { restoreMarker = null; }
+      // The merged set as a payload Restore's write takes: the merged stores block (an old v1 file's too), the file's
+      // media (backup.js lands only ids the phone lacks), its Liked Songs; no counts (they describe the file).
+      const merged = { ...parsed, exportVersion: Array.isArray(parsed.media) ? 3 : 2, stores: res.stores, data: {}, counts: undefined };
+      let applied;
+      try { applied = await applyFn(storesMap, flagMap, { manifest: merged, merge: { keepMediaIds: phoneMedia } }); }
+      catch (e) {
+        if (/already in progress/.test(String(e && /** @type {any} */ (e).message))) {
+          try {
+            if (restoreMarker && localStorage.getItem(RESTORE_INFLIGHT_KEY) === restoreMarker.token) {
+              if (restoreMarker.previous == null) localStorage.removeItem(RESTORE_INFLIGHT_KEY);
+              else localStorage.setItem(RESTORE_INFLIGHT_KEY, restoreMarker.previous);
+            }
+          } catch (_e) { /* best-effort */ }
+          hideToast(_TOAST_ID);
+          _showToast('Another backup operation is running in a different tab. Please wait for it to finish.');
+          return NOTHING_WRITTEN;
+        }
+        // Part of it may have landed: the marker stays (the boot guard warns) and the next boot offers Undo.
+        try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ token: undoToken, at: Date.now(), failed: true })); } catch (_e) { /* no note */ }
+        throw e;
+      }
+      const { importFailures, writeFailures, skippedStores } = applied;
+      hideToast(_TOAST_ID);
+      if (writeFailures > 0) {
+        // As Replace: nothing reloads over a half-saved write. The marker stays; the next boot offers Undo.
+        try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ token: undoToken, at: Date.now(), failed: true })); } catch (_e) { /* no note */ }
+        _showToast(`Merge incomplete — ${writeFailures} store${writeFailures > 1 ? 's' : ''} failed to save. Please don't close the app; reopen it to undo the merge or try again.`);
+        return;
+      }
+      /** @type {string[]} */ const problems = [];
+      if (importFailures > 0) problems.push(`${importFailures} error${importFailures > 1 ? 's' : ''}`);
+      const skipped = res.skipped.concat(skippedStores.filter((n) => res.skipped.indexOf(n) < 0));
+      if (skipped.length) problems.push(`${skipped.length} section${skipped.length > 1 ? 's' : ''} left as they were (${skipped.map((n) => _STORE_WORDS[n] || n).join(', ')})`);
+      const integ = getIntegrity ? getIntegrity() : null;
+      if (integ && integ !== 'ok' && integ !== 'absent') problems.push(integ === 'truncated' ? 'the file was cut short' : 'the file failed its integrity check');
+      try {
+        if (!restoreMarker || localStorage.getItem(RESTORE_INFLIGHT_KEY) === restoreMarker.token) localStorage.removeItem(RESTORE_INFLIGHT_KEY);
+      } catch (_e) { /* best-effort */ }
+      try {
+        localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({
+          token: undoToken, at: Date.now(), counts: res.counts, newMedia: newMedia.length, missingMedia: res.missingMedia.length, problems,
+        }));
+      } catch (_e) { /* no sheet: the merge still landed */ }
+      _showToast('Merged. Reloading…', 0);
+      _scheduleBackupReload(600);
+    };
+
     // BAK-INTEGRITY: a v3 backup carries a trailing CRC-32 of its manifest (all the
     // structured store data). A mismatch means it may be corrupted — but we NEVER
     // block the restore (the data still imports); we warn the user + record durably.
@@ -840,12 +956,13 @@ export function createBackupFlow(ctx) {
         _showToast(_envelopeRefusal(manifest));
         return;
       }
-      await _confirmDegradeApplyReload(manifest, (storesMap, flagMap) => applyV3(manifest, entries, {
+      await _confirmDegradeApplyReload(manifest, (storesMap, flagMap, m) => applyV3(m ? m.manifest : manifest, entries, {
         storesMap: storesMap,
         flagMap: flagMap,
         mediaStore: JournalMediaStore,
         idbAdapter: IDBAdapter,   // data-rest-n1: Liked Songs merge in
         validateStorePayload: validateStorePayload,
+        merge: m ? m.merge : null,
       }));
     };
 
@@ -858,13 +975,14 @@ export function createBackupFlow(ctx) {
           _showToast(_envelopeRefusal(parsed));
           return;
         }
-        await _confirmDegradeApplyReload(parsed, (storesMap, flagMap) => applyImportPayload(parsed, {
+        await _confirmDegradeApplyReload(parsed, (storesMap, flagMap, m) => applyImportPayload(m ? m.manifest : parsed, {
           storesMap: storesMap,
           flagMap: flagMap,
           mediaStore: JournalMediaStore,
           idbAdapter: IDBAdapter,   // data-rest-n1: Liked Songs merge in
           validateStorePayload: validateStorePayload,
           validateMediaRecord: validateMediaRecord,
+          merge: m ? m.merge : null,
         }));
       } catch (err) {
         // SEC2: never surface the raw JSON.parse/exception text — V8 folds a
@@ -953,12 +1071,13 @@ export function createBackupFlow(ctx) {
       // 5. Confirm + degraded-guard + apply + reload (shared helper). Close the
       //    native stream no matter what (success, cancel at the confirm, or error).
       try {
-        await _confirmDegradeApplyReload(manifest, (storesMap, flagMap) => applyV3(manifest, entries, {
+        await _confirmDegradeApplyReload(manifest, (storesMap, flagMap, m) => applyV3(m ? m.manifest : manifest, entries, {
           storesMap: storesMap,
           flagMap: flagMap,
           mediaStore: JournalMediaStore,
           idbAdapter: IDBAdapter,   // data-rest-n1: Liked Songs merge in
           validateStorePayload: validateStorePayload,
+          merge: m ? m.merge : null,
         }), () => integrityResult);
       } catch (e) {
         backupWarn('android v3 import failed', e);
@@ -1218,7 +1337,8 @@ export function createBackupFlow(ctx) {
       // v033: a user-data delete is waited on through 'blocked' and for up to
       // 30 s (3 s cut a large delete on a slow phone short), and one still
       // running then is 'pending', not failed (_deleteIdbDatabase).
-      const NONCRITICAL_DB_NAMES = ['vot-thumbs', 'vot-search-cache', 'vot-minisearch-cache'];
+      // ORDER-merge: the copy a merge keeps for Undo is the reader's data too (merge-undo.js MERGE_UNDO_DB); best-effort like the caches.
+      const NONCRITICAL_DB_NAMES = ['vot-thumbs', 'vot-search-cache', 'vot-minisearch-cache', MERGE_UNDO_DB];
       let toldBlocked = false;
       const onBlocked = () => {
         if (toldBlocked) return;

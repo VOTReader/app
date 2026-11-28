@@ -69,6 +69,7 @@ describe('the restore sheet carries the line under the counts', () => {
   it('a skipped journal: the line sits between the counts and the overwrite sentence, and nothing is applied', async () => {
     const applySpy = open({ stores: { 'vot-notes': { n1: { groupId: 'n1' } }, 'vot-journal': { list: 'oops' } } });
     const s = await sheet();
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: the overwrite sentence is Replace's step
     const counts = s.querySelector('.ws3-counts');
     expect(counts.textContent).toContain('skipped');
     const note = [...s.querySelectorAll('p')].find((p) => p.textContent === LINE);
@@ -81,6 +82,7 @@ describe('the restore sheet carries the line under the counts', () => {
   it('a clean file: no line', async () => {
     open({ stores: { 'vot-notes': { n1: { groupId: 'n1' } }, 'vot-bookmarks': [{ id: 'b1' }] } });
     const s = await sheet();
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: the overwrite sentence is Replace's step
     expect(s.textContent).toContain('Restoring overwrites');
     expect(s.textContent).not.toContain('skipped');
     expect(s.textContent).not.toContain("can't read the skipped kinds");

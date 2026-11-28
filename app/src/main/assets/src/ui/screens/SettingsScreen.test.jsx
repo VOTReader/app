@@ -1121,7 +1121,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
      the thing these tests are actually about. Nothing is weakened: the id is
      still asserted, just not before it can exist. */
   const findImportSheet = async () => {
-    await screen.findByText(/will OVERWRITE/);
+    await screen.findByText('Restore this backup?');
     await vi.waitFor(() => {
       expect(modalRegistry.peek()).not.toBeNull();
     });
@@ -1137,8 +1137,28 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     expect(applySpy).not.toHaveBeenCalled();
     // …and Back/Escape would dismiss the sheet, not navigate underneath it.
     expect(sheet.id).toBe('settings-import-confirm');
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
     fireEvent.click(screen.getByText('Restore and overwrite'));
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
+  });
+
+  /* ORDER-merge (Corbin 11-28): the sheet offers Merge (gold, first) and Replace, each with its one line. Merge
+     writes the merged set through the same apply, in merge mode; Replace asks again with today's confirm. */
+  it('offers Merge (gold) and Replace; Merge applies in merge mode without the overwrite confirm', async () => {
+    const { applySpy } = setupImport({
+      IDBAdapter: { get: async () => undefined },
+      JournalMediaStore: { allIds: async () => [] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
+    await findImportSheet();
+    const merge = screen.getByRole('button', { name: 'Merge' });
+    expect(merge.className).toMatch(/\bis-primary\b/);
+    expect(screen.getByRole('button', { name: 'Replace' }).className).not.toMatch(/\bis-primary\b/);
+    expect(screen.getByText(/^Adds what this phone doesn’t have\. Nothing here is removed/)).toBeTruthy();
+    expect(screen.queryByText('Restore and overwrite')).toBeNull();
+    fireEvent.click(merge);
+    await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
+    expect(applySpy.mock.calls[0][1].merge).toEqual({ keepMediaIds: [] });
   });
 
   it('dismissing the sheet (Cancel OR the Back/Escape registry path) applies nothing', async () => {
@@ -1146,7 +1166,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
     fireEvent.click(screen.getByText('Cancel'));
-    expect(screen.queryByText(/will OVERWRITE/)).toBeNull();
+    expect(screen.queryByText('Restore this backup?')).toBeNull();
     expect(applySpy).not.toHaveBeenCalled();
 
     // Re-open and take the registry dismiss route this time.
@@ -1154,7 +1174,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     const sheet = await findImportSheet();
     act(() => { sheet.dismiss(); });
-    expect(screen.queryByText(/will OVERWRITE/)).toBeNull();
+    expect(screen.queryByText('Restore this backup?')).toBeNull();
     expect(applySpy).not.toHaveBeenCalled();
   });
 
@@ -1178,6 +1198,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     const { applySpy } = setupImport();
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
     fireEvent.click(screen.getByText('Restore and overwrite'));
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
 
@@ -1195,6 +1216,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     setupImport({ applyImportPayload: applySpy });
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
     fireEvent.click(screen.getByText('Restore and overwrite'));
 
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
@@ -1209,6 +1231,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     setupImport({ applyImportPayload: applySpy });
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
     fireEvent.click(screen.getByText('Restore and overwrite'));
 
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
@@ -1223,6 +1246,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     setupImport({ applyImportPayload: vi.fn(async () => { throw new Error('another backup import is already in progress'); }) });
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
     fireEvent.click(screen.getByText('Restore and overwrite'));
 
     await vi.waitFor(() => {
@@ -1237,6 +1261,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     const { applySpy } = setupImport({ AnnotationStore: pendingAnnotations, showToast: toastSpy });
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
     fireEvent.click(screen.getByText('Restore and overwrite'));
 
     await vi.waitFor(() => expect(toastSpy).toHaveBeenCalledWith(
@@ -1351,7 +1376,8 @@ describe('a truncated backup is reported as cut, not as failing its checksum', (
     renderSettings();
 
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
-    await screen.findByText(/will OVERWRITE/);
+    await screen.findByText('Restore this backup?');
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
     fireEvent.click(screen.getByText('Restore and overwrite'));
 
     await vi.waitFor(() => expect(textsOf(toastSpy)).toMatch(CUT));
@@ -1405,10 +1431,11 @@ describe('Android v3 import — native stream not closed until the confirm settl
   it('holds v3ImportClose until AFTER apply — never while the sheet is up', async () => {
     const { closeSpy, applySpy } = setupAndroidImport();
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
-    await screen.findByText(/will OVERWRITE/);
+    await screen.findByText('Restore this backup?');
     // THE REGRESSION: pre-fix the finally fired here, before the user chose.
     expect(closeSpy).not.toHaveBeenCalled();
     expect(applySpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
     fireEvent.click(screen.getByText('Restore and overwrite'));
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(closeSpy).toHaveBeenCalled()); // closed only after apply consumed the stream
@@ -1417,7 +1444,7 @@ describe('Android v3 import — native stream not closed until the confirm settl
   it('cancelling still closes the native stream and applies nothing', async () => {
     const { closeSpy, applySpy } = setupAndroidImport();
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
-    await screen.findByText(/will OVERWRITE/);
+    await screen.findByText('Restore this backup?');
     expect(closeSpy).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Cancel'));
     await vi.waitFor(() => expect(closeSpy).toHaveBeenCalled());

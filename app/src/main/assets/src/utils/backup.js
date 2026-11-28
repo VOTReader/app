@@ -595,7 +595,7 @@ function _rebuildJournalIndexIfLeft(storesMap, written) {
  * @param {(name: string, payload: any) => string[]} validateStorePayload
  * @returns {{ importFailures: number, skippedStores: string[] }}
  */
-function _applyStoresAndFlags(storesObj, storesMap, flagMap, validateStorePayload) {
+function _applyStoresAndFlags(storesObj, storesMap, flagMap, validateStorePayload, keepDrafts = false) {
   let importFailures = 0;
   /** @type {string[]} */
   const skippedStores = [];
@@ -618,7 +618,7 @@ function _applyStoresAndFlags(storesObj, storesMap, flagMap, validateStorePayloa
     if (!(name in storesObj)) continue;
     if (invalid.indexOf(name) >= 0 || withThem.indexOf(name) >= 0) { skippedStores.push(name); continue; }
     const { store, method } = storesMap[name];
-    try { _restoreStore(store, method, storesObj[name]); _dropDraftsOf(name); written.push(name); }
+    try { _restoreStore(store, method, storesObj[name]); if (!keepDrafts) _dropDraftsOf(name); written.push(name); }
     catch (e) { importFailures += 1; backupWarn('store import failed for', name, e); }
   }
   importFailures += _rebuildJournalIndexIfLeft(storesMap, written);
@@ -718,6 +718,9 @@ export function verifyImportCounts(manifest, mediaApplied) {
  * @property {string[]} [dataLsKeys]
  * @property {number} [mediaTotalLimitBytes] - aggregate decoded-media ceiling (S5)
  * @property {any} [idbAdapter] - data-rest-n1: where a backup's Liked Songs (`meta`) merge in
+ * @property {{ keepMediaIds: readonly string[] } | null} [merge] - Merge (backup-merge.js; Corbin 11-28): the payload's
+ *   `stores` are already the merged set. Nothing of the phone's is dropped: its editor drafts and boot shim stay, a
+ *   media id it holds keeps its copy, and no media is pruned. The caller passes the phone's media ids.
  */
 
 /**
@@ -754,6 +757,8 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
   if (exportVersion !== 1 && exportVersion !== 2) {
     throw new Error(`applyImportPayload: exportVersion ${JSON.stringify(exportVersion)} is not a v1/v2 backup`);
   }
+  const merge = ctx.merge || null;
+  const keepMedia = new Set(merge ? merge.keepMediaIds : []);
   let importFailures = 0;
   let mediaApplied = 0; // BAK3 — media records successfully written (counts check)
   // Stores whose payload failed shape validation — skipped (not written)
@@ -762,12 +767,13 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
   /** @type {string[]} */
   const skippedStores = [];
 
-  // (1) Reseed the LS shim keys from `data`.
-  _reseedLsData(parsed && parsed.data, dataLsKeys);
+  // (1) Reseed the LS shim keys from `data`. A merge keeps the phone's (its vot-state session is the phone's).
+  if (!merge) _reseedLsData(parsed && parsed.data, dataLsKeys);
 
   // (2) Apply stores → IDB-backed stores.
+  if (merge && !readsStoresBlock(parsed)) throw new Error('applyImportPayload: a merge writes a stores block');
   if (readsStoresBlock(parsed)) {
-    const applied = _applyStoresAndFlags(parsed.stores, storesMap, flagMap, validateStorePayload);
+    const applied = _applyStoresAndFlags(parsed.stores, storesMap, flagMap, validateStorePayload, !!merge);
     importFailures += applied.importFailures;
     skippedStores.push(...applied.skippedStores);
   } else {
@@ -838,6 +844,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
     let totalMediaBytes = 0;
     let mediaCapHit = false;
     for (const id of backupIds) {
+      if (keepMedia.has(id)) continue;   // a merge keeps the phone's copy of an id it holds
       const record = parsed.media[id];
       const mediaViolations = validateMediaRecord(id, record);
       if (mediaViolations.length) {
@@ -879,7 +886,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
     const missingJournalStore = Object.prototype.hasOwnProperty.call(storesMap, 'vot-journal')
       && !(parsed.stores && typeof parsed.stores === 'object'
         && Object.prototype.hasOwnProperty.call(parsed.stores, 'vot-journal'));
-    if (skippedStores.length === 0 && !missingJournalStore) {
+    if (!merge && skippedStores.length === 0 && !missingJournalStore) {
       try {
         const inBackup = new Set(backupIds);
         const existingIds = await mediaStore.allIds();
@@ -895,7 +902,8 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
   // before returning (the caller reloads right after; media is already durable).
   const writeFailures = await _awaitDurability(storesMap, flagMap);
 
-  return { importFailures, writeFailures, skippedStores, countMismatches: verifyImportCounts(parsed, mediaApplied) };
+  // A merge's payload carries the merged stores, not the file's counts: its own report says what landed.
+  return { importFailures, writeFailures, skippedStores, countMismatches: merge ? [] : verifyImportCounts(parsed, mediaApplied) };
 }
 
 /**
@@ -981,7 +989,10 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
   // it as an empty stream would otherwise prune every existing attachment.
   const mediaErrors = validateV3MediaMetadata(manifest && manifest.media);
   if (mediaErrors.length) throw new Error(`invalid v3 media manifest: ${mediaErrors.join('; ')}`);
-  const expectedMedia = manifest.media;
+  const merge = ctx.merge || null;
+  const keepMedia = new Set(merge ? merge.keepMediaIds : []);
+  // A merge lands only the file's media the phone does not hold; a frame of one it holds is passed over.
+  const expectedMedia = merge ? manifest.media.filter((/** @type {any} */ m) => !keepMedia.has(m.id)) : manifest.media;
   const stores = (manifest && manifest.stores) || {};
 
   // Preflight every recognized store. This does NOT fail the restore (owner call
@@ -1031,6 +1042,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
   await mediaStore.beginImportReplace();
   try {
     for await (const entry of entries) {
+      if (merge && entry && keepMedia.has(entry.id)) continue;
       const m = (entry && entry.meta) || {};
       const expected = entry && metaById.get(entry.id);
       const blob = /** @type {any} */ (entry && entry.blob);
@@ -1066,7 +1078,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
     backupWarn('v3 media stream broke mid-read; salvaging staged frames', e);
   }
 
-  const exactRestore = !streamBroken
+  const exactRestore = !merge && !streamBroken
     && mediaApplied === expectedMedia.length
     && invalidStores.length === 0
     && !missingJournalStore;
@@ -1092,13 +1104,13 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
   }
 
   // (2) Reseed the LS shim only after the media commit lands. This keeps even
-  // the small boot-state mirror unchanged when the media phase throws outright.
-  _reseedLsData(manifest && manifest.data, dataLsKeys);
+  // the small boot-state mirror unchanged when the media phase throws outright. A merge keeps the phone's.
+  if (!merge) _reseedLsData(manifest && manifest.data, dataLsKeys);
 
   // (3) Apply stores + flags — only AFTER media fully landed, so a media truncation
   // can't leave stores half-overwritten (BAK1). v3 is always v2-shape (no V1
   // fallback; SHARED with applyImportPayload's v2 branch via _applyStoresAndFlags).
-  const applied = _applyStoresAndFlags(stores, storesMap, flagMap, validateStorePayload);
+  const applied = _applyStoresAndFlags(stores, storesMap, flagMap, validateStorePayload, !!merge);
   importFailures += applied.importFailures;
   const skippedStores = applied.skippedStores;
   importFailures += await _applyMeta(manifest && manifest.meta, ctx.idbAdapter);   // data-rest-n1
@@ -1111,7 +1123,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
   );
   const writeFailures = saveResults.filter((ok) => !ok).length;
 
-  const countMismatches = verifyImportCounts(manifest, mediaApplied);
+  const countMismatches = merge ? [] : verifyImportCounts(manifest, mediaApplied);
   // W7 round 3: a manifest without a counts block still names the media that left staging.
   if (landed < stagedCount && !countMismatches.some((m) => m.startsWith('media '))) {
     countMismatches.push(`media ${landed}/${stagedCount}`);

@@ -16,6 +16,8 @@
    validator and verify formatter are used wherever the flow reads a file. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createBackupFlow, _savedBackupToast } from './backup-flow.js';
+import { IDBFactory } from 'fake-indexeddb';
+import { readMergeUndo, MERGE_RESULT_KEY } from './merge-undo.js';
 import { writeContainer, readContainer, isContainerMagic } from './backup-container.js';
 import { validateImportEnvelope, isNewerBackup } from './import-validators.js';
 import { summarizeBackupManifest, formatVerifyReport, describeBackupKinds } from './backup-verify.js';
@@ -128,6 +130,69 @@ afterEach(() => {
   while (INSTALLED.length) delete globalThis[INSTALLED.pop()];
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+/* ORDER-merge (Corbin 11-28): the restore sheet's gold answer merges the file into what is here. The phone is read,
+   the merge worked out in memory, the phone's copy kept for Undo BEFORE the first write, and the merged set written
+   through Restore's guarded path (marker, frozen writers, reload). */
+describe('Import: Merge', () => {
+  const PHONE = { 'vot-bookmarks': [{ id: 'bk1', hlKey: 'bible:john:3:16', label: 'J', created: 1, updated: 1 }], 'vot-state': { theme: 'dark', tabs: [{ id: 't' }], readItems: {} } };
+  const FILE = { app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z', data: { 'vot-state': '{"theme":"light"}' },
+    stores: { 'vot-bookmarks': [{ id: 'bk2', hlKey: 'bible:ruth:1:1', label: 'R', created: 2, updated: 2 }], 'vot-state': { theme: 'light', tabs: [{ id: 'old' }], readItems: { 'bible:ruth:1': 1 } } }, media: {} };
+  let factory;
+  beforeEach(() => {
+    factory = new IDBFactory();
+    put('indexedDB', { deleteDatabase: vi.fn(), open: (...a) => factory.open(...a) });
+    put('IDBAdapter', { get: vi.fn(async (store, key) => (key === 'v' ? PHONE[store] : undefined)) });
+    put('JournalMediaStore', { allIds: vi.fn(async () => ['m-phone']) });
+    ctx.confirmImport.mockResolvedValue('merge');
+    bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify(FILE)], 'old.json'));
+  });
+  const run = async () => { vi.useRealTimers(); await createBackupFlow(ctx).importPersonalData(); };
+
+  it('writes the merged set through Restore\'s path in merge mode, keeps Undo\'s copy first, and leaves the result for the next boot', async () => {
+    await run();
+    expect(globalThis.applyImportPayload).toHaveBeenCalledTimes(1);
+    const [payload, actx] = globalThis.applyImportPayload.mock.calls[0];
+    expect(actx.merge).toEqual({ keepMediaIds: ['m-phone'] });
+    expect(payload.stores['vot-bookmarks'].map((b) => b.id)).toEqual(['bk1', 'bk2']);
+    expect(payload.stores['vot-state']).toMatchObject({ theme: 'dark', tabs: [{ id: 't' }], readItems: { 'bible:ruth:1': 1 } });
+    expect(payload.counts).toBeUndefined();
+    const copy = await readMergeUndo();
+    expect(copy && copy.pre['vot-bookmarks']).toEqual(PHONE['vot-bookmarks']);
+    expect(copy && copy.mediaBefore).toEqual(['m-phone']);
+    expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
+    const result = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY));
+    expect(result.token).toBe(copy.token);
+    expect(result.counts.added).toMatchObject({ bookmarks: 1, readMarks: 1 });
+    expect(lastToast()).toBe('Merged. Reloading…');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+  });
+
+  it('a merge cut off mid-write leaves the restore marker (the boot guard warns) and the next boot offers Undo', async () => {
+    globalThis.applyImportPayload.mockRejectedValueOnce(new Error('power cut'));
+    await run();
+    expect(localStorage.getItem('vot-restore-inflight')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem(MERGE_RESULT_KEY))).toMatchObject({ failed: true });
+    expect(await readMergeUndo()).toBeTruthy();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('with no copy for Undo nothing is written', async () => {
+    put('indexedDB', { deleteDatabase: vi.fn(), open: () => { throw new Error('quota'); } });
+    await run();
+    expect(globalThis.applyImportPayload).not.toHaveBeenCalled();
+    expect(lastToast()).toContain('nothing was merged');
+    expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
+  });
+
+  it('Replace is still today\'s restore', async () => {
+    ctx.confirmImport.mockResolvedValue(true);
+    await run();
+    const [payload, actx] = globalThis.applyImportPayload.mock.calls[0];
+    expect(payload).toEqual(FILE);
+    expect(actx.merge).toBeNull();
+  });
 });
 
 describe('_savedBackupToast', () => {
@@ -707,7 +772,7 @@ describe('Clear All Personal Data', () => {
     expect(bridge.clearGardenCache).toHaveBeenCalled();
     expect(bridge.nativeClearRecordings).toHaveBeenCalled();   // the voice memos (cacheDir/recordings) go with the rest
     expect(globalThis.indexedDB.deleteDatabase.mock.calls.map((c) => c[0]))
-      .toEqual(['votreader', 'vot-journal-media', 'vot-thumbs', 'vot-search-cache', 'vot-minisearch-cache']);
+      .toEqual(['votreader', 'vot-journal-media', 'vot-thumbs', 'vot-search-cache', 'vot-minisearch-cache', 'vot-merge-undo']);
     expect(localStorage.getItem('vot-state')).toBeNull();
     expect(localStorage.getItem('other')).toBe('kept');
     // W9: the next boot meets the fresh database this wipe made; only Clear All's own token holds there.
@@ -876,7 +941,7 @@ describe('sweep v034: the safety copies go only once the library has', () => {
     deletes(() => 'onsuccess');
     await createBackupFlow(ctx).clearAllPersonalData();
     expect(order).toEqual(['beginClear',
-      'delete votreader', 'delete vot-journal-media', 'delete vot-thumbs', 'delete vot-search-cache', 'delete vot-minisearch-cache',
+      'delete votreader', 'delete vot-journal-media', 'delete vot-thumbs', 'delete vot-search-cache', 'delete vot-minisearch-cache', 'delete vot-merge-undo',
       'clearRecordings', 'clearSnapshots', 'clearWeeklyCopies']);
     expect(lastToast()).toBe('All personal data cleared. Reloading…');
   });

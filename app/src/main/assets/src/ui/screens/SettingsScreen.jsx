@@ -1051,6 +1051,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // window.confirm) is an in-app sheet driven by this state — see
   // _confirmDegradeApplyReload in utils/backup-flow.js. Registered for the same Back/Escape reason.
   const [importConfirm, setImportConfirm] = React.useState(null);
+  // ORDER-merge (Corbin 11-28): the sheet first asks Merge (gold) or Replace; Replace then shows today's confirm.
+  const [importStep, setImportStep] = React.useState(/** @type {'choose' | 'replace'} */ ('choose'));
   // The confirm sheet is FIRE-AND-AWAIT: _confirmDegradeApplyReload shows it and
   // AWAITS the user's decision through this resolver, so its caller's cleanup —
   // the Android native v3ImportClose in _importV3Android's finally — brackets
@@ -1062,6 +1064,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const importConfirmResolveRef = React.useRef(null);
   const _settleImportConfirm = React.useCallback((confirmed) => {
     setImportConfirm(null);
+    setImportStep('choose');
     const resolve = importConfirmResolveRef.current;
     importConfirmResolveRef.current = null;
     if (resolve) resolve(confirmed);
@@ -1815,18 +1818,38 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         )}
         {/* Wave-0 / WS3 settings (st-restore): the restore confirm. Nothing is applied until "Restore and overwrite";
             Cancel, the backdrop, Back and Escape all settle it false through onClose. */}
+        {/* ORDER-merge (Corbin 11-28: "merging data should be an option too in the app"): two answers first, Merge gold
+            (adds what this phone lacks, removes nothing, Undo after) and Replace (today's restore, which then asks
+            again with its own confirm). */}
         <ActionSheet id="settings-import-confirm" open={importConfirm != null} onClose={() => _settleImportConfirm(false)}
           className="ws3-restore" label={importConfirm && _backupDay(importConfirm.date) ? 'Backup from ' + _backupDay(importConfirm.date) : null}
           title="Restore this backup?"
-          confirm={{ label: 'Restore and overwrite', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } }}>
+          confirm={importStep === 'replace' ? { label: 'Restore and overwrite', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } } : null}>
           {importConfirm && importConfirm.summary ? (
             <>
               <BackupCounts s={importConfirm.summary} here={importConfirm.here || null} />
               <RestoreSkipNote s={importConfirm.summary} here={importConfirm.here || null} />
-              <RestoreAlsoNote s={importConfirm.summary} />
-              <p className="ws3-sheet-text">Restoring <strong>overwrites</strong> the kinds of data this backup contains. Any kind it does not include is left unchanged.{importConfirm.space || ''} This cannot be undone.</p>
+              {importStep === 'replace' ? (
+                <>
+                  <RestoreAlsoNote s={importConfirm.summary} />
+                  <p className="ws3-sheet-text">Restoring <strong>overwrites</strong> the kinds of data this backup contains. Any kind it does not include is left unchanged.{importConfirm.space || ''} This cannot be undone.</p>
+                </>
+              ) : null}
             </>
-          ) : importConfirm ? <p className="ws3-sheet-text">{importConfirm.message}</p> : null}
+          ) : importConfirm && importStep === 'replace' ? <p className="ws3-sheet-text">{importConfirm.message}</p> : null}
+          {importConfirm && importStep === 'choose' ? (
+            <div className="ws3-restore-choice">
+              <div className="ws3-restore-option">
+                <UiButton kind="primary" wide onClick={() => _settleImportConfirm('merge')}>Merge</UiButton>
+                <p className="ws3-restore-line">Adds what this phone doesn’t have. Nothing here is removed, and you can undo it.</p>
+              </div>
+              <div className="ws3-restore-option">
+                <UiButton wide onClick={() => setImportStep('replace')}>Replace</UiButton>
+                <p className="ws3-restore-line">Swaps this phone’s notes, highlights and the rest for the backup’s.</p>
+              </div>
+              <UiButton kind="text" wide onClick={() => _settleImportConfirm(false)}>Cancel</UiButton>
+            </div>
+          ) : null}
         </ActionSheet>
         {/* WS3 settings (st-verify): a check ends in a verdict, the counts, then Restore it. #11: a sheet you look at, so
             its x closes it (no Done), and Restore it sits in its own row, not a .ui-sheet-foot (that foot hides the x). */}

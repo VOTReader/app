@@ -5996,6 +5996,15 @@
     .note-sheet.ws3-dialog { width:100%; max-width:420px; border-radius:var(--r-sheet); padding:var(--sp-6) var(--gutter) var(--gutter); background:var(--surface-1); }
     .ws3-dialog-title { margin:0 0 var(--sp-3); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-sheet); font-weight:600; }
     .ws3-dialog-text, .ws3-sheet-text { margin:0 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
+    /* ORDER-merge: the restore sheet's two answers, each a full-width button over its one line (gold Merge first). */
+    .ws3-restore-choice { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+    .ws3-restore-option { display: flex; flex-direction: column; gap: 6px; }
+    .ws3-restore-line { margin: 0; color: var(--text-2); font-size: var(--ts-meta); line-height: 1.45; text-wrap: pretty; }
+    .ws3-restore-choice > .ui-btn, .ws3-restore-option > .ui-btn { white-space: normal; text-align: center; }
+    /* ORDER-merge: the result sheet on the boot after a merge: its lines, then Done (gold) over Undo. */
+    .merge-result-line { margin-bottom: var(--sp-2); }
+    .merge-result-actions { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: 14px; }
+    .merge-result-actions > .ui-btn { white-space: normal; text-align: center; }
     .ws3-dialog-text strong, .ws3-sheet-text strong { color:var(--text-1); }
     .ws3-dialog-field { display:block; width:100%; box-sizing:border-box; height:var(--field-h); margin:var(--sp-3) 0 var(--sp-4); padding:0 var(--sp-4); border:1px solid var(--accent); border-radius:var(--r-field); background:var(--bg); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); outline:none; }
     .ws3-counts { margin:0 0 var(--sp-4); border-radius:var(--r-card); overflow:hidden; }

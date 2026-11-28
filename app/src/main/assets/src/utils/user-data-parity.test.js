@@ -337,6 +337,7 @@ describe('user-data parity — STORE_NAMES (the IDB schema)', () => {
       'utils/user-data-size.js': 'the storage-growth series (a measurement, not reader data)',
       'utils/song-votes.js': 'song votes (classified key by key below)',
       'utils/song-votes-backup.js': 'the backup writing the votes map back',
+      'utils/merge-undo.js': 'Undo of a merge writing the votes map back as it was (ORDER-merge)',
     };
     const writers = [];
     for (const f of walk(SRC_ROOT)) {

@@ -173,6 +173,7 @@ describe('a scheduled reload does not outlive the screen that scheduled it', () 
     const { unmount } = renderSettings();
     await act(async () => { btn('Restore from a backup').click(); });
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    await act(async () => { btn('Replace').click(); });   // ORDER-merge: Replace first, then today's confirm
     const confirm = btn('Restore and overwrite');
     expect(confirm, 'the import confirm sheet did not open — this case measured nothing').toBeTruthy();
     await act(async () => { confirm.click(); });
