@@ -382,7 +382,7 @@
     100 MB export/import caps come OUT in P4 once v3 streams on BOTH platforms —
     replace with a SOFT free-space warning, not a hard refusal.
   • EMULATOR — AVD vot_api28 (API-28 / WebView 69 = the Android 8/9 floor); adb at
-    C:/Users/corbi/AppData/Local/Android/Sdk/platform-tools/; debug APK at
+    %LOCALAPPDATA%/Android/Sdk/platform-tools/; debug APK at
     D:\VOTReader-build\app\outputs\apk\debug\app-debug.apk (NOT app/build). The
     build→install→drive-SAF loop is slow — budget for it; that's why P3 wants its
     own focused run.

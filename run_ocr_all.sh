@@ -6,7 +6,7 @@
 set -e
 cd "$(dirname "$0")"
 
-DOWNLOADS="/c/Users/corbi/CrossDevice/Pixel 9 Pro/storage/Download"
+DOWNLOADS="${DOWNLOADS:-$HOME/CrossDevice/Pixel 9 Pro/storage/Download}"
 
 echo "=== Lamb of God (34 pages, ~1.2h) ==="
 python ocr_pipeline.py "$DOWNLOADS/THELAMBOFGODstudy.pdf" _ocr_out/lamb-of-god

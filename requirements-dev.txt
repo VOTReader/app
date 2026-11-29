@@ -10,7 +10,7 @@
 # a machine rebuild is all it takes. test_requirements.py holds this file to
 # the imports on that path. Versions measured 2026-09-04 in the exact
 # interpreter the scheduled task uses,
-# C:\Users\corbi\AppData\Local\Programs\Python\Python313\python.exe.
+# %LOCALAPPDATA%\Programs\Python\Python313\python.exe.
 
 # esprima — the AUTHORITATIVE JS-syntax check in check_balance.py (the
 # pre-commit data gate). Without it, check_balance silently degrades to a

@@ -62,7 +62,7 @@
  • Update HISTORY.md + the CLAUDE.md current-state bullet on close; commit + push
    to main (standing authorization). Keep the STATUS column here current.
  • Device-verify hardware-only items (N1/N2 audio, A8 tap, J* on-device) on the
-   API-28 emulator / phone (adb at C:/Users/corbi/AppData/Local/Android/Sdk/
+   API-28 emulator / phone (adb at %LOCALAPPDATA%/Android/Sdk/
    platform-tools/). Preview-eval for web-observable behavior.
 
 ───────────────────────────────────────────────────────────────────────────
@@ -1567,7 +1567,7 @@
     footgun (miss one → stale closure) for a cheap object build — the real cost is
     F1/F2 (per-verse re-render), do THAT instead.
   • EMULATOR (PILE B / native): AVD vot_api28 (WV69 = Chrome 69.0.3497.100); adb at
-    C:/Users/corbi/AppData/Local/Android/Sdk/platform-tools/; APK at
+    %LOCALAPPDATA%/Android/Sdk/platform-tools/; APK at
     D:\VOTReader-build\app\outputs\apk\debug\app-debug.apk (NOT app/build). MSYS
     mangles /sdcard paths in git-bash — prefix `export MSYS_NO_PATHCONV=1`. A CDP-
     over-WebSocket eval helper pattern (Node 24 global WebSocket + adb forward

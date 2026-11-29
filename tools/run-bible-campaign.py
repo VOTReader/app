@@ -26,7 +26,7 @@ import time
 BASE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BASE)
 WORK = os.path.join(BASE, "_align-work")
-PY = r"C:\Users\corbi\AppData\Local\Programs\Python\Python313\python.exe"
+PY = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Python", "Python313", "python.exe")
 
 # Canonical order, app book ids (the audio index's keys).
 CHUNKS = [

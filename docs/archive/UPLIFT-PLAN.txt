@@ -48,7 +48,7 @@
    column current.
  • Device-verify the items that only manifest on hardware (U1 import, U7 cache,
    U9 screenshot) on the API-28 emulator / personal phone (adb at
-   C:/Users/corbi/AppData/Local/Android/Sdk/platform-tools/). Preview-eval for
+   %LOCALAPPDATA%/Android/Sdk/platform-tools/). Preview-eval for
    web-observable behavior.
  • Accuracy rule (learned this session): VERIFY a claim against current source
    before acting on it. The review's "__bumpHlTick still live" finding was a
