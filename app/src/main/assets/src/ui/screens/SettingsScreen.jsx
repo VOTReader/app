@@ -1830,7 +1830,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 autoCorrect="off"
                 spellCheck={false}
                 aria-label="Type DELETE to confirm"
-                placeholder="Type DELETE to confirm"
+                placeholder="Type DELETE"
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setWipeText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && wipeOk && !backupBusy) { closeWipe(); _runLockedBackupOperation(wipeAll); } }}

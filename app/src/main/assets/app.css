@@ -3260,7 +3260,10 @@
     .ui-check.is-radio[data-state="on"] { background: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
     .ui-check.is-radio[data-state="on"]::after { content: ''; width: 10px; height: 10px; border-radius: var(--r-pill); background: var(--accent); }
     .ui-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .vot-large-text .ws3-dialog .ui-btn-row { grid-template-columns: minmax(0, 1fr); }   /* held4: at 1.8+ 'Delete everything' ran off the dialog beside Cancel */
+    /* "Delete all your data?": on a 360 px phone 'Delete everything' ran off the dialog beside Cancel from 1.3 (held4
+       stacked them only from 1.8). Side by side while both labels fit, each on its own full line once they do not. */
+    .ws3-dialog .ui-btn-row { display: flex; flex-wrap: wrap; }
+    .ws3-dialog .ui-btn-row > .ui-btn { flex: 1 1 auto; min-width: 0; }   /* min-width: a stacked label wider than its line keeps to it (200%) */
     /* chips (38 pill, surface-1, sentence case); the selected one soft gold */
     .ui-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
     .ui-chip { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: var(--chip-h); padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-value); white-space: nowrap; cursor: pointer; }

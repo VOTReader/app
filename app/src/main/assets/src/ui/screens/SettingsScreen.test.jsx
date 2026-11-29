@@ -927,6 +927,13 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
     expect(modalRegistry.isAnyOpen()).toBe(false);
   });
 
+  it('the field\'s hint is short enough to show whole at large text; its name still says what it is for', () => {
+    openWipeDialog();
+    const field = screen.getByLabelText('Type DELETE to confirm');
+    // "Type DELETE to confirm" was cut to "Type DELETE to c..." from 150% on a 360 px phone (hub 11-28)
+    expect(field.getAttribute('placeholder')).toBe('Type DELETE');
+  });
+
   it('the registry dismiss path (what Back/Escape calls) closes the dialog, not the screen', () => {
     const onBack = vi.fn();
     openWipeDialog({ onBack });
