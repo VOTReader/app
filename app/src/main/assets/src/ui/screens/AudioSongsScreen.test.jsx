@@ -64,6 +64,12 @@ function renderScreen(route = [{ k: 'hub' }], overrides = {}) {
 
 const rowOf = (title) => [...document.querySelectorAll('.songs-row')].find((r) => r.querySelector('.ui-row-title').textContent === title) || null;
 const barTitle = () => document.querySelector('.bar-title').textContent;
+/** songs-modern: one of Your songs' tiles, by its name. */
+const mineTile = (title) => [...within(screen.getByRole('group', { name: 'Your songs' })).getAllByRole('button')]
+  .find((b) => b.querySelector('.songs-mine-title').textContent === title) || null;
+/** songs-modern: a volume's card on the From the letters rail, by its name. */
+const colCard = (title) => [...within(screen.getByRole('group', { name: 'From the letters' })).getAllByRole('button')]
+  .find((b) => b.querySelector('.songs-col-title').textContent === title) || null;
 /** A ListGroup's row by its title: the row button and its value. */
 const groupRow = (group, title) => [...within(screen.getByRole('group', { name: group })).getAllByRole('button')]
   .find((b) => b.querySelector('.ui-row-title') && b.querySelector('.ui-row-title').textContent === title) || null;
@@ -149,7 +155,8 @@ describe('AudioSongsScreen -- the hub', () => {
     fireEvent.change(input, { target: { value: 'the letter' } });           // a letter's title
     expect(rowOf('The Letter')).toBeTruthy();
     fireEvent.change(input, { target: { value: 'zzzz' } });
-    expect(screen.getByText('No song by that name. Try a word from the letter.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'No song by that name' })).toBeTruthy();   // songs-modern: the empty state, a headline and its one line
+    expect(screen.getByText('Try a word from the letter.')).toBeTruthy();
   });
 
   it('a row whose song is playing is marked current and says Pause, and a tap pauses rather than restarting', () => {
@@ -164,14 +171,14 @@ describe('AudioSongsScreen -- the hub', () => {
     expect(player.playSongs).not.toHaveBeenCalled();
   });
 
-  it('shows New from the flock, Your songs, the letter collections as rows and the shelves', () => {
+  it('shows New from the flock, Your songs as tiles, the letter collections as cards and the shelves', () => {
     const { props } = renderScreen();
     expect(screen.getByRole('heading', { name: 'New from the flock' })).toBeTruthy();
-    expect(groupRow('Your songs', 'Saved songs').textContent).toContain('None yet');
-    expect(groupRow('Your songs', 'Recently played').textContent).toContain('None yet');
+    expect(mineTile('Saved songs').textContent).toContain('None yet');
+    expect(mineTile('Recently played').textContent).toContain('None yet');
     expect(screen.queryByText(/Kept on this phone/)).toBeNull();                       // Downloads is the one place to keep songs (U 8.6)
-    const col = groupRow('From the letters', 'Words to Live By, Part One');
-    expect(col.querySelector('.ui-row-value').textContent).toBe('2 songs');          // visible recordings, the hidden twin not counted
+    const col = colCard('Words to Live By, Part One');
+    expect(col.querySelector('.songs-col-n').textContent).toBe('2 songs');           // visible recordings, the hidden twin not counted
     fireEvent.click(col);
     expect(props.onReplaceTop).toHaveBeenCalledWith({ k: 'hub' });
     expect(props.onPush).toHaveBeenCalledWith({ k: 'list', v: 'col:wtlb1' });
@@ -185,8 +192,8 @@ describe('AudioSongsScreen -- the hub', () => {
   it('Your songs counts the saved and recent songs and opens their lists', () => {
     installGlobals({ saved: ['aaaaaaaaaaa1', 'ccccccccccc2'], recent: ['bbbbbbbbbbb1'] });
     const { props } = renderScreen();
-    expect(groupRow('Your songs', 'Saved songs').querySelector('.ui-row-value').textContent).toBe('2');
-    fireEvent.click(groupRow('Your songs', 'Recently played'));
+    expect(mineTile('Saved songs').querySelector('.songs-mine-value').textContent).toBe('2 songs');
+    fireEvent.click(mineTile('Recently played'));
     expect(props.onPush).toHaveBeenCalledWith({ k: 'list', v: 'recent' });
   });
 

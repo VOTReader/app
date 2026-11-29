@@ -108,7 +108,7 @@ import { SongVotePair, SongVoteAsk, ThumbUpIcon, ThumbDownIcon, useSongVote } fr
 // and the lazy Songs screens read them as globals. The route helpers keep the Songs stack in the tab's audioColKey.
 import {
   songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying, songFamilyTitle,
-  SongCover, SongPlayButton, SongListRow, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, RecentIcon, ChevronRightIcon, ChoiceSheet,
+  SongCover, SongEq, SongPlayButton, SongListRow, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, RecentIcon, ChevronRightIcon, ChoiceSheet,
   loadSongLyrics, useSongLyrics, lyricLineAt, findSongFamilies, songLyricsFoot,
 } from './components/SongParts.jsx';
 import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop } from '../utils/songs-route.js';
@@ -348,7 +348,7 @@ Object.assign(window, {
   AudioPlayer, audioTrackUrl, OfflineAudio, AudioLengths, SongCatalog, SongVotes,
   SongVotePair, SongVoteAsk, ThumbUpIcon, ThumbDownIcon, useSongVote,
   songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying, songFamilyTitle,
-  SongCover, SongPlayButton, SongListRow, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, RecentIcon, ChevronRightIcon, ChoiceSheet,
+  SongCover, SongEq, SongPlayButton, SongListRow, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, RecentIcon, ChevronRightIcon, ChoiceSheet,
   loadSongLyrics, useSongLyrics, lyricLineAt, findSongFamilies, songLyricsFoot,
   SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop,
   SongKeep, formatSongBytes, NetStatus, SongKeepAction, useSongKeep, useSongsOnline, KeepIcon, KeptIcon,

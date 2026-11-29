@@ -22,7 +22,7 @@ import { SongPage } from './SongPage.jsx';
 import { ReadWithMusic, readingLetters } from './ReadWithMusic.jsx';
 import { OfflineNote } from '../components/OfflineAudioControls.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
-import { ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
+import { EmptyState, ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { SongFilesAction, SongFilesSheet, SongFilesAllRow, SongFilesAllSheet } from '../components/SongFilesParts.jsx';
@@ -39,8 +39,12 @@ const NEW_TOTAL = 10;
    tiles on the hub, each with See all: one page, two tabs. All-time loved = liked most, ranked by the daily
    votes.json (best version per family); New = newest by first-seen date. A family shows once. No numbers.
    Popular (liked lately) is gone (Corbin 10-30: "get rid of the popular among users surface"). */
-/** Tiles on a hub shelf; See all opens the rest. */
-const SHELF_TILES = 3;
+/** Covers on a hub shelf's rail (songs-modern: the rail scrolls sideways); See all opens the rest. */
+const SHELF_TILES = 10;
+/** A shelf offers See all once it holds more than a phone shows without scrolling the rail. */
+const RAIL_PEEK = 3;
+/** Playlists drawn as large cards at the head of the hub's Playlists (the rest are rows). */
+const SET_CARDS = 2;
 /** Rows on the See all page's New tab. */
 const NEW_PAGE = 50;
 /** All-time loved stays hidden while it has fewer songs than this (sv-mock README: "too thin"). */
@@ -49,8 +53,6 @@ const TOP_TABS = [
   { v: 'loved', label: 'All-time loved', line: 'Songs listeners have loved most', play: 'All-time loved' },
   { v: 'new', label: 'New', line: 'Newest songs first', play: 'New from the flock' },
 ];
-/** Collection tiles before "Show all": the four with the most songs (Codex critique of U1, picture final-02). */
-const TILES_FIRST = 4;
 /** The letter collections, in reading order, as tiles under From the letters. */
 const LETTER_COLS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'rebuke', 'wtlb1', 'wtlb2', 'blessed', 'flock', 'timothy'];
 const SHELVES = [
@@ -73,6 +75,13 @@ const SETS = [
   { name: 'unsorted', title: 'Not sorted yet', line: 'Songs still waiting to be sorted', about: 'Songs still waiting to be sorted.', muted: true },
 ];
 const MAKER = 'maker:';
+/** Your songs' empty lists (songs-modern): the icon and the headline over the one line that says how each fills. */
+const EMPTY_LISTS = {
+  saved: { icon: 'star', title: 'No saved songs yet' },
+  recent: { icon: 'clock', title: 'Nothing played yet' },
+  liked: { icon: 'like', title: 'No liked songs yet' },
+  kept: { icon: 'dl', title: 'Nothing kept on this phone yet' },
+};
 /** The volume page's chips: every song, or split by what their words are. */
 const SPLITS = [
   { sp: '', label: 'All' },
@@ -220,11 +229,52 @@ function coversOf(songs) {
  */
 function PlaylistRow({ covers, title, line, value, muted = false, onClick, remove = null }) {
   const lead = (
-    <span className="ui-row-lead is-cover songs-set-cover" aria-hidden="true">
+    <span className="ui-row-lead is-cover songs-set-cover songs-mosaic" aria-hidden="true">
       {covers.map((s) => <SongCover key={s.id} song={s} className="songs-set-cover-cell" />)}
     </span>
   );
   return <ListRow lead={lead} title={title} meta={line} value={value} remove={remove} onClick={onClick} className={'songs-set-row' + (muted ? ' is-muted' : '')} />;
+}
+
+/** A mosaic of up to four covers (a playlist's card, a list's header, a volume's card). @param {{ covers: any[], className?: string }} props */
+function Mosaic({ covers, className = '' }) {
+  return (
+    <span className={'songs-mosaic' + (className ? ' ' + className : '')} aria-hidden="true">
+      {covers.map((s) => <SongCover key={s.id} song={s} />)}
+    </span>
+  );
+}
+
+/**
+ * A playlist as a card (songs-modern): the mosaic large with its count on it, the name, what it is. The first
+ * playlists of the hub; the rest stay rows.
+ * @param {{ key?: any, covers: any[], title: string, line?: string, value?: any, onClick: () => void }} props
+ */
+function PlaylistCard({ covers, title, line, value, onClick }) {
+  return (
+    <button type="button" className="songs-set-card" onClick={onClick}>
+      <span className="songs-set-card-art"><Mosaic covers={covers} /></span>
+      <span className="songs-set-card-title">{title}</span>
+      {line ? <span className="songs-set-card-line">{line}</span> : null}
+      {value ? <span className="songs-set-card-n">{value}</span> : null}
+    </button>
+  );
+}
+
+/**
+ * One of Your songs on the hub (songs-modern): an icon tile, its name, how many it holds.
+ * @param {{ icon: string, title: string, value: any, none?: boolean, tone?: string, onClick: () => void }} props
+ */
+function MineTile({ icon, title, value, none = false, tone = '', onClick }) {
+  return (
+    <button type="button" className={'songs-mine-tile' + (tone ? ' is-' + tone : '')} onClick={onClick}>
+      <span className="songs-mine-icon" aria-hidden="true"><UiIcon name={icon} filled={tone === 'liked'} /></span>
+      <span className="songs-mine-text">
+        <span className="songs-mine-title">{title}</span>
+        <span className={'songs-mine-value' + (none ? ' is-none' : '')}>{value}</span>
+      </span>
+    </button>
+  );
 }
 
 /** The newest visible songs by first-seen date (a tie keeps the later catalog row first). @param {number} n */
@@ -454,23 +504,29 @@ function SongRowPlain({ song, playingId, active, onPlay, onOpen, onRemove }) {
 const SongRow = React.memo(SongRowPlain, sameRowFor((p) => (p.playingId === p.song.id ? (p.active ? 2 : 1) : 0)));
 
 /**
- * A shelf of song tiles (01): cover, title, and "3 versions" for a family with several. No vote UI on tiles.
- * A tap plays the shelf from that song.
- * @param {{ songs: any[], onPlay: (song: any) => void }} props
+ * A shelf of song tiles (01; songs-modern: a rail that scrolls sideways): cover, title, and "3 versions" for a family
+ * with several, else its maker. No vote UI on tiles. A tap plays the shelf from that song; the tile of the song now
+ * playing wears the playing mark and a tap pauses it.
+ * @param {{ songs: any[], onPlay: (song: any) => void, playingId?: string, active?: boolean }} props
  */
-function SongTiles({ songs, onPlay }) {
+function SongTiles({ songs, onPlay, playingId = '', active = false }) {
   const cat = catalog();
   return (
-    <div className="songs-top-tiles">
+    <div className="songs-rail songs-top-tiles">
       {songs.map((s) => {
         const fam = cat.familyById(s.f);
         const n = fam ? cat.versionsOf(fam).length : 1;
         const title = fam && n > 1 ? fam.t : s.t;
+        const now = !!playingId && (playingId === s.id || (!!fam && familyIsPlaying(fam.id, playingId)));
         return (
-          <button key={s.id} type="button" className="songs-top-tile" onClick={() => onPlay(s)} aria-label={'Play ' + title + (n > 1 ? ', ' + n + ' versions' : '')}>
-            <SongCover song={s} className="songs-top-cover" />
+          <button key={s.id} type="button" className={'songs-top-tile' + (now ? ' is-current' : '')} onClick={() => { if (now) AudioPlayer.toggle(); else onPlay(s); }}
+            aria-label={(now && active ? 'Pause ' : 'Play ') + title + (n > 1 ? ', ' + n + ' versions' : '')}>
+            <span className="songs-top-art">
+              <SongCover song={s} className="songs-top-cover" />
+              {now ? <SongEq on={active} /> : <span className="songs-top-play" aria-hidden="true"><UiIcon name="play" filled size="sm" /></span>}
+            </span>
             <span className="songs-top-title">{title}</span>
-            {n > 1 ? <span className="songs-top-meta">{n + ' versions'}</span> : null}
+            {n > 1 ? <span className="songs-top-meta">{n + ' versions'}</span> : s.cr ? <span className="songs-top-meta">{s.cr}</span> : null}
           </button>
         );
       })}
@@ -481,10 +537,8 @@ function SongTiles({ songs, onPlay }) {
 /** Empty All-time loved: what the tab says instead of a list, and the way to New. @param {{ onNew: () => void }} props */
 function LovedEmpty({ onNew }) {
   return (
-    <div className="songs-card songs-top-empty">
-      <p>All-time loved fills in as listeners like songs.</p>
-      <button type="button" className="songs-see-all" onClick={onNew}>Start with New<ChevronRightIcon /></button>
-    </div>
+    <EmptyState icon="like" title="No loved songs yet" text="All-time loved fills in as listeners like songs."
+      action={{ label: 'Start with New', onClick: onNew, kind: 'secondary' }} />
   );
 }
 
@@ -571,7 +625,8 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   } else if (top.k === 'list') {
     body = top.v === 'makers'
       ? <MakersPage onPush={onPush} />
-      : <SongsList frame={top} library={library} playingId={playingId} active={active} onPush={onPush} onReplaceTop={onReplaceTop} />;
+      : <SongsList frame={top} library={library} playingId={playingId} active={active} onPush={onPush} onReplaceTop={onReplaceTop}
+          onBrowse={frames.length === 2 && frames[0].k === 'hub' && !frames[0].st ? onBack : null} />;
   } else {
     body = <SongsHub frame={top} library={library} playingId={playingId} active={active} onPush={onPush} onReplaceTop={onReplaceTop} onBack={onBack} />;
   }
@@ -598,7 +653,9 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
   const [query, setQuery] = React.useState(frame.q || '');
   const style = frame.st || '';
   const [moreOpen, setMoreOpen] = React.useState(false);
-  const [allTiles, setAllTiles] = React.useState(false);
+  const mineId = React.useId();
+  const setsId = React.useId();
+  const colsId = React.useId();
   // Download everything (download-all, Corbin 11-29): its sheet.
   const [allFiles, setAllFiles] = React.useState(false);
   // A frame restored or pushed with a query (Search's shortcut row) refills the box. The hub's own write-back
@@ -676,11 +733,12 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
     }).filter((x) => x.n > 0),
     makers: cat.songMakers(),
     readings: readingLetters(),
-    // The biggest collections first (ties keep reading order); the rest one tap away.
-    tiles: LETTER_COLS.map((col, i) => {
+    // Every collection with songs, in reading order (songs-modern: a rail holds them all, so none hides behind
+    // "Show all"); each card wears its first songs' covers.
+    tiles: LETTER_COLS.map((col) => {
       const fams = letterOrder(cat.familiesFor({ col }), col);
-      return { col, fams, n: songsIn(fams), i };
-    }).filter((t) => t.fams.length).sort((a, b) => b.n - a.n || a.i - b.i),
+      return { col, fams, n: songsIn(fams), covers: fams.slice(0, 4).map((f) => cat.featuredOf(f)).filter(Boolean) };
+    }).filter((t) => t.fams.length),
     shelves: SHELVES.map((shelf) => {
       /** @type {any[]} */
       let fams = [];
@@ -699,7 +757,6 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
   const playShelf = useLatestFn((s, list, label) => AudioPlayer.playSongs({ ids: list.map((x) => x.id), startId: s.id, label }));
   const playLoved = useLatestFn((s) => playShelf(s, loved, 'All-time loved'));
   const liked = likedSongs();
-  const playLiked = useLatestFn((s) => playShelf(s, liked, 'Liked Songs'));
   const savedCount = library ? songsOfIds(library.songSaved()).length : 0;
   const keptCount = typeof SongKeep !== 'undefined' ? SongKeep.keptIds().length : 0;
   // The catalog sorts its songs (bs) once a set beyond the two slice-1 ones has songs; a spoken set holds the readings.
@@ -707,7 +764,9 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
   const recentCount = library ? songsOfIds(library.songRecent()).length : 0;
   // Download everything: the sorted shelves in Playlists order (Not sorted yet has no file: a waiting room).
   const fileShelves = sorted ? sets.filter((x) => x.set.name !== 'unsorted').map((x) => ({ key: x.set.name, title: x.set.title })) : [];
-  const shownTiles = allTiles ? tiles : tiles.slice(0, TILES_FIRST);
+  const total = cat.familiesFor({}).length;
+  const hasMine = !!(liked.length || savedCount || recentCount || keptCount);
+  const cardSets = sets.filter((x) => !x.set.muted).slice(0, SET_CARDS);
   const moreChip = more.indexOf(style) >= 0 ? style : '';
 
   const find = (
@@ -735,16 +794,37 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
   );
   const shuffleButton = <UiButton kind="primary" wide icon="shuffle" className="songs-shuffle-btn" onClick={shuffle}>{shuffleLabel}</UiButton>;
 
+  // Your songs (songs-modern): one home for everything that is the listener's own. Liked joins Saved, Recently played
+  // and Kept here (it was a shelf of its own among the flock's). Once any of them holds a song the block sits right
+  // under the hero; a newcomer's two empty tiles wait below the shelves instead.
+  const mine = (
+    <section className="songs-section" key="mine">
+      <SectionLabel id={mineId}>Your songs</SectionLabel>
+      <div className="songs-mine" role="group" aria-labelledby={mineId}>
+        {liked.length ? <MineTile tone="liked" icon="like" title="Liked Songs" value={songCountLabel(liked.length)} onClick={() => open({ k: 'list', v: 'liked' })} /> : null}
+        <MineTile icon="star" title="Saved songs" value={savedCount ? songCountLabel(savedCount) : 'None yet'} none={!savedCount} onClick={() => open({ k: 'list', v: 'saved' })} />
+        <MineTile icon="clock" title="Recently played" value={recentCount ? songCountLabel(recentCount) : 'None yet'} none={!recentCount} onClick={() => open({ k: 'list', v: 'recent' })} />
+        {keptCount ? <MineTile icon="dl" title="Kept on this phone" value={songCountLabel(keptCount)} onClick={() => open({ k: 'list', v: 'kept' })} /> : null}
+      </div>
+    </section>
+  );
+  const setRow = ({ set, n, covers }) => (
+    <PlaylistRow key={set.name} muted={!!set.muted} covers={covers} title={set.title} line={set.line} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: 'set:' + set.name })} />
+  );
+
   return (
     <>
-      {style ? (
-        <div className="songs-controls">{find}{chips}{shuffleButton}</div>
-      ) : (
-        <div className="songs-controls">
-          <p className="songs-intro">Made by members of the flock with Suno, from the words of The Volumes of Truth.</p>
-          {shuffleButton}{find}{chips}
-        </div>
-      )}
+      <div className="songs-controls">{find}{chips}{style ? shuffleButton : null}</div>
+      {!filtering ? (
+        <section className="songs-feature" aria-label="All the songs">
+          <div className="songs-feature-art" aria-hidden="true">{newest.slice(0, 3).map((s) => <SongCover key={s.id} song={s} />)}</div>
+          <div className="songs-feature-text">
+            <p className="songs-feature-n">{songCountLabel(total)}</p>
+            <p className="songs-intro">Made by members of the flock with Suno, from the words of The Volumes of Truth.</p>
+          </div>
+          {shuffleButton}
+        </section>
+      ) : null}
       <ActionSheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More styles" className="songs-styles-sheet">
         <div className="songs-styles-grid" role="group" aria-label="More styles">
           {more.map((key) => (
@@ -762,64 +842,62 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
           {results.length ? (
             <div className="ui-group songs-list">{results.map((fam) => <FamilyRow key={fam.id} fam={fam} song={leadOf(fam)} playingId={playingId} active={active} onPlay={playResultRow} onOpen={openFamily} />)}</div>
           ) : (
-            <p className="songs-empty">No song by that name. Try a word from the letter.</p>
+            <EmptyState icon="search" title="No song by that name" text="Try a word from the letter." />
           )}
         </section>
       ) : (
         <>
+          {hasMine ? mine : null}
           {sets.length ? (
-            <ListGroup label="Playlists" className="songs-sets">
-              {sets.filter((x) => !x.set.muted).map(({ set, n, covers }) => (
-                <PlaylistRow key={set.name} covers={covers} title={set.title} line={set.line} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: 'set:' + set.name })} />
-              ))}
-              {makers.length ? (
-                <PlaylistRow covers={makers.slice(0, 4).map((m) => coversOf(cat.songsInSet(MAKER + m.name))[0]).filter(Boolean)} title="By maker"
-                  line="Hear one maker’s songs" value={songCountLabel(makers.length, 'maker', 'makers')} onClick={() => open({ k: 'list', v: 'makers' })} />
-              ) : null}
-              {sets.filter((x) => x.set.muted).map(({ set, n, covers }) => (
-                <PlaylistRow key={set.name} muted covers={covers} title={set.title} line={set.line} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: 'set:' + set.name })} />
-              ))}
-            </ListGroup>
+            <section className="songs-section">
+              <SectionLabel id={setsId}>Playlists</SectionLabel>
+              <div className="songs-sets-all" role="group" aria-labelledby={setsId}>
+                <div className="songs-set-cards">
+                  {cardSets.map(({ set, n, covers }) => (
+                    <PlaylistCard key={set.name} covers={covers} title={set.title} line={set.line} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: 'set:' + set.name })} />
+                  ))}
+                </div>
+                <div className="ui-group songs-sets">
+                  {sets.filter((x) => !x.set.muted && cardSets.indexOf(x) < 0).map(setRow)}
+                  {makers.length ? (
+                    <PlaylistRow covers={makers.slice(0, 4).map((m) => coversOf(cat.songsInSet(MAKER + m.name))[0]).filter(Boolean)} title="By maker"
+                      line="Hear one maker’s songs" value={songCountLabel(makers.length, 'maker', 'makers')} onClick={() => open({ k: 'list', v: 'makers' })} />
+                  ) : null}
+                  {sets.filter((x) => x.set.muted).map(setRow)}
+                </div>
+              </div>
+            </section>
           ) : null}
           {fileShelves.length ? <SongFilesAllRow shelves={fileShelves} onOpen={() => setAllFiles(true)} /> : null}
           {tallyReady && loved.length >= LOVED_MIN ? (
             <section className="songs-section songs-top-shelf">
               <SectionLabel aside="See all" asideLabel="See all all-time loved songs" onAside={() => open({ k: 'list', v: 'top:loved' })}>All-time loved</SectionLabel>
-              <SongTiles songs={loved.slice(0, SHELF_TILES)} onPlay={playLoved} />
+              <SongTiles songs={loved.slice(0, SHELF_TILES)} onPlay={playLoved} playingId={playingId} active={active} />
             </section>
           ) : null}
           {newest.length ? (
             <section className="songs-section songs-top-shelf">
-              {newest.length > SHELF_TILES
+              {newest.length > RAIL_PEEK
                 ? <SectionLabel aside="See all" asideLabel="See all new songs" onAside={() => open({ k: 'list', v: 'top:new' })}>New from the flock</SectionLabel>
                 : <SectionLabel>New from the flock</SectionLabel>}
-              <SongTiles songs={newest.slice(0, SHELF_TILES)} onPlay={playNewRow} />
+              <SongTiles songs={newest.slice(0, SHELF_TILES)} onPlay={playNewRow} playingId={playingId} active={active} />
             </section>
           ) : null}
-          {liked.length ? (
-            <section className="songs-section songs-top-shelf">
-              <SectionLabel aside="See all" asideLabel="See all liked songs" onAside={() => open({ k: 'list', v: 'liked' })}>Liked Songs</SectionLabel>
-              <SongTiles songs={liked.slice(0, SHELF_TILES)} onPlay={playLiked} />
-            </section>
-          ) : null}
-
-          <ListGroup label="Your songs">
-            <ListRow icon="star" one title="Saved songs" value={savedCount || 'None yet'} valueNone={!savedCount} onClick={() => open({ k: 'list', v: 'saved' })} />
-            <ListRow icon="clock" one title="Recently played" value={recentCount || 'None yet'} valueNone={!recentCount} onClick={() => open({ k: 'list', v: 'recent' })} />
-            {keptCount ? <ListRow icon="dl" one title="Kept on this phone" value={keptCount} onClick={() => open({ k: 'list', v: 'kept' })} /> : null}
-          </ListGroup>
+          {hasMine ? null : mine}
 
           {tiles.length ? (
-            <ListGroup label="From the letters" className="songs-cols">
-              {shownTiles.map(({ col, n }) => (
-                <ListRow key={col} noLead one title={colLabel(col)} value={songCountLabel(n)} onClick={() => open({ k: 'list', v: 'col:' + col })} />
-              ))}
-              {tiles.length > TILES_FIRST ? (
-                <button type="button" className="ui-row is-one no-lead ui-row-press songs-tiles-more" aria-expanded={allTiles} onClick={() => setAllTiles(!allTiles)}>
-                  <span className="ui-link">{allTiles ? 'Show fewer collections' : 'Show all ' + tiles.length + ' collections'}<UiIcon name={allTiles ? 'up' : 'down'} size="sm" /></span>
-                </button>
-              ) : null}
-            </ListGroup>
+            <section className="songs-section">
+              <SectionLabel id={colsId}>From the letters</SectionLabel>
+              <div className="songs-rail songs-col-rail" role="group" aria-labelledby={colsId}>
+                {tiles.map(({ col, n, covers }) => (
+                  <button key={col} type="button" className="songs-col-card" onClick={() => open({ k: 'list', v: 'col:' + col })}>
+                    <Mosaic covers={covers} />
+                    <span className="songs-col-title">{colLabel(col)}</span>
+                    <span className="songs-col-n">{songCountLabel(n)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
           ) : null}
 
           {/* The shelves by collection, and the readings, until the catalog sorts its songs (bs, songs-sort): then the
@@ -857,7 +935,6 @@ function SongsTopPage({ frame, playingId, active, onPush, onReplaceTop }) {
   return (
     <>
       <header className="songs-hero songs-list-hero songs-top-hero">
-        <div className="songs-eyebrow">Songs of the Letters</div>
         <div className="songs-top-tabs" role="tablist" aria-label="Song lists">
           {TOP_TABS.map((x) => (
             <button key={x.v} type="button" role="tab" id={'songs-top-' + x.v} aria-selected={x.v === tab.v}
@@ -867,6 +944,12 @@ function SongsTopPage({ frame, playingId, active, onPush, onReplaceTop }) {
           ))}
         </div>
         <p className="songs-top-line">{tab.line}</p>
+        {songs.length ? (
+          <div className="ui-btn-row songs-list-actions">
+            <UiButton kind="primary" icon="play" onClick={() => AudioPlayer.playSongs({ ids: songs.map((x) => x.id), label: tab.play })}>Play all</UiButton>
+            {songs.length > 1 ? <UiButton icon="shuffle" onClick={() => AudioPlayer.playSongs({ ids: songs.map((x) => x.id), shuffle: true, label: tab.play })}>Shuffle</UiButton> : null}
+          </div>
+        ) : null}
       </header>
       <section className="songs-section songs-top-list" role="tabpanel" aria-labelledby={'songs-top-' + tab.v}>
         {songs.length ? (
@@ -903,7 +986,7 @@ function MakersPage({ onPush }) {
       </header>
       <section className="songs-section" aria-label="By maker">
         {makers.length ? (
-          <ListGroup className="songs-sets">
+          <ListGroup className="songs-sets songs-makers" ariaLabel="Makers">
             {makers.map((m) => (
               <PlaylistRow key={m.name} covers={coversOf(cat.songsInSet(MAKER + m.name))} title={m.name} value={songCountLabel(m.n)}
                 onClick={() => onPush({ k: 'list', v: 'set:' + MAKER + m.name })} />
@@ -996,9 +1079,11 @@ function PlaylistTools({ pkey, title, one, every, library }) {
   };
   return (
     <div className="songs-set-tools">
-      <SongKeepAction ids={ids} noteKey={'keep-set-' + pkey} label={'Keep all ' + songCountLabel(ids.length)} onAsk={() => setSheet('keep')} />
-      {canFiles ? <SongFilesAction pkey={pkey} title={title} songs={songs} onAsk={() => setSheet('files')} /> : null}
-      <UiButton icon="share" className="songs-share-btn" onClick={share}>Share</UiButton>
+      <SongKeepAction compact ids={ids} noteKey={'keep-set-' + pkey} label={'Keep all ' + songCountLabel(ids.length)} onAsk={() => setSheet('keep')} />
+      {canFiles ? <SongFilesAction compact pkey={pkey} title={title} songs={songs} onAsk={() => setSheet('files')} /> : null}
+      <button type="button" className="songs-tool songs-share-btn" onClick={share} aria-label="Share">
+        <UiIcon name="share" /><span className="songs-tool-name">Share</span><span className="songs-tool-sub">Send a link</span>
+      </button>
       {said ? <p className="song-keep-note" role="status">{said}</p> : null}
       <KeepSheet open={sheet === 'keep'} onClose={() => setSheet('')} pkey={pkey} title={title} one={one} every={every} library={library}
         onFiles={canFiles ? () => setSheet('files') : null} />
@@ -1040,9 +1125,10 @@ function KeptPlaylists({ library, onPush }) {
 
 /**
  * A collection's or shelf's list: its title, Play all and Shuffle, its rows.
- * @param {{ frame: any, library: any, playingId: string, active: boolean, onPush: (f: any) => void, onReplaceTop?: (f: any) => void }} props
+ * `onBrowse`: where an empty list of the listener's own sends them (the hub), when the hub is the page below.
+ * @param {{ frame: any, library: any, playingId: string, active: boolean, onPush: (f: any) => void, onReplaceTop?: (f: any) => void, onBrowse?: (() => void) | null }} props
  */
-function SongsList({ frame, library, playingId, active, onPush, onReplaceTop }) {
+function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, onBrowse = null }) {
   const cat = catalog();
   const keep = useSongKeep();
   const [askingRemoveAll, setAskingRemoveAll] = React.useState(false);
@@ -1088,11 +1174,27 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop }) 
   const openFamily = useLatestFn((f) => onPush({ k: 'song', v: f.id }));
   const openSongFamily = useLatestFn((s) => onPush({ k: 'song', v: s.f }));
   const removeRow = useLatestFn((s) => { void keep.remove([s.id]); });
+  // songs-modern: the list's own art, a mosaic of its first covers, and the first of them washed out behind the header.
+  const art = ids.length ? coversOf(leads) : [];
+  const emptyOf = EMPTY_LISTS[frame.v] || null;
 
   return (
     <>
-      <header className="songs-hero songs-list-hero">
-        {content.about ? <p className="songs-set-what">{content.about}</p> : null}
+      <header className={'songs-hero songs-list-hero' + (art.length ? ' has-art' : '')}>
+        {art.length ? <div className="songs-backdrop" aria-hidden="true"><SongCover song={art[0]} /></div> : null}
+        {art.length ? (
+          <div className="songs-list-head">
+            <Mosaic covers={art} className="songs-list-art" />
+            <div className="songs-list-facts">
+              <p className="songs-list-eyebrow">{content.eyebrow}</p>
+              {content.about ? <p className="songs-set-what">{content.about}</p> : null}
+              <p className="songs-intro">{fams && count > fams.length
+                // n3-09: Play all plays one version per song, so the songs and their versions are counted apart
+                ? songCountLabel(fams.length) + ' · ' + songCountLabel(count, 'version', 'versions')
+                : songCountLabel(count)} · {keptList ? formatSongBytes(keptBytes) + ' · they play with no signal' : hours}</p>
+            </div>
+          </div>
+        ) : null}
         {chips.length ? (
           <div className="ui-chips songs-chips songs-set-chips" role="group" aria-label="Which songs">
             {chips.map((x) => (
@@ -1103,10 +1205,6 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop }) 
             ))}
           </div>
         ) : null}
-        {count ? <p className="songs-intro">{fams && count > fams.length
-          // n3-09: Play all plays one version per song, so the songs and their versions are counted apart
-          ? songCountLabel(fams.length) + ' · ' + songCountLabel(count, 'version', 'versions')
-          : songCountLabel(count)} · {keptList ? formatSongBytes(keptBytes) + ' · they play with no signal' : hours}</p> : null}
         {ids.length ? (
           <div className="ui-btn-row songs-list-actions">
             <UiButton kind="primary" icon="play" onClick={() => play(null, false)}>Play all</UiButton>
@@ -1132,7 +1230,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop }) 
               cancelLabel={ids.length === 1 ? 'Keep it' : 'Keep them'} yesLabel={ids.length === 1 ? 'Yes, remove it' : 'Yes, remove all'}
               onCancel={() => setAskingRemoveAll(false)} onConfirm={() => { void keep.removeAll(); setAskingRemoveAll(false); }} />
           ) : (
-            <button type="button" className="songs-see-all song-keep-remove-all" onClick={() => setAskingRemoveAll(true)}>Remove all from this phone</button>
+            <UiButton kind="text" danger className="song-keep-remove-all" onClick={() => setAskingRemoveAll(true)}>Remove all from this phone</UiButton>
           )
         ) : null}
       </header>
@@ -1149,6 +1247,9 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop }) 
           <div className="ui-group songs-list">{fams.map((fam) => <FamilyRow key={fam.id} fam={fam} song={leadFor(fam)} playingId={playingId} active={active} onPlay={playRow} onOpen={openFamily} inList />)}</div>
         ) : content.songs && content.songs.length ? (
           <div className="ui-group songs-list">{content.songs.map((song) => <SongRow key={song.id} song={song} playingId={playingId} active={active} onPlay={playRow} onOpen={openSongFamily} onRemove={keptList ? removeRow : undefined} />)}</div>
+        ) : emptyOf ? (
+          <EmptyState icon={emptyOf.icon} title={emptyOf.title} text={content.empty}
+            action={onBrowse ? { label: 'Browse the songs', onClick: onBrowse, kind: 'secondary' } : null} />
         ) : (
           <p className="songs-empty">{content.empty}</p>
         )}

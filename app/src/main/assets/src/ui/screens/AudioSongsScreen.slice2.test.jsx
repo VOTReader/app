@@ -98,13 +98,15 @@ describe('the Playlists group on the catalog\'s basis', () => {
   it('lists each set the catalog has songs for, By maker, and Not sorted yet last and muted; More to hear is gone', async () => {
     await install();
     renderScreen([{ k: 'hub' }]);
+    // songs-modern: the first two playlists are cards, the rest rows, in the same order.
+    expect([...document.querySelectorAll('.songs-set-card-title')].map((t) => t.textContent)).toEqual(['The Letters’ words, sung', 'Spoken word']);
     const titles = [...document.querySelectorAll('.songs-set-row .ui-row-title')].map((t) => t.textContent);
-    expect(titles).toEqual(['The Letters’ words, sung', 'Spoken word', 'About a Letter', 'Inspired by the Letters', 'By maker', 'Not sorted yet']);
+    expect(titles).toEqual(['About a Letter', 'Inspired by the Letters', 'By maker', 'Not sorted yet']);
     const last = document.querySelectorAll('.songs-set-row')[titles.length - 1];
     expect(last.className).toMatch(/is-muted/);
     expect(last.querySelector('.ui-row-value').textContent).toBe(Parts.songCountLabel(leads('unsorted').length));
     expect(screen.queryByText('More to hear')).toBeNull();
-    expect(document.querySelectorAll('.songs-set-row')[0].querySelectorAll('.song-cover').length).toBe(leads('words').slice(0, 4).length);
+    expect(document.querySelectorAll('.songs-set-card')[0].querySelectorAll('.song-cover').length).toBe(leads('words').slice(0, 4).length);
   });
 
   it('By maker lists each credited maker, most songs first, and opens their songs', async () => {

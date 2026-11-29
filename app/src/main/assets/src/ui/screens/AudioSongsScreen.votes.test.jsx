@@ -79,15 +79,15 @@ afterEach(() => {
 });
 
 describe('the hub shelves', () => {
-  it('All-time loved and New, three tiles each, a family once with "N versions"', async () => {
+  it('All-time loved and New, each a rail of up to ten tiles, a family once with "N versions"', async () => {
     await tally({ v: 1, min: 3, songs: {}, popular: [], loved: [extra[1].id, ids[3], ids[4], ids[5]] });
     renderScreen([{ k: 'hub' }]);
     const loved = section('All-time loved');
     const tiles = loved.querySelectorAll('.songs-top-tile');
-    expect(tiles.length).toBe(3);
+    expect(tiles.length).toBe(4);                                                     // songs-modern: the rail scrolls, so it holds them all
     expect(tiles[0].textContent).toContain('3 versions');
-    expect(within(loved).getAllByRole('button', { name: /^Play / }).length).toBe(3);
-    expect(section('New from the flock').querySelectorAll('.songs-top-tile').length).toBe(3);
+    expect(within(loved).getAllByRole('button', { name: /^Play / }).length).toBe(4);
+    expect(section('New from the flock').querySelectorAll('.songs-top-tile').length).toBe(10);   // twelve songs: ten on the rail, See all for the rest
     // No numbers on tiles but the versions line.
     for (const t of tiles) expect(t.textContent.replace(/\d+ versions/, '').replace(/Number \d+/, '')).not.toMatch(/\d/);
   });
@@ -181,19 +181,19 @@ describe('Liked Songs (so-liked, Corbin 10-24)', () => {
     expect(screen.queryByRole('heading', { name: 'Liked Songs' })).toBeNull();
   });
 
-  it('a shelf of the likes of this listener, newest like first, that plays from the tapped song; See all opens the list', async () => {
+  it('this listener\'s likes are one of Your songs: a tile with their count that opens the list, and Your songs moves up under the hero', async () => {
     await tally(null);
     await act(async () => { await SongVotes.load(); });
     act(() => { SongVotes.setVote(ids[2], 1, 1000); SongVotes.setVote(ids[5], 1, 3000); SongVotes.setVote(ids[7], 1, 2000); SongVotes.setVote(ids[8], 1, 500); });
     const props = renderScreen([{ k: 'hub' }]);
-    const shelf = section('Liked Songs');
-    const tiles = shelf.querySelectorAll('.songs-top-tile');
-    expect(tiles.length).toBe(3);
-    expect(tiles[0].textContent).toContain(BIG.songs[5].t);
-    expect(tiles[1].textContent).toContain(BIG.songs[7].t);
-    fireEvent.click(tiles[1]);
-    expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ ids: [ids[5], ids[7], ids[2], ids[8]], startId: ids[7], label: 'Liked Songs' }));
-    fireEvent.click(within(shelf).getByRole('button', { name: 'See all liked songs' }));
+    // songs-modern: Liked sat among the flock's shelves; it is the listener's own, so it joins Saved and Recently played.
+    expect(screen.queryByRole('heading', { name: 'Liked Songs' })).toBeNull();
+    const mine = screen.getByRole('group', { name: 'Your songs' });
+    const tile = within(mine).getByRole('button', { name: /Liked Songs/ });
+    expect(tile.querySelector('.songs-mine-value').textContent).toBe('4 songs');
+    // With something of the listener's own, Your songs is the first section under the hero.
+    expect([...document.querySelectorAll('.ui-label')].map((h) => h.textContent)[0]).toBe('Your songs');
+    fireEvent.click(tile);
     expect(props.onPush).toHaveBeenCalledWith({ k: 'list', v: 'liked' });
   });
 

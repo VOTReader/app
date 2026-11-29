@@ -87,8 +87,11 @@ function setOf(name) {
   leads.sort((a, b) => READING_ORDER.indexOf(a.f) - READING_ORDER.indexOf(b.f));
   return { songs, leads, bytes: leads.reduce((a, s) => a + s.b, 0) };
 }
+// songs-modern: the first playlists are cards (.songs-set-card), the rest rows; either answers by its name.
+const TITLE = '.ui-row-title, .songs-set-card-title';
+const COUNT = '.ui-row-value, .songs-set-card-n';
 const rowOf = (group, title) => within(screen.getByRole('group', { name: group })).getAllByRole('button')
-  .find((b) => b.querySelector('.ui-row-title') && b.querySelector('.ui-row-title').textContent === title);
+  .find((b) => b.querySelector(TITLE) && b.querySelector(TITLE).textContent === title);
 
 beforeEach(() => {
   _resetSongCatalogForTests();
@@ -118,8 +121,8 @@ describe('the hub: Playlists', () => {
     expect(labels[0]).toBe('Playlists');
     const words = rowOf('Playlists', 'The Letters’ words, sung');
     const spoken = rowOf('Playlists', 'Spoken word');
-    expect(words.querySelector('.ui-row-value').textContent).toBe(Parts.songCountLabel(setOf('words').leads.length));
-    expect(spoken.querySelector('.ui-row-value').textContent).toBe(Parts.songCountLabel(setOf('spoken').leads.length));
+    expect(words.querySelector(COUNT).textContent).toBe(Parts.songCountLabel(setOf('words').leads.length));
+    expect(spoken.querySelector(COUNT).textContent).toBe(Parts.songCountLabel(setOf('spoken').leads.length));
     fireEvent.click(words);
     expect(onPush).toHaveBeenLastCalledWith({ k: 'list', v: 'set:words' });
     fireEvent.click(spoken);
@@ -165,7 +168,11 @@ describe('a set\'s list', () => {
     await install({ kept: setOf('words').leads.map((s) => s.id) });
     renderScreen([{ k: 'list', v: 'set:words' }]);
     expect(screen.queryByRole('button', { name: /^Keep/ })).toBeNull();
-    expect(screen.getByText('All ' + set.leads.length + ' on this phone · ' + formatSongBytes(set.bytes))).toBeTruthy();
+    // songs-modern: kept is a tile that opens the sheet again (its choices can be changed), named as the line was.
+    const kept = screen.getByRole('button', { name: 'All ' + set.leads.length + ' on this phone · ' + formatSongBytes(set.bytes) });
+    expect(kept.textContent).toContain('Kept');
+    await act(async () => { fireEvent.click(kept); });
+    expect(screen.getByRole('dialog', { name: 'Keep on this phone' })).toBeTruthy();
   });
 
   it('with some kept, the button offers the others, so none look missing', async () => {

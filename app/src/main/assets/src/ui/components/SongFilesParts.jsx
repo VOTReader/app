@@ -116,9 +116,11 @@ function FilesBar({ done, total }) {
 /**
  * A playlist's "Download the files" line: the button (it asks first, the sheet), or how far the download got.
  * Nothing where this device cannot download the files (the Android app before its set has a ready-made zip).
- * @param {{ pkey: string, title: string, songs: any[], onAsk: () => void }} props
+ * `compact` (songs-modern, the playlist's tool row): the button is a small tile beside Keep and Share, named in full
+ * for a screen reader; how far a download got stays a line under the row.
+ * @param {{ pkey: string, title: string, songs: any[], onAsk: () => void, compact?: boolean }} props
  */
-export function SongFilesAction({ pkey, title, songs, onAsk }) {
+export function SongFilesAction({ pkey, title, songs, onAsk, compact = false }) {
   const files = useSongFiles();
   const online = useSongsOnline();
   const { way, n, parts } = planOf(pkey, songs);
@@ -126,6 +128,7 @@ export function SongFilesAction({ pkey, title, songs, onAsk }) {
   const { cur, before } = files.progressOf(pkey, songs.map((s) => s.id));
   const into = cur && cur.where ? cur.where : 'your Downloads folder';
   let body;
+  let tile = false;
   if (cur && cur.busy) {
     body = (
       <div className="song-keep-line is-busy">
@@ -150,17 +153,24 @@ export function SongFilesAction({ pkey, title, songs, onAsk }) {
     const left = cur && (cur.end === 'stopped' || cur.end === 'failed') ? cur.total - cur.done : before ? n - before : 0;
     // The count and size are the sheet's to show before it starts; the button stays short beside Share.
     const words = left ? 'Download the other ' + left.toLocaleString('en-US') : 'Download the files';
+    tile = compact;
     body = (
       <>
         {cur && cur.end ? <p className="song-keep-note" role="status">{'Stopped at ' + cur.done + ' of ' + cur.total + '. Tap to go on where it stopped.'}</p> : null}
-        <button type="button" className="songs-outline-action song-files-btn" disabled={!online} aria-haspopup="dialog" onClick={onAsk}>
-          <FileIcon /><span>{words}</span>
-        </button>
+        {compact ? (
+          <button type="button" className="songs-tool song-files-btn" disabled={!online} aria-haspopup="dialog" aria-label={words} onClick={onAsk}>
+            <FileIcon /><span className="songs-tool-name">{left ? 'Download the rest' : 'Download'}</span><span className="songs-tool-sub">MP3 files</span>
+          </button>
+        ) : (
+          <button type="button" className="songs-outline-action song-files-btn" disabled={!online} aria-haspopup="dialog" onClick={onAsk}>
+            <FileIcon /><span>{words}</span>
+          </button>
+        )}
       </>
     );
   }
   return (
-    <div className="song-files-action" data-way={way} aria-label={'Download the files of ' + title}>
+    <div className={'song-files-action' + (tile ? ' is-tile' : '')} data-way={way} aria-label={'Download the files of ' + title}>
       {body}
     </div>
   );

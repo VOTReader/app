@@ -120,6 +120,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
 
   return (
     <div className="song-page">
+      <div className="songs-backdrop is-song" aria-hidden="true"><SongCover song={lead} /></div>
       <SongCover song={lead} large className="song-page-cover" />
       <h1>{fam.t}</h1>
       <p className="song-page-line">{line}</p>
@@ -160,12 +161,14 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
               const off = !online && !now && !(typeof SongKeep !== 'undefined' && SongKeep.isKept(s.id));
               return (
                 <div key={s.id} className={'song-version' + (now ? ' is-current' : '') + (off ? ' is-unavailable' : '')}>
+                  <SongPlayButton playing={now && active} label={fam.t + ', ' + (s.v || 'version')} onClick={() => play(s)} disabled={off} />
                   <button type="button" className="song-version-main" onClick={() => play(s)} disabled={off}>
-                    <span className="song-version-label">{s.v || 'Version'}</span>
-                    <span className="songs-row-len">{songClock(s.d)}</span>
+                    <span className="song-version-text">
+                      <span className="song-version-label">{s.v || 'Version'}</span>
+                      <span className="songs-row-len">{[s.cr, songClock(s.d)].filter(Boolean).join(' · ')}</span>
+                    </span>
                   </button>
                   <SongVotePair song={s} title={fam.t + ', ' + (s.v || 'version')} />
-                  <SongPlayButton playing={now && active} label={fam.t + ', ' + (s.v || 'version')} onClick={() => play(s)} disabled={off} />
                 </div>
               );
             })}

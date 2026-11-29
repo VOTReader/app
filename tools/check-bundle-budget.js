@@ -138,7 +138,12 @@ const BUDGETS = [
   // 2026-10-23, sy4-3 song voting: the vote pair, the first thumbs-down note and the Popular / All-time loved / New
   // shelves with their See all tabs added ~2.0 KB of real CSS on top of main's 444,387 B, which crossed the old
   // ceiling. Re-baselined UP by the same rule: 446,374 x 1.15 = 513,330 -> the hundred above.
-  { file: 'app.min.css', measured: 446374, max: 513400 },   // render-blocking <link> in index.html
+  // 2026-11-29, songs-modern (the Songs redesign): main had grown to ~507 KB by ordinary work since 10-23, 6 KB under
+  // the ceiling. The redesign's own rules (the hero, Your songs tiles, playlist cards, the rails, a list's header and
+  // its wash, the tool tiles, the playing mark) add ~13 KB; 5.3 KB of Songs rules they made dead or doubled were cut
+  // in the same change, which left it ~2 KB over. Nothing new is imported. Re-baselined UP by the same rule:
+  // 515,520 x 1.15 = 592,848 -> the hundred above.
+  { file: 'app.min.css', measured: 515520, max: 592900 },   // render-blocking <link> in index.html
   // ── lazy, but still fetched + parsed on the reader's device ──
   { file: 'bundle-a-bible.js', measured: 4995158, max: 5745000 },
   // c43 (2026-09-03): +matthew-nkjv.js (53,811 B minified); ceiling re-set to ~+15%.

@@ -134,6 +134,15 @@ export function SongCover({ song, large = false, className = '' }) {
 }
 
 /**
+ * The mark of the song that is playing (songs-modern): three small bars over its cover, moving while it sounds and
+ * still while it is paused. Decorative: the row and its play control say the state.
+ * @param {{ on?: boolean }} props
+ */
+export function SongEq({ on = false }) {
+  return <span className={'song-eq' + (on ? ' is-on' : '')} aria-hidden="true"><i /><i /><i /></span>;
+}
+
+/**
  * The round ▶ at the right of a song row: 44 px, outlined, FILLED gold while
  * its song plays (then it pauses).
  * @param {{ playing: boolean, label: string, onClick: () => void, className?: string, disabled?: boolean }} props
@@ -189,6 +198,7 @@ export function SongListRow({ song, title, line = '', versions = 0, onVersions, 
       <button type="button" className="ui-row-main" onClick={onPlay} disabled={off} aria-current={current ? 'true' : undefined}
         aria-label={(playing ? 'Pause ' : 'Play ') + title}>
         <SongCover song={song} className="ui-row-lead is-cover" />
+        {current ? <SongEq on={playing} /> : null}
         <span className="ui-row-text">
           <span className="ui-row-title">{title}</span>
           {meta || kept ? (

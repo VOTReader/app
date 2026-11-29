@@ -107,12 +107,11 @@ export function ReadWithMusic({ state }) {
           const off = !online && !here && !AudioPlayer.playableNow(row.volKey, row.id);
           return (
             <div key={row.key} className={'reading-row' + (here ? ' is-current' : '') + (off ? ' is-unavailable' : '')}>
+              <SongPlayButton playing={here && active} label={row.title + ', read with music'} onClick={() => play(row)} disabled={off} />
               <button type="button" className="songs-row-main reading-row-main" onClick={() => play(row)} disabled={off}>
-                <span className="songs-row-copy"><strong>{row.title}</strong><small>{row.colLabel}</small></span>
-                {row.d ? <span className="songs-row-len">{songClock(row.d)}</span> : null}
+                <span className="songs-row-copy"><strong>{row.title}</strong><small>{[row.colLabel, row.d ? songClock(row.d) : ''].filter(Boolean).join(' · ')}</small></span>
               </button>
               <button type="button" className="reading-along" onClick={() => readAlong(row)} disabled={off} aria-label={'Read along with ' + row.title}>Read-along</button>
-              <SongPlayButton playing={here && active} label={row.title + ', read with music'} onClick={() => play(row)} disabled={off} />
             </div>
           );
         }) : <p className="songs-empty">The letters are still loading.</p>}
