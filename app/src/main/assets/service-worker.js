@@ -48,7 +48,7 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-74da48d355';
+const CACHE_VERSION = 'v1.0.2-d5acf42873';
 const CORPUS_VERSION = 'c80'; // c79->c80 (2026-11-28): Benjamin's readings -- two new Benjamin readings timed (batch-align --only) and made default by the Benjamin-supersedes rule: Together in One Place (flock 62, its first recording, coverage 1.000) and V1.021 To He Who Has Understanding (0.996; its text-to-speech reading stays as reader V, re-timed). // PREVIOUS c78->c79 (2026-11-28): flock readings -- 11 flock members' spoken readings of Letters over music offered as reader M ("Read with music") in AUDIO_ALTERNATES; assets on audio-v1 (tags cleaned, each fetched by URL); AUDIO_MANIFEST and every default reader byte-identical. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -317,11 +317,11 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '75ae0e6e42c874c6c57e08a898cd4e232dc668a2da2c1a53c8d186e3b1772fcb',
-  './dist/app.min.css': 'ad7c03d2bf2fc145961b5181f3d2d5809d96693e67cf0ff1783f42512ea89840',
+  './dist/app.min.css': '436b94b03b9b46b5884ea38f8557456fe361a203eb7f061794e88895f28753da',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '467b571b10840ad201a83ffeb7e65e57911c16c059dd60c1e46f3e9fbf643bff',
+  './dist/bundle-b.js': '8a9d7a855a63405aaf34d207f51ea651ac2299cb2c808ee5f3a660d743ae1bb5',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': '802a189b15c29c8f865a373116729ee86ed22f98ee3a065c50e7bd98afd46247',
+  './dist/bundle-d.js': '080c014f68a93f7348162a26ef0bb542038b8085ff52bb2a3ea80415cd06911c',
   './dist/bundle-w.js': '35daf4e3e909673184de74a77d5e25b4435492e9af21071b6d22619b70ebb8e2',
   './index.html': '75ae0e6e42c874c6c57e08a898cd4e232dc668a2da2c1a53c8d186e3b1772fcb',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
@@ -343,7 +343,7 @@ const ASSET_REVISIONS = {
   './answers-holidays-vs-holy-days.jpg': '808b401358f38faf6d1667cb5097e70661b06076ecd53324100c7959bd06fe6e',
   './dist/bundle-a-bible.js': 'e811e8814a927e0447a3aebca8a7c751ad5e3b8923715840e285259586c73e52',
   './dist/bundle-a-matthew.js': 'e88268c42ae19fca4c02ac78177a47602936a0313ca59f3e6cc25a9c7976e58c',
-  './dist/bundle-a-vot.js': '4e6d5d1242118ceac175fbfc07d7531f5bc67beb4a6d1cedd67e4612fec3acb3',
+  './dist/bundle-a-vot.js': '7619ebb5e072d24cf5d9b6fbdf5bacc29c46e694c3b72b9560ae18075e0788ce',
   './fonts/cinzel-decorative-latin-400-normal.woff2': '6faa34360509b8554ed4448e331401ece5ff179fbfabc76e20697490f775f1f1',
   './fonts/cinzel-decorative-latin-700-normal.woff2': 'ccf78826a008161e97125f965d4e358e53b1921e852f76716e395724363f54fd',
   './fonts/cinzel-latin-400-normal.woff2': 'd06f54fe8b6aa20e6ca62f7d7c143a56677e771a2f643c7a9f501643e26f6c62',
@@ -420,7 +420,7 @@ const ASSET_REVISIONS = {
   './src/data/answers.js': 'a291d3608d84d6d2bcf5dfd2c6d0524e2103d5c7bc3b657cd113d2ac518ba6eb',
   './src/data/audio-lengths.js': 'c0476aeafb8e2e5a892d63b072943ad1b6dd4648b8f9b1d5cefb29ccb510055a',
   './src/data/audio-sync-sections.js': 'a48bd0c2f2352ca5ef21b903fe0f5dc9a6048f0b0492b6cf15d845edd54547ac',
-  './src/data/audio-sync.js': '366fb6efe7caa941235c6e146d95f136a0da3ae92f2ea07fcd5b3f09edd69bf2',
+  './src/data/audio-sync.js': '36ee2a825cb0b7e5e481674dcb10e925a0944fa61a1c88ecdc1b835fbbaf1179',
   './src/data/bible-asv.js': '552b7ae92a206f103f53f51f33cc8b90365156244aab6b7c47f8da5d16d6a34b',
   './src/data/bible-bsb.js': 'c6298eeaaba6bf491a0cbfe6f22ba3d19357ad29c6c88acd6f5bf4791347a6bd',
   './src/data/bible-hnv.js': '582c866ccba90aa63170c958bda79d554f32dc5749a6949bb289aa51f96eeead',
