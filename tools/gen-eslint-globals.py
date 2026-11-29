@@ -31,9 +31,11 @@ Sources scanned:
 Outputs:
   tools/eslint-globals.generated.js — `readonly` mode for everything
   tools/globals.generated.d.ts      — `declare const X: any;` for everything
-                                       + Window index signature for __X
-                                       runtime bridges (cross-bundle boundary
-                                       is untyped by design; per Q4 scope).
+                                       + `interface Window` naming every
+                                       property the page, the Kotlin host or
+                                       a tool puts on window (window_members
+                                       below). No index signature: tsc refuses
+                                       a `window.__x` read that nothing sets.
   tools/hook-globals.generated.d.ts + hook-globals.any.generated.d.ts
                                      — the hook globals, typed and as `any`
                                        (see OUT_HOOKS_DTS below).
@@ -58,6 +60,10 @@ OUT_DTS = ROOT / 'tools/globals.generated.d.ts'
 # follow each typed hook into its module and check every hook under it.
 OUT_HOOKS_DTS = ROOT / 'tools/hook-globals.generated.d.ts'
 OUT_HOOKS_ANY_DTS = ROOT / 'tools/hook-globals.any.generated.d.ts'
+
+SRC_DIR = ROOT / 'app/src/main/assets/src'
+KOTLIN_DIR = ROOT / 'app/src/main/java'
+BRIDGES_MD = ROOT / 'BRIDGES.md'
 
 VENDOR_GLOBALS = [
     'React', 'ReactDOM',
@@ -208,6 +214,67 @@ def extract_window_writes(text):
     return set(re.findall(r'window\.([A-Za-z_$][A-Za-z0-9_$]*)\s*=', text))
 
 
+# A property written on window: any name on window/globalThis/self, and a `__` name on the aliases the code uses
+# for window (w, win, g, _g()). The same shape as SETTER_RE in tools/bridge-scan.mjs, which check-bridges reads;
+# gen-eslint-globals.test.js holds the two to each other.
+WINDOW_WRITE_RE = re.compile(r'(?<![\w$.])(window|globalThis|self|w|win|g|_g\(\))\s*\)?\s*\.([A-Za-z_$][\w$]*)\s*=(?![=>])')
+
+
+def blank_comments(text):
+    """bridge-scan.mjs's stripComments: blank /* */ and drop // to the end of the line, keeping every newline.
+    A `//` straight after a colon, a backslash or a quote (a URL, a regex, a string) is kept."""
+    text = re.sub(r'/\*[\s\S]*?\*/', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), text)
+    return re.sub(r'(^|[^:\\\'"`])//[^\n]*', r'\1', text)
+
+
+def page_window_writes(text):
+    """Names assigned on window in one page source (see WINDOW_WRITE_RE)."""
+    out = set()
+    for m in WINDOW_WRITE_RE.finditer(blank_comments(text)):
+        if m.group(1) in ('window', 'globalThis', 'self') or m.group(2).startswith('__'):
+            out.add(m.group(2))
+    return out
+
+
+def kotlin_window_names(text):
+    """What the Kotlin host puts on window or calls there: each JsEvent's page function, each window.__x /
+    window.handleX a Kotlin string evaluates, and each object addJavascriptInterface injects (AndroidBridge)."""
+    text = blank_comments(text)
+    out = set(re.findall(r'data object \w+\s*:\s*JsEvent\("([\w$]+)"\)', text))
+    out |= set(re.findall(r'window\.(__[A-Za-z][\w$]*|handle[A-Z][\w$]*)', text))
+    out |= set(re.findall(r'addJavascriptInterface\([^,()]+,\s*"([\w$]+)"\s*\)', text))
+    return out
+
+
+def registry_bridges(text):
+    """BRIDGES.md's bridge headings (a ### line naming one in backticks). check-bridges keeps each one live, so
+    this adds only the bridges a tool sets from outside the page (the smoke walk, the first-paint measure)."""
+    return set(re.findall(r'^###\s+`(__[A-Za-z][\w$]*|handle[A-Z][\w$]*)`', text, re.M))
+
+
+def window_members(all_globals):
+    """Every property tsc may read off `window`. A name outside this set is a compile error at its use, which is
+    the check a bridge never had: `window.__gohome` for `window.__goHome` used to be a silent no-op."""
+    out = set(all_globals)
+    for f in sorted(SRC_DIR.rglob('*')):
+        rel = f.relative_to(SRC_DIR).as_posix()
+        if not f.is_file() or rel.startswith('data/') or f.suffix not in ('.js', '.jsx', '.mjs'):
+            continue
+        if '.test.' in f.name or '.fixture.' in f.name:
+            continue
+        out |= page_window_writes(f.read_text(encoding='utf-8'))
+    for name in ('index.html', 'offline.html', 'service-worker.js'):
+        f = SRC_DIR.parent / name
+        if f.exists():
+            out |= page_window_writes(f.read_text(encoding='utf-8'))
+    if KOTLIN_DIR.exists():
+        for f in sorted(KOTLIN_DIR.rglob('*.kt')):
+            out |= kotlin_window_names(f.read_text(encoding='utf-8'))
+    if BRIDGES_MD.exists():
+        out |= registry_bridges(BRIDGES_MD.read_text(encoding='utf-8'))
+    return out
+
+
 def extract_corpus_globals():
     """Top-level UPPER_CASE_NAME decls in src/data/*.js — corpus + translation
     globals. Filter to ALL_CAPS_WITH_UNDERSCORES naming so we don't slurp
@@ -284,8 +351,8 @@ def main():
     # Cross-bundle / cross-cluster references are uncheckable by design in
     # Q4 — the agent shouldn't try to give them proper types. Declare each
     # bare-name global as `any` so tsc --checkJs stops reporting them as
-    # undefined, AND extend Window with a permissive index signature so
-    # the runtime bridge writes (window.__pendingHighlight etc.) typecheck.
+    # undefined, AND name on Window every property something really puts
+    # there, so a bridge read that nothing sets fails the typecheck.
     dts_lines = [
         '// AUTO-GENERATED by tools/gen-eslint-globals.py — do not hand-edit.',
         '// Regenerate via `npm run lint:globals`.',
@@ -294,8 +361,9 @@ def main():
         '// Q4 (JSDoc + tsc --checkJs on hooks/stores/utils). Cross-bundle',
         '// references go through window or are bare names — TypeScript can\'t',
         '// trace them without ambient declarations. This file declares every',
-        '// known bare-name global as `any` and Window as a permissive index',
-        '// signature. NOT proper types — that\'s a separate project.',
+        '// known bare-name global as `any`, and on Window every property the',
+        '// page, the Kotlin host or a tool sets. NOT proper types — that\'s a',
+        '// separate project.',
         f'// Total: {len(sorted_globals)} distinct identifiers.',
         '',
         '// Cross-bundle bare-name globals — `any` by design, except React and',
@@ -308,11 +376,14 @@ def main():
             continue
         dts_lines.append(f'declare const {name}: {TYPED_GLOBALS.get(name, "any")};')
     dts_lines.append('')
-    dts_lines.append('// Window runtime bridges (window.__pendingHighlight, window.__closeSheet,')
-    dts_lines.append('// etc.) — permissive index signature. Each bridge has a runtime contract')
-    dts_lines.append('// documented inline at the writer; TypeScript doesn\'t enforce that.')
+    dts_lines.append('// Everything on window: the globals above, each window.NAME the page assigns')
+    dts_lines.append('// (the window.__* bridges among them), what the Kotlin host calls or injects,')
+    dts_lines.append('// and the bridges BRIDGES.md lists. Each is `any`, so the name is all tsc holds:')
+    dts_lines.append('// with no index signature, reading a window property nothing sets is an error.')
+    dts_lines.append('// A dynamic lookup takes a cast: /** @type {any} */ (window)[name].')
     dts_lines.append('interface Window {')
-    dts_lines.append('  [key: string]: any;')
+    for name in sorted(window_members(all_globals)):
+        dts_lines.append(f'  {name}: any;')
     dts_lines.append('}')
     dts_lines.append('')
 

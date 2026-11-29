@@ -85,7 +85,10 @@ export function _boundaryShort(sourceCol, targetCol) {
   return targetCol.short;
 }
 
+// A computed name on window reads as one of lib.dom's numbered frames (a Window), so these say what they return.
+/** @param {any} col @returns {any} */
 export function colLetters(col)  { return col && typeof window[col.globalName] !== 'undefined' ? window[col.globalName] : null; }
+/** @param {any} col @returns {any} */
 export function colPreface(col)  { return col && col.prefaceGlobal && typeof window[col.prefaceGlobal] !== 'undefined' ? window[col.prefaceGlobal] : null; }
 export function colLetterArr(col) { if (!col) return []; const arr = colLetters(col); return Array.isArray(arr) ? arr : []; }
 

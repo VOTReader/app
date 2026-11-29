@@ -47,6 +47,7 @@ export const CORPUS_CONTENT_VERSION = 'c80';
 
 function ln(v) { return (v && typeof v.length === 'number') ? v.length : 0; }
 function kc(v) { return (v && typeof v === 'object') ? Object.keys(v).length : 0; }
+/** @param {string} name @returns {any} a computed name on window would read as a numbered frame (a Window) */
 function g(name) { return (typeof window !== 'undefined' && typeof window[name] !== 'undefined') ? window[name] : undefined; }
 
 function bookChapterCount() {

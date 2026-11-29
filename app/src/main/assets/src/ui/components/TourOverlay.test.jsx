@@ -35,7 +35,6 @@ beforeEach(() => {
   TourController._resetForTests();
   /** @type {any} */ (globalThis).TourController = TourController;
   document.body.innerHTML = '';
-  delete window.__loadScreensE;
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 

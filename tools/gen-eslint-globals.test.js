@@ -9,9 +9,11 @@
    DATA, DOORWAYS) were read as corpus globals. */
 import { describe, it, expect, vi } from 'vitest';
 import { spawnSync } from './test-spawn.js'; // file stdio: no pipe another worker's child can hold
-import { readFileSync } from 'fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { jsBridgeSetters, kotlinEntryPoints, readRegistry } from './bridge-scan.mjs';
 
 // Each case spawns python: ~150 ms alone, past the 20 s default once under a loaded land (11-04).
 vi.setConfig({ testTimeout: 120_000 });
@@ -73,6 +75,34 @@ describe('gen-eslint-globals', () => {
     for (const [cfg, file] of [['tsconfig.json', 'tools/hook-globals.generated.d.ts'], ['tsconfig.strict-data.json', 'tools/hook-globals.any.generated.d.ts']]) {
       expect(JSON.parse(readFileSync(join(HERE, '..', cfg), 'utf8')).include).toContain(file);
     }
+  });
+
+  it('Window names every bridge and has no index signature (typed-bridges)', () => {
+    // With `[key: string]: any` on Window, tsc passed any window.__x at all, so a misspelt bridge was a silent
+    // no-op. The generator's scan and bridge-scan.mjs's are two readers of one thing: this holds them together.
+    const dts = readFileSync(join(HERE, 'globals.generated.d.ts'), 'utf8');
+    const block = (/interface Window \{\n([\s\S]*?)\n\}/.exec(dts) || ['', ''])[1];
+    expect(block).not.toMatch(/\[\s*\w+\s*:\s*string\s*\]/);
+    const members = new Set([...block.matchAll(/^ {2}([A-Za-z_$][\w$]*): any;$/gm)].map((m) => m[1]));
+    const want = [...jsBridgeSetters().keys(), ...kotlinEntryPoints().keys(), ...(readRegistry()?.headings ?? []).map((h) => h.name),
+      'AndroidBridge', 'AnnotationStore', 'React'];
+    expect(want.length).toBeGreaterThan(60);   // a dead scan would pass the line below
+    expect(want.filter((n) => !members.has(n))).toEqual([]);
+  });
+
+  it('tsc passes a bridge the page sets and fails a misspelt one (typed-bridges)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vot-window-dts-'));
+    try {
+      writeFileSync(join(dir, 'probe.js'), 'if (window.__goHome) window.__goHome();\nif (window.__gohome) window.__gohome();\n');
+      writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
+        compilerOptions: { allowJs: true, checkJs: true, noEmit: true, strict: false, skipLibCheck: true, target: 'ES2020', module: 'ES2020', moduleResolution: 'bundler', types: [] },
+        files: [join(HERE, 'globals.generated.d.ts'), join(dir, 'probe.js')],
+      }));
+      const res = spawnSync(process.execPath, [join(HERE, '..', 'node_modules', 'typescript', 'bin', 'tsc'), '-p', dir], { encoding: 'utf8' });
+      const out = String(res.stdout || '') + String(res.stderr || '');
+      expect(out).toMatch(/probe\.js\(2,\d+\): error TS\d+: Property '__gohome' does not exist/);
+      expect(out).not.toMatch(/probe\.js\(1,/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   it('an export block reads identifiers, never its comments', () => {

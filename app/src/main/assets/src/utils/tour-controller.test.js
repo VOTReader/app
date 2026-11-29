@@ -30,7 +30,7 @@ beforeEach(() => {
   AboutSeenFlagStore._resetForTests({ forceLoaded: true });
   TourController._resetForTests();
   document.body.innerHTML = '';
-  delete window.__loadScreensE;
+  delete /** @type {any} */ (window).__loadScreensE;
 });
 
 describe('TourController — the words bundles d and e reach only through here', () => {
@@ -61,11 +61,12 @@ describe('TourController — start', () => {
   });
 
   it('is ready at once and asks no loader: the overlay ships in bundle-d (lz1)', () => {
-    window.__loadScreensE = vi.fn(() => new Promise(() => {}));
+    const w = /** @type {any} */ (window);   // the retired loader's name, which tsc refuses uncast
+    w.__loadScreensE = vi.fn(() => new Promise(() => {}));
     TourController.attachNav(nav());
     TourController.start('settings');
     expect(TourController.getState().ready).toBe(true);
-    expect(window.__loadScreensE).not.toHaveBeenCalled();
+    expect(w.__loadScreensE).not.toHaveBeenCalled();
   });
 
   it('runs the welcome stop\'s enter (go Home) so a tour started from Settings begins on Home', () => {

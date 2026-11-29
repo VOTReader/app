@@ -129,7 +129,7 @@ describe('useReadingDwell → ReadingStreakStore (the dwell-gated half)', () => 
     // streak day-record's ONLY trigger is the completed dwell timer.
     const { result } = mount();
     act(() => { result.current.setActiveReadKey('letter:wide-path'); });
-    expect(window.__onDwellCommit).toBeUndefined();
+    expect(/** @type {any} */ (window).__onDwellCommit).toBeUndefined();   // a dead name: tsc refuses it uncast
   });
 
   it('records NOTHING when the dwell is cancelled before committing', () => {

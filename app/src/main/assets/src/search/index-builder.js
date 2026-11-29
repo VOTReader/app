@@ -204,6 +204,7 @@ export function buildDocs(options) {
     }
   }
 
+  /** @param {string|null} prefaceVar @param {string} arrayVar (typed, or window[name] reads as a numbered frame) */
   function collectLetters(prefaceVar, arrayVar) {
     const pref = (prefaceVar && typeof window[prefaceVar] !== 'undefined') ? window[prefaceVar] : null;
     const arr = (typeof window[arrayVar] !== 'undefined') ? window[arrayVar] : null;

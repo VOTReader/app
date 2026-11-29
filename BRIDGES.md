@@ -7,10 +7,15 @@ separate IIFEs, so module state does not cross between them; a bridge does.
 A bridge is a property on `window` whose name starts with `__` (and the
 back press's `handleAndroidBack`), set by one side and consumed by the other.
 
-**Why this file exists.** Bridges have no compiler check. A consumer
-that misspells `window.__goHome` as `window.__gohome` is a silent
-no-op until manual testing surfaces it. There is no per-bridge
-inventory anywhere else in the repo — without one, the next session
+**Why this file exists.** The compiler checks a bridge's name and
+nothing else. `npm run typecheck` refuses a `window.__x` read that
+nothing sets: the generated `interface Window` in
+`tools/globals.generated.d.ts` names every property the page, the
+Kotlin host or a tool puts on `window` and has no index signature, so
+`window.__gohome` for `window.__goHome` fails the commit. (A read
+through a cast, `/** @type {any} */ (window)`, or in a `@ts-nocheck`
+file is not checked.) What a bridge takes, returns and when it is
+bound is written only here — without this inventory, the next session
 that adds or removes a bridge has no way to verify both sides match.
 
 **Discipline.** When you add a bridge, add an entry here. When you

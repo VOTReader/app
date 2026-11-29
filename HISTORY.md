@@ -10,6 +10,7 @@ Reverse-chronological; each landed CI-green + deployed. Each landing adds its on
 detailed entry to the "Detailed session log" below. Until 2026-09-22 this index lived in CLAUDE.md; it moved here
 verbatim so the briefing that auto-loads into every session stays short.
 
+- **tsc refuses a `window.__*` bridge nothing sets** (11-29, typed-bridges) — the generated `interface Window` names every property the page, the Kotlin host or a tool puts on `window` and drops its `[key: string]: any`, so a misspelt bridge read fails `npm run typecheck` instead of being a silent no-op. `tools/gen-eslint-globals.py` (`window_members`), `tools/gen-eslint-globals.test.js`.
 - **Read counts move to Settings, which drills down to each item** (11-29, rd-drill) — Corbin: the "x13" leaves the index screens for Settings > Reading progress, which "should be able to drill down all the way into the most fine information that is tracked". Index rows show only the tick; a book row opens to every chapter or letter ("Read 13 times", "62% read"), each opening to times read, the unfinished read (percent, words, when), and every day History saw it opened, with Mark read / Mark not read (asks first). `utils/read-item-facts.js`, `ui/components/ReadProgressItems.jsx`.
 - **The Scripture Web: paths through the Bible** (11-03, sweb-paths) — Corbin: "very intuitive at going from link to link to link, to back a couple to a different link, and follow any number of paths through the bible". The Back trail becomes a tree of stops: a Follow lands on the verse (where it came from, then "Go on from here", strongest first, one tap each), a trail bar pinned over the panel (Back, Forward, every stop one flight away), going back and taking another way branches and keeps the old path ("Your paths"), the path drawn on the web in gold with a bead at each stop, a pill back to it with the panel closed, the trail kept across the reader and the next visit, and the system Back stepping back along it. Drawn to ChatGPT mockups (r1-phone, r1-paths).
 - **Eighteen stale docs and comments put right** (10-23, id-docs) — from the 10-22 idea sweep's docs list: README (no server holds reader data, eight bundles with bundle-w, the tour and PLAY.md linked), DATA-FORMATS (`intro`, `heading`, `sectionIntro`), ARCHITECTURE-OVERVIEW (DB_VERSION 14), the backlog's no-AI line and closed Milestones/C2-B items, BRIDGES `__votListenFrom`, the CORPUS_VERSION changelog moved here out of service-worker.js, and ten misplaced or stale code comments.
@@ -153,6 +154,16 @@ Add a line here with each bump.
 ## Detailed session log — 2026-06-12 → present (moved from CLAUDE.md, 2026-07-24)
 
 These are the dated “Current state / Previous state” narrative entries that lived at the top of CLAUDE.md. They were relocated here verbatim (headings demoted one level) to keep CLAUDE.md — which auto-loads into every session's context — lean. New sessions PREPEND their detailed entry here; CLAUDE.md keeps only the short summary, and the one-liner index is the "Closed-phases index" above (moved out of CLAUDE.md 2026-09-22).
+
+### 2026-11-29 — tsc refuses a window bridge nothing sets (typed-bridges)
+
+**Why.** An outside review of the repo called the `window.__*` bridges its most fragile seam: BRIDGES.md itself said a consumer that misspells `window.__goHome` is a silent no-op, and `check-bridges` checks the setters and the registry, never a read. The review's fix (one module graph with typed imports) is a rebuild; the same check was one line away, because `tools/globals.generated.d.ts` gave `Window` an index signature that made every name legal.
+
+**What.** `gen-eslint-globals.py` now writes `interface Window` with one `any` member per real name (the globals, every `window.NAME =` in the page's own JS, what Kotlin calls or injects, the bridges BRIDGES.md lists) and no index signature. A read of anything else is a compile error at its line. `gen-eslint-globals.test.js` holds the generator's scan to `bridge-scan.mjs`'s and runs tsc on a real and a misspelt bridge.
+
+**What it found.** No live misspelling. Two tests still named retired bridges (`__loadScreensE`, `__onDwellCommit`) and now do so through a cast. A computed lookup, `window[name]`, had been reading as lib.dom's numbered frames (a `Window`) all along, hidden by the index signature; the three helpers that do it (`colLetters`/`colPreface`, the search cache's `g`, `collectLetters`) now say what they return.
+
+**Not covered.** A read through a cast alias of window, and any file under `@ts-nocheck`. The names are checked, not the contracts: those stay in BRIDGES.md.
 
 ### 2026-11-03 — the Scripture Web: link to link, back a couple, any number of paths (sweb-paths)
 
