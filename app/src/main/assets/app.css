@@ -1947,7 +1947,7 @@
       .songs-set-tools > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
       .songs-set-chips { flex-wrap: wrap; margin: 14px 0 0; }
       .songs-chip-n { margin-left: .45em; color: var(--text-2); font-variant-numeric: tabular-nums; }
-      .ui-chip[aria-pressed="true"] .songs-chip-n { color: inherit; opacity: .8; }
+      .ui-chip[aria-pressed="true"] .songs-chip-n { color: inherit; }
       .songs-keep-for { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); }
       .songs-keep-sheet .ui-group { margin-bottom: var(--sp-3); }
       .songs-keep-facts { display: flex; align-items: center; gap: 10px; margin: 6px 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
@@ -2031,7 +2031,7 @@
       .songs-set-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
       .songs-set-card-art { display: block; width: 100%; aspect-ratio: 1.2; border-radius: 16px; overflow: hidden; background: var(--surface-2); }
       .songs-set-card-art .songs-mosaic { width: 100%; height: 100%; border-radius: 0; }
-      .songs-set-card-n { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: var(--r-pill); background: rgba(0, 0, 0, 0.66); color: #f2eee6; font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 600; line-height: 1.4; }
+      .songs-set-card-n { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--surface-1); color: var(--text-1); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 600; line-height: 1.4; }
       .songs-set-card-title { margin-top: 9px; font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); text-wrap: balance; }
       .songs-set-card-line { margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
       .vot-large-text .songs-set-cards { grid-template-columns: minmax(0, 1fr); }
@@ -2073,13 +2073,19 @@
       .songs-list-hero.has-art, .song-page { position: relative; }
       .songs-list-hero.has-art > :not(.songs-backdrop), .song-page > :not(.songs-backdrop) { position: relative; }
       .songs-backdrop { position: absolute; top: calc(-0.9rem - 8px); left: calc(var(--songs-pad) * -1); right: calc(var(--songs-pad) * -1); bottom: -18px; overflow: hidden; pointer-events: none; mask-image: linear-gradient(#000 45%, transparent); }
-      .songs-backdrop .song-cover { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; opacity: 0.5; filter: blur(44px) saturate(1.5); transform: scale(1.5); }
+      /* The wash sits under small grey text, so its strength is capped by the worst cover, not the usual one:
+         at 0.23 a pure white cover still leaves --text-2 at 4.5:1 on the dark page, and at 0.065 a pure black
+         one does on the light page (measured over 32 headers a theme, 2026-11-29). Colour comes from saturate. */
+      .songs-backdrop .song-cover { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; opacity: 0.23; filter: blur(44px) saturate(2.2); transform: scale(1.5); }
       .songs-backdrop.is-song { bottom: auto; height: 470px; }
       .songs-backdrop .song-cover-note { display: none; }
-      body.light .songs-backdrop .song-cover { opacity: 0.32; }
+      body.light .songs-backdrop .song-cover { opacity: 0.065; filter: blur(44px) saturate(3); }
+      /* a picked chip or a Saved button over the wash keeps a solid ground under its tint */
+      .songs-list-hero .ui-chip[aria-pressed="true"], .song-page .song-page-save.is-saved { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface-1); }
       .songs-list-hero { padding-top: 6px; }
       .songs-list-head { display: flex; align-items: center; gap: 16px; }
       .songs-list-art { flex: none; width: 112px; height: 112px; border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
+      body.light .songs-list-art { box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16); }   /* a wide shadow greys the facts beside it */
       .songs-list-facts { flex: 1; min-width: 0; }
       .songs-list-eyebrow { margin: 0 0 4px; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 600; letter-spacing: var(--track-label); text-transform: uppercase; line-height: var(--lh-label); }
       .songs-list-facts .songs-set-what { margin: 0 0 6px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.35; text-wrap: pretty; }
