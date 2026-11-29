@@ -48,7 +48,7 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-d5acf42873';
+const CACHE_VERSION = 'v1.0.2-317e72afd6';
 const CORPUS_VERSION = 'c80'; // c79->c80 (2026-11-28): Benjamin's readings -- two new Benjamin readings timed (batch-align --only) and made default by the Benjamin-supersedes rule: Together in One Place (flock 62, its first recording, coverage 1.000) and V1.021 To He Who Has Understanding (0.996; its text-to-speech reading stays as reader V, re-timed). // PREVIOUS c78->c79 (2026-11-28): flock readings -- 11 flock members' spoken readings of Letters over music offered as reader M ("Read with music") in AUDIO_ALTERNATES; assets on audio-v1 (tags cleaned, each fetched by URL); AUDIO_MANIFEST and every default reader byte-identical. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -317,11 +317,11 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '75ae0e6e42c874c6c57e08a898cd4e232dc668a2da2c1a53c8d186e3b1772fcb',
-  './dist/app.min.css': '436b94b03b9b46b5884ea38f8557456fe361a203eb7f061794e88895f28753da',
+  './dist/app.min.css': 'c1f0a9e43b290fd18fb131e2dbe30ec50ce0194f9c982c10ba8338fd057266c7',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '8a9d7a855a63405aaf34d207f51ea651ac2299cb2c808ee5f3a660d743ae1bb5',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': '080c014f68a93f7348162a26ef0bb542038b8085ff52bb2a3ea80415cd06911c',
+  './dist/bundle-d.js': '1e3b49fe0f18075c73eba03c02ee732793f0f7e0b82c0ee7d0f3a60ab7975b5e',
   './dist/bundle-w.js': '35daf4e3e909673184de74a77d5e25b4435492e9af21071b6d22619b70ebb8e2',
   './index.html': '75ae0e6e42c874c6c57e08a898cd4e232dc668a2da2c1a53c8d186e3b1772fcb',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',

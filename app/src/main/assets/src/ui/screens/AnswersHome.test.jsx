@@ -55,8 +55,14 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect(texts('.ans-sechead .ans-h2', panel)).toEqual(['Browse', 'The Ten Commandments', 'Topics']);
     expect(screen.getByRole('button', { name: 'A–Z' }).closest('.ans-browse-head')).toBeTruthy();
     expect(texts('.ans-tablet .ans-num')).toEqual(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']);
-    // the tablet says what it opens
-    expect(NB(document.querySelectorAll('.ans-tablet .ans-row-sub')[1].textContent)).toBe('3 topics');
+    // Corbin 11-28 22:06: "Get rid of the list of the number of topics": the tablet carries no count, in words or in
+    // its name; a lone chevron still says it opens something
+    expect(document.querySelectorAll('.ans-tablet .ans-row-sub').length).toBe(0);
+    for (const t of document.querySelectorAll('.ans-tablet')) {
+      expect(t.textContent).not.toMatch(/topic/);
+      expect(t.getAttribute('aria-label')).not.toMatch(/topic/);
+      expect(t.querySelectorAll('.ans-tablet-go .ans-chev').length).toBe(1);
+    }
     // the thirteen: the site's Other Topics, then its twelve numbered groups by our short names; no counts, all closed
     expect(texts('.ans-group-row .ans-row-title', panel)).toEqual(['The Lord and His Word', 'Signs of this generation', 'Prophets, witnesses & gifts',
       'The nations', 'The churches', 'Scripture & doctrine', 'Holy Days, cross & resurrection', 'Forgiveness to salvation', 'The end & the Kingdom',
@@ -287,7 +293,7 @@ describe('AnswersHome — the sheets (f03, f01b, f12)', () => {
   it('a tablet opens its commandment: the site\'s heading, the verse, its topics in the site\'s order', () => {
     const onOpenTopic = vi.fn();
     render(<AnswersHome {...base} onOpenTopic={onOpenTopic} />);
-    fireEvent.click(screen.getByRole('button', { name: /^2\. You Shall Not Commit Idolatry\. 3 topics$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^2\. You Shall Not Commit Idolatry\.$/ }));
     const dialog = screen.getByRole('dialog');
     expect(dialog.querySelector('.ans-k').textContent).toBe('The Second Commandment');
     expect(dialog.querySelector('.ans-sh-m').textContent).toBe('2 of 10');

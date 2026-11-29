@@ -328,13 +328,14 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
     const s = cmdShelves[i];
     const n = s ? s.topics.length : 0;
     const read = !!(s && n && s.topics.every((e) => isRead(e.id)));
-    const label = (s ? s.label : ANSWERS_SIDEBAR[i]) + (loaded ? ' ' + (n === 1 ? '1 topic' : n + ' topics') + (read ? ', read' : '') : '');
+    // Corbin 11-28 22:06: "Get rid of the list of the number of topics": no count, on the tile or in its name.
+    const label = (s ? s.label : ANSWERS_SIDEBAR[i]) + (loaded && read ? ', read' : '');
     return (
       <button key={c.n} type="button" className="ans-tablet" aria-haspopup="dialog" aria-label={label} onClick={() => openSheet({ kind: 'cmd', n: c.n })}>
         <span className="ans-num">{c.numeral}</span>
         <span className="ans-row-title">{c.label}{read ? <ReadMark bare /> : null}</span>
-        {/* 0125 (a): the tablet says what it opens */}
-        {loaded ? <span className="ans-row-sub">{pl(n, 'topic')}<Chev /></span> : null}
+        {/* 0125 (a): the tablet says it opens something: a chevron, no count */}
+        {loaded ? <span className="ans-tablet-go" aria-hidden="true"><Chev /></span> : null}
       </button>
     );
   });

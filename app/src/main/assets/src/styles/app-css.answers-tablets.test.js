@@ -62,8 +62,10 @@ describe('the Ten Commandments rows at Text Size 2+', () => {
     expect(d.flex).toBe('1 1 0');
     expect(d['min-width']).toBe('50%');
   });
-  it('keep the wrapped count at the right', () => {
-    expect(decls('.ans-ts2 .ans-tablet .ans-row-sub')['margin-left']).toBe('auto');
+  it('keep the chevron at the right', () => {
+    expect(decls('.ans-ts2 .ans-tablet .ans-tablet-go')['margin-left']).toBe('auto');
+    expect(decls('.ans-ts2 .ans-tablet .ans-tablet-go').position).toBe('static');
+    expect(decls('.ans-ts2 .ans-tablet .ans-tablet-go').height).toBe('auto');
   });
 });
 
@@ -76,9 +78,23 @@ describe('the Ten Commandments rows at large text (1.8 and up)', () => {
     expect(decls('.vot-large-text .ans-tablet')['flex-direction']).toBe('row');
     expect(decls('.vot-large-text .ans-tablet .ans-num').flex).toBe('0 0 max(40px,2.4em)');
   });
-  it('wrap the count under the name the same way', () => {
+  it('wrap the same way, the chevron at the end of the row', () => {
     expect(decls('.vot-large-text .ans-tablet')['flex-wrap']).toBe('wrap');
     expect(decls('.vot-large-text .ans-tablet .ans-row-title')['min-width']).toBe('50%');
-    expect(decls('.vot-large-text .ans-tablet .ans-row-sub')['margin-left']).toBe('auto');
+    expect(decls('.vot-large-text .ans-tablet .ans-tablet-go')['margin-left']).toBe('auto');
+  });
+});
+
+/* Corbin 11-28 22:06 "Get rid of the list of the number of topics": the tablet's count line goes; a lone chevron at
+   its right edge, centred on the tile, keeps it reading as something to tap. */
+describe('the Ten Commandments tablets carry no count', () => {
+  it('a lone chevron sits at the tile\'s right edge on the numeral\'s line, taking no width from the name', () => {
+    expect(decls('.ans-box .ans-tablet').position).toBe('relative');
+    expect(decls('.ans-box .ans-tablet')['padding-right']).toBeUndefined();
+    expect(decls('.ans-box .ans-tablet .ans-tablet-go').position).toBe('absolute');
+    expect(decls('.ans-box .ans-tablet .ans-tablet-go').top).toBe('9px');
+  });
+  it('the count line\'s rules are gone', () => {
+    expect(CSS).not.toMatch(/\.ans-tablet \.ans-row-sub/);
   });
 });

@@ -8524,7 +8524,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 /* large-text-n4: the row wraps; the name keeps half of it and "2 topics ›" goes under it at the right (it ran 69 px past the card at 300%) */
 .ans-ts2 .ans-tablet,.vot-large-text .ans-tablet{flex-wrap:wrap}
 .ans-ts2 .ans-tablet .ans-row-title,.vot-large-text .ans-tablet .ans-row-title{flex:1 1 0;min-width:50%}
-.ans-ts2 .ans-tablet .ans-row-sub,.vot-large-text .ans-tablet .ans-row-sub{margin-left:auto}
+.ans-ts2 .ans-tablet .ans-tablet-go,.vot-large-text .ans-tablet .ans-tablet-go{position:static;height:auto;margin-left:auto}
 
 /* Desktop. The rail shows at 1024 and up only (A13) */
 .ans-rail{display:none}
@@ -8847,7 +8847,11 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-landing .ans-browse-head{margin-top:28px}
 .ans-head-link{position:relative;min-height:var(--tap);padding:0 2px;color:var(--accent);font-family:var(--font-ui);font-size:var(--ts-meta);font-weight:600}
 .ans-head-link::before{content:"";position:absolute;inset:0 -8px} /* 0125: 'A–Z' is 28 px of words; the press is 44 */
-.ans-box .ans-tablet .ans-row-sub{display:inline-flex;align-items:center;gap:2px;margin-top:2px}
+/* Corbin 11-28 "Get rid of the list of the number of topics": no count under the name; a lone chevron at the tile's
+   right edge, on the numeral's line, says it opens and takes no width from the name (it fits one line as before).
+   Large text puts it at the end of the row (A25). */
+.ans-box .ans-tablet{position:relative}
+.ans-box .ans-tablet .ans-tablet-go{position:absolute;right:10px;top:9px;height:calc(var(--ts-label) * 1.45);display:inline-flex;align-items:center;color:var(--cream-muted)}
 .ans-groups .ans-group{border-bottom:1px solid var(--hairline)}
 .ans-groups .ans-group:last-child{border-bottom:0}
 .ans-groups .ans-group-row{width:100%;border-bottom:0}
