@@ -1982,6 +1982,14 @@
       /* Download the files (songs-sort 11-28): the sheet's browser note, and the other way under each sheet */
       .songs-files-note { margin: 4px 2px 0 30px; color: var(--text-3); font-family: var(--font-ui); font-size: var(--ts-meta); }
       .songs-keep-sheet .songs-files-other { margin: var(--sp-3) 0 0; }
+      /* Download everything (download-all 11-29): ten file rows push the foot below the fold, so its buttons stay
+         at the sheet's bottom edge as the list scrolls under them; the run's status reads as a note, in full colour. */
+      .songs-files-all-sheet>.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--inset-bottom, 0px) + var(--sp-6))); z-index: 1;
+        margin: var(--sp-3) calc(-1 * var(--gutter)) calc(-1 * (var(--inset-bottom, 0px) + var(--sp-6)));
+        padding: 10px var(--gutter) calc(var(--inset-bottom, 0px) + var(--sp-4)); background: var(--surface-1); box-shadow: 0 -1px 0 var(--hairline); }
+      .songs-files-all-sheet .songs-files-all-status { color: var(--text-1, var(--cream)); }
+      .songs-files-all-sheet .songs-files-all-unwait { margin: 2px 0 0 22px; }
+      .songs-files-all-sheet .songs-files-all-list { margin-top: var(--sp-2); }
       .song-files-after { margin: 0 0 0 30px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
       .songs-makers-note { margin-top: var(--sp-3); }
       .reading-list { display: grid; gap: .6rem; }

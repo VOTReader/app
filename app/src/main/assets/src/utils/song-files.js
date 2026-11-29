@@ -25,6 +25,7 @@
 
 import { SongCatalog } from './song-catalog.js';
 import { OfflineAudio } from './offline-audio.js';
+import { networkType } from './metered-link.js';
 
 /** What this device can do. @returns {'native' | 'folder' | 'files' | 'none'} */
 function availability() {
@@ -38,17 +39,18 @@ function availability() {
 /**
  * What to do with a zip once it is in Downloads, true on this device: phones open it in their Files app (Android's
  * Files offers Extract, iPhone's unpacks on a tap), Windows extracts from the right-click menu, a Mac on a
- * double-click. @returns {string}
+ * double-click. `each`: said of several files. @param {boolean} [each] @returns {string}
  */
-export function unpackWords() {
+export function unpackWords(each = false) {
+  const it = each ? 'each' : 'it';
   const nav = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator) : {};
   const ua = String(nav.userAgent || '');
   const plat = String((nav.userAgentData && nav.userAgentData.platform) || nav.platform || '');
   if (OfflineAudio.native() || /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(plat) && nav.maxTouchPoints > 1)) {
-    return 'Open it in your Files app to unpack the songs';
+    return 'Open ' + it + ' in your Files app to unpack the songs';
   }
-  if (/Win/i.test(plat) || /Windows/i.test(ua)) return 'Right-click it and choose Extract All to unpack the songs';
-  return 'Double-click it to unpack the songs';
+  if (/Win/i.test(plat) || /Windows/i.test(ua)) return 'Right-click ' + it + ' and choose Extract All to unpack the songs';
+  return 'Double-click ' + it + ' to unpack the songs';
 }
 
 /** Characters no file system takes in a name (control characters among them). */
@@ -315,10 +317,108 @@ function progressOf(key, ids) {
   return { cur, before };
 }
 
+/* ── Download everything (fix-ui-a download-all, Corbin 2026-11-29: "There's no way to download a playlist of
+   EVERYTHING, already sorted?") ─────────────────────────────────────────
+   The seven sorted shelves' ready-made zips together hold every sorted song once (a hybrid is in its first
+   basis's zip only). GitHub caps one file at 2 GiB, so it is several files, not one: each is the shelf's own zip
+   (or one of its parts), the same plain link a shelf's own Download uses. The browser owns each download, so
+   the app knows only which files it has handed over this session ("started"), never when one lands. */
+
+/**
+ * The files of a list of shelves, in their order: a shelf's zip, or each of its parts. A shelf with no zip has none.
+ * @param {{ key: string, title: string }[]} shelves
+ * @returns {{ id: string, key: string, title: string, part: number, parts: number, u: string, b: number, n: number }[]}
+ */
+export function everyFile(shelves) {
+  /** @type {any[]} */
+  const files = [];
+  for (const sh of shelves) {
+    const z = zipOf(sh.key);
+    if (!z) continue;
+    const parts = z.p.length ? z.p : [{ u: z.u, b: z.b, n: z.n }];
+    parts.forEach((p, i) => files.push({ id: sh.key + '#' + (i + 1), key: sh.key, title: sh.title, part: i + 1, parts: parts.length, u: p.u, b: p.b, n: p.n }));
+  }
+  return files;
+}
+
+/** The file ids handed to the browser this session. @type {Set<string>} */
+const _started = new Set();
+/** The run of all of them: how far it got, waiting for Wi-Fi, stopped. */
+const _all = { busy: false, at: 0, total: 0, waiting: false, stop: false };
+/** @type {(() => void) | null} */
+let _unwait = null;
+/** A breath between files, so a browser that counts rapid downloads asks once (as a shelf's parts). */
+const ALL_GAP_MS = 1200;
+
+/** Hand one file to the browser (a tap on its row, or the run). @param {{ id: string, u: string }} f */
+function downloadFile(f) {
+  if (!f || !f.u) return;
+  _click(f.u);
+  _started.add(f.id);
+  _bump();
+}
+
+/**
+ * Hand every file not started yet to the browser, one after another. Resolves when the last is handed over or Stop.
+ * @param {{ id: string, u: string }[]} files
+ */
+async function downloadAll(files) {
+  if (_all.busy) return;
+  stopWaiting();
+  const left = files.filter((f) => f && f.u && !_started.has(f.id));
+  if (!left.length) return;
+  Object.assign(_all, { busy: true, at: 0, total: left.length, stop: false }); _bump();
+  for (let i = 0; i < left.length; i++) {
+    if (_all.stop) break;
+    if (i) await new Promise((r) => setTimeout(r, ALL_GAP_MS));
+    if (_all.stop) break;
+    _all.at = i + 1;
+    downloadFile(left[i]);
+  }
+  _all.busy = false; _all.stop = false; _bump();
+}
+
+/** Stop the run after the file on its way (what is handed over stays with the browser). */
+function stopAll() {
+  if (_all.busy) { _all.stop = true; _bump(); }
+}
+
+/**
+ * Wait for Wi-Fi (held4's rule on mobile data): the files start by themselves once the phone is off mobile data,
+ * while the app is open. A browser download cannot wait on its own, so this is the app watching the connection.
+ * @param {{ id: string, u: string }[]} files
+ */
+function waitForWifi(files) {
+  stopWaiting();
+  const nav = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator) : null;
+  const conn = nav && (nav.connection || nav.mozConnection || nav.webkitConnection);
+  const check = () => { if (networkType() !== 'cellular') void downloadAll(files); };
+  const timer = setInterval(check, 30000);
+  if (conn && typeof conn.addEventListener === 'function') conn.addEventListener('change', check);
+  _unwait = () => {
+    clearInterval(timer);
+    if (conn && typeof conn.removeEventListener === 'function') conn.removeEventListener('change', check);
+  };
+  _all.waiting = true; _bump();
+}
+
+/** Stop waiting for Wi-Fi. */
+function stopWaiting() {
+  if (_unwait) { _unwait(); _unwait = null; }
+  if (_all.waiting) { _all.waiting = false; _bump(); }
+}
+
+/** How Download everything stands: the run, and which files were handed over this session. */
+function allState() {
+  return { busy: _all.busy, at: _all.at, total: _all.total, waiting: _all.waiting, stopping: _all.stop, started: _started };
+}
+
 /** Test seam. */
 function _resetForTests(origin = '') {
   _originForTests = origin;
-  _one.clear(); _sets.clear(); _stop.clear(); _bump();
+  _one.clear(); _sets.clear(); _stop.clear();
+  stopWaiting(); _started.clear(); Object.assign(_all, { busy: false, at: 0, total: 0, waiting: false, stop: false });
+  _bump();
 }
 
 /** The one downloads store ("Download the files"). */
@@ -334,5 +434,12 @@ export const SongFiles = {
   downloadSet,
   cancel,
   progressOf,
+  everyFile,
+  downloadFile,
+  downloadAll,
+  stopAll,
+  waitForWifi,
+  stopWaiting,
+  allState,
   _resetForTests,
 };

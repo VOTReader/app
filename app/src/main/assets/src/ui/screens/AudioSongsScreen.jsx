@@ -25,7 +25,7 @@ import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { SongFilesAction, SongFilesSheet } from '../components/SongFilesParts.jsx';
+import { SongFilesAction, SongFilesSheet, SongFilesAllRow, SongFilesAllSheet } from '../components/SongFilesParts.jsx';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { shareText } from '../../utils/copy-share.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
@@ -599,6 +599,8 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
   const style = frame.st || '';
   const [moreOpen, setMoreOpen] = React.useState(false);
   const [allTiles, setAllTiles] = React.useState(false);
+  // Download everything (download-all, Corbin 11-29): its sheet.
+  const [allFiles, setAllFiles] = React.useState(false);
   // A frame restored or pushed with a query (Search's shortcut row) refills the box. The hub's own write-back
   // below echoes here too, so the box is only reset when the frame says something else.
   React.useEffect(() => {
@@ -703,6 +705,8 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
   // The catalog sorts its songs (bs) once a set beyond the two slice-1 ones has songs; a spoken set holds the readings.
   const sorted = sets.some((x) => x.set.name !== 'words' && x.set.name !== 'spoken') && sets.some((x) => x.set.name === 'spoken');
   const recentCount = library ? songsOfIds(library.songRecent()).length : 0;
+  // Download everything: the sorted shelves in Playlists order (Not sorted yet has no file: a waiting room).
+  const fileShelves = sorted ? sets.filter((x) => x.set.name !== 'unsorted').map((x) => ({ key: x.set.name, title: x.set.title })) : [];
   const shownTiles = allTiles ? tiles : tiles.slice(0, TILES_FIRST);
   const moreChip = more.indexOf(style) >= 0 ? style : '';
 
@@ -750,6 +754,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
           ))}
         </div>
       </ActionSheet>
+      <SongFilesAllSheet open={allFiles && fileShelves.length > 0} onClose={() => setAllFiles(false)} shelves={fileShelves} />
 
       {filtering ? (
         <section className="songs-section" aria-label={style && !words.length ? styleName : 'Songs'}>
@@ -776,6 +781,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
               ))}
             </ListGroup>
           ) : null}
+          {fileShelves.length ? <SongFilesAllRow shelves={fileShelves} onOpen={() => setAllFiles(true)} /> : null}
           {tallyReady && loved.length >= LOVED_MIN ? (
             <section className="songs-section songs-top-shelf">
               <SectionLabel aside="See all" asideLabel="See all all-time loved songs" onAside={() => open({ k: 'list', v: 'top:loved' })}>All-time loved</SectionLabel>
