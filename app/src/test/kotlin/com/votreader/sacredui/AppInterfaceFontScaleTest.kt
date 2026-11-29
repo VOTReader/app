@@ -1,6 +1,7 @@
 package com.votreader.sacredui
 
 import android.content.Context
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -8,9 +9,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /** #24: the page's first Text size comes from the phone's font size, read through getFontScale. */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Build.VERSION_CODES.VANILLA_ICE_CREAM])
 class AppInterfaceFontScaleTest {
 
     private fun newApp(): AppInterface {
