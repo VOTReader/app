@@ -75,6 +75,19 @@ const MEANING_RARE_DF = 30;
 const MEANING_SURE_HELD = 0.025;
 /** How near (cosine) the model rates the words' first to its own for the two to nearly agree on it. */
 const MEANING_AGREE = 0.06;
+/* A QUESTION'S FRAME HOLDS NOTHING (search200 h9, 2026-11-04). A question read by its frame (engine.js questionFrame)
+   asks of its subject; the gates read the subject, but two still read the frame as typed words:
+   - the held share (bestPassageFirst), which mutes the meaning (weight 2 x (1 - held)). "why should we fast": 2 Samuel
+     12:23 says "why should I fast", so a passage held the whole query, the meaning weighed nothing, and the verse led
+     the Fasting letter and the Regarding Fasting topic the model ranked first. The share is read again with the frame
+     words as small words, on a copy (the passage order stands), and the lower one counts. A subject of a word or two
+     held in one passage is no quote typed: every text found holds it, so it counts for FRAME_HELD and no more;
+   - a quote found on the subject: the first result holding the subject's words in a row, one word off, was a quote
+     found though it lacked the subject's own word ("should i leave my church": Judges 9:13 "should I leave my wine").
+     A quote found holds every content word of the subject.
+   Measured on the open rows (hunt, tri, the 500), held floors 0.3-0.6: 0.5 gained the most with none lost. */
+/** The least a question's own held share (its frame as small words) counts for: a subject under three words has none read. */
+const FRAME_HELD = 0.5;
 /**
  * @param {any} eng  the engine's own (engine.js ENGINE)
  * @param {Array<{score:number, doc:any, terms?:string[], placeStart?:number, meaningStart?:number}>} out
@@ -202,14 +215,21 @@ export async function meaningFuse(ctx) {
   const namedOr = keptDocs.size ? (/** @type {any} */ d) => keptDocs.has(d) || named(d) : named;
   // A first result holding the typed words in a row, or one word off, is a quote found: no re-ordering.
   // A question read by its frame is asked of its subject: the first holding the words after the frame in a row (two or
-  // more) is a quote found; one holding the frame with them is not ("why should we" is no quote of "fast").
+  // more), each of its content words with them, is a quote found; one holding the frame with them is not ("why should
+  // we" is no quote of "fast"), nor one lacking a word of the subject (A QUESTION'S FRAME HOLDS NOTHING).
   const restToks = frame ? joinApostropheS(kjvEncode(frame.rest)) : null;
   const quoted = out.length > 0 && (restToks
-    ? restToks.length >= 2 && eachWording(docTokens(idOf.get(out[0]) || '', out[0].doc), (t) => nearPhrase(t, restToks, STOP)) >= NEAR_PHRASE_MIN
+    ? restToks.length >= 2 && eachWording(docTokens(idOf.get(out[0]) || '', out[0].doc),
+      (t) => (restToks.every((x) => STOP.has(x) || t.includes(x)) ? nearPhrase(t, restToks, STOP) : 0)) >= NEAR_PHRASE_MIN
     : (nearOf[idOf.get(out[0]) || ''] || 0) >= NEAR_PHRASE_MIN);
   // A question's subject in a word or two is still a question: the meaning reads it (no keyword search's gate).
   const meantToo = !keyword || !!frame;
-  const held = meantToo && !p.phrase && !quoted ? bestPassageFirst(ctx.eng, out, idOf, units, isStopTerm, namedOr) : 1;
+  let held = meantToo && !p.phrase && !quoted ? bestPassageFirst(ctx.eng, out, idOf, units, isStopTerm, namedOr) : 1;
+  if (frame && meantToo && !p.phrase && !quoted) {
+    const frameToks = new Set(joinApostropheS(kjvEncode(frame.frame)));
+    const small = (/** @type {string} */ t) => isStopTerm(t) || kjvEncode(t).every((x) => frameToks.has(x));
+    held = Math.min(held, Math.max(FRAME_HELD, bestPassageFirst(ctx.eng, out.slice(), idOf, units, small, namedOr)));
+  }
   /** @type {any} */ let sem = null;
   // A search the model was not ready for: its words' order stands, and says the meaning comes later (semanticReady).
   let meaningLater = false;
