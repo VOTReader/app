@@ -79,7 +79,7 @@ import { StorageHealth } from './storage-health.js';
 import { snapshotSink, snapshotTime } from './snapshot-sink.js';
 import { showToast } from './toast.js';
 import { announceLibraryChange, heldByOtherTab } from './other-tabs.js';
-import { withBackupLockIfFree } from './backup-lock.js';
+import { withBackupLockWithin } from './backup-lock.js';
 import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
 
 /** Set (localStorage) by an import or Clear All just before its reload: the next boot's
@@ -829,13 +829,15 @@ export async function restoreMissing(opts) {
   // Restore's merge read the library before the import and would land over it). Another backup
   // operation running: nothing happens, the finding stays up and Restore can be tapped again.
   let restored = false;
-  const ran = await withBackupLockIfFree(async () => {
+  // merge-2 (hub 11-28): it waits for the lock (10 s): the app's own media sweep holds it for a moment after boot, and
+  // a tap then was refused as 'another tab'.
+  const ran = await withBackupLockWithin(async () => {
     if (heldByOtherTab()) return;                // that operation finished just before the lock came free
     restored = await _restoreLocked(sink, missing, snap, opts);
-  });
+  }, 10000);
   if (!ran && !(opts && opts.auto)) {
     try {
-      showToast({ id: 'vot-toast-restore', className: 'vot-toast', text: 'Another backup operation is running in a different tab. Try again when it has finished.', durationMs: 5000 });
+      showToast({ id: 'vot-toast-restore', className: 'vot-toast', text: 'Something else on this phone is still saving. Try Restore again in a moment.', durationMs: 5000 });
     } catch (_e) { /* no document */ }
   }
   return restored;

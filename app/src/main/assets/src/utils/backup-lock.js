@@ -92,3 +92,30 @@ export function withBackupLockIfFree(fn) {
     return true;
   });
 }
+
+/**
+ * Run `fn` holding the backup lock, waiting up to `ms` for it (merge-2, hub 11-28). The app's own housekeeping (the
+ * journal media sweep a few seconds after boot) holds the lock for a moment; a tap that only took the lock when free
+ * was refused then, and the reader was told another tab was busy. Past `ms` it gives up (false), and a grant that
+ * comes later never runs `fn` (Node's locks ignore the abort signal, so a flag guards it too). Without Web Locks,
+ * `fn` simply runs.
+ * @param {() => any} fn
+ * @param {number} ms
+ * @returns {Promise<boolean>} whether `fn` ran
+ */
+export function withBackupLockWithin(fn, ms) {
+  const locks = globalThis.navigator && globalThis.navigator.locks;
+  if (!locks || typeof locks.request !== 'function') return Promise.resolve(fn()).then(() => true);
+  let late = false;
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { late = true; if (ctl) ctl.abort(); resolve(false); }, ms);
+    /** @type {LockOptions} */ const opts = ctl ? { mode: 'exclusive', signal: ctl.signal } : { mode: 'exclusive' };
+    locks.request(BACKUP_LOCK, opts, async (/** @type {any} */ lock) => {
+      if (late || !lock) return;
+      clearTimeout(timer);
+      await fn();
+      resolve(true);
+    }).catch((/** @type {any} */ e) => { clearTimeout(timer); if (late || (e && e.name === 'AbortError')) resolve(false); else reject(e); });
+  });
+}

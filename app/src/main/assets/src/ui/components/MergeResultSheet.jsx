@@ -7,7 +7,10 @@
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton } from './UiParts.jsx';
 import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, MERGE_UNDO_KEEP_MS, readMergeUndo, dropMergeUndo, applyMergeUndo } from '../../utils/merge-undo.js';
-import { withBackupLockIfFree } from '../../utils/backup-lock.js';
+import { withBackupLockWithin } from '../../utils/backup-lock.js';
+
+/** How long Undo waits for the backup lock (merge-2): the media sweep's hold is a moment; past this, a real one. */
+export const UNDO_WAIT_MS = 10000;
 
 const RESTORE_INFLIGHT_KEY = 'vot-restore-inflight';   // backup-flow.js / use-restore-guard.js
 /** The stores' globals (bundle-b), whose saves already on their way land before Undo writes. */
@@ -40,7 +43,7 @@ export function mergeResultWords(r) {
   if (a.journal) kinds.push(count(a.journal, 'journal entry', 'journal entries'));
   if ((a.notebooks || 0) + (a.journalNotebooks || 0)) kinds.push(count((a.notebooks || 0) + (a.journalNotebooks || 0), 'notebook', 'notebooks'));
   if (a.plans) kinds.push(count(a.plans, 'reading plan', 'reading plans'));
-  if (a.readMarks) kinds.push(count(a.readMarks, 'chapter marked read', 'chapters marked read'));
+  if (a.readMarks) kinds.push(count(a.readMarks, 'place marked read', 'places marked read'));
   if (r.newMedia) kinds.push(count(r.newMedia, 'photo or voice note', 'photos and voice notes'));
   const here = ((r.counts && r.counts.already) || 0) + ((r.counts && r.counts.twins) || 0);
   const lines = [];
@@ -61,12 +64,14 @@ function readResult() {
 /**
  * Put the library back as it was before the merge, then reload. Under the backup lock, every store fenced and the
  * restore marker set (a cut-off Undo is warned about at the next boot, as a restore is).
- * @param {any} copy @returns {Promise<boolean>}
+ * merge-2 (hub 11-28): it waits for the lock (UNDO_WAIT_MS); 3 of 12 real Undos tapped soon after the boot were refused
+ * while the app's own media sweep held it, and were told another tab was busy.
+ * @param {any} copy @param {{ waitMs?: number }} [opts] @returns {Promise<boolean>}
  */
-export async function runMergeUndo(copy) {
+export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   const g = /** @type {any} */ (globalThis);
   let ok = false;
-  const ran = await withBackupLockIfFree(async () => {
+  const ran = await withBackupLockWithin(async () => {
     if (typeof g.__flushPersistState === 'function') g.__flushPersistState();
     if (typeof g.__freezePersistState === 'function') g.__freezePersistState(true);
     if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(true, { storesOnly: true });
@@ -91,10 +96,10 @@ export async function runMergeUndo(copy) {
       if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('unchanged', op);
       console.warn('[merge] undo failed', e);
     }
-  });
+  }, waitMs);
   if (ok) { (g.location || window.location).reload(); return true; }
   if (typeof g.showToast === 'function') {
-    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text: ran ? 'Could not undo the merge just now. Try again.' : 'Another backup operation is running in a different tab. Try again when it has finished.', durationMs: 6000 });
+    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text: ran ? 'Could not undo the merge just now. Try again.' : 'Something else on this phone is still saving. Try Undo again in a moment.', durationMs: 6000 });
   }
   return false;
 }
@@ -143,8 +148,8 @@ export function MergeResultSheet() {
       {!undoable && !result.failed ? null : !undoable ? <p className="ws3-sheet-text merge-result-line">The copy to undo it with is gone.</p> : null}
       <div className="merge-result-actions">
         {result.failed
-          ? <>{undoable ? <UiButton kind="primary" wide disabled={busy} onClick={undo}>Undo the merge</UiButton> : null}<UiButton wide onClick={done}>Keep as it is</UiButton></>
-          : <><UiButton kind="primary" wide onClick={done}>Done</UiButton>{undoable ? <UiButton wide disabled={busy} onClick={undo}>Undo</UiButton> : null}</>}
+          ? <>{undoable ? <UiButton kind="primary" wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo the merge'}</UiButton> : null}<UiButton wide onClick={done}>Keep as it is</UiButton></>
+          : <><UiButton kind="primary" wide onClick={done}>Done</UiButton>{undoable ? <UiButton wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo'}</UiButton> : null}</>}
       </div>
     </ActionSheet>
   );

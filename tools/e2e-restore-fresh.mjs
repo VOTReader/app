@@ -18,8 +18,11 @@
         one navigable reference (the bookmark opens its chapter).
      C  the negative control, a third clean profile: the same file cut short by 1 KB. The app must
         refuse it or say the restore was partial. "Import complete." on a cut file is a FALSE DONE.
+     D  Merge (merge-2, 2026-11-28): a fourth clean profile with its OWN records (a highlight, a note, a bookmark, a
+        link, a journal entry) merges A's file through the sheet's Merge; every record of both sides must be there
+        by id after the reload, then the result sheet's Undo must put the profile back exactly as it was, by id.
 
-   Exit 0 = B restored exactly and C did not claim success; 1 = a FAIL line names what differed;
+   Exit 0 = B restored exactly, C did not claim success and D merged both sides and undid it; 1 = a FAIL line names what differed;
    2 = not drivable (a precondition). --keep keeps the downloaded backup; --shots <dir> writes
    screenshots. A CI gate since 2026-09-25 (n7-06, ci.yml): npm run e2e:restore-fresh. */
 
@@ -398,6 +401,75 @@ try {
   if (/^Import complete\. Reloading/.test(cToast || '')) fail('C: a backup cut short by 1 KB reported "Import complete." - a FALSE DONE');
   if (shotsDir) await C.page.screenshot({ path: join(shotsDir, 'b2-C-cut.png') });
   await C.ctx.close();
+
+  // ── D: Merge (merge-2, hub 11-28): a profile that holds its own records merges A's file; both sides' records are
+  //    there by id; then Undo puts the profile back as it was. The real path, not an injected result. ──
+  const D = await freshProfile('D');
+  D.page.on('console', (m) => { if (m.type() === 'error' || /\[merge\]/.test(m.text())) console.log('  [D console ' + m.type() + '] ' + m.text().slice(0, 300)); });
+  await D.page.evaluate(async () => {
+    const W = /** @type {any} */ (window);
+    const now = Date.now();
+    W.AnnotationStore.add('bible:psalms:23:1', { id: 'd-hl', groupId: 'd-hl', kind: 'highlight', color: 'green', start: 0, end: 9, text: 'The LORD', created: now, updated: now });
+    W.AnnotationStore.add('bible:john:3:16', { id: 'd-note', groupId: 'd-note', kind: 'note', color: 'blue', start: 0, end: 7, text: 'For God', created: now, updated: now });
+    W.NoteStore.set('d-note', { body: 'This phone’s own note.', keys: ['bible:john:3:16'] });
+    W.BookmarkStore.add({ id: 'd-bkm', hlKey: 'bible:psalms:23:1', label: 'D bookmark', thought: 'kept through the merge', created: now, updated: now });
+    W.LinkStore.add({ id: 'd-lnk', source: { key: 'bible:psalms:23:1', start: 0, end: 9, text: 'The LORD' }, target: { key: 'bible:john:10:11', start: 0, end: 5, text: 'I am ' }, created: now });
+    W.JournalStore.add({ title: 'D phone entry', blocks: [{ id: 'd-p', type: 'p', text: 'Written on this phone before the merge.' }] });
+    await Promise.all(['JournalStore', 'AnnotationStore', 'NoteStore', 'BookmarkStore', 'LinkStore'].map((s) => W[s] && W[s].whenSaved ? W[s].whenSaved() : null));
+  });
+  /** Every record id this profile holds, per kind, read through the app's own stores. */
+  const idsOf = (page) => page.evaluate(async () => {
+    const W = /** @type {any} */ (window);
+    const sort = (a) => [...new Set(a)].sort();
+    return {
+      highlights: sort(Object.values(W.AnnotationStore.all()).flat().map((s) => s.groupId || s.id)),
+      notes: sort(Object.keys(W.NoteStore.all())),
+      bookmarks: sort(W.BookmarkStore.all().map((b) => b.id)),
+      links: sort(W.LinkStore.all().map((l) => l.id)),
+      journal: sort(W.JournalStore.all().map((e) => e.title)),
+      media: sort(await W.JournalMediaStore.allIds()),
+    };
+  });
+  const phoneD = await idsOf(D.page);
+  note(`D phone: ${JSON.stringify(phoneD)}`);
+  await openYourData(D.page);
+  const [chooserD] = await Promise.all([D.page.waitForFileChooser({ timeout: 10000 }), click(D.page, 'Restore from a backup')]);
+  await chooserD.accept([backupPath]);
+  need(await D.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Merge'), { timeout: 15000 }).then(() => true, () => false), 'D: no Merge on the restore sheet');
+  const mergedNav = D.page.waitForNavigation({ waitUntil: 'load', timeout: 60000 });
+  await click(D.page, 'Merge');
+  await mergedNav;
+  await booted(D.page);
+  await hydrated(D.page);
+  const sheetD = await D.page.waitForSelector('#merge-result-sheet', { timeout: 30000 }).then(() => true, () => false);
+  if (!sheetD) fail('D: no "Backup merged" sheet after the merge');
+  else note(`D result: ${JSON.stringify(await D.page.$eval('#merge-result-sheet', (el) => el.innerText.replace(/\s+/g, ' ').trim().slice(0, 300)))}`);
+  if (shotsDir) await D.page.screenshot({ path: join(shotsDir, 'b2-D-merged.png') });
+  const mergedD = await idsOf(D.page);
+  const fileIds = { highlights: ['b2-hl', 'b2-note'], notes: ['b2-note'], bookmarks: ['b2-bkm'], links: ['b2-lnk'], journal: ['B2 restore proof'], media: Object.keys(before.media) };
+  for (const k of Object.keys(phoneD)) {
+    const lostPhone = phoneD[k].filter((i) => !mergedD[k].includes(i));
+    const lostFile = fileIds[k].filter((i) => !mergedD[k].includes(i));
+    if (lostPhone.length) fail(`D merge: this phone's ${k} missing after the merge: ${lostPhone.join(', ')}`);
+    if (lostFile.length) fail(`D merge: the file's ${k} missing after the merge: ${lostFile.join(', ')}`);
+    if (!lostPhone.length && !lostFile.length) note(`D merge ${k}: both sides there (${mergedD[k].length})`);
+  }
+  // Undo: the profile goes back to what it held before the merge.
+  const undoneNav = D.page.waitForNavigation({ waitUntil: 'load', timeout: 60000 });
+  await D.page.evaluate(() => { const b = [...document.querySelectorAll('#merge-result-sheet button')].find((x) => x.textContent.trim() === 'Undo'); if (b) b.click(); });
+  const undoneOk = await undoneNav.then(() => true, () => false);
+  if (!undoneOk) fail(`D: Undo did not reload within 60 s (toast ${JSON.stringify(await toastText(D.page).catch(() => ''))})`);
+  else {
+    await booted(D.page);
+    await hydrated(D.page);
+    const undoneD = await idsOf(D.page);
+    if (JSON.stringify(undoneD) !== JSON.stringify(phoneD)) fail(`D Undo: the profile is not as before the merge: before ${JSON.stringify(phoneD)} after ${JSON.stringify(undoneD)}`);
+    else note('D Undo: every kind as before the merge, by id');
+    const undoneToast = await waitToast(D.page, /Merge undone/, 8000);
+    note(`D Undo toast: ${JSON.stringify(undoneToast)}`);
+  }
+  if (D.errors.length) note(`D page errors: ${D.errors.join(' | ')}`);
+  await D.ctx.close();
 } catch (e) {
   if (e instanceof Precondition) { console.log('NOT DRIVABLE: ' + e.message); exitCode = 2; }
   else { console.log('ERROR ' + failureReport(e, 'e2e-restore-fresh') + '\n' + (e && e.stack ? e.stack : e)); exitCode = 2; }
@@ -411,5 +483,5 @@ try {
   else console.log(`kept ${WORK}`);
 }
 if (exitCode === 0 && failures.length) exitCode = 1;
-console.log(exitCode === 0 ? 'PASS restore-fresh: B restored exactly; C did not claim success' : `exit ${exitCode} (${failures.length} FAIL)`);
+console.log(exitCode === 0 ? 'PASS restore-fresh: B restored exactly; C did not claim success; D merged both sides and Undo put it back' : `exit ${exitCode} (${failures.length} FAIL)`);
 process.exit(exitCode);

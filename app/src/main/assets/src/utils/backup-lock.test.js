@@ -1,7 +1,7 @@
 /* backup-lock — W7 (sweep 2026-10-13): the boot hooks ask it whether another tab restores. */
 
-import { describe, it, expect, afterEach, vi } from 'vitest';
-import { BACKUP_LOCK, LOCK_POLL_MS, backupLockBusy, canQueryBackupLock, whenBackupLockFree, withBackupLockIfFree } from './backup-lock.js';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { BACKUP_LOCK, LOCK_POLL_MS, backupLockBusy, canQueryBackupLock, whenBackupLockFree, withBackupLockIfFree, withBackupLockWithin } from './backup-lock.js';
 
 afterEach(() => { delete /** @type {any} */ (navigator.locks).query; });
 
@@ -98,5 +98,68 @@ describe('withBackupLockIfFree (W7 round 3: a queued staging clear vs a restore 
     const fn = vi.fn();
     expect(await withBackupLockIfFree(fn)).toBe(false);
     expect(fn).not.toHaveBeenCalled();
+  });
+});
+
+// merge-2 (hub 11-28): the app's own media sweep holds the backup lock for a moment a few seconds after boot; an Undo
+// tapped then was refused as "another tab". withBackupLockWithin waits for the lock, up to a limit.
+
+/** Web Locks as the browser has them for one name: a queue, and ifAvailable refuses while held or queued
+ *  (vitest.setup.js's shim always queues, which would let a refuse-when-busy lock pass these tests). */
+function faithfulLocks() {
+  /** @type {Map<string, Promise<any>>} */ const tails = new Map();
+  return {
+    request(/** @type {string} */ name, /** @type {any} */ o, /** @type {any} */ c) {
+      const cb = typeof o === 'function' ? o : c;
+      const opts = typeof o === 'function' ? {} : (o || {});
+      if (opts.ifAvailable && tails.has(name)) return Promise.resolve().then(() => cb(null));
+      const run = (tails.get(name) || Promise.resolve()).then(() => cb({ name }));
+      const tail = run.then(() => {}, () => {});
+      tails.set(name, tail);
+      tail.then(() => { if (tails.get(name) === tail) tails.delete(name); });
+      return run;
+    },
+  };
+}
+let _realLocks = /** @type {any} */ (null);
+const useFaithfulLocks = () => {
+  beforeEach(() => { _realLocks = Object.getOwnPropertyDescriptor(navigator, 'locks'); Object.defineProperty(navigator, 'locks', { configurable: true, value: faithfulLocks() }); });
+  afterEach(() => { if (_realLocks) Object.defineProperty(navigator, 'locks', _realLocks); });
+};
+
+describe('withBackupLockWithin', () => {
+  useFaithfulLocks();
+  const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+  it('the fake refuses ifAvailable while held (so these tests can tell waiting from refusing)', async () => {
+    let held; const isHeld = new Promise((r) => { held = r; });
+    const hold = navigator.locks.request(BACKUP_LOCK, async () => { held(); await sleep(50); });
+    await isHeld;
+    expect(await withBackupLockIfFree(() => {})).toBe(false);
+    await hold;
+  });
+  it('waits while this page holds the lock for 300 ms, then runs', async () => {
+    let held; const isHeld = new Promise((r) => { held = r; });
+    const hold = navigator.locks.request(BACKUP_LOCK, async () => { held(); await sleep(300); });
+    await isHeld;
+    const fn = vi.fn();
+    const t0 = Date.now();
+    expect(await withBackupLockWithin(fn, 3000)).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(250);
+    await hold;
+  });
+  it('gives up past the limit, and a late grant never runs the work', async () => {
+    let held; const isHeld = new Promise((r) => { held = r; });
+    const hold = navigator.locks.request(BACKUP_LOCK, async () => { held(); await sleep(400); });
+    await isHeld;
+    const fn = vi.fn();
+    expect(await withBackupLockWithin(fn, 100)).toBe(false);
+    await hold; await sleep(50);
+    expect(fn).not.toHaveBeenCalled();
+  });
+  it('runs at once when the lock is free', async () => {
+    const fn = vi.fn();
+    expect(await withBackupLockWithin(fn, 100)).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });

@@ -164,6 +164,38 @@ describe('restoreMissing(): a merge, never a replace', () => {
     expect(await DataSafety.restoreMissing({ sink: memorySink(), reload: vi.fn() })).toBe(false);
   });
 
+  it('merge-2: Restore tapped while this page holds the backup lock for 300 ms (the media sweep) waits and lands', async () => {
+    await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
+    const sink = memorySink();
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.now() - 86400000);
+    await DataSafety.run({ sink });
+    vi.useRealTimers();
+    await IDBAdapter.put('vot-annotations', 'v', {});
+    await IDBAdapter.put('vot-notes', 'v', {});
+    await IDBAdapter.put('vot-state', 'v', {});
+    expect(await DataSafety.run({ sink })).toBe('damaged');
+    // Web Locks as the browser has them: ifAvailable refuses while held (vitest.setup.js's shim always queues).
+    const real = Object.getOwnPropertyDescriptor(navigator, 'locks');
+    /** @type {Promise<any> | null} */ let tail = null;
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: {
+      request(/** @type {string} */ name, /** @type {any} */ o, /** @type {any} */ c) {
+        const cb = typeof o === 'function' ? o : c; const opts = typeof o === 'function' ? {} : (o || {});
+        if (opts.ifAvailable && tail) return Promise.resolve().then(() => cb(null));
+        const run = (tail || Promise.resolve()).then(() => cb({ name }));
+        const t = run.then(() => {}, () => {}); tail = t; t.then(() => { if (tail === t) tail = null; });
+        return run;
+      } } });
+    try {
+      let held = () => {}; const isHeld = new Promise((r) => { held = r; });
+      const hold = navigator.locks.request('votreader-backup-import', async () => { held(); await new Promise((r) => setTimeout(r, 300)); });
+      await isHeld;
+      const reload = vi.fn();
+      expect(await DataSafety.restoreMissing({ sink, reload })).toBe(true);
+      expect(reload).toHaveBeenCalled();
+      await hold;
+    } finally { if (real) Object.defineProperty(navigator, 'locks', real); }
+  });
+
   it('mergeForRestore keeps flags set on either side and history from both', () => {
     expect(mergeForRestore('vot-tour-done', false, true)).toBe(true);
     const h = mergeForRestore('vot-history', [{ key: 'a', ts: 2 }], [{ key: 'b', ts: 1 }, { key: 'a', ts: 2 }]);
