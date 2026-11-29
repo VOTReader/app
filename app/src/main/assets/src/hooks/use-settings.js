@@ -59,6 +59,7 @@
 import { keepReadersLine } from '../utils/keep-line.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { readingFontById, readingFontCss } from '../utils/reading-fonts.js';
+import { phoneTextScale, seedTextScale } from '../utils/phone-text-scale.js';
 
 /**
  * Settings object shape. Fields with stable defaults documented inline at
@@ -190,6 +191,12 @@ export function useSettings({ savedSettings, theme }) {
     const migrated = legacyChromeFor(savedS);
     // Default flips (DEFAULT_FLIPS above): every round this profile has not been through.
     Object.assign(migrated, defaultFlipsFor(savedS));
+    // #24 (held4, hub ruling 11-28): a profile that has never held a Text size starts from the phone's font size
+    // (utils/phone-text-scale.js), clamped and snapped to the app's steps. Every profile written since WL1 holds
+    // fontScale (the mount write persists the whole merged object), so existing installs count as having chosen and
+    // keep theirs. Not a `touched` key: it is where the reader starts, and the app's own Text size has the last word.
+    const phoneSeed = savedS.fontScale === undefined ? seedTextScale(phoneTextScale()) : null;
+    if (phoneSeed) migrated.fontScale = phoneSeed;
     return withoutRetired({
       showReadingDot: false, showSurpriseButton: true, markAsRead: true,
       // The keys the reader set through the two mutators — a flip never overwrites one of these.

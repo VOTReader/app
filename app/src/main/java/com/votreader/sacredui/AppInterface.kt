@@ -679,6 +679,15 @@ class AppInterface(
     fun songVoteInstallId(): String =
         try { SongVotes.installId(host.activityContext.applicationContext) } catch (e: Exception) { "" }
 
+    // ─── The phone's font size (#24, held4, hub ruling 11-28) ──────────
+    // Settings > Display > Font size, as Configuration.fontScale (1.0 standard; Android 14 goes to 2.0). The WebView's
+    // textZoom stays pinned at 100 (MainActivity a11y-ux-6), so this is how the phone's size reaches the app: the page
+    // reads it once, on a profile that has never held a Text size, and seeds its own Text size from it
+    // (utils/phone-text-scale.js). 0 when it cannot be read; the page then starts at 100%.
+    @JavascriptInterface
+    fun getFontScale(): Float =
+        try { host.activityContext.resources.configuration.fontScale } catch (e: Exception) { 0f }
+
     // ─── Downloaded recordings (listening item 8) ───────────────────────
     // JSON in, JSON out. The page's JSON is untrusted; OfflineAudioStore parses it
     // (a bad shape is a quiet no-op). Runs on the binder thread: the store is

@@ -470,3 +470,42 @@ describe('useSettings — the 2026-10-25 flip makes the website link the default
     expect(mount({ savedSettings: { shareLink: 'app', defaultsRev: 2 } }).result.current.settings.shareLink).toBe('app');
   });
 });
+
+describe("useSettings — #24 the first Text size follows the phone's font size", () => {
+  const scaleVar = () => document.documentElement.style.getPropertyValue('--font-scale');
+  afterEach(() => { delete window.AndroidBridge; });
+
+  it.each([[1, '1'], [1.3, '1.3'], [2, '2'], [1.15, '1.2'], [5, '3']])(
+    'a first run on a phone at %j starts at fontScale %j', (phone, want) => {
+      window.AndroidBridge = { getFontScale: () => phone };
+      const { result } = mount({ savedSettings: null });
+      expect(result.current.settings.fontScale).toBe(want);
+      expect(scaleVar()).toBe(want);
+    });
+
+  it('a profile without a fontScale key (never chose) is seeded too', () => {
+    window.AndroidBridge = { getFontScale: () => 1.3 };
+    const { result } = mount({ savedSettings: { theme: 'dark', touched: {} } });
+    expect(result.current.settings.fontScale).toBe('1.3');
+  });
+
+  it.each(['1', '0.9', '2.5'])('a profile that holds fontScale %j keeps it, whatever the phone says', (kept) => {
+    window.AndroidBridge = { getFontScale: () => 1.3 };
+    const { result } = mount({ savedSettings: { fontScale: kept } });
+    expect(result.current.settings.fontScale).toBe(kept);
+  });
+
+  it("the seed is not a reader's choice: touched stays as it was, and the app's own control has the last word", () => {
+    window.AndroidBridge = { getFontScale: () => 2 };
+    const { result } = mount({ savedSettings: null });
+    expect(result.current.settings.touched.fontScale).toBeUndefined();
+    act(() => { result.current.updateSetting('fontScale', '1.1'); });
+    expect(result.current.settings.fontScale).toBe('1.1');
+  });
+
+  it('a build that cannot read the phone starts at 100%', () => {
+    window.AndroidBridge = {};
+    const { result } = mount({ savedSettings: null });
+    expect(result.current.settings.fontScale).toBe('1');
+  });
+});

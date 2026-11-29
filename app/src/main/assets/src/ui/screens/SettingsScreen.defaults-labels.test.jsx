@@ -6,7 +6,7 @@
    Dot — a pulsing gold dot" describes the marker's shape, which the resume-icon branch changes to a
    bookmark ribbon; the row now names what it DOES and fits both. The Find box must still reach the
    marker row by its new word. WS2 settings (U 8.7): the names are sentence case now. */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { setupSettingsGlobals, teardownSettingsGlobals, renderSettings, row, rowLabels } from './settings-harness.jsx';
 
@@ -70,16 +70,31 @@ describe('SettingsScreen — the History row says what turning it off also hides
   });
 });
 
-// look-8 (audit 11-23): the text size note says all text, and names the phone's font size only on Android.
+// look-8 (audit 11-23): the text size note says all text. #24 (held4): where the build can read the phone's font
+// size, the note says the app starts there and the app's own setting has the last word.
 describe('SettingsScreen — the text size note', () => {
   const note = () => [...document.querySelectorAll('.ws1-note')].find((p) => /size of all text/.test(p.textContent));
-  it('on the web it says all text and icons and buttons, with no phone font clause', () => {
+  afterEach(() => { delete (/** @type {any} */ (window)).AndroidBridge; vi.restoreAllMocks(); });
+  it('a browser that cannot read the phone says all text and icons and buttons, and nothing about the phone', () => {
+    vi.spyOn(window.CSS, 'supports').mockReturnValue(false);
     renderSettings();
     expect(note().textContent).toBe('Changes the size of all text in the app. Icons and buttons stay the same size.');
   });
-  it('in the APK it adds that the phone font size does not affect it', () => {
+  it("in the APK it says the app starts at the phone's font size, then only this changes it", () => {
     /** @type {any} */ (globalThis).PlatformBridge.isAndroid = true;
+    /** @type {any} */ (window).AndroidBridge = { getFontScale: () => 1 };
     renderSettings();
-    expect(note().textContent).toBe('Changes the size of all text in the app. Icons and buttons stay the same size. Your phone’s own font size does not affect it.');
+    expect(note().textContent).toBe('Changes the size of all text in the app. Icons and buttons stay the same size. It starts at your phone’s font size the first time the app opens; after that, only this setting changes it.');
+  });
+  it('a browser that can read it (Safari, Chrome) says the device', () => {
+    vi.spyOn(window.CSS, 'supports').mockImplementation(/** @type {any} */ ((/** @type {string} */ _p, /** @type {string} */ v) => v === '-apple-system-body'));
+    renderSettings();
+    expect(note().textContent).toBe('Changes the size of all text in the app. Icons and buttons stay the same size. It starts at your device’s text size the first time the app opens; after that, only this setting changes it.');
+  });
+  it('an older APK without getFontScale says nothing about the phone', () => {
+    /** @type {any} */ (globalThis).PlatformBridge.isAndroid = true;
+    /** @type {any} */ (window).AndroidBridge = {};
+    renderSettings();
+    expect(note().textContent).toBe('Changes the size of all text in the app. Icons and buttons stay the same size.');
   });
 });

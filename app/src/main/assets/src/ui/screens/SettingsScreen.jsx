@@ -24,6 +24,7 @@ import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
 import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow } from '../components/InstallCard.jsx';
+import { canReadPhoneTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
@@ -1239,9 +1240,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               />
             </div>
           </Findable>
-          {/* look-8 (audit 11-23): the slider scales all text, not only reading text. The phone's own font size is
-              an Android setting, so only the APK names it. */}
-          <p className="ws1-note">Changes the size of all text in the app. Icons and buttons stay the same size.{typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid ? ' Your phone’s own font size does not affect it.' : ''}</p>
+          {/* look-8 (audit 11-23): the slider scales all text, not only reading text. #24 (held4): where this build can
+              read the phone's font size (utils/phone-text-scale.js) the app starts there, once; the note says so, and
+              names the phone in the APK (a browser's reading may be a computer's text setting). */}
+          <p className="ws1-note">Changes the size of all text in the app. Icons and buttons stay the same size.{canReadPhoneTextScale() ? (typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid ? ' It starts at your phone’s font size the first time the app opens; after that, only this setting changes it.' : ' It starts at your device’s text size the first time the app opens; after that, only this setting changes it.') : ''}</p>
           {/* Reading Font (2026-07-31) — replaces the two-state "Modern
               Fonts" toggle. settings.fontStyle now holds any READING_FONTS
               id; "classic"/"modern" keep their historical meanings so
