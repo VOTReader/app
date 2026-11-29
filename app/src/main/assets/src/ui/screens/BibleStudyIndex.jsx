@@ -14,7 +14,7 @@ import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx
 import { countOf } from '../../utils/download-tree.js';
 import { studyTitleParts, chapterTitleParts, studyNextStep, studyReadingOrder } from '../../utils/study-titles.js';
 
-export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChapter, isRead, readCount, progressKeyFor, markAsReadEnabled, backHint = null, onTapThroughBack, onListen = null }) {
+export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, backHint = null, onTapThroughBack, onListen = null }) {
   const [expandedPart, setExpandedPart] = React.useState(null);
 
   // Auto-expand the part containing the current reading position
@@ -53,7 +53,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
   const names = (ch) => (ch.title ? chapterTitleParts(ch.title, head) : { over: '', name: 'Part ' + ch.num });
 
   /** A read chapter's one mark (the kit's readMark). */
-  const readMark = (ch) => (read(ch) ? readMarkOf(Math.max(1, readCount ? readCount(ch.id) : 1)) : null);
+  const readMark = (ch) => readMarkOf(read(ch));
 
   const chapterRow = (ch) => {
     if (!ch) return null;

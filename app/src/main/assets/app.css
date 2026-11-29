@@ -6082,6 +6082,27 @@
     .ws3-prog-books { margin:0 var(--sp-3) var(--sp-2); border-radius:var(--r-chip); background:var(--surface-2); }
     .ws3-prog-genre { padding:var(--sp-3) var(--sp-3) var(--sp-1); }
     .ws3-prog .progress-row.is-sub { padding:var(--sp-1) var(--sp-3); border-bottom:0; }
+    /* 11-29: a book's items under its row, each opening to what is kept about it (ReadProgressItems.jsx). */
+    .ws3-items { margin:0 var(--sp-2) var(--sp-2); border-radius:var(--r-chip); background:var(--surface-1, var(--bg)); font-family:var(--font-ui); }
+    .ws3-items-sum { margin:0; padding:var(--sp-2) var(--sp-3); color:var(--text-2); font-size:var(--ts-meta); line-height:var(--lh-meta, 1.4); }
+    .ws3-item-list { list-style:none; margin:0; padding:0; }
+    .ws3-item { border-top:1px solid var(--hairline); }
+    .ws3-item-head { display:flex; align-items:center; gap:var(--sp-2); width:100%; min-height:var(--tap); padding:var(--sp-1) var(--sp-3); border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+    .ws3-item-text { display:flex; flex:1; flex-direction:column; min-width:0; }
+    .ws3-item-name { color:var(--text-1); font-size:var(--ts-control); overflow-wrap:break-word; }
+    .ws3-item-status { color:var(--text-3, var(--text-2)); font-size:var(--ts-meta); }
+    .ws3-item-status.is-read { color:var(--text-2); }
+    .ws3-item-tick { flex:none; color:var(--accent); }
+    .ws3-item-facts { padding:0 var(--sp-3) var(--sp-3); }
+    .ws3-facts { margin:0; }
+    .ws3-fact { display:grid; grid-template-columns:minmax(6.5em, auto) 1fr; gap:var(--sp-1) var(--sp-3); padding:var(--sp-1) 0; }
+    .vot-large-text .ws3-fact { grid-template-columns:1fr; }
+    .ws3-fact-k { color:var(--text-3, var(--text-2)); font-size:var(--ts-meta); }
+    .ws3-fact-v { margin:0; min-width:0; color:var(--text-1); font-size:var(--ts-meta); overflow-wrap:break-word; }
+    .ws3-fact-note { display:block; margin-top:2px; color:var(--text-3, var(--text-2)); }
+    .ws3-days { list-style:none; margin:0; padding:0; }
+    .ws3-days-more { min-height:36px; margin-top:var(--sp-1); padding:0; border:0; background:none; color:var(--accent); font:inherit; cursor:pointer; }
+    .ws3-item-acts { display:flex; flex-wrap:wrap; gap:var(--sp-2); margin-top:var(--sp-2); }
     .ws3-clear-all { margin-top:var(--sp-4); }
     .ws3-foot { margin:var(--sp-3) 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); text-align:center; }
     .ws3-about { padding:var(--sp-2) var(--gutter) var(--sp-8); }

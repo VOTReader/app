@@ -24,6 +24,7 @@ import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
 import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow } from '../components/InstallCard.jsx';
+import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { canReadPhoneTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 
@@ -805,7 +806,7 @@ function arrowOptions() {
    line and a few synonyms (the `find` words on the row), utils in components/settings-find.jsx. */
 const BACKUP_WORDS = 'keep backup back up export save copy safe restore';
 
-export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onSearch: _onSearch, onHistory: _onHistory, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null }) {
+export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onSearch: _onSearch, onHistory: _onHistory, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
   const bibleVer = useStoreVersionByName('__bibleCorpus');
   const votVer = useStoreVersionByName('__votCorpus');
   // The Studies rows count Matthew and the Bible studies (mw17 A09.3).
@@ -1929,12 +1930,26 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                           {grp.genres.map((genre) => (
                             <React.Fragment key={genre.label}>
                               <div className="ws3-prog-genre">{genre.label}</div>
-                              {genre.books.map((src) => (
-                                <ProgressRow key={src.id} sub label={src.label} read={countFor(src.id)} total={src.total}
-                                  canClear={countFor(src.id) > 0 || hasFrontierFor(src.id)}
-                                  question={`Clear read marks and saved positions for “${src.label}”?`}
-                                  onClear={() => onClearBook(src.id)} />
-                              ))}
+                              {genre.books.map((src) => {
+                                // 11-29: a book opens to its chapters or letters, each to all that is kept about it.
+                                const bookOpen = openSections.has('book:' + src.id);
+                                return (
+                                  <React.Fragment key={src.id}>
+                                    <ProgressRow sub label={src.label} read={countFor(src.id)} total={src.total}
+                                      open={bookOpen} onToggle={() => toggleSection('book:' + src.id)}
+                                      canClear={countFor(src.id) > 0 || hasFrontierFor(src.id)}
+                                      question={`Clear read marks and saved positions for “${src.label}”?`}
+                                      onClear={() => onClearBook(src.id)} />
+                                    {bookOpen ? (
+                                      <ReadProgressItems bookId={src.id} readItems={readItems}
+                                        progress={(frontierData && frontierData.progress) || null}
+                                        history={history} historyOn={settings.historyEnabled !== false}
+                                        onMark={(bid, key) => onMarkItem && onMarkItem(bid, key)}
+                                        onUnmark={(bid, key) => onUnmarkItem && onUnmarkItem(bid, key)} />
+                                    ) : null}
+                                  </React.Fragment>
+                                );
+                              })}
                             </React.Fragment>
                           ))}
                         </div>

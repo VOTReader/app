@@ -552,7 +552,6 @@ export function buildScreenRoutes({
       // The index marker is not the resume dot (Wave 0 note above; sweep mw12): no showReadingDot here.
       currentLetter: activeReadKey === ('vol:' + volKey) ? (lastReadLetterMap[volKey] || null) : null,
       isRead: (id) => isRead(col.readKey, id),
-      readCount: (id) => Number(readItems[getReadKey(col.readKey, id)]) || 0,
       progressKeyFor: (id) => getReadKey(col.readKey, id),
       markAsReadEnabled: settings.markAsRead,
     };
@@ -1312,6 +1311,9 @@ export function buildScreenRoutes({
         onOpenPlans={() => { openPlanNav([{ v: 'list' }]); setNavOrigin({ screen: 'settings', returnOrigin: navOrigin || null }); setScreen('reading-plans'); }}
         onOpenGarden={() => handleVolumeSelect('garden')}
         onOpenProgress={() => { setNavOrigin({ screen: 'settings', returnOrigin: navOrigin || null }); setScreen('my-progress'); }}
+        history={readHistory}
+        onMarkItem={(bid, cid) => markRead(bid, cid)}
+        onUnmarkItem={(bid, cid) => unmarkRead(bid, cid)}
       />
     ),
     'search': () => (
@@ -1821,7 +1823,6 @@ export function buildScreenRoutes({
           onSettings={goSettings}
           currentChapter={chapterIndexCurrentChapter('matthew', activeReadKey, lastReadChapters)}
           isRead={(num) => isRead('matthew', num)}
-          readCount={(num) => Number(readItems[getReadKey('matthew', num)]) || 0}
           progressKeyFor={(num) => getReadKey('matthew', num)}
           // C2-C [C7] / BACKLOG [29a]: the commentary-weight chip. Only the
           // Matthew STUDY index gets it — bible-idx renders the same
@@ -1880,7 +1881,6 @@ export function buildScreenRoutes({
           onSettings={goSettings}
           currentChapter={chapterIndexCurrentChapter(bookId, activeReadKey, lastReadChapters)}
           isRead={(num) => isRead(bookId, num)}
-          readCount={(num) => Number(readItems[getReadKey(bookId, num)]) || 0}
           progressKeyFor={(num) => getReadKey(bookId, num)}
           markAsReadEnabled={settings.markAsRead}
           restoredNames={settings.restoredNames}
@@ -2009,7 +2009,6 @@ export function buildScreenRoutes({
           onSearch={goSearch}
           currentChapter={chapterIndexCurrentChapter(studyReadKey(study.slug), activeReadKey, lastReadChapters)}
           isRead={(chId) => isRead(studyReadKey(study.slug), chId)}
-          readCount={(chId) => Number(readItems[getReadKey(studyReadKey(study.slug), chId)]) || 0}
           progressKeyFor={(chId) => getReadKey(studyReadKey(study.slug), chId)}
           markAsReadEnabled={settings.markAsRead}
           backHint={backHint} onTapThroughBack={tapThroughBack}

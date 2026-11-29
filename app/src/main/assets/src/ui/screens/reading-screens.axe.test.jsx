@@ -335,7 +335,7 @@ describe('axe — ChapterIndex', () => {
   const BOOK = { id: 'psalms', title: 'Psalms', subtitle: '150 Chapters', chapters: [
     { num: 1, title: 'Blessed Is the Man' }, { num: 2, title: 'The Reign of the Anointed' }, { num: 3, title: '' }] };
   const renderIdx = (props = {}) => render(
-    <ChapterIndex book={BOOK} onSelect={() => {}} onBack={() => {}} currentChapter={2} isRead={(n) => n === 1} readCount={(n) => (n === 1 ? 2 : 0)}
+    <ChapterIndex book={BOOK} onSelect={() => {}} onBack={() => {}} currentChapter={2} isRead={(n) => n === 1}
       markAsReadEnabled hasBookmark={(n) => n === 3} theme="dark" onThemeChange={() => {}} {...props} />,
   );
 
@@ -396,7 +396,7 @@ const STUDY = {
 describe('axe — BibleStudyIndex', () => {
   const renderStudy = (props = {}) => render(
     <BibleStudyIndex study={STUDY} onSelect={() => {}} onBack={() => {}} theme="dark" onThemeChange={() => {}}
-      isRead={(id) => id === 'ch1'} readCount={() => 1} markAsReadEnabled currentChapter="ch1" {...props} />,
+      isRead={(id) => id === 'ch1'} markAsReadEnabled currentChapter="ch1" {...props} />,
   );
 
   it('a study in parts, the current part open, has no serious findings', async () => {

@@ -267,7 +267,7 @@ describe('leaks — Bible', () => {
     { num: 1, title: 'Blessed Is the Man' }, { num: 2, title: 'The Reign of the Anointed' }, { num: 3, title: '' }] };
   it('ChapterIndex', async () => {
     await leakFree('ChapterIndex', () => render(
-      <ChapterIndex book={BOOK} onSelect={() => {}} onBack={() => {}} currentChapter={2} isRead={(n) => n === 1} readCount={(n) => (n === 1 ? 2 : 0)}
+      <ChapterIndex book={BOOK} onSelect={() => {}} onBack={() => {}} currentChapter={2} isRead={(n) => n === 1}
         markAsReadEnabled hasBookmark={(n) => n === 3} theme="dark" onThemeChange={() => {}} />,
     ));
   });
@@ -306,7 +306,7 @@ describe('leaks — Bible/Letter studies', () => {
   it('BibleStudyIndex', async () => {
     await leakFree('BibleStudyIndex', () => render(
       <BibleStudyIndex study={STUDY} onSelect={() => {}} onBack={() => {}} theme="dark" onThemeChange={() => {}}
-        isRead={(id) => id === 'ch1'} readCount={() => 1} markAsReadEnabled currentChapter="ch1" backHint={{ title: 'Studies' }} onTapThroughBack={() => {}} />,
+        isRead={(id) => id === 'ch1'} markAsReadEnabled currentChapter="ch1" backHint={{ title: 'Studies' }} onTapThroughBack={() => {}} />,
     ));
   });
   it('BibleStudyChapterView with its footnote sheet open at unmount', async () => {

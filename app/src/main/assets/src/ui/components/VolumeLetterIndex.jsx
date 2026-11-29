@@ -24,11 +24,11 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 /**
  * @param {{ volumeTitle: string, eyebrow?: string, sub?: string, noun?: string, letters: any[], preface?: any,
  *   onSelect: (id: any) => void, onSelectPreface?: (id: any) => void, currentLetter?: any, isRead?: (id: any) => boolean,
- *   readCount?: (id: any) => number, progressKeyFor?: (id: any) => string, markAsReadEnabled?: boolean,
+ *   progressKeyFor?: (id: any) => string, markAsReadEnabled?: boolean,
  *   onPlayAll?: () => void, sections?: any[], onPlaySection?: (i: number) => void, headerExtra?: any }} props
  *   noun: what one item is called ("letter"; "entry" for Words To Live By and The Blessed)
  */
-export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, readCount, progressKeyFor, markAsReadEnabled, onPlayAll, sections, onPlaySection, headerExtra }) {
+export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, progressKeyFor, markAsReadEnabled, onPlayAll, sections, onPlaySection, headerExtra }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // The letter the reader is in sits in the middle of the screen on the way in.
   React.useEffect(() => {
@@ -84,7 +84,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
       <ListGroup label="Contents" aside={readN > 0 ? readN + ' of ' + order.length + ' read' : countOf(letters.length, noun)}>
         {order.map((item) => (
           <ListRow key={item.id} noLead className="sty-row" title={item.title} meta={nextFacts(item)}
-            mark={read(item) ? readMark(Math.max(1, readCount ? readCount(item.id) : 1)) : null}
+            mark={readMark(read(item))}
             current={item.id === currentLetter} onClick={() => open(item)} />
         ))}
       </ListGroup>

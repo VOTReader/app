@@ -21,7 +21,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 
-export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, readCount, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, noteWeights = null }) {
+export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, noteWeights = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // A chapter holding a bookmark (the whole chapter or any verse in it) says so in its facts (owner report
   // 2026-08-09). Indicator only; the reading view's header button manages the bookmark.
@@ -121,7 +121,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
           {chapters.map((ch) => (
             <ListRow key={ch.num} noLead className="sty-row" title={titleOf(ch) || 'Chapter ' + ch.num}
               meta={rowFacts(ch)}
-              mark={read(ch) ? readMark(Math.max(1, readCount ? readCount(ch.num) : 1)) : null}
+              mark={readMark(read(ch))}
               current={ch.num === currentChapter} onClick={() => onSelect(ch.num)} />
           ))}
         </ListGroup>

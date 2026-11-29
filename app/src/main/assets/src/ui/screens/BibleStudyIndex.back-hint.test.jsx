@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { BibleStudyIndex } from './BibleStudyIndex.jsx';
 
 const STUDY = { id: 'grace-and-law', slug: 'grace-and-law', title: 'Grace AND The Law', chapters: [{ id: 'grace-and-law-ch1', num: 1, title: 'One' }, { id: 'grace-and-law-ch2', num: 2, title: 'Two' }] };
-const common = { study: STUDY, onSelect: vi.fn(), onBack: vi.fn(), onSearch: vi.fn(), onHistory: vi.fn(), onSettings: vi.fn(), theme: 'dark', onThemeChange: vi.fn(), isRead: () => false, readCount: () => 0, markAsReadEnabled: false };
+const common = { study: STUDY, onSelect: vi.fn(), onBack: vi.fn(), onSearch: vi.fn(), onHistory: vi.fn(), onSettings: vi.fn(), theme: 'dark', onThemeChange: vi.fn(), isRead: () => false, markAsReadEnabled: false };
 
 beforeEach(() => {
   globalThis.ScreenLayout = ({ children }) => <main>{children}</main>;

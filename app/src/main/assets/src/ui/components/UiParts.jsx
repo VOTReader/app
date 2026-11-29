@@ -310,11 +310,9 @@ export function NextCard({ step, title, meta, done = 0, total = 0, onClick }) {
   );
 }
 
-/** A read item's one row mark (rule 12): the round tick, or a tick and "×2" once it has been read again.
- * @param {number} n times read (0 = no mark) @returns {{ label: any, icon?: string, tick?: boolean } | null} */
-export function readMark(n) {
-  if (!n) return null;
-  return n > 1
-    ? { icon: 'check', label: <><span className="sr-only">{'Read ' + n + ' times'}</span><span aria-hidden="true">{'×' + n}</span></> }
-    : { tick: true, label: 'Read' };
+/** A read item's one row mark (rule 12): the round tick, whatever the count. How many times it has been read
+ * lives in Settings > Reading progress, which drills down to each item (Corbin 11-29: the "×13" moved off the
+ * index screens). @param {boolean} read @returns {{ label: string, tick: boolean } | null} */
+export function readMark(read) {
+  return read ? { tick: true, label: 'Read' } : null;
 }

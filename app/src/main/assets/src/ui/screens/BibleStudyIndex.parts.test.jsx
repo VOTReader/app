@@ -21,7 +21,7 @@ const STUDY = {
     { id: 'ch3', num: 3, title: 'Three' },
   ],
 };
-const common = { study: STUDY, onSelect: vi.fn(), onBack: vi.fn(), theme: 'dark', onThemeChange: vi.fn(), isRead: () => false, readCount: () => 0, markAsReadEnabled: false };
+const common = { study: STUDY, onSelect: vi.fn(), onBack: vi.fn(), theme: 'dark', onThemeChange: vi.fn(), isRead: () => false, markAsReadEnabled: false };
 
 beforeEach(() => {
   common.onSelect.mockClear();
@@ -112,24 +112,24 @@ describe('BibleStudyIndex: the list', () => {
 
 describe('BibleStudyIndex: read marks', () => {
   it('a read chapter carries the round tick, named "Read"', () => {
-    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'ch3'} readCount={() => 1} />);
+    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'ch3'} />);
     const tick = q('.ui-row-mark.is-tick', rows()[2]);
     expect(tick.getAttribute('aria-label')).toBe('Read');
     expect(q('.ui-row-mark', rows()[0])).toBeNull();
   });
-  it('read again: the mark says how many times', () => {
-    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'pre'} readCount={() => 3} />);
-    const mark = q('.ui-row-mark', rows()[0]);
-    expect(text(mark, '.sr-only')).toBe('Read 3 times');
-    expect(mark.textContent).toContain('×3');
+  it('read again: still only the tick, no count (the count lives in Settings > Reading progress)', () => {
+    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'pre'} />);
+    const mark = q('.ui-row-mark.is-tick', rows()[0]);
+    expect(mark.getAttribute('aria-label')).toBe('Read');
+    expect(mark.textContent).not.toContain('×');
   });
   it('with "Mark as read" off nothing is marked and the label counts the parts', () => {
-    render(<BibleStudyIndex {...common} isRead={() => true} readCount={() => 2} />);
+    render(<BibleStudyIndex {...common} isRead={() => true} />);
     expect(q('.ui-row-mark')).toBeNull();
     expect(text(document, '.ui-label-aside')).toBe('2 parts');
   });
   it('the label says how far through the study the reader is, and the part says how many of its sections', () => {
-    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'pre' || id === 'ch1'} readCount={() => 1} />);
+    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'pre' || id === 'ch1'} />);
     expect(text(document, '.ui-label-aside')).toBe('2 of 4 read');
     expect(text(part(0), '.ui-row-meta')).toBe('Who is called · 2 sections · 1 read');
   });
@@ -174,13 +174,13 @@ describe('BibleStudyIndex: the card that says where to go next', () => {
     expect(common.onSelect).toHaveBeenCalledWith('ch1');
   });
   it('the open chapter is read: "Up next" is the first unread one after it, with the study’s progress under it', () => {
-    render(<BibleStudyIndex {...common} markAsReadEnabled currentChapter="ch1" isRead={(id) => id === 'pre' || id === 'ch1'} readCount={() => 1} />);
+    render(<BibleStudyIndex {...common} markAsReadEnabled currentChapter="ch1" isRead={(id) => id === 'pre' || id === 'ch1'} />);
     expect(text(card(), '.root-eyebrow')).toBe('Up next');
     expect(text(card(), '.ui-row-title')).toBe('Two');
     expect(q('.ui-progress > span', card()).style.width).toBe('50%');
   });
   it('everything read: "Read again" from the start', () => {
-    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={() => true} readCount={() => 1} />);
+    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={() => true} />);
     expect(text(card(), '.root-eyebrow')).toBe('Read again');
     expect(text(card(), '.ui-row-title')).toBe('Preface');
   });
