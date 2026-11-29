@@ -166,7 +166,10 @@ class BridgeContractTest {
         "audioJournal" to 0,
         "audioAskNotifications" to 0,
         "audioMeta" to 1,
-        "audioPrewarm" to 0
+        "audioPrewarm" to 0,
+        // held4 #24: the phone's font size, read DIRECTLY (guarded window.AndroidBridge) by
+        // src/utils/phone-text-scale.js once, on a profile that never chose a Text size.
+        "getFontScale" to 0
     )
 
     @Test
