@@ -115,7 +115,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   const filesHere = SongFiles.availability();
   const canFile = filesHere === 'folder' || filesHere === 'files';
   // listen.html au-song: the cover, the title, one line, Play | Save, the vote, From the letter and Lyrics, more songs.
-  const line = [songWhat(lead, fam.col, letter), versions.length > 1 ? versions.length + ' versions' : songClock(lead.d), makersLine(versions)]
+  const line = [songWhat(lead, fam.col, letter), cat.songMixLabel(lead), versions.length > 1 ? versions.length + ' versions' : songClock(lead.d), makersLine(versions)]
     .filter(Boolean).join(' · ');
 
   return (

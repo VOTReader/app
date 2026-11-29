@@ -166,6 +166,20 @@ describe('a playlist\'s Download the files', () => {
     expect(screen.getByText('The file has ' + (songs.length - 1) + '; 1 newer song plays here and joins it within a week.')).toBeTruthy();
   });
 
+  it('a hybrid on a shelf by its second basis is not counted as newer: the sheet says the zip leaves it out', async () => {
+    // ccccccccccc2 sings the Letter's words and is also about it (bs2): it sits on About a Letter too, but the
+    // publisher built that shelf's zip from bs alone, so the file holds only aaaaaaaaaaa2 and never gains it.
+    adoptSongCatalog({ ...SORTED, songs: SORTED.songs.map((s) => (s.id === 'ccccccccccc2' ? { ...s, bs2: 'letter-inspired' } : s)),
+      zips: { about: { ...ZIP, n: 1 } } });
+    expect(ids(leads('about', false))).toEqual(['aaaaaaaaaaa2', 'ccccccccccc2']);
+    await install();
+    renderScreen([{ k: 'list', v: 'set:about' }]);
+    expect(screen.getAllByText((t, el) => el.classList.contains('ui-row-meta') && t.indexOf("Partly the Letter's words") === 0).length).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
+    expect(screen.getByText("1 song here sits on two shelves: it is in the other shelf's file, not this one.")).toBeTruthy();
+    expect(screen.queryByText(/newer song/)).toBeNull();
+  });
+
   it('the two sheets name each other: Or download the files, Or keep them in the app', async () => {
     await install();
     renderScreen([{ k: 'list', v: 'set:words' }]);

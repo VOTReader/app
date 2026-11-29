@@ -60,7 +60,7 @@ const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
  * @typedef {{ k: string, id: string, c: string }} SongSource
  * @typedef {{ id: string, t: string, f: string, v: string, st: string[], dl: string, lang: string | null,
  *   src: SongSource, d: number, b: number, sh: number, cr: string | null, lyr: number, rd: string | null,
- *   fs: string, hid: boolean, dup: string | null, vb: number | null, vs: boolean, bs: string, dv: string }} Song
+ *   fs: string, hid: boolean, dup: string | null, vb: number | null, vs: boolean, bs: string, bs2: string, dv: string }} Song
  * @typedef {{ id: string, t: string, feat: string, n: number, col: string, src: SongSource, lb: string,
  *   vs: boolean, vfeat: string, nvs: number }} SongFamily
  * @typedef {{ key: string, song: string | null, d: number }} SongReading
@@ -161,6 +161,9 @@ function _song(raw) {
     // songs-sort (catalog 2026-11-27.2157.2): the song's basis and delivery. '' when the catalog has none or a value
     // this build does not know, so an older catalog makes no claim (basisOf and isSpokenSong read them).
     bs: BASES.indexOf(raw.bs) >= 0 ? raw.bs : '',
+    // A hybrid (songs-sort 11-28, catalog 2166): `bs` the words it quotes, `bs2` the inspired basis beside them. A
+    // known sorted basis different from `bs`, else '' (an older catalog, or a value this build does not read).
+    bs2: BASES.indexOf(raw.bs2) >= 0 && raw.bs2 !== 'unsorted' && raw.bs2 !== raw.bs && BASES.indexOf(raw.bs) >= 0 ? raw.bs2 : '',
     dv: typeof raw.dv === 'string' && /^[a-z-]{1,24}$/.test(raw.dv) ? raw.dv : '',
   };
 }
@@ -665,13 +668,50 @@ export function zipOf(key) {
   return _catalog && typeof key === 'string' && Object.prototype.hasOwnProperty.call(_catalog.zips, key) ? _catalog.zips[key] : null;
 }
 
-/** @param {string} name @param {Song} s @returns {boolean} */
-function _inSet(name, s) {
-  if (name === 'words') return basisOf(s) === 'letter-words' && !isSpokenSong(s);
+/** Is a song with this basis in set `name`? @param {string} name @param {Song} s @param {string} basis @returns {boolean} */
+function _inSetBy(name, s, basis) {
+  if (name === 'words') return basis === 'letter-words' && !isSpokenSong(s);
   if (name === 'spoken') return isSpokenSong(s);
   if (name.indexOf(MAKER) === 0) return s.cr === name.slice(MAKER.length);
   const bases = SET_BASES[name];
-  return !!bases && bases.indexOf(s.bs) >= 0;
+  return !!bases && bases.indexOf(basis) >= 0;
+}
+
+/** A song is in a set by its basis, or by its second one (a hybrid sits on both shelves, hub 11-28). @param {string} name @param {Song} s */
+function _inSet(name, s) {
+  return _inSetBy(name, s, basisOf(s)) || (!!s.bs2 && _inSetBy(name, s, s.bs2));
+}
+
+/** The basis a volume's split asks for: 'words' letter-words, 'about' letter-inspired, else '' (every song). @param {unknown} split */
+function _splitBasis(split) {
+  return split === 'words' ? 'letter-words' : split === 'about' ? 'letter-inspired' : '';
+}
+
+/**
+ * Is this song on a playlist only by its second basis (`bs2`)? The publisher builds a ready-made zip from `bs`
+ * alone, so such a guest is not in that playlist's zip (it is in its own basis's). False for a key with no basis
+ * (spoken, a maker, a whole volume).
+ * @param {unknown} key @param {Song | null | undefined} s @returns {boolean}
+ */
+export function isShelfGuest(key, s) {
+  if (!s || !s.bs2 || typeof key !== 'string') return false;
+  if (key.indexOf('col:') === 0) {
+    const want = _splitBasis(key.slice(4).split(':')[1]);
+    return !!want && basisOf(s) !== want && s.bs2 === want;
+  }
+  return isSongSet(key) && !_inSetBy(key, s, basisOf(s)) && _inSetBy(key, s, s.bs2);
+}
+
+/**
+ * The small mark on a hybrid's row and page: "Partly the Letter's words" when one of its bases is a Letter's own
+ * words, "Partly Bible words" when it is Scripture's; '' for any other song.
+ * @param {Song | null | undefined} s @returns {string}
+ */
+export function songMixLabel(s) {
+  if (!s || !s.bs2) return '';
+  if (s.bs === 'letter-words' || s.bs2 === 'letter-words') return "Partly the Letter's words";
+  if (s.bs === 'bible-words' || s.bs2 === 'bible-words') return 'Partly Bible words';
+  return '';
 }
 
 /** A family's versions with its `vfeat` (the version "Hear it sung" plays) moved first when it is among them. */
@@ -723,12 +763,12 @@ export function songMakers() {
  */
 export function songsInVolume(col, split) {
   if (typeof col !== 'string' || !col) return [];
-  const want = split === 'words' ? 'letter-words' : split === 'about' ? 'letter-inspired' : '';
+  const want = _splitBasis(split);
   /** @type {Song[]} */
   const out = [];
   for (const fam of families()) {
     if (fam.col !== col) continue;
-    const list = versionsOf(fam).filter((s) => !want || basisOf(s) === want);
+    const list = versionsOf(fam).filter((s) => !want || basisOf(s) === want || s.bs2 === want);
     // The Letter's words lead with the version "Hear it sung" plays; otherwise the family's featured order.
     for (const s of want === 'letter-words' ? _vfeatFirst(fam, list) : list) out.push(s);
   }
@@ -1043,6 +1083,8 @@ export const SongCatalog = {
   zipOf,
   basisOf,
   basisLabel,
+  isShelfGuest,
+  songMixLabel,
   isSpokenSong,
   isVerbatimSong,
   songAlbumLabel,

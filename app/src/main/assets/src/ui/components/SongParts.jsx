@@ -178,7 +178,8 @@ export function SongListRow({ song, title, line = '', versions = 0, onVersions, 
   const kept = !!id && SongKeep.isKept(id);
   const off = !useSongsOnline() && !kept && !current;
   // W3d (listen.html au-style): cover, title, one meta line ("maker · 4:30", "4:10 · 2 versions"), the star, one menu.
-  const meta = [line, len, versions > 1 ? versions + ' versions' : ''].filter(Boolean).join(' · ');
+  // A hybrid says so first (hub 11-28): "Partly the Letter's words · 4:30", on every shelf it sits on.
+  const meta = [SongCatalog.songMixLabel(song), line, len, versions > 1 ? versions + ' versions' : ''].filter(Boolean).join(' · ');
   const saved = !!id && !!library && typeof library.isSongSaved === 'function' && library.isSongSaved(id);
   const openPage = onVersions || (song && song.f && typeof window !== 'undefined' && typeof window.__openSongs === 'function'
     ? () => window.__openSongs([{ k: 'song', v: song.f }], '') : undefined);
