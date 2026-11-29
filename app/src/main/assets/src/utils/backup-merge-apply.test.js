@@ -9,7 +9,7 @@ import { Blob as NodeBlob } from 'node:buffer';
 /** @type {any} */ (globalThis).Blob = NodeBlob;
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, beforeAll, afterAll, vi } from 'vitest';
 
 import { applyV3, applyImportPayload } from './backup.js';
 import { validateStorePayload, validateMediaRecord } from './import-validators.js';
@@ -91,6 +91,12 @@ const FILE = {
   'vot-reading-streak': { currentStreak: 40, longestStreak: 41, lastReadDate: '2026-10-01', totalDays: 120 },
 };
 const png = (/** @type {number[]} */ bytes) => new NodeBlob([new Uint8Array(bytes)], { type: 'image/png' });
+
+// The phone's streak fixture last read on 2026-11-27, and ReadingStreakStore breaks a streak two days old when it
+// loads: pin the day after (noon local), or this file fails from 2026-11-29 on. Only Date is faked; IndexedDB and
+// timers keep the real clock (the pattern of journal-stats-store.test.js).
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T12:00:00') }); });
+afterAll(() => { vi.useRealTimers(); });
 
 beforeEach(async () => {
   await flush();
