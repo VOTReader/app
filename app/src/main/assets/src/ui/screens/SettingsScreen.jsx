@@ -1704,7 +1704,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             </div>
           </Findable>}
           <div className="settings-card">
-            <SettingsNavRow icon="reset" label="Restore from a backup" desc="Replaces your data on this phone with a backup file (.votbak). You confirm first."
+            <SettingsNavRow icon="reset" label="Restore from a backup" desc="Adds a backup file (.votbak) to what is on this phone, or replaces it. You choose first."
               find="import restore votbak load" disabled={backupBusy} onClick={() => { _runBackupOperation(importPersonalData); }} />
             <SettingsNavRow icon="check" label="Check a backup file" desc="Reads the whole file and says what is in it. Nothing on this phone changes."
               find="verify check test votbak" disabled={backupBusy} onClick={() => { setVerifyReport(null); _runLockedBackupOperation(verifyBackupFile); }} />

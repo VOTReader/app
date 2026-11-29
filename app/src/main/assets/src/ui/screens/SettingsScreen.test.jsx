@@ -815,6 +815,11 @@ describe('export/import copy names the real .votbak artifact', () => {
     const desc = descOf('Restore from a backup');
     expect(desc).toContain('.votbak');
   });
+
+  it('ORDER-merge: the Restore row offers both answers, not only Replace', () => {
+    renderSettings();
+    expect(descOf('Restore from a backup')).toBe('Adds a backup file (.votbak) to what is on this phone, or replaces it. You choose first.');
+  });
 });
 
 describe('v3 export manifest limit', () => {
