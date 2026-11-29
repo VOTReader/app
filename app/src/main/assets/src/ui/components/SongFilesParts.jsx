@@ -70,9 +70,13 @@ export function SongFilesSheet({ open, onClose, pkey, title, songs, onKeep = nul
   const native = files.availability() === 'native';
   const where = way === 'zip'
     ? (native ? 'Opens your browser, which saves it to your Downloads folder' : 'Saved to your Downloads folder')
-    : way === 'folder' ? 'Saved in a folder you choose' : 'Saved to your Downloads folder, one song at a time';  const label = !online ? 'Needs a connection'
-    : way === 'zip' ? (parts > 1 ? 'Download ' + parts + ' files · ' : 'Download · ') + formatSongBytes(bytes)
-      : way === 'folder' ? 'Choose a folder' : 'Download ' + songsWord(n) + ' · ' + formatSongBytes(bytes);
+    : way === 'folder' ? 'Saved in a folder you choose' : 'Saved to your Downloads folder, one song at a time';  // The button is half the sheet wide: at 360 px "Download · 937 MB" wrapped as "Download" / "· 937 MB". The dot holds
+  // to the word before it (no-break space, as answers-browse's SEP) and the size keeps its unit, so a wrap falls after the dot.
+  const sep = ' · ';
+  const size = formatSongBytes(bytes).replace(' ', ' ');
+  const label = !online ? 'Needs a connection'
+    : way === 'zip' ? (parts > 1 ? 'Download ' + parts + ' files' : 'Download') + sep + size
+      : way === 'folder' ? 'Choose a folder' : 'Download ' + songsWord(n) + sep + size;
   const go = () => { void files.downloadSet(pkey, title, songs); };
   return (
     <ActionSheet open={open} onClose={onClose} title="Download the files" className="songs-keep-sheet songs-files-sheet"

@@ -90,6 +90,8 @@ const leads = (key, one = true) => SongCatalog.songsForKey(key, one);
 
 const ZIP = { u: 'https://github.com/VOTReader/songs/releases/download/sets/VOTReader-Letters-words-sung.zip', b: 212000000, n: 1, at: '2026-11-28' };
 const size = (songs) => formatSongBytes(songs.reduce((n, s) => n + s.b, 0));
+// the sheet's Download button: its dot holds to the word before it and the size keeps its unit (no-break spaces)
+const dlName = (head, bytesText) => head + '\u00a0· ' + bytesText.replace(' ', '\u00a0');
 
 beforeEach(() => { _resetSongCatalogForTests(); adoptSongCatalog(SORTED); NetStatus._reset?.(); SongFiles._resetForTests(); delete window.showDirectoryPicker; });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); globalThis.fetch = realFetch; });
@@ -106,7 +108,7 @@ describe('a playlist\'s Download the files', () => {
     expect(within(sheet).getByText('Saved to your Downloads folder, one song at a time')).toBeTruthy();
     expect(within(sheet).getByText('They play in any music player and can be passed on')).toBeTruthy();
     expect(within(sheet).getByText('Your browser may ask once to allow several downloads.')).toBeTruthy();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Download ' + Parts.songCountLabel(songs.length) + ' · ' + size(songs) }));
+    fireEvent.click(within(sheet).getByRole('button', { name: dlName('Download ' + Parts.songCountLabel(songs.length), size(songs)) }));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0].slice(0, 2)).toEqual(['words', 'The Letters’ words, sung']);
     // The files are the songs Play all plays, in the order it plays them.
@@ -133,13 +135,25 @@ describe('a playlist\'s Download the files', () => {
     expect(within(sheet).getByText('One zip file, the songs numbered in playlist order, with a playlist file')).toBeTruthy();
     expect(within(sheet).getByText('Saved to your Downloads folder')).toBeTruthy();
     expect(within(sheet).getByText(unpackWords())).toBeTruthy();
-    expect(within(sheet).getByRole('button', { name: 'Download · ' + formatSongBytes(ZIP.b) })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: dlName('Download', formatSongBytes(ZIP.b)) })).toBeTruthy();
     cleanup();
     renderScreen([{ k: 'list', v: 'set:spoken' }]);
     fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
     sheet = screen.getByRole('dialog', { name: 'Download the files' });
     expect(within(sheet).getByText('In 2 zip files, the songs numbered in playlist order, with a playlist file')).toBeTruthy();
-    expect(within(sheet).getByRole('button', { name: 'Download 2 files · ' + formatSongBytes(1500000000) })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: dlName('Download 2 files', formatSongBytes(1500000000)) })).toBeTruthy();
+  });
+
+  it('the Download button never starts a line with its dot or splits the size (360 px: "Download" / "· 937 MB")', async () => {
+    adoptSongCatalog({ ...SORTED, zips: { words: ZIP } });
+    await install();
+    renderScreen([{ k: 'list', v: 'set:words' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
+    const sheet = screen.getByRole('dialog', { name: 'Download the files' });
+    const btn = within(sheet).getByRole('button', { name: dlName('Download', formatSongBytes(ZIP.b)) });
+    // the dot is held to the word before it (no-break space, as answers-browse's SEP), so a wrap falls after it,
+    // and the size's number and unit stay together
+    expect(btn.textContent).toBe('Download · ' + formatSongBytes(ZIP.b).replace(' ', ' '));
   });
 
   it('a zip older than the set says how many newer songs play here', async () => {
@@ -185,7 +199,7 @@ describe('a playlist\'s Download the files', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     renderScreen([{ k: 'list', v: 'set:words' }]);
     fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Download · ' + formatSongBytes(ZIP.b) })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: dlName('Download', formatSongBytes(ZIP.b)) })); });
     expect(screen.getByText('Downloading the zip to your Downloads folder')).toBeTruthy();
     expect(screen.getByText('Your browser shows how far it has got. It is done when the file is in your Downloads folder.')).toBeTruthy();
     expect(screen.getByText(unpackWords() + '.')).toBeTruthy();
