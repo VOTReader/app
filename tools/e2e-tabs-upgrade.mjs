@@ -32,7 +32,11 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const LIMITS = { cardMad: 8, bgDiff: 4, fillPx: 1, drawMs: 30000 };
+// cardMad 10 (was 8, fix-ui-a 11-28): U4 compares a card drawn small against a 3x screenshot scaled down, so a dense letter
+// page differs by its glyph edges alone. Measured on true cards: letters 5.9-7.5 before fixlist #50, 7.0-8.9 on the picture box
+// after it (no offset: the best 1-px shift gains under 1.1), Bible pages 1.6-2.7. A wrong card reads far higher: the #50 band
+// 22.8-35, the old JPEGs (html2canvas) 19-137.
+export const LIMITS = { cardMad: 10, bgDiff: 4, fillPx: 1, drawMs: 30000 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml',
@@ -297,7 +301,8 @@ export async function runUpgrade(o = {}) {
     await page.evaluate(() => document.querySelectorAll('.tabs-overview .tab-card-menu').forEach((b) => { b.style.visibility = 'hidden'; }));
     const els = await page.$$('.tabs-overview .tab-card:not(.tab-card-new) .tab-card-thumb-wrap');
     const urls = [];
-    for (const e of els) { await e.scrollIntoView(); await sleep(120); urls.push('data:image/png;base64,' + await e.screenshot({ encoding: 'base64' })); }
+    // The picture box, not the wrap: since fixlist #50 the picture starts under the menu button's 44 px band (see e2e-tabs-true).
+    for (const e of els) { await e.scrollIntoView(); await sleep(120); const pic = (await e.$(':scope > .tab-snap')) || e; urls.push('data:image/png;base64,' + await pic.screenshot({ encoding: 'base64' })); }
     await page.evaluate(() => document.querySelectorAll('.tabs-overview .tab-card-menu').forEach((b) => { b.style.visibility = ''; }));
     return urls;
   };

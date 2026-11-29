@@ -260,9 +260,12 @@ async function main() {
   const cardShots = async () => {
     // the picture alone: the card's own corner chip (Tab actions) is not part of the tab
     await page.evaluate(() => document.querySelectorAll('.tabs-overview .tab-card-menu').forEach((b) => { b.style.visibility = 'hidden'; }));
+    // The picture box, not the whole thumb area: since fixlist #50 (a0e7b74c3) the picture starts 44 px down, under a
+    // band the card's menu button owns, and a shot of the wrap compared that band against the page's top (C1/C5 read
+    // mad 16-27 on a true card). A card with no picture box yet is shot whole.
     const els = await page.$$('.tabs-overview .tab-card:not(.tab-card-new) .tab-card-thumb-wrap');
     const urls = [];
-    for (const e of els) urls.push('data:image/png;base64,' + await e.screenshot({ encoding: 'base64' }));
+    for (const e of els) { const pic = (await e.$(':scope > .tab-snap')) || e; urls.push('data:image/png;base64,' + await pic.screenshot({ encoding: 'base64' })); }
     await page.evaluate(() => document.querySelectorAll('.tabs-overview .tab-card-menu').forEach((b) => { b.style.visibility = ''; }));
     return urls;
   };
