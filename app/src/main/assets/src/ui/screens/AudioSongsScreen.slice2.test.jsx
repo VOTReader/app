@@ -109,11 +109,13 @@ describe('the Playlists group on the catalog\'s basis', () => {
     expect(document.querySelectorAll('.songs-set-card')[0].querySelectorAll('.song-cover').length).toBe(leads('words').slice(0, 4).length);
   });
 
-  it('By maker lists each credited maker, most songs first, and opens their songs', async () => {
+  it('By maker lists each maker the catalog names, most songs first, and opens their songs', async () => {
     await install();
     const onPush = renderScreen([{ k: 'hub' }, { k: 'list', v: 'makers' }]);
     const makers = SongCatalog.songMakers();
     expect([...document.querySelectorAll('.songs-set-row .ui-row-title')].map((t) => t.textContent)).toEqual(makers.map((m) => m.name));
+    // Corbin 2026-11-29: no maker was asked, so the page says nothing about what a maker has said
+    expect(document.querySelector('.songs-screen').textContent).not.toMatch(/has said|may carry|agreed|permission/i);
     fireEvent.click(document.querySelector('.songs-set-row'));
     expect(onPush).toHaveBeenLastCalledWith({ k: 'list', v: 'set:maker:' + makers[0].name });
   });

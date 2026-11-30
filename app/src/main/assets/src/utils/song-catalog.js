@@ -737,7 +737,8 @@ export function songsInSet(name) {
 }
 
 /**
- * The credited makers (`cr`, a consented handle) with how many songs (families) each has shown, most first.
+ * The makers the catalog names (`cr`: the maker of every song whose maker is known) with how many songs
+ * (families) each has shown, most first.
  * @returns {{ name: string, n: number }[]}
  */
 export function songMakers() {

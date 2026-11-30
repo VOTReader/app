@@ -1964,7 +1964,6 @@
       .songs-files-all-sheet .songs-files-all-unwait { margin: 2px 0 0 22px; }
       .songs-files-all-sheet .songs-files-all-list { margin-top: var(--sp-2); }
       .song-files-after { margin: 0 0 0 30px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-      .songs-makers-note { margin-top: var(--sp-3); }
       .reading-list { display: grid; gap: 8px; }
       .reading-row { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-card); background: var(--surface-1); }
       .reading-row.is-current { box-shadow: inset 0 0 0 1px var(--accent-ring); }
@@ -2038,7 +2037,6 @@
       .songs-sets .ui-row + .ui-row::before { left: 80px; }
       .songs-makers .songs-set-row .ui-row-lead.songs-set-cover { border-radius: 50%; }
       .ui-group.songs-files-all { margin-top: 12px; }
-      .songs-screen .songs-makers-note { margin: 14px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); }
       /* a shelf's tiles ride a rail: the cover with a small gold play on it, the title, one quiet line */
       .songs-top-art { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
       .songs-top-play { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }

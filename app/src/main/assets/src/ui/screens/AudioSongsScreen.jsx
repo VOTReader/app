@@ -972,7 +972,8 @@ function SongsTopPage({ frame, playingId, active, onPush, onReplaceTop }) {
 }
 
 /**
- * By maker (picture sheet-2): each credited maker as a playlist row, most songs first. Only consented handles (`cr`).
+ * By maker (picture sheet-2): every maker the catalog names (`cr`) as a playlist row, most songs first. The catalog
+ * names a maker wherever it knows who made the song (Corbin 2026-11-29); the page claims nothing about asking them.
  * @param {{ onPush: (f: any) => void }} props
  */
 function MakersPage({ onPush }) {
@@ -993,7 +994,6 @@ function MakersPage({ onPush }) {
             ))}
           </ListGroup>
         ) : null}
-        <p className="songs-empty songs-makers-note">A song shows here once its maker has said it may carry their name.</p>
       </section>
     </>
   );
