@@ -48,7 +48,7 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-dc11d53354';
+const CACHE_VERSION = 'v1.0.2-70396b920a';
 const CORPUS_VERSION = 'c80'; // c79->c80 (2026-11-28): Benjamin's readings -- two new Benjamin readings timed (batch-align --only) and made default by the Benjamin-supersedes rule: Together in One Place (flock 62, its first recording, coverage 1.000) and V1.021 To He Who Has Understanding (0.996; its text-to-speech reading stays as reader V, re-timed). // PREVIOUS c78->c79 (2026-11-28): flock readings -- 11 flock members' spoken readings of Letters over music offered as reader M ("Read with music") in AUDIO_ALTERNATES; assets on audio-v1 (tags cleaned, each fetched by URL); AUDIO_MANIFEST and every default reader byte-identical. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -317,7 +317,7 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '75ae0e6e42c874c6c57e08a898cd4e232dc668a2da2c1a53c8d186e3b1772fcb',
-  './dist/app.min.css': 'b6e77cf8f44c353734bf513f6346c635a69f9a526eb27ffdd044e0fd788cdc63',
+  './dist/app.min.css': '161c1525162f6dccee625c0120b04a51f7822ce3257dc781daf0aab97091764e',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '8a9d7a855a63405aaf34d207f51ea651ac2299cb2c808ee5f3a660d743ae1bb5',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',

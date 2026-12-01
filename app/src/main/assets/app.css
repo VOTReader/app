@@ -3364,6 +3364,17 @@
     .np-live-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
     .np-live .np-live-kicker { margin: 0; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 600; letter-spacing: var(--track-label); text-transform: uppercase; }
     .np-live .np-live-cue { margin: 0 0 0 auto; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); }
+    /* A short window (a PC browser at 125-150 % display scaling is ~600 px tall): the Reading now card gave way to two
+       lines (Corbin 12-01). Tighter spacing round the dock and a smaller reading size give it four. */
+    @media (max-height: 760px) {
+      .np-body { gap: 10px; padding-top: 4px; padding-bottom: 8px; }
+      .np-live { padding: 12px 16px; }
+      .np-live-head { margin-bottom: 6px; }
+      .np-live-text { font-size: var(--fs-20); }
+      .audio-manager-progress { padding: 8px 0 2px; }
+      .audio-manager-transport { padding: 4px 0 8px; }
+      .np-tools .np-tool { padding: 6px 4px 5px; }
+    }
     /* -- end W3d listen */
     /* buttons (rule 9): primary gold fill and dark ink; secondary surface fill, primary text, gold icon; text button muted,
        no box. 48 high pills; small 38. Red only for destroying something. */
