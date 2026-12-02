@@ -166,6 +166,15 @@ try {
     if (!ok) throw new Error('no control labelled ' + JSON.stringify(label));
     await sleep(500);
   };
+  // A control whose visible text matches (a Home card's text carries more than its title).
+  const clickHas = async (re) => {
+    const ok = await page.evaluate((src) => {
+      const b = [...document.querySelectorAll('button,[role=button],a')].find((x) => x.getClientRects().length && new RegExp(src).test((x.textContent || '').trim().replace(/\s+/g, ' ')));
+      if (b) /** @type {HTMLElement} */ (b).click(); return !!b;
+    }, re.source);
+    if (!ok) throw new Error('no control reading ' + re);
+    await sleep(500);
+  };
   const shot = async (name) => { if (shotsDir) await page.screenshot({ path: resolve(shotsDir, name + '.png') }); };
   const declineTour = async () => {
     const hit = await declineTourOffer(page);
@@ -200,7 +209,11 @@ try {
   await click('Back');
 
   // ── the letter, a record captured at the TOP with an anchor ──
-  await click('Prophetic Letters'); await click('Volume One');
+  // pipeline-6: Back from Appearance lands on the Settings list, not Home (the gear opens Settings over the screen it
+  // came from), so the walk goes Home by the Read tab, as e2e-annotations-persist does.
+  await page.evaluate(() => { const b = [...document.querySelectorAll('.tabbar-tab')].find((x) => /^Read$/.test((x.textContent || '').trim())); if (b) /** @type {HTMLElement} */ (b).click(); });
+  await sleep(800);
+  await clickHas(/Prophetic Letters/); await clickHas(/^Volume One/);
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][1]; if (b) b.click(); });
   await page.waitForSelector('.hero-title', { timeout: 15000 }); await sleep(1500);
   const title = await page.evaluate(() => (document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll').querySelector('.hero-title') || { textContent: '' }).textContent.trim());
