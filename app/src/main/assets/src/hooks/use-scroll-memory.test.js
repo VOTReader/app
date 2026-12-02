@@ -62,6 +62,14 @@ function scrollTo(y) {
     it past our simulated scrolls; in a real browser it lands ~16 ms after
     the nav, before any human scroll). Call before scrolling whenever the
     test later advances timers. */
+/** heart-3: a scroll pause no longer writes tab state, so a test that reads what a settled scroll recorded commits
+    it the way the app does when the reader leaves: the page goes hidden (call inside act). */
+function hidePage() {
+  Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+}
+
 function settleRestoreRaf() {
   act(() => { vi.advanceTimersByTime(20); });
 }
@@ -97,8 +105,75 @@ describe('useScrollMemory — steady-state debounced capture', () => {
   it('captures position 120 ms after scrolling stops', () => {
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
-    act(() => { scrollTo(900); vi.advanceTimersByTime(150); });
+    act(() => { scrollTo(900); vi.advanceTimersByTime(150); hidePage(); });
     expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 900 });
+  });
+});
+
+describe('heart-3: a scroll pause renders nothing; the place is committed when it is read or must survive', () => {
+  it('three scroll pauses make no tab-state write; the nav away makes one, with the exact place', () => {
+    const spy = vi.fn(updateActiveTab);
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ updateActiveTab: spy }) });
+    settleRestoreRaf();
+    spy.mockClear();
+    for (const y of [400, 800, 1200]) act(() => { scrollTo(y); vi.advanceTimersByTime(150); });
+    expect(spy).not.toHaveBeenCalled();                  // pre-fix: 3 (each one an App render)
+    rerender(baseProps({ updateActiveTab: spy, letterId: 'beta' }));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 1200 });
+  });
+
+  it('hiding the page folds the live record into the persisted union; pagehide asks for the session record', () => {
+    const flush = vi.fn();
+    /** @type {any} */ (window).__flushPersistState = flush;
+    try {
+      renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      act(() => { scrollTo(900); vi.advanceTimersByTime(150); hidePage(); });
+      expect(flush).toHaveBeenCalledTimes(1);
+      const [patch, opts] = flush.mock.calls[0];
+      expect(opts).toBeUndefined();                      // hidden is not leaving (usePersistedState contract 8)
+      const out = patch({ activeTabIdx: 1, tabs: [{ scrollPositions: {} }, { scrollPositions: { x: 1 } }] });
+      expect(out.tabs[1].scrollPositions['letter-alpha']).toMatchObject({ y: 900 });
+      expect(out.tabs[0].scrollPositions['letter-alpha']).toBeUndefined();
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      expect(flush).toHaveBeenCalledTimes(2);
+      expect(flush.mock.calls[1][1]).toEqual({ reload: true });
+    } finally {
+      delete (/** @type {any} */ (window).__flushPersistState);
+    }
+  });
+
+  it('a tab switch that skipped goTabs commits the unsaved place into the tab being LEFT', () => {
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const left = tab;
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ setTabs }) });
+    settleRestoreRaf();
+    act(() => { scrollTo(700); vi.advanceTimersByTime(150); });
+    activeIdxForUpdater = 1;
+    rerender(baseProps({ setTabs, letterId: 'delta', activeTab: tab2, activeTabIdx: 1 }));   // the Undo toast's Reopen
+    expect(setTabs).toHaveBeenCalledTimes(1);
+    const now = tabsArr.find((t) => t !== tab2);
+    expect(now).not.toBe(left);                           // a new object for the left tab
+    expect(now.scrollPositions['letter-alpha']).toMatchObject({ y: 700 });
+    expect(tab2.scrollPositions['letter-alpha']).toBeUndefined();
+  });
+
+  it('a tab switch after goTabs flushed writes nothing more, and a closed tab takes nothing', () => {
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const { result, rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ setTabs }) });
+    settleRestoreRaf();
+    act(() => { scrollTo(700); result.current.flushScrollToActiveTab(); });   // goTabs
+    activeIdxForUpdater = 1;
+    rerender(baseProps({ setTabs, letterId: 'delta', activeTab: tab2, activeTabIdx: 1 }));
+    expect(setTabs).not.toHaveBeenCalled();
+    act(() => { scrollTo(300); });                                            // dirty on tab2 ...
+    tabsArr = [tab];                                                          // ... which is then closed
+    activeIdxForUpdater = 0;
+    rerender(baseProps({ setTabs, letterId: 'alpha', activeTab: tab, activeTabIdx: 0 }));
+    expect(setTabs).toHaveBeenCalledTimes(1);
+    expect(tabsArr).toEqual([tab]);
+    expect(tab.scrollPositions['letter-delta']).toBeUndefined();
   });
 });
 
@@ -358,7 +433,7 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
     // Viewport top at content-Y 970 — v1 is fully above; v2 starts 30px below.
-    act(() => { scrollTo(970); vi.advanceTimersByTime(150); }); // scroll → debounced flush
+    act(() => { scrollTo(970); vi.advanceTimersByTime(150); hidePage(); }); // scroll → debounced flush
     const saved = tab.scrollPositions['letter-alpha'];
     expect(saved.anchorKey).toBe('v2');     // nearest verse, not the note at the exact top
     expect(saved.anchorOff).toBe(-30);      // v2 starts 30px below the viewport top
@@ -380,7 +455,7 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     expect(queries).toBe(1);                       // the first event measures; nine more carry it
     act(() => { vi.advanceTimersByTime(150); });   // settles: measured afresh, saved
     expect(queries).toBe(2);
-    expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 990, anchorKey: 'v2', anchorOff: -10 });
+    expect(tab.scrollPositions['letter-alpha']).toBeUndefined();   // heart-3: the settle measures into the stash, writes no tab state
     act(() => { scrollTo(995); scrollTo(1000); });  // a new scroll, then the nav before it settles
     expect(queries).toBe(2);
     rerender(baseProps({ letterId: 'beta' }));
@@ -447,7 +522,7 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     for (let i = 20; i < 30; i++) addAnchor('v' + i, 1000 + (i - 20) * 100);
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
-    act(() => { scrollTo(520); vi.advanceTimersByTime(150); });
+    act(() => { scrollTo(520); vi.advanceTimersByTime(150); hidePage(); });
     const saved = tab.scrollPositions['letter-alpha'];
     expect(saved.anchorKey).toBe('v5');   // pre-fix: v20, the paragraph after the card
     expect(saved.anchorOff).toBe(20);
@@ -460,7 +535,7 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     addHidden('v2');
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
-    act(() => { scrollTo(300); vi.advanceTimersByTime(150); });
+    act(() => { scrollTo(300); vi.advanceTimersByTime(150); hidePage(); });
     expect(tab.scrollPositions['letter-alpha'].anchorKey).toBe(null);
   });
 
@@ -497,7 +572,7 @@ describe('useScrollMemory — journal viewer/editor keys are PER-ENTRY', () => {
       initialProps: baseProps({ screen: 'journal-viewer', letterId: null, journalEntryId: 'e1' }),
     });
     settleRestoreRaf();
-    act(() => { scrollTo(700); vi.advanceTimersByTime(150); });
+    act(() => { scrollTo(700); vi.advanceTimersByTime(150); hidePage(); });
     expect(tab.scrollPositions['journal-viewer-e1']).toMatchObject({ y: 700 });
     expect(tab.scrollPositions['journal-viewer']).toBeUndefined();
   });
@@ -527,7 +602,7 @@ describe('useScrollMemory — journal viewer/editor keys are PER-ENTRY', () => {
       initialProps: baseProps({ screen: 'journal-editor', letterId: null, journalEntryId: 'e9' }),
     });
     settleRestoreRaf();
-    act(() => { scrollTo(450); vi.advanceTimersByTime(150); });
+    act(() => { scrollTo(450); vi.advanceTimersByTime(150); hidePage(); });
     expect(tab.scrollPositions['journal-editor-e9']).toMatchObject({ y: 450 });
   });
 });
@@ -614,7 +689,7 @@ describe('useScrollMemory — scrollPositions LRU bound (Wave 0)', () => {
     for (let i = 0; i < SCROLL_POSITIONS_MAX; i++) tab.scrollPositions['cold-' + i] = { y: i, pct: 0, anchorKey: null, anchorOff: 0 };
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
-    act(() => { scrollTo(500); vi.advanceTimersByTime(150); }); // flush adds key #101
+    act(() => { scrollTo(500); vi.advanceTimersByTime(150); hidePage(); }); // flush adds key #101
     const keys = Object.keys(tab.scrollPositions);
     expect(keys.length).toBe(SCROLL_POSITIONS_MAX);
     expect(keys).toContain('letter-alpha');          // the fresh write survives
@@ -631,7 +706,7 @@ describe('useScrollMemory — scrollPositions LRU bound (Wave 0)', () => {
     for (let i = 0; i < SCROLL_POSITIONS_MAX; i++) tab.scrollPositions['cold-' + i] = { y: i, pct: 0, anchorKey: null, anchorOff: 0 };
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
-    act(() => { scrollTo(500); vi.advanceTimersByTime(150); }); // re-touches alpha
+    act(() => { scrollTo(500); vi.advanceTimersByTime(150); hidePage(); }); // re-touches alpha
     const keys = Object.keys(tab.scrollPositions);
     expect(keys.length).toBe(SCROLL_POSITIONS_MAX);
     expect(keys).toContain('letter-alpha');          // refreshed, NOT evicted
@@ -881,7 +956,7 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ activeTab: tabsArr[1], activeTabIdx: 1 }) });
     expect(/** @type {any} */ (window).__scrollPositions).toEqual({});
     settleRestoreRaf();
-    act(() => { scrollTo(900); vi.advanceTimersByTime(150); });
+    act(() => { scrollTo(900); vi.advanceTimersByTime(150); hidePage(); });
     expect(tabsArr[1].scrollPositions['letter-alpha']).toMatchObject({ y: 900 });
   });
 
@@ -894,7 +969,7 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     /** @type {any} */ (el).getBoundingClientRect = () => ({ top: 0, bottom: 600, height: 600, left: 0, right: 0, width: 0, x: 0, y: 0, toJSON: () => ({}) });
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
-    act(() => { scrollTo(800); vi.advanceTimersByTime(150); });
+    act(() => { scrollTo(800); vi.advanceTimersByTime(150); hidePage(); });
     expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 800, anchorKey: null });
   });
 
@@ -952,7 +1027,7 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     expect(tab.scrollPositions['letter-alpha']).toBeUndefined();   // old scroller is deaf
     el2.scrollTop = 222;
     el2.dispatchEvent(new Event('scroll'));
-    act(() => { vi.advanceTimersByTime(150); });
+    act(() => { vi.advanceTimersByTime(150); hidePage(); });
     expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 222 });
     /** @type {any} */ (globalThis).__scrollEl = null;
     act(() => { vi.advanceTimersByTime(300); });   // detach: nothing to attach to
