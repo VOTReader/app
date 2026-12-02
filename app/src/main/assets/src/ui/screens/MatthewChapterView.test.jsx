@@ -86,7 +86,7 @@ describe('ChapterView — the hero Listen pill (Matthew parity)', () => {
     const play = vi.spyOn(AudioPlayer, 'playBibleBook').mockImplementation(() => {});
     renderChapter({ bibleAudio: EDITION });
 
-    const pill = screen.getByRole('button', { name: 'Listen' });
+    const pill = screen.getByRole('button', { name: 'Listen to Matthew · Chapter 2' });   // lw-check-a11y: heard as Listen to <book>, beside the Listen tab
     fireEvent.click(pill);
     expect(play).toHaveBeenCalledExactlyOnceWith({
       volKey: 'bible-brm-kjv', bookId: 'matthew', label: EDITION.label, chapterNum: 2,
@@ -95,12 +95,12 @@ describe('ChapterView — the hero Listen pill (Matthew parity)', () => {
 
   it('is absent when Bible Audio is off (no edition prop at all)', () => {
     renderChapter({});
-    expect(screen.queryByRole('button', { name: 'Listen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Listen/ })).toBeNull();
   });
 
   it('is absent for an edition that has not recorded this book', () => {
     renderChapter({ bibleAudio: { volKey: 'bible-web', label: 'WEB · World English Bible' } });
-    expect(screen.queryByRole('button', { name: 'Listen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Listen/ })).toBeNull();
   });
 });
 
