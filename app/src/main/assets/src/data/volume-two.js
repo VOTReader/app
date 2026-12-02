@@ -187,7 +187,8 @@ var LETTERS = [
     videoVoiceUrl: "https://www.youtube.com/watch?v=SQNOSo5XNLw&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=4",
     videoMusicUrl: "https://www.youtube.com/watch?v=IB6TJi3Q92Y&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=18",
     bibleStudies: [
-      { label: "YahuShua\u2026 The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection", url: "https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection" },
+      { label: "YahuShua\u2026 The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection", url: "https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",
+      link: { collection: "YahuShua The Messiah, The Lamb of God", letterTitle: "YahuShua The Messiah, The Lamb of God" } },
     ],
     relatedTopics: [
       { label: "Regarding The Holy Days of God", url: "https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God" },
@@ -416,7 +417,8 @@ var LETTERS = [
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/do-this-in-remembrance-of-me",
     videoVoiceUrl: "https://www.youtube.com/watch?v=_k7yeHHdvYc&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=7",
     bibleStudies: [
-      { label: "YahuShua\u2026 The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection", url: "https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection" },
+      { label: "YahuShua\u2026 The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection", url: "https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",
+      link: { collection: "YahuShua The Messiah, The Lamb of God", letterTitle: "YahuShua The Messiah, The Lamb of God" } },
     ],
     relatedTopics: [
       { label: "Regarding The Holy Days of God", url: "https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God" },

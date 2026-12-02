@@ -49,7 +49,7 @@
  */
 
 const CACHE_VERSION = 'v1.0.2-9a28d90832';
-const CORPUS_VERSION = 'c80'; // c79->c80 (2026-11-28): Benjamin's readings -- two new Benjamin readings timed (batch-align --only) and made default by the Benjamin-supersedes rule: Together in One Place (flock 62, its first recording, coverage 1.000) and V1.021 To He Who Has Understanding (0.996; its text-to-speech reading stays as reader V, re-timed). // PREVIOUS c78->c79 (2026-11-28): flock readings -- 11 flock members' spoken readings of Letters over music offered as reader M ("Read with music") in AUDIO_ALTERNATES; assets on audio-v1 (tags cleaned, each fetched by URL); AUDIO_MANIFEST and every default reader byte-identical. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two's two Lamb of God "Bible Study" rows gain the in-app link to the study the app ships. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
 const CORPUS_CACHE = `vot-corpus-${CORPUS_VERSION}`;
@@ -430,6 +430,7 @@ const ASSET_REVISIONS = {
   './src/data/bible-rnkjv.js': 'fba44c03cc99eb2532009df85f41bddb8a587972090915bd2776c7734fa61c5e',
   './src/data/bible-rvr.js': '6c7451ca2517f4b5ea69bb37daf10f88d19bd68b600793f99b4f1ff650e3bca8',
   './src/data/bible-studies.js': 'a630995899b63b2f9206b0aec51212195cf5c67ab81cbd388586018cba64f209',
+  './src/data/bible-study-rows.test.js': '57ac6b375a559b9fab4234de15b908eb36c3ed34b442e025fc52b4fe526433c5',
   './src/data/bible-sync-brm-kjv.js': '0d107fa0e256a67b46112a5d2a47e4d6abcd7e239bda3263c04528e6351db3fa',
   './src/data/bible-sync-tsot-matthew.js': 'cb5f612b25cdca8c1d2cc4bc713377fe754fca989d00ed8e53220b3ac5309444',
   './src/data/bible-sync-web-ebible.js': 'accb68464a6f17e4e9c581daa3a5f6056f788114e955bbaee35d343d99733e7f',
