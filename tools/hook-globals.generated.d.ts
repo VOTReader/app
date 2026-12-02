@@ -2,9 +2,20 @@
 // Regenerate via `npm run lint:globals`.
 //
 // The hook globals, typed from the src/hooks module that exports each
-// (v15-code-health-09). tsconfig.json reads this file; tsconfig.strict-data.json
+// (v15-code-health-09), and the ten most-used module globals (arch-3,
+// MODULE_TYPED_GLOBALS). tsconfig.json reads this file; tsconfig.strict-data.json
 // reads hook-globals.any.generated.d.ts instead.
 
+declare const AnnotationStore: typeof import('../app/src/main/assets/src/stores/annotation-store.js').AnnotationStore;
+declare const AudioPlayer: typeof import('../app/src/main/assets/src/utils/audio-player.js').AudioPlayer;
+declare const BookmarkStore: typeof import('../app/src/main/assets/src/stores/bookmark-store.js').BookmarkStore;
+declare const JournalHelpers: typeof import('../app/src/main/assets/src/data/journal-helpers.js').JournalHelpers;
+declare const JournalMediaStore: typeof import('../app/src/main/assets/src/stores/journal-media-store.js').JournalMediaStore;
+declare const JournalStore: typeof import('../app/src/main/assets/src/stores/journal-store.js').JournalStore;
+declare const LinkStore: typeof import('../app/src/main/assets/src/stores/link-store.js').LinkStore;
+declare const NoteStore: typeof import('../app/src/main/assets/src/stores/note-store.js').NoteStore;
+declare const PlatformBridge: typeof import('../app/src/main/assets/src/utils/platform-bridge.js').PlatformBridge;
+declare const ReadingStatsStore: typeof import('../app/src/main/assets/src/stores/reading-stats-store.js').ReadingStatsStore;
 declare const useAndroidBack: typeof import('../app/src/main/assets/src/hooks/use-android-back.js').useAndroidBack;
 declare const useAudioFollow: typeof import('../app/src/main/assets/src/hooks/use-audio-follow.js').useAudioFollow;
 declare const useAutoScroll: typeof import('../app/src/main/assets/src/hooks/use-autoscroll.js').useAutoScroll;

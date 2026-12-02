@@ -182,7 +182,7 @@ function ShareLinkChoice({ onApp, onSite, onCancel }) {
     after it, paints over it and the note's icon stays.
     @param {Set<string>} groupIds  exact-range matches, read before any change
     @param {{ key: string, start: number, end: number }[]} planned  the new group's marks
-    @param {string} kind @param {string} color
+    @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
     @returns {boolean} true when a noted group took the style (make no new group) */
 function recolourExactGroups(groupIds, planned, kind, color) {
   let restyled = false;

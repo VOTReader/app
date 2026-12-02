@@ -88,6 +88,27 @@ TYPED_GLOBALS = {
 HOOKS_DIR = ROOT / 'app/src/main/assets/src/hooks'
 
 
+# arch-3 (audit 2026-11-23): the ten most-used module globals, by bare-name uses in src outside the files that
+# import them (lw-engine-4, 2026-12-02), are typed from the one module that exports each, beside the hooks in
+# hook-globals*.generated.d.ts. Components and corpus data stay `any` (JSX props and multi-MB data are their own job).
+MODULE_TYPED_GLOBALS = ['PlatformBridge', 'AudioPlayer', 'JournalStore', 'NoteStore', 'JournalHelpers',
+                        'AnnotationStore', 'ReadingStatsStore', 'BookmarkStore', 'LinkStore', 'JournalMediaStore']
+SRC_DIR = ROOT / 'app/src/main/assets/src'
+
+
+def module_global_types():
+    """name -> typeof import of the one non-test module under src that exports it; a name with no exporter or with
+    two is left out (it stays `any`), so the list cannot point a global at the wrong module."""
+    found = {}
+    for name in MODULE_TYPED_GLOBALS:
+        rx = re.compile(r'^export\s+(?:var|let|const|function|class)\s+' + re.escape(name) + r'\b', re.M)
+        owners = [f for f in sorted(SRC_DIR.rglob('*.js'))
+                  if '.test.' not in f.name and rx.search(strip_js_comments(f.read_text(encoding='utf-8')))]
+        if len(owners) == 1:
+            found[name] = f"typeof import('../{owners[0].relative_to(ROOT).as_posix()}').{name}"
+    return found
+
+
 def hook_global_types():
     owners = {}
     for f in sorted(HOOKS_DIR.glob('*.js')):
@@ -370,7 +391,7 @@ def main():
         '// ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).',
         '// The hooks are declared in hook-globals*.generated.d.ts (hook_global_types).',
     ]
-    hooks = hook_global_types()
+    hooks = {**hook_global_types(), **module_global_types()}
     for name in sorted_globals:
         if name in hooks:
             continue
@@ -395,7 +416,8 @@ def main():
             '// Regenerate via `npm run lint:globals`.', '//']
     typed_lines = head + [
         '// The hook globals, typed from the src/hooks module that exports each',
-        '// (v15-code-health-09). tsconfig.json reads this file; tsconfig.strict-data.json',
+        '// (v15-code-health-09), and the ten most-used module globals (arch-3,',
+        '// MODULE_TYPED_GLOBALS). tsconfig.json reads this file; tsconfig.strict-data.json',
         '// reads hook-globals.any.generated.d.ts instead.', '',
     ] + [f'declare const {n}: {hooks[n]};' for n in hook_names] + ['']
     any_lines = head + [

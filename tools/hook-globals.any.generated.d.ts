@@ -4,6 +4,16 @@
 // The hook globals as `any`, for tsconfig.strict-data.json: typed, they would
 // pull every hook module into its strictNullChecks program.
 
+declare const AnnotationStore: any;
+declare const AudioPlayer: any;
+declare const BookmarkStore: any;
+declare const JournalHelpers: any;
+declare const JournalMediaStore: any;
+declare const JournalStore: any;
+declare const LinkStore: any;
+declare const NoteStore: any;
+declare const PlatformBridge: any;
+declare const ReadingStatsStore: any;
 declare const useAndroidBack: any;
 declare const useAudioFollow: any;
 declare const useAutoScroll: any;

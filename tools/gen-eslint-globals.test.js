@@ -128,3 +128,22 @@ describe('gen-eslint-globals', () => {
     expect(out).not.toMatch(/\bx\b|\by\b|\bz\b/);
   });
 });
+
+/* arch-3 (lw-engine-4, 2026-12-02): the ten most-used module globals are typed from their one exporting module.
+   A rename or a second exporter drops a name back to `any` silently; this says which. */
+describe('module globals typed from their module (arch-3)', () => {
+  const HERE = dirname(fileURLToPath(import.meta.url));
+  const typed = readFileSync(join(HERE, 'hook-globals.generated.d.ts'), 'utf8');
+  const anyFile = readFileSync(join(HERE, 'hook-globals.any.generated.d.ts'), 'utf8');
+  const all = readFileSync(join(HERE, 'globals.generated.d.ts'), 'utf8');
+  for (const name of ['PlatformBridge', 'AudioPlayer', 'JournalStore', 'NoteStore', 'JournalHelpers',
+    'AnnotationStore', 'ReadingStatsStore', 'BookmarkStore', 'LinkStore', 'JournalMediaStore']) {
+    it(name + ' is typeof import(its module), `any` only for the strict-data program, and declared once', () => {
+      const line = typed.split('\n').find((l) => l.startsWith('declare const ' + name + ': ')) || '';
+      expect(line.startsWith('declare const ' + name + ": typeof import('../app/src/main/assets/src/")).toBe(true);
+      expect(line.endsWith("')." + name + ';')).toBe(true);
+      expect(anyFile.split('\n')).toContain('declare const ' + name + ': any;');
+      expect(all.split('\n').some((l) => l.startsWith('declare const ' + name + ':'))).toBe(false);
+    });
+  }
+});

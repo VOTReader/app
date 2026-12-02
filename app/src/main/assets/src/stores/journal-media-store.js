@@ -72,7 +72,8 @@ import { commitNow, writeQueue } from './idb-chunks.js';
  *   height?: number,
  *   duration?: number,
  *   created?: number,
- *   unlinked?: boolean
+ *   unlinked?: boolean,
+ *   sourceName?: string
  * }} MediaRecord
  */
 
@@ -487,7 +488,7 @@ export var JournalMediaStore = (function() {
      * Insert a media record. Auto-generates id/created/size/mime when
      * absent. Pre-warms the URL cache on success so the next render is
      * instant. Rejects when blob/type is missing.
-     * @param {MediaRecord} record
+     * @param {Omit<MediaRecord, 'id'> & { id?: string }} record  id is made here when absent (arch-3: the typed global showed callers omit it)
      * @returns {Promise<string>}  the (possibly auto-generated) id
      */
     put: function(record) {
@@ -495,6 +496,7 @@ export var JournalMediaStore = (function() {
         return Promise.reject(new Error('Invalid media record: requires blob + type'));
       }
       if (!record.id) record.id = mediaId();
+      var id = record.id;   // the same id, held for the callbacks below (strictNullChecks loses the narrowing there)
       if (!record.created) record.created = Date.now();
       if (!record.size && record.blob.size) record.size = record.blob.size;
       if (!record.mime && record.blob.type) record.mime = record.blob.type;
@@ -511,10 +513,10 @@ export var JournalMediaStore = (function() {
             // W17: a re-put of an id already cached (markLinked) keeps its URL: same
             // media, and a block may be showing or playing it; a second URL leaked.
             try {
-              if (_urlCache.has(record.id)) _touchUrl(record.id);
-              else _cacheUrl(record.id, URL.createObjectURL(record.blob));
+              if (_urlCache.has(id)) _touchUrl(id);
+              else _cacheUrl(id, URL.createObjectURL(record.blob));
             } catch (_e) { /* best-effort; degrade silently if unsupported or quota hit */ }
-            resolve(record.id);
+            resolve(id);
           });
           guardTx(store, reject);
           commitNow(store.transaction);

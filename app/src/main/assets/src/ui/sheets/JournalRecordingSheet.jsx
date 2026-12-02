@@ -293,6 +293,7 @@ export function JournalRecordingSheet({ onSave, onClose }) {
           return;
         }
         var d = Math.max(1, Math.round((durMs || 0) / 1000));
+        /** @type {Omit<import('../../stores/journal-media-store.js').MediaRecord, 'id'>} */
         var record = {
           type: 'audio',
           blob: audioBlob,
