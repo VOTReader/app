@@ -109,7 +109,8 @@ describe('BibleChapterView — Read with study notes (A02.2)', () => {
     let went = 0;
     render(at(3, { onStudyNotes: () => { went++; } }));
     const link = document.querySelector('.hero-study-link');
-    expect(link.textContent).toBe('Read with study notes \u203A');
+    expect(link.textContent).toBe('Read with study notes');   // look-4: the chevron is the kit's icon, not a typed \u203A
+    expect(link.querySelector('.ui-inline-chev')).not.toBeNull();
     link.click();
     expect(went).toBe(1);
     cleanup();

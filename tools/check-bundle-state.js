@@ -50,6 +50,7 @@ export const ALLOWED = {
   'utils/fold-accents.js': 'a Map memo of a pure per-character accent fold: each copy fills the same values',
   'utils/answers-shelves.js': 'a memo of the topic list by identity, and a subject table built once from constant data',
   'utils/answers-site.js': 'a memo of the site built from the entry list by identity: each copy builds the same site',
+  'utils/device-word.js': 'a memo of a pure read of the pointer and screen size: each copy decides the same word for the same device',
   'stores/idb-chunks.js': 'the generation counter only salts ids that also carry Date.now and Math.random, and the told-inexact set only dedupes a warning (a second copy can warn once more); d\'s copy serves thumb-store',
 };
 
