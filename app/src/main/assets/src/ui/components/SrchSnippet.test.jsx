@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 // @ts-ignore -- no node types in this tsconfig
 import { fileURLToPath } from 'node:url';
-import { SrchSnippet, firstLineShown } from './SrchSnippet.jsx';
+import { SrchSnippet, firstLineShown, leadMark } from './SrchSnippet.jsx';
 import { snippet, highlightSpans } from '../../search/snippet.js';
 
 describe('firstLineShown (the first whole line a three-line box shows)', () => {
@@ -96,6 +96,43 @@ describe('SrchSnippet (the box moves its text by whole lines)', () => {
     markLines = [1];
     const { container } = render(<SrchSnippet text={text} terms={['devil']} />);
     expect(parts(container).lines.style.marginTop).toBe('');
+  });
+
+  /* search walk item 6 (2026-12-02): "mark of the beast" on Revelation 19:20 showed "Then the beast was captured..."
+     with only "beast" marked; the phrase sat on the fifth line, out of the box. The box led with the FIRST mark. */
+  it('leads with the mark that holds the most typed words, not the first mark', () => {
+    const v = 'Then the beast was captured, and with him the false prophet who worked signs in his presence, by which he deceived those who received the mark of the beast and those who worshiped his image.';
+    const at = /** @type {Record<string, number>} */ ({ beast: 0, 'mark of the beast': 4 });
+    Element.prototype.getClientRects = function () {
+      if (this.tagName !== 'MARK') return /** @type {any} */ ([]);
+      const n = at[String(this.textContent).toLowerCase()];
+      return /** @type {any} */ (n === undefined ? [] : [{ top: 100 + n * LH + 5, bottom: 100 + n * LH + 26.5 }]);
+    };
+    const { container } = render(<SrchSnippet text={v} terms={['mark of the beast', 'mark', 'beast']} typed={['mark of the beast']} />);
+    expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['beast', 'mark of the beast']);
+    expect(parts(container).lines.style.marginTop, 'the phrase on the middle line').toBe('-4.5em');
+  });
+
+  /* search walk item 6, the probe (2026-12-03): under "Where it appears" the lines are clamped to two (app.css FA2), so
+     their box measured two lines tall, the mark on the fourth line seemed to fit, and the box never moved. */
+  it('a text clamped to two lines is measured whole, so a mark past them is brought in', () => {
+    markLines = [4];
+    Element.prototype.getBoundingClientRect = function () {
+      const height = 2 * LH;
+      return /** @type {any} */ ({ top: 100, bottom: 100 + height, left: 0, right: 300, width: 300, height });
+    };
+    const { container, rerender } = render(<SrchSnippet text={text} terms={['beast']} />);
+    const { lines } = parts(container);
+    Object.defineProperty(lines, 'scrollHeight', { configurable: true, value: 6 * LH });
+    rerender(<SrchSnippet text={text} terms={['beast']} />);
+    expect(lines.style.marginTop).toBe('-6em'); // 4 lines × 31.5 px = 126 px = 6em of a 21 px font
+  });
+
+  it('a typed word leads over a related word that comes first', () => {
+    expect(leadMark([{ words: 1, rel: true }, { words: 1, rel: false }])).toBe(1);
+    expect(leadMark([{ words: 1, rel: false }, { words: 3, rel: false }, { words: 3, rel: false }])).toBe(1);
+    expect(leadMark([{ words: 2, rel: true }, { words: 1, rel: true }])).toBe(0);
+    expect(leadMark([])).toBe(-1);
   });
 
   it('keeps its place after a re-render that found the text back at the top (Book order moves the card)', () => {

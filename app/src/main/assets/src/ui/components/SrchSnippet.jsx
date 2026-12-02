@@ -24,6 +24,22 @@ export function firstLineShown({ startMid, endMid, lineHeight, height, rows }) {
 }
 
 /**
+ * Which mark the box leads with (search walk item 6): the one holding the most typed words, so a phrase typed whole
+ * leads over a lone word of it said earlier ("mark of the beast" on Revelation 19:20 showed only "Then the beast was
+ * captured"); a typed word over a related one; the first of equals. -1 with no marks. Pure.
+ * @param {Array<{words: number, rel: boolean}>} marks @returns {number}
+ */
+export function leadMark(marks) {
+  let best = -1;
+  for (let i = 0; i < marks.length; i++) {
+    const m = marks[i];
+    const b = marks[best];
+    if (!b || (b.rel && !m.rel) || (b.rel === m.rel && m.words > b.words)) best = i;
+  }
+  return best;
+}
+
+/**
  * The words a snippet quotes: the window round the terms, or the one opening at `start`.
  * Shared with SrchCard's cardPassage, which Best Matches compares to fold a reprint (B10 2).
  * @param {any} sm window.VotSearchMini @param {string} text @param {string[]} terms
@@ -69,7 +85,11 @@ export function SrchSnippet({ text, terms, maxLen = 180, start = undefined, type
     const lines = box && /** @type {HTMLElement|null} */ (box.firstElementChild);
     if (!lines) return;
     if (box.scrollTop) box.scrollTop = 0;
-    const mark = lines.querySelector('mark');
+    const marks = [...lines.querySelectorAll('mark')];
+    const mark = marks[leadMark(marks.map((m) => ({
+      words: String(m.textContent || '').trim().split(/\s+/).length,
+      rel: m.classList.contains('search-related'),
+    })))];
     const frags = mark ? mark.getClientRects() : null;
     let shift = '';
     if (frags && frags.length) {
@@ -83,7 +103,9 @@ export function SrchSnippet({ text, terms, maxLen = 180, start = undefined, type
         startMid: (first.top + first.bottom) / 2 - at.top,
         endMid: (last.top + last.bottom) / 2 - at.top,
         lineHeight: lh,
-        height: at.height,
+        // the whole text: under "Where it appears" the lines are clamped to two until they move (app.css FA2), and
+        // their box measured only those two, so a mark past them seemed to fit and stayed hidden (search walk item 6)
+        height: Math.max(at.height, lines.scrollHeight || 0),
         rows: Math.round(box.getBoundingClientRect().height / lh),
       });
       if (line > 0 && fs > 0) shift = '-' + Number((line * lh / fs).toFixed(4)) + 'em';
