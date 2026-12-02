@@ -556,8 +556,8 @@ export function createBackupFlow(ctx) {
   const exportPersonalData = async () => {
     // Both platforms now write the v3 STREAMING container (.votbak). Web streams
     // via openExportSink + writeContainer; Android via the native chunked bridge.
-    // (The v2 buildExportPayload stays exported: rollback, and the tests make legacy
-    // backups with it for the v2 import path. Its store read is shared with v3.)
+    // (The v2 writer lives in utils/backup-v2.fixture.js since data-8: the tests make legacy backups with it
+    // for the v2 import path, and no build ships it.)
     // true once the backup file is written; false when it was cancelled or failed (the wipe dialog says which).
     const saved = PlatformBridge.isAndroid ? await _exportV3Android() : await _exportV3Web();
     return saved === true;
@@ -590,6 +590,13 @@ export function createBackupFlow(ctx) {
         for (const k of Object.keys(pre || {})) if (pre[k] !== null && pre[k] !== undefined) stores[k] = pre[k];
         return describeBackupKinds(summarizeBackupManifest({ exportVersion: 3, stores, media: [] })).concat(_mediaWords(mediaCount));
       } catch (_e) { return []; }
+    };
+    /** data-4: the result line for parts a newer build made, which no restore path writes; null when there are none. */
+    /** @param {any} parsed @returns {string|null} */
+    const _newerPartsProblem = (parsed) => {
+      let n = 0;
+      try { n = (summarizeBackupManifest(parsed).newerParts || []).length; } catch (_e) { n = 0; }
+      return n ? `${n} part${n > 1 ? 's' : ''} made by a newer version left out` : null;
     };
     /** @param {any} parsed @returns {string[]} */
     const _kindsOfFile = (parsed) => {
@@ -791,6 +798,8 @@ export function createBackupFlow(ctx) {
 
       const problems = [];
       if (importFailures > 0) problems.push(`${importFailures} error${importFailures > 1 ? 's' : ''}`);
+      const newerLine = _newerPartsProblem(parsed);
+      if (newerLine) problems.push(newerLine);
       if (skippedStores.length > 0) {
         // Review 11-26: a part skipped only because its source was is not "invalid"; it is named apart.
         const withThem = skippedStores.filter((n) => isSkippedWithSource(n, skippedStores));
@@ -953,6 +962,8 @@ export function createBackupFlow(ctx) {
       if (importFailures > 0) problems.push(`${importFailures} error${importFailures > 1 ? 's' : ''}`);
       const skipped = res.skipped.concat(skippedStores.filter((n) => res.skipped.indexOf(n) < 0));
       if (skipped.length) problems.push(`${skipped.length} section${skipped.length > 1 ? 's' : ''} left as they were (${skipped.map((n) => _STORE_WORDS[n] || n).join(', ')})`);
+      const newerLine = _newerPartsProblem(parsed);
+      if (newerLine) problems.push(newerLine);
       const integ = getIntegrity ? getIntegrity() : null;
       if (integ && integ !== 'ok' && integ !== 'absent') problems.push(integ === 'truncated' ? 'the file was cut short' : 'the file failed its integrity check');
       try {

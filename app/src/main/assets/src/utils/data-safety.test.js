@@ -348,6 +348,56 @@ describe('refuter findings (datasafe 10-05 second pass)', () => {
     expect(said).toEqual(['changing', 'changed']);
   });
 
+  /* data-rest-n2 (audit 11-23): a restore that wrote some parts and then failed said "Your data is unchanged". */
+  it('data-rest-n2: a restore cut off after a write says what it put back, never "unchanged"', async () => {
+    await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
+    const sink = memorySink();
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.now() - 86400000);
+    await DataSafety.run({ sink });
+    vi.useRealTimers();
+    await IDBAdapter.put('vot-annotations', 'v', {});
+    await IDBAdapter.put('vot-notes', 'v', {});
+    await IDBAdapter.put('vot-state', 'v', {});
+    expect(await DataSafety.run({ sink })).toBe('damaged');
+    const quota = Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
+    const realPut = IDBAdapter.put;
+    vi.spyOn(IDBAdapter, 'put').mockImplementationOnce((...a) => realPut.apply(IDBAdapter, a)).mockRejectedValue(quota);
+    expect(await DataSafety.restoreMissing({ sink, reload: vi.fn() })).toBe(false);
+    const text = document.getElementById('vot-toast-restore').textContent;
+    expect(text).not.toMatch(/unchanged/i);
+    expect(text).toBe('Restore stopped part way. Your highlights came back; the rest is as it was. Try Restore again in a moment.');
+    expect(StorageHealth.getReport().dataMissing).not.toBeNull();   // the finding stays: Restore can be tapped again
+  });
+
+  it('data-rest-n2: the words name the parts a reader knows and count the rest', async () => {
+    const { partialRestoreWords } = await import('./data-safety.js');
+    expect(partialRestoreWords(['vot-notes', 'vot-annotations', 'vot-garden-pos', 'song-votes']))
+      .toBe('Restore stopped part way. Your notes, highlights and Liked Songs and 1 other part came back; the rest is as it was. Try Restore again in a moment.');
+    expect(partialRestoreWords(['vot-garden-pos', 'vot-recent-nav'])).toBe('Restore stopped part way. 2 parts of your data came back; the rest is as it was. Try Restore again in a moment.');
+    expect(partialRestoreWords([])).toMatch(/unchanged/);
+  });
+
+  it('data-rest-n2: a snapshot holding a part this build does not know restores the rest, and leaves that part alone', async () => {
+    await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
+    const sink = memorySink();
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.now() - 86400000);
+    await DataSafety.run({ sink });
+    vi.useRealTimers();
+    // a snapshot a newer build wrote: one more part, before (so the restore meets it first) the parts this build knows
+    const [name] = [...sink.files.keys()];
+    const snap = JSON.parse(sink.files.get(name));
+    snap.stores = { 'vot-from-a-newer-build': { x: 1 }, ...snap.stores };
+    sink.files.set(name, JSON.stringify(snap));
+    await IDBAdapter.put('vot-annotations', 'v', {});
+    await IDBAdapter.put('vot-notes', 'v', {});
+    await IDBAdapter.put('vot-state', 'v', {});
+    expect(await DataSafety.run({ sink })).toBe('damaged');
+    const reload = vi.fn();
+    expect(await DataSafety.restoreMissing({ sink, reload })).toBe(true);
+    expect(reload).toHaveBeenCalled();
+    expect(Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort()).toEqual(['a1', 'a2']);
+  });
+
   it('W8: a tab whose library another tab changed restores nothing (its writes would not land)', async () => {
     await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
     const sink = memorySink();
@@ -755,6 +805,27 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       const snap = JSON.parse(sink.save.mock.calls.at(-1)[0]);
       expect(Object.keys(snap.stores['vot-annotations'])).toContain('bible:gen:1:1');
       expect(snap.summary.highlights).toBe(3);
+      expect(await DataSafety.saveLatest({ sink })).toBe('unchanged');
+    });
+
+    it('data-9: a large library is turned into JSON once per leave, and the file reads as before', async () => {
+      const sink = memorySink();
+      await healthyBoot(sink);
+      const big = Object.fromEntries(Array.from({ length: 4000 }, (_, i) => ['bible:ps:' + i + ':1', [{ id: 'b' + i, groupId: 'b' + i, kind: 'highlight', start: 0, end: 5, created: i, updated: i, text: 'x'.repeat(200) }]]));
+      byName('vot-annotations')._cache = big;
+      const real = JSON.stringify;
+      let made = 0;
+      const spy = vi.spyOn(JSON, 'stringify').mockImplementation((...a) => { const out = real(...a); made += out ? out.length : 0; return out; });
+      try {
+        expect(await DataSafety.saveLatest({ sink })).toBe('snapshotted');
+      } finally { spy.mockRestore(); }
+      const file = sink.save.mock.calls.at(-1)[0];
+      expect(file.length).toBeGreaterThan(1_000_000);
+      expect(made).toBeLessThan(file.length * 1.5);         // twice the file before data-9
+      const snap = JSON.parse(file);
+      expect(Object.keys(snap)).toEqual(['app', 'exportVersion', 'snapshot', 'exportDate', 'summary', 'data', 'media', 'stores', ...(snap.meta ? ['meta'] : [])]);
+      expect(snap.stores['vot-annotations']).toEqual(big);
+      expect(snap.summary.highlights).toBe(4000);
       expect(await DataSafety.saveLatest({ sink })).toBe('unchanged');
     });
 

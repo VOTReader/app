@@ -197,7 +197,7 @@ export function setupSettingsGlobals(overrides = {}) {
   put('JournalMediaStore', fakeStore({ allIds: () => Promise.resolve([]) }));
 
   // Backup/import plumbing — reachable only from buttons a render test never presses.
-  for (const f of ['buildExportPayload', 'applyImportPayload', 'buildV3Manifest', 'applyV3',
+  for (const f of ['applyImportPayload', 'buildV3Manifest', 'applyV3',
     'writeContainer', 'readContainer', 'isContainerMagic', 'runV3AndroidExport',
     'classifyV3ImportBegin', 'v3AndroidImportEntries', 'validateImportEnvelope',
     'validateStorePayload', 'validateMediaRecord', 'isNewerBackup']) put(f, () => {});

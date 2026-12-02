@@ -175,6 +175,15 @@ describe('Import: Merge', () => {
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
+  it('data-4: a part a newer version made is left out and named in the merge result', async () => {
+    bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify({ ...FILE, stores: { ...FILE.stores, 'vot-from-later': { a: 1 } } })], 'new.json'));
+    await run();
+    const [payload] = globalThis.applyImportPayload.mock.calls[0];
+    expect(payload.stores['vot-from-later']).toBeUndefined();
+    expect(JSON.parse(localStorage.getItem(MERGE_RESULT_KEY)).problems).toContain('1 part made by a newer version left out');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), { timeout: 8000 });
+  });
+
   it('a merge cut off mid-write leaves the restore marker (the boot guard warns) and the next boot offers Undo', async () => {
     globalThis.applyImportPayload.mockRejectedValueOnce(new Error('power cut'));
     await run();
@@ -483,6 +492,13 @@ describe('Import (web)', () => {
     await createBackupFlow(ctx).importPersonalData();
     await settle();
     expect(lastToast()).toBe('Restored, with gaps: 3 sections skipped (invalid: vot-journal; with them: vot-journal-index, vot-journal-stats). Reloading…');
+  });
+
+  it('data-4: a Replace from a backup a newer version made says what it left out', async () => {
+    bridge.pickImportFile.mockResolvedValue(await votbakFile({ ...MANIFEST, stores: { ...MANIFEST.stores, 'vot-from-later': { a: 1 }, 'vot-also-later': [1] } }));
+    await createBackupFlow(ctx).importPersonalData();
+    await settle();
+    expect(lastToast()).toBe('Restored, with gaps: 2 parts made by a newer version left out. Reloading…');
   });
 
   it('problems get reading time before the reload', async () => {

@@ -5,7 +5,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { summarizeBackupManifest, formatVerifyReport, describeBackupKinds, describeSkipped } from './backup-verify.js';
-import { buildV3Manifest, buildExportPayload, readsStoresBlock } from './backup.js';
+import { buildV3Manifest, readsStoresBlock } from './backup.js';
+import { buildExportPayload } from './backup-v2.fixture.js';
 import { writeContainer, readContainer } from './backup-container.js';
 import { formatBytes } from './format-bytes.js';
 
@@ -630,3 +631,18 @@ describe('a store the restore will skip is a visible warning, not a quiet dash',
     expect(s.skippedStores).toEqual(['vot-bookmarks']);
   });
 });
+
+/* data-4: parts a newer build wrote are named as such and counted nowhere else (the restore writes none of them). */
+describe('summarizeBackupManifest: parts a newer build made', () => {
+  it('lists the parts this build cannot read and counts none of their records', () => {
+    const s = summarizeBackupManifest({ app: 'VOTReader', exportVersion: 3, data: {}, media: [],
+      stores: { 'vot-notes': { n1: { groupId: 'n1' } }, 'vot-welcomed': true, 'vot-from-later': { a: 1, b: 2 }, 'vot-also-later': [1, 2, 3] } });
+    expect(s.newerParts).toEqual(['vot-also-later', 'vot-from-later']);
+    const known = summarizeBackupManifest({ app: 'VOTReader', exportVersion: 3, data: {}, media: [],
+      stores: { 'vot-notes': { n1: { groupId: 'n1' } }, 'vot-welcomed': true } });
+    expect([s.records, s.storeCount]).toEqual([known.records, known.storeCount]);
+    expect(s.skippedStores).toEqual([]);
+    expect(summarizeBackupManifest({ app: 'VOTReader', exportVersion: 3, data: {}, media: [], stores: { 'vot-notes': {} } }).newerParts).toEqual([]);
+  });
+});
+

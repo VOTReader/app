@@ -476,6 +476,20 @@ export function RestoreSkipNote({ s, here = null }) {
 }
 
 /**
+ * data-4: the restore confirm's line when a newer build made parts of this backup: this build has no place for them,
+ * so the restore leaves them out, Merge or Replace. Nothing when the summary names no such part.
+ * @param {{ s: any }} props
+ */
+export function RestoreNewerNote({ s }) {
+  const n = Array.isArray(s && s.newerParts) ? s.newerParts.length : 0;
+  if (!n) return null;
+  const text = n === 1
+    ? 'Made by a newer version of VOTReader: 1 part of this backup cannot be read here, so it is left out. Nothing on this phone changes for it.'
+    : `Made by a newer version of VOTReader: ${n} parts of this backup cannot be read here, so they are left out. Nothing on this phone changes for them.`;
+  return <p className="ws3-sheet-text ws3-skip-note">{deviceCopy(text)}</p>;
+}
+
+/**
  * intuit-fix #45: the restore confirm's line naming the other kinds the backup replaces (settings and tabs, history,
  * the streak, Listen, the Garden, tips), from the summary's alsoReplaced; nothing when there are none.
  * @param {{ s: any }} props
@@ -1837,6 +1851,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <>
               <BackupCounts s={importConfirm.summary} here={importConfirm.here || null} />
               <RestoreSkipNote s={importConfirm.summary} here={importConfirm.here || null} />
+              <RestoreNewerNote s={importConfirm.summary} />
               {importStep === 'replace' ? (
                 <>
                   <RestoreAlsoNote s={importConfirm.summary} />

@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
-import { RestoreSkipNote } from './SettingsScreen.jsx';
+import { RestoreSkipNote, RestoreNewerNote } from './SettingsScreen.jsx';
 import { setupSettingsGlobals, teardownSettingsGlobals, renderSettings } from './settings-harness.jsx';
 import { summarizeBackupManifest, formatVerifyReport, describeBackupKinds } from '../../utils/backup-verify.js';
 
@@ -86,5 +86,32 @@ describe('the restore sheet carries the line under the counts', () => {
     expect(s.textContent).toContain('Restoring overwrites');
     expect(s.textContent).not.toContain('skipped');
     expect(s.textContent).not.toContain("can't read the skipped kinds");
+    expect(s.textContent).not.toContain('newer version');
+  });
+
+  it('data-4: a part this build cannot read is named before the choice, Merge or Replace', async () => {
+    const applySpy = open({ stores: { 'vot-notes': { n1: { groupId: 'n1' } }, 'vot-from-later': { a: 1 } } });
+    const s = await sheet();
+    expect(screen.getByRole('button', { name: 'Merge' })).toBeTruthy();
+    expect(s.textContent).toContain('Made by a newer version of VOTReader: 1 part of this backup cannot be read here');
+    fireEvent.click(screen.getByText('Replace'));
+    expect(s.textContent).toContain('Made by a newer version of VOTReader: 1 part of this backup cannot be read here');
+    expect(applySpy).not.toHaveBeenCalled();
+  });
+});
+
+/* data-4 (audit 11-23): a backup a newer build made carries parts this build has no place for; they were left out
+   without a word and the restore still said "Import complete". The sheet now says so before the choice. */
+describe('data-4: a backup made by a newer version', () => {
+  const sum = (stores) => summarizeBackupManifest({ exportVersion: 3, data: {}, stores, media: [] });
+  const NEWER = 'Made by a newer version of VOTReader: 2 parts of this backup cannot be read here, so they are left out. Nothing on this phone changes for them.';
+  it('says how many parts cannot be read here, in these words', () => {
+    const { container } = render(<RestoreNewerNote s={sum({ 'vot-notes': {}, 'vot-from-later': { a: 1 }, 'vot-also-later': [1] })} />);
+    expect(container.textContent).toBe(NEWER);
+    cleanup();
+    expect(render(<RestoreNewerNote s={sum({ 'vot-notes': {}, 'vot-from-later': { a: 1 } })} />).container.textContent).toMatch(/^Made by a newer version of VOTReader: 1 part of this backup cannot be read here, so it is left out\. Nothing on this phone changes for it\.$/);
+  });
+  it('nothing for a backup this build can read whole', () => {
+    expect(render(<RestoreNewerNote s={sum({ 'vot-notes': {}, 'vot-welcomed': true })} />).container.innerHTML).toBe('');
   });
 });

@@ -13,7 +13,7 @@
 
 import { formatBytes } from './format-bytes.js';
 import { countStoreRecords, readsStoresBlock } from './backup.js';
-import { validateStorePayload } from './import-validators.js';
+import { validateStorePayload, isKnownBackupPart } from './import-validators.js';
 import { storesSkippedWith, isSkippedWithSource } from './backup-related.js';
 import { deviceCopy } from './device-word.js';
 
@@ -87,10 +87,15 @@ export function summarizeBackupManifest(manifest) {
   const exportVersion = (manifest && manifest.exportVersion !== undefined) ? manifest.exportVersion : 1;
   /** Stores the restore would skip (validateStorePayload refuses them, or their v1 string does not parse). */
   /** @type {Set<string>} */ const skippedStores = new Set();
+  /** data-4: parts of the stores block a newer build wrote; the restore has no place for them and writes none. */
+  /** @type {string[]} */ const newerParts = [];
   /** @type {Record<string, any> | null} */
   let stores = null;
   if (readsStoresBlock(manifest)) {
-    /** @type {Record<string, any>} */ const block = isMap(manifest.stores) ? manifest.stores : {};
+    /** @type {Record<string, any>} */ const all = isMap(manifest.stores) ? manifest.stores : {};
+    /** @type {Record<string, any>} */ const block = {};
+    for (const k of Object.keys(all)) { if (isKnownBackupPart(k)) block[k] = all[k]; else newerParts.push(k); }
+    newerParts.sort();
     for (const k of Object.keys(block)) if (validateStorePayload(k, block[k]).length) skippedStores.add(k);
     // As the restore: a part computed from a skipped part is skipped with it (backup-related.js).
     for (const k of storesSkippedWith([...skippedStores], (n) => n in block)) skippedStores.add(k);
@@ -208,6 +213,7 @@ export function summarizeBackupManifest(manifest) {
     absent,
     skipped,
     skippedStores: [...skippedStores],
+    newerParts,
     unknown,
     alsoReplaced,
   };

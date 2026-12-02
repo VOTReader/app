@@ -26,7 +26,8 @@ import { Blob as NodeBlob } from 'node:buffer';
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-import { buildExportPayload, applyImportPayload, buildV3Manifest, applyV3 } from './backup.js';
+import { applyImportPayload, buildV3Manifest, applyV3 } from './backup.js';
+import { buildExportPayload } from './backup-v2.fixture.js';
 import { writeContainer, readContainer } from './backup-container.js';
 import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup } from './import-validators.js';
 

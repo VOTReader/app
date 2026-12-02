@@ -82,6 +82,7 @@ import { announceLibraryChange, heldByOtherTab } from './other-tabs.js';
 import { withBackupLockWithin } from './backup-lock.js';
 import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
 import { deviceCopy } from './device-word.js';
+import { storeLabel } from './store-labels.js';
 
 /** Set (localStorage) by an import or Clear All just before its reload: the next boot's
  *  smaller library is the reader's own doing, so it is not compared. In LS_SKIP_LIST.
@@ -268,7 +269,18 @@ const dayOf = (ms) => new Date(ms).toDateString();
 
 /** The snapshot manifest. @param {Record<string, any>} stores @param {ReturnType<typeof summarize>} summary @param {number} ms @param {any} [meta] Liked Songs (data-rest-n1) */
 function snapshotJson(stores, summary, ms, meta) {
-  return JSON.stringify(Object.assign({ app: 'VOTReader', exportVersion: 3, snapshot: true, exportDate: new Date(ms).toISOString(), summary, data: {}, media: [], stores }, meta ? { meta } : {}));
+  return snapshotJsonOf(JSON.stringify(stores), summary, ms, meta ? JSON.stringify(meta) : '');
+}
+
+/**
+ * data-9: the same manifest, byte for byte, from the stores and meta already turned into JSON: the leave-page save
+ * turns the whole library into JSON once for its "same as last time" check and builds the file around that string,
+ * not a second JSON.stringify of every store (a large library on a budget phone, at every leave).
+ * @param {string} storesJson @param {ReturnType<typeof summarize>} summary @param {number} ms @param {string} metaJson '' when none
+ */
+function snapshotJsonOf(storesJson, summary, ms, metaJson) {
+  const head = JSON.stringify({ app: 'VOTReader', exportVersion: 3, snapshot: true, exportDate: new Date(ms).toISOString(), summary, data: {}, media: [] });
+  return head.slice(0, -1) + ',"stores":' + storesJson + (metaJson ? ',"meta":' + metaJson : '') + '}';
 }
 
 /** What the database told this boot, for the data-health line. */
@@ -575,9 +587,11 @@ async function _saveLatest(opts) {
       return 'damaged';
     }
     const meta = await _collectMeta();
-    const storesJson = _withMeta(JSON.stringify(stores), meta);
+    const onlyStores = JSON.stringify(stores);
+    const metaJson = meta ? JSON.stringify(meta) : '';
+    const storesJson = onlyStores + metaJson;        // as _withMeta, without turning the library into JSON again
     if (storesJson === _lastStoresJson) return 'unchanged';
-    const json = snapshotJson(stores, summary, now(), meta);
+    const json = snapshotJsonOf(onlyStores, summary, now(), metaJson);
     if (json.length > _maxSnapshotBytes) { _tooBig(json.length); return 'failed'; }
     if (_cleared || isStoreWriteFenced()) return 'off';
     if (!(await sink.save(json))) return 'failed';
@@ -845,6 +859,26 @@ export async function restoreMissing(opts) {
 }
 
 /**
+ * data-rest-n2: the toast of a restore that stopped on a failed write, by what it had put back by then. Parts with no
+ * name a reader knows are counted, not named.
+ * @param {readonly string[]} written @returns {string}
+ */
+export function partialRestoreWords(written) {
+  if (!written.length) return 'Could not restore just now. Your data is unchanged; try again in a moment.';
+  /** @type {string[]} */ const named = [];
+  let others = 0;
+  for (const name of written) {
+    const w = name === 'song-votes' ? 'Liked Songs' : storeLabel(name);
+    if (w === name) others += 1; else if (named.indexOf(w) < 0) named.push(w);
+  }
+  const what = named.length
+    ? 'Your ' + (named.length < 2 ? named[0] : named.slice(0, -1).join(', ') + ' and ' + named[named.length - 1])
+      + (others ? ' and ' + others + ' other part' + (others === 1 ? '' : 's') : '') + ' came back'
+    : others + ' part' + (others === 1 ? '' : 's') + ' of your data came back';
+  return 'Restore stopped part way. ' + what + '; the rest is as it was. Try Restore again in a moment.';
+}
+
+/**
  * restoreMissing's writes, under the backup lock.
  * @param {any} sink @param {any} missing @param {any} snap
  * @param {{ reload?: () => void, auto?: boolean }} [opts]
@@ -861,19 +895,23 @@ async function _restoreLocked(sink, missing, snap, opts) {
   // W8: the other open tabs hold their saves from here (their old copy would land on the restore).
   const op = announceLibraryChange('changing');
   let wrote = false;
+  /** @type {string[]} */ const written = [];   // data-rest-n2: what a restore cut off part way had put back
   try {
     await Promise.all(registeredStores().map((s) => (typeof s.whenSaved === 'function' ? s.whenSaved() : true)));
     const live = await collectStores();
     const wiped = isWiped(summarize(live));
     const unreadable = _unreadableNames();
+    // data-rest-n2: a part this build does not know (a snapshot a newer build wrote) has no place to go here: its write
+    // threw and took the whole restore with it. It is left alone; the parts this build knows come back.
+    const known = new Set(registeredStores().map((s) => s._idbStoreName).filter(Boolean));
     for (const name of Object.keys(snap.stores)) {
       // data-3: a store whose record is broken is left as it is (putting a copy over it is the reader's call).
-      if (SKIP_STORES.has(name) || unreadable.has(name)) continue;
+      if (SKIP_STORES.has(name) || unreadable.has(name) || !known.has(name)) continue;
       const merged = mergeForRestore(name, live[name], snap.stores[name], { wiped });
-      if (merged !== live[name]) { await IDBAdapter.put(name, 'v', merged); wrote = true; _syncShim(name, merged); }
+      if (merged !== live[name]) { await IDBAdapter.put(name, 'v', merged); wrote = true; written.push(name); _syncShim(name, merged); }
     }
     // data-rest-n1: Liked Songs come back too, merged (a vote is never taken away).
-    if (snap.meta && await applyBackupMeta(IDBAdapter, snap.meta)) wrote = true;
+    if (snap.meta && await applyBackupMeta(IDBAdapter, snap.meta)) { wrote = true; written.push('song-votes'); }
   } catch (e) {
     // Nothing reloads: lift the fence and the freeze so this session keeps saving
     // (an edit the fence held is saved now), and say so. The finding stays up.
@@ -883,7 +921,7 @@ async function _restoreLocked(sink, missing, snap, opts) {
     if (typeof w.__freezePersistState === 'function') w.__freezePersistState(false);
     DiagnosticLog.warn('data-health', 'restore from ' + missing.name + ' failed: ' + ((e && /** @type {any} */ (e).name) || e));
     try {
-      showToast({ id: 'vot-toast-restore', className: 'vot-toast', text: 'Could not restore just now. Your data is unchanged; try again in a moment.', durationMs: 5000 });
+      showToast({ id: 'vot-toast-restore', className: 'vot-toast', text: partialRestoreWords(written), durationMs: wrote ? 8000 : 5000 });
     } catch (_e) { /* no document */ }
     return false;
   }

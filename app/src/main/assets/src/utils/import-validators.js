@@ -93,6 +93,19 @@ const STORE_SHAPES = {
   'vot-journal-notebooks': 'listObject',
 };
 
+// The flag stores a backup carries (backup-flow.js _flagStores): restored with set()/clear(), no shape to check.
+const FLAG_PARTS = ['vot-welcomed', 'vot-about-seen', 'vot-garden-warning-acked', 'vot-ann-hint-dismissed', 'vot-tour-done'];
+
+/**
+ * data-4: whether this build has a place for a part of a backup's stores block. A part it has none for was written
+ * by a newer build (no store has ever been retired), and the restore leaves it out.
+ * @param {string} name
+ * @returns {boolean}
+ */
+export function isKnownBackupPart(name) {
+  return Object.prototype.hasOwnProperty.call(STORE_SHAPES, name) || FLAG_PARTS.indexOf(name) >= 0;
+}
+
 /**
  * Validate one store's import payload against its expected top-level shape.
  * Unknown store names return [] (tolerated — forward-compat with newer

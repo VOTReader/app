@@ -87,7 +87,7 @@ import { renderTextWithScripRefs } from '../utils/render-text.jsx';
 import { segmentRenderText, segmentsDomText } from '../utils/segment-dom-text.js';
 import { formatBDomText, formatBOffsetMap } from '../utils/format-b-dom-text.js';
 import { srchGroupKey, srchSortCanonical, SRCH_CANONICAL_BOOK_IDS, SRCH_CANONICAL_BOOK_INDEX } from '../utils/search.js';
-import { buildExportPayload, applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock } from '../utils/backup.js';
+import { applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock } from '../utils/backup.js';
 import { countTextWords, countItemWords, readingMinutes } from '../utils/word-count.js';
 import { writeContainer, readContainer, isContainerMagic } from '../utils/backup-container.js';
 import { runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries } from '../utils/backup-android.js';
@@ -340,7 +340,7 @@ Object.assign(window, {
   formatBDomText, formatBOffsetMap,
   srchGroupKey, srchSortCanonical,
   SRCH_CANONICAL_BOOK_IDS, SRCH_CANONICAL_BOOK_INDEX,
-  buildExportPayload, applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock,
+  applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock,
   countTextWords, countItemWords, readingMinutes,
   writeContainer, readContainer, isContainerMagic,
   runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries,

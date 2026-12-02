@@ -29,9 +29,10 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import {
-  blobToBase64, base64ToBlob, buildExportPayload, applyImportPayload,
+  base64ToBlob, applyImportPayload,
   buildV3Manifest, applyV3, verifyImportCounts, COUNTS_VERSION, DEFAULT_MEDIA_LIMIT_BYTES, formatImportSpaceWarning,
 } from './backup.js';
+import { blobToBase64, buildExportPayload } from './backup-v2.fixture.js';
 import { writeContainer, readContainer } from './backup-container.js';
 import { summarizeBackupManifest, formatVerifyReport } from './backup-verify.js';
 import { renderHook } from '@testing-library/react';

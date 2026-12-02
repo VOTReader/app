@@ -41,7 +41,7 @@ export const DEFAULT_MEDIA_LIMIT_BYTES = 100 * 1024 * 1024;
 /** localStorage keys carried verbatim in the payload's `data` block
  *  (the boot-shim StateStore mirror; a V1 client restores theme +
  *  fontStyle from this). */
-const DEFAULT_DATA_LS_KEYS = ['vot-state'];
+export const DEFAULT_DATA_LS_KEYS = ['vot-state'];
 
 /** The rule a payload's `counts` block was written with, stamped on it as
  *  `countsVersion` so an import recounts each file by its own writer's rule.
@@ -91,30 +91,6 @@ function _countsV1(value) {
 }
 
 /**
- * Encode a Blob to base64 by streaming it in small chunks — never
- * loads the whole blob into a single string via FileReader, which would
- * OOM on >1 MB media on budget devices (see CLAUDE.md rule 5). 8192 is
- * below the String.fromCharCode.apply argument-count limit on every
- * engine we target (chrome108+).
- * @param {Blob} blob
- * @returns {Promise<string>}
- */
-export async function blobToBase64(blob) {
-  const CHUNK = 8192;
-  const reader = blob.stream().getReader();
-  let binary = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    for (let i = 0; i < value.length; i += CHUNK) {
-      const slice = value.subarray(i, Math.min(i + CHUNK, value.length));
-      binary += String.fromCharCode.apply(null, /** @type {any} */ (slice));
-    }
-  }
-  return btoa(binary);
-}
-
-/**
  * Decode a base64 string to a Blob. Caller owns the lifetime.
  * @param {string} b64
  * @param {string} [mime]
@@ -140,7 +116,7 @@ export function base64ToBlob(b64, mime) {
  * bytes (quota + usage) or nulls if the API is unavailable / throws.
  * @returns {Promise<{ quota: number | null, usage: number | null }>}
  */
-async function _defaultStorageEstimate() {
+export async function _defaultStorageEstimate() {
   try {
     if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.estimate === 'function') {
       const est = await navigator.storage.estimate();
@@ -229,7 +205,7 @@ function _unloadedStores(storesMap, flagMap) {
  * @param {string[]} dataLsKeys  the localStorage keys carried as `data` (the boot shim)
  * @returns {Promise<{ staleProblems: string[], exportProblems: string[], data: Record<string, string>, stores: Record<string, any>, meta: Record<string, any> | null, unreadable: string[] }>}
  */
-async function _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys) {
+export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys) {
   const staleProblems = _unloadedStores(storesMap, flagMap);
 
   const _saveNames = [...Object.keys(storesMap), ...Object.keys(flagMap)];
@@ -282,124 +258,23 @@ async function _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKey
 }
 
 /**
- * Read every store + flag + media blob into a V2 backup payload. Reads
- * stores STRAIGHT FROM IDB (the durable truth), not the in-memory cache.
- *
- * Fails LOUD (U6): if ANY store read or the media loop THROWS, returns
- * `{ ok:false, reason:'read-failure', problems }` instead of a
- * silently-incomplete-but-valid-looking payload — the caller must abort,
- * never write a half backup. Media over the limit returns
- * `{ ok:false, reason:'media-limit' }`.
- *
- * Loud, but never empty. A store whose write did not land (`whenSaved()`
- * false — the bounded write-retry exhausted or is still outstanding) and a
- * store still 'pending'/'degraded' are BOTH still exported: the IDB read
- * behind them succeeds and returns the durable truth, so the payload comes
- * back with `ok:true` and their names in `problems`, and the caller says
- * "Backup saved — 1 recent change may be missing" instead of "Backup saved."
- * Withholding the file here would be worse than a stale byte: a failed IDB
- * put is exactly what raises StorageHealthBanner's non-dismissable "Export
- * your data now", `_lastWrite` stays rejected until a later put SUCCEEDS, and
- * puts are failing because the disk is full — so an abort makes export/import,
- * the ONLY backup in this app, deterministically unavailable in the one state
- * the app itself calls an emergency, with "please try again" that cannot work.
- * A read that threw is different and still aborts: there the bytes really are
- * missing (Verifier, storage-backup-2 follow-up, 2026-09-04).
- *
- * @param {BuildExportCtx} ctx
- * @returns {Promise<BuildExportResult>}
- */
-export async function buildExportPayload(ctx) {
-  const {
-    storesMap, flagMap, idbAdapter, mediaStore,
-    diagnosticLog = [],
-    mediaLimitBytes = DEFAULT_MEDIA_LIMIT_BYTES,
-    dataLsKeys = DEFAULT_DATA_LS_KEYS,
-    nowIso = () => new Date().toISOString(),
-    storageEstimate = _defaultStorageEstimate,
-  } = ctx;
-
-  // (a) data (the LS boot-shim; V1 clients reading this file see just theme +
-  // fontStyle restored, an intentional limitation) and (b) every store, read
-  // straight from IDB after the durability barrier: _collectStoresForExport.
-  const { staleProblems, exportProblems, data, stores, meta, unreadable } = await _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys);
-
-  // (c) media: encode JournalMediaStore blobs as base64.
-  /** @type {Record<string, any>} */
-  const media = {};
-  let totalMediaBytes = 0;
-  try {
-    const ids = await mediaStore.allIds();
-    for (const id of ids) {
-      const rec = await mediaStore.get(id);
-      if (!rec || !rec.blob) continue;
-      totalMediaBytes += rec.blob.size || 0;
-      if (totalMediaBytes > mediaLimitBytes) {
-        return { ok: false, reason: 'media-limit' };
-      }
-      const b64 = await blobToBase64(rec.blob);
-      media[id] = {
-        type: rec.type, mime: rec.mime, size: rec.size,
-        width: rec.width, height: rec.height, duration: rec.duration,
-        created: rec.created,
-        data: b64,
-      };
-    }
-  } catch (e) {
-    backupWarn('media export failed', e);
-    exportProblems.push('journal media');
-  }
-
-  // W2.5 — storageQuota + storageUsed diagnostic fields (raw bytes).
-  const { quota: storageQuota, usage: storageUsed } = await storageEstimate();
-
-  // Abort loudly on any read failure rather than write a misleading,
-  // incomplete-but-valid-looking backup file (U6).
-  if (exportProblems.length) {
-    return { ok: false, reason: 'read-failure', problems: exportProblems };
-  }
-
-  // Integrity manifest: per-store record count + media count, so an
-  // import can verify the round-trip captured everything (U14 check).
-  /** @type {Record<string, number>} */
-  const counts = { _media: Object.keys(media).length };
-  for (const name of Object.keys(stores)) counts[name] = countStoreRecords(stores[name]);
-
-  const payload = {
-    app: 'VOTReader',
-    exportVersion: 2,
-    exportDate: nowIso(),
-    diagnosticLog: diagnosticLog,
-    storageQuota: storageQuota,
-    storageUsed: storageUsed,
-    countsVersion: COUNTS_VERSION,
-    counts: counts,
-    data: data,
-    stores: stores,
-    media: media,
-  };
-  if (meta) /** @type {any} */ (payload).meta = meta;
-  return { ok: true, payload, problems: staleProblems, unreadable };
-}
-
-/**
  * Build a v3 streaming-export MANIFEST + the ordered media blob list
- * (BACKUP-STREAMING-PLAN.txt). Unlike buildExportPayload (v2), media is NOT
+ * (BACKUP-STREAMING-PLAN.txt). Unlike the v2 writer (backup-v2.fixture.js), media is NOT
  * base64-inlined: the manifest carries per-blob METADATA only, and the blobs are
  * returned separately for the container codec (writeContainer) to stream as raw
  * frames — so peak memory is the (small) store data + one blob at a time, which
  * is what makes GB-scale export safe.
  *
- * Same loud-abort contract as buildExportPayload (U6): any store/media read
+ * Same loud-abort contract as the v2 writer had (U6): any store/media read
  * failure returns { ok:false, reason:'read-failure', problems } so the caller
  * never writes a silently-incomplete backup. And the same never-empty rule: a
  * store still 'pending'/'degraded', or whose write did not land, still exports
- * and comes back on `problems` with `ok:true` (see buildExportPayload's doc for
+ * and comes back on `problems` with `ok:true` (see the v2 writer's doc in backup-v2.fixture.js for
  * why refusing there would strand the reader). The two share `_unloadedStores`
  * + the whenSaved-capture and the whole store read (_collectStoresForExport).
  *
  * The flush + store/data read is _collectStoresForExport, shared with
- * buildExportPayload (the P5 fold, BACKUP-STREAMING-PLAN.txt; v15-code-health-07):
+ * the v2 writer in backup-v2.fixture.js (the P5 fold, BACKUP-STREAMING-PLAN.txt; v15-code-health-07):
  * only the media half differs.
  *
  * @param {BuildExportCtx} ctx
@@ -840,7 +715,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
     // S5: aggregate decoded-byte guard. validateMediaRecord caps EACH record
     // (100 MB), but a hand-edited backup can carry many sub-cap records that sum
     // to GBs; our own export refuses a backup whose TOTAL decoded media exceeds
-    // DEFAULT_MEDIA_LIMIT_BYTES (buildExportPayload :196), so anything past that
+    // DEFAULT_MEDIA_LIMIT_BYTES (the v2 writer's media guard), so anything past that
     // isn't a backup we produced. Stop decoding once the running total would
     // exceed the cap so the base64->Blob decode can't OOM a budget device. (The
     // raw import FILE is also size-capped upstream — platform-bridge /

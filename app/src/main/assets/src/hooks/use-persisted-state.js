@@ -54,7 +54,7 @@
      4. The initial mount write stays immediate (unchanged boot
         semantics: during pre-hydration 'pending', StateStore.set
         simply queues the op for rebase).
-     5. EXPORT-TAP RACE CLOSER: buildV3Manifest / buildExportPayload
+     5. EXPORT-TAP RACE CLOSER: buildV3Manifest
         read vot-state STRAIGHT FROM IDB after a whenSaved() barrier —
         but a union sitting in this debounce window has NOT initiated a
         StateStore.set, so whenSaved() has nothing to await and the
@@ -401,7 +401,7 @@ export function usePersistedState({
     flushRef.current = flush;
     // Contract 5: publish the SAME flush for the export path (see header).
     // SettingsScreen calls window.__flushPersistState() synchronously before
-    // buildV3Manifest / buildExportPayload, so a union still inside the
+    // buildV3Manifest, so a union still inside the
     // debounce window is written BEFORE the manifest's whenSaved() barrier
     // + IDB read. Registered (not stubbed in vitest.setup) because this hook
     // is the sole owner; callers guard with typeof === 'function'.
