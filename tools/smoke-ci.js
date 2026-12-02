@@ -38,6 +38,7 @@ import { resolve, dirname, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer';
 import { fixLine, failureReport } from './e2e-walk-lib.mjs';
+import { FLOOR_CHROME, NEWER_THAN_FLOOR, applyFloorShim } from './floor-shim.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const assetsDir = resolve(root, 'app/src/main/assets');
@@ -332,6 +333,9 @@ export function smokeFixes(report) {
   if (!report || report.ok) return [];
   const out = [];
   const screens = Array.isArray(report.screens) ? report.screens : [];
+  if (report.floor && !report.floor.ok) {
+    out.push(fixLine(`at the chrome${FLOOR_CHROME} floor the app threw (report.floor): code reached for a built-in newer than the floor (tools/floor-shim.js lists them); guard it (typeof x === 'function' ? x(...) : fallback) or write it without`));
+  }
   for (const s of screens.filter((x) => x.crashed)) {
     out.push(fixLine(`screen "${s.name}" crashed on open (${String(s.detail || '').slice(0, 80)}): the component it draws threw; its error is in the report and pageerrors above`));
   }
@@ -398,6 +402,58 @@ export function foldConsoleErrors(report, consoleErrors) {
 // are retried by main(). A RETURNED report is authoritative (pass OR genuine fail)
 // and is never retried. The browser is always closed before returning/throwing so
 // a wedged attempt can't leak a Chrome process into the next one.
+/**
+ * pipeline-8: the app at its browser floor. A fresh context removes every built-in newer than the build's chrome108
+ * floor (tools/floor-shim.js) before the first script runs, then boots, loads the corpora and runs the same render
+ * walk. Anything that reaches for a removed built-in without a fallback throws there: a page error, a console
+ * error or a crashed screen fails the leg.
+ * @returns {Promise<{ ok: boolean, removed: number, pageErrors: string[], consoleErrors: any[], crashed: string[], error?: string }>}
+ */
+async function auditFloor(browser, url) {
+  const ctx = await browser.createBrowserContext();
+  try {
+    const page = await ctx.newPage();
+    await page.setViewport({ width: 412, height: 915 });
+    page.setDefaultTimeout(30000);
+    const pageErrors = [];
+    const consoleErrors = [];
+    const appOrigin = new URL(url).origin;
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+    page.on('console', (m) => {
+      const loc = m.location() || {};
+      const msg = { type: m.type(), text: m.text(), url: loc.url || '' };
+      if (isAppConsoleError(msg, appOrigin)) consoleErrors.push(msg);
+    });
+    await page.evaluateOnNewDocument(applyFloorShim, NEWER_THAN_FLOOR.map(([p]) => p));
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => { const r = document.getElementById('root'); return !!r && r.children.length > 0; }, { timeout: 30000 });
+    const removed = await page.evaluate(() => (window.__floorGone || []).length);
+    await page.evaluate(async () => {
+      const loaders = ['__loadBibleCorpus', '__loadMatthewCorpus', '__loadVotCorpus', '__loadAnswersCorpus'];
+      await Promise.all(loaders.map((n) => (typeof window[n] === 'function' ? window[n]() : null)));
+    });
+    await page.evaluate(smokeSrc);
+    const walk = await page.evaluate(() => window.votSmoke());
+    const crashed = ((walk && walk.screens) || []).filter((s) => s && s.crashed).map((s) => s.name);
+    return { ok: !pageErrors.length && !consoleErrors.length && !crashed.length && removed > 0, removed, pageErrors, consoleErrors, crashed };
+  } finally {
+    try { await ctx.close(); } catch { /* wedged context: the browser closes it */ }
+  }
+}
+
+/** Fold the floor leg into the verdict (pipeline-8). */
+export function foldFloor(report, floor) {
+  report.floor = floor;
+  if (floor && floor.ok) { report.summary += ` | floor chrome${FLOOR_CHROME} ok (${floor.removed} newer built-ins removed)`; return report; }
+  report.ok = false;
+  const why = !floor ? 'did not run'
+    : floor.error ? floor.error
+      : floor.removed === 0 ? 'the shim removed nothing (the leg proved nothing)'
+        : [...(floor.pageErrors || []), ...(floor.consoleErrors || []).map((m) => m.text), ...(floor.crashed || []).map((n) => 'crashed: ' + n)].slice(0, 3).join(' / ');
+  report.summary += ` | FLOOR chrome${FLOOR_CHROME} FAIL: ${why}`;
+  return report;
+}
+
 async function runAttempt(url) {
   let browser;
   try {
@@ -490,6 +546,13 @@ async function runAttempt(url) {
       sharedLink = { ok: false, error: (error && error.message) || String(error) };
     }
     foldSharedLink(report, sharedLink);
+    let floor;
+    try {
+      floor = await auditFloor(browser, url);
+    } catch (error) {
+      floor = { ok: false, removed: 0, pageErrors: [], consoleErrors: [], crashed: [], error: (error && error.message) || String(error) };
+    }
+    foldFloor(report, floor);
     return { report, pageErrors, consoleErrors };
   } finally {
     if (browser) { try { await browser.close(); } catch { /* wedged browser — ignore */ } }
