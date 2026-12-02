@@ -75,24 +75,30 @@ export function relatedWordsFor(parsed, parsedTerms, synMap, synonymsOn) {
   return out;
 }
 
-/* Of the related words, the ones some result holds (a word the search looked for and found nowhere is not
-   "matching"). A result's own matched terms (the engine's `terms`) say it at no cost; a result that carries none
-   (one found by meaning) is read, whole-word and case-blind, the first RELATED_SCAN of them only. Pure. */
+/* Of the related words, the ones that brought in a result the typed words did not find (search walk item 5: "Also
+   matching heathen and pagan" stood over 1,484 results the related words moved by six). Only the first RELATED_SCAN
+   results count, the ones a reader looks at. A result's own matched terms (the engine's `terms`) say it at no cost:
+   any term that is not a related word is a typed word or its form. A result that carries none (one found by meaning)
+   is read, case-blind: a typed word at a word start means the typed words found it. Pure. */
 const RELATED_SCAN = 30;
-/** @param {string[]} words @param {any[]} results @returns {string[]} */
-export function relatedWordsFound(words, results) {
+const escRe = (/** @type {string} */ w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** @param {string[]} words @param {any[]} results @param {string[]} [typed] the words typed @returns {string[]} */
+export function relatedWordsFound(words, results, typed = []) {
   if (!words.length || !results.length) return [];
+  const rel = new Set(words);
   const found = new Set();
-  const bare = [];
-  for (const e of results) {
+  const typedRe = typed.filter((t) => !rel.has(t)).map((t) => new RegExp('(^|[^\\p{L}\\p{N}])' + escRe(t), 'iu'));
+  const wordRe = new Map(words.map((w) => [w, new RegExp('(^|[^\\p{L}\\p{N}])' + escRe(w) + '(?![\\p{L}\\p{N}])', 'iu')]));
+  for (const e of results.slice(0, RELATED_SCAN)) {
     if (!e || !e.doc) continue;
-    if (Array.isArray(e.terms) && e.terms.length) { for (const t of e.terms) found.add(String(t).toLowerCase()); } else if (bare.length < RELATED_SCAN) bare.push(e.doc);
-  }
-  const left = new Map(words.filter((w) => !found.has(w)).map((w) => [w, new RegExp('(^|[^\\p{L}\\p{N}])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu')]));
-  for (const d of bare) {
-    if (!left.size) break;
-    const text = (d.title || '') + '\n' + (d.text || '');
-    for (const [w, re] of left) if (re.test(text)) { found.add(w); left.delete(w); }
+    if (Array.isArray(e.terms) && e.terms.length) {
+      const ts = e.terms.map((t) => String(t).toLowerCase());
+      if (ts.every((t) => rel.has(t))) for (const t of ts) found.add(t);
+      continue;
+    }
+    const text = (e.doc.title || '') + '\n' + (e.doc.text || '');
+    if (typedRe.some((re) => re.test(text))) continue;
+    for (const [w, re] of wordRe) if (!found.has(w) && re.test(text)) found.add(w);
   }
   return words.filter((w) => found.has(w));
 }
@@ -718,7 +724,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   /* SAY WHEN SYNONYMS ARE MATCHING (search200 audit 145, mockups/audit-ui/synonyms-line.png A). Synonym search is on by
      default and said nothing: "trust" came marked under "faith" with no word why. A grey line under the count names
      the related words the results hold, with Turn off; turned off here, it says so for this query, with Turn on. */
-  const relatedShown = React.useMemo(() => relatedWordsFound(state.related || [], state.results), [state.related, state.results]);
+  const relatedShown = React.useMemo(() => {
+    const related = state.related || [];
+    return relatedWordsFound(related, state.results, (state.terms || []).filter((/** @type {string} */ t) => related.indexOf(t) < 0));
+  }, [state.related, state.results, state.terms]);
   const [synOffFor, setSynOffFor] = React.useState('');
 
   // The switch matters when some group has two or more results to order, or when
@@ -1356,7 +1365,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
                 : !closestOnly && sectionsListed ? 'In ' + grouped.length + ' ' + (grouped.length === 1 ? 'section' : 'sections') + '. ' : null}
               {settings.searchSynonyms !== false && relatedShown.length > 0 ? (
                 <>
-                  {'Also matching ' + (relatedShown.length > 5 ? relatedShown.slice(0, 5).join(', ') + ' and ' + (relatedShown.length - 5) + ' more' : andList(relatedShown)) + '. '}
+                  {'Also shows results for ' + (relatedShown.length > 5 ? relatedShown.slice(0, 5).join(', ') + ' and ' + (relatedShown.length - 5) + ' more' : andList(relatedShown)) + '. '}
                   <button type="button" className="srch-more-link" onClick={() => { setSynOffFor(qTrim); onSettingsChange('searchSynonyms', false); }}>Turn off for all searches</button>
                 </>
               ) : settings.searchSynonyms === false && synOffFor !== '' && synOffFor === qTrim ? (

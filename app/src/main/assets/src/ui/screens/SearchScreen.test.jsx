@@ -50,6 +50,15 @@ describe('relatedWordsFor / relatedWordsFound (search200 audit 145)', () => {
     expect(relatedWordsFound(['pastor'], [{ doc: { text: 'the pastors came' } }]), 'whole words only').toEqual([]);
     expect(relatedWordsFound(['pastor'], [{ doc: { text: 'a Pastor, faithful' } }])).toEqual(['pastor']);
   });
+  /* search walk item 5 (2026-12-02): "Also matching heathen and pagan" stood over 1,484 results that the related
+     words moved by six. A related word is named only where it brought in a result the typed words did not find. */
+  it('a related word is named only for a result the typed words did not find', () => {
+    expect(relatedWordsFound(['pastor'], [{ doc: { text: 'x' }, terms: ['shepherd', 'pastor'] }], ['shepherd']), 'found by the typed word too').toEqual([]);
+    expect(relatedWordsFound(['pastor'], [{ doc: { text: 'the shepherds and the pastor' } }], ['shepherd']), 'a form of the typed word, read').toEqual([]);
+    expect(relatedWordsFound(['pastor'], [{ doc: { text: 'x' }, terms: ['shepherd'] }, { doc: { text: 'x' }, terms: ['pastor'] }], ['shepherd'])).toEqual(['pastor']);
+    const deep = Array.from({ length: 30 }, () => ({ doc: { text: 'x' }, terms: ['shepherd'] })).concat([{ doc: { text: 'x' }, terms: ['pastor'] }]);
+    expect(relatedWordsFound(['pastor'], deep, ['shepherd']), 'only where the reader looks: the first page of results').toEqual([]);
+  });
 });
 
 describe('expandSnippetTerms (SRCH4)', () => {
@@ -1935,7 +1944,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     expect(line(), 'the line is there').toBeTruthy();
     // WA3: the line always renders, and reads "In N sections. Also matching a, b and c. Turn off"
     // intuit-fix #38: the switch is the app-wide setting, and says so
-    expect(line().textContent, 'a word no result holds is not named').toBe('In 1 section. Also matching trust, belief and believe. Turn off for all searches');
+    expect(line().textContent, 'a word no result holds is not named').toBe('In 1 section. Also shows results for trust, belief and believe. Turn off for all searches');
     fireEvent.click(screen.getByRole('button', { name: 'Turn off for all searches' }));
     expect(changed).toEqual([['searchSynonyms', false]]);
     r.rerender(<SearchScreen {...props} query="faith" settings={{ searchSynonyms: false }} />);
