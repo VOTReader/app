@@ -298,6 +298,12 @@ callback. The Kotlin side calls `webView.evaluateJavascript("window.__foo(...)")
 - **Consumer:** `src/ui/screens/SettingsScreen.jsx` (`_exportV3Web` / `_exportV3Android`) — guarded `if (typeof window.__flushPersistState === 'function') window.__flushPersistState();` immediately before `buildV3Manifest(...)`.
 - **Why it exists (U1 + persist-debounce race):** the v3/v2 export reads vot-state STRAIGHT FROM IDB after a `whenSaved()` barrier, but a union still inside the 250 ms persist debounce window has not initiated a `StateStore.set`, so the barrier cannot cover it — a change made within 250 ms of tapping Export would be missing from the ONLY backup. Flushing synchronously first lets the existing barrier await the flushed write. A window bridge (not a module import) because bundle-b (hook) and bundle-d (SettingsScreen) are separate esbuild IIFEs — module-scope registrations do not cross the boundary (same rationale as `navHandoff`). No-op when nothing is pending; clears the pending timer so no duplicate trailing write follows.
 
+### `__persistPatches`
+- **Setter:** `src/hooks/use-scroll-memory.js` (Effect 2, mounted once) — `(window.__persistPatches ||= {}).scroll = livePatch`: a function that folds the reader's place, still only in the hook's ref, into a union's active tab (only while uncommitted, only for the tab the hook last rendered, never with the tabs overview open). The object is a registry keyed by name; any hook may add its own key.
+- **Cleanup:** `if (patches.scroll === livePatch) delete patches.scroll` on unmount (identity-guarded).
+- **Consumer:** `src/hooks/use-persisted-state.js` `withRegisteredPatches` (header item 10) — applied to EVERY union written (the store write and the leave record), never to `latestRef`, so the next flush builds on React's own tab objects.
+- **Why it exists (heart-3, 2026-12-02):** a scroll pause no longer writes tab state (no App render per pause), so between commit points the place lives in a ref. The throttled disk write (an empty `__flushPersistState` patch, at most every 3 s while reading) and any unrelated write (a read mark, the dwell) must carry that place, not the older one in React state. A window registry, not a module export, for the same reason as `__flushPersistState`: hooks reach it across bundles.
+
 ---
 
 ## 12. Lazy corpus/screen bundle loaders (data-shadow pattern, mirrors §8)
