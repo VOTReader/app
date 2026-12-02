@@ -41,6 +41,7 @@ import { usePersistedState, RESUME_STATE_KEY, RESUME_STATE_MAX_AGE_MS, takeResum
 import { useSavedState } from './use-saved-state.js';
 import { StateStore } from '../stores/state-store.js';
 import { IDBAdapter } from '../stores/idb-adapter.js';
+import { mergeStateStore } from '../stores/store-merge.js';
 
 /** Build a full 8-value union with overridable fields. */
 function makeState(overrides) {
@@ -402,6 +403,30 @@ describe('usePersistedState — the reload record (sessionStorage)', () => {
     // lw-data-8: the whole landed union, since the base now decides the session fields as well.
     expect(rec.base.theme).toBe('dark');
     expect(rec.base.settings).toEqual(makeState({}).settings);
+  });
+
+  /* lw-data-8b (hub review of lw-data-8): text size 1.0 -> 1.3 -> 1.0, and a reload while the 1.3 write is still in
+     flight. The landed base said 1.0, the record says 1.0, so the boot read "unchanged here" and took the disk's
+     1.3 when that write landed after all: the middle value. With a write in flight the base carries no session
+     fields, so they are this window's own. */
+  it('lw-data-8b: a setting flipped and flipped back, reloaded while the first write is in flight, boots on the last value', async () => {
+    let n = 0;
+    setSpy.mockImplementation(() => { /** @type {any} */ (StateStore)._lastWrite = Promise.resolve(++n); });
+    const never = new Promise(() => {});
+    const saved = vi.spyOn(StateStore, 'whenSaved').mockImplementation(() => (n <= 1 ? Promise.resolve(true) : /** @type {any} */ (never)));
+    const { rerender } = renderHook((p) => usePersistedState(p), { initialProps: makeState({ readItems: { a: 1 } }) });
+    await act(async () => {});                                                    // the mount write lands
+    rerender(makeState({ readItems: { a: 1 }, settings: { fontStyle: 'modern', fontScale: '1.3' } }));   // in flight
+    await act(async () => {});
+    rerender(makeState({ readItems: { a: 1 } }));                                 // flipped back
+    act(() => { /** @type {any} */ (window).__flushPersistState(undefined, { reload: true }); });
+    const rec = JSON.parse(/** @type {string} */ (sessionStorage.getItem(RESUME_STATE_KEY)));
+    expect(rec.base.readItems, 'the read maps keep their base (n4-05)').toEqual({ a: 1 });
+    for (const k of ['settings', 'theme', 'tabs', 'activeTabIdx', 'activeReadKey']) expect(k in rec.base, k).toBe(false);
+    // The next boot, with the in-flight 1.3 write landed after all:
+    const disk = makeState({ readItems: { a: 1 }, settings: { fontStyle: 'modern', fontScale: '1.3' } });
+    expect(mergeStateStore(rec.base, rec.state, disk, { noGuard: true }).settings.fontScale).toBe('1.0');
+    saved.mockRestore();
   });
 
   it('a write that never lands is never a base (null: the boot unions as before)', async () => {

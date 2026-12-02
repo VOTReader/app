@@ -293,6 +293,19 @@ function _bootFields(s) {
 }
 
 /**
+ * The leave record's base (lw-data-8b, the hub's review of lw-data-8). The last union that LANDED decides the
+ * session fields only while nothing newer is on its way to the disk: with a write in flight (written !== landed),
+ * a setting flipped and flipped back reads as unchanged against the landed union, and the boot took the in-flight
+ * middle value from the disk once that write landed after all. Then the base keeps only the read maps (n4-05), so
+ * the session fields are this window's own, as before lw-data-8.
+ * @param {any} landed @param {any} written @returns {any}
+ */
+export function leaveBase(landed, written) {
+  if (!landed || written === landed) return landed;
+  return { readItems: landed.readItems, lastReadChapters: landed.lastReadChapters, lastReadLetterMap: landed.lastReadLetterMap };
+}
+
+/**
  * Composition-level persistence WRITE sink for `vot-state`. Persists
  * the 8-value union whenever any of them changes, coalescing rapid
  * unions (per-keystroke tabs churn) into a single trailing write while
@@ -411,7 +424,7 @@ export function usePersistedState({
       pendingRef.current = null;
       latestRef.current = raw;
       if (leaving) {
-        try { sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now(), state: union, base: landedRef.current })); }
+        try { sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now(), state: union, base: leaveBase(landedRef.current, writtenRef.current) })); }
         catch (_e) { /* the IDB write below is still made; the reload still happens */ }
       }
       // A leave with nothing new (no pending union, no patch) has already
