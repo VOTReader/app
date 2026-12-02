@@ -4,7 +4,7 @@
    shared in-memory IDB, under the navigator.locks shim (vitest.setup.js): the real stores, not copies. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mergeRecentNavStore, recentNavSig } from './store-merge.js';
+import { mergeRecentNavStore, recentNavSig, mergeStateStore } from './store-merge.js';
 
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 /** @type {Record<string, Record<string, any>>} */
@@ -93,5 +93,38 @@ describe('mergeRecentNavStore', () => {
     const many = Array.from({ length: 40 }, (_, i) => it3('n' + i, i));
     expect(mergeRecentNavStore(null, many, many)).toHaveLength(30);
     expect(mergeRecentNavStore(null, [it3('a', 1)], undefined)).toEqual([it3('a', 1)]);
+  });
+});
+
+describe('vot-state tab strip: changed here or not (lw-data-8, compared without building strings)', () => {
+  const tab = (id, sp) => ({ id, screen: 'letter', scrollPositions: sp || {} });
+  const base = () => ({ tabs: [tab('a', { x: 1 }), tab('b', { y: 2 }), tab('c')], activeTabIdx: 1, theme: 'dark' });
+  const theirs = { tabs: [tab('z')], activeTabIdx: 0, theme: 'dark' };
+  it('the active tab scrolled here: this window\'s strip goes to disk', () => {
+    const O = base(); O.tabs[1] = tab('b', { y: 3 });
+    expect(mergeStateStore(base(), O, theirs).tabs).toBe(O.tabs);
+  });
+  it('a tab other than the active one changed here: still this window\'s strip', () => {
+    const O = base(); O.tabs[2] = tab('c', { q: 1 });
+    expect(mergeStateStore(base(), O, theirs).tabs).toBe(O.tabs);
+  });
+  it('a key added or dropped inside a tab counts as a change; key order does not', () => {
+    const added = base(); added.tabs[0] = { ...added.tabs[0], extra: undefined };
+    expect(mergeStateStore(base(), added, theirs).tabs).toBe(added.tabs);
+    const dropped = base(); delete dropped.tabs[0].scrollPositions.x;
+    expect(mergeStateStore(base(), dropped, theirs).tabs).toBe(dropped.tabs);
+    const reordered = base(); reordered.tabs[0] = { scrollPositions: { x: 1 }, screen: 'letter', id: 'a' };
+    expect(mergeStateStore(base(), reordered, theirs).tabs).toBe(theirs.tabs);
+  });
+  it('nothing changed here (a fresh copy of the same strip): the other window\'s strip and active tab stay', () => {
+    const out = mergeStateStore(base(), base(), theirs);
+    expect(out.tabs).toBe(theirs.tabs);
+    expect(out.activeTabIdx).toBe(0);
+  });
+  it('only the active tab moved here: this window\'s strip and index', () => {
+    const O = base(); O.activeTabIdx = 2;
+    const out = mergeStateStore(base(), O, theirs);
+    expect(out.tabs).toBe(O.tabs);
+    expect(out.activeTabIdx).toBe(2);
   });
 });

@@ -870,17 +870,46 @@ export function mergeStateStore(base, ours, theirs, opts) {
 /** The keys of vot-state that are not session fields (merged above, or by the guard). */
 const _STATE_MAPS = new Set(['readItems', 'lastReadChapters', 'lastReadLetterMap']);
 
-/** @param {any} a @param {any} b @returns {boolean} */
-function _sameJson(a, b) {
+/**
+ * Plain-data equality for the session fields (what came back from structured clone or JSON: no Dates, Maps or
+ * cycles). It stops at the first difference and builds no strings: the tab strip with its scroll memory is the
+ * biggest session field, and a reading window changes it on every 3 s write (heart-3), so two JSON.stringify
+ * calls per write would cost what heart-3 took out. Key order does not matter (a clone keeps it anyway).
+ * @param {any} a @param {any} b @returns {boolean}
+ */
+function _sameData(a, b) {
   if (a === b) return true;
-  if (a === undefined || b === undefined) return false;
-  return _json(a) === _json(b);
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!_sameData(a[i], b[i])) return false;
+    return true;
+  }
+  if (Array.isArray(b)) return false;
+  let n = 0;
+  for (const k in a) {
+    if (!Object.prototype.hasOwnProperty.call(a, k)) continue;
+    n++;
+    if (!Object.prototype.hasOwnProperty.call(b, k) || !_sameData(a[k], b[k])) return false;
+  }
+  for (const k in b) if (Object.prototype.hasOwnProperty.call(b, k)) n--;
+  return n === 0;
+}
+
+/** Two tab strips hold the same data: the active tab first (the one a write usually changed), then the rest.
+ * @param {any} a @param {any} b @param {any} active @returns {boolean} */
+function _sameTabs(a, b, active) {
+  if (Array.isArray(a) && Array.isArray(b) && a.length === b.length && typeof active === 'number' && active >= 0 && active < a.length
+    && !_sameData(a[active], b[active])) return false;
+  return _sameData(a, b);
 }
 
 /**
  * Header SESSION FIELDS: in `out` (theirs overlaid by ours), a session field this window did not change since
- * `B` takes the disk's copy back. Reads only; one JSON compare per field per write, the same cost as the write's
- * own structured clone of it.
+ * `B` takes the disk's copy back. Reads only, and no strings built (_sameData). The tab strip is compared
+ * active tab first: a reading window's 3 s write changes that tab's scroll memory, so the compare ends there
+ * (50 tabs x 150 scroll keys, 154 KB, node: 0.03 ms; a whole-strip walk when nothing changed, about 0.5 ms,
+ * against about 4 ms for the read-ledger merge of 9000 marks every write already pays).
  * @param {Record<string, any>} out @param {Record<string, any>} B @param {Record<string, any>} O
  * @param {Record<string, any>} T @param {boolean} hasBase
  */
@@ -889,21 +918,21 @@ function _sessionFromChanger(out, B, O, T, hasBase) {
   for (const k of Object.keys(O)) {
     if (_STATE_MAPS.has(k) || k === 'activeTabIdx' || !(k in T)) continue;
     if (k === 'tabs') {
-      if (_sameJson(B.tabs, O.tabs) && B.activeTabIdx === O.activeTabIdx) { out.tabs = T.tabs; if ('activeTabIdx' in T) out.activeTabIdx = T.activeTabIdx; }
+      if (B.activeTabIdx === O.activeTabIdx && _sameTabs(B.tabs, O.tabs, O.activeTabIdx)) { out.tabs = T.tabs; if ('activeTabIdx' in T) out.activeTabIdx = T.activeTabIdx; }
       continue;
     }
     if (k === 'settings' && _isObj(O.settings) && _isObj(T.settings)) {
       const bs = _isObj(B.settings) ? B.settings : {};
       /** @type {Record<string, any>} */ const s = Object.assign({}, T.settings);
       for (const sk of Object.keys(O.settings)) {
-        if (!(sk in T.settings) || !(sk in bs) || !_sameJson(bs[sk], O.settings[sk])) s[sk] = O.settings[sk];
+        if (!(sk in T.settings) || !(sk in bs) || !_sameData(bs[sk], O.settings[sk])) s[sk] = O.settings[sk];
       }
       // A key this window removed (and the other left alone) stays removed.
-      for (const sk of Object.keys(bs)) if (!(sk in O.settings) && _sameJson(bs[sk], T.settings[sk])) delete s[sk];
+      for (const sk of Object.keys(bs)) if (!(sk in O.settings) && _sameData(bs[sk], T.settings[sk])) delete s[sk];
       out.settings = s;
       continue;
     }
-    if (k in B && _sameJson(B[k], O[k])) out[k] = T[k];
+    if (k in B && _sameData(B[k], O[k])) out[k] = T[k];
   }
 }
 
