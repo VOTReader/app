@@ -540,7 +540,7 @@ async function runTheme(theme) {
     await tab('Listen'); await tap('^downloads'); await sleep(900); await stop('downloads');
     await must(click('.dl-tab', '^choose'), 'Choose tab'); await sleep(900); await top(); await stop('dl-choose');
     await click('.dl-row-main', '^volume two'); await sleep(500); await click('.dl-box', 'volume two'); await sleep(600); await stop('dl-pick');
-    await tap('^voice to download'); await sleep(700); await stop('dl-voice'); await esc();
+    await tap('^which voice to download'); await sleep(700); await stop('dl-voice'); await esc();
   });
 
   // Answers' sheets: more, a command tablet, media, saved, a topic, its share card, on this page
