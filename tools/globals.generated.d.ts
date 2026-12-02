@@ -1000,6 +1000,7 @@ interface Window {
   __openNote: any;
   __openScriptureWeb: any;
   __openSongs: any;
+  __persistPatches: any;
   __readTrackerMeta: any;
   __screenBack: any;
   __scrollEl: any;
