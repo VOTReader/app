@@ -13,7 +13,6 @@ app/src/main/assets/src/ui/components/LetterSongs.test.jsx
 app/src/main/assets/src/ui/screens/AudioSongsScreen.files.test.jsx
 app/src/main/assets/src/ui/screens/AudioSongsScreen.keep.test.jsx
 app/src/main/assets/src/ui/screens/AudioSongsScreen.sets.test.jsx
-app/src/main/assets/src/ui/screens/AudioSongsScreen.slice2.test.jsx
 app/src/main/assets/src/ui/screens/SettingsScreen.reloadtimer.test.jsx
 app/src/main/assets/src/ui/screens/SettingsScreen.test.jsx
 app/src/main/assets/src/ui/screens/SettingsScreen.write-freeze.test.jsx

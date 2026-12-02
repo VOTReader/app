@@ -4,6 +4,7 @@
    or every version, grow), kept playlists by name in Kept, and Share's ?songs= link. Counts come from the catalog. */
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within, act } from '@testing-library/react';
+import { webcrypto } from 'node:crypto';
 
 const { player } = vi.hoisted(() => ({
   player: {
@@ -52,6 +53,11 @@ async function install({ kept = [] } = {}) {
   globalThis.COL_BY_KEY = new Map([['wtlb1', { label: 'Words to Live By, Part One', volKey: 'wtlb1' }], ['one', { label: 'Volume One', volKey: 'one' }]]);
   globalThis.colLetterArr = () => [];
   if (!globalThis.indexedDB) globalThis.indexedDB = {};
+  /* The flaky first run (lw-engine-3, 2026-12-02): song-keep's availability() needs crypto.subtle (it hashes what it
+     keeps). The hook's fast mode runs a file in a vmThreads context whose crypto is jsdom's, with no subtle, so
+     availability() said 'none', no Keep button drew, and "Keep all" was not found; the full run (forks) has Node's
+     crypto, so the retry passed. Give the screen a crypto with subtle in either pool. */
+  if (!globalThis.crypto || !globalThis.crypto.subtle) Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true, writable: true });
   store = fakeStore(kept);
   globalThis.OfflineSongsStore = store;
   library = {
