@@ -2,16 +2,24 @@
    synthetic Bible and letter. Every query here is made up for the fixture; none is a bench query. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { VotSearchMini } from './engine.js';
+import { edgeReading, foldNumberWords, refInWords } from './ref-edge.js';
 
 const VOT_DATA = {
   STOP_WORDS_TRIMMED: new Set(['the', 'of', 'and', 'is', 'a', 'to', 'in', 'at', 'over', 'was', 'by', 'it', 'so', 'upon']),
   SYNONYM_MAP: {},
-  BOOK_ABBREVS: { john: 'john', jn: 'john', isaiah: 'isaiah', is: 'isaiah', isa: 'isaiah' },
+  BOOK_ABBREVS: { john: 'john', jn: 'john', isaiah: 'isaiah', is: 'isaiah', isa: 'isaiah', mark: 'mark', 'song of solomon': 'song-of-solomon', '1 john': '1-john' },
   BOOK_DISPLAY: { john: 'John', isaiah: 'Isaiah' },
   NAMED_PASSAGES: [
     { keys: ['the harbor vigil', 'harbor vigil'], bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3 },
     { keys: ['walking on water'], bookId: 'isaiah', chapter: 3, verseStart: 1, verseEnd: 1 },   // told again in John 6:16-21 (PARALLELS)
     { keys: ['isaiah 3'], bookId: 'isaiah', chapter: 3 },
+    // tests-9 item 6: a passage whose bookId is the matthew-plain key (bookKey's other side),
+    // one whose book is in BOOK_ABBREVS but not BOOK_DISPLAY (the bookTitle fallback),
+    // one whose only key folds to nothing (passageKey falsy), and one with no keys at all
+    { keys: ['matthew plain vigil'], bookId: 'matthew-plain', chapter: 1, verseStart: 1, verseEnd: 2 },
+    { keys: ['mark vigil'], bookId: 'mark', chapter: 1, verseStart: 1, verseEnd: 1 },
+    { keys: ['the'], bookId: 'john', chapter: 3 },
+    { bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3 },
   ],
   NAMED_PASSAGE_INDEX: {}, COMMANDS: [], COMMAND_MAP: {},
   VOLUME_TOKEN_MAP: {},
@@ -186,5 +194,71 @@ describe('a named passage inside a longer query', () => {
   it('words none of its verses holds stay words; a tab reading no Bible reference reads none', async () => {
     expect((await card('harbor vigil a lantern at the quay')).kind).toBe('text');
     expect((await card('harbor vigil in john', { corpus: 'volumes' })).kind).toBe('text');
+  });
+});
+
+describe('tests-9 item 6: the uncovered branches', () => {
+  it('number words fold: hundreds, tens, teens, ones, and the and that joins them', () => {
+    expect(foldNumberWords(['one', 'hundred', 'and', 'nineteen'])).toEqual(['119']);
+    expect(foldNumberWords(['hundred'])).toEqual(['100']);
+    expect(foldNumberWords(['three', 'hundred'])).toEqual(['300']);
+    expect(foldNumberWords(['one', 'hundred', 'and', 'twenty'])).toEqual(['120']);
+    expect(foldNumberWords(['one', 'hundred', 'and', 'three'])).toEqual(['103']);
+    expect(foldNumberWords(['twenty', 'three'])).toEqual(['23']);
+    expect(foldNumberWords(['twenty'])).toEqual(['20']);
+    expect(foldNumberWords(['thirteen'])).toEqual(['13']);
+  });
+
+  it('a whole query in words: a frame with its ordinal, a frame naming no book, the before a book', () => {
+    expect(refInWords("paul's first letter to the john")).toBe('1 john');
+    expect(refInWords('the book of nowhere')).toBeNull();
+    expect(refInWords('the song of solomon')).toBe('song of solomon');
+    expect(refInWords('the john')).toBeNull();
+  });
+
+  it('a whole query in words: the chapter first, a leading ordinal, nothing at all, a hyphen, a range running backward', () => {
+    expect(refInWords('chapter 3 of john the baptist verse 2')).toBeNull();
+    expect(refInWords('chapter 3 of john')).toBe('john 3');
+    expect(refInWords('first john 3 2')).toBe('1 john 3 2');
+    expect(refInWords('')).toBeNull();
+    expect(refInWords('john twenty-three')).toBe('john 23');
+    expect(refInWords('john 3 5 to 2 king james version')).toBe('john 3 5 to 2');
+  });
+
+  it('a reference typed straight is read at once, and the parse needs no options', async () => {
+    const r = await VotSearchMini.search('john 3:2');
+    expect(r.parsed).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
+    expect(VotSearchMini.parse('john three two')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
+    expect(VotSearchMini.parse('what does john 3 2 say')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
+  });
+
+  it('a chapter range at the start is checked against the index, end chapter and all', async () => {
+    const r = await VotSearchMini.search('john 1 through 3 the keeper of the harbor sang');
+    expect(r.parsed).toMatchObject({ kind: 'ref-bible', chapter: 1, chapterEnd: 3, alsoText: true, text: 'the keeper of the harbor sang' });
+  });
+
+  it('a named passage with no rest, a rest that is no telling, and a rest naming the passage again', async () => {
+    const card = async (/** @type {string} */ q) => (await VotSearchMini.search(q)).parsed;
+    // parseReference reads the whole name itself, so this card carries no text; the rest-empty card below does
+    expect(await card('the harbor vigil')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3 });
+    // 'from' is trimmed by passageInside but not by passageKey, so this reaches the rest-empty card (unlike 'of the', which parseReference reads whole)
+    expect(await card('the harbor vigil from')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3, text: 'the harbor vigil from' });
+    expect(await card('harbor vigil john 1 through 3')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3, text: 'harbor vigil john 1 through 3' });
+    // the passage declines it (the chapter overlaps no telling), and the edge reading then reads the end reference itself — 'vigil' is no outside word here
+    expect(await card('harbor vigil john 1')).toMatchObject({ kind: 'ref-bible', chapter: 1, text: 'harbor vigil' });
+    expect((await card('harbor vigil isaiah')).kind).toBe('text');
+    expect(await card('harbor vigil the harbor vigil')).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, text: 'harbor vigil the harbor vigil' });
+  });
+
+  it('a passage whose book is the plain-Matthew key, and one whose book has no display name', async () => {
+    const card = async (/** @type {string} */ q) => (await VotSearchMini.search(q)).parsed;
+    expect((await card('matthew plain vigil john')).kind).toBe('text');
+    expect(await card('mark vigil mark')).toMatchObject({ kind: 'named-passage', bookId: 'mark', bookTitle: 'mark', chapter: 1, verseStart: 1, verseEnd: 1 });
+  });
+
+  it('one word is no passage, and an edge reading with no options reads any corpus', async () => {
+    expect((await VotSearchMini.search('harbor')).parsed.kind).toBe('text');
+    const facts = { hasVerse: () => true, bibleHolds: () => true, textsHold: () => false, verseWords: () => null, bibleHoldsRun: () => false, namesTitle: () => false };
+    expect(edgeReading('harbor vigil john', {}, facts)).toMatchObject({ kind: 'named-passage', bookId: 'john', chapter: 3, verseStart: 1, verseEnd: 3 });
   });
 });
