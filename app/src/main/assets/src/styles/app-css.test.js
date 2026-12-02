@@ -79,6 +79,10 @@ describe('app.css — toast rules (P1-5)', () => {
 });
 
 describe('app.css — the update toast\'s tap (utils/update-toast.js showListeningToast)', () => {
+  it('lw-data-7: at large text an action toast wraps its button under the words', () => {
+    expect(ruleBlock(CSS, '.vot-large-text .vot-toast-action {')).toContain('flex-wrap:wrap');
+  });
+
   it('.vot-toast is not a target; .vot-toast-action is — the "Tap to continue listening." toast carries the second class', () => {
     // The first `.vot-toast {` in the file is the base rule (L35); the second is a theme override.
     expect(ruleBlock(CSS, '.vot-toast {')).toContain('pointer-events: none');
