@@ -554,6 +554,9 @@ const DRAFTS_OF_STORE = {
   'vot-journal': ['vot-journal-draft', 'vot-journal-new-entry-stats'],
   'vot-notes': ['vot-note-draft'],
 };
+/** Every localStorage key a Replace rewrites or drops (the shim, the re-key stamp, the drafts): Undo keeps them
+ *  (merge-undo.js REPLACE_UNDO_LS_KEYS; merge-undo.test.js pins the two together). */
+export const RESTORE_LS_KEYS_TOUCHED = DEFAULT_DATA_LS_KEYS.concat(['vot.journalRekey'], ...Object.values(DRAFTS_OF_STORE));
 
 /** @param {string} name a store the import just restored */
 function _dropDraftsOf(name) {
@@ -721,6 +724,9 @@ export function verifyImportCounts(manifest, mediaApplied) {
  * @property {{ keepMediaIds: readonly string[] } | null} [merge] - Merge (backup-merge.js; Corbin 11-28): the payload's
  *   `stores` are already the merged set. Nothing of the phone's is dropped: its editor drafts and boot shim stay, a
  *   media id it holds keeps its copy, and no media is pruned. The caller passes the phone's media ids.
+ * @property {boolean} [keepPhoneMedia] - lw-data-1 (audit data-2): a Replace that can be undone leaves the phone's photos
+ *   and voice notes the backup lacks where they are (no prune), so Undo (merge-undo.js) finds them. Nothing references
+ *   them once the restored journal lands; the orphan sweep reclaims them after its week's hold.
  */
 
 /**
@@ -886,7 +892,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
     const missingJournalStore = Object.prototype.hasOwnProperty.call(storesMap, 'vot-journal')
       && !(parsed.stores && typeof parsed.stores === 'object'
         && Object.prototype.hasOwnProperty.call(parsed.stores, 'vot-journal'));
-    if (!merge && skippedStores.length === 0 && !missingJournalStore) {
+    if (!merge && !ctx.keepPhoneMedia && skippedStores.length === 0 && !missingJournalStore) {
       try {
         const inBackup = new Set(backupIds);
         const existingIds = await mediaStore.allIds();
@@ -1078,7 +1084,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
     backupWarn('v3 media stream broke mid-read; salvaging staged frames', e);
   }
 
-  const exactRestore = !merge && !streamBroken
+  const exactRestore = !merge && !ctx.keepPhoneMedia && !streamBroken
     && mediaApplied === expectedMedia.length
     && invalidStores.length === 0
     && !missingJournalStore;

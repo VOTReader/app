@@ -24,7 +24,7 @@ import { backupWarn } from './backup-warn.js';
 import { storeLabel } from './store-labels.js';
 import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
-import { takeMergeUndo, saveMergeUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB } from './merge-undo.js';
+import { takeMergeUndo, saveMergeUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
 import { deviceCopy } from './device-word.js';
 
 /** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
@@ -581,6 +581,21 @@ export function createBackupFlow(ctx) {
       } catch (_e) { return null; }
     };
 
+    /** lw-data-1: "212 notes", "3 photos and voice notes", for the Replace result sheet; [] when it cannot be counted. */
+    const _mediaWords = (/** @type {number} */ k) => (k ? [k + (k === 1 ? ' photo or voice note' : ' photos and voice notes')] : []);
+    /** @param {Record<string, any>} pre the copy's parts (null where none) @param {number} mediaCount @returns {string[]} */
+    const _kindsOf = (pre, mediaCount) => {
+      try {
+        /** @type {Record<string, any>} */ const stores = {};
+        for (const k of Object.keys(pre || {})) if (pre[k] !== null && pre[k] !== undefined) stores[k] = pre[k];
+        return describeBackupKinds(summarizeBackupManifest({ exportVersion: 3, stores, media: [] })).concat(_mediaWords(mediaCount));
+      } catch (_e) { return []; }
+    };
+    /** @param {any} parsed @returns {string[]} */
+    const _kindsOfFile = (parsed) => {
+      try { const s = summarizeBackupManifest(parsed); return describeBackupKinds(s).concat(_mediaWords(s.mediaCount || 0)); } catch (_e) { return []; }
+    };
+
     const _confirmDegradeApplyReload = async (parsed, applyFn, getIntegrity) => {
       const dateLabel = parsed.exportDate ? new Date(parsed.exportDate).toLocaleString() : 'unknown date';
       // Summarize what's about to land for the confirm dialog: the text the sheet shows when its counts could not
@@ -649,7 +664,7 @@ export function createBackupFlow(ctx) {
       let details = null;
       try { details = fileSummary ? { date: parsed.exportDate || null, summary: fileSummary, space: spaceNote, here: await _hereSummary() } : null; } catch (_e) { details = null; }
       const confirmed = await confirmImport(
-        `Importing the backup from ${dateLabel} will OVERWRITE the data types contained in this backup; any data type not included is left unchanged.${summary}${spaceNote} This cannot be undone.`,
+        `Importing the backup from ${dateLabel} will OVERWRITE the data types contained in this backup; any data type not included is left unchanged.${summary}${spaceNote} You can undo it for a day.`,
         details,
       );
       if (!confirmed) return;                       // Cancel / backdrop / Back / Escape
@@ -690,6 +705,31 @@ export function createBackupFlow(ctx) {
         return NOTHING_WRITTEN;
       }
 
+      // lw-data-1 (audit data-2): Replace gets Merge's Undo. Every part and flag a restore can write, the localStorage
+      // keys it rewrites, the Liked Songs and the media ids, as they are now, kept BEFORE the first write (this
+      // session's own saves landed first, so the copy is the whole truth). No copy, no replace.
+      let undoToken = '';
+      /** @type {string[]} */ let wasKinds = [];
+      try {
+        await Promise.all(Object.values(storesMap).map(({ store }) => (typeof store.whenSaved === 'function' ? store.whenSaved() : true)));
+        const copy = await takeMergeUndo(Object.keys(storesMap).concat(Object.keys(flagMap)), { idb: IDBAdapter, mediaStore: JournalMediaStore }, Date.now(),
+          { kind: 'replace', lsKeys: REPLACE_UNDO_LS_KEYS });
+        if (!(await saveMergeUndo(copy))) throw new Error('not saved');
+        undoToken = copy.token;
+        wasKinds = _kindsOf(copy.pre, copy.mediaBefore.length);
+      } catch (e) {
+        backupWarn('replace: undo copy failed', e);
+        hideToast(_TOAST_ID);
+        _showToast('Could not keep a copy to undo the restore with, so nothing was replaced. Free some space and try again.');
+        return NOTHING_WRITTEN;
+      }
+      /** @param {boolean} failed @param {Record<string, any>} [extra] */
+      const _leaveResult = (failed, extra) => {
+        try {
+          localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind: 'replace', token: undoToken, at: Date.now(), failed: !!failed, was: wasKinds, ...(extra || {}) }));
+        } catch (_e) { /* no sheet: the restore stands */ }
+      };
+
       // data-2: keep the library as it is now before the first write: the snapshot the import's
       // reload takes would otherwise be today's only copy, and this one would be pruned for it.
       if (typeof DataSafety !== 'undefined' && typeof DataSafety.savePreImport === 'function') {
@@ -714,7 +754,7 @@ export function createBackupFlow(ctx) {
       // barrier). applyFn SKIPS any section that fails shape validation so a
       // corrupt section can't overwrite good data.
       let applied;
-      try { applied = await applyFn(storesMap, flagMap); }
+      try { applied = await applyFn(storesMap, flagMap, { manifest: parsed, merge: null, keepPhoneMedia: true }); }
       catch (e) {
         // The apply paths hold a cross-tab Web Lock; contention gets its own
         // message instead of the generic corrupt-file one downstream. Nothing
@@ -732,6 +772,8 @@ export function createBackupFlow(ctx) {
           _showToast('Another backup operation is running in a different tab. Please wait for it to finish.');
           return NOTHING_WRITTEN;
         }
+        // Part of it may have landed: the marker stays (the boot guard warns) and the next boot offers Undo.
+        _leaveResult(true);
         throw e;
       }
       const { importFailures, writeFailures, skippedStores, countMismatches } = applied;
@@ -742,6 +784,7 @@ export function createBackupFlow(ctx) {
       // the caches but did NOT durably land, so a reload would mix it with OLD
       // IDB data. Do NOT reload; keep the page up and ask the user to retry.
       if (writeFailures > 0) {
+        _leaveResult(true);
         _showToast(`Import incomplete — ${writeFailures} store${writeFailures > 1 ? 's' : ''} failed to save. Please retry the import and don't close the app.`);
         return;
       }
@@ -805,6 +848,8 @@ export function createBackupFlow(ctx) {
       // choice - the data-health check must not call it a loss against an older
       // automatic snapshot (utils/data-safety.js HEALTH_SKIP_KEY).
       try { localStorage.setItem('vot-health-skip', '1'); } catch (_e) { /* no storage: at worst a restore offer */ }
+      // The next boot shows what was replaced, with Undo (MergeResultSheet).
+      _leaveResult(false, { date: parsed.exportDate || null, now: _kindsOfFile(parsed), problems });
       // A clean import reloads fast; problems get reading time first — a 600ms
       // reload used to wipe the warning toast before anyone could read it.
       _scheduleBackupReload(problems.length ? 5000 : 600);
@@ -964,6 +1009,7 @@ export function createBackupFlow(ctx) {
         idbAdapter: IDBAdapter,   // data-rest-n1: Liked Songs merge in
         validateStorePayload: validateStorePayload,
         merge: m ? m.merge : null,
+        keepPhoneMedia: !!(m && m.keepPhoneMedia),   // lw-data-1: a Replace that can be undone prunes nothing
       }));
     };
 
@@ -984,6 +1030,7 @@ export function createBackupFlow(ctx) {
           validateStorePayload: validateStorePayload,
           validateMediaRecord: validateMediaRecord,
           merge: m ? m.merge : null,
+          keepPhoneMedia: !!(m && m.keepPhoneMedia),   // lw-data-1: a Replace that can be undone prunes nothing
         }));
       } catch (err) {
         // SEC2: never surface the raw JSON.parse/exception text — V8 folds a
@@ -1079,6 +1126,7 @@ export function createBackupFlow(ctx) {
           idbAdapter: IDBAdapter,   // data-rest-n1: Liked Songs merge in
           validateStorePayload: validateStorePayload,
           merge: m ? m.merge : null,
+          keepPhoneMedia: !!(m && m.keepPhoneMedia),   // lw-data-1: a Replace that can be undone prunes nothing
         }), () => integrityResult);
       } catch (e) {
         backupWarn('android v3 import failed', e);

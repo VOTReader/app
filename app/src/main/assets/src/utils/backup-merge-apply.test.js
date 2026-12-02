@@ -11,10 +11,10 @@ import { Blob as NodeBlob } from 'node:buffer';
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, beforeAll, afterAll, vi } from 'vitest';
 
-import { applyV3, applyImportPayload } from './backup.js';
+import { applyV3, applyImportPayload, RESTORE_LS_KEYS_TOUCHED } from './backup.js';
 import { validateStorePayload, validateMediaRecord } from './import-validators.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
-import { takeMergeUndo, saveMergeUndo, readMergeUndo, applyMergeUndo, dropMergeUndo } from './merge-undo.js';
+import { takeMergeUndo, saveMergeUndo, readMergeUndo, applyMergeUndo, dropMergeUndo, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { hydrateAllStores } from '../stores/cached-store.js';
 import { JournalMediaStore } from '../stores/journal-media-store.js';
@@ -204,5 +204,77 @@ describe('Merge through the restore path (real stores)', () => {
     const v1 = { app: 'VOTReader', exportDate: '2026-01-01T00:00:00.000Z', data };
     const third = await mergeIn(v1, null, 'v2');
     expect(Object.keys(third.res.stores)).toEqual([]);
+  });
+});
+
+/* lw-data-1 (audit data-2): Replace gets Merge's Undo. The flow keeps every part and flag a restore can write, the
+   localStorage keys it rewrites or drops, the Liked Songs and the media ids before the first write, and Replace leaves
+   the phone's photos the backup lacks on disk (keepPhoneMedia) so Undo finds them. */
+describe('Replace with Undo (real stores)', () => {
+  /** What the flow does for Replace: keep the copy, then today's restore with keepPhoneMedia. */
+  async function replaceIn(/** @type {any} */ manifest, /** @type {any} */ entries, apply = 'v3') {
+    const names = STORE_NAMES.concat(Object.keys(flagMap()));
+    const copy = await takeMergeUndo(names, { idb: IDBAdapter, mediaStore: JournalMediaStore }, T, { kind: 'replace', lsKeys: REPLACE_UNDO_LS_KEYS });
+    expect(await saveMergeUndo(copy)).toBe(true);
+    const ctx = { storesMap: storesMap(), flagMap: flagMap(), mediaStore: JournalMediaStore, idbAdapter: IDBAdapter, validateStorePayload, validateMediaRecord, keepPhoneMedia: true };
+    const out = apply === 'v3' ? await applyV3(manifest, entries(), ctx) : await applyImportPayload(manifest, ctx);
+    await relaunch();
+    return out;
+  }
+  const lsNow = () => Object.fromEntries(REPLACE_UNDO_LS_KEYS.map((k) => [k, localStorage.getItem(k)]));
+
+  beforeEach(async () => {
+    // a photo only this phone has, and a flag the file clears
+    await JournalMediaStore.put({ id: 'm-phone-only', type: 'audio', blob: png([5, 5, 5, 5, 5]), mime: 'audio/webm', size: 5, created: T });
+    TourDoneFlagStore.set();
+    localStorage.setItem('vot-journal-draft', JSON.stringify({ title: 'half an entry' }));
+    await relaunch();
+  });
+
+  it('the backup replaces the phone\'s records, yet the photos and voice notes only the phone had stay on disk', async () => {
+    const { manifest, entries } = v3File();
+    manifest.stores = { ...FILE, 'vot-tour-done': false };
+    const out = await replaceIn(manifest, entries);
+    expect(out).toMatchObject({ importFailures: 0, writeFailures: 0, skippedStores: [] });
+    const d = await disk();
+    expect(d.stores['vot-bookmarks'].map((/** @type {any} */ b) => b.id)).toEqual(['bk-old']);
+    expect(d.stores['vot-journal'].list.map((/** @type {any} */ e) => e.id)).toEqual(['jo']);
+    expect(d.stores['vot-tour-done']).toBe(false);
+    expect(localStorage.getItem('vot-journal-draft')).toBeNull();
+    // the file's photo bytes under the shared id, its own photo, and the phone's voice note kept for Undo
+    expect(d.media).toEqual({ 'm-old': [7, 7], 'm-phone-only': [5, 5, 5, 5, 5], 'm-shared': [9, 9, 9, 9] });
+  });
+
+  for (const apply of ['v3', 'v2']) {
+    it(`Undo puts the disk, the flags and the drafts back exactly as they were before the Replace (${apply})`, async () => {
+      await relaunch();
+      const before = await disk();
+      const lsBefore = lsNow();
+      let manifest, entries;
+      if (apply === 'v3') ({ manifest, entries } = v3File());
+      else {
+        manifest = { app: 'VOTReader', exportVersion: 2, exportDate: '2026-10-02T00:00:00.000Z', data: { 'vot-state': '{"theme":"light"}' }, stores: { ...FILE, 'vot-tour-done': false },
+          media: { 'm-old': { type: 'image', mime: 'image/png', size: 2, created: T, data: btoa(String.fromCharCode(7, 7)) } } };
+        entries = null;
+      }
+      await replaceIn(manifest, entries, apply);
+      expect(await disk()).not.toEqual(before);
+      expect(lsNow()).not.toEqual(lsBefore);
+      const copy = await readMergeUndo();
+      expect(copy && copy.kind).toBe('replace');
+      await flush();
+      await applyMergeUndo(/** @type {any} */ (copy), { idb: IDBAdapter, mediaStore: JournalMediaStore });
+      await dropMergeUndo();
+      await relaunch();
+      const after = await disk();
+      // the shared id's bytes are the backup's: one id is one photo, and Replace takes the backup's copy of it
+      expect({ ...after, media: { ...after.media, 'm-shared': null } }).toEqual({ ...before, media: { ...before.media, 'm-shared': null } });
+      expect(Object.keys(after.media).sort()).toEqual(Object.keys(before.media).sort());
+      expect(lsNow()).toEqual(lsBefore);
+    });
+  }
+
+  it('Undo keeps every localStorage key a restore rewrites or drops', () => {
+    for (const k of RESTORE_LS_KEYS_TOUCHED) expect(REPLACE_UNDO_LS_KEYS).toContain(k);
   });
 });

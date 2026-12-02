@@ -1840,7 +1840,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               {importStep === 'replace' ? (
                 <>
                   <RestoreAlsoNote s={importConfirm.summary} />
-                  <p className="ws3-sheet-text">Restoring <strong>overwrites</strong> the kinds of data this backup contains. Any kind it does not include is left unchanged.{importConfirm.space || ''} This cannot be undone.</p>
+                  <p className="ws3-sheet-text">Restoring <strong>overwrites</strong> the kinds of data this backup contains. Any kind it does not include is left unchanged.{importConfirm.space || ''} You can undo it for a day.</p>
                 </>
               ) : null}
             </>

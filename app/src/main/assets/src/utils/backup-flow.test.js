@@ -75,14 +75,16 @@ function makeCtx(overrides) {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  // setImmediate stays real: fake-indexeddb (Replace's Undo copy, lw-data-1) runs its requests on it.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
   toasts = [];
   reload = vi.fn();
   Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } });
   localStorage.clear();
   for (const n of STORE_NAMES) put(n, { getState: () => 'loaded' });
-  put('IDBAdapter', {});
-  put('JournalMediaStore', {});
+  // lw-data-1: Replace keeps an Undo copy before its first write (an empty phone here; merge-undo's own database).
+  put('IDBAdapter', { get: async () => undefined });
+  put('JournalMediaStore', { allIds: async () => [] });
   put('showToast', (opts) => { toasts.push(opts.text || opts.html); });
   put('hideToast', () => {});
   put('setStoreWriteFence', vi.fn());
@@ -118,12 +120,14 @@ beforeEach(() => {
     v3ImportClose: vi.fn(),
   };
   put('PlatformBridge', bridge);
+  const undoDb = new IDBFactory();
   put('indexedDB', {
     deleteDatabase: vi.fn(() => {
       const req = {};
       queueMicrotask(() => req.onsuccess && req.onsuccess());
       return req;
     }),
+    open: (...a) => undoDb.open(...a),
   });
   ctx = makeCtx();
 });
@@ -188,12 +192,76 @@ describe('Import: Merge', () => {
     expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
   });
 
-  it('Replace is still today\'s restore', async () => {
+  it('Replace is still today\'s restore, with the phone\'s media left for Undo', async () => {
     ctx.confirmImport.mockResolvedValue(true);
     await run();
     const [payload, actx] = globalThis.applyImportPayload.mock.calls[0];
     expect(payload).toEqual(FILE);
     expect(actx.merge).toBeNull();
+    expect(actx.keepPhoneMedia).toBe(true);
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));   // its reload timer lands here, not in the next test
+  });
+});
+
+/* lw-data-1 (audit data-2): Replace gets Merge's Undo: the copy before the first write (no copy, no replace), the
+   result on the next boot, kind 'replace'. */
+describe('Import: Replace keeps Undo', () => {
+  const PHONE = { 'vot-bookmarks': [{ id: 'bk1', hlKey: 'bible:john:3:16', label: 'J', created: 1, updated: 1 }], 'vot-welcomed': true };
+  const FILE = { app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z', data: {},
+    stores: { 'vot-bookmarks': [{ id: 'bk2', hlKey: 'bible:ruth:1:1', label: 'R', created: 2, updated: 2 }, { id: 'bk3', hlKey: 'bible:ruth:1:2', label: 'R2', created: 2, updated: 2 }] }, media: {} };
+  beforeEach(() => {
+    put('IDBAdapter', { get: vi.fn(async (store, key) => (key === 'v' ? PHONE[store] : undefined)) });
+    put('JournalMediaStore', { allIds: vi.fn(async () => ['m-phone']) });
+    bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify(FILE)], 'b.json'));
+    localStorage.setItem('vot-note-draft', '{"n":"half"}');
+  });
+  const run = async () => { vi.useRealTimers(); await createBackupFlow(ctx).importPersonalData(); };
+
+  it('keeps every part, flag, draft and media id before the first write, and leaves the result for the next boot', async () => {
+    let copyAtWrite = null;
+    globalThis.applyImportPayload.mockImplementationOnce(async () => {
+      copyAtWrite = await readMergeUndo();
+      return { importFailures: 0, writeFailures: 0, skippedStores: [], countMismatches: [] };
+    });
+    await run();
+    expect(copyAtWrite).toBeTruthy();
+    expect(copyAtWrite.kind).toBe('replace');
+    expect(copyAtWrite.names).toEqual(expect.arrayContaining(['vot-bookmarks', 'vot-state', 'vot-journal', 'vot-welcomed', 'vot-tour-done']));
+    expect(copyAtWrite.pre['vot-bookmarks']).toEqual(PHONE['vot-bookmarks']);
+    expect(copyAtWrite.pre['vot-welcomed']).toBe(true);
+    expect(copyAtWrite.ls['vot-note-draft']).toBe('{"n":"half"}');
+    expect(copyAtWrite.mediaBefore).toEqual(['m-phone']);
+    const result = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY));
+    expect(result).toMatchObject({ kind: 'replace', token: copyAtWrite.token, failed: false, date: FILE.exportDate,
+      was: ['1 bookmark', '1 photo or voice note'], now: ['2 bookmarks'], problems: [] });
+    expect(lastToast()).toBe('Import complete. Reloading…');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+  });
+
+  it('with no copy for Undo nothing is replaced', async () => {
+    put('indexedDB', { deleteDatabase: vi.fn(), open: () => { throw new Error('quota'); } });
+    await run();
+    expect(globalThis.applyImportPayload).not.toHaveBeenCalled();
+    expect(lastToast()).toBe('Could not keep a copy to undo the restore with, so nothing was replaced. Free some space and try again.');
+    expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
+    expect(localStorage.getItem(MERGE_RESULT_KEY)).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('a Replace cut off mid-write leaves the marker and the next boot offers Undo', async () => {
+    globalThis.applyImportPayload.mockRejectedValueOnce(new Error('power cut'));
+    await run();
+    expect(localStorage.getItem('vot-restore-inflight')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem(MERGE_RESULT_KEY))).toMatchObject({ kind: 'replace', failed: true });
+    expect(await readMergeUndo()).toBeTruthy();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('a failed save keeps the page up and the next boot offers Undo', async () => {
+    globalThis.applyImportPayload.mockResolvedValueOnce({ importFailures: 0, writeFailures: 1, skippedStores: [], countMismatches: [] });
+    await run();
+    expect(JSON.parse(localStorage.getItem(MERGE_RESULT_KEY))).toMatchObject({ kind: 'replace', failed: true });
+    expect(reload).not.toHaveBeenCalled();
   });
 });
 

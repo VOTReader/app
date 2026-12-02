@@ -23,6 +23,10 @@
    (use-persisted-state.test.js, cached-store.test.js, cross-tab-merge.test.js,
    and backup.test.js against the real stores); this file pins the ORDER in
    which the screen calls them, which is the whole of the fix at this layer. */
+// lw-data-1 (audit data-2): Replace saves an undo copy in IndexedDB before the apply and refuses without one. This
+// file fakes timers and stubs indexedDB for its own cases, so the copy's save is taken as done; it pins the order
+// of flush, freeze, apply and reload, not the copy (backup-flow.test.js and merge-undo.test.js do).
+vi.mock('../../utils/merge-undo.js', async (orig) => ({ .../** @type {any} */ (await orig()), saveMergeUndo: async () => true }));
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import {

@@ -5,7 +5,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-import { MergeResultSheet, mergeResultWords } from './MergeResultSheet.jsx';
+import { MergeResultSheet, mergeResultWords, runMergeUndo } from './MergeResultSheet.jsx';
 import { saveMergeUndo, readMergeUndo, MERGE_RESULT_KEY } from '../../utils/merge-undo.js';
 
 /** @type {any} */ const G = globalThis;
@@ -53,6 +53,63 @@ const useFaithfulLocks = () => {
   beforeEach(() => { _realLocks = Object.getOwnPropertyDescriptor(navigator, 'locks'); Object.defineProperty(navigator, 'locks', { configurable: true, value: faithfulLocks() }); });
   afterEach(() => { if (_realLocks) Object.defineProperty(navigator, 'locks', _realLocks); });
 };
+
+/* lw-data-1 (audit data-2): Replace leaves its result here too. */
+describe('a Replace\'s result', () => {
+  useFaithfulLocks();
+  const R = { kind: 'replace', token: 'r1', at: Date.now(), failed: false, date: '2026-07-01T12:00:00.000Z',
+    now: ['180 notes', '30 highlights', '2 photos and voice notes'], was: ['212 notes', '1 bookmark'], problems: [] };
+  it('says what the phone has now and what it had before', () => {
+    const w = mergeResultWords(R);
+    expect(w.title).toBe('Backup restored');
+    expect(w.lines).toEqual(['This phone now has the backup from July 1, 2026: 180 notes, 30 highlights and 2 photos and voice notes.',
+      'Before the restore it had 212 notes and 1 bookmark.']);
+    expect(mergeResultWords({ ...R, was: [], now: [], date: null }).lines).toEqual(['This phone now has the backup.', 'Before the restore it had nothing to replace.']);
+    expect(mergeResultWords({ ...R, problems: ['1 error'] }).lines[2]).toBe('Also: 1 error.');
+    expect(mergeResultWords({ kind: 'replace', failed: true }).title).toBe('The restore did not finish');
+  });
+  it('Done (gold) and Undo; Undo writes the copy back, its localStorage keys too, and the next boot says "Restore undone"', async () => {
+    await saveMergeUndo({ token: 'r1', at: Date.now(), names: ['vot-notes'], pre: { 'vot-notes': { n1: {} } }, mediaBefore: ['m1'], votes: null, kind: 'replace', ls: { 'vot-note-draft': 'half', 'vot.journalRekey': null } });
+    localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(R));
+    localStorage.setItem('vot.journalRekey', '2');
+    const g = /** @type {any} */ (globalThis);
+    g.IDBAdapter = { put: vi.fn(async () => {}), delete: vi.fn(async () => {}) };
+    g.JournalMediaStore = { allIds: async () => ['m1', 'm-backup'], delete: vi.fn(async () => {}) };
+    render(<MergeResultSheet />);
+    expect(screen.getByText('Backup restored')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Done' }).className).toMatch(/\bis-primary\b/);
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    await act(async () => { fireEvent.click(undo); });
+    await vi.waitFor(() => expect(localStorage.getItem('vot-merge-undone')).toBe('replace'), { timeout: 3000 });
+    expect(g.IDBAdapter.put).toHaveBeenCalledWith('vot-notes', 'v', { n1: {} });
+    expect(g.JournalMediaStore.delete).toHaveBeenCalledWith('m-backup');
+    expect(g.JournalMediaStore.delete).not.toHaveBeenCalledWith('m1');
+    expect(localStorage.getItem('vot-note-draft')).toBe('half');
+    expect(localStorage.getItem('vot.journalRekey')).toBeNull();
+    cleanup();
+    const toast = vi.fn(); g.showToast = toast;
+    render(<MergeResultSheet />);
+    await vi.waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(toast.mock.calls[0][0].text).toBe('Restore undone. This phone is back as it was.');
+    delete g.showToast; delete g.IDBAdapter; delete g.JournalMediaStore;
+  });
+  it('a cut-off Replace offers "Undo the restore"', async () => {
+    await saveMergeUndo({ token: 'r1', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace' });
+    localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind: 'replace', token: 'r1', at: Date.now(), failed: true }));
+    render(<MergeResultSheet />);
+    expect(await screen.findByRole('button', { name: 'Undo the restore' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Keep as it is' })).toBeTruthy();
+  });
+  it('a failed Undo names the restore', async () => {
+    const toast = vi.fn(); /** @type {any} */ (globalThis).showToast = toast;
+    const g = /** @type {any} */ (globalThis);
+    g.IDBAdapter = { put: vi.fn(async () => { throw new Error('quota'); }), delete: vi.fn(async () => {}) };
+    g.JournalMediaStore = { allIds: async () => [], delete: async () => {} };
+    expect(await runMergeUndo({ token: 'x', at: Date.now(), names: ['vot-notes'], pre: { 'vot-notes': {} }, mediaBefore: [], votes: null, kind: 'replace' })).toBe(false);
+    expect(toast.mock.calls[0][0].text).toBe('Could not undo the restore just now. Try again.');
+    delete g.showToast; delete g.IDBAdapter; delete g.JournalMediaStore;
+  });
+});
 
 describe('MergeResultSheet', () => {
   useFaithfulLocks();

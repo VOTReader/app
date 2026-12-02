@@ -21,8 +21,11 @@
      D  Merge (merge-2, 2026-11-28): a fourth clean profile with its OWN records (a highlight, a note, a bookmark, a
         link, a journal entry) merges A's file through the sheet's Merge; every record of both sides must be there
         by id after the reload, then the result sheet's Undo must put the profile back exactly as it was, by id.
+     E  Replace, then Undo (lw-data-1, audit data-2): a fifth clean profile with its own records and its own photo
+        replaces with A's file; it must then hold the file's records with its photo still on disk, and the result
+        sheet's Undo must put back every record and the photo byte for byte.
 
-   Exit 0 = B restored exactly, C did not claim success and D merged both sides and undid it; 1 = a FAIL line names what differed;
+   Exit 0 = B restored exactly, C did not claim success, D merged both sides and undid it, E replaced and undid it; 1 = a FAIL line names what differed;
    2 = not drivable (a precondition). --keep keeps the downloaded backup; --shots <dir> writes
    screenshots. A CI gate since 2026-09-25 (n7-06, ci.yml): npm run e2e:restore-fresh. */
 
@@ -360,6 +363,17 @@ try {
   await booted(B.page);
   await hydrated(B.page);
   await clickIf(B.page, 'Maybe later');
+  // lw-data-1: a Replace leaves "Backup restored" with Undo for the next boot; B reads it and keeps the restore (Done).
+  const sheetB = await B.page.waitForSelector('#merge-result-sheet', { timeout: 30000 }).then(() => true, () => false);
+  if (!sheetB) fail('B: no "Backup restored" sheet after the Replace');
+  else {
+    const wordsB = await B.page.$eval('#merge-result-sheet', (el) => el.innerText.replace(/\s+/g, ' ').trim().slice(0, 300));
+    note(`B result: ${JSON.stringify(wordsB)}`);
+    if (!/Backup restored/.test(wordsB) || !/\bUndo\b/.test(wordsB)) fail(`B: the result sheet does not say "Backup restored" with Undo: ${JSON.stringify(wordsB)}`);
+    if (shotsDir) await B.page.screenshot({ path: join(shotsDir, 'b2-B-result.png') });
+    await B.page.evaluate(() => { const b = [...document.querySelectorAll('#merge-result-sheet button')].find((x) => x.textContent.trim() === 'Done'); if (b) b.click(); });
+    await B.page.waitForFunction(() => !document.querySelector('#merge-result-sheet'), { timeout: 10000 }).catch(() => fail('B: Done did not close the result sheet'));
+  }
   const after = await snapshot(B.page);
 
   const same = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) fail(`B ${what} differs: exported ${JSON.stringify(a)} restored ${JSON.stringify(b)}`); else note(`B ${what}: equal`); };
@@ -470,6 +484,76 @@ try {
   }
   if (D.errors.length) note(`D page errors: ${D.errors.join(' | ')}`);
   await D.ctx.close();
+
+  // ── E: Replace, then Undo (lw-data-1, audit data-2): a profile with its own records AND its own photo replaces
+  //    with A's file. After the Replace the profile holds the file's records; Undo puts back every record and the
+  //    photo, byte for byte. The real path: the sheet's Replace, today's confirm, the result sheet's Undo. ──
+  const E = await freshProfile('E');
+  E.page.on('console', (m) => { if (m.type() === 'error' || /\[merge\]|replace/.test(m.text())) console.log('  [E console ' + m.type() + '] ' + m.text().slice(0, 300)); });
+  await E.page.evaluate(async () => {
+    const W = /** @type {any} */ (window);
+    const now = Date.now();
+    W.AnnotationStore.add('bible:psalms:23:1', { id: 'e-hl', groupId: 'e-hl', kind: 'highlight', color: 'green', start: 0, end: 9, text: 'The LORD', created: now, updated: now });
+    W.BookmarkStore.add({ id: 'e-bkm', hlKey: 'bible:psalms:23:1', label: 'E bookmark', created: now, updated: now });
+    const photo = await W.JournalMediaStore.put({ type: 'image', blob: new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4, 5])], { type: 'image/png' }), width: 1, height: 1 });
+    W.JournalStore.add({ title: 'E phone entry', blocks: [{ id: 'e-p', type: 'p', text: 'Written on this phone before the restore.' }, { id: 'e-img', type: 'image', mediaId: photo }] });
+    await Promise.all(['JournalStore', 'AnnotationStore', 'BookmarkStore'].map((s) => W[s] && W[s].whenSaved ? W[s].whenSaved() : null));
+  });
+  /** idsOf plus each photo's sha256: Undo must put back the bytes, not only the ids. */
+  const deepOf = async (page) => ({ ...(await idsOf(page)), bytes: await page.evaluate(async () => {
+    const W = /** @type {any} */ (window);
+    const out = {};
+    for (const id of (await W.JournalMediaStore.allIds()).sort()) {
+      const r = await W.JournalMediaStore.get(id);
+      out[id] = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await r.blob.arrayBuffer()))).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return out;
+  }) });
+  const phoneE = await deepOf(E.page);
+  note(`E phone: ${JSON.stringify({ ...phoneE, bytes: Object.keys(phoneE.bytes).length + ' photo(s)' })}`);
+  need(phoneE.media.length === 1 && phoneE.journal.length === 1, `E: seed did not land: ${JSON.stringify(phoneE)}`);
+  await openYourData(E.page);
+  const [chooserE] = await Promise.all([E.page.waitForFileChooser({ timeout: 10000 }), click(E.page, 'Restore from a backup')]);
+  await chooserE.accept([backupPath]);
+  need(await E.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace'), { timeout: 15000 }).then(() => true, () => false), 'E: no Replace on the restore sheet');
+  await click(E.page, 'Replace');
+  need(await E.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Restore and overwrite'), { timeout: 15000 }).then(() => true, () => false), 'E: no Restore and overwrite');
+  const confirmWords = await E.page.evaluate(() => (document.querySelector('#settings-import-confirm') || document.body).innerText.replace(/\s+/g, ' '));
+  if (!/You can undo it for a day/.test(confirmWords)) fail('E: the Replace confirm does not say it can be undone');
+  const replacedNav = E.page.waitForNavigation({ waitUntil: 'load', timeout: 60000 });
+  await click(E.page, 'Restore and overwrite');
+  await replacedNav;
+  await booted(E.page);
+  await hydrated(E.page);
+  await clickIf(E.page, 'Maybe later');
+  const sheetE = await E.page.waitForSelector('#merge-result-sheet', { timeout: 30000 }).then(() => true, () => false);
+  if (!sheetE) fail('E: no "Backup restored" sheet after the Replace');
+  else note(`E result: ${JSON.stringify(await E.page.$eval('#merge-result-sheet', (el) => el.innerText.replace(/\s+/g, ' ').trim().slice(0, 300)))}`);
+  if (shotsDir) await E.page.screenshot({ path: join(shotsDir, 'b2-E-replaced.png') });
+  const replacedE = await deepOf(E.page);
+  for (const k of ['highlights', 'notes', 'bookmarks', 'links', 'journal']) {
+    if (JSON.stringify(replacedE[k]) !== JSON.stringify(fileIds[k].slice().sort())) fail(`E Replace: ${k} is not the file's: ${JSON.stringify(replacedE[k])} (file ${JSON.stringify(fileIds[k])})`);
+  }
+  const keptPhoto = phoneE.media.filter((id) => replacedE.media.includes(id));
+  if (keptPhoto.length !== phoneE.media.length) fail(`E Replace: the phone's own photo was deleted, so Undo cannot bring it back (${JSON.stringify(replacedE.media)})`);
+  else note(`E Replace: the file's records stand; the phone's photo is kept for Undo (${keptPhoto.join(', ')})`);
+  const undoneNavE = E.page.waitForNavigation({ waitUntil: 'load', timeout: 60000 });
+  await E.page.evaluate(() => { const b = [...document.querySelectorAll('#merge-result-sheet button')].find((x) => x.textContent.trim() === 'Undo'); if (b) b.click(); });
+  const undoneOkE = await undoneNavE.then(() => true, () => false);
+  if (!undoneOkE) fail(`E: Undo did not reload within 60 s (toast ${JSON.stringify(await toastText(E.page).catch(() => ''))})`);
+  else {
+    await booted(E.page);
+    await hydrated(E.page);
+    const undoneE = await deepOf(E.page);
+    if (JSON.stringify(undoneE) !== JSON.stringify(phoneE)) fail(`E Undo: the profile is not as before the Replace: before ${JSON.stringify(phoneE)} after ${JSON.stringify(undoneE)}`);
+    else note('E Undo: every kind as before the Replace, by id, and the photo byte for byte');
+    const undoneToastE = await waitToast(E.page, /Restore undone/, 8000);
+    if (!undoneToastE) fail('E: no "Restore undone" toast after the Undo');
+    note(`E Undo toast: ${JSON.stringify(undoneToastE)}`);
+    if (shotsDir) await E.page.screenshot({ path: join(shotsDir, 'b2-E-undone.png') });
+  }
+  if (E.errors.length) note(`E page errors: ${E.errors.join(' | ')}`);
+  await E.ctx.close();
 } catch (e) {
   if (e instanceof Precondition) { console.log('NOT DRIVABLE: ' + e.message); exitCode = 2; }
   else { console.log('ERROR ' + failureReport(e, 'e2e-restore-fresh') + '\n' + (e && e.stack ? e.stack : e)); exitCode = 2; }
@@ -483,5 +567,5 @@ try {
   else console.log(`kept ${WORK}`);
 }
 if (exitCode === 0 && failures.length) exitCode = 1;
-console.log(exitCode === 0 ? 'PASS restore-fresh: B restored exactly; C did not claim success; D merged both sides and Undo put it back' : `exit ${exitCode} (${failures.length} FAIL)`);
+console.log(exitCode === 0 ? 'PASS restore-fresh: B restored exactly; C did not claim success; D merged both sides and Undo put it back; E replaced and Undo put it back' : `exit ${exitCode} (${failures.length} FAIL)`);
 process.exit(exitCode);

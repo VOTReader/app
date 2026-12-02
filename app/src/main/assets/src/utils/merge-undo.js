@@ -12,7 +12,10 @@
    When it goes: Done or Undo on the result sheet, the next merge (it replaces it), Clear all (the database is
    deleted with the rest), or MERGE_UNDO_KEEP_MS after the merge (the sheet then offers no Undo).
    The result the sheet shows rides in localStorage (MERGE_RESULT_KEY), set only when the merge landed.
+   Replace (lw-data-1) keeps the same record and sheet, with `kind: 'replace'` on both (see MergeUndoCopy).
    ═══════════════════════════════════════════════════════════════════════ */
+
+import { readLsKeys, writeLsKeys } from './ls-keys-copy.js';
 
 export const MERGE_UNDO_DB = 'vot-merge-undo';
 const STORE = 'v';
@@ -27,8 +30,17 @@ export const MERGE_UNDO_KEEP_MS = 24 * 3600 * 1000;
 const VOTES_META = 'song-votes';
 
 /**
- * @typedef {{ token: string, at: number, names: string[], pre: Record<string, any>, mediaBefore: string[], votes: any }} MergeUndoCopy
+ * @typedef {{ token: string, at: number, names: string[], pre: Record<string, any>, mediaBefore: string[], votes: any,
+ *   kind?: 'merge' | 'replace', ls?: Record<string, string | null> }} MergeUndoCopy
+ * lw-data-1 (audit data-2): Replace keeps the same copy (kind 'replace'): every part and flag a restore can write, and
+ * the localStorage keys it rewrites or drops (`ls`). Its media rule differs from a merge's only in what the restore
+ * does: Replace no longer deletes the phone's photos and voice notes the backup lacks (backup.js `keepPhoneMedia`),
+ * so Undo finds them where they were; nothing points at them once the restore lands, and the orphan sweep
+ * (use-journal-media-sweep.js) reclaims them a week later, once Undo is long gone.
  */
+
+/** The localStorage keys a Replace rewrites or drops (backup.js RESTORE_LS_KEYS_TOUCHED; merge-undo.test.js pins them together). */
+export const REPLACE_UNDO_LS_KEYS = ['vot-state', 'vot.journalRekey', 'vot-journal-draft', 'vot-journal-new-entry-stats', 'vot-note-draft'];
 
 /** @returns {Promise<IDBDatabase>} */
 function _open() {
@@ -93,6 +105,7 @@ export async function applyMergeUndo(copy, env) {
   for (const id of await env.mediaStore.allIds()) if (!before.has(id)) await env.mediaStore.delete(id);
   if (copy.votes === null || copy.votes === undefined) await env.idb.delete('meta', VOTES_META);
   else await env.idb.put('meta', VOTES_META, copy.votes);
+  if (copy.ls && typeof copy.ls === 'object') writeLsKeys(copy.ls);
 }
 
 /**
@@ -100,19 +113,23 @@ export async function applyMergeUndo(copy, env) {
  * @param {readonly string[]} names the parts the merge will write
  * @param {{ idb: { get: (s: string, k: string) => Promise<any> }, mediaStore: { allIds: () => Promise<string[]> } }} env
  * @param {number} now
+ * @param {{ kind?: 'merge' | 'replace', lsKeys?: readonly string[] }} [opts] a Replace's copy also keeps these localStorage keys
  * @returns {Promise<MergeUndoCopy>}
  */
-export async function takeMergeUndo(names, env, now) {
+export async function takeMergeUndo(names, env, now, opts = {}) {
   /** @type {Record<string, any>} */ const pre = {};
   for (const name of names) {
     const v = await env.idb.get(name, 'v');
     pre[name] = v === undefined ? null : v;
   }
   const votes = await env.idb.get('meta', VOTES_META);
-  return {
+  /** @type {MergeUndoCopy} */ const copy = {
     token: String(now) + ':' + Math.random().toString(36).slice(2),
     at: now, names: names.slice(), pre,
     mediaBefore: (await env.mediaStore.allIds()).slice(),
     votes: votes === undefined ? null : votes,
+    kind: opts.kind || 'merge',
   };
+  if (opts.lsKeys) copy.ls = readLsKeys(opts.lsKeys);
+  return copy;
 }

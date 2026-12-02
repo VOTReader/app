@@ -3,7 +3,9 @@
    backup-flow.js leaves the result in localStorage (MERGE_RESULT_KEY) only once the merge landed (or, `failed`, once
    it was cut off part way); the phone's library from before it waits in merge-undo.js's own database. Done drops both;
    Undo writes the copy back (the stores fenced, the marker set, then a reload) and the next boot says "Merge undone".
-   Undo is offered only while its copy is there, is this merge's (token) and is younger than MERGE_UNDO_KEEP_MS. */
+   Undo is offered only while its copy is there, is this merge's (token) and is younger than MERGE_UNDO_KEEP_MS.
+   lw-data-1 (audit data-2): a Replace leaves its result here too (`kind: 'replace'`): "Backup restored", what the phone
+   now has and what it had before, Done / Undo, from the same copy. */
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton } from './UiParts.jsx';
 import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, MERGE_UNDO_KEEP_MS, readMergeUndo, dropMergeUndo, applyMergeUndo } from '../../utils/merge-undo.js';
@@ -32,6 +34,7 @@ const list = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') +
  * @returns {{ title: string, lines: string[] }}
  */
 export function mergeResultWords(r) {
+  if (r && r.kind === 'replace') return replaceResultWords(r);
   if (!r || r.failed) {
     return { title: 'The merge did not finish', lines: [deviceCopy('Part of the backup may have been added. Undo puts this phone back as it was before the merge.')] };
   }
@@ -55,6 +58,28 @@ export function mergeResultWords(r) {
   if (r.missingMedia) lines.push(count(r.missingMedia, 'photo or voice note', 'photos or voice notes') + ' that the backup’s journal entries show ' + (r.missingMedia === 1 ? 'was' : 'were') + ' not in the file.');
   for (const p of r.problems || []) lines.push('Also: ' + p + '.');
   return { title: 'Backup merged', lines };
+}
+
+/** "July 1, 2026", or '' @param {any} iso */
+const day = (iso) => {
+  try { const d = new Date(iso); return iso && !isNaN(d.getTime()) ? d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''; } catch (_e) { return ''; }
+};
+
+/**
+ * A Replace's words: what the phone has now, what it had before (both counted the way the restore sheet counts).
+ * @param {any} r @returns {{ title: string, lines: string[] }}
+ */
+export function replaceResultWords(r) {
+  if (r.failed) {
+    return { title: 'The restore did not finish', lines: [deviceCopy('Part of the backup may have been written. Undo puts this phone back as it was before the restore.')] };
+  }
+  const now = Array.isArray(r.now) ? r.now : [];
+  const was = Array.isArray(r.was) ? r.was : [];
+  const from = day(r.date);
+  const lines = [deviceCopy('This phone now has the backup') + (from ? ' from ' + from : '') + (now.length ? ': ' + list(now) : '') + '.'];
+  lines.push(was.length ? 'Before the restore it had ' + list(was) + '.' : 'Before the restore it had nothing to replace.');
+  for (const p of r.problems || []) lines.push('Also: ' + p + '.');
+  return { title: 'Backup restored', lines };
 }
 
 /** @returns {any} */
@@ -84,7 +109,7 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
       await dropMergeUndo();
       try {
         localStorage.removeItem(MERGE_RESULT_KEY);
-        localStorage.setItem(MERGE_UNDONE_KEY, '1');
+        localStorage.setItem(MERGE_UNDONE_KEY, copy && copy.kind === 'replace' ? 'replace' : '1');
         localStorage.setItem('vot-health-skip', '1');   // the smaller library is the reader's choice (data-safety.js)
         localStorage.removeItem(RESTORE_INFLIGHT_KEY);
       } catch (_e) { /* best-effort */ }
@@ -100,7 +125,8 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   }, waitMs);
   if (ok) { (g.location || window.location).reload(); return true; }
   if (typeof g.showToast === 'function') {
-    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text: ran ? 'Could not undo the merge just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try Undo again in a moment.'), durationMs: 6000 });
+    const what = copy && copy.kind === 'replace' ? 'restore' : 'merge';
+    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text: ran ? 'Could not undo the ' + what + ' just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try Undo again in a moment.'), durationMs: 6000 });
   }
   return false;
 }
@@ -112,10 +138,12 @@ export function MergeResultSheet() {
   const [busy, setBusy] = React.useState(false);
   React.useEffect(() => {
     try {
-      if (localStorage.getItem(MERGE_UNDONE_KEY)) {
+      const undone = localStorage.getItem(MERGE_UNDONE_KEY);
+      if (undone) {
         localStorage.removeItem(MERGE_UNDONE_KEY);
         const show = /** @type {any} */ (globalThis).showToast;
-        if (typeof show === 'function') show({ id: 'vot-toast-merge', className: 'vot-toast', text: deviceCopy('Merge undone. This phone is back as it was.'), durationMs: 5000 });
+        const text = (undone === 'replace' ? 'Restore undone.' : 'Merge undone.') + deviceCopy(' This phone is back as it was.');
+        if (typeof show === 'function') show({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 5000 });
       }
     } catch (_e) { /* no storage */ }
     if (!result) return;
@@ -149,7 +177,7 @@ export function MergeResultSheet() {
       {!undoable && !result.failed ? null : !undoable ? <p className="ws3-sheet-text merge-result-line">The copy to undo it with is gone.</p> : null}
       <div className="merge-result-actions">
         {result.failed
-          ? <>{undoable ? <UiButton kind="primary" wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo the merge'}</UiButton> : null}<UiButton wide onClick={done}>Keep as it is</UiButton></>
+          ? <>{undoable ? <UiButton kind="primary" wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : (result.kind === 'replace' ? 'Undo the restore' : 'Undo the merge')}</UiButton> : null}<UiButton wide onClick={done}>Keep as it is</UiButton></>
           : <><UiButton kind="primary" wide onClick={done}>Done</UiButton>{undoable ? <UiButton wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo'}</UiButton> : null}</>}
       </div>
     </ActionSheet>

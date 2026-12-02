@@ -174,7 +174,9 @@ export function setupSettingsGlobals(overrides = {}) {
   put('getBuildVersion', () => Promise.resolve({ cacheVersion: 'v1.0.2-testhash01', corpusVersion: 'c99' }));
   put('fetchServerBuildVersion', () => Promise.resolve({ cacheVersion: 'v1.0.2-testhash01', corpusVersion: 'c99' }));
   put('formatBuildVersion', (v) => String(v || 'unknown'));
-  put('IDBAdapter', { deleteDatabase: () => Promise.resolve(), open: () => Promise.resolve(null) });
+  // get: lw-data-1 (audit data-2) - Replace keeps an undo copy of every part before its first write and refuses
+  // without one, so the copy must be able to read an (empty) phone.
+  put('IDBAdapter', { deleteDatabase: () => Promise.resolve(), open: () => Promise.resolve(null), get: () => Promise.resolve(undefined) });
 
   // Stores touched by handlers/effects, never by a render gate.
   for (const s of ['StateStore', 'AnnotationStore', 'NoteStore', 'BookmarkStore',
@@ -191,6 +193,8 @@ export function setupSettingsGlobals(overrides = {}) {
     'TourDoneFlagStore',
     // mw18: the reading plan runs joined the backup.
     'ReadingPlanStore']) put(s, fakeStore());
+  // lw-data-1: the Replace undo copy lists the media ids it must keep.
+  put('JournalMediaStore', fakeStore({ allIds: () => Promise.resolve([]) }));
 
   // Backup/import plumbing — reachable only from buttons a render test never presses.
   for (const f of ['buildExportPayload', 'applyImportPayload', 'buildV3Manifest', 'applyV3',

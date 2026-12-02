@@ -1276,11 +1276,15 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
 
   it('does not erase another tab\'s restore marker when the import lock is busy', async () => {
     localStorage.setItem('vot-restore-inflight', 'active-tab-marker');
-    setupImport({ applyImportPayload: vi.fn(async () => { throw new Error('another backup import is already in progress'); }) });
+    const busyApply = vi.fn(async () => { throw new Error('another backup import is already in progress'); });
+    setupImport({ applyImportPayload: busyApply });
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
     fireEvent.click(screen.getByText('Restore and overwrite'));
+    // The marker is already set, so waiting on it alone ended this test before its flow reached the apply; since
+    // lw-data-1's undo copy sits in between, that apply then landed in the NEXT test's spy. Wait for this one's.
+    await vi.waitFor(() => expect(busyApply).toHaveBeenCalledTimes(1));
 
     await vi.waitFor(() => {
       expect(localStorage.getItem('vot-restore-inflight')).toBe('active-tab-marker');
