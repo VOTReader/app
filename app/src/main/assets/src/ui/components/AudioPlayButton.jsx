@@ -29,6 +29,7 @@ import { NotOnPhone, useListenMinutes } from './OfflineAudioControls.jsx';
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { audioSyncSectionsStore, audioSyncSectionsSettled, loadAudioSyncSections } from '../../utils/sync-loaders.js';
 import { neutralSections, relabelOrNull } from '../../utils/section-labels.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** A collection's entries by volKey, from the registry globals (null before the corpus lands). @param {string} vk */
 const entriesOfVol = (vk) => {
@@ -229,7 +230,7 @@ export function HeroListen({ onClick, canPlay, resume, here, tracks, name = '', 
       <div className="hero-play-row">
         <AudioPlayButton onClick={isHere ? () => AudioPlayer.toggle() : other ? other.onClick : onClick} resume={pickUp} face={face} minutes={minutes} />
       </div>
-      {other ? <p className="hero-alt-line">{'Playing ' + other.short + ', the copy on this phone'}</p> : null}
+      {other ? <p className="hero-alt-line">{'Playing ' + other.short + deviceCopy(', the copy on this phone')}</p> : null}
     </>
   );
 }

@@ -36,6 +36,7 @@ import { WebOfflineAudio } from './offline-audio-web.js';
 import { loadAudioSync, loadBibleSync, loadAudioSyncSections, audioSyncSectionsStore } from './sync-loaders.js';
 import { bytesOf, lengthsReady, lengthsSettled } from './audio-lengths.js';
 import { isSectionUrl, sectionTitleOf } from './audio-player/catalog.js';
+import { deviceCopy } from './device-word.js';
 
 /** @typedef {{ url: string, key: string, title: string, bytes: number, savedAt: number, stale: boolean }} SavedItem */
 /** @typedef {'saved' | 'downloading' | 'queued' | 'failed' | 'none'} OfflineStatus */
@@ -296,7 +297,7 @@ function _onEvent(json) {
       refresh();
       return;
     case 'waiting':   // dl-d2: the head of the queue holds (space, retrying, offline); the state says why
-      if (e.reason === 'space' && _reason !== 'space') _say('Not enough room on this phone. Downloads wait until there is.');
+      if (e.reason === 'space' && _reason !== 'space') _say(deviceCopy('Not enough room on this phone. Downloads wait until there is.'));
       refresh();
       return;
     case 'done':
@@ -329,7 +330,7 @@ function _onEvent(json) {
       _failed.set(url, reason);
       const t = _asked.get(url) || { url, key: '', title: '' };
       _later.set(url, { ...t, reason, status: Number(e.status) || 0, tries: 0, at: 0, ...(e.stopped === true ? { stopped: true } : {}) });
-      _say(reason === 'space' ? 'Not downloaded yet: not enough room on this phone' : e.stopped === true ? 'Not downloaded. It stopped trying by itself.' : 'Not downloaded yet. It will try again by itself.');
+      _say(reason === 'space' ? deviceCopy('Not downloaded yet: not enough room on this phone') : e.stopped === true ? 'Not downloaded. It stopped trying by itself.' : 'Not downloaded yet. It will try again by itself.');
       break;
     }
     case 'cancelled':

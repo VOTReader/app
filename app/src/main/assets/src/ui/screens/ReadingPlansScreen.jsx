@@ -24,6 +24,7 @@ import { runRow, letterSource, planStatus, finishDate, readSpan, weekdayDate } f
 import { runStatus, itemsLabel, itemsCount, heldDay } from '../../data/plan-engine.js';
 import { PLAN_CATALOG, PLAN_GROUPS, catalogFacts, runName, bookTitle } from '../../data/plan-catalog.js';
 import { PlanRing, PlanSec, CHEVRON, countOf } from '../components/PlanBits.jsx';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /**
  * A running plan's one state line, led by its status (planStatus). @param {any} run @param {Date} now
@@ -178,7 +179,7 @@ export function ReadingPlansScreen({ runs, finished, now, lettersReady, onOpenPl
           </ul>
         </section>
       ))}
-      <p className="plan-foot-note">A chapter or letter counts when you read it to the end or listen to it all. Your plans stay on this phone.</p>
+      <p className="plan-foot-note">{deviceCopy("A chapter or letter counts when you read it to the end or listen to it all. Your plans stay on this phone.")}</p>
     </div>
   );
 }

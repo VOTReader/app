@@ -1,3 +1,4 @@
+import { deviceCopy } from '../../utils/device-word.js';
 /* The full player (AudioManagerSheet) is mounted by the mini bar, which hides on the Listen root because the Continue
    card is the player there (listen.html au-root). The card asks for the full player through here; the bar, hidden or
    not, listens and opens it. No React state crosses the two: one listener set, one call. */
@@ -26,6 +27,6 @@ export function playerFailLine(st) {
   const failed = st && st.status === 'paused' ? st.failed : null;
   if (!failed) return null;
   const queue = Array.isArray(st.queue) ? st.queue : [];
-  if (failed === 'offline') return (st.qi || 0) < queue.length - 1 ? 'Nothing ahead is on this phone' : 'Not on this phone';
+  if (failed === 'offline') return (st.qi || 0) < queue.length - 1 ? deviceCopy('Nothing ahead is on this phone') : deviceCopy('Not on this phone');
   return failed === 'signal' ? 'No signal. Your place is kept.' : 'Couldn’t load';
 }

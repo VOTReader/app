@@ -31,6 +31,7 @@ import { BarTextAction } from './RootNav.jsx';
 import { OPEN_YOUR_DATA_EVENT } from '../../utils/your-data-link.js';
 import { InstallPopup } from './InstallCard.jsx';
 import { MergeResultSheet } from './MergeResultSheet.jsx';
+import { deviceCopy } from '../../utils/device-word.js';
 
 export function AppShellOverlays({
   // Tabs overview + TabActionSheet
@@ -222,7 +223,7 @@ export function GardenGate({ open, settings, updateSetting, onClose, onOpen }) {
   if (offline) {
     return (
       <ActionSheet open={open} onClose={onClose} label="A Return to The Garden" title="No connection" className="garden-gate">
-        <p className="garden-gate-note">The pictures come from the internet, and stay on your phone once you have seen them. Connect, then open it again.</p>
+        <p className="garden-gate-note">{deviceCopy("The pictures come from the internet, and stay on your phone once you have seen them. Connect, then open it again.")}</p>
         <div className="garden-gate-foot"><UiButton wide onClick={onClose}>Go back</UiButton></div>
       </ActionSheet>
     );
@@ -246,7 +247,7 @@ export function GardenGate({ open, settings, updateSetting, onClose, onOpen }) {
       </div>
       <div className="garden-gate-wifi">
         <UiIcon name="wifi" size="sm" />
-        <p className="garden-gate-note">Best on Wi-Fi; mobile data charges may apply otherwise.{free != null ? ' ' + formatBytes(free) + ' free on this phone.' : ''} You can change the quality any time in Settings.</p>
+        <p className="garden-gate-note">Best on Wi-Fi; mobile data charges may apply otherwise.{free != null ? ' ' + formatBytes(free) + deviceCopy(' free on this phone.') : ''} You can change the quality any time in Settings.</p>
       </div>
     </ActionSheet>
   );

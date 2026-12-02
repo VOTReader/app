@@ -15,6 +15,7 @@ import { formatBytes, useOnline } from './OfflineAudioControls.jsx';
 import { UiButton } from './UiParts.jsx';
 import { ConfirmStrip } from './ConfirmStrip.jsx';
 import { countOf, formatLength } from '../../utils/download-tree.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** @param {any} off @param {string} name @returns {any} the store's answer, or undefined where it has no such call */
 function _ask(off, name) {
@@ -137,7 +138,7 @@ export function DownloadStrip({ off, name = '', onMakeRoom }) {
       {asking ? (
         <ConfirmStrip card className="dl-cancel-ask" label="Cancel downloads" back={false} focus={false}
           question={'Cancel ' + (n === 1 ? 'this download' : 'all ' + n.toLocaleString('en-US') + ' downloads') + '?'}
-          lines={['What is already on this phone stays.']}
+          lines={[deviceCopy('What is already on this phone stays.')]}
           cancelLabel="Keep downloading" yesLabel="Cancel downloads" onCancel={() => setAsking(false)} onConfirm={stop} />
       ) : null}
     </div>

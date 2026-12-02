@@ -14,6 +14,7 @@ import { lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
 import { itemNoun, tracksSeconds } from './AudioCollectionScreen.jsx';
 import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13); it
    rode lazy bundle-h from 2026-09-22, landing 24, and the player itself did
@@ -103,13 +104,13 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
             const here = available ? onPhone(collection.volKey) : 0;
             const total = here ? recorded(collection) : 0;
             const all = !!here && !!total && here >= total;
-            const part = here && !all ? here + (total ? ' of ' + total : '') + ' on this phone' : '';
+            const part = here && !all ? here + (total ? ' of ' + total : '') + deviceCopy(' on this phone') : '';
             const meta = !votReady ? 'Loading recordings…' : !available ? 'No recordings yet'
               : online ? [sizeLine(collection) || (recorded(collection) ? recorded(collection) + ' recordings' : 'Recordings available'), part].filter(Boolean).join(' · ')
-                : all ? 'All ' + total + ' on this phone' : here ? part + ' · the rest need a connection' : 'Needs a connection';
+                : all ? 'All ' + total + deviceCopy(' on this phone') : here ? part + ' · the rest need a connection' : 'Needs a connection';
             return (
               <ListRow key={collection.volKey} noLead title={collection.label} meta={meta}
-                mark={all && online ? { label: 'On this phone', icon: 'check' } : null}
+                mark={all && online ? { label: deviceCopy('On this phone'), icon: 'check' } : null}
                 onClick={() => onOpenCollection(collection.volKey)} />
             );
           })}

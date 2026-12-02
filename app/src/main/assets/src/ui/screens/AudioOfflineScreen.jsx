@@ -25,6 +25,7 @@ import { DownloadChooser } from '../components/DownloadChooser.jsx';
 import { DownloadStrip, stripModel } from '../components/DownloadStrip.jsx';
 import { DownloadQueue } from '../components/DownloadQueue.jsx';
 import { countOf, readerName } from '../../utils/download-tree.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 export { REMOVED_TOAST_ID };
 /** Rows an opened group shows before "Show all 30". */
@@ -240,7 +241,7 @@ function StorageCard({ used, songs, free }) {
         <strong className="dl-store-big">{used ? formatBytes(used) : 'Nothing yet'}</strong>
         {free >= 0 ? <span className="dl-store-free">{formatBytes(free) + ' free'}</span> : null}
       </div>
-      <p className="dl-store-line">{used ? ['On this phone · plays with no signal', songs ? 'songs ' + formatBytes(songs) : ''].filter(Boolean).join(' · ') : 'On this phone'}</p>
+      <p className="dl-store-line">{used ? [deviceCopy('On this phone · plays with no signal'), songs ? 'songs ' + formatBytes(songs) : ''].filter(Boolean).join(' · ') : deviceCopy('On this phone')}</p>
       <div className="ui-progress dl-store-bar" aria-hidden="true">
         {used && all > 0 ? <span style={{ width: Math.max(1.5, (used / all) * 100) + '%' }} /> : null}
       </div>
@@ -330,7 +331,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   };
   const tabs = (
     <div className="ui-seg dl-tabs" role="tablist" aria-label="Downloads">
-      {/** @type {Array<['choose' | 'phone', string]>} */ ([['choose', 'Choose'], ['phone', 'On this phone']]).map(([id, name]) => (
+      {/** @type {Array<['choose' | 'phone', string]>} */ ([['choose', 'Choose'], ['phone', deviceCopy('On this phone')]]).map(([id, name]) => (
         <button key={id} type="button" role="tab" id={'dl-tab-' + id} aria-selected={tab === id} aria-controls="dl-tabpanel"
           className={'ui-seg-item dl-tab' + (tab === id ? ' is-on' : '')} onClick={() => setTab(id)}>{name}</button>
       ))}
@@ -354,7 +355,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const byThemselves = onToggleSetting && canTell() ? (
     <>
       <ListGroup label="By themselves" className="dl-auto">
-        <ListRow noLead title="Keep what I star on this phone" meta="Saved recordings download by themselves, on Wi-Fi"
+        <ListRow noLead title={deviceCopy("Keep what I star on this phone")} meta="Saved recordings download by themselves, on Wi-Fi"
           switchOn={keepStarred} onClick={() => onToggleSetting('keepStarred')} />
         <ListRow noLead title="Keep the next 3 ready" meta="While you listen, the next three download ahead"
           switchOn={keepNextReady} onClick={() => onToggleSetting('keepNextReady')} />
@@ -403,7 +404,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
           </button>
           {coming ? <span className="dl-spin" role="img" aria-label="On its way" /> : (
             <button type="button" className="ui-row-menu dl-bin" onClick={() => setAsking({ kind: 'branch', id: b.id })}
-              aria-label={'Remove ' + b.title + ' from this phone'}><UiIcon name="trash" size="sm" /></button>
+              aria-label={'Remove ' + b.title + deviceCopy(' from this phone')}><UiIcon name="trash" size="sm" /></button>
           )}
         </div>
         {isOpen ? (
@@ -422,10 +423,10 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
                     <span className="dl-shelf-size">{[part, formatBytes(r.bytes)].filter(Boolean).join(' · ') + (updating ? ' · Updating' : isStale ? ' · Update available' : '')}</span>
                   </button>
                   {isStale ? (
-                    <button type="button" className="ui-link" onClick={() => off.update(r.items)} aria-label={'Update ' + named + ' on this phone'}>Update</button>
+                    <button type="button" className="ui-link" onClick={() => off.update(r.items)} aria-label={'Update ' + named + deviceCopy(' on this phone')}>Update</button>
                   ) : null}
                   <button type="button" className="ui-row-menu" onClick={() => removeRow(r, b.noun === 'chapter' ? b.title + ' · ' + r.title : named)}
-                    aria-label={'Remove ' + named + ' from this phone'}><UiIcon name="x" size="sm" /></button>
+                    aria-label={'Remove ' + named + deviceCopy(' from this phone')}><UiIcon name="x" size="sm" /></button>
                 </div>
               );
             })}
@@ -454,7 +455,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
           {off ? <DownloadQueue off={off} /> : null}
           {/* The browser refused persistent storage (brief section 7 item 3): say plainly what that can mean. */}
           {items.length && off.evictable && off.evictable() ? (
-            <p className="listen-dl-note audio-offline-evictable">This browser may clear downloads when the phone runs low on space. Adding VOTReader to the Home Screen helps keep them.</p>
+            <p className="listen-dl-note audio-offline-evictable">{deviceCopy("This browser may clear downloads when the phone runs low on space. Adding VOTReader to the Home Screen helps keep them.")}</p>
           ) : null}
           {stale.length > 1 ? (
             <p className="listen-dl-note dl-updates">
@@ -466,7 +467,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
           {branchesAll.length ? (
             <>
               {running ? (
-                <ListGroup label="On this phone so far" aside={formatBytes(total) || '0 MB'} className="dl-phone">
+                <ListGroup label={deviceCopy("On this phone so far")} aside={formatBytes(total) || '0 MB'} className="dl-phone">
                   {[...branchesAll].sort(byOrder).map(branchRow)}
                 </ListGroup>
               ) : sections.map((sec) => (
@@ -482,7 +483,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
               ) : null}
             </>
           ) : (
-            <EmptyState icon="phone" title="Nothing is on this phone yet"
+            <EmptyState icon="phone" title={deviceCopy("Nothing is on this phone yet")}
               text="In Choose, tick what you want and tap Download. It then plays with no signal."
               action={off ? { label: 'Choose downloads', onClick: () => setTab('choose') } : null} />
           )}
@@ -491,7 +492,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
       {/* au-dlremove: asks once and says what it frees. */}
       <ActionSheet id="dl-remove-sheet" open={!!asked} onClose={() => setAsking(null)} title={asked ? asked.title : ''}
         cancelLabel="Keep" confirm={{ label: 'Remove', danger: true, onConfirm: doRemove }}>
-        {asked ? countOf(asked.n, asked.noun) + (asked.n === 1 ? ' comes' : ' come') + ' off this phone'
+        {asked ? countOf(asked.n, asked.noun) + (asked.n === 1 ? ' comes' : ' come') + deviceCopy(' off this phone')
           + (asked.bytes ? (asked.n === 1 ? ' and frees ' : ' and free ') + formatBytes(asked.bytes) : '') + (asked.n === 1 ? '. It still plays' : '. They still play')
           + ' whenever you have a signal.' : ''}
       </ActionSheet>

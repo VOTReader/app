@@ -36,6 +36,7 @@ import { useStillLoading } from './AudioPlayButton.jsx';
 import { formatClock as fmt } from './AudioSeekSlider.jsx';
 import { onFullPlayerRequest, playerFailLine } from './player-open.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /**
  * Offline, the player plays a unit of the queue when some reading of it is on the phone (playableNow, the rule its
@@ -390,7 +391,7 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   // queue, which stays in Up next (half-baked 13).
   const bibleChapter = /^Chapter \d+$/.test(String(track.partLabel || '').trim());
   const place = single || restoring || bibleChapter || counted.of < 2 ? null : counted.at + ' of ' + counted.of;
-  const skippedLine = onPhone && onPhone.skipped && onPhone.at ? 'Skipped ' + onPhone.skipped + ' not on this phone' : null;
+  const skippedLine = onPhone && onPhone.skipped && onPhone.at ? 'Skipped ' + onPhone.skipped + deviceCopy(' not on this phone') : null;
   // Why the last start failed (brief 3g), while the bar sits paused on it. Offline (player brief 3g): nothing ahead of
   // it is on the phone either, or it was the last one.
   const failed = st.status === 'paused' ? st.failed : null;
@@ -426,7 +427,7 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   } else if (starting) {
     line2 = restoring ? 'Resuming…' : lateStart ? 'Still loading' : 'Loading…';
   } else if (songOffline) {
-    line2 = 'Not on this phone';
+    line2 = deviceCopy('Not on this phone');
     lineClass = ' is-offline';
   } else if (restoring) {
     line2 = 'Resume · ' + fmt(st.time) + (dur ? ' of ' + fmt(dur) : '');

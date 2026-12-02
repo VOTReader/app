@@ -13,6 +13,7 @@ import { ListSearch } from '../components/LibraryList.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /**
  * Everything about one entry a reader might type to find it again, lowercased
@@ -363,14 +364,14 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
                 {`Show all ${matches.length} matches`}
               </button>
             )}
-            <p className="lib-foot">Every letter, chapter and study you open is kept here, on this phone only. Clear it from the menu at the top.</p>
+            <p className="lib-foot">{deviceCopy("Every letter, chapter and study you open is kept here, on this phone only. Clear it from the menu at the top.")}</p>
           </>
         )}
       </div>
       <ActionSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="History" actions={menuActions} portal />
       <ActionSheet open={clearing} onClose={() => setClearing(false)} title="Clear history?" portal
         confirm={{ label: 'Clear history', danger: true, onConfirm: () => { setClearing(false); onClearHistory(); } }}>
-        Every visit is removed from this phone. Your notes, highlights and read marks stay.
+        {deviceCopy("Every visit is removed from this phone. Your notes, highlights and read marks stay.")}
       </ActionSheet>
     </ScreenLayout>
   );

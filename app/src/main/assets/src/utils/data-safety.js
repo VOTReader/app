@@ -81,6 +81,7 @@ import { showToast } from './toast.js';
 import { announceLibraryChange, heldByOtherTab } from './other-tabs.js';
 import { withBackupLockWithin } from './backup-lock.js';
 import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
+import { deviceCopy } from './device-word.js';
 
 /** Set (localStorage) by an import or Clear All just before its reload: the next boot's
  *  smaller library is the reader's own doing, so it is not compared. In LS_SKIP_LIST.
@@ -837,7 +838,7 @@ export async function restoreMissing(opts) {
   }, 10000);
   if (!ran && !(opts && opts.auto)) {
     try {
-      showToast({ id: 'vot-toast-restore', className: 'vot-toast', text: 'Something else on this phone is still saving. Try Restore again in a moment.', durationMs: 5000 });
+      showToast({ id: 'vot-toast-restore', className: 'vot-toast', text: deviceCopy('Something else on this phone is still saving. Try Restore again in a moment.'), durationMs: 5000 });
     } catch (_e) { /* no document */ }
   }
   return restored;

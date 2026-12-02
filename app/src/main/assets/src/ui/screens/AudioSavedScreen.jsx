@@ -20,6 +20,7 @@ import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { secondsOf } from '../../utils/audio-lengths.js';
 import { readerName } from '../../utils/download-tree.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** The song catalog (bundle-d's SongCatalog), or null before it is wired. @returns {any} */
 function songCatalog() {
@@ -113,7 +114,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
         <div className="root-screen listen-saved">
           {cat.error ? (
             <EmptyState icon="star" title="Your saved songs need a signal"
-              text={(songIds === 1 ? '1 song is saved.' : songIds + ' songs are saved.') + ' The list loads when this phone is online.'} />
+              text={(songIds === 1 ? '1 song is saved.' : songIds + ' songs are saved.') + deviceCopy(' The list loads when this phone is online.')} />
           ) : (
             <EmptyState icon="star" title="Loading your saved songs" text="They will be here in a moment." />
           )}

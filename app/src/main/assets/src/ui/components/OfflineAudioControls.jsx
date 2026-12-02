@@ -18,6 +18,7 @@
 import { hideToast, showToast } from '../../utils/toast.js';
 import { ConfirmStrip } from './ConfirmStrip.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 const _noSubscribe = () => () => {};
 const _noShape = () => '';
@@ -325,8 +326,8 @@ function DownloadConfirm({ off, label, todo, count, onCancel, onGo }) {
       question={'Download ' + label + '?'}
       lines={[
         recordings + (size ? ' · ' + size : ''),
-        free > 0 ? 'Free space on this phone: ' + formatBytes(free) : null,
-        noRoom ? { text: 'Not enough room: free some space on the phone first.', warn: true } : null,
+        free > 0 ? deviceCopy('Free space on this phone: ') + formatBytes(free) : null,
+        noRoom ? { text: deviceCopy('Not enough room: free some space on the phone first.'), warn: true } : null,
         // Only where it is true (dl-rework E, defect 17): the phone app on Android 14+ downloads with the app closed.
         typeof off.runsClosed === 'function' && off.runsClosed() ? 'It goes on with VOTReader closed.' : 'Keep VOTReader open until it finishes.',
       ]}
@@ -356,7 +357,7 @@ function _need(off, tracks) {
  *   row's reading (AudioPlayer.playbackTracks); action and savedText reword the button and the done line (a reading
  *   plan's week, S6); note = false where OfflineCollectionMark already says what is on the phone (a collection header)
  */
-export function OfflineCollectionAction({ units, label, action = 'Download all', savedText = 'All on this phone', note = true }) {
+export function OfflineCollectionAction({ units, label, action = 'Download all', savedText = deviceCopy('All on this phone'), note = true }) {
   const off = useOfflineAudio();
   const online = useOnline();
   const [asking, setAsking] = React.useState(false);
@@ -372,7 +373,7 @@ export function OfflineCollectionAction({ units, label, action = 'Download all',
   // item 12, "30 recordings" beside "1 of 31").
   const rows = _rows(units);
   const rowsSaved = rows.filter((r) => _rowSaved(off, r)).length;
-  const onPhone = rowsSaved + ' of ' + rows.length + ' on this phone';
+  const onPhone = rowsSaved + ' of ' + rows.length + deviceCopy(' on this phone');
   if (u.status === 'downloading') {
     return (
       <p className="offline-collection is-busy" {...focus}>
@@ -416,7 +417,7 @@ export function OnPhoneRing({ share }) {
 
 /** The small tick that ends a row's line once its recording is on the phone (pictures 14, 17). */
 export function OnPhoneTick() {
-  return <span className="offline-tick" role="img" aria-label="On this phone"><OnPhoneRing share={1} /></span>;
+  return <span className="offline-tick" role="img" aria-label={deviceCopy("On this phone")}><OnPhoneRing share={1} /></span>;
 }
 
 /**
@@ -434,7 +435,7 @@ export function OfflineCollectionMark({ units }) {
   return (
     <p className={'offline-mark' + (all ? ' is-all' : '')}>
       <OnPhoneRing share={saved / rows.length} />
-      <span>{all ? (rows.length === 1 ? 'On this phone' : 'All ' + rows.length + ' on this phone') : saved + ' of ' + rows.length + ' on this phone'}</span>
+      <span>{all ? (rows.length === 1 ? deviceCopy('On this phone') : 'All ' + rows.length + deviceCopy(' on this phone')) : saved + ' of ' + rows.length + deviceCopy(' on this phone')}</span>
     </p>
   );
 }
@@ -496,7 +497,7 @@ export function ofBytes(done, total) {
 
 /** The disabled pill in a Listen's place, offline, for a recording not on the phone (pictures 15, 21). */
 export function NotOnPhonePill() {
-  return <button type="button" className="hero-play-pill is-off" disabled aria-label="Not on this phone"><CloudOffIcon /><span>Not on this phone</span></button>;
+  return <button type="button" className="hero-play-pill is-off" disabled aria-label={deviceCopy("Not on this phone")}><CloudOffIcon /><span>{deviceCopy("Not on this phone")}</span></button>;
 }
 
 /**
@@ -504,7 +505,7 @@ export function NotOnPhonePill() {
  * and the line says why. No download here (Corbin 11-11): Downloads is the one place to download.
  * @param {{ tracks?: any[], name?: string, line?: string }} props
  */
-export function NotOnPhone({ line = 'You’re offline. This isn’t on this phone.' }) {
+export function NotOnPhone({ line = deviceCopy('You’re offline. This isn’t on this phone.') }) {
   return (
     <>
       <div className="hero-play-row is-off"><NotOnPhonePill /></div>

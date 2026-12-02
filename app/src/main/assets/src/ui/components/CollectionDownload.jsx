@@ -12,6 +12,7 @@ import { ActionSheet, SelectSheet } from './SelectField.jsx';
 import { ListGroup, ListRow, UiButton } from './UiParts.jsx';
 import { SPACE_MARGIN, downloadWhenOnline, formatBytes, unitState, useOfflineAudio, useOnline } from './OfflineAudioControls.jsx';
 import { READER_NAMES, countOf } from '../../utils/download-tree.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** The voice choices for a download: the reader's Letter voice (the setting Listen plays), then each reader.
  *  @param {string[]} readers the reader codes this collection has @returns {{ id: string, label: string, desc?: string }[]} */
@@ -49,7 +50,7 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
   // all there keeps the sheet (it says so), or the reader could not pick back the voice they wanted.
   const base = voice ? unitState(off, unitsFor('').flatMap((x) => x.tracks.map((t) => t.url))) : u;
   if (base.status === 'saved') {
-    return <UiButton icon="check" onClick={() => onOpenDownloads('phone')} ariaLabel={'On this phone: ' + label}>On this phone</UiButton>;
+    return <UiButton icon="check" onClick={() => onOpenDownloads('phone')} ariaLabel={deviceCopy('On this phone: ') + label}>{deviceCopy("On this phone")}</UiButton>;
   }
   if (u.status === 'downloading') {
     const done = units.filter((x) => x.tracks.every((t) => off.statusOf(t.url) === 'saved')).length;
@@ -77,11 +78,11 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
       <UiButton icon="dl" onClick={ask} ariaLabel={'Download ' + label}>{some && todo.length ? 'Download the other ' + todo.length : 'Download'}</UiButton>
       <ActionSheet open={open} onClose={() => setOpen(false)} title={'Download ' + label} className="listen-dl-sheet">
         <ListGroup inset ariaLabel={'What downloads'}>
-          <ListRow noLead one title={todo.length ? countOf(todo.length, 'recording') : 'All on this phone'} value={need ? formatBytes(need) : ''} />
+          <ListRow noLead one title={todo.length ? countOf(todo.length, 'recording') : deviceCopy('All on this phone')} value={need ? formatBytes(need) : ''} />
           <ListRow noLead one title="Voice" value={voiceName} onClick={() => { setOpen(false); setPicking(true); }} />
-          {free > 0 ? <ListRow noLead one title="Free on this phone" value={formatBytes(free)} /> : null}
+          {free > 0 ? <ListRow noLead one title={deviceCopy("Free on this phone")} value={formatBytes(free)} /> : null}
         </ListGroup>
-        {noRoom ? <p className="listen-dl-warn" role="alert">Not enough room: free some space on the phone first.</p> : null}
+        {noRoom ? <p className="listen-dl-warn" role="alert">{deviceCopy("Not enough room: free some space on the phone first.")}</p> : null}
         <p className="listen-dl-note">
           {(runsClosed ? 'It goes on with VOTReader closed.' : 'Keep VOTReader open until it finishes.')
             + (online ? '' : ' It starts when you are back online.')

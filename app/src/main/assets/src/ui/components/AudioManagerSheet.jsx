@@ -35,6 +35,7 @@ import { hasTextDestination, PlayIcon, PauseIcon } from './AudioShelf.jsx';
 import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet } from './PlayerSheets.jsx';
 import { LiveLine } from './LiveLine.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** @returns {any | null} */
 function libraryStore() {
@@ -282,7 +283,7 @@ export function voiceTileWord(label) {
 export function sheetFailLine(failed) {
   if (failed === 'load') return 'Couldn’t load this recording.';
   if (failed === 'signal') return 'No signal. Your place is kept.';
-  return 'This recording isn’t on this phone.';
+  return deviceCopy('This recording isn’t on this phone.');
 }
 
 export function AudioManagerSheet({ open, state, onClose }) {

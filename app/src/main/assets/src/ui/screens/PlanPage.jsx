@@ -34,6 +34,7 @@ import { canTell } from '../../utils/download-gate.js';
 import { OfflineCollectionAction, useOfflineAudio } from '../components/OfflineAudioControls.jsx';
 import { PlanListen } from '../components/TodayCard.jsx';
 import { PlanRing, PlanTick, PlanItemMark, PlanSheet, PlanSec, PlanChips, PlanDays, PlanSwitch, PlanOptRow, PlanCountLine, dayDate, monthDay, minText, countOf, paceChoices, WEEK_LETTERS, WEEK_NAMES } from '../components/PlanBits.jsx';
+import { deviceCopy } from '../../utils/device-word.js';
 
 const REMIND_AT = '07:30';
 const QUIET_ASKED = 'vot-plan-quiet-asked';
@@ -97,11 +98,11 @@ function WeekAudio({ plan, from, tracksOf }) {
   return (
     <PlanOptRow label="Audio">
       <OfflineCollectionAction units={tracks.map((t) => [t])} label={(end - from === 1 ? 'the last day' : 'the next ' + (end - from) + ' days') + ' of your plan'}
-        action={'Download this week’s audio'} savedText={'This week’s audio is on this phone'} />
+        action={'Download this week’s audio'} savedText={deviceCopy('This week’s audio is on this phone')} />
       {canTell() && plan.status === 'running' ? (
         <div className="plan-opt-line">
-          <span className="plan-opt-text">Keep the next 7 days on this phone (on Wi-Fi)</span>
-          <PlanSwitch on={plan.autoAudio !== false} label="Keep the next 7 days on this phone (on Wi-Fi)"
+          <span className="plan-opt-text">{deviceCopy("Keep the next 7 days on this phone (on Wi-Fi)")}</span>
+          <PlanSwitch on={plan.autoAudio !== false} label={deviceCopy("Keep the next 7 days on this phone (on Wi-Fi)")}
             onChange={(v) => saveRun({ ...plan, autoAudio: v, updated: Date.now() })} />
         </div>
       ) : null}

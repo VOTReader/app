@@ -10,6 +10,7 @@
 import { useSettingsFind } from './settings-find.jsx';
 import { SetRowText } from './SettingsRow.jsx';
 import { OfflineEditions, editionCodes, editionBytes, formatEditionBytes, useOfflineEditions } from '../../utils/offline-editions.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** @param {{ translation?: string }} props the picked edition: a new pick re-reads the caches */
 export function OfflineEditionsRow({ translation }) {
@@ -17,7 +18,7 @@ export function OfflineEditionsRow({ translation }) {
   useOfflineEditions(translation);
 
   const { phase, have, missing, done, total } = OfflineEditions.getState();
-  const f = useSettingsFind('editions on this phone offline download all only nkjv');
+  const f = useSettingsFind(deviceCopy('editions on this phone offline download all only nkjv'));
   if (phase === 'unknown' || phase === 'unsupported') return null;
   const count = editionCodes().length;
   const size = formatEditionBytes(editionBytes(missing));
@@ -45,7 +46,7 @@ export function OfflineEditionsRow({ translation }) {
   return (
     <div className="settings-row offline-editions-row" data-found={f.place ? '' : undefined}>
       <div className="settings-row-head">
-        <SetRowText place={f.place} label="Editions on this phone">
+        <SetRowText place={f.place} label={deviceCopy("Editions on this phone")}>
           <span className="settings-row-desc" role="status">{line}</span>
         </SetRowText>
         {action ? (

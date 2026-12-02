@@ -22,6 +22,7 @@
 import { OfflineLibrary } from '../../utils/offline-library.js';
 import { Notice } from './UiParts.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /**
  * A strip under the top nav takes layout room while it shows: it declares body.offline-strip-open and its measured
@@ -57,7 +58,7 @@ export function offlineLibraryWords(phase, missing) {
   if (phase === 'retrying') return 'Downloading ' + count(missing, 'missing file', 'missing files') + '…';
   if (phase === 'incomplete' || phase === 'still' || phase === 'dismissed') return 'Not ready. ' + count(missing, 'file is', 'files are') + ' missing.';
   // intuit-fix #6: the worker has not answered yet (still saving on a first visit, or none here): say why and what follows
-  return 'Not checked yet. The app saves every book on this phone by itself while it has a connection.';
+  return deviceCopy('Not checked yet. The app saves every book on this phone by itself while it has a connection.');
 }
 
 /** The Settings line, with Retry while files are missing. */

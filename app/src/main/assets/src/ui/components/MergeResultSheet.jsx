@@ -8,6 +8,7 @@ import { ActionSheet } from './SelectField.jsx';
 import { UiButton } from './UiParts.jsx';
 import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, MERGE_UNDO_KEEP_MS, readMergeUndo, dropMergeUndo, applyMergeUndo } from '../../utils/merge-undo.js';
 import { withBackupLockWithin } from '../../utils/backup-lock.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** How long Undo waits for the backup lock (merge-2): the media sweep's hold is a moment; past this, a real one. */
 export const UNDO_WAIT_MS = 10000;
@@ -32,7 +33,7 @@ const list = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') +
  */
 export function mergeResultWords(r) {
   if (!r || r.failed) {
-    return { title: 'The merge did not finish', lines: ['Part of the backup may have been added. Undo puts this phone back as it was before the merge.'] };
+    return { title: 'The merge did not finish', lines: [deviceCopy('Part of the backup may have been added. Undo puts this phone back as it was before the merge.')] };
   }
   const a = (r.counts && r.counts.added) || {};
   const kinds = [];
@@ -47,7 +48,7 @@ export function mergeResultWords(r) {
   if (r.newMedia) kinds.push(count(r.newMedia, 'photo or voice note', 'photos and voice notes'));
   const here = ((r.counts && r.counts.already) || 0) + ((r.counts && r.counts.twins) || 0);
   const lines = [];
-  lines.push(kinds.length ? 'Added ' + list(kinds) + '.' : 'Nothing new: everything in the backup was already on this phone.');
+  lines.push(kinds.length ? 'Added ' + list(kinds) + '.' : deviceCopy('Nothing new: everything in the backup was already on this phone.'));
   if (kinds.length && here) lines.push(n(here) + (here === 1 ? ' was' : ' were') + ' already here.');
   const newer = (r.counts && r.counts.newer) || 0;
   if (newer) lines.push(n(newer) + (newer === 1 ? ' was' : ' were') + ' changed later in the backup, so the backup’s version is kept.');
@@ -99,7 +100,7 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   }, waitMs);
   if (ok) { (g.location || window.location).reload(); return true; }
   if (typeof g.showToast === 'function') {
-    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text: ran ? 'Could not undo the merge just now. Try again.' : 'Something else on this phone is still saving. Try Undo again in a moment.', durationMs: 6000 });
+    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text: ran ? 'Could not undo the merge just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try Undo again in a moment.'), durationMs: 6000 });
   }
   return false;
 }
@@ -114,7 +115,7 @@ export function MergeResultSheet() {
       if (localStorage.getItem(MERGE_UNDONE_KEY)) {
         localStorage.removeItem(MERGE_UNDONE_KEY);
         const show = /** @type {any} */ (globalThis).showToast;
-        if (typeof show === 'function') show({ id: 'vot-toast-merge', className: 'vot-toast', text: 'Merge undone. This phone is back as it was.', durationMs: 5000 });
+        if (typeof show === 'function') show({ id: 'vot-toast-merge', className: 'vot-toast', text: deviceCopy('Merge undone. This phone is back as it was.'), durationMs: 5000 });
       }
     } catch (_e) { /* no storage */ }
     if (!result) return;

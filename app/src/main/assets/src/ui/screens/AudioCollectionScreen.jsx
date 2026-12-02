@@ -33,6 +33,7 @@ import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { itemNoun } from '../../utils/item-noun.js';
 import { useSyncedSections } from '../components/AudioPlayButton.jsx';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13); it
    rode lazy bundle-h from 2026-09-22, landing 24, and the player itself did
@@ -237,7 +238,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   const onPhone = offline && !online
     ? playable.filter((item) => { const own = ownTracks(item); return own.length > 0 && own.every((t) => offline.isSaved(t.url)); }).length
     : 0;
-  const playAllLabel = onPhone === 1 ? 'Play the one on this phone' : onPhone > 1 ? 'Play the ' + onPhone + ' on this phone' : 'Play all';
+  const playAllLabel = onPhone === 1 ? deviceCopy('Play the one on this phone') : onPhone > 1 ? 'Play the ' + onPhone + deviceCopy(' on this phone') : 'Play all';
   // RC.3: offline with none of it on the phone, the hero says that rather than 'All 29 letters have recordings'
   // over rows that each say 'Not on this phone'. RC.4: and the gold button leads to saving them, not to a toast.
   const noneHere = !online && !bible && playable.length > 0
@@ -248,7 +249,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   if (online && !bible) {
     for (const item of playable) { const s = tracksSeconds(ownTracks(item)); if (!s) { totalSec = 0; break; } totalSec += s; }
   }
-  const heroLine = noneHere ? 'On this phone: 0 of ' + playable.length + ' · needs a connection'
+  const heroLine = noneHere ? deviceCopy('On this phone: 0 of ') + playable.length + ' · needs a connection'
     : (edition ? editionReading(edition) + ' · ' : '') + countLine + (totalSec > 0 ? ' · ' + queueTime(totalSec) : '');
   // The testament switch shows only for an edition with books in both halves.
   const halves = bible ? { ot: playable.filter((item) => bookHalf(item.id) === 'ot').length, nt: playable.filter((item) => bookHalf(item.id) === 'nt').length } : null;
@@ -279,7 +280,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   return (
     <ScreenLayout utility={utility}>
       <div className="audio-library-screen listen-screen listen-coll">
-        {offline ? <OfflineNote text={'You’re offline. Showing what’s on this phone.'} /> : null}
+        {offline ? <OfflineNote text={deviceCopy('You’re offline. Showing what’s on this phone.')} /> : null}
         <p className="listen-sum">{heroLine}</p>
         {offline && !bible && playable.length ? <OfflineCollectionMark units={playable.map(ownTracks)} /> : null}
         {textOnly.length ? (
@@ -360,9 +361,9 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const chaptersOpen = !!chapters && openChapters === item.id;
               // State only (rule 12): a tick once it is on the phone; a book part on it says how much.
               const held = offline ? rowOnPhone(offline, own) : null;
-              const heldLine = held && held.state === 'part' ? held.saved + ' of ' + held.count + ' on this phone' : '';
+              const heldLine = held && held.state === 'part' ? held.saved + ' of ' + held.count + deviceCopy(' on this phone') : '';
               // RC.5: the one playing from its buffer says so, not 'Not on this phone'.
-              const line = unavailable ? (rowPlaying ? 'Playing from the buffer' : 'Not on this phone') : [meta, heldLine, remaining].filter(Boolean).join(' · ');
+              const line = unavailable ? (rowPlaying ? 'Playing from the buffer' : deviceCopy('Not on this phone')) : [meta, heldLine, remaining].filter(Boolean).join(' · ');
               const opensText = canOpenText && hasTextDestination({ key });
               const openText = () => onOpenText(current && current.key === key ? current : { key });
               const starTrack = plays[0] || (primary && primary.tracks[0]) || null;
@@ -403,7 +404,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                     lead={<RowPlay label={(rowPlaying ? 'Pause ' : 'Play ') + (item.title || 'this recording')} playing={rowPlaying} onClick={() => playFrom(item)} />}
                     title={<>{!bible && item.num ? <span className="listen-rec-num">{item.num}</span> : null}{item.title}</>}
                     meta={<>{line}{partly ? <CoverageBadge state={COVERAGE_READ_ALONG} detail={partly} /> : null}</>}
-                    mark={!unavailable && held && held.state === 'saved' ? { tick: true, label: 'On this phone' } : null}
+                    mark={!unavailable && held && held.state === 'saved' ? { tick: true, label: deviceCopy('On this phone') } : null}
                     star={starTrack && !bible ? { on: starred, label: starred ? 'Remove ' + name + ' from Saved' : 'Save ' + name, onClick: toggleStar } : null}
                     menu={{ label: 'More for ' + name, onClick: () => setMenuFor(item.id) }}
                   />

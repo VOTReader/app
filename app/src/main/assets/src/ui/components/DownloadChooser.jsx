@@ -29,6 +29,7 @@ import {
   toggleReading, voiceSplit, byReaderWords, partsOnPhone,
 } from '../../utils/download-tree.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** On mobile data, an Apply past this asks first (brief 3e). */
 const MOBILE_ASK_BYTES = 100e6;
@@ -207,7 +208,7 @@ function PhoneMark({ here, count }) {
         <circle cx="12" cy="12" r="9" className="dl-mark-ring" />
         {all ? <CheckGlyph /> : <circle cx="12" cy="12" r="9" className="dl-mark-arc" strokeDasharray={arc + ' 56.5'} transform="rotate(-90 12 12)" />}
       </svg>
-      <span>{all ? 'On this phone' : here + ' of ' + count + ' on this phone'}</span>
+      <span>{all ? deviceCopy('On this phone') : here + ' of ' + count + deviceCopy(' on this phone')}</span>
     </span>
   );
 }
@@ -296,7 +297,7 @@ function UnitRow({ unit, wanted, off, onBox, onReading, voice, num }) {
   // plain rows in the one Listen plays).
   const many = readings.length > 1 && !!unit.reader && (!!voice || held.length > 0);
   const part = partsOnPhone(off, unit);
-  const parts = part.n > 1 ? (part.k && part.k < part.n ? part.k + ' of ' + part.n + ' parts on this phone' : part.n + ' parts') : '';
+  const parts = part.n > 1 ? (part.k && part.k < part.n ? part.k + ' of ' + part.n + deviceCopy(' parts on this phone') : part.n + ' parts') : '';
   // On its way (picture 08's row states): the bytes it has, or Waiting - never "Downloading 0%".
   const moving = _movingOf(off, readings.flatMap((r) => r.tracks));
   // The row's right side: its length ("2:10"), or where it stands while it moves (au-dlpick).
@@ -319,7 +320,7 @@ function UnitRow({ unit, wanted, off, onBox, onReading, voice, num }) {
             const ticked = wanted.has(id) || (on && !readings.some((x) => wanted.has(readingId(unit, x.reader))) && r.tracks === unit.tracks);
             const here = readingHeld(off, r);
             const cls = here ? (ticked ? 'is-kept' : 'is-remove') : ticked ? 'is-add' : 'is-none';
-            const said = here ? (ticked ? ', on this phone' : ', will be removed') : ticked ? ', to download' : '';
+            const said = here ? (ticked ? deviceCopy(', on this phone') : ', will be removed') : ticked ? ', to download' : '';
             return (
               <button key={id} type="button" className={'dl-reading ' + cls + (r.tracks === unit.tracks ? ' is-fetch' : '')}
                 aria-pressed={ticked} aria-label={readerName(r.reader) + said} onClick={() => onReading(r.reader)}>
@@ -378,7 +379,7 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
           const on = wanted.has(u.id);
           const here = unitHeld(off, u);
           const cls = here ? (on ? 'is-kept' : 'is-remove') : on ? 'is-add' : 'is-none';
-          const said = here ? (on ? ', on this phone' : ', will be removed') : on ? ', to download' : '';
+          const said = here ? (on ? deviceCopy(', on this phone') : ', will be removed') : on ? ', to download' : '';
           return (
             <button key={u.id} type="button" className={'dl-chip ' + cls + (from === u.id ? ' is-from' : '')}
               aria-pressed={on} aria-label={'Chapter ' + u.chapter + said}
@@ -492,7 +493,7 @@ function ApplySheet({ plan, groups, off, free, voice, onCancel, onApply }) {
 function MobileSheet({ size, onWait, onNow, onCancel }) {
   return (
     <Sheet id="dl-mobile-sheet" title={'Download ' + size + ' on mobile data?'} onClose={onCancel}>
-      <p className="dl-sheet-summary">The phone is not on Wi-Fi. Waiting starts it by itself once it is.</p>
+      <p className="dl-sheet-summary">{deviceCopy("The phone is not on Wi-Fi. Waiting starts it by itself once it is.")}</p>
       <div className="dl-sheet-actions">
         <button type="button" className="ui-btn is-primary" onClick={onWait} data-autofocus>Wait for Wi-Fi</button>
         <button type="button" className="ui-btn" onClick={onNow}>{size ? 'Download now · ' + size : 'Download now'}</button>
@@ -523,7 +524,7 @@ function Footer({ plan, free, onApply }) {
     : '';
   const line1 = addLine || removeLine;
   /** @type {any} */
-  let line2 = freeText ? freeText + ' on this phone' : '';
+  let line2 = freeText ? freeText + deviceCopy(' on this phone') : '';
   if (short) line2 = <span className="dl-footer-warn">{'Needs ' + formatBytes(short) + ' more room. Untick some, or remove downloads you’ve finished.'}</span>;
   else if (both) line2 = <><span className="dl-footer-warn">{removeLine}</span>{freeText ? ' · ' + freeText : ''}</>;
   const label = short || removing ? 'Apply' : 'Download';

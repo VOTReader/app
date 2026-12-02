@@ -30,6 +30,7 @@ import { remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
 import { requestFullPlayer, playerFailLine } from '../components/player-open.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** Rows shown before "Show all" — enough to recognize the trail, short enough
  *  that Browse stays reachable without a long scroll. */
@@ -43,8 +44,8 @@ const RECENT_PREVIEW = 8;
  */
 function offlineShelfLine(off) {
   const n = off && typeof off.items === 'function' ? off.items().length : 0;
-  if (!n) return 'You’re offline. No recordings are saved on this phone yet.';
-  return 'You’re offline. ' + (n === 1 ? '1 recording on this phone still plays.' : n + ' recordings on this phone still play.');
+  if (!n) return deviceCopy('You’re offline. No recordings are saved on this phone yet.');
+  return 'You’re offline. ' + (n === 1 ? deviceCopy('1 recording on this phone still plays.') : n + deviceCopy(' recordings on this phone still play.'));
 }
 
 /**

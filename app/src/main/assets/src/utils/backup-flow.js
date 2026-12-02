@@ -25,6 +25,7 @@ import { storeLabel } from './store-labels.js';
 import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { takeMergeUndo, saveMergeUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB } from './merge-undo.js';
+import { deviceCopy } from './device-word.js';
 
 /** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
  *  is UTC, so an evening export in the Americas was named for tomorrow (lw1).
@@ -844,9 +845,9 @@ export function createBackupFlow(ctx) {
         }
         phoneMedia = (await JournalMediaStore.allIds()) || [];
       } catch (e) {
-        backupWarn('merge: could not read this phone', e);
+        backupWarn(deviceCopy('merge: could not read this phone'), e);
         hideToast(_TOAST_ID);
-        _showToast('Could not read this phone’s data, so nothing was merged. Please try again.');
+        _showToast(deviceCopy('Could not read this phone’s data, so nothing was merged. Please try again.'));
         return NOTHING_WRITTEN;
       }
       const fileMedia = Array.isArray(parsed.media) ? parsed.media.map((/** @type {any} */ m) => m && m.id).filter(Boolean)

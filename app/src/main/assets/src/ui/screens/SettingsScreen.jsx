@@ -27,6 +27,7 @@ import { InstallRow } from '../components/InstallCard.jsx';
 import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { canReadPhoneTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -385,12 +386,12 @@ function SongsKeptRow() {
     if (typeof open === 'function') open([{ k: 'list', v: 'kept' }], 'Settings');
   };
   return (
-    <Findable text="songs kept on this phone music manage">
+    <Findable text={deviceCopy("songs kept on this phone music manage")}>
     <div className="settings-row">
       <div className="settings-row-head">
-        <span className="settings-row-label">Songs kept on this phone</span>
+        <span className="settings-row-label">{deviceCopy("Songs kept on this phone")}</span>
         <span className="settings-row-grow" />
-        <button type="button" className="settings-select-trigger" aria-label={'Songs kept on this phone: ' + value + '. Manage'} onClick={(e) => { e.stopPropagation(); manage(); }}>
+        <button type="button" className="settings-select-trigger" aria-label={deviceCopy('Songs kept on this phone: ') + value + '. Manage'} onClick={(e) => { e.stopPropagation(); manage(); }}>
           <span className="settings-row-value">{value + ' · Manage'}</span>
           <UiIcon name="chev" className="ui-row-chev" />
         </button>
@@ -472,7 +473,7 @@ function _backupCountRows(s, here = null) {
 export function RestoreSkipNote({ s, here = null }) {
   const skipped = Array.isArray(s.skipped) ? s.skipped : [];
   if (!_backupCountRows(s, here).some(([, k]) => skipped.indexOf(k) >= 0)) return null;
-  return <p className="ws3-sheet-text ws3-skip-note">{"This app can't read the skipped kinds in this backup, so the restore leaves the ones on this phone as they are."}</p>;
+  return <p className="ws3-sheet-text ws3-skip-note">{deviceCopy("This app can't read the skipped kinds in this backup, so the restore leaves the ones on this phone as they are.")}</p>;
 }
 
 /**
@@ -508,7 +509,7 @@ export function BackupCounts({ s, here = null }) {
   // data-2: the restore confirm shows this phone beside the file, so a reader sees what goes.
   return (
     <div className={'ui-group is-inset ws3-counts' + (here ? ' has-here' : '')}>
-      {here ? <div className="ws3-count is-head"><span /><span className="ws3-count-pair"><span className="ws3-count-n">Backup</span><span className="ws3-count-n">This phone</span></span></div> : null}
+      {here ? <div className="ws3-count is-head"><span /><span className="ws3-count-pair"><span className="ws3-count-n">Backup</span><span className="ws3-count-n">{deviceCopy("This phone")}</span></span></div> : null}
       {keys.map(([label, k]) => (here
         ? <div key={k} className="ws3-count"><span>{label}</span><span className="ws3-count-pair">{fileCell(k)}<span className="ws3-count-n">{n(here[k])}</span></span></div>
         : <div key={k} className="ws3-count"><span>{label}</span>{fileCell(k)}</div>
@@ -661,7 +662,7 @@ function _snapshotText(st) {
   // ds5 s34.1: past the cap no copy is taken; say so where the copies are described.
   if (st.tooBig) return 'Paused: your library is too big for an automatic copy (' + Math.round(st.tooBig / 1048576) + ' MB). Back up now to keep a copy.';
   if (!st.count) return 'The first is taken shortly after the app opens';
-  const where = st.where === 'phone' ? 'kept on this phone' : 'kept in this browser (cleared with its site data)';
+  const where = st.where === 'phone' ? deviceCopy('kept on this phone') : 'kept in this browser (cleared with its site data)';
   return 'Newest ' + _daysAgo(st.newestAt) + ' · ' + st.count + ' ' + where;
 }
 
@@ -1192,7 +1193,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // WS2 settings (st-quality): the Garden picker, from the Garden row on the root and on its own screen.
   const gardenOptions = (typeof GARDEN_TIERS !== 'undefined' ? GARDEN_TIERS : []).map((/** @type {any} */ t) => ({
     id: t.id, label: t.label + ' · about ' + String(t.size).replace(/^~\s*/, ''), desc: t.res + ' · ' + t.desc }));
-  const gardenSub = (/** @type {any} */ (globalThis).GARDEN_TOTAL || 209) + ' photographs. Pages load from the internet as you read and are kept on this phone.';
+  const gardenSub = (/** @type {any} */ (globalThis).GARDEN_TOTAL || 209) + deviceCopy(' photographs. Pages load from the internet as you read and are kept on this phone.');
   const gardenDoor = typeof onOpenGarden === 'function'
     ? <UiButton wide icon="img" className="ws2-garden-door" onClick={() => { setGardenPick(false); onOpenGarden(); }}>Open A Return to The Garden</UiButton> : null;
 
@@ -1244,7 +1245,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           {/* look-8 (audit 11-23): the slider scales all text, not only reading text. #24 (held4): where this build can
               read the phone's font size (utils/phone-text-scale.js) the app starts there, once; the note says so, and
               names the phone in the APK (a browser's reading may be a computer's text setting). */}
-          <p className="ws1-note">Changes the size of all text in the app. Icons and buttons stay the same size.{canReadPhoneTextScale() ? (typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid ? ' It starts at your phone’s font size the first time the app opens; after that, only this setting changes it.' : ' It starts at your device’s text size the first time the app opens; after that, only this setting changes it.') : ''}</p>
+          <p className="ws1-note">Changes the size of all text in the app. Icons and buttons stay the same size.{canReadPhoneTextScale() ? (typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid ? deviceCopy(' It starts at your phone’s font size the first time the app opens; after that, only this setting changes it.') : ' It starts at your device’s text size the first time the app opens; after that, only this setting changes it.') : ''}</p>
           {/* Reading Font (2026-07-31) — replaces the two-state "Modern
               Fonts" toggle. settings.fontStyle now holds any READING_FONTS
               id; "classic"/"modern" keep their historical meanings so
@@ -1709,17 +1710,17 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           {mode === 'search' ? null : <Findable text={'Backup Back up now ' + BACKUP_WORDS + ' votbak file last backup'}>
             <div className="settings-card ws3-backup">
               <div className="ws3-backup-label">Backup</div>
-              <h2 className="ws3-backup-title">{_lastBackupAt() ? 'Backed up ' + _daysAgo(_lastBackupAt()) : 'Not backed up from this phone yet'}</h2>
+              <h2 className="ws3-backup-title">{_lastBackupAt() ? 'Backed up ' + _daysAgo(_lastBackupAt()) : deviceCopy('Not backed up from this phone yet')}</h2>
               <p className="ws3-backup-line">One file (.votbak) with every note, highlight, notebook, journal entry, bookmark, link, reading mark, history record, open tab and setting. No login details, only your data.</p>
               <UiButton kind="primary" wide icon="dl" disabled={backupBusy} onClick={() => { _runLockedBackupOperation(exportPersonalData); }}>Back up now</UiButton>
               {/* intuit-fix #28: where it goes (a save picker where the phone or browser has one, else Downloads) and how to keep it */}
-              <p className="ws3-backup-line ws3-backup-where">It is saved where you choose, or to your Downloads folder. To keep it safe if this phone is lost, also send it to yourself or copy it to another device.</p>
+              <p className="ws3-backup-line ws3-backup-where">{deviceCopy("It is saved where you choose, or to your Downloads folder. To keep it safe if this phone is lost, also send it to yourself or copy it to another device.")}</p>
             </div>
           </Findable>}
           <div className="settings-card">
-            <SettingsNavRow icon="reset" label="Restore from a backup" desc="Adds a backup file (.votbak) to what is on this phone, or replaces it. You choose first."
+            <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Adds a backup file (.votbak) to what is on this phone, or replaces it. You choose first.")}
               find="import restore votbak load" disabled={backupBusy} onClick={() => { _runBackupOperation(importPersonalData); }} />
-            <SettingsNavRow icon="check" label="Check a backup file" desc="Reads the whole file and says what is in it. Nothing on this phone changes."
+            <SettingsNavRow icon="check" label="Check a backup file" desc={deviceCopy("Reads the whole file and says what is in it. Nothing on this phone changes.")}
               find="verify check test votbak" disabled={backupBusy} onClick={() => { setVerifyReport(null); _runLockedBackupOperation(verifyBackupFile); }} />
           </div>
           <SettingsSection label="Kept safe by themselves">
@@ -1754,7 +1755,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                     ) : null}
                   </>
                 ) : <div className="ws3-meter-used is-text">{appDataDisplayText}</div>}
-                <span className="settings-row-desc">Everything the app stores: the offline library, songs kept on this phone and Garden images.</span>
+                <span className="settings-row-desc">{deviceCopy("Everything the app stores: the offline library, songs kept on this phone and Garden images.")}</span>
               </div>
             </Findable>
           </SettingsSection>
@@ -1796,7 +1797,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <div className="note-sheet ws3-dialog" ref={wipeTrapRef} role="dialog" aria-modal="true" aria-labelledby="settings-wipe-title" aria-describedby="settings-wipe-text" onClick={(e) => e.stopPropagation()}>
               <h2 className="ws3-dialog-title" id="settings-wipe-title">Delete all your data?</h2>
               <p className="ws3-dialog-text" id="settings-wipe-text">
-                This removes every note, highlight, notebook, journal entry, bookmark, link, reading mark, history record and saved tab{wipeAudioSum && wipeAudioSum.webSongs ? ', the songs kept on this phone' : ''}, the search cache and the automatic copies of your data{weekly && weekly.supported ? ', including the weekly copies in Downloads/VOTReader' : ''}.{wipeAudioWords ? ' ' + (wipeAudio ? wipeAudioWords.goes : wipeAudioWords.stays) : ''} Settings go back to their defaults. This cannot be undone.
+                This removes every note, highlight, notebook, journal entry, bookmark, link, reading mark, history record and saved tab{wipeAudioSum && wipeAudioSum.webSongs ? deviceCopy(', the songs kept on this phone') : ''}, the search cache and the automatic copies of your data{weekly && weekly.supported ? ', including the weekly copies in Downloads/VOTReader' : ''}.{wipeAudioWords ? ' ' + (wipeAudio ? wipeAudioWords.goes : wipeAudioWords.stays) : ''} Settings go back to their defaults. This cannot be undone.
               </p>
               {/* held4 (Corbin 11-28, the hub's ruling): "all" means all, and the reader sees the cost first. With downloads
                   on the phone, one switch, on by default, with their real size; with none, the dialog is as it was. */}
@@ -1869,11 +1870,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <div className="ws3-restore-choice">
               <div className="ws3-restore-option">
                 <UiButton kind="primary" wide onClick={() => _settleImportConfirm('merge')}>Merge</UiButton>
-                <p className="ws3-restore-line">Adds what this phone doesn’t have. Nothing here is removed, and you can undo it.</p>
+                <p className="ws3-restore-line">{deviceCopy("Adds what this phone doesn’t have. Nothing here is removed, and you can undo it.")}</p>
               </div>
               <div className="ws3-restore-option">
                 <UiButton wide onClick={() => setImportStep('replace')}>Replace</UiButton>
-                <p className="ws3-restore-line">Swaps this phone’s notes, highlights and the rest for the backup’s.</p>
+                <p className="ws3-restore-line">{deviceCopy("Swaps this phone’s notes, highlights and the rest for the backup’s.")}</p>
               </div>
               <UiButton kind="text" wide onClick={() => _settleImportConfirm(false)}>Cancel</UiButton>
             </div>
@@ -1978,7 +1979,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 <AboutRootRow onAbout={onAbout} />
               ) : null}
             </div>
-            <p className="ws1-foot">Changes save on this phone.</p>
+            <p className="ws1-foot">{deviceCopy("Changes save on this phone.")}</p>
           </section>
         )}
 

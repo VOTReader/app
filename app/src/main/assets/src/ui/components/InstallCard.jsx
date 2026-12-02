@@ -14,6 +14,7 @@
 import { want, claim, canShow, finishedReadings, readOnEarlierDay, isFirstRunSession, subscribeUnasked, unaskedVersion } from '../../utils/unasked.js';
 import { installFlow, shouldOffer, earned, noteShown, dismiss, seemsInstalled, markStandalone, hasInstallPrompt, wasInstalled, subscribeInstall, promptInstall } from '../../utils/install-offer.js';
 import { UiIcon } from './UiIcon.jsx';
+import { deviceCopy } from '../../utils/device-word.js';
 
 const STATE_KEY = 'vot-install-offer';
 
@@ -63,7 +64,7 @@ function _flow() {
 const _ua = () => (typeof navigator !== 'undefined' && navigator.userAgent) || '';
 const _isAndroid = () => /Android/.test(_ua());
 
-const IN_APP_INTRO = 'This is the browser inside another app, such as Messenger or Facebook. It cannot add VOTReader to your phone.';
+const IN_APP_INTRO = deviceCopy('This is the browser inside another app, such as Messenger or Facebook. It cannot add VOTReader to your phone.');
 
 /** The steps per flow: [picture or null, title, note?]. */
 const STEPS = {
@@ -86,9 +87,9 @@ const STEPS = {
     intro: 'In Chrome:',
     steps: [
       ['install/android-1.jpg', 'Tap the menu', 'The three dots at the top right.'],
-      ['install/android-2.jpg', 'Tap Add to Home screen', 'Some phones say Install app.'],
+      ['install/android-2.jpg', 'Tap Add to Home screen', deviceCopy('Some phones say Install app.')],
       ['install/android-3.jpg', 'Tap Install', 'Not Create shortcut. If a box asks again, tap Install again.'],
-      ['install/android-4.jpg', 'Tap Add to home screen', 'Your phone may ask this last. Cancel leaves no icon. You can also press and hold the icon in the box and drag it to your home screen.'],
+      ['install/android-4.jpg', 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon. You can also press and hold the icon in the box and drag it to your home screen.')],
     ],
   },
   /* After the reader said Install in Chrome's dialog. Chrome calls that installed already, but on a phone that
@@ -100,10 +101,10 @@ const STEPS = {
      (GrapheneOS forum, threads 28708 and 28641); dragging the icon out of the box places it at once. */
   'android-after': {
     title: 'Almost done',
-    intro: 'Your phone finishes the install:',
+    intro: deviceCopy('Your phone finishes the install:'),
     steps: [
-      ['install/android-4.jpg', 'Tap Add to home screen', 'If your phone shows this box. Cancel leaves no icon.'],
-      [null, 'Look on your home screen', 'Swipe sideways too: many phones put a new icon on the second page. It can take a minute.'],
+      ['install/android-4.jpg', 'Tap Add to home screen', deviceCopy('If your phone shows this box. Cancel leaves no icon.')],
+      [null, 'Look on your home screen', deviceCopy('Swipe sideways too: many phones put a new icon on the second page. It can take a minute.')],
       [null, 'Not there?', 'Swipe up to your list of apps and look for VOTReader. Press and hold it to drag it to the home screen.'],
       [null, 'Still not there?', 'Install again: Settings, then Install VOTReader. When the box in the picture comes up, press and hold the icon in it and drag it onto your home screen.'],
     ],
@@ -153,7 +154,7 @@ const STEPS = {
     steps: [
       [null, 'Tap the menu', 'The three dots.'],
       [null, 'Tap Add app to Home screen', 'It may say Install.'],
-      [null, 'Tap Add to home screen', 'Your phone may ask this last. Cancel leaves no icon.'],
+      [null, 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon.')],
     ],
   },
   'mac-safari': {

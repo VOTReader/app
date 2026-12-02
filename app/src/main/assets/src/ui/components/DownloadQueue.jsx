@@ -12,6 +12,7 @@
 
 import { ofBytes, OnPhoneRing, AlertIcon } from './OfflineAudioControls.jsx';
 import { countOf } from '../../utils/download-tree.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** Waiting rows shown at a time; "Show 50 more" adds a page. */
 export const QUEUE_PAGE = 50;
@@ -21,11 +22,11 @@ const FAILED_WORDS = /** @type {Record<string, string>} */ ({
   network: 'No connection when it tried',
   stalled: 'The connection stalled',
   server: 'The server didn’t answer',
-  space: 'Not enough room on this phone',
+  space: deviceCopy('Not enough room on this phone'),
   short: 'The download was cut short',
-  size: 'Too big to keep on this phone',
+  size: deviceCopy('Too big to keep on this phone'),
   nosize: 'The server gave no size',
-  disk: 'Couldn’t save it on this phone',
+  disk: deviceCopy('Couldn’t save it on this phone'),
 });
 
 /**

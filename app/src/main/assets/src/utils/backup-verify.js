@@ -15,6 +15,7 @@ import { formatBytes } from './format-bytes.js';
 import { countStoreRecords, readsStoresBlock } from './backup.js';
 import { validateStorePayload } from './import-validators.js';
 import { storesSkippedWith, isSkippedWithSource } from './backup-related.js';
+import { deviceCopy } from './device-word.js';
 
 /**
  * Summarize a backup manifest (v3) or whole payload (legacy v1/v2 — same
@@ -382,5 +383,5 @@ export function describeSkipped(s) {
   if (others) kinds.push(others === 1 ? '1 other part' : others + ' other parts');
   if (!kinds.length) return '';
   return 'WARNING: this app can\'t read some of this backup, so a restore will skip its ' + kinds.join(', ')
-    + ' and leave those as they are on this phone.';
+    + deviceCopy(' and leave those as they are on this phone.');
 }

@@ -6,6 +6,7 @@ import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { deviceCopy } from '../../utils/device-word.js';
 
 /** The − and + buttons (WS6, mock g-page): one step of zoom about the picture's centre. */
 const ZOOM_STEP = 1.5;
@@ -461,7 +462,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
             {error ? (
               // WS6 (mock g-fail): the one failed-page state, an empty state with Try again; the bars stay.
               <EmptyState icon="img" title={`Page ${page} did not load`}
-                text="Check your connection. Pages you have already seen stay on this phone."
+                text={deviceCopy("Check your connection. Pages you have already seen stay on this phone.")}
                 action={{ label: "Try again", onClick: retryImage }} />
             ) : (
               <div className="garden-loading-text">{`Loading page ${page}...`}</div>
