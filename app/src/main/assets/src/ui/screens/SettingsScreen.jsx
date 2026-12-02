@@ -27,6 +27,8 @@ import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { canReadPhoneTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
+import { fillPct } from '../../utils/progress-stats.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -604,7 +606,7 @@ function TranslationInfoDesc() {
 }
 
 /* WS3 settings (st-prog): a Reading progress row: the name over a thin bar, "N of M", and Clear, which asks first. */
-function ProgressRow({ label, read, total, canClear, onClear, question, open = false, onToggle = null, sub = false }) {
+function ProgressRow({ label, read, total, canClear, onClear, question, open = false, onToggle = null, sub = false, words = null }) {
   const [confirming, setConfirming] = React.useState(false);
   if (confirming) {
     return (
@@ -612,7 +614,8 @@ function ProgressRow({ label, read, total, canClear, onClear, question, open = f
         onCancel={() => setConfirming(false)} onConfirm={() => { onClear(); setConfirming(false); }} />
     );
   }
-  const pct = total > 0 ? Math.min(100, Math.round((read / total) * 100)) : 0;
+  // product-5: the one fill rule Progress uses too (words once counted, items until then, a sliver for anything read)
+  const pct = fillPct(read, total, words);
   const tally = <span className="progress-row-tally">{read.toLocaleString('en-US')} of {total.toLocaleString('en-US')}</span>;
   const name = (
     <span className="ws3-prog-name">
@@ -1151,6 +1154,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildProgressGroups reads the lazy corpora as globals; these keys say when they changed
     [bibleVer, votVer, matthewVer, studiesTick, _matthewNow, _studiesNow]);
   const countFor = (bid) => countReadFor(readItems, bid);
+  const wordStats = useGroupWordStats(PROGRESS_GROUPS, readItems);
   const frontierData = (typeof ReadingStatsStore !== 'undefined' && typeof ReadingStatsStore.get === 'function')
     ? ReadingStatsStore.get()
     : null;
@@ -1916,7 +1920,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                   const sRead = sectionRead(grp);
                   return (
                     <React.Fragment key={grp.id}>
-                      <ProgressRow label={grp.label} read={sRead} total={sectionTotal(grp)} open={isOpen} onToggle={() => toggleSection(grp.id)}
+                      <ProgressRow label={grp.label} read={sRead} total={sectionTotal(grp)} words={wordStats && wordStats[grp.id]} open={isOpen} onToggle={() => toggleSection(grp.id)}
                         canClear={sRead > 0 || sectionBooks(grp).some((b) => hasFrontierFor(b.id))}
                         question={`Clear read marks and saved positions in "${grp.label}"?`}
                         onClear={() => sectionBooks(grp).forEach((b) => onClearBook(b.id))} />

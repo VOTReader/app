@@ -5524,6 +5524,7 @@
     .prg-row .ui-row-meta { margin-top: 6px; }
     .prg-note { padding: 14px var(--card-pad); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }
     .prg-retry { min-height: var(--tap); padding: 0 var(--sp-2); border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+    .prg-turn-on { display: block; padding: 0; margin-top: var(--sp-1); text-align: start; }   /* product-5: under the sentence, lined up with it */
     /* ── W2 LIBRARY FAMILY: the lists (mock v2 library.html; LibraryList.jsx, NoteRow.jsx) ─────────────────────
        Every Library list: title in the bar, a search pill, one quiet line "N things · Newest first", rows with a
        menu. Notes are cards (dot, place, when, menu; the note; the words it holds). */

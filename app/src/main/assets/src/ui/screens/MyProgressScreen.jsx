@@ -33,6 +33,8 @@ import { readKind, readWords, countedReads } from '../../utils/read-kind.js';
 import { usePlanRuns, runRow, finishDate, readSpan } from '../../utils/plan-runs-view.js';
 import { runName } from '../../data/plan-catalog.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
+import { fillPct } from '../../utils/progress-stats.js';
 
 /* Free globals, not imports: this screen ships in bundle-d (the lazy Personal
    Study bundle-g until lz1) and reads onIdle from the window slots
@@ -76,7 +78,7 @@ function _fmtDuration(ms) {
 }
 
 export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, settings, readItems, historyCount, historyEnabled, onStartReading,
-  onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenSource }) {
+  onEnableMarkAsRead, onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenSource }) {
   // The reading table + most-annotated titles read the lazy corpora
   // (BOOKS for NT/OT totals, VOT for volume totals + letter titles,
   // MATTHEW + BIBLE_STUDIES for the Studies group). Pre-fire every
@@ -193,33 +195,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
   // verse and a 5,034-word letter both score 1), so the bar FILL weighs
   // words. The first full pass tokenizes the library — deferred to idle so
   // opening Progress never janks; bars upgrade in place when ready.
-  const [wordStats, setWordStats] = React.useState(/** @type {any} */ (null));
-  React.useEffect(() => {
-    if (groups.length === 0 || typeof groupWordStats !== 'function') return undefined;
-    let cancelled = false;
-    const compute = () => {
-      const out = {};
-      for (const g of groups) { out[g.id] = groupWordStats(readItems, g); }
-      if (!cancelled) setWordStats(out);
-    };
-    // onIdle, not a bare requestIdleCallback: WebKit has never shipped that
-    // API, so every iOS reader takes the timer path.
-    //
-    // It also removes a coincidence this cleanup was resting on. Both
-    // requestIdleCallback and setTimeout return a NUMBER in a browser, so the
-    // `typeof tok === 'number'` test that used to sit here could not tell the
-    // two apart; it was correct only because the two idle APIs have always
-    // shipped together. onIdle closes over which branch it took.
-    const stop = onIdle(compute, { timeout: 3000, fallbackDelay: 50 });
-    return () => {
-      cancelled = true;
-      stop();
-    };
-    // readItems identity changes on every mark; groupShape changes when a
-    // lazy corpus adds sources or items. `groups` itself is rebuilt every
-    // render, so depending on its identity would re-tokenize every time.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
-  }, [groupShape, readItems]);
+  const wordStats = useGroupWordStats(groups, readItems);
   const topSources = annAgg.topSources;
   const markAsReadOn = !settings || settings.markAsRead !== false;
 
@@ -367,7 +343,18 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
   );
   /* product-settings-n2 (audit 11-23): the old note said nothing was recorded, but the streak dwell
      (hooks/use-reading-dwell.js) still records a day with Mark as read off. */
-  const offNote = <div className="prg-note">Mark as read is off, so chapters and letters are not ticked. Your reading streak still counts. You can turn it on in Settings.</div>;
+  /* product-5 (audit 11-23): a plan's own reading is still ticked with it off (screen-routes _markAsReadAt), and the
+     note turns it on here (X-hidden-decisions: "the same switch on the Progress screen") instead of sending the reader
+     to Settings. Turning it off stays in Settings. */
+  const offNote = (
+    <div className="prg-note">
+      Mark as read is off, so only a reading plan’s chapters and letters are ticked. Your reading streak still counts.
+      {onEnableMarkAsRead
+        // its own line: a full tap height inline pushed the sentence's lines apart
+        ? <button type="button" className="prg-retry prg-turn-on" onClick={onEnableMarkAsRead}>Turn on Mark as read</button>
+        : ' You can turn it on in Settings.'}
+    </div>
+  );
   const weekWords = wordDays ? wordDays.slice(-7).reduce((n, d) => n + d.words, 0) : 0;
   const firstDay = (() => {
     const m = wordDays && wordDays.length ? /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(wordDays[0].date) : null;
@@ -433,10 +420,8 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
               const t = tallyGroup(readItems, grp);
               if (t.total === 0) return null;
               const w = wordStats && wordStats[grp.id];
-              // Bar fill weighs WORDS once computed; item fraction until then.
-              const frac = (w && w.wordsTotal > 0) ? w.wordsRead / w.wordsTotal : t.read / t.total;
-              // anything read shows a sliver (mock v2 l-prog: 1 of 727 draws 2%)
-              const pct = frac > 0 ? Math.min(100, Math.max(2, Math.round(frac * 100))) : 0;
+              // Bar fill weighs WORDS once computed; item fraction until then (fillPct: Settings draws by it too).
+              const pct = fillPct(t.read, t.total, w);
               return barRow(grp.id, grp.label, t.read.toLocaleString('en-US') + ' of ' + t.total.toLocaleString('en-US'), pct,
                 w && w.wordsTotal > 0 ? _fmtWords(w.wordsRead) + ' of ' + _fmtWords(w.wordsTotal) + ' words' : '');
             })

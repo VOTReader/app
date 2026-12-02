@@ -333,6 +333,21 @@ export function groupWordStats(readItems, group) {
 }
 
 /**
+ * How full a section's bar is, in whole percent: the one rule for Progress and Settings (product-5, audit 11-23).
+ * Words read over words total once counted (a 16-word verse and a 5,034-word letter are not the same reading),
+ * items read over items until then; anything read draws at least a 2% sliver (mock v2 l-prog: 1 of 727 draws 2%).
+ *
+ * @param {number} read items read
+ * @param {number} total items in the section
+ * @param {{ wordsRead: number, wordsTotal: number } | null | undefined} words groupWordStats, or null until counted
+ * @returns {number}
+ */
+export function fillPct(read, total, words) {
+  const frac = words && words.wordsTotal > 0 ? words.wordsRead / words.wordsTotal : total > 0 ? read / total : 0;
+  return frac > 0 ? Math.min(100, Math.max(2, Math.round(frac * 100))) : 0;
+}
+
+/**
  * True when the id belongs to Hidden Manna — the one collection that
  * must never surface in a public list (owner policy). Registry-driven:
  * membership in COL_BY_KEY.get('hm')'s letter array, not a label match.

@@ -143,11 +143,36 @@ describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
   });
 
   // product-settings-n2 (audit 11-23): the streak still records with Mark as read off, so the note says so.
-  it('the off note says the streak still counts, not that nothing is recorded', () => {
+  // product-5: a plan's own reading is still ticked with it off (screen-routes _markAsReadAt), so it says that too.
+  it('the off note says the streak and a plan\'s reading still count, not that nothing is recorded', () => {
     setupGlobals();
     const { container } = renderScreen({ settings: { markAsRead: false } });
-    expect(container.querySelector('.prg-note').textContent).toBe('Mark as read is off, so chapters and letters are not ticked. Your reading streak still counts. You can turn it on in Settings.');
+    expect(container.querySelector('.prg-note').textContent).toBe('Mark as read is off, so only a reading plan\u2019s chapters and letters are ticked. Your reading streak still counts. You can turn it on in Settings.');
     expect(container.textContent).not.toMatch(/isn’t being recorded/);
+  });
+
+  /* product-5 (audit 11-23, X-hidden-decisions "the same switch on the Progress screen"): the off note told the
+     reader to go to Settings and gave no way to turn it on here. With a handler it is one tap, on a new profile too. */
+  it('the off note turns Mark as read on from Progress itself', () => {
+    setupGlobals({ notes: 1 });
+    const onEnableMarkAsRead = vi.fn();
+    const { container, getByRole } = renderScreen({ settings: { markAsRead: false }, onEnableMarkAsRead });
+    const note = /** @type {HTMLElement} */ (container.querySelector('.prg-note'));
+    expect(note.textContent).not.toContain('in Settings');
+    fireEvent.click(getByRole('button', { name: 'Turn on Mark as read' }));
+    expect(onEnableMarkAsRead).toHaveBeenCalledTimes(1);
+  });
+  it('a new profile with Mark as read off gets the same button', () => {
+    setupGlobals();
+    const onEnableMarkAsRead = vi.fn();
+    const { getByRole } = renderScreen({ settings: { markAsRead: false }, onEnableMarkAsRead });
+    fireEvent.click(getByRole('button', { name: 'Turn on Mark as read' }));
+    expect(onEnableMarkAsRead).toHaveBeenCalledTimes(1);
+  });
+  it('no button while Mark as read is on', () => {
+    setupGlobals({ notes: 1 });
+    const { queryByRole } = renderScreen({ onEnableMarkAsRead: () => {} });
+    expect(queryByRole('button', { name: 'Turn on Mark as read' })).toBeNull();
   });
 
   it('one kept thing (a note) brings the rows back, zeros included', () => {

@@ -8,7 +8,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   READ_VERSION_ID, progressCorporaReady, buildProgressGroups,
   countReadFor, groupBooks, tallyGroup,
-  annotationSourceForKey, mostAnnotatedSources, groupWordStats, bookItemsFor,
+  annotationSourceForKey, mostAnnotatedSources, groupWordStats, bookItemsFor, fillPct,
 } from './progress-stats.js';
 
 /* Every Bible book id the group table dereferences on BOOKS. */
@@ -592,5 +592,23 @@ describe('groupWordStats — null readItems (tests-6 item 4)', () => {
     globalThis.LETTERS_V1 = [{ id: 'a', w: 100 }];
     const grp = { id: 'vot', label: 'VOT', genres: [{ label: 'g', books: [{ id: 'volume-one', label: 'Volume One', total: 1 }] }] };
     expect(groupWordStats(null, grp)).toEqual({ wordsRead: 0, wordsTotal: 100 });
+  });
+});
+
+/* product-5 (audit 11-23): Progress and Settings drew the same section's bar by two rules (words there, items
+   here), so one section showed two different fills. One rule for both: words once counted, items until then. */
+describe('fillPct', () => {
+  it('fills by words once they are counted', () => {
+    expect(fillPct(1, 10, { wordsRead: 900, wordsTotal: 1000 })).toBe(90);
+  });
+  it('falls back to items while the words are not counted yet (or count to nothing)', () => {
+    expect(fillPct(1, 4, null)).toBe(25);
+    expect(fillPct(1, 4, { wordsRead: 0, wordsTotal: 0 })).toBe(25);
+  });
+  it('anything read draws a sliver; nothing read draws nothing; never past full', () => {
+    expect(fillPct(1, 727, null)).toBe(2);
+    expect(fillPct(0, 727, null)).toBe(0);
+    expect(fillPct(0, 0, null)).toBe(0);
+    expect(fillPct(5, 4, null)).toBe(100);
   });
 });

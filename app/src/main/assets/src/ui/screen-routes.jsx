@@ -1464,6 +1464,7 @@ export function buildScreenRoutes({
         historyCount={readHistory.length}
         historyEnabled={settings.historyEnabled !== false}
         onStartReading={() => _openFirstLetter('Progress')}
+        onEnableMarkAsRead={() => updateSetting('markAsRead', true)}
         onOpenNotes={goNotesIndex}
         onOpenHighlights={goHighlightsIndex}
         onOpenBookmarks={goBookmarksIndex}
