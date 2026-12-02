@@ -152,7 +152,6 @@ describe('resolveNotebookCard — the unfiled bucket', () => {
 describe('entryAsText', () => {
   afterEach(() => { delete g.resolveVerseText; });
   it('title, date, every block in order in plain words, then the passages it cites', () => {
-    g.resolveVerseText = (/** @type {string} */ ref) => (ref === 'Psalm 23:1' ? 'The LORD is my shepherd; I shall not want.' : '');
     const entry = {
       id: 'e1', title: 'A **quiet** morning', created: new Date(2026, 6, 12, 9, 30).getTime(), updated: new Date(2026, 6, 14).getTime(),
       tags: [], notebookIds: [], pinned: false, mood: null,
@@ -160,7 +159,8 @@ describe('entryAsText', () => {
         { id: 'b1', type: 'p', text: 'Read {{ref:John 3:16}} and _thought_ about it.' },
         { id: 'b2', type: 'h2', text: 'What stayed with me' },
         { id: 'b3', type: 'quote', text: 'Be still', cite: 'a friend' },
-        { id: 'b4', type: 'verse-block', ref: 'Psalm 23:1' },
+        // as the link picker makes one (journal-link-picker.js targetToJournalBlock): the words travel with the block
+        { id: 'b4', type: 'verse-block', ref: 'Psalm 23:1', text: 'The LORD is my shepherd;\n I shall not want.', bookId: 'psalms', chapter: 23, verse: 1 },
         { id: 'b5', type: 'divider' },
         { id: 'b6', type: 'image', mediaId: 'm1', caption: 'the lake' },
         { id: 'b7', type: 'audio', mediaId: 'm2', duration: 65 },
