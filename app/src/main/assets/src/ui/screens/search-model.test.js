@@ -38,6 +38,17 @@ describe('search-model', () => {
     expect(M.refQuote({ kind: 'ref-bible', bookId: 'john', chapter: 3, verseStart: 16, chapterEnd: 4 }, 'nkjv')).toBe('');
   });
 
+  /* search walk item 2 (2026-12-02): "matthew 24:36" showed a passage card with no verse. The parse names
+     Matthew by the study edition's id ('matthew'); the plain text lives under 'matthew-plain'. */
+  it('refQuote: Matthew quotes the plain Matthew text', () => {
+    const g = /** @type {any} */ (globalThis);
+    const prev = g.resolveVerseText;
+    g.resolveVerseText = (/** @type {any} */ ep) => (ep.bookId === 'matthew-plain' && ep.chapter === 24 && ep.verse === 36 ? 'But of that day and hour no one knows' : '');
+    try {
+      expect(M.refQuote({ kind: 'ref-bible', bookId: 'matthew', chapter: 24, verseStart: 36 }, 'nkjv')).toBe('But of that day and hour no one knows');
+    } finally { g.resolveVerseText = prev; }
+  });
+
   it('scopeConflict and searchMemo as the screen used them', () => {
     expect(M.scopeConflict({ kind: 'book', bookId: 'luke' }, 'volumes')).toEqual({ home: 'the Scriptures', tab: 'Volumes' });
     expect(M.scopeConflict({ kind: 'book', bookId: 'matthew' }, 'volumes')).toBeNull();

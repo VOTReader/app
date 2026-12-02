@@ -9,6 +9,7 @@
 import { kjvEncode } from '../../search/tokenize.js';
 import { applyCorrections } from '../../search/query-parse.js';
 import { verseText } from '../../utils/scripture-web/panel-model.js';
+import { editionBookId } from '../../data/translations.js';
 
 /** A verse reference card quotes at most this many verses of its range. */
 const REF_QUOTE_VERSES = 3;
@@ -23,7 +24,8 @@ export function refQuote(p, translation) {
   const last = Math.min(p.verseEnd || p.verseStart, p.verseStart + REF_QUOTE_VERSES - 1);
   const said = [];
   for (let v = p.verseStart; v <= last; v++) {
-    const t = verseText({ bookId: p.bookId, chapter: p.chapter, verse: v }, translation);
+    // a parsed Matthew is the study edition's id; its verses are the plain Matthew's (search walk item 2)
+    const t = verseText({ bookId: editionBookId(p.bookId), chapter: p.chapter, verse: v }, translation);
     if (t) said.push(t);
   }
   return said.join(' ') + (said.length && (p.verseEnd || p.verseStart) > last ? ' …' : '');
