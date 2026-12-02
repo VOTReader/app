@@ -225,3 +225,67 @@ describe('a spread-out plan\'s empty days (the reminder said "ready" while the c
     expect(reminderPayload([read], at(first)).plans[0].restUntil).toBe(next);
   });
 });
+
+describe('tests-9 item 5', () => {
+  it('lastActive tolerates a run with no ticks and a pause that never beats the start', () => {
+    expect(lastActive(/** @type {any} */ ({ start: '2026-10-23' }))).toBe('2026-10-23');
+    expect(lastActive(/** @type {any} */ ({ ...run3({ updated: undefined }), pauses: [['2026-10-20', '2026-10-21']] }))).toBe('2026-10-23');
+  });
+
+  it('doneToday tolerates a run with no ticks', () => {
+    expect(doneToday(/** @type {any} */ ({ ...run3(), ticks: undefined }), at('2026-10-23'))).toBe(false);
+  });
+
+  it('a garbled or missing status reads as null, a status without quiet reads as an empty quiet list', () => {
+    const statusBridge = (answer) => ({ planReminderSet() {}, planReminderStatus: () => answer });
+    expect(reminderStatus(statusBridge(''))).toBe(null);
+    expect(reminderStatus(statusBridge('null'))).toBe(null);
+    expect(reminderStatus(statusBridge('"x"'))).toBe(null);
+    expect(reminderStatus(statusBridge('{"ok":true,"allowed":true,"next":5}'))).toEqual({ ok: true, allowed: true, next: 5, quiet: [] });
+    expect(reminderStatus(statusBridge('{"ok":true,"allowed":true,"next":"abc","quiet":"no"}'))).toEqual({ ok: true, allowed: true, next: 0, quiet: [] });
+  });
+
+  it('askForReminders works without an answer callback, and a throwing ask answers false', () => {
+    const b = fakeBridge();
+    askForReminders(undefined, b);
+    expect(b.calls.ask).toBe(1);
+    let answer = /** @type {boolean | null} */ (null);
+    const throwing = { planReminderSet() {}, planReminderAsk() { throw new Error('x'); } };
+    askForReminders((a) => { answer = a; }, throwing);
+    expect(answer).toBe(false);
+    askForReminders(undefined, throwing); // no callback, no throw out
+  });
+
+  it('askForReminders keeps a non-function previous listener untouched', () => {
+    const b = fakeBridge();
+    window.__votNotificationsResult = 'not-a-function';
+    const answers = [];
+    askForReminders((a) => answers.push(a), b);
+    window.__votNotificationsResult(true);
+    expect(answers).toEqual([true]);
+    expect(window.__votNotificationsResult).toBe('not-a-function');
+  });
+
+  it('onReminderOpen with nothing pending opens nothing, and a tap with no id opens the kept plan', () => {
+    const b = fakeBridge();
+    const opened = [];
+    const off = onReminderOpen((id) => opened.push(id), b);
+    expect(opened).toEqual([]);
+    window.__votPlanReminderOpen('');
+    expect(opened).toEqual([]);
+    b.tap('r9');
+    window.__votPlanReminderOpen('');
+    expect(opened).toEqual(['r9']);
+    off();
+    expect(window.__votPlanReminderOpen).toBeUndefined();
+  });
+
+  it('uninstall leaves a replaced handler alone', () => {
+    const b = fakeBridge();
+    const replacement = () => {};
+    const off = onReminderOpen(() => {}, b);
+    window.__votPlanReminderOpen = replacement;
+    off();
+    expect(window.__votPlanReminderOpen).toBe(replacement);
+  });
+});
