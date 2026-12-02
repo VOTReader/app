@@ -48,7 +48,7 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-9a28d90832';
+const CACHE_VERSION = 'v1.0.2-d5d34773b8';
 const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two's two Lamb of God "Bible Study" rows gain the in-app link to the study the app ships. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -319,9 +319,9 @@ const ASSET_INTEGRITY = {
   './': '75ae0e6e42c874c6c57e08a898cd4e232dc668a2da2c1a53c8d186e3b1772fcb',
   './dist/app.min.css': 'cd3497095ee3af20cc7b5baf2e6ca25c6eec6c65a3bedd4e463ec2cec33e60fa',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'c237aa04f3b16111d659db31bfb7105f999a91df32b7049a6396f496bc441f4b',
+  './dist/bundle-b.js': 'c6569f8d4e719c1ee4123c8ecbc89846339b04566c4e37c7cdf3e093bee77f5b',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': '4d61a7a4bf17a8dc75204731b8deca5e1edcfecb17a56998d1f99732bace283b',
+  './dist/bundle-d.js': 'c48d5b349084508c0b9a5721d5e59903b36c7b5e5235572a546a5b006e1fc8bf',
   './dist/bundle-w.js': '35daf4e3e909673184de74a77d5e25b4435492e9af21071b6d22619b70ebb8e2',
   './index.html': '75ae0e6e42c874c6c57e08a898cd4e232dc668a2da2c1a53c8d186e3b1772fcb',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
@@ -343,7 +343,7 @@ const ASSET_REVISIONS = {
   './answers-holidays-vs-holy-days.jpg': '808b401358f38faf6d1667cb5097e70661b06076ecd53324100c7959bd06fe6e',
   './dist/bundle-a-bible.js': 'e811e8814a927e0447a3aebca8a7c751ad5e3b8923715840e285259586c73e52',
   './dist/bundle-a-matthew.js': 'e88268c42ae19fca4c02ac78177a47602936a0313ca59f3e6cc25a9c7976e58c',
-  './dist/bundle-a-vot.js': '7619ebb5e072d24cf5d9b6fbdf5bacc29c46e694c3b72b9560ae18075e0788ce',
+  './dist/bundle-a-vot.js': '5b7a3efe7d7f3e049045aca633abc65d19ee0580dba2ce1fe4349b27592c724d',
   './fonts/cinzel-decorative-latin-400-normal.woff2': '6faa34360509b8554ed4448e331401ece5ff179fbfabc76e20697490f775f1f1',
   './fonts/cinzel-decorative-latin-700-normal.woff2': 'ccf78826a008161e97125f965d4e358e53b1921e852f76716e395724363f54fd',
   './fonts/cinzel-latin-400-normal.woff2': 'd06f54fe8b6aa20e6ca62f7d7c143a56677e771a2f643c7a9f501643e26f6c62',
