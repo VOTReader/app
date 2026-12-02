@@ -7,7 +7,6 @@ import { letterVoiceOptions } from './AudioLibraryScreen.jsx';
 import { createBackupFlow } from '../../utils/backup-flow.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
 import { downloadedAudioSummary, downloadedAudioWords, clearDownloadedAudio } from '../../utils/downloaded-audio.js';
-import { canTell, networkType } from '../../utils/download-gate.js';
 import { OfflineLibraryStatus, OfflineLibraryReady } from '../components/OfflineLibraryBanner.jsx';
 import { useBuildInfo, versionWords } from '../components/about-parts.jsx';
 import { OfflineEditionsRow } from '../components/OfflineEditionsRow.jsx';
@@ -419,7 +418,7 @@ function DownloadsStorageRow() {
   const fmt = (/** @type {number} */ b) => (b >= 1e9 ? (b / 1e9).toFixed(1).replace(/\.0$/, '') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB');
   const value = [n ? (n === 1 ? '1 recording' : n + ' recordings') + ' · ' + fmt(used) : 'None yet', free >= 0 ? fmt(free) + ' free' : ''].filter(Boolean).join(' · ');
   // WS2 settings (st-listen): one Downloads row, its line what is on the phone, opening Downloads' On this phone tab.
-  return <SettingsNavRow label="Downloads" desc={value} find="storage audio offline recordings space free"
+  return <SettingsNavRow label="Downloads" desc={value} find="storage audio offline recordings space free wifi wireless mobile data cellular ready ahead keep"
     onClick={() => open({ tab: 'phone' }, 'Settings')} />;
 }
 
@@ -1416,8 +1415,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         </SettingsGroup>
 
         {/* Listening (2026-08-09): one group owns every choice that shapes what you HEAR. WS2 settings (st-listen):
-            Voices, Playing, Read-along, Songs and downloads. The Wi-Fi and keep-ready switches stay here until the
-            Downloads screen carries them (au-dlauto, the Listen family's). */}
+            Voices, Playing, Read-along, Songs and downloads. The Wi-Fi and keep-ready switches are on the Downloads
+            screen (au-dlauto; product-9: one home). */}
         <SettingsGroup sub={glance.listening} {...groupProps('listening')}>
           <SettingsSection label="Voices">
             <SelectField
@@ -1535,27 +1534,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
             <SongsKeptRow />
             <DownloadsStorageRow />
-            {/* Download only on Wi-Fi (ra6): only where this app keeps downloads and can tell Wi-Fi from mobile data. */}
-            {OfflineAudio.available() && canTell() && (
-              <SettingsRow
-                label="Download only on Wi-Fi"
-                desc={settings.downloadWifiOnly === true
-                  ? "Downloads wait for Wi-Fi, so they never use mobile data"
-                  : "Off: downloads use mobile data too." + (networkType() ? " Big ones ask first." : "")}
-                find="wifi wireless mobile data cellular"
-                checked={settings.downloadWifiOnly === true}
-                onToggle={() => onToggle("downloadWifiOnly")}
-              />
-            )}
-            {OfflineAudio.available() && canTell() && (
-              <SettingsRow
-                label="Keep the next 3 ready"
-                desc="While you listen, the next three download ahead"
-                find="ready ahead offline"
-                checked={settings.keepNextReady === true}
-                onToggle={() => onToggle("keepNextReady")}
-              />
-            )}
+            {/* product-9: the Wi-Fi and keep-ready switches live on the Downloads screen ("By themselves"), where a reader
+                looks for them; the Downloads row above opens it, and Settings' find words for them land on that row. */}
           </SettingsSection>
         </SettingsGroup>
 

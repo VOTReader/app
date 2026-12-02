@@ -349,9 +349,9 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   ) : null;
   // listen.html au-dl: the title in the bar, never "Listening Library" (U 8.6).
   const utility = { title: 'Downloads', onBack, backLabel };
-  // au-dlauto: what downloads by itself, beside what you choose. The last two are Settings' own switches, shown here
-  // because this is where you look for them; all three wait for Wi-Fi (auto-download.js), so they show only where the
-  // phone can tell Wi-Fi from mobile data (as in Settings).
+  // au-dlauto: what downloads by itself, beside what you choose. These switches live here only (product-9: Settings
+  // keeps no copy, its Downloads row opens this screen); all three wait for Wi-Fi (auto-download.js), so they show only
+  // where the phone can tell Wi-Fi from mobile data.
   const byThemselves = onToggleSetting && canTell() ? (
     <>
       <ListGroup label="By themselves" className="dl-auto">
@@ -362,7 +362,6 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
         <ListRow noLead title="Download only on Wi-Fi" meta="On mobile data a download waits for Wi-Fi"
           switchOn={wifiOnly} onClick={() => onToggleSetting('downloadWifiOnly')} />
       </ListGroup>
-      <p className="listen-dl-note">The last two are the same switches as in Settings, shown here because this is where you look for them.</p>
     </>
   ) : null;
   if (tab === 'choose' && off) {

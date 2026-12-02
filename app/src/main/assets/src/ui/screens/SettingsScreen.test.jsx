@@ -14,6 +14,9 @@
 import { OfflineAudio } from '../../utils/offline-audio.js';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
+import { readFileSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { screen, cleanup, fireEvent, within, act, waitFor } from '@testing-library/react';
 import {
   setupSettingsGlobals, teardownSettingsGlobals, renderSettings, rowLabels, row,
@@ -461,40 +464,23 @@ describe('Listening group', () => {
     expect(within(protection).getByText('On this device', { exact: true })).toBeTruthy();
   });
 
-  // ra6 (Corbin 2026-10-14, brief design-10, the mock's place): under Songs kept on this phone, off by default.
-  it('Download only on Wi-Fi sits under Songs kept on this phone, off by default, and toggles its own key', () => {
+  // product-9 (audit 11-23): the Wi-Fi and keep-ready switches have one home, the Downloads screen's "By themselves"
+  // (ra6's switch, Corbin 2026-10-14, and dl-d5's), where a reader looks for them. Settings keeps no copy; its Downloads
+  // row opens that screen, and finding "wifi" or "ready" in Settings lands on that row.
+  it('Settings carries no copy of the download switches; its Downloads row is found by their words', () => {
     window.AndroidBridge = { offlineAudioState: () => '{}', offlineAudioWifiOnly: vi.fn() };
-    const onToggle = vi.fn();
+    window.__openDownloads = vi.fn();
     try {
-      renderSettings({}, { onToggle });
+      OfflineAudio._reset();
+      renderSettings();
       const labels = groupRowLabels('Listening');
-      expect(labels).toContain('Download only on Wi-Fi');
-      // WS2 settings (st-listen): in Songs and downloads, under the songs rows (no kept-songs store and no
-      // Downloads screen in this harness, so those two rows are not drawn).
-      expect(labels.indexOf('Download only on Wi-Fi')).toBe(labels.indexOf('Show songs on letter pages') + 1);
-      const sw = within(row('Download only on Wi-Fi')).getByRole('switch');
-      expect(sw.getAttribute('aria-checked')).toBe('false');
-      fireEvent.click(sw);
-      expect(onToggle).toHaveBeenCalledWith('downloadWifiOnly');
-    } finally { delete window.AndroidBridge; }
-  });
-
-  // dl-d5 (call 5A): Keep the next 3 ready, under Download only on Wi-Fi, off by default; hidden where Wi-Fi can't be told.
-  it('Keep the next 3 ready sits under Download only on Wi-Fi, off by default, and toggles its own key', () => {
-    window.AndroidBridge = { offlineAudioState: () => '{}', offlineAudioWifiOnly: vi.fn() };
-    const onToggle = vi.fn();
-    try {
-      renderSettings({}, { onToggle });
-      const labels = groupRowLabels('Listening');
-      expect(labels.indexOf('Keep the next 3 ready')).toBe(labels.indexOf('Download only on Wi-Fi') + 1);
-      const sw = within(row('Keep the next 3 ready')).getByRole('switch');
-      expect(sw.getAttribute('aria-checked')).toBe('false');
-      fireEvent.click(sw);
-      expect(onToggle).toHaveBeenCalledWith('keepNextReady');
-    } finally { delete window.AndroidBridge; }
-    cleanup();
-    renderSettings();
-    expect(groupRowLabels('Listening')).not.toContain('Keep the next 3 ready');
+      expect(labels).not.toContain('Download only on Wi-Fi');
+      expect(labels).not.toContain('Keep the next 3 ready');
+      const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'SettingsScreen.jsx'), 'utf8');
+      const find = /label="Downloads" desc=\{value\} find="([^"]*)"/.exec(src);
+      expect(find && find[1]).toMatch(/wifi/);
+      expect(find && find[1]).toMatch(/ready/);
+    } finally { delete window.AndroidBridge; delete window.__openDownloads; }
   });
 
   // player-1025 (Corbin 10-25): "Make the 15s forward/backward button 10s by default, adjustable in settings (typed
@@ -524,18 +510,6 @@ describe('Listening group', () => {
     expect(within(row('Skip length')).getByRole('button', { name: 'Longer skip' }).disabled).toBe(true);
   });
 
-  // Downloads brief section 7 item 10: where the browser cannot tell Wi-Fi from mobile data the switch did nothing.
-  it('Download only on Wi-Fi: not offered where Wi-Fi cannot be told from mobile data, nor where nothing downloads', () => {
-    window.AndroidBridge = { offlineAudioState: () => '{}' };   // a store, but no way to tell (as a desktop browser)
-    try {
-      renderSettings({ downloadWifiOnly: true });
-      expect(groupRowLabels('Listening')).not.toContain('Download only on Wi-Fi');
-    } finally { delete window.AndroidBridge; }
-    cleanup();
-    renderSettings();
-    expect(groupRowLabels('Listening')).not.toContain('Download only on Wi-Fi');
-  });
-
   // Downloads brief 3a, picture 18: the Downloads row, with what is on the phone, opens On this phone.
   it('Downloads says what is on the phone and opens On this phone', () => {
     window.AndroidBridge = { offlineAudioState: () => JSON.stringify({ items: [{ url: 'https://x.test/a.mp3', key: 'one:a', title: 'A', bytes: 251e6, savedAt: 1 }], totalBytes: 251e6, freeBytes: 10.7e9 }), offlineAudioWifiOnly: vi.fn() };
@@ -544,7 +518,7 @@ describe('Listening group', () => {
       OfflineAudio._reset();
       renderSettings();
       const labels = groupRowLabels('Listening');
-      expect(labels.indexOf('Downloads')).toBe(labels.indexOf('Download only on Wi-Fi') - 1);
+      expect(labels).toContain('Downloads');   // product-9: the Wi-Fi switch that sat under it now lives on the Downloads screen
       expect(row('Downloads').querySelector('.settings-row-desc').textContent).toBe('1 recording · 251 MB · 10.7 GB free');
       const btn = within(row('Downloads')).getByRole('button');
       fireEvent.click(btn);
