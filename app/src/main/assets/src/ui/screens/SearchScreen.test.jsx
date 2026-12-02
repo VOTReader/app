@@ -2307,7 +2307,8 @@ describe('SearchScreen (search200 UX, track B)', () => {
       r.unmount();
       searchReturns({ parsed: { kind: 'named-passage', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 1, verseEnd: 21, label: 'born again' } });
       await typeIn(baseProps(), 'born again');
-      expect(direct(), 'a named passage is labelled "Passage"').toEqual(['John 3:1-21 | Passage']);
+      // look-5: the card's kind line already says "Passage" over the reference; a second "Passage" under it is gone
+      expect(direct(), 'a named passage does not repeat "Passage"').toEqual(['John 3:1-21 | ']);
     } finally {
       delete /** @type {any} */ (globalThis).resolveVerseText;
       delete /** @type {any} */ (globalThis).translateVerse;
