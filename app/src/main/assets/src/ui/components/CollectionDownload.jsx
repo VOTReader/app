@@ -13,12 +13,13 @@ import { ListGroup, ListRow, UiButton } from './UiParts.jsx';
 import { SPACE_MARGIN, downloadWhenOnline, formatBytes, unitState, useOfflineAudio, useOnline } from './OfflineAudioControls.jsx';
 import { READER_NAMES, countOf } from '../../utils/download-tree.js';
 
-/** The voice choices for a download: the one Listen plays (the Letter voice setting), then each reader.
+/** The voice choices for a download: the reader's Letter voice (the setting Listen plays), then each reader.
  *  @param {string[]} readers the reader codes this collection has @returns {{ id: string, label: string, desc?: string }[]} */
 export function downloadVoiceOptions(readers) {
   const codes = Object.keys(READER_NAMES).filter((c) => !readers || readers.includes(c));
   return [
-    { id: '', label: 'The one Listen plays', desc: 'Follows your Letter voice setting' },
+    // walk #12: said the way a reader would; the setting's own name is the label, so no line under it.
+    { id: '', label: 'Your Letter voice' },
     ...codes.map((c) => ({ id: c, label: READER_NAMES[/** @type {keyof typeof READER_NAMES} */ (c)] })),
   ];
 }
@@ -94,7 +95,7 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
           <UiButton kind="primary" disabled={noRoom || !tracks.length} onClick={go}><span>Download{need ? <>{' '}<span className="ui-nowrap">{formatBytes(need)}</span></> : null}</span></UiButton>
         </div>
       </ActionSheet>
-      <SelectSheet open={picking} onClose={() => { setPicking(false); setOpen(true); }} title="Voice to download" value={voice}
+      <SelectSheet open={picking} onClose={() => { setPicking(false); setOpen(true); }} title="Which voice to download" value={voice}
         options={options} onChange={pick} />
     </>
   );

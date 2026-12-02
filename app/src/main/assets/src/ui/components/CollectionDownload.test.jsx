@@ -32,7 +32,7 @@ describe('CollectionDownload voice pick (fix list 13)', () => {
     expect(screen.queryByText('On this phone')).toBeNull();
     expect(screen.getByText('All on this phone')).toBeTruthy();
     fireEvent.click(screen.getByText('Voice'));
-    fireEvent.click(screen.getByText('The one Listen plays'));
+    fireEvent.click(screen.getByText('Your Letter voice'));
     expect(screen.getByText('2 recordings')).toBeTruthy();
   });
 

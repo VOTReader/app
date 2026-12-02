@@ -186,18 +186,19 @@ describe('Choose: voices and readings', () => {
   });
   const openV1 = (c) => fireEvent.click(within(c).getByRole('button', { name: /^Volume One/ }));
 
-  /* W3b (au-dl, au-dlvoice): "Voice to download" is a row above the groups with its own short sheet; the choice is this
-     download's, the Letter voice setting is what "The one Listen plays" follows. */
+  /* W3b (au-dl, au-dlvoice): "Which voice to download" is a row above the groups with its own short sheet; the choice is
+     this download's, and "Your Letter voice" follows the Letter voice setting (walk #12: said the way a reader would). */
   it('the voice row sits above the groups, follows the Letter voice, and its sheet picks another voice', () => {
     const { container, getByRole } = render(<DownloadChooser off={off} letterReader="T" />);
-    const row = within(container).getByRole('button', { name: /^Voice to download/ });
-    expect(row.textContent).toMatch(/The one Listen plays/);
+    const row = within(container).getByRole('button', { name: /^Which voice to download/ });
+    expect(row.textContent).toMatch(/Your Letter voice/);
+    expect(container.textContent).not.toMatch(/The one Listen plays/);
     expect(container.querySelector('.dl-voice-group').compareDocumentPosition(container.querySelector('.dl-group')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(container.querySelector('.dl-voice-line').textContent)
       .toBe('Timothy reads 1 letter. The other 2 will download in their default reading (2 Benjamin).');
     fireEvent.click(row);
     fireEvent.click(within(getByRole('dialog')).getByText('Benjamin'));
-    expect(within(container).getByRole('button', { name: /^Voice to download/ }).textContent).toMatch(/Benjamin/);
+    expect(within(container).getByRole('button', { name: /^Which voice to download/ }).textContent).toMatch(/Benjamin/);
     expect(container.querySelector('.dl-voice-line').textContent).toMatch(/^Benjamin reads 3 letters\./);
   });
 

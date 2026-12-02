@@ -553,21 +553,21 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
         + (s.other ? ' The other ' + s.other.toLocaleString('en-US') + ' will download in their default reading (' + byReaderWords(s.byReader) + ').' : '');
     }
   }
-  // listen.html au-dl / au-dlvoice: one row, "Voice to download · The one Listen plays", its own short sheet. The
+  // listen.html au-dl / au-dlvoice: one row, "Which voice to download · Your Letter voice", its own short sheet. The
   // choice is this download's ('' = the Letter voice setting, W3 decision); what it does is said once a voice is named.
   const [picking, setPicking] = React.useState(false);
   const options = downloadVoiceOptions(null);
   const shown = (options.find((o) => o.id === pick) || options[0]).label;
   return (
     <>
-      <ListGroup className="dl-voice-group" ariaLabel="Voice to download">
-        <ListRow noLead one title="Voice to download" value={shown} onClick={() => setPicking(true)} />
+      <ListGroup className="dl-voice-group" ariaLabel="Which voice to download">
+        <ListRow noLead one title="Which voice to download" value={shown} onClick={() => setPicking(true)} />
         {voice && s.voice && s.other ? (
           <ListRow noLead one title={'Only letters ' + name + ' reads'} switchOn={only} onClick={() => onOnly(!only)} />
         ) : null}
       </ListGroup>
       {voice && line ? <p className="dl-voice-line" id="dl-voice-line">{line}</p> : null}
-      <SelectSheet open={picking} onClose={() => setPicking(false)} title="Voice to download" value={pick}
+      <SelectSheet open={picking} onClose={() => setPicking(false)} title="Which voice to download" value={pick}
         options={options} onChange={(id) => { onPick(id); setPicking(false); }} />
     </>
   );

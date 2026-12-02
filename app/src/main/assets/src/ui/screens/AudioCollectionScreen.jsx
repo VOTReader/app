@@ -261,7 +261,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
     else AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label, startId: item.id });
   };
 
-  // The collection's one Download (au-dlcoll): each row's reading in the voice the sheet picks, '' = the one Listen plays.
+  // The collection's one Download (au-dlcoll): each row's reading in the voice the sheet picks, '' = the reader's Letter voice.
   const unitsFor = (/** @type {string} */ voice) => playable.map((item) => {
     const own = ownTracks(item);
     const pick = voice ? AudioPlayer.renditionsFor(srcKey, item, label).find((/** @type {any} */ r) => r.reader === voice) : null;
