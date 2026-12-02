@@ -54,6 +54,7 @@ import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { stopOf, branchesOf, visitedOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
+import { UiIcon } from '../components/UiIcon.jsx';
 
 /** Citations shown before "Show n more". */
 export const CITED_SHOWN = 2;
@@ -309,7 +310,7 @@ function VerseBlock({ block, heading = true, onOpen, extra = null, card = false 
             aria-label={openInReaderLabel(block.ref.label)}><BookIcon />Open in reader</button>
         ) : (
           <button type="button" className="sw-link" onClick={() => onOpen(block.endpoint)}
-            aria-label={openInReaderLabel(block.ref.label)}>Open in reader <span aria-hidden="true">›</span></button>
+            aria-label={openInReaderLabel(block.ref.label)}>Open in reader<UiIcon name="chev" size="sm" className="ui-inline-chev" /></button>
         )}
         {extra}
       </div>
@@ -1092,7 +1093,7 @@ export function WebPanel(props) {
         {detail.endpoint ? (
           <div className="sw-links sw-sec">
             <button type="button" className="sw-link" onClick={() => onOpen(detail.endpoint)}
-              aria-label={'Open ' + detail.title}>Open letter <span aria-hidden="true">›</span></button>
+              aria-label={'Open ' + detail.title}>Open letter<UiIcon name="chev" size="sm" className="ui-inline-chev" /></button>
           </div>
         ) : null}
         <Section title={'Verses it cites · ' + rows.length.toLocaleString()} className="sw-sec-more">

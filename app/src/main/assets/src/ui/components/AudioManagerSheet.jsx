@@ -441,12 +441,12 @@ export function AudioManagerSheet({ open, state, onClose }) {
                   {versions.length > 1 && versionAt >= 0 ? (
                     <button type="button" className="np-chip np-version" aria-haspopup="dialog" onClick={() => setSheet('versions')}
                       aria-label={'Version: ' + (song.v || versionWord) + ', ' + (versionAt + 1) + ' of ' + versions.length + '. Choose another'}>
-                      {versionWord} · {versionAt + 1} of {versions.length} <span aria-hidden="true">›</span>
+                      {versionWord} · {versionAt + 1} of {versions.length}<UiIcon name="chev" size="sm" className="ui-inline-chev" />
                     </button>
                   ) : current.partLabel ? <p className="np-byline">{current.partLabel}</p> : null}
                   {letter && canRead ? (
                     <button type="button" className="np-from" onClick={openReading} aria-label={fromWords + ' — ' + (letter.title || '') + '; the song keeps playing'}>
-                      {fromWords} <em>{letter.title}</em> <span aria-hidden="true">›</span>
+                      {fromWords} <em>{letter.title}</em><UiIcon name="chev" size="sm" className="ui-inline-chev" />
                     </button>
                   ) : null}
                 </>

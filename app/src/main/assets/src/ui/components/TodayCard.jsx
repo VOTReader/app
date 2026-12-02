@@ -26,6 +26,7 @@ import { usePlanRuns, runRow, saveRun, startsText } from '../../utils/plan-runs-
 import { runName } from '../../data/plan-catalog.js';
 import { finishUnseen, resumeRun } from '../../data/plan-engine.js';
 import { useListenMinutes } from './OfflineAudioControls.jsx';
+import { UiIcon } from './UiIcon.jsx';
 
 /** The Volumes in site order from the loaded corpus; [] until it is in. */
 function volumesNow() {
@@ -163,7 +164,7 @@ function PlanRow({ r, onRead, onListen, onOpenPlan, onOpenPlans, tracksOf, now }
         <button type="button" className="upnext-go" onClick={open}>
           {/* 0430: the eyebrow says what this is, as every other plan card on Home does (a reader took it for not a plan). */}
           <span className="upnext-text"><span className="upnext-eyebrow">Plan finished</span><span className="upnext-title">{'You finished ' + r.name}</span></span>
-          <span className="upnext-chev" aria-hidden="true">›</span>
+          <UiIcon name="chev" size="sm" className="upnext-chev" />
         </button>
         <button type="button" className="upnext-x" aria-label="Dismiss" title="Dismiss" onClick={() => {
           const store = /** @type {any} */ (globalThis).ReadingPlanStore;
@@ -260,7 +261,7 @@ export function TodayCard({ rows, onRead, onListen, onOpenPlans, onOpenPlan, off
         <div className="upnext-row upnext-offer">
           <button type="button" className="upnext-go" onClick={onOpenPlans}>
             <span className="upnext-text"><span className="upnext-title">Start a reading plan</span></span>
-            <span className="upnext-chev" aria-hidden="true">›</span>
+            <UiIcon name="chev" size="sm" className="upnext-chev" />
           </button>
           {onHideOffer ? <button type="button" className="upnext-x" aria-label="Not now" title="Not now" onClick={onHideOffer}>×</button> : null}
         </div>

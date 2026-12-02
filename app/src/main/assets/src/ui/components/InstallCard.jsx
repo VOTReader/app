@@ -13,6 +13,7 @@
 
 import { want, claim, canShow, finishedReadings, readOnEarlierDay, isFirstRunSession, subscribeUnasked, unaskedVersion } from '../../utils/unasked.js';
 import { installFlow, shouldOffer, earned, noteShown, dismiss, seemsInstalled, markStandalone, hasInstallPrompt, wasInstalled, subscribeInstall, promptInstall } from '../../utils/install-offer.js';
+import { UiIcon } from './UiIcon.jsx';
 
 const STATE_KEY = 'vot-install-offer';
 
@@ -216,7 +217,7 @@ export function InstallRow({ Row = null }) {
       ) : (
         <button type="button" className="settings-help-about settings-help-install" onClick={onTap}>
           <span>Install VOTReader</span>
-          <span className="settings-select-chev" aria-hidden="true">{'›'}</span>
+          <UiIcon name="chev" size="sm" className="settings-select-chev" />
         </button>
       )}
       {stepsFor && STEPS[/** @type {keyof typeof STEPS} */ (stepsFor)] && (

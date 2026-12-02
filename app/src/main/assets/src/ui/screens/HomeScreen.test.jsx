@@ -332,7 +332,9 @@ describe('HomeScreen — the Continue row', () => {
     const onContinue = vi.fn();
     renderHome({ history: [LETTER, { ...LETTER, letterTitle: 'Older', ts: 1 }], onContinue, onStartHere: vi.fn() });
     const row = screen.getByRole('button', { name: 'Continue: Chosen by God, Volume One, Letter 1' });
-    expect(row.textContent).toBe('ContinueChosen by God · Volume One, Letter 1›');
+    // look-4: the row's chevron is the kit's icon, not a typed ›
+    expect(row.textContent).toBe('ContinueChosen by God · Volume One, Letter 1');
+    expect(row.querySelector('svg.upnext-chev[data-icon="chev"]')).toBeTruthy();
     fireEvent.click(row);
     expect(onContinue).toHaveBeenCalledWith(LETTER);
     expect(screen.queryByRole('button', { name: /^Start here/ })).toBeNull();

@@ -21,6 +21,7 @@ import { useUnasked } from '../../hooks/use-unasked.js';
 import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editions.js';
 import { altArrowReorder } from '../../utils/keyboard-reorder.js';
 import { historyEntryWords } from '../components/HistoryEntryCard.jsx';
+import { UiIcon } from '../components/UiIcon.jsx';
 
 /** The four READ tiles, in their default order. */
 export const READ_TILES = Object.freeze(['volumes', 'scriptures', 'answers', 'studies']);
@@ -58,7 +59,7 @@ function ContinueRow({ entry, onContinue, onStartHere }) {
           <span className="upnext-eyebrow">Continue</span>
           <span className="upnext-title">{lab.title}{lab.place ? <span className="upnext-place">{' · ' + lab.place}</span> : null}</span>
         </span>
-        <span className="upnext-chev" aria-hidden="true">›</span>
+        <UiIcon name="chev" size="sm" className="upnext-chev" />
       </button>
     );
   }
@@ -69,7 +70,7 @@ function ContinueRow({ entry, onContinue, onStartHere }) {
         <span className="upnext-eyebrow">Start here</span>
         <span className="upnext-title">Volume One, Letter 1<span className="upnext-place"> · Chosen by God</span></span>
       </span>
-      <span className="upnext-chev" aria-hidden="true">›</span>
+      <UiIcon name="chev" size="sm" className="upnext-chev" />
     </button>
   );
 }

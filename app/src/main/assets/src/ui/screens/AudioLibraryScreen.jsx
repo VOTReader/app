@@ -29,6 +29,7 @@ import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
 import { requestFullPlayer, playerFailLine } from '../components/player-open.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
+import { UiIcon } from '../components/UiIcon.jsx';
 
 /** Rows shown before "Show all" — enough to recognize the trail, short enough
  *  that Browse stays reachable without a long scroll. */
@@ -163,7 +164,7 @@ function ListRow({ icon, title, sub, count = null, onClick, expanded, className 
       <span className="root-row-icon" aria-hidden="true">{icon}</span>
       <span className="root-row-text"><span className="root-row-title">{title}</span><span className="root-row-sub">{sub}</span>{badge}</span>
       {count != null ? <span className="root-row-count">{count}</span> : null}
-      <span className={'root-row-chev' + (expanded ? ' is-open' : '')} aria-hidden="true">›</span>
+      <UiIcon name="chev" size="sm" className={'root-row-chev' + (expanded ? ' is-open' : '')} />
     </button>
   );
 }

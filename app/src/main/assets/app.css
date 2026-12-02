@@ -3286,6 +3286,13 @@
     ::placeholder { color: var(--text-2); opacity: 1; }   /* a field without its own: Chrome's grey read 3.6:1 on a sheet */
     .root-row-chev { flex: none; padding: 0 2px; color: var(--text-3); font-size: var(--fs-24); line-height: 1; transition: transform 0.15s ease; }
     .ui-row-chev { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--text-3); transition: transform 0.15s ease; }
+    /* look-4: the kit's chevron where a typed › was. These classes sized a glyph by font-size and padded it; on the
+       icon (border-box, sized by .ui-i-sm) padding would shrink the stroke, so the room moves to margin. */
+    svg.upnext-chev { padding: 0; margin: 0 0.3rem; }
+    svg.root-row-chev { padding: 0; margin: 0 2px; }
+    svg.history-chevron { padding: 0; min-width: 0; margin: 0 0.2rem; }
+    svg.settings-select-chev, svg.jrn-emb-arrow, svg.jrn-emb-notebook-arrow { flex: none; color: var(--text-3); }
+    .ui-inline-chev { display: inline-block; vertical-align: -0.2em; margin-left: 0.15em; }
     .root-row-chev.is-open, .ui-row-chev.is-open, [aria-expanded="true"] > .ui-row-chev { transform: rotate(90deg); }
     /* intuit-fix #64: an expander is drawn ⌄ already, so open turns it up, not a quarter */
     .ui-row-chev.is-expander.is-open, [aria-expanded="true"] > .ui-row-chev.is-expander { transform: rotate(180deg); }

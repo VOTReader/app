@@ -18,6 +18,7 @@ import { recordingTranslationFor, textForRecording } from '../../utils/audio-tex
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
+import { UiIcon } from '../components/UiIcon.jsx';
 
 /** FIXC: the loaded recording (book:edition) over which the reader picked his own translation here; '' for none. */
 let pickedOver = '';
@@ -359,7 +360,7 @@ export function BibleChapterView(props) {
               {/* A02.2: plain Matthew and the Matthew Study Bible did not know about each other. The plain chapter
                   opens the same chapter with its study notes (a peek keeps the line, inert, as it keeps Listen). */}
               {onStudyNotes && (
-                <button type="button" className="hero-study-link" onClick={onStudyNotes}>Read with study notes {"›"}</button>
+                <button type="button" className="hero-study-link" onClick={onStudyNotes}>Read with study notes<UiIcon name="chev" size="sm" className="ui-inline-chev" /></button>
               )}
             </div>
           </header>

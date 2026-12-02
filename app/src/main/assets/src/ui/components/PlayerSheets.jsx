@@ -448,7 +448,7 @@ export function UpNextSheet({ state, onClose }) {
       <p className="sr-only" aria-live="polite">{note}</p>
       {state.qi > 0 ? (
         <button type="button" className="np-upnext-earlier" aria-expanded={earlier} onClick={() => setEarlier(!earlier)}>
-          Earlier ({state.qi}) <span aria-hidden="true">{earlier ? '⌄' : '›'}</span>
+          Earlier ({state.qi})<UiIcon name={earlier ? 'down' : 'chev'} size="sm" className="ui-inline-chev" />
         </button>
       ) : null}
       {earlier && state.qi > 0 ? (

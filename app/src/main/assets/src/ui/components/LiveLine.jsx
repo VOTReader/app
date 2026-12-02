@@ -22,6 +22,7 @@ import { segmentsDomPieces } from '../../utils/segment-dom-text.js';
 import { audioSyncStore, audioSyncSectionsStore, bibleSyncStore, loadAudioSync, loadBibleSync } from '../../utils/sync-loaders.js';
 import { fragmentAt, liveBibleFragments, liveFragments } from './ReadAlongHighlight.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { UiIcon } from './UiIcon.jsx';
 
 /** How many clauses before the one being read may share the card. */
 const LEAD_CLAUSES = 2;
@@ -398,7 +399,7 @@ export function LiveLine({ track, time, title, onOpen }) {
   });
   if (!line && !onOpen) return null;
   const cueWords = track && typeof track.key === 'string' && track.key.indexOf('bible-') === 0 ? 'Open the chapter' : 'Open the letter';
-  const cue = onOpen ? <span className="np-live-cue audio-manager-jump-cue">{cueWords} <span aria-hidden="true">›</span></span> : null;
+  const cue = onOpen ? <span className="np-live-cue audio-manager-jump-cue">{cueWords}<UiIcon name="chev" size="sm" className="ui-inline-chev" /></span> : null;
   const body = (
     <>
       <span className="np-live-head">{line ? <span className="np-live-kicker">Reading now</span> : null}{cue}</span>

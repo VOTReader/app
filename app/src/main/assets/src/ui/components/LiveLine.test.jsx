@@ -200,7 +200,9 @@ describe('LiveLine', () => {
     // listen.html au-player: the kicker and the cue share the card's head line.
     const head = document.querySelector('.np-live-head');
     expect(head.querySelector('.np-live-kicker').textContent).toBe('Reading now');
-    expect(head.querySelector('.np-live-cue').textContent).toBe('Open the letter ›');
+    // look-4: the chevron is the kit's icon, not a typed ›
+    expect(head.querySelector('.np-live-cue').textContent).toBe('Open the letter');
+    expect(head.querySelector('.np-live-cue svg[data-icon="chev"]')).toBeTruthy();
     expect(document.querySelector('.np-live-now').textContent).toBe('many things will I teach you.');
     expect(document.querySelector('.np-live-lead').textContent).toContain('many things will I show you,');
     fireEvent.click(screen.getByRole('button', { name: 'Open the letter — Chosen by God; playback continues' }));
@@ -247,7 +249,7 @@ describe('liveLineAt — a Bible chapter', () => {
   it('a Bible chapter says Open the chapter, in its words and its name alike', () => {
     playJohn(1);
     render(<LiveLine track={current()} time={0} title="John 1" onOpen={() => {}} />);
-    expect(document.querySelector('.np-live-cue').textContent).toBe('Open the chapter ›');
+    expect(document.querySelector('.np-live-cue').textContent).toBe('Open the chapter');
     expect(screen.getByRole('button', { name: 'Open the chapter — John 1; playback continues' })).toBeTruthy();
   });
 

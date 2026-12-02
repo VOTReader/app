@@ -55,7 +55,7 @@ export function StudyPanels({ scriptures, votNotes, onScriptureClick, onVotLette
               const badge = hm ? (
                 <span className="vot-note-hm" title={"Hidden Manna — The Word of The Lord Spoken to Timothy"}>Hidden Manna</span>
               ) : canTap ? (
-                <span className="vot-note-chevron">{"›"}</span>
+                <UiIcon name="chev" size="sm" className="vot-note-chevron" />
               ) : null;
               const inner = (
                 <>
