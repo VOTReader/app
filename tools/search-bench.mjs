@@ -52,6 +52,15 @@
    both judges corrected carries its errata, search-bench/errata.md). They sit in cases.json with held false and score
    on their own line, so open (400, 600) stays comparable and held and fresh are the sealed cases left (93 and 77, 175
    and 88) until the writers' replacements are added. Their failures print with the open ones; their floor is their own.
+   LADDER (search200 W1, 2026-12-02): 1,000 user-like searches at ten measured levels, d01..d10, 100 each (search-bench/ladder,
+   README there; built in D:/Swarm/lanes/search200/out/ladder). Splits: train 480 and dev 192 open, sealed 328 (held: counted,
+   never printed; no query kept in --json). The pass rule above, unchanged.
+     node tools/search-bench.mjs --set ladder [--json out] [--record]   ladder/cases.json; floor ladder/baseline.json
+     node tools/search-bench/ladder/compare.mjs A.json B.json           paired wins / losses per level, McNemar exact p
+   Report: overall, open (train, dev), held as counts, by level, by target (verse / sentence / unit), by form, and the
+   landing (a sentence target whose first hit is right: on the sentence, or the right unit opened off it). Exit 1 when
+   open or held falls below the floor or any level's open pass loses ground. SEARCH_BENCH_CASES naming a ladder-shaped
+   file (every tier d01..d10) runs this report too, and compares no floor (the 500's floors never apply to it).
    ─────────────────────────────────────────────────────────────────── */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,15 +75,20 @@ const flag = (f) => argv.includes(f);
 const val = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
 const TRI = val('--set') === 'tri';
 const HUNT = val('--set') === 'hunt';
-if (val('--set') && !TRI && !HUNT) { console.error('unknown --set ' + val('--set') + ' (only: tri, hunt)'); process.exit(2); }
-const DIR = TRI ? 'search-bench/tri/' : HUNT ? 'search-bench/hunt/' : 'search-bench/';
-const BASELINE = path.join(HERE, DIR + 'baseline.json');
+let LADDER = val('--set') === 'ladder';
+if (val('--set') && !TRI && !HUNT && !LADDER) { console.error('unknown --set ' + val('--set') + ' (only: tri, hunt, ladder)'); process.exit(2); }
+const DIR = TRI ? 'search-bench/tri/' : HUNT ? 'search-bench/hunt/' : LADDER ? 'search-bench/ladder/' : 'search-bench/';
+let BASELINE = path.join(HERE, DIR + 'baseline.json');
 const t0 = Date.now();
 
 // SEARCH_BENCH_CASES: another cases file (the fairness audit tries candidate queries on a copy)
 const CASES = process.env.SEARCH_BENCH_CASES || path.join(HERE, DIR + 'cases.json');
 if (TRI && !fs.existsSync(CASES)) { console.error('no tri cases yet: ' + CASES + ' (frozen after the writers and Gates A-D)'); process.exit(2); }
 const { cases } = JSON.parse(fs.readFileSync(CASES, 'utf8'));
+// a ladder-shaped file given through SEARCH_BENCH_CASES gets the ladder report, and no floor: only the repo's own
+// ladder/cases.json is held to ladder/baseline.json, and the 500's floors never apply to it
+if (!val('--set') && process.env.SEARCH_BENCH_CASES && cases.length && cases.every((c) => /^d\d\d$/.test(c.tier || ''))) LADDER = true;
+if (LADDER && path.resolve(CASES) !== path.join(HERE, 'search-bench/ladder/cases.json')) BASELINE = '';
 const FRESH = path.join(HERE, DIR + 'fresh-cases.json');
 if (!HUNT && !process.env.SEARCH_BENCH_CASES && fs.existsSync(FRESH)) for (const c of JSON.parse(fs.readFileSync(FRESH, 'utf8')).cases) cases.push({ ...c, held: true, set: 'fresh' });
 const { E, initMs, meaning } = await engine();
@@ -220,7 +234,7 @@ for (const c of cases) {
   }
   if (!o) { o = { rank: null, next: null, ms: 0 }; pass = strict = false; why = 'no run shows the target'; }
   o = { ...o, pass, strict, why };
-  out.push({ id: c.id, held: !!c.held, set: c.set || 'bench', next: o.next, members: clsAll.members.size, recurring: clsAll.recurring, group: c.group, col: c.col, style: c.style, tier: c.tier, form: c.form, ...(HUNT ? { family: c.family, verdict: c.verdict } : {}), q: c.set === 'fresh' || (TRI && c.held) ? undefined : c.q, pass: o.pass, strict: o.strict, rank: o.rank, top5: !!o.rank && o.rank <= 5, found: !!o.rank, why: o.why, ms: o.ms });
+  out.push({ id: c.id, held: !!c.held, set: c.set || 'bench', ...(LADDER ? { split: c.split, level: c.level, band: c.band, landing: o.landing || null } : {}), next: o.next, members: clsAll.members.size, recurring: clsAll.recurring, group: c.group, col: c.col, style: c.style, tier: c.tier, form: c.form, ...(HUNT ? { family: c.family, verdict: c.verdict } : {}), q: c.set === 'fresh' || ((TRI || LADDER) && c.held) ? undefined : c.q, pass: o.pass, strict: o.strict, rank: o.rank, top5: !!o.rank && o.rank <= 5, found: !!o.rank, why: o.why, ms: o.ms });
 }
 
 /** One search's verdict for case `c` against its class `cls` (the pass rule of §1-4 above). */
@@ -231,6 +245,8 @@ function judge(c, r, cls) {
   const rank = ranks[0] || null;
   const f = firstOnScreen(r);
   let pass = false; let strict = false; let why = '';
+  /** @type {string | null} a sentence target whose first hit is in its class: 'on' the sentence, or 'off' it (the ladder's landed count) */
+  let landing = null;
   if (!f) why = 'no results';
   else if (f.card) { pass = cardPasses(f, c); strict = pass; if (!pass) why = 'a ' + f.card + ' card leads'; }
   else {
@@ -245,13 +261,13 @@ function judge(c, r, cls) {
     else if (!cls.members.has(k)) why = 'first hit is not the target (' + (f.hit.doc.ref || k) + ')';
     else if (!cls.recurring && !named && TIER(k) > cls.best) why = 'a reprint leads the original (' + (f.hit.doc.ref || k) + ')';
     // A heading's own text has no heading line: the heading is its title, on the card and atop the page (sr11, t405).
-    else if (c.level === 'sentence' && !cls.titled.has(k) && !lands(f.hit, cardTerms(r), c, cls.sectioned.get(k))) why = 'lands off the sentence';
+    else if (c.level === 'sentence' && (landing = cls.titled.has(k) || lands(f.hit, cardTerms(r), c, cls.sectioned.get(k)) ? 'on' : 'off') === 'off') why = 'lands off the sentence';
     else if (!cls.recurring && !named && !reprintShown(res.map((h) => ({ key: unitKey(h.doc), card: card(h.doc) })), cls.sectioned.has(k) || cls.near.has(k) ? cls.members : new Set([...cls.members].filter((x) => !cls.sectioned.has(x) && !cls.near.has(x))), k, twin)) why = 'its reprint is not in the Best Matches';
     else { pass = true; strict = matthewTwin(c.uk).includes(k) || k === c.uk || (!!c.uk2 && (matthewTwin(c.uk2).includes(k) || k === c.uk2)); }
   }
   // the rank of the class's next text after the first hit (its reprint, when the original leads)
   const next = f && f.hit ? (res.findIndex((h, i) => i > 0 && cls.members.has(unitKey(h.doc)) && !matthewTwin(unitKey(h.doc)).includes(unitKey(f.hit.doc))) + 1) || null : null;
-  return { pass, strict, rank, why, next, ms: times[times.length - 1] };
+  return { pass, strict, rank, why, next, landing, ms: times[times.length - 1] };
 }
 
 // ── report ──
@@ -264,6 +280,7 @@ const all = sum(bench);
 const sorted = times.slice().sort((a, b) => a - b);
 const pct = (p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 const fmt = (s) => `${s.pass}/${s.n} pass  (strict ${s.strict}, top5 ${s.top5}, found ${s.found})`;
+if (LADDER) await ladderRun();
 if (TRI) triReport();
 if (HUNT) huntReport();
 console.log(`search-bench: ${fmt(all)}`);
@@ -376,6 +393,28 @@ function huntReport() {
     for (const [k, n] of Object.entries(floor.family || {})) if ((score.family[k] || 0) < n) drops.push(`${k} ${score.family[k] || 0} < ${n}`);
     if (drops.length) { console.error('search-bench hunt FAILED: ' + drops.join('; ')); process.exit(1); }
     console.log(`hunt floor held (pass ${floor.pass})${score.pass > floor.pass ? `; raised by ${score.pass - floor.pass}: run with --record to keep it` : ''}`);
+  }
+  process.exit(0);
+}
+
+/** The ladder report (search200 W1): ladder/report.mjs turns the rows into the tables; sealed rows are counts only and
+    lose their query in --json. Floor in ladder/baseline.json (none when SEARCH_BENCH_CASES names another file). */
+async function ladderRun() {
+  const { ladderReport, ladderScore, floorDrops, formatReport, publicRow } = await import('./search-bench/ladder/report.mjs');
+  const rep = ladderReport(out);
+  const failures = flag('--quiet') ? [] : out.filter((o) => !o.held && !o.pass);
+  for (const line of formatReport(rep, { failures })) console.log(line);
+  console.log(`  meaning model: ${meaning.status}${meaning.failure ? ' (' + meaning.failure + ')' : ''}; init ${initMs} ms, query median ${pct(0.5)} ms, p95 ${pct(0.95)} ms, max ${sorted[sorted.length - 1]} ms, total ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify(out.map(publicRow), null, 1));
+  const score = ladderScore(rep);
+  if (!out.length) { console.error('NOTHING-CHECKED'); process.exit(1); }
+  if (!BASELINE) { console.log('ladder floor not compared: SEARCH_BENCH_CASES names a file other than search-bench/ladder/cases.json'); process.exit(0); }
+  if (flag('--record')) { fs.writeFileSync(BASELINE, JSON.stringify(score, null, 1) + '\n'); console.log('recorded the ladder floor:', BASELINE); process.exit(0); }
+  if (fs.existsSync(BASELINE)) {
+    const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
+    const drops = floorDrops(score, floor);
+    if (drops.length) { console.error('search-bench ladder FAILED: ' + drops.join('; ')); process.exit(1); }
+    console.log(`ladder floor held (open ${floor.open}, held ${floor.held})${score.open > floor.open ? `; open raised by ${score.open - floor.open}: run with --record to keep it` : ''}`);
   }
   process.exit(0);
 }
