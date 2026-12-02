@@ -1558,6 +1558,38 @@ describe('landscape on a phone — a portrait phone is rotated, and nothing asks
     expect(container.querySelector('.sw-root.sw-rotated')).toBeNull();
   });
 
+  /* walk #16: drawn sideways on an upright phone with nothing saying to turn it. One upright line, outside the
+     rotated root so it reads the way the phone is held, once per profile (settings.swTurnSeen, as swGuideSeen). */
+  it('a sideways web says once, upright, to turn the phone', async () => {
+    setViewport(400, 800);
+    vi.stubGlobal('matchMedia', vi.fn((q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })));
+    window.screen.orientation = { lock: () => Promise.reject(new Error('not supported')) };
+    const updateSetting = vi.fn();
+    const { container } = render(<ScriptureWebScreen {...baseProps()} updateSetting={updateSetting} />);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const line = container.querySelector('.sw-turn-line');
+    expect(line, 'the line is up').toBeTruthy();
+    expect(line.textContent).toBe('The Scripture Web is wide. Turn your phone sideways.');
+    expect(line.closest('.sw-root'), 'not inside the rotated root').toBeNull();
+    expect(updateSetting).toHaveBeenCalledWith('swTurnSeen', true);
+  });
+
+  it('the turn line is not shown again once seen, nor on a web that is not sideways', async () => {
+    setViewport(400, 800);
+    vi.stubGlobal('matchMedia', vi.fn((q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })));
+    window.screen.orientation = { lock: () => Promise.reject(new Error('not supported')) };
+    const seen = render(<ScriptureWebScreen {...baseProps()} settings={{ swGuideSeen: true, swTurnSeen: true }} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(seen.container.querySelector('.sw-turn-line')).toBeNull();
+    seen.unmount();
+    setViewport(800, 400);
+    const updateSetting = vi.fn();
+    const wide = render(<ScriptureWebScreen {...baseProps()} updateSetting={updateSetting} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(wide.container.querySelector('.sw-turn-line')).toBeNull();
+    expect(updateSetting).not.toHaveBeenCalledWith('swTurnSeen', true);
+  });
+
   it('does NOT rotate a landscape viewport — the control for the two above', async () => {
     setViewport(800, 400);
     vi.stubGlobal('matchMedia', vi.fn((q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })));

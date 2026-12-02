@@ -87,6 +87,9 @@ import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
    scope the flag means. */
 const CHROME_HIDDEN_KEY = 'vot-sw-chrome-hidden';
 
+/** How long the one "turn your phone" line stays up (walk #16), ms; app.css fades it over the same time. */
+const TURN_LINE_MS = 6000;
+
 /* Where the reader was when they opened a verse from the web (sw1 B3, 2026-10-05). The screen
    unmounts while the reader is up, and its camera, focus and card live in refs, so "Back to The
    Scripture Web" used to land at fit with nothing chosen. In memory only, never stored, and
@@ -139,7 +142,7 @@ function readChromeHidden() {
  * @param {object} props
  * @param {(endpoint:object, meta?:object) => void} props.navigateToLink
  * @param {() => void} props.onBack
- * @param {{webDensity?:string, theme?:string, swEmptyDismissed?:boolean, swGuideSeen?:boolean, translation?:string}} props.settings
+ * @param {{webDensity?:string, theme?:string, swEmptyDismissed?:boolean, swGuideSeen?:boolean, swTurnSeen?:boolean, translation?:string}} props.settings
  *   (translation is read, never written: the reader's own Bible, for the panel's verse text)
  * @param {(key:string, value:any) => void} props.updateSetting
  * @param {{ verse: { bookId: string, chapter: number, verse: number } }
@@ -173,6 +176,19 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // (use-forced-landscape.js): rotation, orientation lock, immersive, loc()
   const { drawRef, schedule, live, capFractionNow, animate, onFrame } = useFrameScheduler();
   const { rotated, loc } = useForcedLandscape(schedule, onBack);
+  /* walk #16: on an upright phone the web is drawn sideways, and nothing said to turn the phone. One upright line
+     says so, once per profile (settings.swTurnSeen, beside swGuideSeen). It sits outside the rotated root so it reads
+     the way the phone is held, takes no taps, and goes when its time is up or the rotation ends (the phone turned). */
+  const [turnLine, setTurnLine] = React.useState(() => rotated && !(settings && settings.swTurnSeen));
+  const updateSettingRef = React.useRef(updateSetting);
+  updateSettingRef.current = updateSetting;
+  React.useEffect(() => {
+    if (!turnLine) return undefined;
+    if (typeof updateSettingRef.current === 'function') updateSettingRef.current('swTurnSeen', true);
+    const t = setTimeout(() => setTurnLine(false), TURN_LINE_MS);
+    return () => clearTimeout(t);
+  }, [turnLine]);
+  React.useEffect(() => { if (!rotated) setTurnLine(false); }, [rotated]);
 
   // the graph asset, loaded once (use-web-renderer.js); Try again refetches
   const { graph, loadError, setLoadError, retryLoad } = useWebGraph();
@@ -598,6 +614,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   };
 
   return (
+    <>
     <div className={'sw-root' + (rotated ? ' sw-rotated' : '') + (chromeHidden ? ' sw-chrome-hidden' : '')
       // the layout classes from the root's own box (use-panel-layout.js); sw-narrow agrees with the
       // renderer's classList toggle, so a re-render cannot drop it
@@ -809,6 +826,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       <div className="sw-live" role="status" aria-live="polite">{announce}</div>
       <div id="sw-a11y-help" className="sw-sr-only">{mode === 'personal' ? MY_WEB_KEYS_HELP : WEB_KEYS_HELP}</div>
     </div>
+    {turnLine ? <p className="sw-turn-line" role="status">The Scripture Web is wide. Turn your phone sideways.</p> : null}
+    </>
   );
 }
 
