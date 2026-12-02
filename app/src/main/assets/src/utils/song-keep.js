@@ -315,6 +315,9 @@ function progressOf(ids) {
 /** Room left for songs, in bytes, or -1 when this browser cannot say. @returns {Promise<number>} */
 async function _room() {
   if (_native()) {
+    // lw-data-10: from the phone now, not the mirror read at boot: a disk that filled since let a keep through,
+    // and the phone held it for room with "Keeping…" and no end.
+    if (typeof OfflineAudio.refresh === 'function') OfflineAudio.refresh();
     const free = OfflineAudio.freeBytes();
     return free >= 0 ? Math.max(0, free - NATIVE_MARGIN) : -1;
   }

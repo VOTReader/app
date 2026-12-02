@@ -470,6 +470,21 @@ describe('song-keep in the phone app — the native store', () => {
     const res = await SongKeep.keep([A1, A2], 'k');
     expect(res.text).toMatch(/^Not enough room: needs /);
   });
+
+  // lw-data-10, driven on WebView 113 with the disk filled after the app opened: the mirror still held the free
+  // space read at boot, so the keep went to the phone, which held it for room: "Keeping…" with no end and no word.
+  it('the room is read from the phone at the keep, not from the mirror read at boot', async () => {
+    bridge();
+    await load();
+    Songs.adoptSongCatalog(smallCatalog(1000));
+    expect(SongKeep.availability()).toBe('ok');
+    const { OfflineAudio } = await import('./offline-audio.js');   // the instance song-keep.js imported
+    expect(OfflineAudio.freeBytes()).toBe(5e9);                    // the mirror, read with 5 GB free
+    native.freeBytes = 1e6;                           // the disk fills while the app is open
+    const res = await SongKeep.keep([A1, A2], 'k');
+    expect(res.text).toMatch(/^Not enough room: needs /);
+    expect(window.AndroidBridge.offlineAudioSave).not.toHaveBeenCalled();
+  });
 });
 
 /* ra6 (Corbin 2026-10-14, brief design-10): Download only on Wi-Fi holds a keep while the phone is on mobile data. */

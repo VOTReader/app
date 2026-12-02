@@ -1342,6 +1342,41 @@ describe('lw-data-9: a refused write is worded by its cause', () => {
     StorageHealth.onWriteFailure(named('AbortError'), 'vot-notes');
     expect(StorageHealth.getReport().writeFailKind).toBe('closed');
   });
+  // lw-data-10, driven on WebView 113 (the phone app) with the disk filled: the write failed as UnknownError, the
+  // browser then closed the database, and the reader was told to back up, then to close and reopen (which opens on
+  // an empty library: the database cannot open with no room). The app reads its free space from the phone.
+  describe('lw-data-10: the phone app on a full disk', () => {
+    let free;
+    beforeEach(() => { free = 10 * 1024 * 1024; globalThis.AndroidBridge = {}; /** @type {any} */ (globalThis).OfflineAudio = { refresh: vi.fn(), freeBytes: () => free }; });
+    afterEach(() => { delete globalThis.AndroidBridge; delete /** @type {any} */ (globalThis).OfflineAudio; });
+    it('an UnknownError with almost no space left is a full disk, and the close after it stays one', async () => {
+      expect(await fail(named('UnknownError'))).toEqual({ kind: 'full', text: WRITE_FAIL_TOAST_TEXT });
+      StorageHealth.setDatabaseClosed();
+      expect(StorageHealth.getReport().writeFailKind).toBe('full');
+    });
+    it('a close with the disk full turns an earlier "other" into full', async () => {
+      free = 900e6;
+      await fail(named('UnknownError'));
+      expect(StorageHealth.getReport().writeFailKind).toBe('other');
+      free = 1e6;
+      StorageHealth.setDatabaseClosed();
+      expect(StorageHealth.getReport().writeFailKind).toBe('full');
+    });
+    it('the free space is read fresh each time, not the mirror from boot', () => {
+      StorageHealth.diskNearlyFull();
+      expect(/** @type {any} */ (globalThis).OfflineAudio.refresh).toHaveBeenCalled();
+    });
+    it('room left, or a browser: nothing changes', async () => {
+      free = 900e6;
+      expect(StorageHealth.diskNearlyFull()).toBe(false);
+      free = -1;
+      expect(StorageHealth.diskNearlyFull()).toBe(false);
+      delete globalThis.AndroidBridge;
+      free = 1e6;
+      expect(StorageHealth.diskNearlyFull()).toBe(false);
+      expect(await fail(named('UnknownError'))).toEqual({ kind: 'other', text: WRITE_FAIL_OTHER_TOAST_TEXT });
+    });
+  });
   it('a landed save clears the kind with the failure', async () => {
     await fail(named('QuotaExceededError'));
     await StorageHealth.onWriteSuccess('vot-notes');

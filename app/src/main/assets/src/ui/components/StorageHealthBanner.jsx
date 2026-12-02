@@ -20,6 +20,7 @@
      privateModeLikely (any tier)         → scenario 8 (private mode)
      CRITICAL                             → scenario 7 (critical quota)
      WARNING                              → scenario 6 (running low)
+     storesDegraded + diskNearlyFull      → storage-full-open (lw-data-10, the phone app)
      storesDegraded                       → storage-slow (E5)
      HEALTHY                              → null (nothing)
    ═══════════════════════════════════════════════════════════════════════ */
@@ -29,6 +30,7 @@ import { showToast } from '../../utils/toast.js';
 import { openYourData } from '../../utils/your-data-link.js';
 import { Notice } from './UiParts.jsx';
 import { storeLabel } from '../../utils/store-labels.js';
+import { deviceCopy } from '../../utils/device-word.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 
 /** ds5 s16.1: a banner action that failed says so; the banner itself stays. Runs fn now (a throw is a rejection). */
@@ -227,6 +229,17 @@ export function StorageHealthBanner({ onNavigateSettings }) {
         text: 'This device could not read your ' + unreadable.map(storeLabel).join(', ') + '. New changes there will not be kept. The automatic copies still hold the last good version; back up everything else now.',
         dismissable: false,
         buttons: [{ label: 'Back up', onClick: _goExport }],
+      };
+    }
+    // lw-data-10: in the phone app on a full disk the database cannot open at all (driven on WebView 113): it will
+    // not catch up by waiting, and the library is still on the device.
+    if (storesDegraded && typeof StorageHealth.diskNearlyFull === 'function' && StorageHealth.diskNearlyFull()) {
+      return {
+        id: 'storage-full-open',
+        style: 'danger',
+        text: deviceCopy('This phone’s storage is full, so your saved library cannot open. It is still on the phone. Free some space, then close the app and open it again; changes made before then are not kept.'),
+        dismissable: false,
+        buttons: [],
       };
     }
     if (storesDegraded) {

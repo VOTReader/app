@@ -670,6 +670,9 @@ function _notifyWriteFailureToast(kind) {
 function _failKind(err) {
   const name = err && err.name;
   if (name === 'QuotaExceededError' || (err && err.code === 22) || /quota/i.test(String((err && err.message) || ''))) return 'full';
+  // lw-data-10: a full disk under the phone app's WebView fails as UnknownError ("Internal error"), then the
+  // browser closes the database: neither names the disk. The app knows its free space; the browser does not.
+  if (diskNearlyFull()) return 'full';
   // A transaction on a connection the browser closed throws InvalidStateError.
   if (_dbClosed || name === 'InvalidStateError') return 'closed';
   return 'other';
@@ -678,11 +681,34 @@ function _failKind(err) {
 /** lw-data-9: the browser force-closed the database (data-safety's onBrowserClose). The next failure says so. */
 function _setDatabaseClosed() {
   _dbClosed = true;
-  if (_writeFailedThisSession && _writeFailKind !== 'closed') {
-    _writeFailKind = 'closed';
-    if (_report) _report = Object.assign({}, _report, { writeFailKind: 'closed' });
+  // lw-data-10: a close that follows a full disk is the full disk: "close the app and open it again" then opens
+  // on an empty library (the database cannot open with no room), and anything still on screen is lost.
+  const kind = _writeFailKind === 'full' || diskNearlyFull() ? 'full' : 'closed';
+  if (_writeFailedThisSession && _writeFailKind !== kind) {
+    _writeFailKind = kind;
+    if (_report) _report = Object.assign({}, _report, { writeFailKind: kind });
     _bump();
   }
+}
+
+/** lw-data-10: under this much free space a refused write or an unopenable database is a full disk. */
+export const LOW_DISK_BYTES = 64 * 1024 * 1024;
+
+/**
+ * The phone app's free space is almost gone (it reads the disk; a browser has only a padded quota estimate, which
+ * on a full disk still said gigabytes free). False in a browser and whenever the app cannot tell.
+ * @returns {boolean}
+ */
+export function diskNearlyFull() {
+  const g = /** @type {any} */ (globalThis);
+  const oa = g.OfflineAudio;
+  if (!g.AndroidBridge || !oa || typeof oa.freeBytes !== 'function') return false;
+  try {
+    // The mirror is read once at boot; the disk may have filled since.
+    if (typeof oa.refresh === 'function') oa.refresh();
+    const free = Number(oa.freeBytes());
+    return free >= 0 && free < LOW_DISK_BYTES;
+  } catch (_e) { return false; }
 }
 
 function _onWriteFailure(err, writer) {
@@ -1080,6 +1106,7 @@ export const StorageHealth = {
   setStoresUnreadable: _setStoresUnreadable,
   /** data-3: store names whose record cannot be read. @returns {string[]} */
   getStoresUnreadable: function () { return _storesUnreadable.slice(); },
+  diskNearlyFull: diskNearlyFull,
   noteUnreadableWrite: _noteUnreadableWrite,
   setVersionTooNew: _setVersionTooNew,
   setLibraryElsewhere: _setLibraryElsewhere,

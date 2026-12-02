@@ -115,6 +115,18 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
     } finally { StorageHealth.getStoresUnreadable = orig; }
   });
 
+  it('lw-data-10: the phone app on a full disk says the disk is full, not "slow to load"', () => {
+    const orig = StorageHealth.diskNearlyFull;
+    StorageHealth.diskNearlyFull = () => true;
+    try {
+      const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
+      const banner = container.querySelector('.sh-banner');
+      expect(banner.textContent).toContain('storage is full, so your saved library cannot open');
+      expect(banner.textContent).toContain('Free some space, then close the app and open it again');
+      expect(banner.textContent).not.toContain('Storage is slow to load');
+    } finally { StorageHealth.diskNearlyFull = orig; }
+  });
+
   it('shows an amber, non-dismissable banner when a store is degraded', () => {
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
     const banner = container.querySelector('.sh-banner');
