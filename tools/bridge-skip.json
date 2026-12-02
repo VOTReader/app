@@ -40,8 +40,6 @@
     "gardenCacheKey": "read as a free global by GardenView.jsx (lazy bundles e-h until lz1 folded them into d, 2026-10-13); its tests stub the global. Converting is a follow-up that rewrites those tests first.",
     "gardenImageCache": "read as a free global by GardenView.jsx (lazy bundles e-h until lz1 folded them into d, 2026-10-13); its tests stub the global. Converting is a follow-up that rewrites those tests first.",
     "gardenUrl": "read as a free global by GardenView.jsx (lazy bundles e-h until lz1 folded them into d, 2026-10-13); its tests stub the global. Converting is a follow-up that rewrites those tests first.",
-    "groupWordStats": "read as a free global by MyProgressScreen.jsx (lazy bundles e-h until lz1 folded them into d, 2026-10-13); its tests stub the global. Converting is a follow-up that rewrites those tests first.",
-    "onIdle": "read as a free global by MyProgressScreen.jsx (lazy bundles e-h until lz1 folded them into d, 2026-10-13); its tests stub the global. Converting is a follow-up that rewrites those tests first.",
     "mostAnnotatedSources": "read as a free global by MyProgressScreen.jsx (lazy bundles e-h until lz1 folded them into d, 2026-10-13); its tests stub the global. Converting is a follow-up that rewrites those tests first.",
     "countTextWords": "read as a free global by MyProgressScreen.jsx (lazy bundles e-h until lz1 folded them into d, 2026-10-13); its tests stub the global. Converting is a follow-up that rewrites those tests first.",
     "tallyGroup": "read as a free global by MyProgressScreen.jsx (lazy bundles e-h until lz1 folded them into d, 2026-10-13); its tests stub the global. Converting is a follow-up that rewrites those tests first.",
