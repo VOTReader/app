@@ -113,3 +113,21 @@ describe('visual2-2: the install popup keeps px sides and a capped icon', () => 
     expect(decls('.install-ask-icon')).toMatchObject({ width: 'min(3.5rem, 72px)', height: 'min(3.5rem, 72px)' });
   });
 });
+
+/* look-3 + large-text-n2: the Listen screens, the Answers landing and the Bible book index kept their own side
+   padding below 180% (rem on Listen and the Bible landing, 16 px on Answers) while every other page takes the page
+   gutter. One token, var(--gutter), at every size. (From 06d9cb8ac on layout-1126-rebased, redone on today's main.) */
+describe('look-3: the Listen, Answers and Bible index pages use the page gutter', () => {
+  it('the Listen screens (and Downloads) pad by the gutter, on a phone too', () => {
+    expect(decls('.audio-library-screen').padding).toBe('1.4rem var(--gutter) 3rem');
+    expect(decls('.audio-library-screen', 'max-width:560px')).toMatchObject({ 'padding-left': 'var(--gutter)', 'padding-right': 'var(--gutter)' });
+  });
+  it('the Answers landing pads by the gutter and its sticky tabs and A-Z strip bleed by the same', () => {
+    expect(decls('.ans-landing').padding).toBe('0 var(--gutter) 48px');
+    expect(decls('.ans-landing .ans-tabs').margin).toBe('18px calc(-1 * var(--gutter)) 0');
+    expect(decls('.ans-landing .ans-az-strip').margin).toBe('0 calc(-1 * var(--gutter))');
+  });
+  it('the Bible landing and its genre pages pad by the gutter', () => {
+    expect(decls('.rd-bindex')).toMatchObject({ 'padding-left': 'var(--gutter)', 'padding-right': 'var(--gutter)' });
+  });
+});

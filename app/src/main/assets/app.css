@@ -1579,7 +1579,7 @@
 
       /* ── LISTENING LIBRARY — one calm, tactile shelf language shared by the
          hub, the saved shelf, and a source's recordings screen. ── */
-      .audio-library-screen { width:100%; max-width:860px; margin:0 auto; padding:1.4rem min(1.45rem,5vw) 3rem; background:var(--bg); }
+      .audio-library-screen { width:100%; max-width:860px; margin:0 auto; padding:1.4rem var(--gutter) 3rem; background:var(--bg); }   /* look-3: the page gutter at every size */
       .audio-library-screen h1 { position:relative; z-index:1; margin:.27rem 0 0; color:var(--cream); font-family:'Cinzel Decorative',serif; font-size:clamp(var(--fs-24),4.6vw,var(--fs-30)); font-weight:400; line-height:1.16; }
       /* Studies (Codex critique 2 + 4, 2026-09-23): the head's listen/read split, and a partly recorded study's text-only chapters. */
       .audio-collection-text-only { position:relative; z-index:1; margin:var(--sp-2) 2px var(--sp-3); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
@@ -1768,7 +1768,7 @@
          2.54:1 on the hover ground; var(--bg) reads 5.59:1 and 6.54:1. */
       @media (hover:hover) {.audio-library-icon-button:hover { background:var(--gold-faint); color:var(--gold); }.audio-library-row:hover { background:rgba(200,164,86,.06); }.audio-library-row-play:hover { border-color:var(--gold); background:var(--gold-faint); } }
       @media (prefers-reduced-motion:reduce) { .audio-library-row { transition:none; } }
-      @media (max-width:560px) { .audio-library-screen { padding-left:1rem; padding-right:1rem; }.audio-library-row { grid-template-columns:44px minmax(0,1fr); gap:.54rem; padding:.46rem .45rem; }.audio-library-row-actions { grid-column:2; justify-content:flex-start; margin-top:-.22rem; }.audio-library-row-actions > span { max-width:none; padding-left:0; text-align:left; } }
+      @media (max-width:560px) { .audio-library-screen { padding-left:var(--gutter); padding-right:var(--gutter); }.audio-library-row { grid-template-columns:44px minmax(0,1fr); gap:.54rem; padding:.46rem .45rem; }.audio-library-row-actions { grid-column:2; justify-content:flex-start; margin-top:-.22rem; }.audio-library-row-actions > span { max-width:none; padding-left:0; text-align:left; } }
       /* ── SONGS OF THE LETTERS: the hub and its lists (L2, 2026-09-25). The approved pictures final-01/02/07 and their
          build rules: primary actions FILLED gold, secondary OUTLINED, 56 px covers, one 44 px round play per row that
          fills gold while its song plays, navigation rows with a plain chevron (never circled). Tokens only. ── */
@@ -6618,7 +6618,7 @@
     /* ── end W2h readers (r-find) ── */
     /* ── W2h readers (r-bindex, r-trans): the Bible index's translation pill and Groups | All books switch, and the
        "Bible translation" sheet's code column. ── */
-    .rd-bindex { padding-top: var(--sp-2); text-align: left; align-items: stretch; }
+    .rd-bindex { padding-top: var(--sp-2); padding-left: var(--gutter); padding-right: var(--gutter); text-align: left; align-items: stretch; }   /* look-3: the page gutter at every size */
     .rd-bindex > * { width: 100%; }
     .rd-bindex-screen .bar-title { font-size: var(--fsc-18); }   /* W2i: the capped 18 px, as bar titles are, so it fits at large text */
     .rd-bindex-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; margin: 0 0 var(--sp-2); }
@@ -8963,7 +8963,7 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
    The landing as cards on the UI pass tokens; Contents | A-Z and its strip pinned under the bar while the page scrolls. */
 .ans-bar-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-family:var(--font-serif);font-weight:600;color:var(--text-1);opacity:0;transition:opacity var(--press)}
 .is-scrolled .ans-bar-title{opacity:1}
-.ans-landing{padding:0 var(--sp-4) 48px}
+.ans-landing{padding:0 var(--gutter) 48px} /* look-3: the page gutter; the sticky tabs and the A-Z strip bleed by the same */
 .ans-hero-c{padding-top:var(--sp-3);text-align:center}
 .ans-hero-c .ans-label,.ans-k,.ans-landing .ans-sechead .ans-h2{display:block;margin:0;font-family:var(--font-ui);font-size:var(--ts-label);line-height:var(--lh-label);font-weight:600;letter-spacing:var(--track-label);text-transform:uppercase;color:var(--accent)}
 .ans-hero-c .ans-display{margin-top:var(--sp-2);font-family:var(--font-serif);font-size:var(--ts-display);font-weight:600;color:var(--text-1)}
@@ -8988,13 +8988,13 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .ans-tile-btn{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--btn-h);border-radius:var(--r-card);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-value)}
 .ans-tile-btn svg{color:var(--accent)}
-.ans-landing .ans-tabs{position:sticky;top:0;z-index:3;margin:18px calc(-1 * var(--sp-4)) 0;padding:var(--sp-2) var(--sp-4);border:0;background:var(--bg)}
+.ans-landing .ans-tabs{position:sticky;top:0;z-index:3;margin:18px calc(-1 * var(--gutter)) 0;padding:var(--sp-2) var(--gutter);border:0;background:var(--bg)}
 .ans-landing .ans-tab{min-height:var(--seg-h);background:var(--surface-1);font-family:var(--font-ui);font-size:var(--ts-control);color:var(--text-2)}
 .ans-landing .ans-tab:first-child{border-radius:var(--r-chip) 0 0 var(--r-chip)}
 .ans-landing .ans-tab:last-child{border-radius:0 var(--r-chip) var(--r-chip) 0}
 .ans-landing .ans-tab[aria-selected=true]{border-radius:var(--r-chip);background:var(--surface-3);box-shadow:0 0 0 3px var(--surface-1) inset;color:var(--text-1)}
 .ans-landing .ans-tab[aria-selected=true]::after,:is(.ans-landing,.ans-hero) :is(.ans-az-key[aria-current=true],.ans-az-strip)::after{display:none}
-.ans-landing .ans-az-strip{top:0;gap:var(--sp-2);margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-4) 4px;border:0;background:var(--bg)}
+.ans-landing .ans-az-strip{top:0;gap:var(--sp-2);margin:0 calc(-1 * var(--gutter));padding:0 var(--gutter) 4px;border:0;background:var(--bg)}
 :is(.ans-landing,.ans-hero) .ans-az-key{isolation:isolate;min-width:44px;height:var(--tap);padding:0 12px;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-1)}
 :is(.ans-landing,.ans-hero) .ans-az-key::before{content:"";position:absolute;inset:5px 0;z-index:-1;border-radius:var(--r-pill);background:var(--surface-1)}
 .ans-landing .ans-az-strip:not(.ans-jump-strip) .ans-az-key{padding:0}
