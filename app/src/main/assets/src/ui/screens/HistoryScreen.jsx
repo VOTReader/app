@@ -266,9 +266,13 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
         {/* C2-C [C8]: every accordion level announces its state. */}
         <button className="history-day-header" aria-expanded={dOpen} onClick={() => toggle(dId)}>
           <span className="ui-label history-day-label">{dayLabel(year, month, dg.day)}</span>
-          <span className="ui-label-aside history-day-count">{countOf(dg.entries.length, 'place') + ' \xB7 ' + countOf(visits, 'visit')}</span>
-          {/* Fix list #27: a folded day read as a day with nothing in it; the arrow the year and month headers carry says it folds. */}
-          <UiIcon name="chev" size="sm" className={`history-chevron${dOpen ? ' is-open' : ''}`} />
+          {/* history-headers 12-01: the count and its arrow go together; at large text the pair drops under the label
+              only when the header has no room for it (app.css .history-head-end). */}
+          <span className="history-head-end">
+            <span className="ui-label-aside history-day-count">{countOf(dg.entries.length, 'place') + ' \xB7 ' + countOf(visits, 'visit')}</span>
+            {/* Fix list #27: a folded day read as a day with nothing in it; the arrow the year and month headers carry says it folds. */}
+            <UiIcon name="chev" size="sm" className={`history-chevron${dOpen ? ' is-open' : ''}`} />
+          </span>
         </button>
         {dOpen && (
           <div className="ui-group">
@@ -334,8 +338,10 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
                       <div key={mg.month} className="history-month-section">
                         <button className="history-month-header" aria-expanded={mOpen} onClick={() => toggle(mId)}>
                           <span className="history-month-label">{MONTH_NAMES[mg.month]}</span>
-                          <span className="history-month-count">{monthTotal}</span>
-                          <UiIcon name="chev" size="sm" className={`history-chevron${mOpen ? ' is-open' : ''}`} />
+                          <span className="history-head-end">
+                            <span className="history-month-count">{monthTotal}</span>
+                            <UiIcon name="chev" size="sm" className={`history-chevron${mOpen ? ' is-open' : ''}`} />
+                          </span>
                         </button>
                         {mOpen && mg.weeks.map((wg) => {
                           const wId = `ymw:${yg.year}-${mg.month}-${wg.key}`;
@@ -346,8 +352,10 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
                             <div key={wg.key} className="history-week-section">
                               <button className="history-week-header" aria-expanded={wOpen} onClick={() => toggle(wId)}>
                                 <span className="history-week-label">{wsLabel}</span>
-                                <span className="history-week-count">{weekTotal}</span>
-                                <UiIcon name="chev" size="sm" className={`history-chevron${wOpen ? ' is-open' : ''}`} />
+                                <span className="history-head-end">
+                                  <span className="history-week-count">{weekTotal}</span>
+                                  <UiIcon name="chev" size="sm" className={`history-chevron${wOpen ? ' is-open' : ''}`} />
+                                </span>
                               </button>
                               {wOpen && wg.days.map((dg) => renderDaySection(yg.year, mg.month, dg, false))}
                             </div>

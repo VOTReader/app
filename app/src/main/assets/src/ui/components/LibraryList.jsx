@@ -23,14 +23,68 @@ export const SORT_OPTIONS = Object.freeze([
 export const sortLabel = (id, options = SORT_OPTIONS) => (options.find((o) => o.id === id) || options[0]).label;
 
 /**
- * The search pill: a muted icon and a type=search field.
+ * The placeholder a field shows: the whole one while it fits, else its first word ("Search history" -> "Search").
+ * history-headers (12-01): a one-line field cannot wrap its placeholder, so at 280-300 % on a 360 px phone Chrome cut it
+ * to "Search hi…". The screen's title already says which list it is, and the field's accessible name keeps every word.
+ * @param {string} full @param {number} need the whole placeholder's width @param {number} have the field's text width
+ * @returns {string}
+ */
+export function fittingPlaceholder(full, need, have) {
+  if (!full || !(have > 0) || !(need > have + 0.5)) return full;
+  return full.trim().split(/\s+/)[0] || full;
+}
+
+/** @type {any} */ let measureCtx = null;
+/** The width `text` takes in `el`'s font, or 0 where nothing is laid out (jsdom) or no canvas can measure it. */
+function textWidth(/** @type {HTMLElement} */ el, /** @type {string} */ text) {
+  try {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    if (!measureCtx) return 0;
+    const cs = getComputedStyle(el);
+    measureCtx.font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
+    return measureCtx.measureText(text).width + (parseFloat(cs.letterSpacing) || 0) * text.length;
+  } catch (_e) { return 0; }
+}
+
+/**
+ * The placeholder for the field `ref` holds, measured again when the field resizes, when the text size or the theme
+ * changes (the root's class and style) and once the fonts have loaded.
+ * @param {{ current: HTMLInputElement | null }} ref @param {string} full @returns {string}
+ */
+function useFittingPlaceholder(ref, full) {
+  const [shown, setShown] = React.useState(full);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof window === 'undefined') { setShown(full); return undefined; }
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const have = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      setShown(have > 0 ? fittingPlaceholder(full, textWidth(el, full), have) : full);
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    if (ro) ro.observe(el);
+    const mo = typeof MutationObserver === 'function' ? new MutationObserver(measure) : null;
+    if (mo) mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+    let live = true;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (live) measure(); }, () => {});
+    return () => { live = false; if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
+  }, [ref, full]);
+  return shown;
+}
+
+/**
+ * The search pill: a muted icon and a type=search field. Its placeholder shortens to its first word only where the
+ * whole one would be cut (fittingPlaceholder); the field's accessible name is always the whole one.
  * @param {{ placeholder: string, label?: string, value: string, onChange: (v: string) => void, className?: string }} props
  */
 export function ListSearch({ placeholder, label, value, onChange, className = '' }) {
+  const ref = React.useRef(/** @type {HTMLInputElement | null} */ (null));
+  const shown = useFittingPlaceholder(ref, placeholder);
   return (
     <label className={'ui-field lib-search' + (className ? ' ' + className : '')}>
       <UiIcon name="search" />
-      <input type="search" placeholder={placeholder} aria-label={label || placeholder} value={value}
+      <input ref={ref} type="search" placeholder={shown} aria-label={label || placeholder} value={value}
         onChange={(e) => onChange(e.target.value)} />
     </label>
   );

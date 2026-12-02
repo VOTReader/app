@@ -4498,7 +4498,10 @@
     .history-day-section { margin-top:0.3rem; }
     .history-day-header { width:100%; display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); min-height:var(--tap); margin-top:var(--sp-2); padding:0; background:none; border:0; color:inherit; cursor:pointer; text-align:left; -webkit-tap-highlight-color:transparent; }
     .history-day-header .ui-label { margin:0; }
-    .history-day-header > .history-day-count { margin-left:auto; }   /* the count sits by the arrow (fix list #27) */
+    .history-day-header .history-day-count { margin-left:auto; }   /* the count sits by the arrow (fix list #27) */
+    /* history-headers (12-01): a day, week or month header's count and arrow sit in one .history-head-end. Below large text
+       it has no box of its own (display: contents), so the header is the same one-line flex row as before. */
+    .history-head-end { display:contents; }
     .history-chevron {
       font-size:var(--fs-24); color:var(--gold-dim); line-height:1;
       transition:transform 0.2s; flex-shrink:0;
@@ -4506,6 +4509,48 @@
       padding:0 0.2rem;
     }
     .history-chevron.is-open { transform:rotate(90deg); color:var(--gold); }
+    /* history-headers (12-01): at large text a header kept label, count and arrow on one line even when they did not fit,
+       so at 360 px / 300 % the day count stood four lines deep beside its label ('1 place / · 2 / visits'), the week label
+       went one word a line ('WEEK / OF / OCT / 18') and the month and year arrows ran past the screen's edge. Now the
+       header wraps: the count and its arrow (.history-head-end, one flex item) stay beside the label while the three fit
+       on one line, and drop together under it, at the right, only when they do not. A header that fits keeps its one row
+       (b988f29a3 moved every count under its label from 180 %, even where it fitted). The gap the label keeps from the
+       pair is only a minimum (the pair sits at the right by its auto margin), so it is a small fixed 8 px: main kept some
+       headers on one row by letting the arrow run a few px into the header's own padding (October, 412 px / 220 %), and
+       those still fit on one row here. Between the count and its arrow the header's own gap stays. */
+    .vot-large-text :is(.history-day-header, .history-week-header, .history-month-header) { flex-wrap:wrap; column-gap:var(--sp-2); row-gap:2px; }
+    .vot-large-text :is(.history-day-label, .history-week-label) { min-width:0; overflow-wrap:break-word; }
+    /* A month's name is one word and never breaks inside it ('NOVEM / BER' at 360 px / 250 %): its label keeps its
+       min-content width, so when name, count and arrow do not fit the count and arrow drop under it instead. */
+    .vot-large-text .history-head-end { display:flex; align-items:center; margin-left:auto; min-width:0; }
+    .vot-large-text .history-day-header > .history-head-end { column-gap:var(--sp-3); }
+    /* history-headers (12-02, after main's look-4 made the arrow the kit's 18 px icon in the header's padding): a month or
+       week header's count and arrow may use the header's end padding, as main's arrow does, before they drop under the
+       label. The group's basis is 0 and its minimum its content, so the line breaks only when label, gap, count and arrow
+       pass the header's border box (its outer size is reduced by the negative end margin). It then grows to fill the line
+       and keeps its pair at the end; an ::after spacer as wide as the padding holds the arrow where main draws it while
+       there is room and gives way first when there is not. Between count and arrow only the icon's own margin. */
+    .vot-large-text .history-month-header > .history-head-end { --hh-pad-end:1rem; }
+    .vot-large-text .history-week-header > .history-head-end { --hh-pad-end:1.1rem; }
+    .vot-large-text :is(.history-month-header, .history-week-header) > .history-head-end { flex:1 1 0; min-width:auto; margin-left:0; margin-right:calc(-1 * var(--hh-pad-end)); justify-content:flex-end; column-gap:0; }
+    .vot-large-text :is(.history-month-header, .history-week-header) > .history-head-end::after { content:''; flex:0 1 var(--hh-pad-end); min-width:0; }
+    .vot-large-text .history-head-end > :is(.history-day-count, .history-week-count, .history-month-count) { margin-left:0; min-width:0; }
+    /* Where the screen holds fewer than 8.5 of the reader's own rem (a 360 px phone from about 240 %, a 412 px one from about
+       280 %), the tree's indents, paddings and gaps go back to their 100 % size (rem / --font-scale) so the words get the
+       width: there 'October' broke mid-word, 'Week of Oct 18' went a word a line and the year's arrow ran past the screen.
+       8.5 rem (12-02, was 7.5): the widest month name, SEPTEMBER, is about 6.1 rem in its label and the full-size indents and
+       paddings take 2.3 rem, so below 8.5 rem it no longer fits whole beside them. A container query on the History screen
+       in rem (the root font-size carries --font-scale), so the indents change only there. */
+    .history-screen { container:vot-history / inline-size; }
+    @container vot-history (max-width: 8.5rem) {
+      .vot-large-text .history-month-header { padding-inline:calc(1rem / var(--font-scale, 1)); }
+      .vot-large-text .history-week-header { padding-inline:calc(1.4rem / var(--font-scale, 1)) calc(1.1rem / var(--font-scale, 1)); }
+      .vot-large-text .history-month-section { padding-left:calc(0.3rem / var(--font-scale, 1)); }
+      .vot-large-text .history-week-section { padding-left:calc(0.6rem / var(--font-scale, 1)); }
+      .vot-large-text .history-year-header { gap:calc(0.9rem / var(--font-scale, 1)); padding-inline:calc(0.3rem / var(--font-scale, 1)); }
+      .vot-large-text .history-month-header > .history-head-end { --hh-pad-end:calc(1rem / var(--font-scale, 1)); }
+      .vot-large-text .history-week-header > .history-head-end { --hh-pad-end:calc(1.1rem / var(--font-scale, 1)); }
+    }
     .verse-sup { color:var(--gold); font-size:0.65em; margin-right:0.15em; font-family:'Cinzel',serif; }
     .fn-link { color:var(--gold); text-decoration:underline; }
     .inline-scrip-ref { color:var(--tap-ref); font-style:italic; text-decoration:none; border-bottom:1px dotted var(--tap-ref-sub); cursor:pointer; padding-bottom:0.02em; }
