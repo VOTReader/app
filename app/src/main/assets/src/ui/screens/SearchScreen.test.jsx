@@ -547,6 +547,44 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     vi.useRealTimers();
   });
 
+  /* search walk item 3 (2026-12-02): "wheat and tares" offered "Find … in this letter" for a letter whose words
+     hold neither word (a meaning match), and the tap opened it with nothing found. The row now needs a place the
+     find pill would count; and its tap lands ON that place, so the pill reads "1 of 1", not "1 place". */
+  const findHereSearch = async (results, findPlaces) => {
+    vi.useFakeTimers();
+    /** @type {any} */ (globalThis).srchGroupKey = (doc) => doc.g;
+    /** @type {any} */ (window).VotSearchMini.search = vi.fn(() => Promise.resolve({ parsed: null, results, parsedTerms: ['wheat', 'tares'] }));
+    /** @type {any} */ (window).VotSearchMini.findPlaces = findPlaces;
+    const onSelect = vi.fn();
+    const props = { ...baseProps(), onSelect, searchContext: { kind: 'volume', label: 'Volume One', at: { letterId: 'chosen-by-god', bookId: null, chapterNum: null } } };
+    const { rerender } = render(<SearchScreen {...props} />);
+    rerender(<SearchScreen {...props} query="wheat and tares" />);
+    act(() => { vi.advanceTimersByTime(200); });
+    await act(async () => { await Promise.resolve(); });
+    vi.useRealTimers();
+    return onSelect;
+  };
+
+  it('no find-here row for a letter whose words hold no place the find would count', async () => {
+    const places = vi.fn(() => []);
+    await findHereSearch([{ score: 3, terms: ['wheat'], doc: { kind: 'letter', letterId: 'chosen-by-god', title: 'Chosen by God', text: 'He chose you before the world began', g: 'v1' } }], places);
+    expect(places).toHaveBeenCalled();
+    expect(document.querySelector('.srch-find-here')).toBeNull();
+    delete (/** @type {any} */ (window).VotSearchMini.findPlaces);
+  });
+
+  it('the find-here row lands on the first place, not the top of the letter', async () => {
+    const onSelect = await findHereSearch([{ score: 3, placeStart: 0, terms: ['wheat'], doc: { kind: 'letter', letterId: 'chosen-by-god', title: 'Chosen by God', text: 'the wheat and the tares', g: 'v1' } }], () => [{ start: 4, span: 18, hits: [] }]);
+    const row = /** @type {HTMLElement} */ (document.querySelector('.srch-find-here button'));
+    expect(row).not.toBeNull();
+    fireEvent.click(row);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    const entry = onSelect.mock.calls[0][0];
+    expect(entry.doc.letterId).toBe('chosen-by-god');
+    expect(entry.placeStart).toBeUndefined();
+    delete (/** @type {any} */ (window).VotSearchMini.findPlaces);
+  });
+
   it("the groups render in the site's order, closed under Best Matches, in the Volumes corpus too", async () => {
     vi.useFakeTimers();
     /** @type {any} */ (globalThis).srchGroupKey = (doc) => doc.g;

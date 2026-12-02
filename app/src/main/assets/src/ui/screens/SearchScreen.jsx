@@ -13,6 +13,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { SelectSheet } from '../components/SelectField.jsx';
 import { translationLabel } from '../../data/translations.js';
 import { cardHeads } from '../components/SrchCard.jsx';
+import { formsToMark } from '../../utils/marked-forms.js';
 
 /* WA3 (v2 search.html s-slash): the "/" shortcuts by their plain names, each with its icon. Keyed by the engine's own
    label (search-data.js COMMANDS), which stays as it is; a command not named here keeps that label. */
@@ -933,6 +934,15 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       if (at.letterId) return d.letterId === at.letterId && (!searchContext.volumeId || d.volumeId === searchContext.volumeId) && d.kind !== 'study-note';
       return at.bookId && at.chapterNum && d.kind === 'verse' && d.bookId === at.bookId && Number(d.chapterNum) === Number(at.chapterNum);
     });
+    // Only when the find pill will count a place there, by the words it is handed (use-search.js excerptAnchor): a
+    // meaning match whose words hold none opened the letter with nothing found (search walk item 3, "wheat and tares").
+    const sm = /** @type {any} */ (window).VotSearchMini;
+    if (hit && sm && typeof sm.findPlaces === 'function' && hit.doc && hit.doc.text) {
+      const own = Array.isArray(state.terms) ? state.terms : [];
+      const forms = Array.isArray(hit.terms) ? hit.terms.filter((/** @type {string} */ t) => own.indexOf(t) < 0) : [];
+      const marked = own.concat(formsToMark(forms, own, Array.isArray(state.stopTyped) ? state.stopTyped : []));
+      if (!marked.length || !sm.findPlaces(hit.doc.text, marked, 120, own).length) return null;
+    }
     if (!hit) return null;
     const d = hit.doc;
     const noun = d.kind === 'verse' ? 'chapter' : /letter/.test(d.kind) ? 'letter' : 'entry';
@@ -941,7 +951,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       : [h.headline, h.locLine || (searchContext && searchContext.label)].filter(Boolean).join(' · ');
     return { entry: hit, noun, where };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `at` is part of searchContext.
-  }, [searchContext, state.results]);
+  }, [searchContext, state.results, state.terms, state.stopTyped]);
 
   const handleKey = (e) => {
     // A keyboard still composing a word (an IME) owns its keys, Enter among them.
@@ -1291,7 +1301,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           <>
             <h2 className="srch-section-label">In the {findHere.noun} you were reading</h2>
             <div className="ui-group srch-find-here">
-              <button type="button" className="srch-row is-two" onClick={() => handleSelect(findHere.entry)}>
+              {/* lands on the first place ("1 of 3"), never the letter's top ("3 places"): the reader asked to find the words */}
+              <button type="button" className="srch-row is-two" onClick={() => handleSelect({ ...findHere.entry, placeStart: undefined })}>
                 <span className="srch-row-ic" aria-hidden="true"><UiIcon name="search" /></span>
                 <span className="srch-row-tx">
                   {/* the words this result was found for (the box runs ahead of it while a search is on its way) */}
