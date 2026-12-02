@@ -136,6 +136,8 @@ export function rangeHolds(p, chapter, verse) {
 }
 
 /** A merged Bible misquote's target is two adjacent verses of one chapter (verse, verse2): a card holding either passes. */
+/** The book a Bible card or a verse case names: plain Matthew (matthew-plain) is Matthew, on either side. */
+export const bibleBook = (/** @type {string} */ id) => (id === 'matthew-plain' ? 'matthew' : id);
 export const pairHolds = (p, c) => rangeHolds(p, c.chapter, c.verse) || (c.verse2 != null && rangeHolds(p, c.chapter, c.verse2));
 
 /** NEAR QUOTE: does sentence `s` hold verse `v` with a word or two changed, or `v` hold `s` (nearCopy either way, at

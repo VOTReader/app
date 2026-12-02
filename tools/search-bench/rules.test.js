@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { heldShare, recurring, reprintShown, nearCopy, nearQuote, namesCollection, titleForms, rangeHolds, pairHolds, parallelHolds, namesVerse, isHeading, isNavigation } from './rules.mjs';
+import { heldShare, recurring, reprintShown, nearCopy, nearQuote, namesCollection, titleForms, rangeHolds, pairHolds, bibleBook, parallelHolds, namesVerse, isHeading, isNavigation } from './rules.mjs';
 
 const w = (s) => s.split(' ');
 const entry = w('do not fear the days ahead for i am with you and i will keep you through the fire and the flood says the lord');
@@ -102,6 +102,14 @@ describe('titleForms (tri bench, PLAN 1.6: a study chapter is linked by its shor
   it('a study chapter with nothing after the dash, or no dash, has one form', () => {
     expect(titleForms('Lamb of God — ', true)).toEqual(['Lamb of God — ']);
     expect(titleForms('Lamb of God', true)).toEqual(['Lamb of God']);
+  });
+});
+
+describe('bibleBook (a Bible card and a verse case name Matthew alike)', () => {
+  it('plain Matthew is Matthew, on the card and on the case (ladder d01-079, case bookId matthew-plain)', () => {
+    expect(bibleBook('matthew-plain')).toBe('matthew');
+    expect(bibleBook('matthew')).toBe('matthew');
+    expect(bibleBook('genesis')).toBe('genesis');
   });
 });
 

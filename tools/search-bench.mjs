@@ -66,7 +66,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { docs as buildDocs, blocks as buildBlocks, engine, kjvVerses, unitKey, norm, ASSETS } from './search-bench/corpus.mjs';
-import { reprintShown, pairHolds, namesCollection } from './search-bench/rules.mjs';
+import { reprintShown, pairHolds, namesCollection, bibleBook } from './search-bench/rules.mjs';
 import { makeClasses } from './search-bench/classes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -148,9 +148,8 @@ function firstOnScreen(r) {
 const cardPasses = (f, c) => {
   if (f.card === 'bible' && c.level === 'verse') {
     const p = f.p;
-    const book = p.bookId === 'matthew-plain' ? 'matthew' : p.bookId;
-    // the card's range holds the verse (or either verse of a merged pair, tri)
-    return book === c.bookId && pairHolds(p, c);
+    // the card's range holds the verse (or either verse of a merged pair, tri); plain Matthew is Matthew on both sides
+    return bibleBook(p.bookId) === bibleBook(c.bookId) && pairHolds(p, c);
   }
   if (f.card === 'letter' && c.level === 'unit') {
     const L = (g[(g.VotSearchData.VOLUME_COLLECTIONS.find((v) => v.id === c.col) || {}).dataVar] || []).find((l) => l.id === c.unit);
