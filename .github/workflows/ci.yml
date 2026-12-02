@@ -790,6 +790,16 @@ jobs:
       # CI runs don't re-download AGP 9.2.1 + Robolectric every time.
       - name: Set up Gradle (with build cache)
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      # Robolectric fetches its android-all jars from Maven Central at test time
+      # into ~/.m2/repository (setup-gradle caches ~/.gradle only), so every run
+      # downloaded them again; a dropped download turned NK1 red on 11-22, 11-26
+      # and 12-02 (IOException in MavenArtifactFetcher). Same pin as the cache above.
+      - name: Cache Robolectric's android-all jars
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
       - name: Run :app:testDebugUnitTest (JUnit 5 + Robolectric)
         # Zero-tolerance gate. Any failing Kotlin test fails CI, mirroring
         # the JS-side vitest discipline. NK1 lands the smoke harness;
