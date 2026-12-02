@@ -17,7 +17,10 @@
      - Debounced scroll-listener effect (one capture listener on the document,
                                  filtered on __scrollEl; stamps liveScrollRef per event and
                                  re-measures it 120 ms after the scroll settles — a REF write,
-                                 no state: heart-3).
+                                 no state: heart-3). Each event arms the store-only disk write:
+                                 SCROLL_DISK_MS after a finger/wheel/key, SCROLL_RUN_DISK_MS for a
+                                 run nothing drove (autoscroll, read-along follow; lw-engine-1c),
+                                 told apart by passive capture input listeners on the document.
      - Visibility/pagehide effect (commits to the tab AND folds the live record
                                  into the persisted union before an OS kill).
      - Screen-change restore effect (commits liveScrollRef for the key being
@@ -115,6 +118,10 @@ import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 export const SCROLL_POSITIONS_MAX = 100;
 // heart-3 review: while the reader scrolls without leaving, the place reaches the store at most this often (disk only).
 export const SCROLL_DISK_MS = 3000;
+// lw-engine-1c: a scroll no finger, wheel or key drove (autoscroll, read-along follow: both assign scrollTop) is a
+// run that can go on for minutes; a heavy reader's union write costs ~80 ms of main thread at 4x CPU (233 KB,
+// tools/perf-store-write.mjs), so a run writes at most this often.
+export const SCROLL_RUN_DISK_MS = 15000;
 
 /**
  * Return a copy of `map` with `key` set to `record`, `key` marked
@@ -438,7 +445,7 @@ export function useScrollMemory({
         liveScrollRef.current = { key: scrollKeyRef.current, y, pct: Math.max(0, Math.min(1, y / max)), anchorKey: a.anchorKey, anchorOff: a.anchorOff };
         liveDirtyRef.current = true;
         // lw-check-1: armed here, not in the settle, which never fires while autoscroll keeps the events coming.
-        armDisk();
+        armDisk(Date.now() - lastInputAt < SCROLL_DISK_MS ? SCROLL_DISK_MS : SCROLL_RUN_DISK_MS);
       }
       clearTimeout(timeout);
       timeout = setTimeout(settle, 120);
@@ -447,13 +454,17 @@ export function useScrollMemory({
     // reached the disk. At most every SCROLL_DISK_MS while the reader scrolls, the place goes to the store ONLY:
     // an empty patch makes usePersistedState write its latest union, and the live patch registered below folds
     // the place into it. No React state, so no render.
-    const armDisk = () => {
-      if (diskTimer != null) return;
+    // A finger after a run brings a pending run write forward; nothing pushes a write later.
+    const armDisk = (/** @type {number} */ delay) => {
+      const due = Date.now() + delay;
+      if (diskTimer != null && diskDue <= due) return;
+      clearTimeout(diskTimer);
+      diskDue = due;
       diskTimer = setTimeout(() => {
         diskTimer = null;
         const flush = /** @type {any} */ (window).__flushPersistState;
         if (liveDirtyRef.current && typeof flush === 'function') flush((/** @type {any} */ u) => u);
-      }, SCROLL_DISK_MS);
+      }, delay);
     };
     // heart-3: the settle re-measures into the stash only (s04.4's fresh anchor). No tab-state write, so a reading
     // pause renders nothing; the commit points above carry the stash into the tab.
@@ -466,8 +477,21 @@ export function useScrollMemory({
       if (rec) liveScrollRef.current = { key, ...rec };
     };
     /** @type {any} */ let diskTimer = null;
+    let diskDue = 0;
+    // The reader's own hand: a scroll within SCROLL_DISK_MS of one (a fling's momentum included) is the finger's.
+    let lastInputAt = -Infinity;
+    const onInput = (/** @type {Event} */ e) => {
+      if (e.type === 'pointermove' && !(/** @type {PointerEvent} */ (e).buttons)) return;   // a hover is not a drag
+      lastInputAt = Date.now();
+    };
+    const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
+    for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    return () => {document.removeEventListener("scroll", onScroll, { capture: true });clearTimeout(timeout);clearTimeout(diskTimer);};
+    return () => {
+      document.removeEventListener("scroll", onScroll, { capture: true });
+      for (const t of INPUTS) document.removeEventListener(t, onInput, { capture: true });
+      clearTimeout(timeout);clearTimeout(diskTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsOverviewOpenRef is a useRefMirror ref read via .current — call-time fresh, stable object identity (same contract as in flushScrollToActiveTab above). liveScrollRef/scrollKeyRef are plain useRefs. Deps stay [flushScrollToActiveTab] so the listener re-attaches only when the flush identity changes.
   }, [flushScrollToActiveTab]);
 

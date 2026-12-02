@@ -24,7 +24,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useScrollMemory, SCROLL_DISK_MS } from './use-scroll-memory.js';
+import { useScrollMemory, SCROLL_DISK_MS, SCROLL_RUN_DISK_MS } from './use-scroll-memory.js';
 import { usePersistedState } from './use-persisted-state.js';
 import { StateStore } from '../stores/state-store.js';
 
@@ -58,6 +58,12 @@ function makeScrollEl() {
 function scrollTo(y) {
   el.scrollTop = y;
   el.dispatchEvent(new Event('scroll'));
+}
+
+/** A scroll the reader's finger drives: the touch, then the scroll (lw-engine-1c tells it from autoscroll's). */
+function fingerScroll(y) {
+  el.dispatchEvent(new Event('touchstart'));
+  scrollTo(y);
 }
 
 /** Fire the mount/nav restore's one-frame rAF re-apply (fake timers defer
@@ -208,8 +214,8 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     settleRestoreRaf();
     act(() => { vi.advanceTimersByTime(1000); });
     const renders = result.current.renders.current;
-    act(() => { scrollTo(900); vi.advanceTimersByTime(150); });
-    act(() => { scrollTo(1300); vi.advanceTimersByTime(150); });
+    act(() => { fingerScroll(900); vi.advanceTimersByTime(150); });
+    act(() => { fingerScroll(1300); vi.advanceTimersByTime(150); });
     expect(result.current.renders.current).toBe(renders);                // no React commit for a pause
     expect(result.current.tabs[0].scrollPositions['letter-alpha']).toBeUndefined();
     act(() => { vi.advanceTimersByTime(SCROLL_DISK_MS); });
@@ -221,10 +227,10 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     renderHook(() => useHarness());
     settleRestoreRaf();
     act(() => { vi.advanceTimersByTime(1000); });
-    act(() => { scrollTo(900); vi.advanceTimersByTime(150); });
+    act(() => { fingerScroll(900); vi.advanceTimersByTime(150); });
     act(() => { vi.advanceTimersByTime(SCROLL_DISK_MS); });
     expect(lastWritten()).toMatchObject({ y: 900 });
-    act(() => { scrollTo(1300); vi.advanceTimersByTime(150); });
+    act(() => { fingerScroll(1300); vi.advanceTimersByTime(150); });
     act(() => { vi.advanceTimersByTime(SCROLL_DISK_MS); });
     expect(lastWritten()).toMatchObject({ y: 1300 });                    // pre-fix: still 900
   });
@@ -236,13 +242,50 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     const renders = result.current.renders.current;
     const before = setSpy.mock.calls.length;
     let y = 400;
-    // A scroll event every 50 ms for well past SCROLL_DISK_MS: the 120 ms settle never fires.
-    for (let t = 0; t < SCROLL_DISK_MS + 1000; t += 50) act(() => { scrollTo(y += 10); vi.advanceTimersByTime(50); });
-    expect(setSpy.mock.calls.length).toBeGreaterThan(before);           // pre-fix: no write at all
+    // A scroll event every 50 ms with no finger: the 120 ms settle never fires.
+    const run = (/** @type {number} */ ms) => { for (let t = 0; t < ms; t += 50) act(() => { scrollTo(y += 10); vi.advanceTimersByTime(50); }); };
+    run(SCROLL_RUN_DISK_MS + 500);
+    expect(setSpy.mock.calls.length).toBe(before + 1);                   // pre-fix: no write at all
     const written = lastWritten().y;
     expect(written).toBeGreaterThan(400);
     expect(written).toBeLessThanOrEqual(y);
     expect(result.current.renders.current).toBe(renders);                // a disk write, still no render
+  });
+
+  it('a run with no finger writes every SCROLL_RUN_DISK_MS, not every SCROLL_DISK_MS (lw-engine-1c)', () => {
+    renderHook(() => useHarness());
+    settleRestoreRaf();
+    act(() => { vi.advanceTimersByTime(1000); });
+    const before = setSpy.mock.calls.length;
+    let y = 400;
+    const run = (/** @type {number} */ ms) => { for (let t = 0; t < ms; t += 50) act(() => { scrollTo(y += 10); vi.advanceTimersByTime(50); }); };
+    run(SCROLL_DISK_MS * 3);
+    expect(setSpy.mock.calls.length).toBe(before);                       // a 3 s cadence would have written 3 times
+    run(2 * SCROLL_RUN_DISK_MS - SCROLL_DISK_MS * 3 + 500);
+    expect(setSpy.mock.calls.length).toBe(before + 2);
+  });
+
+  it('a finger during a run brings the write back to SCROLL_DISK_MS (lw-engine-1c)', () => {
+    renderHook(() => useHarness());
+    settleRestoreRaf();
+    act(() => { vi.advanceTimersByTime(1000); });
+    const before = setSpy.mock.calls.length;
+    for (let t = 0; t < 1000; t += 50) act(() => { scrollTo(400 + t); vi.advanceTimersByTime(50); });
+    act(() => { fingerScroll(1700); vi.advanceTimersByTime(150); });
+    act(() => { vi.advanceTimersByTime(SCROLL_DISK_MS); });
+    expect(setSpy.mock.calls.length).toBe(before + 1);                   // not 15 s later
+    expect(lastWritten()).toMatchObject({ y: 1700 });
+  });
+
+  it('a hover (pointermove, no button) is not a finger (lw-engine-1c)', () => {
+    renderHook(() => useHarness());
+    settleRestoreRaf();
+    act(() => { vi.advanceTimersByTime(1000); });
+    const before = setSpy.mock.calls.length;
+    const hover = new Event('pointermove'); Object.defineProperty(hover, 'buttons', { value: 0 });
+    act(() => { el.dispatchEvent(hover); scrollTo(900); vi.advanceTimersByTime(150); });
+    act(() => { vi.advanceTimersByTime(SCROLL_DISK_MS); });
+    expect(setSpy.mock.calls.length).toBe(before);
   });
 
   it('hiding the page: the place is in the union StateStore gets', () => {
