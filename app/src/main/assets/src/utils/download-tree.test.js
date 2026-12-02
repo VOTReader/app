@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildTvot, buildBible, buildStudies, checkState, toggleNode, selectRange, initialWanted, planOf, roomShort, groupPicked,
   chapterRuns, countOf, formatLength, voiceSplit, byReaderWords, readerName, toggleReading, heldReaders, unitOnPhone,
-  unitHeld, partsOnPhone,
+  unitHeld, partsOnPhone, readingsOf, readingId,
 } from './download-tree.js';
 
 /** A store over a fixed table: url -> [status, bytes]. */
@@ -285,5 +285,155 @@ describe('download-tree: words', () => {
     expect(formatLength(7200)).toBe('2 h');
     expect(formatLength(20)).toBe('under a minute');
     expect(formatLength(null)).toBe('');
+  });
+});
+
+describe('download-tree: tests-9 item 4', () => {
+  it('readingsOf falls back to the unit itself when it knows only its tracks', () => {
+    const bare = { id: 'u1', title: '', name: '', tracks: [t('a.mp3')], reader: 'B' };
+    expect(readingsOf(/** @type {any} */ (bare))).toEqual([{ reader: 'B', tracks: bare.tracks }]);
+    const anon = { id: 'u2', title: '', name: '', tracks: [t('a.mp3')] };
+    expect(readingsOf(/** @type {any} */ (anon))).toEqual([{ reader: '', tracks: anon.tracks }]);
+    const empty = { id: 'u3', title: '', name: '', tracks: [t('a.mp3')], readings: [] };
+    expect(readingsOf(/** @type {any} */ (empty))).toEqual([{ reader: '', tracks: empty.tracks }]);
+    expect(readingId(/** @type {any} */ (bare), 'B')).toBe('u1@B');
+  });
+
+  it('buildTvot tolerates null collections, bad collections, a null item list and a player without renditionsFor', () => {
+    const playbackOnly = {
+      playbackTracks: (/** @type {string} */ volKey, /** @type {any} */ item) => [t(volKey + '/' + item.id + '.mp3')],
+    };
+    expect(buildTvot({ collections: /** @type {any} */ (null), itemsOf: () => [], player: playbackOnly }).children).toEqual([]);
+    const tree = buildTvot({
+      collections: /** @type {any} */ ([null, { label: 'No key' }, { volKey: 'v9' }, { volKey: 'v8', label: 'Eight' }]),
+      itemsOf: (/** @type {any} */ col) => (col.volKey === 'v8' ? null : col.volKey === 'v9' ? [null, { title: 'No id' }, { id: 'a' }, { id: 'b', title: 'B' }] : []),
+      player: playbackOnly,
+    });
+    expect(tree.children.map((c) => c.title)).toEqual(['']);
+    expect(tree.children[0].units.map((u) => [u.id, u.title, u.name])).toEqual([['v9:a', '', ''], ['v9:b', 'B', 'B']]);
+  });
+
+  it('buildTvot copes with a null rendition, a rendition without a reader, and renditionsFor returning null', () => {
+    const odd = {
+      playbackTracks: (/** @type {string} */ volKey, /** @type {any} */ item) => [t(volKey + '/' + item.id + '.mp3')],
+      renditionsFor: (/** @type {string} */ volKey, /** @type {any} */ item) => {
+        if (item.id === 'gap') return [null, { tracks: [t(volKey + '/gap.mp3')] }];
+        if (item.id === 'plain') return null;
+        return [{ reader: 'B', tracks: [t(volKey + '/' + item.id + '.mp3')] }];
+      },
+    };
+    const tree = buildTvot({
+      collections: [{ volKey: 'v1', label: 'Volume One' }],
+      itemsOf: () => [{ id: 'gap', title: 'Gap' }, { id: 'plain', title: 'Plain' }],
+      player: odd,
+    });
+    const gap = tree.units.find((u) => u.id === 'v1:gap');
+    expect(gap && gap.readings && gap.readings.map((r) => r.reader)).toEqual(['']);
+    const plain = tree.units.find((u) => u.id === 'v1:plain');
+    expect(plain && plain.readings && plain.readings.map((r) => r.reader)).toEqual(['']);
+  });
+
+  it('a letter with no renditions falls back to its playback tracks, keeping the track reader code', () => {
+    const fb = {
+      playbackTracks: (/** @type {string} */ volKey, /** @type {any} */ item) => {
+        if (item.id === 'with-code') return [{ url: volKey + '/with-code.mp3', title: 'With code', partLabel: null, readerCode: 'B' }];
+        return [{ url: volKey + '/' + item.id + '.mp3', title: item.title || '', partLabel: null }];
+      },
+      renditionsFor: () => [],
+    };
+    const tree = buildTvot({
+      collections: [{ volKey: 'v1', label: 'Volume One' }],
+      itemsOf: () => [{ id: 'with-code', title: 'With code' }, { id: 'no-code', title: 'No code' }],
+      player: fb,
+    });
+    expect(tree.units.map((u) => [u.id, u.reader])).toEqual([['v1:with-code', 'B'], ['v1:no-code', '']]);
+  });
+
+  it('voiceSplit sorts unknown readers after the known ones and names them "other"', () => {
+    const units = [
+      { id: 'a', title: '', name: '', tracks: [], reader: 'B' },
+      { id: 'b', title: '', name: '', tracks: [], reader: '' },
+      { id: 'c', title: '', name: '', tracks: [], reader: 'X' },
+      { id: 'd', title: '', name: '', tracks: [], reader: 'T' },
+    ];
+    const s = voiceSplit(/** @type {any} */ (units), 'T');
+    expect(s).toEqual({ voice: 1, other: 3, byReader: [['B', 1], ['', 1], ['X', 1]], total: 4 });
+    expect(byReaderWords([['X', 3]])).toBe('3 other');
+    expect(byReaderWords([['B', 1], ['X', 2]])).toBe('1 Benjamin, 2 other');
+  });
+
+  it('buildStudies tolerates null studies, bad studies and chapters, and a player that answers null', () => {
+    const sp = {
+      playbackTracks: (/** @type {string} */ volKey, /** @type {any} */ ch) => {
+        if (ch.id === 'c1') return null;
+        return [t('study/' + ch.id + '.mp3')];
+      },
+    };
+    expect(buildStudies({ studies: /** @type {any} */ (null), player: sp }).children).toEqual([]);
+    const tree = buildStudies({
+      studies: /** @type {any} */ ([null, { id: 'nokey' }, { id: 'noch', chapters: 'nope' }, { id: 's1', chapters: [null, { title: 'No id' }, { id: 'c0' }, { id: 'c1' }, { id: 'c2', title: 'Two' }] }]),
+      player: sp,
+    });
+    expect(tree.children.map((c) => [c.id, c.title])).toEqual([['study:s1', '']]);
+    expect(tree.units.map((u) => [u.id, u.title, u.name])).toEqual([['study:c0', '', ''], ['study:c2', 'Two', 'Two']]);
+  });
+
+  it('buildBible tolerates null books, a player that answers null, and tracks without titles or chapter labels', () => {
+    const bp = {
+      playbackTracks: (/** @type {string} */ volKey, /** @type {any} */ item) => {
+        if (item.id === 'gen') return null;
+        if (item.id === 'exo') return [{ url: 'kjv/exo-1.mp3', partLabel: null }];
+        if (item.id === 'lev') return [{ url: 'kjv/lev-1.mp3', title: 'Leviticus 1', partLabel: 'Part 1' }];
+        return [];
+      },
+    };
+    expect(buildBible({ edition: { volKey: 'bible-kjv' }, books: /** @type {any} */ (null), player: bp }).children).toEqual([]);
+    const bible = buildBible({
+      edition: { volKey: 'bible-kjv' },
+      books: /** @type {Array<[string, string]>} */ ([['gen', 'Genesis'], ['exo', 'Exodus'], ['lev', 'Leviticus']]),
+      player: bp,
+    });
+    expect(bible.title).toBe('');
+    expect(bible.children.map((c) => c.title)).toEqual(['Old Testament']);
+    const ot = bible.children[0];
+    expect(ot.children.map((b) => b.title)).toEqual(['Exodus', 'Leviticus']);
+    expect(ot.children[0].units.map((u) => [u.title, u.chapter])).toEqual([['Exodus', 1]]);
+    expect(ot.children[1].units.map((u) => [u.title, u.chapter])).toEqual([['Leviticus 1', 1]]);
+  });
+
+  it('toggling a reading of a letter whose fetched reading is not among its readings just adds the tick', () => {
+    const u = { id: 'u1', title: 'U', name: 'U', tracks: [t('a.mp3')], reader: 'B', readings: [{ reader: 'B', tracks: [t('b.mp3')] }, { reader: 'T', tracks: [t('c.mp3')] }] };
+    const next = toggleReading(/** @type {any} */ (u), 'T', new Set(['u1']));
+    expect([...next].sort()).toEqual(['u1', 'u1@T']);
+  });
+
+  it('a unit whose readings never carry its fetched tracks plans nothing for it', () => {
+    const a = { id: 'uA', title: '', name: '', tracks: [t('a.mp3')], reader: 'B', readings: [{ reader: 'B', tracks: [t('b.mp3')] }] };
+    const b = { id: 'uB', title: '', name: '', tracks: [t('a2.mp3')], readings: [{ reader: '', tracks: [t('b2.mp3')] }] };
+    const p = planOf(fakeStore({}), /** @type {any} */ ([a, b]), new Set(['uA', 'uB']));
+    expect(p.add).toHaveLength(0);
+    expect(p.remove).toHaveLength(0);
+  });
+
+  it('removing a unit whose size is unknown frees nothing', () => {
+    const off = { statusOf: () => 'saved', sizeOf: () => null };
+    const p = planOf(/** @type {any} */ (off), tvot().units, new Set());
+    expect(p.remove).toHaveLength(7);
+    expect(p.removeBytes).toBe(0);
+  });
+
+  it('the confirm sheet skips a group with nothing picked and reads chapter runs off the picked units', () => {
+    const units = Array.from({ length: 30 }, (_, i) => ({ id: 'g' + (i + 1), title: '', name: '', tracks: [], chapter: i + 1 }));
+    const genesis = { id: 'gen', title: 'Genesis', noun: /** @type {'chapter'} */ ('chapter'), units };
+    const v3 = { id: 'v3', title: 'Volume Three', noun: /** @type {'recording'} */ ('recording'), units: [{ id: 'x', title: '', name: '', tracks: [] }] };
+    expect(groupPicked([genesis, v3], [v3.units[0]]).map((g) => g.label)).toEqual(['Volume Three']);
+    const noChapter = { ...units[12], chapter: undefined };
+    expect(groupPicked([genesis], /** @type {any} */ ([noChapter])).map((g) => g.label)).toEqual(['Genesis ']);
+  });
+
+  it('counts pluralise a consonant-y noun with -ies', () => {
+    expect(countOf(3, 'story')).toBe('3 stories');
+    expect(countOf(2, 'city')).toBe('2 cities');
+    expect(countOf(2, 'day')).toBe('2 days');
   });
 });
