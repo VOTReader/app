@@ -2,7 +2,7 @@
 
 **Read `CLAUDE.md` in this directory instead.** It is the single, maintained
 briefing for every agent working in this repo — current state, gates, permanent
-rules, data formats, and file structure. `HISTORY.md` holds the landed-work log;
+rules, data formats, and file structure. `HISTORY.md` holds the landed-work index (the dated log is in `docs/history/`);
 `ARCHITECTURE.md` the deep system reference.
 
 Do not duplicate briefing content into this file. A full copy lived here once,

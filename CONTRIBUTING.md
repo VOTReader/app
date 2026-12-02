@@ -288,8 +288,8 @@ The old coordination file is closed history: `docs/archive/PLAN.txt`.
 
 - **CLAUDE.md "Current state (date)"** is one screen. Rewrite it when the picture changes; never append a log to it.
   It loads into every agent session, so every line costs something.
-- **HISTORY.md**: prepend a dated narrative entry for each landed piece of work, and add a one-liner to the
-  Closed-phases index at the top of HISTORY.md.
+- **HISTORY.md**: add a one-liner to the Closed-phases index at the top of HISTORY.md, and the dated narrative
+  entry at the top of the month's file, `docs/history/YYYY-MM.md` (made if new).
 - **BRIDGES.md**: same commit as any `window.__*` bridge change.
 - **docs/**: subsystem docs. A finished plan or tracker moves to `docs/archive/` with a line in
   `docs/archive/README.md`.

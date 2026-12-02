@@ -295,7 +295,7 @@ for e in log[:5]:
 ## Sign-off
 
 After completing the walk without skips or fails, append a line to
-HISTORY.md under the most recent NK or N1 closure entry:
+the most recent NK or N1 closure entry (in `docs/history/YYYY-MM.md` since pipeline-5):
 
 > **Real-device walk completed:** [device model] · Android [version] · [YYYY-MM-DD]
 

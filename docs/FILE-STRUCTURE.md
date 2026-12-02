@@ -11,7 +11,7 @@ Directories and their jobs. **Exact per-directory counts were deleted 2026-08-10
 ```
 D:/VOTReader-studio/
 ├── CLAUDE.md                          # this briefing
-├── HISTORY.md                         # landed work log
+├── HISTORY.md                         # landed work index + CORPUS_VERSION changelog (log: docs/history/)
 ├── ARCHITECTURE.md                    # system reference
 ├── README.md, CONTRIBUTING.md         # front door; build / test / land / coordinate
 ├── docs/                              # subsystem docs; docs/archive/ = closed plans (PLAN.txt, UPLIFT-PLAN.txt, …)

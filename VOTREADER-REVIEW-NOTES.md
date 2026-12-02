@@ -3,7 +3,7 @@
 > **CLOSED — 2026-08-04. Every finding below was adjudicated: 8 fixed, 2 dismissed with
 > evidence.** Kept as the evidence record for that pass, not as a work queue. Do not
 > pick items out of it and re-fix them; the fixes shipped, and the two dismissals were
-> dismissed on measurement, not on preference. See HISTORY.md (2026-08-04 s4) for the
+> dismissed on measurement, not on preference. See docs/history/2026-08.md (2026-08-04, session 4) for the
 > per-finding disposition and the RED proofs.
 >
 > Dismissed, so they stay dismissed: the "1.5s" `startRestore` cap (it is 90 *frames*,

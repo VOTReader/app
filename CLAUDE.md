@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/VOTReader/app/actions/workflows/ci.yml/badge.svg)
 
-What every agent needs before touching code; everything else has its own file (last section, "Where everything else lives"). Landed-work history: **HISTORY.md**. Deep system reference (annotation engine, COLLECTIONS registry, navigation, audit findings): **ARCHITECTURE.md**. Build, tests, gates, landing: **CONTRIBUTING.md**. Source paths such as `src/…`, `dist/` and `index.html` sit under `app/src/main/assets/`.
+What every agent needs before touching code; everything else has its own file (last section, "Where everything else lives"). Landed-work history: **HISTORY.md** (index + CORPUS_VERSION changelog; the dated log by month in `docs/history/`). Deep system reference (annotation engine, COLLECTIONS registry, navigation, audit findings): **ARCHITECTURE.md**. Build, tests, gates, landing: **CONTRIBUTING.md**. Source paths such as `src/…`, `dist/` and `index.html` sit under `app/src/main/assets/`.
 
 **Working dir:** `D:\VOTReader-studio` is the owner's own checkout; lanes and new contributors work in their own worktree under `.claude\worktrees\` (CONTRIBUTING.md §1).
 
@@ -10,7 +10,7 @@ What every agent needs before touching code; everything else has its own file (l
 
 One JS codebase ships as the Android APK and a PWA (live, installable, full-offline at https://votreader.github.io/app/). The corpus is complete across every announced edition, with whole-Bible read-along for BRM KJV and Word of Promise NKJV; the Matthew edition is **"The Scriptures of Truth (read by Benjamin)"** (Corrected Version by Timothy, with The Lord), never "Sword of Truth". For anything newer than this file, `git log origin/main` and HISTORY.md are the truth. Work coordinates through `D:\Swarm` (lane briefs, `BOARD.md`), and a green landing ships the moment its gates pass (Corbin, 09-21).
 
-**Keep this file short** (it loads into every session): landed-work narrative goes to HISTORY.md (its Closed-phases index, then the detailed log).
+**Keep this file short** (it loads into every session): landed-work narrative goes to HISTORY.md's Closed-phases index (one line) and the month's file in `docs/history/` (the dated entry).
 
 **Architecture quick-facts.** `function App()` in `src/app.jsx` (≤800-line canary gate — the one line count worth trusting, because it's enforced). 500+ ES modules under `src/`, most of them in `ui/` and `utils/` — **don't trust an exact module/line/file/byte count quoted in any doc; they drift every commit, so `ls`/`wc` the tree when you need a number** (CQ3). Every screen dispatches from `buildScreenRoutes(deps)` in `src/ui/screen-routes.jsx`. Bundles: README.md "The bundle map" is the current list (measure sizes with `ls -l dist/`; the 2026-09-01 per-bundle sizes are in docs/FILE-STRUCTURE.md); b/c/d/w + corpora minified (lz1 folded the old bundle-e..h into d; w is the search worker); **`--target=chrome108` is mandatory** (Permanent Rule 6). **`dist/app.min.css` is RENDER-BLOCKING** (a plain `<link rel="stylesheet">` in `index.html`'s head), so it counts toward first paint along with the cold-boot bundles. `tools/check-bundle-budget.js` (pre-commit + CI) holds per-file byte ceilings; re-baselining is a deliberate edit to the tool, not drift. MiniSearch (bundle-d, `window.VotSearchMini`) is THE search engine. `.screen-scroll`'s scrollTop has exactly **five sanctioned writers** (the finger, scroll-restore, the pager settle, the autoscroll transport, read-along's follow) and at most one may write at a time — read the lease block in `src/hooks/use-autoscroll.js`'s header before adding a sixth.
 
@@ -111,7 +111,7 @@ It esprima-parses every data file and flags en/em dashes in verse ranges and sma
 |---|---|
 | `docs/DATA-FORMATS.md` | data formats A-D, collection by collection, and the letter counts vs. the live website |
 | `docs/FILE-STRUCTURE.md` | the directory tour and the 2026-09-01 per-bundle sizes |
-| `HISTORY.md` | the Closed-phases index, then the detailed session log |
+| `HISTORY.md` | the Closed-phases index and the CORPUS_VERSION changelog; the detailed session log is in `docs/history/YYYY-MM.md` |
 | `CONTRIBUTING.md` | worktrees, build, tests, the gate order, landing, the APK path, coordinating through `D:\Swarm` |
 | `README.md` | the front door: quick start, repository layout, bundle map, doc map |
 | `ARCHITECTURE.md` | deep reference: annotations, COLLECTIONS, navigation, read-along, audio, lazy corpora |
