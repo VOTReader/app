@@ -3208,6 +3208,32 @@
     .vot-large-text .root-tiles { grid-template-columns: minmax(0, 1fr); }
     .vot-large-text .root-search { height: auto; min-height: var(--field-h); padding-top: 8px; padding-bottom: 8px; }
     .vot-large-text .root-search span, .vot-large-text .upnext-title, .vot-large-text .upnext-paused-text { white-space: normal; }
+    /* c1201 (Home between 120 % and large text): nothing on Home cuts off at any Text size.
+       - A tile's title shows whole (no two-line clamp: "Answers Only God Can Give" lost its last words from 120 %).
+       - The tiles go one to a row as soon as a half-width tile is narrower than "Scriptures" (the longest title word),
+         so no title breaks inside a word. The condition is in rem, so it moves with Text size: at 360 px about
+         150 % and up, at 412 px only at large text. A tile's text is (width - 12 px gap) / 2 - 32 px padding, so it is narrower
+         than a word W when width < 2W + 76 px.
+       - The search pill and "Start a reading plan" wrap instead of ending in "…". At 100 % both fit one line, so
+         nothing moves there (the pill keeps its 48 px). */
+    .home-root { container: vot-home / inline-size; }
+    .home-root .root-tile-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
+    @container vot-home (max-width: calc(10rem + 76px)) {
+      .home-root .root-tiles { grid-template-columns: minmax(0, 1fr); }
+    }
+    .home-root .root-search { height: auto; min-height: var(--field-h); padding-top: 8px; padding-bottom: 8px; }
+    .home-root .root-search span { white-space: normal; overflow: visible; overflow-wrap: break-word; min-width: 0; }
+    .home-root .upnext-offer .upnext-title { white-space: normal; }
+    /* At large text the offer's × drops under the words only when "reading plan" would not fit beside it, and a Today
+       row's chevron keeps its 100 % size (at 250 % it took 60 px of a 290 px row), so "Start a reading plan" and the
+       Continue row's place ("· Volume One, Letter 1") no longer run a word a line. The chevron is aria-hidden. */
+    .vot-large-text .home-root .upnext-offer:not(.upnext-plan) { flex-wrap: wrap; row-gap: 0; }
+    .vot-large-text .home-root .upnext-offer:not(.upnext-plan) > .upnext-go { flex: 1 1 0; min-width: min(100%, calc(6.6rem + 36px)); }
+    .vot-large-text .home-root .upnext-offer:not(.upnext-plan) > .upnext-x { margin-left: auto; }
+    /* Since main's look-4 (9debfe25b) drew this chevron as the kit's 18 px icon (svg.upnext-chev, room in margin, since
+       padding would shrink the stroke). The icon no longer grows with the text; its 0.3rem margin did, so at large text the
+       margin keeps its 100 % size instead. */
+    .vot-large-text .home-root svg.upnext-chev { margin: 0 5px; }
     /* Text 2.0 sweep (hub 04:1x, Corbin "check, photograph and open anything"): at large text nothing clips to a few letters.
        A row's title and meta wrap; a trailing value drops under the text (lead | text | chev, value under the text);
        a title beside buttons stacks over them; a segmented control, an action-tile row and a two-column tile grid wrap
