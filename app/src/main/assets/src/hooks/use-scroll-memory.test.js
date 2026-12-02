@@ -217,6 +217,18 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(result.current.renders.current).toBe(renders);                // a disk write, still no render
   });
 
+  it('two throttled writes while reading on: the disk follows the reader, not the first place', () => {
+    renderHook(() => useHarness());
+    settleRestoreRaf();
+    act(() => { vi.advanceTimersByTime(1000); });
+    act(() => { scrollTo(900); vi.advanceTimersByTime(150); });
+    act(() => { vi.advanceTimersByTime(SCROLL_DISK_MS); });
+    expect(lastWritten()).toMatchObject({ y: 900 });
+    act(() => { scrollTo(1300); vi.advanceTimersByTime(150); });
+    act(() => { vi.advanceTimersByTime(SCROLL_DISK_MS); });
+    expect(lastWritten()).toMatchObject({ y: 1300 });                    // pre-fix: still 900
+  });
+
   it('hiding the page: the place is in the union StateStore gets', () => {
     renderHook(() => useHarness());
     settleRestoreRaf();

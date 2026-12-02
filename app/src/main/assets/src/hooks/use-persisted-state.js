@@ -402,9 +402,12 @@ export function usePersistedState({
       // ago and still be in flight, and the unload can abort it.
       const base = pending != null ? pending : ((patched || leaving) ? latestRef.current : null);
       if (base == null) return;                  // nothing coalesced → no-op
-      const union = withRegisteredPatches(patched ? patch(base) : base);
+      // The registered patches go on what is WRITTEN only: latestRef keeps the union they were applied to, so the
+      // next flush builds on React's own tab objects and a patch's identity check still holds (second review).
+      const raw = patched ? patch(base) : base;
+      const union = withRegisteredPatches(raw);
       pendingRef.current = null;
-      latestRef.current = union;
+      latestRef.current = raw;
       if (leaving) {
         try { sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now(), state: union, base: landedRef.current })); }
         catch (_e) { /* the IDB write below is still made; the reload still happens */ }
