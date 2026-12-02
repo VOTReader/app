@@ -213,15 +213,45 @@ var BOOK_NAMES_ES = {
 
 // The Reina-Valera abbreviations (i18n-text-n3): "Sant 1:5" opened Song of Solomon by a near miss and "Hch 2:38"
 // found nothing. Exact, despaced, accents folded, and a book only before a chapter (ref-parser): "sal", "os" or
-// "ap" typed alone stays a word search. One English already owns stays English: "Ez" is Ezra (RVR's Ezequiel is
-// also "Ezeq", which resolves) and "Mc" is Micah.
+// "ap" typed alone stays a word search. One English already owns stays English in an English edition: "Ez" is Ezra
+// and "Mc" Micah there, and Ezequiel and Marcos in a Spanish one (BOOK_ABBREVS_ES_FIRST below).
 var BOOK_ABBREVS_ES = {
   'jue':'judges','rt':'ruth','1r':'1kings','2r':'2kings','1re':'1kings','2re':'2kings',
   '1cr':'1chronicles','2cr':'2chronicles','esd':'ezra','sal':'psalms','ecl':'ecclesiastes','cnt':'songofsolomon',
   'lm':'lamentations','os':'hosea','abd':'obadiah','miq':'micah','sof':'zephaniah','zac':'zechariah',
   'lc':'luke','luc':'luke','hch':'acts','hech':'acts','ef':'ephesians','efe':'ephesians','fil':'philippians','flp':'philippians',
-  '1tes':'1thessalonians','2tes':'2thessalonians','flm':'philemon','stg':'james','sant':'james','ap':'revelation'
+  '1tes':'1thessalonians','2tes':'2thessalonians','flm':'philemon','stg':'james','sant':'james','ap':'revelation',
+  'gl':'galatians'
 };
+
+// ─── The Spanish edition's own reading (i18n-text-n2, n3) ───
+// Read only while the reader's edition is Spanish (RVR): src/search/search-data.js puts these over the tables above,
+// so every other edition reads exactly what it always did.
+// Two abbreviations English already owns are Spanish books in a Spanish Bible: "Ez" is Ezequiel, "Mc" Marcos.
+var BOOK_ABBREVS_ES_FIRST = { 'ez':'ezekiel', 'mc':'mark' };
+// Spanish small words, searched as the English ones are (accents folded: "él" is "el"). None is an English word a
+// reader searches the English texts for: "sin", "son", "sea", "era", "hay" and "lo" are words of the English texts
+// and stay out; "a", "no", "me" and "he" are English stop words already.
+var STOP_WORDS_ES = [
+  'el','la','los','las','un','una','unos','unas','uno','de','del','al','y','e','o','u','que','en','es','ser',
+  'mi','mis','tu','tus','su','sus','nuestro','nuestra','nuestros','nuestras','vuestro','vuestra','vuestros','vuestras',
+  'se','te','ti','le','les','nos','os','yo','ella','ellos','ellas','nosotros','vosotros','usted','ustedes',
+  'por','para','con','sobre','entre','hasta','desde','hacia','contra','ante','sino','pero','mas','porque','pues',
+  'como','cuando','donde','si','ni','ya','muy','tambien','asi','este','esta','esto','estos','estas','ese','esa',
+  'eso','esos','esas','aquel','aquella','aquello','cual','cuales','quien','quienes','ha','han','habia'
+];
+// English synonym keys that are also words of the Spanish Bible ("sin" is "without", "sea" "be", "pastor" a
+// shepherd already): a Spanish query gets none of their English synonyms. tools/ checks this list against the
+// RVR text (rvr-synonyms.test.js), so a new synonym group that clashes is caught.
+var SYNONYM_KEYS_ES = [
+  'angel','carnal','celestial','dragon','elias','favor','grave','hades','jeremias','jesus','jonas','pagan','pastor',
+  'sea','sin','sion','vine'
+];
+// ...and His name as the Spanish Bible prints it: RVR prints "Jehová" where a reader of the newer Spanish Bibles types
+// "el Señor" ("El Señor es mi pastor", Psalm 23:1). A typed "Señor" is searched as "Jehová" too, under its own word,
+// and the phrase pass reads it as printed, without the article typed before it (engine.js NAME_FORMS, bareNames).
+var NAME_FORMS_ES = { 'senor':['jehova'] };
+var NAME_ARTICLES_ES = ['el'];
 
 // ─── Canonical display titles ───
 var BOOK_DISPLAY = {
@@ -637,6 +667,11 @@ window.VotSearchData = {
   BOOK_ABBREVS: _bare(BOOK_ABBREVS),
   BOOK_NAMES_ES: _bare(BOOK_NAMES_ES),
   BOOK_ABBREVS_ES: _bare(BOOK_ABBREVS_ES),
+  BOOK_ABBREVS_ES_FIRST: _bare(BOOK_ABBREVS_ES_FIRST),
+  STOP_WORDS_ES: STOP_WORDS_ES,
+  SYNONYM_KEYS_ES: SYNONYM_KEYS_ES,
+  NAME_FORMS_ES: _bare(NAME_FORMS_ES),
+  NAME_ARTICLES_ES: NAME_ARTICLES_ES,
   BOOK_DISPLAY: _bare(BOOK_DISPLAY),
   NAMED_PASSAGES: NAMED_PASSAGES,
   NAMED_PASSAGE_INDEX: _bare(NAMED_PASSAGE_INDEX),

@@ -192,9 +192,10 @@ describe('Spanish book names (Reina-Valera 1960, es1)', () => {
     for (const [q, w] of Object.entries(want)) expect([q, at(q)]).toEqual([q, w]);
   });
 
-  it('an abbreviation alone stays a word search, and one English already owns keeps its English book', () => {
+  it('an abbreviation alone stays a word search, and one English already owns keeps its English book in an English edition', () => {
     for (const q of ['sal', 'os', 'ap', 'fil', 'sant', 'luc']) expect([q, at(q)]).toEqual([q, 'text']);
-    expect(at('Ez 36:26')).toBe('ezra 36:26');   // English "Ez" is Ezra; RVR's Ezequiel stays "Ezeq"
+    // in an English edition; the Spanish one reads them as Ezequiel and Marcos (spanish-edition.test.js)
+    expect(at('Ez 36:26')).toBe('ezra 36:26');   // English "Ez" is Ezra
     expect(at('Mc 6:8')).toBe('micah 6:8');      // English "Mc" is Micah
   });
 

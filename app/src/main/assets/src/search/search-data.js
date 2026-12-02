@@ -22,6 +22,14 @@
  * @property {Object<string,string>} BOOK_ABBREVS
  * @property {Object<string,string>} [BOOK_NAMES_ES]  Spanish book names, exact lookup only (es1)
  * @property {Object<string,string>} [BOOK_ABBREVS_ES]  Reina-Valera abbreviations, exact and before a chapter only (i18n-text-n3)
+ * @property {Object<string,string>} [BOOK_ABBREVS_ES_FIRST]  abbreviations a Spanish edition reads as its own books ("ez", "mc")
+ * @property {string[]} [STOP_WORDS_ES]  Spanish small words, stop words while the edition is Spanish (i18n-text-n2)
+ * @property {string[]} [SYNONYM_KEYS_ES]  English synonym keys that are Spanish words: none while the edition is Spanish
+ * @property {Object<string,string>} [NAMES_PRINTED]  the edition's: a typed name as its verses print it (the phrase pass)
+ * @property {string[]} [NAME_ARTICLES_ES]  articles a Spanish reader types before the Name ("el Señor"), RVR prints none
+ * @property {string[]} [NAME_ARTICLES]  the edition's: an article dropped before a printed name in the phrase pass
+ * @property {Object<string,string[]>} [NAME_FORMS_ES]  His names the Spanish Bible prints otherwise ("senor": "jehova")
+ * @property {Object<string,string[]>} [NAME_FORMS]  the edition's: more of His names, each searched as its other forms
  * @property {Object<string,string>} BOOK_DISPLAY
  * @property {Array<Object>} NAMED_PASSAGES
  * @property {Object<string,Object>} NAMED_PASSAGE_INDEX
@@ -64,9 +72,58 @@ const EMPTY = {
 
 /**
  * The shared search-data tables (`window.VotSearchData`), or an empty fallback
- * if the classic data bundle hasn't loaded yet.
+ * if the classic data bundle hasn't loaded yet; read for the edition searched (setSearchEdition).
  * @returns {SearchData}
  */
 export function searchData() {
-  return (typeof window !== 'undefined' && window.VotSearchData) || EMPTY;
+  const base = (typeof window !== 'undefined' && window.VotSearchData) || EMPTY;
+  return spanish ? spanishView(base) : base;
+}
+
+/* A SPANISH BIBLE IS SEARCHED IN SPANISH (i18n-text-n2, n3; audit 2026-11-23). With the Reina-Valera picked, a
+   Spanish query ran through the English tables alone: "el", "es" and "mi" counted as words a verse must hold,
+   "pastor" was searched as "shepherd" too, and "Ez 37" opened Ezra. While the edition searched is Spanish, every
+   reader of these tables sees them with the Spanish ones put over them: the Spanish small words are stop words too,
+   no English synonyms for a word the Spanish Bible holds, "Señor" searched as RVR's "Jehová" too, and "Ez" and
+   "Mc" are Ezequiel and Marcos. Any other edition reads the tables untouched. The meaning model stays as it is
+   (a Spanish one is a product call). */
+let spanish = false;
+/** The registry's Spanish editions when it is loaded (index.html TRANSLATION_OPTIONS, lang 'es'), else RVR. */
+function isSpanishEdition(/** @type {string} */ code) {
+  if (!code) return false;
+  const w = /** @type {any} */ (typeof window !== 'undefined' ? window : {});
+  const opts = typeof TRANSLATION_OPTIONS !== 'undefined' ? TRANSLATION_OPTIONS : w.TRANSLATION_OPTIONS;
+  const opt = Array.isArray(opts) ? opts.find((/** @type {any} */ o) => o && o.id === code) : null;
+  return opt ? opt.lang === 'es' : code === 'rvr';
+}
+/** The edition the next searches read the tables for (engine.js: the edition built and the one each search names). */
+export function setSearchEdition(/** @type {string|null|undefined} */ code) {
+  spanish = isSpanishEdition(String(code || ''));
+}
+/** @type {WeakMap<object, SearchData>} */ const VIEWS = new WeakMap();
+/** The tables as a Spanish edition reads them (one view per loaded table set). */
+function spanishView(/** @type {SearchData} */ base) {
+  let v = VIEWS.get(base);
+  if (v) return v;
+  const es = base.STOP_WORDS_ES || [];
+  const plus = (/** @type {Set<string>} */ s) => new Set([...(s || []), ...es]);
+  const skip = new Set(base.SYNONYM_KEYS_ES || []);
+  const syn = bare();
+  const forms = Object.assign(bare(), base.NAME_FORMS_ES || {});
+  // the phrase pass reads a typed name as its first form, the one the Spanish Bible prints
+  const printed = bare();
+  for (const k of Object.keys(forms)) printed[k] = forms[k][0];
+  for (const k of Object.keys(base.SYNONYM_MAP || {})) if (!skip.has(k)) syn[k] = base.SYNONYM_MAP[k];
+  v = {
+    ...base,
+    STOP_WORDS: plus(base.STOP_WORDS),
+    STOP_WORDS_TRIMMED: plus(base.STOP_WORDS_TRIMMED),
+    SYNONYM_MAP: syn,
+    BOOK_ABBREVS: Object.assign(bare(), base.BOOK_ABBREVS, base.BOOK_ABBREVS_ES_FIRST || {}),
+    NAME_FORMS: forms,
+    NAMES_PRINTED: printed,
+    NAME_ARTICLES: base.NAME_ARTICLES_ES || [],
+  };
+  VIEWS.set(base, v);
+  return v;
 }

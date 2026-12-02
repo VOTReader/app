@@ -36,7 +36,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import MiniSearch from './vendor/minisearch.js';
-import { searchData } from './search-data.js';
+import { searchData, setSearchEdition } from './search-data.js';
 import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
 import { parseReference, fuzzyBookSuggest, levenshtein } from './ref-parser.js';
@@ -1213,6 +1213,9 @@ const RESTORED_FATHER = /^(?:yahuwah|yahweh|yhwh|jehovah|yahuah)$/;
 /* ...and the Anointed's (search200 fix2): "the love of mashiach" is "the love of Christ" in a verse. */
 const RESTORED_ANOINTED = /^(?:hamashiach|mashiach)$/;
 const namesAsVersePrints = (/** @type {string} */ t) => {
+  // a Spanish edition's ("senor": RVR prints "Jehová", search-data.js NAMES_PRINTED, i18n-text-n2)
+  const printed = searchData().NAMES_PRINTED;
+  if (printed && printed[t]) return printed[t];
   const n = restoredNameOf(t);
   return RESTORED_FATHER.test(n) ? 'lord' : RESTORED_ANOINTED.test(n) ? 'christ' : nameAsPrinted(n);
 };
@@ -1238,6 +1241,30 @@ function oneName(/** @type {string} */ t) {
   const f = NAME_FORMS[n];
   if (!f) return t;
   return RESTORED_FATHER.test(n) ? 'yahuwah' : n === 'christ' || RESTORED_ANOINTED.test(n) ? 'hamashiach' : 'yahushua';
+}
+/* THE NAME A SPANISH BIBLE PRINTS BARE (i18n-text-n2). The Reina-Valera prints "Jehová" where the newer Spanish
+   Bibles print "el Señor", so a reader's "el Señor es mi pastor" is Psalm 23:1's "Jehová es mi pastor" in a row only
+   without its "el". In a Spanish edition the words the reader wants (the phrase pass's run) drop an article typed
+   before a name the edition prints otherwise (search-data.js NAMES_PRINTED, NAME_ARTICLES); the units still search
+   every word typed. Any other edition's query is returned as it came. */
+function bareNames(/** @type {string} */ q) {
+  const D = searchData();
+  const printed = D.NAMES_PRINTED;
+  const articles = D.NAME_ARTICLES;
+  if (!printed || !articles || !articles.length) return q;
+  const words = String(q).split(/\s+/);
+  const key = (/** @type {string} */ w) => kjvEncode(w).join(' ');
+  const out = words.filter((w, i) => !(articles.includes(key(w)) && i + 1 < words.length && printed[key(words[i + 1])]));
+  return out.length === words.length ? q : out.join(' ');
+}
+/** @type {WeakMap<object, Record<string, string[]>>} */ const NAME_FORMS_WITH = new WeakMap();
+/** His names as the edition searched also names them (a Spanish one: "senor" is "jehova", search-data.js NAME_FORMS). */
+function nameForms() {
+  const more = searchData().NAME_FORMS;
+  if (!more) return NAME_FORMS;
+  let all = NAME_FORMS_WITH.get(more);
+  if (!all) NAME_FORMS_WITH.set(more, all = Object.assign(Object.create(null), NAME_FORMS, more));
+  return all;
 }
 /** His other names a typed name is also searched as (NAME_FORMS), for a card's why line (snippet.js whyMatched). */
 function hisNames(/** @type {string} */ t) {
@@ -2338,6 +2365,7 @@ function isCurrent(/** @type {{translation?:string}|undefined} */ options) {
  */
 function init(options) {
   const code = editionOf(options);
+  setSearchEdition(code); // the tables as this edition reads them, its parse before the index too (i18n-text-n2)
   const opts = { ...options, translation: code };
   // someone is waiting for this index now: a background build goes at full speed from here
   if (!opts.background && paceIdle) { paceIdle = false; if (hurryTurn) hurryTurn(); }
@@ -2379,7 +2407,7 @@ async function ensureReady(options) {
 const ENGINE = {
   termExists,
   restoredNameOf,
-  NAME_FORMS,
+  get NAME_FORMS() { return nameForms(); },
   searchUnit,
   prefixable,
   isStopTerm,
@@ -2477,6 +2505,7 @@ async function searchWords(query, options) {
      because "the index was not built" is otherwise satisfied by a search() that
      stopped building for everything. */
   query = expandContractions(query);
+  setSearchEdition(editionOf(options)); // a Spanish edition reads its own small words, synonyms and books (search-data.js)
   let parsed = readReference(query, { corpus });
   if (!parsed) return { parsed: null, results: [] };
   // Command + structured references (bible / book / letter / named-passage) are
@@ -2588,7 +2617,7 @@ async function searchWords(query, options) {
      Read as typed, "Q -x" asked the texts to hold the run "Q x", so the passage quoted lost its phrase and
      original boosts to a word the reader excluded; and the -word counted toward the words that make a keyword
      search, so "to the false prophets -x" was searched as a passage. */
-  const wanted = (p.must && p.must.length) || (p.mustNot && p.mustNot.length) ? wantedQuery(textQ) : textQ;
+  const wanted = bareNames((p.must && p.must.length) || (p.mustNot && p.mustNot.length) ? wantedQuery(textQ) : textQ);
   /* A word or two is a keyword search, and a word in a title is the strongest sign of
      the text meant ("144000", "false prophets"). More is a passage or a title typed out,
      and the original of a passage comes before the texts that reprint it. */
