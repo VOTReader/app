@@ -437,9 +437,23 @@ export function useScrollMemory({
           : captureAnchor(currentEl);
         liveScrollRef.current = { key: scrollKeyRef.current, y, pct: Math.max(0, Math.min(1, y / max)), anchorKey: a.anchorKey, anchorOff: a.anchorOff };
         liveDirtyRef.current = true;
+        // lw-check-1: armed here, not in the settle, which never fires while autoscroll keeps the events coming.
+        armDisk();
       }
       clearTimeout(timeout);
       timeout = setTimeout(settle, 120);
+    };
+    // heart-3 review: a page that dies with no event (the renderer killed for memory, a crash, power) keeps what
+    // reached the disk. At most every SCROLL_DISK_MS while the reader scrolls, the place goes to the store ONLY:
+    // an empty patch makes usePersistedState write its latest union, and the live patch registered below folds
+    // the place into it. No React state, so no render.
+    const armDisk = () => {
+      if (diskTimer != null) return;
+      diskTimer = setTimeout(() => {
+        diskTimer = null;
+        const flush = /** @type {any} */ (window).__flushPersistState;
+        if (liveDirtyRef.current && typeof flush === 'function') flush((/** @type {any} */ u) => u);
+      }, SCROLL_DISK_MS);
     };
     // heart-3: the settle re-measures into the stash only (s04.4's fresh anchor). No tab-state write, so a reading
     // pause renders nothing; the commit points above carry the stash into the tab.
@@ -450,15 +464,6 @@ export function useScrollMemory({
       if (!key || !live || live.key !== key) return;
       const rec = liveScrollRecord();
       if (rec) liveScrollRef.current = { key, ...rec };
-      // heart-3 review: a page that dies with no event (the renderer killed for memory, a crash, power) keeps what
-      // reached the disk. At most every SCROLL_DISK_MS while the reader scrolls, the place goes to the store ONLY:
-      // an empty patch makes usePersistedState write its latest union, and the live patch registered below folds
-      // the place into it. No React state, so no render.
-      if (diskTimer == null) diskTimer = setTimeout(() => {
-        diskTimer = null;
-        const flush = /** @type {any} */ (window).__flushPersistState;
-        if (liveDirtyRef.current && typeof flush === 'function') flush((/** @type {any} */ u) => u);
-      }, SCROLL_DISK_MS);
     };
     /** @type {any} */ let diskTimer = null;
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });

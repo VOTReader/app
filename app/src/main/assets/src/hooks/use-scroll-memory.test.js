@@ -229,6 +229,22 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(lastWritten()).toMatchObject({ y: 1300 });                    // pre-fix: still 900
   });
 
+  it('autoscroll (events every 50 ms, never a pause): the moving place still reaches the disk (lw-check-1)', () => {
+    const { result } = renderHook(() => useHarness());
+    settleRestoreRaf();
+    act(() => { vi.advanceTimersByTime(1000); });
+    const renders = result.current.renders.current;
+    const before = setSpy.mock.calls.length;
+    let y = 400;
+    // A scroll event every 50 ms for well past SCROLL_DISK_MS: the 120 ms settle never fires.
+    for (let t = 0; t < SCROLL_DISK_MS + 1000; t += 50) act(() => { scrollTo(y += 10); vi.advanceTimersByTime(50); });
+    expect(setSpy.mock.calls.length).toBeGreaterThan(before);           // pre-fix: no write at all
+    const written = lastWritten().y;
+    expect(written).toBeGreaterThan(400);
+    expect(written).toBeLessThanOrEqual(y);
+    expect(result.current.renders.current).toBe(renders);                // a disk write, still no render
+  });
+
   it('hiding the page: the place is in the union StateStore gets', () => {
     renderHook(() => useHarness());
     settleRestoreRaf();
