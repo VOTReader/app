@@ -339,8 +339,12 @@ export function useSearch({
     }
     // Where the reader was (WA3, s-inpage): a letter or a chapter, for Search's "Find … in this letter" row.
     // Only from a reading screen: an index keeps the tab's last letter or chapter, which he is not reading.
-    const reading = screen === 'matthew-ch' || screen === 'bible-ch' || COL_BY_LETTER_SC.has(screen);
-    if (ctx && reading && (letterId || chapterNum)) ctx = { ...ctx, at: { letterId: letterId || null, bookId: bookId || null, chapterNum: chapterNum || null } };
+    // A chapter carries only the chapter and a letter only the letter: the tab keeps the last of each, and on John 3
+    // the last letter opened was named as "the letter you were reading" (search walk item 3).
+    const inChapter = screen === 'matthew-ch' || screen === 'bible-ch';
+    const at = inChapter ? (chapterNum ? { letterId: null, bookId: bookId || null, chapterNum } : null)
+      : COL_BY_LETTER_SC.has(screen) && letterId ? { letterId, bookId: null, chapterNum: null } : null;
+    if (ctx && at) ctx = { ...ctx, at };
     setSearchContext(ctx);
     setSearchScope(null);
     // If a pending query was stashed by the SelectionToolbar's Search

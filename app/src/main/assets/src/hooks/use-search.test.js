@@ -274,6 +274,22 @@ describe('useSearch — goSearch', () => {
     expect(ctx.at).toBeUndefined();
   });
 
+  /* search walk item 3 (2026-12-02): on John 3 the tab still held the last letter opened, and "In the letter you
+     were reading" named that letter. A chapter carries only the chapter; a letter only the letter. */
+  it('a chapter carries only where in the Bible he is, never the tab’s last letter', () => {
+    const tabField = makeTabField();
+    const s = setup({ tabField, screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: 'a-day-of-slaughter' });
+    act(() => { s.result.current.goSearch(); });
+    expect(tabField('searchContext')[1].mock.calls[0][0].at).toEqual({ letterId: null, bookId: 'john', chapterNum: 3 });
+  });
+
+  it('a letter carries only the letter, never the tab’s last chapter', () => {
+    const tabField = makeTabField();
+    const s = setup({ tabField, screen: 'vol-two-letter', bookId: 'john', chapterNum: 3, letterId: 'the-wide-path' });
+    act(() => { s.result.current.goSearch(); });
+    expect(tabField('searchContext')[1].mock.calls[0][0].at).toEqual({ letterId: 'the-wide-path', bookId: null, chapterNum: null });
+  });
+
   it('builds a volume-context when on a letter screen registered in COL_BY_LETTER_SC', () => {
     const tabField = makeTabField();
     const { result } = setup({ tabField, screen: 'vol-two-letter' });
