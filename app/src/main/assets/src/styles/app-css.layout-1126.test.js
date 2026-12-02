@@ -131,3 +131,14 @@ describe('look-3: the Listen, Answers and Bible index pages use the page gutter'
     expect(decls('.rd-bindex')).toMatchObject({ 'padding-left': 'var(--gutter)', 'padding-right': 'var(--gutter)' });
   });
 });
+
+/* look-9: the Settings root's group heads padded 16 px a side with a 12 px gap while the kit row beside them
+   (.ui-row: 14 px left, 12 px right, 14 px gap) put the same text column at the same x, so only the icon (2 px)
+   and the chevron (4 px) stood out of line (measured: LOOK9 in lanes/lw-ui/out/shots2.log). The heads take the
+   kit row's sides and gap, so icon, text and chevron sit on the rows' lines. */
+describe("look-9: Settings group heads sit on the kit row's lines", () => {
+  it('the head pads and spaces like .ui-row', () => {
+    expect(decls('.settings-group-head.ui-row')).toMatchObject({ padding: 'var(--sp-3) 12px var(--sp-3) 14px', gap: '14px' });
+    expect(decls('.ui-row')).toMatchObject({ padding: '10px 12px 10px 14px', gap: '14px' });
+  });
+});

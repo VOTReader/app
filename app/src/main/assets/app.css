@@ -6045,7 +6045,7 @@
     .ws1-root-card { margin-bottom:var(--grid-gap); }
     .ws1-settings .settings-section.is-root { margin:0; }
     .ws1-settings .settings-section.is-root + .settings-section.is-root > .settings-group-head { border-top:1px solid var(--hairline); }
-    .settings-group-head.ui-row { min-height:var(--row-h); margin:0; padding:var(--sp-3) var(--card-pad); gap:var(--sp-3); border:0; border-radius:0; background:none; box-shadow:none; transform:none; text-align:left; }
+    .settings-group-head.ui-row { min-height:var(--row-h); margin:0; padding:var(--sp-3) 12px var(--sp-3) 14px; gap:14px; border:0; border-radius:0; background:none; box-shadow:none; transform:none; text-align:left; }
     /* MERGE2b (mock st-root .t): a group's name is the shared row title, serif --ts-headline at --fw-name. */
     .settings-group-head.ui-row .settings-section-label { margin:0; font-family:var(--font-serif); font-size:var(--ts-headline); font-weight:var(--fw-name); line-height:var(--lh-headline); letter-spacing:0; text-transform:none; color:var(--text-1); }
     .settings-group-head.ui-row .settings-group-sub { font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); color:var(--text-2); }
