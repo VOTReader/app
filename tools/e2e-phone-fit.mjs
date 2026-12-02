@@ -343,7 +343,8 @@ async function main() {
     await step('bible', async () => {
       await goHome(); await clickText(/^The Holy Bible/); await check('bible');
       await clickText(/^The Law/); await clickText(/^Genesis/); await check('genesis');
-      await clickText(/Chapter 1\s·/, '.ui-group .sty-row'); // \s: the facts' dot follows a no-break space (lw-ui-8) await check('chapter-top');
+      // \s: the facts' dot follows a no-break space (lw-ui-8)
+      await clickText(/Chapter 1\s·/, '.ui-group .sty-row'); await check('chapter-top');
       if (!(await toEnd())) throw new Error('no end of text'); await sleep(700); await toEnd(); await check('chapter-end');
     });
   } finally {
