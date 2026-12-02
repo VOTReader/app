@@ -363,10 +363,12 @@ export function usePersistedState({
     const folded = store._foldedSaves !== foldedBefore;
     if (typeof StateStore.whenSaved !== 'function' || !store._lastWrite || (store._lastWrite === before && !folded)) return;
     StateStore.whenSaved().then((ok) => {
-      // Only the maps a base decides (mergeStateStore): the record stays small.
+      // The whole union: since lw-data-8 the base decides the session fields too (settings, theme, tabs: the
+      // window that last CHANGED one keeps it). With the maps only, a window that reloaded put back its own
+      // old theme and text size over the other window's on every refresh (the lw-data-8 refuter).
       if (ok && seq > landedSeqRef.current) {
         landedSeqRef.current = seq;
-        landedRef.current = { readItems: union.readItems, lastReadChapters: union.lastReadChapters, lastReadLetterMap: union.lastReadLetterMap };
+        landedRef.current = union;
       }
     }, () => {});
   };

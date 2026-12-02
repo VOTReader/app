@@ -30,7 +30,7 @@ function union(over) {
 }
 
 /** One window: a fresh module graph over the shared IDB, StateStore loaded, the real hook rendered on what it read. */
-async function openWindow() {
+async function openWindow(opts) {
   vi.resetModules();
   const { IDBAdapter } = await import('../stores/idb-adapter.js');
   vi.spyOn(IDBAdapter, 'get').mockImplementation((s, k) => Promise.resolve(clone(idb[s] && idb[s][String(k)])));
@@ -41,6 +41,13 @@ async function openWindow() {
   await /** @type {any} */ (StateStore)._hydrate();
   expect(StateStore.getState()).toBe('loaded');
   let props = clone(StateStore.get());
+  // viaSaved: boot as App does, through useSavedState (which takes a leave record this tab left on a reload).
+  if (opts && opts.viaSaved) {
+    const { useSavedState } = await import('./use-saved-state.js');
+    const sv = renderHook(() => useSavedState());
+    props = clone(sv.result.current);
+    sv.unmount();
+  }
   const view = renderHook((p) => usePersistedState(p), { initialProps: props });
   mounted.push(view);
   // This window's own bridges (the globals are shared here; in a browser each window has its own).
@@ -55,6 +62,8 @@ async function openWindow() {
       await sleep(300);            // past the 250 ms debounce (a boot-critical change writes at once anyway)
       await StateStore.whenSaved();
     },
+    /** A render with these fields changed, its write still pending (inside the debounce). */
+    render(over) { props = { ...props, ...over }; act(() => { view.rerender(props); }); },
     get props() { return props; },
     close() { act(() => { view.unmount(); }); mounted.splice(mounted.indexOf(view), 1); },
   };
@@ -117,6 +126,24 @@ describe('two windows, real usePersistedState: a setting changed in one is not r
     expect(disk().tabs).toEqual([{ screen: 'home' }, { screen: 'reader', chapterId: 'x' }]);
     expect(disk().activeTabIdx).toBe(1);
     expect(disk().readItems).toEqual({ 'letter:a': 1, 'letter:b': 1 });
+  });
+
+  it("B (stale) reloading leaves A's theme and text size alone, and keeps a change B made just before (the refuter)", async () => {
+    const A = await openWindow();
+    const B = await openWindow();
+    await A.change({ theme: 'light', settings: { ...A.props.settings, fontScale: '1.3' } });
+    // B: a reading option changed, still inside the debounce, then a reload (pagehide leaves the record).
+    B.render({ settings: { ...B.props.settings, lineHeight: 'loose' } });
+    act(() => { B.bridges.flush(undefined, { reload: true }); });
+    await B.StateStore.whenSaved();
+    B.close();
+    const B2 = await openWindow({ viaSaved: true });
+    await sleep(300);
+    await B2.StateStore.whenSaved();
+    expect(B2.props.theme).toBe('light');
+    expect(B2.props.settings).toMatchObject({ fontScale: '1.3', lineHeight: 'loose' });
+    expect(disk().theme).toBe('light');
+    expect(disk().settings).toMatchObject({ fontScale: '1.3', lineHeight: 'loose' });
   });
 
   it('holds through a Replace restore in A: B (stale) writing afterwards keeps the restored settings and marks', async () => {

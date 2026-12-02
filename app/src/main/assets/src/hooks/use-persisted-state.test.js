@@ -399,7 +399,9 @@ describe('usePersistedState — the reload record (sessionStorage)', () => {
     const rec = JSON.parse(/** @type {string} */ (sessionStorage.getItem(RESUME_STATE_KEY)));
     expect(rec.state.readItems).toEqual({ a: 1, b: 1 });
     expect(rec.base.readItems).toEqual({ a: 1 });
-    expect(Object.keys(rec.base).sort(), 'only the maps a base decides: the record stays small').toEqual(['lastReadChapters', 'lastReadLetterMap', 'readItems']);
+    // lw-data-8: the whole landed union, since the base now decides the session fields as well.
+    expect(rec.base.theme).toBe('dark');
+    expect(rec.base.settings).toEqual(makeState({}).settings);
   });
 
   it('a write that never lands is never a base (null: the boot unions as before)', async () => {
