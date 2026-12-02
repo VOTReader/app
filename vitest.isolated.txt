@@ -24,4 +24,3 @@ app/src/main/assets/src/utils/song-keep.test.js
 app/src/main/assets/src/utils/storage-dataloss-1005.test.jsx
 app/src/main/assets/src/utils/sw-register.test.js
 tools/semantic-units.test.js
-tools/smoke-ci.test.js

@@ -36,7 +36,6 @@ import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, dirname, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import puppeteer from 'puppeteer';
 import { fixLine, failureReport } from './e2e-walk-lib.mjs';
 import { FLOOR_CHROME, NEWER_THAN_FLOOR, applyFloorShim } from './floor-shim.js';
 
@@ -457,6 +456,9 @@ export function foldFloor(report, floor) {
 async function runAttempt(url) {
   let browser;
   try {
+    // Loaded here, not at the top: puppeteer needs ReadableStream, which vitest's vmThreads context does not carry,
+    // so a test that imports this module's pure helpers (smoke-ci.test, floor-shim.test) would fail to load there.
+    const { default: puppeteer } = await import('puppeteer');
     browser = await puppeteer.launch({
       headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
