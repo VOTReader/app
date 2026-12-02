@@ -5,9 +5,6 @@
 .kotlin/
 local.properties
 *.iml
-.idea/workspace.xml
-.idea/tasks.xml
-.idea/usage.statistics.xml
 .idea/shelf/
 .idea/runConfigurations.xml
 .idea/codeStyles/
@@ -135,3 +132,5 @@ tools/_align-proof/
 tools/_align-work/
 FLOCK-SYNC-ATTENTION.txt
 tools/_rvr-cache/
+# pipeline-11 (2026-12-02): Android Studio's project folder is per machine; none of it is tracked.
+/.idea/
