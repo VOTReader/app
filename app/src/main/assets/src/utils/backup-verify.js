@@ -150,6 +150,34 @@ export function summarizeBackupManifest(manifest) {
   }
   const writes = (/** @type {string} */ k) => byStore.has(k) && !skippedStores.has(k);
   const pick = (/** @type {string} */ k) => (writes(k) ? byStore.get(k) || 0 : 0);
+  // lw-data-6: photos and voice notes apart (journal-media-store type 'image' | 'audio'), and whether every one the
+  // journal shows is in the file. The exporter skips a media record it cannot read while the entry still points at it
+  // (backup.js buildV3Manifest), so a file can read back whole and still restore an entry with an empty photo.
+  /** @type {Array<{ id: string, type?: string }>} */
+  const mediaList = Array.isArray(media) ? media.filter((m) => m && typeof m === 'object')
+    : media && typeof media === 'object' ? Object.keys(media).map((id) => ({ ...(media[id] || {}), id }))
+      : [];
+  const photos = mediaList.filter((m) => m.type === 'image').length;
+  const voiceNotes = mediaList.filter((m) => m.type === 'audio').length;
+  const mediaListed = Array.isArray(media) || (!!media && typeof media === 'object');
+  const mediaChecked = !!stores && writes('vot-journal') && mediaListed;
+  let journalMedia = 0;
+  let missingPhotos = 0;
+  let missingVoiceNotes = 0;
+  if (mediaChecked) {
+    const inFile = new Set(mediaList.map((m) => String(m.id)));
+    const jr = /** @type {any} */ (stores)['vot-journal'];
+    const list = jr && typeof jr === 'object' && Array.isArray(jr.list) ? jr.list : [];
+    /** @type {Set<string>} */ const seen = new Set();
+    for (const entry of list) {
+      for (const b of (entry && Array.isArray(entry.blocks) ? entry.blocks : [])) {
+        if (!b || (b.type !== 'image' && b.type !== 'audio') || !b.mediaId || seen.has(String(b.mediaId))) continue;
+        seen.add(String(b.mediaId));
+        journalMedia += 1;
+        if (!inFile.has(String(b.mediaId))) { if (b.type === 'image') missingPhotos += 1; else missingVoiceNotes += 1; }
+      }
+    }
+  }
   let highlights = 0;
   if (stores && writes('vot-annotations')) {
     const ann = stores['vot-annotations'];
@@ -198,6 +226,14 @@ export function summarizeBackupManifest(manifest) {
     storeCount,
     mediaCount,
     mediaBytes,
+    photos,
+    voiceNotes,
+    // lw-data-6: the journal's own photo and voice-note blocks against the media in the file (mediaChecked: the file
+    // carries a journal the restore writes and a media list to compare it with).
+    mediaChecked,
+    journalMedia,
+    missingPhotos,
+    missingVoiceNotes,
     notes: pick('vot-notes'),
     highlights,
     annotatedPassages: stores ? 0 : pick('vot-annotations'),
@@ -246,6 +282,42 @@ export function describeBackupKinds(s) {
 }
 
 /**
+ * lw-data-6: a backup's media in the app's words: "2 photos and 1 voice note" when every item says its kind, else
+ * "3 photos and voice notes" (an older file's media carries no type).
+ * @param {{ mediaCount: number, photos?: number, voiceNotes?: number }} s
+ */
+export function mediaWords(s) {
+  const n = Number(s.mediaCount || 0);
+  const p = Number(s.photos || 0);
+  const v = Number(s.voiceNotes || 0);
+  if (n && p + v === n) {
+    return [p ? p + (p === 1 ? ' photo' : ' photos') : '', v ? v + (v === 1 ? ' voice note' : ' voice notes') : ''].filter(Boolean).join(' and ');
+  }
+  return n + _mediaNoun(n);
+}
+/** ' photo or voice note' / ' photos and voice notes', for a count that cannot be split by kind. @param {number} n */
+const _mediaNoun = (n) => (n === 1 ? ' photo or voice note' : ' photos and voice notes');
+
+/**
+ * lw-data-6: the line about the photos and voice notes the journal shows: a warning naming the ones the file lacks,
+ * the all-inside sentence when it can say so, or '' (no journal to compare, or none in it).
+ * @param {ReturnType<typeof summarizeBackupManifest>} s
+ * @returns {{ text: string, warn: boolean }}
+ */
+export function describeMissingMedia(s) {
+  const p = Number(s.missingPhotos || 0);
+  const v = Number(s.missingVoiceNotes || 0);
+  if (p + v) {
+    const words = [p ? p + (p === 1 ? ' photo' : ' photos') : '', v ? v + (v === 1 ? ' voice note' : ' voice notes') : ''].filter(Boolean).join(' and ');
+    const one = p + v === 1;
+    return { text: 'WARNING: ' + words + ' your journal shows ' + (one ? 'is' : 'are') + ' not in this file, so after a restore '
+      + (one ? 'its place stays' : 'their places stay') + ' empty.', warn: true };
+  }
+  if (s.mediaChecked && Number(s.journalMedia || 0) > 0) return { text: 'Every photo and voice note your journal shows is in this file.', warn: false };
+  return { text: '', warn: false };
+}
+
+/**
  * Compose the user-facing verify report.
  *
  * @param {ReturnType<typeof summarizeBackupManifest>} s
@@ -283,12 +355,11 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
   }
   const parts = describeBackupKinds(s);
   const detail = parts.length ? parts.join(', ') + ' — ' : '';
-  const plural = s.mediaCount === 1 ? '' : 's';
   let mediaBit = '';
   if (integrity === 'truncated' && s.mediaCount) {
     if (salvaged) {
       // 'N of M', never M: M is what the export wrote, N is what survives.
-      mediaBit = ', plus ' + salvaged.count + ' of ' + s.mediaCount + ' media file' + plural
+      mediaBit = ', plus ' + salvaged.count + ' of ' + s.mediaCount + _mediaNoun(s.mediaCount)
         + ' still readable' + (salvaged.bytes ? ' (' + formatBytes(salvaged.bytes) + ')' : '');
     } else {
       // No count means NO NUMBER. Defaulting the salvage to 0 here would print
@@ -299,11 +370,11 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
       // written this way because it will not stay unreachable: the Android
       // verify path calls with three arguments today only because
       // v3ImportVerify cannot return 'truncated' yet.
-      mediaBit = ', and some of its ' + s.mediaCount + ' media file' + plural
+      mediaBit = ', and some of its ' + s.mediaCount + _mediaNoun(s.mediaCount)
         + ' could not be read back';
     }
   } else if (integrity !== 'truncated' && s.mediaCount) {
-    mediaBit = ', plus ' + s.mediaCount + ' media file' + plural
+    mediaBit = ', plus ' + mediaWords(s)
       + (s.mediaBytes ? ' (' + formatBytes(s.mediaBytes) + ')' : '');
   }
   const body = 'Backup from ' + when + ': ' + detail + s.records
@@ -313,8 +384,9 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
   // A store the restore will skip is a warning whatever the checksum says: the file reads back, but that part of it
   // will not restore. Named in plain words, here and on the sheet, not only to screen readers.
   const skippedLine = describeSkipped(s);
+  const missing = describeMissingMedia(s);
   let tail;
-  let level = /** @type {'ok'|'warn'} */ (skippedLine ? 'warn' : 'ok');
+  let level = /** @type {'ok'|'warn'} */ (skippedLine || missing.warn ? 'warn' : 'ok');
   if (kind === 'legacy') {
     tail = 'Older text-format backup — contents read back correctly (this format carries no checksum).';
   } else if (integrity === 'ok') {
@@ -363,7 +435,7 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     tail = 'WARNING: this backup could not be checked — the integrity check did not complete, so nothing here says whether the file is damaged. What is listed above was read from it. Try Verify again, and make a fresh Export if it keeps failing.';
     level = 'warn';
   }
-  return { message: body + (skippedLine ? skippedLine + ' ' : '') + tail, level };
+  return { message: body + (skippedLine ? skippedLine + ' ' : '') + (missing.text ? missing.text + ' ' : '') + tail, level };
 }
 
 /** Words for the kinds the counts sheet names, as a sentence lists them. */

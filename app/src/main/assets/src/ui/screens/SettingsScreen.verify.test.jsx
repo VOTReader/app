@@ -38,11 +38,11 @@ const MANIFEST = {
   media: [{ id: 'm1', type: 'image', size: 4, mime: 'application/octet-stream' }],
 };
 
-async function buildVotbak() {
+async function buildVotbak(manifest = MANIFEST) {
   /** @type {Uint8Array[]} */
   const chunks = [];
   await writeContainer(
-    MANIFEST,
+    manifest,
     [{ blob: new Blob([new Uint8Array([1, 2, 3, 4])]) }],
     (u8) => { chunks.push(u8.slice()); },
   );
@@ -87,7 +87,7 @@ describe('Verify a Backup (web)', () => {
     expect(sheet.textContent).toContain('integrity check passed');
     expect(sheet.textContent).toMatch(/Notes\s*3/);
     expect(sheet.textContent).toMatch(/Bookmarks\s*2/);
-    expect(sheet.textContent).toContain('1 media file');
+    expect(sheet.textContent).toContain('1 photo (');
     expect(sheet.textContent).toContain('Restore it');
     expect(Array.from(sheet.querySelectorAll('button')).some((b) => b.textContent === 'Done')).toBe(false);
     expect(sheet.querySelector(':scope > .ui-sheet-foot')).toBeNull();
@@ -115,7 +115,7 @@ describe('Verify a Backup (web)', () => {
     // the last frame on a file that is merely short, next to a count taken from
     // the manifest's claim. An owner reading that keeps the backup and deletes
     // the source, which is the one outcome this screen exists to prevent.
-    expect(result.textContent).toContain('0 of 1 media file');
+    expect(result.textContent).toContain('0 of 1 photo or voice note');
     expect(result.textContent).not.toContain('truncated or altered');
   });
 
@@ -131,5 +131,30 @@ describe('Verify a Backup (web)', () => {
     renderSettings();
     await clickVerify();
     expect(await screen.findByText(/does not look like a VOTReader backup/)).toBeTruthy();
+  });
+
+  // lw-data-6: the check compares the journal's photo and voice-note blocks with the media the file carries.
+  const journalFile = (blocks) => ({ ...MANIFEST, stores: { ...MANIFEST.stores, 'vot-journal': { list: [
+    { id: 'j1', title: 'Entry', blocks, mood: null, tags: [], notebookIds: [], pinned: false, created: 1, updated: 1 },
+  ] } } });
+
+  it('lw-data-6: a journal photo the file lacks is named, under its own title', async () => {
+    setup(await buildVotbak(journalFile([{ id: 'b1', type: 'image', mediaId: 'm1' }, { id: 'b2', type: 'image', mediaId: 'm2' }])));
+    renderSettings();
+    await clickVerify();
+    const sheet = (await screen.findByText('Some photos or voice notes are not in this backup')).closest('[role="dialog"]');
+    expect(sheet.textContent).toContain('1 photo your journal shows is not in this file');
+    // The short line the intact sheet uses, plus the warning: not the whole report again under the counts.
+    expect(sheet.textContent).toContain('1 photo (4 B). WARNING: 1 photo your journal shows');
+    expect(sheet.textContent).not.toContain('Checksum passed');
+    expect(sheet.textContent).toContain('integrity check passed');
+  });
+
+  it('lw-data-6: every journal photo inside: the intact sheet says so', async () => {
+    setup(await buildVotbak(journalFile([{ id: 'b1', type: 'image', mediaId: 'm1' }])));
+    renderSettings();
+    await clickVerify();
+    const sheet = (await screen.findByText('This backup is intact')).closest('[role="dialog"]');
+    expect(sheet.textContent).toContain('Every photo and voice note your journal shows is in this file.');
   });
 });

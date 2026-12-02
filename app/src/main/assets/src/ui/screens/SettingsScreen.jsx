@@ -29,6 +29,7 @@ import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-ve
 import { deviceCopy } from '../../utils/device-word.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
+import { mediaWords, describeMissingMedia } from '../../utils/backup-verify.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -545,10 +546,14 @@ function _verifyWords(r) {
   const s = r.summary || null;
   const damaged = ['mismatch', 'malformed', 'trailing', 'truncated'].indexOf(r.integrity) >= 0;
   const skips = !!(s && Array.isArray(s.skippedStores) && s.skippedStores.length);
+  const settled = r.kind === 'legacy' || r.integrity === 'ok' || r.integrity === 'absent';
+  // lw-data-6: photos or voice notes the journal shows that the file lacks.
+  const missing = s ? describeMissingMedia(s) : { text: '', warn: false };
   const title = !s ? 'This file could not be checked' : r.level === 'ok' ? 'This backup is intact'
     : damaged ? 'This backup may be damaged'
-      : skips && (r.kind === 'legacy' || r.integrity === 'ok' || r.integrity === 'absent') ? 'Part of this backup can\'t be restored'
-        : 'This backup could not be fully checked';
+      : skips && settled ? 'Part of this backup can\'t be restored'
+        : missing.warn && settled ? 'Some photos or voice notes are not in this backup'
+          : 'This backup could not be fully checked';
   let sub = null;
   if (s) {
     const how = r.kind === 'legacy' ? 'older format, no checksum' : r.integrity === 'ok' ? 'integrity check passed'
@@ -556,11 +561,13 @@ function _verifyWords(r) {
     sub = (_backupDay(s.date) ? 'Backup from ' + _backupDay(s.date) + ' · ' : '') + how;
   }
   let line = r.message;
-  if (s && r.level === 'ok') {
+  // lw-data-6: a file whose only fault is a missing photo or voice note reads like the intact one, plus the warning.
+  if (s && (r.level === 'ok' || (missing.warn && settled && !skips && !damaged))) {
     line = s.records.toLocaleString('en-US') + (s.records === 1 ? ' record' : ' records') + ' across ' + s.storeCount
       + (s.storeCount === 1 ? ' data store' : ' data stores')
-      + (s.mediaCount ? ', plus ' + s.mediaCount + (s.mediaCount === 1 ? ' media file' : ' media files') + (s.mediaBytes ? ' (' + formatBytes(s.mediaBytes) + ')' : '') : '')
-      + '.' + (s.mediaCount && r.integrity === 'ok' ? ' Photos and voice notes were checked for size, not content.' : '');
+      + (s.mediaCount ? ', plus ' + mediaWords(s) + (s.mediaBytes ? ' (' + formatBytes(s.mediaBytes) + ')' : '') : '')
+      + '.' + (missing.text ? ' ' + missing.text : '')
+      + (s.mediaCount && r.integrity === 'ok' ? ' Photos and voice notes were checked for size, not content.' : '');
   }
   return { s, title, sub, line };
 }

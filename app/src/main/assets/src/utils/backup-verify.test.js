@@ -85,7 +85,7 @@ describe('formatVerifyReport', () => {
     expect(r.message).toContain('40 highlights');
     expect(r.message).toContain('5 journal entries');
     expect(r.message).toContain('67 records across 5 data stores');
-    expect(r.message).toContain('2 media files');
+    expect(r.message).toContain('2 photos and voice notes');
     // id-datasafe 156: the CRC covers the records; media was only checked for size.
     expect(r.message).toContain('Checksum passed: your records read back intact. Photos and voice notes were checked for size, not content.');
     expect(formatVerifyReport({ ...s, mediaCount: 0 }, 'ok', 'v3').message).not.toContain('Photos');
@@ -122,7 +122,7 @@ describe('formatVerifyReport', () => {
     const r = formatVerifyReport(one, 'ok', 'v3');
     expect(r.message).toContain('1 note — ');
     expect(r.message).toContain('1 record across 1 data store');
-    expect(r.message).toContain('1 media file (');
+    expect(r.message).toContain('1 photo or voice note (');
     expect(r.message).toContain('date unknown');
   });
 });
@@ -160,7 +160,7 @@ describe('an unrecognised integrity value reports ignorance, not a defect', () =
       expect(r.message).not.toContain('truncated or altered');
       expect(r.message).toContain('could not be checked');
       // The manifest WAS read and validated, so the summary still stands.
-      expect(r.message).toContain('2 media files');
+      expect(r.message).toContain('2 photos and voice notes');
     });
   }
 
@@ -210,8 +210,8 @@ describe('a salvaged (truncated) container reports what it can give back', () =>
     );
 
     expect(r.level).toBe('warn');
-    expect(r.message).not.toContain('plus 2 media files');
-    expect(r.message).toContain('1 of 2 media files');
+    expect(r.message).not.toContain('plus 2 photos and voice notes');
+    expect(r.message).toContain('1 of 2 photos and voice notes');
     // The byte figure follows the readable frames too, not the declared total.
     expect(r.message).toContain(formatBytes(500));
     expect(r.message).not.toContain(formatBytes(800));
@@ -242,7 +242,7 @@ describe('a salvaged (truncated) container reports what it can give back', () =>
     const r = formatVerifyReport(
       summarizeBackupManifest(read.manifest), read.integrity, 'v3', salvagedOf(read),
     );
-    expect(r.message).toContain('0 of 1 media file');
+    expect(r.message).toContain('0 of 1 photo or voice note');
     expect(r.level).toBe('warn');
   });
 
@@ -257,16 +257,16 @@ describe('a salvaged (truncated) container reports what it can give back', () =>
     const r = formatVerifyReport(summarizeBackupManifest(read.manifest), read.integrity, 'v3');
 
     expect(r.message).not.toContain('0 of 2');
-    expect(r.message).not.toContain('plus 2 media files');
-    expect(r.message).toContain('some of its 2 media files could not be read back');
+    expect(r.message).not.toContain('plus 2 photos and voice notes');
+    expect(r.message).toContain('some of its 2 photos and voice notes could not be read back');
     expect(r.message).toContain('could not be read all the way through');
     expect(r.level).toBe('warn');
   });
 
   it('an intact container is unaffected — the honest count IS the manifest count', () => {
     const r = formatVerifyReport(summarizeBackupManifest(v3Manifest), 'ok', 'v3');
-    expect(r.message).toContain('2 media files');
-    expect(r.message).not.toContain(' of 2 media files');
+    expect(r.message).toContain('2 photos and voice notes');
+    expect(r.message).not.toContain(' of 2 photos and voice notes');
   });
 });
 
@@ -646,3 +646,98 @@ describe('summarizeBackupManifest: parts a newer build made', () => {
   });
 });
 
+
+/* ─────────────────────────────────────────────────────────────────────────
+   lw-data-6: "are my photos and voice notes all inside?" The exporter skips a
+   media record it cannot read (backup.js buildV3Manifest: `if (!rec || !rec.blob)
+   continue`) while the journal entry still points at it, so a file can verify
+   "intact" and restore an entry with an empty photo. The check compares the
+   journal's own photo and voice-note blocks with the media the file carries,
+   and names photos and voice notes in the app's words (intuit-fix #70).
+   ───────────────────────────────────────────────────────────────────────── */
+describe('Check a backup: every photo and voice note the journal shows is inside (lw-data-6)', () => {
+  const journalWith = (blocks) => ({ list: [{ id: 'j1', title: 'Entry', blocks, created: 1, updated: 1 }] });
+  const img = (id) => ({ id: 'b-' + id, type: 'image', mediaId: id });
+  const aud = (id) => ({ id: 'b-' + id, type: 'audio', mediaId: id });
+  const file = (blocks, media) => ({ app: 'VOTReader', exportVersion: 3, exportDate: '2026-11-30T12:00:00.000Z',
+    stores: { 'vot-journal': journalWith(blocks) }, media });
+
+  it('photos and voice notes are counted apart, in the app\'s words', () => {
+    const s = summarizeBackupManifest(file([img('p1'), img('p2'), aud('v1')],
+      [{ id: 'p1', type: 'image', size: 10 }, { id: 'p2', type: 'image', size: 10 }, { id: 'v1', type: 'audio', size: 10 }]));
+    expect(s.photos).toBe(2);
+    expect(s.voiceNotes).toBe(1);
+    const r = formatVerifyReport(s, 'ok', 'v3');
+    expect(r.message).toContain('plus 2 photos and 1 voice note (');
+    expect(r.message).not.toContain('media file');
+  });
+
+  it('all of them inside: said, and the verdict stays ok', () => {
+    const s = summarizeBackupManifest(file([img('p1'), aud('v1')], [{ id: 'p1', type: 'image', size: 1 }, { id: 'v1', type: 'audio', size: 1 }]));
+    expect(s.missingPhotos).toBe(0);
+    expect(s.missingVoiceNotes).toBe(0);
+    expect(s.mediaChecked).toBe(true);
+    const r = formatVerifyReport(s, 'ok', 'v3');
+    expect(r.level).toBe('ok');
+    expect(r.message).toContain('Every photo and voice note your journal shows is in this file.');
+  });
+
+  it('a photo and a voice note the journal points to but the file lacks: a warning that names them', () => {
+    const s = summarizeBackupManifest(file([img('p1'), img('p9'), aud('v7')], [{ id: 'p1', type: 'image', size: 1 }]));
+    expect(s.missingPhotos).toBe(1);
+    expect(s.missingVoiceNotes).toBe(1);
+    const r = formatVerifyReport(s, 'ok', 'v3');
+    expect(r.level).toBe('warn');
+    expect(r.message).toContain('WARNING: 1 photo and 1 voice note your journal shows are not in this file');
+    expect(r.message).not.toContain('Every photo');
+  });
+
+  it('two of one kind read as a plural', () => {
+    const s = summarizeBackupManifest(file([img('p8'), img('p9')], []));
+    expect(formatVerifyReport(s, 'ok', 'v3').message).toContain('WARNING: 2 photos your journal shows are not in this file');
+  });
+
+  it('a file with no journal, or one the restore skips, makes no claim either way', () => {
+    const none = summarizeBackupManifest({ exportVersion: 3, stores: { 'vot-notes': { g: {} } }, media: [] });
+    expect(none.mediaChecked).toBe(false);
+    expect(formatVerifyReport(none, 'ok', 'v3').message).not.toMatch(/Every photo|your journal shows/);
+    const skipped = summarizeBackupManifest({ exportVersion: 3, stores: { 'vot-journal': 'not a journal' }, media: [] });
+    expect(skipped.mediaChecked).toBe(false);
+    expect(formatVerifyReport(skipped, 'ok', 'v3').message).not.toMatch(/Every photo|your journal shows/);
+  });
+
+  it('a journal with no photos or voice notes says nothing about them', () => {
+    const s = summarizeBackupManifest(file([{ id: 'b1', type: 'text', text: 'hi' }], []));
+    expect(formatVerifyReport(s, 'ok', 'v3').message).not.toMatch(/Every photo|your journal shows/);
+  });
+
+  it('a v2 file carries media as an id map: matched the same way', () => {
+    const s = summarizeBackupManifest({ exportVersion: 2, stores: { 'vot-journal': journalWith([img('p1'), aud('v1')]) },
+      media: { p1: { type: 'image', data: 'AA==' } } });
+    expect(s.photos).toBe(1);
+    expect(s.missingVoiceNotes).toBe(1);
+  });
+
+  it('a real export whose photo could not be read: the file verifies with the warning', async () => {
+    const saved = { 'vot-journal': journalWith([img('p1'), img('p2')]) };
+    const blob = new Blob([new Uint8Array([1, 2, 3])]);
+    const built = await buildV3Manifest({
+      storesMap: { 'vot-journal': { store: {}, method: 'replaceAll' } }, flagMap: {},
+      idbAdapter: { get: async (name) => saved[name] },
+      // p2's record is gone from the media store: the exporter skips it and still writes the file.
+      mediaStore: { allIds: async () => ['p1', 'p2'], get: async (id) => (id === 'p1' ? { id, type: 'image', mime: 'image/png', blob } : null) },
+      storageEstimate: async () => ({ quota: null, usage: null }),
+      nowIso: () => '2026-11-30T12:00:00.000Z',
+    });
+    if (!built.ok) throw new Error('export failed');
+    const chunks = [];
+    await writeContainer(built.manifest, built.mediaEntries, (u8) => { chunks.push(u8.slice()); });
+    const read = await readContainer(new Blob(chunks));
+    const s = summarizeBackupManifest(read.manifest);
+    const r = formatVerifyReport(s, read.integrity, 'v3');
+    expect(read.integrity).toBe('ok');
+    expect(s.photos).toBe(1);
+    expect(r.level).toBe('warn');
+    expect(r.message).toContain('1 photo your journal shows is not in this file');
+  });
+});
