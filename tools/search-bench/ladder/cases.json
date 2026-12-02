@@ -2219,7 +2219,10 @@
    "title": "YAHUSHUA More Than a Man: YahuShua Is The Fulfillment of All Messianic Prophecy (Extensive Bible/Letter Study) — Without Spot or Blemish",
    "blockIdx": 3,
    "sentence": "I carried the weight of the world’s sin to the cross, And crucified sin through My suffering; The penalty of sin abolished through My death, And the focus of sin destroyed through My resurrection...",
-   "q": "i carried the weight of the world's sin"
+   "q": "i carried the weight of the world's sin",
+   "alt": [
+    "v4/without-spot-or-blemish"
+   ]
   },
   {
    "id": "d02-029",
@@ -2254,7 +2257,11 @@
    "title": "Woe to the Church Called Roman and Catholic",
    "blockIdx": 0,
    "sentence": "Be delivered from the adulterous woman, from the seductress who flatters with her words, who forsakes the husband of her youth and forgets the covenant of her God.",
-   "q": "seductress who flatters with her words"
+   "q": "seductress who flatters with her words",
+   "alt": [
+    "bible/proverbs:2:16",
+    "bible/proverbs:7:5"
+   ]
   },
   {
    "id": "d02-031",
@@ -2733,7 +2740,10 @@
    "uk": "bible-studies/lamb-of-god-ch1",
    "unit": "lamb-of-god-ch1",
    "title": "YahuShua The Messiah, The Lamb of God — I Am The Passover and The Lamb, The New Covenant With Men",
-   "q": "i am the passover and the lamb"
+   "q": "i am the passover and the lamb",
+   "alt": [
+    "v2/i-am-the-passover"
+   ]
   },
   {
    "id": "d02-059",
@@ -3536,7 +3546,11 @@
    "uk": "wtlb1/faith-without-works-is-dead",
    "unit": "faith-without-works-is-dead",
    "title": "Faith Without Works Is Dead",
-   "q": "faith without works is dead"
+   "q": "faith without works is dead",
+   "alt": [
+    "bible/james:2:26",
+    "bible/james:2:20"
+   ]
   },
   {
    "id": "d03-006",
@@ -5334,7 +5348,11 @@
    "title": "Enemies of The Lord, Come Forth",
    "blockIdx": 5,
    "sentence": "Behold, My name shall resound in all the earth when I come out mightily in battle, when I stretch out My hand for slaughter, to take vengeance upon all My enemies!",
-   "q": "my name shall resound in all the earth"
+   "q": "my name shall resound in all the earth",
+   "alt": [
+    "v4/the-day-of-astonishment",
+    "rebuke/enemies-of-the-lord-come-forth"
+   ]
   },
   {
    "id": "d04-011",
@@ -5468,7 +5486,11 @@
    "title": "The Last Trumpet Before The Time",
    "blockIdx": 23,
    "sentence": "For I hate all their lavish houses, I detest all their sacred assemblies, nor do I savor their feasts!",
-   "q": "lavish houses"
+   "q": "lavish houses",
+   "alt": [
+    "v5/women-in-mourning",
+    "v7/the-lord-gives-behold-the-lord-also-takes-away"
+   ]
   },
   {
    "id": "d04-019",

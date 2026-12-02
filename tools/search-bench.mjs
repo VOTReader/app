@@ -255,8 +255,8 @@ function judge(c, r, cls) {
     // NAMED COLLECTION (rules.mjs, errata 2026-10-18): the target's own unit leads a query naming its collection
     const own = matthewTwin(c.uk).includes(k) || k === c.uk;
     const named = own && namesCollection(norm(c.q), norm([((unitBlocks[c.uk] || [])[0] || {}).title, c.title, c.sentence].filter(Boolean).join(' ')), c.uk.slice(0, c.uk.indexOf('/')));
-    // a hunt case's alt: texts as right as the target (its family's NOTES.md says why); one leading passes
-    if (HUNT && (c.alt || []).some((a) => a === k || matthewTwin(a).includes(k))) pass = true;
+    // a hunt or ladder case's alt: texts as right as the target (its family's NOTES.md, the ladder README say why); one leading passes
+    if ((HUNT || LADDER) && (c.alt || []).some((a) => a === k || matthewTwin(a).includes(k))) pass = true;
     else if (!cls.members.has(k)) why = 'first hit is not the target (' + (f.hit.doc.ref || k) + ')';
     else if (!cls.recurring && !named && TIER(k) > cls.best) why = 'a reprint leads the original (' + (f.hit.doc.ref || k) + ')';
     // A heading's own text has no heading line: the heading is its title, on the card and atop the page (sr11, t405).
