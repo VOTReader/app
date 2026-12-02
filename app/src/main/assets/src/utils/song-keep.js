@@ -78,6 +78,8 @@ const _stoppedAt = new Map();
 const _failed = new Map();
 /** @type {Map<string, string>} a refusal, per asking surface */
 const _notes = new Map();
+/** @type {Map<string, string>} id → the surface that asked to keep it (web): a keep that fails says why there */
+const _askedBy = new Map();
 /** @type {{ id: string, url: string } | null} the one object URL alive */
 let _live = null;
 let _nativeHooked = false;
@@ -385,7 +387,10 @@ async function keep(ids, key = '') {
   if (!_kept.size) {
     try { const st = navigator.storage; if (st && typeof st.persist === 'function') void st.persist().catch(() => {}); } catch (_e) { /* best-effort */ }
   }
-  for (const s of todo) if (_queue.indexOf(s.id) < 0 && _active !== s.id) _queue.push(s.id);
+  for (const s of todo) {
+    if (key) _askedBy.set(s.id, key);
+    if (_queue.indexOf(s.id) < 0 && _active !== s.id) _queue.push(s.id);
+  }
   _say(key, '');
   void _pump();
   return { ok: true, text: '' };
@@ -508,6 +513,26 @@ function waiting() {
   return !!_queue.length && downloadsWait();
 }
 
+/**
+ * A keep that failed says why beside the button that asked (lw-data-10): the row went back to its Keep button with
+ * not a word. A full disk (the estimate let the keep start; the disk refused the put) also stops the songs still
+ * waiting: each would be fetched whole, megabytes at a time, only to be refused the same way.
+ * @param {string} id @param {string} why
+ */
+function _failNote(id, why) {
+  const key = _askedBy.get(id);
+  if (why === 'space') {
+    const left = _queue.splice(0);
+    const keys = new Set(key ? [key] : []);
+    for (const q of left) { const k = _askedBy.get(q); if (k) keys.add(k); _askedBy.delete(q); }
+    const n = 1 + left.length;
+    const text = 'Not enough room: ' + (n > 1 ? n + ' songs were' : 'the song was') + ' not kept. Free some space, then keep ' + (n > 1 ? 'them' : 'it') + ' again.';
+    for (const k of keys) _notes.set(k, text);
+  } else if (key && !_notes.has(key)) {
+    _notes.set(key, 'A song could not be kept. Keep it again to try once more.');
+  }
+}
+
 /** Keep the next waiting song (web), one at a time. */
 async function _pump() {
   if (_active || !_queue.length) return;
@@ -528,8 +553,14 @@ async function _pump() {
     if (_halted) { const st = _store(); if (st) { try { await st.delete(id); } catch (_e) { /* gone already */ } } }
     // Stopped for mobile data, not cancelled: it waits at the head of the queue for Wi-Fi.
     else if (_held && aborted) _queue.unshift(id);
-    if (!aborted) _failed.set(id, e && /** @type {any} */ (e).message ? String(/** @type {any} */ (e).message) : 'network');
+    if (!aborted) {
+      const why = e && /** @type {any} */ (e).message ? String(/** @type {any} */ (e).message) : 'network';
+      _failed.set(id, why);
+      _failNote(id, why);
+    }
   } finally {
+    // One waiting again at the head of the queue (Wi-Fi) still answers to the button that asked.
+    if (_queue.indexOf(id) < 0) _askedBy.delete(id);
     _active = null;
     _abort = null;
     _halted = false;
@@ -683,7 +714,7 @@ export const SongKeep = {
   /** Tests only. */
   _reset() {
     _listeners.clear();
-    _kept.clear(); _failed.clear(); _notes.clear(); _retried.clear(); _listed.clear(); _dropping.clear(); _redo.clear();
+    _kept.clear(); _failed.clear(); _notes.clear(); _askedBy.clear(); _retried.clear(); _listed.clear(); _dropping.clear(); _redo.clear();
     _queue = []; _active = null; _abort = null; _live = null; _held = false;
     if (_unhookGate) _unhookGate();
     _unhookGate = null;

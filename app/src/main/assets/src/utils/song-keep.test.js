@@ -652,6 +652,46 @@ describe('song-keep — the edges: sizes, refusals and bad input', () => {
     expect(store.map.has(A1)).toBe(false);
   });
 
+  // lw-data-10: the browser's estimate let the keep start (a real full disk, driven in headless Chrome: the estimate
+  // said 10 GB free), the disk refused the put, and the row went back to its Keep button with not a word. The rest of
+  // a batch was then fetched whole, song by song, only to be refused the same way.
+  it('a full disk refused mid-batch: the rest are not fetched, and the button that asked says why', async () => {
+    const e = new Error('full');
+    e.name = 'QuotaExceededError';
+    store.put = vi.fn(async () => { throw e; });
+    await SongKeep.keep([A1, A2, B1], 'song:fam-a');
+    await settled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(SongKeep.noteFor('song:fam-a')).toBe('Not enough room: 3 songs were not kept. Free some space, then keep them again.');
+    expect(SongKeep.statusOf(A1)).toBe('failed');
+    expect(SongKeep.statusOf(A2)).toBe('none');
+    expect(store.map.size).toBe(0);
+    // Room again: the next keep clears the note and keeps them.
+    store.put = vi.fn(async (rec) => { store.map.set(rec.id, rec); });
+    await SongKeep.keep([A1, A2, B1], 'song:fam-a');
+    expect(SongKeep.noteFor('song:fam-a')).toBe('');
+    await settled();
+    expect(SongKeep.keptIds().sort()).toEqual([A1, A2, B1].sort());
+  });
+
+  it('one song refused by a full disk: its button says so', async () => {
+    const e = new Error('full');
+    e.name = 'QuotaExceededError';
+    store.put = vi.fn(async () => { throw e; });
+    await SongKeep.keep([A1], 'song:a1');
+    await settled();
+    expect(SongKeep.noteFor('song:a1')).toBe('Not enough room: the song was not kept. Free some space, then keep it again.');
+  });
+
+  it('a keep that fails for another reason says so, and the batch goes on', async () => {
+    fetchMock.mockImplementationOnce(async () => ({ ok: false, arrayBuffer: async () => bytes(1000).buffer }));
+    await SongKeep.keep([A1, A2], 'song:fam-a');
+    await settled();
+    expect(SongKeep.statusOf(A1)).toBe('failed');
+    expect(SongKeep.isKept(A2)).toBe(true);
+    expect(SongKeep.noteFor('song:fam-a')).toBe('A song could not be kept. Keep it again to try once more.');
+  });
+
   it('a store that fails otherwise fails the keep and stores nothing', async () => {
     store.put = vi.fn(async () => { throw new Error('disk gone'); });
     await SongKeep.keep([A1]);

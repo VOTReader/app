@@ -2106,6 +2106,12 @@
       .songs-tool:disabled { opacity: 0.5; cursor: default; }
       .songs-set-tools .song-keep-line { padding: 0 2px; }
       .vot-large-text .songs-set-tools > .is-tile, .vot-large-text .songs-set-tools > .songs-tool { flex: 1 1 100%; }
+      /* lw-data-10: the Keep tile's own note (no room, a failed keep, no connection) is a line under the tiles, as Share's
+         is: inside the tile's column it ran six words deep and stretched Download and Share beside it. */
+      .songs-set-tools > .song-keep-action.is-tile { display: contents; }
+      .songs-set-tools > .song-keep-action.is-tile > .songs-tool { order: 0; flex: 1 1 0; }
+      .vot-large-text .songs-set-tools > .song-keep-action.is-tile > .songs-tool { flex: 1 1 100%; }
+      .songs-set-tools > .song-keep-action.is-tile > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
       .vot-large-text .songs-tool { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 2px 10px; min-height: var(--tap); padding: 10px 14px; text-align: left; }
       .vot-large-text .songs-tool svg { margin: 0; }
       /* See all: its two lists are a segmented control, the app's own (.ui-seg) */
