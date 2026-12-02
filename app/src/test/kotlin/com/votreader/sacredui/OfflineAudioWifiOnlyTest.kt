@@ -106,7 +106,12 @@ class OfflineAudioWifiOnlyTest {
         })
         s.setWifiOnly(true)
         s.enqueue(listOf(item()))
-        waitFor("the stop") { JSONObject(s.stateJson()).getBoolean("waiting") }
+        // "waiting" turns true the moment the gate closes, while the download is still the active one; the stop is
+        // over only when it is back in the queue. Waiting on the flag alone raced the worker (red on CI twice, 12-02).
+        waitFor("the stop") {
+            val now = JSONObject(s.stateJson())
+            now.getBoolean("waiting") && now.isNull("active") && now.getJSONArray("queued").length() > 0
+        }
         assertFalse(s.isSaved(url1))
         assertEquals(listOf("one-christmas-B.mp3.part".let { "audio-v1__$it" }), leftovers(), "its bytes kept for a resume (dl-d2)")
         val st = JSONObject(s.stateJson())
