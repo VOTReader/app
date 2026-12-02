@@ -420,6 +420,74 @@ export var JournalHelpers = (function() {
     return block.type;
   }
 
+  /* lw-data-3 (feature list #6): an entry as plain text, for its menu's Copy as text and Share. The title, the date
+     it was written, every block in order in the words a reader sees (marks stripped as in previewText), then the
+     passages and letters it cites. Text only: a photo or voice note is a label with its caption. */
+  function entryAsText(entry) {
+    if (!entry) return '';
+    var parts = [];
+    var title = plainInline(entry.title);
+    var when = longDate(entry.created || entry.updated);
+    if (title) parts.push(title + (when ? '\n' + when : ''));
+    else if (when) parts.push(when);
+    var refs = [];
+    var seen = {};
+    function cite(r) { r = String(r || '').trim(); if (r && !seen[r]) { seen[r] = true; refs.push(r); } }
+    var blocks = entry.blocks || [];
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (!b) continue;
+      var t = '';
+      switch (b.type) {
+        case 'p':
+        case 'h2':
+          t = plainInline(b.text);
+          break;
+        case 'quote':
+          t = plainInline(b.text);
+          if (t) t = '\u201c' + t + '\u201d' + (b.cite ? ' \u2014 ' + plainInline(b.cite) : '');
+          break;
+        case 'divider':
+          t = '* * *';
+          break;
+        case 'verse-block': {
+          var v = resolveVerseBlock(b.ref, b.text);
+          var words = String((v && v.text) || '').replace(/\s+/g, ' ').trim();
+          t = (b.ref || 'Scripture') + (words ? '\n\u201c' + words + '\u201d' : '');
+          cite(b.ref);
+          break;
+        }
+        case 'letter-card': {
+          var rl = resolveLetterCard(b.volKey, b.letterId, b.excerpt);
+          var body = rl && rl.body ? String(rl.body).replace(/\s+/g, ' ').trim() : '';
+          t = rl ? rl.title + (body ? '\n\u201c' + body + '\u201d' : '') : '[Letter]';
+          if (rl) cite(rl.title);
+          break;
+        }
+        case 'chapter-card': {
+          var rc = resolveChapterCard(b.bookId, b.chapter);
+          t = rc ? rc.title : '[Chapter]';
+          if (rc) cite(rc.title);
+          break;
+        }
+        case 'journal-excerpt': {
+          var ex = String(b.text || '').replace(/\s+/g, ' ').trim();
+          t = ex ? '\u201c' + ex + '\u201d' + (b.sourceJournalTitle ? ' \u2014 ' + b.sourceJournalTitle : '') : '';
+          break;
+        }
+        default:
+          t = describeBlock(b);
+      }
+      if (b.type === 'p' || b.type === 'h2' || b.type === 'quote') {
+        var m; var refRe = /\{\{ref:([^}]+)\}\}/g;
+        while ((m = refRe.exec(String(b.text || ''))) !== null) cite(m[1]);
+      }
+      if (t) parts.push(t);
+    }
+    if (refs.length) parts.push((refs.length === 1 ? 'Reference: ' : 'References: ') + refs.join('; '));
+    return parts.join('\n\n');
+  }
+
   /* Whether a block can be embedded into another journal as a standalone
      excerpt. Excludes structural pieces (dividers) and externally-resolved
      cards that have their own embed flow (Card / Excerpt buttons). */
@@ -631,6 +699,7 @@ export var JournalHelpers = (function() {
     shortDate: shortDate,
     shortTime: shortTime,
     longDate: longDate,
+    entryAsText: entryAsText,
     // Journal-to-journal block embed helpers
     getBlockFromEntry: getBlockFromEntry,
     describeBlock: describeBlock,

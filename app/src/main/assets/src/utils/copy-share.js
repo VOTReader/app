@@ -166,6 +166,21 @@ export function shareText(text) {
   );
 }
 
+/**
+ * lw-data-3: whether Share can reach a share sheet here: the Android app's (sh1) or the browser's Web Share API.
+ * Where neither exists shareText() can only copy, so a Share row that would copy is hidden instead.
+ * @returns {boolean}
+ */
+export function canShareText() {
+  try {
+    if (typeof PlatformBridge !== 'undefined' && !!PlatformBridge && PlatformBridge.isAndroid === true
+      && typeof PlatformBridge.shareText === 'function') return true;
+    return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  } catch (_e) {
+    return false;
+  }
+}
+
 /** What the reader calls each link (Settings > Sharing: "The website", "The app"). */
 export const LINK_NAME = { site: 'website', app: 'app' };
 const OTHER_LINK_TOAST = 'vot-toast-share-link';

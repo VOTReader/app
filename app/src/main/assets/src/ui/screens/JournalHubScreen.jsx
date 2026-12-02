@@ -7,10 +7,24 @@ import { foldLower } from '../../utils/fold-accents.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { Segmented, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine } from '../components/LibraryList.jsx';
+import { copyNow, shareText, canShareText } from '../../utils/copy-share.js';
 
 /* The entry menu (mock v2 l-jmenu) and the three-step delete kept as one sheet with a step bar (l-jdel). Owner call
    2026-07-28: the triple confirm alone gates an entry delete; the type-DELETE ritual is reserved for the Settings
    erase-all wipe. `startStep` 1 opens straight on Delete's first step (the viewer's Delete). */
+/** lw-data-3: say how a Copy as text or Share went (a Share the phone took is its own feedback). @param {string} r */
+function sayCopyShare(r) {
+  var show = /** @type {any} */ (globalThis).showToast;
+  var text = r === 'copied' ? 'Copied' : r === 'copied-instead' ? 'Copied. Paste it where you want to share it.'
+    : r === 'failed' ? 'Could not copy' : r === 'share-failed' ? 'Could not share' : '';
+  if (text && typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: text });
+}
+
+/** The entry as text (title, date, body, the passages it cites): JournalHelpers.entryAsText. @param {any} entry */
+function entryText(entry) {
+  return typeof JournalHelpers !== 'undefined' && JournalHelpers.entryAsText ? JournalHelpers.entryAsText(entry) : '';
+}
+
 const DELETE_STEPS = [
   null,
   { ask: 'Delete this entry?', go: 'Continue' },
@@ -30,6 +44,10 @@ export function JournalCardMenu(props) {
   var actions = [
     !props.hideOpen ? { id: 'open', icon: 'book', label: 'Open', onSelect: function() { props.onOpen(); } } : null,
     { id: 'edit', icon: 'pen', label: 'Edit', onSelect: function() { props.onEdit(); } },
+    { id: 'copy', icon: 'copy', label: 'Copy as text', onSelect: function() { copyNow(entryText(entry)).then(sayCopyShare); } },
+    canShareText() ? { id: 'share', icon: 'share', label: 'Share', onSelect: function() {
+      shareText(entryText(entry)).then(function(r) { if (r === 'failed') sayCopyShare('share-failed'); else sayCopyShare(r); });
+    } } : null,
     { id: 'pin', icon: 'pin', label: entry.pinned ? 'Unpin' : 'Pin to the top', onSelect: function() { props.onTogglePin(); } },
     { id: 'del', icon: 'trash', label: 'Delete entry', danger: true, keepOpen: true, onSelect: function() { setStep(1); } },
   ].filter(Boolean);

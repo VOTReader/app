@@ -324,3 +324,25 @@ describe('shareCanvasImage (the Answers share card, AOGCG O6)', () => {
     expect(await shareCanvasImage(c, 'answer-card.png')).toBe('failed');
   });
 });
+/* lw-data-3: a journal entry's Share row shows only where a share sheet exists (the app's or the browser's). */
+describe('canShareText', () => {
+  afterEach(() => { delete /** @type {any} */ (globalThis).PlatformBridge; });
+  it('false on a page with neither the Web Share API nor the app bridge', async () => {
+    const { canShareText } = await import('./copy-share.js');
+    delete /** @type {any} */ (navigator).share;
+    expect(canShareText()).toBe(false);
+  });
+  it('true with the Web Share API', async () => {
+    const { canShareText } = await import('./copy-share.js');
+    setShare(() => Promise.resolve());
+    expect(canShareText()).toBe(true);
+  });
+  it("true in the Android app, whose WebView has no navigator.share (sh1's bridge)", async () => {
+    const { canShareText } = await import('./copy-share.js');
+    delete /** @type {any} */ (navigator).share;
+    /** @type {any} */ (globalThis).PlatformBridge = { isAndroid: true, shareText: () => true };
+    expect(canShareText()).toBe(true);
+    /** @type {any} */ (globalThis).PlatformBridge = { isAndroid: false, shareText: () => true };
+    expect(canShareText()).toBe(false);
+  });
+});

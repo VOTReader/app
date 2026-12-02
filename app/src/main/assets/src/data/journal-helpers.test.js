@@ -147,3 +147,41 @@ describe('resolveNotebookCard — the unfiled bucket', () => {
     expect(JournalHelpers.resolveNotebookCard('uncategorized')).toEqual({ title: 'Not in a notebook', eyebrow: 'Notebook', deleted: false });
   });
 });
+
+/* lw-data-3 (feature list #6): Copy as text and Share on an entry's menu send this text. Seeded entry only. */
+describe('entryAsText', () => {
+  afterEach(() => { delete g.resolveVerseText; });
+  it('title, date, every block in order in plain words, then the passages it cites', () => {
+    g.resolveVerseText = (/** @type {string} */ ref) => (ref === 'Psalm 23:1' ? 'The LORD is my shepherd; I shall not want.' : '');
+    const entry = {
+      id: 'e1', title: 'A **quiet** morning', created: new Date(2026, 6, 12, 9, 30).getTime(), updated: new Date(2026, 6, 14).getTime(),
+      tags: [], notebookIds: [], pinned: false, mood: null,
+      blocks: [
+        { id: 'b1', type: 'p', text: 'Read {{ref:John 3:16}} and _thought_ about it.' },
+        { id: 'b2', type: 'h2', text: 'What stayed with me' },
+        { id: 'b3', type: 'quote', text: 'Be still', cite: 'a friend' },
+        { id: 'b4', type: 'verse-block', ref: 'Psalm 23:1' },
+        { id: 'b5', type: 'divider' },
+        { id: 'b6', type: 'image', mediaId: 'm1', caption: 'the lake' },
+        { id: 'b7', type: 'audio', mediaId: 'm2', duration: 65 },
+        { id: 'b8', type: 'p', text: '   ' },
+      ],
+    };
+    expect(JournalHelpers.entryAsText(entry)).toBe([
+      'A quiet morning\nJuly 12, 2026',
+      'Read John 3:16 and thought about it.',
+      'What stayed with me',
+      '\u201cBe still\u201d \u2014 a friend',
+      'Psalm 23:1\n\u201cThe LORD is my shepherd; I shall not want.\u201d',
+      '* * *',
+      '[Photo] \u2014 the lake',
+      '[Voice note \u00b7 1:05]',
+      'References: John 3:16; Psalm 23:1',
+    ].join('\n\n'));
+  });
+  it('no title: the date leads; no reference: no References line; nothing for no entry', () => {
+    const entry = { id: 'e2', title: '', created: new Date(2026, 0, 3).getTime(), blocks: [{ id: 'b', type: 'p', text: 'Just a line.' }] };
+    expect(JournalHelpers.entryAsText(entry)).toBe('January 3, 2026\n\nJust a line.');
+    expect(JournalHelpers.entryAsText(null)).toBe('');
+  });
+});
