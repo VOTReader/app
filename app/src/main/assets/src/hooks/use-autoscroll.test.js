@@ -1553,6 +1553,21 @@ describe('useAutoScroll hook', () => {
     missing.hook.unmount();
   });
 
+  it('audio2-1: with the bridge holder, the run takes and drops its own hold and never writes the setting', () => {
+    const setKeepScreenOn = vi.fn();
+    const holdScreenOn = vi.fn();
+    vi.stubGlobal('PlatformBridge', { setKeepScreenOn, holdScreenOn });
+    const el = makeScrollEl();
+    const { hook } = mountHook(el, baseOpts({ keepScreenOnPref: false }));
+    act(() => { hook.result.current.start(); });
+    expect(holdScreenOn).toHaveBeenLastCalledWith(true);
+    act(() => { hook.result.current.stop(); });
+    timers(1000);
+    expect(holdScreenOn).toHaveBeenLastCalledWith(false);
+    expect(setKeepScreenOn).not.toHaveBeenCalled();
+    hook.unmount();
+  });
+
   it('keep-screen-on follows the run and re-asserts the saved preference on release', () => {
     const setKeepScreenOn = vi.fn();
     vi.stubGlobal('PlatformBridge', { setKeepScreenOn });

@@ -81,7 +81,7 @@ import { DiagnosticLog } from './diagnostic-log.js';
  */
 
 /**
- * @typedef {PlatformBridgeShape & { isAndroid: boolean }} PlatformBridgeExport
+ * @typedef {PlatformBridgeShape & { isAndroid: boolean, holdScreenOn: (on: boolean) => void }} PlatformBridgeExport
  */
 
 // ── Detection ── only place this expression appears in the codebase ───
@@ -941,3 +941,17 @@ const webImpl = {
  */
 export const PlatformBridge = /** @type {PlatformBridgeExport} */ (isAndroid ? androidImpl : webImpl);
 PlatformBridge.isAndroid = isAndroid;
+
+// ── The screen-on holder (audio2-1) ──────────────────────────────────────
+// Two writers want the screen on: the reader's "Keep screen on" setting (useSettings) and a running autoscroll
+// (use-autoscroll). They shared one flag, so the last write won: with the setting off, the settings effect wrote
+// false mid-run (a speed tap re-ran it) and the phone locked under a running autoscroll. Each writer now owns its
+// own hold and the platform gets `setting OR autoscroll`, on Android (the window flag) and on the web (the Wake
+// Lock, which the web impl takes again each time the page is shown).
+const _applyKeepScreenOn = PlatformBridge.setKeepScreenOn;
+const _screenOnHolds = { setting: false, autoscroll: false };
+const _applyScreenOnHolds = () => _applyKeepScreenOn(_screenOnHolds.setting || _screenOnHolds.autoscroll);
+/** The reader's setting. */
+PlatformBridge.setKeepScreenOn = (enabled) => { _screenOnHolds.setting = !!enabled; _applyScreenOnHolds(); };
+/** A running autoscroll's hold, independent of the setting. */
+PlatformBridge.holdScreenOn = (on) => { _screenOnHolds.autoscroll = !!on; _applyScreenOnHolds(); };

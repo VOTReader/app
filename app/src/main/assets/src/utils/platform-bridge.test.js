@@ -58,6 +58,7 @@ const METHODS = [
   'setImmersiveMode',
   'haptic',
   'isAndroid',
+  'holdScreenOn',   // audio2-1: the screen-on holder, JS-side only (not an AppInterface method)
 ];
 
 /**
@@ -135,7 +136,7 @@ describe('PlatformBridge — Android impl (passthrough)', () => {
     delete (/** @type {any} */ (globalThis.window).AndroidBridge);
   });
 
-  it('exposes exactly the 37 expected keys', () => {
+  it('exposes exactly the 38 expected keys', () => {
     const actual = Object.keys(bridge).sort();
     const expected = [...METHODS].sort();
     expect(actual).toEqual(expected);
@@ -221,6 +222,40 @@ describe('PlatformBridge — Android impl (passthrough)', () => {
 // Web impl: window.AndroidBridge absent → placeholders
 // ─────────────────────────────────────────────────────────────────────
 
+describe('PlatformBridge — the screen-on holder (audio2-1)', () => {
+  /** @type {Record<string, any>} */ let mockAB;
+  /** @type {any} */ let bridge;
+  beforeEach(async () => {
+    mockAB = mockAndroidBridge();
+    /** @type {any} */ (globalThis).window = globalThis.window || /** @type {any} */ ({});
+    /** @type {any} */ (globalThis.window).AndroidBridge = mockAB;
+    bridge = await importBridge();
+  });
+  afterEach(() => { delete (/** @type {any} */ (globalThis.window).AndroidBridge); });
+
+  it('setting off + autoscroll running: a settings re-write (a speed tap) keeps the screen on', () => {
+    bridge.setKeepScreenOn(false);                 // the reader's setting at boot
+    bridge.holdScreenOn(true);                     // autoscroll starts
+    expect(mockAB.setKeepScreenOn).toHaveBeenLastCalledWith(true);
+    bridge.setKeepScreenOn(false);                 // the settings effect runs again mid-run
+    expect(mockAB.setKeepScreenOn).toHaveBeenLastCalledWith(true);   // pre-fix: false, and the phone locked
+    bridge.holdScreenOn(false);                    // autoscroll stops
+    expect(mockAB.setKeepScreenOn).toHaveBeenLastCalledWith(false);
+  });
+
+  it('setting on: autoscroll stopping does not turn it off; turning the setting off mid-run does not either', () => {
+    bridge.setKeepScreenOn(true);
+    bridge.holdScreenOn(true);
+    bridge.holdScreenOn(false);
+    expect(mockAB.setKeepScreenOn).toHaveBeenLastCalledWith(true);
+    bridge.holdScreenOn(true);
+    bridge.setKeepScreenOn(false);                 // pref turned off in Settings while a run goes on
+    expect(mockAB.setKeepScreenOn).toHaveBeenLastCalledWith(true);
+    bridge.holdScreenOn(false);
+    expect(mockAB.setKeepScreenOn).toHaveBeenLastCalledWith(false);
+  });
+});
+
 describe('PlatformBridge — Web impl (placeholders)', () => {
   /** @type {any} */
   let bridge;
@@ -238,7 +273,7 @@ describe('PlatformBridge — Web impl (placeholders)', () => {
     warnSpy.mockRestore();
   });
 
-  it('exposes the same 35 keys as Android impl (uniform shape)', () => {
+  it('exposes the same 38 keys as Android impl (uniform shape)', () => {
     const actual = Object.keys(bridge).sort();
     const expected = [...METHODS].sort();
     expect(actual).toEqual(expected);

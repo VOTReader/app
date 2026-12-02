@@ -823,7 +823,10 @@ export function useAutoScroll(scrollRef, opts) {
         && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       setKeepScreenOn: (on) => {
         try {
-          if (typeof PlatformBridge === 'undefined' || !PlatformBridge.setKeepScreenOn) return;
+          if (typeof PlatformBridge === 'undefined') return;
+          // audio2-1: the bridge's holder ORs this hold with the reader's setting, so neither can drop the other.
+          if (typeof PlatformBridge.holdScreenOn === 'function') { PlatformBridge.holdScreenOn(!!on); return; }
+          if (!PlatformBridge.setKeepScreenOn) return;
           // Releasing must not clobber the user's own global preference —
           // MainViewModel defaults keepScreenOnEnabled true and MainActivity
           // re-applies it on resume, so we re-assert that value rather than
