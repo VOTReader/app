@@ -218,7 +218,7 @@ function occurrences(text, terms, marks = false, cap = 400) {
     }
     if (!n) unmet.push(t);
   }
-  const joined = unmet.length && APOSTROPHE.test(lower) ? joinedNames(lower) : null;
+  const joined = unmet.length && (APOSTROPHE.test(lower) || DIGIT_GROUPED.test(lower)) ? joinedNames(lower) : null;
   if (joined) {
     for (const t of unmet) {
       const f = /** @type {{ fam: string, primary: boolean }} */ (fams.get(t));
@@ -243,6 +243,14 @@ function occurrences(text, terms, marks = false, cap = 400) {
    top. A term the text holds nowhere as written is looked for with those apostrophes out, as the tokenizer reads them:
    a clitic after one (a possessive's "s", "t", "ll", "re", "ve", "d", "m") stays apart. */
 const APOSTROPHE = /['’‘ʼ]/;
+/* A NUMBER WRITTEN WITH ITS THOUSANDS COMMAS IS ONE WORD HERE TOO (search W2, the ladder's UX walk, 2026-12-02). The index
+   reads "144,000" as 144000, so "144000" and "144,000" found their texts, and the card marked nothing and the landing met
+   no "144000": the comma between a digit and three more is taken out of the view the marks read, as the apostrophes are. */
+const DIGIT_GROUP = /\d(,)(?=\d{3}(?!\d))/g;
+/** Whether text holds a number written with thousands commas. */
+const DIGIT_GROUPED = /\d,\d{3}(?!\d)/;
+/** A number's thousands commas out ("144,000": 144000). @param {string} s */
+const ungroup = (s) => s.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
 const INNER_APOSTROPHE = /(?<=[a-z])['’‘ʼ]([a-z]+)(?![a-z0-9])/g;
 const CLITICS = new Set(['s', 't', 'll', 're', 've', 'd', 'm']);
 /**
@@ -255,7 +263,11 @@ function joinedNames(lower) {
   /** @type {number[]} */ const cut = [];
   INNER_APOSTROPHE.lastIndex = 0;
   for (let m = INNER_APOSTROPHE.exec(lower); m; m = INNER_APOSTROPHE.exec(lower)) if (!CLITICS.has(m[1])) cut.push(m.index);
+  // ...and a number's thousands commas, as the tokenizer joins them: "144,000" is the word 144000 (search W2, 2026-12-02)
+  DIGIT_GROUP.lastIndex = 0;
+  for (let m = DIGIT_GROUP.exec(lower); m; m = DIGIT_GROUP.exec(lower)) cut.push(m.index + 1);
   if (!cut.length) return null;
+  cut.sort((a, b) => a - b);
   let view = '';
   let from = 0;
   for (const c of cut) { view += lower.slice(from, c); from = c + 1; }
@@ -705,7 +717,7 @@ function exactOf(own) {
   const slipped = (/** @type {string} */ b, /** @type {string} */ w) => w.length >= SLIP_MIN && /^[a-z]+$/.test(w)
     && damerau(b, w, 1) <= 1 && wordForms(w).indexOf(b) < 0;
   return (hit) => {
-    const b = bare(hit);
+    const b = bare(ungroup(hit));
     return words.some((w) => b.startsWith(w)) || twins.has(norm(b)) || words.some((w) => slipped(b, w));
   };
 }
@@ -748,7 +760,9 @@ function foldedSpans(text, terms, typed) {
   }
   if (!tokens.length) return [{ text, hit: false }];
   // a phrase's words may wrap or sit two spaces apart in the text
-  const escape = (/** @type {string} */ t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  // a number may be written with its thousands commas ("144000" marks "144,000")
+  const escape = (/** @type {string} */ t) => (/^\d{4,}$/.test(t) ? t.replace(/\B(?=(?:\d{3})+$)/g, ',?')
+    : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'));
   const longerFirst = (/** @type {string} */ a, /** @type {string} */ b) => b.length - a.length;
   // a hit starts a word and runs to its end: "love" marks "loves" whole, never "Be-love-d";
   // a short word or a stop word marks only itself ("ye", never "Yet"; "who", never "whom")
@@ -768,7 +782,7 @@ function foldedSpans(text, terms, typed) {
   const fams = familiesOf(terms);
   const own = typedOwn(typed && typed.length ? typed : terms);
   const tokOf = (/** @type {string} */ s) => {
-    const l = s.toLowerCase();
+    const l = ungroup(s.toLowerCase());
     const t = byLen.find((x) => l.startsWith(x)) || l;
     if (own.has(t)) return t;
     const f = fams.get(t);
