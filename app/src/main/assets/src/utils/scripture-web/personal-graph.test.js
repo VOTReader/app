@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   VOT_TYPES, baseKey, buildVotRail, placeEndpoint, buildPersonalGraph,
-  buildCuratedUnderlay, linkIndexById, unplacedReason,
+  buildCuratedUnderlay, linkIndexById, unplacedReason, underlayKey, underlayIndexByKey,
   RAIL_SLOTS, railUnit, railPosition, railSpan,
 } from './personal-graph.js';
 
@@ -443,5 +443,130 @@ describe('w3 counts: a record is drawn and counted once', () => {
     expect(linkIndexById(after, 'c')).toBe(1);
     expect(linkIndexById(after, 'a')).toBe(-1);
     expect(linkIndexById(null, 'a')).toBe(-1);
+  });
+});
+
+/* ── tests-9 item 1: the uncovered branches (claim-time inventory, 48 paths) ── */
+describe('tests-9 item 1: rail edges, scope fallbacks, and key lookups', () => {
+  it('buildVotRail tolerates a null corpus and a collection with no items', () => {
+    expect(buildVotRail(null).total).toBe(0);
+    expect(buildVotRail(/** @type {any} */ (undefined)).total).toBe(0);
+    const r = buildVotRail(/** @type {any} */ ([{ volKey: 'x', label: 'X' }]));
+    expect(r.total).toBe(0);
+    expect(r.segments).toEqual([{ volKey: 'x', label: 'X', short: 'X', start: 0, count: 0, u0: 0, uw: 0 }]);
+  });
+
+  it('buildVotRail keeps the first writer for a repeated label, and carries tiny/group', () => {
+    const r = buildVotRail([
+      { volKey: 'one', label: 'Volume One', tiny: 'V1', group: 'volumes', items: [{ id: 'a', title: 'A' }] },
+      { volKey: 'two', label: 'Volume One', items: [{ id: 'b', title: 'B' }] },
+    ]);
+    expect(r.labels.get('Volume One')).toBe('one');
+    expect(r.segments[0].tiny).toBe('V1');
+    expect(r.segments[0].group).toBe('volumes');
+    expect(r.segments[1].tiny).toBeUndefined();
+    expect(r.segments[1].group).toBeUndefined();
+  });
+
+  it('buildVotRail skips items with no id and falls back to the id for a missing title', () => {
+    const r = buildVotRail([{ volKey: 'one', label: 'Volume One', items: /** @type {any} */ ([null, { id: 'a' }, { title: 'No id' }, { id: 'b', title: 'B' }]) }]);
+    expect(r.total).toBe(2);
+    expect(r.segments[0].count).toBe(2);
+    expect(r.nodes).toEqual([
+      { volKey: 'one', id: 'a', title: 'a' },
+      { volKey: 'one', id: 'b', title: 'B' },
+    ]);
+  });
+
+  it('railSpan is 0 for no rail and for a rail with no span and no letters', () => {
+    expect(railSpan(null)).toBe(0);
+    expect(railSpan(undefined)).toBe(0);
+    expect(railSpan({ total: 0, span: 0, segments: [] })).toBe(0);
+    expect(railSpan({ total: 3 })).toBe(3);
+  });
+
+  it('a rail with slots but no usable segments is one unit a letter', () => {
+    expect(railUnit({ total: 5, span: 5 }, 2.5)).toBe(2.5);
+    expect(railUnit({ total: 0, span: 2, segments: [{ start: 0, count: 0 }] }, 1)).toBe(1);
+    expect(railPosition({ total: 0, span: 2, segments: [{ start: 0, count: 0 }] }, 3)).toBe(3);
+    expect(railPosition({ total: 5, span: 5 }, 2.5)).toBe(2.5);
+  });
+
+  it('scopeOf falls through when a label maps to an empty volKey, and when the rail carries no labels', () => {
+    const emptyKeyRail = buildVotRail([{ volKey: '', label: 'Nameless', items: [{ id: 'a', title: 'A' }] }]);
+    // labels.get('Nameless') is '' -> scope null -> the bare id answers
+    expect(placeEndpoint({ type: 'letter', key: 'letter:a:0', letterId: 'a', collection: 'Nameless' }, { verseIdOf, votRail: emptyKeyRail })).toMatchObject({ rail: 'vot', pos: 0 });
+    // a hand-built rail without a labels map: the collection name cannot scope
+    const bare = /** @type {any} */ ({ total: 1, segments: [{ start: 0, count: 1 }], index: new Map([['a', 0]]) });
+    expect(placeEndpoint({ type: 'letter', key: 'letter:a:0', letterId: 'a', collection: 'Nameless' }, { verseIdOf, votRail: bare })).toMatchObject({ rail: 'vot', pos: 0 });
+  });
+
+  it('a bible key with no chapter at all places nowhere', () => {
+    expect(placeEndpoint({ type: 'bible', key: 'bible:beta' }, ctx)).toBeNull();
+    expect(placeEndpoint({ type: 'bible', key: 'bible:alpha' }, ctx)).toBeNull();
+  });
+
+  it('a fused "<book>-<chapter>" bookId splits for books other than Matthew', () => {
+    expect(placeEndpoint({ type: 'bible', bookId: 'beta-2', verse: 3 }, ctx)).toMatchObject({ rail: 'bible', pos: 32 });
+  });
+
+  it('a Volumes endpoint with no rail, or only its key, or no id at all', () => {
+    expect(placeEndpoint({ type: 'letter', letterId: 'duty' }, { verseIdOf })).toBeNull();
+    expect(placeEndpoint({ type: 'letter', key: 'letter:duty:0' }, ctx)).toMatchObject({ rail: 'vot', pos: 1 });
+    expect(placeEndpoint({ type: 'letter' }, ctx)).toBeNull();
+    expect(placeEndpoint({ type: 'letter', key: '' }, ctx)).toBeNull();
+  });
+
+  it('unplacedReason names no id at all unknown, and tolerates a rail without segments', () => {
+    expect(unplacedReason({ type: 'letter' }, ctx)).toBe('unknown');
+    expect(unplacedReason({ type: 'letter', letterId: 'x' }, { verseIdOf, votRail: /** @type {any} */ ({ total: 1 }) })).toBe('unknown');
+  });
+
+  it('linkIndexById falls back to scanning records when there is no byId map', () => {
+    expect(linkIndexById({ records: [{ id: 'a' }, { id: 'b' }] }, 'b')).toBe(1);
+    expect(linkIndexById({ records: [{ id: 'a' }] }, 'z')).toBe(-1);
+    expect(linkIndexById({}, 'a')).toBe(-1);
+    expect(linkIndexById({ records: [null, { id: 'b' }] }, 'b')).toBe(1);
+  });
+
+  it('underlayKey is empty for an edge naming no passage, and scopes by study when there is no volKey', () => {
+    expect(underlayKey({ v: 1 })).toBe('');
+    expect(underlayKey(null)).toBe('');
+    expect(underlayKey({ v: 3, studyId: 'lamb-of-god', chapterId: 'lamb-of-god-ch3' })).toBe('3@study-lamb-of-god:lamb-of-god-ch3');
+    expect(underlayKey({ v: 2, letterId: 'duty' })).toBe('2@duty');
+    expect(underlayKey({ v: 5, volKey: 'one', letterId: 'duty' })).toBe('5@one:duty');
+  });
+
+  it('underlayIndexByKey answers -1 for a missing underlay, key, or entry', () => {
+    const u = buildCuratedUnderlay([{ v: 5, kind: 'footnote', volKey: 'one', letterId: 'duty' }], ctx);
+    expect(u.count).toBe(1);
+    expect(underlayIndexByKey(u, '5@one:duty')).toBe(0);
+    expect(underlayIndexByKey(u, '9@one:gone')).toBe(-1);
+    expect(underlayIndexByKey(null, '5@one:duty')).toBe(-1);
+    expect(underlayIndexByKey({}, '5@one:duty')).toBe(-1);
+    expect(underlayIndexByKey(u, '')).toBe(-1);
+    expect(underlayIndexByKey(u, null)).toBe(-1);
+  });
+
+  it('buildCuratedUnderlay skips negative, missing, and null edges, and takes the bare id when an edge names no scope', () => {
+    const u = buildCuratedUnderlay([
+      { v: -1, kind: 'footnote', volKey: 'one', letterId: 'duty' },
+      null,
+      /** @type {any} */ ({ kind: 'footnote', volKey: 'one', letterId: 'duty' }),
+      { v: 5, kind: 'footnote', letterId: 'duty' },
+    ], ctx);
+    expect(u.count).toBe(1);
+    expect(Array.from(u.versePos)).toEqual([5]);
+    expect(Array.from(u.votPos)).toEqual([1]);
+  });
+
+  it('a duplicate pair under a different key still folds, and the new key finds the row', () => {
+    const u = buildCuratedUnderlay([
+      { v: 5, kind: 'footnote', volKey: 'one', letterId: 'duty' },
+      { v: 5, kind: 'footnote', letterId: 'duty' },
+    ], ctx);
+    expect(u.count).toBe(1);
+    expect(underlayIndexByKey(u, '5@duty')).toBe(0);
+    expect(underlayIndexByKey(u, '5@one:duty')).toBe(0);
   });
 });
