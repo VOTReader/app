@@ -88,38 +88,29 @@ own bridges — this section mirrors them for greppability.
 
 ---
 
-## 2. The `__closeSheet` stack (single bridge, ~13 callsites)
+## 2. Sheets and Android Back: the modal registry (no window slot)
 
-`__closeSheet` is a generic "the topmost sheet should close itself"
-hook for Android back navigation. EVERY sheet/picker that mounts a
-backdrop pushes its closer onto the stack (`prev = window.__closeSheet;
-window.__closeSheet = myCloser;`) and restores on unmount (`window.__closeSheet
-= prev || null`). Used by `use-android-back.js` to dismiss the
-top sheet on a hardware-back press.
+Retired 2026-12-02 (hooks-1): the `window.__closeSheet` slot, where each
+sheet saved the previous closer and put its own. Every sheet that used it
+was already in the modal registry (`hooks/use-modal-registry.js`), either
+by its own `useModalRegistry` call (PlayerSheet, SelectSheet, ActionSheet,
+ChoiceSheet, the scripture sheets in ChapterView / LetterView /
+WtlbEntryView) or through its host (`AppShellSheets.jsx`: LinkSidebar,
+LinkPicker, VersePickerScreen, LetterExcerptPickerScreen,
+BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 
-- **Stackers (push on mount, pop on unmount):**
-  - `ui/sheets/VersePickerScreen.jsx`
-  - `ui/sheets/TabActionSheet.jsx`
-  - `ui/sheets/LinkSidebar.jsx`
-  - `ui/sheets/LinkPicker.jsx`
-  - `ui/sheets/BookmarkCreateSheet.jsx`
-  - `ui/sheets/LetterExcerptPickerScreen.jsx`
-  - `ui/screens/ChapterView.jsx` (scripture sheet)
-  - `ui/screens/LetterView.jsx` (scripture sheet)
-  - `ui/screens/WtlbEntryView.jsx` (scripture sheet)
-  - `ui/components/SelectField.jsx:12-13` (dropdown sheet)
-- **Consumer:** `src/hooks/use-android-back.js:13,95,130` — invokes the topmost closer, then nulls it.
-
-**Discipline note:** the stack only works if every sheet uses the
-save/restore pattern. A sheet that does `window.__closeSheet = fn`
-without saving `prev` first will lose any sheet behind it. Greppable
-guard: `prev = window.__closeSheet` must appear in every sheet's
-setup effect.
+- **Consumer:** `src/hooks/use-android-back.js` dismisses
+  `modalRegistry.peek()` (the topmost open modal) and consumes the press;
+  the web Escape dispatcher reads the same registry.
+- **Why no window slot:** there is one registry, in bundle-b, handed to
+  bundle-d as a global by `stores/_entry-b.js` (`modalRegistry`,
+  `useModalRegistry`), so Back needs no per-sheet `window` handler. A new sheet registers with `useModalRegistry({ id,
+  dismiss, active })`; nothing writes a back slot.
 
 ### `__screenBack` (screen-internal back interceptor)
 - **Setter:** `ui/screens/NotesIndexScreen.jsx` — registered in a `useEffect` ONLY while drilled into a notebook (`window.__screenBack = fn`; cleanup `if (window.__screenBack === fn) window.__screenBack = null`).
 - **Consumer:** `src/hooks/use-android-back.js` — called right after the sheet / tabs-overlay checks and BEFORE per-screen routing; returns `"true"`-path when it consumed the press, so an internal navigation level (e.g. a drilled notebook → Notebooks list) is unwound before Back leaves the screen instead of skipping out to the parent.
-- **Why a window slot:** the back router lives in bundle-b and the screen state in bundle-d; bundles don't share module state, so the interceptor rides on `window` exactly like `__closeSheet`.
+- **Why a window slot:** the back router lives in bundle-b and the screen state in bundle-d; bundles don't share module state, so the interceptor rides on `window`, like `handleAndroidBack`.
 
 ---
 

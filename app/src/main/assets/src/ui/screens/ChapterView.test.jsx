@@ -255,15 +255,14 @@ describe('ChapterView — the scripture sheet is dismissible by every route', ()
     expect(sheet().active).toBe(false);
   });
 
-  it('claims window.__closeSheet only while a ref is open, and restores the prior owner', () => {
+  it('writes no window back slot: Back reaches the sheet only through the registry (hooks-1)', () => {
     const previousOwner = () => {};
     window.__closeSheet = previousOwner;
     renderCh({ showStudy: true });
-    expect(window.__closeSheet).toBe(previousOwner);   // nothing open yet
     act(() => { globalThis.__panelProps.onScriptureClick('John 3:16'); });
-    expect(window.__closeSheet).not.toBe(previousOwner);
-    act(() => { window.__closeSheet(); });             // the hardware/back close
+    expect(sheetProps.activeRef).toBe('John 3:16');
     expect(window.__closeSheet).toBe(previousOwner);
+    delete window.__closeSheet;
   });
 
   it('closes the sheet BEFORE navigating away on "Go to Scripture"', () => {

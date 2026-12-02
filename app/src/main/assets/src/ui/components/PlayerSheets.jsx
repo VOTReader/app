@@ -49,12 +49,6 @@ function countdown(seconds) {
 export function PlayerSheet({ id, title, sub, aside, onClose, className = '', children }) {
   useModalRegistry({ id, dismiss: onClose, active: true });
   const trapRef = useFocusTrap(true);
-  // The tour and Android Back close the sheet on top through this bridge; the player hands it back on close.
-  React.useEffect(() => {
-    const prev = window.__closeSheet;
-    window.__closeSheet = onClose;
-    return () => { window.__closeSheet = prev || null; };
-  }, [onClose]);
   if (typeof document === 'undefined') return null;
   return ReactDOM.createPortal(
     <>

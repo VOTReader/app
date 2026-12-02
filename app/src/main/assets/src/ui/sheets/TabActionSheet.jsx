@@ -13,16 +13,6 @@ export function TabActionSheet({ idx, total, tabs = null, tab, onCloseOthers, on
   // [7] rename-in-place: null = closed; a string = the draft title being
   // edited (pre-filled with the current custom title, if any).
   const [renaming, setRenaming] = React.useState(/** @type {string | null} */ (null));
-  // Hook must run on every render (rules-of-hooks) — early-return moved AFTER
-  // the effect. The idx==null guard inside the effect makes it a no-op when
-  // the sheet isn't shown; the cleanup still fires correctly when idx
-  // transitions from non-null → null.
-  React.useEffect(() => {
-    if (idx == null) return;
-    const prev = window.__closeSheet;
-    window.__closeSheet = onDismiss;
-    return () => {window.__closeSheet = prev || null;};
-  }, [idx, onDismiss]);
   // A fresh open (different tab) starts on the plain options, never mid-confirm.
   React.useEffect(() => { setConfirming(null); setRenaming(null); }, [idx]);
   // [13] focus trap — Tab stays inside the sheet while it's open (Escape

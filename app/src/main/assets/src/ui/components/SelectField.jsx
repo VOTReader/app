@@ -72,13 +72,6 @@ export function SelectSheet({ id, open, onClose, eyebrow, title, value, options,
   useModalRegistry({ id: sheetId, dismiss: onClose, active: open });
   const trapRef = useFocusTrap(open);
 
-  React.useEffect(() => {
-    if (!open) return;
-    const prev = window.__closeSheet;
-    window.__closeSheet = onClose;
-    return () => { window.__closeSheet = prev || null; };
-  }, [open, onClose]);
-
   if (!open) return null;
   // s15.4: one radio group. Arrows, Home and End move between the options; Enter or Space picks, as the click always
   // has. Every option stays in the Tab order: a roving tabindex would let Tab leave the sheet, since the focus trap
@@ -176,12 +169,6 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
   const subId = `action-sheet-sub-${ownId}`;
   useModalRegistry({ id: sheetId, dismiss: onClose, active: open });
   const trapRef = useFocusTrap(open);
-  React.useEffect(() => {
-    if (!open) return;
-    const prev = window.__closeSheet;
-    window.__closeSheet = onClose;
-    return () => { window.__closeSheet = prev || null; };
-  }, [open, onClose]);
   if (!open) return null;
   const sheet = (
     <>

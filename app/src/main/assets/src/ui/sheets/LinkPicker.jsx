@@ -138,12 +138,6 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   }, []);
 
   // Android back button closes the picker (same save/restore pattern as every
-  // other overlay in the app — picks up the previous closer on unmount).
-  React.useEffect(() => {
-    const prev = window.__closeSheet;
-    window.__closeSheet = onClose;
-    return () => { window.__closeSheet = prev || null; };
-  }, [onClose]);
 
   // Compute nav-index search results (or empty when input is empty)
   const results = React.useMemo(() => {

@@ -341,13 +341,6 @@ export function LetterView(props) {
     setScripRef(null);
     onNavigateToLink(endpoint, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null });
   } : null;
-  React.useEffect(() => {
-    var closer = sheetFn !== null ? () => setSheetFn(null) : scripRef !== null ? () => setScripRef(null) : null;
-    if (!closer) return;
-    var prev = window.__closeSheet;
-    window.__closeSheet = closer;
-    return () => { window.__closeSheet = prev || null; };
-  }, [sheetFn, scripRef]);
 
   // W1.5(a.2) — Escape-key dispatch registrations.
   //   footnote-sheet — listed in the W1.5 modal inventory at PLAN.txt
@@ -357,13 +350,12 @@ export function LetterView(props) {
   //   letter-scripture-sheet — discovered during W1.5(a.2) wiring;
   //                    NOT in the original inventory. It's the inline
   //                    fn-sheet for tapped scripture refs inside a letter.
-  //                    Same dismiss semantics as the existing
-  //                    __closeSheet wiring above. Inventory extended
-  //                    in the closure commit so the count goes 24→25.
-  // The two registrations are mutually exclusive in practice (the
-  // useEffect above picks one or the other for __closeSheet); since the
-  // most-recently-opened wins under registry semantics either way,
-  // dispatch order is correct without extra logic.
+  //                    Inventory extended in the closure commit so the
+  //                    count goes 24→25.
+  // The two are mutually exclusive in practice; since the most-recently-
+  // opened wins under registry semantics either way, dispatch order is
+  // correct without extra logic. (Android Back reads only this registry
+  // since the window.__closeSheet slot was retired, hooks-1.)
   useModalRegistry({
     id: 'footnote-sheet',
     dismiss: () => setSheetFn(null),

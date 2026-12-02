@@ -10,7 +10,7 @@
    in-app back affordance on Letter/WTLB views (onBack prop).
 
    ┌─ ROUTING TABLE — what back does, in priority order ───────────────────┐
-   │  1. an open sheet (window.__closeSheet)   → close it                  │
+   │  1. an open sheet (modal registry, 1a)    → close the topmost        │
    │  2. the Tabs Overview overlay             → close it                  │
    │  3. a LETTER_SCREEN_SET screen with a     → pop the tap-through stack, │
    │     non-empty fromLetter stack              restore the source        │
@@ -55,8 +55,8 @@
         NotebookPickerSheet, JournalInboundSheet, ConfirmStrips). If one is open it
         dismisses the topmost and consumes the press — the SAME inventory the web
         Escape dispatcher uses, so Android hardware-back can't dismiss-AND-navigate
-        over a registered surface. (__closeSheet sheets are a disjoint, older
-        inventory still handled at step 1; the two never overlap.)
+        over a registered surface. Every sheet is in it: the old window.__closeSheet
+        slot was retired (hooks-1, 12-02) once all its sheets had registered.
 
    (1b) SCREEN-INTERNAL LEVEL — a screen with its own navigation level (e.g.
         NotesIndexScreen drilled into a notebook) registers a window.__screenBack
@@ -64,7 +64,7 @@
         the sheet / tabs-overlay checks and BEFORE the per-screen routing, so an
         internal level is unwound (back to the notebooks list) before Back leaves
         the screen — no parent-level skip. Cross-bundle, so it is a window slot,
-        the same shape as window.__closeSheet. The interceptor returns true when
+        like handleAndroidBack itself. The interceptor returns true when
         it consumed the press.
 
    OWNS:
@@ -145,8 +145,7 @@
    WINDOW:
      handleAndroidBack — the Kotlin-callable back router; wired in a
        []-deps effect, cleanup `delete window.handleAndroidBack`.
-     Reads but does NOT own: window.__closeSheet (calls it, then nulls it —
-       owned by whichever sheet set it) and the navHandoff 'pendingHighlight'
+     Reads but does NOT own: the navHandoff 'pendingHighlight'
        slot (clears it — a one-shot data slot, not a handler bridge).
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -300,7 +299,6 @@ export function useAndroidBack({
         const top = modalRegistry.peek();
         if (top && typeof top.dismiss === 'function') { top.dismiss('back'); clearSuppressNextHistoryPush(); return "true"; }
       }
-      if (window.__closeSheet) {window.__closeSheet();window.__closeSheet = null;clearSuppressNextHistoryPush();return "true";}
       if (tabsOverviewOpenRef.current) {
         setTabsOverviewOpen(false);
         clearSuppressNextHistoryPush();
@@ -312,7 +310,7 @@ export function useAndroidBack({
       // drilled into a notebook) registers window.__screenBack while that level
       // is active. Unwind it FIRST so Back doesn't skip straight out to the
       // parent screen. Returns true when it consumed the press. Cross-bundle,
-      // so it's a window slot — same pattern as window.__closeSheet above.
+      // so it's a window slot, like handleAndroidBack.
       if (typeof window.__screenBack === 'function' && window.__screenBack()) { clearSuppressNextHistoryPush(); return "true"; }
       const stack = fromLetterRef.current;
       // Only a live top is Back's to pop (backActive): an entry the F5 detour rule keeps while the reader is away

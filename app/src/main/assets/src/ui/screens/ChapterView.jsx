@@ -47,13 +47,6 @@ export function ChapterView(props) {
     });
   } : null;
 
-  React.useEffect(() => {
-    if (!activeScripRef) return;
-    var prev = window.__closeSheet;
-    window.__closeSheet = () => setActiveScripRef(null);
-    return () => { window.__closeSheet = prev || null; };
-  }, [activeScripRef]);
-
   // W1.5(a.2) — Escape-key dispatch registration. The scripture sheet is
   // always rendered (line ~233 mounts <ScriptureSheet activeRef={...}/>);
   // the registry gate uses `activeScripRef` because the sheet's onClose

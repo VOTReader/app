@@ -313,11 +313,6 @@ export function ChoiceSheet({ title, eyebrow, options, value, onChange, onClose 
   const sheetId = 'song-choice-' + React.useId();
   useModalRegistry({ id: sheetId, dismiss: onClose, active: true });
   const trapRef = useFocusTrap(true);
-  React.useEffect(() => {
-    const prev = window.__closeSheet;
-    window.__closeSheet = onClose;
-    return () => { window.__closeSheet = prev || null; };
-  }, [onClose]);
   return (
     <>
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />

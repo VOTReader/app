@@ -146,12 +146,12 @@ describe('WtlbEntryView scripture sheet — modal registry [C1]', () => {
     spy.mockRestore();
   });
 
-  it('leaves the __closeSheet wiring intact (the back handler still works)', () => {
+  it('writes no window back slot: the registry is its only way to Back (hooks-1)', () => {
+    delete window.__closeSheet;
     renderEntry();
     openSheet();
-    expect(typeof window.__closeSheet).toBe('function');
-    act(() => { window.__closeSheet(); });
-    expect(sheet().className).not.toContain('open');
+    expect(sheet().className).toContain('open');
+    expect(window.__closeSheet).toBeUndefined();
   });
 });
 

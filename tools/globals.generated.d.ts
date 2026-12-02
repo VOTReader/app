@@ -961,7 +961,6 @@ interface Window {
   __bibleSyncStore: any;
   __bookmarkCreate: any;
   __bookmarkEdit: any;
-  __closeSheet: any;
   __finishBibleInit: any;
   __finishVotInit: any;
   __flushPersistState: any;

@@ -29,7 +29,6 @@ import { EditionCompare } from '../components/EditionCompare.jsx';
 import { PlanRibbon, PlanSessionStrip, usePlanSessionNav } from '../components/PlanRibbon.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
 
-
 /** Readable fallback for a {{nav:bookId:ch}} target before the lazy Bible
     corpus loads — "esther" → "Esther". BOOKS[id].title is preferred when
     available; this only keeps the inline link from showing a raw lowercase id. */
@@ -236,16 +235,9 @@ export function WtlbEntryView(props) {
   // it loaded and App re-rendered the entry.
   const scriptureText = scriptureRef ? lookupVerse(scriptureRef) : null;
 
-  React.useEffect(() => {
-    if (scriptureRef === null) return;
-    var prev = window.__closeSheet;
-    window.__closeSheet = () => setScriptureRef(null);
-    return () => { window.__closeSheet = prev || null; };
-  }, [scriptureRef]);
-
   // W1.5(a.2) parity with LetterView's two sheets (C2-C [C1], 2026-08-10).
   // This sheet claimed ONLY window.__closeSheet — the older, disjoint slot the
-  // Android back handler reads. Every consumer of the MODAL REGISTRY therefore
+  // Android back handler read then (retired since, hooks-1). Every consumer of the MODAL REGISTRY therefore
   // saw an empty registry while the sheet was open, and the visible cost was
   // the auto-scroll transport: use-autoscroll's isModalOpen() gate asks
   // modalRegistry.isAnyOpen(), read false, and kept scrolling the page out from

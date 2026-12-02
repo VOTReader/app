@@ -120,7 +120,7 @@ export const modalRegistry = {
 
   /**
    * Dismiss one open modal by its id, wherever it sits in the stack (hooks-1: the tour closes the
-   * listening screen this way, not through the legacy window.__closeSheet slot, which holds whatever
+   * listening screen this way, not through the retired window.__closeSheet slot, which held whatever
    * sheet claimed it last).
    *
    * @param {string} id

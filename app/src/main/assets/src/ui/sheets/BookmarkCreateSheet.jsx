@@ -90,15 +90,6 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
     canSave = label.trim().length > 0;
   }
 
-  // Wire Android hardware back to dismiss (same save/restore pattern
-  // every overlay in the app uses).
-  useEffect(function() {
-    if (!pending) return;
-    var prev = window.__closeSheet;
-    window.__closeSheet = onCancel;
-    return function() { window.__closeSheet = prev || null; };
-  }, [pending, onCancel]);
-
   if (!pending) return null;
 
   function commit() {

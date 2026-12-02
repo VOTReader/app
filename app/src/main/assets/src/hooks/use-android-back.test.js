@@ -471,7 +471,7 @@ describe('useAndroidBack — NAV1 modal registry consumes hardware-back', () => 
 describe('useAndroidBack — history-push suppress flag (navigation-tabs-2)', () => {
   // handleAndroidBack has several branches that consume the press (return
   // "true") without touching any of the 8 fields useHistorySync watches:
-  // the modal-registry dismiss, window.__closeSheet, the tabs-overview
+  // the modal-registry dismiss, the tabs-overview
   // close, window.__screenBack, and the journal-viewer-to-journal-viewer
   // stack pop. Escape/popstate (W1.5(c)/(d)) arm suppressNextHistoryPush()
   // BEFORE calling handleAndroidBack, expecting useHistorySync's effect to
@@ -579,16 +579,15 @@ describe('useAndroidBack — Answers Only God Can Give', () => {
 });
 
 describe('useAndroidBack — the dismiss-first gates', () => {
-  it('an open sheet (window.__closeSheet) is closed, its slot cleared, and nothing navigates', () => {
+  it('a stray window.__closeSheet is not read by Back: sheets reach Back only through the registry (hooks-1)', () => {
     const close = vi.fn();
-    window.__closeSheet = close;
+    /** @type {any} */ (window).__closeSheet = close;
     const props = baseProps({ screen: 'settings' });
     renderHook(() => useAndroidBack(props));
-    expect(window.handleAndroidBack()).toBe('true');
-    expect(close).toHaveBeenCalledTimes(1);
-    expect(window.__closeSheet).toBeNull();
-    expect(props.goNavOrigin).not.toHaveBeenCalled();
-    expect(props.cancelDwell).not.toHaveBeenCalled();
+    window.handleAndroidBack();
+    expect(close).not.toHaveBeenCalled();
+    expect(props.cancelDwell).toHaveBeenCalledTimes(1);   // screen routing ran
+    delete /** @type {any} */ (window).__closeSheet;
   });
 
   it('screen routing cancels any dwell timer first', () => {

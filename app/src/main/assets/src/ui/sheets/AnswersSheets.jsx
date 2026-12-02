@@ -35,7 +35,7 @@ const ansSheetOf = (/** @type {HTMLElement} */ t) => /** @type {HTMLElement | nu
  */
 export function AnsSheet({ label, head, tall, viewer, onClose, children }) {
   // hooks-1: Escape and Android Back reach the sheet through the modal registry (topmost first), not the
-  // legacy window.__closeSheet slot.
+  // retired window.__closeSheet slot.
   useModalRegistry({ id: 'ans-sheet:' + React.useId(), dismiss: onClose });
   const trapRef = useFocusTrap(true);
   return ReactDOM.createPortal(

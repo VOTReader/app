@@ -1043,7 +1043,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // underneath it (and left it rendering over the previous screen). It now
   // self-registers with the modal registry — the same pattern NoteSheet /
   // ConfirmStrip use — so the single dispatcher dismisses the DIALOG first.
-  // The legacy window.__closeSheet system is deliberately NOT involved.
   const closeWipe = () => { setWipeConfirm(false); setWipeText(''); setWipeAudio(true); };
   // held4: the wipe dialog's downloaded-audio switch (on by default) and what it covers, read live while it is open
   const [wipeAudio, setWipeAudio] = React.useState(true);

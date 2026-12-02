@@ -36,13 +36,6 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     return [];
   }, [chapter]);
 
-  // Android back button goes back to LinkPicker (same save/restore pattern).
-  React.useEffect(() => {
-    const prev = window.__closeSheet;
-    window.__closeSheet = () => onClose(null);
-    return () => { window.__closeSheet = prev || null; };
-  }, [onClose]);
-
   // Full-screen picker over the still-mounted app — same dialog treatment as
   // the sheets: contain Tab, restore focus on close (Escape already routes
   // through AppShellSheets).

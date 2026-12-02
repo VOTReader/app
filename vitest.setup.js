@@ -92,13 +92,12 @@ globalThis.suppressNextHistoryPush = suppressNextHistoryPush;
 globalThis.clearSuppressNextHistoryPush = clearSuppressNextHistoryPush;
 
 // (2) window.__* bridges. Stub each as a no-op so hook bodies that touch
-//     them at attach time (window.__closeSheet = onClose, etc.) don't
+//     them at attach time (window.__screenBack = fn, etc.) don't
 //     throw. Tests that care about a specific bridge can override the
 //     stub in beforeEach.
 const _bridgeStubs = [
   '__bookmarkCreate',
   '__bookmarkEdit',
-  '__closeSheet',
   '__hideSelectionToolbar',
   '__onReadingComplete',
   '__open',
