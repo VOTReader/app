@@ -81,8 +81,12 @@ export function phoneTextScale(w = typeof window !== 'undefined' ? window : unde
  * @returns {string | null}
  */
 export function seedTextScale(raw) {
-  const n = positive(raw);
-  if (n == null) return null;
+  const n0 = positive(raw);
+  if (n0 == null) return null;
+  // The APK's bridge hands over a Kotlin Float: the phone's 1.15 ("Large") arrives as 1.149999976158142, below the
+  // half step, and snapped to 110 % instead of the 120 % a 1.15 gets. Read it to three places first (1.15), so a
+  // half step rounds up wherever it comes from; the 1e-9 keeps 1.15 / 0.1 = 11.4999... rounding up too.
+  const n = Math.round(n0 * 1000) / 1000;
   const snapped = Math.round(Math.min(MAX, Math.max(MIN, n)) / STEP + 1e-9) * STEP;
   const s = String(Math.round(snapped * 100) / 100);
   return s === '1' ? null : s;

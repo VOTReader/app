@@ -11,6 +11,15 @@ describe('seedTextScale: the phone scale as a Text size the app offers', () => {
     [1.3, '1.3'], [1.15, '1.2'], [1.27, '1.3'], [2, '2'], [0.85, '0.9'],
     [0.5, '0.8'], [9, '3'], ['1.3', '1.3'],
   ])('%j -> %j', (raw, want) => { expect(seedTextScale(raw)).toBe(want); });
+
+  // The APK's getFontScale returns a Kotlin Float, which reaches the page widened to a double: 1.15f is
+  // 1.149999976158142, a hair under the half step. The phone's steps snap as their decimal values do.
+  it.each([
+    [1.15, '1.2'], [0.85, '0.9'], [1.3, '1.3'], [1.5, '1.5'], [1.8, '1.8'], [2, '2'], [1.1, '1.1'], [0.95, null],
+  ])('a Float %j from the bridge snaps as its decimal value does', (f, want) => {
+    expect(seedTextScale(Math.fround(f))).toBe(want);
+    expect(seedTextScale(Math.fround(f))).toBe(seedTextScale(f));
+  });
 });
 
 describe('phoneTextScale: where each build reads it', () => {
