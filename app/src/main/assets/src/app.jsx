@@ -323,7 +323,7 @@ function App() {
     updateActiveTab,
     surpriseAnchor,
     tabsOverviewOpen,
-    setTabs: tabState.setTabs,
+    setTabs: tabState.setTabs, tabs,
   });
 
   /* useReadingDwell — the resume cursor (commits IMMEDIATELY at arm,

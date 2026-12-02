@@ -24,7 +24,9 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useScrollMemory } from './use-scroll-memory.js';
+import { useScrollMemory, SCROLL_DISK_MS } from './use-scroll-memory.js';
+import { usePersistedState } from './use-persisted-state.js';
+import { StateStore } from '../stores/state-store.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_LETTER_SC() { return /** @type {any} */ (globalThis).COL_BY_LETTER_SC; } }; });
@@ -102,7 +104,7 @@ afterEach(() => {
 });
 
 describe('useScrollMemory — steady-state debounced capture', () => {
-  it('captures position 120 ms after scrolling stops', () => {
+  it('a settled scroll is committed when the page hides (heart-3: the pause itself writes no state)', () => {
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
     act(() => { scrollTo(900); vi.advanceTimersByTime(150); hidePage(); });
@@ -175,6 +177,93 @@ describe('heart-3: a scroll pause renders nothing; the place is committed when i
     expect(tabsArr).toEqual([tab]);
     expect(tab.scrollPositions['letter-delta']).toBeUndefined();
   });
+});
+
+describe('heart-3 review: the place reaches the disk between commit points, and Undo into the same index', () => {
+  /* The real usePersistedState beside the hook, over real React tab state: what reaches StateStore.set. */
+  function useHarness() {
+    const [tabs, setTabs] = React.useState(() => [{ letterId: 'alpha', scrollPositions: {} }]);
+    const idx = 0;
+    const update = React.useCallback((/** @type {any} */ p) => setTabs((prev) => prev.map((t, i) => (i !== idx ? t : { ...t, ...(typeof p === 'function' ? p(t) : p) }))), []);
+    const renders = React.useRef(0);
+    renders.current++;
+    usePersistedState({ tabs, activeTabIdx: idx, theme: 'dark', lastReadChapters: {}, lastReadLetterMap: {}, activeReadKey: null, settings: {}, readItems: {} });
+    useScrollMemory({ ...baseProps(), letterId: tabs[idx].letterId, activeTab: tabs[idx], activeTabIdx: idx, updateActiveTab: update, setTabs, tabs });
+    return { tabs, renders };
+  }
+  /** @type {any} */ let setSpy;
+  beforeEach(() => {
+    setSpy = vi.spyOn(StateStore, 'set').mockImplementation(() => {});
+    vi.spyOn(StateStore, 'getState').mockReturnValue('loaded');
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (/** @type {any} */ (window).__flushPersistState);
+    delete (/** @type {any} */ (window).__freezePersistState);
+  });
+  const lastWritten = () => setSpy.mock.calls[setSpy.mock.calls.length - 1][0].tabs[0].scrollPositions['letter-alpha'];
+
+  it('reading with no hide: the place is on disk within SCROLL_DISK_MS, and no pause renders', () => {
+    const { result } = renderHook(() => useHarness());
+    settleRestoreRaf();
+    act(() => { vi.advanceTimersByTime(1000); });
+    const renders = result.current.renders.current;
+    act(() => { scrollTo(900); vi.advanceTimersByTime(150); });
+    act(() => { scrollTo(1300); vi.advanceTimersByTime(150); });
+    expect(result.current.renders.current).toBe(renders);                // no React commit for a pause
+    expect(result.current.tabs[0].scrollPositions['letter-alpha']).toBeUndefined();
+    act(() => { vi.advanceTimersByTime(SCROLL_DISK_MS); });
+    expect(lastWritten()).toMatchObject({ y: 1300 });                    // pre-review: nothing reached the store
+    expect(result.current.renders.current).toBe(renders);                // a disk write, still no render
+  });
+
+  it('hiding the page: the place is in the union StateStore gets', () => {
+    renderHook(() => useHarness());
+    settleRestoreRaf();
+    act(() => { scrollTo(700); });
+    act(() => { hidePage(); });
+    expect(lastWritten()).toMatchObject({ y: 700 });
+  });
+
+  it('Undo reopening a closed tab into the SAME index files the shown tab\'s place into the shown tab', () => {
+    const A = { letterId: 'zeta', scrollPositions: {} };
+    const X = { letterId: 'alpha', scrollPositions: {} };
+    const B = { letterId: 'beta', scrollPositions: {} };
+    tabsArr = [A, X, B];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const props = (/** @type {any} */ t, /** @type {any[]} */ all) => baseProps({ setTabs, tabs: all, activeTab: t, activeTabIdx: 1, letterId: t.letterId });
+    activeIdxForUpdater = 1;
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: props(X, tabsArr) });
+    settleRestoreRaf();
+    tabsArr = [A, B];                                  // X closed: B slides into index 1 and shows
+    rerender(props(B, tabsArr));
+    act(() => { scrollTo(700); vi.advanceTimersByTime(150); });   // read B
+    tabsArr = [A, X, B];                               // Undo: X back at index 1, the index does not change
+    rerender(props(X, tabsArr));
+    const b = tabsArr.find((t) => t.letterId === 'beta');
+    const x = tabsArr.find((t) => t.letterId === 'alpha');
+    expect(b.scrollPositions['letter-beta']).toMatchObject({ y: 700 });   // pre-review: B {}
+    expect(x.scrollPositions['letter-beta']).toBeUndefined();             // pre-review: X held B's place
+    expect(X.scrollPositions['letter-beta']).toBeUndefined();
+  });
+
+  it('closing the shown tab files its unsaved place nowhere, not into the tab that slides in', () => {
+    const A = { letterId: 'zeta', scrollPositions: {} };
+    const X = { letterId: 'alpha', scrollPositions: {} };
+    const B = { letterId: 'beta', scrollPositions: {} };
+    tabsArr = [A, X, B];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const props = (/** @type {any} */ t, /** @type {any[]} */ all) => baseProps({ setTabs, tabs: all, activeTab: t, activeTabIdx: 1, letterId: t.letterId });
+    activeIdxForUpdater = 1;
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: props(X, tabsArr) });
+    settleRestoreRaf();
+    act(() => { scrollTo(500); });
+    tabsArr = [A, B];
+    rerender(props(B, tabsArr));
+    expect(B.scrollPositions['letter-alpha']).toBeUndefined();
+    expect(tabsArr.every((t) => !t.scrollPositions['letter-alpha'])).toBe(true);
+  });
+
 });
 
 describe('hooks-3: no poll for the scroll container', () => {

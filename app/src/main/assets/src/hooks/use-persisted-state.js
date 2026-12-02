@@ -188,6 +188,26 @@ import { DiagnosticLog } from '../utils/diagnostic-log.js';
 const PERSIST_DEBOUNCE_MS = 250;
 
 /**
+ * Header item 10 (heart-3 review, 2026-12-02): patches other hooks register on window.__persistPatches (by name) are
+ * applied to EVERY union written here — the store write and the leave record alike. useScrollMemory keeps the
+ * reader's place in a ref between commit points (no render per scroll pause) and folds it in this way, so a write
+ * made for any other reason (a read mark, the dwell, its own throttled disk write) carries the live place instead
+ * of the older one in React state. A patch that throws is skipped; the union is still written.
+ * @param {any} union
+ */
+function withRegisteredPatches(union) {
+  const patches = typeof window !== 'undefined' ? /** @type {any} */ (window).__persistPatches : null;
+  if (!patches) return union;
+  let u = union;
+  for (const name of Object.keys(patches)) {
+    const p = patches[name];
+    if (typeof p !== 'function') continue;
+    try { const next = p(u); if (next) u = next; } catch (_e) { /* one patch must not stop the write */ }
+  }
+  return u;
+}
+
+/**
  * The leave record (header items 6 and 8): `{ at, state }` in sessionStorage,
  * written by flush(patch, { reload: true }) — the update reload, and every
  * pagehide / beforeunload — and consumed once by takeResumeState(). The key keeps
@@ -382,7 +402,7 @@ export function usePersistedState({
       // ago and still be in flight, and the unload can abort it.
       const base = pending != null ? pending : ((patched || leaving) ? latestRef.current : null);
       if (base == null) return;                  // nothing coalesced → no-op
-      const union = patched ? patch(base) : base;
+      const union = withRegisteredPatches(patched ? patch(base) : base);
       pendingRef.current = null;
       latestRef.current = union;
       if (leaving) {
@@ -493,7 +513,7 @@ export function usePersistedState({
       // any pending debounced union is superseded, not dropped.
       if (timerRef.current != null) { clearTimeout(timerRef.current); timerRef.current = null; }
       pendingRef.current = null;
-      writeUnion(union);
+      writeUnion(withRegisteredPatches(union));
       return;
     }
 

@@ -68,6 +68,8 @@
                        effect skips restore (the anchor positions instead).
      tabsOverviewOpen — App()-local state; if truthy flushScrollToActiveTab
                        is a no-op (don't overwrite with the overview scroll).
+     tabs            — useTabs' array (optional): tells a tab switch from an
+                       in-tab nav by object identity (heart-3).
      setTabs         — useTabs' setter (optional). A tab switch that did not go
                        through goTabs (the Undo toast's "Reopen") commits the
                        left tab's unsaved place into THAT tab object with it.
@@ -111,6 +113,8 @@ import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 // keys — the restore READ path (exact key lookup, content-anchor preferred)
 // is untouched; protect-list invariant preserved.
 export const SCROLL_POSITIONS_MAX = 100;
+// heart-3 review: while the reader scrolls without leaving, the place reaches the store at most this often (disk only).
+export const SCROLL_DISK_MS = 3000;
 
 /**
  * Return a copy of `map` with `key` set to `record`, `key` marked
@@ -346,7 +350,8 @@ function startRestore(saved) {
  *   updateActiveTab: (patchOrFn: any) => void,
  *   surpriseAnchor: any,
  *   tabsOverviewOpen: boolean,
- *   setTabs?: (updater: any) => void
+ *   setTabs?: (updater: any) => void,
+ *   tabs?: any[]
  * }} args
  * @returns {{ flushScrollToActiveTab: () => void }}
  */
@@ -360,6 +365,7 @@ export function useScrollMemory({
   surpriseAnchor,
   tabsOverviewOpen,
   setTabs,
+  tabs,
 }) {
   // The Songs screen's frame (W2-01): '' elsewhere, so no other screen's restore re-fires on an audioColKey change.
   const songsPlace = screen === SONGS_SCREEN_NAME ? songsPlaceOf(activeTab && activeTab.audioColKey) : '';
@@ -375,17 +381,20 @@ export function useScrollMemory({
   // (the pending timeout fired after scrollKeyRef had moved to the new key).
   // This stash is what the restore effect commits for the key being left.
   const liveScrollRef = React.useRef(/** @type {{key: string, y: number, pct: number, anchorKey: string|null, anchorOff: number} | null} */ (null));
-  // Previous activeTabIdx — the nav-time commit is for IN-TAB nav only. Tab
-  // switches flush explicitly (goTabs fires flushScrollToActiveTab before the
-  // overview opens); committing here on a tab switch would write the OLD
-  // tab's position into the NEW tab via the rebound updateActiveTab.
+  // The nav-time commit is for IN-TAB nav only; a tab switch commits the stash into the tab being LEFT (below).
+  // heart-3: a switch is told from an in-tab nav by tab OBJECT identity, never by index: an in-tab nav replaces the
+  // active tab object (a fresh one, in no earlier tabs array), a switch shows an object that was already there or
+  // leaves the old one in place. The Undo toast's Reopen puts a closed tab back at the SAME index, which an index
+  // compare took for an in-tab nav (and filed the shown tab's place into the reopened one). Without a tabs array (a
+  // caller that passes none) the index decides, as before.
   const prevTabIdxRef = React.useRef(activeTabIdx);
-  // heart-3: the tab object the last commit rendered, and whether the stash holds scrolling no commit has carried
-  // into tab state yet. A tab switch that skipped goTabs commits the stash into that object (matched by identity,
-  // so a tab closed meanwhile takes nothing and a tab inserted before it shifts nothing).
   const prevTabRef = React.useRef(activeTab);
+  const prevTabsRef = React.useRef(/** @type {any[] | null} */ (Array.isArray(tabs) ? tabs : null));
+  const switchedRef = React.useRef(false);
+  // Whether the stash holds scrolling no commit has carried into tab state yet.
   const liveDirtyRef = React.useRef(false);
   const setTabsRef = useRefMirror(setTabs);
+  const flushRef = React.useRef(/** @type {() => void} */ (() => {}));
 
   // ── Flush callback ─────────────────────────────────────────────────────
   // HARD INVARIANT: must be React.useCallback with dep array [updateActiveTab].
@@ -441,15 +450,29 @@ export function useScrollMemory({
       if (!key || !live || live.key !== key) return;
       const rec = liveScrollRecord();
       if (rec) liveScrollRef.current = { key, ...rec };
+      // heart-3 review: a page that dies with no event (the renderer killed for memory, a crash, power) keeps what
+      // reached the disk. At most every SCROLL_DISK_MS while the reader scrolls, the place goes to the store ONLY:
+      // an empty patch makes usePersistedState write its latest union, and the live patch registered below folds
+      // the place into it. No React state, so no render.
+      if (diskTimer == null) diskTimer = setTimeout(() => {
+        diskTimer = null;
+        const flush = /** @type {any} */ (window).__flushPersistState;
+        if (liveDirtyRef.current && typeof flush === 'function') flush((/** @type {any} */ u) => u);
+      }, SCROLL_DISK_MS);
     };
+    /** @type {any} */ let diskTimer = null;
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    return () => {document.removeEventListener("scroll", onScroll, { capture: true });clearTimeout(timeout);};
+    return () => {document.removeEventListener("scroll", onScroll, { capture: true });clearTimeout(timeout);clearTimeout(diskTimer);};
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsOverviewOpenRef is a useRefMirror ref read via .current — call-time fresh, stable object identity (same contract as in flushScrollToActiveTab above). liveScrollRef/scrollKeyRef are plain useRefs. Deps stay [flushScrollToActiveTab] so the listener re-attaches only when the flush identity changes.
   }, [flushScrollToActiveTab]);
 
   // ── Effect 2: flush on page-hide / app-background ─────────────────────
-  // Ensures position is preserved across OS kills and tab switches.
+  // Ensures position is preserved across OS kills and tab switches. Registered ONCE (heart-3 review), and as
+  // window CAPTURE listeners, so it runs before every document listener — data-safety's hidden snapshot among
+  // them, which reads the store's memory at once and must find the place folded in.
+  flushRef.current = flushScrollToActiveTab;
   React.useEffect(() => {
+    const flushScroll = () => flushRef.current();
     /* Fold the live record into the persisted union itself (heart-3). The state
        update flushScrollToActiveTab makes renders after usePersistedState's own
        hide/leave flush has already written the union, and the app may be killed
@@ -471,12 +494,12 @@ export function useScrollMemory({
     };
     const onVis = () => {
       if (document.visibilityState !== 'hidden') return;
-      flushScrollToActiveTab();
+      flushScroll();
       persistLive(false);
     };
-    const onHide = () => {flushScrollToActiveTab();persistLive(true);};
-    document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('pagehide', onHide);
+    const onHide = () => {flushScroll();persistLive(true);};
+    window.addEventListener('visibilitychange', onVis, true);
+    window.addEventListener('pagehide', onHide, true);
     /* The update's self-reload (sw-register fires this right before reload()).
        pagehide's flush is a React state update, and a document that is one call
        from reload() does not render again — so the debounced persist never
@@ -491,13 +514,59 @@ export function useScrollMemory({
        the overview's own scroll is not the screen's position. */
     const onBeforeReload = onHide;
     window.addEventListener('vot:before-update-reload', onBeforeReload);
-    return () => {
-      document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('pagehide', onHide);
-      window.removeEventListener('vot:before-update-reload', onBeforeReload);
+    /* heart-3 review: every union usePersistedState writes carries the place not yet in tab state (the throttled
+       disk write above, and any unrelated write meanwhile: a read mark or the dwell would otherwise write the
+       older place from React state back over it). Only while the stash is dirty, only for the tab this hook last
+       rendered as active (by identity), and never with the tabs overview open. */
+    const patches = /** @type {any} */ (window).__persistPatches || (/** @type {any} */ (window).__persistPatches = {});
+    const livePatch = (/** @type {any} */ u) => {
+      const live = liveScrollRef.current;
+      const key = scrollKeyRef.current;
+      if (!liveDirtyRef.current || tabsOverviewOpenRef.current || !live || !key || live.key !== key) return u;
+      if (!u || !Array.isArray(u.tabs)) return u;
+      const i = typeof u.activeTabIdx === 'number' ? u.activeTabIdx : 0;
+      if (!u.tabs[i] || u.tabs[i] !== prevTabRef.current) return u;
+      const rec = { y: live.y, pct: live.pct, anchorKey: live.anchorKey, anchorOff: live.anchorOff };
+      return { ...u, tabs: u.tabs.map((/** @type {any} */ t, /** @type {number} */ j) => (j === i
+        ? { ...t, scrollPositions: mergeScrollPosition(t.scrollPositions, key, rec) }
+        : t)) };
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- tabsOverviewOpenRef and scrollKeyRef are refs read via .current
-  }, [flushScrollToActiveTab]);
+    patches.scroll = livePatch;
+    return () => {
+      window.removeEventListener('visibilitychange', onVis, true);
+      window.removeEventListener('pagehide', onHide, true);
+      window.removeEventListener('vot:before-update-reload', onBeforeReload);
+      if (patches.scroll === livePatch) delete patches.scroll;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- every value is read through a ref (flushRef, tabsOverviewOpenRef, scrollKeyRef, liveScrollRef, prevTabRef): mounted once
+  }, []);
+
+  // ── Effect 2b: a tab switch (every commit, BEFORE the restore below) ───
+  // heart-3: decides switch versus in-tab nav by identity (see prevTabRef) and, on a switch, carries scrolling no
+  // commit has taken yet into the tab being LEFT, by object identity: a tab closed meanwhile takes nothing (the old
+  // index-based path filed it into the tab that slid into its place), one moved keeps it. goTabs flushed before its
+  // own switches, so they are not dirty here.
+  React.useLayoutEffect(() => {
+    const left = prevTabRef.current;
+    const before = prevTabsRef.current;
+    const now = Array.isArray(tabs) ? tabs : null;
+    const switched = activeTab !== left && (now && before
+      ? (before.includes(activeTab) || now.includes(left))
+      : prevTabIdxRef.current !== activeTabIdx);
+    switchedRef.current = switched;
+    const live = liveScrollRef.current;
+    if (switched && liveDirtyRef.current && left && live && live.key === scrollKeyRef.current && typeof setTabsRef.current === 'function') {
+      const prevKey = live.key;
+      const rec = { y: live.y, pct: live.pct, anchorKey: live.anchorKey, anchorOff: live.anchorOff };
+      setTabsRef.current((/** @type {any[]} */ prev) => prev.map((t) => (t === left
+        ? { ...t, scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec) }
+        : t)));
+    }
+    if (switched) liveDirtyRef.current = false;
+    prevTabRef.current = activeTab;
+    prevTabsRef.current = now;
+    prevTabIdxRef.current = activeTabIdx;
+  });
 
   // ── Effect 3: screen-change → update key + restore saved scroll ────────
   // APP2: a LAYOUT effect (runs after commit, BEFORE paint) so the restored
@@ -517,29 +586,17 @@ export function useScrollMemory({
     // any scrolling done within 120 ms of the nav tap (its timeout fires
     // after scrollKeyRef has moved on); the stash holds the position at the
     // LAST scroll event — exactly where the user left. Guards:
-    //   - in-tab nav only (tab switches flush via goTabs; see prevTabIdxRef)
+    //   - in-tab nav only (a switch commits in Effect 2b; switchedRef)
     //   - stash key must MATCH the key being left (a stale stash from two
     //     screens ago must not leak onto a screen the user never scrolled)
     const prevKey = scrollKeyRef.current;
-    const sameTab = prevTabIdxRef.current === activeTabIdx;
-    prevTabIdxRef.current = activeTabIdx;
     const live = liveScrollRef.current;
-    if (sameTab && prevKey !== key && live && live.key === prevKey) {
+    if (!switchedRef.current && prevKey !== key && live && live.key === prevKey) {
       updateActiveTab((t) => ({
         scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, { y: live.y, pct: live.pct, anchorKey: live.anchorKey, anchorOff: live.anchorOff })
       }));
       liveDirtyRef.current = false;
-    } else if (!sameTab && liveDirtyRef.current && live && live.key === prevKey && prevTabRef.current && typeof setTabsRef.current === 'function') {
-      // heart-3: the place scrolled since the last commit is only in the stash. goTabs flushed before its switch
-      // (not dirty then); a switch that skipped it carries the stash into the tab being LEFT, never the new one.
-      const left = prevTabRef.current;
-      const rec = { y: live.y, pct: live.pct, anchorKey: live.anchorKey, anchorOff: live.anchorOff };
-      setTabsRef.current((/** @type {any[]} */ prev) => prev.map((t) => (t === left
-        ? { ...t, scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec) }
-        : t)));
-      liveDirtyRef.current = false;
     }
-    if (!sameTab) liveDirtyRef.current = false;
     scrollKeyRef.current = key;
     // surpriseAnchor is ALWAYS a verse anchor ({type:'verse'}) and is consumed
     // for scroll positioning ONLY by the bible-ch / matthew-ch screens (they
@@ -567,10 +624,6 @@ export function useScrollMemory({
     return startRestore(saved);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs. surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
   }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, activeTabIdx]);
-
-  // heart-3: the tab object this commit rendered, for the next tab switch's commit above. Declared after the restore
-  // effect so that effect still reads the previous commit's tab when it runs.
-  React.useLayoutEffect(() => {prevTabRef.current = activeTab;});
 
   // ── Effect 4: publish saved positions for the pager's inert neighbor peek ─
   // The finger-follow swipe's neighbor peek (ScreenLayout `inert`) renders the
