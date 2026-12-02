@@ -10,7 +10,8 @@
    - A vote is keyed by (install, song) with the device's own timestamp: a retry or an older vote arriving late never
      changes the count, so the offline outbox can resend freely.
    - Soft same-device cap: the same salted IP hash + trait hash liking the same song from a different install within
-     30 days counts once (the latest wins). The hashes are nulled after 30 days (the daily cron), the rate rows after 2.
+     30 days counts once (the latest wins). The hashes are nulled after 30 days (the daily cron), a clear is deleted after
+     90 (a vote older than that is refused, so the clear guards nothing), the rate rows after 2.
    - Rate limit per IP hash: RATE_PER_HOUR votes an hour.
    - No play counts, no logs or analytics of its own (wrangler.toml observability off; Corbin 09-25: no usage stats).
    - CORS for the reader's two origins only: the web app and the APK's WebView. */
@@ -18,6 +19,8 @@
 export const ORIGINS = ['https://votreader.github.io', 'https://appassets.androidplatform.net'];
 export const RATE_PER_HOUR = 120;
 export const WINDOW_MS = 30 * 24 * 3600 * 1000;
+/** A vote older than this is refused; a clear (v 0) older than this is forgotten by the daily sweep (privacy-egress-n3). */
+export const MAX_AGE_MS = 90 * 24 * 3600 * 1000;
 const SONG = /^[0-9a-f]{12}$/;
 const INSTALL = /^[A-Za-z0-9_-]{16,64}$/;
 
@@ -65,7 +68,7 @@ export async function handle(req, env, now = Date.now()) {
   try { b = await req.json(); } catch { return new Response(null, { status: 400, headers: headers(req) }); }
   let at = Number(b && b.at);
   if (!b || !INSTALL.test(b.install) || !SONG.test(b.song) || (b.v !== 1 && b.v !== 0)
-      || !Number.isFinite(at) || at < now - 90 * 24 * 3600 * 1000) {
+      || !Number.isFinite(at) || at < now - MAX_AGE_MS) {
     return new Response(null, { status: 400, headers: headers(req) });
   }
   // a phone whose clock runs ahead still counts: its vote takes the server's time (the outbox sends only each
@@ -113,9 +116,15 @@ async function tallies(req, env, now) {
   });
 }
 
-/** Daily: forget the hashes after 30 days and the rate rows after 2. @param {{DB: any}} env @param {number} [now] */
+/**
+ * Daily: forget the hashes after 30 days, a clear after 90 and the rate rows after 2. A clear (v 0) only has to
+ * outlast the votes it must beat, and the Worker refuses any vote older than MAX_AGE_MS, so a clear past that age
+ * guards nothing and goes (privacy-egress-n3: every like taken back was kept for good).
+ * @param {{DB: any}} env @param {number} [now]
+ */
 export async function sweep(env, now = Date.now()) {
   await env.DB.prepare('UPDATE votes SET iph = NULL, trh = NULL WHERE at < ?1 AND iph IS NOT NULL').bind(now - WINDOW_MS).run();
+  await env.DB.prepare('DELETE FROM votes WHERE v = 0 AND at < ?1').bind(now - MAX_AGE_MS).run();
   await env.DB.prepare('DELETE FROM rate WHERE hour < ?1').bind(Math.floor(now / 3600e3) - 48).run();
 }
 

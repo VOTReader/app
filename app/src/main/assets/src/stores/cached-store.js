@@ -898,6 +898,10 @@ export function CachedStore(storageKey, defaultVal, opts) {
       if (this._replaying || this._applyingPending) return false;
       // Loaded state: normal write-through.
       if (this._state === 'loaded') return false;
+      // lw-data-7 (data-3): a store whose record cannot be read takes no changes. Queued, a change showed on screen
+      // and was gone at the next reload (the audit's journal entry: count 1, then 0). Refused here instead: nothing
+      // appears that will vanish, and the reader is told which part cannot take changes (StorageHealth's toast).
+      if (this._unreadable) { _refuseUnreadableWrite(this._idbStoreName || storageKey); return true; }
       // Pending or degraded: queue + apply to overlay.
       this._queue.push({ op: opName, args: args });
       this._applyToPendingCache(opName, args);
@@ -1394,6 +1398,12 @@ function _markUnreadable(self) {
 }
 
 /** data-3: tell StorageHealth (its banner names them) which stores cannot be read. */
+/** lw-data-7: a change was refused because its store cannot be read; StorageHealth tells the reader. @param {string} name */
+function _refuseUnreadableWrite(name) {
+  if (typeof StorageHealth === 'undefined' || typeof StorageHealth.noteUnreadableWrite !== 'function') return;
+  try { StorageHealth.noteUnreadableWrite(name); } catch (_e) { /* the refusal stands without its toast */ }
+}
+
 function _reportUnreadable() {
   if (typeof StorageHealth === 'undefined' || typeof StorageHealth.setStoresUnreadable !== 'function') return;
   StorageHealth.setStoresUnreadable(storesUnreadable().map(function (s) { return s._idbStoreName; }));

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { handle, sweep, traitKey, ORIGINS, RATE_PER_HOUR, WINDOW_MS } from '../src/index.js';
+import { handle, sweep, traitKey, ORIGINS, RATE_PER_HOUR, WINDOW_MS, MAX_AGE_MS } from '../src/index.js';
 import { webcrypto } from 'node:crypto';
 
 // the Worker runtime has Web Crypto; the hook's vmThreads pool (test:hook) does not
@@ -117,5 +117,31 @@ describe('song votes (sync sy4)', () => {
 
   it('a trait key carries only the four coarse traits', () => {
     expect(traitKey({ w: 412, h: 915, dpr: 2.625, tz: 'America/Denver', ua: 'secret' })).toBe('412,915,2.63,America/Denver');
+  });
+
+  // lw-data-7 (audit privacy-egress-n3): a clear (v 0) was kept for good, a record of every like taken back. Past
+  // MAX_AGE_MS it can go: the Worker refuses any vote older than that, so no late vote can need it to lose.
+  it('the daily sweep forgets a clear older than 90 days, and keeps newer clears and every like', async () => {
+    const A = 'install-aaaaaaaaaaaa', B = 'install-bbbbbbbbbbbb', C = 'install-cccccccccccc';
+    await like(A, NOW);
+    await vote({ install: A, song: SONG, v: 0, at: NOW + 1000 }, '1.2.3.4', NOW + 1000);        // A's clear, old by the sweep
+    await vote({ install: B, song: SONG, v: 0, at: NOW + 5000 }, '5.6.7.8', NOW + 5000);
+    await like(C, NOW + 2000);
+    const later = NOW + MAX_AGE_MS + 2000;
+    await vote({ install: B, song: SONG, v: 0, at: later - 1000 }, '5.6.7.8', later - 1000);       // B's clear, recent
+    await sweep(env, later);
+    const rows = env.DB.raw.prepare('SELECT install, v FROM votes ORDER BY install').all();
+    expect(rows).toEqual([{ install: B, v: 0 }, { install: C, v: 1 }]);
+    expect(await tallies(later)).toEqual({ [SONG]: [1, 0] });
+  });
+
+  it('after the sweep, a vote old enough to have lost to the forgotten clear is still refused', async () => {
+    const A = 'install-aaaaaaaaaaaa';
+    await like(A, NOW);
+    await vote({ install: A, song: SONG, v: 0, at: NOW + 1000 }, '1.2.3.4', NOW + 1000);
+    const later = NOW + MAX_AGE_MS + 2000;
+    await sweep(env, later);
+    expect((await vote({ install: A, song: SONG, v: 1, at: NOW }, '1.2.3.4', later)).status).toBe(400);
+    expect(await tallies(later)).toEqual({});
   });
 });

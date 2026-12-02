@@ -12,7 +12,8 @@ needs real agreement, plus All-time loved and New; no play counts; votes send wh
 - A vote is an upsert keyed by (install, song) and carries the device's own time: a retry or a late older vote never
   changes a count, so the app's outbox resends freely.
 - The same salted IP hash + trait hash (screen size, pixel ratio, timezone) liking a song from another install within
-  30 days counts once, the latest wins. The hashes are nulled after 30 days (daily cron), rate rows after 2.
+  30 days counts once, the latest wins. The hashes are nulled after 30 days (daily cron), a clear (`v: 0`) is deleted
+  after 90 (a vote older than that is refused), rate rows after 2.
   The raw address is never stored. 120 votes an hour per address.
 - CORS: `https://votreader.github.io` and the APK's `https://appassets.androidplatform.net` only.
 - No logs or analytics of its own (`[observability] enabled = false`).

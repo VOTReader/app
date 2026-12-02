@@ -5,7 +5,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IDBAdapter } from './idb-adapter.js';
-import { CachedStore, _resetStoreRegistry, storesUnreadable } from './cached-store.js';
+import { CachedStore, extendStore, _resetStoreRegistry, storesUnreadable } from './cached-store.js';
 import { StorageHealth } from '../utils/storage-health.js';
 
 /** The audit's scen3 record: a manifest whose two pieces were never written. */
@@ -74,5 +74,60 @@ describe('data-3: an unreadable store says so', () => {
     await vi.waitFor(() => expect(s.getState()).toBe('loaded'), { timeout: 2000 });
     expect(s.isUnreadable()).toBe(false);
     expect(StorageHealth.getStoresUnreadable()).toEqual([]);
+  });
+});
+
+/* lw-data-7 (data-3, the safer half): a change made in a store that cannot be read was queued and shown, then gone at
+   the next reload (the audit's journal entry: count 1, then 0). Now it is refused where it is made: nothing is queued,
+   nothing appears that will vanish, and the reader is told in words which part cannot take changes. */
+describe('data-3: a change to an unreadable store is refused, and said', () => {
+  const listStore = (name) => extendStore(CachedStore(name, { list: [] }, { idb: true }), {
+    add(item) { if (this._shouldDefer('add', item)) return; const d = this._load(); if (!d.list) d.list = []; d.list.push(item); this._save(); this._bump(); },
+    count() { return (this._load().list || []).length; },
+  });
+
+  it('REPRO: an entry written to the broken journal is not queued, not shown, and the reader is told', async () => {
+    await IDBAdapter.put('vot-journal', 'v', BROKEN);
+    const s = listStore('vot-journal');
+    s._backgroundRetryDelays = [];
+    await s._hydrate();
+    expect(s.isUnreadable()).toBe(true);
+    const told = vi.spyOn(StorageHealth, 'noteUnreadableWrite');
+    s.add({ id: 'e1' });
+    expect(s._queue).toEqual([]);
+    expect(s.count()).toBe(0);
+    expect(told).toHaveBeenCalledWith('vot-journal');
+  });
+
+  it('the toast names the part, says the change was not saved, and opens Your data', async () => {
+    StorageHealth.noteUnreadableWrite('vot-journal');
+    const el = document.getElementById('vot-toast-unreadable');
+    expect(el).toBeTruthy();
+    expect(el.textContent).toContain('Not saved: this device cannot read your journal');
+    expect(el.textContent).toContain('Open Your Data');
+  });
+
+  it('a slow store that is not broken still keeps the change for when it loads', async () => {
+    vi.spyOn(IDBAdapter, 'get').mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
+    const s = listStore('vot-notes');
+    s._backgroundRetryDelays = [];
+    await s._hydrate();
+    expect(s.getState()).toBe('degraded');
+    s.add({ id: 'n1' });
+    expect(s._queue.length).toBe(1);
+    expect(s.count()).toBe(1);
+  });
+
+  it('once a good read brings the store back, changes save again', async () => {
+    await IDBAdapter.put('vot-journal', 'v', BROKEN);
+    const s = listStore('vot-journal');
+    s._backgroundRetryDelays = [30];
+    await s._hydrate();
+    s.add({ id: 'lost' });
+    await IDBAdapter.put('vot-journal', 'v', { list: [{ id: 'old' }] });
+    await vi.waitFor(() => expect(s.getState()).toBe('loaded'), { timeout: 2000 });
+    s.add({ id: 'e2' });
+    expect(s.count()).toBe(2);
+    expect(s._load().list.map((e) => e.id)).toEqual(['old', 'e2']);
   });
 });

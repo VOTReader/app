@@ -52,6 +52,7 @@ import { DiagnosticLog } from './diagnostic-log.js';
 import { PlatformBridge } from './platform-bridge.js';
 import { showToast, hideToast } from './toast.js';
 import { openYourData } from './your-data-link.js';
+import { storeLabel } from './store-labels.js';
 
 /* ─── Constants ─────────────────────────────────────────────────────── */
 
@@ -171,6 +172,8 @@ let _lastWriteFailToastAt = 0;
 const WRITE_FAIL_TOAST_COOLDOWN_MS = 8000;
 /** Stable DOM id for the write-failure toast (so repeats coalesce). */
 const WRITE_FAIL_TOAST_ID = 'vot-toast-writefail';
+/** lw-data-7: the toast for a change refused because its store cannot be read. */
+const UNREADABLE_TOAST_ID = 'vot-toast-unreadable';
 /* Names the place the reader can act on, by the labels Settings really shows (A08.6 / s40.1: it said
    "Settings → Storage", a section that never existed). ui/screens/SettingsScreen.toast-path.test.jsx pins each step
    of the path to the rendered Settings screen. */
@@ -191,6 +194,9 @@ let _safariResume = null;
 let _storesDegraded = false;
 /** data-3: the stores whose record is broken (cannot be read at all), by store name. @type {string[]} */
 let _storesUnreadable = [];
+/** lw-data-7: when each unreadable store last said a change there was refused (the toast's cooldown, per store). */
+/** @type {Record<string, number>} */
+let _lastUnreadableToastAt = {};
 // v04-03: true once a store met a database that a NEWER VOTReader upgraded (IDB
 // VersionError). This build can never open it, so the banner stops promising that
 // changes will be saved and says what to do instead. It never clears in a session.
@@ -858,6 +864,36 @@ function _setStoresUnreadable(names) {
 }
 
 /**
+ * lw-data-7 (data-3): a change was refused because its store's record cannot be read (cached-store's
+ * _shouldDefer). Logged, and a toast tells the reader the change was not saved and which part, with one tap to
+ * Your Data, where the backup of everything else is. Once per store per WRITE_FAIL_TOAST_COOLDOWN_MS.
+ * @param {string} name the store's IDB name
+ */
+function _noteUnreadableWrite(name) {
+  DiagnosticLog.warn('data-health', 'refused a change to unreadable store ' + name);
+  var now = Date.now();
+  if (now - (_lastUnreadableToastAt[name] || 0) < WRITE_FAIL_TOAST_COOLDOWN_MS) return;
+  _lastUnreadableToastAt[name] = now;
+  showToast({
+    id: UNREADABLE_TOAST_ID,
+    className: 'vot-toast',
+    text: 'Not saved: this device cannot read your ' + storeLabel(name) + ', so changes there are not kept. Back up everything else now.',
+    durationMs: 8000,
+    ariaLive: 'assertive',
+  });
+  var el = typeof document !== 'undefined' ? document.getElementById(UNREADABLE_TOAST_ID) : null;
+  if (!el) return;
+  el.classList.add('vot-toast-action');
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'vot-toast-link';
+  btn.textContent = 'Open Your Data';
+  btn.addEventListener('click', function () { hideToast(UNREADABLE_TOAST_ID); openYourData(); }, { once: true });
+  el.appendChild(document.createTextNode(' '));
+  el.appendChild(btn);
+}
+
+/**
  * v04-03: set the "a newer VOTReader saved this database" flag (see _versionTooNew).
  * Cached stores call it, typeof-guarded, when IDB refuses to open with a VersionError.
  *
@@ -968,6 +1004,7 @@ function _resetForTests(opts) {
   _safariResume = null;
   _storesDegraded = false;
   _storesUnreadable = [];
+  _lastUnreadableToastAt = {};
   _versionTooNew = false;
   _libraryElsewhere = null;
   _assessInFlight = null;
@@ -997,6 +1034,7 @@ export const StorageHealth = {
   setStoresUnreadable: _setStoresUnreadable,
   /** data-3: store names whose record cannot be read. @returns {string[]} */
   getStoresUnreadable: function () { return _storesUnreadable.slice(); },
+  noteUnreadableWrite: _noteUnreadableWrite,
   setVersionTooNew: _setVersionTooNew,
   setLibraryElsewhere: _setLibraryElsewhere,
   setDataMissing: _setDataMissing,
