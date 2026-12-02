@@ -28,6 +28,12 @@ describe('backupLockBusy', () => {
     /** @type {any} */ (navigator.locks).query = vi.fn().mockRejectedValue(new Error('SecurityError'));
     expect(await backupLockBusy()).toBe(true);
   });
+
+  it('a query that says nothing counts as free (no held or pending list)', async () => {
+    /** @type {any} */ (navigator.locks).query = vi.fn().mockResolvedValue(null);
+    expect(canQueryBackupLock()).toBe(true);
+    expect(await backupLockBusy()).toBe(false);
+  });
 });
 
 describe('whenBackupLockFree (W7 round 2: a restore whose tab dies after this tab looked)', () => {
@@ -76,6 +82,29 @@ describe('whenBackupLockFree (W7 round 2: a restore whose tab dies after this ta
     await vi.advanceTimersByTimeAsync(LOCK_POLL_MS * 4);
     expect(fn).not.toHaveBeenCalled();
   });
+
+  it('cancel before the first look fires stops the watch at the door', async () => {
+    vi.useFakeTimers();
+    lockState(() => false);
+    const fn = vi.fn();
+    const cancel = whenBackupLockFree(fn);
+    cancel();
+    await vi.advanceTimersByTimeAsync(LOCK_POLL_MS * 3);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('cancel while a look waits on the lock state stops the watch mid-look', async () => {
+    vi.useFakeTimers();
+    /** @type {any} */ let resolveQuery;
+    /** @type {any} */ (navigator.locks).query = vi.fn(() => new Promise((r) => { resolveQuery = r; }));
+    const fn = vi.fn();
+    const cancel = whenBackupLockFree(fn);
+    await vi.advanceTimersByTimeAsync(LOCK_POLL_MS);
+    cancel();
+    resolveQuery({ held: [], pending: [] });
+    await vi.advanceTimersByTimeAsync(LOCK_POLL_MS * 2);
+    expect(fn).not.toHaveBeenCalled();
+  });
 });
 
 describe('withBackupLockIfFree (W7 round 3: a queued staging clear vs a restore that just started)', () => {
@@ -98,6 +127,14 @@ describe('withBackupLockIfFree (W7 round 3: a queued staging clear vs a restore 
     const fn = vi.fn();
     expect(await withBackupLockIfFree(fn)).toBe(false);
     expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('runs fn when the browser has locks but no request (the test shim cannot)', async () => {
+    realRequest = navigator.locks.request;
+    /** @type {any} */ (navigator.locks).request = undefined;
+    const fn = vi.fn().mockResolvedValue(undefined);
+    expect(await withBackupLockIfFree(fn)).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -161,5 +198,58 @@ describe('withBackupLockWithin', () => {
     const fn = vi.fn();
     expect(await withBackupLockWithin(fn, 100)).toBe(true);
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs fn at once when the browser has locks but no request', async () => {
+    /** @type {any} */ (navigator.locks).request = undefined;
+    const fn = vi.fn();
+    expect(await withBackupLockWithin(fn, 100)).toBe(true);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('without AbortController the wait still gives up past the limit', async () => {
+    let held; const isHeld = new Promise((r) => { held = r; });
+    const hold = navigator.locks.request(BACKUP_LOCK, async () => { held(); await sleep(400); });
+    await isHeld;
+    /** @type {any} */ const realAC = globalThis.AbortController;
+    try {
+      /** @type {any} */ (globalThis).AbortController = undefined;
+      const fn = vi.fn();
+      expect(await withBackupLockWithin(fn, 100)).toBe(false);
+      expect(fn).not.toHaveBeenCalled();
+    } finally { /** @type {any} */ (globalThis).AbortController = realAC; }
+    await hold;
+  });
+
+  it('a lock request that rejects with an abort error counts as not run', async () => {
+    /** @type {any} */ (navigator.locks).request = () => { const e = new Error('aborted'); e.name = 'AbortError'; return Promise.reject(e); };
+    const fn = vi.fn();
+    expect(await withBackupLockWithin(fn, 1000)).toBe(false);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('a lock request that rejects with any other error rejects', async () => {
+    /** @type {any} */ (navigator.locks).request = () => Promise.reject(new Error('boom'));
+    const fn = vi.fn();
+    await expect(withBackupLockWithin(fn, 1000)).rejects.toThrow('boom');
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('a lock request rejected after the limit still counts as not run', async () => {
+    /** @type {any} */ let rejectRequest;
+    /** @type {any} */ (navigator.locks).request = () => new Promise((_resolve, reject) => { rejectRequest = reject; });
+    const fn = vi.fn();
+    const p = withBackupLockWithin(fn, 50);
+    await sleep(120);
+    rejectRequest(new Error('late boom'));
+    expect(await p).toBe(false);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('a lock request rejected with no error still rejects', async () => {
+    /** @type {any} */ (navigator.locks).request = () => Promise.reject(null);
+    /** @type {any} */ let caught = 'unset';
+    try { await withBackupLockWithin(() => {}, 1000); } catch (e) { caught = e; }
+    expect(caught).toBeNull();
   });
 });
