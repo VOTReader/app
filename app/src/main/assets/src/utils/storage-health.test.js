@@ -7,7 +7,7 @@
 */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { StorageHealth, SAFARI_ANSWER_KEY, SAFARI_REST_DAYS } from './storage-health.js';
+import { StorageHealth, SAFARI_ANSWER_KEY, SAFARI_REST_DAYS, WRITE_FAIL_TOAST_TEXT, WRITE_FAIL_CLOSED_TOAST_TEXT, WRITE_FAIL_OTHER_TOAST_TEXT } from './storage-health.js';
 import { PlatformBridge } from './platform-bridge.js';
 // D5: spy on the toast primitive so onWriteFailure tests don't touch real DOM
 // and the dedup behavior is assertable.
@@ -1310,6 +1310,44 @@ describe('start / stop', () => {
 /* ═══════════════════════════════════════════════════════════════════
    _resetForTests
    ═══════════════════════════════════════════════════════════════════ */
+
+/* lw-data-9: driven in Chrome, an evicted (browser-closed) database said "Storage is full". The cause is told apart. */
+describe('lw-data-9: a refused write is worded by its cause', () => {
+  const fail = async (err) => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    vi.mocked(showToast).mockClear();
+    StorageHealth.onWriteFailure(err, 'vot-notes');
+    return { kind: StorageHealth.getReport().writeFailKind, text: vi.mocked(showToast).mock.calls[0][0].text };
+  };
+  const named = (name) => Object.assign(new Error('x'), { name });
+  it('quota: full, the free-space words', async () => {
+    expect(await fail(named('QuotaExceededError'))).toEqual({ kind: 'full', text: WRITE_FAIL_TOAST_TEXT });
+  });
+  it('a transaction on a closed connection: closed, close-and-reopen words, no Your data button', async () => {
+    expect(await fail(named('InvalidStateError'))).toEqual({ kind: 'closed', text: WRITE_FAIL_CLOSED_TOAST_TEXT });
+  });
+  it('anything else: other, without blaming a full disk', async () => {
+    const r = await fail(named('UnknownError'));
+    expect(r).toEqual({ kind: 'other', text: WRITE_FAIL_OTHER_TOAST_TEXT });
+    expect(r.text).not.toMatch(/full/);
+  });
+  it('the browser closing the database makes the next failure, and one already shown, "closed"', async () => {
+    await fail(named('UnknownError'));
+    StorageHealth.setDatabaseClosed();
+    expect(StorageHealth.getReport().writeFailKind).toBe('closed');
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    StorageHealth.setDatabaseClosed();
+    StorageHealth.onWriteFailure(named('AbortError'), 'vot-notes');
+    expect(StorageHealth.getReport().writeFailKind).toBe('closed');
+  });
+  it('a landed save clears the kind with the failure', async () => {
+    await fail(named('QuotaExceededError'));
+    await StorageHealth.onWriteSuccess('vot-notes');
+    expect(StorageHealth.getReport().writeFailKind).toBe(null);
+  });
+});
 
 describe('_resetForTests', () => {
   it('clears all state', async () => {

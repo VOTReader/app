@@ -28,6 +28,11 @@ import { backupWarn } from './backup-warn.js';
 import { BACKUP_LOCK } from './backup-lock.js';
 import { storesSkippedWith } from './backup-related.js';
 
+/** lw-data-9: a write refused because the disk (the origin's quota) is full. @param {any} e @returns {boolean} */
+function _isQuotaError(e) {
+  return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(String(e.message || '')));
+}
+
 /**
  * @typedef {{ store: any, method: string }} ExportableEntry
  * @typedef {Record<string, ExportableEntry>} StoresMap
@@ -620,7 +625,7 @@ export function verifyImportCounts(manifest, mediaApplied) {
  *
  * @param {any} parsed                 the parsed backup envelope
  * @param {ApplyImportCtx} ctx
- * @returns {Promise<{ importFailures: number, writeFailures: number, skippedStores: string[], countMismatches: string[] }>}
+ * @returns {Promise<{ importFailures: number, writeFailures: number, skippedStores: string[], countMismatches: string[], mediaFailed?: number, mediaNoRoom?: boolean }>}
  */
 async function _applyImportPayloadUnlocked(parsed, ctx) {
   const {
@@ -642,6 +647,8 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
   const keepMedia = new Set(merge ? merge.keepMediaIds : []);
   let importFailures = 0;
   let mediaApplied = 0; // BAK3 — media records successfully written (counts check)
+  let mediaFailed = 0;   // lw-data-9 (as applyV3): photos and voice notes that did not land
+  let mediaNoRoom = false;
   // Stores whose payload failed shape validation — skipped (not written)
   // so a corrupt section can't overwrite good data or, for the
   // non-coercing stores (state, home-order), persist garbage.
@@ -730,6 +737,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
       const mediaViolations = validateMediaRecord(id, record);
       if (mediaViolations.length) {
         importFailures += 1;
+        mediaFailed += 1;
         backupWarn('skipping invalid media record:', id, mediaViolations);
         continue;
       }
@@ -737,6 +745,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
       const approxBytes = Math.floor((record.data.length * 3) / 4);
       if (totalMediaBytes + approxBytes > mediaTotalLimitBytes) {
         importFailures += 1;
+        mediaFailed += 1;
         mediaCapHit = true;
         backupWarn('skipping media past aggregate cap:', id);
         continue;
@@ -751,7 +760,12 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
           created: record.created,
         });
         mediaApplied += 1;
-      } catch (e) { importFailures += 1; backupWarn('media import failed for', id, e); }
+      } catch (e) {
+        importFailures += 1;
+        mediaFailed += 1;
+        if (_isQuotaError(e)) mediaNoRoom = true;
+        backupWarn('media import failed for', id, e);
+      }
     }
     if (mediaCapHit) {
       backupWarn('import: media aggregate cap (' + mediaTotalLimitBytes + ' bytes) reached; some media skipped');
@@ -784,7 +798,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
   const writeFailures = await _awaitDurability(storesMap, flagMap);
 
   // A merge's payload carries the merged stores, not the file's counts: its own report says what landed.
-  return { importFailures, writeFailures, skippedStores, countMismatches: merge ? [] : verifyImportCounts(parsed, mediaApplied) };
+  return { importFailures, writeFailures, skippedStores, countMismatches: merge ? [] : verifyImportCounts(parsed, mediaApplied), ...(mediaFailed ? { mediaFailed, mediaNoRoom } : {}) };
 }
 
 /**
@@ -856,7 +870,7 @@ export function withBackupLock(operation) {
  * @param {any} manifest - the v3 manifest (readContainer().manifest)
  * @param {Iterable<{id:any, meta:any, blob:Blob}> | AsyncIterable<{id:any, meta:any, blob:Blob}>} entries
  * @param {ApplyImportCtx} ctx
- * @returns {Promise<{ importFailures: number, writeFailures: number, skippedStores: string[], countMismatches: string[] }>}
+ * @returns {Promise<{ importFailures: number, writeFailures: number, skippedStores: string[], countMismatches: string[], mediaFailed?: number, mediaNoRoom?: boolean }>}
  */
 async function _applyV3Unlocked(manifest, entries, ctx) {
   const {
@@ -915,6 +929,10 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
   // the GB-scale streaming bound.
   let importFailures = 0;
   let mediaApplied = 0; // BAK3 — frames successfully staged (counts check)
+  // lw-data-9: the photos and voice notes that did not land, and whether the disk was full for any: a Merge said
+  // "Added 3 photos" and "3 errors" when none was saved (driven in Chrome under a squeezed quota).
+  let mediaFailed = 0;
+  let mediaNoRoom = false;
   /** @type {Map<string, any>} */
   const metaById = new Map(expectedMedia.map((m) => [m.id, m]));
   /** @type {Set<string>} */
@@ -938,6 +956,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
         || m.size !== expected.size
         || blobSize !== expected.size) {
         importFailures += 1;
+        mediaFailed += 1;
         backupWarn('skipping v3 media frame that does not match the manifest:', entry && entry.id);
         continue;
       }
@@ -950,7 +969,12 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
         });
         stagedIds.add(entry.id);
         mediaApplied += 1;
-      } catch (e) { importFailures += 1; backupWarn('media staging failed for', entry.id, e); }
+      } catch (e) {
+        importFailures += 1;
+        mediaFailed += 1;
+        if (_isQuotaError(e)) mediaNoRoom = true;
+        backupWarn('media staging failed for', entry.id, e);
+      }
     }
   } catch (e) {
     // The container read itself broke (truncated/corrupt tail). Frames already
@@ -981,6 +1005,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
   if (landed < mediaApplied) {
     backupWarn('media staging lost', mediaApplied - landed, 'record(s) before the commit; kept the existing media');
     importFailures += mediaApplied - landed;
+    mediaFailed += mediaApplied - landed;
     mediaApplied = landed;
   }
 
@@ -1009,7 +1034,8 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
   if (landed < stagedCount && !countMismatches.some((m) => m.startsWith('media '))) {
     countMismatches.push(`media ${landed}/${stagedCount}`);
   }
-  return { importFailures, writeFailures, skippedStores, countMismatches };
+  // lw-data-9: the media fields only when a photo or voice note did not land (a clean import keeps its old shape).
+  return { importFailures, writeFailures, skippedStores, countMismatches, ...(mediaFailed ? { mediaFailed, mediaNoRoom } : {}) };
 }
 
 /**

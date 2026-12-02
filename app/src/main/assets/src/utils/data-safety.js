@@ -506,7 +506,7 @@ function _arm(sink, summary, savedJson) {
   };
   const pagehide = () => { saveLatest({ sink: _autoSink }); };
   const timer = setInterval(() => { if (document.visibilityState === 'visible') saveLatest({ sink: _autoSink }); }, PERIODIC_MS);
-  const offClose = typeof IDBAdapter.onBrowserClose === 'function' ? IDBAdapter.onBrowserClose(() => { _dbClosed = true; saveLatest({ sink: _autoSink }); }) : null;
+  const offClose = typeof IDBAdapter.onBrowserClose === 'function' ? IDBAdapter.onBrowserClose(() => { _dbClosed = true; StorageHealth.setDatabaseClosed(); saveLatest({ sink: _autoSink }); }) : null;
   // Another tab deleted (Clear All) or upgraded the database: this page's memory is
   // no longer the library, so it saves nothing more until it reloads. A delete while
   // this page's own Clear All runs is that Clear All's (the backup lock keeps every

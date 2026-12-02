@@ -117,6 +117,19 @@ export function _savedBackupToast(problems, nearLimit, unreadable) {
 /** localStorage key: when this device last finished an export (Your Data shows it; in LS_SKIP_LIST). */
 export const LAST_EXPORT_KEY = 'vot-last-export';
 
+/**
+ * lw-data-9: the result line for photos and voice notes a restore or merge could not save. With the disk full the
+ * reader is told so and what to do: the same file again adds only what is missing (a Merge always; a Replace
+ * writes the whole backup again).
+ * @param {number} n @param {boolean} noRoom @param {'merge' | 'restore'} how @returns {string}
+ */
+export function _mediaNotSaved(n, noRoom, how) {
+  const what = n === 1 ? '1 photo or voice note' : n + ' photos or voice notes';
+  if (!noRoom) return what + ' could not be saved';
+  return what + deviceCopy(' could not be saved because this phone’s storage is full. Free some space, then ')
+    + (how === 'merge' ? 'merge the same file again: it adds only what is missing' : 'restore the same file again');
+}
+
 /** datasafe 10-05: stamp a finished export, for the "Last backup" line in Your Data. */
 function _markExported() {
   try { localStorage.setItem(LAST_EXPORT_KEY, String(Date.now())); } catch (_e) { /* no storage: the line says never */ }
@@ -784,6 +797,8 @@ export function createBackupFlow(ctx) {
         throw e;
       }
       const { importFailures, writeFailures, skippedStores, countMismatches } = applied;
+      // lw-data-9: the photos and voice notes that did not land are said once, with the reason when the disk was full.
+      const mediaFailed = Math.min(importFailures, Math.max(0, +applied.mediaFailed || 0));
 
       hideToast(_TOAST_ID);
 
@@ -797,7 +812,7 @@ export function createBackupFlow(ctx) {
       }
 
       const problems = [];
-      if (importFailures > 0) problems.push(`${importFailures} error${importFailures > 1 ? 's' : ''}`);
+      if (importFailures - mediaFailed > 0) problems.push(`${importFailures - mediaFailed} error${importFailures - mediaFailed > 1 ? 's' : ''}`);
       const newerLine = _newerPartsProblem(parsed);
       if (newerLine) problems.push(newerLine);
       if (skippedStores.length > 0) {
@@ -807,6 +822,7 @@ export function createBackupFlow(ctx) {
         problems.push(`${skippedStores.length} section${skippedStores.length > 1 ? 's' : ''} skipped (invalid: ${invalid.join(', ')}`
           + (withThem.length ? `; with them: ${withThem.join(', ')}` : '') + ')');
       }
+      let mediaShort = 0;
       // BAK3: the manifest's `counts` block vs what actually landed. A clean import
       // always reconciles; a mismatch means a truncated/edited backup or a partial
       // media import — the user should know their only backup didn't fully restore.
@@ -817,6 +833,8 @@ export function createBackupFlow(ctx) {
         for (const m of countMismatches) {
           const hit = /^(.+) (\d+)\/(\d+)$/.exec(String(m));
           const got = hit ? +hit[2] : 0, want = hit ? +hit[3] : 0;
+          // lw-data-9: the media shortfall is said once, below, with the reason when the disk was full.
+          if (hit && hit[1] === 'media' && got < want && (mediaFailed > 0 || applied.mediaNoRoom)) { mediaShort = want - got; continue; }
           if (hit && got < want) {
             const what = hit[1] === 'media' ? 'media files' : (_STORE_WORDS[hit[1]] || hit[1].replace(/^vot-/, '').replace(/-/g, ' ') + ' records');
             problems.push(`${want - got} of ${want} ${what} could not be restored`);
@@ -824,6 +842,7 @@ export function createBackupFlow(ctx) {
         }
         if (odd.length) problems.push(`some records didn't restore (${odd.join(', ')})`);
       }
+      if (mediaFailed > 0 || mediaShort > 0) problems.push(_mediaNotSaved(Math.max(mediaFailed, mediaShort), !!applied.mediaNoRoom, 'restore'));
       // BAK-INTEGRITY: every verify outcome other than ok/absent ('mismatch',
       // 'malformed', 'trailing', 'truncated') is a corruption warning — never a
       // block (the data already imported); warn + record durably.
@@ -951,6 +970,8 @@ export function createBackupFlow(ctx) {
         throw e;
       }
       const { importFailures, writeFailures, skippedStores } = applied;
+      // lw-data-9: the photos and voice notes that did not land are named on their own line, not inside "N errors".
+      const mediaFailed = Math.min(importFailures, Math.max(0, +applied.mediaFailed || 0));
       hideToast(_TOAST_ID);
       if (writeFailures > 0) {
         // As Replace: nothing reloads over a half-saved write. The marker stays; the next boot offers Undo.
@@ -959,7 +980,8 @@ export function createBackupFlow(ctx) {
         return;
       }
       /** @type {string[]} */ const problems = [];
-      if (importFailures > 0) problems.push(`${importFailures} error${importFailures > 1 ? 's' : ''}`);
+      if (importFailures - mediaFailed > 0) problems.push(`${importFailures - mediaFailed} error${importFailures - mediaFailed > 1 ? 's' : ''}`);
+      if (mediaFailed > 0) problems.push(_mediaNotSaved(mediaFailed, !!applied.mediaNoRoom, 'merge'));
       const skipped = res.skipped.concat(skippedStores.filter((n) => res.skipped.indexOf(n) < 0));
       if (skipped.length) problems.push(`${skipped.length} section${skipped.length > 1 ? 's' : ''} left as they were (${skipped.map((n) => _STORE_WORDS[n] || n).join(', ')})`);
       const newerLine = _newerPartsProblem(parsed);
@@ -971,7 +993,7 @@ export function createBackupFlow(ctx) {
       } catch (_e) { /* best-effort */ }
       try {
         localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({
-          token: undoToken, at: Date.now(), counts: res.counts, newMedia: newMedia.length, missingMedia: res.missingMedia.length, problems,
+          token: undoToken, at: Date.now(), counts: res.counts, newMedia: Math.max(0, newMedia.length - mediaFailed), missingMedia: res.missingMedia.length, problems,
         }));
       } catch (_e) { /* no sheet: the merge still landed */ }
       _showToast('Merged. Reloading…', 0);

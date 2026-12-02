@@ -904,6 +904,47 @@ describe('verifyImportCounts (BAK3)', () => {
     );
     expect(res.importFailures).toBe(1);
     expect(res.countMismatches).toEqual(['media 0/1']);
+    expect(res.mediaFailed).toBe(1);
+  });
+
+  it('lw-data-9: a merge whose photos the disk refused names how many did not land and that it was the quota', async () => {
+    let n = 0;
+    const media = {
+      allIds: async () => [], delete: async () => {}, put: async () => {},
+      beginImportReplace: async () => {},
+      // the first frame fits, the next two do not (Chrome under a squeezed quota)
+      stageImportRecord: async () => { if (++n > 1) throw Object.assign(new Error('The quota has been exceeded.'), { name: 'QuotaExceededError' }); },
+      commitImportReplace: async () => ({ mode: 'merge', landed: 1 }),
+      commitImportMerge: async () => ({ mode: 'merge', landed: 1 }),
+      abortImportReplace: async () => {},
+    };
+    async function* threeFrames() {
+      for (const id of ['q1', 'q2', 'q3']) yield { id, meta: { type: 'image', mime: 'image/jpeg', size: 3 }, blob: new Uint8Array([1, 2, 3]) };
+    }
+    const res = await applyV3(
+      { app: 'VOTReader', exportVersion: 3, data: {}, stores: {}, media: ['q1', 'q2', 'q3'].map((id) => ({ id, type: 'image', mime: 'image/jpeg', size: 3 })) },
+      threeFrames(),
+      { storesMap: {}, flagMap: {}, mediaStore: media, validateStorePayload: () => [], merge: { keepMediaIds: [] } },
+    );
+    expect(res).toMatchObject({ importFailures: 2, mediaFailed: 2, mediaNoRoom: true });
+  });
+
+  it('lw-data-9: a frame refused for another reason is a failure but not "no room"', async () => {
+    const media = {
+      allIds: async () => [], delete: async () => {}, put: async () => {},
+      beginImportReplace: async () => {},
+      stageImportRecord: async () => { throw Object.assign(new Error('boom'), { name: 'UnknownError' }); },
+      commitImportReplace: async () => ({ mode: 'merge', landed: 0 }),
+      commitImportMerge: async () => ({ mode: 'merge', landed: 0 }),
+      abortImportReplace: async () => {},
+    };
+    async function* oneFrame() { yield { id: 'm1', meta: { type: 'image', mime: 'image/png', size: 3 }, blob: new Uint8Array([1, 2, 3]) }; }
+    const res = await applyV3(
+      { app: 'VOTReader', exportVersion: 3, data: {}, stores: {}, media: [{ id: 'm1', type: 'image', mime: 'image/png', size: 3 }] },
+      oneFrame(),
+      { storesMap: {}, flagMap: {}, mediaStore: media, validateStorePayload: () => [], merge: { keepMediaIds: [] } },
+    );
+    expect(res).toMatchObject({ mediaFailed: 1, mediaNoRoom: false });
   });
 });
 

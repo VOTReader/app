@@ -116,6 +116,7 @@ const RISK = Object.freeze({
  *   privateModeLikely: boolean,
  *   lastAssessedAt: number,
  *   writeFailedThisSession: boolean,
+ *   writeFailKind: 'full' | 'closed' | 'other' | null,
  *   safariGateBlocked: boolean,
  *   storesDegraded: boolean,
  *   versionTooNew: boolean,
@@ -137,6 +138,7 @@ const _DEFAULT_REPORT = Object.freeze({
   privateModeLikely: false,
   lastAssessedAt: 0,
   writeFailedThisSession: false,
+  writeFailKind: null,
   safariGateBlocked: false,
   storesDegraded: false,
   versionTooNew: false,
@@ -154,6 +156,16 @@ let _listeners = null;
 /** @type {string | null} */
 let _platform = null;
 let _writeFailedThisSession = false;
+/**
+ * lw-data-9: why the last write failed, so the reader is told the true cause and the step that helps: 'full'
+ * (over the quota), 'closed' (the browser closed or cleared this app's database: nothing saves again until the app
+ * is opened again), 'other'. Every failure used to read "Storage is full" (driven in Chrome: an evicted database
+ * said so).
+ * @type {'full' | 'closed' | 'other' | null}
+ */
+let _writeFailKind = null;
+/** lw-data-9: the browser force-closed the database this session (data-safety's onBrowserClose listener). */
+let _dbClosed = false;
 /**
  * W11 (sweep 2026-10-13): who has a failed write not yet saved, by name (a store's storage key;
  * '' for a failure no store owns, a journal photo or memo). _writeFailedThisSession is true while
@@ -178,6 +190,10 @@ const UNREADABLE_TOAST_ID = 'vot-toast-unreadable';
    "Settings → Storage", a section that never existed). ui/screens/SettingsScreen.toast-path.test.jsx pins each step
    of the path to the rendered Settings screen. */
 export const WRITE_FAIL_TOAST_TEXT = "Couldn't save your last change — device storage may be full. Free up some space, or back up from Settings → Your data → Back up now.";
+/** lw-data-9: the browser closed (or cleared) the database under the page: no backup or retry helps until the app opens again. */
+export const WRITE_FAIL_CLOSED_TOAST_TEXT = "Couldn't save your last change: the browser closed this app's storage. Close the app and open it again; until then, changes are not kept.";
+/** lw-data-9: any other refused write (not the quota): the same steps, without blaming a full disk. */
+export const WRITE_FAIL_OTHER_TOAST_TEXT = "Couldn't save your last change. Back up from Settings → Your data → Back up now, then close the app and open it again.";
 /** @type {Set<string>} */
 let _sessionDismissals = new Set();
 /** @type {ReturnType<typeof setInterval> | null} */
@@ -476,6 +492,7 @@ async function _assessImpl() {
       privateModeLikely: false,
       lastAssessedAt: Date.now(),
       writeFailedThisSession: _writeFailedThisSession,
+      writeFailKind: _writeFailedThisSession ? _writeFailKind : null,
       safariGateBlocked: _safariGateBlocked,
       storesDegraded: _storesDegraded,
       versionTooNew: _versionTooNew,
@@ -540,6 +557,7 @@ async function _assessImpl() {
     privateModeLikely: privateModeLikely,
     lastAssessedAt: Date.now(),
     writeFailedThisSession: _writeFailedThisSession,
+    writeFailKind: _writeFailedThisSession ? _writeFailKind : null,
     safariGateBlocked: _safariGateBlocked,
     storesDegraded: _storesDegraded,
     versionTooNew: _versionTooNew,
@@ -608,14 +626,14 @@ function _checkBeforeWrite(bytes) {
  * throttles by WRITE_FAIL_TOAST_COOLDOWN_MS so a burst of failed writes can't
  * spam a wall of toasts.
  */
-function _notifyWriteFailureToast() {
+function _notifyWriteFailureToast(kind) {
   var now = Date.now();
   if (now - _lastWriteFailToastAt < WRITE_FAIL_TOAST_COOLDOWN_MS) return;
   _lastWriteFailToastAt = now;
   showToast({
     id: WRITE_FAIL_TOAST_ID,
     className: 'vot-toast',
-    text: WRITE_FAIL_TOAST_TEXT,
+    text: kind === 'closed' ? WRITE_FAIL_CLOSED_TOAST_TEXT : kind === 'other' ? WRITE_FAIL_OTHER_TOAST_TEXT : WRITE_FAIL_TOAST_TEXT,
     durationMs: 8000,
     ariaLive: 'assertive',
   });
@@ -623,7 +641,8 @@ function _notifyWriteFailureToast() {
   // stays textContent); showToast sets the class only on a toast's first showing, so the
   // action class that lets a finger reach the button is added each time.
   var el = typeof document !== 'undefined' ? document.getElementById(WRITE_FAIL_TOAST_ID) : null;
-  if (!el) return;
+  // lw-data-9: with the database closed, Your data cannot back anything up either: no button.
+  if (!el || kind === 'closed') return;
   el.classList.add('vot-toast-action');
   var btn = document.createElement('button');
   btn.type = 'button';
@@ -644,11 +663,34 @@ function _notifyWriteFailureToast() {
  *   name (a journal photo or memo: the reader was told, nothing waits in memory) is cleared by
  *   any landed save, as before W11.
  */
+/**
+ * lw-data-9: the cause of a refused write, in the three kinds the reader is told apart.
+ * @param {any} err @returns {'full' | 'closed' | 'other'}
+ */
+function _failKind(err) {
+  const name = err && err.name;
+  if (name === 'QuotaExceededError' || (err && err.code === 22) || /quota/i.test(String((err && err.message) || ''))) return 'full';
+  // A transaction on a connection the browser closed throws InvalidStateError.
+  if (_dbClosed || name === 'InvalidStateError') return 'closed';
+  return 'other';
+}
+
+/** lw-data-9: the browser force-closed the database (data-safety's onBrowserClose). The next failure says so. */
+function _setDatabaseClosed() {
+  _dbClosed = true;
+  if (_writeFailedThisSession && _writeFailKind !== 'closed') {
+    _writeFailKind = 'closed';
+    if (_report) _report = Object.assign({}, _report, { writeFailKind: 'closed' });
+    _bump();
+  }
+}
+
 function _onWriteFailure(err, writer) {
   _failedWriters.add(writer || '');
   _writeFailedThisSession = true;
+  _writeFailKind = _failKind(err);
   // v04-03: a newer app's database is not full storage; its own banner explains it.
-  if (!(err && /** @type {any} */ (err).name === 'VersionError')) _notifyWriteFailureToast();
+  if (!(err && /** @type {any} */ (err).name === 'VersionError')) _notifyWriteFailureToast(_writeFailKind);
   if (_report) {
     var risks = _report.risks.includes(RISK.WRITE_FAILED)
       ? _report.risks
@@ -665,6 +707,7 @@ function _onWriteFailure(err, writer) {
       privateModeLikely: _report.privateModeLikely,
       lastAssessedAt: _report.lastAssessedAt,
       writeFailedThisSession: true,
+      writeFailKind: _writeFailKind,
       safariGateBlocked: _safariGateBlocked,
       storesDegraded: _storesDegraded,
       versionTooNew: _versionTooNew,
@@ -692,6 +735,7 @@ function _onWriteSuccess(writer) {
   if (writer) _failedWriters.delete(writer);
   if (_failedWriters.size > 0) return;
   _writeFailedThisSession = false;
+  _writeFailKind = null;
   // D5: storage recovered — clear the error toast + reset the cooldown so a
   // genuinely new failure surfaces immediately instead of waiting one out.
   _lastWriteFailToastAt = 0;
@@ -995,6 +1039,8 @@ function _resetForTests(opts) {
   _listeners = null;
   _platform = (opts && opts.platform) || null;
   _writeFailedThisSession = false;
+  _writeFailKind = null;
+  _dbClosed = false;
   _failedWriters = new Set();
   _lastWriteFailToastAt = 0;
   _sessionDismissals = new Set();
@@ -1038,6 +1084,7 @@ export const StorageHealth = {
   setVersionTooNew: _setVersionTooNew,
   setLibraryElsewhere: _setLibraryElsewhere,
   setDataMissing: _setDataMissing,
+  setDatabaseClosed: _setDatabaseClosed,
   start: _start,
   stop: _stop,
   _resetForTests: _resetForTests,

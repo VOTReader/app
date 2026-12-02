@@ -184,6 +184,17 @@ describe('Import: Merge', () => {
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), { timeout: 8000 });
   });
 
+  it('lw-data-9: photos refused for room are not counted as added, and the result says the disk is full and what to do', async () => {
+    const img = { type: 'image', mime: 'image/jpeg', size: 3, data: 'AAAA' };
+    bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify({ ...FILE, media: { 'm-a': img, 'm-b': img } })], 'photos.json'));
+    globalThis.applyImportPayload.mockResolvedValueOnce({ importFailures: 2, writeFailures: 0, skippedStores: [], countMismatches: [], mediaFailed: 2, mediaNoRoom: true });
+    await run();
+    const result = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY));
+    expect(result.newMedia).toBe(0);
+    expect(result.problems).toEqual(['2 photos or voice notes could not be saved because this phone’s storage is full. Free some space, then merge the same file again: it adds only what is missing']);
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), { timeout: 8000 });
+  });
+
   it('a merge cut off mid-write leaves the restore marker (the boot guard warns) and the next boot offers Undo', async () => {
     globalThis.applyImportPayload.mockRejectedValueOnce(new Error('power cut'));
     await run();

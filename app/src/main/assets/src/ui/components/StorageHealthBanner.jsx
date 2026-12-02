@@ -81,7 +81,7 @@ export function StorageHealthBanner({ onNavigateSettings }) {
    * @param {import('../../utils/storage-health.js').StorageHealthReport} r
    */
   function _pickScenario(r) {
-    const { tier, remaining, privateModeLikely, writeFailedThisSession, storesDegraded, versionTooNew, dataMissing, libraryElsewhere } = r;
+    const { tier, remaining, privateModeLikely, writeFailedThisSession, writeFailKind, storesDegraded, versionTooNew, dataMissing, libraryElsewhere } = r;
 
     // v04-03: a NEWER VOTReader saved this device's data, so this build cannot open
     // it (IDB VersionError). First: it explains every other symptom - the stores are
@@ -143,11 +143,23 @@ export function StorageHealthBanner({ onNavigateSettings }) {
     }
 
     if (tier === StorageHealth.TIER.READONLY && writeFailedThisSession) {
+      // lw-data-9: the cause in the reader's words. Every failure said "Storage is full", an evicted or
+      // browser-closed database too, where freeing space or backing up does nothing (driven in Chrome).
+      if (writeFailKind === 'closed') {
+        return {
+          id: 'write-failed',
+          style: 'danger',
+          title: 'Your last change could not be saved',
+          text: 'The browser closed this app’s storage. Close the app and open it again; until then, changes are not kept.',
+          dismissable: false,
+          buttons: [],
+        };
+      }
       return {
         id: 'write-failed',
         style: 'danger',
         title: 'Your last change could not be saved',
-        text: 'Storage is full. Your work is still on screen but will not be kept if you close the app.',
+        text: (writeFailKind === 'other' ? 'It could not be written to this device.' : 'Storage is full.') + ' Your work is still on screen but will not be kept if you close the app.',
         dismissable: false,
         buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }],
       };

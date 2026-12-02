@@ -264,6 +264,24 @@ describe('StorageHealthBanner — scenario 7 (critical)', () => {
     expect(container.querySelector('.sh-banner .ui-notice-x')).toBeNull();
   });
 
+  it('lw-data-9: the browser closed the storage: says so and what to do, no backup button (it cannot back up either)', () => {
+    const { container } = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'closed', remaining: 0 });
+    const banner = container.querySelector('.sh-banner');
+    expect(banner.textContent).toContain('The browser closed this app’s storage. Close the app and open it again');
+    expect(banner.textContent).not.toContain('Storage is full');
+    expect(banner.textContent).not.toContain('Back up now');
+  });
+
+  it('lw-data-9: a failure that is not the quota does not say storage is full; the quota one still does', () => {
+    const other = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'other', remaining: 0 });
+    expect(other.container.querySelector('.sh-banner').textContent).toContain('It could not be written to this device.');
+    expect(other.container.querySelector('.sh-banner').textContent).not.toContain('Storage is full');
+    other.unmount();
+    const full = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'full', remaining: 0 });
+    expect(full.container.querySelector('.sh-banner').textContent).toContain('Storage is full.');
+    expect(full.container.querySelector('.sh-banner').textContent).toContain('Back up now');
+  });
+
   it('write-failed takes priority over critical-quota', () => {
     const { container } = renderBanner({
       tier: StorageHealth.TIER.READONLY,
