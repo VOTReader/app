@@ -6677,6 +6677,10 @@
     .rd-bindex-tools .ui-seg { flex: none; width: auto; }
     :where(:root:not(.vot-large-text)) .rd-bindex-tools .ui-seg { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; }   /* sized to its labels: two equal halves, each the wider word (a flex track would give each its own) */
     :where(:root:not(.vot-large-text)) .rd-bindex-tools .ui-seg-item { padding: 0 6px; }   /* and its labels' width sets the track's, so it keeps the 6 px the others gave up */
+    /* colour-seg fix (11-30): at large text the Groups / All books control kept flex: none, so it stayed one row as wide as both
+       labels and ran past the screen (300 % at 360 px: 362 px wide in a 320 px column). It may now shrink to the row, and its
+       own flex-wrap moves All books to a second row. Where it fits it is laid out as before. */
+    .vot-large-text .rd-bindex-tools .ui-seg { flex: 0 1 auto; min-width: 0; max-width: 100%; }
     /* lw-ui-8: the name wraps (7 of 10 were cut at text 1.8 on 360 px), so the pill takes a little block padding and a
        radius of half its one-line height: round on one line, a rounded box on two. */
     .rd-trans-pill { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--chip-h); max-width: 100%; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--hairline); border-radius: calc(var(--chip-h) / 2); text-align: start; background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-value); cursor: pointer; }

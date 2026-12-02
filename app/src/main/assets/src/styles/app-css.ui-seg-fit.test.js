@@ -60,3 +60,15 @@ describe('a segmented control keeps every label whole', () => {
     expect(rule('.vot-large-text .ui-seg-item')).toMatch(/flex:\s*1 1 auto/);
   });
 });
+
+describe('the Scriptures\' Groups / All books switch at large text (colour-seg fix, 11-30)', () => {
+  it('may shrink to its row, so its own wrap moves a segment down instead of running past the screen', () => {
+    // flex: none kept it one row as wide as both labels: 362 px in a 320 px column at 300 %, 360 px wide
+    expect(rule('.rd-bindex-tools .ui-seg')).toMatch(/flex:\s*none/);
+    const b = rule('.vot-large-text .rd-bindex-tools .ui-seg');
+    expect(b).not.toBeNull();
+    expect(b).toMatch(/flex:\s*0 1 auto/);
+    expect(b).toMatch(/min-width:\s*0/);
+    expect(b).toMatch(/max-width:\s*100%/);
+  });
+});
