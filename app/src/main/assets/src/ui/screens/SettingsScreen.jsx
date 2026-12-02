@@ -30,6 +30,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
 import { mediaWords, describeMissingMedia } from '../../utils/backup-verify.js';
+import { canHighlight } from '../../utils/css-highlight.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -1521,15 +1522,19 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SkipStepRow value={settings.skipSeconds} onChange={(sec) => onSetting("skipSeconds", sec)} />
           </SettingsSection>
           <SettingsSection label="Read-along">
-            <SettingsRow
-              label="Highlight the words"
-              desc="Softly marks the sentence being read"
-              find="read along highlight wash"
-              checked={settings.readAlongHighlight !== false}
-              onToggle={() => onToggle("readAlongHighlight")}
-            />
+            {/* compat-floor-n2: the wash and the follow paint through the CSS Highlight API (Safari 17.2+); where it is
+                missing they could do nothing, so they are not offered. */}
+            {canHighlight() && (
+              <SettingsRow
+                label="Highlight the words"
+                desc="Softly marks the sentence being read"
+                find="read along highlight wash"
+                checked={settings.readAlongHighlight !== false}
+                onToggle={() => onToggle("readAlongHighlight")}
+              />
+            )}
             {/* Dependent row: with no highlight there is nothing to follow, so the scroll switch is unmounted. */}
-            {settings.readAlongHighlight !== false && (
+            {canHighlight() && settings.readAlongHighlight !== false && (
               <SettingsRow
                 label="Follow the voice"
                 desc="Scrolls to keep that sentence in view"

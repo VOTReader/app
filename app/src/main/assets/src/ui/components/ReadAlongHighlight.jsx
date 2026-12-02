@@ -101,6 +101,7 @@ import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { showToast } from '../../utils/toast.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { canHighlight } from '../../utils/css-highlight.js';
 
 const HL_NAME = 'vot-reading';
 /** How long a deliberate user scroll suspends follow-scroll. */
@@ -1156,8 +1157,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // so a frame costs one binary search and, on a sentence boundary, one paint.
   // Cancelled on pause, on unmount and on a letter change by the cleanup.
   React.useEffect(() => {
-    const supported = typeof CSS !== 'undefined' && /** @type {any} */ (CSS).highlights;
-    if (!supported) return undefined;
+    if (!canHighlight()) return undefined;   // compat-floor-n2: Safari before 17.2 has no wash to draw
     if (!active || !frags || !mainRef.current) return undefined;
     if (typeof requestAnimationFrame !== 'function') return undefined;
     let id = /** @type {number | null} */ (null);
@@ -1182,8 +1182,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // tick; the index guard inside makes it a no-op whenever the frame loop above
   // already moved the wash, and the only driver when frames never arrive.
   React.useEffect(() => {
-    const supported = typeof CSS !== 'undefined' && /** @type {any} */ (CSS).highlights;
-    if (!supported) return undefined;
+    if (!canHighlight()) return undefined;
     if (!frags || !mainRef.current) {
       // the wash a swipe neighbour holds (TABS4, above) is not this pane's to clear
       if (!(nearRows && nearAt >= 0) && !nearLetterFrags) /** @type {any} */ (CSS).highlights.delete(HL_NAME);

@@ -61,6 +61,7 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { markStopWords } from '../screens/search-model.js';
 import { UiIcon } from './UiIcon.jsx';
+import { canHighlight } from '../../utils/css-highlight.js';
 
 const HL_ALL = 'vot-find';
 const HL_CURRENT = 'vot-find-current';
@@ -259,7 +260,7 @@ function readingAt(root, segs) {
 
 /** The API is there (chrome 105+, Safari 17.2+). */
 function canMark() {
-  return typeof CSS !== 'undefined' && !!(/** @type {any} */ (CSS).highlights) && typeof (/** @type {any} */ (window).Highlight) === 'function';
+  return canHighlight();
 }
 
 function unmark() {

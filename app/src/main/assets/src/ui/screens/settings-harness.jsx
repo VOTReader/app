@@ -204,13 +204,20 @@ export function setupSettingsGlobals(overrides = {}) {
   // Pass-through (NOT a no-op): a stubbed lock must still run the operation,
   // or every Export/Verify/Clear press in a test would silently do nothing.
   put('withBackupLock', (op) => op());
+  // compat-floor-n2: Settings offers the read-along rows only where the CSS Highlight API is (utils/css-highlight.js).
+  // jsdom has none; the harness renders as a browser that has it. A test of the missing case removes these.
+  if (typeof globalThis.Highlight !== 'function') put('Highlight', class Highlight { constructor(...r) { this.ranges = r; } });
+  if (typeof globalThis.CSS === 'undefined') put('CSS', { highlights: new Map() });
+  else if (!globalThis.CSS.highlights) { globalThis.CSS.highlights = new Map(); HL_ON_CSS = true; }
 
   for (const [k, v] of Object.entries(overrides)) put(k, v);
 }
+let HL_ON_CSS = false;
 
 /** Remove everything setupSettingsGlobals installed. Call in afterEach. */
 export function teardownSettingsGlobals() {
   while (INSTALLED.length) delete globalThis[INSTALLED.pop()];
+  if (HL_ON_CSS && globalThis.CSS) { delete globalThis.CSS.highlights; HL_ON_CSS = false; }
 }
 
 const DEFAULTS = { translation: 'nkjv', fontScale: '1', arrowLayout: 'split', scriptureLayout: 'genre' };

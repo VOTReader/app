@@ -265,6 +265,23 @@ describe('read-along settings disclosure', () => {
     }
   });
 
+  it('compat-floor-n2: without the CSS Highlight API (Safari before 17.2) neither row is offered; Turn the page stays', () => {
+    const css = globalThis.CSS;
+    const had = css && css.highlights;
+    if (css) delete css.highlights;
+    const H = globalThis.Highlight;
+    delete globalThis.Highlight;
+    try {
+      renderSettings();
+      expect(row('Highlight the words')).toBeUndefined();   // pre-fix: offered, and did nothing
+      expect(row('Follow the voice')).toBeUndefined();
+      expect(row('Turn the page with the audio')).toBeTruthy();
+    } finally {
+      if (css && had) css.highlights = had;
+      if (H) globalThis.Highlight = H;
+    }
+  });
+
   it('COLLAPSES the follow row while the wash is off — even if follow was saved on', () => {
     renderSettings({ readAlongHighlight: false, readAlongFollow: true });
     expect(row('Highlight the words')).toBeTruthy();
