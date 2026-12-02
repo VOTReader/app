@@ -8004,8 +8004,11 @@
     /* walk #16: the one upright line on a sideways web (ScriptureWebScreen turnLine, TURN_LINE_MS). It is a sibling of
        the rotated root, not inside it, so it reads the way the phone is held: near the top of the glass, above the
        how-to-read card (centred in the rotated frame). It takes no taps and fades out over the line's own 6 s. */
+    /* The turn line sits outside .sw-root (upright, never rotated), so it reads the page's own top inset:
+       the browser's notch or the APK's --inset-top (set on <html> by MainActivity), whichever is larger. */
+    :root { --sw-upright-top: max(env(safe-area-inset-top, 0px), var(--inset-top, 0px)); }
     .sw-turn-line {
-      position: fixed; z-index: 20; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px));
+      position: fixed; z-index: 20; left: 50%; top: calc(16px + var(--sw-upright-top, 0px));
       transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px);
       margin: 0; padding: 10px 18px; border-radius: var(--r-pill);
       background: var(--surface-2); color: var(--text-1); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
