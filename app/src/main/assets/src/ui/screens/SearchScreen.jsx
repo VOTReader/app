@@ -811,6 +811,12 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const corpus = settings.searchCorpus || 'all';
   const tabName = TAB_NAME[corpus] || null;
   const searchAll = () => onSettingsChange('searchCorpus', 'all');
+  // A new visit opens on All (search walk item 4): a tab picked once stayed picked on the next search, with no sign
+  // until results came. A list resumed on Back keeps its tab (its memo names the corpus).
+  React.useEffect(() => {
+    if (!resumed && corpus !== 'all') searchAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
   // Everywhere is no scope AND every text: the Volumes tab kept on found nothing in Luke's words again.
   const searchEverywhere = () => { onToggleScope(); if (corpus !== 'all') searchAll(); };
   const conflict = scopeConflict(searchScope, corpus);
@@ -1140,17 +1146,19 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           <button
             className={"srch-scope-chip " + (searchScope ? "active" : "")}
             onClick={onToggleScope}
+            aria-label={searchScope ? 'Searching only ' + searchContext.label + '. Search everything' : undefined}
           >
             {searchScope ? (
               <>
                 <span className="srch-scope-chip-icon" aria-hidden="true"><UiIcon name="check" size="sm" /></span>
-                <span>Scoped to {searchContext.label}</span>
+                <span>Searching only {searchContext.label}</span>
                 <span className="srch-scope-chip-x" aria-hidden="true"><UiIcon name="x" size="sm" /></span>
               </>
             ) : (
               <>
                 <span className="srch-scope-chip-icon" aria-hidden="true"><UiIcon name="search" size="sm" /></span>
-                <span>Search in {searchContext.label}</span>
+                {/* the action, not the scope in force (search walk item 4): the box above says "Search everything" */}
+                <span>Search only {searchContext.label}</span>
               </>
             )}
           </button>

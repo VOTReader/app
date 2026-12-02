@@ -585,6 +585,25 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     delete (/** @type {any} */ (window).VotSearchMini.findPlaces);
   });
 
+  /* search walk item 4 (2026-12-02): the chip read "Search in John" beside a box saying "Search everything", so it
+     looked like the scope in force; it is the action. And a tab picked once stayed picked on the next visit. */
+  it('the scope chip says what a tap does, and what is in force once tapped', () => {
+    const ctx = { kind: 'book', bookId: 'john', label: 'John' };
+    render(<SearchScreen {...baseProps()} searchContext={ctx} />);
+    expect(/** @type {HTMLElement} */ (document.querySelector('.srch-scope-chip')).textContent).toBe('Search only John');
+    cleanup();
+    render(<SearchScreen {...baseProps()} searchContext={ctx} searchScope={ctx} />);
+    const chip = /** @type {HTMLElement} */ (document.querySelector('.srch-scope-chip'));
+    expect(chip.textContent).toBe('Searching only John');
+    expect(chip.getAttribute('aria-label')).toBe('Searching only John. Search everything');
+  });
+
+  it('a new visit to Search opens on All, not the tab picked last time', () => {
+    const onSettingsChange = vi.fn();
+    render(<SearchScreen {...baseProps()} settings={{ searchCorpus: 'scriptures' }} onSettingsChange={onSettingsChange} />);
+    expect(onSettingsChange).toHaveBeenCalledWith('searchCorpus', 'all');
+  });
+
   it("the groups render in the site's order, closed under Best Matches, in the Volumes corpus too", async () => {
     vi.useFakeTimers();
     /** @type {any} */ (globalThis).srchGroupKey = (doc) => doc.g;
