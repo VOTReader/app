@@ -27,11 +27,15 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { CachedStore, extendStore } from './cached-store.js';
+import { mergeMapStore } from './store-merge.js';
 
 /** @typedef {Record<string, boolean>} ProphecyCardsData */
 
 export const ProphecyCardsStore = extendStore(
-  CachedStore('vot-prophecy-cards', /** @type {ProphecyCardsData} */ ({}), { idb: true }),
+  // lw-data-8: setAll wrote the whole map from the window's own copy, so a card collapsed in one window opened
+  // again when the other saved. Merged key by key; baseIsOurs because the consumer (use-reading-position-nav's ref)
+  // holds its own map and never takes in the other window's keys, so the ancestor must be what this window wrote.
+  CachedStore('vot-prophecy-cards', /** @type {ProphecyCardsData} */ ({}), { idb: true, crossTabMerge: mergeMapStore, baseIsOurs: true }),
   {
     /**
      * Full state map (defensive copy — callers may mutate without

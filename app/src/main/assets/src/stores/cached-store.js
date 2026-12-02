@@ -570,11 +570,10 @@ export function CachedStore(storageKey, defaultVal, opts) {
         // The boot-script copy is written SYNCHRONOUSLY here, before either
         // flush path, because that is the timing it has always had: a reader
         // who flips the theme and immediately closes the tab must not reopen
-        // into the old one. It is safe to take from the local cache rather
-        // than from the merge result — the shim reads only theme + fontStyle
-        // + fontScale, and every field it reads is a last-writer-wins session
-        // field, so `ours` and `merged` agree on all of them by construction
-        // (mergeStateStore's doc comment is where that is guaranteed).
+        // into the old one. lw-data-8: `ours` and the merge no longer agree on
+        // the fields it reads (a session field this window did not change takes
+        // the other window's copy), so _saveMerged writes it again from the
+        // merge it puts; this early copy only covers a close before that.
         writeLsShim(this._cache);
         if (this._crossTabMerge) {
           if (_locksAvailable()) { this._saveMerged(); return; }
@@ -698,6 +697,9 @@ export function CachedStore(storageKey, defaultVal, opts) {
           // (the n4-05 refuter's R2-1: sibling keys leaked into the ancestor).
           const ownCopy = baseIsOurs && !exact;
           if (!ownCopy) self._cache = /** @type {any} */ (merged);
+          // lw-data-8: the boot copy follows what goes to disk (see _save): a stale window that wrote must not
+          // leave its old theme or text size for the next cold boot to flash.
+          if (merged !== ours) writeLsShim(merged);
           // dl3: the disk gets THIS merge, taken now, never the live cache. The put waits
           // its turn in the adapter's write queue (a busy boot queues every store's), and
           // the stores edit `_cache` in place meanwhile, so the disk got edits the

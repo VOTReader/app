@@ -411,6 +411,46 @@ function _json(v) {
   try { return JSON.stringify(v); } catch (_e) { return String(v); }
 }
 
+/**
+ * A recent-nav item's identity: the tuple RecentNavStore.add dedups by (one place reads it, so a merge and the
+ * store can never disagree on what counts as the same item).
+ * @param {any} x @returns {string}
+ */
+export function recentNavSig(x) {
+  const o = x && typeof x === 'object' ? x : {};
+  return JSON.stringify({ kind: o.kind, bookId: o.bookId, chapter: o.chapter, letterId: o.letterId, entryId: o.entryId });
+}
+
+/** Cap RecentNavStore.add keeps. */
+const RECENT_NAV_CAP = 30;
+
+/**
+ * vot-recent-nav (newest first, capped at 30; lw-data-8). Every navigation rewrote the whole list from the
+ * window's own copy, so two windows dropped each other's recents. Keyed by recentNavSig: an item either window
+ * holds is kept, at its later visit; one this window held at the base and the other dropped (its cap) goes, as
+ * does one the other window still holds at the base visit after this window dropped it.
+ * @param {any} base @param {any} ours @param {any} theirs
+ * @returns {any[]}
+ */
+export function mergeRecentNavStore(base, ours, theirs) {
+  if (!Array.isArray(theirs)) return _arr(ours);
+  /** @param {any} list */
+  const byKey = (list) => { /** @type {Map<string, any>} */ const m = new Map(); for (const x of _arr(list)) { const k = recentNavSig(x); if (!m.has(k)) m.set(k, x); } return m; };
+  const Bm = byKey(base), Om = byKey(ours), Tm = byKey(theirs);
+  /** @type {any[]} */ const out = [];
+  for (const [k, o] of Om) {
+    const t = Tm.get(k);
+    if (t !== undefined) out.push(_visitTs(t) > _visitTs(o) ? t : o);
+    else if (!(Bm.has(k) && _visitTs(Bm.get(k)) === _visitTs(o))) out.push(o);   // else: the other window dropped it
+  }
+  for (const [k, t] of Tm) {
+    if (Om.has(k)) continue;
+    if (!(Bm.has(k) && _visitTs(Bm.get(k)) === _visitTs(t))) out.push(t);          // else: this window dropped it
+  }
+  // Stable: equal times keep this window's order first.
+  return out.map((x, i) => [x, i]).sort((a, b) => (_visitTs(b[0]) - _visitTs(a[0])) || (a[1] - b[1])).map((p) => p[0]).slice(0, RECENT_NAV_CAP);
+}
+
 /** A visit's identity: what was read, and when. @param {any} e @returns {string} */
 function _visitId(e) {
   if (e && typeof e === 'object') return 'v\u0000' + String(e.type) + '\u0000' + String(e.key) + '\u0000' + String(e.ts);
@@ -772,14 +812,20 @@ function _oursWins(_b, o, _t) { return o; }
  * vot-state — the ONE store where the two halves want opposite policies,
  * so the merge is field-discriminating rather than one shape (C2-D [D4]).
  *
- * SESSION FIELDS — tabs, activeTabIdx, theme, settings, activeReadKey —
- * stay LAST-WRITER-WINS, deliberately. They describe where this window is
- * and how it is configured, and a stomped write costs nothing durable: the
- * losing tab still holds its own copy in memory and rewrites it on its next
- * change (usePersistedState flushes the whole 8-field union on every tick).
- * Merging two tab strips would be worse than the problem — it would
- * resurrect tabs the reader closed and invent an arrangement neither window
- * had. "The layout I most recently had" IS the right answer here.
+ * SESSION FIELDS — tabs, activeTabIdx, theme, settings, activeReadKey — go to
+ * the window that last CHANGED them (lw-data-8, 2026-12-02). They used to go to
+ * the window that last WROTE, on the reasoning that the losing window rewrites
+ * its copy on its next change; a window that is closed, or never changes them
+ * again, never does. Reproduced with two windows on one profile: text size and
+ * theme set in A, then B (opened before, so holding the old ones) wrote on a
+ * tab change and its close, and the next boot came up at the old size and theme.
+ * So each field is judged against `base` (with baseIsOurs, what THIS window
+ * last wrote): unchanged here, the copy on disk stays; changed here, ours wins,
+ * as before. settings goes key by key (text size in one window, a reading
+ * option in the other: both kept); tabs and activeTabIdx are ONE unit, never
+ * merged strip into strip, which would resurrect tabs the reader closed and
+ * invent an arrangement neither window had. No base (the leave-record merge's
+ * base holds only the maps): ours, as before.
  *
  * ACCUMULATING MAPS — readItems, lastReadChapters, lastReadLetterMap — are
  * merged, because for them a stomped write is permanent. readItems is the
@@ -807,6 +853,7 @@ export function mergeStateStore(base, ours, theirs, opts) {
   // Start from theirs so a field only a sibling knows about (a newer app
   // version's addition) survives, then let ours win every session field.
   const out = Object.assign({}, T, O);
+  _sessionFromChanger(out, B, O, T, base != null && typeof base === 'object');
   // The progress-wipe guard (below): a ledger a write would empty keeps the disk copy.
   if (!(opts && opts.noGuard) && _wipesLedger(B, O, T)) {
     out.readItems = Object.assign({}, _obj(T.readItems));
@@ -818,6 +865,46 @@ export function mergeStateStore(base, ours, theirs, opts) {
   out.lastReadChapters = mergeMapByKey(B.lastReadChapters, O.lastReadChapters, T.lastReadChapters, _oursWins);
   out.lastReadLetterMap = mergeMapByKey(B.lastReadLetterMap, O.lastReadLetterMap, T.lastReadLetterMap, _oursWins);
   return out;
+}
+
+/** The keys of vot-state that are not session fields (merged above, or by the guard). */
+const _STATE_MAPS = new Set(['readItems', 'lastReadChapters', 'lastReadLetterMap']);
+
+/** @param {any} a @param {any} b @returns {boolean} */
+function _sameJson(a, b) {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  return _json(a) === _json(b);
+}
+
+/**
+ * Header SESSION FIELDS: in `out` (theirs overlaid by ours), a session field this window did not change since
+ * `B` takes the disk's copy back. Reads only; one JSON compare per field per write, the same cost as the write's
+ * own structured clone of it.
+ * @param {Record<string, any>} out @param {Record<string, any>} B @param {Record<string, any>} O
+ * @param {Record<string, any>} T @param {boolean} hasBase
+ */
+function _sessionFromChanger(out, B, O, T, hasBase) {
+  if (!hasBase) return;
+  for (const k of Object.keys(O)) {
+    if (_STATE_MAPS.has(k) || k === 'activeTabIdx' || !(k in T)) continue;
+    if (k === 'tabs') {
+      if (_sameJson(B.tabs, O.tabs) && B.activeTabIdx === O.activeTabIdx) { out.tabs = T.tabs; if ('activeTabIdx' in T) out.activeTabIdx = T.activeTabIdx; }
+      continue;
+    }
+    if (k === 'settings' && _isObj(O.settings) && _isObj(T.settings)) {
+      const bs = _isObj(B.settings) ? B.settings : {};
+      /** @type {Record<string, any>} */ const s = Object.assign({}, T.settings);
+      for (const sk of Object.keys(O.settings)) {
+        if (!(sk in T.settings) || !(sk in bs) || !_sameJson(bs[sk], O.settings[sk])) s[sk] = O.settings[sk];
+      }
+      // A key this window removed (and the other left alone) stays removed.
+      for (const sk of Object.keys(bs)) if (!(sk in O.settings) && _sameJson(bs[sk], T.settings[sk])) delete s[sk];
+      out.settings = s;
+      continue;
+    }
+    if (k in B && _sameJson(B[k], O[k])) out[k] = T[k];
+  }
 }
 
 /* ─── The progress-wipe guard (datasafe 2026-10-05) ───────────────────────

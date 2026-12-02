@@ -6,6 +6,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { CachedStore, extendStore } from './cached-store.js';
+import { mergeRecentNavStore, recentNavSig } from './store-merge.js';
 
 /**
  * A nav-item record persisted in the recent-nav cache. Shape mirrors
@@ -35,7 +36,8 @@ import { CachedStore, extendStore } from './cached-store.js';
    during the hydration window queue + rebase per the W2.2 state
    machine. */
 export const RecentNavStore = extendStore(
-  CachedStore('vot-recent-nav', /** @type {NavItemRecord[]} */ ([]), { idb: true }),
+  // lw-data-8: two windows each rewrote the whole list from their own copy and dropped each other's recents.
+  CachedStore('vot-recent-nav', /** @type {NavItemRecord[]} */ ([]), { idb: true, crossTabMerge: mergeRecentNavStore }),
   {
     /**
      * Top-20 of the recent list (newest first). Reads are synchronous
@@ -63,8 +65,8 @@ export const RecentNavStore = extendStore(
       if (!item || !item.kind) return;
       if (this._shouldDefer('add', item)) return;
       let data = this._load();
-      const sig = JSON.stringify({ kind: item.kind, bookId: item.bookId, chapter: item.chapter, letterId: item.letterId, entryId: item.entryId });
-      data = data.filter(x => JSON.stringify({ kind: x.kind, bookId: x.bookId, chapter: x.chapter, letterId: x.letterId, entryId: x.entryId }) !== sig);
+      const sig = recentNavSig(item);
+      data = data.filter(x => recentNavSig(x) !== sig);
       data.unshift({ ...item, ts: Date.now() });
       data = data.slice(0, 30);
       this._cache = data;
