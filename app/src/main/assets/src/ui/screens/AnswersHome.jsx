@@ -59,6 +59,12 @@ export function openAnswersLandingFromSearch(q) {
   setAnswersFromSearch(q || '');
   _landing.query = answersFromSearch() || '';
 }
+/** product-3: a topic's "search the library" link with Search switched off: the landing's own finder holding those
+ *  words, Back as any landing visit (not to Search, which is off). @param {string} q */
+export function openAnswersLandingWith(q) {
+  resetAnswersLanding();
+  _landing.query = q || '';
+}
 
 /* Recent searches: on this device only (f06c), the last five a reader went on to open. */
 const RECENT_KEY = 'vot-answers-recent';

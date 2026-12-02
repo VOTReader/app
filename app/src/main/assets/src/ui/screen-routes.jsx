@@ -57,7 +57,7 @@ import { bibleAudioEdition, bibleAudioOffered, resolveBibleAudio } from '../util
 import { textKeyOf } from './components/AudioShelf.jsx';
 import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop } from '../utils/songs-route.js';
 import { MATTHEW_NOTE_RATIO } from '../utils/matthew-note-weight.js';
-import { AnswersHome, resetAnswersLanding, openAnswersLandingFromSearch } from './screens/AnswersHome.jsx';
+import { AnswersHome, resetAnswersLanding, openAnswersLandingFromSearch, openAnswersLandingWith } from './screens/AnswersHome.jsx';
 import { answersFromSearch, setAnswersFromSearch } from '../utils/answers-from-search.js';
 import { openDownloadsAt } from './screens/AudioOfflineScreen.jsx';
 import { navOriginLabel } from '../utils/tabs.js';
@@ -330,6 +330,9 @@ export function buildScreenRoutes({
   // ── A build for another tab's card picture (TabSnapDrawer): it must change nothing in the app ──
   bgDraw,
 }) {
+  // product-3: Settings' Search switch is one rule. Off, no screen gets a way into Search: every bar, nav and view
+  // below takes searchDoor (undefined when off) and draws no Search button without it.
+  const searchDoor = settings.searchEnabled !== false ? goSearch : undefined;
   // F3: App() resolves the active letter/entry ONCE (by screen->volKey) and
   // passes it as activeLetter + activeVolKey. actL(k) returns it only for the
   // matching volume, so each letter route stays guarded exactly as before
@@ -580,14 +583,14 @@ export function buildScreenRoutes({
   // icon-only arrow; LibraryNav owns the markup now, so these get the enlarged ‹.
   const _idxNav = () => LibraryNav({
     onBack: goVolumesHome, backLabel: 'Volumes',
-    onSettings: goSettings, onHistory: goHistory, onSearch: goSearch,
+    onSettings: goSettings, onHistory: goHistory, onSearch: searchDoor,
     theme, onThemeChange: setTheme,
   });
   // The contents pages' utility bar (U rule 11, vot-ui 2026-11-15): Back to Volumes and Search; the page's hero
   // carries the title, so the bar's is blank as on About's second page.
   const _idxBar = () => ({
     title: '', onBack: goVolumesHome, backLabel: 'Back to Volumes',
-    actions: [<BarAction key="s" icon="search" label="Search" onClick={goSearch} />],
+    actions: [searchDoor ? <BarAction key="s" icon="search" label="Search" onClick={searchDoor} /> : null],
   });
   // Back to results (search200 UX B1). From a search hit the reader's ‹ went to the
   // parent index (a letter could never get back to its results by the arrows; a Bible
@@ -647,7 +650,7 @@ export function buildScreenRoutes({
     };
   };
   const sharedViewProps = {
-    onSearch: goSearch, onSettings: goSettings, onHistory: goHistory,
+    onSearch: searchDoor, onSettings: goSettings, onHistory: goHistory,
     theme, onThemeChange: setTheme, surpriseAnchor,
     onInAppLink: openInAppLetter, backHint: _readerBackHint, navBack: _navBack,
     onNavigateToLink: navigateToLink,
@@ -906,13 +909,13 @@ export function buildScreenRoutes({
   /** LibraryNav with a way back to `onBack` (named `backLabel`) and the usual top-bar actions. */
   const _navTo = (/** @type {() => void} */ onBack, /** @type {string} */ backLabel) => () => LibraryNav({
     onBack, backLabel,
-    onSettings: goSettings, onHistory: goHistory, onSearch: goSearch,
+    onSettings: goSettings, onHistory: goHistory, onSearch: searchDoor,
     theme, onThemeChange: setTheme,
   });
   /** A contents page's utility bar for its loading view: Back to `backLabel`, Search (as the page itself has). */
   const _barTo = (/** @type {() => void} */ onBack, /** @type {string} */ backLabel) => () => ({
     title: '', onBack, backLabel: 'Back to ' + backLabel,
-    actions: [<BarAction key="s" icon="search" label="Search" onClick={goSearch} />],
+    actions: [searchDoor ? <BarAction key="s" icon="search" label="Search" onClick={searchDoor} /> : null],
   });
   const _corpusView = (corpus, loadFn, loadingLabel, nav = _navTo(goHome, 'Home'), bar = null) => {
     if (corpus && corpus.error) {
@@ -1175,7 +1178,7 @@ export function buildScreenRoutes({
     setScreen('answers-entry');
   };
   const _answersNavProps = {
-    onSearch: goSearch, onHistory: goHistory, onSettings: goSettings,
+    onSearch: searchDoor, onHistory: goHistory, onSettings: goSettings,
     theme, onThemeChange: setTheme, onOpenTopic: _openAnswersTopic,
   };
   // A topic page's hand-offs (AnswersTopic.jsx): its links, eyebrow, foot rows and the Main Page's
@@ -1209,7 +1212,8 @@ export function buildScreenRoutes({
       // A study the app has but cannot open (locked, or no chapters) stays in the app, as before: selectStudy
       // refused it then too. No web page, no back entry, and the reader's trail is kept.
     },
-    searchLibrary: (q) => { setSearchQuery(q); goSearch(); },
+    // product-3: with Search off, a topic's "search the library" link opens Answers' own finder on the same words
+    searchLibrary: (q) => { if (searchDoor) { setSearchQuery(q); searchDoor(); } else { openAnswersLandingWith(q); setScreen('answers-home'); } },
     goToRef: (ref) => {
       const m = /^Exodus 20:(\d+)$/.exec(ref);
       if (m) navigateToLink({ type: 'bible', bookId: 'exodus', chapter: 20, verse: Number(m[1]) }, { sourceLetterTitle: 'Answers' });
@@ -1300,7 +1304,7 @@ export function buildScreenRoutes({
         onSetting={updateSetting}
         onBack={goNavOrigin}
         backLabel={navOriginLabel(navOrigin)}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         readItems={readItems}
         onClearBook={clearReadForBook}
@@ -1352,7 +1356,7 @@ export function buildScreenRoutes({
         onSurprise={handleSurprise}
         showSurprise={settings.showSurpriseButton}
         onSettings={goSettings}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onContinue={_openHistoryEntry}
         onStartHere={() => _openFirstLetter('Home')}
         onScriptureWeb={() => {
@@ -1396,7 +1400,7 @@ export function buildScreenRoutes({
            its own place (as the Read tab's offer does). */
         onTour={() => { AboutSeenFlagStore.set(); goHome(); TourController.start('prompt'); }}
         onYourData={() => { openYourData(); goSettings(); }}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         theme={theme} onThemeChange={setTheme}
       />
@@ -1424,7 +1428,7 @@ export function buildScreenRoutes({
           onOpenPlans={() => { openPlanNav([{ v: 'list' }]); setNavOrigin({ screen: 'library', returnOrigin: navOrigin || null }); setScreen('reading-plans'); }}
           readingPlanCount={(typeof ReadingPlanStore !== 'undefined' && ReadingPlanStore ? ReadingPlanStore.active().length : 0) || (Array.isArray(settings.readingPlans) ? settings.readingPlans.length : 0)}
           totalReadCount={Object.keys(countedReads(readItems)).length} readKind={readKind(countedReads(readItems))}
-          onSearch={goSearch}
+          onSearch={searchDoor}
           onSettings={goSettings}
           historyEnabled={settings.historyEnabled !== false}
           history={readHistory}
@@ -1444,7 +1448,7 @@ export function buildScreenRoutes({
         onListen={listenPlanItem}
         onNote={goJournalEditor}
         planTracks={planTracks}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onStartSession={startPlanSession}
       />
     ),
@@ -1452,7 +1456,7 @@ export function buildScreenRoutes({
     'my-progress': () => _kickVot(
       <MyProgressScreen
         onBack={goNavOrigin}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         onSettings={goSettings}
         settings={settings}
@@ -1486,7 +1490,7 @@ export function buildScreenRoutes({
           }
         }}
         onStartReading={() => _openFirstLetter('Highlights')}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         historyEnabled={settings.historyEnabled !== false}
         theme={theme} onThemeChange={setTheme}
@@ -1500,7 +1504,7 @@ export function buildScreenRoutes({
         onOpenEntry={(eid) => goJournalViewer(eid)}
         onEditEntry={(eid) => goJournalEditor(eid)}
         onCreateEntry={createAndEditJournal}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         historyEnabled={settings.historyEnabled !== false}
         theme={theme} onThemeChange={setTheme}
@@ -1538,7 +1542,7 @@ export function buildScreenRoutes({
           setNavOrigin({ screen: 'journal-viewer', returnOrigin: navOrigin || null });
           setScreen('notes-index');
         }}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         historyEnabled={settings.historyEnabled !== false}
         theme={theme} onThemeChange={setTheme}
@@ -1551,7 +1555,7 @@ export function buildScreenRoutes({
         // U03.6: an entry just made with New entry goes Back to the Journal list (its read-only view was a second Back away).
         onBack={_journalEditorBack}
         onHome={goHome}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         historyEnabled={settings.historyEnabled !== false}
         theme={theme} onThemeChange={setTheme}
@@ -1572,7 +1576,7 @@ export function buildScreenRoutes({
             _listOpen(endpoint, meta || { sourceLetterTitle: 'My Notes' });
           }
         }}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         historyEnabled={settings.historyEnabled !== false}
         theme={theme} onThemeChange={setTheme}
@@ -1600,7 +1604,7 @@ export function buildScreenRoutes({
           setNavOrigin({ screen: 'links-index', returnOrigin: navOrigin || null });
           setScreen('scripture-web');
         }}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         historyEnabled={settings.historyEnabled !== false}
         theme={theme} onThemeChange={setTheme}
@@ -1617,7 +1621,7 @@ export function buildScreenRoutes({
             _listOpen(endpoint, meta || { sourceLetterTitle: 'My Bookmarks' });
           }
         }}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         historyEnabled={settings.historyEnabled !== false}
         theme={theme} onThemeChange={setTheme}
@@ -1628,7 +1632,7 @@ export function buildScreenRoutes({
         onSelect={(/** @type {[id: string, clearGenre?: boolean]} */ ...a) => { _startNewTrail(); handleScriptureSelect(...a); }}
         onGenre={goScriptureGenre}
         onBack={goHome}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         onSettings={goSettings}
         theme={theme} onThemeChange={setTheme}
@@ -1650,7 +1654,7 @@ export function buildScreenRoutes({
         genreId={genreId}
         onSelect={(/** @type {[id: string, clearGenre?: boolean]} */ ...a) => { _startNewTrail(); handleScriptureSelect(...a); }}
         onBack={goScripturesHome}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         onSettings={goSettings}
         theme={theme} onThemeChange={setTheme}
@@ -1665,7 +1669,7 @@ export function buildScreenRoutes({
           handleVolumeSelect(id);
         }}
         onBack={goHome}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         onSettings={goSettings}
         theme={theme} onThemeChange={setTheme}
@@ -1682,7 +1686,7 @@ export function buildScreenRoutes({
         onOpenTrack={(track) => _openAudioText(track, 'audio-library')}
         letterReader={settings.letterReader}
         onSetLetterReader={(/** @type {string} */ v) => updateSetting('letterReader', v)}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onSettings={goSettings}
       />
     ),
@@ -1695,7 +1699,7 @@ export function buildScreenRoutes({
           setNavOrigin({ screen: 'audio-library-volumes', returnOrigin: navOrigin || null });
           setScreen('audio-library-collection');
         }}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         onSettings={goSettings}
         theme={theme} onThemeChange={setTheme}
@@ -1713,7 +1717,7 @@ export function buildScreenRoutes({
         onToggleSetting={toggleSetting}
         letterReader={settings.letterReader}
         onLetterReader={(/** @type {string} */ v) => updateSetting('letterReader', v)}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         onSettings={goSettings}
         theme={theme} onThemeChange={setTheme}
@@ -1772,7 +1776,7 @@ export function buildScreenRoutes({
           : navOrigin && navOrigin.screen === 'audio-library-bible' ? 'Back to The Bible'
           : 'Back to Listen'}
         onOpenText={(track) => _openAudioText(track, 'audio-library-collection')}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         onSettings={goSettings}
         theme={theme} onThemeChange={setTheme}
@@ -1791,7 +1795,7 @@ export function buildScreenRoutes({
           : navOrigin.screen === 'audio-library' ? 'Listen'
           : navOrigin.screen === 'search' ? 'Search'
           : 'Back'}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onHistory={goHistory}
         onSettings={goSettings}
         theme={theme} onThemeChange={setTheme}
@@ -1826,7 +1830,7 @@ export function buildScreenRoutes({
           // Wave 0: label names the real destination (Search / Studies /
           // the genre / Scriptures — never "Books").
           backLabel={fromSearch ? RESULTS_LABEL : fromStudies ? 'Studies' : _idxGenre ? _idxGenre.label : 'Scriptures'}
-          onSearch={goSearch}
+          onSearch={searchDoor}
           onHistory={goHistory}
           onSettings={goSettings}
           currentChapter={chapterIndexCurrentChapter('matthew', activeReadKey, lastReadChapters)}
@@ -1861,7 +1865,7 @@ export function buildScreenRoutes({
           }
         }}
         onBack={goHome}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         // intuit-fix #40: each row's progress, by the keys the study's own page reads (Matthew by chapter number)
         markAsReadEnabled={settings.markAsRead}
         isStudyChapterRead={(s, ch) => (s.isMatthewStudy ? isRead('matthew', ch.num) : isRead(studyReadKey(s.slug), ch.id))}
@@ -1884,7 +1888,7 @@ export function buildScreenRoutes({
           onSelect={(num) => { _pickFromIndex(); selectBibleCh(num); }}
           onBack={fromSearch ? _backToResults : genreId ? () => setScreen('scripture-genre') : goScripturesHome}
           backLabel={fromSearch ? RESULTS_LABEL : _idxGenre ? _idxGenre.label : 'Scriptures'}
-          onSearch={goSearch}
+          onSearch={searchDoor}
           onHistory={goHistory}
           onSettings={goSettings}
           currentChapter={chapterIndexCurrentChapter(bookId, activeReadKey, lastReadChapters)}
@@ -1932,7 +1936,7 @@ export function buildScreenRoutes({
         onNextBook={bcvOnNextBook}
         prevBoundaryTitle={bcvPrevBoundaryTitle}
         nextBoundaryTitle={bcvNextBoundaryTitle}
-        onSearch={goSearch}
+        onSearch={searchDoor}
         onSettings={goSettings}
         onHistory={goHistory}
         theme={theme} onThemeChange={setTheme}
@@ -1986,7 +1990,7 @@ export function buildScreenRoutes({
           markRead={markRead}
           getReadKey={getReadKey}
           selectMatthewCh={selectMatthewCh}
-          goMatthewIdx={_fromSearchIndex ? _backToIndex(goMatthewIdx) : goMatthewIdx} goSearch={goSearch} goSettings={goSettings} goHistory={goHistory}
+          goMatthewIdx={_fromSearchIndex ? _backToIndex(goMatthewIdx) : goMatthewIdx} goSearch={searchDoor} goSettings={goSettings} goHistory={goHistory}
           goToLetterFromMatthew={goToLetterFromMatthew}
           theme={theme} setTheme={setTheme} surpriseAnchor={surpriseAnchor}
           backHint={_readerBackHint} tapThroughBack={_navBack ? _navBack.onBack : tapThroughBack} navBack={_navBack}
@@ -2014,7 +2018,7 @@ export function buildScreenRoutes({
           study={study}
           onSelect={(chId) => { _startNewTrail(); selectStudyChapter(studyId, chId); }}
           onBack={goStudiesHome}
-          onSearch={goSearch}
+          onSearch={searchDoor}
           currentChapter={chapterIndexCurrentChapter(studyReadKey(study.slug), activeReadKey, lastReadChapters)}
           isRead={(chId) => isRead(studyReadKey(study.slug), chId)}
           progressKeyFor={(chId) => getReadKey(studyReadKey(study.slug), chId)}

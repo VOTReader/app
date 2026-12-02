@@ -38,7 +38,8 @@ export function NavButtons({ onSettings, onHistory, onSearch, theme, onThemeChan
         </svg>
       </button>
       )}
-      {off('search') ? null : (
+      {/* product-3: no onSearch (Search switched off in Settings) draws no Search button, as RootNav already did */}
+      {off('search') || !onSearch ? null : (
       <button className="nav-search-btn" onClick={onSearch} title="Search" aria-label="Search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <circle cx="11" cy="11" r="8" />

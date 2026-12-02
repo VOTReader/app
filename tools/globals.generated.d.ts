@@ -1007,6 +1007,7 @@ interface Window {
   __scrollEl: any;
   __scrollLiftPending: any;
   __scrollPositions: any;
+  __searchOff: any;
   __setBibleAudioEdition: any;
   __showAnnChip: any;
   __showMultiNote: any;

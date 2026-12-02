@@ -368,6 +368,19 @@ describe('useSearch — goSearch', () => {
 
 // ── window.__goSearch bridge ────────────────────────────────────────────
 
+// product-3: Search switched off closes every door into Search, the "/" and Ctrl+F keys and the selection's Search too.
+describe('useSearch — Search switched off', () => {
+  it('leaves no window.__goSearch, so the keys and the selection toolbar find no way in', () => {
+    setup({ searchEnabled: false });
+    expect(window.__goSearch).toBeFalsy();
+    expect(window.__searchOff).toBe(true);
+  });
+  it('on (the default) the bridge is there', () => {
+    setup({ searchEnabled: true });
+    expect(typeof window.__goSearch).toBe('function');
+  });
+});
+
 describe('useSearch — window.__goSearch bridge', () => {
   it('binds window.__goSearch to the current goSearch closure', () => {
     const { result } = setup();

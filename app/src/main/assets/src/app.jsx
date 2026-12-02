@@ -598,6 +598,7 @@ function App() {
   } = useSearch({
     tabField,
     screen, bookId, chapterNum, letterId, studyId, studyChapterId, translation: settings.translation, // U10.3: the index built at launch
+    searchEnabled: settings.searchEnabled !== false, // product-3: off closes the keys' and the selection's way in too
     setScreen, setBookId, setChapterNum, setLetterId,
     setStudyId, setStudyChapterId, setSurpriseAnchor, setFromSearch, setFromSurprise,
     setGenreId, // Wave 0 (sticky genreId): useSearch clears it on every result dispatch

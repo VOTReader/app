@@ -34,7 +34,9 @@ globalThis.ThemeBtn = ThemeBtn;
 afterEach(() => { cleanup(); });
 afterAll(() => { GLOBALS.forEach((k) => { delete globalThis[k]; }); });
 
-const nav = (opts) => render(<div>{LibraryNav(opts)}</div>);
+// product-3: a nav draws Search only with a way into it (onSearch); these cases are about the other buttons, so each
+// gets one unless it says otherwise.
+const nav = (opts) => render(<div>{LibraryNav({ onSearch: () => {}, ...opts })}</div>);
 const back = (c) => c.querySelector('.nav-back-icon');
 const titles = (c) => [...c.querySelectorAll('button[title]')].map((b) => b.getAttribute('title'));
 
@@ -190,5 +192,10 @@ describe('the nav-volume regression', () => {
       expect(container.innerHTML).not.toContain('nav-volume');
       cleanup();
     }
+  });
+
+  it('product-3: with Search switched off (no onSearch) the nav has no Search', () => {
+    const { container } = nav({ theme: 'dark', onSearch: undefined });
+    expect(titles(container)).not.toContain('Search');
   });
 });

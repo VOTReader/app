@@ -295,6 +295,7 @@ export function useSearch({
   setStudyId, setStudyChapterId, setSurpriseAnchor, setFromSearch, setFromSurprise, setGenreId,
   setSearchLanding, setFromWtlb, setFromMatthewCh,
   handleSurprise, goSettings, goHome,
+  searchEnabled = true,   // product-3: Settings' Search switch; off leaves no window.__goSearch (the keys, the selection)
 }) {
   // U10.3 (search200): the search index is built at launch, in idle time after the first chapter has
   // the page (search/warm-at-launch.js), not the first time Search opens; for the edition read when it starts.
@@ -362,8 +363,9 @@ export function useSearch({
   // the latest nav state, so SelectionToolbar's Search action always
   // opens search with up-to-date context.
   React.useEffect(() => {
-    window.__goSearch = goSearch;
-    return () => { window.__goSearch = null; };
+    window.__goSearch = searchEnabled === false ? null : goSearch;
+    window.__searchOff = searchEnabled === false;   // the selection toolbar drops its Search tile on this
+    return () => { window.__goSearch = null; window.__searchOff = false; };
   });
 
   // ── goSearchOrigin (back from search) ───────────────────────────────────

@@ -1350,7 +1350,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
           onContextMenu={onShareMenu}
           title={canChooseLink ? 'Share (hold or right-click to choose the link)' : 'Share'}
         ><UiIcon name="share" /><span>Share</span></button>
-        <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button>
+        {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile */}
+        {window.__searchOff !== true ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
       </div>
       {/* The pair row: Listen from here (only on text with a recording) and its Repeat, the
           Scripture Web's door, an Answers card, and Remove when the words already carry a mark. */}

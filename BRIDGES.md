@@ -134,6 +134,11 @@ setup effect.
 - **Setter:** `src/hooks/use-search.js:361` (useEffect with no deps, cleanup `= null` at :362)
 - **Cleanup:** `window.__goSearch = null` on effect re-run
 - **Consumers:** `ui/sheets/SelectionToolbar.jsx:1196` (Search-selection action), `hooks/use-desktop-keyboard.js:53` (`/` or Ctrl/Cmd+F)
+- **Search switched off** (product-3): the setter leaves it `null`, so the keys find no way in.
+
+### `__searchOff`
+- **Setter:** `src/hooks/use-search.js` (the same effect as `__goSearch`): `true` while Settings' Search switch is off; cleanup sets `false`
+- **Consumers:** `ui/sheets/SelectionToolbar.jsx` (drops its Search tile)
 
 ### `__songsBack`
 - **Setter:** `ui/screen-routes.jsx` (`buildScreenRoutes`, reassigned every build: the Songs screen's Back while `screen === 'audio-library-songs'`, else `null`)
