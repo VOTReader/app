@@ -30,7 +30,7 @@ export function ScriptureSheet({ activeRef, onClose, onGoToRef }) {
         <SheetHandle onClose={onClose} />
         {activeRef && (
           <>
-            <span className="sc-sheet-tag">{"Scripture Reference \xB7 "}{activeRef.ref}</span>
+            <span className="sc-sheet-tag">{"Scripture Reference\u00a0\xB7 "}{activeRef.ref}</span>
             <span className="sc-sheet-cite">{activeRef.cite}</span>
             {verseText ? (
               <div className="sc-sheet-verse" data-copy-ref={sheetReference(activeRef.cite)}>

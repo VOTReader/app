@@ -954,7 +954,8 @@ export function JournalRecordingSheet({ onSave, onClose }) {
         <div className="jrn-rec-status">Review</div>
         <div className="jrn-rec-time">
           {fmtTime(Math.floor((progress || 0) * (previewDurationRef.current || seconds)))}
-          <span className="jrn-rec-time-total">{' / ' + fmtTime(previewDurationRef.current || seconds)}</span>
+          {' '}{/* lw-ui-8: the space sits outside the total, an inline-block that drops its own leading space */}
+          <span className="jrn-rec-time-total">{'/ ' + fmtTime(previewDurationRef.current || seconds)}</span>
         </div>
         {renderScrubWave(waveFinal, progress)}
         <div className="jrn-rec-preview-actions">

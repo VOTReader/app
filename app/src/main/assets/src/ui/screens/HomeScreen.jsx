@@ -48,6 +48,7 @@ export function continueLabel(entry) {
 const hasContinueRow = (entry, onContinue, onStartHere) => (entry ? !!(onContinue && continueLabel(entry)) : !!onStartHere);
 
 /** The up-next card's last row (TodayCard children): the newest place read, or where to start before any reading.
+    The dot after the title follows a no-break space (lw-ui-8), so a place that wraps never starts its line with '·'.
     @param {{ entry: any, onContinue?: (entry: any) => void, onStartHere?: () => void }} props */
 function ContinueRow({ entry, onContinue, onStartHere }) {
   const lab = continueLabel(entry);
@@ -57,7 +58,7 @@ function ContinueRow({ entry, onContinue, onStartHere }) {
         aria-label={'Continue: ' + lab.title + (lab.place ? ', ' + lab.place : '')}>
         <span className="upnext-text" aria-hidden="true">
           <span className="upnext-eyebrow">Continue</span>
-          <span className="upnext-title">{lab.title}{lab.place ? <span className="upnext-place">{' · ' + lab.place}</span> : null}</span>
+          <span className="upnext-title">{lab.title}{lab.place ? <span className="upnext-place">{'\u00a0· ' + lab.place}</span> : null}</span>
         </span>
         <UiIcon name="chev" size="sm" className="upnext-chev" />
       </button>
@@ -68,7 +69,7 @@ function ContinueRow({ entry, onContinue, onStartHere }) {
     <button type="button" className="upnext-row upnext-go upnext-continue" onClick={onStartHere} aria-label="Start here: Volume One, Letter 1, Chosen by God">
       <span className="upnext-text" aria-hidden="true">
         <span className="upnext-eyebrow">Start here</span>
-        <span className="upnext-title">Volume One, Letter 1<span className="upnext-place"> · Chosen by God</span></span>
+        <span className="upnext-title">Volume One, Letter 1<span className="upnext-place">{'\u00a0· '}Chosen by God</span></span>
       </span>
       <UiIcon name="chev" size="sm" className="upnext-chev" />
     </button>

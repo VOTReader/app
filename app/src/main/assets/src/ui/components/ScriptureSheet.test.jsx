@@ -138,3 +138,8 @@ it('reads a reference MATTHEW_NKJV does not hold from the bundled Bible', () => 
     delete (/** @type {any} */ (globalThis)).lookupVersesFromBooks;
   }
 });
+
+it("holds the tag's dot to its words, so a wrapped tag never starts its line with '·' (lw-ui-8)", () => {
+  render(<Sheet activeRef={{ ref: '1:21', cite: 'John 3:16' }} onClose={() => {}} />);
+  expect(document.body.querySelector('.sc-sheet-tag').textContent).toBe('Scripture Reference\u00a0· 1:21');
+});

@@ -333,7 +333,8 @@ describe('HomeScreen — the Continue row', () => {
     renderHome({ history: [LETTER, { ...LETTER, letterTitle: 'Older', ts: 1 }], onContinue, onStartHere: vi.fn() });
     const row = screen.getByRole('button', { name: 'Continue: Chosen by God, Volume One, Letter 1' });
     // look-4: the row's chevron is the kit's icon, not a typed ›
-    expect(row.textContent).toBe('ContinueChosen by God · Volume One, Letter 1');
+    // lw-ui-8: the dot holds to the title (a no-break space before it), so a wrapped place never starts its line with '·'
+    expect(row.textContent).toBe('ContinueChosen by God\u00a0· Volume One, Letter 1');
     expect(row.querySelector('svg.upnext-chev[data-icon="chev"]')).toBeTruthy();
     fireEvent.click(row);
     expect(onContinue).toHaveBeenCalledWith(LETTER);
@@ -344,6 +345,7 @@ describe('HomeScreen — the Continue row', () => {
     setupGlobals();
     const onStartHere = vi.fn();
     renderHome({ history: [], onContinue: vi.fn(), onStartHere });
+    expect(screen.getByRole('button', { name: 'Start here: Volume One, Letter 1, Chosen by God' }).textContent).toBe('Start hereVolume One, Letter 1\u00a0· Chosen by God');
     fireEvent.click(screen.getByRole('button', { name: 'Start here: Volume One, Letter 1, Chosen by God' }));
     expect(onStartHere).toHaveBeenCalledTimes(1);
   });

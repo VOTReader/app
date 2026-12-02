@@ -116,7 +116,9 @@ function WeekAudio({ plan, from, tracksOf }) {
  * @param {{ text: string }} props
  */
 function Parts({ text }) {
-  return String(text).split(' · ').map((t, i) => <React.Fragment key={i}>{i ? ' · ' : null}<span className="plan-part">{t}</span></React.Fragment>);
+  // lw-ui-8: the dot rides at the end of the part before it (no-break space), so a wrapped line never starts with it.
+  const parts = String(text).split(' · ');
+  return parts.map((t, i) => <React.Fragment key={i}>{i ? ' ' : null}<span className="plan-part">{t}{i < parts.length - 1 ? '\u00a0·' : null}</span></React.Fragment>);
 }
 
 /**

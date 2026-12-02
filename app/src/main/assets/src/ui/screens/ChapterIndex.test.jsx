@@ -217,6 +217,17 @@ describe('ChapterIndex — commentary-weight chip', () => {
     expect(card.querySelector('.idx-min-chip').textContent).toBe('~2 min');
     expect(card.querySelector('.idx-note-chip').textContent).toBe('3 notes');
   });
+
+  it('holds each middot to the fact before it, so a wrapped fact never starts its line with one (lw-ui-8)', () => {
+    setupGlobals();
+    globalThis.countItemWords = countItemWords;
+    globalThis.readingMinutes = readingMinutes;
+    const WORDY = { ...BOOK, chapters: [{ num: 1, title: 'One', votNotes: [{}, {}, {}], sections: [{ verses: [{ n: 1, text: Array.from({ length: 460 }, () => 'w').join(' ') }] }] }] };
+    renderIndex({ book: WORDY, noteWeights: { 1: 3.58 } });
+    const card = document.querySelector('.ui-group .sty-row');
+    expect(card.textContent).toContain('~2 min\u00a0· 3 notes');
+    expect(card.textContent).not.toMatch(/ · /);
+  });
 });
 
 describe('MATTHEW_NOTE_RATIO — the measured table', () => {

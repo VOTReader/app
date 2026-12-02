@@ -138,7 +138,7 @@ describe('Reading plans: the preview (3.2)', () => {
     expect(run.start).toBe(tomorrowKey());
     expect(runStatus(run, new Date()).total).toBe(90);
     expect(runStatus(run, new Date()).notStarted).toBe(true);
-    expect(document.querySelector('.plan-status').textContent).toMatch(/^Not started · starts tomorrow · finishes /);
+    expect(document.querySelector('.plan-status').textContent.replace(/\s/g, ' ')).toMatch(/^Not started · starts tomorrow · finishes /);
     fireEvent.click(screen.getByRole('button', { name: 'Start today instead' }));
     expect(runs()[0].start).toBe(todayKey(new Date()));
   });
@@ -219,7 +219,7 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
     const said = row.querySelector('.plan-state b').textContent;
     expect(said).toMatch(/^[0-9]+ days? behind · finishes [A-Z][a-z]{2} [0-9]+(, [0-9]{4})?$/);
     openRow();
-    expect(document.querySelector('.plan-status').textContent).toBe(said);
+    expect(document.querySelector('.plan-status').textContent.replace(/\s/g, ' ')).toBe(said);
     fireEvent.click(screen.getByRole('button', { name: 'Catch up' }));
     const sheet = screen.getByRole('dialog', { name: 'Catch up' });
     // #11: Catch up's three ways forward act at once; it closes by its x, no Cancel at its foot
@@ -228,7 +228,7 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
     expect(within(sheet).getByRole('button', { name: /^Read two days today/ })).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: /^Finish on time/ })).toBeTruthy();
     // what stays, under a head that already says when it finishes (2320 five-second test: 'the finish moves to' read as a change)
-    expect(within(sheet).getByRole('button', { name: /^Keep my daily amount/ }).textContent).toBe('Keep my daily amountSame reading each day · still finishes ' + said.replace(/^.* finishes /, ''));
+    expect(within(sheet).getByRole('button', { name: /^Keep my daily amount/ }).textContent).toBe('Keep my daily amountSame reading each day\u00a0· still finishes ' + said.replace(/^.* finishes /, ''));
     act(() => { fireEvent.click(within(sheet).getByRole('button', { name: /^Keep my daily amount/ })); });
     expect(document.querySelector('.plan-status b').textContent).toBe('On track');
     // the dates that went unread stay on the week strip as history
@@ -249,7 +249,7 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
       expect(/, [0-9]{4}$/.test(when)).toBe(year);
       fireEvent.click(screen.getByRole('button', { name: 'Catch up' }));
       const sheet = screen.getByRole('dialog', { name: 'Catch up' });
-      expect(within(sheet).getByRole('button', { name: /^Keep my daily amount/ }).textContent).toBe('Keep my daily amountSame reading each day · still finishes ' + when);
+      expect(within(sheet).getByRole('button', { name: /^Keep my daily amount/ }).textContent).toBe('Keep my daily amountSame reading each day\u00a0· still finishes ' + when);
     } finally { vi.useRealTimers(); }
   });
 
@@ -259,7 +259,7 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
     ReadingPlanStore.put(lateRun());
     render(<PlansHub {...base()} />);
     openRow();
-    const parts = (el) => [...el.querySelectorAll('.plan-part')].map((x) => x.textContent);
+    const parts = (el) => [...el.querySelectorAll('.plan-part')].map((x) => x.textContent.replace(/\u00a0·$/, ''));
     const head = parts(document.querySelector('.plan-status'));
     expect(head).toHaveLength(2);
     expect(head[0]).toMatch(/^[0-9]+ days? behind$/);
@@ -269,6 +269,12 @@ describe('Reading plans: the plan page (3.3, 3.8)', () => {
     const keep = parts(within(sheet).getByRole('button', { name: /^Keep my daily amount/ }));
     expect(keep).toEqual(['Same reading each day', 'still ' + head[1]]);
     expect(parts(within(sheet).getByRole('button', { name: /^Finish on time/ })).at(-1)).toMatch(/^finishes [A-Z][a-z]{2} [0-9]+/);
+
+    // lw-ui-8 (1.8 / 360 px): 'About 11 min a day from now' filled its line and the next began '· finishes Nov 9, 2027'.
+    // The dot rides at the end of the fact before it (no-break space), so a wrapped line never starts with it.
+    const finish = within(sheet).getByRole('button', { name: /^Finish on time/ }).querySelectorAll('.plan-part');
+    expect(finish[0].textContent).toMatch(/ from now\u00a0·$/);
+    expect(finish[finish.length - 1].textContent).not.toMatch(/·/);
   });
 
   it('Read two days today starts one sitting over today and the next day', () => {

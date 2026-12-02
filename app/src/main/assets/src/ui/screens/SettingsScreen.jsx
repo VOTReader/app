@@ -1216,7 +1216,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
   // WS2 settings (st-quality): the Garden picker, from the Garden row on the root and on its own screen.
   const gardenOptions = (typeof GARDEN_TIERS !== 'undefined' ? GARDEN_TIERS : []).map((/** @type {any} */ t) => ({
-    id: t.id, label: t.label + ' · about ' + String(t.size).replace(/^~\s*/, ''), desc: t.res + ' · ' + t.desc }));
+    // lw-ui-8: '110' never splits from 'MB' (no-break space), and a wrapped line never starts with the dot
+    id: t.id, label: t.label + '\u00a0· about ' + String(t.size).replace(/^~\s*/, '').replace(' ', '\u00a0'), desc: t.res + ' · ' + t.desc }));
   const gardenSub = (/** @type {any} */ (globalThis).GARDEN_TOTAL || 209) + deviceCopy(' photographs. Pages load from the internet as you read and are kept on this phone.');
   const gardenDoor = typeof onOpenGarden === 'function'
     ? <UiButton wide icon="img" className="ws2-garden-door" onClick={() => { setGardenPick(false); onOpenGarden(); }}>Open A Return to The Garden</UiButton> : null;

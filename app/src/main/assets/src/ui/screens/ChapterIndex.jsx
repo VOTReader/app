@@ -62,12 +62,13 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
   const noteChip = (ch) => {
     const n = noteWeights && Array.isArray(ch.votNotes) ? ch.votNotes.length : 0;
     if (!(n > 0)) return null;
-    return <span className="idx-note-chip">{n} {n === 1 ? 'note' : 'notes'}</span>;
+    return <span className="idx-note-chip ui-nowrap">{n} {n === 1 ? 'note' : 'notes'}</span>;
   };
-  /** One line of facts, joined by middots; parts that are null drop out. */
+  /** One line of facts, joined by middots; parts that are null drop out. Each dot follows a no-break space, so a line
+      that wraps never starts with one (lw-ui-8). */
   const facts = (parts) => {
     const on = parts.filter(Boolean);
-    return on.length ? on.map((p, i) => <React.Fragment key={i}>{i ? ' · ' : null}{p}</React.Fragment>) : null;
+    return on.length ? on.map((p, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{p}</React.Fragment>) : null;
   };
   /** "Chapter 5" leads the facts when a heading is the row's name; an untitled row is named "Chapter 5" itself. */
   const where = (ch) => (titleOf(ch) ? 'Chapter ' + ch.num : null);

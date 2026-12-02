@@ -358,10 +358,10 @@
   R('.jrn-rec-status.is-paused { color: var(--gold-dim); }');
   R('.jrn-rec-status.is-paused::before { background: var(--gold-dim); animation: none; }');
   R('@keyframes jrnPulseRec { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }');
-  R('.jrn-rec-time-total { color: var(--gold-dim); font-size: var(--fs-20); font-weight: 400; }');
+  R('.jrn-rec-time-total { display: inline-block; color: var(--gold-dim); font-size: var(--fs-20); font-weight: 400; }');   // lw-ui-8: drops under the time as one piece
   R('.jrn-rec-waveform .bar.is-played { background: var(--gold); }');
   R('.jrn-rec-waveform.is-scrubbable { cursor: pointer; padding: 0 6px; }');
-  R('.jrn-rec-actions { display: flex; justify-content: center; gap: 10px; margin-top: 16px; align-items: center; }');
+  R('.jrn-rec-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; align-items: center; }');   // lw-ui-8: wraps at 180 % (nothing moves while the three fit)
   // Discard confirm — warm-red banner in place of the action row (same
   // ConfirmStrip skin the block-delete confirm uses).
   R('.jrn-rec-discard-confirm { margin-top: 24px; padding: 10px 12px; background: rgba(199, 92, 74, 0.14); border: 1px solid rgba(199, 92, 74, 0.45); border-radius: 8px; }');
@@ -440,6 +440,9 @@
   R('.jrn-rec-actions .ui-btn svg { width: var(--icon-sm); height: var(--icon-sm); }');
   R('.jrn-rec-actions .jrn-rec-stop-btn, .jrn-rec-actions .jrn-rec-confirm-btn { flex-grow: 1.3; }');
   R('.jrn-insert-sheet .note-sheet-title, .jrn-rec-sheet .note-sheet-title { font-family: var(--font-serif); font-size: var(--ts-sheet); font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text-1); }');
+  // lw-ui-8 (text 180 %, 360 px): Cancel / Resume / Finish ran off both sides, and the review timer (scaled 1.45 on top of
+  // the text size) was wider than the sheet, which then scrolled sideways and pushed the title off the left edge.
+  R('.vot-large-text .jrn-rec-time { transform: none; padding-bottom: 0; }');   // the text size already makes it big
   R('.jrn-rec-error { font-family: var(--font-ui); font-size: var(--ts-value); line-height: var(--lh-meta); color: var(--tone-danger); padding: 14px 8px; }');
   // ── end W2c ──────────────────────────────────────────────────────────────────
 
