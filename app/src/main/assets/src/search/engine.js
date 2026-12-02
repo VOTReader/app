@@ -71,6 +71,7 @@ import { indexAssembler, indexJSONParts } from './index-transfer.js';
 import { buildTitles, titleWords, nearWords } from './titles.js';
 import { parseLexicon } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
+import { confidenceOf } from './confidence.js';
 
 /**
  * The parse kinds a direct-nav card answers ALONE.
@@ -2755,12 +2756,28 @@ const docKey = (d) => (d.kind === 'verse' ? 'v|' + (d.bookId === 'matthew-plain'
 const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
 
 /**
- * Execute a search: the words (searchWords), and a book or collection named beside them read as where they are.
+ * Execute a search: the words (searchWords), and a book or collection named beside them read as where they are; the
+ * result carries `confidence` (confidence.js): 'sure' | 'likely' | 'weak' | 'none', how sure the engine is that what it
+ * shows is what was asked for, from the parse, the typed words each text was found by, `close` and the corrections.
+ * 'none' is the screen's honest "nothing close": fewer than half of the typed words are in any text shown (another
+ * language, nonsense), or nothing is shown. An aborted search carries none.
+ * @param {string} query
+ * @param {Parameters<typeof searchWords>[1]} [options]
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & {confidence?: import('./confidence.js').Confidence}>}
+ */
+async function search(query, options) {
+  const r = await searchRead(query, options);
+  if (!r || r.aborted) return r;
+  return { ...r, confidence: confidenceOf(r, isStopTerm) };
+}
+
+/**
+ * The words (searchWords), and a book or collection named beside them read as where they are.
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1]} [options]
  * @returns {ReturnType<typeof searchWords>}
  */
-async function search(query, options) {
+async function searchRead(query, options) {
   const plain = await searchWords(query, options);
   const front = frontPageFirst(query, options, plain);
   if (front) return front;
