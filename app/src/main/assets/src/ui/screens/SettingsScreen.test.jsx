@@ -374,13 +374,14 @@ describe('Copy & Share group', () => {
   it('writes the four choices to their own keys', () => {
     const onSetting = vi.fn();
     renderSettings({}, { onSetting });
-    const field = (/** @type {string} */ name) => screen.getAllByRole('button', { name: new RegExp('^' + name + ': ') });
-    expect(field('From the Scriptures').map((b) => b.getAttribute('aria-label'))).toEqual(['From the Scriptures: Reference', 'From the Scriptures: Reference']);
-    expect(field('From the letters').map((b) => b.getAttribute('aria-label'))).toEqual(['From the letters: Link', 'From the letters: Link']);
-    fireEvent.click(field('From the Scriptures')[1]);
+    // lw-check-a11y: each row is heard with its section (When I copy / When I share), so the two are told apart.
+    const field = (/** @type {string} */ name) => screen.getAllByRole('button', { name: new RegExp('^When I (copy|share), ' + name + ': ') });
+    expect(field('from the Scriptures').map((b) => b.getAttribute('aria-label'))).toEqual(['When I copy, from the Scriptures: Reference', 'When I share, from the Scriptures: Reference']);
+    expect(field('from the letters').map((b) => b.getAttribute('aria-label'))).toEqual(['When I copy, from the letters: Link', 'When I share, from the letters: Link']);
+    fireEvent.click(field('from the Scriptures')[1]);
     fireEvent.click(screen.getByRole('radio', { name: /^Reference and translation/ }));
     expect(onSetting).toHaveBeenCalledWith('shareScripture', 'translation');
-    fireEvent.click(field('From the letters')[0]);
+    fireEvent.click(field('from the letters')[0]);
     fireEvent.click(screen.getByRole('radio', { name: /^Full citation and link/ }));
     expect(onSetting).toHaveBeenCalledWith('copyLetters', 'citation');
   });

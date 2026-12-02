@@ -49,6 +49,14 @@ const NB = (s) => s.replace(/\u00a0/g, ' ').replace(/ {2,}/g, ' ');
 const field = () => screen.getByLabelText('Search Answers');
 
 describe('AnswersHome — the landing (0125: ask, then browse)', () => {
+  // lw-check-a11y: the magnifier only focuses the field beside it; as a button named "Search" it doubled the
+  // top bar's Search (which opens the app's search) for a screen reader and took a Tab stop.
+  it('the magnifier beside the field is not a second "Search" button', () => {
+    render(<AnswersHome {...base} />);
+    expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
+    expect(field()).toBeTruthy();
+  });
+
   it('Browse: Start here, the tablets, the thirteen groups closed, then the index, Charts and videos, Saved answers', () => {
     render(<AnswersHome {...base} />);
     const panel = document.querySelector('.ans-landing-b');

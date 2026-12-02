@@ -14,9 +14,11 @@ import { UiIcon } from './UiIcon.jsx';
    - meta: small right-aligned status text ("Built in" / "~77 KB" / …).
    - group: a heading drawn above the first option of each run (A09.4);
    - sample / sampleStyle: a sample line under the description, in its own style (A09.4).
-   `valueStyle` does the same for the closed row's current-value span. */
+   `valueStyle` does the same for the closed row's current-value span.
+   `heard` (lw-check-a11y): the row's name for a screen reader when its shown label repeats on the same page (Sharing's
+   When I copy / When I share rows); the words shown stay `label`. */
 export function SelectField({ eyebrow, title, label, desc, line = null, value, options, onChange, valueStyle = null, valueLabel = null,
-  find = '', moreTitle = null, moreLabel = null, sheetSub = null, sheetFoot = null, sheetTop = null }) {
+  find = '', moreTitle = null, moreLabel = null, sheetSub = null, sheetFoot = null, sheetTop = null, heard = null }) {
   const [open, setOpen] = React.useState(false);
   // WS1 settings (st-restored): a long description (a node, not a sentence) waits behind "More" under its one plain line.
   // WS2 settings (st-restored): with a moreTitle, More opens it as a readable page in a sheet of its own.
@@ -39,7 +41,7 @@ export function SelectField({ eyebrow, title, label, desc, line = null, value, o
         <SetRowText place={f.place} label={label} desc={long ? line : desc} descId={descId}>
           {long ? <button type="button" className="ws1-more" aria-expanded={more} aria-haspopup={moreTitle ? 'dialog' : undefined} onClick={() => setMore((v) => !v)}>{more && !moreTitle ? 'Less' : 'More'}</button> : null}
         </SetRowText>
-        <button type="button" className="settings-select-trigger" aria-label={label + ': ' + shown} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? sheetId : undefined}
+        <button type="button" className="settings-select-trigger" aria-label={(heard || label) + ': ' + shown} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? sheetId : undefined}
           aria-describedby={desc && (!long || line) ? descId : undefined} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
           <span className="settings-row-value" style={valueStyle}>{shown}</span>
           <UiIcon name="chev" className="ui-row-chev" />

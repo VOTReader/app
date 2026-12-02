@@ -106,6 +106,14 @@ describe('SelectField radio group keys and links (s15.4, s15.9)', () => {
     expect(document.getElementById(trigger.getAttribute('aria-controls'))).toBeTruthy();
   });
 
+  // lw-check-a11y: Sharing's two "From the Scriptures" rows (When I copy, When I share) were heard alike.
+  it('heard names the row for a screen reader without changing what is shown', () => {
+    const { container } = render(<SelectField eyebrow="When I share" title="Choose" label="From the Scriptures" heard="When I share, from the Scriptures" desc={null} value="a" options={OPTIONS} onChange={() => {}} />);
+    const trigger = /** @type {HTMLElement} */ (container.querySelector('.settings-select-trigger'));
+    expect(trigger.getAttribute('aria-label')).toBe('When I share, from the Scriptures: Alpha');
+    expect(container.textContent).toContain('From the Scriptures');
+  });
+
   it('valueLabel replaces only the value on the closed row, never the option in the sheet', () => {
     const { container } = render(<SelectField eyebrow="Test" title="Choose" label="Row" desc={null} value="a" valueLabel="Alpha · later" options={OPTIONS} onChange={() => {}} />);
     const trigger = /** @type {HTMLElement} */ (container.querySelector('.settings-select-trigger'));

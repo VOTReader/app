@@ -228,7 +228,10 @@ export function HeroListen({ onClick, canPlay, resume, here, tracks, name = '', 
   return (
     <>
       <div className="hero-play-row">
-        <AudioPlayButton onClick={isHere ? () => AudioPlayer.toggle() : other ? other.onClick : onClick} resume={pickUp} face={face} minutes={minutes} />
+        {/* lw-check-a11y: a plain "Listen" beside the tab bar's Listen tab was two buttons of one name; it is heard as
+            Listen to <name> (the words shown stay Listen). Resume, Pause and Listen · N min keep their own. */}
+        <AudioPlayButton onClick={isHere ? () => AudioPlayer.toggle() : other ? other.onClick : onClick} resume={pickUp} face={face} minutes={minutes}
+          label={!face && !pickUp && !minutes && name ? 'Listen to ' + name : undefined} />
       </div>
       {other ? <p className="hero-alt-line">{'Playing ' + other.short + deviceCopy(', the copy on this phone')}</p> : null}
     </>

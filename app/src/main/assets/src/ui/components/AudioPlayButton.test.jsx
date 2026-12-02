@@ -39,6 +39,16 @@ describe('HeroListen: RESUME · N MIN LEFT (ra4)', () => {
     expect(screen.getByRole('button', { name: 'Listen' })).toBeTruthy();
   });
 
+  // lw-check-a11y: a book's plain Listen pill sat beside the tab bar's Listen tab: two "Listen" buttons, two effects.
+  it('a named plain Listen is heard as Listen to <name>; Resume keeps its own words', () => {
+    render(<HeroListen onClick={() => {}} canPlay={() => true} resume={() => null} name="John" />);
+    const pill = screen.getByRole('button', { name: 'Listen to John' });
+    expect(pill.textContent).toContain('Listen');
+    cleanup();
+    render(<HeroListen onClick={() => {}} canPlay={() => true} resume={() => ({ at: 85, left: 155 })} name="John" />);
+    expect(screen.queryByRole('button', { name: 'Listen to John' })).toBeNull();
+  });
+
   // D4b (pictures 15, 21): the pill itself says Not on this phone, never a resume it cannot make.
   it('offline and not on the phone: a disabled Not on this phone pill and the line why', () => {
     render(<HeroListen onClick={() => {}} canPlay={() => false} resume={() => ({ at: 85, left: 155 })} />);

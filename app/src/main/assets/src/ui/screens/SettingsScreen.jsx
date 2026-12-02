@@ -782,11 +782,11 @@ function ShareEndingSection({ action, settings, onSetting, preview }) {
   const verb = action === 'copy' ? 'copy copied clipboard' : 'share shared send';
   return (
     <SettingsSection label={heading}>
-      <SelectField eyebrow={heading} label="From the Scriptures" desc="A Bible passage"
+      <SelectField eyebrow={heading} label="From the Scriptures" heard={heading + ', from the Scriptures'} desc="A Bible passage"
         find={verb + ' scripture bible verse reference range translation version link'}
         value={endingChoice(settings, action, 'scripture')} options={SCRIPTURE_CHOICES}
         onChange={(v) => onSetting(endingKey(action, 'scripture'), v)} />
-      <SelectField eyebrow={heading} label="From the letters" desc="And the other writings with a page on the website"
+      <SelectField eyebrow={heading} label="From the letters" heard={heading + ', from the letters'} desc="And the other writings with a page on the website"
         find={verb + ' letter letters title citation date volume link website'}
         value={endingChoice(settings, action, 'letter')} options={LETTER_CHOICES}
         onChange={(v) => onSetting(endingKey(action, 'letter'), v)} />

@@ -579,7 +579,9 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
       {query ? (
         <button type="button" className="ans-search-btn" aria-label="Clear search" onPointerDown={(e) => e.preventDefault()} onClick={() => { hadFocus.current = true; setQuery(''); }}><AnsIcon name="close" /></button>
       ) : (
-        <button type="button" className="ans-search-btn" aria-label="Search" onClick={() => { if (inputRef.current) inputRef.current.focus(); }}><AnsIcon name="search" /></button>
+        // lw-check-a11y: it only focuses the field beside it (named "Search Answers"); as a button named "Search" it
+        // doubled the top bar's Search, which opens the app's search, and took a Tab stop. A tap still works.
+        <button type="button" className="ans-search-btn" aria-hidden="true" tabIndex={-1} onClick={() => { if (inputRef.current) inputRef.current.focus(); }}><AnsIcon name="search" /></button>
       )}
     </div>
   );
