@@ -85,17 +85,18 @@ export function readTileOrder(stored) {
 
 const SEARCH_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
 const WEB_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2" /><circle cx="19" cy="7" r="2" /><circle cx="12" cy="18" r="2" /><path d="M7 6.4l10 .4M6 8l5 8.4M18 9l-5 7.4" /></svg>;
+const GARDEN_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z" /><path d="M5 19l8-8" /></svg>;
 const SHUFFLE_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.5 0 2.7-1.4 3.7-3M14 9.5c.9-1.4 2-2.5 3-2.5h3M18 4l3 3-3 3M18 14l3 3-3 3" /></svg>;
 
 /**
  * @param {{ onSelect: (id: string) => void, onSurprise: () => void, showSurprise?: boolean, onSettings: () => void,
- *   onSearch: () => void, onScriptureWeb?: () => void, historyEnabled?: boolean, searchEnabled?: boolean, history?: any[],
+ *   onSearch: () => void, onScriptureWeb?: () => void, onGarden?: () => void, historyEnabled?: boolean, searchEnabled?: boolean, history?: any[],
  *   onContinue?: (entry: any) => void, onStartHere?: () => void, translation?: string, readingPlans?: any,
  *   isRead?: any, markAsReadEnabled?: boolean, onPlanRead?: (next: any, planId: string) => void, onPlanListen?: (items: any[], name: string, planId?: string) => void,
  *   onOpenPlan?: (planId: string, opt?: { catchUp?: boolean, manage?: boolean }) => void,
  *   planTracks?: any, onOpenPlans?: () => void, onPlansMoved?: (left: any[]) => void, onEnableMarkAsRead?: () => void }} props
  */
-export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onSearch, onScriptureWeb, historyEnabled, searchEnabled, history, onContinue, onStartHere, translation, readingPlans, isRead, markAsReadEnabled, onPlanRead, onPlanListen, planTracks, onOpenPlans, onOpenPlan, onPlansMoved, onEnableMarkAsRead }) {
+export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onSearch, onScriptureWeb, onGarden, historyEnabled, searchEnabled, history, onContinue, onStartHere, translation, readingPlans, isRead, markAsReadEnabled, onPlanRead, onPlanListen, planTracks, onOpenPlans, onOpenPlan, onPlansMoved, onEnableMarkAsRead }) {
   // U09.2: the Scriptures tile names the edition the Bible shows ("WEB · NKJV until it downloads").
   useOfflineEditions(translation);
   // rp1: the reader's plans for today and the Continue row, one up-next card under the search field (TodayCard.jsx)
@@ -211,11 +212,13 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
         </div>
         <span id="home-reorder-hint" className="sr-only">Press Alt with an arrow key to move a tile.</span>
 
-        {onScriptureWeb || showSurprise ? (
+        {onScriptureWeb || onGarden || showSurprise ? (
           <>
             <h2 className="root-section">Explore</h2>
             <div className="root-explore">
               {onScriptureWeb ? <button type="button" className="root-explore-btn" onClick={onScriptureWeb}>{WEB_ICON}<span>Scripture Web</span></button> : null}
+              {/* walk #76: the Garden was only the Volumes page's last row; Explore is where a reader looks for it. */}
+              {onGarden ? <button type="button" className="root-explore-btn" onClick={onGarden}>{GARDEN_ICON}<span>The Garden</span></button> : null}
               {/* Wave 0 / C2-C [C8]: the visible caption opens the accessible name (label-in-name), and the name says
                   what the button does. */}
               {showSurprise ? (

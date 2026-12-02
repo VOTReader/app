@@ -235,6 +235,7 @@ export function useAndroidBack({
   setTabsOverviewOpen, setSurpriseAnchor,
   cancelDwell, goNavOrigin, goHome, goSearchOrigin, goScripturesHome,
   goStudiesHome, goVolumesHome, goJournalViewer,
+  goGardenBack = undefined, // walk #76: Home when Home's Explore door opened the Garden, else Volumes
   getStudyById,  // App()-local helper; threaded so the bible-study-chapter
                  // back path can introspect the current study's chapter count.
                  // (Pre-fix this was a bare reference inside the handler that
@@ -414,8 +415,9 @@ export function useAndroidBack({
         else {goHome();}
         return "true";
       }}
-      // Index screens + garden: all go back to volumes-home
-      if (COL_BY_INDEX_SC.has(s) || s === "garden-view") {goVolumesHome();return "true";}
+      // Index screens go back to volumes-home; the garden through the app's goGardenBack (walk #76), else there too
+      if (s === "garden-view") {if (typeof goGardenBack === "function") goGardenBack();else goVolumesHome();return "true";}
+      if (COL_BY_INDEX_SC.has(s)) {goVolumesHome();return "true";}
       // UX3: home is the only true root — return "false" so the platform handles
       // Back there (native finish() / web root-exit toast). Any OTHER unlisted
       // screen falls back to Home rather than exiting the app from a stray screen.

@@ -151,6 +151,8 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {() => void} goSettings
  * @property {() => void} goAbout
  * @property {() => void} goVolumesHome
+ * @property {() => void} goGardenBack  the Garden's Back: Home when Home's Explore door opened it, else Volumes (walk #76)
+ * @property {() => void} openGardenFromHome  Home's Explore door to the Garden (walk #76)
  * @property {() => void} goScripturesHome
  * @property {(gid: any) => void} goScriptureGenre
  * @property {() => void} goBibleIdx
@@ -287,7 +289,7 @@ export function buildScreenRoutes({
   // ── Nav helpers ──
   goHome, goNavOrigin, navOrigin, goSearch, goHistory, goSettings, goAbout,
   goVolumesHome, goScripturesHome, goScriptureGenre, goBibleIdx, goMatthewIdx,
-  goStudiesHome,
+  goStudiesHome, goGardenBack, openGardenFromHome,
   goNotesIndex, goLinksIndex, goBookmarksIndex, goJournalHub, goHighlightsIndex,
   goProgress,
   goReadingPlans,
@@ -1358,6 +1360,7 @@ export function buildScreenRoutes({
           setNavOrigin({ screen: 'home', returnOrigin: navOrigin || null });
           setScreen('scripture-web');
         }}
+        onGarden={openGardenFromHome}
         historyEnabled={settings.historyEnabled !== false}
         searchEnabled={settings.searchEnabled !== false}
         history={readHistory}
@@ -1655,7 +1658,12 @@ export function buildScreenRoutes({
     ),
     'volumes-home': () => (
       <VolumesHome
-        onSelect={(id) => { _startNewTrail(); handleVolumeSelect(id); }}
+        onSelect={(id) => {
+          _startNewTrail();
+          // Home's Garden door, left at its first-visit notice, must not send this visit's Back Home (walk #76).
+          if (id === 'garden' && navOrigin && navOrigin.garden) setNavOrigin(navOrigin.returnOrigin || null);
+          handleVolumeSelect(id);
+        }}
         onBack={goHome}
         onSearch={goSearch}
         onHistory={goHistory}
@@ -2138,7 +2146,7 @@ export function buildScreenRoutes({
       <GardenView
         page={gardenPage}
         onPageChange={(p) => setGardenPage(p)}
-        onBack={goVolumesHome}
+        onBack={goGardenBack}
         theme={theme} onThemeChange={setTheme}
         tier={settings.gardenTier || GARDEN_DEFAULT_TIER}
       />

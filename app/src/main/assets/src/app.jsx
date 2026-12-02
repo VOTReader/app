@@ -511,6 +511,16 @@ function App() {
       else setGardenWarningOpen(true);
     }
   };
+  /* walk #76: the Garden has a door on Home's Explore row as well as the Volumes page's last row. Its Back (the
+     screen's and the phone's) goes where the reader came in: Home through that door (navOrigin.garden), else Volumes. */
+  const openGardenFromHome = () => {
+    setNavOrigin({ screen: "home", garden: true, returnOrigin: navOriginRef.current || null });
+    handleVolumeSelect("garden");
+  };
+  const goGardenBack = () => {
+    const o = navOriginRef.current;
+    if (o && o.garden) goNavOrigin();else goVolumesHome();
+  };
 
   /* handleSearchSelect (80-line result dispatcher) + handleSearchCommand
      → src/hooks/use-search.js (P7c). Both are returned by useSearch
@@ -610,7 +620,7 @@ function App() {
     setFromLetterStack, setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
     setTabsOverviewOpen, setSurpriseAnchor, fromSearchIndex, setFromSearchIndex, // Track D: a chapter picked from a hit's index backs to it
     cancelDwell, goNavOrigin, goHome, goSearchOrigin, goScripturesHome,
-    goStudiesHome, goVolumesHome, goJournalViewer,
+    goStudiesHome, goVolumesHome, goJournalViewer, goGardenBack,
     getStudyById,
   });
 
@@ -665,7 +675,7 @@ function App() {
     book, chapter,
     goHome, goNavOrigin, navOrigin, goSearch, goHistory, goSettings, goAbout,
     goVolumesHome, goScripturesHome, goScriptureGenre, goBibleIdx, goMatthewIdx,
-    goStudiesHome,
+    goStudiesHome, goGardenBack, openGardenFromHome,
     goNotesIndex, goLinksIndex, goBookmarksIndex, goJournalHub, goHighlightsIndex,
     goProgress,
     goReadingPlans,

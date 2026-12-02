@@ -126,6 +126,17 @@ describe('HomeScreen — the Read root', () => {
     expect(onScriptureWeb).toHaveBeenCalledTimes(1);
   });
 
+  // walk #76: the Garden was only the last row of the Volumes page; Explore is where a reader looks for it.
+  it('Explore has a door to the Garden, between Scripture Web and Surprise me', () => {
+    setupGlobals();
+    const onGarden = vi.fn();
+    renderHome({ onGarden });
+    const buttons = [...document.querySelectorAll('.root-explore-btn')].map((b) => b.textContent);
+    expect(buttons).toEqual(['Scripture Web', 'The Garden', 'Surprise me']);
+    fireEvent.click(screen.getByRole('button', { name: /The Garden/ }));
+    expect(onGarden).toHaveBeenCalledTimes(1);
+  });
+
   it('Search switched off takes the field and the bar icon with it', () => {
     setupGlobals();
     renderHome({ searchEnabled: false });

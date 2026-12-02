@@ -704,6 +704,17 @@ describe('useAndroidBack — hub and index screens', () => {
     }
   });
 
+  // walk #76: the Garden has a door on Home too; Back goes where the reader came in, through the app's one helper.
+  it('the garden backs through goGardenBack when the app gives one', () => {
+    const goGardenBack = vi.fn();
+    const props = { ...baseProps({ screen: 'garden-view' }), goGardenBack };
+    const h = renderHook(() => useAndroidBack(props));
+    expect(window.handleAndroidBack()).toBe('true');
+    expect(goGardenBack).toHaveBeenCalledTimes(1);
+    expect(props.goVolumesHome).not.toHaveBeenCalled();
+    h.unmount();
+  });
+
   it('unmount removes the installed handler', () => {
     const h = renderHook(() => useAndroidBack(baseProps()));
     expect(typeof window.handleAndroidBack).toBe('function');
