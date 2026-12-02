@@ -73,10 +73,10 @@ const SECTIONS = [
   { id: 'flock', label: 'From the flock' },
 ];
 const SETS = [
-  { name: 'words', sec: 'word', title: 'The Letters’ words, sung', line: 'Every word sung from a Letter', about: 'Songs that sing a Letter’s own words, word for word.' },
+  { name: 'words', sec: 'word', title: 'The Letters’ words, sung', line: 'Every word sung from a Letter', about: 'Songs that sing a Letter’s own words.' },
   { name: 'spoken', sec: 'word', title: 'Spoken word', line: 'The Word read aloud over music', about: 'A Letter’s or Scripture’s own words, read aloud over music.' },
-  { name: 'scripture', sec: 'word', title: 'Scripture’s words, sung', line: 'Every word sung from the Bible', about: 'Songs that sing Scripture’s own words, word for word.' },
-  { name: 'partly', sec: 'word', title: 'Partly the Word', line: 'The Word quoted in the maker’s own song', about: 'Songs in the maker’s own words that quote a Letter, or Scripture, word for word.' },
+  { name: 'scripture', sec: 'word', title: 'Scripture’s words, sung', line: 'Psalms and passages, sung from the Bible', about: 'Songs that sing Scripture’s own words.' },
+  { name: 'partly', sec: 'word', title: 'Partly the Word', line: 'The Word quoted in the maker’s own song', about: 'Songs in the maker’s own words that quote a Letter, or Scripture.' },
   { name: 'about', sec: 'own', title: 'About a Letter', line: 'A Letter’s message in the maker’s words', about: 'Songs about one Letter, in the maker’s own words.' },
   { name: 'inspired', sec: 'own', title: 'Inspired by the Letters', line: 'The makers’ own words, from the Letters', about: 'Songs the Letters inspired, in the makers’ own words.' },
   { name: 'passage', sec: 'own', title: 'About a Bible passage', line: 'A passage’s message in the maker’s words', about: 'Songs about a Bible passage, in the maker’s own words.' },

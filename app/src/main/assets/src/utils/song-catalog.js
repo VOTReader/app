@@ -635,7 +635,7 @@ export function isSpokenSong(song) {
  *   words      a Letter's own words, sung (a song that also sings Scripture's words is here too)
  *   spoken     a Letter's or Scripture's own words, spoken over music
  *   scripture  Scripture's own words, sung
- *   partly     the hybrids: the maker's own song quoting a Letter, or Scripture, word for word (bs and bs2)
+ *   partly     the hybrids: the maker's own song quoting a Letter, or Scripture (bs and bs2)
  *   about      about one Letter, in the maker's own words (bs letter-inspired)
  *   inspired   inspired by the Letters in general (bs inspired)
  *   passage    about a Bible passage (bs bible-inspired)

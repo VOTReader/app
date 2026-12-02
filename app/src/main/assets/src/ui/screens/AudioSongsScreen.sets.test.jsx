@@ -151,7 +151,7 @@ describe('a set\'s list', () => {
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:words' }]);
     const set = setOf('words');
     expect(document.querySelector('.bar-title').textContent).toBe('The Letters’ words, sung');
-    expect(screen.getByText('Songs that sing a Letter’s own words, word for word.')).toBeTruthy();
+    expect(screen.getByText('Songs that sing a Letter’s own words.')).toBeTruthy();
     expect(screen.getByText(new RegExp('^' + Parts.songCountLabel(set.leads.length) + ' · ' + Parts.songCountLabel(set.songs.length, 'version', 'versions') + ' · '))).toBeTruthy();
     expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent)).toEqual(['The Letter', 'Come, Love Awaits You']);
     expect(set.leads.map((s) => s.id)).toEqual(['ccccccccccc2', 'aaaaaaaaaaa1']);
