@@ -55,7 +55,7 @@ const RELEASE_PREFIXES = Object.freeze([
 
 /* ── Songs of the Letters (2026-09-24) ─────────────────────────────────────
    The flock's songs live on GitHub Pages shard sites (Corbin, 2026-09-24:
-   "Songs yes on repos"; contract D:/Swarm/calls/ai-music/catalog-schema.md),
+   "Songs yes on repos"; contract $SWARM/calls/ai-music/catalog-schema.md),
    one URL per recording: https://votreader.github.io/songs-<shard>/<id>.mp3,
    where <id> is the 12-hex frame-hash id the catalog names. The boundary is
    ONE EXACT PATTERN, not a prefix: a prefix would let anything under those

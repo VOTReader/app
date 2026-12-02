@@ -2,7 +2,7 @@
    ─────────────────────────────────────────────────────────────────────────────
    Each block pins one finding's rule in app.css TEXT (jsdom computes no styles; the parser is the
    search-large-text test's). The live proof is the before/after shots at 412x915, Text size 100% and 300%,
-   in D:/AgentBackbone/reports/claude-1126/layout/. */
+   in $REPORTS/claude-1126/layout/. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';

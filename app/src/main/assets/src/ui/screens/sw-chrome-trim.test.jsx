@@ -373,7 +373,7 @@ describe('the Scripture Web chrome, round 3 — the credit goes, the hide button
      is the legend's last item, read (not aria-hidden), and every book label the canvas paints
      ends above the legend's line. The legend's top is the stylesheet's own numbers (its bottom
      offset plus one line), read from app.css; that it is one line on a phone and a PC is the
-     screenshots' (D:/Swarm/lanes/sweb/out/w3/chrome). */
+     screenshots' ($SWARM/lanes/sweb/out/w3/chrome). */
   it('the credit is the legend\'s tail, read, and every book label ends above the legend', async () => {
     const { container } = await mount();
     const labels = await waitForLabel();

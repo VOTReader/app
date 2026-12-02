@@ -4812,7 +4812,7 @@ describe('audio-player — sectionLetterKeyAt / sectionOpeningKey (WTLB compilat
    already true) and then 'ended'; filing that pause as the listener's told native "not playing" at every seam, the
    service left the foreground and, with the screen off, could not come back, so Android 17 muted the next chapter
    while its clock ran (dumpsys audio: 'AudioHardening background playback muted'). Digest:
-   D:/AgentBackbone/reports/phone-audio-and-growth-2026-09-24/DIGEST.md, section 1, A1-A4. */
+   $REPORTS/phone-audio-and-growth-2026-09-24/DIGEST.md, section 1, A1-A4. */
 describe('audio-player — screen-off playback: the seam, the re-arm, the honest pause (sf1)', () => {
   function setVisibility(v) {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });

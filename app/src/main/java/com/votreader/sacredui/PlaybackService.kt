@@ -30,7 +30,7 @@ import com.google.common.util.concurrent.ListenableFuture
  * m3 (2026-09-24): the app's recordings play here, in ExoPlayer inside a Media3 MediaSessionService, instead of the
  * WebView's <audio>. Why: Android 17 mutes a background app's playback unless a media foreground service is live, and
  * the WebView path dropped that service at every chapter end and could not raise it again with the screen off
- * (digest A8, D:/AgentBackbone/reports/phone-audio-and-growth-2026-09-24/DIGEST.md). Media3 keeps the service in the
+ * (digest A8, $REPORTS/phone-audio-and-growth-2026-09-24/DIGEST.md). Media3 keeps the service in the
  * foreground for as long as the player plays, and the page hands over the next recording in advance (upcoming), so
  * ExoPlayer crosses the seam itself.
  *

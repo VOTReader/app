@@ -1,7 +1,7 @@
 // @ts-nocheck — free-var globals installed on window, same shape as VolumesHome.counts.test.jsx
 /* Read and Listen say the same thing about every collection (zones L4, 2026-10-05).
    ═══════════════════════════════════════════════════════════════════════
-   The redesign critique (D:/Swarm/lanes/hub/out/critique-2026-10-05/report-synthesis.md item 10) found
+   The redesign critique ($SWARM/lanes/hub/out/critique-2026-10-05/report-synthesis.md item 10) found
    the two tabs disagreeing: Volume One 29 vs 30, Volume Seven 67 vs 68, Little Flock 61 vs 62, Timothy
    14 vs 15, Rebuke 30 vs 31, and "Little Flock" vs "Lord's Little Flock". The extra one was the preface:
    Listen's count line counted it as a letter ("All 30 letters have recordings") while the Read tile

@@ -5,7 +5,7 @@
    ═══════════════════════════════════════════════════════════════════════
 
    Corbin, 2026-10-22, chose the mix of the three mockups
-   (D:/Swarm/lanes/sweb/out/mockups/filters/r1-*): the legend's cues filter at
+   ($SWARM/lanes/sweb/out/mockups/filters/r1-*): the legend's cues filter at
    a tap (nearby, far, cited in the Volumes, prophecy fulfilled), its
    "Filters" opens a sheet with the rest (testament, book, strength), and a
    pill at the top names what is on with one tap to clear it, there even with

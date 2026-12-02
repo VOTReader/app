@@ -1,6 +1,6 @@
 /*
    AudioManagerSheet — the full Now Playing screen (player brief 3b, pl-l2;
-   pictures 05-09 in D:/Swarm/calls/player-mockups/). It replaced the desk
+   pictures 05-09 in $SWARM/calls/player-mockups/). It replaced the desk
    sheet: the bar's tap opens it full screen (a right-side panel on a wide
    window), ⌄ or a drag down on its head closes it.
 

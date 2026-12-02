@@ -5,7 +5,7 @@
    six to eight equal-weight gold icons (back, home, settings, history,
    search, bookmark, theme, tabs). A UX walk of seven reader journeys ranked
    that the #1 friction — a newcomer cannot tell the icons apart — and all
-   three directions of the Codex image mockups (D:/Swarm/calls/ux-0925/)
+   three directions of the Codex image mockups ($SWARM/calls/ux-0925/)
    folded them into one "more" menu. Settings, History and the theme switch
    are never in a reader's bar (app.css "the reader bar holds no gear") and live here, with names, beside a
    Text size stepper; Back, Home, Search, the bookmark and Tabs stay.

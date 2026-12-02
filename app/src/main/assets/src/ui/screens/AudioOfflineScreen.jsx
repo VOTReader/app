@@ -2,7 +2,7 @@
    AudioOfflineScreen -- the Downloads screen (downloads brief 2026-10-23, D3): two tabs, Choose (the tree, the
    DownloadChooser) and On this phone (below; listening item 8).
 
-   On this phone is built to the dl-mock pictures 11-13 (D:/Swarm/calls/downloads-mockups/): a storage bar, the
+   On this phone is built to the dl-mock pictures 11-13 ($SWARM/calls/downloads-mockups/): a storage bar, the
    downloads grouped like the tree (The Volumes of Truth by collection, the Bible by edition and book), a × per
    recording with a 5 s Undo, a ⋯ per group whose Remove asks first, and Remove all downloads, which asks too. A tap
    on a recording plays it (with no signal too). The Listening Library's Downloads card opens the screen; it exists

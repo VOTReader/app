@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
    Corbin approved the robust plans brief ("Go with your picks", 10-22) and
    added a custom plan of anything, Bible and letters mixed. The design is in
-   D:/Swarm/lanes/myweb/out/mw18/ENGINE.md; in short:
+   $SWARM/lanes/myweb/out/mw18/ENGINE.md; in short:
 
    - A RUN is one start of one plan. It carries its own items (frozen when it
      starts, so a corpus edit never moves a day), how they are cut into days

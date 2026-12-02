@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    settings-glance — each Settings group's CURRENT values, for the line
-   under its name (the redesign, 2026-09-25; picture: D:/Swarm/calls/ux-0925/
+   under its name (the redesign, 2026-09-25; picture: $SWARM/calls/ux-0925/
    r4-settings.png take 3)
    ═══════════════════════════════════════════════════════════════════════
    The group lines used to be fixed descriptions ("Theme, text size & reading

@@ -1,7 +1,7 @@
 /* text-plain (Corbin 2026-11-26 20:02: "Get rid of stylistic flourishe like the line in the text. App stuff is okay
    but nothing in the text besides footnotes and references and normal stuff like that"). Each block pins one
    decoration the app drew inside reading text as gone. The census of what was found and why the rest stayed:
-   D:/Swarm/lanes/fix-ui-a/out/text-plain/CENSUS.md. */
+   $SWARM/lanes/fix-ui-a/out/text-plain/CENSUS.md. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';

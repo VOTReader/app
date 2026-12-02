@@ -39,7 +39,7 @@ import { myWebSourceIndex } from './palette.js';
  * smear: Vol I-VII swept right into Matthew, the studies left into the Law).
  * r2-05 gives every collection one equal slot, and its threads read as one
  * fan per Volume. Three whole pictures were shot at 1600x900 and 891x411
- * (D:/Swarm/lanes/sweb/out/w4/myweb/slots/): by letter count, by its square
+ * ($SWARM/lanes/sweb/out/w4/myweb/slots/): by letter count, by its square
  * root, and equal. 'equal' is the one that reads as a fan per Volume, and
  * the only one that leaves every collection room for its name on a phone;
  * the order is the reading chain's in all three, and inside its slot a

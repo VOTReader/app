@@ -3,7 +3,7 @@
    ──────────────────────────────────────────────────────────────────
    From 2026-09-28 to lz1 these four rode the lazy bundle-g (Lighthouse item 5), and their routes
    drew "Loading…", asked __loadScreensG and offered "Try again". lz1 folded bundles e-h back into
-   bundle-d (D:/AgentBackbone/reports/lazy-loading-2026-10-13/REPORT.md), so a route draws its
+   bundle-d ($REPORTS/lazy-loading-2026-10-13/REPORT.md), so a route draws its
    screen at once and asks no loader; only DATA still waits (the Matthew corpus, below). */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';

@@ -23,7 +23,7 @@
    zooms (C20). Shortest on top because every long thread's two legs come
    down through the feet band: drawn last they covered the short spans
    there and the picture's violet feet went grey (w4 INK, item 2;
-   D:/Swarm/lanes/sweb/out/w4/ink/diagnosis.md, cause 2). Within a step the
+   $SWARM/lanes/sweb/out/w4/ink/diagnosis.md, cause 2). Within a step the
    threads go by x (their from-verse, then
    the asset's order), so consecutive draws stand side by side on the
    screen: ranked by exact span they scattered across the frame, and the

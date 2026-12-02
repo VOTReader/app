@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    DownloadChooser — the Downloads screen's Choose tab (downloads brief 2026-10-23, D3; 3b, 3c, 3e)
    ═══════════════════════════════════════════════════════════════════════
-   Built to the dl-mock pictures (D:/Swarm/calls/downloads-mockups/ 03-07, 20): The Volumes of Truth by collection
+   Built to the dl-mock pictures ($SWARM/calls/downloads-mockups/ 03-07, 20): The Volumes of Truth by collection
    and letter, the Bible by edition, testament, book and a chapter grid; a tick means "on this phone after Apply",
    so what is on the phone starts ticked and an untick reads "Will be removed". The footer totals what Apply does;
    Apply asks once with what is added and removed, and over 100 MB on mobile data it asks about Wi-Fi first.

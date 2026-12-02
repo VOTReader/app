@@ -1,4 +1,4 @@
-/* intuit-fix (VOTReader intuitiveness walk 11-27, checked by hand, D:/AgentBackbone/reports/vot-intuitive-walk/DIGEST.md):
+/* intuit-fix (VOTReader intuitiveness walk 11-27, checked by hand, $REPORTS/vot-intuitive-walk/DIGEST.md):
    the CSS the findings' fixes rest on. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';

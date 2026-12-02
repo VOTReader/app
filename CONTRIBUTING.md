@@ -266,6 +266,11 @@ anything, read **`D:\Swarm\PROTOCOL.md`**: the claim, board and landing rules be
 | `D:\Swarm\lanes\<lane>\` | one folder per lane: `brief.md` (its assignment), `state.md` (line 1 is `NOW:`; the lane's current truth), `inbox.md`, `out\` |
 | `D:\Swarm\claims\` | open claims. `D:/Swarm/claim.sh <id>` takes a TODO atomically (one open claim per lane); `D:/Swarm/done.sh <id> "<result>"` finishes it and posts DONE |
 
+**Paths in code comments.** A comment that cites a design note, mockup or log written outside the repo names it
+`$SWARM/...` (the agent workspace, `D:\Swarm` on the owner's PC) or `$REPORTS/...` (`D:\AgentBackbone\reports`).
+Neither folder is in this repo or on GitHub: the path says where the note lives, not that you can open it. Write
+new ones the same way, not as a drive letter (audit arch-7).
+
 - **The hub** is the one session the owner talks to; BOARD.md's header names it. It writes the lane briefs and
   posts loose work as TODO lines.
 - **Post** with `D:/Swarm/post.sh <target> "<text>"`, or bash:

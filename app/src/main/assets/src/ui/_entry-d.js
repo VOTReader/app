@@ -247,7 +247,7 @@ import { BookmarkCreateSheet } from './sheets/BookmarkCreateSheet.jsx';
 // code-split into four lazy bundles from 2026-07 to 2026-10. That bought
 // about 0.06 s per Android cold start and cost a shipped "Loading..." bug, two
 // mixed-build races and an 8 s stylesheet hang
-// (D:/AgentBackbone/reports/lazy-loading-2026-10-13/REPORT.md), so the code
+// ($REPORTS/lazy-loading-2026-10-13/REPORT.md), so the code
 // came back here. DATA still loads on demand: the corpora, studies,
 // translations, read-along timings and the meaning-search model.
 // The search tables (stop words, synonyms, book abbreviations, named passages,

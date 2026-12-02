@@ -179,7 +179,7 @@ export const bibleSyncStore = {
 
 /* ── The WTLB compilation timings (AUDIO_SYNC_SECTIONS), a third lazy file ──
    One recording of many letters; rows per letter on the file's clock (shape
-   agreed with the align lane 2026-09-20, D:/Swarm/lanes/align/wtlb-shape.md).
+   agreed with the align lane 2026-09-20, $SWARM/lanes/align/wtlb-shape.md).
    The renderer (audio-player.js sectionLetterKeyAt, ReadAlongHighlight,
    use-audio-follow) landed first and reads these two exports; the DATA commit
    lights them by replacing the one `null` in _sectionsLoader with the

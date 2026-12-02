@@ -5,7 +5,7 @@
    Every colour the Scripture Web paints outside the distance ramp, in one
    table that feeds the shader (rgba01, inkGLSL) and Canvas2D / inline style
    (css) alike, so a retune moves both at once (digest C6; the build spec,
-   D:/Swarm/lanes/sweb/out/w2/mockups/README.md §4). The spec's numbers win
+   $SWARM/lanes/sweb/out/w2/mockups/README.md §4). The spec's numbers win
    over the mockup pictures; this table is those numbers.
 
    What is NOT here:

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    PlayerSheets — the full player's small sheets (player brief 3b/3c, pl-l2;
-   pictures 10-13 in D:/Swarm/calls/player-mockups/). Cluster D, beside
+   pictures 10-13 in $SWARM/calls/player-mockups/). Cluster D, beside
    AudioManagerSheet, which opens one at a time from its bottom row:
 
      SpeedSheet    the presets and the 1 % stepper (AudioSpeedControl)

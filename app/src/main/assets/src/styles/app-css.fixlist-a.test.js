@@ -1,4 +1,4 @@
-/* The app map fix list (D:/AgentBackbone/reports/vot-app-map/FIXLIST.md), lane fix-ui-a: the CSS each fix rests on. */
+/* The app map fix list ($REPORTS/vot-app-map/FIXLIST.md), lane fix-ui-a: the CSS each fix rests on. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';

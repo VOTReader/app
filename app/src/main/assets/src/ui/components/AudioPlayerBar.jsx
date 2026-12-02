@@ -15,7 +15,7 @@
    see the AUDIO PLAYER section of app.css.
 
    The shape is the player brief's (2026-10-22, 3a and 3g; pictures
-   D:/Swarm/calls/player-mockups/01-04): 64 px at 100% text, a 3 px progress
+   $SWARM/calls/player-mockups/01-04): 64 px at 100% text, a 3 px progress
    line for a top edge, a type mark (the cover for a song, a book for the
    rest), the title and one line under it, then Back 10 (the skip step) / Play / Close for
    spoken word and Play / Next / Close for a song. No seek, previous or pull

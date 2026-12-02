@@ -12,7 +12,7 @@ import { _g, late, _notify, _sections, _state } from './core.js';
    one resume position, one track — and the entry being read is a function of
    (asset, clock), answered HERE for every consumer: the read-along's rows, the
    follower's page turn, the desk's "Open the reading", the shelf's text icon.
-   Shape (agreed with the align lane, D:/Swarm/lanes/align/wtlb-shape.md):
+   Shape (agreed with the align lane, $SWARM/lanes/align/wtlb-shape.md):
      AUDIO_SYNC_SECTIONS[assetId][volKey:letterId] = [[t, pi, cs, ce, 0], …]
    rows in the AUDIO_SYNC shape on the FILE's clock, inner keys in playback
    order; letter i is current while rows_i[0][0] <= t < rows_{i+1}[0][0]; the

@@ -1,4 +1,4 @@
-/* plan-own: the Counting switch stays beside its words at large text (shots: D:/Swarm/lanes/vot-ui/out/plan-own/). */
+/* plan-own: the Counting switch stays beside its words at large text (shots: $SWARM/lanes/vot-ui/out/plan-own/). */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
