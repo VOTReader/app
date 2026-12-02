@@ -142,3 +142,16 @@ describe("look-9: Settings group heads sit on the kit row's lines", () => {
     expect(decls('.ui-row')).toMatchObject({ padding: '10px 12px 10px 14px', gap: '14px' });
   });
 });
+
+/* visual2-2 (button half): Install and Got it were the last Cinzel caps controls on the main screens. */
+describe('visual2-2: the install popup buttons wear the kit button face', () => {
+  it('Install and Got it use the app font in sentence case on a pill', () => {
+    for (const sel of ['.install-ask-go', '.install-steps-done']) {
+      const d = decls(sel);
+      expect(d['font-family']).toBe('var(--font-ui)');
+      expect(d['text-transform']).toBe('none');
+      expect(d['letter-spacing']).toBe('0');
+      expect(d['border-radius']).toBe('var(--r-pill)');
+    }
+  });
+});

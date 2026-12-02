@@ -9226,8 +9226,8 @@ nav:has(.ans-bar-field) .tabs-hint-wrap{display:none}
 }
 .install-card-later { color: var(--cream-muted); }
 .install-steps-done {
-  display: block; width: 100%; min-height: 48px; padding: 0 16px; border-radius: 10px; cursor: pointer;
-  font-family: var(--font-cinzel); font-size: var(--fs-14); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  display: block; width: 100%; min-height: 48px; padding: 0 16px; border-radius: var(--r-pill); cursor: pointer;
+  font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 600; letter-spacing: 0; text-transform: none;
 }
 .install-card button:focus-visible, .install-steps button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
@@ -9263,8 +9263,9 @@ body.light .install-step-num { color: #fff; }
 .install-ask-icon { display: block; width: min(3.5rem, 72px); height: min(3.5rem, 72px); margin: 0 auto 0.6rem; border-radius: 22%; }
 .install-ask-go {
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; min-height: 52px; margin-top: 0.5rem;
-  padding: 0.4rem 16px; border-radius: 10px; border: 1px solid var(--gold); background: var(--gold); color: #000; cursor: pointer; text-decoration: none;
-  font-family: var(--font-cinzel); font-size: var(--fs-16); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 0.4rem 16px; border-radius: var(--r-pill); border: 1px solid var(--gold); background: var(--gold); color: #000; cursor: pointer; text-decoration: none;
+  /* visual2-2: the app's button face (.ui-btn's font, case and pill), not the one Cinzel control left on the main screens. */
+  font-family: var(--font-ui); font-size: var(--fs-16); font-weight: 700; letter-spacing: 0; text-transform: none;
 }
 body.light .install-ask-go { color: #fff; }
 .install-ask-go:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
