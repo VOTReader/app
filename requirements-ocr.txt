@@ -10,5 +10,5 @@
 # extraction) and tools/vot-pdf-render.py.
 PyMuPDF==1.27.2.3
 
-# pypdfium2 — page rasterisation. Consumers: ocr_pipeline.py, render_pdf_pages.py.
+# pypdfium2 — page rasterisation. Consumers: tools/ocr/ocr_pipeline.py, tools/ocr/render_pdf_pages.py.
 pypdfium2==5.12.1

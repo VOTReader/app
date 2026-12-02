@@ -39,8 +39,8 @@ SCHEDULED_PATH = [
 OCR_CONSUMERS = [
     "tools/vot-pdf-extract.py",
     "tools/vot-pdf-render.py",
-    "ocr_pipeline.py",
-    "render_pdf_pages.py",
+    "tools/ocr/ocr_pipeline.py",
+    "tools/ocr/render_pdf_pages.py",
 ]
 
 # Modules that ship with CPython or live in this repo, so they are never pinned.

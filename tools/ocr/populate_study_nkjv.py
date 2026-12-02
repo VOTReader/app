@@ -5,9 +5,10 @@ Handles both:
   (b) chapters with refs but no nkjv key at all
 """
 import re, json, sys
+from pathlib import Path
 sys.stdout.reconfigure(encoding='utf-8')
 
-DATA = r"D:\VOTReader-studio\app\src\main\assets\data"
+DATA = (Path(__file__).resolve().parents[2] / "app/src/main/assets/src/data").as_posix()   # the corpus, from the repo root
 
 BOOK_MAP = {
     "genesis":"genesis","exodus":"exodus","leviticus":"leviticus",

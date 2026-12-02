@@ -6,7 +6,7 @@ from pathlib import Path
 
 # Script-relative + current data layout (assets/src/data since the module
 # split; the old hardcoded OneDrive path went stale — 2026-08-09 audit fix).
-base = Path(__file__).resolve().parent
+base = Path(__file__).resolve().parents[2]  # the repo root
 data = (base / "app/src/main/assets/src/data/bible-studies.js").read_text(encoding='utf-8')
 
 def audit(study_name, ocr_file):

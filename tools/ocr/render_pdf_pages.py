@@ -1,6 +1,6 @@
 """Render PDF pages to JPG images. Skips pages that already exist.
 
-Usage: python render_pdf_pages.py <pdf_path> <out_dir> [start] [end]
+Usage: python tools/ocr/render_pdf_pages.py <pdf_path> <out_dir> [start] [end]
 """
 import sys, io
 from pathlib import Path

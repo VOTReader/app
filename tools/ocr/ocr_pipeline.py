@@ -2,7 +2,7 @@
 OCR pipeline: PDF -> page images -> Ollama Qwen3 VL -> text.
 
 Usage:
-    python ocr_pipeline.py <pdf_path> <output_dir> [start_page] [end_page]
+    python tools/ocr/ocr_pipeline.py <pdf_path> <output_dir> [start_page] [end_page]
 
 Output:
     <output_dir>/page_NNNN.txt  (one per page)
@@ -73,7 +73,7 @@ def ocr_page(image_bytes, retries=2):
 
 def main():
     if len(sys.argv) < 3:
-        print("Usage: python ocr_pipeline.py <pdf_path> <output_dir> [start_page] [end_page]")
+        print("Usage: python tools/ocr/ocr_pipeline.py <pdf_path> <output_dir> [start_page] [end_page]")
         sys.exit(1)
 
     pdf_path = sys.argv[1]

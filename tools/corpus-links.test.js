@@ -25,7 +25,7 @@
    check:footnotes), dashes and smart quotes in raw text (check_balance.py),
    bundled-translation wording (validateTaggedDictValues), Answers site URLs
    (answers-links.test.js), note footnotes' source letters
-   (footnote-note.test.js), OCR attribution (misattribution_check.py).
+   (footnote-note.test.js), OCR attribution (tools/ocr/misattribution_check.py).
    tools/index-link-preview.test.js is the site's Open Graph card, not a
    corpus link.
    ───────────────────────────────────────────────────────────────────────── */

@@ -71,7 +71,7 @@
    (check_balance.py), bundled-translation wording (validateTaggedDictValues),
    Answers site URLs (answers-links.test.js), note footnotes' source letters
    and site pages (footnote-note.test.js), OCR attribution
-   (misattribution_check.py).
+   (tools/ocr/misattribution_check.py).
 
    Usage: node tools/corpus-links.js        prints counts and every break
    ───────────────────────────────────────────────────────────────────────── */
