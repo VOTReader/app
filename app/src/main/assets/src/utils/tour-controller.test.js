@@ -687,3 +687,280 @@ describe('TourController — Skip goes back where the tour began (0610)', () => 
     expect(calls()).toBe(atLast);                      // Done itself goes nowhere
   });
 });
+
+/* tests-9 item 3 (2026-12-02): the guards and the edges the first 49 tests never
+   reached — the inactive no-ops, the bare-host guards (no player, no document,
+   no rAF), the listen-wait's cancel paths, the seek's unsubscribe/timeout
+   edges, and the highlight demo with nothing, or nothing usable, to paint. */
+describe('TourController — tests-9 item 3: guards, bare hosts, and the waits', () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(() => r(undefined)));
+  const pill = () => {
+    document.body.innerHTML = '<button class="hero-play-pill">Listen</button>';
+    const el = /** @type {HTMLElement} */ (document.querySelector('.hero-play-pill'));
+    el.getBoundingClientRect = () => /** @type {any} */ ({ x: 133, y: 271, width: 94, height: 25, left: 133, right: 227, top: 271, bottom: 296 });
+    return el;
+  };
+  const para = () => {
+    document.body.innerHTML = '<p class="letter-para">Chosen by God, and called.</p>';
+    const el = /** @type {HTMLElement} */ (document.querySelector('.letter-para'));
+    el.getBoundingClientRect = () => /** @type {any} */ ({ x: 10, y: 10, width: 300, height: 20, left: 10, right: 310, top: 10, bottom: 30 });
+    return el;
+  };
+  const toListen = () => { TourController.attachNav(nav()); TourController.start('prompt'); TourController.next(); TourController.next(); };
+  const toDone = () => {
+    TourController.attachNav(nav());
+    TourController.start('prompt');
+    for (let i = 0; i < 40 && TourController.getState().step.id !== 'done'; i++) TourController.next();
+    expect(TourController.getState().step.id).toBe('done');
+  };
+  let audio, seekListeners, listenState;
+  beforeEach(() => {
+    seekListeners = new Set();
+    listenState = { time: 0, duration: 0 };
+    audio = {
+      stop: vi.fn(), syncKeepAlive: vi.fn(), seek: vi.fn(),
+      getState: () => listenState,
+      subscribe: (cb) => { seekListeners.add(cb); return () => seekListeners.delete(cb); },
+    };
+    /** @type {any} */ (globalThis).AudioPlayer = audio;
+    /** @type {any} */ (globalThis).AUDIO_SYNC = { 'one:chosen-by-god': [[26.75, 0, 0, 34, 0], [29.96, 0, 35, 84, 0]] };
+  });
+  afterEach(() => {
+    delete /** @type {any} */ (globalThis).AUDIO_SYNC;
+    delete /** @type {any} */ (globalThis).AudioPlayer;
+  });
+  const notifySeek = () => { for (const cb of [...seekListeners]) cb(); };
+
+  it('next(), targetPressed() and skip() are no-ops before the tour starts', () => {
+    TourController.next();
+    expect(TourController.getState().active).toBe(false);
+    expect(TourController.getState().index).toBe(0);
+    TourController.targetPressed();
+    expect(TourController.getState().active).toBe(false);
+    TourController.skip();
+    expect(TourController.getState().active).toBe(false);
+    expect(TourDoneFlagStore.is()).toBe(false);
+  });
+
+  it('finish() is a no-op before the tour starts, and ends it once started', () => {
+    TourController.finish();
+    expect(TourController.getState().active).toBe(false);
+    expect(TourDoneFlagStore.is()).toBe(false);
+    TourController.attachNav(nav()); TourController.start('prompt');
+    TourController.finish();
+    expect(TourController.getState().active).toBe(false);
+    expect(TourDoneFlagStore.is()).toBe(true);
+  });
+
+  it('start() with no `from` records none; attachNav() with none attaches an empty nav', () => {
+    TourController.attachNav(/** @type {any} */ (undefined));
+    TourController.start(/** @type {any} */ (undefined));
+    const s = TourController.getState();
+    expect(s.active).toBe(true);
+    expect(s.from).toBeNull();
+    expect(s.index).toBe(0);
+    TourController.attachNav(/** @type {any} */ (null));
+    TourController.next();   // the letters stop's enter finds no nav to call
+    expect(TourController.getState().step.id).toBe('letters');
+  });
+
+  it('peek() names the stop ahead, or null past the end', () => {
+    TourController.attachNav(nav()); TourController.start('prompt');
+    const pDefault = TourController.peek(/** @type {any} */ (undefined));
+    expect(pDefault && pDefault.id).toBe('letters');
+    const pZero = TourController.peek(0);
+    expect(pZero && pZero.id).toBe('letters');
+    const pTwo = TourController.peek(2);
+    expect(pTwo && pTwo.id).toBe('listen');
+    toDone();
+    expect(TourController.peek(/** @type {any} */ (undefined))).toBeNull();
+    expect(TourController.peek(5)).toBeNull();
+  });
+
+  it('shouldPrompt() stays silent once the done flag is set, even with About seen and no snooze', () => {
+    AboutSeenFlagStore.set();
+    TourDoneFlagStore.set();
+    expect(TourController.shouldPrompt({ screen: 'home' })).toBe(false);
+    TourDoneFlagStore.clear();
+    expect(TourController.shouldPrompt({ screen: 'home' })).toBe(true);
+  });
+
+  it('skip() with no way back still ends the tour quietly', () => {
+    TourController.attachNav({});
+    TourController.start('prompt');
+    TourController.skip();
+    expect(TourController.getState().active).toBe(false);
+    expect(TourDoneFlagStore.is()).toBe(true);
+    TourController.attachNav({});
+    TourController.start('settings');
+    TourController.skip();
+    expect(TourController.getState().active).toBe(false);
+  });
+
+  it('targetPressed() on the closing card finishes the tour', () => {
+    toDone();
+    TourController.targetPressed();
+    expect(TourController.getState().active).toBe(false);
+    expect(TourDoneFlagStore.is()).toBe(true);
+  });
+
+  it('the highlight stop with no paragraph on screen paints nothing and still moves on', () => {
+    document.body.innerHTML = '';
+    toListen();
+    TourController.next(); TourController.next();      // press Listen, → highlight
+    expect(TourController.getState().step.id).toBe('highlight');
+    TourController.next();                              // demonstrate: no .letter-para
+    expect(TourController.getState().pressed).toBe(true);
+    expect(document.querySelector('.tour-hl-demo')).toBeNull();
+  });
+
+  it('the highlight stop with a paragraph whose classList is gone paints nothing', () => {
+    const el = para();
+    Object.defineProperty(el, 'classList', { value: undefined, configurable: true });
+    toListen();
+    TourController.next(); TourController.next();      // press Listen, → highlight
+    TourController.next();                              // demonstrate: el, but no classList
+    expect(TourController.getState().pressed).toBe(true);
+  });
+
+  it('the highlight stop whose paint throws is best-effort: the tour goes on', () => {
+    let threw = false;
+    const el = para();
+    Object.defineProperty(el, 'classList', { value: { add: () => { threw = true; throw new Error('boom'); }, remove: () => {} }, configurable: true });
+    toListen();
+    TourController.next(); TourController.next();      // press Listen, → highlight
+    TourController.next();                              // demonstrate: add throws, caught
+    expect(threw).toBe(true);
+    expect(TourController.getState().pressed).toBe(true);
+  });
+
+  it('presses nothing when there is no player at all, or the player has no state to read', () => {
+    delete /** @type {any} */ (globalThis).AudioPlayer;
+    TourController.pressListenIfIdle('john');
+    /** @type {any} */ (globalThis).AudioPlayer = {};
+    TourController.pressListenIfIdle('john');
+    /** @type {any} */ (globalThis).AudioPlayer = audio;
+    expect(TourController.isPressing()).toBe(false);
+  });
+
+  it('presses nothing when the frame loop itself is gone', async () => {
+    const el = pill(); const clicks = vi.fn(); el.addEventListener('click', clicks);
+    try {
+      vi.stubGlobal('requestAnimationFrame', undefined);
+      TourController.pressListenIfIdle('john');
+    } finally { vi.unstubAllGlobals(); }
+    await frame(); await frame();
+    expect(clicks).not.toHaveBeenCalled();
+  });
+
+  it('a second pressListenIfIdle cancels the first wait: one pill, one click', async () => {
+    listenState = { status: 'idle', queue: [], qi: 0 };
+    TourController.pressListenIfIdle('john');
+    TourController.pressListenIfIdle('john');
+    const el = pill(); const clicks = vi.fn(); el.addEventListener('click', clicks);
+    await frame(); await frame(); await frame(); await frame();
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('a state with no queue to read is not the tour\'s book: the pill is pressed', async () => {
+    listenState = { status: 'playing', queue: undefined, qi: 0 };
+    const el = pill(); const clicks = vi.fn(); el.addEventListener('click', clicks);
+    TourController.pressListenIfIdle('john');
+    await frame(); await frame();
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('a player that answers null for its state is not the tour\'s book either', async () => {
+    audio.getState = () => null;
+    const el = pill(); const clicks = vi.fn(); el.addEventListener('click', clicks);
+    TourController.pressListenIfIdle('john');
+    await frame(); await frame();
+    expect(clicks).toHaveBeenCalledTimes(1);
+  });
+
+  it('a tick that finds the book up after all presses nothing', async () => {
+    listenState = { status: 'idle', queue: [], qi: 0 };
+    const el = pill(); const clicks = vi.fn(); el.addEventListener('click', clicks);
+    TourController.pressListenIfIdle('john');
+    listenState = { status: 'playing', queue: [{ key: 'bible-brm-kjv:john' }], qi: 0 };
+    await frame(); await frame();
+    expect(clicks).not.toHaveBeenCalled();
+  });
+
+  it('a tick cancelled mid-wait presses nothing', async () => {
+    listenState = { status: 'idle', queue: [], qi: 0 };
+    const el = pill(); const clicks = vi.fn(); el.addEventListener('click', clicks);
+    TourController.pressListenIfIdle('john');
+    try {
+      vi.stubGlobal('cancelAnimationFrame', () => {});
+      TourController._resetForTests();
+    } finally { vi.unstubAllGlobals(); }
+    await frame(); await frame();
+    expect(clicks).not.toHaveBeenCalled();
+  });
+
+  it('a seek whose subscriber never unsubscribes does not seek twice', () => {
+    audio.subscribe = (cb) => { seekListeners.add(cb); };
+    pill(); toListen();
+    TourController.next();
+    expect(audio.seek).not.toHaveBeenCalled();
+    listenState = { time: 0, duration: 312.4 }; notifySeek();
+    expect(audio.seek).toHaveBeenCalledTimes(1);
+    listenState = { time: 27, duration: 312.4 }; notifySeek();
+    expect(audio.seek).toHaveBeenCalledTimes(1);
+  });
+
+  it('a player with no getState to read never seeks, and never guesses', () => {
+    delete audio.getState;
+    pill(); toListen();
+    TourController.next();
+    listenState = { time: 0, duration: 312.4 }; notifySeek();
+    expect(audio.seek).not.toHaveBeenCalled();
+  });
+
+  it('a seek still waiting after ten seconds gives up and unsubscribes', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      pill(); toListen();
+      TourController.next();
+      expect(audio.seek).not.toHaveBeenCalled();
+      vi.setSystemTime(Date.now() + 11000);
+      listenState = { time: 0, duration: 0 }; notifySeek();
+      expect(audio.seek).not.toHaveBeenCalled();
+      expect(seekListeners.size).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('a subscribe that throws ends the seek quietly, with nothing sought', () => {
+    audio.subscribe = () => { throw new Error('boom'); };
+    pill(); toListen();
+    TourController.next();
+    listenState = { time: 0, duration: 312.4 }; notifySeek();
+    expect(audio.seek).not.toHaveBeenCalled();
+    expect(seekListeners.size).toBe(0);
+  });
+
+  it('Done on the closing card cancels a press still waiting for the pill', async () => {
+    listenState = { status: 'idle', queue: [], qi: 0 };
+    toDone();
+    TourController.pressListenIfIdle('john');
+    TourController.next();
+    expect(TourController.getState().active).toBe(false);
+    const el = pill(); const clicks = vi.fn(); el.addEventListener('click', clicks);
+    await frame(); await frame();
+    expect(clicks).not.toHaveBeenCalled();
+  });
+
+  it('_resetForTests cancels a listen wait and a seek wait both', async () => {
+    listenState = { status: 'idle', queue: [], qi: 0 };
+    TourController.pressListenIfIdle('john');
+    toListen();
+    TourController.next();
+    expect(seekListeners.size).toBe(1);
+    TourController._resetForTests();
+    expect(seekListeners.size).toBe(0);
+    const el = pill(); const clicks = vi.fn(); el.addEventListener('click', clicks);
+    await frame(); await frame();
+    expect(clicks).not.toHaveBeenCalled();
+  });
+});
