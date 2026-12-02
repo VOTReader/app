@@ -12,8 +12,8 @@ import { accumulate } from './stage-match.js';
 
 /** Search each word nothing of its own found as its nearest spelling. @param {any} ctx */
 export async function typoFallback(ctx) {
-  const { unheard, heard, heardOwn, unitOpts, navAlso, keyword, spent, pause } = ctx;
-  const { searchCorrected, formMisspelt } = ctx.eng;
+  const { units, unheard, heard, heardOwn, unitOpts, navAlso, keyword, spent, pause } = ctx;
+  const { searchCorrected, formMisspelt, isStopTerm } = ctx.eng;
   /* THE TYPO FALLBACK WAITS FOR THE WHOLE FAMILY (2026-09-26). A typed word that
      finds nothing as typed but whose forms or synonyms do is a real word this
      corpus happens to inflect differently ("prays", where the text says pray and
@@ -30,6 +30,10 @@ export async function typoFallback(ctx) {
      is begin, which the text holds. Its near spelling "beginning" is of the same family (its forms meet the typed
      word's) and is no form the engine searched, so the typed word is that word misspelt. "prays" stays as typed: its
      near spelling, pray, is one of the forms already searched. */
+  /** @type {Array<{unit: any, typed: string[], fixed: {res: any[], to: string|null}}>} */
+  const found = [];
+  /** @type {Set<number>} the typed words no text holds, as typed or corrected */
+  const lost = new Set();
   for (let u = 0; u < (navAlso ? 0 : unheard.length); u++) {
     const unit = unheard[u];
     if (heardOwn[unit.origin]) continue;
@@ -38,7 +42,16 @@ export async function typoFallback(ctx) {
     const typed = kjvEncode(unit.term);
     let fixed;
     try { fixed = searchCorrected(unit.term, unitOpts(unit), keyword, heard[unit.origin] ? (w) => formMisspelt(typed, w) : undefined); } catch { continue; }
-    if (!fixed.res.length) continue;
+    if (!fixed.res.length) { if (!heard[unit.origin]) lost.add(unit.origin); continue; }
+    found.push({ unit, typed, fixed });
+  }
+  /* A WORD IS CORRECTED ONLY WHERE A CORRECTION IS PLAUSIBLE (search W2, the ladder's UX walk, 2026-12-02). "el que tiene
+     oidos que oiga" (Spanish) became "el que then odds que og" and "zorbplex quaffnim tleep" became "... sleep": 403 and
+     248 texts for words no text holds. Where half the typed words or more are in no text even corrected, the query is
+     no misspelt line of these texts (another language, nonsense): its other words are searched as typed, none guessed. */
+  const content = new Set((units || []).filter((/** @type {any} */ x) => x.literal && !(isStopTerm && isStopTerm(x.term))).map((/** @type {any} */ x) => x.origin));
+  const guessing = content.size >= 2 && lost.size * 2 >= content.size;
+  for (const { unit, typed, fixed } of guessing ? [] : found) {
     accumulate(ctx, unit, fixed.res);
     if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) corrections.push({ from: typed[0], to: fixed.to });
   }

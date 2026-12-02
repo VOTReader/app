@@ -644,8 +644,10 @@ function searchCorrected(term, opts, keyword, accept) {
   for (const w in docs) {
     if (w === word || (accept && !accept(w))) continue;
     const rank = slipRank(word, w);
-    // beyond one slip for a word of seven letters or fewer, unless it is the same word by ear
-    if (rank === 4 && budget < 2 && !(word[0] === w[0] && skeleton(word) === skeleton(w))) continue;
+    // beyond one slip for a word of seven letters or fewer, unless it is the same word by ear: the same first letter and
+    // the same three consonants or more ("shepard" is shepherd, sprd). Fewer say too little to hear a word by: "tiene" is
+    // no "then" (tn), "oiga" no "og" (g) (search W2, the UX walk's Spanish, 2026-12-02).
+    if (rank === 4 && budget < 2 && !(word[0] === w[0] && skeleton(word) === skeleton(w) && skeleton(w).length >= 3)) continue;
     if (best === null || rank < bestRank || (rank === bestRank && (docs[w] > docs[best] || (docs[w] === docs[best] && w < best)))) {
       best = w;
       bestRank = rank;
