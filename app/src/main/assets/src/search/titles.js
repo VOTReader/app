@@ -154,7 +154,7 @@ const TITLE_SYNONYMS = [
   'harvest reaping reap', 'shepherd pastor', 'narrow strait', 'exalted uplifted lifted', 'weep cry wail', 'doubt unbelief disbelief',
   'healing cure heal', 'restore revive renew refresh restored revived', 'united unity union', 'separate apart divide division',
   'barrier wall', 'footstep step', 'evident plain clear obvious', 'banner flag', 'trumpet horn shofar', 'veil curtain covering',
-  'fountain spring well', 'sundown sunset evening', 'morning dawn daybreak sunrise', 'embrace accept receive welcome',
+  'fountain spring well', 'preface introduction intro foreword prologue', 'sundown sunset evening', 'morning dawn daybreak sunrise', 'embrace accept receive welcome',
   'choose select pick', 'mystery riddle', 'gift present', 'defend protect shield', 'beautiful lovely pretty', 'lord god',
   'silence silent quiet hush', 'error mistake', 'accord agreement harmony', 'vision view sight', 'hunger famine starvation',
   'cord rope bond chain', 'unique special singular', 'song hymn psalm', 'judge condemn', 'messenger envoy',
