@@ -4,8 +4,8 @@
    them with no app build. No count is fixed here beyond the fixture's own rows. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  SongCatalog, adoptSongCatalog, songsInSet, isShelfGuest, songMixLabel, songsInVolume, songMakers, isSongSet, basisOf, basisLabel, SONG_SETS, songsForKey, leadsOf, joinedSince,
-  _resetSongCatalogForTests,
+  SongCatalog, adoptSongCatalog, songsInSet, songTier, rankFamilies, songMixLabel, songsInVolume, songMakers, isSongSet, isPlaylistKey, basisOf, basisLabel,
+  SONG_SETS, songsForKey, songsForLetter, leadsOf, joinedSince, _resetSongCatalogForTests,
 } from './song-catalog.js';
 import { SONG_FIXTURE } from './song-catalog.fixture.js';
 
@@ -43,12 +43,16 @@ const ids = (list) => list.map((s) => s.id);
 beforeEach(() => { _resetSongCatalogForTests(); });
 
 describe('songsInSet', () => {
-  it('names the sets the hub offers, and a maker\'s', () => {
-    expect(SONG_SETS).toEqual(['words', 'spoken', 'about', 'inspired', 'bible', 'originals', 'prayers', 'unsorted']);
+  it('names the sets the hub offers, closest to the Word first, an older build\'s set, and a maker\'s', () => {
+    expect(SONG_SETS).toEqual(['words', 'spoken', 'scripture', 'partly', 'about', 'inspired', 'passage', 'originals', 'prayers', 'unsorted']);
     expect(SongCatalog.songsInSet).toBe(songsInSet);
     expect(isSongSet('maker:Sky')).toBe(true);
     expect(isSongSet('maker:')).toBe(false);
     expect(isSongSet('shelf:inspired')).toBe(false);
+    // 'bible' (Scripture's words and songs about a passage, 11-27 to 12-01) is still read for a playlist kept or shared then
+    expect(isSongSet('bible')).toBe(true);
+    expect(isPlaylistKey('bible')).toBe(true);
+    expect(SONG_SETS).not.toContain('bible');
   });
 
   it('words: only visible songs that sing a shown Letter\'s own words, the family\'s vfeat first', () => {
@@ -56,15 +60,15 @@ describe('songsInSet', () => {
     expect(ids(songsInSet('words'))).toEqual(['a00000000002', 'a00000000001']);
   });
 
-  it('spoken: every visible spoken song, linked to a Letter or not', () => {
+  it('spoken: a shown Letter\'s own words, spoken; an older catalog names no other spoken song the Word', () => {
     adoptSongCatalog(EDGES);
-    expect(ids(songsInSet('spoken'))).toEqual(['d00000000001', 'f00000000001']);
+    expect(ids(songsInSet('spoken'))).toEqual(['d00000000001']);
   });
 
-  it('on the app\'s fixture: a1 and a2 (vfeat a1 first), then c2; the spoken one is b1', () => {
+  it('on the app\'s fixture: Volume One\'s c2 before Words to Live By\'s a1 and a2 (vfeat a1 first); b1 is not the Word', () => {
     adoptSongCatalog(SONG_FIXTURE);
-    expect(ids(songsInSet('words'))).toEqual(['aaaaaaaaaaa1', 'aaaaaaaaaaa2', 'ccccccccccc2']);
-    expect(ids(songsInSet('spoken'))).toEqual(['bbbbbbbbbbb1']);
+    expect(ids(songsInSet('words'))).toEqual(['ccccccccccc2', 'aaaaaaaaaaa1', 'aaaaaaaaaaa2']);
+    expect(ids(songsInSet('spoken'))).toEqual([]);
   });
 
   it('an unknown set, or no catalog yet, is empty; a catalog with no bs fills no basis set', () => {
@@ -113,17 +117,26 @@ describe('the sets on bs and dv', () => {
     expect(ids(songsInSet('words'))).toEqual(['a00000000001']);
   });
 
-  it('spoken is every dv spoken-*, whatever its basis', () => {
-    expect(ids(songsInSet('spoken'))).toEqual(['a00000000002', 'e00000000001']);
+  it('spoken is the Word spoken (dv spoken-*); a spoken song in the maker\'s own words is on its own basis\'s set', () => {
+    expect(ids(songsInSet('spoken'))).toEqual(['a00000000002']);
+    expect(ids(songsInSet('inspired'))).toEqual(['e00000000001']);
   });
 
-  it('each basis set holds only its own basis; unsorted is never inspired', () => {
+  it('each basis set holds only its own basis; unsorted is never inspired; Scripture\'s words and a passage part', () => {
     expect(ids(songsInSet('about'))).toEqual(['a00000000003']);
+    expect(ids(songsInSet('scripture'))).toEqual(['b00000000001']);
+    expect(ids(songsInSet('passage'))).toEqual(['b00000000002']);
     expect(ids(songsInSet('bible'))).toEqual(['b00000000001', 'b00000000002']);
-    expect(ids(songsInSet('inspired'))).toEqual(['e00000000001']);
     expect(ids(songsInSet('originals'))).toEqual(['f00000000001']);
     expect(ids(songsInSet('prayers'))).toEqual(['c00000000001']);
     expect(ids(songsInSet('unsorted'))).toEqual(['d00000000001']);
+  });
+
+  it('every sorted, visible song is on exactly one of the hub\'s sets', () => {
+    const seen = new Map();
+    for (const name of SONG_SETS) for (const s of songsInSet(name)) seen.set(s.id, (seen.get(s.id) || 0) + 1);
+    const sorted = SongCatalog.songs().filter((s) => !s.hid && s.sh && basisOf(s));
+    for (const s of sorted) expect([s.id, seen.get(s.id)]).toEqual([s.id, 1]);
   });
 
   it('a basis this build does not know is no basis', () => {
@@ -160,6 +173,8 @@ describe('a kept playlist by its key', () => {
     expect(ids(songsForKey('col:one:words', false))).toEqual(['a00000000001', 'a00000000002']);
     expect(ids(songsForKey('col:one', true))).toEqual(['a00000000001', 'd00000000001']);
     expect(ids(songsForKey('bible', true))).toEqual(['b00000000001']);
+    expect(ids(songsForKey('scripture', true))).toEqual(['b00000000001']);
+    expect(ids(songsForKey('passage', true))).toEqual(['b00000000002']);
     expect(songsForKey('col:one:bogus', false)).toEqual([]);
     expect(songsForKey(7, false)).toEqual([]);
     expect(ids(leadsOf(songsInSet('bible')))).toEqual(['b00000000001']);
@@ -172,8 +187,9 @@ describe('a kept playlist by its key', () => {
   });
 });
 
-/* hybrids (songs-sort 11-28, catalog 2166): bs the words a song quotes, bs2 the inspired basis beside them. One song,
-   on both shelves; the publisher's zips are built from bs alone. */
+/* hybrids (songs-sort 11-28, catalog 2166): bs the words a song quotes, bs2 the inspired basis beside them. Since
+   12-02 (Corbin: "strictly on the word, then the word with music, hybrids, etc") a hybrid is on Partly the Word, its
+   own set after the Word's, and no other; a volume's chips still find it by either basis. */
 const HYBRID = {
   ...SORTED, version: 'sets.3',
   songs: SORTED.songs.concat([
@@ -200,38 +216,45 @@ describe('hybrids: a second basis (bs2)', () => {
     for (const id of ['ac0000000001', 'ac0000000002', 'ac0000000003', 'ac0000000004', 'a00000000001']) expect(SongCatalog.songById(id).bs2).toBe('');
   });
 
-  it('a hybrid is on its words shelf and its inspired shelf, once on each, and the counts include it', () => {
-    expect(ids(songsInSet('words'))).toContain('aa0000000001');
-    expect(ids(songsInSet('words'))).toContain('aa0000000002');
-    expect(ids(songsInSet('about'))).toEqual(['a00000000003', 'aa0000000001']);
-    expect(ids(songsInSet('inspired'))).toEqual(['e00000000001', 'aa0000000002']);
+  it('a hybrid is on Partly the Word and no other set; a volume\'s chips find it by either basis, closest to the Word first', () => {
+    expect(ids(songsInSet('partly'))).toEqual(['aa0000000001', 'aa0000000002', 'ba0000000001']);
+    for (const name of ['words', 'spoken', 'scripture', 'about', 'inspired', 'passage']) {
+      expect(ids(songsInSet(name))).not.toContain('aa0000000001');
+      expect(ids(songsInSet(name))).not.toContain('aa0000000002');
+      expect(ids(songsInSet(name))).not.toContain('ba0000000001');
+    }
+    expect(ids(songsInSet('about'))).toEqual(['a00000000003']);
+    expect(ids(songsInSet('inspired'))).toEqual(['e00000000001']);
+    // an older build's Bible songs still holds every song with a Bible basis, the Word's own words first
     expect(ids(songsInSet('bible'))).toEqual(['b00000000001', 'b00000000002', 'ba0000000001']);
-    expect(ids(songsInVolume('one', 'about'))).toEqual(['a00000000003', 'aa0000000001']);
+    expect(ids(songsInVolume('one', 'about'))).toEqual(['aa0000000001', 'a00000000003']);
     expect(ids(songsInVolume('one', 'words'))).toContain('aa0000000001');
-    expect(ids(songsForKey('col:one:about', true))).toEqual(['a00000000003', 'aa0000000001']);
+    expect(ids(songsForKey('col:one:about', true))).toEqual(['aa0000000001', 'a00000000003']);
     for (const name of SONG_SETS) { const l = ids(songsInSet(name)); expect(new Set(l).size).toBe(l.length); }
   });
 
-  it('it is one song: the same object on both shelves, so liked, kept, played and downloaded state (by id) is shared', () => {
-    const a = songsInSet('words').find((x) => x.id === 'aa0000000001');
-    const b = songsInSet('about').find((x) => x.id === 'aa0000000001');
+  it('it is one song: the same object on its set and on a volume\'s chips, so liked, kept, played and downloaded state is shared', () => {
+    const a = songsInSet('partly').find((x) => x.id === 'aa0000000001');
+    const b = songsInVolume('one', 'about').find((x) => x.id === 'aa0000000001');
     expect(a).toBe(b);
     expect(a).toBe(SongCatalog.songById('aa0000000001'));
     expect(SongCatalog.songShelfLabel(a)).toBe(SongCatalog.songShelfLabel(SongCatalog.songById('a00000000001')));
   });
 
-  it('a guest is a song on a playlist only by its bs2: not in that playlist\'s zip', () => {
-    const h = SongCatalog.songById('aa0000000001');
-    expect(isShelfGuest('about', h)).toBe(true);
-    expect(isShelfGuest('col:one:about', h)).toBe(true);
-    expect(isShelfGuest('words', h)).toBe(false);
-    expect(isShelfGuest('col:one:words', h)).toBe(false);
-    expect(isShelfGuest('col:one', h)).toBe(false);
-    expect(isShelfGuest('inspired', SongCatalog.songById('aa0000000002'))).toBe(true);
-    // both its bases are on the Bible shelf: it is in that zip by its first
-    expect(isShelfGuest('bible', SongCatalog.songById('ba0000000001'))).toBe(false);
-    expect(isShelfGuest('about', SongCatalog.songById('a00000000003'))).toBe(false);
-    expect(isShelfGuest('about', null)).toBe(false);
+  it('songTier: the one set a song is on', () => {
+    const at = (id) => songTier(SongCatalog.songById(id));
+    expect(at('a00000000001')).toBe('words');
+    expect(at('a00000000002')).toBe('spoken');
+    expect(at('a00000000003')).toBe('about');
+    expect(at('b00000000001')).toBe('scripture');
+    expect(at('b00000000002')).toBe('passage');
+    expect(at('aa0000000001')).toBe('partly');
+    expect(at('ba0000000001')).toBe('partly');
+    expect(at('e00000000001')).toBe('inspired');
+    expect(at('d00000000001')).toBe('unsorted');
+    expect(at('ab0000000001')).toBe('');
+    expect(songTier(null)).toBe('');
+    expect(SongCatalog.songTier).toBe(songTier);
   });
 
   it('the mark: partly the Letter\'s words, partly Bible words, nothing for a song with one basis', () => {
@@ -240,5 +263,100 @@ describe('hybrids: a second basis (bs2)', () => {
     expect(songMixLabel(SongCatalog.songById('ba0000000001'))).toBe('Partly Bible words');
     expect(songMixLabel(SongCatalog.songById('a00000000001'))).toBe('');
     expect(songMixLabel(null)).toBe('');
+  });
+});
+
+/* The Word's own words in one song (a Letter's and Scripture's), and a song a reviewer settled with an unsorted bs. */
+describe('songTier edges', () => {
+  it('a Letter\'s and Scripture\'s words together are the Word (no mark), spoken or sung; an unsorted bs gives way to bs2', () => {
+    adoptSongCatalog({
+      ...SORTED, version: 'sets.4',
+      songs: [
+        song({ id: 'ad0000000001', f: 'k', bs: 'letter-words', bs2: 'bible-words', dv: 'sung' }),
+        song({ id: 'ad0000000002', f: 'k', bs: 'bible-words', bs2: 'letter-words', dv: 'spoken-music', dl: 'spoken' }),
+        song({ id: 'ad0000000003', f: 'm', bs: 'bible-words', dv: 'spoken-music', dl: 'spoken' }),
+        song({ id: 'ad0000000004', f: 'n', bs: 'unsorted', bs2: 'inspired', dv: 'sung' }),
+        song({ id: 'ad0000000005', f: 'n', bs: 'original', bs2: 'letter-words', dv: 'sung' }),
+      ],
+      families: [fam({ id: 'k', t: 'K', feat: 'ad0000000001' }), fam({ id: 'm', t: 'M', feat: 'ad0000000003' }), fam({ id: 'n', t: 'N', feat: 'ad0000000004' })],
+    });
+    const at = (id) => songTier(SongCatalog.songById(id));
+    expect(at('ad0000000001')).toBe('words');
+    expect(at('ad0000000002')).toBe('spoken');
+    expect(at('ad0000000003')).toBe('spoken');
+    expect(at('ad0000000004')).toBe('inspired');
+    expect(at('ad0000000005')).toBe('partly');
+    expect(songMixLabel(SongCatalog.songById('ad0000000001'))).toBe('');
+    expect(songMixLabel(SongCatalog.songById('ad0000000005'))).toBe("Partly the Letter's words");
+  });
+});
+
+/* The order of a list (Corbin 2026-12-02: "the sorting is also just sort of, poor"): closest to the Word first, then
+   where the words come from (a Letter in reading order, Scripture in canon order), then A to Z. */
+const ORDER = {
+  schema: 1, version: 'order.1', generated: '', readings: [], styles: {},
+  songs: [
+    song({ id: '0a0000000001', f: 'n1', t: '30.4 My Watchmen Are Sent', bs: 'inspired', cr: 'Trent' }),
+    song({ id: '0a0000000002', f: 'n2', t: 'Abide', bs: 'inspired', cr: 'Trent' }),
+    song({ id: '0a0000000003', f: 'n3', t: '_The Origin of Life_', bs: 'inspired' }),
+    song({ id: '0a0000000004', f: 'n4', t: 'zion Rising', bs: 'inspired' }),
+    song({ id: '0b0000000001', f: 'l1', t: 'Second', bs: 'letter-words', src: { k: 'letter', id: 'one:second', c: 'h' }, cr: 'Trent' }),
+    song({ id: '0b0000000002', f: 'l2', t: 'A First', bs: 'letter-words', src: { k: 'letter', id: 'one:first', c: 'h' } }),
+    song({ id: '0b0000000003', f: 'l3', t: 'Rebuke', bs: 'letter-words', src: { k: 'letter', id: 'rebuke:r', c: 'h' } }),
+    song({ id: '0b0000000004', f: 'l4', t: 'Aaa Low Link', bs: 'letter-words', src: { k: 'letter', id: 'one:first', c: 'l' } }),
+    song({ id: '0c0000000001', f: 'p1', t: 'Psalm', bs: 'bible-words', src: { k: 'bible', id: 'psalms:23', c: 'h' } }),
+    song({ id: '0c0000000002', f: 'p2', t: 'Genesis', bs: 'bible-words', src: { k: 'bible', id: 'genesis:1', c: 'h' } }),
+    song({ id: '0c0000000003', f: 'p3', t: 'Matthew', bs: 'bible-words', src: { k: 'bible', id: 'matthew-plain:5', c: 'm' } }),
+    song({ id: '0c0000000004', f: 'p4', t: 'Psalm Later', bs: 'bible-words', src: { k: 'bible', id: 'psalms:119', c: 'h' } }),
+    song({ id: '0d0000000001', f: 'h1', t: 'Hybrid', bs: 'letter-words', bs2: 'inspired', src: { k: 'letter', id: 'one:first', c: 'h' }, cr: 'Trent' }),
+    song({ id: '0e0000000001', f: 'o1', t: 'Own', bs: 'original', cr: 'Trent' }),
+    song({ id: '0e0000000002', f: 'a1', t: 'About First', bs: 'letter-inspired', src: { k: 'letter', id: 'one:first', c: 'h' }, cr: 'Trent' }),
+  ],
+  families: [],
+};
+for (const s of ORDER.songs) ORDER.families.push(fam({ id: s.f, t: s.t, feat: s.id, col: s.src.k === 'letter' ? s.src.id.split(':')[0] : 'inspired' }));
+
+describe('the order of a list', () => {
+  const g = /** @type {any} */ (globalThis);
+  const saved = {};
+  beforeEach(() => {
+    saved.reg = g.COL_BY_KEY; saved.arr = g.colLetterArr;
+    delete g.COL_BY_KEY; delete g.colLetterArr;
+    adoptSongCatalog(ORDER);
+    return () => { g.COL_BY_KEY = saved.reg; g.colLetterArr = saved.arr; };
+  });
+
+  it('A to Z by title, marks before the first word ignored, a title opening with a number after the words', () => {
+    expect(ids(songsInSet('inspired'))).toEqual(['0a0000000002', '0a0000000003', '0a0000000004', '0a0000000001']);
+  });
+
+  it('a Letter\'s songs in reading order once the letters load; A to Z within a volume before (and in a tool with none)', () => {
+    // before: Volume One A to Z ("A First", then "Aaa Low Link": a low link reads as none, after the shown ones), then the Rebuke
+    expect(ids(songsInSet('words'))).toEqual(['0b0000000002', '0b0000000001', '0b0000000003', '0b0000000004']);
+    const letters = { one: [{ id: 'second' }, { id: 'first' }], rebuke: [{ id: 'r' }] };
+    g.COL_BY_KEY = new Map(Object.keys(letters).map((k) => [k, { key: k }]));
+    g.colLetterArr = (entry) => letters[entry.key] || [];
+    expect(ids(songsInSet('words'))).toEqual(['0b0000000001', '0b0000000002', '0b0000000003', '0b0000000004']);
+  });
+
+  it('Scripture in canon order, chapter by chapter', () => {
+    expect(ids(songsInSet('scripture'))).toEqual(['0c0000000002', '0c0000000001', '0c0000000004', '0c0000000003']);
+  });
+
+  it('a maker\'s songs closest to the Word first: the Letter\'s words, a hybrid, about a Letter, inspired, the flock\'s own', () => {
+    expect(ids(songsInSet('maker:Trent'))).toEqual(['0b0000000001', '0d0000000001', '0e0000000002', '0a0000000002', '0a0000000001', '0e0000000001']);
+  });
+
+  it('one Letter\'s songs closest to the Word first; rankFamilies orders a search the same way', () => {
+    expect(ids(songsForLetter('one:first'))).toEqual(['0b0000000002', '0d0000000001', '0e0000000002']);
+    const fams = ['o1', 'n2', 'h1', 'l2', 'p2'].map((id) => SongCatalog.familyById(id));
+    expect(rankFamilies(fams).map((f) => f.id)).toEqual(['l2', 'p2', 'h1', 'n2', 'o1']);
+    expect(rankFamilies(null)).toEqual([]);
+  });
+
+  it('a volume reads its Letters in order, each Letter\'s songs closest to the Word first', () => {
+    g.COL_BY_KEY = new Map([['one', { key: 'one' }]]);
+    g.colLetterArr = () => [{ id: 'first' }, { id: 'second' }];
+    expect(ids(songsInVolume('one', 'all'))).toEqual(['0b0000000002', '0d0000000001', '0e0000000002', '0b0000000001', '0b0000000004']);
   });
 });

@@ -94,19 +94,39 @@ function rowOf(group, title) {
 beforeEach(() => { _resetSongCatalogForTests(); adoptSongCatalog(SORTED); NetStatus._reset?.(); shareSpy.mockClear(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); globalThis.fetch = realFetch; });
 
-describe('the Playlists group on the catalog\'s basis', () => {
-  it('lists each set the catalog has songs for, By maker, and Not sorted yet last and muted; More to hear is gone', async () => {
+describe('the sets on the catalog\'s basis, Word first (Corbin 2026-12-02)', () => {
+  it('The Word, the makers\' words, then the flock with By maker; Not sorted yet is not offered; More to hear is gone', async () => {
     await install();
     renderScreen([{ k: 'hub' }]);
-    // songs-modern: the first two playlists are cards, the rest rows, in the same order.
-    expect([...document.querySelectorAll('.songs-set-card-title')].map((t) => t.textContent)).toEqual(['The Letters’ words, sung', 'Spoken word']);
+    const labels = [...document.querySelectorAll('.ui-label')].map((h) => h.textContent);
+    expect(labels.indexOf('The Word')).toBe(0);
+    expect(labels.indexOf('In the makers’ words')).toBeGreaterThan(labels.indexOf('The Word'));
+    expect(labels.indexOf('From the flock')).toBeGreaterThan(labels.indexOf('In the makers’ words'));
+    // songs-modern: the Word's first playlists are cards, the rest rows, in the same order. Here the one spoken song is
+    // in the maker's own words (inspired), so Spoken word has nothing to offer.
+    expect([...document.querySelectorAll('.songs-set-card-title')].map((t) => t.textContent)).toEqual(['The Letters’ words, sung']);
     const titles = [...document.querySelectorAll('.songs-set-row .ui-row-title')].map((t) => t.textContent);
-    expect(titles).toEqual(['About a Letter', 'Inspired by the Letters', 'By maker', 'Not sorted yet']);
-    const last = document.querySelectorAll('.songs-set-row')[titles.length - 1];
-    expect(last.className).toMatch(/is-muted/);
-    expect(last.querySelector('.ui-row-value').textContent).toBe(Parts.songCountLabel(leads('unsorted').length));
+    expect(titles).toEqual(['About a Letter', 'Inspired by the Letters', 'By maker']);
+    expect(leads('unsorted').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Not sorted yet')).toBeNull();
     expect(screen.queryByText('More to hear')).toBeNull();
+    // with no spoken song of the Word, the Letters read with music keep a row of their own in The Word
+    expect(rowOf('The Word', 'Letters read with music')).toBeTruthy();
     expect(document.querySelectorAll('.songs-set-card')[0].querySelectorAll('.song-cover').length).toBe(leads('words').slice(0, 4).length);
+  });
+
+  it('a maker\'s songs read closest to the Word first, under the hub\'s section names', async () => {
+    await install();
+    renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:maker:Sky' }]);
+    const sky = SongCatalog.songsInSet('maker:Sky');
+    expect(sky.length).toBeGreaterThan(0);
+    // c2 is Sky's only song here: one section, so no label repeats the page's own
+    expect([...document.querySelectorAll('.songs-section .ui-label')].map((h) => h.textContent)).toEqual([]);
+    cleanup();
+    adoptSongCatalog({ ...SORTED, version: 'sorted.2', songs: SORTED.songs.map((s) => (s.id === 'bbbbbbbbbbb1' ? { ...s, cr: 'Sky' } : s)) });
+    renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:maker:Sky' }]);
+    expect([...document.querySelectorAll('.songs-section .ui-label')].map((h) => h.textContent)).toEqual(['The Word', 'In the makers’ words']);
+    expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent)).toEqual(['The Letter', 'Lead Me To That Place']);
   });
 
   it('By maker lists each maker the catalog names, most songs first, and opens their songs', async () => {

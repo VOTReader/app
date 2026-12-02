@@ -319,8 +319,8 @@ function progressOf(key, ids) {
 
 /* ── Download everything (fix-ui-a download-all, Corbin 2026-11-29: "There's no way to download a playlist of
    EVERYTHING, already sorted?") ─────────────────────────────────────────
-   The seven sorted shelves' ready-made zips together hold every sorted song once (a hybrid is in its first
-   basis's zip only). GitHub caps one file at 2 GiB, so it is several files, not one: each is the shelf's own zip
+   The sorted shelves' ready-made zips together hold every sorted song once (a song is on one sorted shelf only:
+   SongCatalog.songTier). GitHub caps one file at 2 GiB, so it is several files, not one: each is the shelf's own zip
    (or one of its parts), the same plain link a shelf's own Download uses. The browser owns each download, so
    the app knows only which files it has handed over this session ("started"), never when one lands. */
 

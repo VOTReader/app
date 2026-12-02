@@ -127,7 +127,7 @@ describe('a playlist\'s Download the files', () => {
   });
 
   it('a ready-made zip: its own count and size, one zip file; in parts it says how many files', async () => {
-    adoptSongCatalog({ ...SORTED, zips: { words: ZIP, spoken: { b: 1500000000, n: 1, at: '2026-11-28', p: [{ u: 'https://example.org/s-1.zip', b: 900000000, n: 1 }, { u: 'https://example.org/s-2.zip', b: 600000000, n: 0 }] } } });
+    adoptSongCatalog({ ...SORTED, zips: { words: ZIP, inspired: { b: 1500000000, n: 1, at: '2026-11-28', p: [{ u: 'https://example.org/s-1.zip', b: 900000000, n: 1 }, { u: 'https://example.org/s-2.zip', b: 600000000, n: 0 }] } } });
     await install();
     renderScreen([{ k: 'list', v: 'set:words' }]);
     fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
@@ -137,7 +137,7 @@ describe('a playlist\'s Download the files', () => {
     expect(within(sheet).getByText(unpackWords())).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: dlName('Download', formatSongBytes(ZIP.b)) })).toBeTruthy();
     cleanup();
-    renderScreen([{ k: 'list', v: 'set:spoken' }]);
+    renderScreen([{ k: 'list', v: 'set:inspired' }]);
     fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
     sheet = screen.getByRole('dialog', { name: 'Download the files' });
     expect(within(sheet).getByText('In 2 zip files, the songs numbered in playlist order, with a playlist file')).toBeTruthy();
@@ -166,17 +166,22 @@ describe('a playlist\'s Download the files', () => {
     expect(screen.getByText('The file has ' + (songs.length - 1) + '; 1 newer song plays here and joins it within a week.')).toBeTruthy();
   });
 
-  it('a hybrid on a shelf by its second basis is not counted as newer: the sheet says the zip leaves it out', async () => {
-    // ccccccccccc2 sings the Letter's words and is also about it (bs2): it sits on About a Letter too, but the
-    // publisher built that shelf's zip from bs alone, so the file holds only aaaaaaaaaaa2 and never gains it.
+  it('a hybrid sits on one shelf, Partly the Word, so About a Letter\'s file holds every song that shelf shows', async () => {
+    // ccccccccccc2 sings the Letter's words and is also about it (bs2): it is on Partly the Word alone, with its mark,
+    // and About a Letter (aaaaaaaaaaa2 only) matches its one-song zip, so the sheet has no newer song to explain.
     adoptSongCatalog({ ...SORTED, songs: SORTED.songs.map((s) => (s.id === 'ccccccccccc2' ? { ...s, bs2: 'letter-inspired' } : s)),
       zips: { about: { ...ZIP, n: 1 } } });
-    expect(ids(leads('about', false))).toEqual(['aaaaaaaaaaa2', 'ccccccccccc2']);
+    expect(ids(leads('about', false))).toEqual(['aaaaaaaaaaa2']);
+    expect(ids(leads('partly', false))).toEqual(['ccccccccccc2']);
+    expect(ids(leads('words', false))).not.toContain('ccccccccccc2');
     await install();
-    renderScreen([{ k: 'list', v: 'set:about' }]);
+    renderScreen([{ k: 'list', v: 'set:partly' }]);
     expect(screen.getAllByText((t, el) => el.classList.contains('ui-row-meta') && t.indexOf("Partly the Letter's words") === 0).length).toBe(1);
+    cleanup();
+    renderScreen([{ k: 'list', v: 'set:about' }]);
+    expect(screen.queryAllByText((t, el) => el.classList.contains('ui-row-meta') && t.indexOf('Partly') === 0)).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
-    expect(screen.getByText("1 song here sits on two shelves: it is in the other shelf's file, not this one.")).toBeTruthy();
+    expect(screen.queryByText(/two shelves/)).toBeNull();
     expect(screen.queryByText(/newer song/)).toBeNull();
   });
 

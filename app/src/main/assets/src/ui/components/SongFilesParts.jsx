@@ -58,12 +58,10 @@ function bytesOf(songs) {
 function planOf(pkey, songs) {
   const way = SongFiles.wayFor(pkey);
   const z = way === 'zip' ? SongFiles.zipOf(pkey) : null;
-  // A ready-made zip is rebuilt at most weekly for new songs: it can hold fewer than the set plays now. It is built
-  // from each song's first basis, so a hybrid listed here by its second (a guest) is not in it and never joins it:
-  // the sheet says so rather than counting it as newer (hub 11-28).
-  const guests = z ? songs.filter((s) => SongCatalog.isShelfGuest(pkey, s)).length : 0;
+  // A ready-made zip is rebuilt at most weekly for new songs: it can hold fewer than the set plays now. Its members are
+  // the playlist's own (the publisher reads them from songsForKey), and a song is on one sorted set only (songTier).
   return { way, n: z ? z.n : songs.length, bytes: z ? z.b : bytesOf(songs), parts: z && z.p.length ? z.p.length : 1,
-    newer: z ? Math.max(0, songs.length - guests - z.n) : 0, guests };
+    newer: z ? Math.max(0, songs.length - z.n) : 0 };
 }
 
 /**
@@ -73,7 +71,7 @@ function planOf(pkey, songs) {
 export function SongFilesSheet({ open, onClose, pkey, title, songs, onKeep = null }) {
   const files = useSongFiles();
   const online = useSongsOnline();
-  const { way, n, bytes, parts, newer, guests } = planOf(pkey, songs);
+  const { way, n, bytes, parts, newer } = planOf(pkey, songs);
   if (!way) return null;
   const native = files.availability() === 'native';
   const where = way === 'zip'
@@ -93,7 +91,6 @@ export function SongFilesSheet({ open, onClose, pkey, title, songs, onKeep = nul
       <p className="songs-keep-facts"><FileIcon /><span>{songsWord(n) + ' · ' + formatSongBytes(bytes) + ' · MP3'}</span></p>
       <p className="songs-keep-facts"><UiIcon name="list" size="sm" /><span>{way === 'zip' ? (parts > 1 ? 'In ' + parts + ' zip files' : 'One zip file') + ', the songs numbered in playlist order, with a playlist file' : 'Numbered in playlist order, with a playlist file'}</span></p>
       {newer ? <p className="songs-files-note">{'The file has ' + n.toLocaleString('en-US') + '; ' + (newer === 1 ? '1 newer song plays here and joins it' : newer + ' newer songs play here and join it') + ' within a week.'}</p> : null}
-      {guests ? <p className="songs-files-note">{(guests === 1 ? '1 song here sits on two shelves: it is in the other shelf\'s file, not this one.' : guests + ' songs here sit on two shelves: they are in the other shelf\'s file, not this one.')}</p> : null}
       <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{where}</span></p>
       {way === 'zip' ? <p className="songs-keep-facts"><UiIcon name="info" size="sm" /><span>{unpackWords()}</span></p> : null}
       <p className="songs-keep-facts"><UiIcon name="music" size="sm" /><span>They play in any music player and can be passed on</span></p>
@@ -232,9 +229,8 @@ export function everythingPlan(shelves) {
     const songs = SongCatalog.songsForKey(sh.key, true);
     const z = SongFiles.zipOf(sh.key);
     if (!z) { newer += songs.length; continue; }
-    const guests = songs.filter((s) => SongCatalog.isShelfGuest(sh.key, s)).length;
     n += z.n; bytes += z.b;
-    newer += Math.max(0, songs.length - guests - z.n);
+    newer += Math.max(0, songs.length - z.n);
   }
   const unsorted = SongCatalog.songsForKey('unsorted', true).length;
   return { files, n, bytes, newer, unsorted, shelves: new Set(files.map((f) => f.key)).size };

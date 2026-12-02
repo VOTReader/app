@@ -1,9 +1,10 @@
 // @ts-nocheck -- classic-global screen contract is isolated here.
 /* songs-sort slice 1 (Corbin 2026-11-27: "if I want all the letters that are spoken, and/or spoken/music, etc, if I
-   want to download that playlist or whatever, I can easily"). The hub's Playlists group holds two sets read from the
-   catalog's own fields (SongCatalog.songsInSet): the Letters' words, sung, and Spoken word. Each opens as a shelf with
-   its count, Play all, Shuffle and one Keep for what Play all plays; Spoken word also opens the Letters read with music.
-   Counts come from the catalog, never from this file: the live catalog moves as the songs are sorted. */
+   want to download that playlist or whatever, I can easily"); Word first (Corbin 2026-12-02). The hub's first section,
+   The Word, holds the sets read from the catalog's own fields (SongCatalog.songsInSet): the Letters' words, sung, and
+   Spoken word first. Each opens as a shelf with its count, Play all, Shuffle and one Keep for what Play all plays;
+   Spoken word also opens the Letters read with music. Counts come from the catalog, never from this file: the live
+   catalog moves as the songs are sorted. */
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within, act } from '@testing-library/react';
 
@@ -93,9 +94,15 @@ const COUNT = '.ui-row-value, .songs-set-card-n';
 const rowOf = (group, title) => within(screen.getByRole('group', { name: group })).getAllByRole('button')
   .find((b) => b.querySelector(TITLE) && b.querySelector(TITLE).textContent === title);
 
+/* Spoken word holds the Word spoken (songTier): here the fixture's spoken b1 reads a shown Letter's own words. */
+const WORD_FIXTURE = {
+  ...SONG_FIXTURE, version: 'word-first',
+  songs: SONG_FIXTURE.songs.map((s) => (s.id === 'bbbbbbbbbbb1' ? { ...s, vs: true, src: { k: 'letter', id: 'blessed:blessed-are-those-who-worship-me', c: 'h' } } : s)),
+};
+
 beforeEach(() => {
   _resetSongCatalogForTests();
-  adoptSongCatalog(SONG_FIXTURE);
+  adoptSongCatalog(WORD_FIXTURE);
   Parts._resetSongLyricsForTests();
   NetStatus._reset();
   globalThis.fetch = vi.fn(() => new Promise(() => {}));
@@ -113,14 +120,14 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-describe('the hub: Playlists', () => {
+describe('the hub: The Word', () => {
   it('lists the two sets first, each with its count of songs, and opens each as a list', async () => {
     await install();
     const onPush = renderScreen([{ k: 'hub' }]);
     const labels = [...document.querySelectorAll('.ui-label')].map((h) => h.textContent);
-    expect(labels[0]).toBe('Playlists');
-    const words = rowOf('Playlists', 'The Letters’ words, sung');
-    const spoken = rowOf('Playlists', 'Spoken word');
+    expect(labels[0]).toBe('The Word');
+    const words = rowOf('The Word', 'The Letters’ words, sung');
+    const spoken = rowOf('The Word', 'Spoken word');
     expect(words.querySelector(COUNT).textContent).toBe(Parts.songCountLabel(setOf('words').leads.length));
     expect(spoken.querySelector(COUNT).textContent).toBe(Parts.songCountLabel(setOf('spoken').leads.length));
     fireEvent.click(words);
@@ -131,10 +138,10 @@ describe('the hub: Playlists', () => {
 
   it('a set the catalog has no songs for is not offered', async () => {
     await install();
-    adoptSongCatalog({ ...SONG_FIXTURE, version: 'no-spoken', songs: SONG_FIXTURE.songs.filter((s) => s.dl !== 'spoken') });
+    adoptSongCatalog({ ...WORD_FIXTURE, version: 'no-spoken', songs: WORD_FIXTURE.songs.filter((s) => s.dl !== 'spoken') });
     renderScreen([{ k: 'hub' }]);
-    expect(rowOf('Playlists', 'The Letters’ words, sung')).toBeTruthy();
-    expect(rowOf('Playlists', 'Spoken word')).toBeUndefined();
+    expect(rowOf('The Word', 'The Letters’ words, sung')).toBeTruthy();
+    expect(rowOf('The Word', 'Spoken word')).toBeUndefined();
   });
 });
 
@@ -144,7 +151,7 @@ describe('a set\'s list', () => {
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:words' }]);
     const set = setOf('words');
     expect(document.querySelector('.bar-title').textContent).toBe('The Letters’ words, sung');
-    expect(screen.getByText('Songs that sing a Letter’s own words.')).toBeTruthy();
+    expect(screen.getByText('Songs that sing a Letter’s own words, word for word.')).toBeTruthy();
     expect(screen.getByText(new RegExp('^' + Parts.songCountLabel(set.leads.length) + ' · ' + Parts.songCountLabel(set.songs.length, 'version', 'versions') + ' · '))).toBeTruthy();
     expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent)).toEqual(['The Letter', 'Come, Love Awaits You']);
     expect(set.leads.map((s) => s.id)).toEqual(['ccccccccccc2', 'aaaaaaaaaaa1']);
@@ -188,7 +195,7 @@ describe('a set\'s list', () => {
     const onPush = renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:spoken' }]);
     const set = setOf('spoken');
     expect(document.querySelector('.bar-title').textContent).toBe('Spoken word');
-    expect(screen.getByText('Read aloud over music rather than sung.')).toBeTruthy();
+    expect(screen.getByText('A Letter’s or Scripture’s own words, read aloud over music.')).toBeTruthy();
     expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent))
       .toEqual(set.leads.map((s) => SongCatalog.familyById(s.f).t));
     const readings = rowOf('Whole Letters', 'Letters read with music');

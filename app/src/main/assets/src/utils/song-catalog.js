@@ -592,8 +592,8 @@ export function songsForLetter(letterKey, opts) {
   if (typeof letterKey !== 'string' || !letterKey) return [];
   const verbatim = !!(opts && opts.verbatim === true);
   const f = { letter: letterKey };
-  /** @type {Song[]} */
-  const out = [];
+  /** @type {SongRows[]} */
+  const rows = [];
   for (const fam of familiesFor(f)) {
     let list = _matchingVersions(fam, f);
     if (verbatim) {
@@ -601,9 +601,10 @@ export function songsForLetter(letterKey, opts) {
       const at = list.findIndex((s) => s.id === fam.vfeat);
       if (at > 0) list = [list[at]].concat(list.slice(0, at), list.slice(at + 1));
     }
-    for (const s of list) out.push(s);
+    if (list.length) rows.push(_rows(fam, list));
   }
-  return out;
+  // One Letter's songs, closest to the Word first (Corbin 2026-12-02), then A to Z.
+  return _flat(rows.sort(_byWord));
 }
 
 /**
@@ -624,28 +625,62 @@ export function isSpokenSong(song) {
 }
 
 /**
- * The sorted sets the Songs hub offers as playlists (songs-sort, Corbin 2026-11-27: "if I want all the letters that
- * are spoken ... download that playlist"). They read only the catalog's own fields, so a corrected catalog fills them
- * with no app build. This is the one place that says what a set holds:
- *   words      the Letters' own words, sung (bs letter-words, not spoken)
- *   spoken     every song spoken over music or plain, from a Letter or not
+ * The sorted sets the Songs hub offers as playlists, closest to the Word first (Corbin 2026-12-02: "the most important
+ * (based strictly on the word, then the word with music, hybrids, etc) surfaced immediately and just regular flock
+ * songs later down"; Timothy's asks in #music-and-videos, 11-27 and 11-28: the songs that use the Letters' and the
+ * Bible's actual words, the spoken ones, and the hybrids he approved). Each sorted song is on exactly ONE of them
+ * (songTier), so the playlists, their ready-made zips and Download everything never hold a song twice. They read only
+ * the catalog's own fields (bs, bs2, dv), so a corrected catalog fills them with no app build. This is the one place
+ * that says what a set holds:
+ *   words      a Letter's own words, sung (a song that also sings Scripture's words is here too)
+ *   spoken     a Letter's or Scripture's own words, spoken over music
+ *   scripture  Scripture's own words, sung
+ *   partly     the hybrids: the maker's own song quoting a Letter, or Scripture, word for word (bs and bs2)
  *   about      about one Letter, in the maker's own words (bs letter-inspired)
  *   inspired   inspired by the Letters in general (bs inspired)
- *   bible      Scripture's own words, or about a passage (bs bible-words, bible-inspired)
+ *   passage    about a Bible passage (bs bible-inspired)
  *   originals  the flock's own words (bs original)
  *   prayers    the flock's prayers (bs prayer)
- *   unsorted   nothing decided it yet (bs unsorted): never shown as any of the above
- *   maker:<cr> one maker's credited songs
+ *   unsorted   nothing decided it yet (bs unsorted): never shown as any of the above, and not offered on the hub
+ *   maker:<cr> one maker's credited songs, closest to the Word first
  */
-export const SONG_SETS = Object.freeze(['words', 'spoken', 'about', 'inspired', 'bible', 'originals', 'prayers', 'unsorted']);
-/** @type {Record<string, string[]>} */
-const SET_BASES = { about: ['letter-inspired'], inspired: ['inspired'], bible: ['bible-words', 'bible-inspired'],
-  originals: ['original'], prayers: ['prayer'], unsorted: ['unsorted'] };
+export const SONG_SETS = Object.freeze(['words', 'spoken', 'scripture', 'partly', 'about', 'inspired', 'passage', 'originals', 'prayers', 'unsorted']);
+/** Sets an older build offered, still read for a playlist kept then or a ?songs= link shared then, never offered or
+ *  zipped again: 'bible' held Scripture's words and the songs about a passage together (songs-sort, 11-27 to 12-01). */
+const LEGACY_SETS = Object.freeze(['bible']);
+/** The set a song files under by a basis that is not the Word's own words. @type {Record<string, string>} */
+const BASIS_SET = Object.freeze({ 'letter-inspired': 'about', inspired: 'inspired', 'bible-inspired': 'passage',
+  original: 'originals', prayer: 'prayers', unsorted: 'unsorted' });
 const MAKER = 'maker:';
 
-/** Is this a set this build knows: one of SONG_SETS, or 'maker:<name>'? @param {unknown} name @returns {boolean} */
+/** Is this basis the Word's own words, a Letter's or Scripture's? @param {string} b */
+const _isWord = (b) => b === 'letter-words' || b === 'bible-words';
+
+/**
+ * The one set (SONG_SETS) a song is on, or '' when the catalog does not sort it. A song whose two bases are the Word's
+ * own words and the maker's own words is a hybrid ('partly'), whichever of the two leads; the Word's own words go by
+ * delivery (spoken), then by whose words they are (a Letter's before Scripture's). An older catalog with no bs names
+ * only the songs the verbatim gate passed for a shown Letter (basisOf).
+ * @param {Song | null | undefined} song @returns {string}
+ */
+export function songTier(song) {
+  if (!song) return '';
+  let b = basisOf(song);
+  let b2 = song.bs2 || '';
+  if (b === 'unsorted' && b2) { b = b2; b2 = ''; }
+  if (!b) return '';
+  if (b2 && _isWord(b) !== _isWord(b2)) return 'partly';
+  if (_isWord(b)) {
+    if (isSpokenSong(song)) return 'spoken';
+    return b === 'letter-words' || b2 === 'letter-words' ? 'words' : 'scripture';
+  }
+  return Object.prototype.hasOwnProperty.call(BASIS_SET, b) ? BASIS_SET[b] : '';
+}
+
+/** Is this a set this build knows: one of SONG_SETS, an older build's, or 'maker:<name>'? @param {unknown} name @returns {boolean} */
 export function isSongSet(name) {
-  return typeof name === 'string' && (SONG_SETS.indexOf(name) >= 0 || (name.indexOf(MAKER) === 0 && name.length > MAKER.length && name.length <= 90));
+  return typeof name === 'string' && (SONG_SETS.indexOf(name) >= 0 || LEGACY_SETS.indexOf(name) >= 0
+    || (name.indexOf(MAKER) === 0 && name.length > MAKER.length && name.length <= 90));
 }
 
 /** The volumes a playlist key may name ('col:<vol>'). */
@@ -668,18 +703,11 @@ export function zipOf(key) {
   return _catalog && typeof key === 'string' && Object.prototype.hasOwnProperty.call(_catalog.zips, key) ? _catalog.zips[key] : null;
 }
 
-/** Is a song with this basis in set `name`? @param {string} name @param {Song} s @param {string} basis @returns {boolean} */
-function _inSetBy(name, s, basis) {
-  if (name === 'words') return basis === 'letter-words' && !isSpokenSong(s);
-  if (name === 'spoken') return isSpokenSong(s);
-  if (name.indexOf(MAKER) === 0) return s.cr === name.slice(MAKER.length);
-  const bases = SET_BASES[name];
-  return !!bases && bases.indexOf(basis) >= 0;
-}
-
-/** A song is in a set by its basis, or by its second one (a hybrid sits on both shelves, hub 11-28). @param {string} name @param {Song} s */
+/** Is a song in set `name`? Its tier, its maker, or (an older build's 'bible') either Bible basis. @param {string} name @param {Song} s */
 function _inSet(name, s) {
-  return _inSetBy(name, s, basisOf(s)) || (!!s.bs2 && _inSetBy(name, s, s.bs2));
+  if (name.indexOf(MAKER) === 0) return s.cr === name.slice(MAKER.length);
+  if (name === 'bible') return [basisOf(s), s.bs2].some((b) => b === 'bible-words' || b === 'bible-inspired');
+  return songTier(s) === name;
 }
 
 /** The basis a volume's split asks for: 'words' letter-words, 'about' letter-inspired, else '' (every song). @param {unknown} split */
@@ -688,30 +716,13 @@ function _splitBasis(split) {
 }
 
 /**
- * Is this song on a playlist only by its second basis (`bs2`)? The publisher builds a ready-made zip from `bs`
- * alone, so such a guest is not in that playlist's zip (it is in its own basis's). False for a key with no basis
- * (spoken, a maker, a whole volume).
- * @param {unknown} key @param {Song | null | undefined} s @returns {boolean}
- */
-export function isShelfGuest(key, s) {
-  if (!s || !s.bs2 || typeof key !== 'string') return false;
-  if (key.indexOf('col:') === 0) {
-    const want = _splitBasis(key.slice(4).split(':')[1]);
-    return !!want && basisOf(s) !== want && s.bs2 === want;
-  }
-  return isSongSet(key) && !_inSetBy(key, s, basisOf(s)) && _inSetBy(key, s, s.bs2);
-}
-
-/**
- * The small mark on a hybrid's row and page: "Partly the Letter's words" when one of its bases is a Letter's own
- * words, "Partly Bible words" when it is Scripture's; '' for any other song.
+ * The small mark on a hybrid's row and page (songTier 'partly'): "Partly the Letter's words" when its quoted words are
+ * a Letter's, "Partly Bible words" when they are Scripture's; '' for any other song.
  * @param {Song | null | undefined} s @returns {string}
  */
 export function songMixLabel(s) {
-  if (!s || !s.bs2) return '';
-  if (s.bs === 'letter-words' || s.bs2 === 'letter-words') return "Partly the Letter's words";
-  if (s.bs === 'bible-words' || s.bs2 === 'bible-words') return 'Partly Bible words';
-  return '';
+  if (!s || songTier(s) !== 'partly') return '';
+  return s.bs === 'letter-words' || s.bs2 === 'letter-words' ? "Partly the Letter's words" : 'Partly Bible words';
 }
 
 /** A family's versions with its `vfeat` (the version "Hear it sung" plays) moved first when it is among them. */
@@ -720,20 +731,147 @@ function _vfeatFirst(fam, list) {
   return at > 0 ? [list[at]].concat(list.slice(0, at), list.slice(at + 1)) : list;
 }
 
+/* ── the order of a list (Corbin 2026-12-02: "the sorting is also just sort of, poor") ───────────────────
+   Every list of songs reads in one order, the same in the app and in a playlist's ready-made zip (the publisher's
+   members come from songsForKey): closest to the Word first (a maker's songs, a search: the hub's set order), then
+   where its words come from (a Letter in reading order, Scripture in canon order), then its title A to Z, a title
+   that opens with a number after those that open with a word. A family's versions stay together. */
+
+/** The rank of a set's songs in a mixed list: the hub's order. @type {Record<string, number>} */
+const TIER_RANK = Object.freeze(Object.fromEntries(SONG_SETS.map((name, i) => [name, i])));
+/** The books of the Bible in canon order, as a source key names them ('psalms:23', '1samuel:2', 'matthew-plain:5'). */
+const BIBLE_BOOKS = ['genesis', 'exodus', 'leviticus', 'numbers', 'deuteronomy', 'joshua', 'judges', 'ruth', '1samuel', '2samuel',
+  '1kings', '2kings', '1chronicles', '2chronicles', 'ezra', 'nehemiah', 'esther', 'job', 'psalms', 'proverbs', 'ecclesiastes',
+  'songofsolomon', 'isaiah', 'jeremiah', 'lamentations', 'ezekiel', 'daniel', 'hosea', 'joel', 'amos', 'obadiah', 'jonah',
+  'micah', 'nahum', 'habakkuk', 'zephaniah', 'haggai', 'zechariah', 'malachi', 'matthew', 'mark', 'luke', 'john', 'acts',
+  'romans', '1corinthians', '2corinthians', 'galatians', 'ephesians', 'philippians', 'colossians', '1thessalonians',
+  '2thessalonians', '1timothy', '2timothy', 'titus', 'philemon', 'hebrews', 'james', '1peter', '2peter', '1john', '2john',
+  '3john', 'jude', 'revelation'];
+const LEAD_MARKS = /^[^\p{L}\p{N}]+/u;
+const OPENS_NUMBER = /^\p{N}/u;
+const _collator = typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+  ? new Intl.Collator('en', { numeric: true, sensitivity: 'base' }) : null;
+/** Each collection's Letters by id, kept while the registry hands back the same list. @type {Map<string, { arr: unknown[], at: Map<string, number> }>} */
+const _letterIdx = new Map();
+
 /**
- * The visible songs of one set, grouped by family in catalog order, each family's lead first: its `vfeat` when
+ * A Letter's place in its collection, from the app's registry (COL_BY_KEY, colLetterArr) once the letters have
+ * loaded; -1 before that (a volume's songs then file A to Z). The publisher's zips build the same registry from the
+ * shipped Letters (FlockSync songs_sets_members.mjs), so a zip numbers its songs as Play all plays them.
+ * @param {string} col @param {string} id @returns {number}
+ */
+function _letterAt(col, id) {
+  const g = /** @type {any} */ (globalThis);
+  const entry = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(col) : null;
+  const letters = entry && typeof g.colLetterArr === 'function' ? g.colLetterArr(entry) : null;
+  if (!Array.isArray(letters) || !letters.length) return -1;
+  let idx = _letterIdx.get(col);
+  if (!idx || idx.arr !== letters) {
+    /** @type {Map<string, number>} */
+    const at = new Map();
+    letters.forEach((l, i) => { if (l && typeof l.id === 'string' && !at.has(l.id)) at.set(l.id, i); });
+    idx = { arr: letters, at };
+    _letterIdx.set(col, idx);
+  }
+  const i = idx.at.get(id);
+  return typeof i === 'number' ? i : -1;
+}
+
+/**
+ * Where a family's words come from, as a sort key: [0, collection, Letter] for a shown Letter (the collections in
+ * reading order), [1, book, chapter] for Scripture, [2, 0, 0] for none.
+ * @param {SongFamily} fam @param {Song | undefined} lead @returns {number[]}
+ */
+function _textPos(fam, lead) {
+  const src = _shown(fam.src) ? fam.src : lead && _shown(lead.src) ? lead.src : null;
+  if (!src || (src.k !== 'letter' && src.k !== 'bible')) return [2, 0, 0];
+  const cut = src.id.indexOf(':');
+  const head = cut > 0 ? src.id.slice(0, cut) : src.id;
+  const tail = cut > 0 ? src.id.slice(cut + 1) : '';
+  if (src.k === 'letter') {
+    const c = PLAYLIST_COLS.indexOf(head);
+    const at = _letterAt(head, tail);
+    return [0, c >= 0 ? c : PLAYLIST_COLS.length, at >= 0 ? at : 1e6];
+  }
+  const book = BIBLE_BOOKS.indexOf(head.replace(/-plain$/, ''));
+  return [1, book >= 0 ? book : BIBLE_BOOKS.length, Number.parseInt(tail, 10) || 0];
+}
+
+/** A title as it files: the marks before its first letter or number dropped ("_The Origin of Life_" files under T). @param {string} t */
+const _fileTitle = (t) => String(t || '').replace(LEAD_MARKS, '');
+
+/** A to Z by title; a title that opens with a number (or has no word at all) after those that open with a word. @param {string} a @param {string} b */
+function _byTitle(a, b) {
+  const x = _fileTitle(a);
+  const y = _fileTitle(b);
+  const nx = !x || OPENS_NUMBER.test(x);
+  const ny = !y || OPENS_NUMBER.test(y);
+  if (nx !== ny) return nx ? 1 : -1;
+  if (_collator) return _collator.compare(x, y);
+  const lx = x.toLowerCase();
+  const ly = y.toLowerCase();
+  return lx < ly ? -1 : lx > ly ? 1 : 0;
+}
+
+/** @typedef {{ fam: SongFamily, list: Song[], rank: number, pos: number[] }} SongRows  a family and its songs in a list */
+
+/** @param {SongFamily} fam @param {Song[]} list @returns {SongRows} */
+function _rows(fam, list) {
+  const tier = songTier(list[0]);
+  return { fam, list, rank: Object.prototype.hasOwnProperty.call(TIER_RANK, tier) ? TIER_RANK[tier] : SONG_SETS.length, pos: _textPos(fam, list[0]) };
+}
+
+/** @param {number[]} a @param {number[]} b */
+function _byPos(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
+
+/** @param {SongRows} a @param {SongRows} b */
+const _byId = (a, b) => (a.fam.id < b.fam.id ? -1 : a.fam.id > b.fam.id ? 1 : 0);
+/** A set, a maker, a search: closest to the Word, then the source, then the title. @param {SongRows} a @param {SongRows} b */
+const _byWord = (a, b) => a.rank - b.rank || _byPos(a.pos, b.pos) || _byTitle(a.fam.t, b.fam.t) || _byId(a, b);
+/** A volume: its Letters in reading order, each Letter's songs closest to the Word first. @param {SongRows} a @param {SongRows} b */
+const _byLetter = (a, b) => _byPos(a.pos, b.pos) || a.rank - b.rank || _byTitle(a.fam.t, b.fam.t) || _byId(a, b);
+
+/** @param {SongRows[]} rows @returns {Song[]} */
+function _flat(rows) {
+  /** @type {Song[]} */
+  const out = [];
+  for (const r of rows) for (const s of r.list) out.push(s);
+  return out;
+}
+
+/**
+ * Families closest to the Word first, then where their words come from, then A to Z (a search, a style's songs).
+ * A family with no visible version drops out.
+ * @param {SongFamily[]} fams @returns {SongFamily[]}
+ */
+export function rankFamilies(fams) {
+  /** @type {SongRows[]} */
+  const rows = [];
+  for (const fam of Array.isArray(fams) ? fams : []) {
+    const lead = featuredOf(fam);
+    if (lead) rows.push(_rows(fam, [lead]));
+  }
+  return rows.sort(_byWord).map((r) => r.fam);
+}
+
+/**
+ * The visible songs of one set in its order (above), grouped by family, each family's lead first: its `vfeat` when
  * that is in the set, otherwise its featured order. [] for a set this build does not know, or before the catalog loads.
  * @param {unknown} name @returns {Song[]}
  */
 export function songsInSet(name) {
   if (!isSongSet(name)) return [];
   const key = /** @type {string} */ (name);
-  /** @type {Song[]} */
-  const out = [];
+  /** @type {SongRows[]} */
+  const rows = [];
   for (const fam of families()) {
-    for (const s of _vfeatFirst(fam, versionsOf(fam).filter((x) => _inSet(key, x)))) out.push(s);
+    const list = _vfeatFirst(fam, versionsOf(fam).filter((x) => _inSet(key, x)));
+    if (list.length) rows.push(_rows(fam, list));
   }
-  return out;
+  return _flat(rows.sort(_byWord));
 }
 
 /**
@@ -758,22 +896,23 @@ export function songMakers() {
 
 /**
  * One volume's songs split by what their words are (the volume page's chips): 'words' the Letter's own words
- * (sung or spoken), 'about' about the Letter in the maker's words; anything else gives every visible version.
- * Grouped by family in catalog order, `vfeat` first.
+ * (sung or spoken, a hybrid too), 'about' about the Letter in the maker's words; anything else gives every visible
+ * version. Its Letters in reading order, each Letter's songs closest to the Word first, a family's versions together
+ * (`vfeat` first among the Letter's words).
  * @param {unknown} col @param {unknown} split @returns {Song[]}
  */
 export function songsInVolume(col, split) {
   if (typeof col !== 'string' || !col) return [];
   const want = _splitBasis(split);
-  /** @type {Song[]} */
-  const out = [];
+  /** @type {SongRows[]} */
+  const rows = [];
   for (const fam of families()) {
     if (fam.col !== col) continue;
     const list = versionsOf(fam).filter((s) => !want || basisOf(s) === want || s.bs2 === want);
     // The Letter's words lead with the version "Hear it sung" plays; otherwise the family's featured order.
-    for (const s of want === 'letter-words' ? _vfeatFirst(fam, list) : list) out.push(s);
+    if (list.length) rows.push(_rows(fam, want === 'letter-words' ? _vfeatFirst(fam, list) : list));
   }
-  return out;
+  return _flat(rows.sort(_byLetter));
 }
 
 /**
@@ -1084,7 +1223,8 @@ export const SongCatalog = {
   zipOf,
   basisOf,
   basisLabel,
-  isShelfGuest,
+  songTier,
+  rankFamilies,
   songMixLabel,
   isSpokenSong,
   isVerbatimSong,
