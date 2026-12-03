@@ -59,6 +59,10 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
   - At 4x CPU slowdown, the median time from last key to results went from 1094 to 1634 ms.
   - The worker was still embedding a prefix when the real query arrived, and model runs queue.
   - The code is kept on branch `search-w7-speed`.
+- **Shipping a prebuilt index** (2.4 MB gzip download).
+  - It saves only about 0.6 s on the cold first search at 4x.
+  - It is held on branch `search-w7e-index`.
+  - The eager warm read (8b42e02bc) and the worker's Answers excerpts (88b36a53d) did land, saving 1-3 s.
 - **Mixing pseudo-queries into passage vectors.**
   - Free models wrote short searches for every passage, and their vectors were mixed into the passage's own vector.
   - Hard searches gained: ladder dev net +7 to +9, train +12 to +16, sealed +3 to +5.

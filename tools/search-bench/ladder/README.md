@@ -55,6 +55,6 @@ much as how they are ranked. Ideas are in rough order; each goes train, then dev
 5. Pseudo-queries per passage mixed into its vector (free models can write them; see the maintenance doc).
 6. A small reranker over the top 2-3 only when they are close, if it fits the phone's time budget.
 7. An extractive answer card for question-shaped searches (no generation).
-8. Speed: on a 4x-slowed CPU the first result waits ~5 s after the index is ready, on the originals read.
+8. Speed: the cold first search still takes 6-9 s at 4x CPU; a prebuilt index saves ~0.6 s (branch search-w7e-index).
 9. Not the lever: re-weighting words against meaning (tried 2026-12-02, it lost; see the maintenance doc).
 10. When the bench and real use disagree, write new cases from real misses with the generator; never tune on sealed.
