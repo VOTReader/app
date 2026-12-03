@@ -31,6 +31,7 @@ import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
 import { mediaWords, describeMissingMedia } from '../../utils/backup-verify.js';
 import { canHighlight } from '../../utils/css-highlight.js';
+import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -869,6 +870,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     onToggle: mode === 'root' && id === 'garden' ? () => setGardenPick(true) : () => toggleGroup(id) });
   const openScreen = (id) => setOpenGroups(new Set([id]));
   const screenTitle = mode === 'screen' ? GROUP_TITLES[[...openGroups][0]] || 'Settings' : 'Settings';
+  // A group screen is a page of its own to the reader's focus: its heading on open, its row again on Back (lw-ui-10).
+  useRouteSubpage(mode === 'screen' ? [...openGroups][0] : null);
   const goUp = () => {
     if (mode === 'screen') { setOpenGroups(openGroups.has('autoscroll') && openGroups.size === 1 ? new Set(['reading']) : new Set()); return; }
     if (typeof onBack === 'function') onBack();

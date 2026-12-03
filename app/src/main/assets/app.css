@@ -810,15 +810,16 @@
          pattern is the standard idiom: suppresses the ring on
          mouse/touch focus while preserving it for Tab/Shift-Tab
          keyboard navigation. Replaces the previous global outline:none
-         that killed keyboard focus app-wide. */
+         that killed keyboard focus app-wide. A screen's heading takes focus when the screen opens
+         (h1[tabindex="-1"], hooks/use-route-focus.js): the same, ring for the keyboard only. */
       button:focus:not(:focus-visible), a:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible),
       [role="tab"]:focus:not(:focus-visible), [role="switch"]:focus:not(:focus-visible),
       [role="radio"]:focus:not(:focus-visible), [role="slider"]:focus:not(:focus-visible),
-      [role="combobox"]:focus:not(:focus-visible) { outline: none; }
+      [role="combobox"]:focus:not(:focus-visible), h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
       button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
       [role="tab"]:focus-visible, [role="switch"]:focus-visible,
       [role="radio"]:focus-visible, [role="slider"]:focus-visible,
-      [role="combobox"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+      [role="combobox"]:focus-visible, h1[tabindex="-1"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
       /* Native text selection in the app's own gold, everywhere (the picker used to paint Chrome's
          blue, the reader whatever the engine chose). Text over the band is forced to the theme's body
          ink so the gold description text keeps AA: computed on the blended band, dark #4a3d1a white

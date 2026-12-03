@@ -254,7 +254,7 @@ export const ALL_GROUPS = ['appearance', 'reading', 'listening', 'autoscroll', '
  * helper expands them all post-render so row-level assertions keep
  * working — pass `{ expandGroups: false }` to test the collapsed state.
  */
-export function renderSettings(settings = {}, props = {}, { expandGroups = true } = {}) {
+export function renderSettings(settings = {}, props = {}, { expandGroups = true, wrapper = undefined } = {}) {
   const result = render(
     <SettingsScreen
       settings={{ ...DEFAULTS, ...settings }}
@@ -272,7 +272,8 @@ export function renderSettings(settings = {}, props = {}, { expandGroups = true 
       historyCount={0}
       initialGroups={expandGroups ? ALL_GROUPS : null}
       {...props}
-    />
+    />,
+    wrapper ? { wrapper } : undefined
   );
   return result;
 }

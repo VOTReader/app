@@ -1,0 +1,282 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   useRouteFocus: focus follows the reader from screen to screen (lw-check-12, lw-ui-10)
+   ═══════════════════════════════════════════════════════════════════════
+   Every screen change used to drop keyboard and screen-reader focus to <body>, and Back never gave it to the
+   row that opened the page, so such a reader started from the top each time. Sheets already do it right
+   (use-focus-trap.js); this does the same for screens, in ONE place: App's screen mount (app.jsx, the keyed
+   RouteSlot), never per screen.
+
+   - A page is the screen plus, where a screen draws pages of its own (Settings' group screens), the page it
+     names through useRouteSubpage().
+   - Open: focus goes to the new page's heading (its top bar's <h1>, given tabindex=-1), else its Back button.
+   - Back: to the control that opened the page we left, found again by its name and place among controls of
+     the same name, when it is still there; else the heading. "Back" is a return to the page just before
+     this one on the tab's page stack, so the bar's Back, the phone's Back (use-android-back.js), the
+     browser's Back (use-history-sync.js) and the "Back to ..." pill all land alike; a jump to a page
+     further down (a Home tab from deep in) is a new open. navOrigin is one slot and stays as it is.
+   - Invisible to a touch or mouse reader: focus({ preventScroll: true }) always, never an input (no keyboard
+     pops up), nothing before the reader's first key or touch (boot, an update reload), and the ring is
+     :focus-visible only (app.css). It writes no scrollTop: .screen-scroll keeps its five sanctioned writers
+     (use-autoscroll.js, THE SCROLLTOP LEASE).
+   - It never takes focus from an open sheet or dialog or from a field being typed in, and never from inside
+     the Tabs overview: its drawn cards (TabSnapDrawer, .tab-bg-draw) sit outside the provider and are never
+     the live page.
+   - Switching tabs (the tab pager, the Tabs overview) moves nothing while focus still sits on something
+     alive; only focus that fell to <body> goes to the new tab's heading. Swiping between chapters is not a
+     page change here (the screen stays), so focus stays put.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+
+export const ROUTE_FOCUSABLE = 'a[href], button, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], '
+  + '[role="menuitem"], [role="option"], [role="radio"], [tabindex]:not([tabindex="-1"])';
+const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
+/** A sheet, a dialog or a popup menu over the page (Quick settings and the More menus are role="menu"). */
+const DIALOG = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"]';
+/** A screen layout inside any of these is not the live page (the Tabs overview's drawn cards, a dialog's copy). */
+const OFFSTAGE = '.tab-bg-draw, [inert], [aria-hidden="true"], ' + DIALOG;
+const STACK_CAP = 40;
+/** How long to wait for the opener (or a heading) to draw before settling for the heading, in ms. */
+const DRAW_MS = 500;
+/** How long a sheet or menu that still holds focus (closing as its row opens a screen) is waited for, in ms. */
+const HOLD_MS = 1200;
+
+/** @param {Element} el */
+const nameOf = (el) => ((el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim()).slice(0, 160);
+/** @param {Element} el */
+const signature = (el) => el.tagName + '|' + (el.getAttribute('role') || '') + '|' + nameOf(el);
+
+/** The live screen's layout: the first .screen-layout that is not drawn off stage. @param {Document} doc */
+export function liveRouteRoot(doc) {
+  const all = doc.querySelectorAll('.screen-layout');
+  for (let i = 0; i < all.length; i++) if (!all[i].closest(OFFSTAGE)) return all[i];
+  return null;
+}
+
+/** A focused control, told apart from others of its name by its place among them. Fields are never kept.
+ * @param {Element | null} el @param {Element | null} root @returns {{ sig: string, n: number } | null} */
+export function describeOpener(el, root) {
+  if (!el || !root || el === root || !root.contains(el) || el.matches(EDITABLE)) return null;
+  const sig = signature(el);
+  const same = [...root.getElementsByTagName(el.tagName)].filter((e) => signature(e) === sig);
+  const n = same.indexOf(el);
+  return n < 0 ? null : { sig, n };
+}
+
+/** @param {{ sig: string, n: number } | null} desc @param {Element | null} root @returns {HTMLElement | null} */
+export function findOpener(desc, root) {
+  if (!desc || !root) return null;
+  const tag = desc.sig.slice(0, desc.sig.indexOf('|'));
+  const all = [...root.getElementsByTagName(tag)];
+  const same = all.filter((e) => signature(e) === desc.sig);
+  if (same[desc.n]) return /** @type {HTMLElement} */ (same[desc.n]);
+  // A row's name can carry live meta that changed while the reader was away ("· 40% read"): take the control
+  // of the same kind whose name shares the longest start with the old one, when that start is long and only one has it.
+  const kind = desc.sig.slice(0, desc.sig.indexOf('|', tag.length + 1) + 1);
+  const old = desc.sig.slice(kind.length);
+  const need = Math.min(24, old.length);
+  let best = null; let bestLen = 0; let tie = false;
+  for (const e of all) {
+    const sig = signature(e);
+    if (!sig.startsWith(kind)) continue;
+    const name = sig.slice(kind.length);
+    let k = 0; while (k < name.length && k < old.length && name[k] === old[k]) k++;
+    if (k > bestLen) { best = e; bestLen = k; tie = false; } else if (k === bestLen && k > 0) tie = true;
+  }
+  return /** @type {HTMLElement | null} */ (best && bestLen >= need && !tie ? best : null);
+}
+
+/** The page's heading (its top bar's named <h1>, else the first named <h1>), else its Back button.
+ * @param {Element | null} root @returns {HTMLElement | null} */
+export function routeHeading(root) {
+  if (!root) return null;
+  const nav = root.querySelector('.top-nav');
+  for (const scope of [nav, root]) {
+    if (!scope) continue;
+    const h = scope.querySelector('h1');
+    if (h && nameOf(h)) return /** @type {HTMLElement} */ (h);
+  }
+  return /** @type {HTMLElement | null} */ (root.querySelector('.bar-back, .top-nav [aria-label^="Back"]'));
+}
+
+/** Focus without moving anything: no scroll, and a heading takes focus only by script (tabindex -1).
+ * @param {HTMLElement} el */
+function focusQuietly(el) {
+  if (!el.matches(ROUTE_FOCUSABLE) && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+  try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
+}
+
+/**
+ * The manager behind the hook (plain object, testable without React).
+ * @param {Document} doc
+ * @param {{ raf?: (cb: () => void) => any }} [opts]
+ */
+export function createRouteFocus(doc, opts = {}) {
+  const raf = opts.raf || ((cb) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(cb) : setTimeout(cb, 16)));
+  /** @type {Map<string, Array<{ key: string, opener: { sig: string, n: number } | null }>>} */
+  const stacks = new Map();
+  let screen = ''; let tab = ''; let overlay = false; /** @type {string | null} */ let sub = null;
+  /** @type {string | null} */ let lastKey = null; let lastTab = '';
+  /** What last had focus on the live page: { key, desc } (desc null: focus left the page for the bar, the player). */
+  /** @type {{ key: string, desc: { sig: string, n: number } | null } | null} */ let lastFocus = null;
+  let interacted = false; let scheduled = false; let gen = 0; let attached = false;
+  /** The live page's layout as of the last settle. @type {Element | null} */ let pageRoot = null;
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+  const pageKey = () => screen + (sub ? '/' + sub : '');
+
+  /** @param {Event} e */
+  const onFocusIn = (e) => {
+    const t = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
+    if (!t || lastKey === null) return;
+    if (t.closest(DIALOG) || t.closest('.tab-bg-draw')) return; // a sheet over the page: keep what opened it
+    const root = liveRouteRoot(doc);
+    const key = lastKey; const tb = lastTab;
+    const rec = { key, desc: root && root.contains(t) ? describeOpener(t, root) : null };
+    if (!pageRoot || root === pageRoot) { lastFocus = rec; return; }
+    // A layout drawn since the last settle: a field the new page focused on open (Search) fires here before App
+    // says the screen changed, and must not stand as the old page's opener. A frame later it is known: no page
+    // change came (the same screen drew its layout anew), or the control went with the old page (a focus and
+    // its click in one frame, as a screen reader's double tap): either way it was this page's.
+    raf(() => {
+      if (lastKey !== key || lastTab !== tb) return;
+      const same = pageKey() === key && tab === tb;
+      if (same) pageRoot = liveRouteRoot(doc);
+      if (same || !t.isConnected) lastFocus = rec;
+    });
+  };
+  const onInput = () => { interacted = true; };
+
+  /** True while focus sits where it must not be taken from: a sheet, a dialog, a field. */
+  const focusHeld = () => {
+    const a = doc.activeElement;
+    return !!(a && a !== doc.body && a.isConnected && (a.matches(EDITABLE) || a.closest(DIALOG)));
+  };
+  const focusLost = () => { const a = doc.activeElement; return !a || a === doc.body || !a.isConnected; };
+
+  /** Give focus to the opener (when one is named and draws in time), else the heading. */
+  const land = (/** @type {{ sig: string, n: number } | null} */ opener) => {
+    const my = ++gen;
+    const before = doc.activeElement;
+    const until = now() + DRAW_MS;
+    const holdUntil = now() + HOLD_MS;
+    const attempt = () => {
+      if (my !== gen || !attached) return;
+      const cur = doc.activeElement;
+      if (cur && cur !== doc.body && cur.isConnected) {
+        if (cur.matches(EDITABLE)) return; // a field being typed in: never
+        // A sheet or menu still holding focus: wait while it closes (Quick settings > Settings), never take it.
+        if (cur.closest(DIALOG)) { if (now() < holdUntil) raf(attempt); return; }
+        if (cur !== before) return; // the reader (or the page) moved it
+      }
+      const root = liveRouteRoot(doc);
+      const found = opener ? findOpener(opener, root) : null;
+      const last = now() >= until;
+      const target = found || ((!opener || last) ? routeHeading(root) : null);
+      if (target) { focusQuietly(target); return; }
+      if (!last) raf(attempt);
+    };
+    attempt();
+  };
+
+  const settle = () => {
+    scheduled = false;
+    if (!attached) return;
+    const key = pageKey();
+    if (lastKey === null) { lastKey = key; lastTab = tab; pageRoot = liveRouteRoot(doc); stacks.set(tab, [{ key, opener: null }]); return; }
+    if (overlay) return; // the Tabs overview owns focus; the change counts once it closes
+    if (key === lastKey && tab === lastTab) return;
+    const stack = stacks.get(tab) || [];
+    if (tab !== lastTab) {
+      // A tab switch: the tab keeps its own stack; focus stays where it is unless it fell to <body>.
+      if (!stack.length || stack[stack.length - 1].key !== key) stack.push({ key, opener: null });
+      stacks.set(tab, stack.slice(-STACK_CAP));
+      lastKey = key; lastTab = tab; pageRoot = liveRouteRoot(doc);
+      if (interacted && focusLost() && !focusHeld()) land(null);
+      return;
+    }
+    if (!stack.length || stack[stack.length - 1].key !== lastKey) stack.push({ key: lastKey, opener: null });
+    const top = stack[stack.length - 1];
+    top.opener = lastFocus && lastFocus.key === lastKey ? lastFocus.desc : null;
+    // Back is a return to the page just before this one. The same screen further down is a new open: the first
+    // run leaves a letter there, and Home > Volumes > that letter is not a Back to it.
+    const at = stack.length >= 2 && stack[stack.length - 2].key === key ? stack.length - 2 : -1;
+    /** @type {{ sig: string, n: number } | null} */ let opener = null;
+    if (at >= 0) { stack.length = at + 1; opener = stack[at].opener; } // a return: Back by any road
+    else stack.push({ key, opener: null });
+    stacks.set(tab, stack.length > STACK_CAP ? stack.slice(-STACK_CAP) : stack);
+    lastKey = key; lastFocus = null; pageRoot = liveRouteRoot(doc);
+    if (!interacted) return;
+    land(opener);
+  };
+  const schedule = () => { if (!scheduled) { scheduled = true; raf(settle); } };
+
+  return {
+    /** Called by App on every commit. @param {string} s @param {string} t @param {boolean} o */
+    note(s, t, o) {
+      const changed = s !== screen || t !== tab || o !== overlay;
+      screen = s || ''; tab = t || ''; overlay = !!o;
+      if (changed || lastKey === null) schedule();
+    },
+    /** A screen's own page (Settings' group screen), or null for the screen itself. @param {string | null} p */
+    setSub(p) { const v = p || null; if (v !== sub) { sub = v; schedule(); } },
+    attach() {
+      attached = true;
+      doc.addEventListener('focusin', onFocusIn, true);
+      doc.addEventListener('keydown', onInput, true);
+      doc.addEventListener('pointerdown', onInput, true);
+      doc.addEventListener('click', onInput, true); // a screen reader's double tap may come as a click alone
+      schedule(); // the first page, should the frame have come before this
+      return () => {
+        attached = false; gen++; // a landing still waiting for its page stops here
+        doc.removeEventListener('focusin', onFocusIn, true);
+        doc.removeEventListener('keydown', onInput, true);
+        doc.removeEventListener('pointerdown', onInput, true);
+        doc.removeEventListener('click', onInput, true);
+      };
+    },
+    /** For tests: what the tab's page stack holds. @param {string} t */
+    _stack(t) { return (stacks.get(t || '') || []).map((e) => e.key); },
+  };
+}
+
+/** @typedef {ReturnType<typeof createRouteFocus>} RouteFocus */
+
+/** The live screen's manager; null outside App's screen mount (the Tabs overview's drawn cards, tests). */
+export const RouteFocusContext = React.createContext(/** @type {RouteFocus | null} */ (null));
+
+/**
+ * App's half: one manager, told the screen, the tab and whether the Tabs overview is open on every commit.
+ * @param {{ screen: string, tab: string, overlayOpen?: boolean }} p
+ * @returns {RouteFocus}
+ */
+export function useRouteFocus({ screen, tab, overlayOpen = false }) {
+  const ref = React.useRef(/** @type {RouteFocus | null} */ (null));
+  if (!ref.current) ref.current = createRouteFocus(document);
+  const mgr = ref.current;
+  React.useEffect(() => mgr.attach(), [mgr]);
+  React.useLayoutEffect(() => { mgr.note(screen, tab, overlayOpen); });
+  return mgr;
+}
+
+/**
+ * App's screen mount (app.jsx, around the keyed RouteSlot and nothing else): the manager for the live screen.
+ * @param {{ screen: string, tab: string, overlayOpen?: boolean, children?: any }} p
+ */
+export function RouteFocusScope({ screen, tab, overlayOpen = false, children }) {
+  const mgr = useRouteFocus({ screen, tab, overlayOpen });
+  return React.createElement(RouteFocusContext.Provider, { value: mgr }, children);
+}
+
+/**
+ * A screen with pages of its own names the one showing (null: the screen itself), so opening one moves focus
+ * to its heading and Back gives focus to the row that opened it. No-op outside App's live screen.
+ * @param {string | null} page
+ */
+export function useRouteSubpage(page) {
+  const mgr = React.useContext(RouteFocusContext);
+  React.useLayoutEffect(() => {
+    if (!mgr) return undefined;
+    mgr.setSub(page);
+    return () => mgr.setSub(null);
+  }, [mgr, page]);
+}

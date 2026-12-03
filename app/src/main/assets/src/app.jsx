@@ -20,6 +20,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 import { buildScreenRoutes } from './ui/screen-routes.jsx';
 import { RouteSlot } from './components/RouteSlot.jsx';
+import { RouteFocusScope } from './hooks/use-route-focus.js';
 import { TabSnapDrawer } from './ui/components/TabSnapDrawer.jsx';
 import { resolveActiveContent } from './utils/active-content.js';
 
@@ -757,7 +758,7 @@ function App() {
           renders null — a permanently blank, unrecoverable screen (blank ≠ crash, so
           E4 recovery never fires). Fall back to home (authoritative — the real ROUTES,
           no drift) so the app is always navigable. */}
-      <ErrorBoundary key={screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary>
+      <RouteFocusScope screen={screen} tab={String(activeTabIdx)} overlayOpen={tabsOverviewOpen}><ErrorBoundary key={screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary></RouteFocusScope>
       {settings.tabsEnabled && tabsOverviewOpen ? <ErrorBoundary fallback={null}><TabSnapDrawer tabs={tabs} activeTabIdx={activeTabIdx} thumbnails={tabThumbnails} deps={_routeDeps} buildRoutes={buildScreenRoutes} onSnap={storeTabSnap} /></ErrorBoundary> : null}{/* TABS6: cards without a picture get theirs */}
       {/* Audio mini-player (null while idle): after the screen, so Tab and screen readers meet it last (W66). */}
       <ErrorBoundary fallback={null} resetKey={screen}><AudioPlayerBar hidden={screen === 'audio-library'} /></ErrorBoundary>
