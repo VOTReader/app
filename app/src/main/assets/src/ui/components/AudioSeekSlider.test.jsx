@@ -241,6 +241,13 @@ describe('AudioSeekSlider — the spoken position does not tick while playing', 
     rerender(at(7.4, true)); // the store has not caught up yet
     expect(spoken()).toBe('0:08 of 2:34');
   });
+  it('the thumb moves by the value PROPERTY only: a value ATTRIBUTE written each tick made TalkBack re-speak the slider every second, the same words or not', () => {
+    const { rerender } = render(at(14, true));
+    const attr = slider().getAttribute('value');
+    rerender(at(15, true)); rerender(at(16, true)); rerender(at(17, true));
+    expect(slider().value).toBe('17');
+    expect(slider().getAttribute('value')).toBe(attr);
+  });
   it('without playing (the bar\'s callers that pass none) it is the true clock, as before', () => {
     const { rerender } = paint({ time: 10, duration: 154 });
     rerender(<AudioSeekSlider className="c" ariaLabel="Seek" time={11} duration={154} />);

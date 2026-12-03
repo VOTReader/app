@@ -82,6 +82,14 @@ export function AudioSeekSlider({ className, ariaLabel, time, duration, playing 
     held.current = { at: clock, last: clock };
   } else held.current.last = clock;
   const spoken = scrub != null ? shown : playing ? held.current.at : clock;
+  // lw-check-7: the thumb moves by the value PROPERTY only. A controlled input also writes its value ATTRIBUTE on
+  // every render, and that alone made TalkBack re-speak the focused slider every second (emulator probe: attribute
+  // + property spoke each tick, the property alone was silent, the same valuetext both times).
+  const inputRef = React.useRef(/** @type {HTMLInputElement | null} */ (null));
+  React.useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (el && el.value !== String(shown)) el.value = String(shown);
+  });
   const pct = dur === 0 ? 0 : (shown / max) * 100;
 
   /** @param {number} value */
@@ -108,7 +116,7 @@ export function AudioSeekSlider({ className, ariaLabel, time, duration, playing 
         min={0}
         max={max}
         step={1}
-        value={shown}
+        ref={inputRef}
         disabled={dur === 0}
         aria-label={ariaLabel}
         aria-valuetext={formatClock(spoken) + ' of ' + (dur ? formatClock(dur) : 'unknown length')}
