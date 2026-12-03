@@ -4,7 +4,7 @@
    takes on every reading surface: a verse per line, its number and a space,
    footnote digits and icons left out, and the reference on the last line. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { passageCopy, passageLabel, passageReference, isVerseKey, translationTag, sheetReference, quotedPassage, citedLabel } from './passage-copy.js';
+import { passageCopy, passageLabel, passageReference, passageSourceFor, pageSiteLink, isVerseKey, translationTag, sheetReference, quotedPassage, citedLabel } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
@@ -512,3 +512,227 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     expect(/** @type {any} */ (passageCopy(range(p, 0, p, 1))).link).toBe('');
   });
 });
+/* tests-9 item 13: the branches the first three suites never took — an empty
+   key, a bare book, a study key that names no chapter, a sheet with no
+   translation of its own, a page with no link, and the quote's cut words. */
+describe('tests-9 item 13 — the uncovered branches', () => {
+  it('labels: a non-study pair falls through, and study books that differ name the first', () => {
+    expect(passageLabel('bible:john:3:16', 'letter:the-wide-path:1')).toBe('John 3:16');
+    expect(passageLabel('study:matthew-5:3', 'study:john-3:16')).toBe('Matthew 5:3');
+  });
+
+  it('translationTag: an empty key claims nothing; a settings read of nothing still cites NKJV', () => {
+    expect(translationTag('')).toBe('');
+    expect(translationTag(/** @type {any} */ (null))).toBe('');
+    g.StateStore = { get: () => null };
+    expect(translationTag('bible:john:3:16')).toBe(' (NKJV)');
+  });
+
+  it('translationTag: an empty data-translation on the page leaves the Settings edition', () => {
+    const host = document.createElement('div');
+    host.setAttribute('data-translation', '');
+    document.body.appendChild(host);
+    const w = bibleChapter([[16, 'For God so loved the world.']], 'john:3');
+    host.appendChild(w);
+    expect(translationTag('bible:john:3:16')).toBe(' (NKJV)');
+  });
+
+  it('translationTag: no options list, or an unknown edition, cites NKJV', () => {
+    delete g.TRANSLATION_OPTIONS;
+    expect(translationTag('bible:john:3:16')).toBe(' (NKJV)');
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R' }, { id: 'kjv', label: 'KJV' }];
+    g.StateStore = { get: () => ({ settings: { translation: 'xyz' } }) };
+    expect(translationTag('bible:john:3:16')).toBe(' (NKJV)');
+  });
+
+  it('passageReference: an empty list, a bare book, and study keys that name no chapter', () => {
+    expect(passageReference([])).toBe('');
+    expect(passageReference(['bible:john'])).toBe('');
+    expect(passageReference(['study:'])).toBe('');
+    expect(passageReference(['study:foo'])).toBe('');
+  });
+
+  it('passageReference: with no entry context, a letter names nothing', () => {
+    delete g.findEntryContext;
+    expect(passageReference(['letter:the-wide-path:0'])).toBe('');
+  });
+
+  it('answersOrigin: an entry without paragraphs, and keys with no passage number, name the topic', () => {
+    const base = g.findEntryContext;
+    const topic = { kind: 'wtlb', screen: 'answers-entry', collection: 'Answers Only God Can Give', title: 'Thus Says The Lord Regarding Abortion', entry: { siteUrl: 'answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion', paragraphs: [{ text: 'WOE TO THOSE WHO HARM THE LITTLE ONES!' }, { text: '~ [From “Abortion: Murder of the Innocent” ~ Volume 2]' }] } };
+    g.findEntryContext = (/** @type {string} */ id, /** @type {string} */ kind) => id === 'abortion' ? topic : base(id, kind);
+    expect(passageReference(['wtlb:abortion'])).toBe('Thus Says The Lord Regarding Abortion (Answers Only God Can Give)');
+    g.findEntryContext = (/** @type {string} */ id, /** @type {string} */ kind) => id === 'abortion' ? { ...topic, entry: {} } : base(id, kind);
+    expect(passageReference(['wtlb:abortion:0'])).toBe('Thus Says The Lord Regarding Abortion (Answers Only God Can Give)');
+  });
+
+  it('declaredOrigin: a bare reference names itself, with no translation', () => {
+    const v = document.createElement('div');
+    v.setAttribute('data-copy-ref', 'John 3:16');
+    v.textContent = 'For God so loved the world';
+    document.body.appendChild(v);
+    expect(/** @type {any} */ (passageCopy(range(v, 0, v, 1))).text).toBe('"For God so loved the world"\n\nJohn 3:16');
+  });
+
+  it('declaredOrigin: an empty key and a journal key name nothing', () => {
+    const empty = document.createElement('div');
+    empty.setAttribute('data-copy-key', '');
+    empty.textContent = 'Some words';
+    document.body.appendChild(empty);
+    expect(passageCopy(range(empty, 0, empty, 1))).toBeNull();
+    const journal = document.createElement('div');
+    journal.setAttribute('data-copy-key', 'journal:abc');
+    journal.textContent = 'My note';
+    document.body.appendChild(journal);
+    expect(passageCopy(range(journal, 0, journal, 1))).toBeNull();
+  });
+
+  it('a range inside one text node still finds its sheet; a detached range finds nothing', () => {
+    const v = document.createElement('div');
+    v.setAttribute('data-copy-ref', 'John 3:16 (NKJV)');
+    v.textContent = 'For God so loved the world';
+    document.body.appendChild(v);
+    const t = /** @type {Text} */ (v.firstChild);
+    expect(/** @type {any} */ (passageCopy(range(t, 0, t, 10))).text).toBe('"For God so"\n\nJohn 3:16 (NKJV)');
+    const stray = document.createTextNode('detached words');
+    const r = document.createRange();
+    r.setStart(stray, 0);
+    r.setEnd(stray, 8);
+    expect(passageCopy(r)).toBeNull();
+  });
+
+  it('hostKey: an empty key on the page reads as no key', () => {
+    const outer = document.createElement('div');
+    outer.setAttribute('data-copy-key', '');
+    const middle = document.createElement('div');
+    middle.setAttribute('data-copy-ref', 'John 3:16 (NKJV)');
+    const p = document.createElement('p');
+    p.textContent = 'For God so loved the world';
+    middle.appendChild(p);
+    outer.appendChild(middle);
+    document.body.appendChild(outer);
+    const t = /** @type {Text} */ (p.firstChild);
+    expect(/** @type {any} */ (passageCopy(range(t, 0, t, t.length))).text).toBe('"For God so loved the world"\n\nJohn 3:16 (NKJV)');
+  });
+
+  it('passageSourceFor: nothing in, nothing out', () => {
+    expect(passageSourceFor(/** @type {any} */ (undefined))).toBeNull();
+    expect(passageSourceFor([])).toBeNull();
+    expect(passageSourceFor([''])).toBeNull();
+  });
+
+  it('passageSourceFor: a quote is highlighted only when the setting is on', () => {
+    g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'rnkjv', linkHighlight: true } }) };
+    expect(/** @type {any} */ (passageSourceFor(['letter:the-wide-path:0'], [['Beloved']])).siteLink)
+      .toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved');
+    expect(/** @type {any} */ (passageSourceFor(['letter:the-wide-path:0'])).siteLink)
+      .toBe('https://www.thevolumesoftruth.com/The_Wide_Path');
+  });
+
+  it('pageSiteLink: the page on screen, or nothing when there is none', () => {
+    expect(pageSiteLink()).toBeNull();
+    const page = document.createElement('div');
+    page.setAttribute('data-copy-key', 'letter:the-wide-path');
+    document.body.appendChild(page);
+    expect(pageSiteLink()).toEqual({ link: 'https://www.thevolumesoftruth.com/The_Wide_Path', reference: 'The Wide Path (Volume Two)' });
+    // A page that declares an empty key links nowhere.
+    page.remove();
+    const blank = document.createElement('div');
+    blank.setAttribute('data-copy-key', '');
+    document.body.appendChild(blank);
+    expect(pageSiteLink()).toBeNull();
+  });
+
+  it('quoteLines: a comment is not a word, and plainText skips it too', () => {
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'letter:the-wide-path:4');
+    p.innerHTML = 'Beloved, <!-- a note --> walk the narrow way.';
+    document.body.appendChild(p);
+    const out = /** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length), { quote: true }));
+    expect(out.body).toBe('Beloved, walk the narrow way.');
+    expect(out.link).toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow%20way%2E');
+  });
+
+  it('quoteLines: a word cut in two at the end is left out of the quote, not the body', () => {
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'letter:the-wide-path:4');
+    p.textContent = 'Beloved, walk the narrow way.';
+    document.body.appendChild(p);
+    const t = /** @type {Text} */ (p.firstChild);
+    const out = /** @type {any} */ (passageCopy(range(t, 0, t, 20), { quote: true }));
+    expect(out.body).toBe('Beloved, walk the na');
+    expect(out.link).toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved%2C%20walk%20the');
+  });
+
+  it('plainText: an empty verse number adds nothing', () => {
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'letter:the-wide-path:5');
+    p.innerHTML = '<span class="verse-num"></span>Hear the Word.';
+    document.body.appendChild(p);
+    expect(/** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length))).text).toBe('"Hear the Word."\n\nthevolumesoftruth.com/The_Wide_Path');
+  });
+
+  it('passageCopy: no selection, and a selection that only touches a boundary, copy nothing', () => {
+    expect(passageCopy(/** @type {any} */ (null))).toBeNull();
+    const r = document.createRange();
+    r.setStart(document.body, 0);
+    r.setEnd(document.body, 0);
+    expect(passageCopy(r)).toBeNull();
+    // Two letter paragraphs, no verse number between them: a range from the
+    // end of one to the start of the next only touches the boundary.
+    const body = document.createElement('div');
+    body.innerHTML = '<p data-hl-key="letter:the-wide-path:0">Hear the Word of The Lord.</p><p data-hl-key="letter:the-wide-path:1">Therefore, turn from this.</p>';
+    document.body.appendChild(body);
+    const ps = body.querySelectorAll('p');
+    const start = /** @type {Text} */ (ps[0].firstChild);
+    // The range ends at the second paragraph's very start, not its first
+    // character: the clip inside it is empty, so it is skipped, not copied.
+    expect(passageCopy(range(start, start.length, ps[1], 0))).toBeNull();
+  });
+
+  it('a block of chrome alone copies nothing; a block with no key keeps its words alone', () => {
+    const chrome = document.createElement('p');
+    chrome.setAttribute('data-hl-key', 'letter:the-wide-path:9');
+    chrome.innerHTML = '<span class="fn-ref">3</span>';
+    document.body.appendChild(chrome);
+    expect(passageCopy(range(chrome, 0, chrome, 1))).toBeNull();
+    const keyless = document.createElement('p');
+    keyless.setAttribute('data-hl-key', '');
+    keyless.textContent = 'Words here';
+    document.body.appendChild(keyless);
+    const out = /** @type {any} */ (passageCopy(range(keyless, 0, keyless, 1)));
+    expect(out.text).toBe('Words here');
+    expect(out.keys).toEqual(['']);
+    expect(out.isPublic).toBe(false);
+  });
+
+  it('a heading on a letter page links the page alone when the quote is off', () => {
+    const page = document.createElement('div');
+    page.setAttribute('data-copy-key', 'letter:the-wide-path');
+    page.innerHTML = '<h1 class="letter-title">The Wide Path</h1>';
+    document.body.appendChild(page);
+    const h = /** @type {Element} */ (page.firstElementChild);
+    const out = /** @type {any} */ (passageCopy(range(h, 0, h, 1), { quote: false }));
+    expect(out.link).toBe('https://www.thevolumesoftruth.com/The_Wide_Path');
+  });
+
+  it('a gutter number with no digits numbers nothing', () => {
+    bibleChapter([[37, V37], [38, V38]]);
+    /** @type {Element} */ (document.querySelector('#v-37 .verse-num')).textContent = '';
+    const start = /** @type {Node} */ (block('bible:john:7:37').firstChild);
+    const end = lastText(block('bible:john:7:38'));
+    const out = /** @type {any} */ (passageCopy(range(start, 0, end, end.length)));
+    expect(out.text).toBe(`"${V37}\n38 ${V38}"\n\nJohn 7:37-38 (NKJV)`);
+  });
+
+  it('a block whose entry cannot be named, on no named page, keeps its words alone', () => {
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'letter:unknown-card:3');
+    p.textContent = 'Hear.';
+    document.body.appendChild(p);
+    const out = /** @type {any} */ (passageCopy(range(p, 0, p, 1)));
+    expect(out.reference).toBe('');
+    expect(out.text).toBe('Hear.');
+  });
+});
+
