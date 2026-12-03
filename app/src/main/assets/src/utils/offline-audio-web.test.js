@@ -832,3 +832,249 @@ describe('offline-audio-web: the queue (dl-d2)', () => {
     await vi.waitFor(() => expect(lock.release).toHaveBeenCalled());
   });
 });
+
+describe('offline-audio-web: tests-9 item 8', () => {
+  const gets = () => fetchMock.mock.calls.filter((c) => !(c[1] && c[1].method === 'HEAD')).map((c) => c[0]);
+  /** The next GET hangs until aborted, or until the returned release() answers it. */
+  const hangNext = () => {
+    let release = () => {};
+    fetchMock.mockImplementationOnce((_u, init) => new Promise((r, j) => {
+      release = () => r(relayResponse(5000));
+      if (init && init.signal) init.signal.addEventListener('abort', () => j(new DOMException('aborted', 'AbortError')));
+    }));
+    return () => release();
+  };
+
+  it('relayUrl takes only strings, and a saved recording loads its GitHub URL with no worker', async () => {
+    expect(relayUrl(null)).toBeNull();
+    expect(relayUrl(/** @type {any} */ (42))).toBeNull();
+    expect(relayUrl(undefined)).toBeNull();
+    await ready();
+    OfflineAudio.download([{ url: URL_OF('nw'), key: 'k', title: 't' }]);
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('nw'))).toBe(true));
+    define(navigator, 'serviceWorker', undefined);
+    expect(WebOfflineAudio.localFor(URL_OF('nw'))).toBeNull();
+    expect(OfflineAudio.webSrc(URL_OF('nw'))).toBe(URL_OF('nw'));
+  });
+
+  it('an installed app reports supported when the display-mode query matches', () => {
+    define(globalThis, 'matchMedia', () => ({ matches: true }));
+    define(navigator, 'standalone', false);   // iOS Safari, in a tab - but a standalone display
+    expect(WebOfflineAudio.supported()).toBe(true);
+  });
+
+  it('a non-array index is ignored, and bad seed entries are skipped', () => {
+    localStorage.setItem('vot.offlineAudioIndex', JSON.stringify({ x: 1 }));
+    WebOfflineAudio._reset();
+    OfflineAudio._reset();
+    expect(OfflineAudio.items()).toEqual([]);
+    localStorage.setItem('vot.offlineAudioIndex', JSON.stringify([
+      null,
+      { url: 5 },
+      { url: 'https://example.com/x.mp3' },
+      { url: URL_OF('good'), key: 'k', title: 'Good', bytes: 5000, savedAt: 7 },
+      { url: URL_OF('good'), key: 'k2', title: 'Dup', bytes: 1, savedAt: 1 },
+    ]));
+    WebOfflineAudio._reset();
+    OfflineAudio._reset();
+    expect(OfflineAudio.items()).toEqual([expect.objectContaining({ url: URL_OF('good'), key: 'k', title: 'Good', bytes: 5000 })]);
+  });
+
+  it('cache entries with a missing response, missing headers, or bad %-encoding are read without crashing', async () => {
+    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+    caches._buckets.get(OFFLINE_AUDIO_CACHE).set(URL_OF('ghost'), undefined);
+    await cache.put(URL_OF('nohdr'), new Response(new Uint8Array(5), { headers: {} }));
+    await cache.put(URL_OF('badenc'), new Response(new Uint8Array(5), { headers: { 'X-Vot-Key': '%E0%A4%A', 'X-Vot-Title': '%ZZ', 'X-Vot-Bytes': '5', 'X-Vot-Saved-At': '9' } }));
+    await ready();
+    const items = OfflineAudio.items();
+    expect(items.map((i) => i.url).sort()).toEqual([URL_OF('badenc'), URL_OF('nohdr')].sort());
+    expect(items.find((i) => i.url === URL_OF('badenc'))).toEqual(expect.objectContaining({ key: '', title: '', bytes: 5, savedAt: 9 }));
+    expect(items.find((i) => i.url === URL_OF('nohdr'))).toEqual(expect.objectContaining({ key: '', title: '', bytes: 0, savedAt: 0 }));
+  });
+
+  it('state is null with nothing saved, and a retry before the load starts nothing', () => {
+    expect(WebOfflineAudio.offlineAudioState()).toBeNull();
+    WebOfflineAudio.offlineAudioRetry();
+    expect(WebOfflineAudio.offlineAudioState()).toBeNull();
+  });
+
+  it('a save skips what is null, unsaved-shaped, already saved, or already on its way - and a save with nothing new returns', async () => {
+    await ready();
+    OfflineAudio.download([{ url: URL_OF('a'), key: 'k', title: 'A' }]);
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('a'))).toBe(true));
+    const releases = [];
+    fetchMock.mockImplementationOnce(() => new Promise((r) => { releases.push(() => r(relayResponse(5000))); }));
+    OfflineAudio.download([{ url: URL_OF('b'), key: 'k', title: 'B' }]);
+    await vi.waitFor(() => expect(OfflineAudio.statusOf(URL_OF('b'))).toBe('downloading'));
+    const before = fetchMock.mock.calls.length;
+    WebOfflineAudio.offlineAudioSave(JSON.stringify([null, 42, { url: URL_OF('a'), key: 'k', title: 'A' }, { url: URL_OF('b'), key: 'k', title: 'B' }, { url: 'https://example.com/x.mp3', key: 'k', title: 'X' }]));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(fetchMock.mock.calls.length).toBe(before);
+    expect(OfflineAudio.statusOf(URL_OF('b'))).toBe('downloading');
+    releases.forEach((r) => r());
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('b'))).toBe(true));
+    const before2 = fetchMock.mock.calls.length;
+    WebOfflineAudio.offlineAudioSave(JSON.stringify([{ url: URL_OF('a'), key: 'k', title: 'A' }]));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(fetchMock.mock.calls.length).toBe(before2);
+  });
+
+  it('a re-asked later recording starts again, and a keyless save keeps empty key and title', async () => {
+    await ready();
+    WebOfflineAudio._setTiming({ retry: [], later: [600000] });
+    fetchMock.mockImplementationOnce(async () => relayResponse(0, 0, 503));
+    OfflineAudio.download([{ url: URL_OF('l1'), key: 'k', title: 'L' }]);
+    await vi.waitFor(() => expect(OfflineAudio.later()).toHaveLength(1));
+    OfflineAudio.download([{ url: URL_OF('l1'), key: 'k', title: 'L' }]);
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('l1'))).toBe(true));
+    expect(OfflineAudio.later()).toEqual([]);
+    OfflineAudio.download(/** @type {any} */ ([{ url: URL_OF('bare') }]));
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('bare'))).toBe(true));
+    expect(OfflineAudio.items().find((i) => i.url === URL_OF('bare'))).toEqual(expect.objectContaining({ key: '', title: '' }));
+  });
+
+  it('remove of what was never saved, sizes of nothing valid, and a save of a non-array fetch nothing', async () => {
+    await ready();
+    const before = fetchMock.mock.calls.length;
+    WebOfflineAudio.offlineAudioRemove(JSON.stringify([URL_OF('never')]));
+    WebOfflineAudio.offlineAudioSizes(JSON.stringify(['https://example.com/x.mp3', 42]));
+    WebOfflineAudio.offlineAudioSave(JSON.stringify({ x: 1 }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(fetchMock.mock.calls.length).toBe(before);
+    expect(OfflineAudio.items()).toEqual([]);
+  });
+
+  it('pause twice and resume unpaused are no-ops', async () => {
+    await ready();
+    WebOfflineAudio.offlineAudioPause();
+    expect(OfflineAudio.paused()).toBe(true);
+    WebOfflineAudio.offlineAudioPause();
+    expect(OfflineAudio.paused()).toBe(true);
+    WebOfflineAudio.offlineAudioResume();
+    expect(OfflineAudio.paused()).toBe(false);
+    WebOfflineAudio.offlineAudioResume();
+    expect(OfflineAudio.paused()).toBe(false);
+  });
+
+  it('removing two at once reports no single url', async () => {
+    await ready();
+    OfflineAudio.download([{ url: URL_OF('d1'), key: 'k', title: 't' }, { url: URL_OF('d2'), key: 'k', title: 't' }]);
+    await vi.waitFor(() => expect(OfflineAudio.items()).toHaveLength(2));
+    // The mirror's subscribe gets a bare nudge, not the event: watch the raw
+    // event the web store sends through window.__votOfflineAudio instead.
+    const seen = [];
+    const orig = window.__votOfflineAudio;
+    define(window, '__votOfflineAudio', (e) => { seen.push(e); if (typeof orig === 'function') orig(e); });
+    OfflineAudio.remove([URL_OF('d1'), URL_OF('d2')]);
+    await vi.waitFor(() => expect(OfflineAudio.items()).toHaveLength(0));
+    await vi.waitFor(() => expect(seen.some((e) => e && e.type === 'removed' && e.url === null)).toBe(true));
+  });
+
+  it('a queue left by a close comes back with its bad entries skipped and its later one retried', async () => {
+    await ready();
+    OfflineAudio.download([{ url: URL_OF('s1'), key: 'k', title: 'S' }]);
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('s1'))).toBe(true));
+    localStorage.setItem('vot.offlineAudioQueue', JSON.stringify({
+      v: 2, paused: false,
+      items: [
+        { url: URL_OF('s1'), key: 'k', title: 'S', bytes: 5000, pri: 1 },
+        null,
+        { url: 5 },
+        { url: 'https://example.com/x.mp3' },
+        { url: URL_OF('ok'), bytes: 5000, pri: 1 },
+        { url: URL_OF('lt'), key: 'k', title: 'L', bytes: 0, pri: 1, later: true },
+      ],
+    }));
+    WebOfflineAudio._reset();
+    OfflineAudio._reset();
+    await ready();
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('ok'))).toBe(true));
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('lt'))).toBe(true));
+    expect(OfflineAudio.items().find((i) => i.url === URL_OF('ok'))).toEqual(expect.objectContaining({ key: '', title: '' }));
+    expect(OfflineAudio.later()).toEqual([]);
+  });
+
+  it('a queue of only bad entries comes back empty and leaves no queue behind', async () => {
+    localStorage.setItem('vot.offlineAudioQueue', JSON.stringify({
+      v: 2, paused: false, batch: { done: 0, total: 1, failed: 0, bytes: 0, doneBytes: 0 },
+      items: [null, { url: 5 }, { url: 'https://example.com/x.mp3' }],
+    }));
+    WebOfflineAudio._reset();
+    OfflineAudio._reset();
+    await ready();
+    expect(OfflineAudio.queue()).toEqual([]);
+    expect(localStorage.getItem('vot.offlineAudioQueue')).toBeNull();
+  });
+
+  it('one too big is stepped over at the pump, and the shortfall counts the smallest gap', async () => {
+    await ready();
+    WebOfflineAudio._setTiming({ retry: [], later: [600000] });
+    fetchMock.mockImplementationOnce(async () => { throw new TypeError('Failed to fetch'); });
+    OfflineAudio.download([{ url: URL_OF('fl'), key: 'k', title: 'F' }]);
+    await vi.waitFor(() => expect(OfflineAudio.later()).toHaveLength(1));
+    navigator.storage.estimate = async () => ({ quota: 8000, usage: 0 });
+    OfflineAudio.download([
+      { url: URL_OF('big'), key: 'k', title: 'Big', bytes: 20000 },
+      { url: URL_OF('mid'), key: 'k', title: 'Mid', bytes: 10000 },
+      { url: URL_OF('small'), key: 'k', title: 'Small', bytes: 5000 },
+    ]);
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('small'))).toBe(true));
+    await vi.waitFor(() => expect(OfflineAudio.reason()).toBe('space'));
+    expect(gets()).toEqual([RELAY + 'audio-v1/fl.mp3', RELAY + 'audio-v1/small.mp3']);
+    expect(OfflineAudio.statusOf(URL_OF('big'))).toBe('queued');
+    expect(OfflineAudio.statusOf(URL_OF('mid'))).toBe('queued');
+    expect(OfflineAudio.need()).toBe(2000);
+  });
+
+  it('when the storage estimate fails the queue treats room as unbounded', async () => {
+    navigator.storage.estimate = async () => { throw new Error('no estimate'); };
+    OfflineAudio.download([{ url: URL_OF('free'), key: 'k', title: 't' }]);
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('free'))).toBe(true));
+  });
+
+  it('a wake lock that lets go while a download runs clears the held lock', async () => {
+    const lock = { release: vi.fn(async () => {}), addEventListener: vi.fn() };
+    define(navigator, 'wakeLock', { request: vi.fn(async () => lock) });
+    define(document, 'visibilityState', 'visible');
+    await ready();
+    const releaseFetch = hangNext();
+    OfflineAudio.download([{ url: URL_OF('w1'), key: 'k', title: 't' }]);
+    await vi.waitFor(() => expect(navigator.wakeLock.request).toHaveBeenCalledWith('screen'));
+    await vi.waitFor(() => expect(lock.addEventListener).toHaveBeenCalledWith('release', expect.any(Function)));
+    const handler = lock.addEventListener.mock.calls.find((c) => c[0] === 'release')[1];
+    handler();
+    releaseFetch();
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('w1'))).toBe(true));
+    OfflineAudio.download([{ url: URL_OF('w2'), key: 'k', title: 't' }]);
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('w2'))).toBe(true));
+    expect(navigator.wakeLock.request).toHaveBeenCalledTimes(2);
+  });
+
+  it('a wake lock granted after the download ended is let go at once', async () => {
+    let resolveRequest;
+    const lock = { release: vi.fn(async () => {}), addEventListener: vi.fn() };
+    define(navigator, 'wakeLock', { request: vi.fn(() => new Promise((r) => { resolveRequest = () => r(lock); })) });
+    define(document, 'visibilityState', 'visible');
+    await ready();
+    OfflineAudio.download([{ url: URL_OF('w3'), key: 'k', title: 't' }]);
+    await vi.waitFor(() => expect(typeof resolveRequest).toBe('function'));
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('w3'))).toBe(true));
+    expect(lock.release).not.toHaveBeenCalled();
+    resolveRequest();
+    await vi.waitFor(() => expect(lock.release).toHaveBeenCalled());
+  });
+
+  it('a cancel that lands while the size check waits stops the download before any fetch', async () => {
+    await ready();
+    let releaseEstimate;
+    navigator.storage.estimate = () => new Promise((r) => { releaseEstimate = () => r({ quota: 1e9, usage: 1e6 }); });
+    OfflineAudio.download([{ url: URL_OF('ab'), key: 'k', title: 't', bytes: 5000 }]);
+    await vi.waitFor(() => expect(typeof releaseEstimate).toBe('function'));
+    OfflineAudio.cancel([URL_OF('ab')]);
+    releaseEstimate();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(OfflineAudio.statusOf(URL_OF('ab'))).toBe('none');
+    expect(OfflineAudio.isSaved(URL_OF('ab'))).toBe(false);
+    expect(gets()).toEqual([]);
+  });
+});
