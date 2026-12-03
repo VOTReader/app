@@ -23,7 +23,7 @@ function jobs(text) {
 }
 
 describe('workflow job timeouts', () => {
-  for (const [file, expected] of [['ci.yml', { gates: 20, vitest: 20, 'vitest-clock': 20, browser: 30, 'browser-walks': 35, 'browser-place': 22, 'search-bench': 8, build: 5, 'kotlin-tests': 20 }], ['deploy-web.yml', { gate: 5, build: 35, deploy: 10, verify: 15 }]]) {
+  for (const [file, expected] of [['ci.yml', { gates: 20, vitest: 20, 'vitest-clock': 20, browser: 30, 'browser-walks': 35, 'browser-place': 28, 'search-bench': 8, build: 5, 'kotlin-tests': 20 }], ['deploy-web.yml', { gate: 5, build: 35, deploy: 10, verify: 15 }]]) {
     it(`${file}: every job has one`, () => {
       const js = jobs(wf(file));
       expect(Object.keys(js).sort()).toEqual(Object.keys(expected).sort());
@@ -32,6 +32,34 @@ describe('workflow job timeouts', () => {
       }
     });
   }
+});
+
+/* lw-engine-16b (12-03): `continue-on-error` keeps a red warning step from failing its job, but not one that runs out the
+   JOB's timeout: a slow runner then cancels the whole job, main goes red and the deploy holds its publish. So each warning
+   step carries its own cap (about twice its measured time), and the job's timeout leaves room for every cap to run out on
+   top of the job's other steps (measured on 47132206541: browser 5.8 min, browser-place 5.7 min; REST below rounds up). */
+describe('a warning step cannot run out its job (lw-engine-16b)', () => {
+  const REST = 6;
+  /** Each step's text in a job, split on its `- name:` line. */
+  const steps = (job) => job.split(/\n(?= {6}- )/).filter((s) => /^ {6}- /.test(s));
+  const js = jobs(wf('ci.yml'));
+  for (const [id, job] of Object.entries(js)) {
+    const warn = steps(job).filter((s) => /\n {8}continue-on-error: true\b/.test(s));
+    if (!warn.length) continue;
+    it(`ci.yml ${id}: every warning step has its own timeout, and they all fit in the job's`, () => {
+      const caps = warn.map((s) => {
+        const m = /\n {8}timeout-minutes: (\d+)\b/.exec(s);
+        expect(m, `${id}: ${/- name: (.*)/.exec(s)[1]}`).not.toBeNull();
+        return Number(m[1]);
+      });
+      const jobMins = Number(/\n {4}timeout-minutes: (\d+)\b/.exec(job)[1]);
+      expect(caps.reduce((a, b) => a + b, 0) + REST).toBeLessThanOrEqual(jobMins);
+    });
+  }
+  it('finds the warning steps it is meant to guard', () => {
+    const n = Object.values(js).flatMap((j) => steps(j)).filter((s) => /\n {8}continue-on-error: true\b/.test(s)).length;
+    expect(n).toBeGreaterThanOrEqual(4);
+  });
 });
 
 describe('the restore walk is a CI gate (n7-06)', () => {

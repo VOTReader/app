@@ -598,8 +598,10 @@ jobs:
         # Pixel) and 360 px x text 100/130/165/180 % for a word broken over two lines, an ellipsis or clamp hiding text, or
         # text running past its box. Known cuts sit in tools/e2e-textzoom.android.baseline.json (fixes belong to lw-ui and
         # are named as cleared); a new one fails. It matched the Android 16 emulator's own Chrome cut for cut (0 misses of
-        # 103). A warning until its first Linux runs prove the Windows-written ledger holds here. ~3 min.
+        # 103). A warning until its first Linux runs prove the Windows-written ledger holds here. ~3 min (4.0 on CI 12-03).
+        # Its own cap (lw-engine-16b): a warning step that runs out the JOB's timeout fails the job, so each has one.
         continue-on-error: true
+        timeout-minutes: 8
         run: npm run e2e:textzoom:android
 
       - name: Text in the Android serif on the sheets, players and inner pages (warning for now)
@@ -608,8 +610,9 @@ jobs:
         # Search results, Scripture Web and its menu, Settings' Appearance / Reading font / Your data, Library rows' More
         # menus, Listen, the mini player, the player and its speed sheet - at 411 and 360 px x text 130/180 %. Cuts and
         # the sheets' geometry (overlaps, crushed labels) are one ledger, tools/e2e-textzoom.android-more.baseline.json; a
-        # stop that cannot be reached fails. Same warning status as the leg above. ~6 min.
+        # stop that cannot be reached fails. Same warning status as the leg above. ~6 min (7.3 on CI 12-03).
         continue-on-error: true
+        timeout-minutes: 15
         run: npm run e2e:textzoom:android:more
 
       - name: End-to-end read detector
@@ -683,7 +686,10 @@ jobs:
     # out of lw-engine-3's DONE note (Scripture Web / My Web / tour pictures and layout walks: no data at stake).
     name: browser place + data walks
     runs-on: ubuntu-latest
-    timeout-minutes: 22   # ~5 min of walks + ~5 min swipe walk (lw-engine-14) + ~4.5 min storage-full (lw-engine-16) + setup
+    # Normal ~15 min: setup + five walks 5.7 min, swipe walk 4.5 (both on CI 12-03), storage-full ~4.5 (Windows; first
+    # Linux run pending). The two warning walks carry their own caps (10 + 10), and the job leaves room for both to run
+    # out on top of the rest (lw-engine-16b: at 22 a slow runner timed the whole job out, main went red, deploy held).
+    timeout-minutes: 28
     if: >-
       github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name != github.repository
@@ -744,8 +750,9 @@ jobs:
         # pops in after the settle (S2), no drag frame shows a blank neighbour (S3) - plus the Tabs cards against their tabs
         # (C1-C5). It ran nowhere but the gates until lw-engine-14 (12-03), when its three red swipes were the walk's own
         # focus ring (W1), not the pager. The upgrade case already runs above (--no-upgrade). A warning until its first
-        # Linux runs show its frame timing holds on this runner. ~5 min.
+        # Linux runs show its frame timing holds on this runner. ~5 min (4.5 on CI 12-03).
         continue-on-error: true
+        timeout-minutes: 10
         run: node tools/e2e-tabs-true.mjs --no-upgrade
 
       - name: A full disk loses nothing quietly (warning for now)
@@ -755,6 +762,7 @@ jobs:
         # database are said. ~4.5 min, 110 s of it waiting out the save retries. A warning until its first Linux runs
         # show Chrome's quota override holds there as on Windows.
         continue-on-error: true
+        timeout-minutes: 10
         run: npm run e2e:storage-full
 
   browser-walks:
