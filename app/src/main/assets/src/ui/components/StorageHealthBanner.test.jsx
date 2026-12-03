@@ -157,6 +157,7 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
       expect(banner.textContent).toContain('if the app closes first');
       expect(banner.textContent).not.toContain('Storage is slow to load');
       expect(container.querySelector('.sh-banner .ui-notice-x')).toBeNull();
+      expect([...banner.querySelectorAll('button')].map((b) => b.textContent), 'lw-engine-17d: what was added can be kept in a file').toContain('Back up now');
     } finally { StorageHealth.storeOpenRefused = orig; }
   });
 

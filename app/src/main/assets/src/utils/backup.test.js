@@ -313,6 +313,29 @@ describe('buildExportPayload', () => {
     expect(res.problems).toContain('vot-notes');
   });
 
+  /* lw-engine-17d (vot_play36, /data at 0 KB when the app opens): the database never opens, so no store loads, and a
+     reload on the full disk loses what the reader added. With the library refused (libraryNotOpened), Back up now
+     writes what is on screen: each store's session copy, named as session-only so the toast can say what the file is. */
+  it('lw-engine-17d: the library never opened: Back up now writes this session\'s additions, named session-only', async () => {
+    const refused = () => Promise.reject(Object.assign(new Error('Internal error opening backing store for indexedDB.open.'), { name: 'UnknownError' }));
+    const added = { 'v1:volume-one:christmas': [{ id: 'a9', text: 'added while full' }] };
+    const calls = [];
+    const store = { store: { getState: () => 'degraded', whenSaved: () => Promise.resolve(true), exportValue: (...a) => { calls.push(a); return added; } }, method: 'replaceAll' };
+    const flag = { getState: () => 'degraded', whenSaved: () => Promise.resolve(true), exportValue: () => false };
+    const res = await buildV3Manifest({
+      storesMap: { 'vot-annotations': store }, flagMap: { 'vot-tour-done': flag },
+      idbAdapter: { get: refused, getAll: refused },
+      mediaStore: { allIds: refused, get: refused }, storageEstimate: noEstimate,
+      libraryNotOpened: true,
+    });
+    expect(res.ok).toBe(true);
+    expect(res.manifest.stores['vot-annotations']).toEqual(added);
+    expect(calls).toEqual([[undefined, { noDisk: true }]]);
+    expect(res.sessionOnly).toEqual(['vot-annotations', 'vot-tour-done']);
+    expect(res.problems || [], 'session-only is its own caption, not "may be missing"').not.toContain('vot-annotations');
+    expect(res.unreadable).toContain('journal media');
+  });
+
   /* 'degraded' is a HYDRATION failure: this session's writes live in the
      overlay/queue (cached-store.js _shouldDefer), but the IDB read still
      returns the durable truth. Withholding the only backup to protect the

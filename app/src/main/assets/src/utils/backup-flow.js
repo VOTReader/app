@@ -392,6 +392,16 @@ export function createBackupFlow(ctx) {
   // differs). Prepare shows 'Preparing export…', flushes, builds the manifest and refuses
   // what must not be written (a read that threw, an index over the restore limit), toasting
   // why; it answers the build, or null when the export stops here.
+  /** lw-engine-17d: the saved library was refused at open (a full phone) and has not opened since. A broken record
+   *  (the unreadable route) or a newer app's database (VersionError) also refuses a read, and keeps its own export. */
+  const _libraryNotOpened = () => {
+    const sh = /** @type {any} */ (globalThis).StorageHealth;
+    if (!sh || typeof sh.storeOpenRefused !== 'function' || typeof sh.getReport !== 'function') return false;
+    const rep = sh.getReport();
+    if (!rep || !rep.storesDegraded || rep.versionTooNew) return false;
+    if (typeof sh.getStoresUnreadable === 'function' && sh.getStoresUnreadable().length) return false;
+    return !!sh.storeOpenRefused();
+  };
   const _prepareV3Export = async () => {
     _showToast('Preparing export…', 0);
     // U1 + persist-debounce race closer: a vot-state union still inside
@@ -403,6 +413,7 @@ export function createBackupFlow(ctx) {
     // write before the manifest reads vot-state from IDB.
     if (typeof window.__flushPersistState === 'function') window.__flushPersistState();
     const built = await buildV3Manifest({
+      libraryNotOpened: _libraryNotOpened(),
       storesMap: _exportableStores(),
       flagMap: _flagStores(),
       idbAdapter: IDBAdapter,
@@ -441,6 +452,12 @@ export function createBackupFlow(ctx) {
   /** The written file: mark the export and say what it holds (problems, the limit note). */
   const _finishV3Export = (/** @type {any} */ built) => {
     hideToast(_TOAST_ID);
+    // lw-engine-17d: the library never opened, so the file holds this session's additions only: say so, and how they
+    // go back. It is not a backup of the library, so the backup reminders are not reset by it.
+    if (built.sessionOnly && built.sessionOnly.length) {
+      _showToast('Backup saved. It holds only what you added since the app opened: your saved library could not open, so the rest is not in it. Once it opens, restore this file and choose Merge.', 0);
+      return;
+    }
     _markExported();
     const saved = _savedBackupToast(built.problems, built.manifestBytes > MANIFEST_WARN_BYTES, built.unreadable);
     if (saved.sticky) _showToast(saved.text, 0); else _showToast(saved.text);

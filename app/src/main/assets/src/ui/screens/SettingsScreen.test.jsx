@@ -889,6 +889,7 @@ describe('v3 export manifest limit', () => {
     renderSettings();
     fireEvent.click(screen.getByRole('button', { name: 'Back up now' }));
     await vi.waitFor(() => expect(build).toHaveBeenCalledTimes(1));
+    toast.build = build;
     return toast;
   };
   const okManifest = (problems) => ({
@@ -929,6 +930,35 @@ describe('v3 export manifest limit', () => {
       })));
       expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/vot-annotations|try again/i) }));
     }
+  });
+
+  /* lw-engine-17e on lw-data-15b: the "refused" flag is also set by a broken record and by a newer app's database
+     (VersionError); those keep their own export (the unreadable route, the newer-version banner), never this session's
+     copy in place of the library. */
+  it('lw-engine-17e: only a library refused at open asks for the session-only export, not a broken record or a newer database', async () => {
+    const shWith = (rep, unreadable) => ({
+      subscribe: () => () => {}, getSnapshot: () => ({ tier: 'ok' }), onWriteFailure: () => () => {},
+      ensurePersistence: () => Promise.resolve(false), getPlatform: () => ({ name: 'web', persisted: false, privateMode: false }),
+      getReport: () => rep, storeOpenRefused: () => true, getStoresUnreadable: () => unreadable,
+    });
+    const asked = async (rep, unreadable) => {
+      const toast = await exportWith(okManifest([]), { StorageHealth: shWith(rep, unreadable) });
+      const opts = toast.build.mock.calls[0][0];
+      cleanup();
+      return !!opts.libraryNotOpened;
+    };
+    expect(await asked({ storesDegraded: true }, []), 'refused at open').toBe(true);
+    expect(await asked({ storesDegraded: true }, ['vot-history']), 'a broken record').toBe(false);
+    expect(await asked({ storesDegraded: true, versionTooNew: true }, []), 'a newer database').toBe(false);
+    expect(await asked({ storesDegraded: false }, []), 'every store loaded').toBe(false);
+  });
+
+  it('lw-engine-17d: a backup of this session only says so, and how to put it back', async () => {
+    const built = { ...okManifest([]), sessionOnly: ['vot-annotations', 'vot-notes'], unreadable: ['journal media'] };
+    const toast = await exportWith(built);
+    await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
+      text: expect.stringMatching(/^Backup saved\. It holds only what you added since the app opened: your saved library could not open, so the rest is not in it\. Once it opens, restore this file and choose Merge\./),
+    })));
   });
 
   it('stays a plain "Backup saved." when nothing is behind', async () => {

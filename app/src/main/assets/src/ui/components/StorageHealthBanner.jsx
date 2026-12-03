@@ -254,9 +254,9 @@ export function StorageHealthBanner({ onNavigateSettings }) {
       return {
         id: 'storage-cannot-open',
         style: 'danger',
-        text: deviceCopy('Your saved library could not open: this phone’s storage may be full. Free some space and keep the app open: the library then opens by itself and keeps what you add now; if the app closes first, what you add now is lost.'),
+        text: deviceCopy('Your saved library could not open: this phone’s storage may be full. Free some space and keep the app open: the library then opens by itself and keeps what you add now; if the app closes first, what you add now is lost unless you back it up.'),
         dismissable: false,
-        buttons: [],
+        buttons: [{ label: 'Back up now', onClick: _goExport }],
       };
     }
     if (storesDegraded) {

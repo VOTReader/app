@@ -144,6 +144,7 @@ export async function _defaultStorageEstimate() {
  * @property {number} [mediaLimitBytes]
  * @property {string[]} [dataLsKeys]
  * @property {() => string} [nowIso]
+ * @property {boolean} [libraryNotOpened]  lw-engine-17e: the database refused to open (a full phone): export session copies
  * @property {() => Promise<{ quota: number | null, usage: number | null }>} [storageEstimate]
  */
 
@@ -208,9 +209,10 @@ function _unloadedStores(storesMap, flagMap) {
  * @param {Record<string, any>} flagMap
  * @param {any} idbAdapter
  * @param {string[]} dataLsKeys  the localStorage keys carried as `data` (the boot shim)
- * @returns {Promise<{ staleProblems: string[], exportProblems: string[], data: Record<string, string>, stores: Record<string, any>, meta: Record<string, any> | null, unreadable: string[], fromMemory: string[] }>}
+ * @param {{ libraryNotOpened?: boolean }} [opts]  lw-engine-17d: the database refused to open (a full phone)
+ * @returns {Promise<{ staleProblems: string[], exportProblems: string[], data: Record<string, string>, stores: Record<string, any>, meta: Record<string, any> | null, unreadable: string[], fromMemory: string[], sessionOnly: string[] }>}
  */
-export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys) {
+export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys, opts) {
   const staleProblems = _unloadedStores(storesMap, flagMap);
 
   const _saveNames = [...Object.keys(storesMap), ...Object.keys(flagMap)];
@@ -253,6 +255,12 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   const onScreenCopy = (/** @type {string} */ name, /** @type {any} */ s) => !staleProblems.includes(name) && !!s && typeof s.exportValue === 'function';
   /** @type {string[]} */
   const fromMemory = [];
+  /* lw-engine-17d: the database refused to open (a phone full when the app opened): no store ever loaded, and what is
+     on screen is what the reader added since. Each store's session copy is exported then, named session-only, so the
+     reader keeps it when the app closes (restore with Merge adds it back). Without the refusal it stays the abort. */
+  const sessionCopy = (/** @type {string} */ name, /** @type {any} */ s) => !!(opts && opts.libraryNotOpened) && staleProblems.includes(name) && !!s && typeof s.exportValue === 'function';
+  /** @type {string[]} */
+  const sessionOnly = [];
   for (const name of Object.keys(storesMap)) {
     try {
       const v = await idbAdapter.get(name, 'v');
@@ -262,6 +270,7 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
       backupWarn('export: store read failed', name, e);
       if (e && /** @type {any} */ (e).name === 'DataError') unreadable.push(name);
       else if (onScreenCopy(name, storesMap[name].store)) { stores[name] = storesMap[name].store.exportValue(undefined, { noDisk: true }); fromMemory.push(name); }
+      else if (sessionCopy(name, storesMap[name].store)) { stores[name] = storesMap[name].store.exportValue(undefined, { noDisk: true }); sessionOnly.push(name); }
       else exportProblems.push(name);
     }
   }
@@ -273,6 +282,7 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
     } catch (e) {
       backupWarn('export: flag read failed', name, e);
       if (onScreenCopy(name, flagMap[name])) { stores[name] = !!flagMap[name].exportValue(undefined, { noDisk: true }); fromMemory.push(name); }
+      else if (sessionCopy(name, flagMap[name])) { stores[name] = !!flagMap[name].exportValue(undefined, { noDisk: true }); sessionOnly.push(name); }
       else exportProblems.push(name);
     }
   }
@@ -282,7 +292,7 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   // Best effort: an unreadable votes map never costs the reader the rest of the backup.
   try { meta = await readBackupMeta(idbAdapter); } catch (e) { backupWarn('export: meta read failed', 'song-votes', e); }
   // An unreadable store is named once, as unreadable, not also as a change that may be missing.
-  return { staleProblems: staleProblems.filter((n) => !unreadable.includes(n) && !fromMemory.includes(n)), exportProblems, data, stores, meta, unreadable, fromMemory };
+  return { staleProblems: staleProblems.filter((n) => !unreadable.includes(n) && !fromMemory.includes(n) && !sessionOnly.includes(n)), exportProblems, data, stores, meta, unreadable, fromMemory, sessionOnly };
 }
 
 /**
@@ -319,7 +329,7 @@ export async function buildV3Manifest(ctx) {
   } = ctx;
 
   // The same durability barrier, data and store read as v2 (_collectStoresForExport).
-  const { staleProblems, exportProblems, data, stores, meta, unreadable, fromMemory } = await _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys);
+  const { staleProblems, exportProblems, data, stores, meta, unreadable, fromMemory, sessionOnly } = await _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys, { libraryNotOpened: !!ctx.libraryNotOpened });
 
   // Media: per-blob METADATA for the manifest + the blob refs (SAME order) for
   // the container to stream. No base64, no size cap (streaming is bounded). The
@@ -344,7 +354,7 @@ export async function buildV3Manifest(ctx) {
     backupWarn('media export failed', e);
     // lw-engine-17: with the database closed (the stores came from the screen) the photos and memos are out of reach
     // too; the backup of everything else is worth more than none, and the toast names what it lacks.
-    if (fromMemory.length) { mediaMeta.length = 0; mediaEntries.length = 0; unreadable.push('journal media'); }
+    if (fromMemory.length || sessionOnly.length) { mediaMeta.length = 0; mediaEntries.length = 0; unreadable.push('journal media'); }
     else exportProblems.push('journal media');
   }
 
@@ -377,7 +387,7 @@ export async function buildV3Manifest(ctx) {
   // exposing the size lets the export UI warn while the data still lives on
   // this device instead of at restore time on a wiped phone.
   const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest)).length;
-  return { ok: true, manifest, manifestBytes, mediaEntries, problems: staleProblems, unreadable };
+  return { ok: true, manifest, manifestBytes, mediaEntries, problems: staleProblems, unreadable, ...(sessionOnly.length ? { sessionOnly } : {}) };
 }
 
 /**
