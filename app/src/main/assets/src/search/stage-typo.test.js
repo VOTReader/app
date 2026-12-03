@@ -165,4 +165,23 @@ describe('typoFallback', () => {
       'sheperd', { prefix: true, fuzzy: false }, 'sheperd', undefined,
     );
   });
+
+  /* "fe" read "Showing results for few" (lw-check-5, 2026-12-03): a word of one or two letters is most often a word
+     still being typed, and one slip from it is half the word. It is searched as typed and never corrected. */
+  it('corrects no word shorter than three letters: "fe" is not "few"', async () => {
+    const ctx = makeCtx({ unheard: [{ term: 'fe', origin: 0, literal: true }], keyword: 'fe' });
+    ctx.eng.searchCorrected.mockReturnValue({ res: SHEPHERD_HIT, to: 'few' });
+    expect(await typoFallback(ctx)).toBeNull();
+    expect(ctx.scoreMap).toEqual(Object.create(null));
+    expect(ctx.corrections).toEqual([]);
+  });
+
+  it('still corrects a longer word beside a short one', async () => {
+    const ctx = makeCtx({ unheard: [SHEPERD, { term: 'fe', origin: 1, literal: true }], keyword: 'sheperd fe' });
+    ctx.eng.searchCorrected.mockImplementation((t) => (t === 'fe' ? { res: [{ ...SHEPHERD_HIT[0], id: 'd2' }], to: 'few' } : { res: SHEPHERD_HIT, to: 'shepherd' }));
+    await typoFallback(ctx);
+    expect(ctx.scoreMap.d1).toBe(2);
+    expect(ctx.scoreMap.d2).toBeUndefined();
+    expect(ctx.corrections).toEqual([{ from: 'sheperd', to: 'shepherd' }]);
+  });
 });

@@ -54,7 +54,10 @@ export async function typoFallback(ctx) {
   /* "SEARCH INSTEAD FOR shephard" (search W6, P10): the reader turned the correction down, so the words are searched
      as typed (options.asTyped) and none is corrected. */
   const asTyped = !!(ctx.options && ctx.options.asTyped);
+  /* A WORD SHORTER THAN THREE LETTERS IS NEVER CORRECTED (lw-check-5, 2026-12-03). "fe" read "Showing results for few"
+     while the reader was still typing: one slip from two letters is half the word, so it is searched as typed. */
   for (const { unit, typed, fixed } of guessing || asTyped ? [] : found) {
+    if ([...unit.term].length < 3) continue;
     accumulate(ctx, unit, fixed.res);
     if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) corrections.push({ from: typed[0], to: fixed.to });
   }
