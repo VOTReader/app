@@ -28,6 +28,14 @@
  *   6  A HELD PAGE ASKS FOR A LAZY CORPUS. Bundle names carry no hash, so after the takeover every lazy byte would
  *      be the NEW build's inside a page still running the OLD one. The loader refuses and reloads the page instead
  *      (index.html, service-worker-1); the words of the note are kept by note-draft.js, not by this hold.
+ *   7  A NOTE TYPED BY HAND, THEN THE ASK (lw-data-12b). Arm 6 with a real note: a highlight is made, its Note
+ *      opened and typed in (the sheet's own edit hold), the build takes over, more words, and the lazy ask comes
+ *      a few ms after the last key, inside note-draft's 700 ms beat: only NoteSheet's pagehide flush can keep
+ *      those words (the guard calls location.reload()). After the reload a tap on the mark opens the note with
+ *      every word, to the character. Red without that flush (bundle mutant, 12-03: the last words were gone).
+ *   8  A JOURNAL ENTRY BEING TYPED (lw-data-12b). The editor holds only the late-load remount, so the takeover
+ *      reloads mid-word. The bench types one key at a time and reads each back; after the reload the reader
+ *      opens the entry (Library > Journal > the entry, Edit) and sees every character the page had.
  *
  * Visibility is driven in-page (document.visibilityState is overridden and visibilitychange dispatched) and the
  * page's clock by shifting Date.now. /semantic/ answers 404: the meaning search's 55 MB first download would keep
@@ -261,6 +269,214 @@ try {
     }
   }
   await lazy.close();
+
+  // ── 7 A NOTE TYPED BY HAND, THE PAGE ASKS FOR A LAZY CORPUS A BEAT AFTER THE LAST KEY ──
+  // Arm 6 holds programmatically. Here a reader makes a highlight, opens its Note and types; the sheet's own edit hold
+  // (useUpdateHold) keeps the takeover from reloading; then more words, and the lazy ask comes within a few ms of the
+  // last key, inside note-draft's 700 ms beat, so only the pagehide flush can keep them (index.html's guard reloads
+  // with location.reload(), no vot:before-update-reload). After the reload the note is opened again by hand and the
+  // editor must hold every word typed, to the character.
+  const keepMatthewBack = (pg) => pg.evaluateOnNewDocument(() => {
+    const w = /** @type {any} */ (window);
+    let real = null;
+    Object.defineProperty(w, '__loadMatthewCorpus', { configurable: true, set: (f) => { real = f; }, get: () => (w.__e2eAskNow && real ? real : () => new Promise(() => {})) });
+  });
+  const tapIn = (pg, re, sel = 'button,[role=button],a') => pg.evaluate((src, s) => {
+    const rx = new RegExp(src);
+    const b = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length > 0 && !x.closest('[inert]') && (rx.test((x.textContent || '').trim()) || rx.test(x.getAttribute('aria-label') || '')));
+    if (b) b.click();
+    return !!b;
+  }, re.source, sel);
+  const tapWait = async (pg, re, sel) => { for (let i = 0; i < 40; i++) { if (await tapIn(pg, re, sel)) { await sleep(700); return true; } await sleep(250); } return false; };
+  const selectGroup = (pg, gid) => pg.evaluate((g) => {
+    const m = [...document.querySelectorAll('[data-group-id]')].filter((x) => x.getAttribute('data-group-id') === g && !x.closest('[inert]'));
+    if (!m.length) return false;
+    m[0].scrollIntoView({ block: 'center' });
+    const r = document.createRange(); r.setStartBefore(m[0]); r.setEndAfter(m[m.length - 1]);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    return true;
+  }, gid);
+  // waits for this arm's build to control `pg` while `pg` keeps its document
+  const takeOverHeld = async (pg, tag, n) => {
+    swWaits = false;
+    swBump = tag + Date.now().toString(36);
+    served.new = null;
+    const mine = (/** @type {any} */ v) => !!v && v === served.new && String(v).includes('-' + tag);
+    await pg.evaluate(() => { navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); });
+    const t0 = Date.now();
+    let v = await controllerVersion(pg).catch(() => null);
+    while (!mine(v) && Date.now() - t0 < TAKEOVER_MS) { await sleep(400); v = await controllerVersion(pg).catch(() => null); }
+    const h = await heldState(pg);
+    if (!mine(v)) { fail(`${n}: the build published (${served.new}) did not take over within ${TAKEOVER_MS / 1000} s (controlled by ${v})`); return false; }
+    if (!h || h.mark !== 'same document' || !h.took) { fail(`${n}: the held page after the takeover: ${JSON.stringify(h)} (want the same document with the takeover flag)`); return false; }
+    return true;
+  };
+
+  const typed = await browser.newPage();
+  await typed.setViewport({ width: 412, height: 915 });
+  await keepMatthewBack(typed);
+  await typed.evaluateOnNewDocument(() => { document.addEventListener('keydown', () => { /** @type {any} */ (window).__e2eLastKey = Date.now(); }, true); });
+  const LETTER = BASE + '?p=' + encodeURIComponent('letter:christmas:3');
+  await typed.goto(LETTER, { waitUntil: 'load' });
+  await typed.waitForFunction(() => document.querySelectorAll('[data-hl-key]').length > 3, { timeout: 30000 });
+  await sleep(9000);   // past the page's own loading of the other corpora
+  const sel7 = await typed.evaluate(() => {
+    const el = [...document.querySelectorAll('[data-hl-key]')].find((x) => !x.closest('[inert]') && (x.textContent || '').trim().length > 30);
+    if (!el) return null;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let t = w.nextNode(); while (t && t.nodeValue.trim().length < 20) t = w.nextNode();
+    if (!t) return null;
+    el.scrollIntoView({ block: 'center' });
+    const r = document.createRange(); const a = t.nodeValue.search(/\S/);
+    r.setStart(t, a); r.setEnd(t, a + 20);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    return el.getAttribute('data-hl-key');
+  });
+  let gid7 = null;
+  if (sel7 && await tapWait(typed, /.*/, '.sel-toolbar .sel-color-btn')) {
+    gid7 = await typed.evaluate((key) => {
+      const host = [...document.querySelectorAll('[data-hl-key]')].find((x) => x.getAttribute('data-hl-key') === key && !x.closest('[inert]'));
+      const m = host && host.querySelector('[data-group-id]');
+      return m ? m.getAttribute('data-group-id') : null;
+    }, sel7);
+  }
+  const WORDS_A = 'Typed before the update came, ';
+  const WORDS_B = 'and these last words just before the ask qz7.';
+  let opened7 = false;
+  if (gid7 && await selectGroup(typed, gid7)) {
+    await sleep(500);
+    if (await tapWait(typed, /^Note$/, '.sel-toolbar button')) opened7 = !!(await typed.waitForSelector('textarea', { timeout: 8000 }).catch(() => null));
+  }
+  if (!opened7) fail(`7 the bench never got a note open by hand (passage ${sel7}, group ${gid7})`);
+  else {
+    await typed.type('textarea', WORDS_A);
+    await typed.evaluate(() => { /** @type {any} */ (window).__e2eMark = 'same document'; });
+    const had7 = await typed.evaluate(() => [...document.querySelectorAll('script[src]')].some((x) => /bundle-a-matthew/.test(x.getAttribute('src') || '')));
+    if (had7) fail('7 the bench did not keep the Matthew corpus from loading: nothing lazy is left to ask for');
+    else if (await takeOverHeld(typed, 'typed', '7')) {
+      const nav7 = typed.waitForNavigation({ waitUntil: 'load', timeout: 20000 }).then(() => true, () => false);
+      await typed.type('textarea', WORDS_B);
+      const asked = await typed.evaluate(() => {
+        const w = /** @type {any} */ (window);
+        const gap = Date.now() - (w.__e2eLastKey || 0);
+        w.__e2eAskNow = true;
+        if (typeof w.__loadMatthewCorpus !== 'function') return 'no loader';
+        const v = (document.querySelector('textarea') || {}).value;
+        w.__loadMatthewCorpus().catch(() => {});
+        return JSON.stringify({ gap, v });
+      }).catch(() => 'reloading');
+      if (asked === 'no loader') fail('7 index.html no longer has window.__loadMatthewCorpus');
+      else if (!(await nav7)) fail('7 the page holding a typed note asked for a lazy corpus after the takeover and did not reload within 20 s');
+      else {
+        if (asked !== 'reloading') {
+          const a = JSON.parse(asked);
+          if (a.v !== WORDS_A + WORDS_B) fail(`7 the editor held ${JSON.stringify(a.v)} at the ask, want every word typed`);
+          if (!(a.gap >= 0 && a.gap < 700)) fail(`7 the ask came ${a.gap} ms after the last key: past note-draft's 700 ms beat, so the arm no longer tests the pagehide flush`);
+          else note(`7 the lazy ask came ${a.gap} ms after the last key`);
+        }
+        await typed.waitForFunction((g) => [...document.querySelectorAll('[data-group-id]')].some((x) => x.getAttribute('data-group-id') === g && !x.closest('[inert]')), { timeout: 30000 }, gid7).catch(() => null);
+        await sleep(1500);
+        // The reader opens the note again the way a reader does: a tap on its marked words.
+        const tapMark = (g) => typed.evaluate((gg) => {
+          const m = [...document.querySelectorAll('[data-group-id]')].find((x) => x.getAttribute('data-group-id') === gg && !x.closest('[inert]'));
+          if (!m) return false;
+          m.scrollIntoView({ block: 'center' });
+          const r = m.getBoundingClientRect(); const o = { bubbles: true, cancelable: true, clientX: r.left + 3, clientY: r.top + r.height / 2, pointerId: 1, isPrimary: true };
+          m.dispatchEvent(new PointerEvent('pointerdown', o)); m.dispatchEvent(new PointerEvent('pointerup', o)); m.click();
+          return true;
+        }, g);
+        const sheetText = () => typed.evaluate(() => { const t = document.querySelector('.note-sheet textarea.note-sheet-textarea'); return t ? t.value : null; });
+        const shown = await typed.evaluate(() => (document.querySelector('.note-sheet') ? 'sheet open at load' : ''));
+        if (!shown) await tapMark(gid7);
+        let back = null;
+        for (let i = 0; i < 20 && back === null; i++) { await sleep(250); back = await sheetText(); }
+        const how = shown || (back !== null ? 'tap on the mark' : 'nothing opened on a tap: ' + (await typed.evaluate(() => [...document.querySelectorAll('[role=dialog]')].map((d) => d.className).join(' | '))));
+        note(`7 reopened by ${how}; NoteStore: ${JSON.stringify(await typed.evaluate((g) => { const n = /** @type {any} */ (window).NoteStore && /** @type {any} */ (window).NoteStore.get(g); return n ? { body: n.body, updated: n.updated } : null; }, gid7))}`);
+        if (back !== WORDS_A + WORDS_B) fail(`7 after the reload the note opened with ${JSON.stringify(back)}, want ${JSON.stringify(WORDS_A + WORDS_B)} (draft: ${await typed.evaluate(() => localStorage.getItem('vot-note-draft')).catch(() => '?')})`);
+        else note(`7 a note typed by hand, a lazy ask straight after the last key: reloaded, and the note opens with every word (${back.length} chars)`);
+      }
+    }
+  }
+  await typed.close();
+
+  // ── 8 A JOURNAL ENTRY BEING TYPED WHEN THE UPDATE TAKES OVER ──
+  // The journal editor holds only the late-load remount (remountOnly): it saves as it goes, so the takeover reloads
+  // the page at once, mid-word. The bench types one character at a time and reads each back, so it knows every
+  // character the page had before it went; after the reload the entry must hold all of them (and at most the one
+  // key in flight), in the store or in the draft the editor recovers from.
+  const jr = await browser.newPage();
+  await jr.setViewport({ width: 412, height: 915 });
+  await jr.goto(BASE, { waitUntil: 'load' });
+  await appUp(jr);
+  await sleep(2000);
+  for (const re of [/Continue/, /Begin Reading/, /^Maybe later$/]) { if (await tapIn(jr, re)) await sleep(800); }
+  // a reading view hides the tab bar: its Home button first (lesson: a walk that only taps the bar is trapped there)
+  if (!(await jr.evaluate(() => !!document.querySelector('.tabbar-tab')))) { await tapIn(jr, /^Home$/, 'button[title="Home"], button[aria-label="Home"]'); await sleep(1200); }
+  await tapIn(jr, /^Maybe later$/);
+  let opened8 = (await tapWait(jr, /^Library$/, '.tabbar-tab, button')) && (await tapWait(jr, /^Journal/, '.lib-row, button, [role=button]')) && (await tapWait(jr, /New entry|Write your first entry/, 'button'));
+  if (opened8) opened8 = !!(await jr.waitForSelector('textarea.jrn-block-textarea', { timeout: 8000 }).catch(() => null));
+  if (!opened8) fail('8 the bench never got a new journal entry open by hand (Library > Journal > New entry); buttons: ' + (await jr.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => (b.textContent || b.getAttribute('aria-label') || b.title || '').trim().slice(0, 24)).join(' | '))).slice(0, 600));
+  else {
+    const J = 'A journal line written as the update arrives, every letter of it kept qz8 ';
+    await jr.type('textarea.jrn-block-textarea', J.slice(0, 20));
+    await sleep(1500);   // the entry exists in the store (the debounced save)
+    await jr.evaluate(() => { /** @type {any} */ (window).__e2eMark = 'same document'; });
+    const nav8 = jr.waitForNavigation({ waitUntil: 'load', timeout: TAKEOVER_MS }).then(() => true, () => false);
+    swWaits = false;
+    swBump = 'jrnl' + Date.now().toString(36);
+    served.new = null;
+    const ask8 = () => jr.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => (r ? r.update().then(() => 'asked', (e) => 'update threw ' + e) : 'no registration'), (e) => 'getRegistration threw ' + e)).catch((e) => 'page gone ' + e);
+    let asked8 = await ask8();
+    let lastAsk = Date.now();
+    let confirmed = J.slice(0, 20); let next = '';
+    let gone = false;
+    const tj = Date.now();
+    for (let i = 20; !gone && Date.now() - tj < TAKEOVER_MS; i++) {
+      next = J[i % J.length];
+      try {
+        await jr.keyboard.type(next);
+        const v = await jr.evaluate(() => { const t = document.querySelector('textarea.jrn-block-textarea'); return t ? t.value : null; });
+        if (v === null) gone = true; else confirmed = v;
+      } catch (_e) { gone = true; }
+      await sleep(15);
+      if (!gone && !served.new && Date.now() - lastAsk > 5000) { asked8 = await ask8(); lastAsk = Date.now(); }
+    }
+    if (!(await nav8)) fail(`8 the build published (${served.new}) did not take over a page with a journal entry being typed within ${TAKEOVER_MS / 1000} s (last update ask: ${asked8}; typed ${confirmed.length} chars, page gone=${gone})`);
+    else {
+      // the reload may come back on the journal editor itself, a screen with little text: wait for the store, not words
+      await jr.waitForFunction(() => { const W = /** @type {any} */ (window); return !!W.JournalStore && typeof W.holdUpdateReload === 'function'; }, { timeout: 30000 });
+      await sleep(2500);
+      const got = await jr.evaluate(async () => {
+        const W = /** @type {any} */ (window);
+        if (W.JournalStore && W.JournalStore.whenReady) await W.JournalStore.whenReady();
+        const texts = (W.JournalStore ? W.JournalStore.all() : []).map((e) => (e.blocks || []).map((b) => b.text || '').join('\n'));
+        let drafts = [];
+        try { const o = JSON.parse(localStorage.getItem('vot-journal-draft') || 'null'); drafts = o && o.drafts ? Object.values(o.drafts).map((d) => (d.blocks || []).map((b) => b.text || '').join('\n')) : []; } catch (_e) { /* none */ }
+        return { texts, drafts };
+      });
+      const ok = (t) => t === confirmed || t === confirmed + next;
+      const where = got.texts.some(ok) ? 'the store' : got.drafts.some(ok) ? 'the draft' : null;
+      if (!where) fail(`8 the page had ${JSON.stringify(confirmed)} (${confirmed.length} chars) when the update reloaded it; after: store ${JSON.stringify(got.texts)}, drafts ${JSON.stringify(got.drafts)}`);
+      else {
+        // and the reader sees them: on the editor the reload came back to, or by opening the entry again (Library >
+        // Journal > the entry, Edit if it opens to read)
+        const edText = () => jr.evaluate(() => [...document.querySelectorAll('textarea.jrn-block-textarea')].map((t) => t.value).join(String.fromCharCode(10)));
+        let onScreen = await edText(); let how8 = 'the editor the reload came back to';
+        if (!ok(onScreen)) {
+          how8 = 'Library > Journal > the entry';
+          if (!(await jr.evaluate(() => !!document.querySelector('.tabbar-tab')))) { await tapIn(jr, /^Home$/, 'button[title="Home"], button[aria-label="Home"]'); await sleep(1200); }
+          if (await tapWait(jr, /^Library$/, '.tabbar-tab, button')) await tapWait(jr, /^Journal/, '.lib-row, button, [role=button]');
+          await tapWait(jr, /.*/, '.jrn-card-open');
+          await sleep(800);
+          onScreen = await edText();
+          if (!ok(onScreen) && await tapWait(jr, /^Edit$/, 'button')) { how8 += ' > Edit'; await sleep(800); onScreen = await edText(); }
+        }
+        if (!ok(onScreen)) fail(`8 the words are in ${where} but the reader opening the entry (${how8}) sees ${JSON.stringify(onScreen)}, want ${JSON.stringify(confirmed)}`);
+        else note(`8 a journal entry typed through the takeover (update ask: ${asked8}): ${confirmed.length} chars on the page when it went, all back from ${where}, shown by ${how8}`);
+      }
+    }
+  }
+  await jr.close();
 } catch (e) {
   fail('walk: ' + failureReport(e, 'e2e-update-pushes'));
 } finally {
