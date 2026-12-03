@@ -258,7 +258,12 @@ describe('BookmarksScreen — the orders are what they say (fix list #17)', () =
 describe('BookmarksScreen — Back says where it goes (lw-check-7)', () => {
   it('names the place it returns to', () => {
     globalThis.BookmarkStore = { ...globalThis.BookmarkStore, all: () => [] };
-    const r = render(<BookmarksScreen onBack={() => {}} backLabel="Library" onHome={() => {}} onSearch={() => {}} onHistory={() => {}} theme="dark" onThemeChange={() => {}} />);
-    expect(r.getByRole('button', { name: 'Back to Library' })).toBeTruthy();
+    let utility = null;   // ScreenLayout is a stub here: read what the screen hands its bar (utilityNav says "Back to X")
+    const stub = globalThis.ScreenLayout;
+    globalThis.ScreenLayout = (p) => { utility = p.utility; return stub(p); };
+    try {
+      render(<BookmarksScreen onBack={() => {}} backLabel="Library" onHome={() => {}} onSearch={() => {}} onHistory={() => {}} theme="dark" onThemeChange={() => {}} />);
+    } finally { globalThis.ScreenLayout = stub; }
+    expect(utility && utility.backLabel).toBe('Library');
   });
 });
