@@ -71,9 +71,11 @@ function _micDeniedText() {
 
 /**
  * @param {{ onSave?: (info: { mediaId: string, duration: number, samples: number[] | null }) => void,
- *   onClose?: () => void, draftFor?: string }} props  draftFor: the entry the take is recorded in (lw-data-13)
+ *   onClose?: () => void, draftFor?: string, returnFocus?: () => (HTMLElement | null | undefined) }} props
+ *   draftFor: the entry the take is recorded in (lw-data-13). returnFocus: where focus goes as the sheet closes
+ *   (the editor's Voice button, drawn again as the sheet goes; lw-check-7).
  */
-export function JournalRecordingSheet({ onSave, onClose, draftFor }) {
+export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }) {
   var useState = React.useState;
   var useEffect = React.useEffect;
   var useRef = React.useRef;
@@ -133,7 +135,36 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor }) {
   // ds2: a take lives in memory until it is saved, so an app update waits while the sheet is open.
   useUpdateHold(true, 'recording');
   // [13] focus trap — Tab stays inside the sheet (mounted = open).
-  const trapRef = useFocusTrap(true);
+  const trapRef = useFocusTrap(true, { returnFocus: returnFocus });
+  // lw-check-7 (TalkBack): the stages are swapped whole, so the control holding focus goes with its stage and
+  // focus fell to <body> ("Webview") as a take started and as Finish or the 5-minute stop opened Review. A new
+  // stage gives focus to its main control whenever focus is no longer inside the sheet.
+  // What the stop is said as (an always-mounted live region, so the words are announced as they arrive):
+  // Review has no status of its own, and the 5-minute stop otherwise opened it in silence.
+  var _stopSaid = useState('');
+  var stopSaid = _stopSaid[0];
+  var setStopSaid = _stopSaid[1];
+  var capHitRef = useRef(false);
+  var prevStageRef = useRef(stage);
+  useEffect(function() {
+    var prev = prevStageRef.current;
+    prevStageRef.current = stage;
+    // The take ended (Finish, the 5-minute stop, or a stop from outside the sheet): say so as Review opens.
+    if (stage === 'preview' && (prev === 'recording' || prev === 'paused')) {
+      setStopSaid(capHitRef.current
+        ? 'Stopped at ' + Math.round(MAX_RECORDING_SECONDS / 60) + ' minutes. Review your recording.'
+        : 'Recording stopped. Review your recording.');
+    }
+    var root = trapRef.current;
+    if (!root) return;
+    var cur = document.activeElement;
+    if (cur && cur !== document.body && root.contains(cur)) return;
+    var el = stage === 'preview' ? root.querySelector('.jrn-rec-pp')
+      : (stage === 'recording' || stage === 'paused') ? root.querySelector('.jrn-rec-pause-btn')
+        : root.querySelector('button');
+    if (el) { try { /** @type {HTMLElement} */ (el).focus({ preventScroll: true }); } catch (_e) { /* best-effort */ } }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- trapRef/refs are identity-stable and setStopSaid is a useState setter; only a stage change acts.
+  }, [stage]);
 
   // Refs the component owns for UI display + IDB save. The bridge owns the
   // recorder + MediaStream + AudioContext + AnalyserNode; nothing about
@@ -653,6 +684,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor }) {
       setSeconds(s);
       if (s >= MAX_RECORDING_SECONDS) {
         previewDurationRef.current = s;
+        capHitRef.current = true;
         stopRecording();
       }
     }, 200);
@@ -1053,7 +1085,10 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor }) {
         <div className="note-sheet-header">
           <span className="note-sheet-title" id="journal-recording-title" style={{ flex: 1 }}>{stage === 'preview' ? 'Review voice note' : 'Record a voice note'}</span>
         </div>
-        {renderContent()}
+        {/* Keyed by stage (paused is the recording stage): React reused the take's Pause button as Review's
+            Save, so focus sat on Save with nothing said. Each stage draws its own controls. */}
+        <React.Fragment key={stage === 'paused' ? 'recording' : stage}>{renderContent()}</React.Fragment>
+        <div className="sr-only" role="status">{stage === 'preview' ? stopSaid : ''}</div>
       </div>
     </div>
   );
