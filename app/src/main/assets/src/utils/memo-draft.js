@@ -20,8 +20,25 @@
    tries again. Nothing here leaves the device.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/** How often the take so far is written down while recording. */
+/** How often the take so far is written down while it is small. */
 export const MEMO_DRAFT_EVERY_MS = 4000;
+
+/**
+ * The wait before the next timed write, by the size of the take so far (lw-data-13b). Each write
+ * rewrites the whole take: measured 12-03 in Chrome, Opus records at 126 kbps (~0.95 MB a minute),
+ * and a re-put of a 60-minute take (57 MB) took ~1 s plus ~0.8 s to build its snapshot. Every 4 s
+ * that is ~25 GB written over the hour; these steps make it ~2 GB and keep each write a few
+ * percent of its wait. A kill loses at most one step; hide, pagehide, pause and the lazy-reload
+ * flush write at once whatever the size.
+ * @param {number} bytes
+ * @returns {number}
+ */
+export function draftEveryMs(bytes) {
+  if (bytes < 1e6) return MEMO_DRAFT_EVERY_MS;     // under ~1 min
+  if (bytes < 10e6) return 15000;                  // under ~10 min: ~0.2 s per write
+  if (bytes < 30e6) return 30000;                  // under ~30 min
+  return 60000;
+}
 
 /**
  * @typedef {{ blob: Blob, durMs: number, mime: string }} MemoSnapshot
@@ -38,11 +55,12 @@ export const MEMO_DRAFT_EVERY_MS = 4000;
  */
 export function createMemoDraft(opts) {
   const store = opts.store;
-  const everyMs = opts.everyMs || MEMO_DRAFT_EVERY_MS;
+  const fixedMs = opts.everyMs || 0;   // a caller's fixed beat; else draftEveryMs by size
   /** @type {string | null} */
   let id = null;
   let created = 0;
   let lastSize = 0;
+  let seenSize = 0;     // the take's size at the last look: the timer's step (a failed write still backs off)
   let timer = /** @type {any} */ (0);
   let running = false;
   let gone = false;
@@ -61,7 +79,9 @@ export function createMemoDraft(opts) {
     /** @type {MemoSnapshot | null} */
     let snap = null;
     try { snap = opts.snapshot(); } catch (_e) { snap = null; }
-    if (!snap || !snap.blob || !snap.blob.size || snap.blob.size === lastSize) return chain;
+    if (!snap || !snap.blob || !snap.blob.size) return chain;
+    seenSize = snap.blob.size;
+    if (snap.blob.size === lastSize) return chain;
     lastSize = snap.blob.size;
     const s = snap;
     pending++;
@@ -88,12 +108,22 @@ export function createMemoDraft(opts) {
     return chain;
   }
 
+  function arm() {
+    timer = setTimeout(tick, fixedMs || draftEveryMs(seenSize));
+  }
+  function tick() {
+    timer = 0;
+    if (!running || gone) return;
+    flush();
+    arm();
+  }
+
   return {
-    /** Begin writing down: on a timer, when the page is hidden or left, and before a lazy-ask reload. */
+    /** Begin writing down: on a timer (backing off as the take grows), when the page is hidden or left, and before a lazy-ask reload. */
     start() {
       if (running || gone) return;
       running = true;
-      timer = setInterval(flush, everyMs);
+      arm();
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onHide);
       if (typeof window !== 'undefined') window.addEventListener('pagehide', onLeave);
       const reg = /** @type {any} */ (globalThis).beforeLazyReload;
@@ -107,7 +137,7 @@ export function createMemoDraft(opts) {
      */
     stop() {
       running = false;
-      if (timer) { clearInterval(timer); timer = 0; }
+      if (timer) { clearTimeout(timer); timer = 0; }
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onHide);
       if (typeof window !== 'undefined') window.removeEventListener('pagehide', onLeave);
       if (unregister) { try { unregister(); } catch (_e) { /* best-effort */ } unregister = null; }
