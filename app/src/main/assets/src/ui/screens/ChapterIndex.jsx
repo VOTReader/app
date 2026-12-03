@@ -16,7 +16,7 @@ import { countOf } from '../../utils/download-tree.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
-import { ListGroup, ListRow, NextCard, readMark } from '../components/UiParts.jsx';
+import { HeroTitle, ListGroup, ListRow, NextCard, readMark } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { studyNextStep } from '../../utils/study-titles.js';
@@ -98,7 +98,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
       <div className="sty" ref={pageRef}>
         <header className="sty-hero">
           <div className="root-eyebrow">{eyebrow || 'The Holy Bible'}</div>
-          <h1>{book.title}</h1>
+          <HeroTitle>{book.title}</HeroTitle>
           <p>{book.subtitle ? book.subtitle + ' · ' : ''}{countOf(chapters.length, 'chapter')}</p>
           {/* The recorded edition (null = Settings 'Off'): the book from its first chapter, auto-advance carrying
               on; a book the edition's manifest does not carry hides it. */}

@@ -15,6 +15,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
+import { measureFitScale } from '../../utils/fit-words.js';
 
 const cx = (...parts) => parts.filter(Boolean).join(' ');
 
@@ -309,6 +310,37 @@ export function NextCard({ step, title, meta, done = 0, total = 0, onClick }) {
       {done > 0 && total > 0 ? <span className="ui-progress" aria-hidden="true"><span style={{ width: Math.round((100 * done) / total) + '%' }} /></span> : null}
     </button>
   );
+}
+
+/**
+ * A contents page's hero heading (.sty-hero h1) that shrinks to fit its widest word, whole (lw-ui-15): at 300 % in
+ * Android's serif 'Volumes' and 'Matthew' were wider than a 411 px phone and broke mid-word. The scale lands in
+ * --hero-fit (app.css multiplies --ts-display by it) and is 1 wherever the word fits, so 100 % is untouched. It is
+ * measured again when the heading's box changes size (a text-size or width change) and once the fonts are ready.
+ * @param {{ children: any }} props
+ */
+export function HeroTitle({ children }) {
+  const ref = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let fit = parseFloat(el.style.getPropertyValue('--hero-fit')) || 1, raf = 0, live = true;
+    const run = () => {
+      raf = 0;
+      if (!live || !el.isConnected) return;
+      const next = measureFitScale(el, fit);
+      // a step under half a percent is glyph rounding, not a change: skipping it keeps a resize from creeping
+      if (next === fit || (next !== 1 && Math.abs(next - fit) < 0.005)) return;
+      fit = next;
+      if (next === 1) el.style.removeProperty('--hero-fit'); else el.style.setProperty('--hero-fit', String(next));
+    };
+    run();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(run); }) : null;
+    if (ro) ro.observe(el);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run, () => {});
+    return () => { live = false; if (ro) ro.disconnect(); if (raf) cancelAnimationFrame(raf); };
+  }, [children]);
+  return <h1 ref={ref}>{children}</h1>;
 }
 
 /** A read item's one row mark (rule 12): the round tick, whatever the count. How many times it has been read

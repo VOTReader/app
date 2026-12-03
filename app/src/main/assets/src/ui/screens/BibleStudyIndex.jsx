@@ -7,7 +7,7 @@
    says where to go next, and one grouped list as The Scriptures of Truth
    has. A part is a row that opens its sections under it. */
 
-import { ListGroup, ListRow, NextCard, UiButton, readMark as readMarkOf } from '../components/UiParts.jsx';
+import { HeroTitle, ListGroup, ListRow, NextCard, UiButton, readMark as readMarkOf } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
@@ -123,7 +123,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       <div className="sty">
         <header className="sty-hero">
           <div className="root-eyebrow">{/* intuit-fix #65: plain words, no slash */}{extensive ? 'An extensive study of the Bible and the Letters' : 'A study of the Bible and the Letters'}</div>
-          <h1>{head}</h1>
+          <HeroTitle>{head}</HeroTitle>
           {tail ? <p>{tail}</p> : null}
         </header>
         {nextCard()}

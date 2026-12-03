@@ -43,7 +43,7 @@ describe('Scriptures in Android\'s serif (lw-ui-14)', () => {
   });
 
   it('the index is a size container, and the Groups list is marked so it can take its own width', () => {
-    expect(RAW).toMatch(/(^|[{}])\s*\.rd-bindex\s*\{[^}]*container:\s*vot-bindex\s*\/\s*inline-size/);
+    expect(RAW).toMatch(/(^|[{}])\s*\.rd-bindex\s*\{[^}]*container:\s*vot-bindex(\s+[\w-]+)*\s*\/\s*inline-size/);
     expect(JSX).toMatch(/rd-bindex\$\{allBooks \? '' : ' is-groups'\}/);
   });
 
@@ -75,11 +75,13 @@ describe('Scriptures in Android\'s serif (lw-ui-14)', () => {
 describe('lw-ui-14c: the Tabs sheet card keeps its title whole (lw-engine-13 F1, F5)', () => {
   // A two-column card grid leaves a card's title about 124 px beside the close button: "The Seventh Day" lost 34 px at
   // 360 px and 54 at 320 at 100 % in a Pixel's serif, and "Volume Two" clipped from 165 %. Two lines, never mid-word.
-  it('title takes up to two lines, subtitle up to two, neither breaks inside a word', () => {
-    for (const sel of ['.tab-card-title', '.tab-card-subtitle']) {
+  // lw-ui-15: at 320 px the title has ~84 px and 'The Seventh' no longer fits one line, so 'The / Seventh / Day' needs
+  // three (it ended '... Seventh…' at two): the title takes up to three lines.
+  it('title takes up to three lines, subtitle up to two, neither breaks inside a word', () => {
+    for (const [sel, n] of [['.tab-card-title', 3], ['.tab-card-subtitle', 2]]) {
       const r = rule(sel);
       expect(r).not.toMatch(/white-space:\s*nowrap/);
-      expect(r).toMatch(/-webkit-line-clamp:\s*2/);
+      expect(r).toMatch(new RegExp('-webkit-line-clamp:\\s*' + n + ';'));
       expect(r).toMatch(/overflow-wrap:\s*normal/);
     }
     // the close button draws 36 px and keeps a 44 px press; no gap beside it
@@ -116,5 +118,23 @@ describe('lw-ui-14d: what a Pixel draws at 320 px below the large-text class (lw
     expect(q).toBeTruthy();
     expect(q[1]).toMatch(/\.ui-row-title, \.ui-row-meta\s*\{[^}]*white-space:\s*normal/);
     expect(q[1]).toMatch(/\.ui-row-meta:has\(> \.ui-meta-cut\)\s*\{[^}]*display:\s*block/);
+  });
+});
+
+describe('lw-ui-15: a row title breaks only when its word is wider than the whole row (lw-engine-12 #8, 300 %)', () => {
+  // At 411/427 px / 300 % in Noto Serif, 'SoundCloud' (321 px) broke in a 291 px title beside its icon chip and chevron
+  // while the row's line was 359. Under 9.5 rem of contents page, letter-end group, Library group or Scriptures index
+  // the chip and the go-to chevron step aside; 320 px at 180 % is 10.3 rem, so no ledgered stop moves.
+  it('the four places are named vot-rows containers (the Scriptures index keeps its own name too)', () => {
+    expect(rule('.sty, :is(.related-section, .library-root) .ui-group')).toMatch(/container:\s*vot-rows\s*\/\s*inline-size/);
+    expect(RAW).toMatch(/(^|[{}])\s*\.rd-bindex\s*\{[^}]*container:\s*vot-bindex vot-rows\s*\/\s*inline-size/);
+  });
+  it('under 9.5 rem the decorative chip and the chevron go, an expander and a Play lead stay', () => {
+    const body = block(/@container\s+vot-rows\s*\(max-width:\s*9\.5rem\)\s*\{/);
+    expect(body).toMatch(/:is\(\.ui-row, \.ui-row-main\) > span\.ui-row-lead\[aria-hidden="true"\]\s*\{\s*display:\s*none/);
+    expect(body).toMatch(/\.ui-row-chev:not\(\.is-expander\)\s*\{\s*display:\s*none/);
+    expect(body).toMatch(/column-gap:\s*0/);
+    // never an unnamed query for this: it would match any row's nearest container
+    expect(RAW).not.toMatch(/@container\s*\(max-width:\s*9\.5rem\)/);
   });
 });

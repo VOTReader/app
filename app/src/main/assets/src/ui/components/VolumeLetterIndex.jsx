@@ -14,7 +14,7 @@
 
 import { AudioSectionChips } from './AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from './ReadingMinChip.jsx';
-import { ListGroup, ListRow, NextCard, UiButton, readMark } from './UiParts.jsx';
+import { HeroTitle, ListGroup, ListRow, NextCard, UiButton, readMark } from './UiParts.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { letterDate } from '../../utils/dates.js';
 import { studyNextStep } from '../../utils/study-titles.js';
@@ -67,7 +67,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
     <div className="sty" ref={pageRef}>
       <header className="sty-hero">
         <div className="root-eyebrow">{eyebrow || 'The Volumes of Truth'}</div>
-        <h1>{volumeTitle}</h1>
+        <HeroTitle>{volumeTitle}</HeroTitle>
         {sub ? <p>{sub}</p> : null}
       </header>
       {next ? (

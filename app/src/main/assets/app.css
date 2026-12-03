@@ -4453,7 +4453,7 @@
        set in three levels (label, name, the rest under it), so rows and names wrap instead of cutting off. ── */
     .sty { width: 100%; max-width: 560px; margin: 0 auto; padding: 0 var(--gutter) var(--sp-8); box-sizing: border-box; }
     .sty-hero { padding: var(--sp-3) 0 var(--sp-1); text-align: center; }
-    .sty-hero h1 { margin: var(--sp-2) 0 0; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-display); font-weight: 600; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
+    .sty-hero h1 { margin: var(--sp-2) 0 0; color: var(--text-1); font-family: var(--font-serif); font-size: calc(var(--ts-display) * var(--hero-fit, 1)); font-weight: 600; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
     .sty-hero p { margin: var(--sp-2) 0 0; color: var(--text-2); font-family: var(--font-serif); font-size: var(--fs-15); font-style: italic; line-height: 1.45; text-wrap: balance; }
     .sty-next { display: block; width: 100%; margin-top: var(--sp-5); color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .sty-next-main { display: flex; align-items: center; gap: var(--sp-3); }
@@ -4463,6 +4463,25 @@
     .sty-sub { display: block; margin-top: 1px; color: var(--text-2); font-size: var(--fs-15); font-weight: 400; font-style: italic; }
     .sty-row[aria-current=true] { box-shadow: inset 3px 0 0 var(--accent); }
     .sty-row.is-locked { opacity: 0.45; }   /* a collection that loaded empty: dimmed, no button (VolumesHome) */
+    /* lw-ui-15 (lw-engine-12 #8; hub 12-03: a row title breaks only when the word is wider than its line): at 300 % on the
+       Pixel's 411/427 px a row title beside its icon chip and chevron broke a word that fits the row whole ('SoundCloud'
+       321 px in a 291 px title, the row's line 359; 'Abomination' 349 in 333). Where a contents page (.sty) or a letter's
+       end groups, the Library or the Scriptures index (.rd-bindex, named there) hold under 9.5 of the reader's rem (the root font-size carries --font-scale: 411/427 px from about 270 %,
+       360 px from 230 %, 320 px from 195 %; never at 100 % and never at 180 % on a 320 px phone or wider), the title takes
+       the row's whole line: the decorative icon chip and the go-to chevron step aside (the row is still one button; an
+       expander's arrow, a mark, a value, a menu and a Play button stay). Named: an unnamed query would match any row's
+       nearest container. On the groups, not .related-section: a group is already a block formatting context
+       (overflow:hidden), so containing it moves no margin. */
+    .sty, :is(.related-section, .library-root) .ui-group { container: vot-rows / inline-size; }
+    @container vot-rows (max-width: 9.5rem) {
+      :is(.ui-row, .ui-row-main) > span.ui-row-lead[aria-hidden="true"] { display: none; }
+      .ui-row-chev:not(.is-expander) { display: none; }
+      .ui-row:has(> span.ui-row-lead[aria-hidden="true"], > .ui-row-main > span.ui-row-lead[aria-hidden="true"]) { padding-left: var(--card-pad); }
+      :is(.root-row, .ui-row) + .ui-row::before { left: var(--card-pad); }
+      /* a large-text grid row (lead | text | chev over its value) keeps no gutters for the parts that stepped aside */
+      .vot-large-text :is(.root-row, .ui-row):has(> :is(.plan-find-meta, .ui-row-value, .root-row-count)) { column-gap: 0; }
+      .vot-large-text .ui-row > .ui-row-chev.is-expander { margin-left: 14px; }
+    }
     .sty-bm { margin-right: 6px; color: var(--accent); vertical-align: -2px; }   /* a chapter holding a bookmark (ChapterIndex) */
     .sty > .rd-book-strip { margin: var(--sp-4) 0 0; }
     .sty-note { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-6) 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); text-align: center; }
@@ -4724,7 +4743,7 @@
     .tab-card .tab-card-open:focus-visible { outline-offset:-2px; border-radius:var(--r-card); }
     .tab-card-body { position:relative; z-index:2; display:flex; align-items:center; gap:0; min-height:58px; padding:var(--sp-2) 0 var(--sp-2) var(--sp-3); pointer-events:none; }
     .tab-card-text { flex:1; min-width:0; }
-    .tab-card-title { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-control); font-weight:600; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:normal; }   /* lw-ui-14c: ~124 px beside the close button cut 'The Seventh Day' at 360 px / 100 % in a Pixel's serif; two lines, then the ellipsis */
+    .tab-card-title { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-control); font-weight:600; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:normal; }   /* lw-ui-14c: ~124 px beside the close button cut 'The Seventh Day' at 360 px / 100 % in a Pixel's serif, so it wraps. lw-ui-15: at 320 px the title has ~84 px and 'The Seventh' (~95 px of Noto Serif Bold) no longer fits one line, so 'The / Seventh / Day' needs three: three lines, then the ellipsis (a short title never ends in one) */
     .tab-card-subtitle { margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:normal; }
     .tab-card-pin { width:12px; height:12px; vertical-align:-1px; margin-right:var(--sp-1); color:var(--accent); }
     .tab-card-progress { height:2px; margin-top:6px; overflow:hidden; border-radius:1px; background:var(--hairline); }
@@ -6875,7 +6894,7 @@
        book list ("Song of Solomon", "8 chapters") 17.7 rem; Windows' Times 21.6 / 16.6. The thresholds keep 360 px
        (20 rem) and 320 px (17.5 rem) at 100 % as they were in Windows' face; above them a count may still wrap beside
        its name to two lines, as before. */
-    .rd-bindex { container: vot-bindex / inline-size; }
+    .rd-bindex { container: vot-bindex vot-rows / inline-size; }   /* vot-rows: lw-ui-15's whole-line row titles */
     @container vot-bindex (max-width: 17.25rem) {
       :where(:root:not(.vot-large-text)) .rd-bindex .ui-row:has(> .ui-row-value) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text chev" "val chev"; column-gap: 14px; row-gap: 2px; }
       :where(:root:not(.vot-large-text)) .rd-bindex .ui-row > .ui-row-text { grid-area: text; }

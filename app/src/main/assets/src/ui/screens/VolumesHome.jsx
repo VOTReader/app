@@ -9,7 +9,7 @@
    tiles under an ornament, all one weight. */
 
 import { GARDEN_TOTAL } from '../../utils/garden.js';
-import { ListGroup, ListRow } from '../components/UiParts.jsx';
+import { HeroTitle, ListGroup, ListRow } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { VOLUME_YEARS } from '../../utils/volume-facts.js';
@@ -65,7 +65,7 @@ export function VolumesHome({ onSelect, onBack, onSearch }) {
       <div className="sty">
         <header className="sty-hero">
           <div className="root-eyebrow">Prophetic Letters</div>
-          <h1>The Volumes of Truth</h1>
+          <HeroTitle>The Volumes of Truth</HeroTitle>
           <p>Letters from The Lord, Our God and Savior</p>
         </header>
         <ListGroup label="The Seven Volumes">{volumes.map(row)}</ListGroup>

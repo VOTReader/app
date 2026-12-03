@@ -10,7 +10,7 @@
    Truth has. A row is the study's name, the rest of its title under it, and
    one line of facts: how big it is and whether it can be read along with. */
 
-import { ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
+import { HeroTitle, ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { coverageCopy } from '../../utils/audio-coverage.js';
@@ -74,7 +74,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
       <div className="sty">
         <header className="sty-hero">
           <div className="root-eyebrow">In-Depth Bible Studies</div>
-          <h1>Studies</h1>
+          <HeroTitle>Studies</HeroTitle>
           {/* intuit-fix #65: plain words, no slashes or "VOT" */}
           <p>Studies of the Bible and the Letters, and the Matthew Study Bible</p>
         </header>
