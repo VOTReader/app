@@ -3242,7 +3242,8 @@
        A row's title and meta wrap; a trailing value drops under the text (lead | text | chev, value under the text);
        a title beside buttons stacks over them; a segmented control, an action-tile row and a two-column tile grid wrap
        instead of squeezing. All under .vot-large-text (1.8 and up), so standard size is untouched. */
-    .vot-large-text :is(.root-row-title, .ui-row-title, .root-row-sub, .ui-row-meta) { white-space: normal; }
+    /* lw-ui-13: a word longer than the line (Deuteronomy at 360 px / 300 %) breaks inside itself rather than being cut to "Deute…". */
+    .vot-large-text :is(.root-row-title, .ui-row-title, .root-row-sub, .ui-row-meta) { white-space: normal; overflow-wrap: break-word; }
     .vot-large-text :is(.root-row, .ui-row):has(> :is(.plan-find-meta, .ui-row-value, .root-row-count)) {
       display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lead text chev" "lead val chev"; column-gap: 14px; row-gap: 2px;
     }
@@ -4554,6 +4555,12 @@
       .vot-large-text .history-year-header { gap:calc(0.9rem / var(--font-scale, 1)); padding-inline:calc(0.3rem / var(--font-scale, 1)); }
       .vot-large-text .history-month-header > .history-head-end { --hh-pad-end:calc(1rem / var(--font-scale, 1)); }
       .vot-large-text .history-week-header > .history-head-end { --hh-pad-end:calc(1.1rem / var(--font-scale, 1)); }
+      /* lw-ui-13: even so, at 320 px / 300 % SEPTEMBER (286 px of Cinzel at 48 px; its tracking is already held to 1 px by
+         the large-text rule on .screen-scroll *) ran 27 px past its header and 7 px off the screen. Here the header's content
+         is the History screen's content box (100cqi, the screen less its 20 px gutters) less 37 px (the 5 px section indent and
+         16 px padding each side), and SEPTEMBER is about 5.8 times its font size plus 9 px of tracking, so the month name takes at most what fits that width, whole: 40 px at 320, 47 at
+         360 (it was 3 px into the padding there), and its full size from about 365 px up. */
+      .vot-large-text .history-month-label { font-size:min(var(--fs-16), calc((100cqi - 46px) / 5.8)); }
     }
     .verse-sup { color:var(--gold); font-size:0.65em; margin-right:0.15em; font-family:'Cinzel',serif; }
     .fn-link { color:var(--gold); text-decoration:underline; }
@@ -6891,6 +6898,10 @@
     .vot-large-text .txtsize-controls { flex-wrap: wrap; padding: 0 12px; }
     .vot-large-text .txtsize-controls .txtsize-slider { flex: 1 1 100%; }
     .vot-large-text .txtsize-preview { margin-left: 12px; margin-right: 12px; }
+    /* lw-ui-13: at 320 px / 300 % "300%" and Reset (which does not shrink) did not fit one line and Reset ran past the card:
+       the row wraps, and Reset keeps the right edge on its own line. */
+    .vot-large-text .ws1-txtsize-foot { flex-wrap: wrap; }
+    .vot-large-text .ws1-txtsize-foot .txtsize-reset { margin-left: auto; }
     .vot-large-text .settings-row-desc { padding-left: 12px; padding-right: 12px; }
     /* visual2-1: the ws1 head is nowrap and a select trigger takes flex 1 1 100%, which squeezed the name column to
        0 px from 180% and drew values over descriptions. At large text the head wraps (a value goes under the name)
