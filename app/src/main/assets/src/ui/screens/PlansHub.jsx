@@ -32,6 +32,7 @@ import { PlanPreview, draftRun } from './PlanPreview.jsx';
 import { PlanPage, PlanSettings } from './PlanPage.jsx';
 import { PlanSchedule, DaySheet } from './PlanSchedule.jsx';
 import { PlanBuilder } from './PlanBuilder.jsx';
+import { pageHeading, focusHeading } from '../../utils/focus-return.js';
 
 const _store = () => { const s = /** @type {any} */ (globalThis).ReadingPlanStore; return s && typeof s.get === 'function' ? s : null; };
 
@@ -152,6 +153,15 @@ export function PlansHub({ readingPlans, isRead, onPlansMoved, onBack, backLabel
     window.__screenBack = fn;
     return () => { if (window.__screenBack === fn) window.__screenBack = null; };
   }, [stack.length, top]);
+  // lw-check-7: the views swap in place (Build your own, a preview, Back), so the tapped control goes with the old
+  // view and focus fell to <body> (TalkBack: "Webview"). After a view change, focus left on nothing goes to the
+  // page's heading; a view that focused something itself keeps it (child effects run first).
+  const firstView = React.useRef(true);
+  React.useEffect(() => {
+    if (firstView.current) { firstView.current = false; return; }
+    const a = document.activeElement;
+    if (!a || a === document.body || !a.isConnected) focusHeading(pageHeading());
+  }, [top, buildStep]);
   const store = _store();
   // 2235: Past plans, finished and stopped, newest first (a stopped plan was hidden for good before).
   const pastOn = (/** @type {any} */ r) => (r.status === 'finished' ? r.finished : r.stopped) || '';
