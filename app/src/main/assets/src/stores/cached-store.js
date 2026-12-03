@@ -499,20 +499,34 @@ export function CachedStore(storageKey, defaultVal, opts) {
    */
   function writeLsShimOwnChanges(value, base) {
     if (!lsShim) return;
+    const prev = lastOwnShim;
+    rememberOwnShim(value);
     /** @type {any} */ let there = null;
     try { there = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (_e) { there = null; }
     if (!there || typeof there !== 'object' || !base) { writeLsShim(value); return; }
-    /** @param {any} ours @param {any} was @param {any} disk @returns {any} */
-    const pick = (ours, was, disk) => {
+    const sub = (/** @type {any} */ o, /** @type {string} */ k) => (o && typeof o === 'object' ? o[k] : undefined);
+    const same = (/** @type {any} */ x, /** @type {any} */ y) => JSON.stringify(x) === JSON.stringify(y);
+    // A field is this window's own change when it differs from the base OR from this window's own value at its last
+    // early write (refuter 15b: flipped and flipped back before the merge, it equals the base but not what went in).
+    /** @param {any} ours @param {any} was @param {any} disk @param {any} before @returns {any} */
+    const pick = (ours, was, disk, before) => {
       if (ours && typeof ours === 'object' && !Array.isArray(ours) && disk && typeof disk === 'object' && !Array.isArray(disk)) {
         /** @type {Record<string, any>} */ const out = {};
-        for (const k of Object.keys(ours)) out[k] = pick(ours[k], was && typeof was === 'object' ? was[k] : undefined, disk[k]);
+        for (const k of Object.keys(ours)) out[k] = pick(ours[k], sub(was, k), disk[k], sub(before, k));
         return out;
       }
-      return JSON.stringify(ours) === JSON.stringify(was) && disk !== undefined ? disk : ours;
+      const untouched = same(ours, was) && (before === undefined || same(ours, before));
+      return untouched && disk !== undefined ? disk : ours;
     };
-    try { localStorage.setItem(storageKey, JSON.stringify(pick(lsShim(value), lsShim(base), there))); }
+    try { localStorage.setItem(storageKey, JSON.stringify(pick(lsShim(value), lsShim(base), there, prev))); }
     catch (e) { console.warn('LS shim write failed for', storageKey, e); }
+  }
+  /** This window's own boot fields as of its last early write (never the other window's, never the merge's). */
+  /** @type {any} */ let lastOwnShim;
+  /** @param {any} value */
+  function rememberOwnShim(value) {
+    if (!lsShim) return;
+    try { lastOwnShim = JSON.parse(JSON.stringify(lsShim(value))); } catch (_e) { lastOwnShim = undefined; }
   }
 
   /** @type {CachedStoreBase<T>} */
@@ -651,7 +665,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
         // the other window's copy), so _saveMerged writes it again from the
         // merge it puts; this early copy only covers a close before that.
         if (this._crossTabMerge && this._base && !this._exactNextSave) writeLsShimOwnChanges(this._cache, this._base);
-        else writeLsShim(this._cache);
+        else { rememberOwnShim(this._cache); writeLsShim(this._cache); }
         if (this._crossTabMerge) {
           if (_locksAvailable()) { this._saveMerged(); return; }
           // STOR5: navigator.locks missing → this merge store silently degrades to
@@ -1215,6 +1229,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
       // is a no-op. From here every flush merges its delta onto fresh IDB.
       if (this._crossTabMerge) {
         this._base = _cloneSnapshot(this._cache);
+        lastOwnShim = undefined;   // synced: the base alone says what this window changes from here
       }
       this._state = 'loaded';
       if (this._unreadable) { this._unreadable = false; _reportUnreadable(); }

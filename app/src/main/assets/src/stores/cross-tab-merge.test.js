@@ -409,6 +409,36 @@ describe('the boot copy written before the merge', () => {
     expect(JSON.parse(localStorage.getItem(store))).toEqual({ theme: 'dark', settings: { fontStyle: 'modern' } });
     await b.whenSaved();
   });
+  it('refuter 15b: a theme flipped and flipped back before the merge lands is the boot copy\'s too', async () => {
+    const store = 'vot-test-state-bootcopy-2';
+    idb[store] = { v: { theme: 'light', settings: { fontStyle: 'classic' }, readItems: {} } };
+    const b = makeStateLikeStore(store, mergeStateStore, true);
+    await b._hydrate();
+    b.patch((s) => { s.theme = 'dark'; });
+    b.patch((s) => { s.theme = 'light'; });
+    expect(JSON.parse(localStorage.getItem(store)).theme).toBe('light');   // the window dies here
+    await b.whenSaved();
+    expect(JSON.parse(localStorage.getItem(store)).theme).toBe('light');
+  });
+  it('a window that wrote its own theme earlier still leaves a later theme from another window alone', async () => {
+    const store = 'vot-test-state-bootcopy-3';
+    idb[store] = { v: { theme: 'light', settings: { fontStyle: 'classic' }, readItems: {} } };
+    const a = makeStateLikeStore(store, mergeStateStore, true);
+    const b = makeStateLikeStore(store, mergeStateStore, true);
+    await a._hydrate();
+    await b._hydrate();
+    b.patch((s) => { s.theme = 'sepia'; });
+    await b.whenSaved();
+    await a._hydrate();
+    a.patch((s) => { s.theme = 'dark'; });
+    await a.whenSaved();
+    b.patch((s) => { s.tabs = [{ id: 'tb' }]; });                  // B still holds 'sepia'
+    expect(JSON.parse(localStorage.getItem(store)).theme).toBe('dark');
+    b.patch((s) => { s.tabs = [{ id: 'tb2' }]; });                 // its boot copy last said 'dark': still not B's
+    expect(JSON.parse(localStorage.getItem(store)).theme).toBe('dark');
+    await b.whenSaved();
+    expect(JSON.parse(localStorage.getItem(store)).theme).toBe('dark');
+  });
 });
 
 /* STOR5 — navigator.locks unavailable (a sub-floor host below chrome108): the
