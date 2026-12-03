@@ -43,4 +43,22 @@ describe('confidenceOf', () => {
     const r = text(['lord', 'shepherd'], [hit(['lord', 'shepherd'], { close: true })], { corrections: [{ from: 'shepard', to: 'shepherd' }] });
     expect(confidenceOf(r, isStop)).toBe('likely');
   });
+  it('typed punctuation and accents are cleaned the way the index cleans them (hub review 12-03)', () => {
+    // "faith?" and "what is grace?" read as words no text holds: "Nothing close", the real results hidden.
+    expect(confidenceOf(text(['faith?'], [hit(['faith'])]), isStop)).toBe('sure');
+    expect(confidenceOf(text(['what', 'is', 'grace?'], [hit(['what', 'grace'], { close: true })]), isStop)).toBe('sure');
+    expect(confidenceOf(text(['love,', 'joy,', 'peace'], [hit(['love', 'joy', 'peace'], { close: true })]), isStop)).toBe('sure');
+    // a pasted verse with its commas, colon and full stop
+    const verse = ['for', 'god', 'so', 'loved', 'the', 'world,', 'that', 'he', 'gave', 'his', 'only', 'begotten', 'son:'];
+    const held = ['for', 'god', 'so', 'loved', 'world', 'that', 'he', 'gave', 'his', 'only', 'begotten', 'son'];
+    expect(confidenceOf(text(verse, [hit(held, { close: true })]), isStop)).toBe('sure');
+    // the Spanish edition: accents fold as in the index
+    expect(confidenceOf(text(['señor'], [hit(['senor'])]), isStop)).toBe('sure');
+    expect(confidenceOf(text(['jehová', 'es', 'mi', 'pastor'], [hit(['jehova', 'es', 'mi', 'pastor'], { close: true })]), isStop)).toBe('sure');
+    // a quoted must-phrase of several words counts each word
+    expect(confidenceOf(text(['lord is my shepherd'], [hit(['lord', 'shepherd'], { close: true })]), isStop)).toBe('sure');
+  });
+  it('a typed word that is only punctuation is no word', () => {
+    expect(confidenceOf(text(['faith', '?'], [hit(['faith'])]), isStop)).toBe('sure');
+  });
 });

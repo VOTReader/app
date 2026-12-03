@@ -11,10 +11,20 @@
      'none'    nothing shown, or fewer than half of the typed words are in any text shown (another language, nonsense):
                "nothing close"
 
-   A typed word is the query's own (result.parsedTerms: stop words off, a correction in its typo's place). A text holds it
-   when it was found by it (result.terms) as typed, in a form of it (word-forms.js) or, from four letters, by its start. */
+   A typed word is the query's own (result.parsedTerms: stop words off, a correction in its typo's place), cleaned as the
+   index cleans its texts (kjvEncode: "faith?" is faith, "señor" is senor, a quoted run is its words; hub review 12-03,
+   when "what is grace?" read as nothing close). A text holds it when it was found by it (result.terms) as typed, in a
+   form of it (word-forms.js) or, from four letters, by its start. */
 
 import { wordForms } from './word-forms.js';
+import { kjvEncode } from './tokenize.js';
+
+/** A typed term's words as the index holds them; a possessive's "s" is no word (engine.js withoutPossessive).
+ * @param {unknown} t @returns {string[]} */
+function cleanWords(t) {
+  const toks = kjvEncode(String(t));
+  return toks.length >= 2 && toks[toks.length - 1] === 's' ? toks.slice(0, -1) : toks;
+}
 
 /** The parse kinds a card answers. */
 const CARD_KINDS = new Set(['ref-bible', 'ref-letter', 'ref-book', 'named-passage', 'command']);
@@ -35,7 +45,7 @@ export function confidenceOf(r, isStop) {
   const results = (r && r.results) || [];
   if (!results.length) return 'none';
   const stop = isStop || (() => false);
-  const content = [...new Set((r.parsedTerms || []).map((t) => String(t).toLowerCase()).filter((t) => t && !stop(t)))];
+  const content = [...new Set((r.parsedTerms || []).flatMap(cleanWords).filter((t) => t && !stop(t)))];
   if (!content.length) return 'likely';
   const forms = content.map((w) => new Set([w, ...wordForms(w, stop)]));
   /** Whether text `e` was found by typed word `i`. @param {any} e @param {number} i */
