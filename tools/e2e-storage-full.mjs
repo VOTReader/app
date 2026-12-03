@@ -18,11 +18,14 @@
  *          banner, or the save-failed toast), and the words are still on screen.
  *   E1     Back up now with the quota full: a file downloads, or the reader is told why not (never nothing); the file
  *          holds W1's refused highlight and the toast does not call it missing (the banner's promise).
+ *   G1     the quota stays full until W1's retries are spent: the search index (built by one search before the squeeze,
+ *          ~21 MB, rebuilt offline) gives way and the highlight lands on disk (lw-engine-17).
  *   R1     every retry spent (STORE-4: 5 to 60 s), room comes back, the reader returns to the app: every store that
  *          failed is saved within a few seconds and the banner goes (before lw-engine-16 they stayed in memory only).
  *   R2     after a reload, everything W1-W5 wrote is on disk.
  *   V1     a second tab opens the database at a newer version: the next save is not silent.
  *   C1     the browser closes the database under the page (Storage.clearDataForOrigin): the next save says so.
+ *   C2     then the banner offers Back up now, and the backup holds the save the closed database refused (lw-engine-17).
  *
  * No reader's words are printed: the walk writes its own marker strings and reports counts.
  * RETRY_SPENT_MS (default 110000) shortens R1's wait for a quick look; below 105000 R1 no longer proves the fix.
@@ -144,6 +147,8 @@ const fill = () => page.evaluate(async () => {
 const unfill = () => page.evaluate(() => new Promise((res) => { const d = indexedDB.deleteDatabase('e2e-filler'); d.onsuccess = d.onerror = d.onblocked = () => res(true); }));
 const refuse = (on) => page.evaluate((v) => { window.__e2eRefuse = v; }, on);
 const failed = (store) => page.evaluate((s) => !!(window[s] && window[s]._lastWriteFailed), store);
+/** The warm search index is in the Cache API. */
+const hasIndex = () => page.evaluate(async () => { try { const c = await caches.open('vot-search-index'); return !!(await c.match('/__vot/search-index')); } catch (_e) { return false; } });
 
 /** Which needles some votreader record holds (each needle -> how many records). */
 const onDisk = (needles) => page.evaluate(async (needles) => {
@@ -179,6 +184,11 @@ async function main() {
     // ---- 1. a real full quota ------------------------------------------------------------------------------
     await launch(null);
     await openLetter();
+    // G1's index: one search builds the warm index (~21 MB, Cache API) and stores it, as a reader's first search does
+    await page.evaluate(() => window.VotSearchMini.search('faith', { translation: 'nkjv' }).catch(() => null));
+    let indexed = false;
+    for (let i = 0; i < 120 && !indexed; i++) { indexed = await hasIndex(); if (!indexed) await sleep(500); }
+    need(indexed, 'G1 the search index was never stored, so its giving way cannot be seen');
     const used = (await cdp.send('Storage.getUsageAndQuota', { origin })).usage;
     await launch(used + 20 * 1024 * 1024);   // the boot's caches grow by a varying few MB; the filler takes the rest
     await openLetter();
@@ -204,6 +214,7 @@ async function main() {
     await page.waitForSelector('.sel-toolbar .sel-color-btn', { timeout: 8000 });
     await fill();
     await page.evaluate(() => { const b = document.querySelector('.sel-toolbar .sel-color-btn'); b && b.click(); });
+    const w1At = Date.now();
     const toldW1 = await watch(4000);
     const gid = await page.evaluate((key) => {
       const host = [...document.querySelectorAll('[data-hl-key]')].find((x) => x.getAttribute('data-hl-key') === key && !x.closest('[inert]'));
@@ -240,6 +251,18 @@ async function main() {
       if (!held) fails.push('E1 the backup taken while the disk was full lacks the highlight the disk refused (the work the banner says is on screen)');
     }
     if (toldE1.some((t) => /may be missing/i.test(t))) fails.push('E1 the backup says recent changes may be missing: it was read from the disk, not from what is on screen');
+
+    // ---- G1: the quota stays full and W1's retries are spent: the search index gives way, the highlight lands ----
+    // (lw-engine-17) The index comes back from the app's own corpus with no network, so nothing is said about it.
+    note(`G1 waiting ${Math.round((w1At + RETRY_SPENT_MS - Date.now()) / 1000)} s for W1's retries to be spent, the quota still full`);
+    await sleep(Math.max(0, w1At + RETRY_SPENT_MS - Date.now()));
+    let landedG1 = false;
+    for (let i = 0; i < 20 && !landedG1; i++) { landedG1 = !(await failed('AnnotationStore')); if (!landedG1) await sleep(500); }
+    const indexLeft = await hasIndex();
+    const hitG1 = (await onDisk([gid]))[gid] > 0;
+    note(`G1 retries spent on a full quota: index dropped ${!indexLeft}, highlight saved ${landedG1}, on disk ${hitG1}`);
+    if (indexLeft) fails.push('G1 the disk stayed full past every retry and the search index (rebuilt offline) kept its room');
+    if (!hitG1) fails.push('G1 the search index gave way, yet the refused highlight is not on disk');
 
     // ---- 2. the browser refuses the app's database ---------------------------------------------------------
     await page.goBack().catch(() => {});

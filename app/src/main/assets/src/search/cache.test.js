@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
-import { dataSignature, loadCached, saveCached, clearCached, SEARCH_CACHE_NAME, LEGACY_SEARCH_DB, MS_INDEX_VERSION, CORPUS_CONTENT_VERSION } from './cache.js';
+import { dataSignature, loadCached, saveCached, clearCached, dropForRoom, HOLD_INDEX_MS, SEARCH_CACHE_NAME, LEGACY_SEARCH_DB, MS_INDEX_VERSION, CORPUS_CONTENT_VERSION } from './cache.js';
 
 describe('cache signature', () => {
   beforeEach(() => { for (const k of ['BOOKS', 'MATTHEW', 'LETTERS_V1', 'WTLB_ONE']) delete globalThis[k]; });
@@ -192,6 +192,29 @@ describe('the warm index in the Cache API', () => {
    serves from another build (window.__votOtherCorpus). An index built from one is that session's alone: its
    signature says so, and it is never kept, so the reader's whole warm index survives and no later session
    searches the other build's wording under this build's name. */
+/* lw-engine-17: on a full phone the index gives way to a reader's save, and the rebuilt one stays out of storage for a
+   day so it does not take the room straight back. */
+describe('the index gives way on a full phone (lw-engine-17)', () => {
+  const GC = /** @type {any} */ (globalThis);
+  let caches0;
+  beforeEach(() => { caches0 = GC.caches; GC.caches = memoryCaches(); });
+  afterEach(() => { GC.caches = caches0; vi.useRealTimers(); });
+  it('drops it, keeps the rebuilt one out for a day, then stores again', async () => {
+    expect(await saveCached('sig-a', '{"a":1}')).toBe(true);
+    expect(await dropForRoom()).toBe(true);
+    expect(await loadCached('sig-a')).toBeNull();
+    expect(await saveCached('sig-a', '{"a":1}')).toBe(false);
+    expect(await loadCached('sig-a')).toBeNull();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + HOLD_INDEX_MS + 1000);
+    expect(await saveCached('sig-a', '{"a":1}')).toBe(true);
+    expect(await loadCached('sig-a')).toBe('{"a":1}');
+  });
+  it('nothing to drop: says so', async () => {
+    expect(await dropForRoom()).toBe(false);
+  });
+});
+
 describe('an index built from another build\'s corpus', () => {
   const GC = /** @type {any} */ (globalThis);
   let caches0;

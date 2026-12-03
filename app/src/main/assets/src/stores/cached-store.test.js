@@ -704,6 +704,65 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
     expect(putSpy.mock.calls.filter((c) => c[0] === 'vot-test-e16-big').length).toBe(7);
   });
 
+  /* lw-engine-17: the search index (~21 MB, Cache API) is rebuilt from the app's own corpus with no network in ~10 s;
+     a reader's words are not. When a save the full disk refused has spent its retries, the index gives way once and
+     the save is tried again. Only for a full disk: a closed database or another cause gains nothing from room. */
+  const fakeCaches = (onDrop = () => {}) => {
+    const entries = new Map([['/__vot/search-index', 'x'.repeat(10)]]);
+    const cache = {
+      match: async (u) => (entries.has(u) ? new Response(entries.get(u), { headers: { 'x-vot-held-at': entries.get(u + '#at') || '' } }) : undefined),
+      put: async (u, res) => { entries.set(u, await res.text()); entries.set(u + '#at', res.headers.get('x-vot-held-at') || ''); },
+      delete: async (u) => { onDrop(); return entries.delete(u); },
+    };
+    globalThis.caches = /** @type {any} */ ({ open: async () => cache, delete: async () => true });
+    return entries;
+  };
+  afterEach(() => { delete globalThis.caches; });
+
+  it('lw-engine-17: a save the full disk refused, retries spent: the search index gives way and the save lands', async () => {
+    let full = true;
+    const entries = fakeCaches(() => { full = false; });   // what the dropped index frees
+    const putSpy = vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });
+    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), getReport: () => ({ writeFailKind: 'full' }) };
+    const notes = createTestStore('vot-test-e17-notes', { idb: true });
+    notes._resetForTests({ forceLoaded: true });
+    notes.add({ id: 'n1', label: 'a note on a full phone' });
+    await vi.advanceTimersByTimeAsync(104000);           // three retries refused (5 s, 10 s, 30 s); the 60 s one not yet due
+    expect(entries.has('/__vot/search-index')).toBe(true);
+    await vi.advanceTimersByTimeAsync(2000);             // the last retry is refused too: the index gives way
+    expect(entries.has('/__vot/search-index')).toBe(false);
+    expect(putSpy.mock.calls.length).toBe(6);            // the save, four retries, and one more after the index went
+    expect(window.StorageHealth.onWriteSuccess).toHaveBeenCalledWith('vot-test-e17-notes');
+  });
+
+  // Driven in Chrome (e2e:storage-full G1): the save right after the drop was refused once; the freed room counts a
+  // moment later. So the failed stores get a fresh retry chain, not one more try.
+  it('lw-engine-17: the room counts a moment after the drop: a fresh retry chain lands the save', async () => {
+    let refusals = 0, dropped = false;
+    fakeCaches(() => { dropped = true; });
+    const putSpy = vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (!dropped || refusals++ < 1) throw new Error('quota'); });
+    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), getReport: () => ({ writeFailKind: 'full' }) };
+    const notes = createTestStore('vot-test-e17-late', { idb: true });
+    notes._resetForTests({ forceLoaded: true });
+    notes.add({ id: 'n1', label: 'x' });
+    await vi.advanceTimersByTimeAsync(106000);           // retries spent, the index dropped, the save after it refused
+    expect(dropped).toBe(true);
+    await vi.advanceTimersByTimeAsync(6000);             // the new chain's first slot (5 s)
+    expect(window.StorageHealth.onWriteSuccess).toHaveBeenCalledWith('vot-test-e17-late');
+    expect(putSpy.mock.calls.length).toBe(7);
+  });
+
+  it('lw-engine-17: not for a closed database (room frees nothing there)', async () => {
+    const entries = fakeCaches();
+    vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { throw new Error('closed'); });
+    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), getReport: () => ({ writeFailKind: 'closed' }) };
+    const notes = createTestStore('vot-test-e17-closed', { idb: true });
+    notes._resetForTests({ forceLoaded: true });
+    notes.add({ id: 'n1', label: 'x' });
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(entries.has('/__vot/search-index')).toBe(true);
+  });
+
   it('lw-engine-16: the reader coming back to the app saves again what failed', async () => {
     let full = true;
     vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });

@@ -34,6 +34,7 @@
 import { IDBAdapter } from './idb-adapter.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { StorageHealth } from '../utils/storage-health.js';
+import { dropForRoom } from '../search/cache.js';
 
 /**
  * Module-private registry of IDB-backed stores. Populated automatically
@@ -85,6 +86,26 @@ const _fencedDirty = new Set();
    on a nearly full phone) must not re-put itself at every page turn's place save. The return to the app always tries. */
 const SAVE_AGAIN_EVERY_MS = 30000;
 /** @param {any} except the store whose save just landed (null: the reader came back to the app) */
+/* lw-engine-17: a save the full disk refused has spent its retries. What the app can rebuild by itself gives way to
+   what it cannot: the search index (~21 MB, rebuilt offline from the corpus in ~10 s; search/cache.js dropForRoom),
+   once a session, then every failed store is saved again. A full disk only: room does nothing for a closed database.
+   The meaning files (vot-semantic-v1) need a download to come back, and the reader's own downloads are theirs to
+   remove (the banner's Make room): neither is touched. */
+let _gaveWayForRoom = false;
+function _giveWayForRoom() {
+  if (_gaveWayForRoom) return;
+  const r = typeof StorageHealth !== 'undefined' && typeof StorageHealth.getReport === 'function' ? StorageHealth.getReport() : null;
+  if (!r || r.writeFailKind !== 'full') return;
+  _gaveWayForRoom = true;
+  dropForRoom().then(function (had) {
+    if (!had) return;
+    try { DiagnosticLog.warn('data-health', 'the disk was full: the search index gave way (it rebuilds offline) and failed saves are tried again'); } catch (_e) { /* logging never stops a save */ }
+    // A fresh retry chain each: in Chrome the freed room counted a moment after the drop, not at once (walk G1).
+    for (const s of _idbStoreRegistry) if (s._lastWriteFailed && s._writeRetryTimer == null) s._writeRetryAttempt = 0;
+    _saveFailedAgain(null);
+  }, function () { /* nothing freed */ });
+}
+
 function _saveFailedAgain(except) {
   const now = Date.now();
   for (const s of _idbStoreRegistry) {
@@ -1326,7 +1347,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
       const delays = this._backgroundRetryDelays;
       if (!delays.length) return;
       const attempt = this._writeRetryAttempt || 0;
-      if (attempt >= delays.length) return;         // bounded — stop after the schedule
+      if (attempt >= delays.length) { _giveWayForRoom(); return; }   // bounded — stop after the schedule (lw-engine-17: caches give way)
       const self = this;
       this._writeRetryTimer = setTimeout(function () {
         self._writeRetryTimer = null;
@@ -1484,6 +1505,7 @@ function _anyStoreDegraded() {
  */
 export function _resetStoreRegistry() {
   _idbStoreRegistry.clear();
+  _gaveWayForRoom = false;
 }
 
 /* ═══════════════════════════════════════════════════════════════════

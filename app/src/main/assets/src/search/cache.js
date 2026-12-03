@@ -194,6 +194,7 @@ function streamOf(/** @type {string[]} */ parts) {
  */
 export async function saveCached(sig, json) {
   if (sig.indexOf(OTHER_BUILD) >= 0) return false;   // built from another build's corpus: this session's alone
+  if (await heldForRoom(Date.now())) return false;   // lw-engine-17: it gave its room to a reader's save
   try {
     const cache = await openCache();
     if (!cache) return false;
@@ -213,6 +214,41 @@ export async function saveCached(sig, json) {
     return true;
   } catch {
     return false; // quota / unavailable — search still works, just rebuilds next time
+  }
+}
+
+/* lw-engine-17: on a full phone the warm index (~21 MB) gives way to the reader's words. It comes back from the
+   app's own corpus with no network (one ~10 s build behind search's progress bar), so it goes without a word, and
+   a marker keeps the rebuilt one from taking the room back for a day. */
+const HELD_URL = '/__vot/search-index-held';
+const HELD_HEADER = 'x-vot-held-at';
+export const HOLD_INDEX_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Drop the warm index to free its room for a reader's save; the next search rebuilds it (offline) and does not store
+ * it again for HOLD_INDEX_MS. @returns {Promise<boolean>} true when there was an index to drop
+ */
+export async function dropForRoom(now = Date.now()) {
+  try {
+    const cache = await openCache();
+    if (!cache) return false;
+    const had = await cache.delete(ENTRY_URL);
+    try { await cache.put(HELD_URL, new Response('', { headers: { [HELD_HEADER]: String(now) } })); } catch { /* the room was the point */ }
+    return had;
+  } catch {
+    return false;
+  }
+}
+
+/** @param {number} now @returns {Promise<boolean>} */
+async function heldForRoom(now) {
+  try {
+    const cache = await openCache();
+    const res = cache && await cache.match(HELD_URL);
+    const at = res ? Number(res.headers.get(HELD_HEADER)) : NaN;
+    return at > 0 && now - at < HOLD_INDEX_MS;
+  } catch {
+    return false;
   }
 }
 

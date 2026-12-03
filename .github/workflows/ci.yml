@@ -686,8 +686,8 @@ jobs:
     # out of lw-engine-3's DONE note (Scripture Web / My Web / tour pictures and layout walks: no data at stake).
     name: browser place + data walks
     runs-on: ubuntu-latest
-    # Normal ~15 min: setup + five walks 5.7 min, swipe walk 4.5 (both on CI 12-03), storage-full ~4.5 (Windows; first
-    # Linux run pending). The two warning walks carry their own caps (10 + 10), and the job leaves room for both to run
+    # Normal ~16 min: setup + five walks 5.7 min, swipe walk 4.5 (both on CI 12-03), storage-full ~5.3 (Windows; first
+    # Linux run pending). The two warning walks carry their own caps (10 + 11), and the job leaves room for both to run
     # out on top of the rest (lw-engine-16b: at 22 a slow runner timed the whole job out, main went red, deploy held).
     timeout-minutes: 28
     if: >-
@@ -758,11 +758,12 @@ jobs:
       - name: A full disk loses nothing quietly (warning for now)
         # e2e-storage-full.mjs (lw-engine-16, 12-03): a highlight under a really full quota, then a note, bookmark,
         # journal entry and plan run the browser refuses - each told and kept on screen; Back up now on the full quota
-        # holds what the disk refused; room back, every failed store is saved; a newer-version tab and a closed
-        # database are said. ~4.5 min, 110 s of it waiting out the save retries. A warning until its first Linux runs
-        # show Chrome's quota override holds there as on Windows.
+        # holds what the disk refused; retries spent on a still-full quota, the search index gives way and the save
+        # lands (lw-engine-17); room back, every failed store is saved; a newer-version tab and a closed database are
+        # said, and Back up now then still holds what is on screen. ~5.3 min, ~200 s of it waiting out save retries.
+        # A warning until its first Linux runs show Chrome's quota override holds there as on Windows.
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 11
         run: npm run e2e:storage-full
 
   browser-walks:
