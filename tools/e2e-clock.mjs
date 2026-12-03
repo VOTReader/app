@@ -66,7 +66,8 @@ try {
   await clickText(/^Maybe later$/).catch(() => {});
   await loaded();
   out.clock = await page.evaluate(() => ({ now: new Date().toString(), shifted: Date.__clockShift !== undefined }));
-  const seeded = await page.evaluate(() => {
+  const seed = () => page.evaluate(() => {
+    window.HistoryStore.clear();
     const now = new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
     const at = (back, h) => new Date(y, m, d - back, h, 0, 0).getTime();
     const V = [   // oldest first: add() puts each on top
@@ -75,32 +76,44 @@ try {
       [{ type: 'chapter', bookId: 'jonah', bookTitle: 'Jonah', chapterNum: 2 }, at(6, 10)],
       [{ type: 'chapter', bookId: 'esther', bookTitle: 'Esther', chapterNum: 4 }, at(2, 9)],
       [{ type: 'chapter', bookId: 'romans', bookTitle: 'Romans', chapterNum: 8 }, at(1, 21)],
-      [{ type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 3 }, Date.now() - 60000],
+      [{ type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 3 }, Math.max(Date.now() - 60000, at(0, 0))],   // a minute ago, never before today's midnight
     ];
     V.forEach(([e, t]) => window.HistoryStore.add(e, t));
     [2, 1].forEach((b) => window.ReadingStreakStore.recordReadingDay(at(b, 12)));
-    return { n: V.length, oldYear: new Date(V[0][1]).getFullYear(), yest: new Date(V[4][1]).toDateString() };
+    return { n: V.length, oldYear: new Date(V[0][1]).getFullYear(), yest: new Date(V[4][1]).toDateString(), day: now.toDateString() };
   });
-  await sleep(1500);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await loaded();
-  await sleep(1200);
-  await home();
-  await sleep(800);
-  out.home = await page.evaluate(() => (document.querySelector('.home-root') || document.body).innerText.replace(/\n+/g, ' | ').slice(0, 900));
-  await shot('home');
+  /* lw-engine-17b (review 12-03): the clock ticks from 23:59:30, so midnight can pass between the seeding and the
+     reading (a slow runner: John 3 then sits under Yesterday and K1 fails a blocking step). The page's day is taken at
+     both; when it moved, the walk seeds again on the new day (the next midnight is a day away) and reads once more. */
+  let seeded = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    seeded = await seed();
+    await sleep(1500);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await loaded();
+    await sleep(1200);
+    await home();
+    await sleep(800);
+    out.home = await page.evaluate(() => (document.querySelector('.home-root') || document.body).innerText.replace(/\n+/g, ' | ').slice(0, 900));
+    await shot('home');
 
-  await clickText(/^Library$/, '.tabbar-tab, button');
-  await page.waitForSelector('.library-root');
-  await clickText(/^See all$/);
-  await page.waitForSelector('button[aria-label$=" from history"]');
-  await sleep(600);
-  out.history = await page.evaluate(() => {
-    const root = document.querySelector('.history-root') || document.querySelector('main') || document.body;
-    const rows = [...document.querySelectorAll('button[aria-label$=" from history"]')].map((b) => b.getAttribute('aria-label'));
-    return { text: root.innerText.replace(/\n+/g, ' | ').slice(0, 1500), rows };
-  });
-  await shot('history');
+    await clickText(/^Library$/, '.tabbar-tab, button');
+    await page.waitForSelector('.library-root');
+    await clickText(/^See all$/);
+    await page.waitForSelector('button[aria-label$=" from history"]');
+    await sleep(600);
+    out.history = await page.evaluate(() => {
+      const root = document.querySelector('.history-root') || document.querySelector('main') || document.body;
+      const rows = [...document.querySelectorAll('button[aria-label$=" from history"]')].map((b) => b.getAttribute('aria-label'));
+      return { text: root.innerText.replace(/\n+/g, ' | ').slice(0, 1500), rows };
+    });
+    await shot('history');
+    const readDay = await page.evaluate(() => new Date().toDateString());
+    if (readDay === seeded.day) break;
+    console.log(`midnight passed between seeding (${seeded.day}) and reading (${readDay}): seeding again`);
+    if (attempt === 2) fails.push(`K1 the day moved twice in one walk (${seeded.day} -> ${readDay})`);
+    await home();
+  }
   out.seeded = seeded;
 
   const t = out.history.text;

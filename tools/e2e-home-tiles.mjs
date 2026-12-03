@@ -89,6 +89,8 @@ try {
         return { cols, cut, eyeLines, titleLines, h, overflowX, n: tiles.length, eyeBroken, painted, faceLoaded };
       }, scale, face);
       if (!r.faceLoaded) throw new Error(`${face} did not load: its pass would measure a fallback face`);
+      // lw-engine-17b (review 12-03): no tile found measured nothing and passed; Home draws at least four.
+      if (r.n < 4) throw new Error(`${tag} scale ${scale} w ${w}: ${r.n} .root-tile on Home (at least 4 expected): the walk measured nothing`);
       if (r.cut.length || r.eyeBroken.length || r.overflowX) bad++;
       console.log(`${tag} ${face.replace(/ /g, '-')} scale ${scale} w ${w}: cols ${r.cols} tiles ${r.n} h ${r.h} eyebrow-lines ${r.eyeLines} title-lines ${r.titleLines} cut ${JSON.stringify(r.cut)}${r.eyeBroken.length ? ' eyebrow-broke ' + JSON.stringify(r.eyeBroken) : ''}${r.overflowX ? ' OVERFLOW-X' : ''}`);
       if (shotsDir && [320, 360, 412].includes(w) && [1, 1.3, 1.8].includes(scale)) {
