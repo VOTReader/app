@@ -490,6 +490,31 @@ export function CachedStore(storageKey, defaultVal, opts) {
     catch (e) { console.warn('LS shim write failed for', storageKey, e); }
   }
 
+  /**
+   * review 12-03 data #4: the boot copy written BEFORE a merge store's merge. A boot field this window has not
+   * changed since its last sync (`base`) keeps the copy already there (another window may have changed it since);
+   * only the fields this window changed go in at once. The merge's own write (_saveMerged) brings the rest.
+   * @param {any} value this window's cache @param {any} base its merge ancestor
+   * @returns {void}
+   */
+  function writeLsShimOwnChanges(value, base) {
+    if (!lsShim) return;
+    /** @type {any} */ let there = null;
+    try { there = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (_e) { there = null; }
+    if (!there || typeof there !== 'object' || !base) { writeLsShim(value); return; }
+    /** @param {any} ours @param {any} was @param {any} disk @returns {any} */
+    const pick = (ours, was, disk) => {
+      if (ours && typeof ours === 'object' && !Array.isArray(ours) && disk && typeof disk === 'object' && !Array.isArray(disk)) {
+        /** @type {Record<string, any>} */ const out = {};
+        for (const k of Object.keys(ours)) out[k] = pick(ours[k], was && typeof was === 'object' ? was[k] : undefined, disk[k]);
+        return out;
+      }
+      return JSON.stringify(ours) === JSON.stringify(was) && disk !== undefined ? disk : ours;
+    };
+    try { localStorage.setItem(storageKey, JSON.stringify(pick(lsShim(value), lsShim(base), there))); }
+    catch (e) { console.warn('LS shim write failed for', storageKey, e); }
+  }
+
   /** @type {CachedStoreBase<T>} */
   const inst = {
     _cache: null,
@@ -625,7 +650,8 @@ export function CachedStore(storageKey, defaultVal, opts) {
         // the fields it reads (a session field this window did not change takes
         // the other window's copy), so _saveMerged writes it again from the
         // merge it puts; this early copy only covers a close before that.
-        writeLsShim(this._cache);
+        if (this._crossTabMerge && this._base && !this._exactNextSave) writeLsShimOwnChanges(this._cache, this._base);
+        else writeLsShim(this._cache);
         if (this._crossTabMerge) {
           if (_locksAvailable()) { this._saveMerged(); return; }
           // STOR5: navigator.locks missing → this merge store silently degrades to
@@ -1155,6 +1181,9 @@ export function CachedStore(storageKey, defaultVal, opts) {
           const newerDb = typeof IDBAdapter.isVersionError === 'function' && IDBAdapter.isVersionError(err);
           if (newerDb) _reportNewerDatabase(storageKey);
           if (_isBrokenRecord(err)) _markUnreadable(self);
+          // review 12-03 data #5: refused, not slow (also after the timeout already marked it degraded): only this
+          // lets the banner say a full phone's library cannot open.
+          if (typeof StorageHealth !== 'undefined' && typeof StorageHealth.noteStoreOpenRefused === 'function') StorageHealth.noteStoreOpenRefused();
           if (self._state !== 'degraded') {
             self._state = 'degraded';
             // E5: trace the degraded transition (see the timeout path above).

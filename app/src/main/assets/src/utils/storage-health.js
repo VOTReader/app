@@ -210,6 +210,8 @@ let _safariResume = null;
 // StorageHealthBanner — which only subscribes to StorageHealth — can surface
 // a low-key "storage is slow" heads-up.
 let _storesDegraded = false;
+/** review 12-03 data #5: a store's read was REFUSED (not just slow) since the stores last all loaded. */
+let _storeOpenRefused = false;
 /** data-3: the stores whose record is broken (cannot be read at all), by store name. @type {string[]} */
 let _storesUnreadable = [];
 /** lw-data-7: when each unreadable store last said a change there was refused (the toast's cooldown, per store). */
@@ -914,8 +916,20 @@ function _isDismissed(scenarioId) {
  *
  * @param {boolean} v
  */
+/**
+ * review 12-03 data #5: a store's hydration was rejected (cached-store), as against a plain timeout: the database
+ * did not open, which on a full phone it will not by waiting. Cleared when every store has loaded.
+ */
+function _noteStoreOpenRefused() {
+  if (_storeOpenRefused) return;
+  _storeOpenRefused = true;
+  if (_report) _report = Object.assign({}, _report);   // a new report: the banner re-renders
+  _bump();
+}
+
 function _setStoresDegraded(v) {
   var b = !!v;
+  if (!b) _storeOpenRefused = false;                   // every store loaded: the database opened after all
   if (b === _storesDegraded) return;
   _storesDegraded = b;
   if (_report) _report = Object.assign({}, _report, { storesDegraded: b });
@@ -938,13 +952,15 @@ function _setStoresUnreadable(names) {
 /**
  * lw-data-7 (data-3): a change was refused because its store's record cannot be read (cached-store's
  * _shouldDefer). Logged, and a toast tells the reader the change was not saved and which part, with one tap to
- * Your Data, where the backup of everything else is. Once per store per WRITE_FAIL_TOAST_COOLDOWN_MS.
+ * Your Data, where the backup of everything else is. Once per store per session (the rest are only logged).
  * @param {string} name the store's IDB name
  */
 function _noteUnreadableWrite(name) {
   DiagnosticLog.warn('data-health', 'refused a change to unreadable store ' + name);
   var now = Date.now();
-  if (now - (_lastUnreadableToastAt[name] || 0) < WRITE_FAIL_TOAST_COOLDOWN_MS) return;
+  // review 12-03 data #3: once per part per session. Background writes (listening positions, history) are refused
+  // too, and an assertive toast every few seconds talked over TalkBack; the banner already names the part.
+  if (_lastUnreadableToastAt[name]) return;
   _lastUnreadableToastAt[name] = now;
   showToast({
     id: UNREADABLE_TOAST_ID,
@@ -1077,6 +1093,7 @@ function _resetForTests(opts) {
   _safariGateBlocked = false;
   _safariResume = null;
   _storesDegraded = false;
+  _storeOpenRefused = false;
   _storesUnreadable = [];
   _lastUnreadableToastAt = {};
   _versionTooNew = false;
@@ -1105,6 +1122,9 @@ export const StorageHealth = {
   dismissScenario: _dismissScenario,
   isDismissed: _isDismissed,
   setStoresDegraded: _setStoresDegraded,
+  noteStoreOpenRefused: _noteStoreOpenRefused,
+  /** review 12-03 data #5: the database refused a read or was closed by the browser (not merely slow). @returns {boolean} */
+  storeOpenRefused: function () { return _storeOpenRefused || _dbClosed; },
   setStoresUnreadable: _setStoresUnreadable,
   /** data-3: store names whose record cannot be read. @returns {string[]} */
   getStoresUnreadable: function () { return _storesUnreadable.slice(); },

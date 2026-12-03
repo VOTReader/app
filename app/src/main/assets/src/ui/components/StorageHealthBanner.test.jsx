@@ -120,11 +120,27 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
     const orig = StorageHealth.diskNearlyFull;
     StorageHealth.diskNearlyFull = () => true;
     try {
+      StorageHealth.noteStoreOpenRefused();                        // the database refused to open
       const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
       const banner = container.querySelector('.sh-banner');
       expect(banner.textContent).toContain('storage is full, so your saved library cannot open');
       expect(banner.textContent).toContain('Free some space, then close the app and open it again');
       expect(banner.textContent).not.toContain('Storage is slow to load');
+    } finally { StorageHealth.diskNearlyFull = orig; }
+  });
+
+  /* review 12-03 data #5: a plain hydration timeout also sets storesDegraded; on a phone with little room any slow
+     boot said "cannot open ... changes made before then are not kept", though the stores load moments later. */
+  it('a slow boot on a nearly full phone is "slow to load" until the database really refuses to open', () => {
+    const orig = StorageHealth.diskNearlyFull;
+    StorageHealth.diskNearlyFull = () => true;
+    try {
+      let { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
+      expect(container.querySelector('.sh-banner').textContent).toContain('Storage is slow to load');
+      cleanup();
+      StorageHealth.setDatabaseClosed();
+      ({ container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true }));
+      expect(container.querySelector('.sh-banner').textContent).toContain('storage is full, so your saved library cannot open');
     } finally { StorageHealth.diskNearlyFull = orig; }
   });
 

@@ -20,7 +20,7 @@
      privateModeLikely (any tier)         → scenario 8 (private mode)
      CRITICAL                             → scenario 7 (critical quota)
      WARNING                              → scenario 6 (running low)
-     storesDegraded + diskNearlyFull      → storage-full-open (lw-data-10, the phone app)
+     storesDegraded + refused/closed + diskNearlyFull → storage-full-open (lw-data-10, the phone app)
      storesDegraded                       → storage-slow (E5)
      HEALTHY                              → null (nothing)
    ═══════════════════════════════════════════════════════════════════════ */
@@ -236,7 +236,9 @@ export function StorageHealthBanner({ onNavigateSettings }) {
     }
     // lw-data-10: in the phone app on a full disk the database cannot open at all (driven on WebView 113): it will
     // not catch up by waiting, and the library is still on the device.
-    if (storesDegraded && typeof StorageHealth.diskNearlyFull === 'function' && StorageHealth.diskNearlyFull()) {
+    // review 12-03 data #5: only once a read was refused or the database closed; a plain slow boot catches up.
+    if (storesDegraded && typeof StorageHealth.storeOpenRefused === 'function' && StorageHealth.storeOpenRefused()
+      && typeof StorageHealth.diskNearlyFull === 'function' && StorageHealth.diskNearlyFull()) {
       return {
         id: 'storage-full-open',
         style: 'danger',

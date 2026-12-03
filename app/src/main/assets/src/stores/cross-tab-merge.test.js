@@ -388,6 +388,29 @@ describe('[D4] vot-state protected — the ledger merges, the session does not',
   });
 });
 
+/* review 12-03 data #4: the boot copy (theme, text) is written at once from this window's own copy, before the
+   merge; a stale window that saved on close and died before the merge wrote its OLD theme for the next cold boot. */
+describe('the boot copy written before the merge', () => {
+  it('keeps the other window\'s theme when this window did not change it, and this window\'s when it did', async () => {
+    const store = 'vot-test-state-bootcopy';
+    idb[store] = { v: { theme: 'light', settings: { fontStyle: 'classic' }, readItems: {} } };
+    const a = makeStateLikeStore(store, mergeStateStore, true);
+    const b = makeStateLikeStore(store, mergeStateStore, true);
+    await a._hydrate();
+    await b._hydrate();
+    a.patch((s) => { s.theme = 'dark'; });
+    await a.whenSaved();
+    expect(JSON.parse(localStorage.getItem(store)).theme).toBe('dark');
+    b.patch((s) => { s.tabs = [{ id: 'tb' }]; });                  // B still holds 'light', and saves on close
+    expect(JSON.parse(localStorage.getItem(store)).theme).toBe('dark');   // before the merge: B dies here
+    await b.whenSaved();
+    expect(JSON.parse(localStorage.getItem(store)).theme).toBe('dark');
+    b.patch((s) => { s.settings.fontStyle = 'modern'; });         // a field B did change goes in at once
+    expect(JSON.parse(localStorage.getItem(store))).toEqual({ theme: 'dark', settings: { fontStyle: 'modern' } });
+    await b.whenSaved();
+  });
+});
+
 /* STOR5 — navigator.locks unavailable (a sub-floor host below chrome108): the
    merge store must DEGRADE to the pre-STORE-1 blind blob write (data still
    persists, last-writer-wins) and trace the degrade exactly ONCE per store via

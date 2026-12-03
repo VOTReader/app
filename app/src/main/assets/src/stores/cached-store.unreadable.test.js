@@ -107,6 +107,31 @@ describe('data-3: a change to an unreadable store is refused, and said', () => {
     expect(el.textContent).toContain('Open Your Data');
   });
 
+  /* review 12-03 data #3: background writes (a listening position every few seconds, each chapter's history) are
+     refused too; a toast every 8 s while listening interrupted TalkBack over and over. The banner already names it. */
+  it('the toast comes once per part per session; later refusals are only logged', async () => {
+    const at = vi.spyOn(Date, 'now').mockReturnValue(5_000_000);
+    StorageHealth.noteUnreadableWrite('vot-history');
+    const el = document.getElementById('vot-toast-unreadable');
+    expect(el && el.textContent).toContain('your reading history');
+    el.remove();
+    at.mockReturnValue(5_000_000 + 60_000);
+    StorageHealth.noteUnreadableWrite('vot-history');
+    expect(document.getElementById('vot-toast-unreadable')).toBeNull();
+    StorageHealth.noteUnreadableWrite('vot-audio-positions');                    // another part is told once too
+    expect(document.getElementById('vot-toast-unreadable')).toBeTruthy();
+    at.mockRestore();
+  });
+
+  it('review 12-03 data #5: a refused read tells StorageHealth the database did not open (a slow one does not)', async () => {
+    const refusedOpen = vi.spyOn(StorageHealth, 'noteStoreOpenRefused');
+    vi.spyOn(IDBAdapter, 'get').mockRejectedValue(Object.assign(new Error('x'), { name: 'UnknownError' }));
+    const s = listStore('vot-notes');
+    s._backgroundRetryDelays = [];
+    await s._hydrate();
+    expect(refusedOpen).toHaveBeenCalled();
+  });
+
   it('a slow store that is not broken still keeps the change for when it loads', async () => {
     vi.spyOn(IDBAdapter, 'get').mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }));
     const s = listStore('vot-notes');
