@@ -90,3 +90,27 @@ describe('lw-ui-14c: the Tabs sheet card keeps its title whole (lw-engine-13 F1,
     expect(rule('.tabs-overview-grid')).toMatch(/grid-template-columns:\s*repeat\(auto-fit, minmax\(max\(10rem, calc\(\(100% - var\(--grid-gap\)\) \/ 2 - 1px\)\), 1fr\)\)/);
   });
 });
+
+describe('lw-ui-14d: what a Pixel draws at 320 px below the large-text class (lw-engine-13 F2, F3, F5)', () => {
+  // F2: a search group's name took a word a line and ran under its count at 320 and 360 px / 165 % (18-26 px): W10's grid (name over
+  // count) starts only at the large-text class. The header's box is a size container; below 12.3 rem it takes the same grid.
+  it('F2: the search group header is a size container and below 12.3 rem puts the count under the name', () => {
+    expect(rule('.srch-group-h')).toMatch(/container:\s*srch-head \/ inline-size/);
+    const q = RAW.match(/@container srch-head \(max-width:\s*12\.3rem\)\s*\{([\s\S]*?)\n\s*\}\s*\n/);
+    expect(q).toBeTruthy();
+    expect(q[1]).toMatch(/\.srch-group-header\s*\{[^}]*display:\s*grid/);
+    expect(q[1]).toMatch(/\.srch-group-count-inline\s*\{[^}]*grid-row:\s*2/);
+  });
+  it('F5: the player kicker wraps its count to a second line instead of cutting the collection; each part stays whole', () => {
+    const k = block('.np-kicker {');
+    expect(k).toMatch(/flex-wrap:\s*wrap/);
+    expect(k).toMatch(/white-space:\s*nowrap/);
+  });
+  it('F5: a Bookmarks row is a size container; below 15 rem its title and meta wrap', () => {
+    expect(rule('.bkm-row')).toMatch(/container:\s*bkm-row \/ inline-size/);
+    const q = RAW.match(/@container bkm-row \(max-width:\s*15rem\)\s*\{([\s\S]*?)\n\s*\}\s*\n/);
+    expect(q).toBeTruthy();
+    expect(q[1]).toMatch(/\.ui-row-title, \.ui-row-meta\s*\{[^}]*white-space:\s*normal/);
+    expect(q[1]).toMatch(/\.ui-row-meta:has\(> \.ui-meta-cut\)\s*\{[^}]*display:\s*block/);
+  });
+});
