@@ -4307,6 +4307,11 @@
     .srch-songs-row { width:calc(100% - 2 * var(--gutter)); margin:8px var(--gutter) 0; background:var(--surface-1); border-radius:var(--r-card); }
     /* The songs line wraps (it read "13 songs …" at 300% and lost its last word from 170%); a long query breaks. */
     .srch-songs-row .srch-songs-row-text { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+    /* W10: the empty page's Go to rows wrap the same way ("Songs of the …" at 180% on a 360 px phone); their names
+       are fixed words, so they break only between words. Two-line rows (.is-two) keep their own clamp. */
+    .srch-row > .srch-row-t { white-space:normal; overflow:visible; text-overflow:clip; }
+    /* W10: a suggestion's name wraps too, beside its hint ("Faith Without W…" | James 2 at 100% in the phone's serif). */
+    .srch-suggest-item > .srch-suggest-label { white-space:normal; overflow:visible; text-overflow:clip; }
     .srch-results-summary { margin:var(--label-above) var(--gutter) var(--label-below); }
     /* feat-audit 5: the Yours card. Its label on the page gutter, in line with the count over it; "All N of yours"
        is the way on, an accent link in the ui face, not a row title. */
@@ -4330,10 +4335,12 @@
     .search-screen .srch-direct > .ui-group { margin:0; }
     .srch-card { display:block; width:100%; padding:14px var(--card-pad) 12px; background:none; border:0; color:inherit; text-align:left; cursor:pointer; }
     .srch-card:active { background-color:var(--surface-2); }
-    .srch-card-top { display:flex; align-items:baseline; gap:8px; }
+    .srch-card-top { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:8px; }
     .srch-card-ref { font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-weight:600; color:var(--text-1); }
     .srch-card-loc { margin-top:2px; font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); color:var(--text-2); }
-    .srch-card-loc.is-inline { flex:1; min-width:0; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    /* W10: a verse's meta line sat beside its reference cut with an ellipsis ("John 2:17 · Faith Without Wo…" at 180%). It
+       stays beside the reference while it fits whole and otherwise takes the next line, wrapping between words. */
+    .srch-card-loc.is-inline { flex:1 1 auto; min-width:0; margin:0; }
     .srch-card-snippet { margin-top:8px; font-family:var(--font-serif); font-size:var(--ts-body); line-height:1.5; color:var(--text-2); }
     .srch-card .search-highlight { background:var(--accent-soft); color:var(--text-1); font-weight:600; border-radius:3px; padding:0 2px; }
     .srch-card-ref .search-highlight { color:var(--accent); }
@@ -6188,6 +6195,8 @@
        (the serif 400 here and the serif 18 of the shared rows read as two families in one card). */
     .ws1-settings .settings-row-label, .ws1-settings .settings-section.is-screen .ui-row-title, .ws2-found .ui-row-title, .ws2-also .ui-row-title,
     .ws3-about .ui-row-title, .ws3-new-empty .ui-row-title, .srch-direct-also .ui-row-title { font-family:var(--font-ui); font-size:var(--ts-body); font-weight:500; line-height:1.375; letter-spacing:0; color:var(--text-1); }
+    /* W10: a passage card's "See it in the Scripture Web" ended in "…" at 150% on a 360 px phone: it wraps between words. */
+    .srch-direct-also .ui-row.is-one .ui-row-title { white-space:normal; overflow:visible; text-overflow:clip; }
     .ws1-settings .settings-row-desc { padding:0; font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); font-style:normal; color:var(--text-2); }
     .ws1-settings .settings-row-value { font-family:var(--font-ui); font-size:var(--ts-value); font-style:normal; color:var(--text-1); }
     .ws1-note { margin:0 var(--sp-1) var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }

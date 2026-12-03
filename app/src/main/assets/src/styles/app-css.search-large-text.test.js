@@ -137,6 +137,16 @@ describe('the section headers at large Text Size', () => {
   });
 });
 
+/* W10: the empty page's Go to rows ended "Songs of the …" at 180%. They wrap between words at every size. */
+describe('the Go to rows on Search', () => {
+  it('wrap their names instead of ending them with an ellipsis', () => {
+    const d = decls('.srch-row > .srch-row-t');
+    expect(d['white-space']).toBe('normal');
+    expect(d['text-overflow']).toBe('clip');
+    expect(d['overflow-wrap']).toBeUndefined();
+  });
+});
+
 /* W10: "Where it appears | 18 sections" went a word a line at 300% (WHERE / IT / APPEARS beside 18 / sections). The
    pair shares a line while both fit; past that the count takes the next line whole. */
 describe('the Where it appears label and its count', () => {
@@ -144,5 +154,28 @@ describe('the Where it appears label and its count', () => {
     const d = decls('.srch-where');
     expect(d['flex-wrap']).toBe('wrap');
     expect(decls('.srch-where span')['white-space']).toBe('nowrap');
+  });
+});
+
+/* W10: a verse card's meta line ("John 2:17 · Faith Without Works Is Dead") ended in "…" beside the reference at 180%. */
+describe("a verse card's meta line", () => {
+  it('takes the next line instead of an ellipsis', () => {
+    expect(decls('.srch-card-top')['flex-wrap']).toBe('wrap');
+    const d = decls('.srch-card-loc.is-inline');
+    expect(d['text-overflow']).toBeUndefined();
+    expect(d['white-space']).toBeUndefined();
+    expect(d.flex).toBe('1 1 auto');
+  });
+});
+
+/* W10: a suggestion's name ("Faith Without W…" beside "James 2" at 100% in the phone's serif) and a passage card's
+   "See it in the Scripture Web" (150%) ended in "…". Both wrap between words. */
+describe('suggestion names and the passage card rows', () => {
+  it('wrap instead of an ellipsis', () => {
+    for (const sel of ['.srch-suggest-item > .srch-suggest-label', '.srch-direct-also .ui-row.is-one .ui-row-title']) {
+      const d = decls(sel);
+      expect(d['white-space'], sel).toBe('normal');
+      expect(d['text-overflow'], sel).toBe('clip');
+    }
   });
 });
