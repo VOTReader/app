@@ -32,6 +32,7 @@ const METHODS = [
   'nativeRecordAmplitude',
   'nativeRecordStop',
   'nativeRecordCancel',
+  'nativeRecordSnapshot',
   'nativeListRecordings',
   'nativeReadRecording',
   'nativeDeleteRecording',
@@ -136,7 +137,7 @@ describe('PlatformBridge — Android impl (passthrough)', () => {
     delete (/** @type {any} */ (globalThis.window).AndroidBridge);
   });
 
-  it('exposes exactly the 38 expected keys', () => {
+  it('exposes exactly the 39 expected keys', () => {
     const actual = Object.keys(bridge).sort();
     const expected = [...METHODS].sort();
     expect(actual).toEqual(expected);
@@ -273,7 +274,7 @@ describe('PlatformBridge — Web impl (placeholders)', () => {
     warnSpy.mockRestore();
   });
 
-  it('exposes the same 38 keys as Android impl (uniform shape)', () => {
+  it('exposes the same 39 keys as Android impl (uniform shape)', () => {
     const actual = Object.keys(bridge).sort();
     const expected = [...METHODS].sort();
     expect(actual).toEqual(expected);
@@ -1130,6 +1131,31 @@ describe('PlatformBridge — Web recording (MediaRecorder + AnalyserNode)', () =
 
   it('nativeRecordCancel is safe when no recording in progress (no-op)', () => {
     expect(() => bridge.nativeRecordCancel()).not.toThrow();
+  });
+
+  // ── nativeRecordSnapshot (lw-data-13) ──
+
+  it('nativeRecordSnapshot: null with nothing recorded; the chunks so far as one Blob while recording; null after stop', async () => {
+    expect(bridge.nativeRecordSnapshot()).toBeNull();
+    bridge.requestMicPermission();
+    await new Promise((r) => setTimeout(r, 0));
+    bridge.nativeRecordStart();
+    expect(bridge.nativeRecordSnapshot()).toBeNull();          // started, no chunk handed over yet
+    recOnDataAvailable({ data: new Blob([new Uint8Array(5)]) });
+    recOnDataAvailable({ data: new Blob([new Uint8Array(7)]) });
+    const snap = bridge.nativeRecordSnapshot();
+    expect(snap.blob.size).toBe(12);
+    expect(snap.mime).toBe('audio/webm;codecs=opus');
+    expect(snap.blob.type).toBe('audio/webm;codecs=opus');
+    expect(typeof snap.durMs).toBe('number');
+    // The snapshot is a copy: the recorder carries on and the take is still whole at stop.
+    const completeCb = vi.fn();
+    /** @type {any} */ (globalThis.window).__onNativeRecordingComplete = completeCb;
+    recOnDataAvailable({ data: new Blob([new Uint8Array(1)]) });
+    bridge.nativeRecordStop();
+    await vi.waitFor(() => expect(completeCb).toHaveBeenCalledTimes(1), { timeout: 1000 });
+    expect(completeCb.mock.calls[0][3].size).toBe(13);
+    expect(bridge.nativeRecordSnapshot()).toBeNull();
   });
 });
 

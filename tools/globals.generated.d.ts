@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 635 distinct identifiers.
+// Total: 637 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -396,6 +396,7 @@ declare const audioLibraryStore: any;
 declare const audioPositionsStore: any;
 declare const audioReaderLabel: any;
 declare const audioTrackUrl: any;
+declare const beforeLazyReload: any;
 declare const bibleAudioOffered: any;
 declare const bibleEditionCoverage: any;
 declare const bibleHlKey: any;
@@ -441,6 +442,7 @@ declare const findEntryContext: any;
 declare const findNoteIconInsertionPoint: any;
 declare const findSongFamilies: any;
 declare const firstVerseOfRef: any;
+declare const flushBeforeLazyReload: any;
 declare const formatBDomText: any;
 declare const formatBOffsetMap: any;
 declare const formatBuildVersion: any;
@@ -1079,6 +1081,7 @@ interface Window {
   audioPositionsStore: any;
   audioReaderLabel: any;
   audioTrackUrl: any;
+  beforeLazyReload: any;
   bibleAudioOffered: any;
   bibleEditionCoverage: any;
   bibleHlKey: any;
@@ -1124,6 +1127,7 @@ interface Window {
   findNoteIconInsertionPoint: any;
   findSongFamilies: any;
   firstVerseOfRef: any;
+  flushBeforeLazyReload: any;
   formatBDomText: any;
   formatBOffsetMap: any;
   formatBuildVersion: any;

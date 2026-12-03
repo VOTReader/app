@@ -1,0 +1,91 @@
+// @ts-nocheck — test constructs partial JournalEntry / block literals
+/* lw-data-13 — a voice memo still recording when the page reloaded (an update's lazy-ask reload, a kill) is kept
+   as an unlinked record naming its entry (utils/memo-draft.js). The editor of that entry offers it back where
+   it was recorded: Add it puts it in the entry, Discard (after a confirm) deletes it. Another entry's take, or
+   one an entry already holds, is not offered here. */
+
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, cleanup, screen, fireEvent, act } from '@testing-library/react';
+import { JournalEditorScreen } from './JournalEditorScreen.jsx';
+import { JournalStore } from '../../stores/journal-store.js';
+import { JournalHelpers } from '../../data/journal-helpers.js';
+import { createPressDrag } from '../../utils/press-drag.js';
+import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
+
+vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
+vi.mock('../../stores/journal-stats-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStatsStore() { return /** @type {any} */ (globalThis).JournalStatsStore; } }; });
+vi.mock('../../stores/journal-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStore() { return 'JournalStore' in globalThis ? /** @type {any} */ (globalThis).JournalStore : real.JournalStore; } }; });
+vi.mock('../../utils/storage-health.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get StorageHealth() { return /** @type {any} */ (globalThis).StorageHealth; } }; });
+
+const entry = (id, mediaId) => ({ id, title: 'T', blocks: [{ id: 'b1', type: 'p', text: 'words' }].concat(mediaId ? [{ id: 'b2', type: 'audio', mediaId, duration: 3 }] : []),
+  mood: null, tags: [], notebookIds: [], pinned: false, created: 1, updated: 2 });
+
+let rows;
+beforeEach(() => {
+  cleanup();
+  localStorage.clear();
+  JournalStore._resetForTests({ forceLoaded: true });
+  globalThis.JournalStore = JournalStore;
+  globalThis.JournalHelpers = JournalHelpers;
+  globalThis.createPressDrag = createPressDrag;
+  rows = [];
+  globalThis.JournalMediaStore = {
+    compressImage: vi.fn(), put: vi.fn(), delete: vi.fn(() => Promise.resolve()),
+    // the store's own AND: marked and referenced by no entry
+    unclaimed: vi.fn((refs) => Promise.resolve(rows.filter((r) => !(refs || []).includes(r.id)))),
+  };
+  globalThis.showToast = () => {};
+  globalThis.StorageHealth = { onWriteFailure: () => {}, onWriteSuccess: () => {} };
+  globalThis.ScreenLayout = ({ navChildren, children }) => React.createElement('div', null, navChildren, children);
+  globalThis.LibraryNav = () => null;
+  globalThis.ConfirmStrip = ConfirmStrip;
+  globalThis.JournalImageBlock = () => null;
+  globalThis.JournalAudioBlock = () => null;
+  globalThis.JournalBlockView = () => null;
+  globalThis.JournalInsertSheet = () => null;
+  globalThis.JournalRecordingSheet = () => null;
+});
+
+const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+
+describe('lw-data-13 — the editor offers back a take kept while it recorded', () => {
+  it('offers it in its own entry, with its length; Add it puts it in the entry', async () => {
+    JournalStore.replaceAll({ list: [entry('j1')] });
+    rows = [{ id: 'm7', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j1' }];
+    render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
+    await flush();
+    expect(screen.getByText('A recording you were making was kept (0:04).')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add it' }));
+    await flush();
+    expect(screen.queryByText(/was kept/)).toBeNull();
+    cleanup();                                                 // the exit save
+    const audio = JournalStore.get('j1').blocks.filter((b) => b.type === 'audio');
+    expect(audio.map((b) => b.mediaId)).toEqual(['m7']);
+    expect(audio[0].duration).toBe(4);
+  });
+
+  it('Discard asks first, then deletes the audio', async () => {
+    JournalStore.replaceAll({ list: [entry('j1')] });
+    rows = [{ id: 'm7', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j1' }];
+    render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
+    await flush();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Yes, delete'));
+    expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m7');
+    expect(screen.queryByText(/was kept/)).toBeNull();
+  });
+
+  it('another entry\'s take, a take with no entry, and one an entry already holds are not offered here', async () => {
+    JournalStore.replaceAll({ list: [entry('j1'), entry('j2', 'm9')] });
+    rows = [
+      { id: 'm8', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j2' },
+      { id: 'm6', type: 'audio', duration: 4, created: 5, unlinked: true },
+      { id: 'm9', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j1' },
+    ];
+    render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
+    await flush();
+    expect(screen.queryByText(/was kept/)).toBeNull();
+  });
+});

@@ -1363,3 +1363,55 @@ describe('JournalMediaStore — IndexedDB unavailable', () => {
     await expect(store.allIds()).rejects.toBe(boom);
   });
 });
+
+/* lw-data-13: a voice memo still recording is written down as ONE unlinked record, rewritten in place, on the
+   real store (fake-indexeddb). The finished take reuses its id; a discard deletes it. */
+describe('JournalMediaStore — a take kept while it records (lw-data-13)', () => {
+  /** @param {number} n */
+  const take = (n) => ({ blob: makeBlob(n, 'audio/webm'), durMs: n * 1000, mime: 'audio/webm' });
+
+  it('rewrites one record in place, names its entry, and Finish leaves one record with no draft marker', async () => {
+    const { createMemoDraft } = await import('../utils/memo-draft.js');
+    let n = 0;
+    const d = createMemoDraft({ store: JournalMediaStore, snapshot: () => take(n += 3), owner: 'j9', everyMs: 60000 });
+    d.start();
+    await d.flush();
+    await d.flush();
+    await d.flush();
+    expect(await JournalMediaStore.allIds()).toHaveLength(1);
+    const rows = await JournalMediaStore.unclaimed([]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].draftFor).toBe('j9');
+    expect(rows[0].duration).toBe(9);                         // a length to show
+    const id = await d.stop();
+    const kept = await JournalMediaStore.get(id);
+    expect(kept.blob.size).toBe(9);                           // the bytes as of the last write, whole
+    expect(kept.unlinked).toBe(true);
+
+    // Finish: the finished take under the same id, without draftFor (what the sheet's finalize puts).
+    await JournalMediaStore.put({ id, type: 'audio', blob: makeBlob(12, 'audio/webm'), mime: 'audio/webm', duration: 12, unlinked: true });
+    expect(await JournalMediaStore.allIds()).toEqual([id]);
+    expect((await JournalMediaStore.get(id)).draftFor).toBeUndefined();
+  });
+
+  it('markLinked drops draftFor with the marker: an entry holds it now', async () => {
+    await JournalMediaStore.put({ id: 'mk', type: 'audio', blob: makeBlob(4, 'audio/webm'), duration: 4, unlinked: true, draftFor: 'j9' });
+    await JournalMediaStore.markLinked('mk');
+    const rec = await JournalMediaStore.get('mk');
+    expect(rec.unlinked).toBeUndefined();
+    expect(rec.draftFor).toBeUndefined();
+    expect(await JournalMediaStore.unclaimed([])).toEqual([]);
+  });
+
+  it('a discard deletes the take: the bytes are gone, not just hidden', async () => {
+    const { createMemoDraft } = await import('../utils/memo-draft.js');
+    const d = createMemoDraft({ store: JournalMediaStore, snapshot: () => take(5), owner: 'j9', everyMs: 60000 });
+    d.start();
+    await d.flush();
+    expect(await JournalMediaStore.allIds()).toHaveLength(1);
+    await d.discard();
+    expect(await JournalMediaStore.allIds()).toEqual([]);
+    await d.flush();                                          // and a late write after the discard writes nothing
+    expect(await JournalMediaStore.allIds()).toEqual([]);
+  });
+});

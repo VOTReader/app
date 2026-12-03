@@ -36,6 +36,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerServiceWorker } from './src/utils/sw-register.js';
+import { beforeLazyReload, flushBeforeLazyReload, _resetForTests as resetHolds } from './src/utils/update-hold.js';
 
 const INDEX = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), './index.html'), 'utf8');
 
@@ -94,7 +95,8 @@ afterEach(() => {
     // sw-register's takeover flag: left set, the next test's loader believes a
     // new worker already claimed the page and refuses every lazy load (the
     // CONTROL test failed whenever the RED test ran first, --sequence.seed=11).
-    '__votSwTookOver']) delete window[k];
+    '__votSwTookOver', 'flushBeforeLazyReload']) delete window[k];
+  resetHolds();
   if (saved.sw) Object.defineProperty(navigator, 'serviceWorker', saved.sw); else delete navigator.serviceWorker;
   if (saved.location) Object.defineProperty(window, 'location', saved.location);
   if (saved.vis) Object.defineProperty(document, 'visibilityState', saved.vis); else delete document.visibilityState;
@@ -135,5 +137,53 @@ describe('service-worker-1 — a visible reader on old eager bundles after a new
     await vi.advanceTimersByTimeAsync(4000);          // longer than the GET_VERSION ask timeout
     expect(injectedLazyScripts(), 'bundle-a-vot from the NEW build was injected into a page still running the OLD bundle-a..d: '
       + 'the takeover flag (window.__votSwTookOver) is what makes the loader refuse in that gap').not.toContain('dist/bundle-a-vot.js');
+  });
+});
+
+/* lw-data-13: a voice memo still recording when the reader's ask reloads the page. The ask still reloads (the
+   11-20 ruling: no hold), but a registered flush (the memo's draft write) gets up to 1.5 s to land first. */
+describe('the lazy-ask reload lets a recording write its take down first (lw-data-13)', () => {
+  it('nothing registered: the ask reloads at once, as before', () => {
+    installIndexLoaders();
+    window.flushBeforeLazyReload = flushBeforeLazyReload;
+    window.__votSwTookOver = true;
+    window.__loadVotCorpus();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a registered flush lands before the reload', async () => {
+    installIndexLoaders();
+    window.flushBeforeLazyReload = flushBeforeLazyReload;
+    window.__votSwTookOver = true;
+    let landed = false;
+    beforeLazyReload(() => new Promise((r) => setTimeout(() => { landed = true; r(); }, 300)));
+    window.__loadVotCorpus();
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(landed).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(injectedLazyScripts()).not.toContain('dist/bundle-a-vot.js');
+  });
+
+  it('a flush that never lands holds the reload 1.5 s at most', async () => {
+    installIndexLoaders();
+    window.flushBeforeLazyReload = flushBeforeLazyReload;
+    window.__votSwTookOver = true;
+    beforeLazyReload(() => new Promise(() => {}));
+    window.__loadVotCorpus();
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a flush that throws does not stop the reload', async () => {
+    installIndexLoaders();
+    window.flushBeforeLazyReload = flushBeforeLazyReload;
+    window.__votSwTookOver = true;
+    beforeLazyReload(() => { throw new Error('boom'); });
+    window.__loadVotCorpus();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

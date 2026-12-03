@@ -34,6 +34,8 @@ const MAX_RECORDING_SECONDS = 300; // 5 min
 // Seconds the scrubber's arrow keys move.
 const SCRUB_STEP_SECONDS = 5;
 // No Try again goes with this: there is no take to fetch again, only a new one to record (W15).
+import { createMemoDraft } from '../../utils/memo-draft.js';
+
 const NOTHING_RECORDED = 'Nothing was recorded. Close this and record again, speaking after the timer starts.';
 
 /**
@@ -67,7 +69,11 @@ function _micDeniedText() {
     : "Microphone access is blocked. Allow it in this site's browser settings, then tap Try again.";
 }
 
-export function JournalRecordingSheet({ onSave, onClose }) {
+/**
+ * @param {{ onSave?: (info: { mediaId: string, duration: number, samples: number[] | null }) => void,
+ *   onClose?: () => void, draftFor?: string }} props  draftFor: the entry the take is recorded in (lw-data-13)
+ */
+export function JournalRecordingSheet({ onSave, onClose, draftFor }) {
   var useState = React.useState;
   var useEffect = React.useEffect;
   var useRef = React.useRef;
@@ -157,6 +163,8 @@ export function JournalRecordingSheet({ onSave, onClose }) {
   // id-datasafe 123: a mic denial offers Try again, which asks for the mic again (a new attempt
   // of the session effect below); the message names where Android keeps the switch.
   var micDeniedRef = useRef(false);
+  // lw-data-13: the take so far, written down while it records (utils/memo-draft.js); null when none runs.
+  var draftRef = useRef(null);
   var _attempt = useState(0);
   var attempt = _attempt[0]; var setAttempt = _attempt[1];
 
@@ -293,7 +301,7 @@ export function JournalRecordingSheet({ onSave, onClose }) {
           return;
         }
         var d = Math.max(1, Math.round((durMs || 0) / 1000));
-        /** @type {Omit<import('../../stores/journal-media-store.js').MediaRecord, 'id'>} */
+        /** @type {Omit<import('../../stores/journal-media-store.js').MediaRecord, 'id'> & { id?: string }} */
         var record = {
           type: 'audio',
           blob: audioBlob,
@@ -305,6 +313,26 @@ export function JournalRecordingSheet({ onSave, onClose }) {
         // the sourceNames already in the store to find memos nothing claimed;
         // a key holding a non-name would make an unclaimed file look claimed.
         if (servedName) record.sourceName = servedName;
+        // lw-data-13: until Save links it, the finished take names its entry too, which offers it back after a reload.
+        if (draftFor) record.draftFor = draftFor;
+        // lw-data-13: the finished take goes under the draft's id, so no second record is left behind.
+        var draft = draftRef.current;
+        draftRef.current = null;
+        var draftStopped = draft ? draft.stop() : null;
+        var draftId = draft ? draft.idNow() : null;
+        if (draftId === undefined) {
+          /** @type {Promise<string | null>} */ (draftStopped).then(function(did) {
+            if (discardedRef.current) { dropDiscarded(did); return; }
+            if (did) record.id = did;
+            commit(record, audioBlob, d);
+          });
+          return;
+        }
+        if (draftId) record.id = draftId;
+        commit(record, audioBlob, d);
+      }
+      /** Put the finished take, then preview it (or save it, when Save came first). */
+      function commit(record, audioBlob, d) {
         JournalMediaStore.put(record).then(function(id) {
           // Discarded while this commit was in flight: delete what it just wrote (sweep v028/v029).
           if (discardedRef.current) { dropDiscarded(id); return; }
@@ -543,6 +571,15 @@ export function JournalRecordingSheet({ onSave, onClose }) {
       startTimeRef.current = Date.now();
       accumulatedMsRef.current = 0;
       setStage('recording');
+      // lw-data-13: write the take down as it records, so a reload or a kill keeps what was said so far.
+      if (typeof JournalMediaStore !== 'undefined' && typeof PlatformBridge.nativeRecordSnapshot === 'function') {
+        draftRef.current = createMemoDraft({
+          store: JournalMediaStore,
+          snapshot: function() { return PlatformBridge.nativeRecordSnapshot(); },
+          owner: draftFor || '',
+        });
+        draftRef.current.start();
+      }
 
       // Seconds counter + amplitude/waveform polling. Both are started here,
       // RESTARTED on resume, and CLEARED on pause (see pauseRecording), so paused
@@ -594,6 +631,11 @@ export function JournalRecordingSheet({ onSave, onClose }) {
       try { delete window.__onMicPermissionResult; } catch (_e) { window.__onMicPermissionResult = undefined; }
       try { delete window.__onNativeRecordingComplete; } catch (_e) { window.__onNativeRecordingComplete = undefined; }
       try { delete window.__onNativeRecordingPaused; } catch (_e) { window.__onNativeRecordingPaused = undefined; }
+      // lw-data-13: gone without a discard (a crash, a remount): write the take down as it stands, before the
+      // recorder is let go below.
+      var draft = draftRef.current;
+      draftRef.current = null;
+      if (draft) { draft.flush(); draft.stop(); }
       cleanup();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one recording session per attempt (a new one only after a mic denial's Try again). setError/setSeconds/setStage/setWaveFinal/setWaveLive are useState setters (identity-stable); persistRecording/stopRecording are local functions whose closure reads the same setters + refs that this effect's closure does — same lifecycle, no stale-value risk.
@@ -646,6 +688,7 @@ export function JournalRecordingSheet({ onSave, onClose }) {
     // counter + waveform must stop too. Both are restarted in resumeRecording.
     if (tickRef.current) { clearInterval(tickRef.current); tickRef.current = 0; }
     if (ampRef.current) { clearInterval(ampRef.current); ampRef.current = 0; }
+    if (draftRef.current) draftRef.current.flush();   // lw-data-13: a paused take is written down whole
     setStage('paused');
   }
 
@@ -694,6 +737,14 @@ export function JournalRecordingSheet({ onSave, onClose }) {
     var id = committedIdRef.current;
     committedIdRef.current = null;
     if (id && JournalMediaStore.delete) JournalMediaStore.delete(id);
+    // lw-data-13: closing a take that is still recording throws its draft away (with seconds recorded, only
+    // after the confirm). A close on another stage keeps what was written, for the Hub to offer back.
+    var draft = draftRef.current;
+    draftRef.current = null;
+    if (draft) {
+      if (discardedRef.current || stage === 'recording' || stage === 'paused') draft.discard();
+      else draft.stop();
+    }
     cleanup();
     onClose && onClose();
   }

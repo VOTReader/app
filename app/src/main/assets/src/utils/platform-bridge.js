@@ -56,6 +56,7 @@ import { DiagnosticLog } from './diagnostic-log.js';
  * @property {() => number} nativeRecordAmplitude
  * @property {() => void} nativeRecordStop
  * @property {() => void} nativeRecordCancel
+ * @property {() => ({ blob: Blob, durMs: number, mime: string } | null)} nativeRecordSnapshot
  * @property {() => string} nativeListRecordings
  * @property {(name: string) => string | null} nativeReadRecording
  * @property {(name: string) => boolean} nativeDeleteRecording
@@ -130,6 +131,8 @@ const androidImpl = {
   nativeRecordAmplitude: () => /** @type {any} */ (window).AndroidBridge.nativeRecordAmplitude(),
   nativeRecordStop: () => /** @type {any} */ (window).AndroidBridge.nativeRecordStop(),
   nativeRecordCancel: () => /** @type {any} */ (window).AndroidBridge.nativeRecordCancel(),
+  // lw-data-13: the native take is a file on disk while it records; there is no in-memory copy to snapshot.
+  nativeRecordSnapshot: () => null,
   // Always a String, never null: a JSON array of {name, size, mtime} rows, or
   // the sentinel "error:list_failed" when the directory could not be READ at
   // all. That sentinel is deliberately not "[]" — could-not-enumerate is not
@@ -851,6 +854,18 @@ function webNativeRecordStop() {
   }
 }
 
+/**
+ * The take so far, still recording (lw-data-13): the chunks MediaRecorder has handed over (every 250 ms) as one
+ * Blob, and the time recorded. Stitched chunks of one recorder are one playable file. Null with nothing yet.
+ * @returns {{ blob: Blob, durMs: number, mime: string } | null}
+ */
+function webNativeRecordSnapshot() {
+  const r = _webRecorder;
+  if (!r.mediaRecorder || !r.chunks || !r.chunks.length) return null;
+  const durMs = r.accumulatedMs + (r.state === 'recording' ? Date.now() - r.startTimeMs : 0);
+  return { blob: new Blob(r.chunks, { type: r.mime }), durMs, mime: r.mime };
+}
+
 function webNativeRecordCancel() {
   // Discard recording WITHOUT firing __onNativeRecordingComplete. Per
   // [[mediastream-track-cleanup]] this must stop all tracks so the mic
@@ -917,6 +932,7 @@ const webImpl = {
   nativeRecordAmplitude: webNativeRecordAmplitude,
   nativeRecordStop: webNativeRecordStop,
   nativeRecordCancel: webNativeRecordCancel,
+  nativeRecordSnapshot: webNativeRecordSnapshot,
   // Web has no served-file dir: webNativeRecordStop hands the Blob straight to
   // __onNativeRecordingComplete, so there is never a second route to fall back to
   // and never a native copy to release. Inert, not unimplemented.

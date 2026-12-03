@@ -68,8 +68,42 @@ export function whenUpdateUnheld(fn) {
   _waiters.push(fn);
 }
 
+/* THE LAZY-ASK RELOAD (lw-data-13). After a takeover the corpus loader (index.html) reloads at once when the
+   reader asks for code the old build cannot serve, holds or not (the 11-20 ruling). A voice memo still
+   recording keeps its audio in memory, so it registers a flush here: the loader gives every flush at most
+   `capMs` to land its write, then reloads whatever happened. A flush, never a wait on the reader. */
+/** @type {Set<() => any>} */
+const _flushers = new Set();
+
+/**
+ * Run `fn` (it may return a promise) before a lazy-ask reload. Returns the unregister.
+ * @param {() => any} fn
+ * @returns {() => void}
+ */
+export function beforeLazyReload(fn) {
+  _flushers.add(fn);
+  return () => { _flushers.delete(fn); };
+}
+
+/**
+ * Start every registered flush; null when none is registered (the reload then runs at once, as before).
+ * @param {number} capMs - the longest the reload waits for them
+ * @returns {Promise<void> | null}
+ */
+export function flushBeforeLazyReload(capMs) {
+  if (!_flushers.size) return null;
+  const all = [..._flushers].map((fn) => {
+    try { return Promise.resolve(fn()).catch(() => undefined); } catch (_e) { return Promise.resolve(); }
+  });
+  return Promise.race([
+    Promise.all(all).then(() => undefined),
+    new Promise((resolve) => { setTimeout(resolve, capMs); }),
+  ]);
+}
+
 export function _resetForTests() {
   _holds.clear();
   _waiters = [];
   _next = 1;
+  _flushers.clear();
 }

@@ -45,6 +45,11 @@
    for all of them and the sweep behaves exactly as it always has. No
    DB_VERSION bump, no migration.
 
+   `draftFor` (lw-data-13): a voice memo still recording is written down as one
+   unlinked record, rewritten in place (utils/memo-draft.js), naming the entry it
+   was recorded in. Finish puts the finished take under the same id, still naming
+   its entry until Save links it; markLinked drops it with the marker. Only the editor's offer reads it.
+
    Object-URL cache: created Blob URLs are cached per-id so repeated
    reads inside the same session don't create duplicate URLs. Caller
    should NOT revokeObjectURL on these — the cache handles cleanup
@@ -73,7 +78,8 @@ import { commitNow, writeQueue } from './idb-chunks.js';
  *   duration?: number,
  *   created?: number,
  *   unlinked?: boolean,
- *   sourceName?: string
+ *   sourceName?: string,
+ *   draftFor?: string
  * }} MediaRecord
  */
 
@@ -625,7 +631,11 @@ export var JournalMediaStore = (function() {
             var v = cursor.value || {};
             // A marked photo is one whose entry has not reached the disk yet; it is never offered back as a recording.
             if (v.unlinked === true && !set[v.id] && v.type !== 'image') {
-              out.push({ id: v.id, type: v.type, mime: v.mime, size: v.size, width: v.width, height: v.height, duration: v.duration, created: v.created, unlinked: true });
+              /** @type {any} */
+              var row = { id: v.id, type: v.type, mime: v.mime, size: v.size, width: v.width, height: v.height, duration: v.duration, created: v.created, unlinked: true };
+              // lw-data-13: a take kept while it recorded names the entry it was recorded in, which offers it back.
+              if (typeof v.draftFor === 'string' && v.draftFor) row.draftFor = v.draftFor;
+              out.push(row);
             }
             cursor.continue();
           };
@@ -656,8 +666,9 @@ export var JournalMediaStore = (function() {
       if (!id) return Promise.resolve();
       var self = this;
       return self.get(id).then(function(rec) {
-        if (!rec || !rec.unlinked) return undefined;
+        if (!rec || (!rec.unlinked && rec.draftFor === undefined)) return undefined;
         delete rec.unlinked;
+        delete rec.draftFor;   // lw-data-13: in an entry now, no longer a take to offer back
         return self.put(rec).then(function() { return undefined; });
       });
     },

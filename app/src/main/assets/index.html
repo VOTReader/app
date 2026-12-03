@@ -65,7 +65,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-SdHeaSB00vLuWtlXAGW5HleMhIoSGBnE8r4sfLLxkTw=' 'sha256-lHaZRO+XTq37MmtY6tQQiJBbIbIE4D6UKhkFCVcGahQ=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-uA0QGsir5nhaixzKBC9A2O05MNKSdaSFtrnrgjJTO/c=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-krJg4PRGUrd8KWA/ZM2r5tvAdcufgh1Sg/3qV67DaYY=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-SdHeaSB00vLuWtlXAGW5HleMhIoSGBnE8r4sfLLxkTw=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-uA0QGsir5nhaixzKBC9A2O05MNKSdaSFtrnrgjJTO/c=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-krJg4PRGUrd8KWA/ZM2r5tvAdcufgh1Sg/3qV67DaYY=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -270,7 +270,13 @@
       // served safely, and they land on one coherent build.
       if (window.__votSwTookOver) {
         corpus._promise = new Promise(function() {});   // never settles; the reload takes over
-        window.location.reload();
+        // lw-data-13: a voice memo still recording writes its take down first (update-hold.js
+        // flushBeforeLazyReload: null when nothing is registered, else at most 1.5 s). Not a hold.
+        var reloadNow = function() { window.location.reload(); };
+        var flushing = null;
+        try { flushing = typeof window.flushBeforeLazyReload === 'function' ? window.flushBeforeLazyReload(1500) : null; } catch (_e) { flushing = null; }
+        if (flushing && typeof flushing.then === 'function') flushing.then(reloadNow, reloadNow);
+        else reloadNow();
         return corpus._promise;
       }
       if (corpus.error && failed && force !== true && Date.now() - failedAt < RETRY_GAP_MS) return failed;

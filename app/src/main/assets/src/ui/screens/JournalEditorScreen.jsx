@@ -1129,6 +1129,33 @@ export function JournalEditorScreen(props) {
     });
   }
 
+  // ─── A take kept while it recorded (lw-data-13) ─────────────
+  // A reload or a kill mid-recording leaves the take so far as an unlinked record naming this entry
+  // (utils/memo-draft.js). It is offered back here, where it was recorded; the Journal Hub lists it too.
+  var _kept = useState(/** @type {any[]} */ ([]));
+  var keptMemos = _kept[0]; var setKeptMemos = _kept[1];
+  var _keptConfirm = useState(/** @type {string | null} */ (null));
+  var keptConfirm = _keptConfirm[0]; var setKeptConfirm = _keptConfirm[1];
+  useEffect(function() {
+    var gone = false;
+    if (!entryId || typeof JournalMediaStore === 'undefined' || !JournalMediaStore.unclaimed) return undefined;
+    var refs = typeof JournalStore.collectAllMediaIds === 'function' ? JournalStore.collectAllMediaIds() : [];
+    JournalMediaStore.unclaimed(refs).then(function(rows) {
+      if (gone) return;
+      setKeptMemos((rows || []).filter(function(r) { return r.type === 'audio' && r.draftFor === entryId; }));
+    }).catch(function() { /* a failed read offers nothing; the Hub still lists it */ });
+    return function() { gone = true; };
+  }, [entryId, setKeptMemos]);
+  function addKeptMemo(rec) {
+    setKeptMemos(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
+    onRecordingSaved({ mediaId: rec.id, duration: rec.duration || 0, samples: null });
+  }
+  function discardKeptMemo(rec) {
+    setKeptConfirm(null);
+    setKeptMemos(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
+    JournalMediaStore.delete(rec.id);
+  }
+
   // ─── Recording sheet save ───────────────────────────────────
   function onRecordingSaved(info) {
     setShowRec(false);
@@ -1499,6 +1526,32 @@ export function JournalEditorScreen(props) {
             </div>
           ) : null}
         </div>
+        {keptMemos.length ? (
+          <div className="jrn-unclaimed jrn-kept-memo">
+            {keptMemos.map(function(rec) {
+              var len = JournalHelpers.formatDuration ? JournalHelpers.formatDuration(rec.duration || 0) : '';
+              return (
+                <div className="jrn-unclaimed-row" key={rec.id}>
+                  <span className="jrn-unclaimed-when">{'A recording you were making was kept' + (len ? ' (' + len + ').' : '.')}</span>
+                  {keptConfirm === rec.id ? (
+                    <ConfirmStrip
+                      className="jrn-unclaimed-confirm"
+                      question="Delete this recording?"
+                      yesLabel="Yes, delete"
+                      onCancel={function() { setKeptConfirm(null); }}
+                      onConfirm={function() { discardKeptMemo(rec); }}
+                    />
+                  ) : (
+                    <span className="jrn-unclaimed-actions">
+                      <button type="button" className="ui-btn is-primary is-small" onClick={function() { addKeptMemo(rec); }}>Add it</button>
+                      <button type="button" className="ui-btn is-small" onClick={function() { setKeptConfirm(rec.id); }}>Discard</button>
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
         <div ref={blocksContainerRef} className="jrn-blocks jrn-body-surface" onClick={focusLastTextBlock}>
           {blocks.map(function(b, idx) { return renderEditableBlock(b, idx); })}
         </div>
@@ -1530,6 +1583,7 @@ export function JournalEditorScreen(props) {
       )}
       {showRec && (
         <JournalRecordingSheet
+          draftFor={entryId}
           onSave={onRecordingSaved}
           onClose={function() { setShowRec(false); }}
         />

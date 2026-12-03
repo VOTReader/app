@@ -29,6 +29,8 @@ const MockBridge = /** @type {any} */ ({
   // sentinel 'error:list_failed'. '[]' is the honest default for a test that
   // has not planted a served file.
   nativeListRecordings: vi.fn(() => '[]'),
+  // lw-data-13: the take so far; null (nothing yet) unless a test plants one.
+  nativeRecordSnapshot: vi.fn(() => null),
   startAudioSession: vi.fn(),
   endAudioSession: vi.fn(),
 });
@@ -74,6 +76,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   MockBridge.isAndroid = false;
   MockBridge.nativeRecordStart.mockReturnValue('ok');
+  MockBridge.nativeRecordSnapshot.mockReturnValue(null);
 });
 
 /** Mount + grant mic + let ~1.3s of "recording" elapse (seconds > 0). */
@@ -1011,5 +1014,161 @@ describe('JournalRecordingSheet W15: honest stages, copy and scrubber', () => {
     expect(slider.getAttribute('aria-valuenow')).toBe('65');
     fireEvent.keyDown(slider, { key: 'Home' });
     expect(slider.getAttribute('aria-valuenow')).toBe('0');
+  });
+});
+
+/* lw-data-13: a take STILL RECORDING when a reload comes. The update reload waits for this sheet (ds2), but a
+   reader's lazy ask after a takeover reloads at once (index.html, the 11-20 ruling), and a kill never waited:
+   the chunks lived in memory only. The take so far is now one unlinked draft record, rewritten in place, that
+   the finished take reuses. */
+describe('JournalRecordingSheet keeps a take still recording (lw-data-13)', () => {
+  /** A store that keeps what it is given, by id, the way JournalMediaStore.put replaces a record. */
+  function keepingStore(opts) {
+    const recs = new Map();
+    const puts = [];
+    let n = 0;
+    window.JournalMediaStore = {
+      put: vi.fn((rec) => {
+        puts.push({ ...rec });
+        if (opts && opts.full && opts.full()) return Promise.reject(new DOMException('full', 'QuotaExceededError'));
+        const id = rec.id || 'media-' + (++n);
+        recs.set(id, { ...rec, id });
+        return Promise.resolve(id);
+      }),
+      delete: vi.fn((id) => { recs.delete(id); return Promise.resolve(); }),
+      markLinked: vi.fn(() => Promise.resolve()),
+    };
+    return { recs, puts };
+  }
+  /** The recorder's chunks so far: grows by one byte per call. */
+  function growingTake() {
+    let bytes = 0;
+    MockBridge.nativeRecordSnapshot.mockImplementation(() => {
+      bytes += 1;
+      return { blob: new Blob([new Uint8Array(bytes)], { type: 'audio/webm' }), durMs: bytes * 1000, mime: 'audio/webm' };
+    });
+    return () => bytes;
+  }
+  const settle = async (ms) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms || 0); }); };
+
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); delete window.JournalMediaStore; });
+
+  it('while recording, the take so far is in the store as ONE unlinked draft for its entry, rewritten in place', async () => {
+    const { recs } = keepingStore();
+    growingTake();
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} draftFor="entry-7" />);
+    await settle(10);
+    await settle(4100);
+    await settle(4100);
+    expect(recs.size).toBe(1);
+    const [rec] = [...recs.values()];
+    expect(rec.unlinked).toBe(true);
+    expect(rec.draftFor).toBe('entry-7');
+    expect(rec.type).toBe('audio');
+    expect(rec.blob.size).toBeGreaterThanOrEqual(2);   // the second write, not the first
+    expect(rec.duration).toBeGreaterThanOrEqual(2);    // a length to show
+  });
+
+  it('a lazy-ask reload gets the take as of that moment, not as of the last timed write', async () => {
+    const { recs } = keepingStore();
+    const bytes = growingTake();
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} draftFor="entry-7" />);
+    await settle(10);
+    let landed = false;
+    await act(async () => {
+      const p = /** @type {any} */ (globalThis).flushBeforeLazyReload(1500);
+      expect(p).not.toBeNull();
+      p.then(() => { landed = true; });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(landed).toBe(true);
+    expect([...recs.values()][0].blob.size).toBe(bytes());
+  });
+
+  it('pausing writes the take down; leaving the page does too', async () => {
+    const { recs } = keepingStore();
+    growingTake();
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} draftFor="entry-7" />);
+    await settle(10);
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); await vi.advanceTimersByTimeAsync(0); });
+    expect(recs.size).toBe(1);                              // left before the first timed write: written down
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    await settle(0);
+    expect([...recs.values()][0].blob.size).toBe(2);        // the pause wrote the take as it stands
+    // Paused, the recorder hands over nothing new: the timer rewrites nothing.
+    const still = MockBridge.nativeRecordSnapshot();
+    MockBridge.nativeRecordSnapshot.mockImplementation(() => still);
+    const putsBefore = window.JournalMediaStore.put.mock.calls.length;
+    await settle(9000);
+    expect(window.JournalMediaStore.put.mock.calls.length).toBe(putsBefore + 1);   // the 3-byte snapshot once, then nothing
+  });
+
+  it('a finished take leaves one record, under the draft id, still naming its entry until Save links it', async () => {
+    const { recs } = keepingStore();
+    growingTake();
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} draftFor="entry-7" />);
+    await settle(10);
+    await settle(4100);
+    const draftId = [...recs.keys()][0];
+    await act(async () => {
+      window.__onNativeRecordingComplete(null, 6000, 'audio/webm', new Blob([new Uint8Array(9)], { type: 'audio/webm' }));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(recs.size).toBe(1);
+    const rec = recs.get(draftId);
+    expect(rec.blob.size).toBe(9);
+    expect(rec.unlinked).toBe(true);
+    expect(rec.draftFor).toBe('entry-7');                 // markLinked drops it once the entry holding it saves
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+  });
+
+  it('a confirmed discard deletes the audio written so far', async () => {
+    const { recs } = keepingStore();
+    growingTake();
+    const onClose = vi.fn();
+    render(<JournalRecordingSheet onSave={() => {}} onClose={onClose} draftFor="entry-7" />);
+    await settle(10);
+    await settle(4100);
+    expect(recs.size).toBe(1);
+    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByText('Yes, discard'));
+    await settle(0);
+    expect(onClose).toHaveBeenCalled();
+    expect(recs.size).toBe(0);
+    await settle(9000);
+    expect(recs.size).toBe(0);   // and nothing writes it again
+  });
+
+  it('storage full on the draft write is quiet: the take goes on and Finish still keeps it', async () => {
+    let full = true;   // full while it records; space again by Finish
+    const { recs } = keepingStore({ full: () => full });
+    growingTake();
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} draftFor="entry-7" />);
+    await settle(10);
+    await settle(8200);
+    expect(screen.getByText('Recording')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.querySelector('.jrn-rec-error')).toBeNull();   // nothing said to the reader
+    expect(recs.size).toBe(0);                           // every draft write failed
+    full = false;
+    await act(async () => {
+      window.__onNativeRecordingComplete(null, 6000, 'audio/webm', new Blob([new Uint8Array(9)], { type: 'audio/webm' }));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(recs.size).toBe(1);
+    expect([...recs.values()][0].blob.size).toBe(9);
+  });
+
+  it('the sheet going away without a discard (a crash) keeps the take as of that moment', async () => {
+    const { recs } = keepingStore();
+    const bytes = growingTake();
+    const utils = render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} draftFor="entry-7" />);
+    await settle(10);
+    utils.unmount();
+    await settle(0);
+    expect(recs.size).toBe(1);
+    expect([...recs.values()][0].blob.size).toBe(bytes());
+    expect(MockBridge.nativeRecordCancel).toHaveBeenCalled();
   });
 });
