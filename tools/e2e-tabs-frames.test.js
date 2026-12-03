@@ -52,7 +52,7 @@ describe('settleWindow: S2 judges frames from the end of the slide the page actu
 
 describe('tabsFix: every finding the walk prints comes with what to change', () => {
   it('names a fix for each finding code and none for an unknown one', () => {
-    for (const f of ['S0 x x1: no frame', 'S1 a x1: neighbour', 'S2 a x1: the picture changed', 'S3 a x1: blank', 'S4 a x1: markup',
+    for (const f of ['S0 x x1: no frame', 'S1 a x1: neighbour', 'S2 a x1: the picture changed', 'S3 a x1: blank', 'S4 a x1: markup', 'W1 a: keyboard modality',
       'C1 dark card 0: differs', 'C2 dark: first frame', 'C3 card 0 is not', 'T1 a x1: top bar', 'A1 a: mini player', 'A2 the track', 'U3 A: old JPEG rows']) {
       expect(tabsFix(f), f).toBeTruthy();
       expect(tabsFix(f).length, f).toBeLessThan(290);

@@ -683,7 +683,7 @@ jobs:
     # out of lw-engine-3's DONE note (Scripture Web / My Web / tour pictures and layout walks: no data at stake).
     name: browser place + data walks
     runs-on: ubuntu-latest
-    timeout-minutes: 15   # ~5 min of walks + setup
+    timeout-minutes: 22   # ~5 min of walks + ~5 min swipe walk (lw-engine-14) + setup
     if: >-
       github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name != github.repository
@@ -737,6 +737,16 @@ jobs:
 
       - name: Tabs survive an older build's upgrade
         run: node tools/e2e-tabs-upgrade.mjs
+
+      - name: A page swipe slides in the real neighbour, and the Tabs cards are the tabs (warning for now)
+        # e2e-tabs-true.mjs (TABS1-6): 31 finger swipes over Bible chapters, letters, volume and part edges, plans,
+        # search landings and a playing recording - the neighbour under the finger is the page that lands (S1, S4), nothing
+        # pops in after the settle (S2), no drag frame shows a blank neighbour (S3) - plus the Tabs cards against their tabs
+        # (C1-C5). It ran nowhere but the gates until lw-engine-14 (12-03), when its three red swipes were the walk's own
+        # focus ring (W1), not the pager. The upgrade case already runs above (--no-upgrade). A warning until its first
+        # Linux runs show its frame timing holds on this runner. ~5 min.
+        continue-on-error: true
+        run: node tools/e2e-tabs-true.mjs --no-upgrade
 
   browser-walks:
     # pipeline-1 (audit 2026-11-23): the contrast walk (836 s) and the never-official walk (208 s) ran last in

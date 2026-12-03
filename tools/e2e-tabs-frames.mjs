@@ -48,6 +48,7 @@ export function settleWindow({ from, settleMs, slideEnd }) {
    cannot tell them apart; the kept frames dir it prints holds what tells. */
 const TABS_FIXES = [
   [/^S0 /, 'the walk\'s camera missed a frame (not the app): rerun the walk alone; if S0 repeats alone, the screencast restart in e2e-tabs-true.mjs needs a longer wait'],
+  [/^W1 /, 'the walk could not put the page back in pointer modality before a swipe (its own Escape presses set keyboard modality): pick another blank point for pointerModality in e2e-tabs-true.mjs; the pager is not at fault'],
   [/^S1 /, 'the neighbour drawn during the drag is not the page that lands: compare the _release and last PNG in the kept frames dir; the peek must draw what the page draws (same props, same scroll place)'],
   [/^S2 /, 'if it passes alone, the machine stalled the slide: rerun alone; if not, a part popped in after the slide ended: mutations.json in the kept frames dir names it, so draw it before the settle ends'],
   [/^S3 /, 'the neighbour was blank or half built while the finger dragged it: render the peek with its content before the drag starts (pager peek in use-pager-gesture)'],

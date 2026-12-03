@@ -359,7 +359,47 @@ async function main() {
     }
     return out;
   }, rc);
+  // lw-engine-14: the walk's own Escape presses (closeTabs, closeMenu) leave Chrome in KEYBOARD modality, and a touch
+  // drag sends no mousedown to clear it. Since 4249ac0d0 (focus follows the reader to each new screen) the landed
+  // page's h1 then draws its :focus-visible gold ring, the peek has none (it is never focused), and S1/S3 read the ring
+  // as a wrong or blank neighbour (12-03: audio-back mad 1.13; v7-last-across-volumes ink 0 and wtlb-part-one-to-two
+  // 0.44, centred poems whose narrow left strip holds little ink but the ring's edge). A reader's finger is pointer
+  // modality (e2e-route-focus.mjs T: a pointer open draws no ring), so before each swipe the walk puts the page back
+  // there and checks it took: a ring after that is the app's, not the walk's.
+  const keyboardModality = () => page.evaluate(() => {
+    const was = document.activeElement; const p = document.createElement('div'); p.tabIndex = -1;
+    p.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px'; document.body.appendChild(p);
+    p.focus({ preventScroll: true }); const kb = p.matches(':focus-visible'); p.remove();
+    if (was && was !== document.body && typeof was.focus === 'function') was.focus({ preventScroll: true });
+    return kb;
+  });
+  const pointerModality = async (label) => {
+    if (!(await keyboardModality())) return false;
+    // Chrome rings a script focus by how the LAST focus came (12-03: a press on a blank spot focused nothing and
+    // changed nothing), so the walk gives one focus by pointer, as a reader's tap on a control does: a throwaway
+    // focusable dot over a blank spot of the top bar, pressed with the mouse and removed. No app control is touched.
+    const pt = await page.evaluate(() => {
+      const bar = document.querySelector('.screen-layout .pager-viewport'); const top = bar ? bar.getBoundingClientRect().top : 64;
+      for (let x = 110; x < 300; x += 8) for (const y of [Math.round(top / 2), 6]) {
+        const el = document.elementFromPoint(x, y);
+        if (el && !el.closest('button, a, input, select, textarea, [role="button"], [role="menuitem"], [tabindex], [onclick], .pager-viewport')) {
+          const d = document.createElement('div'); d.id = '__e2ePointerDot'; d.tabIndex = -1;
+          d.style.cssText = `position:fixed;left:${x - 4}px;top:${y - 4}px;width:8px;height:8px;z-index:2147483647;outline:none`;
+          document.body.appendChild(d); return { x, y };
+        }
+      }
+      return null;
+    });
+    if (pt) {
+      await page.mouse.click(pt.x, pt.y); await sleep(60);
+      await page.evaluate(() => { const d = document.getElementById('__e2ePointerDot'); if (d) d.remove(); });
+    }
+    const still = await keyboardModality();
+    need(!still, `W1 ${label}: the page stayed in keyboard modality after the walk's pointer focus at ${JSON.stringify(pt)} (the walk, not the pager): a landed h1 draws its focus ring and S1/S3 would read it`);
+    return true;
+  };
   const swipe = async (label, dir, throttle, bars = false, pre = null, atRel = null) => {
+    const modalityReset = await pointerModality(label);
     if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
     const rect = await scrollerRect();
     const ov0 = await overlays(rect);
@@ -490,7 +530,7 @@ async function main() {
     r.slideEndMs = tSlideEnd ? Math.round((tSlideEnd - tRel) * 1000) : null;
     if (win.by === 'transitionend') r.slideLateMs = win.lateMs;
     r.label = label; r.throttle = throttle; r.dom = domDiff || 'same'; r.top = liveSig && liveSig.top;
-    r.peeksAtTouch = peeksAtTouch; r.touchStartMs = touchStartMs; r.endLagMs = settle.lagMs;
+    r.peeksAtTouch = peeksAtTouch; r.touchStartMs = touchStartMs; r.endLagMs = settle.lagMs; if (modalityReset) r.modalityReset = true;
     if (ov.length) r.overlays = [...new Set(ov.map((o) => o.c))];
     // TABS3: the top bar (its hairline included) and, with sound, the mini player and tab bar: every frame against the
     // settled one (A1 / T1). The top bar's line is drawn as the new page has it from the frame of release. TABS4: the
@@ -516,9 +556,9 @@ async function main() {
     if (settledSeen) need(r.settleJump <= LIMITS.settleJump, `S2 ${label} x${throttle}: the picture changed after the settle (mad ${r.settleJump} at +${r.settleJumpAtMs} ms${r.endLagMs ? `; lift handled +${r.endLagMs} ms late` : ''})`);
     need(r.inkRatio == null || r.inkRatio >= LIMITS.inkRatio, `S3 ${label} x${throttle}: a drag frame showed a blank or half-built neighbour (ink ratio ${r.inkRatio})`);
     need(!domDiff, `S4 ${label} x${throttle}: the neighbour at release is not the page it becomes (${domDiff})`);
-    // rel4: an S0/S1/S2 keeps its frames even without --shots (in the temp dir; the path is printed), so a gate's
+    // rel4: an S0/S1/S2/S3 keeps its frames even without --shots (in the temp dir; the path is printed), so a gate's
     // finding comes with pictures.
-    if (!relDone || !settledSeen || !(r.drag && r.drag.mad <= LIMITS.dragMad) || r.settleJump > LIMITS.settleJump) {
+    if (!relDone || !settledSeen || !(r.drag && r.drag.mad <= LIMITS.dragMad) || r.settleJump > LIMITS.settleJump || (r.inkRatio != null && r.inkRatio < LIMITS.inkRatio)) {
       const dir = join(SHOTS || join(tmpdir(), 'vot-e2e-tabs-fail-' + process.pid), `fail-${label}-x${throttle}`); mkdirSync(dir, { recursive: true });
       console.log(`[swipe] ${label} x${throttle}: frames kept in ${dir}`);
       frames.forEach((f, i) => writeFileSync(join(dir, `${String(i).padStart(3, '0')}_${Math.round((f.t - tRel) * 1000)}ms${i === r.release ? '_release' : ''}${i === r.settleJumpIdx ? '_jump' : ''}.png`), Buffer.from(f.url.split(',')[1], 'base64')));
