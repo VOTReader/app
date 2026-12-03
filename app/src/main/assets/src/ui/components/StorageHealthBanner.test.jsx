@@ -11,6 +11,7 @@ import { StorageHealth } from '../../utils/storage-health.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { StorageHealthBanner, useStorageHealth } from './StorageHealthBanner.jsx';
 import { OfflineLibrary } from '../../utils/offline-library.js';
+import { OfflineAudio } from '../../utils/offline-audio.js';
 import { renderHook, act } from '@testing-library/react';
 
 beforeEach(() => {
@@ -544,13 +545,12 @@ describe('StorageHealthBanner — a full phone offers the downloads first (lw-en
   const g = /** @type {any} */ (globalThis);
   /** @param {number} recBytes @param {number[]} songBytes */
   const holding = (recBytes, songBytes = []) => {
-    g.OfflineAudio = {
-      available: () => true, totalBytes: () => recBytes, songItems: () => songBytes.map((bytes) => ({ bytes })),
-      subscribe: () => () => {}, getVersion: () => 0,
-    };
+    vi.spyOn(OfflineAudio, 'available').mockReturnValue(true);
+    vi.spyOn(OfflineAudio, 'totalBytes').mockReturnValue(recBytes);
+    vi.spyOn(OfflineAudio, 'songItems').mockReturnValue(/** @type {any} */ (songBytes.map((bytes) => ({ bytes }))));
     g.window.__openDownloads = vi.fn();
   };
-  afterEach(() => { delete g.OfflineAudio; delete g.window.__openDownloads; });
+  afterEach(() => { vi.restoreAllMocks(); delete g.window.__openDownloads; });
   const makeRoom = (/** @type {HTMLElement} */ c) => /** @type {HTMLButtonElement | undefined} */ ([...c.querySelectorAll('.sh-banner button')].find((b) => b.textContent === 'Make room'));
 
   it('a save the full disk refused: Make room opens On this phone, and Back up now stays', () => {

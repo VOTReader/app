@@ -32,6 +32,7 @@ import { Notice } from './UiParts.jsx';
 import { storeLabel } from '../../utils/store-labels.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { OfflineAudio } from '../../utils/offline-audio.js';
 
 /** ds5 s16.1: a banner action that failed says so; the banner itself stays. Runs fn now (a throw is a rejection). */
 function _attempt(/** @type {() => any} */ fn) {
@@ -291,12 +292,12 @@ export function StorageHealthBanner({ onNavigateSettings }) {
 
 /** Bytes of recordings and kept songs on this phone, kept current; 0 where this app keeps no downloads. */
 function useHeldDownloadBytes() {
-  const off = typeof OfflineAudio !== 'undefined' ? OfflineAudio : null;
+  const off = OfflineAudio;
   React.useSyncExternalStore(
-    React.useCallback((/** @type {() => void} */ cb) => (off ? off.subscribe(cb) : () => {}), [off]),
-    () => (off ? off.getVersion() : 0),
+    React.useCallback((/** @type {() => void} */ cb) => off.subscribe(cb), [off]),
+    () => off.getVersion(),
   );
-  if (!off || !off.available()) return 0;
+  if (!off.available()) return 0;
   const songs = typeof off.songItems === 'function' ? off.songItems().reduce((/** @type {number} */ n, /** @type {any} */ it) => n + ((it && it.bytes) || 0), 0) : 0;
   return (off.totalBytes() || 0) + songs;
 }
