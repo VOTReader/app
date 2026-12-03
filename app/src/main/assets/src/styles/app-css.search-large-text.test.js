@@ -115,3 +115,34 @@ describe('the songs row on Search', () => {
     expect(d['overflow-wrap']).toBe('anywhere');
   });
 });
+
+/* W10 (search200 e2e, the lw-ui 180% sweep on a 360 px phone): a section header's count sat beside its name, which
+   left the name a word a line ("The / Scriptures / of / Truth"). At large text the header is a grid, name over
+   count | chevron, so the name has the row's width. Below large text the row is the flex row it was. */
+describe('the section headers at large Text Size', () => {
+  it('put the count under the name, the chevron beside both', () => {
+    const h = decls('.vot-large-text .srch-group-header');
+    expect(h.display).toBe('grid');
+    expect(h['grid-template-columns']).toBe('minmax(0, 1fr) auto');
+    expect(decls('.vot-large-text .srch-group-name')['grid-row']).toBe('1');
+    const c = decls('.vot-large-text .srch-group-count-inline');
+    expect(c['grid-column']).toBe('1');
+    expect(c['grid-row']).toBe('2');
+    const v = decls('.vot-large-text .srch-group-header .srch-group-chevron');
+    expect(v['grid-column']).toBe('2');
+    expect(v['grid-row']).toBe('1 / span 2');
+  });
+  it('stay a flex row below large text', () => {
+    expect(decls('.srch-group-header').display).toBe('flex');
+  });
+});
+
+/* W10: "Where it appears | 18 sections" went a word a line at 300% (WHERE / IT / APPEARS beside 18 / sections). The
+   pair shares a line while both fit; past that the count takes the next line whole. */
+describe('the Where it appears label and its count', () => {
+  it('wrap as two whole parts', () => {
+    const d = decls('.srch-where');
+    expect(d['flex-wrap']).toBe('wrap');
+    expect(decls('.srch-where span')['white-space']).toBe('nowrap');
+  });
+});

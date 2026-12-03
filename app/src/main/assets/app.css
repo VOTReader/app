@@ -4272,8 +4272,10 @@
     .srch-section-head { display:flex; align-items:center; justify-content:space-between; margin:var(--label-above) var(--gutter) var(--label-below); }
     .srch-section-head .srch-section-label { margin:0; }
     .srch-clear-all { min-height:var(--tap); min-width:var(--tap); margin:-14px -8px; padding:0 8px; background:none; border:0; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); cursor:pointer; }
-    .srch-where, .srch-suggest-head { display:flex; align-items:baseline; justify-content:space-between; }
-    .srch-where span, .srch-suggest-head span + span { font-weight:400; letter-spacing:0; text-transform:none; color:var(--text-2); font-size:var(--ts-meta); }
+    /* W10: the label and its count share a line while both fit; past that the count takes the next line whole ("18 sections")
+       and the label keeps the width, never a word a line ("WHERE / IT / APPEARS" at 300%). */
+    .srch-where, .srch-suggest-head { display:flex; flex-wrap:wrap; column-gap:12px; align-items:baseline; justify-content:space-between; }
+    .srch-where span, .srch-suggest-head span + span { font-weight:400; letter-spacing:0; text-transform:none; color:var(--text-2); font-size:var(--ts-meta); white-space:nowrap; }
     .srch-empty-hero { margin:8px var(--gutter) 0; font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); color:var(--text-2); }
     .srch-empty-hero p { display:inline; }
     .srch-empty-hero .srch-hint::before { content:" "; }
@@ -4357,6 +4359,13 @@
     .srch-group-count-inline { flex:none; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:400; }
     .srch-group-header .srch-group-chevron { display:inline-flex; width:auto; height:auto; color:var(--text-3); }
     .srch-group-header .srch-group-chevron.open { color:var(--accent); transform:rotate(180deg); }
+    /* W10 (search200 e2e, the lw-ui 180% sweep): at large text the count beside a section's name squeezed the name
+       to a word a line ("The / Scriptures / of / Truth", 11 such headers on a results page). The header becomes a
+       grid, name over count | chevron, so the name has the row's width and wraps whole words. */
+    .vot-large-text .srch-group-header { display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:10px; row-gap:2px; align-content:center; padding-block:8px; }
+    .vot-large-text .srch-group-name { grid-column:1; grid-row:1; }
+    .vot-large-text .srch-group-count-inline { grid-column:1; grid-row:2; }
+    .vot-large-text .srch-group-header .srch-group-chevron { grid-column:2; grid-row:1 / span 2; align-self:center; }
     .srch-group:not(:only-of-type):not(.collapsed), .srch-group:not(:only-of-type):not(.collapsed) > .srch-group-h > .srch-group-header { background:var(--surface-2); }
     .srch-group-items > * { border-top:1px solid var(--hairline); }
     .srch-group-more { display:block; width:100%; min-height:var(--row-h-1); padding:0 var(--card-pad); background:none; border:0; border-top:1px solid var(--hairline); color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-value); text-align:left; cursor:pointer; }
