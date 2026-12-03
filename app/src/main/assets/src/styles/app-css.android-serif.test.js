@@ -82,12 +82,16 @@ describe('lw-ui-14c: the Tabs sheet card keeps its title whole (lw-engine-13 F1,
       expect(r).toMatch(/-webkit-line-clamp:\s*2/);
       expect(r).toMatch(/overflow-wrap:\s*normal/);
     }
+    // the close button draws 36 px and keeps a 44 px press; no gap beside it
+    expect(rule('.tab-card-close')).toMatch(/width:\s*36px/);
+    expect(rule('.tab-card-close::before')).toMatch(/inset:\s*0 0 0 -8px/);
+    expect(rule('.tab-card-body')).toMatch(/gap:\s*0;/);
   });
   it('F4: a Listen recording row\'s reader and length wrap instead of clipping', () => {
     expect(rule('.listen-recs .ui-row-meta')).toMatch(/white-space:\s*normal/);
   });
-  it('the card grid is two columns only while each holds 10 rem, never three below 780 px', () => {
-    expect(rule('.tabs-overview-grid')).toMatch(/grid-template-columns:\s*repeat\(auto-fit, minmax\(max\(10rem, calc\(\(100% - var\(--grid-gap\)\) \/ 2 - 1px\)\), 1fr\)\)/);
+  it('the card grid is two columns only while each holds 8.25 rem (every phone at 100 %), never three below 780 px', () => {
+    expect(rule('.tabs-overview-grid')).toMatch(/grid-template-columns:\s*repeat\(auto-fit, minmax\(max\(8\.25rem, calc\(\(100% - var\(--grid-gap\)\) \/ 2 - 1px\)\), 1fr\)\)/);
   });
 });
 

@@ -4679,11 +4679,10 @@
     .tabs-overview-meta { margin:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     /* Close all asks where he is looking: the question stays at the top of the scrolled list (PL-SETTINGS 4). */
     .tabs-overview > .ui-confirm { position:sticky; top:0; z-index:3; margin:0 0 var(--sp-3); background:var(--bg); }
-    .tabs-overview-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(max(10rem, calc((100% - var(--grid-gap)) / 2 - 1px)), 1fr)); gap:var(--grid-gap); width:100%; }
-    /* lw-ui-14c (lw-engine-13 F1): two cards a row only while each holds 10 rem, else one: beside its 44 px close button a
-       half-width card left a title ~94 px at 360 / 100 % (~119 at 411 / 130 %), and a Pixel's serif needs more for "The Seventh":
-       the title went to a third line, cut. The column's floor is half the row, so never three below 780 px; the rem carries the
-       text size: 411-427 px at 100 % keep two, 360 and 320 take one. */
+    .tabs-overview-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(max(8.25rem, calc((100% - var(--grid-gap)) / 2 - 1px)), 1fr)); gap:var(--grid-gap); width:100%; }
+    /* lw-ui-14c (lw-engine-13 F1; hub 12-03 06:09: an overview of up to 50 tabs keeps two cards a row on a phone): two a row
+       while each holds 8.25 rem (every phone at 100 %, 320 px included), one from 130 % at 360 px and at large text, where a
+       word no longer fits half a row. The column's floor is half the row, so never three below 780 px. */
     @media (min-width:780px) { .tabs-overview-grid { grid-template-columns:repeat(3, 1fr); } }
     .tab-card {
       position:relative; display:flex; flex-direction:column; overflow:hidden;
@@ -4723,7 +4722,7 @@
     /* The card's keyboard / screen-reader control: above the picture (z 1), under the body (z 2) and buttons (z 3). */
     .tab-card-open { position:absolute; inset:0; z-index:1; margin:0; padding:0; border:0; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .tab-card .tab-card-open:focus-visible { outline-offset:-2px; border-radius:var(--r-card); }
-    .tab-card-body { position:relative; z-index:2; display:flex; align-items:center; gap:var(--sp-1); min-height:58px; padding:var(--sp-2) 0 var(--sp-2) var(--sp-3); pointer-events:none; }
+    .tab-card-body { position:relative; z-index:2; display:flex; align-items:center; gap:0; min-height:58px; padding:var(--sp-2) 0 var(--sp-2) var(--sp-3); pointer-events:none; }
     .tab-card-text { flex:1; min-width:0; }
     .tab-card-title { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-control); font-weight:600; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:normal; }   /* lw-ui-14c: ~124 px beside the close button cut 'The Seventh Day' at 360 px / 100 % in a Pixel's serif; two lines, then the ellipsis */
     .tab-card-subtitle { margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:normal; }
@@ -4734,7 +4733,8 @@
       display:flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:var(--r-pill);
       cursor:pointer; pointer-events:auto; z-index:3; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
     }
-    .tab-card-close { position:relative; flex:none; width:var(--tap); height:var(--tap); background:none; color:var(--text-2); }
+    .tab-card-close { position:relative; flex:none; width:36px; height:var(--tap); background:none; color:var(--text-2); }
+    .tab-card-close::before { content:''; position:absolute; inset:0 0 0 -8px; }   /* lw-ui-14c: 36 px drawn, the 44 px press kept (reaching left: the card clips anything past its right edge): 8 px back for a title of two lines */
     .tab-card-close:active { background:var(--surface-2); }
     /* Tab actions: a quiet chip on the picture's corner, away from the x. */
     .tab-card-menu { position:absolute; top:6px; right:6px; width:32px; height:32px; background:var(--surface-1); color:var(--text-1); box-shadow:var(--shadow-float); }
