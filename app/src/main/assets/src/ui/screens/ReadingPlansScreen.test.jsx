@@ -188,7 +188,7 @@ describe('Reading plans: the preview (3.2)', () => {
   it('Days: the seven toggles, at least one always on', () => {
     render(<PlansHub {...base()} />);
     fireEvent.click(screen.getByRole('button', { name: /^Psalms: / }));
-    for (const d of ['Sunday', 'Saturday']) fireEvent.click(screen.getByRole('button', { name: d }));
+    for (const d of ['Sunday', 'Saturday']) fireEvent.click(screen.getByRole('switch', { name: d }));
     fireEvent.click(screen.getByRole('button', { name: 'Start plan' }));
     expect(runs()[0].weekdays).toEqual([false, true, true, true, true, true, false]);
   });
