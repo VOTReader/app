@@ -62,13 +62,16 @@ export const UTILITY_MAX_ACTIONS = 2;
  * @param {{ title: string, onBack?: () => void, backLabel?: string, actions?: any[], lead?: any, titleId?: string }} props */
 export function utilityNav({ title, onBack, backLabel = 'Back', actions = [], lead = null, titleId = undefined }) {
   const list = (Array.isArray(actions) ? actions : [actions]).filter(Boolean);
+  // lw-check-6: a place's name ("Genesis · Ch. 1", what Settings and History are handed) is read as "Back to" it;
+  // TalkBack said only "Genesis · Ch. 1, Button".
+  const backName = /^back\b/i.test(backLabel) ? backLabel : 'Back to ' + backLabel;
   if (list.length > UTILITY_MAX_ACTIONS && typeof console !== 'undefined') {
     console.warn('[utility bar] ' + title + ': ' + list.length + ' actions, the bar holds ' + UTILITY_MAX_ACTIONS);
   }
   return (
     <>
       {lead ? lead : onBack ? (
-        <button type="button" className="nav-home nav-back-icon bar-back" onClick={onBack} title={backLabel} aria-label={backLabel}>
+        <button type="button" className="nav-home nav-back-icon bar-back" onClick={onBack} title={backName} aria-label={backName}>
           <UiIcon name="back" />
         </button>
       ) : null}

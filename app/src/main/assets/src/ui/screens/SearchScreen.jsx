@@ -10,6 +10,7 @@ import { SrchYours } from '../components/SrchYours.jsx';
 import { findYours } from './search-yours.js';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { useRouteReturn } from '../../hooks/use-route-focus.js';
 import { SelectSheet } from '../components/SelectField.jsx';
 import { translationLabel } from '../../data/translations.js';
 import { cardHeads } from '../components/SrchCard.jsx';
@@ -263,11 +264,15 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      while the query is still the restored one. */
   // The query the box came with, until the reader's first tap on it (D3, below).
   const restoredRef = React.useRef('');
+  // lw-check-6: Back to the results is not an open: the result the reader opened takes focus back (the route
+  // focus, hooks/use-route-focus.js), not the box (TalkBack read "Editing, living water, Edit box").
+  const returning = useRouteReturn('search');
   React.useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return undefined;
     const first = el.value;
     restoredRef.current = first;
+    if (returning) return undefined;
     const take = () => {
       if (!el.isConnected) return;
       if (document.activeElement !== el) {
@@ -280,7 +285,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     take();
     const t = setTimeout(take, 80);
     return () => clearTimeout(t);
-  }, []);
+  }, [returning]); // fixed for the screen's life (read once as it first draws)
 
   /* THE TAP BACK INTO A QUERY THE SCREEN CAME WITH TAKES IT WHOLE (search200 UX D3). On a phone the
      mount's focus brings no keyboard; the reader taps the box for one. A box that had let the focus go

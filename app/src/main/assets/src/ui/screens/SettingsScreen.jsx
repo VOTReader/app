@@ -1234,7 +1234,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
       }}
     >
       <div className={'settings-screen ws1-settings is-' + mode + (textScalePercent >= 180 ? ' settings-large-type' : '')}>
-        <h1 className="ws1-sr-only">{screenTitle}</h1>
+        {/* lw-check-6: no h1 here: the bar's title (utility bar) is the page's one h1; a second read "Settings" twice. */}
 
         <div className="settings-groups" ref={groupsRef}>
         {mode !== 'screen' && (

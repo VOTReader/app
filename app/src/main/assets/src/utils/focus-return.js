@@ -40,17 +40,31 @@ export function takeFocusReturn() {
 }
 
 /** Focus a place that may not be a control (a verse): it takes tabindex -1 for as long as it holds focus,
- *  so it is never a Tab stop, and the page does not scroll.
+ *  so it is never a Tab stop, and the page does not scroll. React reuses a chapter's verse spans for the next
+ *  chapter (Genesis 1's v-3 became Genesis 2's v-4 and kept focus across Next chapter): once the element is
+ *  renamed (id, data-hl-key) it is no longer that place, and it lets go of focus.
  * @param {HTMLElement} el @returns {boolean} whether focus landed */
 export function focusPlace(el) {
   if (!el || !el.isConnected) return false;
   const added = !el.hasAttribute('tabindex');
-  if (added) {
-    el.setAttribute('tabindex', '-1');
-    el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true });
+  /** @type {MutationObserver | null} */
+  let watch = null;
+  const done = () => {
+    if (watch) { watch.disconnect(); watch = null; }
+    el.removeEventListener('blur', done);
+    if (added) el.removeAttribute('tabindex');
+  };
+  if (added) el.setAttribute('tabindex', '-1');
+  el.addEventListener('blur', done);
+  if (typeof MutationObserver === 'function') {
+    watch = new MutationObserver(() => {
+      if (document.activeElement === el) { try { el.blur(); } catch (_e) { /* best-effort */ } }
+      done();
+    });
+    watch.observe(el, { attributes: true, attributeFilter: ['id', 'data-hl-key'] });
   }
   try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
   if (document.activeElement === el) return true;
-  if (added) el.removeAttribute('tabindex');
+  done();
   return false;
 }

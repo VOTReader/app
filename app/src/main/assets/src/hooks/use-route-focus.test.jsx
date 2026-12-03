@@ -8,7 +8,7 @@ import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { useRouteFocus, useRouteSubpage, RouteFocusContext, describeOpener, findOpener } from './use-route-focus.js';
+import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener } from './use-route-focus.js';
 import { RouteSlot } from '../components/RouteSlot.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { utilityNav, rootNavStart } from '../ui/components/RootNav.jsx';
@@ -86,7 +86,28 @@ const ROUTES = {
     </Layout>
   ),
   'no-layout': () => <div className="sw-root"><h1>A screen that keeps its own focus</h1></div>,
+  results: () => <ResultsLike />,
+  hit: () => (
+    <Layout nav={utilityNav({ title: 'A hit', onBack: () => api.go('results'), backLabel: 'Back to results' })}>
+      <p>The letter the hit opened</p>
+    </Layout>
+  ),
 };
+
+/* Search's way (SearchScreen.jsx): the box takes focus as it mounts, so a key typed right after the tap that opened
+   the screen is not lost; but not on a return to the results, where the row the reader opened takes it back. */
+function ResultsLike() {
+  const returning = useRouteReturn('results');
+  const box = React.useRef(null);
+  React.useLayoutEffect(() => { if (!returning && box.current) box.current.focus(); }, [returning]);
+  return (
+    <Layout nav={utilityNav({ title: '', onBack: () => api.go('home') })}>
+      <input aria-label="Search" ref={box} defaultValue="living water" />
+      <button type="button" onClick={() => api.go('hit')}>Result one</button>
+      <button type="button" onClick={() => api.go('hit')}>Result two</button>
+    </Layout>
+  );
+}
 
 function Harness({ drawn = null }) {
   const [screen, setScreen] = React.useState('home');
@@ -362,5 +383,32 @@ describe('wired once, at the route level', () => {
     const css = readFileSync(resolve(here, '..', '..', 'app.css'), 'utf8');
     expect(css).toMatch(/h1\[tabindex="-1"\]:focus:not\(:focus-visible\) \{ outline: none; \}/);
     expect(css).toMatch(/h1\[tabindex="-1"\]:focus-visible \{ outline: 2px solid var\(--gold\)/);
+  });
+});
+
+/* lw-check-6 (TalkBack pass, 2026-12-03): Search > a result > "Back to results" put focus in the search box
+   ("Editing, living water, Edit box"), so the reader started the results over; the volume lists give the row back. */
+describe('a return to Search gives focus to the result the reader opened, not the box', () => {
+  it('Home > Search (the box has focus) > Result two > Back to results: Result two', async () => {
+    await boot();
+    act(() => { api.go('results'); });
+    await frames();
+    expect(desc(active())).toBe('INPUT:Search');
+    press(named(/^Result two$/)[0]);
+    await frames();
+    press(named(/^Back to results$/)[0]);
+    await frames(200);
+    expect(desc(active())).toBe('BUTTON:Result two');
+  });
+
+  it('a fresh open of Search still gives the box the focus (Home > Search > Back > Search)', async () => {
+    await boot();
+    act(() => { api.go('results'); });
+    await frames();
+    press(named(/^Back$/)[0]);
+    await frames();
+    act(() => { api.go('results'); });
+    await frames();
+    expect(desc(active())).toBe('INPUT:Search');
   });
 });

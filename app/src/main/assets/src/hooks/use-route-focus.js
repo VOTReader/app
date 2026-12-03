@@ -234,6 +234,13 @@ export function createRouteFocus(doc, opts = {}) {
         doc.removeEventListener('click', onInput, true);
       };
     },
+    /** Whether opening screen `s` now is a return to the page just before the live one (Back by any road).
+     *  Asked by a screen as it first draws, before App names it. @param {string} s */
+    isReturn(s) {
+      const st = stacks.get(tab) || [];
+      const i = st.length && st[st.length - 1].key === lastKey ? st.length - 2 : st.length - 1;
+      return lastKey !== null && lastKey !== s && i >= 0 && st[i].key === s;
+    },
     /** For tests: what the tab's page stack holds. @param {string} t */
     _stack(t) { return (stacks.get(t || '') || []).map((e) => e.key); },
   };
@@ -265,6 +272,18 @@ export function useRouteFocus({ screen, tab, overlayOpen = false }) {
 export function RouteFocusScope({ screen, tab, overlayOpen = false, children }) {
   const mgr = useRouteFocus({ screen, tab, overlayOpen });
   return React.createElement(RouteFocusContext.Provider, { value: mgr }, children);
+}
+
+/**
+ * Whether this screen opened as a return (Back to it), read once as it first draws; false outside App's live screen.
+ * Search's box takes focus as it mounts, but not on a return, where the result the reader opened takes it back
+ * (lw-check-6). @param {string} screen @returns {boolean}
+ */
+export function useRouteReturn(screen) {
+  const mgr = React.useContext(RouteFocusContext);
+  const ref = React.useRef(/** @type {boolean | null} */ (null));
+  if (ref.current === null) ref.current = !!(mgr && mgr.isReturn(screen));
+  return ref.current;
 }
 
 /**

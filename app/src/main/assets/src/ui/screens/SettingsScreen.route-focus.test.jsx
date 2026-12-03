@@ -27,3 +27,14 @@ describe('Settings names its group screen to the route focus', () => {
     expect(document.querySelector('[data-settings-group="data"].open')).toBeTruthy();
   });
 });
+
+/* lw-check-6 (TalkBack pass): Settings had two h1 "Settings", the bar's and a hidden one in the page, so heading
+   navigation read it twice. The bar's title (ScreenLayout's utility bar, RootNav utilityNav) is the page's h1. */
+describe('Settings has one h1: the bar title', () => {
+  it('the screen draws no h1 of its own, at the root or in a group', () => {
+    renderSettings({}, {}, { expandGroups: false });
+    expect(document.querySelectorAll('.settings-screen h1').length).toBe(0);
+    act(() => { fireEvent.click(groupHead('Appearance')); });
+    expect(document.querySelectorAll('.settings-screen h1').length).toBe(0);
+  });
+});
