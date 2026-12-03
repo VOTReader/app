@@ -71,3 +71,22 @@ describe('Scriptures in Android\'s serif (lw-ui-14)', () => {
     expect(rule('.ws4-fr')).toMatch(/padding:\s*0 calc\(20px \+ var\(--tight\)\) var\(--sp-4\)/);
   });
 });
+
+describe('lw-ui-14c: the Tabs sheet card keeps its title whole (lw-engine-13 F1, F5)', () => {
+  // A two-column card grid leaves a card's title about 124 px beside the close button: "The Seventh Day" lost 34 px at
+  // 360 px and 54 at 320 at 100 % in a Pixel's serif, and "Volume Two" clipped from 165 %. Two lines, never mid-word.
+  it('title takes up to two lines, subtitle up to two, neither breaks inside a word', () => {
+    for (const sel of ['.tab-card-title', '.tab-card-subtitle']) {
+      const r = rule(sel);
+      expect(r).not.toMatch(/white-space:\s*nowrap/);
+      expect(r).toMatch(/-webkit-line-clamp:\s*2/);
+      expect(r).toMatch(/overflow-wrap:\s*normal/);
+    }
+  });
+  it('F4: a Listen recording row\'s reader and length wrap instead of clipping', () => {
+    expect(rule('.listen-recs .ui-row-meta')).toMatch(/white-space:\s*normal/);
+  });
+  it('the card grid is two columns only while each holds 10 rem, never three below 780 px', () => {
+    expect(rule('.tabs-overview-grid')).toMatch(/grid-template-columns:\s*repeat\(auto-fit, minmax\(max\(10rem, calc\(\(100% - var\(--grid-gap\)\) \/ 2 - 1px\)\), 1fr\)\)/);
+  });
+});

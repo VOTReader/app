@@ -3395,6 +3395,7 @@
     /* Studies pass 3 (hub, 2026-11-18): a study's row is its name with the rest of its title under it (.sty-sub), whole. */
     .listen-studies .ui-row-title { white-space: normal; overflow-wrap: break-word; }
     .listen-studies .ui-row-meta { white-space: normal; }
+    .listen-recs .ui-row-meta { white-space: normal; }   /* lw-ui-14c (lw-engine-13 F4): "Text-to-speech · 2:10" lost 17-20 px at 320 / 100 % in a Pixel's serif; the length takes the next line instead */
     /* -- end W3c listen */
     /* -- W3d listen: Songs (listen.html au-styles, au-songmenu, au-songs2) */
     .songs-styles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -4668,7 +4669,11 @@
     .tabs-overview-meta { margin:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     /* Close all asks where he is looking: the question stays at the top of the scrolled list (PL-SETTINGS 4). */
     .tabs-overview > .ui-confirm { position:sticky; top:0; z-index:3; margin:0 0 var(--sp-3); background:var(--bg); }
-    .tabs-overview-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:var(--grid-gap); width:100%; }
+    .tabs-overview-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(max(10rem, calc((100% - var(--grid-gap)) / 2 - 1px)), 1fr)); gap:var(--grid-gap); width:100%; }
+    /* lw-ui-14c (lw-engine-13 F1): two cards a row only while each holds 10 rem, else one: beside its 44 px close button a
+       half-width card left a title ~94 px at 360 / 100 % (~119 at 411 / 130 %), and a Pixel's serif needs more for "The Seventh":
+       the title went to a third line, cut. The column's floor is half the row, so never three below 780 px; the rem carries the
+       text size: 411-427 px at 100 % keep two, 360 and 320 take one. */
     @media (min-width:780px) { .tabs-overview-grid { grid-template-columns:repeat(3, 1fr); } }
     .tab-card {
       position:relative; display:flex; flex-direction:column; overflow:hidden;
@@ -4710,8 +4715,8 @@
     .tab-card .tab-card-open:focus-visible { outline-offset:-2px; border-radius:var(--r-card); }
     .tab-card-body { position:relative; z-index:2; display:flex; align-items:center; gap:var(--sp-1); min-height:58px; padding:var(--sp-2) 0 var(--sp-2) var(--sp-3); pointer-events:none; }
     .tab-card-text { flex:1; min-width:0; }
-    .tab-card-title { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-control); font-weight:600; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .tab-card-subtitle { margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tab-card-title { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-control); font-weight:600; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:normal; }   /* lw-ui-14c: ~124 px beside the close button cut 'The Seventh Day' at 360 px / 100 % in a Pixel's serif; two lines, then the ellipsis */
+    .tab-card-subtitle { margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:normal; }
     .tab-card-pin { width:12px; height:12px; vertical-align:-1px; margin-right:var(--sp-1); color:var(--accent); }
     .tab-card-progress { height:2px; margin-top:6px; overflow:hidden; border-radius:1px; background:var(--hairline); }
     .tab-card-progress-fill { height:100%; background:var(--accent); transition:width 0.35s ease; }
