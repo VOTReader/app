@@ -148,21 +148,26 @@ async function diskMedia() {
 }
 
 /* ── the Settings flow, as the screen builds it ── */
-let toasts; let reload; let report;
+let toasts; let report; let flowCtx;
 function flowFor(name, answer) {
   const bytes = readFileSync(resolve(DIR, name));
   PlatformBridge.pickImportFile = async () => new NodeFile([bytes], name);
-  return createBackupFlow({
+  return createBackupFlow(flowCtx = {
     busyRef: { current: false }, reloadPendingRef: { current: false }, reloadTimerRef: { current: 0 },
     setBusy: () => {}, setVerifyReport: (r) => { report = r; }, confirmImport: async () => answer, diagnosticLog: [],
   });
 }
-/** Run an import to its scheduled reload (the flow reloads the page; here: the timer fires, then a relaunch). */
+/** Run an import to its scheduled reload (the flow reloads the page; here: its reload timer is taken off the page,
+    then a relaunch). Watched through the flow's own reload refs, never by redefining window.location: in the hook's
+    fast pool (vmThreads) the global IS jsdom's window, whose location is unforgeable, and the redefine threw before
+    every test (lw-data-11b, 2026-12-02). */
 async function importAndReload(name, answer) {
   const flow = flowFor(name, answer);
   await flow.importPersonalData();
-  for (let i = 0; i < 400 && !reload.mock.calls.length; i++) await new Promise((r) => setTimeout(r, 25));
-  expect({ file: name, reloaded: reload.mock.calls.length > 0, toasts }).toMatchObject({ reloaded: true });
+  const { reloadPendingRef, reloadTimerRef } = flowCtx;
+  for (let i = 0; i < 400 && !reloadPendingRef.current; i++) await new Promise((r) => setTimeout(r, 25));
+  expect({ file: name, reloadScheduled: reloadPendingRef.current && !!reloadTimerRef.current, toasts }).toMatchObject({ reloadScheduled: true });
+  window.clearTimeout(reloadTimerRef.current);
   await relaunch();
 }
 
@@ -172,8 +177,6 @@ beforeAll(() => {
 });
 beforeEach(async () => {
   toasts = []; report = null;
-  reload = vi.fn();
-  Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } });
   globalThis.showToast = (o) => { toasts.push((o && (o.text || o.html)) || String(o)); return 'id'; };
   globalThis.hideToast = () => {};
   await wipe();
