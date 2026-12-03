@@ -140,7 +140,10 @@ try {
       page: document.querySelector('.plan-status') && document.querySelector('.plan-status').textContent,
     }));
     await shot('catchup');
-    need(out.catchUp.title === 'Catch up' && out.catchUp.sub === out.catchUp.page, `C sheet: ${JSON.stringify(out.catchUp)}`);
+    // The page's status keeps each part whole with a no-break space before its dot (7205ffbf2, text 180 %); the sheet's
+    // line wraps freely. Same words either way.
+    const ws = (t) => String(t || '').replace(/\s+/g, ' ');
+    need(out.catchUp.title === 'Catch up' && ws(out.catchUp.sub) === ws(out.catchUp.page), `C sheet: ${JSON.stringify(out.catchUp)}`);
     need(JSON.stringify(out.catchUp.choices) === JSON.stringify(['Read two days today', 'Keep my daily amount', 'Finish on time']), `C choices: ${JSON.stringify(out.catchUp.choices)}`);
     await page.keyboard.press('Escape');
     await sleep(500);
