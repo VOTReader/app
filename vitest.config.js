@@ -16,7 +16,8 @@ import { readFileSync } from 'node:fs';
 const config = defineConfig({
   test: {
     environment: 'jsdom',
-    setupFiles: ['./vitest.setup.js'],
+    // VOT_CLOCK_AT (npm run test:clock): the moved clock goes in before anything else reads Date.
+    setupFiles: [...(process.env.VOT_CLOCK_AT ? ['./tools/clock-shift.setup.js'] : []), './vitest.setup.js'],
 
     // Vitest's default per-test timeout is 5 s, and nothing here raised it. Four
     // of these files do whole-tree synchronous filesystem scans — app-css,

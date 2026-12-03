@@ -40,6 +40,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:hook": "sh tools/test-hook.sh",
+    "test:clock": "node tools/test-clock.mjs",
+    "e2e:clock": "node tools/e2e-clock.mjs",
     "validate:data": "node tools/validate-schemas.js --strict",
     "check:footnotes": "node tools/audit-footnotes.js --check",
     "check:app-size": "node tools/check-app-size.js",

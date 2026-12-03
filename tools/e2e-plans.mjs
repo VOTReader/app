@@ -12,7 +12,7 @@
       Undo puts the stored run back byte for byte, in memory and after a reboot (what IndexedDB holds).
    S  a new plan starts at zero (0245, Corbin 11-17): a reader with Genesis 1-50 read starts Bible in a Year; the preview has
       no Already read row, the run holds no tick, Home's card says Day 1 with Genesis 1-3, and a read of Genesis 1 ticks it today.
-   Run: node tools/e2e-plans.mjs [--home-only] [--shots DIR] [--json FILE]   (after npm run build; ~40 s)
+   Run: node tools/e2e-plans.mjs [--home-only] [--shots DIR] [--json FILE] [--clock INSTANT]   (after npm run build; ~40 s)
    Exit 1 on a finding (except --home-only, which only measures). */
 import puppeteer from 'puppeteer';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -20,8 +20,11 @@ import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { serveOwnTree } from './e2e-read-serve.mjs';
 import { planStates } from './plan-states.mjs';
+import { clockFromArgs, shiftPageClock } from './clock-shift.js';
 
 const argv = process.argv.slice(2);
+// --clock <instant> (lw-engine-11): the walk and the page run as if the clock read that instant (TZ, default Denver).
+const CLOCK = clockFromArgs(argv);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 const HOME_ONLY = argv.includes('--home-only');
 const SHOTS = opt('--shots') ? resolve(opt('--shots')) : null;
@@ -42,6 +45,7 @@ let page;
 try {
   page = (await browser.pages())[0] || await browser.newPage();
   page.setDefaultTimeout(30000);
+  if (CLOCK) await shiftPageClock(page, CLOCK.offset, CLOCK.tz);
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const boot = async () => {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
