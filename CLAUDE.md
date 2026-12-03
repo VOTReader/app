@@ -111,6 +111,7 @@ It esprima-parses every data file and flags en/em dashes in verse ranges and sma
 |---|---|
 | `docs/DATA-FORMATS.md` | data formats A-D, collection by collection, and the letter counts vs. the live website |
 | `docs/FILE-STRUCTURE.md` | the directory tour and the 2026-09-01 per-bundle sizes |
+| `docs/SEARCH-MAINTENANCE.md` | keeping search good: the five benches, how to judge a change, rebuilding the meaning pack, what was tried and failed |
 | `HISTORY.md` | the Closed-phases index and the CORPUS_VERSION changelog; the detailed session log is in `docs/history/YYYY-MM.md` |
 | `CONTRIBUTING.md` | worktrees, build, tests, the gate order, landing, the APK path, coordinating through `D:\Swarm` |
 | `README.md` | the front door: quick start, repository layout, bundle map, doc map |

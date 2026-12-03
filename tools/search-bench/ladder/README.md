@@ -40,3 +40,21 @@ The report: overall, open (train, dev), held, the landed count (open sentence ta
 text: on the sentence, or opened off it), and open rows by level, by target kind and by form. A pass counts as top 5
 and found even when a reference card led (a card has no engine rank). The floor (`baseline.json`) holds open pass,
 held pass and each level's open pass; the bench fails when any of them falls.
+
+## What to try next (2026-12-03)
+
+On main at 0fdf4fd20, the ladder put the right text first for 99 97 99 97 88 76 59 36 5 4 % of each level (1 to 10).
+The right text was in the top 5 for 99 100 100 100 96 95 86 62 41 20 %. How the page shows results now matters as
+much as how they are ranked. Ideas are in rough order; each goes train, then dev, then the floors, then sealed once
+(`docs/SEARCH-MAINTENANCE.md`).
+
+1. When `result.confidence` is `weak`, show the top few as equals ("closest by meaning") instead of one winner.
+2. Did-you-mean from the corpus vocabulary: "Showing results for ... / Search instead for ...".
+3. Reprint clusters built offline: rank a cluster once, not each copy (the level 10 near-twins live here).
+4. Whole letters are found first only 90 of 164 times: title aliases plus a small title-vector index.
+5. Pseudo-queries per passage mixed into its vector (free models can write them; see the maintenance doc).
+6. A small reranker over the top 2-3 only when they are close, if it fits the phone's time budget.
+7. An extractive answer card for question-shaped searches (no generation).
+8. Speed: on a 4x-slowed CPU the first result waits ~5 s after the index is ready, on the originals read.
+9. Not the lever: re-weighting words against meaning (tried 2026-12-02, it lost; see the maintenance doc).
+10. When the bench and real use disagree, write new cases from real misses with the generator; never tune on sealed.

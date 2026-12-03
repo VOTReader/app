@@ -1,0 +1,70 @@
+# Keeping search good
+
+For anyone (a person, or any model) who changes VOTReader's search after December 2026. Everything here runs with
+node and python on one machine; no model, key or network is needed to measure a change.
+
+## What search is
+
+- `src/search/engine.js`: MiniSearch (bundle-d, `window.VotSearchMini`) plus stages in `src/search/stage-*.js`
+  (typo, align, titles, units, originals, meaning, rank, finish). It runs in the search worker (bundle w).
+- Meaning: `src/search/semantic.js` runs bge-small (int8, on the device) against one vector per passage, in
+  `semantic/units-*.bin`.
+- Every result carries `result.confidence`, one of `sure`, `likely`, `weak` or `none` (`src/search/confidence.js`).
+  The page can use it to be honest when nothing is close.
+
+## The benches
+
+Each bench exits 1 when it falls below its floor. `--json out.json` keeps every row's outcome, and `--record`
+writes a new floor. Record only on main's engine, right after a landing.
+
+| command | what it holds | floor | in CI |
+|---|---|---|---|
+| `npm run bench:search` | 500 remembered quotes (400 open, 100 held) + 100 fresh, sealed | `tools/search-bench/baseline.json` | yes |
+| `npm run bench:tri` | 600 exact, misremembered and title cases + held and fresh | `tools/search-bench/tri/baseline.json` | yes |
+| `npm run bench:hunt` | the fault hunt's queries in 11 families, judged by two judges | `tools/search-bench/hunt/baseline.json` | no |
+| `npm run bench:ladder` | 1,000 searches at ten measured levels: train 480, dev 192, sealed 328 | `tools/search-bench/ladder/baseline.json` | no |
+| `npm run bench:answers` | the Answers screen's search on the Answers question set | `tools/answers-questions/` | no |
+
+The pass rule is in the header of `tools/search-bench.mjs`: what the screen shows first is the right text (the
+original, not a reprint), and a sentence target lands on its sentence. The ladder's own notes are in
+`tools/search-bench/ladder/README.md`.
+
+## How to judge a change
+
+1. Tune only on open rows: ladder train, the 500's and tri's open cases.
+2. Decide on ladder dev: `node tools/search-bench/ladder/compare.mjs before.json after.json --split dev` prints
+   paired wins and losses and a McNemar p. Go when the net gain is real (p < 0.05), not on a total that moved by two.
+3. No floor may fall: run all five benches on the change and on main.
+4. Sealed rows (the 500's held and fresh, tri's held and fresh, ladder sealed) are counted, never read, printed or
+   tuned on. Score them once per idea, after dev says go.
+
+## Rebuilding after the corpus changes
+
+- Meaning pack: `node tools/semantic-units.mjs units.json && python tools/build-semantic.py units.json`. A passage
+  whose text is unchanged keeps its shipped vector, so a small corpus edit moves only the passages it touched
+  (header of `tools/build-semantic.py`).
+- Any corpus edit also needs a `CORPUS_VERSION` bump (CLAUDE.md).
+
+## Tried and failed (2026-12-02): don't repeat without new evidence
+
+- **A learned gate deciding how far to trust meaning over words.**
+  - On ladder dev it netted +6/-4 (p 0.75), and hunt lost 6.
+  - Fixed meaning weights from 0.5 to 12 all lost on train.
+  - Only 4 of the 73 dev misses pass at any weight.
+  - Fusion is not where the misses are.
+- **A much bigger embedding model as a teacher to distil from (Qwen3-Embedding-4B).**
+  - It put the right text first for 3 of the 22 meaning misses (the bar was 10).
+  - It lost 83 of the 200 cases bge-small already gets first.
+- **Embedding the query while the reader types.**
+  - At 4x CPU slowdown, the median time from last key to results went from 1094 to 1634 ms.
+  - The worker was still embedding a prefix when the real query arrived, and model runs queue.
+  - The code is kept on branch `search-w7-speed`.
+
+## Making new test queries
+
+The ladder was made by blind writers of five model families, then mechanical form checks and a judge. The pipeline
+lives outside this repo (the search lane's `ladder` folder; it is not needed to run any bench). It also runs on free
+models:
+- Writers: Hy3 and DeepSeek through the CodeBuddy CLI.
+- Judge: `judge.py --model hy3`. Against the Opus judge on 230 rows it agreed on fit 230/230, on realism within one
+  point 228/230, and difficulty correlated at r 0.67.
