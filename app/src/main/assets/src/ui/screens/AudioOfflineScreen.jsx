@@ -351,7 +351,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const utility = { title: 'Downloads', onBack, backLabel };
   // au-dlauto: what downloads by itself, beside what you choose. These switches live here only (product-9: Settings
   // keeps no copy, its Downloads row opens this screen); all three wait for Wi-Fi (auto-download.js), so they show only
-  // where the phone can tell Wi-Fi from mobile data.
+  // where the phone can tell Wi-Fi from mobile data. Both tabs draw them: Choose after the tree, On this phone after the shelf.
   const byThemselves = onToggleSetting && canTell() ? (
     <>
       <ListGroup label="By themselves" className="dl-auto">
@@ -486,6 +486,8 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
               text="In Choose, tick what you want and tap Download. It then plays with no signal."
               action={off ? { label: 'Choose downloads', onClick: () => setTab('choose') } : null} />
           )}
+          {/* hub 09:56: Settings' Downloads row and the screen itself open here, so the switches are here too. */}
+          {byThemselves}
         </div>
       </div>
       {/* au-dlremove: asks once and says what it frees. */}

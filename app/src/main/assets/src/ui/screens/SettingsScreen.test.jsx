@@ -14,9 +14,6 @@
 import { OfflineAudio } from '../../utils/offline-audio.js';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
-import { readFileSync } from 'fs';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
 import { screen, cleanup, fireEvent, within, act, waitFor } from '@testing-library/react';
 import {
   setupSettingsGlobals, teardownSettingsGlobals, renderSettings, rowLabels, row,
@@ -494,11 +491,36 @@ describe('Listening group', () => {
       const labels = groupRowLabels('Listening');
       expect(labels).not.toContain('Download only on Wi-Fi');
       expect(labels).not.toContain('Keep the next 3 ready');
-      const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'SettingsScreen.jsx'), 'utf8');
-      const find = /label="Downloads" desc=\{value\} find="([^"]*)"/.exec(src);
-      expect(find && find[1]).toMatch(/wifi/);
-      expect(find && find[1]).toMatch(/ready/);
+      cleanup();
+      renderSettings({}, {}, { expandGroups: false });
+      findSettings('ready');
+      expect(screen.queryAllByRole('button').filter((b) => /DownloadsNone yet$/.test(b.textContent)).length).toBeGreaterThan(0);
     } finally { delete window.AndroidBridge; delete window.__openDownloads; }
+  });
+
+  // hub 09:56: where the phone cannot tell Wi-Fi from mobile data (canTell false: a desktop or iPhone browser) Downloads
+  // draws no switches, so their words must not lead there; the row's own words still find it.
+  it('"wifi" finds the Downloads row only where its switches are drawn', () => {
+    window.AndroidBridge = { offlineAudioState: () => '{}' };
+    window.__openDownloads = vi.fn();
+    // Two places draw the row (Listening and Your data); a found row's name leads with its place.
+    const downloadRows = () => screen.queryAllByRole('button').filter((b) => /DownloadsNone yet$/.test(b.textContent));
+    try {
+      OfflineAudio._reset();
+      renderSettings({}, {}, { expandGroups: false });
+      findSettings('wifi');
+      expect(downloadRows()).toHaveLength(0);
+      findSettings('storage');
+      expect(downloadRows()).toHaveLength(2);
+      cleanup();
+      Object.defineProperty(window.navigator, 'connection', { configurable: true, value: { type: 'wifi', addEventListener: vi.fn(), removeEventListener: vi.fn() } });
+      renderSettings({}, {}, { expandGroups: false });
+      findSettings('wifi');
+      expect(downloadRows()).toHaveLength(2);
+    } finally {
+      Object.defineProperty(window.navigator, 'connection', { configurable: true, value: undefined });
+      delete window.AndroidBridge; delete window.__openDownloads;
+    }
   });
 
   // player-1025 (Corbin 10-25): "Make the 15s forward/backward button 10s by default, adjustable in settings (typed

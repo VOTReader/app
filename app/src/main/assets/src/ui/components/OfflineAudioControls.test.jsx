@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import {
   OfflineCollectionAction, OfflineCollectionMark, TrackOnPhone, downloadWhenOnline, formatBytes, useOfflineState,
 } from './OfflineAudioControls.jsx';
-import { AudioOfflineScreen, groupShelf } from '../screens/AudioOfflineScreen.jsx';
+import { AudioOfflineScreen, groupShelf, openDownloadsAt } from '../screens/AudioOfflineScreen.jsx';
 
 const U = (id) => 'https://github.com/VOTReader/votreader-assets/releases/download/audio-v1/' + id + '.mp3';
 const T = (id, extra = {}) => ({ key: 'one:' + id, title: 'Letter ' + id, url: U(id), ...extra });
@@ -476,6 +476,35 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
       fireEvent.click(getByRole('switch', { name: /^Keep the next 3 ready/ }));
       fireEvent.click(getByRole('switch', { name: /^Download only on Wi-Fi/ }));
       expect(onToggle.mock.calls.map((c) => c[0])).toEqual(['keepStarred', 'keepNextReady', 'downloadWifiOnly']);
+    } finally {
+      Object.defineProperty(window.navigator, 'connection', { configurable: true, value: undefined });
+    }
+  });
+
+  // hub 09:56 (review of fefd7f4f1): Settings' Downloads row opens On this phone, and so does the screen itself whenever
+  // something is downloaded; the switches were drawn only on Choose, so "wifi" in Settings led to a tab without them.
+  it('By themselves is on On this phone too, after what is there, and on the empty phone tab', () => {
+    const s = fakeStore();
+    save(s, 'a', 5_000_000);
+    const onToggle = vi.fn();
+    Object.defineProperty(window.navigator, 'connection', { configurable: true, value: { type: 'wifi', addEventListener: vi.fn(), removeEventListener: vi.fn() } });
+    try {
+      const { container, getByRole } = render(<AudioOfflineScreen onBack={() => {}} onToggleSetting={onToggle} wifiOnly />);
+      expect(getByRole('tab', { name: 'On this phone' }).getAttribute('aria-selected')).toBe('true');
+      const panel = container.querySelector('#dl-tabpanel');
+      const auto = panel.querySelector('.dl-auto');
+      expect(auto).not.toBeNull();
+      const shelf = panel.querySelector('.dl-phone');
+      expect(shelf.compareDocumentPosition(auto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(getByRole('switch', { name: /^Download only on Wi-Fi/ }).getAttribute('aria-checked')).toBe('true');
+      fireEvent.click(getByRole('switch', { name: /^Keep the next 3 ready/ }));
+      expect(onToggle).toHaveBeenCalledWith('keepNextReady');
+      cleanup();
+      s.st.saved.clear();
+      openDownloadsAt({ tab: 'phone' });
+      const empty = render(<AudioOfflineScreen onBack={() => {}} onToggleSetting={onToggle} />);
+      expect(empty.container.textContent).toMatch(/Nothing is on this phone yet/);
+      expect(empty.container.querySelector('#dl-tabpanel .dl-auto')).not.toBeNull();
     } finally {
       Object.defineProperty(window.navigator, 'connection', { configurable: true, value: undefined });
     }

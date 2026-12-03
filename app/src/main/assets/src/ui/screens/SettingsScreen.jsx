@@ -6,6 +6,7 @@ import { settingsGlance, daysAgo } from '../../utils/settings-glance.js';
 import { letterVoiceOptions } from './AudioLibraryScreen.jsx';
 import { createBackupFlow } from '../../utils/backup-flow.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
+import { canTell } from '../../utils/download-gate.js';
 import { downloadedAudioSummary, downloadedAudioWords, clearDownloadedAudio } from '../../utils/downloaded-audio.js';
 import { OfflineLibraryStatus, OfflineLibraryReady } from '../components/OfflineLibraryBanner.jsx';
 import { useBuildInfo, versionWords } from '../components/about-parts.jsx';
@@ -423,7 +424,9 @@ function DownloadsStorageRow() {
   const fmt = (/** @type {number} */ b) => (b >= 1e9 ? (b / 1e9).toFixed(1).replace(/\.0$/, '') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB');
   const value = [n ? (n === 1 ? '1 recording' : n + ' recordings') + ' · ' + fmt(used) : 'None yet', free >= 0 ? fmt(free) + ' free' : ''].filter(Boolean).join(' · ');
   // WS2 settings (st-listen): one Downloads row, its line what is on the phone, opening Downloads' On this phone tab.
-  return <SettingsNavRow label="Downloads" desc={value} find="storage audio offline recordings space free wifi wireless mobile data cellular ready ahead keep"
+  // Its switches' words (Wi-Fi, keep ready) find it only where Downloads draws them: canTell, as By themselves (hub 09:56).
+  const find = 'storage audio offline recordings space free' + (canTell() ? ' wifi wireless mobile data cellular ready ahead keep' : '');
+  return <SettingsNavRow label="Downloads" desc={value} find={find}
     onClick={() => open({ tab: 'phone' }, 'Settings')} />;
 }
 
