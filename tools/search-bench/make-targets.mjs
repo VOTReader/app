@@ -34,10 +34,15 @@ const KJV = kjvVerses();
 const prose = D.filter((d) => d.kind !== 'verse');
 const proseNorm = prose.map((d) => norm(d.text));
 const PROSE = proseNorm.join('\u0001');
+// Where each unit starts in PROSE, so a hit's unit is a binary search, not a split of everything before it
+// (that split was 73.6 of the run's 75 s, and under load each run passed the test's 150 s spawn cap: lw-engine-11b).
+const STARTS = [];
+for (let i = 0, at = 0; i < proseNorm.length; i++) { STARTS.push(at); at += proseNorm[i].length + 1; }
+const unitAt = (p) => { let lo = 0, hi = STARTS.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (STARTS[mid] <= p) lo = mid; else hi = mid - 1; } return lo; };
 const unitsHolding = (s) => {
   const n = norm(s); const out = new Set();
   let p = PROSE.indexOf(n);
-  while (p >= 0) { out.add(PROSE.slice(0, p).split('\u0001').length - 1); p = PROSE.indexOf(n, p + 1); if (out.size > 20) break; }
+  while (p >= 0) { out.add(unitAt(p)); p = PROSE.indexOf(n, p + 1); if (out.size > 20) break; }
   return out.size;
 };
 
