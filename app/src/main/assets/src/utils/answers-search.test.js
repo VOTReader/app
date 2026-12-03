@@ -7,7 +7,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import {
-  answersPlainText, answersFold, buildAnswersIndex, answersSearch, answersTitleMatches, answersSnippet,
+  answersPlainText, answersFold, buildAnswersIndex, answersIndexOf, answersSearch, answersTitleMatches, answersSnippet,
   answersPlainLines, TOPIC_SYNONYMS,
 } from './answers-search.js';
 import { ANSWERS_SUBJECTS } from './answers-shelves.js';
@@ -259,5 +259,104 @@ describe('on the real corpus', () => {
     expect(r.groups[0].titleHit).toBe(true);
     expect(r.groups.slice(1).every((g) => !g.titleHit && g.n > 0 && g.first && g.first.index >= 0)).toBe(true);
     expect(r.groups[r.groups.length - 1].first.sec).toBe('The Catholic Church');
+  });
+});
+
+
+describe('tests-9 item 9 — answers-search branches (footnote-note already at target)', () => {
+  it('answersPlainText and answersPlainLines take empty input', () => {
+    expect(answersPlainText(null)).toBe('');
+    expect(answersPlainText('')).toBe('');
+    expect(answersPlainLines(null)).toBe('');
+    expect(answersPlainLines('')).toBe('');
+  });
+
+  it('buildAnswersIndex skips a null entry and one with no paragraphs array', () => {
+    expect(buildAnswersIndex(null)).toEqual([]);
+    expect(buildAnswersIndex()).toEqual([]);
+    expect(buildAnswersIndex([null, { id: 'x' }, { id: 'y', paragraphs: 'no' }])).toEqual([]);
+  });
+
+  it('an attribution that closes an empty passage pushes nothing', () => {
+    const index = buildAnswersIndex([topic('regarding-empty-first', 'Regarding Empty First', [
+      '~ [From “First” ~ Volume 1]',
+      '"Pray without ceasing."',
+      '~ [From “Second” ~ Volume 1]',
+    ])]);
+    expect(index[0].passages).toHaveLength(1);
+    expect(index[0].passages[0].paras).toHaveLength(1);
+  });
+
+  it('a paragraph whose plain text is empty is not a passage paragraph', () => {
+    const index = buildAnswersIndex([topic('regarding-marks', 'Regarding Marks', [
+      '{{ref:Matthew 1:1}}',
+      '"Pray."',
+      '~ [From “X” ~ Volume 1]',
+    ])]);
+    expect(index[0].passages).toHaveLength(1);
+    expect(index[0].passages[0].paras).toHaveLength(1);
+    expect(index[0].passages[0].paras[0].plain).toBe('"Pray."');
+  });
+
+  it('answersIndexOf takes an empty list and caches a built index', () => {
+    expect(answersIndexOf(null)).toEqual([]);
+    expect(answersIndexOf([])).toEqual([]);
+    const list = [topic('regarding-prayer', 'Regarding Prayer', ['"Pray."', '~ [From “P” ~ Volume 1]'])];
+    const a = answersIndexOf(list);
+    expect(answersIndexOf(list)).toBe(a);
+    expect(a).toHaveLength(1);
+    expect(a[0].passages).toHaveLength(1);
+  });
+
+  it('answersSearch runs without opts (the lean pass takes the default)', () => {
+    const r = answersSearch(INDEX, 'what does the lord say about prayer');
+    expect(r.groups[0].entry.id).toBe('regarding-prayer');
+  });
+
+  it('answersTitleMatches takes a null index, no opts, and a question that needs the second pass', () => {
+    expect(answersTitleMatches(null, 'prayer')).toEqual([]);
+    expect(answersTitleMatches(INDEX, 'prayer').map((g) => g.entry.id)).toEqual(['regarding-prayer']);
+    expect(answersTitleMatches(INDEX, 'what does the lord say about prayer').map((g) => g.entry.id)).toEqual(['regarding-prayer']);
+  });
+
+  it('a page of prose with no passages still runs the section side', () => {
+    const index = buildAnswersIndex([topic('prose-empty', 'Prose Empty', ['✦'])]);
+    expect(index[0].prose).toBe(true);
+    expect(index[0].passages).toEqual([]);
+    expect(answersSearch(index, 'sabbath', { sections: () => [{ title: 'S', level: 1, at: 0 }] }).groups).toEqual([]);
+    expect(answersSearch(index, 'sabbath', OPTS).groups).toEqual([]);
+  });
+
+  it('a snippet of nothing, and of a word that is not there, is the whole text unmarked', () => {
+    expect(answersSnippet(null, null)).toEqual([]);
+    expect(answersSnippet('Watch and pray.', null)).toEqual([{ text: 'Watch and pray.', hit: false }]);
+    expect(answersSnippet('Watch and pray.', ['zzz'])).toEqual([{ text: 'Watch and pray.', hit: false }]);
+    expect(answersSnippet('pray', ['pray'])).toEqual([{ text: 'pray', hit: true }]);
+  });
+
+  it('a later word does not move the first match', () => {
+    const segs = answersSnippet('Watch and pray.', ['watch', 'pray']);
+    expect(segs.map((s) => s.text).join('')).toBe('Watch and pray.');
+    expect(segs.filter((s) => s.hit).map((s) => s.text)).toEqual(['Watch', 'pray']);
+  });
+
+  it('a cut with no space before the first match starts mid-word', () => {
+    const text = 'x'.repeat(50) + '(pray';
+    const segs = answersSnippet(text, ['pray']);
+    expect(segs[0].text).toBe('…');
+    expect(segs.map((s) => s.text).join('')).toBe('…' + 'x'.repeat(39) + '(pray');
+  });
+
+  it('an empty word does not spin the marker loop', () => {
+    const segs = answersSnippet('pray', ['']);
+    expect(segs.map((s) => s.text).join('')).toBe('pray');
+    expect(segs.some((s) => s.hit && s.text === '')).toBe(true);
+  });
+
+  it('a mark inside an earlier mark is skipped', () => {
+    expect(answersSnippet('prayer', ['pray', 'prayer'])).toEqual([
+      { text: 'pray', hit: true },
+      { text: 'er', hit: false },
+    ]);
   });
 });
