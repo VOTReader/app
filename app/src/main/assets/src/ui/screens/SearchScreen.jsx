@@ -184,7 +184,7 @@ export function useImeHideBlur(inputRef) {
   }, []);
 }
 
-export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, searchScope, searchContext, onToggleScope, onCommand, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null, onOpenJournal = null }) {
+export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, backLabel = 'Home', searchScope, searchContext, onToggleScope, onCommand, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null, onOpenJournal = null }) {
   // Songs of the Letters (L8): ONE shortcut row at the top when the LOADED song catalog matches the query — a
   // pure in-memory filter (findSongFamilies, bundle-d). Songs never join the MiniSearch index, so a daily catalog
   // change never forces the index rebuild; a catalog not yet loaded shows nothing and is not fetched from here.
@@ -1115,7 +1115,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
        exempts this screen from the right-cluster anchor via :not(:has(~ .srch-input-row)). */
     <ScreenLayout hideTabsBtn={true} navChildren={
       <>
-        <button className="nav-home nav-back-icon" onClick={onBack} title="Back" aria-label="Back"><UiIcon name="back" /></button>
+        {/* lw-check-7: Back says where it goes, as every other bar's Back does ("Back" alone told a TalkBack reader nothing). */}
+        <button className="nav-home nav-back-icon" onClick={onBack} title={'Back to ' + backLabel} aria-label={'Back to ' + backLabel}><UiIcon name="back" /></button>
         <div className="srch-input-row">
           <span className="srch-field-ic" aria-hidden="true"><UiIcon name="search" size="sm" /></span>
           {/* C2-C [C8]: the app's PRIMARY search field named itself only by

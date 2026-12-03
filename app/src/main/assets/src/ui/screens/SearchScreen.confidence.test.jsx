@@ -130,3 +130,14 @@ describe('P10: did you mean', () => {
     expect(r.container.textContent).not.toContain('Did you mean');
   });
 });
+
+/* lw-check-7 (TalkBack walk): Search's Back said only "Back"; it says where it goes, as every other bar's does. */
+describe('SearchScreen — Back says where it goes (lw-check-7)', () => {
+  it('names the place it returns to, Home when it was opened from nowhere', () => {
+    const r = render(<SearchScreen {...baseProps()} backLabel="Genesis · Ch. 1" />);
+    expect(r.getByRole('button', { name: 'Back to Genesis · Ch. 1' })).toBeTruthy();
+    cleanup();
+    const r2 = render(<SearchScreen {...baseProps()} />);
+    expect(r2.getByRole('button', { name: 'Back to Home' })).toBeTruthy();
+  });
+});

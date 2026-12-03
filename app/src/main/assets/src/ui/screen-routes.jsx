@@ -168,6 +168,7 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {(eid: any) => void} goJournalViewer
  * @property {(eid: any) => void} goJournalEditor
  * @property {() => void} goSearchOrigin
+ * @property {any} searchOrigin  where Search's Back goes (its name is read as "Back to X")
  * @property {(volKey: any) => void} goColIdx
  * @property {(id: any) => void} handleSelect
  * @property {() => void} handleSurprise
@@ -294,7 +295,7 @@ export function buildScreenRoutes({
   goProgress,
   goReadingPlans,
   goJournalViewer, goJournalEditor,
-  goSearchOrigin, goColIdx,
+  goSearchOrigin, searchOrigin, goColIdx,
   // ── Selection / handlers ──
   handleSelect, handleSurprise, handleScriptureSelect, handleVolumeSelect,
   handleSearchSelect, handleSearchCommand,
@@ -1331,6 +1332,7 @@ export function buildScreenRoutes({
         onSelect={handleSearchSelect}
         onCommand={handleSearchCommand}
         onBack={goSearchOrigin}
+        backLabel={navOriginLabel(searchOrigin)}
         searchScope={searchScope}
         searchContext={searchContext}
         onToggleScope={() => setSearchScope((prev) => prev ? null : searchContext)}

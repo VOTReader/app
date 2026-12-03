@@ -595,7 +595,7 @@ function App() {
     searchQuery, setSearchQuery,
     searchScope, setSearchScope,
     searchContext,
-    goSearch, goSearchOrigin, fromSearchIndex, setFromSearchIndex,
+    goSearch, goSearchOrigin, searchOrigin, fromSearchIndex, setFromSearchIndex,
     handleSearchSelect, handleSearchCommand,
   } = useSearch({
     tabField,
@@ -683,7 +683,7 @@ function App() {
     goProgress,
     goReadingPlans,
     goJournalViewer, goJournalEditor,
-    goSearchOrigin, goColIdx,
+    goSearchOrigin, searchOrigin, goColIdx,
     handleSelect, handleSurprise, handleScriptureSelect, handleVolumeSelect,
     handleSearchSelect, handleSearchCommand,
     selectMatthewCh, selectBibleCh, selectStudy, selectStudyChapter,

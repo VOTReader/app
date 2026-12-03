@@ -268,6 +268,7 @@ function scopeBookTitle(bookId) {
  *   setFromSearchIndex: (v: boolean) => void,
  *   goSearch: () => void,
  *   goSearchOrigin: () => void,
+ *   searchOrigin: any,
  *   handleSearchSelect: (entry: any, terms?: string[]) => void,
  *   handleSearchCommand: (action: string) => void
  * }}
@@ -635,7 +636,7 @@ export function useSearch({
     fromSearchIndex: !!fromSearchIndex, setFromSearchIndex,
     searchScope, setSearchScope,
     searchContext,
-    goSearch, goSearchOrigin,
+    goSearch, goSearchOrigin, searchOrigin,
     handleSearchSelect, handleSearchCommand,
   };
 }
