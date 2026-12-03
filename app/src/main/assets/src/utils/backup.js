@@ -25,7 +25,7 @@
 import { validateV3MediaMetadata } from './import-validators.js';
 import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
 import { backupWarn } from './backup-warn.js';
-import { BACKUP_LOCK } from './backup-lock.js';
+import { BACKUP_LOCK, backupLockBusy, canQueryBackupLock } from './backup-lock.js';
 import { storesSkippedWith } from './backup-related.js';
 
 /** lw-data-9: a write refused because the disk (the origin's quota) is full. @param {any} e @returns {boolean} */
@@ -880,8 +880,22 @@ export function applyImportPayload(parsed, ctx) {
  * import with this — Web Locks are not reentrant, so the apply function's own
  * acquisition would see the lock held and refuse.
  */
-export function withBackupLock(operation) {
-  return _withImportLock(operation);
+export async function withBackupLock(operation) {
+  const locks = globalThis.navigator && globalThis.navigator.locks;
+  if (!locks || typeof locks.request !== 'function') return _withUpdateHold(operation);
+  // lw-engine-17 (vot_play36, /data at 0 KB when the app opens): Chrome refused every ifAvailable request while
+  // query() showed nothing held or pending; its lock manager had no storage to stand on, and Back up now said
+  // "another tab" and wrote nothing. A refusal with no holder (asked twice, in case one had just let go) runs as a
+  // browser without Web Locks does; a holder, a waiter, or a browser that cannot say still refuses. Imports keep
+  // _withImportLock's plain refusal: they write the library.
+  const REFUSED = {};
+  for (let ask = 0; ask < 2; ask++) {
+    const out = await locks.request(BACKUP_LOCK, { mode: 'exclusive', ifAvailable: true }, (lock) => (lock ? _withUpdateHold(operation) : REFUSED));
+    if (out !== REFUSED) return out;
+    if (!canQueryBackupLock() || await backupLockBusy()) throw new Error('another backup import is already in progress');
+  }
+  console.warn('backup lock refused with no holder (a full device?): running without it');
+  return _withUpdateHold(operation);
 }
 
 /**

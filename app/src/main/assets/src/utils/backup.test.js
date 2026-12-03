@@ -47,6 +47,7 @@ import * as cachedStoreModule from '../stores/cached-store.js';
 import { JournalMediaStore } from '../stores/journal-media-store.js';
 import { validateStorePayload, validateImportEnvelope, validateMediaRecord } from './import-validators.js';
 import { StorageHealth } from './storage-health.js';
+import { BACKUP_LOCK } from './backup-lock.js';
 
 import { AnnotationStore } from '../stores/annotation-store.js';
 import { NoteStore } from '../stores/note-store.js';
@@ -2088,5 +2089,52 @@ describe('backup operations hold the app-update reload (ds2)', () => {
     expect(updateHolds()).toEqual([]);
     await expect(withBackupLock(async () => { throw new Error('x'); })).rejects.toThrow('x');
     expect(updateHolds()).toEqual([]);
+  });
+});
+
+/* lw-engine-17 (vot_play36, /data at 0 KB when the app opens, Chrome 13x): every ifAvailable request for the backup
+   lock came back not granted while navigator.locks.query() showed nothing held or pending: the lock manager has no
+   storage to stand on. Back up now then said "another backup operation is running in a different tab" and made no
+   file, on the one phone that needs it most. A refusal with no holder runs like a browser without Web Locks; a real
+   holder (or one waiting) still refuses. */
+describe('withBackupLock when the browser refuses the lock with no holder (lw-engine-17)', () => {
+  const withLocks = (query) => {
+    const prev = Object.getOwnPropertyDescriptor(globalThis.navigator, 'locks');
+    const request = vi.fn(async (_name, _opts, cb) => cb(null));
+    Object.defineProperty(globalThis.navigator, 'locks', { configurable: true, value: { request, query } });
+    return { request, restore: () => { if (prev) Object.defineProperty(globalThis.navigator, 'locks', prev); else delete globalThis.navigator.locks; } };
+  };
+
+  it('runs the export when nothing holds or waits for the lock', async () => {
+    const { withBackupLock } = await import('./backup.js');
+    const L = withLocks(async () => ({ held: [], pending: [] }));
+    try {
+      const ran = vi.fn(async () => 'written');
+      await expect(withBackupLock(ran)).resolves.toBe('written');
+      expect(ran).toHaveBeenCalledTimes(1);
+      expect(L.request.mock.calls.length, 'asked again first, in case a holder had just let go').toBe(2);
+    } finally { L.restore(); }
+  });
+
+  it('still refuses while another tab holds it, or waits for it', async () => {
+    const { withBackupLock } = await import('./backup.js');
+    for (const snap of [{ held: [{ name: BACKUP_LOCK }], pending: [] }, { held: [], pending: [{ name: BACKUP_LOCK }] }]) {
+      const L = withLocks(async () => snap);
+      try {
+        const ran = vi.fn();
+        await expect(withBackupLock(ran)).rejects.toThrow(/already in progress/);
+        expect(ran).not.toHaveBeenCalled();
+      } finally { L.restore(); }
+    }
+  });
+
+  it('refuses when the browser cannot say who holds it', async () => {
+    const { withBackupLock } = await import('./backup.js');
+    const L = withLocks(async () => { throw new Error('query failed'); });
+    try {
+      const ran = vi.fn();
+      await expect(withBackupLock(ran)).rejects.toThrow(/already in progress/);
+      expect(ran).not.toHaveBeenCalled();
+    } finally { L.restore(); }
   });
 });
