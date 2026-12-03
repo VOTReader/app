@@ -59,6 +59,14 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
   - At 4x CPU slowdown, the median time from last key to results went from 1094 to 1634 ms.
   - The worker was still embedding a prefix when the real query arrived, and model runs queue.
   - The code is kept on branch `search-w7-speed`.
+- **Mixing pseudo-queries into passage vectors.**
+  - Free models wrote short searches for every passage, and their vectors were mixed into the passage's own vector.
+  - Hard searches gained: ladder dev net +7 to +9, train +12 to +16, sealed +3 to +5.
+  - The mix always cost the 500 bench's floor (exact sentences that barely held first place flip). It also cost tri,
+    hunt and answers.
+  - No variant passed: mixing only body passages, weights 0.5 to 0.8, or one mix per document. The pseudo-query bank
+    and its scripts are kept with the search lane.
+  - Next form to try: a separate signal used only to find the document, not mixed into the passage vector.
 
 ## Making new test queries
 
