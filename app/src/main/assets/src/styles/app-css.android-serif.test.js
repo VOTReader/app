@@ -7,6 +7,11 @@
       index is a size container now; below the width its longest name and count need side by side (Groups ~22.8 rem in
       Noto, books ~17.7 rem), the count goes under the name as at large text. Thresholds 19.5 / 17.25 rem keep 360 px and
       320 px at 100 % as they were in Windows' face.
+   lw-ui-14b (#3 #4 #5 #6): at 320 px from 165 % (and every phone at 300 %) a long word in a row title ("SoundCloud",
+      "Transfiguration", "Understanding,", "Bookmarks") was 2-38 px wider than its line, while the page gutter (20 px),
+      a card's padding (16 px) and a row's gap and padding (14 / 12-14 px) stayed at their px size. --tight is 8 px
+      wherever the screen holds 12.6 rem or more (every phone at 100 %, so nothing there moves by a pixel) and 0 below;
+      those spacings are their old size less that 8 px, so the words get up to 38-44 px back.
    jsdom computes no layout: this reads app.css and the screen's markup. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
@@ -51,4 +56,18 @@ describe('Scriptures in Android\'s serif (lw-ui-14)', () => {
       expect(r).toMatch(/grid-template-areas:\s*"text chev"\s*"val chev"/);
     });
   }
+
+  it('#3-#6: --tight is 8 px down to 12.6 rem of screen and 0 below; gutter, card padding and the kit row are built on it', () => {
+    expect(RAW).toMatch(/--tight:\s*clamp\(0px,\s*100vw - 12\.6rem,\s*8px\)/);
+    expect(RAW).toMatch(/--gutter:\s*calc\(12px \+ var\(--tight\)\)/);   // 20 px
+    expect(RAW).toMatch(/--card-pad:\s*calc\(8px \+ var\(--tight\)\)/);   // 16 px
+    const row = rule('.root-row, .ui-row');
+    expect(row).toMatch(/gap:\s*calc\(6px \+ var\(--tight\)\)/);   // 14 px
+    expect(row).toMatch(/padding:\s*10px calc\(4px \+ var\(--tight\)\) 10px calc\(6px \+ var\(--tight\)\)/);   // 12 / 14 px
+    // the hairline between rows keeps starting under the text: pad + chip + gap
+    expect(RAW).toMatch(/left:\s*calc\(12px \+ var\(--icon-chip\) \+ 2 \* var\(--tight\)\)/);   // 66 px
+    // the letter page ("SoundCloud") and About's first page (the site URL) have their own side padding: 8 px less there too
+    expect(rule('.page-wrapper')).toMatch(/padding:\s*2rem min\(1\.5rem, max\(calc\(16px \+ var\(--tight\)\), calc\(7vw - 8px \+ var\(--tight\)\)\)\) 6rem/);
+    expect(rule('.ws4-fr')).toMatch(/padding:\s*0 calc\(20px \+ var\(--tight\)\) var\(--sp-4\)/);
+  });
 });

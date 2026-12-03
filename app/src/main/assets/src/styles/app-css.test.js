@@ -395,7 +395,8 @@ describe('app.css — large-type caps on rem-scaled chrome', () => {
   });
   it('the reading column pads in rem up to the phone size, never past it', () => {
     const wrap = ruleBlock(CSS, '.page-wrapper {');
-    expect(wrap).toMatch(/padding:\s*2rem\s+min\(1\.5rem,\s*max\(24px,\s*7vw\)\)\s+6rem/);
+    // 24 px / 7vw wherever --tight is 8 px (every phone at 100 %); 8 px less on a narrow screen at large text (lw-ui-14b)
+    expect(wrap).toMatch(/padding:\s*2rem\s+min\(1\.5rem,\s*max\(calc\(16px \+ var\(--tight\)\),\s*calc\(7vw - 8px \+ var\(--tight\)\)\)\)\s+6rem/);
   });
   it('the hero pill owns a 44 px hit band around its paint', () => {
     const pill = ruleBlock(CSS, '.hero-play-pill {');

@@ -559,8 +559,14 @@
         --icon:        22px;   --icon-sm: 18px;
         /* space: the 4 px grid */
         --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-7: 28px; --sp-8: 32px;
-        --gutter:      20px;   /* every non-reader page's side margin */
-        --card-pad:    16px;
+        /* --tight (lw-ui-14b): 8 px wherever the screen holds 12.6 rem or more (every phone at 100 %: nothing there moves),
+           0 below (320 px from 165 %, 360 px from 180 %, any phone at 300 %). The px spacings that do not grow with the text
+           (page gutter, card padding, a row's gap and padding) are their size less that 8 px there, so a long word in Android's
+           wider serif ("Transfiguration", "SoundCloud", "Bookmarks") gets up to 38-44 px of its line back instead of breaking.
+           The rem is the root's, which carries the text size; vw, not a container, so no box gains containment. */
+        --tight:       clamp(0px, 100vw - 12.6rem, 8px);
+        --gutter:      calc(12px + var(--tight));   /* every non-reader page's side margin: 20 px, 12 on a narrow screen at large text */
+        --card-pad:    calc(8px + var(--tight));   /* 16 px, 8 on a narrow screen at large text */
         --grid-gap:    12px;
         --label-above: 26px;   --label-below: 10px;
         /* the four corners + the sheet's */
@@ -2281,7 +2287,7 @@
         /* The sides stop growing at their phone size (the hero's rule, above):
            at Text Size 3 a 360 px phone kept a 216 px reading column. Unchanged
            at normal sizes and wherever 7vw is the larger (tablet, desktop). */
-        max-width: 45rem; margin: 0 auto; padding: 2rem min(1.5rem, max(24px, 7vw)) 6rem;
+        max-width: 45rem; margin: 0 auto; padding: 2rem min(1.5rem, max(calc(16px + var(--tight)), calc(7vw - 8px + var(--tight)))) 6rem;   /* --tight: 8 px less on a narrow screen at large text (lw-ui-14b) */
       }
       .chapter-body { font-size: var(--fs-18); line-height: 1.85; }
       /* .section-block and .section-heading defined in Bible reader section below */
@@ -3286,10 +3292,10 @@
        an optional value, at most one state mark, a menu or a chevron (U rule 12) */
     .root-list, .ui-group { border: 0; border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
     .ui-group.is-inset { background: var(--surface-2); }
-    .root-row, .ui-row { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: var(--row-h); margin: 0; padding: 10px 12px 10px 14px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; box-sizing: border-box; transition: background-color var(--press) ease; }
+    .root-row, .ui-row { position: relative; display: flex; align-items: center; gap: calc(6px + var(--tight)); width: 100%; min-height: var(--row-h); margin: 0; padding: 10px calc(4px + var(--tight)) 10px calc(6px + var(--tight)); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; box-sizing: border-box; transition: background-color var(--press) ease; }
     .root-row, .ui-row-press { cursor: pointer; }
     :is(.root-row, .ui-row, .root-sublist) + :is(.root-row, .ui-row, .root-sublist)::before {
-      content: ''; position: absolute; top: 0; left: 66px; right: 0; height: 1px; background: var(--hairline); pointer-events: none; }
+      content: ''; position: absolute; top: 0; left: calc(12px + var(--icon-chip) + 2 * var(--tight)); right: 0; height: 1px; background: var(--hairline); pointer-events: none; }   /* 66 px: under the text */
     .root-sublist { position: relative; }
     .ui-row.no-lead { padding-left: var(--card-pad); }
     :is(.root-row, .ui-row) + :is(.ui-row.no-lead)::before, :is(.ui-row.no-lead) + :is(.root-row, .ui-row)::before { left: var(--card-pad); }
@@ -6177,7 +6183,7 @@
     .ws1-root-card { margin-bottom:var(--grid-gap); }
     .ws1-settings .settings-section.is-root { margin:0; }
     .ws1-settings .settings-section.is-root + .settings-section.is-root > .settings-group-head { border-top:1px solid var(--hairline); }
-    .settings-group-head.ui-row { min-height:var(--row-h); margin:0; padding:var(--sp-3) 12px var(--sp-3) 14px; gap:14px; border:0; border-radius:0; background:none; box-shadow:none; transform:none; text-align:left; }
+    .settings-group-head.ui-row { min-height:var(--row-h); margin:0; padding:var(--sp-3) calc(4px + var(--tight)) var(--sp-3) calc(6px + var(--tight)); gap:calc(6px + var(--tight)); border:0; border-radius:0; background:none; box-shadow:none; transform:none; text-align:left; }
     /* MERGE2b (mock st-root .t): a group's name is the shared row title, serif --ts-headline at --fw-name. */
     .settings-group-head.ui-row .settings-section-label { margin:0; font-family:var(--font-serif); font-size:var(--ts-headline); font-weight:var(--fw-name); line-height:var(--lh-headline); letter-spacing:0; text-transform:none; color:var(--text-1); }
     .settings-group-head.ui-row .settings-group-sub { font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); color:var(--text-2); }
@@ -6439,7 +6445,7 @@
     .ws3-verify:not(.is-warn) .ui-sheet-head::before { content:""; grid-row:1 / span 2; width:44px; height:44px; border-radius:22px; background:var(--accent-soft) no-repeat center / 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d6b35f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
     body.light .ws3-verify:not(.is-warn) .ui-sheet-head::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a5c10' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
     .ws3-verify:not(.is-warn) .ui-sheet-head > * { grid-column:2; }
-    .ws4-fr { display:flex; flex-direction:column; min-height:100%; padding:0 var(--sp-7) var(--sp-4); }
+    .ws4-fr { display:flex; flex-direction:column; min-height:100%; padding:0 calc(20px + var(--tight)) var(--sp-4); }   /* 28 px; 20 on a narrow screen at large text (lw-ui-14b) */
     .ws4-fr-top { margin-top:auto; padding-top:var(--sp-8); text-align:center; }
     .ws4-fr-orn { color:var(--accent); font-size:var(--ts-label); }
     .ws4-fr-kicker { margin:var(--sp-1) 0 0; color:var(--accent); }

@@ -138,8 +138,9 @@ describe('look-3: the Listen, Answers and Bible index pages use the page gutter'
    kit row's sides and gap, so icon, text and chevron sit on the rows' lines. */
 describe("look-9: Settings group heads sit on the kit row's lines", () => {
   it('the head pads and spaces like .ui-row', () => {
-    expect(decls('.settings-group-head.ui-row')).toMatchObject({ padding: 'var(--sp-3) 12px var(--sp-3) 14px', gap: '14px' });
-    expect(decls('.ui-row')).toMatchObject({ padding: '10px 12px 10px 14px', gap: '14px' });
+    // lw-ui-14b: both are 12 / 14 px and 14 px wherever the screen holds 12.6 rem (--tight 8 px), and tighten together below
+    expect(decls('.settings-group-head.ui-row')).toMatchObject({ padding: 'var(--sp-3) calc(4px + var(--tight)) var(--sp-3) calc(6px + var(--tight))', gap: 'calc(6px + var(--tight))' });
+    expect(decls('.ui-row')).toMatchObject({ padding: '10px calc(4px + var(--tight)) 10px calc(6px + var(--tight))', gap: 'calc(6px + var(--tight))' });
   });
 });
 
