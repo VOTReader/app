@@ -51,7 +51,10 @@ export async function typoFallback(ctx) {
      no misspelt line of these texts (another language, nonsense): its other words are searched as typed, none guessed. */
   const content = new Set((units || []).filter((/** @type {any} */ x) => x.literal && !(isStopTerm && isStopTerm(x.term))).map((/** @type {any} */ x) => x.origin));
   const guessing = content.size >= 2 && lost.size * 2 >= content.size;
-  for (const { unit, typed, fixed } of guessing ? [] : found) {
+  /* "SEARCH INSTEAD FOR shephard" (search W6, P10): the reader turned the correction down, so the words are searched
+     as typed (options.asTyped) and none is corrected. */
+  const asTyped = !!(ctx.options && ctx.options.asTyped);
+  for (const { unit, typed, fixed } of guessing || asTyped ? [] : found) {
     accumulate(ctx, unit, fixed.res);
     if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) corrections.push({ from: typed[0], to: fixed.to });
   }

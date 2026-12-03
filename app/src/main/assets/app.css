@@ -4229,6 +4229,11 @@
     .srch-did-you-mean button { background:none; border:none; color:var(--gold-bright); font-family:var(--font-body); font-size:var(--fs-15); font-style:italic; cursor:pointer; padding:0; text-decoration:underline dotted; }
     .srch-corrected { padding:0.6rem 1.2rem; border-bottom:1px solid var(--gold-border); font-family:var(--font-body); font-size:var(--fs-15); font-style:italic; color:var(--cream-dim); }
     .srch-corrected-link { background:none; border:none; padding:0.6rem 0.15rem; margin:-0.6rem -0.15rem; color:var(--gold-bright); font-family:var(--font-body); font-size:var(--fs-15); font-style:italic; cursor:pointer; text-decoration:underline; text-underline-offset:0.15em; }
+    /* P10 corr-A: what was shown, then the way back to the words as typed, a line each */
+    .srch-corrected-line { display:block; }
+    .srch-corrected-line + .srch-corrected-line { margin-top:0.35rem; }
+    .srch-corrected-line .srch-corrected-link { padding:0.35rem 0.15rem; margin:-0.35rem -0.15rem; }
+    .srch-corrected-instead, .srch-corrected-instead .srch-corrected-link { font-size:var(--fs-14); }
     .srch-more-link { background:none; border:none; padding:0.6rem 0.15rem; margin:-0.6rem -0.15rem; color:var(--gold-bright); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:0.15em; }
     .srch-error { padding:1rem 1.2rem; color:#d98888; font-family:var(--font-body); font-size:var(--fs-14); background:rgba(217,136,136,0.06); border-bottom:1px solid rgba(217,136,136,0.3); }
     .srch-progress { padding:0.5rem 1rem; background:var(--bg2); color:var(--gold-dim); font-family:'Cinzel',serif; font-size:var(--fs-10); letter-spacing:0.14em; text-transform:uppercase; }

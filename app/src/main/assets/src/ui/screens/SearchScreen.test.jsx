@@ -944,9 +944,33 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     await act(async () => { await Promise.resolve(); });
     const note = document.querySelector('.srch-corrected');
     expect(note, 'the note').toBeTruthy();
-    expect(note.textContent).toBe('No results for “shephard”. Showing results for my shepherd.');
+    expect(note.textContent).toBe('Showing results for my shepherdSearch instead for my Shephard');
     fireEvent.click(note.querySelector('.srch-corrected-link'));
     expect(onQueryChange).toHaveBeenCalledWith('my shepherd');
+    vi.useRealTimers();
+  });
+
+  /* search W6 (P10, mockup corr-A): the correction can be turned down. "Search instead for shephard" searches the
+     words as typed (asTyped), the box unchanged, and the note goes with the correction. */
+  it('a correction can be turned down: Search instead searches the words as typed', async () => {
+    vi.useFakeTimers();
+    const onQueryChange = vi.fn();
+    const search = vi.fn((q, o) => Promise.resolve(o && o.asTyped
+      ? { parsed: { kind: 'text' }, parsedTerms: ['shephard'], corrections: [], results: [] }
+      : { parsed: { kind: 'text' }, parsedTerms: [], corrections: [{ from: 'shephard', to: 'shepherd' }],
+        results: [{ score: 1, doc: { kind: 'verse', ref: 'Psalms 23:1', text: 'The LORD is my shepherd' } }] }));
+    /** @type {any} */ (window).VotSearchMini.search = search;
+    const props = { ...baseProps(), onQueryChange };
+    const { rerender } = render(<SearchScreen {...props} />);
+    rerender(<SearchScreen {...props} query="my Shephard" />);
+    act(() => { vi.advanceTimersByTime(200); });
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.click(screen.getByRole('button', { name: 'my Shephard' }));
+    act(() => { vi.advanceTimersByTime(200); });
+    for (let i = 0; i < 4; i++) await act(async () => { await Promise.resolve(); });
+    expect(search).toHaveBeenLastCalledWith('my Shephard', expect.objectContaining({ asTyped: true }));
+    expect(onQueryChange).not.toHaveBeenCalled();
+    expect(document.querySelector('.srch-corrected')).toBeNull();
     vi.useRealTimers();
   });
 

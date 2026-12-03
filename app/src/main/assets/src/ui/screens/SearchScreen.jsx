@@ -140,7 +140,7 @@ const SRCH_BOOK_FIRST_PAGE = 10;
    against an empty list before the results arrived ("flood": 920 px became 379).
    The last finished search is kept, and a screen opened on the same query and
    settings starts from it; what was opened in it is srch-memory's (bundle-d). */
-/** @type {{ memo: string, allWordsFor: string, state: any } | null} */
+/** @type {{ memo: string, allWordsFor: string, asTypedFor?: string, state: any } | null} */
 let lastSearch = null;
 
 /**
@@ -201,6 +201,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      words of hundreds of letters, and the rest were out of reach (search audit
      2026-09-27): the summary offers them, for this query only. */
   const [allWordsFor, setAllWordsFor] = React.useState(resumed ? resumed.allWordsFor : '');
+  // "Search instead for shephard" (search W6, P10): the reader turned the engine's correction down, for this query only.
+  const [asTypedFor, setAsTypedFor] = React.useState(resumed ? resumed.asTypedFor || '' : '');
   const [buildInfo, setBuildInfo] = React.useState(/** @type {{ ready: boolean, building: boolean, progress: any, error?: string }} */ ({ ready: false, building: false, progress: null }));
   const [showSuggest, setShowSuggest] = React.useState(false);
   const [suggestions, setSuggestions] = React.useState([]);
@@ -363,6 +365,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       limit: SEARCH_TOTAL_LIMIT,
       perVolume: SEARCH_LIMIT,
       allWords: allWordsFor === q,
+      asTyped: asTypedFor === q,
       signal: ctl ? ctl.signal : undefined
     }).then((r) => {
       if (stale || (quiet && r.error)) return;
@@ -398,7 +401,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       }
       // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
       const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater, confidence: r.confidence || null };
-      if (!r.error) lastSearch = { memo, allWordsFor, state: done };
+      if (!r.error) lastSearch = { memo, allWordsFor, asTypedFor, state: done };
       setState(done);
       if (r.meaningLater) rankWithMeaning();
     }).catch((err) => {
@@ -409,7 +412,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const E = pickEngine();
       if (E && typeof E.whenMeaningReady === 'function') E.whenMeaningReady().then((ok) => { if (ok && !stale) run(true); });
     };
-    if (resumedFrom.current === memo && lastSearch && lastSearch.allWordsFor === allWordsFor) {
+    if (resumedFrom.current === memo && lastSearch && lastSearch.allWordsFor === allWordsFor && (lastSearch.asTypedFor || '') === asTypedFor) {
       if (lastSearch.state.meaningLater) rankWithMeaning();
       return () => { stale = true; if (ctl) ctl.abort(); };
     }
@@ -427,7 +430,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       if (ctl) ctl.abort();
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [query, buildInfo.ready, settings.translation, settings.searchUseStopWords, settings.searchSynonyms, settings.searchCorpus, searchScope, allWordsFor, memo]);
+  }, [query, buildInfo.ready, settings.translation, settings.searchUseStopWords, settings.searchSynonyms, settings.searchCorpus, searchScope, allWordsFor, asTypedFor, memo]);
 
   // The search the list on screen came from (see `done` above): its groups' keys and their memory.
   const listMemo = state.memo || memo;
@@ -1297,17 +1300,21 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           </button>
         ) : null}
 
-        {/* A typo the engine corrected is said out loud, never done silently:
-            "No results for “shephard”. Showing results for shepherd." The
-            corrected query is a tap that puts it in the box. */}
+        {/* A typo the engine corrected is said out loud, never done silently (search W6 P10, mockup corr-A):
+            "Showing results for shepherd" over "Search instead for shephard". The corrected query is a tap that puts
+            it in the box; the typed one searches the words as typed (asTyped), the box unchanged. */}
         {query && state.phase === 'done' && state.results.length > 0 && state.corrections.length > 0 && (
           <div className="srch-corrected">
-            No results for {state.corrections.map((c, i) => (
-              <React.Fragment key={c.from}>{i > 0 ? ', ' : ''}“{c.from}”</React.Fragment>
-            ))}. Showing results for{' '}
-            <button type="button" className="srch-corrected-link" onClick={() => onQueryChange(correctedQuery(query, state.corrections))}>
-              {correctedQuery(query, state.corrections)}
-            </button>.
+            <span className="srch-corrected-line">
+              Showing results for{' '}
+              <button type="button" className="srch-corrected-link" onClick={() => onQueryChange(correctedQuery(query, state.corrections))}>
+                <b>{correctedQuery(query, state.corrections)}</b>
+              </button>
+            </span>
+            <span className="srch-corrected-line srch-corrected-instead">
+              Search instead for{' '}
+              <button type="button" className="srch-corrected-link" onClick={() => setAsTypedFor(qTrim)}>{qTrim}</button>
+            </span>
           </div>
         )}
 
