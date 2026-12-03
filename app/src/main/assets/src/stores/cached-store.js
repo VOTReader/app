@@ -281,7 +281,7 @@ function _cloneSnapshot(v) {
  *   _warnedNoLocks: boolean,
  *   _exactNextSave: boolean,
  *   replaceExact(method: string, data: any): void,
- *   exportValue(disk: T | null | undefined): T,
+ *   exportValue(disk: T | null | undefined, opts?: { noDisk?: boolean }): T,
  *   _base: T | null,
  *   _lastWrite: Promise<any> | null,
  *   raw(): T,
@@ -1342,10 +1342,12 @@ export function CachedStore(storageKey, defaultVal, opts) {
      * work stays), exactly as its save would; a plain store's is its own. A copy, never the live cache.
      * @param {any} disk the store's value as read from disk (undefined when it has none)
      */
-    exportValue(disk) {
+    exportValue(disk, opts) {
       const ours = this._load();
       let out = ours;
-      if (this._crossTabMerge) {
+      // lw-engine-17: the disk could not be read at all (the browser closed the database): this page's copy, unmerged.
+      // Merging with an absent copy would read every record missing there as another tab's delete.
+      if (this._crossTabMerge && !(opts && opts.noDisk)) {
         try { out = this._crossTabMerge(this._base, ours, disk === undefined ? null : disk); } catch (_e) { out = ours; }
       }
       return /** @type {any} */ (_cloneSnapshot(out));

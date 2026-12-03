@@ -267,6 +267,52 @@ describe('buildExportPayload', () => {
     expect(res.problems || []).not.toContain('vot-ann-hint-dismissed');
   });
 
+  /* lw-engine-17 (e2e:storage-full C2, driven): a full phone ends with the browser force-closing the database, and a
+     restart cannot open it with no room, so what is on screen is the whole library. Every disk read then throws
+     (InvalidStateError) and Back up now aborted: "Export aborted - could not read: vot-annotations, vot-notes, ...".
+     A loaded store's own copy is exported instead, with no merge (there is no disk copy to merge with). */
+  it('lw-engine-17: with the database closed, a loaded store exports what is on screen and the backup is written', async () => {
+    const onScreen = { 'v1:volume-one:christmas': [{ id: 'a1', text: 'on screen only' }] };
+    const calls = [];
+    const closed = () => Promise.reject(Object.assign(new Error('The database connection is closing.'), { name: 'InvalidStateError' }));
+    const store = { store: { getState: () => 'loaded', whenSaved: () => Promise.resolve(false), exportValue: (...a) => { calls.push(a); return onScreen; } }, method: 'replaceAll' };
+    const flag = { getState: () => 'loaded', whenSaved: () => Promise.resolve(true), exportValue: (...a) => { calls.push(a); return true; } };
+    const res = await buildV3Manifest({
+      storesMap: { 'vot-annotations': store }, flagMap: { 'vot-ann-hint-dismissed': flag },
+      idbAdapter: { get: closed, getAll: closed },
+      mediaStore: emptyMedia, storageEstimate: noEstimate,
+    });
+    expect(res.ok).toBe(true);
+    expect(res.manifest.stores['vot-annotations']).toEqual(onScreen);
+    expect(res.manifest.stores['vot-ann-hint-dismissed']).toBe(true);
+    expect(calls).toEqual([[undefined, { noDisk: true }], [undefined, { noDisk: true }]]);
+    expect(res.problems || []).not.toContain('vot-annotations');
+  });
+
+  it('lw-engine-17: and the journal media it cannot read is named, not a reason to write nothing', async () => {
+    const closed = () => Promise.reject(Object.assign(new Error('closed'), { name: 'InvalidStateError' }));
+    const store = { store: { getState: () => 'loaded', whenSaved: () => Promise.resolve(true), exportValue: () => ({ k: [1] }) }, method: 'replaceAll' };
+    const res = await buildV3Manifest({
+      storesMap: { 'vot-journal': store }, flagMap: {},
+      idbAdapter: { get: closed, getAll: closed },
+      mediaStore: { allIds: closed, get: closed }, storageEstimate: noEstimate,
+    });
+    expect(res.ok).toBe(true);
+    expect(res.unreadable).toContain('journal media');
+  });
+
+  it('lw-engine-17: a store that never loaded still aborts on a read failure (its memory is not the library)', async () => {
+    const closed = () => Promise.reject(Object.assign(new Error('closed'), { name: 'InvalidStateError' }));
+    const store = { store: { getState: () => 'pending', whenSaved: () => Promise.resolve(true), exportValue: () => ({}) }, method: 'replaceAll' };
+    const res = await buildV3Manifest({
+      storesMap: { 'vot-notes': store }, flagMap: {},
+      idbAdapter: { get: closed, getAll: closed },
+      mediaStore: emptyMedia, storageEstimate: noEstimate,
+    });
+    expect(res.ok).toBe(false);
+    expect(res.problems).toContain('vot-notes');
+  });
+
   /* 'degraded' is a HYDRATION failure: this session's writes live in the
      overlay/queue (cached-store.js _shouldDefer), but the IDB read still
      returns the durable truth. Withholding the only backup to protect the

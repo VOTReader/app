@@ -29,7 +29,7 @@
  * Exit 0 PASS, 1 FAIL, 3 harness error (a refusal did not happen, a control was not found).
  */
 import puppeteer from 'puppeteer';
-import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { serveOwnTree } from './e2e-read-serve.mjs';
@@ -323,6 +323,34 @@ async function main() {
     const toldC1 = await watch(5000);
     note(`C1 after the browser closed the database: ${toldC1.length} message(s)`);
     if (!toldC1.some((t) => /closed|could not be saved|couldn|close the app/i.test(t))) fails.push('C1 the browser closed the database and the next save said nothing');
+
+    // ---- C2: with the database closed, Back up now keeps what is on screen (lw-engine-17) --------------------
+    // A full phone ends here: the save fails, then the browser force-closes the database, and a restart cannot open
+    // it with no room. What is on screen is the library; the banner must offer Back up now, and the file must hold it.
+    const offered = await page.evaluate(() => [...document.querySelectorAll('.sh-banner button, .vot-toast button')].map((b) => (b.textContent || '').trim()));
+    note(`C2 the closed-database banner and toast offer: ${JSON.stringify(offered)}`);
+    if (!offered.some((t) => /back up now|your data/i.test(t))) fails.push('C2 the database is closed and nothing offers Back up now: what is on screen is lost when the app closes');
+    const sinceC2 = Date.now();
+    await page.evaluate(() => { window.__votOpenYourData = true; window.dispatchEvent(new Event('vot-open-your-data')); });
+    await sleep(1500);
+    const hitC2 = await page.evaluate(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => /^Back up now$/.test((x.textContent || '').trim()) && !x.closest('.sh-banner, .vot-toast, [class*="toast"]') && x.getClientRects().length > 0);
+      if (b) b.click();
+      return !!b;
+    });
+    need(hitC2, 'C2 no Back up now button in Settings');
+    const toldC2 = await watch(10000);
+    // Same day, same name as E1's file: Chrome replaces it, so a new backup is one written since the tap.
+    const newC2 = readdirSafe(DOWNLOADS).filter((x) => !x.endsWith('.crdownload')).map((x) => join(DOWNLOADS, x)).filter((p) => statSync(p).mtimeMs >= sinceC2 - 1000);
+    const filesC2 = newC2.length;
+    note(`C2 Back up now with the database closed: ${filesC2} file(s); shown: ${JSON.stringify(toldC2)}`);
+    if (filesC2 < 1) fails.push('C2 Back up now with the database closed wrote no backup');
+    else {
+      const f = newC2[0];
+      const held = readFileSync(f).includes(Buffer.from(MARK + '-c'));
+      note(`C2 the backup holds the bookmark the closed database refused: ${held}`);
+      if (!held) fails.push('C2 the backup taken with the database closed lacks the bookmark on screen');
+    }
   } catch (e) {
     if (e instanceof Harness) console.log(`[${TAG}] harness: ${e.message}`);
     else console.error(`[${TAG}] harness: ${(e && e.stack) || e}`);

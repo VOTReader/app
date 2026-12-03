@@ -154,9 +154,10 @@ export function StorageHealthBanner({ onNavigateSettings }) {
           id: 'write-failed',
           style: 'danger',
           title: 'Your last change could not be saved',
-          text: 'The browser closed this app’s storage. Close the app and open it again; until then, changes are not kept.',
+          // lw-engine-17: Back up now keeps what is on screen (the backup no longer needs the closed database).
+          text: 'The browser closed this app’s storage, so changes are not kept. Back up now keeps what is on screen; then close the app and open it again.',
           dismissable: false,
-          buttons: [],
+          buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }],
         };
       }
       return {

@@ -1324,8 +1324,11 @@ describe('lw-data-9: a refused write is worded by its cause', () => {
   it('quota: full, the free-space words', async () => {
     expect(await fail(named('QuotaExceededError'))).toEqual({ kind: 'full', text: WRITE_FAIL_TOAST_TEXT });
   });
-  it('a transaction on a closed connection: closed, close-and-reopen words, no Your data button', async () => {
+  it('a transaction on a closed connection: closed, back-up-then-reopen words, and the Your data button (lw-engine-17)', async () => {
     expect(await fail(named('InvalidStateError'))).toEqual({ kind: 'closed', text: WRITE_FAIL_CLOSED_TOAST_TEXT });
+    expect(WRITE_FAIL_CLOSED_TOAST_TEXT).toMatch(/Back up now/);
+    const el = document.getElementById(vi.mocked(showToast).mock.calls[0][0].id);
+    if (el) expect(el.querySelector('button.vot-toast-link')).not.toBeNull();
   });
   it('anything else: other, without blaming a full disk', async () => {
     const r = await fail(named('UnknownError'));

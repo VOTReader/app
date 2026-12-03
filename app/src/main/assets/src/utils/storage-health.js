@@ -190,8 +190,10 @@ const UNREADABLE_TOAST_ID = 'vot-toast-unreadable';
    "Settings → Storage", a section that never existed). ui/screens/SettingsScreen.toast-path.test.jsx pins each step
    of the path to the rendered Settings screen. */
 export const WRITE_FAIL_TOAST_TEXT = "Couldn't save your last change — device storage may be full. Free up some space, or back up from Settings → Your data → Back up now.";
-/** lw-data-9: the browser closed (or cleared) the database under the page: no backup or retry helps until the app opens again. */
-export const WRITE_FAIL_CLOSED_TOAST_TEXT = "Couldn't save your last change: the browser closed this app's storage. Close the app and open it again; until then, changes are not kept.";
+/** lw-data-9: the browser closed (or cleared) the database under the page: no save or retry lands until the app opens again.
+ *  lw-engine-17: Back up now keeps what is on screen (backup.js exports a loaded store's own copy when the disk cannot be
+ *  read), and on a full phone that is the library: the restart cannot open the database with no room. */
+export const WRITE_FAIL_CLOSED_TOAST_TEXT = "Couldn't save your last change: the browser closed this app's storage, so changes are not kept. Back up now from Settings → Your data, then close the app and open it again.";
 /** lw-data-9: any other refused write (not the quota): the same steps, without blaming a full disk. */
 export const WRITE_FAIL_OTHER_TOAST_TEXT = "Couldn't save your last change. Back up from Settings → Your data → Back up now, then close the app and open it again.";
 /** @type {Set<string>} */
@@ -641,8 +643,8 @@ function _notifyWriteFailureToast(kind) {
   // stays textContent); showToast sets the class only on a toast's first showing, so the
   // action class that lets a finger reach the button is added each time.
   var el = typeof document !== 'undefined' ? document.getElementById(WRITE_FAIL_TOAST_ID) : null;
-  // lw-data-9: with the database closed, Your data cannot back anything up either: no button.
-  if (!el || kind === 'closed') return;
+  // lw-data-9 had no button here (the backup read the closed database too); lw-engine-17's backup holds what is on screen.
+  if (!el) return;
   el.classList.add('vot-toast-action');
   var btn = document.createElement('button');
   btn.type = 'button';

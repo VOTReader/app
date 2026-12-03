@@ -208,7 +208,7 @@ function _unloadedStores(storesMap, flagMap) {
  * @param {Record<string, any>} flagMap
  * @param {any} idbAdapter
  * @param {string[]} dataLsKeys  the localStorage keys carried as `data` (the boot shim)
- * @returns {Promise<{ staleProblems: string[], exportProblems: string[], data: Record<string, string>, stores: Record<string, any>, meta: Record<string, any> | null, unreadable: string[] }>}
+ * @returns {Promise<{ staleProblems: string[], exportProblems: string[], data: Record<string, string>, stores: Record<string, any>, meta: Record<string, any> | null, unreadable: string[], fromMemory: string[] }>}
  */
 export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys) {
   const staleProblems = _unloadedStores(storesMap, flagMap);
@@ -246,6 +246,13 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   const stores = {};
   /** data-3: stores whose record is broken (a DataError): the backup goes on without them and says so. @type {string[]} */
   const unreadable = [];
+  /* lw-engine-17: a full phone ends with the browser force-closing the database, and a restart cannot open it with no
+     room: every read below throws, and what is on screen is the whole library. A loaded store's own copy is exported
+     then (unmerged: there is no disk copy), so Back up now still writes it. A store that never loaded has no copy worth
+     the name (its edits sit in a queue over an unread disk): that stays the loud abort. */
+  const onScreenCopy = (/** @type {string} */ name, /** @type {any} */ s) => !staleProblems.includes(name) && !!s && typeof s.exportValue === 'function';
+  /** @type {string[]} */
+  const fromMemory = [];
   for (const name of Object.keys(storesMap)) {
     try {
       const v = await idbAdapter.get(name, 'v');
@@ -254,6 +261,7 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
     } catch (e) {
       backupWarn('export: store read failed', name, e);
       if (e && /** @type {any} */ (e).name === 'DataError') unreadable.push(name);
+      else if (onScreenCopy(name, storesMap[name].store)) { stores[name] = storesMap[name].store.exportValue(undefined, { noDisk: true }); fromMemory.push(name); }
       else exportProblems.push(name);
     }
   }
@@ -262,7 +270,11 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
       const v = await idbAdapter.get(name, 'v');
       if (fromScreen.has(name)) stores[name] = !!flagMap[name].exportValue(v);
       else if (v !== undefined) stores[name] = !!v;
-    } catch (e) { backupWarn('export: flag read failed', name, e); exportProblems.push(name); }
+    } catch (e) {
+      backupWarn('export: flag read failed', name, e);
+      if (onScreenCopy(name, flagMap[name])) { stores[name] = !!flagMap[name].exportValue(undefined, { noDisk: true }); fromMemory.push(name); }
+      else exportProblems.push(name);
+    }
   }
   // data-rest-n1: Liked Songs (IDB meta's votes map) ride beside the stores.
   /** @type {Record<string, any> | null} */
@@ -270,7 +282,7 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   // Best effort: an unreadable votes map never costs the reader the rest of the backup.
   try { meta = await readBackupMeta(idbAdapter); } catch (e) { backupWarn('export: meta read failed', 'song-votes', e); }
   // An unreadable store is named once, as unreadable, not also as a change that may be missing.
-  return { staleProblems: staleProblems.filter((n) => !unreadable.includes(n)), exportProblems, data, stores, meta, unreadable };
+  return { staleProblems: staleProblems.filter((n) => !unreadable.includes(n) && !fromMemory.includes(n)), exportProblems, data, stores, meta, unreadable, fromMemory };
 }
 
 /**
@@ -307,7 +319,7 @@ export async function buildV3Manifest(ctx) {
   } = ctx;
 
   // The same durability barrier, data and store read as v2 (_collectStoresForExport).
-  const { staleProblems, exportProblems, data, stores, meta, unreadable } = await _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys);
+  const { staleProblems, exportProblems, data, stores, meta, unreadable, fromMemory } = await _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys);
 
   // Media: per-blob METADATA for the manifest + the blob refs (SAME order) for
   // the container to stream. No base64, no size cap (streaming is bounded). The
@@ -330,7 +342,10 @@ export async function buildV3Manifest(ctx) {
     }
   } catch (e) {
     backupWarn('media export failed', e);
-    exportProblems.push('journal media');
+    // lw-engine-17: with the database closed (the stores came from the screen) the photos and memos are out of reach
+    // too; the backup of everything else is worth more than none, and the toast names what it lacks.
+    if (fromMemory.length) { mediaMeta.length = 0; mediaEntries.length = 0; unreadable.push('journal media'); }
+    else exportProblems.push('journal media');
   }
 
   const { quota: storageQuota, usage: storageUsed } = await storageEstimate();

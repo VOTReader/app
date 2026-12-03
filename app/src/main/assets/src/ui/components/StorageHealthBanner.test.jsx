@@ -277,12 +277,15 @@ describe('StorageHealthBanner — scenario 7 (critical)', () => {
     expect(container.querySelector('.sh-banner .ui-notice-x')).toBeNull();
   });
 
-  it('lw-data-9: the browser closed the storage: says so and what to do, no backup button (it cannot back up either)', () => {
+  /* lw-data-9 offered no backup here, since the backup read the closed database too; lw-engine-17 backs up what is on
+     screen (e2e:storage-full C2), and on a full phone that is the whole library: a restart cannot open the database. */
+  it('lw-data-9 / lw-engine-17: the browser closed the storage: says so, offers Back up now first, then close and reopen', () => {
     const { container } = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'closed', remaining: 0 });
     const banner = container.querySelector('.sh-banner');
-    expect(banner.textContent).toContain('The browser closed this app’s storage. Close the app and open it again');
+    expect(banner.textContent).toContain('The browser closed this app’s storage');
+    expect(banner.textContent).toContain('Back up now keeps what is on screen');
     expect(banner.textContent).not.toContain('Storage is full');
-    expect(banner.textContent).not.toContain('Back up now');
+    expect([...banner.querySelectorAll('button')].map((b) => b.textContent)).toContain('Back up now');
   });
 
   it('lw-data-9: a failure that is not the quota does not say storage is full; the quota one still does', () => {

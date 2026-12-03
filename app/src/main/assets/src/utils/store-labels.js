@@ -4,6 +4,7 @@
 
 /** data-3: a store's name in the reader's words (the store id when it has none). */
 const STORE_LABELS = /** @type {Record<string, string>} */ ({
+  'journal media': 'journal photos and voice memos',
   'vot-history': 'reading history', 'vot-journal': 'journal', 'vot-annotations': 'highlights', 'vot-notes': 'notes',
   'vot-links': 'links', 'vot-bookmarks': 'bookmarks', 'vot-notebooks': 'notebooks', 'vot-journal-notebooks': 'journal notebooks',
   'vot-state': 'settings and reading place', 'vot-reading-plans': 'reading plans', 'vot-audio-library': 'audio library',
