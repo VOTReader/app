@@ -42,6 +42,16 @@ describe('Scriptures in Android\'s serif (lw-ui-14)', () => {
     expect(r).toMatch(/-webkit-line-clamp:\s*2/);
   });
 
+  it("every clamped bar title keeps 2 px above and below: Noto's ascent and descent pass the 1.15 line, so a -webkit-box clip shaved 2 px (hub 09:39)", () => {
+    for (const sel of ['.vot-large-text :where(.top-nav > .bar-title)',
+      '.screen-layout:has(> .screen-scroll .songs-screen) > .top-nav > .bar-title',
+      '.screen-layout:has(> .screen-scroll .listen-coll) > .top-nav > .bar-title',
+      '.rd-bindex-screen .top-nav > .bar-title']) {
+      const r = rule(sel);
+      expect(r, sel).toMatch(/-webkit-line-clamp/);
+      expect(r, sel).toMatch(/padding-block:\s*2px/);
+    }
+  });
   it('the index is a size container, and the Groups list is marked so it can take its own width', () => {
     expect(RAW).toMatch(/(^|[{}])\s*\.rd-bindex\s*\{[^}]*container:\s*vot-bindex(\s+[\w-]+)*\s*\/\s*inline-size/);
     expect(JSX).toMatch(/rd-bindex\$\{allBooks \? '' : ' is-groups'\}/);

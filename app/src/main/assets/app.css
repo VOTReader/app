@@ -1849,7 +1849,7 @@
       .songs-row .ui-row-title { white-space:normal; overflow-wrap:break-word; text-wrap:pretty; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
       .songs-row .ui-row-meta { white-space:normal; overflow-wrap:break-word; }
       .vot-large-text .songs-row .ui-row-title { display:block; -webkit-line-clamp:unset; }   /* large text already wrapped every line; two would cut it */
-      .screen-layout:has(> .screen-scroll .songs-screen) > .top-nav > .bar-title { white-space:normal; overflow-wrap:break-word; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+      .screen-layout:has(> .screen-scroll .songs-screen) > .top-nav > .bar-title { white-space:normal; overflow-wrap:break-word; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; padding-block:2px; }
       /* W3d listen: the song page (au-song): cover, title, one line, Play | Save, the vote, From the letter and Lyrics rows. */
       .song-page { display:flex; flex-direction:column; align-items:center; padding-top:10px; text-align:center; }
       .song-page-cover { width:min(232px, 58vw); height:auto; aspect-ratio:1; border:0; border-radius:var(--r-sheet); box-shadow:0 18px 44px rgba(0,0,0,.5); }
@@ -3148,7 +3148,7 @@
     .root-title, .bar-title { flex: 1; min-width: 0; margin: 0; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-title); font-weight: 700; line-height: 1.15; letter-spacing: 0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* lw-ui-8: at large text a bar title takes a second line before its ellipsis ('The Scriptures of T…' at 1.8 / 320 px).
        :where keeps it at one class, so a screen's own bar-title rule (the plan's three lines) still wins. */
-    .vot-large-text :where(.top-nav > .bar-title) { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .vot-large-text :where(.top-nav > .bar-title) { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 2px; }   /* 2 px: Noto Serif's ascent and descent pass the 1.15 line, so a clamped title (one line or two) clipped 2 px on a Pixel (hub 09:39) */
     /* GEAR1: the gear opens Quick settings (GearMenu.jsx); while its sheet is up the gear reads pressed, as ⋯ does. */
     .top-nav :is(.settings-gear-btn, .root-gear-btn, .nav-more-btn, .bar-action).open { background: var(--surface-2); }
     .root-gear-btn { display: flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); padding: 8px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-1); cursor: pointer; flex-shrink: 0; }
@@ -9582,7 +9582,7 @@ body.light .install-ask-go { color: #fff; }
     }
     /* An engine without flex-basis: min-content keeps the rows as they were. */
     .vot-large-text :is(.listen-coll-actions, .songs-list-actions) { grid-template-columns: minmax(0, 1fr); }   /* 11-18: the Songs list's Play all + Shuffle ran off the right edge at 2.0 */
-    .screen-layout:has(> .screen-scroll .listen-coll) > .top-nav > .bar-title { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .screen-layout:has(> .screen-scroll .listen-coll) > .top-nav > .bar-title { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 2px; }
     .listen-rec .ui-row-meta .coverage-badge { margin-left: var(--sp-2); }
     .ui-row-star { flex: none; display: flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); margin: -6px -4px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-3); cursor: pointer; }
     .ui-row-star.is-on { color: var(--accent); }
