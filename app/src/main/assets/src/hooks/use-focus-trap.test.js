@@ -9,6 +9,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useFocusTrap } from './use-focus-trap.js';
+import { offerFocusReturn } from '../utils/focus-return.js';
 
 /** @type {HTMLElement[]} */
 let cleanupEls = [];
@@ -225,5 +226,65 @@ describe('useFocusTrap', () => {
     const e = pressTab();
     expect(e.defaultPrevented).toBe(false);
     hook.unmount();
+  });
+});
+
+/* lw-check-6 (TalkBack pass, 2026-12-03): the Note sheet opened from the selection toolbar closed onto <body>
+   ("Webview" was all TalkBack said): the toolbar that held the Note button goes away with the selection, so the
+   element focused at open was gone. An opener that is about to go names where focus returns instead (the verse). */
+describe('useFocusTrap — a gone opener hands focus to the place it named (lw-check-6)', () => {
+  const verse = () => {
+    const v = document.createElement('span');
+    v.className = 'verse';
+    v.textContent = '3 Then God said, Let there be light';
+    document.body.appendChild(v);
+    cleanupEls.push(v);
+    return v;
+  };
+
+  it('opener gone: closing focuses the offered place, which takes focus without becoming a Tab stop', () => {
+    const v = verse();
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+    offerFocusReturn(v);
+    opener.remove();                       // the toolbar unmounts with the selection
+    const { root } = buildDialog('fr1');
+    const hook = mountTrap(root);
+    hook.rerender({ active: false });
+    expect(document.activeElement).toBe(v);
+    expect(v.getAttribute('tabindex')).toBe('-1');
+    v.blur();
+    expect(v.hasAttribute('tabindex')).toBe(false);   // only for as long as it holds focus
+    hook.unmount();
+  });
+
+  it('an opener still there wins over the offer', () => {
+    const v = verse();
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    cleanupEls.push(opener);
+    opener.focus();
+    offerFocusReturn(v);
+    const { root } = buildDialog('fr2');
+    const hook = mountTrap(root);
+    hook.rerender({ active: false });
+    expect(document.activeElement).toBe(opener);
+    hook.unmount();
+  });
+
+  it('an offer is for the next dialog only, and only soon after', () => {
+    const v = verse();
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(1000);
+    offerFocusReturn(v);
+    now.mockReturnValue(1000 + 5000);       // nothing opened in time: the offer lapsed
+    document.body.focus();
+    const { root } = buildDialog('fr3');
+    const hook = mountTrap(root);
+    hook.rerender({ active: false });
+    expect(document.activeElement).not.toBe(v);
+    hook.unmount();
+    now.mockRestore();
   });
 });

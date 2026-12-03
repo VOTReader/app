@@ -18,6 +18,18 @@ import { listenFromTarget, startListenFrom, repeatTarget, startRepeat, REPEAT_TI
 import { startSelectionDrag, selectionDragging, liveColumnOf } from './selection-drag.js';
 import { hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { offerFocusReturn } from '../../utils/focus-return.js';
+
+/** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
+ *  Link sheet opens; the sheet's focus trap gives focus back here, not to <body> (TalkBack said only "Webview").
+ *  @param {any} info selInfo @returns {HTMLElement | null} */
+function selectionPlace(info) {
+  if (!info || typeof document === 'undefined') return null;
+  const c = info.hlKey
+    ? document.querySelector('[data-hl-key="' + String(info.hlKey).replace(/"/g, '\\"') + '"]')
+    : (info.multiContainers && info.multiContainers[0]) || null;
+  return c ? /** @type {HTMLElement} */ (c.closest('.verse') || c) : null;
+}
 // The chrome list is shared with applyDOMHighlights' re-anchor (v05-02): what the recorder leaves out, the re-finder must too.
 import { ANNOTATION_CHROME } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, offerUndoAdded } from '../../utils/annotation-undo.js';
@@ -969,6 +981,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
 
   const handleLink = React.useCallback(() => {
     if (!selInfo) return;
+    offerFocusReturn(selectionPlace(selInfo));
     window.getSelection().removeAllRanges();
     setVisible(false);
     // For multi-container selections anchor the link to the first hl-key container
@@ -1084,6 +1097,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       fullText, keys,
       body: existingNote ? existingNote.body : ''
     });
+    offerFocusReturn(selectionPlace(selInfo));
     window.getSelection().removeAllRanges();
     setVisible(false);
     onNoteRequest && onNoteRequest(groupId, /*startInEditMode=*/true, /*freshGroup=*/createdGroup);

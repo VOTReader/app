@@ -47,8 +47,23 @@
 
 import { sharedState } from './shared-state.js';
 
-/** @type {{ hideTimers: Map<string, ReturnType<typeof setTimeout>>, onHide: Map<string, () => void>, shownAt: Map<string, number>, seq: number }} */
-const _st = sharedState('toast', () => ({ hideTimers: new Map(), onHide: new Map(), shownAt: new Map(), seq: 0 }));
+/** @type {{ hideTimers: Map<string, ReturnType<typeof setTimeout>>, onHide: Map<string, () => void>, shownAt: Map<string, number>, seq: number, emptyTimers?: Map<string, ReturnType<typeof setTimeout>> }} */
+const _st = sharedState('toast', () => ({ hideTimers: new Map(), onHide: new Map(), shownAt: new Map(), seq: 0, emptyTimers: new Map() }));
+
+/**
+ * lw-check-6 (TalkBack pass, 2026-12-03): a hidden toast went only to opacity 0, so its words stayed in the
+ * accessibility tree: TalkBack landed on "Updated · What's new, status" at the end of every screen and spoke it
+ * again on letter opens, long after it faded. Once the fade is over (.vot-toast's opacity transition is 220 ms)
+ * the hidden toast is emptied; the next showing writes its words anew, so its live region still announces them.
+ */
+export const TOAST_FADE_MS = 300;
+/** Per-id "empty it once faded" timers. @type {Map<string, ReturnType<typeof setTimeout>>} */
+const _emptyTimers = _st.emptyTimers || (_st.emptyTimers = new Map());
+/** @param {string} id */
+function _cancelEmpty(id) {
+  const t = _emptyTimers.get(id);
+  if (t != null) { clearTimeout(t); _emptyTimers.delete(id); }
+}
 
 /**
  * Per-id auto-hide timers so a re-show before the previous duration
@@ -143,6 +158,7 @@ export function showToast(opts) {
 
   // The previous showing of this id ends here: its content is replaced below.
   _endShowing(id);
+  _cancelEmpty(id);
   if (opts && typeof opts.onHide === 'function') _onHide.set(id, opts.onHide);
 
   let el = document.getElementById(id);
@@ -203,6 +219,12 @@ export function hideToast(id) {
     // both and keeps the text readable. Every show rewrites the content, so the
     // next showing brings fresh buttons.
     el.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+    // lw-check-6: out of the accessibility tree once the fade is over (see TOAST_FADE_MS).
+    _cancelEmpty(id);
+    _emptyTimers.set(id, setTimeout(function () {
+      _emptyTimers.delete(id);
+      if (!el.classList.contains('show')) el.textContent = '';
+    }, TOAST_FADE_MS));
   }
   _shownAt.delete(id);
   _restack();
@@ -251,6 +273,8 @@ export function _resetToasts() {
     if (timer != null) clearTimeout(timer);
   }
   _hideTimers.clear();
+  _emptyTimers.forEach(function (t) { clearTimeout(t); });
+  _emptyTimers.clear();
   _onHide.clear();
   _shownAt.clear();
   if (typeof document === 'undefined') return;

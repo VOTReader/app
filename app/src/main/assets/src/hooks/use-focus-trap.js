@@ -44,6 +44,8 @@
    hides controls should disable them instead.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { takeFocusReturn, focusPlace } from '../utils/focus-return.js';
+
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'button:not([disabled])',
@@ -92,6 +94,8 @@ export function useFocusTrap(active, opts) {
 
     const prev = /** @type {HTMLElement | null} */ (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     if (!modal) return _returnFocusOnClose(root, prev);
+    // lw-check-6: an opener that goes as it opens this (the selection toolbar) offered the place it was about.
+    const offered = takeFocusReturn();
     _trapStack.push(root);
 
     // Initial focus: if the dialog already focused something of its own
@@ -145,8 +149,11 @@ export function useFocusTrap(active, opts) {
       // scrolled its trigger at the top back into view, so every jump snapped back to the top.
       const ask = returnRef.current;
       const to = (typeof ask === 'function' && ask()) || prev;
-      if (to && to.isConnected && document.contains(to)) {
+      if (to && to !== document.body && to.isConnected && document.contains(to)) {
         try { to.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
+      } else if (offered) {
+        // The opener is gone (or focus was nowhere): back to the place it offered, not <body> ("Webview").
+        focusPlace(offered);
       }
     };
   }, [active, modal]);

@@ -4,7 +4,7 @@
    for TRUSTED static markup only. This is the guard against a future caller passing
    user/corpus text into the innerHTML sink. */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { showToast, hideToast, showUndoToast, _resetToasts } from './toast.js';
+import { showToast, hideToast, showUndoToast, _resetToasts, TOAST_FADE_MS } from './toast.js';
 
 afterEach(() => _resetToasts());
 
@@ -252,5 +252,43 @@ describe('toast — stacking, the undo toast, and the quiet paths', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/* lw-check-6 (TalkBack pass, 2026-12-03): a hidden toast only went to opacity 0, so its words stayed in the
+   accessibility tree: TalkBack landed on "Updated · What's new, status" at the end of every screen and spoke it
+   again on letter opens, long after it faded. Once the fade is over, the hidden toast holds no words. */
+describe('toast — a faded toast leaves the accessibility tree (lw-check-6)', () => {
+  it('keeps its words through the fade, then empties', () => {
+    vi.useFakeTimers();
+    try {
+      showToast({ id: 'vot-toast-test', className: 'vot-toast', text: "Updated · What's new", durationMs: 0 });
+      const el = document.getElementById('vot-toast-test');
+      hideToast('vot-toast-test');
+      expect(el.textContent).toBe("Updated · What's new");   // the fade still shows them
+      vi.advanceTimersByTime(TOAST_FADE_MS);
+      expect(el.textContent).toBe('');
+      expect(el.childNodes.length).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('the auto-hide empties it too', () => {
+    vi.useFakeTimers();
+    try {
+      showToast({ id: 'vot-toast-test', text: 'Copied', durationMs: 2000 });
+      vi.advanceTimersByTime(2000 + TOAST_FADE_MS);
+      expect(document.getElementById('vot-toast-test').textContent).toBe('');
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('a show during the fade keeps the new words (the pending empty is cancelled)', () => {
+    vi.useFakeTimers();
+    try {
+      showToast({ id: 'vot-toast-test', text: 'one', durationMs: 0 });
+      hideToast('vot-toast-test');
+      showToast({ id: 'vot-toast-test', text: 'two', durationMs: 0 });
+      vi.advanceTimersByTime(TOAST_FADE_MS * 3);
+      expect(document.getElementById('vot-toast-test').textContent).toBe('two');
+    } finally { vi.useRealTimers(); }
   });
 });

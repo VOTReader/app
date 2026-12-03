@@ -415,13 +415,14 @@ export function BibleChapterView(props) {
             return chapter.sections.map((sec, si) => (
               <div key={si} className="section-block">
                 {sec.letter ? (
+                  /* lw-check-6: a section title is a heading under the chapter's h1, not a button (TalkBack spoke
+                     "Button, Tap to hide headings" and heading navigation skipped the chapter). A tap still hides
+                     them; Settings > Reading > Section headings is the way that needs no tap. */
                   <div
                     className="section-heading-psalm119 section-heading-tappable"
                     onClick={tapToggle(() => setHeadingsFocusHidden && setHeadingsFocusHidden(true))}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHeadingsFocusHidden && setHeadingsFocusHidden(true); } }}
-                    title="Tap to hide headings"
-                    role="button"
-                    tabIndex={0}
+                    role="heading"
+                    aria-level={2}
                   >
                     <span className="hebrew-letter">{sec.letter}</span>
                     <span className="hebrew-letter-name">{getSectionHeading(si, sec)}</span>
@@ -430,10 +431,8 @@ export function BibleChapterView(props) {
                   <div
                     className="section-heading section-heading-tappable"
                     onClick={tapToggle(() => setHeadingsFocusHidden && setHeadingsFocusHidden(true))}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setHeadingsFocusHidden && setHeadingsFocusHidden(true); } }}
-                    title="Tap to hide headings"
-                    role="button"
-                    tabIndex={0}
+                    role="heading"
+                    aria-level={2}
                   >
                     {getSectionHeading(si, sec)}
                   </div>
