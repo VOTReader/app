@@ -4,7 +4,7 @@
    for TRUSTED static markup only. This is the guard against a future caller passing
    user/corpus text into the innerHTML sink. */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { showToast, hideToast, _resetToasts } from './toast.js';
+import { showToast, hideToast, showUndoToast, _resetToasts } from './toast.js';
 
 afterEach(() => _resetToasts());
 
@@ -121,5 +121,136 @@ describe('showToast — ARIA on every call (n198)', () => {
     showToast({ id: 'vot-toast-long', text: 'This message is long enough that small capitals would be hard to read at a glance.', durationMs: 0 });
     expect(el.classList.contains('is-long')).toBe(true);
     el.remove();
+  });
+});
+
+/* tests-9 item 7 — the restack, the undo toast, and the quiet paths. */
+describe('toast — stacking, the undo toast, and the quiet paths', () => {
+  it('showToast without durationMs waits the default 3000ms', () => {
+    vi.useFakeTimers();
+    try {
+      showToast({ id: 'vot-toast-test', text: 'hi' });
+      const el = document.getElementById('vot-toast-test');
+      expect(el.classList.contains('show')).toBe(true);
+      vi.advanceTimersByTime(2999);
+      expect(el.classList.contains('show')).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(el.classList.contains('show')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('showToast without an id warns and shows nothing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      showToast(/** @type {any} */ (undefined));
+      showToast(/** @type {any} */ ('msg'));
+      showToast(/** @type {any} */ ({}));
+      expect(warn).toHaveBeenCalledTimes(3);
+      expect(document.querySelectorAll('.vot-toast.show').length).toBe(0);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('re-showing an id cancels the pending auto-hide', () => {
+    vi.useFakeTimers();
+    try {
+      showToast({ id: 'vot-toast-test', text: 'a', durationMs: 1000 });
+      vi.advanceTimersByTime(500);
+      showToast({ id: 'vot-toast-test', text: 'b', durationMs: 1000 });
+      vi.advanceTimersByTime(600);
+      const el = document.getElementById('vot-toast-test');
+      expect(el.classList.contains('show')).toBe(true);
+      expect(el.textContent).toBe('b');
+      vi.advanceTimersByTime(400);
+      expect(el.classList.contains('show')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hideToast is a no-op for a missing id or no id', () => {
+    expect(() => hideToast('vot-toast-nope')).not.toThrow();
+    expect(() => hideToast('')).not.toThrow();
+    expect(() => hideToast(/** @type {any} */ (undefined))).not.toThrow();
+    expect(document.querySelectorAll('.vot-toast.show').length).toBe(0);
+  });
+
+  it('a toast whose element is gone drops out of the stack', () => {
+    showToast({ id: 'vot-toast-a', text: 'a', durationMs: 0 });
+    document.getElementById('vot-toast-a').remove();
+    showToast({ id: 'vot-toast-b', text: 'b', durationMs: 0 });
+    expect(document.getElementById('vot-toast-b').classList.contains('show')).toBe(true);
+    expect(document.getElementById('vot-toast-a')).toBe(null);
+  });
+
+  it('stacked toasts are pushed off the anchor edge', () => {
+    showToast({ id: 'vot-toast-a', text: 'a', durationMs: 0 });
+    showToast({ id: 'vot-toast-b', text: 'b', durationMs: 0 });
+    expect(document.getElementById('vot-toast-b').style.marginBottom).toBe('8px');
+    expect(document.getElementById('vot-toast-a').style.marginBottom).toBe('');
+  });
+
+  it('a top-anchored toast is pushed down instead', () => {
+    showToast({ id: 'vot-toast-a', text: 'a', durationMs: 0 });
+    showToast({ id: 'vot-toast-b', text: 'b', durationMs: 0 });
+    document.getElementById('vot-toast-b').style.setProperty('--dock-toast-top', '10px');
+    showToast({ id: 'vot-toast-c', text: 'c', durationMs: 0 });
+    expect(document.getElementById('vot-toast-b').style.marginTop).toBe('8px');
+    expect(document.getElementById('vot-toast-c').style.marginBottom).toBe('16px');
+  });
+
+  it('an undo toast hides the other toasts and its button puts things back', () => {
+    const onUndo = vi.fn();
+    showToast({ id: 'vot-toast-other', className: 'vot-toast', text: 'other', durationMs: 0 });
+    showUndoToast('vot-toast-undo', 'Stopped', onUndo);
+    expect(document.getElementById('vot-toast-other').classList.contains('show')).toBe(false);
+    const el = document.getElementById('vot-toast-undo');
+    expect(el.classList.contains('show')).toBe(true);
+    const btn = el.querySelector('.vot-undo-btn');
+    expect(btn.textContent).toBe('Undo');
+    btn.click();
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(el.classList.contains('show')).toBe(false);
+  });
+
+  it('an undo toast takes its own label and duration', () => {
+    vi.useFakeTimers();
+    try {
+      const onUndo = vi.fn();
+      showUndoToast('vot-toast-undo', 'History cleared', onUndo, { label: 'Restore', durationMs: 100 });
+      const el = document.getElementById('vot-toast-undo');
+      expect(el.querySelector('.vot-undo-btn').textContent).toBe('Restore');
+      expect(el.classList.contains('show')).toBe(true);
+      vi.advanceTimersByTime(100);
+      expect(el.classList.contains('show')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a second undo action re-uses the toast with one button', () => {
+    const onUndo = vi.fn();
+    showUndoToast('vot-toast-undo', 'Stopped', onUndo);
+    showUndoToast('vot-toast-undo', 'History cleared', onUndo);
+    const el = document.getElementById('vot-toast-undo');
+    expect(el.querySelectorAll('.vot-undo-btn').length).toBe(1);
+    expect(el.textContent).toContain('History cleared');
+  });
+
+  it('_resetToasts clears a pending auto-hide timer', () => {
+    vi.useFakeTimers();
+    try {
+      const onHide = vi.fn();
+      showToast({ id: 'vot-toast-test', text: 'hi', durationMs: 5000, onHide });
+      _resetToasts();
+      expect(document.getElementById('vot-toast-test')).toBe(null);
+      vi.advanceTimersByTime(5000);
+      expect(onHide).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

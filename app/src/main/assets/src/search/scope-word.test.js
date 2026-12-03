@@ -3,7 +3,7 @@
    up for the fixture, none is a bench query. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { VotSearchMini } from './engine.js';
-import { scopeWord } from './scope-word.js';
+import { scopeWord, collectionNamed } from './scope-word.js';
 
 const VOT_DATA = {
   STOP_WORDS_TRIMMED: new Set(['the', 'of', 'and', 'is', 'a', 'to', 'in', 'at', 'over', 'was', 'by', 'it', 'so', 'upon', 'he', 'his', 'from', 'about', 'can', 'only', 'give']),
@@ -125,5 +125,50 @@ describe('a collection named beside the words leads with its texts', () => {
   });
   it('at the end, after a joining word', async () => {
     expect(first(await VotSearchMini.search('lanterns in volume one'))).toBe('v1/lamps');
+  });
+});
+
+/* tests-9 item 7 — the name alone, the edges, and a display that differs. */
+describe('scopeWord — the collection alone, the number beside the book, a differing display', () => {
+  it('collectionNamed reads a collection typed alone, with or without a leading the', () => {
+    expect(collectionNamed('answers only god can give')).toMatchObject({ volumes: ['answers'], name: 'answers only god can give' });
+    expect(collectionNamed('the answers only god can give')).toMatchObject({ volumes: ['answers'], name: 'answers only god can give' });
+    expect(collectionNamed('volume one')).toMatchObject({ volumes: ['v1'], name: 'volume one' });
+    expect(collectionNamed('the volume one')).toMatchObject({ volumes: ['v1'], name: 'volume one' });
+  });
+
+  it('collectionNamed is null for anything else: words beside it, a quote, nothing typed', () => {
+    expect(collectionNamed('answers only god can give lanterns')).toBeNull();
+    expect(collectionNamed('"answers only god can give"')).toBeNull();
+    expect(collectionNamed('lanterns')).toBeNull();
+    expect(collectionNamed('')).toBeNull();
+    expect(collectionNamed(/** @type {any} */ (null))).toBeNull();
+  });
+
+  it('scopeWord is null for nothing typed, and a number beside the book is a reference, not words', () => {
+    expect(scopeWord(/** @type {any} */ (null))).toBeNull();
+    expect(scopeWord('')).toBeNull();
+    expect(scopeWord('lanterns 1 haggai')).toBeNull();
+  });
+
+  it('a bare punctuation token beside the book still leaves the book named', () => {
+    expect(scopeWord('haggai ! lanterns')).toMatchObject({ book: 'haggai', rest: '! lanterns' });
+    expect(scopeWord('lanterns ! haggai')).toMatchObject({ book: 'haggai', rest: 'lanterns !' });
+  });
+
+  it('bookNames learns a form the display actually holds, and falls back when the display is gone', () => {
+    const prevData = window.VotSearchData;
+    try {
+      window.VotSearchData = { ...VOT_DATA, BOOK_DISPLAY: { ...VOT_DATA.BOOK_DISPLAY, psalms: 'Psalms' } };
+      expect(scopeWord('psalm lanterns')).toMatchObject({ book: 'psalms', rest: 'lanterns' });
+    } finally {
+      window.VotSearchData = prevData;
+    }
+    try {
+      window.VotSearchData = { ...VOT_DATA, BOOK_DISPLAY: undefined };
+      expect(scopeWord('haggai lanterns')).toBeNull();
+    } finally {
+      window.VotSearchData = prevData;
+    }
   });
 });
