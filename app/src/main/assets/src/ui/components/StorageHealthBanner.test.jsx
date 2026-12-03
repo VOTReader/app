@@ -536,3 +536,54 @@ describe('StorageHealthBanner - W8: the library was changed in another tab', () 
     expect(container.querySelector('.sh-banner').textContent).toMatch(/newer version of VOTReader/);
   });
 });
+
+/* lw-engine-16: on a full phone the app's own downloads (recordings, kept songs) are what a reader can give up
+   before their words: the full and almost-full banners offer Make room, the Downloads screen's own word, which
+   opens On this phone (Remove there asks first). Only when something is held: an empty tab frees nothing. */
+describe('StorageHealthBanner — a full phone offers the downloads first (lw-engine-16)', () => {
+  const g = /** @type {any} */ (globalThis);
+  /** @param {number} recBytes @param {number[]} songBytes */
+  const holding = (recBytes, songBytes = []) => {
+    g.OfflineAudio = {
+      available: () => true, totalBytes: () => recBytes, songItems: () => songBytes.map((bytes) => ({ bytes })),
+      subscribe: () => () => {}, getVersion: () => 0,
+    };
+    g.window.__openDownloads = vi.fn();
+  };
+  afterEach(() => { delete g.OfflineAudio; delete g.window.__openDownloads; });
+  const makeRoom = (/** @type {HTMLElement} */ c) => /** @type {HTMLButtonElement | undefined} */ ([...c.querySelectorAll('.sh-banner button')].find((b) => b.textContent === 'Make room'));
+
+  it('a save the full disk refused: Make room opens On this phone, and Back up now stays', () => {
+    holding(300e6, [40e6]);
+    const { container } = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'full', remaining: 0 });
+    const btn = makeRoom(container);
+    expect(btn).toBeTruthy();
+    expect(container.querySelector('.sh-banner').textContent).toContain('Back up now');
+    btn.click();
+    expect(g.window.__openDownloads).toHaveBeenCalledWith({ tab: 'phone' }, '');
+  });
+
+  it('storage almost full offers it too', () => {
+    holding(0, [12e6]);
+    const { container } = renderBanner({ tier: StorageHealth.TIER.CRITICAL, remaining: 5e6 });
+    expect(makeRoom(container)).toBeTruthy();
+  });
+
+  it('nothing downloaded or kept: no Make room', () => {
+    holding(0, []);
+    const { container } = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'full', remaining: 0 });
+    expect(makeRoom(container)).toBeFalsy();
+  });
+
+  it('no downloads in this app (no store), or a cause room does not fix (closed, other): no Make room', () => {
+    const none = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'full', remaining: 0 });
+    expect(makeRoom(none.container)).toBeFalsy();
+    none.unmount();
+    holding(300e6);
+    for (const kind of ['closed', 'other']) {
+      const r = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: kind, remaining: 0 });
+      expect(makeRoom(r.container), kind).toBeFalsy();
+      r.unmount();
+    }
+  });
+});

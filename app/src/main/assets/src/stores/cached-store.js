@@ -76,6 +76,29 @@ function _fenced() { return _writeFence || _remoteFence; }
 /** @type {Set<any>} */
 const _fencedDirty = new Set();
 
+/* lw-engine-16: a failed save is retried on STORE-4's schedule (5 s to 60 s), then given up, and the change lived only in
+   memory until that same store changed again, even after the reader freed space (Make room, or photos deleted in the
+   phone's settings): the banner went on saying it would not be kept, and closing the app lost it. A landed save of
+   another store proves there is room, and the reader coming back to the app is when space freed outside it shows:
+   each saves once more every store whose last save failed and whose own retry is not pending. Once, not a new
+   chain: a store too big for the room left must not re-put itself on every page turn. */
+/** @param {any} except the store whose save just landed */
+function _saveFailedAgain(except) {
+  for (const s of _idbStoreRegistry) {
+    if (s === except || !s._lastWriteFailed || s._writeRetryTimer != null) continue;
+    try { s._save(); } catch (_e) { /* one store never stops the next */ }
+  }
+}
+let _listeningForReturn = false;
+/** From the first failed save on: the reader coming back to the app saves the failed ones again. */
+function _listenForReturn() {
+  if (_listeningForReturn || typeof document === 'undefined') return;
+  _listeningForReturn = true;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') _saveFailedAgain(null);
+  });
+}
+
 /** W11 refuter: what a merge save's lock callback returns when the fence stopped it - the save
  *  settles (whenSaved stays true, as before) but is no landed write, so it never tells
  *  StorageHealth it succeeded or cancels the STORE-4 retry. */
@@ -253,6 +276,7 @@ function _cloneSnapshot(v) {
  *   _warnedNoLocks: boolean,
  *   _exactNextSave: boolean,
  *   replaceExact(method: string, data: any): void,
+ *   exportValue(disk: T | null | undefined): T,
  *   _base: T | null,
  *   _lastWrite: Promise<any> | null,
  *   raw(): T,
@@ -603,6 +627,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
             // earlier failure — nothing else ever reports a success to it.
             // W11: named, so it lifts only this store's failure, never another's.
             if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteSuccess(storageKey);
+            _saveFailedAgain(self);   // lw-engine-16: room proven - what failed elsewhere is saved again
           }, function (err) {
             // Waited in the adapter's write queue until Clear All's fence rose (refuter
             // 10-11): not saved, not a storage failure. Saved again if the fence comes
@@ -616,6 +641,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
             if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('store', 'IDB write failed: ' + idbStoreName + ' — ' + ((err && err.name) || err));
             if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err, storageKey);
             self._lastWriteFailed = true;   // W70
+            _listenForReturn();             // lw-engine-16
             // STORE-4: a fire-and-forget write that fails used to drop the edit
             // silently if no later mutation re-flushed it. Schedule a bounded
             // re-flush of the LATEST cache so a transient quota/abort blip recovers.
@@ -742,6 +768,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
         self._clearWriteRetry();   // STORE-4: merged write durable — cancel any pending retry
         self._lastWriteFailed = false;
         if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteSuccess(storageKey);   // W11: this store's only
+        _saveFailedAgain(self);   // lw-engine-16, see _save
       }, function (err) {
         begun();   // W70: e.g. an aborted lock request - the edits it absorbed are saved by the retry below
         if (err && err.name === 'WriteFenced') { _fencedDirty.add(self); return; }   // see _save
@@ -750,6 +777,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
         if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('store', 'IDB merged write failed: ' + name + ' — ' + ((err && err.name) || err));
         if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err, storageKey);
         self._lastWriteFailed = true;   // W70
+        _listenForReturn();             // lw-engine-16
         self._scheduleWriteRetry();   // STORE-4: bounded re-flush on a transient failure
       });
     },
@@ -1299,6 +1327,22 @@ export function CachedStore(storageKey, defaultVal, opts) {
         self._writeRetryAttempt = attempt + 1;
         self._save();   // re-flush latest cache; its success/failure clears or re-schedules
       }, delays[attempt]);
+    },
+
+    /**
+     * lw-engine-16: what this store's save would write now - for a backup taken while its saves fail (a full disk).
+     * The export reads stores from disk, so it carried everything except the work the banner says is "still on
+     * screen" and offers Back up now to keep. A merge store's copy is merged with the disk's (`disk`: another tab's
+     * work stays), exactly as its save would; a plain store's is its own. A copy, never the live cache.
+     * @param {any} disk the store's value as read from disk (undefined when it has none)
+     */
+    exportValue(disk) {
+      const ours = this._load();
+      let out = ours;
+      if (this._crossTabMerge) {
+        try { out = this._crossTabMerge(this._base, ours, disk === undefined ? null : disk); } catch (_e) { out = ours; }
+      }
+      return /** @type {any} */ (_cloneSnapshot(out));
     },
 
     /** STORE-4: a durable write cancels the pending retry + resets the counter. */

@@ -683,7 +683,7 @@ jobs:
     # out of lw-engine-3's DONE note (Scripture Web / My Web / tour pictures and layout walks: no data at stake).
     name: browser place + data walks
     runs-on: ubuntu-latest
-    timeout-minutes: 22   # ~5 min of walks + ~5 min swipe walk (lw-engine-14) + setup
+    timeout-minutes: 22   # ~5 min of walks + ~5 min swipe walk (lw-engine-14) + ~4.5 min storage-full (lw-engine-16) + setup
     if: >-
       github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name != github.repository
@@ -747,6 +747,15 @@ jobs:
         # Linux runs show its frame timing holds on this runner. ~5 min.
         continue-on-error: true
         run: node tools/e2e-tabs-true.mjs --no-upgrade
+
+      - name: A full disk loses nothing quietly (warning for now)
+        # e2e-storage-full.mjs (lw-engine-16, 12-03): a highlight under a really full quota, then a note, bookmark,
+        # journal entry and plan run the browser refuses - each told and kept on screen; Back up now on the full quota
+        # holds what the disk refused; room back, every failed store is saved; a newer-version tab and a closed
+        # database are said. ~4.5 min, 110 s of it waiting out the save retries. A warning until its first Linux runs
+        # show Chrome's quota override holds there as on Windows.
+        continue-on-error: true
+        run: npm run e2e:storage-full
 
   browser-walks:
     # pipeline-1 (audit 2026-11-23): the contrast walk (836 s) and the never-official walk (208 s) ran last in

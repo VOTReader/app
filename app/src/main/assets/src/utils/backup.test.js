@@ -235,6 +235,38 @@ describe('buildExportPayload', () => {
     expect(res.problems).toContain('vot-annotations');
   });
 
+  /* lw-engine-16 (e2e:storage-full E1, driven): on a full disk the banner says "Your work is still on screen but will
+     not be kept if you close the app" and offers Back up now - and the backup read the stores from disk, so it
+     carried everything EXCEPT that work ("3 recent changes may be missing"). The store's own copy (what its failed
+     save would have written) is what the reader sees and what the backup must hold. */
+  it('lw-engine-16: a store whose save failed exports what is on screen, not the older copy on disk', async () => {
+    const onScreen = { 'v1:volume-one:christmas': [{ id: 'a1', text: 'kept' }, { id: 'a2', text: 'refused by the full disk' }] };
+    const seen = [];
+    const flaky = { store: { whenSaved: () => Promise.resolve(false), exportValue: (disk) => { seen.push(disk); return onScreen; } }, method: 'replaceAll' };
+    const disk = { 'vot-annotations': { 'v1:volume-one:christmas': [{ id: 'a1', text: 'kept' }] } };
+    const res = await buildExportPayload({
+      storesMap: { 'vot-annotations': flaky }, flagMap: {},
+      idbAdapter: fakeAdapter(disk),
+      mediaStore: emptyMedia, storageEstimate: noEstimate,
+    });
+    expect(res.ok).toBe(true);
+    expect(res.payload.stores['vot-annotations']).toEqual(onScreen);
+    expect(seen).toEqual([disk['vot-annotations']]);          // the merge gets the disk's copy (another tab's work)
+    expect(res.problems || []).not.toContain('vot-annotations');   // nothing of it is missing now
+  });
+
+  it('lw-engine-16: the same for a flag whose save failed (the walk saw the first highlight\'s hint flag)', async () => {
+    const flag = { whenSaved: () => Promise.resolve(false), exportValue: () => true };
+    const res = await buildExportPayload({
+      storesMap: {}, flagMap: { 'vot-ann-hint-dismissed': flag },
+      idbAdapter: fakeAdapter({ 'vot-ann-hint-dismissed': false }),
+      mediaStore: emptyMedia, storageEstimate: noEstimate,
+    });
+    expect(res.ok).toBe(true);
+    expect(res.payload.stores['vot-ann-hint-dismissed']).toBe(true);
+    expect(res.problems || []).not.toContain('vot-ann-hint-dismissed');
+  });
+
   /* 'degraded' is a HYDRATION failure: this session's writes live in the
      overlay/queue (cached-store.js _shouldDefer), but the IDB read still
      returns the durable truth. Withholding the only backup to protect the

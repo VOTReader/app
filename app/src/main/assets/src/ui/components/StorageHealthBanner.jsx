@@ -53,6 +53,7 @@ export function useStorageHealth() {
 
 export function StorageHealthBanner({ onNavigateSettings }) {
   const report = useStorageHealth();
+  const held = useHeldDownloadBytes();
 
   const scenario = _pickScenario(report);
   // cz3: under the nav and taking room there, like the offline strip (it hid Back, Home and Search when fixed over the nav).
@@ -163,7 +164,7 @@ export function StorageHealthBanner({ onNavigateSettings }) {
         title: 'Your last change could not be saved',
         text: (writeFailKind === 'other' ? 'It could not be written to this device.' : 'Storage is full.') + ' Your work is still on screen but will not be kept if you close the app.',
         dismissable: false,
-        buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }],
+        buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }, ...(writeFailKind === 'other' ? [] : _makeRoom())],
       };
     }
 
@@ -188,7 +189,7 @@ export function StorageHealthBanner({ onNavigateSettings }) {
         title: 'Storage is almost full',
         text: `${remainText} remaining. Your data may not save: back up now so nothing is lost.`,
         dismissable: false,
-        buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }],
+        buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }, ..._makeRoom()],
       };
     }
 
@@ -278,4 +279,24 @@ export function StorageHealthBanner({ onNavigateSettings }) {
     openYourData();
     if (onNavigateSettings) onNavigateSettings();
   }
+
+  /** lw-engine-16: the app's own downloads give way before a reader's words. Make room (the Downloads screen's word)
+   *  opens On this phone, where each Remove asks first; only when recordings or kept songs are there to remove. */
+  function _makeRoom() {
+    const open = /** @type {any} */ (window).__openDownloads;
+    if (!(held > 0) || typeof open !== 'function') return [];
+    return [{ label: 'Make room', onClick: () => open({ tab: 'phone' }, '') }];
+  }
+}
+
+/** Bytes of recordings and kept songs on this phone, kept current; 0 where this app keeps no downloads. */
+function useHeldDownloadBytes() {
+  const off = typeof OfflineAudio !== 'undefined' ? OfflineAudio : null;
+  React.useSyncExternalStore(
+    React.useCallback((/** @type {() => void} */ cb) => (off ? off.subscribe(cb) : () => {}), [off]),
+    () => (off ? off.getVersion() : 0),
+  );
+  if (!off || !off.available()) return 0;
+  const songs = typeof off.songItems === 'function' ? off.songItems().reduce((/** @type {number} */ n, /** @type {any} */ it) => n + ((it && it.bytes) || 0), 0) : 0;
+  return (off.totalBytes() || 0) + songs;
 }

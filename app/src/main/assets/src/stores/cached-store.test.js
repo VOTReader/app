@@ -665,11 +665,96 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
     expect(putSpy).toHaveBeenCalledTimes(5);
     expect(store._writeRetryTimer).toBeNull();
   });
+
+  /* lw-engine-16: after the retries ran out, the change lived only in memory until that same store changed again,
+     even once the reader had freed space (Make room, or deleting photos in the phone's own settings): the banner went
+     on saying it would not be kept, and closing the app lost it. Another store's landed save proves there is room,
+     and so does the reader coming back to the app: each saves again what failed. */
+  it("lw-engine-16: once the retries ran out, another store's landed save writes the stuck change", async () => {
+    let full = true;
+    const putSpy = vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });
+    const notes = createTestStore('vot-test-e16-notes', { idb: true });
+    const place = createTestStore('vot-test-e16-place', { idb: true });
+    notes._resetForTests({ forceLoaded: true });
+    place._resetForTests({ forceLoaded: true });
+    notes.add({ id: 'n1', label: 'words' });
+    await vi.advanceTimersByTimeAsync(120000);           // every retry spent
+    expect(notes._lastWriteFailed).toBe(true);
+    full = false;                                        // the reader made room
+    place.add({ id: 'p1', label: 'a page turn' });       // lands
+    await vi.advanceTimersByTimeAsync(0);
+    expect(putSpy.mock.calls.filter((c) => c[0] === 'vot-test-e16-notes').length).toBe(6);
+    expect(notes._lastWriteFailed).toBe(false);
+    expect(window.StorageHealth.onWriteSuccess).toHaveBeenCalledWith('vot-test-e16-notes');
+  });
+
+  it('lw-engine-16: the reader coming back to the app saves again what failed', async () => {
+    let full = true;
+    vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });
+    const notes = createTestStore('vot-test-e16-back', { idb: true });
+    notes._resetForTests({ forceLoaded: true });
+    notes.add({ id: 'n1', label: 'words' });
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(notes._lastWriteFailed).toBe(true);
+    full = false;                                        // space freed outside the app
+    document.dispatchEvent(new Event('visibilitychange'));   // jsdom: visibilityState is 'visible'
+    await vi.advanceTimersByTimeAsync(0);
+    expect(notes._lastWriteFailed).toBe(false);
+  });
+
+  it('lw-engine-16: a store still waiting on its own retry is left to it (no second chain)', async () => {
+    let full = true;
+    const putSpy = vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });
+    const notes = createTestStore('vot-test-e16-chain', { idb: true });
+    const place = createTestStore('vot-test-e16-chain-p', { idb: true });
+    notes._resetForTests({ forceLoaded: true });
+    place._resetForTests({ forceLoaded: true });
+    notes.add({ id: 'n1', label: 'words' });
+    await vi.advanceTimersByTimeAsync(0);                // failed once; its 5 s retry is pending
+    full = false;
+    place.add({ id: 'p1', label: 'lands' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(putSpy.mock.calls.filter((c) => c[0] === 'vot-test-e16-chain').length).toBe(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(putSpy.mock.calls.filter((c) => c[0] === 'vot-test-e16-chain').length).toBe(2);
+    expect(notes._lastWriteFailed).toBe(false);
+  });
 });
 
 /* W11 (sweep 2026-10-13): StorageHealth kept one write-failed flag, so any store's landed save
    lifted the "won't be kept" banner while another store's failed write was still only in
    memory. Each save now names its store; only that store's own landed save clears its failure. */
+/* lw-engine-16: what a backup takes from a store whose save failed - what that save would have written. */
+describe('CachedStore exportValue — the copy on screen, for a backup taken while saves fail (lw-engine-16)', () => {
+  beforeEach(() => { localStorage.clear?.(); _resetStoreRegistry(); });
+
+  it('a plain store: its own copy', () => {
+    const store = createTestStore('vot-test-e16-export', { idb: true });
+    store._resetForTests({ forceLoaded: true });
+    store._load().push({ id: 'a', label: 'on screen only' });
+    expect(store.exportValue([])).toEqual([{ id: 'a', label: 'on screen only' }]);
+  });
+
+  it("a merge store: its copy merged with the disk's (another tab's work stays in the backup)", () => {
+    const store = extendStore(
+      CachedStore('vot-test-e16-merge', /** @type {Record<string, number>} */ ({}), { idb: true, crossTabMerge: (base, ours, theirs) => ({ ...(theirs || {}), ...ours }) }),
+      {}
+    );
+    store._resetForTests({ forceLoaded: true });
+    store._load().mine = 1;
+    expect(store.exportValue({ sibling: 2 })).toEqual({ sibling: 2, mine: 1 });
+  });
+
+  it('the value handed out is a copy: a later edit does not reach the backup being written', () => {
+    const store = createTestStore('vot-test-e16-copy', { idb: true });
+    store._resetForTests({ forceLoaded: true });
+    store._load().push({ id: 'a', label: 'x' });
+    const out = store.exportValue([]);
+    store._load().push({ id: 'b', label: 'later' });
+    expect(out).toHaveLength(1);
+  });
+});
+
 describe('CachedStore W11 — a store\'s save reports under its own name', () => {
   /** @type {any} */
   let health;

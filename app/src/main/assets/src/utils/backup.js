@@ -216,8 +216,17 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   const _saveNames = [...Object.keys(storesMap), ...Object.keys(flagMap)];
   const _saveTargets = [...Object.values(storesMap).map(({ store }) => store), ...Object.values(flagMap)];
   const saveResults = await Promise.all(_saveTargets.map((s) => _whenSaved(s)));
+  /* lw-engine-16: a store whose save failed (a full disk) is exported as the reader sees it - what its save would have
+     written - not as the older copy on disk: the banner offers Back up now to keep exactly that work. Only a loaded
+     store (an unloaded one's session edits sit in its queue: staleProblems above) that can say so. */
+  /** @type {Set<string>} */
+  const fromScreen = new Set();
   saveResults.forEach((ok, i) => {
-    if (!ok && !staleProblems.includes(_saveNames[i])) {
+    const s = _saveTargets[i];
+    if (!ok && !staleProblems.includes(_saveNames[i]) && s && typeof s.exportValue === 'function') fromScreen.add(_saveNames[i]);
+  });
+  saveResults.forEach((ok, i) => {
+    if (!ok && !staleProblems.includes(_saveNames[i]) && !fromScreen.has(_saveNames[i])) {
       backupWarn('export: store write not durable', _saveNames[i]);
       staleProblems.push(_saveNames[i]);
     }
@@ -240,7 +249,8 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   for (const name of Object.keys(storesMap)) {
     try {
       const v = await idbAdapter.get(name, 'v');
-      if (v !== undefined) stores[name] = v;
+      if (fromScreen.has(name)) stores[name] = storesMap[name].store.exportValue(v);
+      else if (v !== undefined) stores[name] = v;
     } catch (e) {
       backupWarn('export: store read failed', name, e);
       if (e && /** @type {any} */ (e).name === 'DataError') unreadable.push(name);
@@ -250,7 +260,8 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   for (const name of Object.keys(flagMap)) {
     try {
       const v = await idbAdapter.get(name, 'v');
-      if (v !== undefined) stores[name] = !!v;
+      if (fromScreen.has(name)) stores[name] = !!flagMap[name].exportValue(v);
+      else if (v !== undefined) stores[name] = !!v;
     } catch (e) { backupWarn('export: flag read failed', name, e); exportProblems.push(name); }
   }
   // data-rest-n1: Liked Songs (IDB meta's votes map) ride beside the stores.

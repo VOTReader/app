@@ -28,6 +28,7 @@
     "e2e:textzoom:android:more": "node tools/e2e-textzoom.mjs --fonts-dir android --screens more --widths 411,360 --scales 1.3,1.8 --cuts-ledger --baseline tools/e2e-textzoom.android-more.baseline.json",
     "e2e:readalong": "node tools/e2e-readalong.mjs",
     "e2e:restore-fresh": "node tools/e2e-restore-fresh.mjs",
+    "e2e:storage-full": "node tools/e2e-storage-full.mjs",
     "e2e:update-pushes": "node tools/e2e-update-pushes.mjs",
     "e2e:search": "node tools/e2e-search.mjs",
     "e2e:contrast": "node tools/e2e-contrast.mjs",
