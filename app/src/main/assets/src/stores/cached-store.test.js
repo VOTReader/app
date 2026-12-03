@@ -688,6 +688,22 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
     expect(window.StorageHealth.onWriteSuccess).toHaveBeenCalledWith('vot-test-e16-notes');
   });
 
+  it('lw-engine-16: a store still too big for the room is tried again at most every 30 s, not at every save elsewhere', async () => {
+    const putSpy = vi.spyOn(IDBAdapter, 'put').mockImplementation(async (name) => { if (name === 'vot-test-e16-big') throw new Error('quota'); });
+    const big = createTestStore('vot-test-e16-big', { idb: true });
+    const place = createTestStore('vot-test-e16-turns', { idb: true });
+    big._resetForTests({ forceLoaded: true });
+    place._resetForTests({ forceLoaded: true });
+    big.add({ id: 'n1', label: 'a long note' });
+    await vi.advanceTimersByTimeAsync(120000);           // every retry spent: 5 puts
+    for (let i = 0; i < 10; i++) { place.add({ id: 'p' + i, label: 'a page turn' }); await vi.advanceTimersByTimeAsync(1000); }
+    expect(putSpy.mock.calls.filter((c) => c[0] === 'vot-test-e16-big').length).toBe(6);   // one more in those 10 s
+    await vi.advanceTimersByTimeAsync(30000);
+    place.add({ id: 'p-late', label: 'a page turn 40 s on' });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(putSpy.mock.calls.filter((c) => c[0] === 'vot-test-e16-big').length).toBe(7);
+  });
+
   it('lw-engine-16: the reader coming back to the app saves again what failed', async () => {
     let full = true;
     vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });
