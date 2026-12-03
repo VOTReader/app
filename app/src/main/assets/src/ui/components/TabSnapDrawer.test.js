@@ -80,7 +80,7 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
     'handleSearchSelect', 'handleSelect', 'handleSurprise', 'handleVolumeSelect', 'headingsFocusHidden',
     'journalEntryId', 'lastReadChapters', 'lastReadLetterMap', 'letterId', 'markRead', 'mode', 'navOrigin',
     'navigateToLink', 'openGardenFromHome', 'openInAppLetter', 'openLinkSidebar', 'prophecyCardStatesRef', 'pushFromLetter', 'readHistory',
-    'readItems', 'retargetTop', 'retryStudies', 'saveProphecyCardStates', 'screen', 'searchContext', 'searchLanding',
+    'readItems', 'retargetTop', 'retryStudies', 'saveProphecyCardStates', 'screen', 'searchContext', 'searchLanding', 'searchOrigin',
     'searchQuery', 'searchScope', 'selectBibleCh', 'selectMatthewCh', 'selectStudy', 'selectStudyChapter',
     'setActiveReadKey', 'setAudioColKey', 'setBookId', 'setChapterNum', 'setFromMatthewCh', 'setFromSearch',
     'setFromSearchIndex', 'setFromStudies', 'setFromSurprise', 'setFromWtlb', 'setGardenPage', 'setGenreId',
