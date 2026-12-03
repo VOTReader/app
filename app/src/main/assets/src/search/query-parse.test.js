@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseTextQuery } from './query-parse.js';
+import { parseTextQuery, applyCorrections } from './query-parse.js';
 
 describe('parseTextQuery', () => {
   it('parses a fully-quoted phrase', () => {
@@ -62,5 +62,64 @@ describe('parseTextQuery: lower-case not/or/and are words', () => {
   });
   it('a query typed all in capitals keeps them as words', () => {
     expect(parseTextQuery('FEAR NOT').terms).toEqual(['fear', 'not']);
+  });
+});
+
+/* tests-9 item 16: applyCorrections was never called (query-parse branch 61.53%
+   at the claim-time re-check — the whole function sat uncovered), and two
+   parseTextQuery edges had never run: an empty query and an empty quoted part. */
+describe('parseTextQuery: empty query and empty quoted part', () => {
+  it('an empty query matches nothing and parses to empty everything', () => {
+    expect(parseTextQuery('')).toEqual({
+      kind: 'text', phrase: null, cleanQuery: '', must: [], mustNot: [], terms: [],
+    });
+  });
+
+  it('an empty quoted part is skipped, the words around it still parse', () => {
+    const r = parseTextQuery('"" grace');
+    expect(r.phrase).toBeNull();
+    expect(r.terms).toEqual(['grace']);
+  });
+});
+
+describe('applyCorrections — the engine\'s corrected query', () => {
+  it('rewrites a word the engine corrected, leaves the rest alone', () => {
+    expect(applyCorrections('grace mercy', [{ from: 'grace', to: 'favour' }])).toBe('favour mercy');
+  });
+
+  it('rewrites an accented typo the way the engine read it', () => {
+    expect(applyCorrections('café', [{ from: 'cafe', to: 'coffee' }])).toBe('coffee');
+  });
+
+  it('rewrites a curly-apostrophe name through the kjv fold', () => {
+    expect(applyCorrections('sha’ul', [{ from: 'shaul', to: 'saul' }])).toBe('saul');
+  });
+
+  it('leaves a word whose token is not in the corrections map', () => {
+    expect(applyCorrections('grace mercy', [{ from: 'peace', to: 'shalom' }])).toBe('grace mercy');
+  });
+
+  it('leaves a multi-token word alone even when its first half matches', () => {
+    // kjvEncode("don't") is ['do', 'not'] — two tokens, so no single-token lookup.
+    expect(applyCorrections("don't", [{ from: 'do', to: 'does' }])).toBe("don't");
+  });
+
+  it('leaves a thousands-separated number alone: the comma splits it into two words', () => {
+    expect(applyCorrections('144,000', [{ from: '144000', to: '144001' }])).toBe('144,000');
+  });
+
+  it('an empty or missing query corrects to nothing', () => {
+    expect(applyCorrections(null, [{ from: 'grace', to: 'favour' }])).toBe('');
+    expect(applyCorrections('', [{ from: 'grace', to: 'favour' }])).toBe('');
+  });
+
+  it('missing corrections correct nothing', () => {
+    expect(applyCorrections('grace', null)).toBe('grace');
+    expect(applyCorrections('grace', undefined)).toBe('grace');
+  });
+
+  it('skips malformed correction entries and still applies the good ones', () => {
+    const corrections = /** @type {any[]} */ ([null, { to: 'peace' }, { from: 'mercy' }, { from: 'grace', to: 'favour' }]);
+    expect(applyCorrections('grace mercy', corrections)).toBe('favour mercy');
   });
 });

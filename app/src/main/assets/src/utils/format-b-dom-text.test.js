@@ -336,3 +336,68 @@ describe('THE ROUTE — every extractor fragment paints its own words', () => {
     expect(bad.length).toBe(0);
   }, 120000);
 });
+
+/* tests-9 item 16: the claim-time re-check left format-b-dom-text at 80/93 —
+   the gaps are the edges the corpus sweeps never hit: null text, no opts,
+   a missing refs list, a missing paragraph, and the corpus title behind a
+   nav link. */
+describe('tests-9 item 16 — the edges the sweeps never hit', () => {
+  it('a paragraph with two soft breaks in a row drops both, with no empty run', () => {
+    expect(formatBDomText('a\n\nb')).toBe('ab');
+  });
+
+  it('a reference with no refs list renders as a cite, even in footnotes mode', () => {
+    expect(formatBDomText('It is written {{ref:Matthew 4:4}} plainly.', { footnotesMode: true }))
+      .toBe('It is written (Matthew 4:4) plainly.');
+  });
+
+  it('a nav link without a bookTitle falls back to the title-cased id', () => {
+    expect(formatBDomText('see {{nav:song-of-solomon:3}} for this'))
+      .toBe('see [Song Of Solomon 3] for this');
+  });
+
+  it('a nav link reads the corpus title when the Bible corpus has landed', () => {
+    globalThis.BOOKS = { 'song-of-solomon': { title: 'Song of Solomon' } };
+    try {
+      expect(formatBDomText('see {{nav:song-of-solomon:3}} for this'))
+        .toBe('see [Song of Solomon 3] for this');
+    } finally {
+      delete globalThis.BOOKS;
+    }
+  });
+
+  it('a nav link still title-cases when the corpus is loaded but lacks the book', () => {
+    globalThis.BOOKS = {};
+    try {
+      expect(formatBDomText('see {{nav:song-of-solomon:3}} for this'))
+        .toBe('see [Song Of Solomon 3] for this');
+    } finally {
+      delete globalThis.BOOKS;
+    }
+  });
+
+  it('null text renders as nothing, in every entry point', () => {
+    expect(formatBDomText(null)).toBe('');
+    expect(formatBDomPieces(null)).toEqual([]);
+    expect(formatBOffsetMap(null).text).toBe('');
+  });
+
+  it('the pieces and offset views work with no opts at all', () => {
+    expect(formatBDomPieces('plain words')).toEqual([{ text: 'plain words' }]);
+    expect(formatBOffsetMap('plain words').text).toBe('plain words');
+  });
+
+  it('an offset map over empty text maps every offset to 0', () => {
+    const { toDom } = formatBOffsetMap('');
+    expect(toDom(0)).toBe(0);
+    expect(toDom(5, true)).toBe(0);
+  });
+
+  it('the ref scan tolerates a missing paragraph list and a missing paragraph', () => {
+    expect(formatBRefScan(null)).toEqual({ perParagraph: [], refNumMap: {}, orderedRefs: [] });
+    expect(formatBRefScan(undefined)).toEqual({ perParagraph: [], refNumMap: {}, orderedRefs: [] });
+    const scan = formatBRefScan([null, { text: 'see {{ref:John 3:16}}' }]);
+    expect(scan.perParagraph[0]).toEqual([]);
+    expect(scan.perParagraph[1]).toEqual([{ ref: 'John 3:16', trailing: true, num: null }]);
+  });
+});
