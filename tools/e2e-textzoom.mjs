@@ -11,6 +11,14 @@
  *   --cuts FILE                                 # every cut / clipped / broken-word text per stop, as JSON lines
  *   --cuts-ledger --baseline FILE               # those cuts join the ledger below (CI's Android-face leg keeps its own
  *                                               # file: a new cut fails, a fixed one is named as cleared)
+ *   --screens core,more                         # 'more' (lw-engine-13): the sheets and screens past the first 14 - a
+ *                                               # letter's More menu, a footnote, the selection and note sheets, a
+ *                                               # bookmark, open tabs, a Bible verse's menu, Quick settings, Studies and
+ *                                               # a study, Answers, Search results, Scripture Web and its menu, Settings'
+ *                                               # Appearance / Reading font / Your data, Library rows' More menus,
+ *                                               # Listen, the mini player, the player and its speed sheet (nav from
+ *                                               # e2e-contrast). A stop that does not open FAILS: it measured nothing.
+ *   --theme dark|light                          # the reader's theme (vot-state, as e2e-contrast sets it); default dark
  *
  * At 360x800, for --font-scale 1, 1.8 and 2.0, on the screens a reader meets first
  * (About, Home, Volumes, a volume index, a letter, Gospels, a Bible chapter, Library,
@@ -48,6 +56,8 @@ const cutsFile = argv.includes('--cuts') ? resolve(argv[argv.indexOf('--cuts') +
 // --shoot FILE: [{width, scale, screen, text}] -> one picture of the row holding that text at that stop, in --shots
 // (the same rows in two faces make a before/after pair, cut or not).
 const shootList = argv.includes('--shoot') ? JSON.parse(readFileSync(resolve(argv[argv.indexOf('--shoot') + 1]), 'utf8')) : [];
+const SCREENS = new Set((argv.includes('--screens') ? argv[argv.indexOf('--screens') + 1] : 'core').split(','));
+const THEME = argv.includes('--theme') ? argv[argv.indexOf('--theme') + 1] : 'dark';
 const listArg = (k, d) => (argv.includes(k) ? argv[argv.indexOf(k) + 1].split(',').map((x) => (/^[\d.]+$/.test(x) ? Number(x) : x)) : d);
 
 /* The harness serves its own tree on an ephemeral port. A shared fixed port (8097) let
@@ -87,8 +97,11 @@ const fail = (m) => { failures.push(m); console.log('FAIL ' + m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const android = FACE.android ? await connectAndroid(puppeteer, FACE.android) : null;
-const browser = android ? android.browser : await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+// Scripture Web draws in WebGL: the 'more' screens run on SwiftShader (as e2e-contrast does) so the web and its menu open.
+const launchArgs = SCREENS.has('more') ? ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--no-sandbox', '--disable-gpu'];
+const browser = android ? android.browser : await puppeteer.launch({ headless: true, args: launchArgs, protocolTimeout: 240000 });
 const navAt1 = {};
+let moreMode = false;
 try {
   for (const { w: width, s: scale } of RUNS) {
     // A fresh profile per run: a browser context here, a fresh origin (new device port) on Android.
@@ -99,6 +112,7 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await phoneViewport(page, width, !!android);
+    await page.evaluateOnNewDocument((theme) => { try { if (!localStorage.getItem('vot-state')) localStorage.setItem('vot-state', JSON.stringify({ theme })); } catch (_e) { /* fresh partition */ } }, THEME);
     await page.setRequestInterception(true);
     page.on('request', (r) => { if (/github\.com\/VOTReader\/votreader-assets|\.mp3(\?|$)/.test(r.url())) r.respond({ status: 404, body: '' }); else r.continue(); });
     await page.goto(runBase, { waitUntil: 'load' });
@@ -111,12 +125,15 @@ try {
     // The three-tab layout (Read, Listen, Library; Settings is the gear): a tab by its label, else the reader's Home.
     const tab = async (l) => { const hit = await page.evaluate((l) => { const t = [...document.querySelectorAll('.tabbar-tab')].find((b) => b.textContent.trim() === l); if (t) t.click(); return !!t; }, l); if (!hit && l === 'Read') await click('Home'); else { await sleep(600); await setScale(); await sleep(150); } };
     const libTile = async (id) => { await page.evaluate((id) => { const t = [...document.querySelectorAll('.lib-row')].find((r) => r.querySelector('.ui-row-title').textContent.toLowerCase() === id); t && t.click(); }, id); await sleep(700); await setScale(); };
-    const measure = (name) => page.evaluate((name) => {
+    const measure = (name) => page.evaluate((name, more) => {
       const vw = window.innerWidth;
       const nav = document.querySelector('.top-nav');
       const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > 0 && r.left < vw && r.bottom > 0 && r.top < window.innerHeight; };
       const label = (e) => (e.getAttribute('aria-label') || e.textContent.trim().replace(/\s+/g, ' ')).slice(0, 26);
-      const els = [...document.querySelectorAll('button,[role=button],a,input,select,textarea')].filter(vis);
+      // On the 'more' stops a sheet or a player lies over the page: a control covered at its own centre by something that is
+      // not part of it is under that layer, not beside it, and only what a reader can touch is compared (lw-engine-13).
+      const onTop = (e) => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !!t && (e === t || e.contains(t) || t.contains(e)); };
+      const els = [...document.querySelectorAll('button,[role=button],a,input,select,textarea')].filter(vis).filter((e) => !more || onTop(e));
       // A control inside a sideways strip (a book's chapter-number strip) passes the edge by design: it scrolls into view.
       // A strip is a box laid out as one line (flex without wrap, or nowrap text) that scrolls sideways and not
       // down. overflow-x alone is not enough: a box with only overflow-y: auto computes overflow-x to auto too
@@ -162,7 +179,7 @@ try {
         if (ix > 6 && iy > 6) overlaps.push(`${label(a.e)} × ${label(b.e)}`);
       }
       return { screen: name, title: document.title, nav: nav ? Math.round(nav.getBoundingClientRect().height * 10) / 10 : null, overflowX: document.documentElement.scrollWidth - vw, offRight, ellipsed, crushed, overlaps };
-    }, name);
+    }, name, moreMode);
     const stop = async (name) => {
       await setScale(); await sleep(200);
       const m = await measure(name);
@@ -193,17 +210,28 @@ try {
       name = key(name);
       console.log(`${String(scale).padEnd(4)} ${name.padEnd(13)} nav=${m.nav} offRight=${m.offRight.length} overflowX=${m.overflowX} ellipsed=${m.ellipsed.length} overlaps=${m.overlaps.length}${m.ellipsed.length ? '  (' + m.ellipsed.slice(0, 3).join(' | ') + ')' : ''}`);
       if (scale === 1) navAt1[name] = m.nav;
-      else if (m.nav != null && navAt1[name] != null && name !== 'search' && Math.abs(m.nav - navAt1[name]) > NAV_TOLERANCE) fail(`${scale} ${name}: the nav moved ${navAt1[name]} → ${m.nav} px`);
+      else if (m.nav != null && navAt1[name] != null && !/(^|:)search/.test(name) && Math.abs(m.nav - navAt1[name]) > NAV_TOLERANCE) fail(`${scale} ${name}: the nav moved ${navAt1[name]} → ${m.nav} px`);
+      if (moreMode) {
+        // The 'more' stops are sheets and players over a page: their geometry findings join the ledger one by one (known
+        // ones pass, a new one fails, a fixed one is named), so the first walk of 30 new screens is a list to work down,
+        // not a red wall. The 14 first screens keep failing outright, as before.
+        for (const t of m.offRight) reported.add(`${scale}|${name}|offright|${t.replace(/ right=\d+$/, '')}`);
+        if (m.overflowX > 0) reported.add(`${scale}|${name}|sideways`);
+        for (const t of m.overlaps) reported.add(`${scale}|${name}|overlap|${t}`);
+        for (const t of m.crushed) reported.add(`${scale}|${name}|crushed|${t.replace(/ \d+x\d+ of \d+x\d+$/, '')}`);
+      } else {
       if (m.offRight.length) fail(`${scale} ${name}: past the right edge: ${m.offRight.join(', ')}`);
       if (m.overflowX > 0) fail(`${scale} ${name}: the page scrolls sideways by ${m.overflowX} px`);
       if (m.overlaps.length) fail(`${scale} ${name}: overlapping controls: ${m.overlaps.join(', ')}`);
       if (m.crushed.length) fail(`${scale} ${name}: text crushed past a third: ${m.crushed.join(', ')}`);
+      }
       for (const t of m.ellipsed) reported.add(`${scale}|${name}|${t}`);
-      if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${WIDTHS.length > 1 ? width + '-' : ''}${String(scale).replace('.', '_')}-${name.replace(/:/g, '-')}.png`) });
+      if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${THEME === 'dark' ? '' : THEME + '-'}${WIDTHS.length > 1 ? width + '-' : ''}${String(scale).replace('.', '_')}-${name.replace(/:/g, '-')}.png`) });
     };
 
     await stop('about');
     await throughFirstRun(page);
+    if (SCREENS.has('core')) {
     await stop('home');
     await click('Prophetic Letters'); await stop('volumes');
     await click('Volume One'); await stop('volume-index');
@@ -233,6 +261,10 @@ try {
     await page.evaluate(() => { for (const h of document.querySelectorAll('.settings-group-head')) if (/Appearance|Your Data/.test(h.textContent)) h.click(); }); await sleep(500); await setScale();
     await stop('settings');
     await click('Search'); await stop('search');
+    }
+    moreMode = true;
+    if (SCREENS.has('more')) await walkMore(page, { scale, setScale, stop, key });
+    moreMode = false;
     if (errors.length) fail(`${scale}: page errors: ${errors.slice(0, 3).join(' | ')}`);
     if (ctx) await ctx.close(); else await page.close();
   }
@@ -247,3 +279,118 @@ else {
 }
 if (failures.length) { console.log(`\n${failures.length} FAILED`); process.exit(1); }
 console.log('\ne2e-textzoom PASS');
+
+/* ── --screens more (lw-engine-13): the sheets and screens past the first 14 ──────────────────────────────────────
+   The routes are e2e-contrast's (kept green in CI on both themes); each family is a step, and a step that cannot reach
+   its screen FAILS with what it could not find, so a renamed label shows up here instead of a quietly empty stop. */
+async function walkMore(page, { scale, setScale, stop, key }) {
+  const ev = (fn, ...a) => page.evaluate(fn, ...a);
+  const settle = async (ms = 900) => { await sleep(ms); await setScale(); await sleep(150); };
+  const esc = async (n = 1) => { for (let i = 0; i < n; i++) { await page.keyboard.press('Escape'); await sleep(350); } };
+  const top = () => ev(() => { const s = [...document.querySelectorAll('.screen-scroll')].filter((e) => e.getBoundingClientRect().width > 0).pop(); if (s) s.scrollTop = 0; });
+  const tap = async (src, root = '') => {
+    const r = await ev((src, root) => {
+      const re = new RegExp(src, 'i');
+      const els = [...document.querySelectorAll(`${root} :is(button,[role="button"],[role="menuitem"],a,.ui-row,.ui-row-press,.root-row,.tabbar-tab,[role="tab"],[role="switch"])`)].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0; });
+      const lab = (e) => (e.textContent || '').replace(/\s+/g, ' ').trim();
+      const el = els.find((e) => re.test(lab(e))) || els.find((e) => re.test(e.getAttribute('aria-label') || ''));
+      if (!el) return 'no ' + src + ' among: ' + els.slice(0, 24).map((e) => (e.getAttribute('aria-label') || lab(e)).slice(0, 22)).join(' | ');
+      el.scrollIntoView({ block: 'center' }); el.click(); return null;
+    }, src, root);
+    if (r) throw new Error(r);
+    await settle();
+  };
+  const tab = async (l) => {
+    await esc(2);
+    for (let i = 0; i < 4 && !(await ev(() => [...document.querySelectorAll('.tabbar-tab')].some((b) => b.getBoundingClientRect().width > 0))); i++) {
+      await ev(() => { const b = [...document.querySelectorAll('button')].find((x) => /^(go back|back)/i.test((x.getAttribute('aria-label') || '').trim()) && x.getBoundingClientRect().width > 0); if (b) b.click(); else history.back(); }); await sleep(900);
+    }
+    for (let i = 0; i < 2; i++) { await ev((l) => { const b = [...document.querySelectorAll('.tabbar-tab')].find((x) => x.textContent.trim().startsWith(l)); if (b) b.click(); }, l); await sleep(800); }
+    await top(); await settle(200);
+  };
+  const shown = (sel) => ev((sel) => [...document.querySelectorAll(sel)].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }), sel);
+  const must = async (sel, what) => { if (!(await shown(sel))) throw new Error(`${what} did not open (${sel})`); };
+  const clickSel = (sel, t, nth = 0) => ev((sel, t, nth) => {
+    const els = [...document.querySelectorAll(sel)].filter((x) => x.getBoundingClientRect().width > 0 && (!t || new RegExp(t, 'i').test((x.getAttribute('aria-label') || x.textContent).replace(/\s+/g, ' ').trim())));
+    const b = els[nth]; if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true;
+  }, sel, t, nth);
+  // a text selection the way a finger makes one (range + pointerup), in the k-th long paragraph / verse block
+  const select = (blockSel, i, n) => ev((blockSel, i, n) => {
+    const p = [...document.querySelectorAll(blockSel)].filter((q) => q.offsetParent && q.textContent.trim().length > 40)[i]; if (!p) return false;
+    const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let tn = w.nextNode(); while (tn && tn.textContent.trim().length < 20) tn = w.nextNode(); if (!tn) return false;
+    const r = document.createRange(); const lead = tn.textContent.length - tn.textContent.trimStart().length; r.setStart(tn, lead); r.setEnd(tn, Math.min(lead + n, tn.length));
+    tn.parentElement.scrollIntoView({ block: 'center' }); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.dispatchEvent(new Event('selectionchange'));
+    const b = r.getBoundingClientRect(); const o = { bubbles: true, cancelable: true, clientX: b.x + 20, clientY: b.y + 8 };
+    p.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, pointerType: 'touch', isPrimary: true, ...o })); p.dispatchEvent(new MouseEvent('mouseup', o)); return true;
+  }, blockSel, i, n);
+  const unselect = () => ev(() => { if (window.__hideSelectionToolbar) window.__hideSelectionToolbar(); getSelection().removeAllRanges(); });
+  const step = async (name, fn) => {
+    try { await fn(); } catch (e) { fail(`${scale} ${key(name)}: UNREACHED ${String(e.message || e).split('\n')[0].slice(0, 300)}`); await esc(3); await unselect().catch(() => {}); }
+  };
+
+  // a letter: its More menu, a footnote, the selection sheet, the note sheet, a bookmark, open tabs
+  await step('letter-sheets', async () => {
+    await tab('Read'); await tap('volumes of truth'); await tap('^volume two'); await tap('the seventh day'); await settle(1200); await top();
+    await tap('^more$'); await must('.more-menu', 'the letter\'s More menu'); await stop('letter-more'); await esc();
+    if (!(await clickSel('.fn-ref'))) throw new Error('no footnote marker (.fn-ref) in the letter');
+    await settle(); await must('.fn-sheet, [class*="fn-sheet"], [class*="footnote-sheet"]', 'the footnote sheet'); await stop('footnote'); await esc();   // one Escape: with nothing open, Escape is Back
+    if (!(await select('p.letter-para', 0, 40))) throw new Error('no paragraph to select');
+    await settle(1200); await stop('sel-sheet');
+    await tap('^yellow highlight'); await unselect();
+    await ev(() => document.querySelectorAll('.vot-toast').forEach((t) => t.remove()));   // 'Highlighted · Undo' would lie over the note sheet
+    if (!(await select('p.letter-para', 1, 72))) throw new Error('no second paragraph to select');
+    await settle(1200); await tap('^note$'); await settle(); await must('textarea', 'the note sheet'); await stop('note-sheet');
+    await ev(() => { const t = document.querySelector('textarea'); if (t) t.focus(); }); await page.keyboard.type('Be steadfast. He strengthens the weak.', { delay: 5 });
+    await tap('^save$'); await unselect();
+    await tap('^bookmark this place'); await settle();
+    const opened = await ev(() => { const B = window.BookmarkStore; const all = B && B.all ? B.all() : []; const b = all[all.length - 1]; if (!b || !window.__openBookmarkPopover) return false; window.__openBookmarkPopover([b.id], 200, 300, b.hlKey, null); return true; });
+    if (!opened) throw new Error('no bookmark saved, or no __openBookmarkPopover');
+    await settle(); await stop('bookmark'); await esc();
+    await tap('^open tabs'); await stop('tabs-sheet'); await esc();
+  });
+  // a Bible verse's menu: a finger's selection inside a verse
+  await step('verse-menu', async () => {
+    await tab('Read'); await tap('^(the )?(holy bible|bible|scriptures)'); await tap('^the law'); await tap('^genesis'); await settle(600);
+    if (!(await ev(() => { const b = [...document.querySelectorAll('.screen-scroll button, .screen-scroll [role="button"]')].find((x) => /^(chapter )?1$/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (b) b.click(); return !!b; }))) throw new Error('no chapter 1');
+    await settle(1500); await top();
+    if (!(await select('[data-hl-key]', 2, 30))) throw new Error('no verse to select');
+    await settle(1200); await stop('verse-menu'); await unselect();
+  });
+  await step('quick-settings', async () => { await tab('Read'); await tap('^quick settings$'); await stop('quick-settings'); await esc(); });
+  await step('studies', async () => { await tab('Read'); await tap('^(bible )?stud(y|ies)'); await stop('studies'); await ev(() => { const r = [...document.querySelectorAll('.ui-row-press, .ui-row')].filter((x) => x.getBoundingClientRect().width > 0); if (r[0]) r[0].click(); }); await settle(1500); await top(); await stop('study'); });
+  await step('answers', async () => { await tab('Read'); await tap('^topics & doctrines'); await settle(1500); await stop('answers'); await ev(() => { const s = [...document.querySelectorAll('.screen-scroll')].filter((e) => e.getBoundingClientRect().width > 0).pop(); if (s) s.scrollTop = 1250; }); await settle(300); await stop('answers-2'); });
+  await step('search-results', async () => {
+    await tab('Read'); await tap('^search'); await ev(() => { const e = [...document.querySelectorAll('input')].find((x) => x.getBoundingClientRect().width > 0); if (e) e.focus(); });
+    await page.keyboard.type('faith', { delay: 20 }); await page.keyboard.press('Enter'); await settle(1800); await stop('search-results');
+  });
+  await step('web', async () => {
+    await tab('Read'); await ev(() => window.__openScriptureWeb({ book: 'genesis' })); await settle(3000); await stop('web-guide');
+    await ev(() => { const e = [...document.querySelectorAll('.sw-guide-close')].find((b) => /^got it$/i.test(b.textContent.trim())); if (e) e.click(); }); await sleep(800);
+    await ev(() => { const e = [...document.querySelectorAll('.sw-whole')].find((b) => /^whole web$/i.test(b.textContent.trim())); if (e) e.click(); }); await settle(1500); await stop('web-main');
+    if (!(await clickSel('button', '^more controls$'))) throw new Error('no More controls in Scripture Web');
+    await settle(); await stop('web-menu'); await esc(2);
+    await ev(() => window.__screenBack && window.__screenBack()); await sleep(800);
+  });
+  await step('settings-pages', async () => {
+    await tab('Read'); await tap('^quick settings$'); await tap('^settings$');
+    await tap('^appearance'); await stop('settings-look'); await tap('^reading font'); await stop('settings-font'); await esc(); await tap('^back to settings'); await top();
+    await tap('^your data'); await stop('settings-data'); await tap('^back to settings'); await top();
+  });
+  // Library rows' More menus (the highlight and the bookmark seeded above)
+  for (const [id, re] of [['highlights', '^highlights'], ['bookmarks', '^bookmarks']]) {
+    await step(`lib-${id}`, async () => {
+      await tab('Library'); await tap(re); await top(); await stop(`lib-${id}`);
+      if (!(await clickSel('.screen-scroll .ui-row-menu, .screen-scroll [aria-label$="options"], .screen-scroll [aria-label^="More"]'))) throw new Error(`no row More menu in ${id}`);
+      await settle(); await stop(`lib-${id}-menu`); await esc();
+    });
+  }
+  await step('listen', async () => {
+    await tab('Listen'); await stop('listen-root');
+    await tap('^the volumes of truth'); await tap('^volume two'); await stop('listen-volume');
+    await ev(() => { const b = document.querySelector('.ui-row-lead.is-play'); if (b) b.click(); }); await sleep(2500);
+    await tab('Read'); await must('.audio-bar-summary', 'the mini player'); await stop('mini-player');
+    await ev(() => { const b = document.querySelector('.audio-bar-summary'); if (b) b.click(); }); await settle(1500); await stop('player');
+    if (!(await clickSel('.np-tool', 'speed'))) throw new Error('no Speed tool in the player');
+    await settle(); await stop('player-speed'); await esc(3);
+  });
+}

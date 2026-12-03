@@ -602,6 +602,16 @@ jobs:
         continue-on-error: true
         run: npm run e2e:textzoom:android
 
+      - name: Text in the Android serif on the sheets, players and inner pages (warning for now)
+        # The same walk with --screens more (lw-engine-13): 30 stops past the first 14 - the letter's More menu, a footnote,
+        # the selection and note sheets, a bookmark, open tabs, a Bible verse's menu, Quick settings, Studies, Answers,
+        # Search results, Scripture Web and its menu, Settings' Appearance / Reading font / Your data, Library rows' More
+        # menus, Listen, the mini player, the player and its speed sheet - at 411 and 360 px x text 130/180 %. Cuts and
+        # the sheets' geometry (overlaps, crushed labels) are one ledger, tools/e2e-textzoom.android-more.baseline.json; a
+        # stop that cannot be reached fails. Same warning status as the leg above. ~6 min.
+        continue-on-error: true
+        run: npm run e2e:textzoom:android:more
+
       - name: End-to-end read detector
         # e2e-read-detector.mjs proves the read detector end to end in a real
         # compositing Chromium: completion, the ledger, the day bucket, and the
