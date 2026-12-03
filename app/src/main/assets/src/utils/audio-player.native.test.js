@@ -53,6 +53,11 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  // End this test's session. vi.resetModules gives each test its own player, and one left playing keeps its native
+  // stand-in's 250 ms clock running; nativeBridge() reads window.AndroidBridge at each call, so that old player told
+  // the NEXT test's bridge what it would play next (ra2's "what comes next is back" read idC or a song instead of
+  // idA2 whenever a tick fell inside its flush: a red hook run on a loaded machine, 10-23 and 12-02).
+  AudioPlayer.stop();
   const arbiter = globalThis.__votAudioArbiter;
   if (typeof arbiter === 'function') document.removeEventListener('play', arbiter, true);
   delete globalThis.__votAudioArbiter;
