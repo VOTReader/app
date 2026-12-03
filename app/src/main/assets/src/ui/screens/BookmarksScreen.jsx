@@ -192,7 +192,7 @@ export function BookmarksScreen(props) {
   };
 
   return (
-    <ScreenLayout utility={{ title: 'Bookmarks', onBack: onBack }}>
+    <ScreenLayout utility={{ title: 'Bookmarks', onBack: onBack, backLabel: props.backLabel }}>
       <div className="bkm-screen lib-screen">
         {/* One empty-state pattern (rule 15): how it fills (the bar's bookmark button), one button, no search box. */}
         {allBookmarks.length === 0 ? (

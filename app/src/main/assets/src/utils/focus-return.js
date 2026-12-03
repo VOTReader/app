@@ -39,6 +39,25 @@ export function takeFocusReturn() {
   return el && fresh ? el : null;
 }
 
+/** The live page's heading: the top bar's named <h1> of the first .screen-layout not drawn off stage (the Tabs
+ *  overview's cards, a dialog's copy), else its first named <h1>. Where focus goes when nothing better is left:
+ *  never <body>, which TalkBack reads as "Webview" (lw-check-7). The same choice as use-route-focus's
+ *  routeHeading(liveRouteRoot()), kept here because this file rides bundle-b and that one bundle-d.
+ * @param {Document} [doc] @returns {HTMLElement | null} */
+export function pageHeading(doc = document) {
+  const off = '.tab-bg-draw, [inert], [aria-hidden="true"], [role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"]';
+  const roots = doc.querySelectorAll('.screen-layout');
+  for (let i = 0; i < roots.length; i++) {
+    if (roots[i].closest(off)) continue;
+    for (const scope of [roots[i].querySelector('.top-nav'), roots[i]]) {
+      const h = scope && scope.querySelector('h1');
+      if (h && (h.textContent || '').trim()) return /** @type {HTMLElement} */ (h);
+    }
+    return null;
+  }
+  return null;
+}
+
 /** Focus a place that may not be a control (a verse): it takes tabindex -1 for as long as it holds focus,
  *  so it is never a Tab stop, and the page does not scroll. React reuses a chapter's verse spans for the next
  *  chapter (Genesis 1's v-3 became Genesis 2's v-4 and kept focus across Next chapter): once the element is

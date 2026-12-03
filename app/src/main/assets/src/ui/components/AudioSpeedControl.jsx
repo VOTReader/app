@@ -49,7 +49,8 @@ export function AudioSpeedReadout({ rate }) {
   return (
     <strong className="audio-speed-readout">
       {typed == null ? (
-        <button type="button" aria-label="Speed, tap to type a value" onClick={() => setTyped('')}>
+        // lw-check-7 #4: the name carries the number (TalkBack read only the name, so the speed went unsaid).
+        <button type="button" aria-label={'Speed ' + Math.round(rate * 100) / 100 + ', tap to type a value'} onClick={() => setTyped('')}>
           {formatAudioRate(rate)}
         </button>
       ) : (
@@ -82,6 +83,9 @@ export function AudioSpeedReadout({ rate }) {
  */
 export function AudioSpeedControl({ rate }) {
   const pct = Math.round(rate * 100);
+  // lw-check-7 #4 (TalkBack): Faster/Slower by 1 % said nothing after the press (the value between them is
+  // aria-hidden). After a step, a visually hidden status says the speed reached; presets say their own state.
+  const [stepped, setStepped] = React.useState(false);
   const hold = React.useRef(/** @type {{ t: any, i: any } | null} */ (null));
 
   const stopHold = () => {
@@ -95,6 +99,7 @@ export function AudioSpeedControl({ rate }) {
   /** @param {number} dir */
   const startHold = (dir) => {
     stopHold();
+    setStepped(true);
     // Read the LIVE rate each tick: the closure's `pct` is stale after the first step.
     const step = () => applyPct(Math.round(AudioPlayer.getState().rate * 100) + dir);
     step();
@@ -114,7 +119,7 @@ export function AudioSpeedControl({ rate }) {
       onPointerUp={stopHold}
       onPointerCancel={stopHold}
       onPointerLeave={stopHold}
-      onClick={(event) => { if (event.detail === 0) applyPct(pct + dir); }}
+      onClick={(event) => { if (event.detail === 0) { setStepped(true); applyPct(pct + dir); } }}
     >{dir > 0 ? '+' : '−'}</button>
   );
 
@@ -142,6 +147,7 @@ export function AudioSpeedControl({ rate }) {
         <span className="audio-speed-value" aria-hidden="true">{(pct / 100).toFixed(2) + '\u00d7'}</span>
         {stepButton(1)}
       </div>
+      <span className="sr-only" role="status">{stepped ? 'Speed ' + pct / 100 : ''}</span>
     </div>
   );
 }

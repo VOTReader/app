@@ -269,7 +269,7 @@ export function HighlightsScreen(props) {
   ]) : [];
 
   return (
-    <ScreenLayout utility={{ title: 'Highlights', onBack: onBack }}>
+    <ScreenLayout utility={{ title: 'Highlights', onBack: onBack, backLabel: props.backLabel }}>
       <div className="hlx-screen lib-screen">
         {marks.length === 0 ? (
           <EmptyState icon="marker" title="No highlights yet"

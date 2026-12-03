@@ -288,3 +288,24 @@ describe('useFocusTrap — a gone opener hands focus to the place it named (lw-c
     now.mockRestore();
   });
 });
+
+/* lw-check-7 #1 (TalkBack): a dialog opened with focus nowhere (the first-run tour, opened by the app) closed
+   onto <body>, and TalkBack said only "Webview". With no opener and no offer, focus goes to the page's heading. */
+describe('useFocusTrap — a dialog opened from nowhere closes onto the page heading (lw-check-7)', () => {
+  it('no opener, no offer: the live screen\'s h1 takes focus (not a Tab stop); a drawn-off copy is passed over', () => {
+    const page = document.createElement('div');
+    page.innerHTML = '<div class="tab-bg-draw"><div class="screen-layout"><h1>Old</h1></div></div>'
+      + '<div class="screen-layout"><div class="top-nav"><h1>Genesis 1</h1></div></div>';
+    document.body.appendChild(page);
+    cleanupEls.push(page);
+    /** @type {any} */ (document.activeElement)?.blur?.();
+    const { root } = buildDialog('nw1');
+    const hook = mountTrap(root);
+    hook.rerender({ active: false });
+    root.remove();
+    hook.unmount();
+    const h = page.querySelectorAll('h1')[1];
+    expect(document.activeElement).toBe(h);
+    expect(h.getAttribute('tabindex')).toBe('-1');
+  });
+});

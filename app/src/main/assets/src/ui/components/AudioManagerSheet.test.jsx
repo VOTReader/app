@@ -469,7 +469,7 @@ describe('AudioManagerSheet — Speed sheet', () => {
 describe('AudioManagerSheet — fine speed (Corbin 2026-09-21: 1 % steps, not quarter jumps)', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
-  const readout = () => screen.getByRole('button', { name: 'Speed, tap to type a value' });
+  const readout = () => screen.getByRole('button', { name: /^Speed [0-9.]+, tap to type a value$/ });
 
   it('steps 1 % per press and repeats while held, up to the ceiling', () => {
     startCollection();

@@ -62,6 +62,7 @@ import { usePageMenu } from '../../utils/page-menu.js';
 import { markStopWords } from '../screens/search-model.js';
 import { UiIcon } from './UiIcon.jsx';
 import { canHighlight } from '../../utils/css-highlight.js';
+import { focusPlace, pageHeading } from '../../utils/focus-return.js';
 
 const HL_ALL = 'vot-find';
 const HL_CURRENT = 'vot-find-current';
@@ -456,7 +457,23 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
   };
   const openAskRef = React.useRef(openAsk);
   openAskRef.current = openAsk;
-  const closeAsk = () => { setAsking(false); setQ(''); setTyped(null); setClosed(true); };
+  // lw-check-7 #11 (TalkBack): Done goes with the pill, and focus fell to <body> ("Webview"). Focus that was in the
+  // pill goes to the block of the place it was at, else the page's heading.
+  const landFocus = () => {
+    const a = document.activeElement;
+    if (!(a instanceof Element) || !a.closest('.find-pill')) return;
+    const p = placesRef.current[curRef.current];
+    const r = p && p.ranges && p.ranges[0];
+    const n = r && r.startContainer;
+    const el = n && (n.nodeType === 1 ? /** @type {Element} */ (n) : n.parentElement);
+    const block = /** @type {HTMLElement | null} */ (el && el.closest('[data-hl-key]'));
+    setTimeout(() => {
+      const now = document.activeElement;
+      if (now && now !== document.body) return;
+      if (!(block && focusPlace(block))) { const h = pageHeading(); if (h) focusPlace(h); }
+    }, 0);
+  };
+  const closeAsk = () => { landFocus(); setAsking(false); setQ(''); setTyped(null); setClosed(true); };
 
   // The ⋯ menu's "Find in this letter", while this unit is the one on screen.
   const menuItems = React.useMemo(() => [{ key: 'find-in-unit', label: 'Find in this ' + noun, icon: /** @type {'find'} */ ('find'), onSelect: () => openAskRef.current() }], [noun]);
@@ -629,7 +646,7 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
       </div>
       <button type="button" className="find-pill-btn" aria-label="Previous place" disabled={count < 2 && cur >= 0} onClick={() => go(-1)}><UiIcon name="up" /></button>
       <button type="button" className="find-pill-btn" aria-label="Next place" disabled={count < 2 && cur >= 0} onClick={() => go(1)}><UiIcon name="down" /></button>
-      <button type="button" className="find-pill-done" onClick={() => setClosed(true)}>Done</button>
+      <button type="button" className="find-pill-done" onClick={() => { landFocus(); setClosed(true); }}>Done</button>
     </div>,
     document.body
   );

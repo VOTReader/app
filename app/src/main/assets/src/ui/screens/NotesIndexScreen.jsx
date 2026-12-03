@@ -94,9 +94,9 @@ function _lastTab() {
 /**
  * @param {{ onBack: () => void, onHome?: any, onOpenNote: (gid: string) => void, onEditNote?: (gid: string) => void,
  *   onMoveNote?: (gid: string) => void, onStartReading?: () => void, onNavigateToSource: (nav: any, meta?: any) => void,
- *   navOrigin?: any, theme?: any, onThemeChange?: any, onSearch?: any, onHistory?: any, onSettings?: any, historyEnabled?: any }} props
+ *   navOrigin?: any, backLabel?: string, theme?: any, onThemeChange?: any, onSearch?: any, onHistory?: any, onSettings?: any, historyEnabled?: any }} props
  */
-export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNote, onMoveNote, onStartReading, onNavigateToSource, navOrigin = null, theme: _theme, onThemeChange: _onThemeChange, onSearch: _onSearch, onHistory: _onHistory, onSettings: _onSettings, historyEnabled: _historyEnabled }) {
+export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNote, onMoveNote, onStartReading, onNavigateToSource, navOrigin = null, backLabel, theme: _theme, onThemeChange: _onThemeChange, onSearch: _onSearch, onHistory: _onHistory, onSettings: _onSettings, historyEnabled: _historyEnabled }) {
   // Subscribe to NoteStore + NotebookStore mutations so the index re-renders
   // on any add/remove/rename/membership change.
   const noteVer = React.useSyncExternalStore(
@@ -343,7 +343,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
     <ScreenLayout utility={{
       title: drilledNbId ? drilledTitle : 'Notes',
       onBack: handleNavBack,
-      backLabel: drilledNbId ? 'Back to Notebooks' : undefined,
+      backLabel: drilledNbId ? 'Back to Notebooks' : backLabel,
       menu: barActions.length ? <BarMenu label={drilledNbId ? 'Notebook options' : 'Notes options'} onClick={() => setBarMenu(true)} /> : null,
     }}>
       <div className="notes-index-screen lib-screen">

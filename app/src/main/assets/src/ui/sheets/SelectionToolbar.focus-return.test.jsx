@@ -97,3 +97,28 @@ describe('SelectionToolbar — its sheets return focus to the verse (lw-check-6)
     expect(takeFocusReturn()).toBe(document.getElementById('v-16'));
   });
 });
+
+/* lw-check-7 #8: a colour (or a style's colour) closes the toolbar with the selection, and focus fell to <body>
+   ("Webview"). A pick made with focus in the toolbar lands on the verse it marked. */
+describe('SelectionToolbar — a colour pick returns focus to the verse (lw-check-7)', () => {
+  it('focus on a colour: the pick lands focus on the marked verse', async () => {
+    selectBlocks(K16, K16);
+    await raise();
+    const yellow = document.querySelector('.sel-color-btn[data-color="yellow"]');
+    expect(yellow).toBeTruthy();
+    act(() => { yellow.focus(); });
+    await act(async () => { yellow.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });   // the close's effect runs as the first act ends
+    expect(document.activeElement).toBe(document.getElementById('v-16'));
+  });
+
+  it('a pick by a pointer that left focus outside the toolbar moves nothing', async () => {
+    selectBlocks(K16, K16);
+    await raise();
+    const other = document.createElement('button'); document.body.appendChild(other); other.focus();
+    const yellow = document.querySelector('.sel-color-btn[data-color="yellow"]');
+    await act(async () => { yellow.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });   // the close's effect runs as the first act ends
+    expect(document.activeElement).toBe(other);
+  });
+});

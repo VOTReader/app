@@ -1484,6 +1484,7 @@ export function buildScreenRoutes({
       <HighlightsScreen
         onSettings={goSettings}
         onBack={goNavOrigin}
+        backLabel={navOriginLabel(navOrigin)}
         onHome={goHome}
         onNavigateToSource={(endpoint, meta) => {
           if (endpoint) {
@@ -1566,6 +1567,7 @@ export function buildScreenRoutes({
       <NotesIndexScreen
         onSettings={goSettings}
         onBack={goNavOrigin}
+        backLabel={navOriginLabel(navOrigin)}
         navOrigin={navOrigin}
         onHome={goHome}
         onOpenNote={(gid) => setNoteSheetTarget({ groupId: gid, startInEditMode: false })}
@@ -1615,6 +1617,7 @@ export function buildScreenRoutes({
       <BookmarksScreen
         onSettings={goSettings}
         onBack={goNavOrigin}
+        backLabel={navOriginLabel(navOrigin)}
         onHome={goHome}
         onStartReading={() => _openFirstLetter('Bookmarks')}
         onNavigateToSource={(endpoint, meta) => {

@@ -253,3 +253,12 @@ describe('BookmarksScreen — the orders are what they say (fix list #17)', () =
     expect(labels()).toEqual(['Two', 'Ten']);
   });
 });
+
+/* lw-check-7 #10 (TalkBack): the list's Back said only "Back"; it now says where it goes, as Settings does. */
+describe('BookmarksScreen — Back says where it goes (lw-check-7)', () => {
+  it('names the place it returns to', () => {
+    globalThis.BookmarkStore = { ...globalThis.BookmarkStore, all: () => [] };
+    const r = render(<BookmarksScreen onBack={() => {}} backLabel="Library" onHome={() => {}} onSearch={() => {}} onHistory={() => {}} theme="dark" onThemeChange={() => {}} />);
+    expect(r.getByRole('button', { name: 'Back to Library' })).toBeTruthy();
+  });
+});

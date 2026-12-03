@@ -182,6 +182,21 @@ describe('Find in this letter: it closes, and leaves nothing behind', () => {
     expect(globalThis.CSS.highlights.size).toBe(0);
   });
 
+  // lw-check-7 #11 (TalkBack): Done went with the pill and focus fell to <body> ("Webview, Out of Find in this letter").
+  it('Done puts focus on the place it was at, not <body>', () => {
+    render(<Host />);
+    openFromMenu();
+    typeIn('flood');
+    act(() => { fireEvent.click(document.querySelector('.find-pill-btn[aria-label="Next place"]')); });
+    const done = /** @type {HTMLElement} */ (document.querySelector('.find-pill-done'));
+    act(() => { done.focus(); });
+    act(() => { fireEvent.click(done); });
+    act(() => { vi.advanceTimersByTime(20); });
+    const a = document.activeElement;
+    expect(a && a.getAttribute('data-hl-key')).toMatch(/^letter:vengeance:/);
+    expect(a.textContent).toMatch(/flood/);
+  });
+
   it('Escape / Android Back close it through the modal registry, and only while it is open', () => {
     render(<Host />);
     expect(modalRegistry.isAnyOpen()).toBe(false);

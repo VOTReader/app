@@ -18,7 +18,7 @@ import { listenFromTarget, startListenFrom, repeatTarget, startRepeat, REPEAT_TI
 import { startSelectionDrag, selectionDragging, liveColumnOf } from './selection-drag.js';
 import { hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { offerFocusReturn } from '../../utils/focus-return.js';
+import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 
 /** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
  *  Link sheet opens; the sheet's focus trap gives focus back here, not to <body> (TalkBack said only "Webview").
@@ -271,6 +271,23 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     active: visible,
   });
   const toolbarRef = React.useRef(null);
+  // lw-check-7 #8 (TalkBack): an action that closes the toolbar (a colour, Copy, Remove) took the focused button
+  // with it, and focus fell to <body> ("Webview"). Focus that was in the toolbar as it closed goes to the verse
+  // it was about, unless something else took it (the Note and Link sheets do).
+  const focusInRef = React.useRef(false);
+  const placeInfoRef = React.useRef(null);
+  React.useEffect(() => {
+    if (visible || !focusInRef.current) return undefined;
+    focusInRef.current = false;
+    const info = placeInfoRef.current;
+    const t = setTimeout(() => {
+      const a = document.activeElement;
+      if (a && a !== document.body) return;
+      const place = selectionPlace(info);
+      if (place) focusPlace(place);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [visible]);
   // The toast lane sits just above this sheet while it is up (app.css body:has(.sel-toolbar)): --sel-sheet-h is how far
   // its top edge is from the bottom of the window (hub 11-16, sweep item 4 follow-up). No effect deps: the sheet mounts
   // and unmounts with the selection.
@@ -1278,6 +1295,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   return (
     <div
       ref={toolbarRef}
+      onFocus={() => { focusInRef.current = true; placeInfoRef.current = selInfo; }}
+      onBlur={(e) => { if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) focusInRef.current = false; }}
       className={'sel-toolbar rd-sheet' + (adjusting ? ' is-adjusting' : '')}
       role="toolbar"
       aria-label="Text selection actions"
