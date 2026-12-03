@@ -48,11 +48,14 @@ The right text was in the top 5 for 99 100 100 100 96 95 86 62 41 20 %. How the 
 much as how they are ranked. Ideas are in rough order; each goes train, then dev, then the floors, then sealed once
 (`docs/SEARCH-MAINTENANCE.md`).
 
-1. When `result.confidence` is `weak`, show the top few as equals ("closest by meaning") instead of one winner.
-2. Did-you-mean from the corpus vocabulary: "Showing results for ... / Search instead for ...".
+1. Done 12-03: a `weak` result shows its top three as equals under "Closest by meaning" (c424d54a3). Next: measure
+   how often a weak lead is wrong against how often it is right, and widen or narrow the band to match.
+2. Done 12-03: "Showing results for ... / Search instead for ..." (2024fc48e) and "Did you mean ...?" (e29a28e74).
+   Next: offer it for a two-word slip too, judged on hunt's typo family.
 3. Reprint clusters built offline: rank a cluster once, not each copy (the level 10 near-twins live here).
 4. Whole letters are found first only 90 of 164 times: title aliases plus a small title-vector index.
-5. Pseudo-queries per passage mixed into its vector (free models can write them; see the maintenance doc).
+5. Pseudo-queries per passage as a separate signal that only finds the document, never mixed into the passage's
+   vector (mixing them in was tried 12-02 and always cost the 500 floor; see the maintenance doc).
 6. A small reranker over the top 2-3 only when they are close, if it fits the phone's time budget.
 7. An extractive answer card for question-shaped searches (no generation).
 8. Speed: the cold first search still takes 6-9 s at 4x CPU; a prebuilt index saves ~0.6 s (branch search-w7e-index).
