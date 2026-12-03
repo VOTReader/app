@@ -926,7 +926,7 @@ describe('v3 export manifest limit', () => {
       };
       const toast = await exportWith({ ok: false, reason: 'read-failure', problems: ['vot-annotations', 'vot-notes'] }, { StorageHealth: sh });
       await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-        text: expect.stringMatching(/saved library has not opened yet, so it cannot be backed up.*Free some space and keep the app open/),
+        text: expect.stringMatching(/saved library has not opened yet, so it cannot be backed up.*Free some space, then close the app and open it again/),
       })));
       expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/vot-annotations|try again/i) }));
     }

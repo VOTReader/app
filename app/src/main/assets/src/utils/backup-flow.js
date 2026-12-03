@@ -435,7 +435,7 @@ export function createBackupFlow(ctx) {
       if (built.reason === 'read-failure' && rep && rep.storesDegraded) {
         const refused = typeof sh.storeOpenRefused === 'function' && sh.storeOpenRefused();
         _showToast('Your saved library has not opened yet, so it cannot be backed up. ' + (refused
-          ? deviceCopy('Free some space and keep the app open: it opens by itself, then Back up now works.')
+          ? deviceCopy('Free some space, then close the app and open it again.')
           : 'Back up now works once it has loaded.'));
         return null;
       }

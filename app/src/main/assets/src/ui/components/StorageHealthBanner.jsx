@@ -247,14 +247,15 @@ export function StorageHealthBanner({ onNavigateSettings }) {
         buttons: [],
       };
     }
-    // lw-engine-17: the database refused to open (Chrome on a full phone: UnknownError), not slow. The stores keep
-    // retrying and the library opens by itself once there is room, with what was added meanwhile (proved in Chrome);
-    // what the reader adds is held only in the open app until then.
+    // lw-engine-17: the database refused to open (Chrome on a full phone: UnknownError), not slow. What the reader adds
+    // is held only in the open app. The stores keep retrying, and desktop Chrome opens the library in place once there
+    // is room, but Android Chrome did not in 180 s with 630 MB freed (vot_play36) while a reopen did: so Back up now
+    // (this session's additions, restored with Merge), then a reopen.
     if (storesDegraded && typeof StorageHealth.storeOpenRefused === 'function' && StorageHealth.storeOpenRefused()) {
       return {
         id: 'storage-cannot-open',
         style: 'danger',
-        text: deviceCopy('Your saved library could not open: this phone’s storage may be full. Free some space and keep the app open: the library then opens by itself and keeps what you add now; if the app closes first, what you add now is lost unless you back it up.'),
+        text: deviceCopy('Your saved library could not open: this phone’s storage may be full. What you add now is not saved, so tap Back up now to keep it in a file. Then free some space, close the app and open it again.'),
         dismissable: false,
         buttons: [{ label: 'Back up now', onClick: _goExport }],
       };

@@ -153,8 +153,12 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
       expect(banner.className).toContain('sh-banner-danger');
       expect(banner.textContent).toContain('Your saved library could not open');
       expect(banner.textContent).toContain('storage may be full');
-      expect(banner.textContent).toContain('keep the app open');
-      expect(banner.textContent).toContain('if the app closes first');
+      // vot_play36 room-back run: with 630 MB freed and the app open, Android Chrome did not open the library in
+      // 180 s; a reopen did. So the line sends the reader to Back up now first, then to a reopen, never to waiting.
+      expect(banner.textContent).toContain('What you add now is not saved');
+      expect(banner.textContent).toContain('Back up now');
+      expect(banner.textContent).toContain('close the app and open it again');
+      expect(banner.textContent).not.toMatch(/keep the app open|opens by itself/);
       expect(banner.textContent).not.toContain('Storage is slow to load');
       expect(container.querySelector('.sh-banner .ui-notice-x')).toBeNull();
       expect([...banner.querySelectorAll('button')].map((b) => b.textContent), 'lw-engine-17d: what was added can be kept in a file').toContain('Back up now');
