@@ -155,7 +155,7 @@ export function PlanDays({ value, onChange }) {
   return (
     <div className="plan-days" role="group" aria-label="Reading days">
       {WEEK_LETTERS.map((l, i) => (
-        <button key={i} type="button" className="plan-day-toggle" aria-pressed={!!value[i]} aria-label={WEEK_NAMES[i]}
+        <button key={i} type="button" className="plan-day-toggle" role="switch" aria-checked={!!value[i]} aria-label={WEEK_NAMES[i]}
           onClick={() => { const next = value.map((v, j) => (j === i ? !v : !!v)); if (next.some(Boolean)) onChange(next); }}>
           <span aria-hidden="true">{l}</span>
         </button>

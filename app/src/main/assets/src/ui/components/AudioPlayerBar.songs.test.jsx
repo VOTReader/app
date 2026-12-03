@@ -252,7 +252,7 @@ describe('the full player in song mode (pictures 08-09, pl-l2)', () => {
     expect(globalThis.AudioLibraryStore.toggleSongSaved).toHaveBeenCalledWith('aaaaaaaaaaa1');
     expect(globalThis.AudioLibraryStore.toggleSaved).not.toHaveBeenCalled();     // a song, not a recording
     expect(star().getAttribute('aria-label')).toBe('Remove Come, Love Awaits You from Saved');
-    expect(star().getAttribute('aria-pressed')).toBe('true');
+    expect(star().hasAttribute('aria-pressed')).toBe(false);   // the label says it (lw-check-7 #9)
   });
 
   it('(U 8.6) the player keeps no song on the phone: Downloads is the one place', () => {
@@ -283,8 +283,12 @@ describe('the full player in song mode (pictures 08-09, pl-l2)', () => {
     expect(AudioPlayer.getState().repeat).toBe('all');
     fireEvent.click(within(desk).getByRole('button', { name: 'Repeat: the queue' }));
     expect(AudioPlayer.getState().repeat).toBe('one');
-    fireEvent.click(within(desk).getByRole('button', { name: 'Shuffle' }));
+    // TalkBack says an aria-pressed button's state on no focus (lw-check-7 #9): Shuffle is a switch; Repeat's label says its mode
+    expect(within(desk).getByRole('switch', { name: 'Shuffle' }).getAttribute('aria-checked')).toBe('false');
+    expect(desk.querySelector('.np-transport [aria-pressed]')).toBeNull();
+    fireEvent.click(within(desk).getByRole('switch', { name: 'Shuffle' }));
     expect(AudioPlayer.getState().shuffle).toBe(true);
+    expect(within(desk).getByRole('switch', { name: 'Shuffle' }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('synced lyrics wash the line being sung; Follow along can be turned off', async () => {

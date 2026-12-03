@@ -255,7 +255,7 @@ describe('axe — Reading plans and the plan builder', () => {
     fireEvent.click(getByRole('button', { name: /Build your own plan/ }));
     await check();
     fireEvent.click(getByRole('button', { name: 'Pick chapters of Genesis' }));
-    for (const c of [1, 2, 3, 4]) fireEvent.click(getByRole('button', { name: 'Genesis ' + c }));
+    for (const c of [1, 2, 3, 4]) fireEvent.click(getByRole('checkbox', { name: 'Genesis ' + c }));
     await check();
     fireEvent.click(getByRole('button', { name: 'Next' }));
     await check();

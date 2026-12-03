@@ -40,8 +40,12 @@ describe('PlanBuilder', () => {
     expect(screen.getByRole('heading', { name: 'What do you want to read?' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next' }).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Pick chapters of Genesis' }));
-    for (const c of [1, 2, 3, 4]) fireEvent.click(screen.getByRole('button', { name: 'Genesis ' + c }));
-    expect(screen.getByRole('checkbox', { name: /^Genesis/ }).getAttribute('aria-checked')).toBe('mixed');
+    // a chapter cell is a checkbox like its book (lw-check-7 #9: TalkBack says an aria-pressed button's state on no focus)
+    expect(screen.getByRole('checkbox', { name: 'Genesis 1' }).getAttribute('aria-checked')).toBe('false');
+    for (const c of [1, 2, 3, 4]) fireEvent.click(screen.getByRole('checkbox', { name: 'Genesis ' + c }));
+    expect(screen.getByRole('checkbox', { name: 'Genesis 4' }).getAttribute('aria-checked')).toBe('true');
+    expect(document.querySelector('.build-grid [aria-pressed]')).toBeNull();
+    expect(document.querySelector('.build-row').getAttribute('aria-checked')).toBe('mixed');
     expect(within(screen.getByRole('list', { name: 'Your picks' })).getByText('Genesis 1-4')).toBeTruthy();
     expect(summary()).toMatch(/^4 chapters · about [\d,]+ words$/);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));

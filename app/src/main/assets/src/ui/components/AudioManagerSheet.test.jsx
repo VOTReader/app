@@ -302,12 +302,12 @@ describe('AudioManagerSheet — the head: kicker, byline, star', () => {
     expect(screen.queryByRole('button', { name: /^More for / })).toBeNull();
     const star = () => document.querySelector('.np-star');
     expect(star().getAttribute('aria-label')).toBe('Save A Word of Warning');
-    expect(star().getAttribute('aria-pressed')).toBe('false');
+    expect(star().hasAttribute('aria-pressed')).toBe(false);   // its label says the state (lw-check-7 #9)
 
     fireEvent.click(star());
     expect(library.toggleSaved).toHaveBeenCalledWith(expect.objectContaining({ url: URL_OF('idPreface') }));
     expect(star().getAttribute('aria-label')).toBe('Remove A Word of Warning from Saved');
-    expect(star().getAttribute('aria-pressed')).toBe('true');
+    expect(star().hasAttribute('aria-pressed')).toBe(false);
 
     fireEvent.click(star());
     expect(library.toggleSaved).toHaveBeenCalledTimes(2);

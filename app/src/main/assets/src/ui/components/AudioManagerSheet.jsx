@@ -418,7 +418,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
             {kickerFrom && kickerAt ? <span className="np-kicker-dot" aria-hidden="true">{' · '}</span> : null}
             {kickerAt ? <span className="np-kicker-at">{kickerAt}</span> : null}
           </div>
-          <button type="button" className={'np-star' + (starOn ? ' is-on' : '')} aria-pressed={starOn} onClick={toggleStar}
+          <button type="button" className={'np-star' + (starOn ? ' is-on' : '')} onClick={toggleStar}
             aria-label={starOn ? 'Remove ' + name + ' from Saved' : 'Save ' + name} title={starOn ? 'Saved' : 'Save'}>
             <UiIcon name="star" filled={starOn} />
           </button>
@@ -477,11 +477,11 @@ export function AudioManagerSheet({ open, state, onClose }) {
           <Scrubber state={state} marks={marks} />
           {songId ? (
             <div className="audio-manager-transport np-transport is-song" aria-label="Playback controls">
-              <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} aria-pressed={!!state.shuffle} aria-label="Shuffle" onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
+              <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} role="switch" aria-checked={!!state.shuffle} aria-label="Shuffle" onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
               <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label="Previous song"><PrevIcon /></button>
               {play}
               <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={!restoring && upcoming < 1 && repeat !== 'all'} aria-label="Next song"><NextIcon /></button>
-              <button type="button" className={'np-flat' + (repeat !== 'off' ? ' is-on' : '')} aria-pressed={repeat !== 'off'}
+              <button type="button" className={'np-flat' + (repeat !== 'off' ? ' is-on' : '')}
                 aria-label={repeat === 'one' ? 'Repeat: this song' : repeat === 'all' ? 'Repeat: the queue' : 'Repeat: off'}
                 onClick={() => AudioPlayer.setRepeat(nextRepeat)}><RepeatIcon one={repeat === 'one'} /></button>
             </div>

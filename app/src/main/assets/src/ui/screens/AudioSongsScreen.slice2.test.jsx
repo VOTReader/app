@@ -155,7 +155,8 @@ describe('a volume\'s chips', () => {
     const chips = [...document.querySelectorAll('.songs-set-chips .ui-chip')];
     expect(chips.map((c) => c.firstChild.textContent)).toEqual(['All', 'The Letter’s words', 'About the Letter']);
     expect(chips.map((c) => c.querySelector('.songs-chip-n').textContent)).toEqual(['1', String(leads('col:wtlb1:words').length), String(leads('col:wtlb1:about').length)]);
-    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    expect(chips[0].getAttribute('role')).toBe('switch');   // lw-check-7 #9: TalkBack says On/Off
+    expect(chips[0].getAttribute('aria-checked')).toBe('true');
     fireEvent.click(chips[2]);
     expect(replace).toHaveBeenLastCalledWith({ k: 'list', v: 'col:wtlb1', sp: 'about' });
   });

@@ -801,11 +801,11 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
   );
   const chips = (
     <div className="ui-chips songs-chips" role="group" aria-label="Styles">
-      <button type="button" className="ui-chip" aria-pressed={!style} onClick={() => pickStyle('')}>All</button>
+      <button type="button" className="ui-chip" role="switch" aria-checked={!style} onClick={() => pickStyle('')}>All</button>
       {primary.map((key) => (
-        <button key={key} type="button" className="ui-chip" aria-pressed={style === key} onClick={() => pickStyle(key)}>{styles[key]}</button>
+        <button key={key} type="button" className="ui-chip" role="switch" aria-checked={style === key} onClick={() => pickStyle(key)}>{styles[key]}</button>
       ))}
-      {moreChip ? <button type="button" className="ui-chip" aria-pressed onClick={() => pickStyle(moreChip)}>{styles[moreChip]}</button> : null}
+      {moreChip ? <button type="button" className="ui-chip" role="switch" aria-checked onClick={() => pickStyle(moreChip)}>{styles[moreChip]}</button> : null}
       {more.length ? (
         <button type="button" className="ui-chip songs-chip-more" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
           More styles<UiIcon name="down" size="sm" />
@@ -1234,7 +1234,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
         {chips.length ? (
           <div className="ui-chips songs-chips songs-set-chips" role="group" aria-label="Which songs">
             {chips.map((x) => (
-              <button key={x.sp || 'all'} type="button" className="ui-chip" aria-pressed={x.sp === split}
+              <button key={x.sp || 'all'} type="button" className="ui-chip" role="switch" aria-checked={x.sp === split}
                 onClick={() => { if (x.sp !== split && onReplaceTop) onReplaceTop(x.sp ? { k: 'list', v: frame.v, sp: x.sp } : { k: 'list', v: frame.v }); }}>
                 {x.label}<span className="songs-chip-n">{x.n}</span>
               </button>

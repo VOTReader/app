@@ -102,7 +102,7 @@ describe('AudioSongsScreen -- the hub', () => {
 
   it('a style chip opens the style as its own frame: Shuffle <style> · <songs>, only that style, All goes back', () => {
     const { props } = renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Worship' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Worship' }));
     expect(props.onReplaceTop).toHaveBeenCalledWith({ k: 'hub' });
     expect(props.onPush).toHaveBeenCalledWith({ k: 'hub', st: 'worship' });
     cleanup();
@@ -110,7 +110,7 @@ describe('AudioSongsScreen -- the hub', () => {
     const style = renderScreen([{ k: 'hub' }, { k: 'hub', st: 'worship' }]).props;
     expect(barTitle()).toBe('Worship');
     expect(screen.getByRole('button', { name: 'Back to Songs of the Letters' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Worship' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('switch', { name: 'Worship' }).getAttribute('aria-checked')).toBe('true');   // lw-check-7 #9
     expect(screen.getByPlaceholderText('Find a song in Worship')).toBeTruthy();
     const button = screen.getByRole('button', { name: 'Shuffle Worship · 2 songs' });   // fam-b and fam-c each have a worship version
     fireEvent.click(button);
@@ -119,16 +119,16 @@ describe('AudioSongsScreen -- the hub', () => {
     expect(rowOf('The Letter')).toBeTruthy();
     expect(rowOf('Come, Love Awaits You')).toBeNull();
     // Another chip takes the style's place; All goes back to the hub.
-    fireEvent.click(screen.getByRole('button', { name: 'Pop' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Pop' }));
     expect(style.onReplaceTop).toHaveBeenCalledWith({ k: 'hub', st: 'pop' });
     expect(style.onPush).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'All' }));
     expect(style.onBack).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the rarer styles behind More styles, in a sheet that opens the style', () => {
     const { props } = renderScreen();
-    expect(screen.queryByRole('button', { name: 'Country' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Country' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /More styles/ }));
     const sheet = screen.getByRole('dialog', { name: 'More styles' });
     fireEvent.click(within(sheet).getByRole('button', { name: /^Country/ }));
@@ -136,7 +136,7 @@ describe('AudioSongsScreen -- the hub', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     cleanup();
     renderScreen([{ k: 'hub' }, { k: 'hub', st: 'country' }]);
-    expect(screen.getByRole('button', { name: 'Country' }).getAttribute('aria-pressed')).toBe('true');   // its chip stays in sight
+    expect(screen.getByRole('switch', { name: 'Country' }).getAttribute('aria-checked')).toBe('true');   // its chip stays in sight
     expect(screen.getByRole('button', { name: 'Shuffle Country · 1 song' })).toBeTruthy();
   });
 
@@ -199,8 +199,8 @@ describe('AudioSongsScreen -- the hub', () => {
 
   it('leaving the hub keeps its Find box and chip, so Back returns to the same results', () => {
     const { props } = renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Pop' }));
-    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Pop' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'All' }));
     fireEvent.change(screen.getByPlaceholderText('Find a song, a letter, or a maker'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: /Saved songs/ }));
     expect(props.onPush).toHaveBeenCalledWith({ k: 'list', v: 'saved' });

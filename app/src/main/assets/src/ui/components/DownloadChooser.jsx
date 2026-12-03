@@ -323,7 +323,7 @@ function UnitRow({ unit, wanted, off, onBox, onReading, voice, num }) {
             const said = here ? (ticked ? deviceCopy(', on this phone') : ', will be removed') : ticked ? ', to download' : '';
             return (
               <button key={id} type="button" className={'dl-reading ' + cls + (r.tracks === unit.tracks ? ' is-fetch' : '')}
-                aria-pressed={ticked} aria-label={readerName(r.reader) + said} onClick={() => onReading(r.reader)}>
+                role="checkbox" aria-checked={ticked} aria-label={readerName(r.reader) + said} onClick={() => onReading(r.reader)}>
                 {here && ticked ? <svg className="dl-reading-tick" viewBox="0 0 24 24" aria-hidden="true"><CheckGlyph /></svg> : null}
                 {readerName(r.reader)}
               </button>
@@ -365,7 +365,7 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
   return (
     <div className="dl-chapters">
       <div className="dl-chapters-head">
-        <button type="button" className={'dl-range' + (ranging ? ' is-on' : '')} aria-pressed={ranging}
+        <button type="button" className={'dl-range' + (ranging ? ' is-on' : '')} role="switch" aria-checked={ranging}
           onClick={() => { setRanging(!ranging); setFrom(null); }}>Range</button>
         <span className="dl-chapters-hint" aria-live="polite">
           {ranging ? (from ? 'Now tap the last chapter' : 'Tap the first and last chapter') : 'Tap a chapter to tick it'}
@@ -382,7 +382,7 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
           const said = here ? (on ? deviceCopy(', on this phone') : ', will be removed') : on ? ', to download' : '';
           return (
             <button key={u.id} type="button" className={'dl-chip ' + cls + (from === u.id ? ' is-from' : '')}
-              aria-pressed={on} aria-label={'Chapter ' + u.chapter + said}
+              role="checkbox" aria-checked={on} aria-label={'Chapter ' + u.chapter + said}
               onClick={() => tap(u)} onPointerDown={() => start(u.id)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
               onContextMenu={(e) => e.preventDefault()}>
               {u.chapter}

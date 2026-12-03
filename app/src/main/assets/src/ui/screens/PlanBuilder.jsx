@@ -196,7 +196,7 @@ export function PlanBuilder({ step, onStep, lettersReady, onStarted, isRead, edi
                     <div className="build-grid" role="group" aria-label={'Chapters of ' + title}>
                       {Array.from({ length: Number(n) }, (_, i) => i + 1).map((c) => {
                         const on = st === true || (!!p && !!p.ch && p.ch.includes(c));
-                        return <button key={c} type="button" aria-pressed={on} aria-label={title + ' ' + c} onClick={() => toggleChapter(bid, c)}>{c}</button>;
+                        return <button key={c} type="button" role="checkbox" aria-checked={on} aria-label={title + ' ' + c} onClick={() => toggleChapter(bid, c)}>{c}</button>;
                       })}
                     </div>
                   ) : null}
