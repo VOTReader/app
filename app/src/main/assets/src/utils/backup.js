@@ -894,7 +894,7 @@ export async function withBackupLock(operation) {
     if (out !== REFUSED) return out;
     if (!canQueryBackupLock() || await backupLockBusy()) throw new Error('another backup import is already in progress');
   }
-  console.warn('backup lock refused with no holder (a full device?): running without it');
+  backupWarn('backup lock refused with no holder (a full device?): running without it');
   return _withUpdateHold(operation);
 }
 
