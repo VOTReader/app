@@ -591,6 +591,17 @@ jobs:
         # word or a sideways scroll. jsdom sees no layout, so app-css.home-large-text.test.js reads only the CSS. ~25 s.
         run: npm run e2e:home-tiles
 
+      - name: Text in the Android phone's own serif (warning for now)
+        # tools/e2e-textzoom.mjs --fonts-dir android (lw-engine-12): System Serif, the default look, paints in the OS serif,
+        # and Android's (Noto Serif, static 400/700, tools/fixtures/android-fonts, OFL) is wider than Windows' Times or this
+        # runner's. The walk serves the app with the generic serif mapped to those files and checks 14 screens at 412 px (the
+        # Pixel) and 360 px x text 100/130/165/180 % for a word broken over two lines, an ellipsis or clamp hiding text, or
+        # text running past its box. Known cuts sit in tools/e2e-textzoom.android.baseline.json (fixes belong to lw-ui and
+        # are named as cleared); a new one fails. It matched the Android 16 emulator's own Chrome cut for cut (0 misses of
+        # 103). A warning until its first Linux runs prove the Windows-written ledger holds here. ~3 min.
+        continue-on-error: true
+        run: npm run e2e:textzoom:android
+
       - name: End-to-end read detector
         # e2e-read-detector.mjs proves the read detector end to end in a real
         # compositing Chromium: completion, the ledger, the day bucket, and the

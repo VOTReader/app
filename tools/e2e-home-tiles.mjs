@@ -7,25 +7,32 @@
    System Serif) and Libre Baskerville (the widest reading face); the app bundles both, so CI's Linux and a Windows
    laptop measure them alike.
    Exit 0 = no title cut anywhere; 1 = a cut; 2 = not drivable.
-   --shots <dir> writes the tiles at 320/360/412 x 1.0/1.3/1.8; --tag <name> prefixes lines and pictures. */
+   --shots <dir> writes the tiles at 320/360/412 x 1.0/1.3/1.8; --tag <name> prefixes lines and pictures.
+   --fonts-dir android (tools/e2e-faces.mjs): the 'device' pass paints System Serif in Android's own static Noto Serif
+   (400/700 only, as the phone has it) instead of this machine's serif. */
 import http from 'node:http';
 import { resolve, dirname, normalize, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { throughFirstRun, declineTourOffer } from './first-run.mjs';
+import { faceArgs, serveAndroidFaces } from './e2e-faces.mjs';
 
 const argv = process.argv.slice(2);
 const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
 const tag = argv.includes('--tag') ? argv[argv.indexOf('--tag') + 1] : 'x';
+const FACE = faceArgs(argv);
+if (FACE.android) throw new Error('e2e-home-tiles: --android is not wired here; use e2e-textzoom --android, or --fonts-dir android');
+const androidFaces = FACE.fontsDir ? serveAndroidFaces(FACE.fontsDir) : null;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(HERE, '..', 'app', 'src', 'main', 'assets');
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent((req.url || '/').split('?')[0]); if (p === '/') p = '/index.html';
+  if (androidFaces && androidFaces.font(p, res)) return;
   const f = normalize(resolve(ASSETS, '.' + p));
   if (!f.startsWith(ASSETS) || !existsSync(f) || !statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'Content-Type': MIME[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(readFileSync(f));
+  res.writeHead(200, { 'Content-Type': MIME[extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(androidFaces ? androidFaces.body(readFileSync(f), extname(f)) : readFileSync(f));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
