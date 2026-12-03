@@ -31,7 +31,11 @@ describe('Home at every Text size: nothing cut off', () => {
     expect(rule('.home-root')).toMatch(/container:\s*vot-home\s*\/\s*inline-size/);
     const q = CSS.match(/@container vot-home \(max-width:\s*calc\(([\d.]+)rem \+ 76px\)\)\s*\{([^{}]*\{[^}]*\})\s*\}/);
     expect(q).not.toBeNull();
-    expect(+q[1]).toBeGreaterThan(8);
+    // 2 x "Scriptures" at the title's 1.125rem / 500, with room: DejaVu Serif (Linux's serif) 5.98rem, Libre Baskerville
+    // (the widest reading face) 5.87, Noto Serif (the Pixel's System Serif) 5.62, Times 4.56 (lw-ui-12: at 10rem the
+    // Pixel's serif broke "Scrip-tures" over two lines in 6 cells, e.g. 412 px at 165 %). tools/e2e-home-tiles.mjs
+    // measures it on screen.
+    expect(+q[1]).toBeGreaterThanOrEqual(12.2);
     expect(q[2]).toMatch(/\.home-root \.root-tiles\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   });
 

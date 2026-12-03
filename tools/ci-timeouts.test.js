@@ -40,6 +40,12 @@ describe('the restore walk is a CI gate (n7-06)', () => {
   });
 });
 
+describe('the Home tiles walk is a CI gate (lw-ui-12)', () => {
+  it('ci.yml runs npm run e2e:home-tiles', () => {
+    expect(wf('ci.yml')).toMatch(/\n {8}run: npm run e2e:home-tiles\n/);
+  });
+});
+
 describe('the never-official walk is a CI gate (task-0211, Corbin 11-18)', () => {
   it('ci.yml runs npm run e2e:official', () => {
     expect(wf('ci.yml')).toMatch(/\n {8}run: npm run e2e:official\n/);

@@ -3213,13 +3213,16 @@
        - A tile's title shows whole (no two-line clamp: "Answers Only God Can Give" lost its last words from 120 %).
        - The tiles go one to a row as soon as a half-width tile is narrower than "Scriptures" (the longest title word),
          so no title breaks inside a word. The condition is in rem, so it moves with Text size: at 360 px about
-         150 % and up, at 412 px only at large text. A tile's text is (width - 12 px gap) / 2 - 32 px padding, so it is narrower
-         than a word W when width < 2W + 76 px.
+         125 % and up, at 412 px from about 150 %. A tile's text is (width - 12 px gap) / 2 - 32 px padding, so it is narrower
+         than a word W when width < 2W + 76 px. W is 6.25rem: "Scriptures" at the title's 1.125rem is 5.98rem in DejaVu Serif
+         (Linux's serif), 5.87 in Libre Baskerville (the widest reading face the app ships), 5.62 in Noto Serif (the Pixel's
+         System Serif) and only 4.56 in Times, so 10rem broke "Scrip-tures" on the Pixel at 412 px and 165 % (lw-ui-12,
+         tools/e2e-home-tiles.mjs).
        - The search pill and "Start a reading plan" wrap instead of ending in "…". At 100 % both fit one line, so
          nothing moves there (the pill keeps its 48 px). */
     .home-root { container: vot-home / inline-size; }
     .home-root .root-tile-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
-    @container vot-home (max-width: calc(10rem + 76px)) {
+    @container vot-home (max-width: calc(12.5rem + 76px)) {
       .home-root .root-tiles { grid-template-columns: minmax(0, 1fr); }
     }
     .home-root .root-search { height: auto; min-height: var(--field-h); padding-top: 8px; padding-bottom: 8px; }

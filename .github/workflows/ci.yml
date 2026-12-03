@@ -550,6 +550,13 @@ jobs:
         # under 48 x 48. ~40 s.
         run: npm run e2e:phone
 
+      - name: Home tiles never cut a title (any phone width, text size, reading face)
+        # tools/e2e-home-tiles.mjs (lw-ui-12, lw-check-14): Home's four Read tiles at 320-412 px x text 1.0-1.8, each in
+        # this runner's serif, Noto Serif (the Pixel's System Serif) and Libre Baskerville (the widest reading face). A
+        # title clipped, running out of its tile or with a word broken over two lines fails, and so does a broken eyebrow
+        # word or a sideways scroll. jsdom sees no layout, so app-css.home-large-text.test.js reads only the CSS. ~25 s.
+        run: npm run e2e:home-tiles
+
       - name: End-to-end read detector
         # e2e-read-detector.mjs proves the read detector end to end in a real
         # compositing Chromium: completion, the ledger, the day bucket, and the
