@@ -7,7 +7,11 @@
    RouteSlot), never per screen.
 
    - A page is the screen plus, where a screen draws pages of its own (Settings' group screens), the page it
-     names through useRouteSubpage().
+     names through useRouteSubpage(), plus the reading it shows (its unit: the letter, the book and chapter, the
+     study's chapter; routeUnit() below). Every Bible chapter is one screen id, so without the unit Genesis 1 >
+     Search > a result in John 4 was taken for Back to Genesis 1 (hub review 12-03). A unit that changes on the
+     same screen (a chapter turn, the audio turning the page, Next letter) is the same page moved in place: no
+     focus moves and nothing is pushed, as before.
    - Open: focus goes to the new page's heading (its top bar's <h1>, given tabindex=-1), else its Back button.
    - Back: to the control that opened the page we left, found again by its name and place among controls of
      the same name, when it is still there; else the heading. "Back" is a return to the page just before
@@ -39,6 +43,28 @@ const STACK_CAP = 40;
 const DRAW_MS = 500;
 /** How long a sheet or menu that still holds focus (closing as its row opens a screen) is waited for, in ms. */
 const HOLD_MS = 1200;
+
+/** A page key without its reading: the screen and its own page. @param {string | null} k */
+const bareKey = (k) => String(k || '').split('#')[0];
+
+/**
+ * The reading a screen shows, as part of its page (null for a screen that shows none). The tab keeps every
+ * field as it was last set, so only the fields this screen reads count: a Search opened from a letter, then
+ * Back to it, is the same page whatever chapter a result opened meanwhile.
+ * @param {{ screen: string, isLetterScreen?: boolean, bookId?: string | null, chapterNum?: number | null,
+ *   letterId?: string | null, studyId?: string | null, studyChapterId?: string | null }} nav
+ * @returns {string | null}
+ */
+export function routeUnit(nav) {
+  const s = nav.screen;
+  const ch = nav.chapterNum == null ? '' : String(nav.chapterNum);
+  if (s === 'bible-ch') return (nav.bookId || '') + ':' + ch;
+  if (s === 'matthew-ch') return 'matthew:' + ch; // the Matthew Study Bible reads no bookId
+  if (s === 'study-chapter' || s === 'study-letter') return (nav.studyId || '') + ':' + (nav.studyChapterId || '');
+  if (s === 'study') return nav.studyId || null;
+  if (nav.isLetterScreen) return nav.letterId || null;
+  return null;
+}
 
 /** @param {Element} el */
 const nameOf = (el) => ((el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim()).slice(0, 160);
@@ -114,15 +140,18 @@ export function createRouteFocus(doc, opts = {}) {
   const raf = opts.raf || ((cb) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(cb) : setTimeout(cb, 16)));
   /** @type {Map<string, Array<{ key: string, opener: { sig: string, n: number } | null }>>} */
   const stacks = new Map();
-  let screen = ''; let tab = ''; let overlay = false; /** @type {string | null} */ let sub = null;
+  let screen = ''; let tab = ''; let overlay = false; /** @type {string | null} */ let sub = null; let unit = '';
   /** @type {string | null} */ let lastKey = null; let lastTab = '';
   /** What last had focus on the live page: { key, desc } (desc null: focus left the page for the bar, the player). */
   /** @type {{ key: string, desc: { sig: string, n: number } | null } | null} */ let lastFocus = null;
   let interacted = false; let scheduled = false; let gen = 0; let attached = false;
+  /** Where focus was as App named the change (its layout effect, before the new page's own effects run): a
+   *  page that gives focus to a place of its own as it opens (an Answers entry at a section) moved it since. */
+  /** @type {Element | null} */ let focusAtChange = null;
   /** The live page's layout as of the last settle. @type {Element | null} */ let pageRoot = null;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-  const pageKey = () => screen + (sub ? '/' + sub : '');
+  const pageKey = () => screen + (sub ? '/' + sub : '') + (unit ? '#' + unit : '');
 
   /** @param {Event} e */
   const onFocusIn = (e) => {
@@ -156,7 +185,7 @@ export function createRouteFocus(doc, opts = {}) {
   /** Give focus to the opener (when one is named and draws in time), else the heading. */
   const land = (/** @type {{ sig: string, n: number } | null} */ opener) => {
     const my = ++gen;
-    const before = doc.activeElement;
+    const before = focusAtChange && focusAtChange.isConnected ? focusAtChange : doc.body;
     const until = now() + DRAW_MS;
     const holdUntil = now() + HOLD_MS;
     const attempt = () => {
@@ -186,6 +215,14 @@ export function createRouteFocus(doc, opts = {}) {
     if (overlay) return; // the Tabs overview owns focus; the change counts once it closes
     if (key === lastKey && tab === lastTab) return;
     const stack = stacks.get(tab) || [];
+    if (tab === lastTab && bareKey(key) === bareKey(lastKey)) {
+      // The same page moved to another reading in place (a chapter turn): it keeps its place on the stack.
+      const top = stack[stack.length - 1];
+      if (top && top.key === lastKey) top.key = key;
+      if (lastFocus && lastFocus.key === lastKey) lastFocus = { key, desc: lastFocus.desc };
+      lastKey = key;
+      return;
+    }
     if (tab !== lastTab) {
       // A tab switch: the tab keeps its own stack; focus stays where it is unless it fell to <body>.
       if (!stack.length || stack[stack.length - 1].key !== key) stack.push({ key, opener: null });
@@ -208,13 +245,13 @@ export function createRouteFocus(doc, opts = {}) {
     if (!interacted) return;
     land(opener);
   };
-  const schedule = () => { if (!scheduled) { scheduled = true; raf(settle); } };
+  const schedule = () => { if (!scheduled) { scheduled = true; focusAtChange = doc.activeElement; raf(settle); } };
 
   return {
-    /** Called by App on every commit. @param {string} s @param {string} t @param {boolean} o */
-    note(s, t, o) {
-      const changed = s !== screen || t !== tab || o !== overlay;
-      screen = s || ''; tab = t || ''; overlay = !!o;
+    /** Called by App on every commit. @param {string} s @param {string} t @param {boolean} o @param {string | null} [u] the reading shown */
+    note(s, t, o, u) {
+      const changed = s !== screen || t !== tab || o !== overlay || (u || '') !== unit;
+      screen = s || ''; tab = t || ''; overlay = !!o; unit = u || '';
       if (changed || lastKey === null) schedule();
     },
     /** A screen's own page (Settings' group screen), or null for the screen itself. @param {string | null} p */
@@ -239,7 +276,7 @@ export function createRouteFocus(doc, opts = {}) {
     isReturn(s) {
       const st = stacks.get(tab) || [];
       const i = st.length && st[st.length - 1].key === lastKey ? st.length - 2 : st.length - 1;
-      return lastKey !== null && lastKey !== s && i >= 0 && st[i].key === s;
+      return lastKey !== null && bareKey(lastKey) !== s && i >= 0 && bareKey(st[i].key) === s;
     },
     /** For tests: what the tab's page stack holds. @param {string} t */
     _stack(t) { return (stacks.get(t || '') || []).map((e) => e.key); },
@@ -252,25 +289,26 @@ export function createRouteFocus(doc, opts = {}) {
 export const RouteFocusContext = React.createContext(/** @type {RouteFocus | null} */ (null));
 
 /**
- * App's half: one manager, told the screen, the tab and whether the Tabs overview is open on every commit.
- * @param {{ screen: string, tab: string, overlayOpen?: boolean }} p
+ * App's half: one manager, told the screen, the tab, whether the Tabs overview is open and the reading shown
+ * (routeUnit) on every commit.
+ * @param {{ screen: string, tab: string, overlayOpen?: boolean, unit?: string | null }} p
  * @returns {RouteFocus}
  */
-export function useRouteFocus({ screen, tab, overlayOpen = false }) {
+export function useRouteFocus({ screen, tab, overlayOpen = false, unit = null }) {
   const ref = React.useRef(/** @type {RouteFocus | null} */ (null));
   if (!ref.current) ref.current = createRouteFocus(document);
   const mgr = ref.current;
   React.useEffect(() => mgr.attach(), [mgr]);
-  React.useLayoutEffect(() => { mgr.note(screen, tab, overlayOpen); });
+  React.useLayoutEffect(() => { mgr.note(screen, tab, overlayOpen, unit); });
   return mgr;
 }
 
 /**
  * App's screen mount (app.jsx, around the keyed RouteSlot and nothing else): the manager for the live screen.
- * @param {{ screen: string, tab: string, overlayOpen?: boolean, children?: any }} p
+ * @param {{ screen: string, tab: string, overlayOpen?: boolean, unit?: string | null, children?: any }} p
  */
-export function RouteFocusScope({ screen, tab, overlayOpen = false, children }) {
-  const mgr = useRouteFocus({ screen, tab, overlayOpen });
+export function RouteFocusScope({ screen, tab, overlayOpen = false, unit = null, children }) {
+  const mgr = useRouteFocus({ screen, tab, overlayOpen, unit });
   return React.createElement(RouteFocusContext.Provider, { value: mgr }, children);
 }
 

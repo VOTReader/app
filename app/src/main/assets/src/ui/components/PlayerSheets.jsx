@@ -116,16 +116,30 @@ export function SleepSheet({ state, noun, onClose }) {
   const status = state.sleepAtTrackEnd ? 'Stops after this ' + noun
     : state.sleepAtQueueEnd ? 'Stops when Up next ends'
       : left > 0 ? 'Stops in ' + countdown(left) : off ? 'Off' : '';
+  // lw-check-7: the countdown above ticks every second, and as a live region TalkBack spoke each tick over the
+  // recording. The eye keeps the ticking line (aria-hidden); a screen reader is told in whole minutes, and only
+  // when the timer itself changes (armed, changed, cleared), so the words hold while it runs.
+  const timerKey = [state.sleepEndsAt, state.sleepAtTrackEnd, state.sleepAtQueueEnd, off].join('|');
+  const said = React.useRef(/** @type {{ key: string, text: string } | null} */ (null));
+  if (!said.current || said.current.key !== timerKey) {
+    const mins = Math.ceil(left / 60);
+    said.current = { key: timerKey, text: left > 0 && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd ? 'Stops in ' + mins + (mins === 1 ? ' minute' : ' minutes') : status };
+  }
+  // The custom length is told only when a step changes it (a live region already holding "20 min" was spoken as
+  // the sheet opened).
+  const [customSaid, setCustomSaid] = React.useState('');
+  /** @param {number} m */
+  const stepCustom = (m) => { setCustom(m); setCustomSaid(m + ' min'); };
   /** @param {string} key a stable key (the presets render from a list) @param {string} label @param {boolean} on @param {() => void} act */
   const chip = (key, label, on, act) => (
-    <button key={key} type="button" className={on ? 'is-active ' : ''} aria-pressed={on} onClick={act}>{label}</button>
+    <button key={key} type="button" className={on ? 'is-active ' : ''} role="switch" aria-checked={on} onClick={act}>{label}</button>
   );
   // listen.html au-sleep: four lengths, the two ends, your own time as a row of its own (no Custom chip to open
   // first), Off as one wide button.
   return (
     <PlayerSheet
       id="np-sleep" title="Sleep timer" onClose={onClose} className="np-sleep-sheet"
-      aside={<span className="np-sheet-status" role="status">{status}</span>}
+      aside={<><span className="np-sheet-status" aria-hidden="true">{status}</span><span className="sr-only" role="status">{said.current.text}</span></>}
     >
       <div className="np-grid np-sleep-mins" role="group" aria-label="Sleep after">
         {preset.map((m) => chip('min-' + m, m + ' min', !customArmed && state.sleepMinutes === m, () => AudioPlayer.setSleepTimer(m)))}
@@ -138,11 +152,12 @@ export function SleepSheet({ state, noun, onClose }) {
       <div className={'np-custom' + (customArmed ? ' is-active' : '')} role="group" aria-label="Your own time">
         <span className="np-custom-label">Your own</span>
         <button type="button" className="audio-manager-round" aria-label="5 minutes less" disabled={custom <= CUSTOM_MIN}
-          onClick={() => setCustom(Math.max(CUSTOM_MIN, custom - CUSTOM_STEP))}>−</button>
-        <span className="np-custom-value" aria-live="polite">{custom} min</span>
+          onClick={() => stepCustom(Math.max(CUSTOM_MIN, custom - CUSTOM_STEP))}>−</button>
+        <span className="np-custom-value">{custom} min</span>
+        <span className="sr-only" aria-live="polite">{customSaid}</span>
         <button type="button" className="audio-manager-round" aria-label="5 minutes more" disabled={custom >= CUSTOM_MAX}
-          onClick={() => setCustom(Math.min(CUSTOM_MAX, custom + CUSTOM_STEP))}>+</button>
-        <button type="button" className="np-custom-go" aria-pressed={customArmed && state.sleepMinutes === custom}
+          onClick={() => stepCustom(Math.min(CUSTOM_MAX, custom + CUSTOM_STEP))}>+</button>
+        <button type="button" className="np-custom-go" role="switch" aria-checked={customArmed && state.sleepMinutes === custom}
           onClick={() => { AudioPlayer.setSleepTimer(custom); _ownSleepEndsAt = AudioPlayer.getState().sleepEndsAt || 0; }}>Start</button>
       </div>
       <div className="np-grid np-sleep-off">

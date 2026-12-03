@@ -1957,7 +1957,7 @@
       .songs-set-tools > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
       .songs-set-chips { flex-wrap: wrap; margin: 14px 0 0; }
       .songs-chip-n { margin-left: .45em; color: var(--text-2); font-variant-numeric: tabular-nums; }
-      .ui-chip[aria-pressed="true"] .songs-chip-n { color: inherit; }
+      .ui-chip[aria-pressed="true"] .songs-chip-n, .ui-chip[aria-checked="true"] .songs-chip-n { color: inherit; }
       .songs-keep-for { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); }
       .songs-keep-sheet .ui-group { margin-bottom: var(--sp-3); }
       .songs-keep-facts { display: flex; align-items: center; gap: 10px; margin: 6px 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
@@ -3465,7 +3465,7 @@
     .ui-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
     .ui-chip { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: var(--chip-h); padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-value); white-space: nowrap; cursor: pointer; }
     .ui-chip::after { content: ''; position: absolute; inset: -3px 0; }
-    .ui-chip[aria-pressed="true"], .ui-chip.is-on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+    .ui-chip[aria-pressed="true"], .ui-chip[aria-checked="true"], .ui-chip.is-on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
     /* the segmented control: a surface-1 track, 3 px inset; the selected item surface-3 with a thin gold inner ring */
     /* colour-seg (11-27): it was a grid of equal minmax(0, 1fr) columns with nowrap, overflow: hidden items, so a label wider
        than its share was cut on both sides (Edit note's "Highlighter" read "ighlighte" at 360 px, 160-175 %). Now the items

@@ -49,9 +49,10 @@ export function formatClock(seconds) {
  *   ariaLabel: string,
  *   time: number,
  *   duration: number,
+ *   playing?: boolean,
  * }} props
  */
-export function AudioSeekSlider({ className, ariaLabel, time, duration }) {
+export function AudioSeekSlider({ className, ariaLabel, time, duration, playing = false }) {
   /** Preview position while a finger is on the thumb; null = not scrubbing. */
   const [scrub, setScrub] = React.useState(/** @type {number | null} */ (null));
   const dragging = React.useRef(false);
@@ -71,11 +72,21 @@ export function AudioSeekSlider({ className, ariaLabel, time, duration }) {
   // The SPOKEN position stays the true clock when idle (an unknown length must
   // not make a screen reader announce 0:00 on a track two minutes in) and
   // follows the thumb while scrubbing.
-  const spoken = scrub == null ? (Number(time) || 0) : shown;
+  const clock = Number(time) || 0;
+  // lw-check-7: while playing, the spoken position HOLDS (a new valuetext each second was spoken over the recording
+  // by TalkBack whenever its focus sat on the slider; a value that moves under the same valuetext is silent). It is
+  // the true clock again when playback stops, after a jump of more than 2.5 s (Back 10 seconds, a skip) and after
+  // the reader's own step (commit below), so what a reader adjusts is still said.
+  const held = React.useRef(/** @type {{ at: number, last: number } | null} */ (null));
+  if (!playing || scrub != null || !held.current || Math.abs(clock - held.current.last) > 2.5) {
+    held.current = { at: clock, last: clock };
+  } else held.current.last = clock;
+  const spoken = scrub != null ? shown : playing ? held.current.at : clock;
   const pct = dur === 0 ? 0 : (shown / max) * 100;
 
   /** @param {number} value */
   const commit = (value) => {
+    held.current = { at: value, last: value };
     dragging.current = false;
     previewed.current = false;
     setScrub(null);

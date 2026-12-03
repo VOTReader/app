@@ -98,12 +98,12 @@ describe('HighlightsScreen — the list parts', () => {
 
 // s19.5 + s19.1 (n91, n188): the filters announce their state; an empty filtered list names the filter and offers Show all.
 describe('HighlightsScreen — filters', () => {
-  it('chips carry aria-pressed, and an empty result names the filter with Show all', () => {
+  it('chips are switches (aria-checked, lw-check-7), and an empty result names the filter with Show all', () => {
     show();
-    expect(chip('All').getAttribute('aria-pressed')).toBe('true');
+    expect(chip('All').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(chip('Squiggle'));
-    expect(chip('Squiggle').getAttribute('aria-pressed')).toBe('true');
-    expect(chip('All').getAttribute('aria-pressed')).toBe('false');
+    expect(chip('Squiggle').getAttribute('aria-checked')).toBe('true');
+    expect(chip('All').getAttribute('aria-checked')).toBe('false');
     expect(document.querySelector('.hlx-none-text').textContent).toBe('Nothing matches squiggles.');
     fireEvent.click(document.querySelector('.hlx-show-all'));
     expect(rows().length).toBe(2);

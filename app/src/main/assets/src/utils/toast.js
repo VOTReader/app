@@ -55,6 +55,9 @@ const _st = sharedState('toast', () => ({ hideTimers: new Map(), onHide: new Map
  * accessibility tree: TalkBack landed on "Updated · What's new, status" at the end of every screen and spoke it
  * again on letter opens, long after it faded. Once the fade is over (.vot-toast's opacity transition is 220 ms)
  * the hidden toast is emptied; the next showing writes its words anew, so its live region still announces them.
+ * lw-check-7: emptying a live region that is still in the tree is a change TalkBack speaks too (a bare "status"
+ * after every toast), so the faded toast first leaves the tree (aria-hidden), then is emptied; a showing takes
+ * aria-hidden off in the same task it writes its words, and those are announced (emulator, TalkBack 16).
  */
 export const TOAST_FADE_MS = 300;
 /** Per-id "empty it once faded" timers. @type {Map<string, ReturnType<typeof setTimeout>>} */
@@ -170,6 +173,7 @@ export function showToast(opts) {
   }
   // n198: reapplied on every call, so a later showToast on the same id gets its own ariaLive
   // instead of keeping whatever the first call set.
+  el.removeAttribute('aria-hidden'); // a faded toast left the tree (hideToast); this showing is in it again
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', ariaLive);
   // n138: Cinzel suits a short line; a long message reads in the body face (.vot-toast.is-long).
@@ -223,7 +227,7 @@ export function hideToast(id) {
     _cancelEmpty(id);
     _emptyTimers.set(id, setTimeout(function () {
       _emptyTimers.delete(id);
-      if (!el.classList.contains('show')) el.textContent = '';
+      if (!el.classList.contains('show')) { el.setAttribute('aria-hidden', 'true'); el.textContent = ''; }
     }, TOAST_FADE_MS));
   }
   _shownAt.delete(id);

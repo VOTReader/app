@@ -256,7 +256,7 @@ function Scrubber({ state, marks }) {
           {marks.map((m) => <span key={m.key} style={{ left: Math.min(100, (m.start / duration) * 100).toFixed(2) + '%' }} />)}
         </div>
       ) : null}
-      <AudioSeekSlider className="audio-manager-seek" ariaLabel="Playback position" time={state.time} duration={state.duration} />
+      <AudioSeekSlider className="audio-manager-seek" ariaLabel="Playback position" time={state.time} duration={state.duration} playing={state.status === 'playing'} />
       <div className="audio-manager-time np-times">
         <span>{known ? formatTime(time) : ''}</span>
         <span>{known ? '−' + formatTime(Math.max(0, duration - time)) : ''}</span>

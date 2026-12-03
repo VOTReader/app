@@ -292,3 +292,33 @@ describe('toast — a faded toast leaves the accessibility tree (lw-check-6)', (
     } finally { vi.useRealTimers(); }
   });
 });
+
+/* lw-check-7 (TalkBack, 12-03): emptying a shown live region is itself a change TalkBack speaks: a bare "status"
+   five seconds after every toast. Out of the tree first (aria-hidden), then emptied: silent on the emulator; the
+   next showing takes aria-hidden off as it writes its words, and TalkBack speaks them. */
+describe('a faded toast leaves the accessibility tree before it is emptied', () => {
+  it('hidden from the tree when emptied; the next showing is in it again with its words', () => {
+    vi.useFakeTimers();
+    try {
+      showToast({ id: 'vot-toast-test', text: 'Highlighted', durationMs: 0 });
+      const el = document.getElementById('vot-toast-test');
+      expect(el.hasAttribute('aria-hidden')).toBe(false);
+      const seen = [];
+      const mo = new MutationObserver((ms) => ms.forEach((m) => seen.push(m.type + ':' + (m.attributeName || '') + ':' + el.getAttribute('aria-hidden'))));
+      mo.observe(el, { attributes: true, childList: true });
+      hideToast('vot-toast-test');
+      vi.advanceTimersByTime(TOAST_FADE_MS);
+      return Promise.resolve().then(() => {
+        mo.disconnect();
+        expect(el.getAttribute('aria-hidden')).toBe('true');
+        expect(el.textContent).toBe('');
+        // the words go only after the toast is out of the tree
+        const firstEmpty = seen.findIndex((s) => s.startsWith('childList'));
+        expect(seen.slice(0, firstEmpty).some((s) => s === 'attributes:aria-hidden:true')).toBe(true);
+        showToast({ id: 'vot-toast-test', text: 'Copied', durationMs: 0 });
+        expect(el.hasAttribute('aria-hidden')).toBe(false);
+        expect(el.textContent).toBe('Copied');
+      });
+    } finally { vi.useRealTimers(); }
+  });
+});

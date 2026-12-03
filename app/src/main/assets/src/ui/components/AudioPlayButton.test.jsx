@@ -90,7 +90,8 @@ describe('HeroListen: says what the audio is doing (U04.5, U10.2)', () => {
     render(<HeroListen onClick={onClick} canPlay={() => true} resume={() => ({ at: 85, left: 155 })} here={() => true} />);
     const pill = screen.getByRole('button', { name: 'Pause the reading' });
     expect(pill.textContent).toBe('Pause');
-    expect(pill.getAttribute('aria-pressed')).toBe('true');
+    // lw-check-7: its words already say what it does; aria-pressed on top made TalkBack say "Pause, Switch"
+    expect(pill.hasAttribute('aria-pressed')).toBe(false);
     fireEvent.click(pill);
     expect(player.toggle).toHaveBeenCalledTimes(1);
     expect(onClick).not.toHaveBeenCalled();

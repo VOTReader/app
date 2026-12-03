@@ -8,7 +8,7 @@ import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener } from './use-route-focus.js';
+import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener, routeUnit } from './use-route-focus.js';
 import { RouteSlot } from '../components/RouteSlot.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { utilityNav, rootNavStart } from '../ui/components/RootNav.jsx';
@@ -87,6 +87,15 @@ const ROUTES = {
   ),
   'no-layout': () => <div className="sw-root"><h1>A screen that keeps its own focus</h1></div>,
   results: () => <ResultsLike />,
+  /* An Answers entry opened at a section (WtlbEntryView's jumpToPara): the page focuses that heading itself. */
+  anchored: () => <Anchored />,
+  /* A reading screen: every chapter is the same screen id (bible-ch); the chapter is its unit. */
+  chapter: () => (
+    <Layout nav={<>{utilityNav({ title: 'Chapter ' + curUnit, onBack: () => api.go('results'), backLabel: 'Back to results' })}<button type="button" onClick={() => api.go('results')}>Search</button></>}>
+      <p>The chapter&apos;s words</p>
+      <button type="button" onClick={() => api.go('chapter', curUnit === 'gen:1' ? 'gen:2' : 'gen:1')}>Next chapter</button>
+    </Layout>
+  ),
   hit: () => (
     <Layout nav={utilityNav({ title: 'A hit', onBack: () => api.go('results'), backLabel: 'Back to results' })}>
       <p>The letter the hit opened</p>
@@ -105,18 +114,31 @@ function ResultsLike() {
       <input aria-label="Search" ref={box} defaultValue="living water" />
       <button type="button" onClick={() => api.go('hit')}>Result one</button>
       <button type="button" onClick={() => api.go('hit')}>Result two</button>
+      <button type="button" onClick={() => api.go('chapter', 'john:4')}>Result in John</button>
     </Layout>
   );
 }
 
+function Anchored() {
+  const h = React.useRef(null);
+  React.useEffect(() => { h.current.focus({ preventScroll: true }); }, []);
+  return (
+    <Layout nav={utilityNav({ title: 'An entry', onBack: () => api.go('home') })}>
+      <h2 tabIndex={-1} ref={h}>The section linked to</h2>
+    </Layout>
+  );
+}
+let curUnit = null;
 function Harness({ drawn = null }) {
   const [screen, setScreen] = React.useState('home');
+  const [unit, setUnit] = React.useState(null);
+  curUnit = unit;
   const [tab, setTab] = React.useState('0');
   const [overlay, setOverlay] = React.useState(false);
   const [sheet, setSheet] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
-  api = { go: setScreen, tab: setTab, overlay: setOverlay, sheet: setSheet, menu: setMenu };
-  const routeFocus = useRouteFocus({ screen, tab, overlayOpen: overlay });
+  api = { go: (s, u) => { setScreen(s); if (u !== undefined) setUnit(u); }, tab: setTab, overlay: setOverlay, sheet: setSheet, menu: setMenu };
+  const routeFocus = useRouteFocus({ screen, tab, overlayOpen: overlay, unit: screen === 'chapter' ? unit : null });
   return (
     <>
       {drawn ? <div className="tab-bg-draw" aria-hidden="true" inert=""><RouteSlot route={ROUTES[drawn]} /></div> : null}
@@ -371,7 +393,7 @@ describe('tabs: the Tabs overview\'s drawn cards and a tab switch', () => {
 describe('wired once, at the route level', () => {
   it('app.jsx: one manager, the provider around the keyed live RouteSlot only', () => {
     const app = src('app.jsx');
-    expect(app).toMatch(/<RouteFocusScope screen=\{screen\} tab=\{String\(activeTabIdx\)\} overlayOpen=\{tabsOverviewOpen\}><ErrorBoundary key=\{screen\}><RouteSlot route=\{ROUTES\[screen\] \|\| ROUTES\.home\} \/><\/ErrorBoundary><\/RouteFocusScope>/);
+    expect(app).toMatch(/<RouteFocusScope screen=\{screen\} tab=\{String\(activeTabIdx\)\} overlayOpen=\{tabsOverviewOpen\} unit=\{routeUnit\(\{ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId \}\)\}><ErrorBoundary key=\{screen\}><RouteSlot route=\{ROUTES\[screen\] \|\| ROUTES\.home\} \/><\/ErrorBoundary><\/RouteFocusScope>/);
     expect(app.match(/<RouteFocusScope /g), 'one scope, one manager').toHaveLength(1);
     expect(src('ui/components/TabSnapDrawer.jsx')).not.toMatch(/RouteFocus/);
   });
@@ -410,5 +432,65 @@ describe('a return to Search gives focus to the result the reader opened, not th
     act(() => { api.go('results'); });
     await frames();
     expect(desc(active())).toBe('INPUT:Search');
+  });
+});
+
+
+/* Hub review 12-03 (item 1): a page was named by its screen id alone, and every Bible chapter is one screen id, so
+   Genesis 1 > Search > a result in John 4 was taken for Back to Genesis 1: focus went to the bar's Search button and
+   Search fell off the page stack, so Back to results put focus in the box again. The chapter is part of the page. */
+describe('a reading is its screen and its unit: a result in another chapter is an open, not a Back', () => {
+  it('Genesis 1 > Search (from the bar) > a result in John 4: the John 4 heading; Back to results: that result', async () => {
+    await boot();
+    act(() => { api.go('chapter', 'gen:1'); });
+    await frames();
+    press(named(/^Search$/)[0]);
+    await frames();
+    expect(desc(active())).toBe('INPUT:Search');
+    press(named(/^Result in John$/)[0]);
+    await frames(200);
+    expect(desc(active())).toBe('H1:Chapter john:4');
+    press(named(/^Back to results$/)[0]);
+    await frames(200);
+    expect(desc(active())).toBe('BUTTON:Result in John');
+  });
+
+  it('a chapter turn on the same screen moves no focus, and Back from Search lands on the bar\'s Search of the chapter now shown', async () => {
+    await boot();
+    act(() => { api.go('chapter', 'gen:1'); });
+    await frames();
+    const next = named(/^Next chapter$/)[0];
+    press(next);
+    await frames(200);
+    expect(desc(active())).toBe('BUTTON:Next chapter');
+    press(named(/^Search$/)[0]);
+    await frames();
+    act(() => { api.go('chapter'); }); // the phone's Back: a bare screen change, the tab still on Genesis 2
+    await frames(200);
+    expect(desc(active())).toBe('BUTTON:Search');
+    expect(document.querySelector('h1').textContent).toBe('Chapter gen:2');
+  });
+});
+
+describe('routeUnit: only the fields the screen reads', () => {
+  it('a chapter, a letter, a study chapter; none for a screen without a reading', () => {
+    const tab = { bookId: 'john', chapterNum: 4, letterId: 'v1-l5', studyId: 'mt', studyChapterId: 'c3' };
+    expect(routeUnit({ screen: 'bible-ch', ...tab })).toBe('john:4');
+    expect(routeUnit({ screen: 'matthew-ch', ...tab })).toBe('matthew:4');
+    expect(routeUnit({ screen: 'study-letter', ...tab })).toBe('mt:c3');
+    expect(routeUnit({ screen: 'vot-one-letter', isLetterScreen: true, ...tab })).toBe('v1-l5');
+    expect(routeUnit({ screen: 'search', ...tab })).toBe(null);
+    expect(routeUnit({ screen: 'history', ...tab })).toBe(null);
+  });
+});
+
+/* Hub review 12-03 (item 3): a page that gives focus to a place of its own as it opens (an Answers entry opened at
+   a section) keeps it; the route's heading does not take it a frame later. */
+describe('a page that focuses its own place on open keeps it', () => {
+  it('Home > an entry opened at a section: the section heading, not the bar heading', async () => {
+    await boot();
+    act(() => { press(named(/^Volumes$/)[0]); api.go('anchored'); });
+    await frames(200);
+    expect(desc(active())).toBe('H2:The section linked to');
   });
 });

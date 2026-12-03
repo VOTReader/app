@@ -160,7 +160,6 @@ export function AudioPlayButton({ variant = 'listen', label, onClick, className,
         + (listen && listen.busy ? ' is-loading' : '') + (className ? ' ' + className : '')}
       onClick={onClick}
       disabled={disabled}
-      aria-pressed={face ? face.pause : undefined}
       aria-busy={listen && listen.busy ? true : undefined}
       // A chip's visible text is the section name, so the accessible name says
       // what the tap DOES ("Play Part 3 · 40–59") while still containing the

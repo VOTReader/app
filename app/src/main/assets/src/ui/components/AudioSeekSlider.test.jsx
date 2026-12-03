@@ -217,3 +217,33 @@ describe('AudioSeekSlider — a recording of unknown length', () => {
     expect(slider().style.getPropertyValue('--seek-pct')).toBe('100.00%');
   });
 });
+
+/* lw-check-7 (TalkBack, emulator 12-03): with TalkBack on the Playback position slider while a recording played,
+   every second's new aria-valuetext was spoken over the recording ("0:19 of 2:34", "0:20 of 2:34", ...). A value
+   that moves under an unchanged valuetext is silent, so while playing the spoken position holds: it is the true
+   clock when playback stops, after a jump (Back 10 seconds, a skip), and after the reader's own adjustment. */
+describe('AudioSeekSlider — the spoken position does not tick while playing', () => {
+  const spoken = () => slider().getAttribute('aria-valuetext');
+  const at = (time, playing) => <AudioSeekSlider className="c" ariaLabel="Seek" time={time} duration={154} playing={playing} />;
+  it('holds through playback, follows a pause, a jump and the reader\'s own step', () => {
+    const { rerender } = render(at(14, true));
+    expect(spoken()).toBe('0:14 of 2:34');
+    rerender(at(14.6, true)); rerender(at(15.4, true)); rerender(at(16.2, true));
+    expect(spoken()).toBe('0:14 of 2:34');
+    expect(slider().value).toBe('16'); // the thumb still moves
+    rerender(at(16.2, false));
+    expect(spoken()).toBe('0:16 of 2:34');
+    rerender(at(16.5, true)); rerender(at(6.5, true)); // Back 10 seconds
+    expect(spoken()).toBe('0:06 of 2:34');
+    rerender(at(7.1, true));
+    fireEvent.change(slider(), { target: { value: '8' } }); // a TalkBack swipe or an arrow key: one second on
+    expect(seek).toHaveBeenCalledWith(8);
+    rerender(at(7.4, true)); // the store has not caught up yet
+    expect(spoken()).toBe('0:08 of 2:34');
+  });
+  it('without playing (the bar\'s callers that pass none) it is the true clock, as before', () => {
+    const { rerender } = paint({ time: 10, duration: 154 });
+    rerender(<AudioSeekSlider className="c" ariaLabel="Seek" time={11} duration={154} />);
+    expect(spoken()).toBe('0:11 of 2:34');
+  });
+});

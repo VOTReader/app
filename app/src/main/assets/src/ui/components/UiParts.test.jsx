@@ -95,7 +95,10 @@ describe('buttons, chips and the segmented control', () => {
 
   it('a chip announces its state', () => {
     const { container } = render(<Chip on onClick={() => {}}>Beatitudes</Chip>);
-    expect(container.querySelector('.ui-chip').getAttribute('aria-pressed')).toBe('true');
+    // lw-check-7: TalkBack speaks an aria-pressed button as "Green, Switch" with no on or off; a switch says "On, Green, Switch"
+    expect(container.querySelector('.ui-chip').getAttribute('role')).toBe('switch');
+    expect(container.querySelector('.ui-chip').getAttribute('aria-checked')).toBe('true');
+    expect(container.querySelector('.ui-chip').hasAttribute('aria-pressed')).toBe(false);
   });
 
   it('the segmented control is one radio group; arrows move and pick', () => {

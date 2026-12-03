@@ -137,7 +137,7 @@ const openSleep = () => fireEvent.click(tool('Sleep timer'));
 const openUpNext = () => fireEvent.click(tool('Up next'));
 const openVoice = () => fireEvent.click(voiceChip());
 const sleepStatus = () => subSheet('np-sleep-sheet').querySelector('.np-sheet-status').textContent;
-const sleepChip = (label) => within(subSheet('np-sleep-sheet')).getByRole('button', { name: label });
+const sleepChip = (label) => within(subSheet('np-sleep-sheet')).getByRole('switch', { name: label });
 
 const upNext = () => subSheet('np-upnext-sheet');
 const upNextSub = () => upNext().querySelector('.np-sheet-sub').textContent;
@@ -546,13 +546,13 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
       .toEqual(['15 min', '30 min', '45 min', '60 min', 'End of this letter', 'End of Up next', 'Off']);
     expect(subSheet('np-sleep-sheet').querySelector('.np-custom-label').textContent).toBe('Your own');
     expect(sleepStatus()).toBe('Off');
-    expect(sleepChip('Off').getAttribute('aria-pressed')).toBe('true');
+    expect(sleepChip('Off').getAttribute('aria-checked')).toBe('true');
 
     fireEvent.click(sleepChip('30 min'));
     expect(AudioPlayer.getState().sleepEndsAt).toBeGreaterThan(0);
     expect(sleepStatus()).toBe('Stops in 30:00');
-    expect(sleepChip('30 min').getAttribute('aria-pressed')).toBe('true');
-    expect(sleepChip('Off').getAttribute('aria-pressed')).toBe('false');
+    expect(sleepChip('30 min').getAttribute('aria-checked')).toBe('true');
+    expect(sleepChip('Off').getAttribute('aria-checked')).toBe('false');
     expect(tool('Sleep timer').getAttribute('aria-label')).toBe('Sleep timer: 30 min');
     expect(toolValue(tool('Sleep timer'))).toBe('30 min');
 
@@ -562,7 +562,7 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
     fireEvent.click(sleepChip('Off'));
     expect(AudioPlayer.getState().sleepEndsAt).toBe(0);
     expect(sleepStatus()).toBe('Off');
-    expect(sleepChip('Off').getAttribute('aria-pressed')).toBe('true');
+    expect(sleepChip('Off').getAttribute('aria-checked')).toBe('true');
     expect(tool('Sleep timer').getAttribute('aria-label')).toBe('Sleep timer, off');
     expect(toolValue(tool('Sleep timer'))).toBe('Off');
     expect(AudioPlayer.getState().queue).toHaveLength(4);               // disarming touches nothing else
@@ -577,19 +577,19 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
 
     fireEvent.click(sleepChip('15 min'));
     expect(AudioPlayer.getSleepRemainingSeconds()).toBe(900);
-    expect(minutes.map((m) => sleepChip(m).getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
+    expect(minutes.map((m) => sleepChip(m).getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false']);
     expect(sleepChip('15 min').classList.contains('is-active')).toBe(true);
 
     fireEvent.click(sleepChip('45 min'));
-    expect(minutes.map((m) => sleepChip(m).getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
+    expect(minutes.map((m) => sleepChip(m).getAttribute('aria-checked'))).toEqual(['false', 'false', 'true', 'false']);
 
     // The sleep modes replace each other, so arming End of the queue disarms the countdown — and the chips say so.
     fireEvent.click(sleepChip('End of Up next'));
     expect(AudioPlayer.getState().sleepAtQueueEnd).toBe(true);
     // intuit-fix #83: the chip and the status line say Up next, the name the player uses everywhere else
     expect(sleepStatus()).toBe('Stops when Up next ends');
-    expect(sleepChip('End of Up next').getAttribute('aria-pressed')).toBe('true');
-    expect(minutes.map((m) => sleepChip(m).getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'false']);
+    expect(sleepChip('End of Up next').getAttribute('aria-checked')).toBe('true');
+    expect(minutes.map((m) => sleepChip(m).getAttribute('aria-checked'))).toEqual(['false', 'false', 'false', 'false']);
   });
 
   /* A minute countdown can't say "finish this chapter": a computed end time is
@@ -601,18 +601,18 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
     emit('playing');
     openSleep();
 
-    expect(sleepChip('End of this letter').getAttribute('aria-pressed')).toBe('false');
+    expect(sleepChip('End of this letter').getAttribute('aria-checked')).toBe('false');
     fireEvent.click(sleepChip('End of this letter'));
     expect(AudioPlayer.getState().sleepAtTrackEnd).toBe(true);
     expect(sleepStatus()).toBe('Stops after this letter');
-    expect(sleepChip('End of this letter').getAttribute('aria-pressed')).toBe('true');
+    expect(sleepChip('End of this letter').getAttribute('aria-checked')).toBe('true');
     expect(sleepChip('End of this letter').classList.contains('is-active')).toBe(true);
 
     emit('ended');
     expect(AudioPlayer.getState().qi).toBe(0);            // the next recording never started
     expect(AudioPlayer.getState().status).toBe('paused');
     expect(sleepStatus()).toBe('Off');                       // one-shot, cleared itself
-    expect(sleepChip('Off').getAttribute('aria-pressed')).toBe('true');
+    expect(sleepChip('Off').getAttribute('aria-checked')).toBe('true');
   });
 
   it('lets Off disarm End of this letter, and each sleep mode replaces the other', () => {
@@ -654,12 +654,12 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
     expect(screen.getByRole('button', { name: '5 minutes less' }).disabled).toBe(true);
     for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: '5 minutes more' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Start' }));
     expect(AudioPlayer.getState().sleepMinutes).toBe(20);
     expect(AudioPlayer.getSleepRemainingSeconds()).toBe(1200);
     expect(subSheet('np-sleep-sheet').querySelector('.np-custom').classList.contains('is-active')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Start' }).getAttribute('aria-pressed')).toBe('true');
-    expect(sleepChip('15 min').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('switch', { name: 'Start' }).getAttribute('aria-checked')).toBe('true');
+    expect(sleepChip('15 min').getAttribute('aria-checked')).toBe('false');
     expect(sleepStatus()).toBe('Stops in 20:00');
   });
 });
@@ -1665,13 +1665,13 @@ describe('AudioManagerSheet — Sleep: Your own at a chip length stays Your own 
     emit('playing');
     openSleep();
     fireEvent.click(screen.getByRole('button', { name: '5 minutes less' }));   // 20 -> 15
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Start' }));
     expect(AudioPlayer.getState().sleepMinutes).toBe(15);
     expect(subSheet('np-sleep-sheet').querySelector('.np-custom').classList.contains('is-active')).toBe(true);
-    expect(sleepChip('15 min').getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByRole('button', { name: 'Start' }).getAttribute('aria-pressed')).toBe('true');
+    expect(sleepChip('15 min').getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('switch', { name: 'Start' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(sleepChip('30 min'));
     expect(subSheet('np-sleep-sheet').querySelector('.np-custom').classList.contains('is-active')).toBe(false);
-    expect(sleepChip('30 min').getAttribute('aria-pressed')).toBe('true');
+    expect(sleepChip('30 min').getAttribute('aria-checked')).toBe('true');
   });
 });
