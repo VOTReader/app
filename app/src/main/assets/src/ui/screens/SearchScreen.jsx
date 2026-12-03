@@ -397,7 +397,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         try { const p = E.parse(q, { corpus: 'all' }); if (p && REF_CARD_KINDS.indexOf(p.kind) >= 0) refParsed = p; } catch { /* words, then */ }
       }
       // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
-      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater };
+      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater, confidence: r.confidence || null };
       if (!r.error) lastSearch = { memo, allWordsFor, state: done };
       setState(done);
       if (r.meaningLater) rankWithMeaning();
@@ -668,17 +668,24 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // relevance, so this row is where relevance leads (only for text queries —
   // a reference the engine read already has its card; one read across every
   // tab, `refParsed`, sits above the tab's own row, search200 B2 review).
+  /* HOW SURE THE SEARCH IS (search W6, P11; search/confidence.js). 'weak': no one text holds the words, so the closest
+     three stand as equals under "Closest by meaning", over one collection too. 'none': nothing shown holds what was
+     typed (another language, nonsense), so the page says so and keeps the far matches behind one tap (farFor: the
+     search whose far matches the reader asked to see). 'sure' and 'likely' are the page as it was. */
+  const band = state.parsed && state.parsed.kind === 'text' && !(engineNav && directEntries.length > 0) ? (state.confidence || null) : null;
+  const [farFor, setFarFor] = React.useState('');
+  const nothingClose = band === 'none' && state.results.length > 0 && farFor !== (state.memo || '');
   const topCards = React.useMemo(() => {
     if (!state.results.length) return [];
     if (engineNav && directEntries.length > 0) return [];
-    if (grouped.length <= 1) return [];
+    if (grouped.length <= 1 && band !== 'weak') return [];
     // One card per text: a Holy Days entry reprints its letter word for word, and
     // both took a place in the five. A reprint of another standing whose shown passage
     // is the card's folds under it as "Also in N places" (srch-reprints.js, search200 UX
     // B10 2); a copy the fold cannot read (the same name and opening) is left out.
     const seen = new Set();
     return foldReprints(state.results, (e) => cardPassage(e, state.terms, state.stopTyped), state.terms, {
-      take: 5,
+      take: band === 'weak' ? 3 : 5,
       reach: 30,
       skip: (r) => {
         const d = r.doc || {};
@@ -688,7 +695,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         return false;
       },
     });
-  }, [state.results, state.terms, state.stopTyped, grouped.length, engineNav, directEntries.length]);
+  }, [state.results, state.terms, state.stopTyped, grouped.length, engineNav, directEntries.length, band]);
   /* A SHORT LIST SHOWS EACH RESULT ONCE (search200 B2). Thirty or fewer results open
      every group (renderGroups' defaultOpen) under Best Matches, which showed its five
      twice. The groups hold the rest, and one that gave some up counts them as "more";
@@ -1062,7 +1069,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (topic && !bookOrder) said.push('Answers Only God Can Give: ' + (topic.entry.doc.title || '') + '.');
     if (state.results.length > 0) {
       if (state.corrections.length > 0) said.push('Showing results for ' + correctedQuery(query, state.corrections) + '.');
-      said.push(countText + '.');
+      said.push(nothingClose ? 'Nothing close to “' + answered + '”' + scopeIn + '.' : countText + '.');
     }
     if (letterRefMissing) said.push(letterRefMissing);
     else if (state.results.length === 0 && directEntries.length === 0) {
@@ -1337,7 +1344,28 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           <div className="srch-corrected">No exact match for “{state.unquoted}”. Showing results for its words.</div>
         )}
 
-        {query && buildInfo.ready && state.phase === 'done' && state.results.length > 0 && (
+        {nothingClose && isDone && (
+          /* P11 'none' (mockup $SWARM/lanes/search200/out/e2e/w6/shots/mock/none-nonsense-none-A): what was typed is in
+             no text shown, so nothing is offered as an answer; one way on, and the far matches behind one tap. */
+          <>
+            <div className="search-no-results srch-nothing-close">
+              <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
+              <h3 className="srch-none-title">Nothing close to “{answered}”{scopeIn}</h3>
+              <span className="srch-no-results-tip">No text holds these words. Check the spelling, or try fewer words.</span>
+              {searchScope ? <span className="srch-fewer"><button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button></span> :
+                tabName ? <span className="srch-fewer"><button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></span> : null}
+            </div>
+            <div className="srch-groups srch-far">
+              <div className="srch-group">
+                <button type="button" className="srch-group-more" onClick={() => setFarFor(state.memo || '')}>
+                  Show {matchCountLabel(state.results.length, state.capped.length > 0 || state.truncated)} distant {state.results.length === 1 ? 'match' : 'matches'}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {!nothingClose && query && buildInfo.ready && state.phase === 'done' && state.results.length > 0 && (
           /* WA3 (s-results): the count is the section label ("312 matches"), the order switch at its right; one meta
              line under it says where (sections, or the edition on the Scriptures tab) and what else matched. */
           <div className="srch-results-summary">
@@ -1360,6 +1388,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             </div>
             <div className="srch-syn-line">
               {closestOnly ? <><button type="button" className="srch-more-link" onClick={() => setAllWordsFor(qTrim)}>Show all</button>{' '}</> : null}
+              {band === 'weak' && !bookOrder ? 'No text holds all of these words. ' : null}
               {bookOrder ? 'Genesis to Revelation, then Volume One onward. ' : null}
               {!closestOnly && corpus === 'scriptures' && grouped.length === 1 ? translationLabel(translation) + '. '
                 : !closestOnly && sectionsListed ? 'In ' + grouped.length + ' ' + (grouped.length === 1 ? 'section' : 'sections') + '. ' : null}
@@ -1386,19 +1415,20 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}
 
-        {!bookOrder && topic ? <SrchTopicCard topic={topic} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} /> : null}
+        {!bookOrder && topic && !nothingClose ? <SrchTopicCard topic={topic} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} /> : null}
 
-        {!bookOrder && bestRow.length > 0 && (
+        {!bookOrder && !nothingClose && bestRow.length > 0 && (
           <div className="srch-top-results">
-            {/* The row's heading stays for moving by headings (B9); on screen the Relevance button already names it. */}
-            <h2 className="sr-only">Best Matches</h2>
+            {/* The row's heading stays for moving by headings (B9); on screen the Relevance button already names it.
+                A weak search (P11) shows it: the three are the closest, none of them the answer. */}
+            {band === 'weak' ? <h2 className="ui-label srch-section-label srch-band-label">Closest by meaning</h2> : <h2 className="sr-only">Best Matches</h2>}
             {bestRow.map((c, i) => (
               <SrchCard key={'top' + i} entry={c.entry} also={c.also.length ? c.also : undefined} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where="best" />
             ))}
           </div>
         )}
 
-        {closeSplit ? (
+        {nothingClose ? null : closeSplit ? (
           <>
             <h2 className="srch-section-label srch-close-label">Closest matches</h2>
             {renderGroups(closeSplit.close, 'book', false)}

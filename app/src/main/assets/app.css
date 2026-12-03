@@ -4315,6 +4315,11 @@
     .srch-top-results, .srch-direct, .srch-nearest { display:flex; flex-direction:column; gap:10px; margin:0 var(--gutter) 10px; }
     .search-screen :is(.srch-top-results, .srch-direct) > :not(.ui-label), .search-screen .srch-nearest > :is(.srch-card, .srch-card-wrap) { background:var(--surface-1); border-radius:var(--r-card); overflow:hidden; }
     .srch-nearest > .srch-section-label { margin:var(--label-above) 0 0; }
+    /* search W6 (P11): a weak search names its row "Closest by meaning"; a search with nothing close keeps its far
+       matches behind one row under the notice. */
+    .srch-top-results > .srch-band-label { margin:0; }
+    .srch-groups.srch-far { margin-top:20px; }
+    .srch-far .srch-group-more { border-top:0; }
     .search-screen .srch-direct > .ui-group { margin:0; }
     .srch-card { display:block; width:100%; padding:14px var(--card-pad) 12px; background:none; border:0; color:inherit; text-align:left; cursor:pointer; }
     .srch-card:active { background-color:var(--surface-2); }
