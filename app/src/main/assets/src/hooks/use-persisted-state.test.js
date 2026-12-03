@@ -407,8 +407,8 @@ describe('usePersistedState — the reload record (sessionStorage)', () => {
 
   /* lw-data-8b (hub review of lw-data-8): text size 1.0 -> 1.3 -> 1.0, and a reload while the 1.3 write is still in
      flight. The landed base said 1.0, the record says 1.0, so the boot read "unchanged here" and took the disk's
-     1.3 when that write landed after all: the middle value. With a write in flight the base carries no session
-     fields, so they are this window's own. */
+     1.3 when that write landed after all: the middle value. With a write in flight the base leaves out what that
+     write changed (lw-data-15 #6: field by field, a settings key at a time), so it is this window's own. */
   it('lw-data-8b: a setting flipped and flipped back, reloaded while the first write is in flight, boots on the last value', async () => {
     let n = 0;
     setSpy.mockImplementation(() => { /** @type {any} */ (StateStore)._lastWrite = Promise.resolve(++n); });
@@ -422,7 +422,9 @@ describe('usePersistedState — the reload record (sessionStorage)', () => {
     act(() => { /** @type {any} */ (window).__flushPersistState(undefined, { reload: true }); });
     const rec = JSON.parse(/** @type {string} */ (sessionStorage.getItem(RESUME_STATE_KEY)));
     expect(rec.base.readItems, 'the read maps keep their base (n4-05)').toEqual({ a: 1 });
-    for (const k of ['settings', 'theme', 'tabs', 'activeTabIdx', 'activeReadKey']) expect(k in rec.base, k).toBe(false);
+    expect('fontScale' in rec.base.settings, 'the key the in-flight write changed is this window\'s own').toBe(false);
+    expect(rec.base.settings.fontStyle, 'a key no write in flight touched keeps its base').toBe('modern');
+    expect(rec.base.theme, 'so does a field no write in flight touched').toBe('dark');
     // The next boot, with the in-flight 1.3 write landed after all:
     const disk = makeState({ readItems: { a: 1 }, settings: { fontStyle: 'modern', fontScale: '1.3' } });
     expect(mergeStateStore(rec.base, rec.state, disk, { noGuard: true }).settings.fontScale).toBe('1.0');

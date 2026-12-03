@@ -146,6 +146,53 @@ describe('two windows, real usePersistedState: a setting changed in one is not r
     expect(disk().settings).toMatchObject({ fontScale: '1.3', lineHeight: 'loose' });
   });
 
+  /* lw-data-15 #6 (hub review 12-03): in the real app a reload runs useScrollMemory's capture pagehide first, a
+     PATCHED flush that hands the store a write, and only then usePersistedState's own leave flush. That second leave
+     record saw a write in flight and took a maps-only base, so every session field of the stale window counted as
+     its own and B's reload put its old theme and text size back over A's. The tests above flushed once. */
+  const scrollPatch = (u) => ({ ...u, tabs: u.tabs.map((t, j) => (j === u.activeTabIdx ? { ...t, scrollPositions: { k: { y: 420 } } } : t)) });
+  const reloadLikeTheApp = (W, /** @type {{ hiddenFirst?: boolean }} */ opts = {}) => {
+    act(() => {
+      if (opts.hiddenFirst) W.bridges.flush(scrollPatch);          // visibilitychange hidden: scroll memory's patched flush
+      W.bridges.flush(scrollPatch, { reload: true });          // pagehide, capture: scroll memory (persistLive(true))
+      W.bridges.flush(undefined, { reload: true });            // pagehide: usePersistedState's own leave
+    });
+  };
+
+  it("B (stale) reloading the way the app does (scroll memory's flush first) leaves A's theme and text size alone", async () => {
+    localStorage.setItem('vot-scrollheal-1', '1');                 // the one-time scroll heal already ran (it clears every place)
+    const A = await openWindow();
+    const B = await openWindow();
+    await A.change({ theme: 'light', settings: { ...A.props.settings, fontScale: '1.3' } });
+    reloadLikeTheApp(B);
+    await B.StateStore.whenSaved();
+    B.close();
+    const B2 = await openWindow({ viaSaved: true });
+    await sleep(300);
+    await B2.StateStore.whenSaved();
+    expect(B2.props.theme).toBe('light');
+    expect(B2.props.settings.fontScale).toBe('1.3');
+    expect(B2.props.tabs[0].scrollPositions, "B's own place still comes back").toEqual({ k: { y: 420 } });
+    expect(disk().theme).toBe('light');
+    expect(disk().settings.fontScale).toBe('1.3');
+  });
+
+  it('the same when the page was hidden first (switching away, then the reload), and a change B made just before is kept', async () => {
+    const A = await openWindow();
+    const B = await openWindow();
+    await A.change({ theme: 'light', settings: { ...A.props.settings, fontScale: '1.3' } });
+    B.render({ settings: { ...B.props.settings, lineHeight: 'loose' } });
+    reloadLikeTheApp(B, { hiddenFirst: true });
+    await B.StateStore.whenSaved();
+    B.close();
+    const B2 = await openWindow({ viaSaved: true });
+    await sleep(300);
+    await B2.StateStore.whenSaved();
+    expect(B2.props.theme).toBe('light');
+    expect(B2.props.settings).toMatchObject({ fontScale: '1.3', lineHeight: 'loose' });
+    expect(disk().settings).toMatchObject({ fontScale: '1.3', lineHeight: 'loose' });
+  });
+
   it('holds through a Replace restore in A: B (stale) writing afterwards keeps the restored settings and marks', async () => {
     const A = await openWindow();
     const B = await openWindow();

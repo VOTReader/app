@@ -292,17 +292,45 @@ function _bootFields(s) {
   };
 }
 
+/** Same value (the unions are JSON: what the store writes). @param {any} a @param {any} b */
+const _same = (a, b) => {
+  if (a === b) return true;
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch (_e) { return false; }
+};
+
 /**
- * The leave record's base (lw-data-8b, the hub's review of lw-data-8). The last union that LANDED decides the
- * session fields only while nothing newer is on its way to the disk: with a write in flight (written !== landed),
- * a setting flipped and flipped back reads as unchanged against the landed union, and the boot took the in-flight
- * middle value from the disk once that write landed after all. Then the base keeps only the read maps (n4-05), so
- * the session fields are this window's own, as before lw-data-8.
- * @param {any} landed @param {any} written @returns {any}
+ * The leave record's base (lw-data-8b, the hub's review of lw-data-8). The last union that LANDED decides a session
+ * field only while no write still on its way to the disk changed it: a setting flipped and flipped back reads as
+ * unchanged against the landed union, and the boot took the in-flight middle value once that write landed after
+ * all. So a field (a settings key one by one) that any write in flight changed is left out of the base, and the
+ * boot keeps this window's value for it; the read maps always keep their base (n4-05).
+ * lw-data-15 #6 (hub review 12-03): field by field, not all or nothing. A reload runs scroll memory's patched flush
+ * first (a write of the scroll position alone), then this hook's leave; all or nothing then made every session
+ * field this window's own on EVERY reload, and a stale window put its old theme and text size back over the newer
+ * window's (lw-data-8's bug, back in the real app).
+ * @param {any} landed the last union that landed (null: none)
+ * @param {any[]} inflight the unions handed to the store since, not yet landed
+ * @returns {any}
  */
-export function leaveBase(landed, written) {
-  if (!landed || written === landed) return landed;
-  return { readItems: landed.readItems, lastReadChapters: landed.lastReadChapters, lastReadLetterMap: landed.lastReadLetterMap };
+export function leaveBase(landed, inflight) {
+  if (!landed) return landed;
+  const pending = (Array.isArray(inflight) ? inflight : []).filter((u) => u && u !== landed);
+  if (!pending.length) return landed;
+  /** @type {Record<string, any>} */
+  const base = { readItems: landed.readItems, lastReadChapters: landed.lastReadChapters, lastReadLetterMap: landed.lastReadLetterMap };
+  for (const k of Object.keys(landed)) {
+    if (k in base) continue;
+    if (k === 'settings' && landed.settings && typeof landed.settings === 'object') {
+      /** @type {Record<string, any>} */ const s = {};
+      for (const sk of Object.keys(landed.settings)) {
+        if (pending.every((u) => u.settings && typeof u.settings === 'object' && _same(u.settings[sk], landed.settings[sk]))) s[sk] = landed.settings[sk];
+      }
+      base.settings = s;
+      continue;
+    }
+    if (pending.every((u) => _same(u[k], landed[k]))) base[k] = landed[k];
+  }
+  return base;
 }
 
 /**
@@ -350,6 +378,8 @@ export function usePersistedState({
   // the write count it was: the leave record's base, so the next boot's merge
   // honours a read mark another tab cleared meanwhile.
   const landedRef = React.useRef(null);
+  // lw-data-15 #6: the unions handed to the store and not yet seen to land (seq order): what leaveBase leaves out.
+  const inflightRef = React.useRef(/** @type {Array<{ seq: number, union: any }>} */ ([]));
   const writeSeqRef = React.useRef(0);
   const landedSeqRef = React.useRef(0);
   // Header item 9: decided once, at the first render, and never revisited -
@@ -369,6 +399,7 @@ export function usePersistedState({
     const foldedBefore = store._foldedSaves;
     StateStore.set(union);
     const seq = ++writeSeqRef.current;
+    inflightRef.current.push({ seq, union });
     // A set that started no write of its own (queued while the store loads,
     // held by Clear All's fence) would have whenSaved report the one before it.
     // W70: a set the store folded into its save still waiting for the lock is
@@ -382,6 +413,7 @@ export function usePersistedState({
       if (ok && seq > landedSeqRef.current) {
         landedSeqRef.current = seq;
         landedRef.current = union;
+        inflightRef.current = inflightRef.current.filter((w) => w.seq > seq);
       }
     }, () => {});
   };
@@ -424,7 +456,7 @@ export function usePersistedState({
       pendingRef.current = null;
       latestRef.current = raw;
       if (leaving) {
-        try { sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now(), state: union, base: leaveBase(landedRef.current, writtenRef.current) })); }
+        try { sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now(), state: union, base: leaveBase(landedRef.current, inflightRef.current.map((w) => w.union)) })); }
         catch (_e) { /* the IDB write below is still made; the reload still happens */ }
       }
       // A leave with nothing new (no pending union, no patch) has already
