@@ -88,4 +88,24 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     await flush();
     expect(screen.queryByText(/was kept/)).toBeNull();
   });
+
+  /* Refuter round 2: Finish + Save, then a kill before the entry save lands. The entry's
+     crash-recovery copy (JRNL-1) holds the audio block; the stored entry does not, and the
+     take still carries draftFor. Offering it there invited deleting the audio on screen. */
+  it('a take the recovered entry on screen already holds is not offered (no Discard of a block in view)', async () => {
+    JournalStore.replaceAll({ list: [entry('j1')] });
+    localStorage.setItem('vot-journal-draft', JSON.stringify({ v: 2, drafts: { j1: {
+      title: 'T', mood: null, ts: 999, n: 'x',
+      blocks: [{ id: 'b1', type: 'p', text: 'words' }, { id: 'b2', type: 'audio', mediaId: 'm7', duration: 4 }] } } }));
+    rows = [{ id: 'm7', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j1' }];
+    render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
+    await flush();
+    expect(screen.queryByText(/was kept/)).toBeNull();
+    expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
+    const link = vi.spyOn(JournalStore, 'linkMediaWhenSaved');
+    cleanup();                                                 // the exit save links what the recovered entry holds
+    await flush();
+    expect(link.mock.calls.flat(2)).toContain('m7');
+    link.mockRestore();
+  });
 });

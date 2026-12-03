@@ -453,6 +453,7 @@ export function JournalEditorScreen(props) {
       _saveIfChanged(eid, t, bs, moodRef.current);
       // Everything this entry holds is in that save: its draft goes once it is on disk.
       _markJournalDraftDurableWhenSaved(eid);
+      linkPendingMedia();   // and the markers of media it holds (a recovered draft's too, refuter r2)
     };
   }, []);
 
@@ -492,6 +493,11 @@ export function JournalEditorScreen(props) {
   // recover again; only stale/already-saved drafts for THIS entry are cleared here.
   useEffect(function() {
     if (loaded.draftAction === 'clear') _clearJournalDraft(entryId);
+    // lw-data-13 refuter r2: media a recovered draft holds may still carry its unlinked marker
+    // (a kill before the entry save that would clear it); clear it once this entry is on disk.
+    if (loaded.draftAction === 'keep' && loaded.initial && loaded.initial.blocks) {
+      loaded.initial.blocks.forEach(function(b) { if (b && b.mediaId) pendingLinkRef.current.add(b.mediaId); });
+    }
   }, [loaded, entryId]);
 
   // P1-5 — record New-Entry stats (entry count, journal streak) on the FIRST
@@ -525,6 +531,7 @@ export function JournalEditorScreen(props) {
     _saveIfChanged(eid, titleRef.current, blocksRef.current, moodRef.current);
     _maybeRecordNewEntryStats(eid, titleRef.current, blocksRef.current);
     showSavedWhenDurable();
+    linkPendingMedia();
   }
 
   // ds5 s20.3: 'Saved' only once the store's last write has committed; a failed write says
@@ -1146,6 +1153,12 @@ export function JournalEditorScreen(props) {
     }).catch(function() { /* a failed read offers nothing; the Hub still lists it */ });
     return function() { gone = true; };
   }, [entryId, setKeptMemos]);
+  // Never a take the entry on screen already holds: the crash-recovery copy (JRNL-1) can carry a
+  // finished take's block before the entry save that would link it landed (refuter r2), and
+  // Discard there would delete the audio that block plays. Checked each render, after recovery.
+  var keptOffer = keptMemos.filter(function(r) {
+    return !blocks.some(function(b) { return b && b.mediaId === r.id; });
+  });
   function addKeptMemo(rec) {
     setKeptMemos(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
     onRecordingSaved({ mediaId: rec.id, duration: rec.duration || 0, samples: null });
@@ -1526,9 +1539,9 @@ export function JournalEditorScreen(props) {
             </div>
           ) : null}
         </div>
-        {keptMemos.length ? (
+        {keptOffer.length ? (
           <div className="jrn-unclaimed jrn-kept-memo">
-            {keptMemos.map(function(rec) {
+            {keptOffer.map(function(rec) {
               var len = JournalHelpers.formatDuration ? JournalHelpers.formatDuration(rec.duration || 0) : '';
               return (
                 <div className="jrn-unclaimed-row" key={rec.id}>
