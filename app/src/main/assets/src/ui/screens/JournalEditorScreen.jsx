@@ -217,6 +217,14 @@ export function JournalEditorScreen(props) {
   // id-datasafe 76 (refuter r1): an entry opened before the store has loaded lives only in
   // its queue: not 'Saved' until it settles (the mount effect below watches for that).
   const [savedLabel, setSavedLabel] = useState(_journalStoreSettled() ? 'Saved' : 'Saving…');
+  // lw-check-7 #12: the chip is no live region (every autosave pause said "Saving… Saved"); only a failure and
+  // the 'Saved' that clears it are said, through a visually hidden status.
+  const [savedSaid, setSavedSaid] = useState('');
+  const saveFailedRef = useRef(false);
+  useEffect(function() {
+    if (savedLabel === 'Not saved') { saveFailedRef.current = true; setSavedSaid('Not saved'); }
+    else if (savedLabel === 'Saved' && saveFailedRef.current) { saveFailedRef.current = false; setSavedSaid('Saved'); }
+  }, [savedLabel]);
 
   var _showInsert = useState(false);
   var showInsert = _showInsert[0]; var setShowInsert = _showInsert[1];
@@ -1511,7 +1519,7 @@ export function JournalEditorScreen(props) {
   var utility = {
     title: '',
     lead: <BarTextAction label="Done" onClick={function() { commitSave(); onBack && onBack(); }} />,
-    actions: [<span key="saved" className="jrn-saved-ind" role="status">{savedLabel}</span>],
+    actions: [<span key="saved" className="jrn-saved-ind">{savedLabel}</span>, <span key="saved-said" className="sr-only" role="status">{savedSaid}</span>],
     menu: storedEntry ? <BarMenu label="Entry options" expanded={showEntryMenu} onClick={function() { setShowEntryMenu(true); }} /> : null
   };
 

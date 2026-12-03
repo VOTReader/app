@@ -885,6 +885,28 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     expect(chip()).toBe('Saved');
   });
 
+  // lw-check-7 #12 (TalkBack): the chip itself was role=status, so every autosave pause while typing said
+  // "Saving… Saved". Only a failure, and the 'Saved' that clears it, are said; the chip stays readable.
+  it("says nothing on an ordinary save; says 'Not saved' and the 'Saved' after it", async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const said = () => [...document.querySelectorAll('[role=status]')].map((e) => e.textContent).filter(Boolean).join('|');
+    expect(document.querySelector('.jrn-saved-ind').getAttribute('role')).toBe(null);
+    JournalStore.whenSaved = () => Promise.resolve(true);
+    fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'a' } });
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); await Promise.resolve(); });
+    expect(chip()).toBe('Saved');
+    expect(said()).toBe('');
+    JournalStore.whenSaved = () => Promise.resolve(false);
+    fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'b' } });
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); await Promise.resolve(); });
+    expect(said()).toBe('Not saved');
+    JournalStore.whenSaved = () => Promise.resolve(true);
+    fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'c' } });
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); await Promise.resolve(); });
+    expect(said()).toBe('Saved');
+  });
+
   // Refuter b34-r1: an older write landing must not say 'Saved' over a newer edit not yet written.
   it("an older write's answer does not mark a newer, unwritten edit 'Saved'", async () => {
     const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
