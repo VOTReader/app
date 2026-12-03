@@ -158,5 +158,64 @@ export function readWarm(ms, V) {
   const b = storeBuilder(ms, V);
   for (const [sid, f] of ms._storedFields) addOriginal(O, S, D, ids.get(sid), f, V, sid);
   for (const [sid, f] of ms._storedFields) b.add(sid, f);
-  return { O, S, store: b.done() };
+  return { O, S, D, store: b.done() };
+}
+
+/* AN ANSWERS EXCERPT NAMES ITS LETTER (search benchmark, 2026-10-05). An Answers topic is a
+   chain of letter excerpts, each closed by its source: "~ [From “The Alarm of War” ~ Volume 7]"
+   (1,421 of its 1,434 excerpts name a letter, Words To Live By or Blessed text by title). A
+   sentence the reader put in other words matches no sentence or run of the letter word for word,
+   so the excerpt holding most of the query names the original instead (47 of the 108 open misses
+   had an Answers topic first). Moved here from engine.js (search200 W7d) so the search worker reads them too. */
+export const CITE = /\[\s*From\s+[“"](.+)[”"]\s*~\s*([^\]]*)\]/;
+/** A citation's collection, as the corpus names it. */
+export const CITE_VOLUME = /** @type {Record<string, string>} */ ({
+  "the lord's rebuke": 'rebuke', "letters to the lord's little flock": 'flock', 'letters from timothy': 'timothy',
+  'words to live by: part one': 'wtlb1', 'words to live by: part two': 'wtlb2', 'the blessed': 'blessed',
+});
+export const citeKey = (/** @type {string} */ s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9]+/g, ' ').trim();
+/** The originals by title (citeKey), from a docs map (the originals' stored fields by doc id, in the index's order). */
+export function citeIndex(/** @type {Map<string, any>} */ D) {
+  /** @type {Map<string, string[]>} */ const C = new Map();
+  for (const [id, f] of D) if (f.kind !== 'verse' && f.title) addTo(C, citeKey(f.title), id);
+  return C;
+}
+/** The original an excerpt's citation names, or null: read with the originals `D` and their titles (`cited`, made
+    when a piece first cites). */
+export function citedIn(/** @type {string} */ piece, /** @type {() => Map<string, string[]>} */ cited, /** @type {Map<string, any>} */ D) {
+  const m = piece.match(CITE);
+  if (!m) return null;
+  const ids = cited().get(citeKey(m[1].replace(/[”"]\s*$/, '')));
+  if (!ids) return null;
+  const vol = m[2].trim().toLowerCase().replace(/[’‘]/g, "'");
+  const v = /^volume (\d+)$/.exec(vol);
+  const want = v ? 'v' + v[1] : CITE_VOLUME[vol];
+  return ids.find((x) => D.get(x).volumeId === want) || (ids.length === 1 ? ids[0] : null);
+}
+/** An excerpt's words, each once, and the original it cites; read whole, with its tokens kept for `lem`. */
+export function excerptToks(/** @type {string} */ piece, /** @type {((piece: string) => string|null)|null} */ cite) {
+  return { toks: kjvEncode(piece), src: cite ? cite(piece) : null };
+}
+/**
+ * The Answers topics' excerpts of an index (search200 W7d): doc id -> each excerpt's tokens (in order, repeats kept)
+ * and the original it cites, as engine.js excerpts() reads them on the page, which makes their lemmas only when asked.
+ * @param {any} ms  an index, or its _storedFields and _documentIds
+ * @param {Map<string, any>} [D]  its originals' stored fields by doc id (readWarm's), else read here
+ * @returns {Map<string, Array<{toks: string[], src: string|null}>>}
+ */
+export function readExcerpts(ms, D) {
+  const ids = ms._documentIds;
+  if (!D) {
+    D = new Map();
+    for (const [sid, f] of ms._storedFields) if (f && ORIGINAL_KINDS.has(f.kind) && f.text) D.set(ids.get(sid), f);
+  }
+  const docs = D;
+  /** @type {Map<string, string[]>|null} */ let C = null;
+  const cite = (/** @type {string} */ p) => citedIn(p, () => C || (C = citeIndex(docs)), docs);
+  /** @type {Map<string, Array<{toks: string[], src: string|null}>>} */ const X = new Map();
+  for (const [sid, f] of ms._storedFields) {
+    if (!f || f.kind !== 'answers' || !f.text) continue;
+    X.set(ids.get(sid), f.text.split('✦').map((p) => excerptToks(p, cite)));
+  }
+  return X;
 }

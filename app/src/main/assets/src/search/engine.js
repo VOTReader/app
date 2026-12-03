@@ -64,7 +64,7 @@ import { onIdle } from '../utils/on-idle.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
 import { startSemantic, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
-import { TWIN_SEP, ORIGINAL_KINDS, sentenceSpans, nameAsPrinted, sentenceKey, eachShingle, addTo, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor } from './warm-read.js';
+import { TWIN_SEP, ORIGINAL_KINDS, sentenceSpans, nameAsPrinted, sentenceKey, eachShingle, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, citeIndex, citedIn, excerptToks } from './warm-read.js';
 import { kjvTwin, kjvTwinUrl, twinView, kjvReading, twinOnly, twinHolders, loadKjvTwin, kjvTwinReady, kjvTwinStatus, onKjvTwin, setKjvTwin, setKjvTwinSource } from './kjv-twin.js';
 import { searchWorker } from './worker-client.js';
 import { indexAssembler, indexJSONParts } from './index-transfer.js';
@@ -1412,6 +1412,11 @@ async function readWarmOnWorker(/** @type {any} */ ms) {
       if (m.part === 'originals') for (const [key, ids] of m.entries) O.set(key, ids);
       else if (m.part === 'shingles') for (const [h, ids] of m.entries) S.set(h, ids);
       else if (m.part === 'store') store = m.store;
+      else if (m.part === 'excerpts' && msIndex === ms) {
+        // the Answers excerpts, read there too (W7d): the cache of this index only, never over one read here
+        for (const [id, pieces] of m.entries) if (!EXCERPT_CACHE.has(id)) EXCERPT_CACHE.set(id, pieces.map((/** @type {any} */ p) => excerptPiece(p.toks, p.src)));
+        stats.excerptsIn = 'worker';
+      }
     }, RESTORE_QUIET_MS);
   } catch {
     return false;
@@ -1446,52 +1451,34 @@ function warmRead() {
   ORIGINALS_BUILD = { ms, done };
   return done;
 }
-/* AN ANSWERS EXCERPT NAMES ITS LETTER (search benchmark, 2026-10-05). An Answers topic is a
-   chain of letter excerpts, each closed by its source: "~ [From “The Alarm of War” ~ Volume 7]"
-   (1,421 of its 1,434 excerpts name a letter, Words To Live By or Blessed text by title). A
-   sentence the reader put in other words matches no sentence or run of the letter word for word,
-   so the excerpt holding most of the query names the original instead (47 of the 108 open misses
-   had an Answers topic first). */
-const CITE = /\[\s*From\s+[“"](.+)[”"]\s*~\s*([^\]]*)\]/;
-/** A citation's collection, as the corpus names it. */
-const CITE_VOLUME = {
-  "the lord's rebuke": 'rebuke', "letters to the lord's little flock": 'flock', 'letters from timothy': 'timothy',
-  'words to live by: part one': 'wtlb1', 'words to live by: part two': 'wtlb2', 'the blessed': 'blessed',
-};
+/* AN ANSWERS EXCERPT NAMES ITS LETTER: warm-read.js CITE, read with citedIn. */
 /** How much less of the query the cited letter may hold than its excerpt (an edge word cut). */
 const CITE_SLACK = 0.05;
-const citeKey =(/** @type {string} */ s) => s.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9]+/g, ' ').trim();
 /** @type {Map<string, string[]>|null} an original's title (citeKey) -> its doc ids */ let CITED = null;
-/** @type {Map<string, Array<{toks: Set<string>, lem: string[], src: string|null}>>} Answers doc id -> its excerpts */
+/** @typedef {{toks: Set<string>, readonly lem: string[], src: string|null}} ExcerptPiece */
+/** @type {Map<string, ExcerptPiece[]>} Answers doc id -> its excerpts */
 const EXCERPT_CACHE = new Map();
 /** An Answers topic's excerpts (each with its words and the original it cites), read once a session. */
 function excerpts(/** @type {string} */ id, /** @type {string} */ text) {
   let pieces = EXCERPT_CACHE.get(id);
   if (!pieces) {
     try { originals(); } catch { /* no citations: coverage still reads the excerpts */ }
-    pieces = text.split('✦').map((p) => {
-      const t = kjvEncode(p);
-      return { toks: new Set(t), lem: t.map(lemma), src: ORIGINAL_DOCS ? citedId(p) : null };
-    });
+    const cite = ORIGINAL_DOCS ? citedId : null;
+    pieces = text.split('✦').map((p) => { const x = excerptToks(p, cite); return excerptPiece(x.toks, x.src); });
     EXCERPT_CACHE.set(id, pieces);
   }
   return pieces;
 }
+/** An excerpt read: its words once each, and its lemmas in order, made when first asked for (only the cited ones'
+    are, by bestWindow: W7d); `toks` its tokens in order, `src` the original it cites. */
+function excerptPiece(/** @type {string[]} */ toks, /** @type {string|null} */ src) {
+  /** @type {string[]|null} */ let lem = null;
+  return { toks: new Set(toks), get lem() { return lem || (lem = toks.map(lemma)); }, src };
+}
 /** The original an excerpt's citation names, or null. */
 function citedId(/** @type {string} */ piece) {
-  const m = piece.match(CITE);
-  if (!m) return null;
-  if (!CITED) {
-    CITED = new Map();
-    for (const [id, f] of /** @type {Map<string, any>} */ (ORIGINAL_DOCS)) if (f.kind !== 'verse' && f.title) addTo(CITED, citeKey(f.title), id);
-  }
-  const ids = CITED.get(citeKey(m[1].replace(/[”"]\s*$/, '')));
-  if (!ids) return null;
-  const vol = m[2].trim().toLowerCase().replace(/[’‘]/g, "'");
-  const v = /^volume (\d+)$/.exec(vol);
-  const want = v ? 'v' + v[1] : CITE_VOLUME[vol];
   const D = /** @type {Map<string, any>} */ (ORIGINAL_DOCS);
-  return ids.find((x) => D.get(x).volumeId === want) || (ids.length === 1 ? ids[0] : null);
+  return citedIn(piece, () => CITED || (CITED = citeIndex(D)), D);
 }
 /* AN ANSWERS TOPIC COVERS A QUERY ONE EXCERPT AT A TIME (search benchmark, 2026-10-05). A
    topic of up to 127,000 characters holds nearly any query's every word somewhere, and coverage
@@ -2097,8 +2084,9 @@ let ready = false;
 /** @type {Error|null} */ let buildError = null;
 /** `sig`: what the index was built from (cache.js dataSignature), for the check that it still is. */
 /** `restoredIn`: where a warm index was read, the search worker or the page (sr9). */
-/** `builtIn`: 'worker' when a cold build ran on the search worker (h8); `warmIn`: 'worker' when its warm read did. */
-/** @type {{docCount?:number, buildMs?:number, collectMs?:number, insertMs?:number, cached?:boolean, translation?:string, sig?:string, restoredIn?:string, builtIn?:string, warmIn?:string}} */ let stats = {};
+/** `builtIn`: 'worker' when a cold build ran on the search worker (h8); `warmIn`: 'worker' when its warm read did;
+    `excerptsIn`: 'worker' when the Answers excerpts came with it (W7d). */
+/** @type {{docCount?:number, buildMs?:number, collectMs?:number, insertMs?:number, cached?:boolean, translation?:string, sig?:string, restoredIn?:string, builtIn?:string, warmIn?:string, excerptsIn?:string}} */ let stats = {};
 
 function now() {
   return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -3073,6 +3061,8 @@ export function dedupKey(d) {
   return d.kind + '|' + (d.ref || '') + '|' + (d.kind === 'verse' ? '' : d.letterId || '') + '|' + (d.text || '').slice(0, 60);
 }
 
+/** The Answers excerpts read this session, by doc id (tests: those read on the worker are the ones the page reads). */
+export function excerptsHeld() { return EXCERPT_CACHE; }
 export const VotSearchMini = {
   init,
   isCurrent,

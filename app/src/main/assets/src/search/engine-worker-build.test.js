@@ -40,6 +40,10 @@ class InProcessWorker {
 
 /** @param {boolean} withWorker */
 async function freshEngine(withWorker) {
+  return (await freshModule(withWorker)).VotSearchMini;
+}
+/** @param {boolean} withWorker */
+async function freshModule(withWorker) {
   const g = /** @type {any} */ (globalThis);
   window.VotSearchData = VOT_DATA;
   g.BOOKS = BOOKS;
@@ -47,7 +51,7 @@ async function freshEngine(withWorker) {
   if (withWorker) vi.stubGlobal('Worker', InProcessWorker);
   else vi.stubGlobal('Worker', undefined);
   vi.resetModules();
-  return (await import('./engine.js')).VotSearchMini;
+  return import('./engine.js');
 }
 
 describe('a cold build on the search worker', () => {
@@ -62,6 +66,7 @@ describe('a cold build on the search worker', () => {
     const g = /** @type {any} */ (globalThis);
     window.VotSearchData = prevData; g.caches = prevCaches;
     delete g.BOOKS;
+    delete g.WTLB_ONE; delete g.THE_BLESSED; delete g.ANSWERS;
     vi.unstubAllGlobals();
   });
   const ids = (/** @type {any} */ r) => r.results.map((/** @type {any} */ e) => e.doc.verseNum);
@@ -97,6 +102,43 @@ describe('a cold build on the search worker', () => {
     await P.init();
     expect([ids(await P.search('shepherd waters')), ids(await P.search('the lord is my cedar and mercy verse'))]).toEqual(viaWorker);
     expect(P.getStats().warmIn).toBeUndefined();
+  });
+
+  /* W7d: the Answers excerpts come with that read, as the page reads them itself (their lemmas when first asked for) */
+  it('takes the Answers excerpts from the worker’s warm read, the same as the page reads them', async () => {
+    const g = /** @type {any} */ (globalThis);
+    const entry = (/** @type {string} */ id, /** @type {string} */ title, /** @type {string} */ text) => ({ id, num: 1, title, paragraphs: [{ text }] });
+    const setCorpora = () => {
+      g.WTLB_ONE = [entry('w1', 'The Gate Kept', 'Keep the gate of the house by night and by day, for the porter watches.'), entry('w2', 'Still Waters', 'Beside the still waters the lamb lies down.')];
+      g.THE_BLESSED = [entry('b1', 'The Gate Kept', 'Blessed is the porter who keeps the gate when the master comes.')];
+      g.ANSWERS = [
+        entry('a1', 'Of Gates', 'Keep the gate of the house by night. ~ [From “The Gate Kept” ~ Words To Live By: Part One] ✦ Blessed is the porter. ~ [From “The Gate Kept” ~ The Blessed] ✦ The lamb lies down. ~ [From “Still Waters” ~ Words To Live By: Part One] ✦ No source here at all.'),
+        entry('a2', 'Of Waters', 'Beside the still waters. ~ [From “Still Waters” ~ Volume 9] ✦ A cedar of Lebanon. ~ [From “No Such Letter” ~ Volume 2]'),
+      ];
+    };
+    setCorpora();
+    const M = await freshModule(true);
+    await M.VotSearchMini.init();
+    const viaWorker = [ids(await M.VotSearchMini.search('keep the gate of the house')), ids(await M.VotSearchMini.search('still waters lamb'))];
+    expect(M.VotSearchMini.getStats().excerptsIn).toBe('worker');
+    const fromWorker = new Map(M.excerptsHeld());
+
+    setCorpora();
+    const P = await freshModule(false);
+    await P.VotSearchMini.init();
+    expect([ids(await P.VotSearchMini.search('keep the gate of the house')), ids(await P.VotSearchMini.search('still waters lamb'))]).toEqual(viaWorker);
+    expect(P.VotSearchMini.getStats().excerptsIn).toBeUndefined();
+    await new Promise((r) => setTimeout(r, 400));   // the page's idle read of the rest
+    const onPage = P.excerptsHeld();
+    const keys = [...onPage.keys()].sort();
+    expect(keys.length).toBe(2);
+    expect([...fromWorker.keys()].sort()).toEqual(keys);
+    const plainPiece = (/** @type {any} */ p) => ({ toks: [...p.toks], lem: p.lem, src: p.src });
+    for (const k of keys) expect(fromWorker.get(k).map(plainPiece)).toEqual(onPage.get(k).map(plainPiece));
+    // the citations were read: each names its original, or none
+    const srcs = [...fromWorker.values()].flat().map((p) => p.src);
+    expect(srcs.filter(Boolean).length).toBe(4);
+    expect(srcs.filter((x) => x === null).length).toBe(2);
   });
 
   it('a worker that cannot do the warm read leaves it to the page', async () => {

@@ -7,7 +7,7 @@ import { handleWorkerMessage } from './worker-ops.js';
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
 import { indexAssembler } from './index-transfer.js';
-import { readWarm } from './warm-read.js';
+import { readWarm, readExcerpts } from './warm-read.js';
 import { encodeKjvTwin, parseKjvTwin, twinView } from './kjv-twin.js';
 
 const BIBLE = {
@@ -25,6 +25,7 @@ const docs = [
   { id: 'v2', kind: 'verse', bookId: 'alpha', chapterNum: 1, verseNum: 2, translation: 'nkjv', title: '', text: 'About this the keeper spoke to the doorman, saying, Open the gate!' },
   ...Array.from({ length: 40 }, (_, i) => ({ id: 'l' + i, kind: i % 3 ? 'letter' : 'answers', title: 'Letter ' + i, text: LONG.repeat(1 + (i % 4)) + 'YahuShua said the word ' + i + ' to the porter of the house.' })),
   { id: 'w1', kind: 'wtlb', title: 'Words', text: LONG + 'Ears to Hear.' },
+  { id: 'a-cite', kind: 'answers', title: 'Of Gates', text: 'The porter keeps the door. ~ [From “Letter 1” ~ Volume 3] ✦ The gate is shut by night. ~ [From “Nowhere At All” ~ Volume 2] ✦ No source here.' },
 ];
 
 afterEach(() => vi.unstubAllGlobals());
@@ -48,12 +49,14 @@ async function warmThere(/** @type {any} */ msg) {
   const O = new Map();
   const S = new Map();
   let store = null;
+  const X = new Map();
   for (const m of posts) {
-    if (m.part === 'originals') for (const [k, v] of m.entries) O.set(k, v);
+    if (m.part === 'excerpts') for (const [k, v] of m.entries) X.set(k, v);
+    else if (m.part === 'originals') for (const [k, v] of m.entries) O.set(k, v);
     else if (m.part === 'shingles') for (const [k, v] of m.entries) S.set(k, v);
     else if (m.part === 'store') store = m.store;
   }
-  return { O, S, store, done: posts[posts.length - 1] };
+  return { O, S, store, X, parts: posts.filter((m) => m.part === 'excerpts').length, done: posts[posts.length - 1] };
 }
 const plain = (/** @type {any} */ st) => { const { ms: _ms, ...rest } = st; for (const k of Object.keys(rest)) if (ArrayBuffer.isView(rest[k])) rest[k] = Array.from(/** @type {any} */ (rest[k])); return rest; };
 
@@ -98,6 +101,22 @@ describe('warm on the worker', () => {
     expect([...got.O]).toEqual([...want.O]);
     expect([...got.S]).toEqual([...want.S]);
     expect(plain(got.store)).toEqual(plain(want.store));
+  });
+
+  /* W7d: the Answers excerpts are read there too, after the store, a part of EXCERPT_PART topics at a time. */
+  it('reads the Answers excerpts as the page reads them, each with the original it cites', async () => {
+    const page = await buildThere('b6');
+    const got = await warmThere({ key: 'b6', twin: null });
+    expect(got.done.error).toBeUndefined();
+    const want = readExcerpts(page);
+    expect([...got.X]).toEqual([...want]);
+    // 14 answers topics of the fixture's 40 letters and the cited one, in one part of up to 20
+    expect(got.X.size).toBe(15);
+    expect(got.parts).toBe(1);
+    const cited = got.X.get('a-cite');
+    expect(cited.map((/** @type {any} */ p) => p.src)).toEqual(['l1', null, null]);
+    expect(cited[0].toks).toEqual(['the', 'porter', 'keeps', 'the', 'door', 'from', 'letter', '1', 'volume', '3']);
+    expect(got.done.excerptsMs).toBeGreaterThanOrEqual(0);
   });
 
   it('reads without a wording when the page has none', async () => {

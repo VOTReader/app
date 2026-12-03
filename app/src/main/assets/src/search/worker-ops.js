@@ -18,7 +18,8 @@
      page's name for it), with the KJV wording read from the page's own file.
      A build-end or restore that names the wording (`warm`, W7c) starts that
      read at once, while the page takes the index in, and a build's warm-cache
-     write waits for it to be asked for (or SAVE_LATE_MS).
+     write waits for it to be asked for (or SAVE_LATE_MS). The Answers
+     excerpts come with it, after the store (`excerpts` parts, W7d).
    Every request is answered by one message with `done: true` (and `error` when
    it failed); a restore posts its parts before that, a meaning-start `alive`
    every ALIVE_MS (the page gives up a worker that goes quiet, worker-client.js).
@@ -29,7 +30,7 @@ import { buildMiniSearchOptions } from './search-config.js';
 import { loadCached, saveCached } from './cache.js';
 import { postIndexParts, postIndexMaps } from './index-transfer.js';
 import { configureSemantic, startSemantic, semanticStatus, semanticKeys } from './semantic.js';
-import { readWarm } from './warm-read.js';
+import { readWarm, readExcerpts } from './warm-read.js';
 import { parseKjvTwin, twinView } from './kjv-twin.js';
 
 /** The index last built or restored here, kept for its warm read: what of it warm-read.js reads, under the page's key. */
@@ -38,6 +39,8 @@ import { parseKjvTwin, twinView } from './kjv-twin.js';
 /** @type {{url: string, twin: any}|null} */ let twinRead = null;
 /** Entries per part of the originals' and the runs' maps. */
 const WARM_PART = 8000;
+/** Answers topics per part of their excerpts (a topic is up to 127,000 characters). */
+const EXCERPT_PART = 20;
 /* THE WARM READ STARTS WITH THE INDEX (search200 W7c, 2026-12-03). The page asked for it once it had taken the index
    in and swapped it: 1.3 s at 4x CPU after a cold build, with this worker idle, and then waited ~1.4 s (desktop) for
    the read itself; a first search waits for both. A build-end or restore naming the wording the page will ask with
@@ -50,7 +53,10 @@ async function warmOf(/** @type {any} */ ms, /** @type {string|null} */ url) {
   const twin = url ? await twinFrom(url) : null;
   const t = clock();
   const r = readWarm(ms, twin ? twinView(twin, ms) : null);
-  return { url, ...r, readMs: clock() - t };
+  const readMs = clock() - t;
+  // the Answers excerpts after them (W7d): ~1 s of a first search's ranking at 4x CPU when the page reads them
+  const X = readExcerpts(ms, r.D);
+  return { url, O: r.O, S: r.S, store: r.store, X, readMs, excerptsMs: clock() - t - readMs };
 }
 /** Start the warm read of the kept index when the page named its wording; errors wait for 'warm' to see them. */
 function warmAhead(/** @type {any} */ k, /** @type {any} */ hint) {
@@ -147,7 +153,10 @@ export async function handleWorkerMessage(data, post) {
       }
       const { ms: _ms, ...rest } = store;
       reply({ part: 'store', store: rest });
-      reply({ done: true, readMs: Math.round(r.readMs), ahead });
+      let topics = [];
+      for (const e of r.X) { topics.push(e); if (topics.length >= EXCERPT_PART) { reply({ part: 'excerpts', entries: topics }); topics = []; } }
+      if (topics.length) reply({ part: 'excerpts', entries: topics });
+      reply({ done: true, readMs: Math.round(r.readMs), excerptsMs: Math.round(r.excerptsMs), ahead });
       if (k.save) await k.save();
       return undefined;
     }
