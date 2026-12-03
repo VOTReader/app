@@ -101,7 +101,11 @@ const PROBE = (searchAt, query) => {
       P.search = { asked: Math.round(t0) };
       // the search's own wait for the index is the build it starts; this init joins it, to see when it is ready
       E.init({ translation: 'nkjv' }).catch(() => {});
-      E.search(query, { translation: 'nkjv' }).then((r) => { P.search.answered = Math.round(performance.now()); P.search.ms = P.search.answered - P.search.asked; P.search.n = (r.results || []).length; P.search.first = r.results && r.results[0] ? (r.results[0].doc.ref || r.results[0].doc.title) : null; }, (e) => { P.search.error = String(e); });
+      E.search(query, { translation: 'nkjv' }).then((r) => { P.search.answered = Math.round(performance.now()); P.search.ms = P.search.answered - P.search.asked; P.search.n = (r.results || []).length; P.search.first = r.results && r.results[0] ? (r.results[0].doc.ref || r.results[0].doc.title) : null;
+        // the same search again, warm: what of the first one's time was its cold start
+        const t1 = performance.now();
+        return E.search(query, { translation: 'nkjv' }).then(() => { P.search.again = Math.round(performance.now() - t1); });
+      }).catch((e) => { P.search.error = String(e); });
     }, Math.max(0, searchAt - performance.now()));
   }
 };
@@ -133,7 +137,7 @@ for (let run = 0, tries = 0; run < RUNS; run++) {
     let P = null;
     while (Date.now() - t0 < 90000) {
       P = await page.evaluate(() => /** @type {any} */ (window).__coldProbe);
-      if (P && P.ready != null && P.originals != null && (SEARCH_AT == null || (P.search && (P.search.answered || P.search.error)))) break;
+      if (P && P.ready != null && P.originals != null && (SEARCH_AT == null || (P.search && (P.search.again != null || P.search.error)))) break;
       await sleep(250);
     }
     await sleep(2000 * THROTTLE / 4 + 1000);   // what runs after the swap (the originals, the excerpts) shows in the long tasks
@@ -148,7 +152,7 @@ for (let run = 0, tries = 0; run < RUNS; run++) {
       trace: P.trace,
     };
     results.push(r);
-    log(`run ${run}: fcp ${r.fcp} ms  init ${r.buildStart}  ready ${r.ready}  originals ${r.originals} (${r.docCount} docs; ${r.stats ? `collect ${r.stats.collectMs} insert ${r.stats.insertMs} build ${r.stats.buildMs}${r.stats.cached ? ' cached' : ''}` : ''})  long tasks ${r.longTasks.count} (${r.longTasks.total} ms, max ${r.longTasks.max}, >100ms ${r.longTasks.over100}; before ready ${r.longTasks.toReady.count}/${r.longTasks.toReady.total} ms)${r.search ? `  search asked ${r.search.asked} answered ${r.search.answered} (${r.search.ms} ms, ${r.search.n} hits, first ${r.search.first})` : ''}  worker throttled ${workerThrottled}`);
+    log(`run ${run}: fcp ${r.fcp} ms  init ${r.buildStart}  ready ${r.ready}  originals ${r.originals} (${r.docCount} docs; ${r.stats ? `collect ${r.stats.collectMs} insert ${r.stats.insertMs} build ${r.stats.buildMs}${r.stats.cached ? ' cached' : ''}` : ''})  long tasks ${r.longTasks.count} (${r.longTasks.total} ms, max ${r.longTasks.max}, >100ms ${r.longTasks.over100}; before ready ${r.longTasks.toReady.count}/${r.longTasks.toReady.total} ms)${r.search ? `  search asked ${r.search.asked} answered ${r.search.answered} (${r.search.ms} ms, ${r.search.n} hits, first ${r.search.first}, again ${r.search.again} ms)` : ''}  worker throttled ${workerThrottled}`);
   } catch (e) {
     log(`run ${run}: failed (${e && e.message})`);
     if (++tries < 3) run--;

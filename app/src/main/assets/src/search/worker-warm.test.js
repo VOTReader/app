@@ -29,11 +29,11 @@ const docs = [
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** Build on the worker, under `key`; the page's index as it assembles it from the parts. */
-async function buildThere(/** @type {string} */ key) {
+/** Build on the worker, under `key`; the page's index as it assembles it from the parts. `end`: more of build-end's message. */
+async function buildThere(/** @type {string} */ key, /** @type {any} */ end = {}) {
   const posts = /** @type {any[]} */ ([]);
   await handleWorkerMessage({ id: 1, op: 'build-add', key, first: true, docs: structuredClone(docs) }, (m) => posts.push(structuredClone(m)));
-  await handleWorkerMessage({ id: 2, op: 'build-end', key, save: null }, (m) => posts.push(structuredClone(m)));
+  await handleWorkerMessage({ id: 2, op: 'build-end', key, save: null, ...end }, (m) => posts.push(structuredClone(m)));
   let asm = /** @type {any} */ (null);
   for (const m of posts.filter((p) => p.id === 2 && !p.done)) {
     if (m.head) asm = indexAssembler(MiniSearch, m.head, buildMiniSearchOptions());
@@ -116,5 +116,87 @@ describe('warm on the worker', () => {
     expect((await warmThere({ key: 'b4', twin: 'http://localhost/elsewhere.json' })).done.error).toMatch(/kjv twin/);
     // it let the index go once asked
     expect((await warmThere({ key: 'b4', twin: null })).done.error).toMatch(/no index/);
+  });
+
+  /* W7c: a build-end or restore naming the wording starts the read there, while the page takes the index in. */
+  const URL_TWIN = 'http://localhost/search-kjv-twin.json';
+  it('a build-end naming the wording reads ahead: the warm asked with it is that read, the same as one read then', async () => {
+    const fetch = vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 })));
+    vi.stubGlobal('fetch', fetch);
+    const page = await buildThere('a1', { warm: { twin: URL_TWIN } });
+    const got = await warmThere({ key: 'a1', twin: URL_TWIN });
+    expect(got.done).toMatchObject({ done: true, ahead: true });
+    expect(got.done.error).toBeUndefined();
+    const want = readWarm(page, twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), page));
+    expect([...got.O]).toEqual([...want.O]);
+    expect([...got.S]).toEqual([...want.S]);
+    expect(plain(got.store)).toEqual(plain(want.store));
+    expect([...want.O.keys()].some((k) => k.includes('watchman burneth'))).toBe(true);
+  });
+
+  it('a warm asked with another wording than the one named is read anew, with that one', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 }))));
+    const page = await buildThere('a2', { warm: { twin: null } });
+    const got = await warmThere({ key: 'a2', twin: URL_TWIN });
+    expect(got.done).toMatchObject({ done: true, ahead: false });
+    const want = readWarm(page, twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), page));
+    expect([...got.O]).toEqual([...want.O]);
+    expect(plain(got.store)).toEqual(plain(want.store));
+    // and named the other way: asked with none, read with none
+    const page2 = await buildThere('a3', { warm: { twin: URL_TWIN } });
+    const got2 = await warmThere({ key: 'a3', twin: null });
+    expect(got2.done).toMatchObject({ done: true, ahead: false });
+    const want2 = readWarm(page2, null);
+    expect([...got2.O]).toEqual([...want2.O]);
+    expect(plain(got2.store)).toEqual(plain(want2.store));
+  });
+
+  it('a restore naming the wording reads ahead too', async () => {
+    const built = await buildThere('a4');
+    const stored = new Response(JSON.stringify(built), { headers: { 'x-vot-index-sig': 'sig-2' } });
+    vi.stubGlobal('caches', { open: async () => ({ match: async () => stored.clone() }) });
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 }))));
+    const posts = /** @type {any[]} */ ([]);
+    await handleWorkerMessage({ id: 4, op: 'restore', sig: 'sig-2', key: 'r2', warm: { twin: URL_TWIN } }, (m) => posts.push(structuredClone(m)));
+    let asm = /** @type {any} */ (null);
+    for (const m of posts.filter((p) => !p.done)) {
+      if (m.head) asm = indexAssembler(MiniSearch, m.head, buildMiniSearchOptions());
+      else asm.add(m.part, m.entries);
+    }
+    const page = asm.ms;
+    const got = await warmThere({ key: 'r2', twin: URL_TWIN });
+    expect(got.done).toMatchObject({ done: true, ahead: true });
+    const want = readWarm(page, twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), page));
+    expect([...got.O]).toEqual([...want.O]);
+    expect([...got.S]).toEqual([...want.S]);
+    expect(plain(got.store)).toEqual(plain(want.store));
+  });
+
+  it('a wording it cannot read, named ahead, is the error of the warm, as before', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('nope', { status: 404 }))));
+    await buildThere('a5', { warm: { twin: 'http://localhost/elsewhere.json' } });
+    expect((await warmThere({ key: 'a5', twin: 'http://localhost/elsewhere.json' })).done.error).toMatch(/kjv twin/);
+  });
+
+  it('the warm-cache write waits until the read ahead is asked for, or SAVE_LATE_MS', async () => {
+    const put = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('caches', { open: () => Promise.resolve({ put, match: () => Promise.resolve(undefined) }) });
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 }))));
+    await buildThere('a6', { save: 'sig-a6', warm: { twin: URL_TWIN } });
+    expect(put).not.toHaveBeenCalled();
+    await warmThere({ key: 'a6', twin: URL_TWIN });
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(/** @type {any} */ (put.mock.calls[0])[1].headers.get('x-vot-index-sig')).toBe('sig-a6');
+    // never asked: written a little later all the same
+    vi.useFakeTimers();
+    try {
+      await buildThere('a7', { save: 'sig-a7', warm: { twin: URL_TWIN } });
+      expect(put).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(/** @type {any} */ (put.mock.calls[1])[1].headers.get('x-vot-index-sig')).toBe('sig-a7');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -16,6 +16,9 @@
      first search waits for (warm-read.js), read here from the index this
      worker just built or restored, which it keeps until then (`key`, the
      page's name for it), with the KJV wording read from the page's own file.
+     A build-end or restore that names the wording (`warm`, W7c) starts that
+     read at once, while the page takes the index in, and a build's warm-cache
+     write waits for it to be asked for (or SAVE_LATE_MS).
    Every request is answered by one message with `done: true` (and `error` when
    it failed); a restore posts its parts before that, a meaning-start `alive`
    every ALIVE_MS (the page gives up a worker that goes quiet, worker-client.js).
@@ -30,11 +33,31 @@ import { readWarm } from './warm-read.js';
 import { parseKjvTwin, twinView } from './kjv-twin.js';
 
 /** The index last built or restored here, kept for its warm read: what of it warm-read.js reads, under the page's key. */
-/** @type {{key: string, ms: any}|null} */ let kept = null;
+/** @type {{key: string, ms: any, warm?: Promise<any>, save?: () => Promise<void>}|null} */ let kept = null;
 /** The KJV wording, by the file it was read from: a page reads one file a session. */
 /** @type {{url: string, twin: any}|null} */ let twinRead = null;
 /** Entries per part of the originals' and the runs' maps. */
 const WARM_PART = 8000;
+/* THE WARM READ STARTS WITH THE INDEX (search200 W7c, 2026-12-03). The page asked for it once it had taken the index
+   in and swapped it: 1.3 s at 4x CPU after a cold build, with this worker idle, and then waited ~1.4 s (desktop) for
+   the read itself; a first search waits for both. A build-end or restore naming the wording the page will ask with
+   (`warm.twin`, its file or null) reads it here at once; 'warm' takes that read when the wording is the same, else
+   reads as before. A build's warm-cache write (21 MB of JSON, one block) waits until the read is asked for, so it is
+   never ahead of it, or SAVE_LATE_MS when the page reads them itself. */
+const SAVE_LATE_MS = 3000;
+/** The warm read of `ms` with the wording from `url` (absolute, or null: none). */
+async function warmOf(/** @type {any} */ ms, /** @type {string|null} */ url) {
+  const twin = url ? await twinFrom(url) : null;
+  const t = clock();
+  const r = readWarm(ms, twin ? twinView(twin, ms) : null);
+  return { url, ...r, readMs: clock() - t };
+}
+/** Start the warm read of the kept index when the page named its wording; errors wait for 'warm' to see them. */
+function warmAhead(/** @type {any} */ k, /** @type {any} */ hint) {
+  if (!hint || typeof hint !== 'object') return;
+  k.warm = warmOf(k.ms, hint.twin || null);
+  k.warm.catch(() => {});
+}
 /** An object keyed by numbers as a Map, in its keys' order (MiniSearch's objectToNumericMap, as the page's index has it). */
 function numericMap(/** @type {Record<string, any>} */ obj) {
   const m = new Map();
@@ -72,7 +95,10 @@ export async function handleWorkerMessage(data, post) {
       if (!json) return reply({ done: true, miss: true });
       const js = JSON.parse(json);
       postIndexParts(js, reply);
-      if (data.key) kept = { key: data.key, ms: { _storedFields: numericMap(js.storedFields), _documentIds: numericMap(js.documentIds), _nextId: js.nextId, _fieldIds: js.fieldIds } };
+      if (data.key) {
+        kept = { key: data.key, ms: { _storedFields: numericMap(js.storedFields), _documentIds: numericMap(js.documentIds), _nextId: js.nextId, _fieldIds: js.fieldIds } };
+        warmAhead(kept, data.warm);
+      }
       return reply({ done: true });
     }
     if (op === 'build-add') {
@@ -90,19 +116,30 @@ export async function handleWorkerMessage(data, post) {
       if (!b) return reply({ done: true, error: 'search worker: no build ' + data.key });
       // the index's own maps (index-transfer.js postIndexMaps): the page builds none from an object
       postIndexMaps(b.ms, reply);
-      kept = { key: data.key, ms: b.ms };
+      /** @type {any} */ const k = { key: data.key, ms: b.ms };
+      kept = k;
       reply({ done: true, insertMs: Math.round(b.addMs), docCount: b.ms.documentCount });
       // the warm cache for the next session, from here: the page never holds the JSON (`save` is its signature)
-      if (data.save) await saveCached(data.save, JSON.stringify(b.ms));
+      const sig = data.save;
+      if (!sig) { warmAhead(k, data.warm); return undefined; }
+      let saved = false;
+      const save = async () => { if (saved) return; saved = true; await saveCached(sig, JSON.stringify(b.ms)); };
+      warmAhead(k, data.warm);
+      if (!k.warm) return save();
+      k.save = save;
+      await k.warm.catch(() => {});
+      setTimeout(() => { void save().catch(() => {}); }, SAVE_LATE_MS);
       return undefined;
     }
     if (op === 'warm') {
       const k = kept;
       if (!k || k.key !== data.key) return reply({ done: true, error: 'search worker: no index ' + data.key });
       kept = null;
-      const twin = data.twin ? await twinFrom(data.twin) : null;
-      const t = clock();
-      const { O, S, store } = readWarm(k.ms, twin ? twinView(twin, k.ms) : null);
+      const url = data.twin || null;
+      let r = k.warm ? await k.warm.catch(() => null) : null;
+      const ahead = !!r && r.url === url;
+      if (!ahead) r = await warmOf(k.ms, url);
+      const { O, S, store } = r;
       for (const [part, m] of /** @type {Array<[string, Map<any, any>]>} */ ([['originals', O], ['shingles', S]])) {
         let entries = [];
         for (const e of m) { entries.push(e); if (entries.length >= WARM_PART) { reply({ part, entries }); entries = []; } }
@@ -110,7 +147,9 @@ export async function handleWorkerMessage(data, post) {
       }
       const { ms: _ms, ...rest } = store;
       reply({ part: 'store', store: rest });
-      return reply({ done: true, readMs: Math.round(clock() - t) });
+      reply({ done: true, readMs: Math.round(r.readMs), ahead });
+      if (k.save) await k.save();
+      return undefined;
     }
     if (op === 'meaning-start') {
       // the files resolve against the page's base; this worker never starts another

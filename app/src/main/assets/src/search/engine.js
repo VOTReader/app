@@ -1385,6 +1385,15 @@ function warmOriginals() {
    docs map of its own stored fields. Anything else (no worker, a wording set directly, a worker that fails or has let
    the index go) reads them on the page as before. */
 /** @type {{ms: any, key: string}|null} the index in use, kept by the worker that built or restored it */ let WORKER_INDEX = null;
+/** The wording a warm read on the worker would be asked with now (readWarmOnWorker), named to a build-end or a
+    restore so the worker reads them at once (worker-ops.js warmAhead, W7c); undefined: none asked ahead. */
+function warmHint() {
+  if (typeof document === 'undefined' || kjvTwinStatus() === 'loading') return undefined;   // the wording is not known yet
+  const twin = kjvTwin();
+  const url = twin ? kjvTwinUrl() : null;
+  if (twin && !url) return undefined;   // a wording set directly: the page reads them
+  return { twin: url ? String(new URL(url, document.baseURI)) : null };
+}
 /** Read the originals and the store of `ms` on the worker; false: the page reads them. */
 async function readWarmOnWorker(/** @type {any} */ ms) {
   const k = WORKER_INDEX;
@@ -2172,7 +2181,7 @@ async function restoreIndex(/** @type {string} */ sig) {
     try {
       /** @type {ReturnType<typeof indexAssembler>|null} */ let asm = null;
       const key = 'r' + (++buildSeq);
-      const r = await w.request('restore', { sig, key }, (/** @type {any} */ m) => {
+      const r = await w.request('restore', { sig, key, warm: warmHint() }, (/** @type {any} */ m) => {
         if (m.head) asm = indexAssembler(MiniSearch, m.head, buildMiniSearchOptions());
         else if (asm) asm.add(m.part, m.entries);
         else throw new Error('search worker: a part before the head');
@@ -2211,7 +2220,7 @@ async function buildOnWorker(docs, save, onProgress) {
       if (onProgress) onProgress(Math.min(i + BUILD_PART_DOCS, docs.length), docs.length);
     }
     /** @type {ReturnType<typeof indexAssembler>|null} */ let asm = null;
-    const r = await w.request('build-end', { key, save }, (/** @type {any} */ m) => {
+    const r = await w.request('build-end', { key, save, warm: warmHint() }, (/** @type {any} */ m) => {
       if (m.head) asm = indexAssembler(MiniSearch, m.head, buildMiniSearchOptions());
       else if (asm) asm.add(m.part, m.entries);
       else throw new Error('search worker: a part before the head');
