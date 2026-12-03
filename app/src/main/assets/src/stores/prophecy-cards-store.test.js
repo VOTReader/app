@@ -162,3 +162,35 @@ describe('ProphecyCardsStore — setAll()', () => {
     expect(ProphecyCardsStore.getVersion()).toBe(v0 + 1);
   });
 });
+
+/* ═══════════════════════════════════════════════════════════════════
+   Deferred writes while hydration is pending (tests-9 item 11)
+   ═══════════════════════════════════════════════════════════════════ */
+
+describe('ProphecyCardsStore — deferred writes (pending hydration)', () => {
+  beforeEach(() => {
+    // No forceLoaded: the store sits in 'pending' until IDB hydrates, so
+    // writes must queue + surface on the pending overlay instead of
+    // writing through.
+    ProphecyCardsStore._resetForTests();
+  });
+
+  it('setOne defers in pending state: visible via the overlay, queued for rebase', () => {
+    const v0 = ProphecyCardsStore.getVersion();
+    ProphecyCardsStore.setOne('card1', true);
+    expect(ProphecyCardsStore.getOne('card1')).toBe(true);
+    expect(ProphecyCardsStore.getAll()).toEqual({ card1: true });
+    expect(ProphecyCardsStore.getVersion()).toBe(v0 + 1);
+    expect(ProphecyCardsStore._queue.length).toBe(1);
+    expect(ProphecyCardsStore._queue[0].op).toBe('setOne');
+  });
+
+  it('setAll defers in pending state: overlay shows the replacement map', () => {
+    ProphecyCardsStore.setOne('old', true);
+    ProphecyCardsStore.setAll({ a: true, b: false });
+    expect(ProphecyCardsStore.getAll()).toEqual({ a: true, b: false });
+    expect(ProphecyCardsStore.getOne('old')).toBe(false);
+    expect(ProphecyCardsStore._queue.length).toBe(2);
+    expect(ProphecyCardsStore._queue[1].op).toBe('setAll');
+  });
+});

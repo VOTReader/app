@@ -299,3 +299,46 @@ describe('useModalRegistry hook — id swap on rerender', () => {
     expect(modalRegistry.openIds()).toEqual(['second-id']);
   });
 });
+
+describe('modalRegistry — dismiss(id, how) (tests-9 item 11)', () => {
+  it('dismisses a registered modal by id, passing how through, and returns true', () => {
+    let received;
+    modalRegistry.register({ id: 'sheet', dismiss: (how) => { received = how; } });
+    expect(modalRegistry.dismiss('sheet', 'escape')).toBe(true);
+    expect(received).toBe('escape');
+    expect(modalRegistry.isAnyOpen()).toBe(true);
+  });
+
+  it('returns false for an unknown id and leaves the registry alone', () => {
+    modalRegistry.register({ id: 'kept', dismiss: () => {} });
+    expect(modalRegistry.dismiss('never-registered')).toBe(false);
+    expect(modalRegistry.openIds()).toEqual(['kept']);
+  });
+
+  it('returns false for a falsy id', () => {
+    modalRegistry.register({ id: 'kept', dismiss: () => {} });
+    expect(modalRegistry.dismiss('')).toBe(false);
+    expect(modalRegistry.openIds()).toEqual(['kept']);
+  });
+});
+
+describe('modalRegistry — defensive branches (tests-9 item 11)', () => {
+  it('subscribe with a non-function returns a harmless no-op unsubscribe', () => {
+    const offNull = modalRegistry.subscribe(/** @type {any} */ (null));
+    const offUndef = modalRegistry.subscribe(/** @type {any} */ (undefined));
+    expect(typeof offNull).toBe('function');
+    expect(typeof offUndef).toBe('function');
+    expect(() => { offNull(); offUndef(); }).not.toThrow();
+  });
+
+  it('hook with no dismiss prop: the registered wrapper is a safe no-op', () => {
+    const { unmount } = renderHook(() =>
+      useModalRegistry({ id: 'no-dismiss', dismiss: /** @type {any} */ (undefined) })
+    );
+    expect(modalRegistry.openIds()).toEqual(['no-dismiss']);
+    // The wrapper reads dismissRef.current at call time; undefined is not
+    // a function, so the dispatcher's call must not throw.
+    expect(() => modalRegistry.peek().dismiss('escape')).not.toThrow();
+    unmount();
+  });
+});
