@@ -144,6 +144,22 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
     } finally { StorageHealth.diskNearlyFull = orig; }
   });
 
+  it('lw-engine-17: a database that refused to open says so, with what to do and what closing costs', () => {
+    const orig = StorageHealth.storeOpenRefused;
+    StorageHealth.storeOpenRefused = () => true;
+    try {
+      const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
+      const banner = container.querySelector('.sh-banner');
+      expect(banner.className).toContain('sh-banner-danger');
+      expect(banner.textContent).toContain('Your saved library could not open');
+      expect(banner.textContent).toContain('storage may be full');
+      expect(banner.textContent).toContain('keep the app open');
+      expect(banner.textContent).toContain('if the app closes first');
+      expect(banner.textContent).not.toContain('Storage is slow to load');
+      expect(container.querySelector('.sh-banner .ui-notice-x')).toBeNull();
+    } finally { StorageHealth.storeOpenRefused = orig; }
+  });
+
   it('shows an amber, non-dismissable banner when a store is degraded', () => {
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
     const banner = container.querySelector('.sh-banner');

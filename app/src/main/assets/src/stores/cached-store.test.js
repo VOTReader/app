@@ -1090,6 +1090,29 @@ describe('CachedStore v04-03 - a database saved by a newer VOTReader is terminal
     delete window.StorageHealth;
   });
 
+  it('lw-engine-17: a database that refuses to open (UnknownError, a full phone) is told as a refusal, and still retried', async () => {
+    window.StorageHealth.noteStoreOpenRefused = vi.fn();
+    const err = new DOMException('Internal error opening backing store for indexedDB.open.', 'UnknownError');
+    const getSpy = vi.spyOn(IDBAdapter, 'get').mockRejectedValue(err);
+    const store = createTestStore('vot-test-open-refused', { idb: true });
+    await store._hydrate();
+    expect(store.getState()).toBe('degraded');
+    expect(window.StorageHealth.noteStoreOpenRefused).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(getSpy.mock.calls.length, 'the retry chain still runs: room may come back').toBeGreaterThan(1);
+  });
+
+  it('lw-engine-17: a hydration that only times out is not told as a refusal', async () => {
+    window.StorageHealth.noteStoreOpenRefused = vi.fn();
+    vi.spyOn(IDBAdapter, 'get').mockImplementation(() => new Promise(() => {}));
+    const store = createTestStore('vot-test-open-slow', { idb: true, hydrationTimeoutMs: 100 });
+    const p = store._hydrate();
+    await vi.advanceTimersByTimeAsync(150);
+    await p;
+    expect(store.getState()).toBe('degraded');
+    expect(window.StorageHealth.noteStoreOpenRefused).not.toHaveBeenCalled();
+  });
+
   it('a VersionError at hydration degrades once, tells StorageHealth, and never retries', async () => {
     const getSpy = vi.spyOn(IDBAdapter, 'get').mockRejectedValue(versionError());
     const store = createTestStore('vot-test-newer-db', { idb: true });

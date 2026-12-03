@@ -1107,6 +1107,22 @@ describe('checkFirstDataCreation', () => {
    setStoresDegraded (E5)
    ═══════════════════════════════════════════════════════════════════ */
 
+describe('noteStoreOpenRefused (lw-engine-17: the database did not open, not just slow)', () => {
+  it('records the refusal, bumps once, and lets go once no store is degraded', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME });
+    expect(StorageHealth.storeOpenRefused()).toBe(false);
+    StorageHealth.setStoresDegraded(true);
+    const v = StorageHealth.getVersion();
+    StorageHealth.noteStoreOpenRefused();
+    expect(StorageHealth.storeOpenRefused()).toBe(true);
+    expect(StorageHealth.getVersion()).toBe(v + 1);
+    StorageHealth.noteStoreOpenRefused();
+    expect(StorageHealth.getVersion(), 'the same refusal again is no news').toBe(v + 1);
+    StorageHealth.setStoresDegraded(false);
+    expect(StorageHealth.storeOpenRefused()).toBe(false);
+  });
+});
+
 describe('setStoresDegraded (E5)', () => {
   const healthyApi = {
     estimate: () => Promise.resolve({ quota: 1e9, usage: 1e6 }),

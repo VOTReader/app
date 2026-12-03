@@ -872,11 +872,12 @@ describe('v3 export manifest limit', () => {
      the backup goes out. The toast must caption it honestly rather than say a
      flat "Backup saved." The reader arrives here from StorageHealthBanner's
      "Export your data now", so an abort would have left them with nothing. */
-  const exportWith = async (built) => {
+  const exportWith = async (built, extra = {}) => {
     const build = vi.fn(async () => built);
     const toast = vi.fn();
     teardownSettingsGlobals();
     setupSettingsGlobals({
+      ...extra,
       buildV3Manifest: build,
       showToast: toast,
       PlatformBridge: {
@@ -913,6 +914,21 @@ describe('v3 export manifest limit', () => {
     await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
       text: expect.stringMatching(/2 recent changes may be missing/),
     })));
+  });
+
+  it('lw-engine-17: with the saved library not open, Back up now says why there is nothing to back up, not "try again"', async () => {
+    {
+      const sh = {
+        subscribe: () => () => {}, getSnapshot: () => ({ tier: 'ok' }), onWriteFailure: () => () => {},
+        ensurePersistence: () => Promise.resolve(false), getPlatform: () => ({ name: 'web', persisted: false, privateMode: false }),
+        getReport: () => ({ storesDegraded: true }), storeOpenRefused: () => true,
+      };
+      const toast = await exportWith({ ok: false, reason: 'read-failure', problems: ['vot-annotations', 'vot-notes'] }, { StorageHealth: sh });
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
+        text: expect.stringMatching(/saved library has not opened yet, so it cannot be backed up.*Free some space and keep the app open/),
+      })));
+      expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/vot-annotations|try again/i) }));
+    }
   });
 
   it('stays a plain "Backup saved." when nothing is behind', async () => {

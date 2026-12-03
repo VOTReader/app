@@ -417,6 +417,17 @@ export function createBackupFlow(ctx) {
       // newest change still exports and comes back on built.problems below;
       // refusing there would strand the reader in the one state the app tells
       // them to export. (No media-limit case: v3 streams, so no size cap.)
+      // lw-engine-17: the saved library never opened (a full phone): retrying the tap cannot help, and the store
+      // names mean nothing to a reader. Say why, and what does help.
+      const sh = /** @type {any} */ (globalThis).StorageHealth;
+      const rep = sh && typeof sh.getReport === 'function' ? sh.getReport() : null;
+      if (built.reason === 'read-failure' && rep && rep.storesDegraded) {
+        const refused = typeof sh.storeOpenRefused === 'function' && sh.storeOpenRefused();
+        _showToast('Your saved library has not opened yet, so it cannot be backed up. ' + (refused
+          ? deviceCopy('Free some space and keep the app open: it opens by itself, then Back up now works.')
+          : 'Back up now works once it has loaded.'));
+        return null;
+      }
       _showToast('Export aborted — could not read: ' + built.problems.join(', ') + '. Nothing was saved. Please try again; if this repeats, your device storage may be failing.');
       return null;
     }
