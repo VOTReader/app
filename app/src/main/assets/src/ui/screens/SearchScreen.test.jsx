@@ -1791,6 +1791,26 @@ describe('SearchScreen (search200 UX, track B)', () => {
     }
   });
 
+  /* lw-check-5 (2026-12-03): Back to "faith" landed 80 px further down on each return (475, 555, 635, 715). The
+     results summary waited a frame for the index's ready flag, so scroll-restore put the place back against a list
+     80 px short, and the browser's scroll anchoring moved the place down when the summary came in above it. A search
+     resumed on a ready index draws its whole list, summary and all, in its first frame. */
+  it('lw-check-5: a resumed search draws its results summary in the first frame', async () => {
+    searchReturns({ results: letters('g', 3) });
+    const props = baseProps();
+    const r = await typeIn(props, 'faith');
+    expect(document.querySelector('.srch-results-summary')).not.toBeNull();
+    r.unmount();
+    /** @type {boolean[]} */
+    const firstFrame = [];
+    const Frame = ({ children }) => {
+      React.useLayoutEffect(() => { firstFrame.push(!!document.querySelector('.srch-results-summary')); }, []);
+      return children;
+    };
+    render(<Frame><SearchScreen {...props} query="faith" /></Frame>);
+    expect(firstFrame).toEqual([true]);
+  });
+
   /* B2: a saved corpus tab stayed on while the empty screen said "Search everything". */
   it('B2: the empty screen names the tab in use and offers all of it in one tap', () => {
     const onSettingsChange = vi.fn();

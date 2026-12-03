@@ -112,6 +112,12 @@ function pickEngine() {
   return window.VotSearchMini;
 }
 
+/* The index is built and is for this edition (an index for another edition, or from fewer texts than are loaded
+   now, is built again). */
+function engineReady(/** @type {any} */ E, /** @type {string} */ translation) {
+  return !!E && E.getState().ready && (typeof E.isCurrent !== 'function' || E.isCurrent({ translation }));
+}
+
 /* The parses that answer with a card of their own (directEntries). */
 const NAV_KINDS = ['ref-bible', 'named-passage', 'ref-book', 'ref-letter'];
 /* The ones that are a reference under any tab (search200 B2 review): a chapter, a named passage, a letter. A bare
@@ -203,7 +209,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const [allWordsFor, setAllWordsFor] = React.useState(resumed ? resumed.allWordsFor : '');
   // "Search instead for shephard" (search W6, P10): the reader turned the engine's correction down, for this query only.
   const [asTypedFor, setAsTypedFor] = React.useState(resumed ? resumed.asTypedFor || '' : '');
-  const [buildInfo, setBuildInfo] = React.useState(/** @type {{ ready: boolean, building: boolean, progress: any, error?: string }} */ ({ ready: false, building: false, progress: null }));
+  /* BACK TO A SEARCH KEEPS ITS PLACE (lw-check-5, 2026-12-03). On an index already ready the screen is ready from its
+     first frame. It waited a frame for the effect below, so the results summary came in above a list scroll-restore
+     had already placed, and the browser's scroll anchoring moved the reader 80 px down on every Back. */
+  const [buildInfo, setBuildInfo] = React.useState(/** @type {() => { ready: boolean, building: boolean, progress: any, error?: string }} */ (() => ({ ready: engineReady(pickEngine(), settings.translation || 'nkjv'), building: false, progress: null })));
   const [showSuggest, setShowSuggest] = React.useState(false);
   const [suggestions, setSuggestions] = React.useState([]);
   const [recents, setRecents] = React.useState([]);
@@ -229,8 +238,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       setBuildInfo({ ready: false, building: false, progress: null, error: "Search couldn't start. Try closing and reopening the app — your data is safe." });
       return undefined;
     }
-    // Ready is not enough: an index for another edition, or from fewer texts than are loaded now, is built again.
-    if (E.getState().ready && (typeof E.isCurrent !== 'function' || E.isCurrent({ translation }))) {setBuildInfo({ ready: true, building: false, progress: null });return undefined;}
+    if (engineReady(E, translation)) {setBuildInfo((b) => (b.ready && !b.building && !b.progress && !b.error ? b : { ready: true, building: false, progress: null }));return undefined;}
     // A cold build runs ~10s; backing out of Search mid-build must not keep
     // reporting progress into an unmounted screen. The build itself continues
     // (the engine caches it for the next open) — only the setState stops.
