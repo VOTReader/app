@@ -62,7 +62,7 @@ import { usePageMenu } from '../../utils/page-menu.js';
 import { markStopWords } from '../screens/search-model.js';
 import { UiIcon } from './UiIcon.jsx';
 import { canHighlight } from '../../utils/css-highlight.js';
-import { focusPlace, pageHeading } from '../../utils/focus-return.js';
+import { focusPlace, pageHeading, focusHeading } from '../../utils/focus-return.js';
 
 const HL_ALL = 'vot-find';
 const HL_CURRENT = 'vot-find-current';
@@ -470,7 +470,7 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
     setTimeout(() => {
       const now = document.activeElement;
       if (now && now !== document.body) return;
-      if (!(block && focusPlace(block))) { const h = pageHeading(); if (h) focusPlace(h); }
+      if (!(block && focusPlace(block))) focusHeading(pageHeading());
     }, 0);
   };
   const closeAsk = () => { landFocus(); setAsking(false); setQ(''); setTyped(null); setClosed(true); };

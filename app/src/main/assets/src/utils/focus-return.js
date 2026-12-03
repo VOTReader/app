@@ -58,6 +58,15 @@ export function pageHeading(doc = document) {
   return null;
 }
 
+/** Focus the page's heading without scrolling; it takes tabindex -1 for good (as route focus gives it), so no
+ *  watcher is left behind (focusPlace's is for verses React renames). @param {HTMLElement | null} h @returns {boolean} */
+export function focusHeading(h) {
+  if (!h || !h.isConnected) return false;
+  if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+  try { h.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
+  return document.activeElement === h;
+}
+
 /** Focus a place that may not be a control (a verse): it takes tabindex -1 for as long as it holds focus,
  *  so it is never a Tab stop, and the page does not scroll. React reuses a chapter's verse spans for the next
  *  chapter (Genesis 1's v-3 became Genesis 2's v-4 and kept focus across Next chapter): once the element is

@@ -44,7 +44,7 @@
    hides controls should disable them instead.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { takeFocusReturn, focusPlace, pageHeading } from '../utils/focus-return.js';
+import { takeFocusReturn, focusPlace, pageHeading, focusHeading } from '../utils/focus-return.js';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -156,8 +156,7 @@ export function useFocusTrap(active, opts) {
         focusPlace(offered);
       } else if (!document.activeElement || document.activeElement === document.body || root.contains(document.activeElement)) {
         // Opened from nowhere (the first-run tour, a sheet the app raised): the page's heading (lw-check-7).
-        const h = pageHeading();
-        if (h) focusPlace(h);
+        focusHeading(pageHeading());
       }
     };
   }, [active, modal]);

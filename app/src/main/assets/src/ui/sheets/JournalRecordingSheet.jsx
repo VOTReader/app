@@ -1088,7 +1088,8 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         {/* Keyed by stage (paused is the recording stage): React reused the take's Pause button as Review's
             Save, so focus sat on Save with nothing said. Each stage draws its own controls. */}
         <React.Fragment key={stage === 'paused' ? 'recording' : stage}>{renderContent()}</React.Fragment>
-        <div className="sr-only" role="status">{stage === 'preview' ? stopSaid : ''}</div>
+        {/* Mounted from the take's start, so it is in place before its words arrive; the asking stages have their own status. */}
+        {(stage === 'recording' || stage === 'paused' || stage === 'preview') && <div className="sr-only" role="status">{stage === 'preview' ? stopSaid : ''}</div>}
       </div>
     </div>
   );
