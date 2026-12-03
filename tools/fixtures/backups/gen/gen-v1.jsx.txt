@@ -1,0 +1,74 @@
+// @ts-nocheck
+/* lw-data-11 generator, v1 era (bea5877d6, 2026-05-27: every store in localStorage).
+   Seeds a library through THIS commit's own writers, renders THIS commit's SettingsScreen,
+   taps Export, and keeps the exact bytes its web save path handed to the browser. */
+import { Blob as NodeBlob } from 'node:buffer';
+globalThis.Blob = NodeBlob;
+import 'fake-indexeddb/auto';
+import { it, expect } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import { writeFileSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { AnnotationStore } from '../stores/annotation-store.js';
+import { NoteStore } from '../stores/note-store.js';
+import { BookmarkStore } from '../stores/bookmark-store.js';
+import { LinkStore } from '../stores/link-store.js';
+import { NotebookStore } from '../stores/notebook-store.js';
+import { JournalStore, JournalNotebookStore } from '../stores/journal-store.js';
+import { JournalStatsStore } from '../stores/journal-stats-store.js';
+import { RecentNavStore } from '../stores/recent-nav-store.js';
+import { JournalMediaStore } from '../stores/journal-media-store.js';
+import { useHistory } from '../hooks/use-history.js';
+import { usePersistedState } from '../hooks/use-persisted-state.js';
+
+const OUT = process.env.BK11_OUT;
+const W = ['Thank You, Lord 🙏🏽 for the morning', 'שָׁלוֹם and 平安', '👨‍👩‍👧‍👦 the family, </script> and all'];
+
+it('v1 writer: seed, Export, keep the file', async () => {
+  // the reader's library, through the app's own writers
+  AnnotationStore.add('bible:psalms:23:1', { id: 'a1', groupId: 'a1', kind: 'highlight', color: 'yellow', start: 0, end: 13, text: 'The LORD is m' });
+  AnnotationStore.add('bible:psalms:23:4', { id: 'a2', groupId: 'g2', kind: 'note', color: 'green', start: 4, end: 20, text: 'though I walk' });
+  AnnotationStore.add('bible:john:3:16', { id: 'a3', groupId: 'a3', kind: 'underline', color: 'blue', start: 0, end: 3, text: 'For' });
+  NoteStore.set('g2', { body: W[0], keys: ['bible:psalms:23:4'], fullText: 'though I walk' });
+  const nb = NotebookStore.add('Comfort');
+  NoteStore.toggleNotebook('g2', nb.id);
+  BookmarkStore.add({ id: 'bk1', hlKey: 'bible:psalms:23:1:0-13', label: 'Psalm 23:1' });
+  BookmarkStore.add({ id: 'bk2', hlKey: 'letter:the-wide-path:2', label: 'The Wide Path' });
+  LinkStore.add({ id: 'l1', source: { type: 'bible', key: 'bible:john:3:16', label: 'John 3:16' }, target: { type: 'letter', key: 'letter:the-wide-path:2', label: 'The Wide Path' }, created: Date.now() });
+  const e1 = JournalStore.add({ title: 'Psalm 23 ☀', blocks: [{ type: 'p', text: W[1] }] });
+  const e2 = JournalStore.add({ title: 'Evening', blocks: [{ type: 'p', text: W[2] }] });
+  JournalStore.setPinned(e1.id, true);
+  const jnb = JournalNotebookStore.add('Mornings 🌅');
+  JournalStore.toggleNotebook(e2.id, jnb.id);
+  JournalStatsStore.recordNewEntry(e1.created);
+  JournalStatsStore.recordNewEntry(e2.created);
+  RecentNavStore.add({ kind: 'chapter', bookId: 'psalms', chapter: 23, title: 'Psalm 23' });
+  // a photo in the journal's media store (v1 has no field for it: kept to show it never rode along)
+  await JournalMediaStore.put({ id: 'm_img', type: 'image', blob: new NodeBlob([new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3])], { type: 'image/jpeg' }), mime: 'image/jpeg', width: 4, height: 2, created: Date.now() });
+  const h = renderHook(() => useHistory(true));
+  act(() => { h.result.current.addToHistory({ type: 'chapter', bookId: 'psalms', chapterNum: 23 }); });
+  act(() => { h.result.current.addToHistory({ type: 'letter', letterId: 'the-wide-path', letterTitle: 'The Wide Path' }); });
+  renderHook(() => usePersistedState({ tabs: [{ id: 't1', screen: 'home' }], activeTabIdx: 0, theme: 'dark', lastReadChapters: { psalms: 23 }, lastReadLetterMap: {},
+    activeReadKey: null, settings: { fontStyle: 'classic', fontScale: '1.2' }, readItems: { 'v1:psalms:23': 1 } }));
+  localStorage.setItem('vot-welcomed', '1');   // WelcomeScreen's own one-line write at this commit
+
+  // Export: THIS commit's own closure text (SettingsScreen.jsx _collectVotKeys + exportPersonalData,
+  // sliced verbatim; the screen itself needs ~25 bundle globals jsdom lacks), run against its own
+  // web save path (PlatformBridge.saveToDownloads: Blob + object URL), the bytes kept at createObjectURL.
+  const saved = [];
+  URL.createObjectURL = (b) => { saved.push(b); return 'blob:bk11'; };
+  URL.revokeObjectURL = () => {};
+  const src = readFileSync(process.cwd() + '/app/src/main/assets/src/ui/screens/SettingsScreen.jsx', 'utf8');
+  const body = src.slice(src.indexOf('  const _collectVotKeys = () => {'), src.indexOf('  const importPersonalData = () => {'));
+  expect(body).toContain('exportVersion: 1');
+  const { PlatformBridge } = await import('../utils/platform-bridge.js');
+  const run = new Function('PlatformBridge', 'diagnosticLog', 'alert', body + ' return exportPersonalData;');
+  const alerts = [];
+  run(PlatformBridge, [], (m) => alerts.push(m))();
+  expect(alerts).toEqual(['Backup saved to your Downloads folder.']);
+  expect(saved.length).toBe(1);
+  const text = await saved[0].text();
+  writeFileSync(OUT, text);
+  const p = JSON.parse(text);
+  console.log('BK11 v1 keys:', Object.keys(p.data).join(','));
+});

@@ -1,0 +1,21 @@
+{
+  "app": "VOTReader",
+  "exportVersion": 1,
+  "exportDate": "2026-12-03T00:06:03.808Z",
+  "diagnosticLog": [],
+  "data": {
+    "vot-ann-migrated": "1",
+    "vot-annotations": "{\"bible:psalms:23:1\":[{\"id\":\"a1\",\"groupId\":\"a1\",\"kind\":\"highlight\",\"color\":\"yellow\",\"start\":0,\"end\":13,\"text\":\"The LORD is m\",\"created\":1796256363794,\"updated\":1796256363794}],\"bible:psalms:23:4\":[{\"id\":\"a2\",\"groupId\":\"g2\",\"kind\":\"note\",\"color\":\"green\",\"start\":4,\"end\":20,\"text\":\"though I walk\",\"created\":1796256363794,\"updated\":1796256363794}],\"bible:john:3:16\":[{\"id\":\"a3\",\"groupId\":\"a3\",\"kind\":\"underline\",\"color\":\"blue\",\"start\":0,\"end\":3,\"text\":\"For\",\"created\":1796256363794,\"updated\":1796256363794}]}",
+    "vot-notes": "{\"g2\":{\"groupId\":\"g2\",\"notebookIds\":[\"nb_1796256363794_7iml\"],\"body\":\"Thank You, Lord 🙏🏽 for the morning\",\"color\":\"yellow\",\"fullText\":\"though I walk\",\"keys\":[\"bible:psalms:23:4\"],\"created\":1796256363794,\"updated\":1796256363794}}",
+    "vot-notebooks": "{\"list\":[{\"id\":\"nb_1796256363794_7iml\",\"name\":\"Comfort\",\"sortIndex\":0,\"created\":1796256363794,\"updated\":1796256363794}]}",
+    "vot-bookmarks": "[{\"id\":\"bk1\",\"hlKey\":\"bible:psalms:23:1:0-13\",\"label\":\"Psalm 23:1\",\"created\":1796256363794,\"updated\":1796256363794},{\"id\":\"bk2\",\"hlKey\":\"letter:the-wide-path:2\",\"label\":\"The Wide Path\",\"created\":1796256363794,\"updated\":1796256363794}]",
+    "vot-links": "[{\"id\":\"l1\",\"source\":{\"type\":\"bible\",\"key\":\"bible:john:3:16\",\"label\":\"John 3:16\"},\"target\":{\"type\":\"letter\",\"key\":\"letter:the-wide-path:2\",\"label\":\"The Wide Path\"},\"created\":1796256363794}]",
+    "vot-journal": "{\"list\":[{\"id\":\"j_1796256363794_tx9l\",\"title\":\"Psalm 23 ☀\",\"blocks\":[{\"type\":\"p\",\"text\":\"שָׁלוֹם and 平安\"}],\"mood\":null,\"tags\":[],\"notebookIds\":[],\"pinned\":true,\"created\":1796256363794,\"updated\":1796256363794},{\"id\":\"j_1796256363794_lalo\",\"title\":\"Evening\",\"blocks\":[{\"type\":\"p\",\"text\":\"👨‍👩‍👧‍👦 the family, </script> and all\"}],\"mood\":null,\"tags\":[],\"notebookIds\":[\"jnb_1796256363794_kcpp\"],\"pinned\":false,\"created\":1796256363794,\"updated\":1796256363794}]}",
+    "vot-journal-notebooks": "{\"list\":[{\"id\":\"jnb_1796256363794_kcpp\",\"name\":\"Mornings 🌅\",\"sortIndex\":0,\"created\":1796256363794,\"updated\":1796256363794}]}",
+    "vot-journal-stats": "{\"totalEntries\":2,\"currentStreak\":1,\"longestStreak\":1,\"lastEntryDate\":\"2026-12-02\",\"milestonesUnlocked\":[\"first\"]}",
+    "vot-recent-nav": "[{\"kind\":\"chapter\",\"bookId\":\"psalms\",\"chapter\":23,\"title\":\"Psalm 23\",\"ts\":1796256363794}]",
+    "vot-history": "[{\"type\":\"letter\",\"letterId\":\"the-wide-path\",\"letterTitle\":\"The Wide Path\",\"key\":\"lt:the-wide-path\",\"ts\":1796256363801},{\"type\":\"chapter\",\"bookId\":\"psalms\",\"chapterNum\":23,\"key\":\"ch:psalms:23\",\"ts\":1796256363801}]",
+    "vot-state": "{\"tabs\":[{\"id\":\"t1\",\"screen\":\"home\"}],\"activeTabIdx\":0,\"theme\":\"dark\",\"lastReadChapters\":{\"psalms\":23},\"lastReadLetterMap\":{},\"activeReadKey\":null,\"settings\":{\"fontStyle\":\"classic\",\"fontScale\":\"1.2\"},\"readItems\":{\"v1:psalms:23\":1}}",
+    "vot-welcomed": "1"
+  }
+}

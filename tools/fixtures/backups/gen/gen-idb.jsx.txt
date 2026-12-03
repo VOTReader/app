@@ -1,0 +1,154 @@
+// @ts-nocheck
+/* lw-data-11 generator for the IndexedDB eras (v2 JSON, v3 .votbak). Copied into a scratch copy of an
+   OLD commit's app (bk11/mk.sh), it seeds a library through THAT commit's own store writers and runs
+   THAT commit's own Export:
+     - BK11_MODE=screen: the export closure of SettingsScreen.jsx, sliced verbatim from the commit's
+       source (_TOAST_ID .. importPersonalData; the screen needs bundle globals jsdom lacks) and run
+       with the commit's modules as its globals;
+     - BK11_MODE=flow: backup-flow.js createBackupFlow(ctx).exportPersonalData (once the flows moved there).
+   The commit's own web save path runs (PlatformBridge: showSaveFilePicker stream, else Blob download);
+   the bytes are kept where the browser would have taken them. */
+import { Blob as NodeBlob } from 'node:buffer';
+globalThis.Blob = NodeBlob;
+import 'fake-indexeddb/auto';
+import { it, expect } from 'vitest';
+import { writeFileSync, readFileSync } from 'node:fs';
+
+const OUT = process.env.BK11_OUT;
+const MODE = process.env.BK11_MODE || 'screen';
+const W = ['Thank You, Lord 🙏🏽 for the morning — "the Way"', 'שָׁלוֹם and سلام; 平安 too', '👨‍👩‍👧‍👦 the family, a back\\slash, </script> and all'];
+
+const storeMods = import.meta.glob(['../stores/*.js', '!../stores/*.test.js', '!../stores/*.fixture.*'], { eager: true });
+const utilMods = import.meta.glob(['../utils/*.js', '!../utils/*.test.js', '!../utils/*.fixture.js', '!../utils/zz-*'], { eager: true });
+const G = {};
+for (const m of [...Object.values(utilMods), ...Object.values(storeMods)]) for (const [k, v] of Object.entries(m)) if (!(k in G)) G[k] = v;
+const log = [];
+const tryDo = (label, fn) => { try { const r = fn(); log.push('ok ' + label); return r; } catch (e) { log.push('MISS ' + label + ': ' + e.message); return undefined; } };
+const has = (s, m) => G[s] && typeof G[s][m] === 'function';
+
+async function seed() {
+  if (G.hydrateAllStores) await G.hydrateAllStores();
+  const T = Date.now();
+  const A = G.AnnotationStore, N = G.NoteStore, J = G.JournalStore;
+  tryDo('ann a1', () => A.add('bible:psalms:23:1', { id: 'a1', groupId: 'a1', kind: 'highlight', color: 'yellow', start: 0, end: 13, text: 'The LORD is m' }));
+  tryDo('ann a2', () => A.add('bible:psalms:23:4', { id: 'a2', groupId: 'g2', kind: 'note', color: 'green', start: 4, end: 20, text: 'though I walk' }));
+  tryDo('ann a3', () => A.add('bible:john:3:16', { id: 'a3', groupId: 'a3', kind: 'underline', color: 'blue', start: 0, end: 3, text: 'For' }));
+  tryDo('note', () => N.set('g2', { body: W[0], keys: ['bible:psalms:23:4'], fullText: 'though I walk' }));
+  const nb = tryDo('notebook', () => G.NotebookStore.add('Comfort'));
+  if (nb) tryDo('note->nb', () => N.toggleNotebook('g2', nb.id));
+  tryDo('bookmark 1', () => G.BookmarkStore.add({ id: 'bk1', hlKey: 'bible:psalms:23:1:0-13', label: 'Psalm 23:1' }));
+  tryDo('bookmark 2', () => G.BookmarkStore.add({ id: 'bk2', hlKey: 'letter:the-wide-path:2', label: 'The Wide Path' }));
+  if (has('BookmarkStore', 'update')) tryDo('bookmark thought', () => G.BookmarkStore.update('bk1', { thought: W[1] }));
+  tryDo('link', () => G.LinkStore.add({ id: 'l1', source: { type: 'bible', key: 'bible:john:3:16', label: 'John 3:16' }, target: { type: 'letter', key: 'letter:the-wide-path:2', label: 'The Wide Path' }, created: T }));
+  // the journal: an entry with a photo and a voice note, the way the composer saves them (media first, then the blocks)
+  const img = new NodeBlob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 250, 0, 7])], { type: 'image/jpeg' });
+  const aud = new NodeBlob([new Uint8Array(4000).map((_, i) => i % 251)], { type: 'audio/webm' });
+  await G.JournalMediaStore.put({ id: 'm_img', type: 'image', blob: img, mime: 'image/jpeg', size: img.size, width: 4, height: 2, created: T });
+  await G.JournalMediaStore.put({ id: 'm_aud', type: 'audio', blob: aud, mime: 'audio/webm', size: aud.size, duration: 3, created: T });
+  const e1 = tryDo('journal 1', () => J.add({ title: 'Psalm 23 ☀', blocks: [{ type: 'p', text: W[1] },
+    { type: 'image', mediaId: 'm_img', caption: 'The garden 🌸' }, { type: 'audio', mediaId: 'm_aud', duration: 3, caption: '', samples: [0.1, 0.5, 0.2] }] }));
+  const e2 = tryDo('journal 2', () => J.add({ title: 'Evening', blocks: [{ type: 'p', text: W[2] }] }));
+  if (e1) tryDo('pin', () => J.setPinned(e1.id, true));
+  const jnb = tryDo('journal notebook', () => G.JournalNotebookStore.add('Mornings 🌅'));
+  if (e2 && jnb) tryDo('journal->nb', () => J.toggleNotebook(e2.id, jnb.id));
+  if (e1) tryDo('journal stats', () => { G.JournalStatsStore.recordNewEntry(e1.created); G.JournalStatsStore.recordNewEntry(e2.created); });
+  if (e1 && has('JournalIndexStore', 'rebuildForEntry')) tryDo('journal index', () => G.JournalIndexStore.rebuildForEntry(e1.id, ['chapter:psalms:23']));
+  tryDo('recent nav', () => G.RecentNavStore.add({ kind: 'chapter', bookId: 'psalms', chapter: 23, title: 'Psalm 23' }));
+  tryDo('history 1', () => G.HistoryStore.add({ type: 'chapter', bookId: 'psalms', chapterNum: 23 }));
+  tryDo('history 2', () => G.HistoryStore.add({ type: 'letter', letterId: 'the-wide-path', letterTitle: 'The Wide Path' }));
+  tryDo('prophecy card', () => G.ProphecyCardsStore.setOne('matthew-1:0:prophecy', true));
+  if (G.GardenPosStore) tryDo('garden pos', () => G.GardenPosStore.set(12));
+  tryDo('home order', () => G.HomeOrderStore.set(['library', 'volumes', 'scriptures']));
+  if (G.LibraryOrderStore) tryDo('library order', () => G.LibraryOrderStore.set(['journal', 'notes']));
+  if (G.NoteDefaultStore) tryDo('note default', () => G.NoteDefaultStore.set('squiggle', 'blue'));
+  tryDo('state', () => G.StateStore.set({ theme: 'dark', settings: { fontStyle: 'classic', fontScale: '1.2' }, tabs: [{ id: 't1', screen: 'bible' }], activeTabIdx: 0,
+    readItems: { 'v1:psalms:23': 1, 'volume-two:the-wide-path': 1 }, lastReadChapters: { psalms: 23 }, lastReadLetterMap: {}, activeReadKey: 'v1' }));
+  if (G.ReadingPlanStore) {
+    if (has('ReadingPlanStore', 'put')) tryDo('plan run', () => G.ReadingPlanStore.put({ id: 'run_w', plan: 'psalms', start: '2026-11-01', status: 'running', segs: [], weekdays: [true, true, true, true, true, true, true],
+      tracks: [{ items: [{ k: 'v1:psalms:23' }, { k: 'v1:psalms:24' }] }], ticks: {}, created: T, updated: T }));
+    else if (has('ReadingPlanStore', 'add')) tryDo('plan add', () => G.ReadingPlanStore.add({ planId: 'psalms', name: 'Psalms', startDate: '2026-06-01' }));
+    if (has('ReadingPlanStore', 'noteRead')) tryDo('plan read', () => G.ReadingPlanStore.noteRead('v1:psalms', 23));
+  }
+  if (G.ReadingStreakStore) tryDo('streak', () => G.ReadingStreakStore.recordReadingDay());
+  if (G.ReadingStatsStore) {
+    tryDo('stats completion', () => G.ReadingStatsStore.recordCompletion({ key: 'v1:psalms:23', words: 118, activeMs: 40000 }));
+    if (has('ReadingStatsStore', 'recordProgress')) tryDo('stats progress', () => G.ReadingStatsStore.recordProgress('v1:psalms:119', 22, [0, 1, 2], new Array(22).fill(40)));
+  }
+  if (G.AudioPositionsStore) tryDo('audio pos', () => G.AudioPositionsStore.setPosition({ url: 'https://github.com/x/releases/download/a/vol2_the-wide-path.mp3' }, 75, 600));
+  if (G.AudioLibraryStore) { tryDo('audio rate', () => G.AudioLibraryStore.setPlaybackRate(1.5)); tryDo('audio play', () => G.AudioLibraryStore.countPlay()); }
+  for (const f of ['WelcomedFlagStore', 'TourDoneFlagStore', 'AnnHintDismissedFlagStore']) if (G[f]) tryDo(f, () => G[f].set());
+  // every write on disk before the export reads it
+  for (const v of Object.values(G)) if (v && typeof v.whenSaved === 'function') { try { await v.whenSaved(); } catch (_e) { /* a store with nothing queued */ } }
+}
+
+function captureSaves() {
+  const chunks = [];
+  const state = { closed: false, blobs: [] };
+  window.showSaveFilePicker = async (opts) => ({ name: (opts && opts.suggestedName) || 'x', createWritable: async () => ({
+    write: async (c) => { chunks.push(c instanceof Uint8Array ? c.slice() : new Uint8Array(await new NodeBlob([c]).arrayBuffer())); },
+    close: async () => { state.closed = true; }, abort: async () => {} }) });
+  URL.createObjectURL = (b) => { state.blobs.push(b); return 'blob:bk11'; };
+  URL.revokeObjectURL = () => {};
+  window.HTMLAnchorElement.prototype.click = function () {};
+  return { chunks, state };
+}
+
+function sliceScreenExport() {
+  const src = readFileSync(process.cwd() + '/app/src/main/assets/src/ui/screens/SettingsScreen.jsx', 'utf8');
+  const a = src.indexOf('  const _TOAST_ID');
+  const b = src.indexOf('  const importPersonalData = ');
+  expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
+  return src.slice(a, b);
+}
+
+it('IDB-era writer: seed, Export, keep the file', async () => {
+  await seed();
+  const cap = captureSaves();
+  const toasts = [];
+  const stubs = {
+    settings: {}, onSetting: () => {}, onToggle: () => {}, onBack: () => {}, readItems: {}, theme: 'dark',
+    showToast: (o) => { toasts.push(typeof o === 'string' ? o : o && o.message); return 'id'; }, hideToast: () => {}, diagnosticLog: [],
+    React: { useState: (v) => [typeof v === 'function' ? v() : v, () => {}], useRef: (v) => ({ current: v }), useEffect: () => {}, useCallback: (f) => f, useMemo: (f) => f() },
+  };
+  let exportFn;
+  if (MODE === 'snapshot') {
+    // DataSafety.run, THIS commit's healthy pass: the snapshot it hands the sink (OPFS on the web,
+    // SnapshotStore.kt on the phone: the same string) and the weekly copy it hands Downloads (DownloadsCopy.kt).
+    for (const [k, v] of Object.entries(G)) if (!(k in globalThis)) globalThis[k] = v;
+    const snaps = [], weekly = [];
+    const sink = { save: async (j) => { snaps.push(j); return true; }, list: async () => [], read: async () => '', clear: async () => true };
+    const wb = { weeklyCopySave: (j) => { weekly.push(j); return true; }, weeklyCopyStatus: () => JSON.stringify({ supported: true, count: 0, newestAt: 0 }), weeklyCopyClear: () => true };
+    const r1 = await G.DataSafety.run({ sink, weeklyBridge: wb });
+    if (!snaps.length && G.DataSafety.acceptCurrent) await G.DataSafety.acceptCurrent({ sink, weeklyBridge: wb });
+    writeFileSync(OUT + '.log', [...log, 'run: ' + JSON.stringify(r1), 'snaps ' + snaps.length + ', weekly ' + weekly.length].join(String.fromCharCode(10)));
+    expect(snaps.length).toBeGreaterThan(0);
+    writeFileSync(OUT, snaps[snaps.length - 1]);
+    if (weekly.length) writeFileSync(OUT.replace('snapshot', 'weekly'), weekly[weekly.length - 1]);
+    return;
+  }
+  if (MODE === 'flow') {
+    // the bundle's global scope: backup-flow.js of this era calls its siblings by bare name
+    for (const [k, v] of Object.entries(G)) if (!(k in globalThis)) globalThis[k] = v;
+    globalThis.showToast = stubs.showToast; globalThis.hideToast = () => {};
+    const flow = G.createBackupFlow({ busyRef: { current: false }, reloadPendingRef: { current: false }, reloadTimerRef: { current: 0 },
+      setBusy: () => {}, setVerifyReport: () => {}, confirmImport: async () => true, diagnosticLog: [] });
+    exportFn = flow.exportPersonalData;
+  } else {
+    const body = sliceScreenExport();
+    const scope = new Proxy({}, {
+      has: (_t, k) => typeof k === 'string' && !(k in globalThis && !(k in stubs) && !(k in G) && k !== 'window'),
+      get: (_t, k) => (k in stubs ? stubs[k] : (k in G ? G[k] : globalThis[k])),
+    });
+    exportFn = new Function('scope', 'with (scope) {\n' + body + '\n return exportPersonalData; }')(scope);
+  }
+  const ret = await exportFn();
+  for (let i = 0; i < 50 && !cap.state.closed && !cap.state.blobs.length; i++) await new Promise((r) => setTimeout(r, 20));
+  let bytes;
+  if (cap.chunks.length) bytes = Buffer.concat(cap.chunks.map((c) => Buffer.from(c)));
+  else if (cap.state.blobs.length) bytes = Buffer.from(await cap.state.blobs[0].arrayBuffer());
+  console.log('BK11 seed:', log.filter((l) => l.startsWith('MISS')).join(' | ') || 'all ok', '| toasts:', toasts.filter(Boolean).join(' / '), '| ret', ret);
+  expect(bytes && bytes.length).toBeGreaterThan(100);
+  writeFileSync(OUT, bytes);
+  writeFileSync(OUT + '.log', [...log, 'toasts: ' + toasts.filter(Boolean).join(' / ')].join(String.fromCharCode(10)));
+  console.log('BK11 wrote', OUT, bytes.length, 'bytes');
+}, 60000);

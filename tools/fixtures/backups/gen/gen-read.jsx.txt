@@ -1,0 +1,92 @@
+// @ts-nocheck
+/* lw-data-11 READER probe: today's backup (BK11_IN) opened by an OLD build (this scratch copy of it), through
+   that build's own Import (BK11_MODE=screen: SettingsScreen's import closure sliced verbatim; flow: backup-flow.js),
+   answered "Replace" on a fresh device. Writes BK11_OUT: per store, records in the file vs on the device after,
+   media in vs out, and every toast/confirm the reader saw. */
+import { Blob as NodeBlob, File as NodeFile } from 'node:buffer';
+globalThis.Blob = NodeBlob; globalThis.File = NodeFile;
+import 'fake-indexeddb/auto';
+import { it, expect, vi } from 'vitest';
+import { writeFileSync, readFileSync } from 'node:fs';
+
+const IN = process.env.BK11_IN, OUT = process.env.BK11_OUT, MODE = process.env.BK11_MODE || 'screen';
+const storeMods = import.meta.glob(['../stores/*.js', '!../stores/*.test.js', '!../stores/*.fixture.*'], { eager: true });
+const utilMods = import.meta.glob(['../utils/*.js', '!../utils/*.test.js', '!../utils/*.fixture.js', '!../utils/zz-*'], { eager: true });
+const G = {};
+for (const m of [...Object.values(utilMods), ...Object.values(storeMods)]) for (const [k, v] of Object.entries(m)) if (!(k in G)) G[k] = v;
+
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+function count(name, v) {
+  if (v === undefined || v === null) return 0;
+  if (name === 'vot-annotations') return Object.values(v).flat().length;
+  if (Array.isArray(v)) return v.length;
+  if (isMap(v) && Array.isArray(v.list)) return v.list.length;
+  if (isMap(v)) return Object.keys(v).length;
+  return v === false ? 0 : 1;
+}
+
+it('old build reads today\'s backup', async () => {
+  const bytes = readFileSync(IN);
+  const isJson = bytes[0] === 0x7b;
+  const manifest = isJson ? JSON.parse(bytes.toString('utf8')) : JSON.parse(bytes.subarray(16, 16 + Number(bytes.readBigUInt64BE(8))).toString('utf8'));
+  if (isJson && !Array.isArray(manifest.media)) manifest.media = Object.keys(manifest.media || {});
+  for (const [k, v] of Object.entries(G)) if (!(k in globalThis)) globalThis[k] = v;
+  if (G.hydrateAllStores) await G.hydrateAllStores();
+  const seen = [];
+  const warn0 = console.warn; console.warn = (...a) => { seen.push('warn: ' + a.map((x) => (x && x.stack ? x.stack.split(String.fromCharCode(10)).slice(0, 3).join(' / ') : String(x))).join(' ')); };
+  globalThis.showToast = (o) => { seen.push('toast: ' + ((o && (o.text || o.html)) || String(o))); return 'id'; };
+  globalThis.hideToast = () => {};
+  window.confirm = (m) => { seen.push('confirm: ' + m); return true; };
+  window.alert = (m) => { seen.push('alert: ' + m); };
+  const reload = vi.fn();
+  Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } });
+  G.PlatformBridge.pickImportFile = async () => new NodeFile([bytes], 'votreader-backup-2026-12-02.votbak');
+  globalThis.__flushPersistState = () => {}; globalThis.__freezePersistState = () => {};
+  let importFn;
+  if (MODE === 'flow') {
+    importFn = G.createBackupFlow({ busyRef: { current: false }, reloadPendingRef: { current: false }, reloadTimerRef: { current: 0 },
+      setBusy: () => {}, setVerifyReport: () => {}, confirmImport: async (m) => { seen.push('confirm: ' + m); return true; }, diagnosticLog: [] }).importPersonalData;
+  } else {
+    const src = readFileSync(process.cwd() + '/app/src/main/assets/src/ui/screens/SettingsScreen.jsx', 'utf8');
+    const from = src.indexOf('  const _TOAST_ID');
+    // through every helper the import reaches (some sit after it): up to the screen's JSX return
+    let to = src.indexOf(String.fromCharCode(10) + '  return (', from);
+    const body = src.slice(from, to);
+    const stubs = { settings: {}, onSetting: () => {}, onToggle: () => {}, diagnosticLog: [], showToast: globalThis.showToast, hideToast: () => {},
+      React: { useState: (v) => [typeof v === 'function' ? v() : v, () => {}], useRef: (v) => ({ current: v }), useEffect: () => {}, useCallback: (f) => f, useMemo: (f) => f() } };
+    const refs = {};
+    const scope = new Proxy({}, {
+      has: (_t, k) => typeof k === 'string' && !(k in globalThis && !(k in stubs) && !(k in G) && k !== 'window'),
+      get: (_t, k) => {
+        if (k in stubs) return stubs[k];
+        if (k in G) return G[k];
+        if (k in globalThis) return globalThis[k];
+        // the screen's own state: refs hold a value, setters take one; the confirm sheet answers "Replace"
+        if (typeof k === 'string' && /Ref$/.test(k)) return (refs[k] = refs[k] || { current: k === 'backupBusyRef' ? false : null });
+        if (k === 'setImportConfirm') return (x) => { if (!x) return; seen.push('confirm: ' + x.message); setTimeout(() => { const r = refs.importConfirmResolveRef; if (r && r.current) r.current(true); }, 0); };
+        if (typeof k === 'string' && /^set[A-Z]/.test(k)) return () => {};
+        return undefined;
+      },
+    });
+    importFn = new Function('scope', 'with (scope) {\n' + body + '\n return importPersonalData; }')(scope);
+  }
+  await importFn();
+  for (let i = 0; i < 400 && !reload.mock.calls.length; i++) await new Promise((r) => setTimeout(r, 25));
+  for (const v of Object.values(G)) if (v && typeof v.whenSaved === 'function') { try { await v.whenSaved(); } catch (_e) { /* */ } }
+  const rows = {};
+  for (const [name, v] of Object.entries(manifest.stores || {})) {
+    let onDisk;
+    try { onDisk = await G.IDBAdapter.get(name, 'v'); } catch (e) { onDisk = 'ERR ' + e.message; }
+    // whole = every top-level part of the file's value is on the device, deep-equal (a store may add its own defaults)
+    const sub = (a, b) => { if (!isMap(b)) return JSON.stringify(a) === JSON.stringify(b); if (!isMap(a)) return false; return Object.keys(b).every((k) => sub(a[k], b[k])); };
+    const lists = (x) => (Array.isArray(x) ? x : isMap(x) && Array.isArray(x.list) ? x.list : null);
+    let whole;
+    if (lists(v)) { const have = new Set((lists(onDisk) || []).map((r) => JSON.stringify(r && r.id ? r.id : r))); whole = lists(v).every((r) => have.has(JSON.stringify(r && r.id ? r.id : r))); }
+    else whole = sub(onDisk, v);
+    rows[name] = { file: count(name, v), device: typeof onDisk === 'string' && onDisk.startsWith('ERR') ? onDisk : count(name, onDisk), whole };
+  }
+  const ids = G.JournalMediaStore.allIds ? await G.JournalMediaStore.allIds() : [];
+  const res = { reloaded: reload.mock.calls.length > 0, mediaFile: (manifest.media || []).length, mediaDevice: ids.length, rows, seen };
+  writeFileSync(OUT, JSON.stringify(res, null, 1));
+  expect(true).toBe(true);
+}, 60000);
