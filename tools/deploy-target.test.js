@@ -2,7 +2,7 @@
    ci9 published only a commit that was still main's tip when its own CI finished, so a busy
    main starved the site: nothing went live for over an hour on 2026-09-25. */
 import { describe, it, expect } from 'vitest';
-import { pickTarget, dispatchTarget, findTarget, floorDecision } from './deploy-target.mjs';
+import { pickTarget, dispatchTarget, findTarget, floorDecision, heldNote } from './deploy-target.mjs';
 
 describe('pickTarget - the newest green commit on main', () => {
   it('publishes the tip when the tip is green', () => {
@@ -162,5 +162,64 @@ describe('dispatchTarget - the manual override', () => {
     expect(dispatchTarget('abc', 'abc')).toBe('abc');
     expect(dispatchTarget('branch-head', 'abc')).toBeNull();
     expect(dispatchTarget('abc', '')).toBeNull();
+  });
+});
+
+/* lw-engine-15: when main's newest commit does not go live, the deploy run says why in one plain line (its summary
+   and a warning on the run page), naming the red check, so nobody has to read three logs to learn the publish is
+   waiting on it. */
+describe("heldNote - one line when main's newest commit is not what goes live", () => {
+  const repo = 'o/r';
+  const TIP = 'b'.repeat(40);
+  const LIVE = 'a'.repeat(40);
+  const api = ({ run = null, jobs = [] }) => async (path) => {
+    if (path.endsWith('/git/ref/heads/main')) return { object: { sha: TIP } };
+    if (path.includes(`head_sha=${TIP}`)) return { workflow_runs: run ? [run] : [] };
+    if (path.includes('/runs/77/jobs')) return { jobs };
+    throw new Error(`unexpected ${path}`);
+  };
+  const red = { id: 77, status: 'completed', conclusion: 'failure', html_url: 'https://github.com/o/r/actions/runs/77', head_repository: { full_name: repo } };
+  const jobs = [
+    { name: 'gates (lint, data)', conclusion: 'success', steps: [{ name: 'Lint', conclusion: 'success' }] },
+    { name: 'browser (smoke render walk + end-to-end)', conclusion: 'failure', steps: [
+      { name: 'Checkout', conclusion: 'success' },
+      { name: 'Phone fit (fonts, highlight bar, touch targets)', conclusion: 'failure' },
+    ] },
+    // the roll-up job only repeats that another job failed: naming it would send a reader to the wrong log
+    { name: 'build + syntax-check', conclusion: 'failure', steps: [{ name: 'All six CI jobs passed', conclusion: 'failure' }] },
+  ];
+
+  it('a red tip: names the job and step that failed, what goes live instead, and the run', async () => {
+    const note = await heldNote({ repo, api: api({ run: red, jobs }), live: LIVE });
+    expect(note).toContain('bbbbbbb');
+    expect(note).toContain('CI is red');
+    expect(note).toContain('browser (smoke render walk + end-to-end): Phone fit (fonts, highlight bar, touch targets)');
+    expect(note).not.toContain('All six CI jobs passed');
+    expect(note).toContain('aaaaaaa');
+    expect(note).toContain('https://github.com/o/r/actions/runs/77');
+  });
+
+  it('the tip is what goes live: no line', async () => {
+    expect(await heldNote({ repo, api: api({ run: { ...red, conclusion: 'success' } }), live: TIP })).toBeNull();
+  });
+
+  it('a tip still in CI says so (the next window takes it once green)', async () => {
+    const note = await heldNote({ repo, api: api({ run: { ...red, status: 'in_progress', conclusion: null } }), live: LIVE });
+    expect(note).toContain('still running');
+  });
+
+  it('a tip with no CI run says so', async () => {
+    expect(await heldNote({ repo, api: api({}), live: LIVE })).toContain('no CI run');
+  });
+
+  it('a red run whose jobs cannot be read still gives the line and the run', async () => {
+    const broken = async (path) => { if (path.includes('/jobs')) throw new Error('GET jobs: 502'); return api({ run: red })(path); };
+    const note = await heldNote({ repo, api: broken, live: LIVE });
+    expect(note).toContain('CI is red');
+    expect(note).toContain('runs/77');
+  });
+
+  it('a green tip that the floor kept off says nothing about red', async () => {
+    expect(await heldNote({ repo, api: api({ run: { ...red, conclusion: 'success' } }), live: LIVE })).toBeNull();
   });
 });

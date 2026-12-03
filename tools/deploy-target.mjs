@@ -149,6 +149,44 @@ export async function findTarget({ repo, api, dispatchSha = '', liveSha = '', lo
   return decision === 'publish' ? sha : null;
 }
 
+/** The roll-up job's one step ('All six CI jobs passed') only repeats that another job failed. */
+const ROLL_UP = /^All \S+ CI jobs passed$/;
+
+/**
+ * lw-engine-15: one plain line when main's newest commit is not what the site holds after this run, naming the CI
+ * check that holds it back. A flake on a push used to leave the fix off the site with nothing anywhere saying why:
+ * the gate logged only "N behind the tip". null when the tip is what goes live, or its CI is green (the floor's
+ * own warnings cover that). `live` is the commit the site holds once this run ends: the pick, or what was live.
+ */
+export async function heldNote({ repo, api, live }) {
+  const tip = (await api(`repos/${repo}/git/ref/heads/main`)).object.sha;
+  if (!tip || tip === live) return null;
+  const short = (s) => (s ? s.slice(0, 7) : 'nothing known');
+  const runs = (await api(`repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${tip}&event=push`)).workflow_runs
+    .filter((r) => r.head_repository?.full_name === repo);
+  const run = runs[0]; // newest first
+  const head = `main's newest commit ${short(tip)} is not going live (the site has ${short(live)})`;
+  if (!run) return `${head}: ${short(tip)} has no CI run.`;
+  if (run.status !== 'completed') return `${head}: its CI is still running; the next window takes it once green. ${run.html_url}`;
+  if (run.conclusion === 'success') return null;
+  const failed = [];
+  try {
+    const { jobs } = await api(`repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`);
+    for (const j of jobs) {
+      if (j.conclusion === 'success' || j.conclusion === 'skipped') continue;
+      const steps = j.steps || [];
+      if (steps.some((st) => ROLL_UP.test(st.name))) continue;
+      const red = steps.filter((st) => st.conclusion === 'failure');
+      if (red.length) for (const st of red) failed.push(`${j.name}: ${st.name}`);
+      else failed.push(`${j.name} (${j.conclusion})`);
+    }
+  } catch {
+    // the run's link below still leads to it
+  }
+  const what = run.conclusion === 'failure' ? 'its CI is red' : `its CI ended ${run.conclusion}`;
+  return `${head}: ${what}${failed.length ? ` (${failed.join('; ')})` : ''}. Fix it, or rerun the failed job if it was a flake: ${run.html_url}`;
+}
+
 /** compare(live...pick).status -> what to do. Only a strictly newer pick publishes. */
 export function floorDecision(status) {
   if (status === 'ahead') return 'publish';
@@ -176,8 +214,20 @@ async function liveBuildSha() {
 async function main() {
   const repo = process.env.REPO;
   if (!repo || !process.env.GH_TOKEN) throw new Error('REPO and GH_TOKEN are required');
-  const sha = await findTarget({ repo, api: gh, dispatchSha: process.env.DISPATCH_SHA || '', liveSha: process.env.DISPATCH_SHA ? '' : await liveBuildSha() });
-  const out = `publish=${sha ? 'true' : 'false'}\nsha=${sha || ''}\n`;
+  const liveSha = process.env.DISPATCH_SHA ? '' : await liveBuildSha();
+  const sha = await findTarget({ repo, api: gh, dispatchSha: process.env.DISPATCH_SHA || '', liveSha });
+  // lw-engine-15: the line a reader of the deploy run sees first (its summary, and a warning on the run page)
+  // when main's newest commit is not what goes live. Never fatal: the pick above stands either way.
+  try {
+    const note = await heldNote({ repo, api: gh, live: sha || liveSha });
+    if (note) {
+      console.log(`::warning::${note}`);
+      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${note}\n`);
+    }
+  } catch (e) {
+    console.log(`held note unavailable: ${String(e.message).slice(0, 200)}`);
+  }
+  const out =`publish=${sha ? 'true' : 'false'}\nsha=${sha || ''}\n`;
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, out);
   else process.stdout.write(out);
 }
