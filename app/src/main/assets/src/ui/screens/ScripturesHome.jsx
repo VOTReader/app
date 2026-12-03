@@ -67,7 +67,7 @@ export function ScripturesHome({ onSelect, onGenre, onBack, onSearch, layout, on
 
   return (
     <ScreenLayout utility={utility} className="rd-bindex-screen">
-      <div className="home-screen scriptures-landing rd-bindex">
+      <div className={`home-screen scriptures-landing rd-bindex${allBooks ? '' : ' is-groups'}`}>
         {tools}
         {sections.map((sec) => (
           <ListGroup key={sec.label} label={sec.label}>

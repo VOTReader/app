@@ -6734,6 +6734,10 @@
     .rd-bindex { padding-top: var(--sp-2); padding-left: var(--gutter); padding-right: var(--gutter); text-align: left; align-items: stretch; }   /* look-3: the page gutter at every size */
     .rd-bindex > * { width: 100%; }
     .rd-bindex-screen .bar-title { font-size: var(--fsc-18); }   /* W2i: the capped 18 px, as bar titles are, so it fits at large text */
+    /* lw-ui-14 (#2): in Android's serif (Noto Serif 700, wider than Windows' Times) "The Scriptures of Truth" did not fit the bar
+       at 360 px even at 100 % and was cut to "The Scriptures of Tr..." (48 px over at 320). Here it takes two balanced lines,
+       as every bar title does at large text; one line wherever it fits. */
+    .rd-bindex-screen .top-nav > .bar-title { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 2px; }   /* 2 px: Noto's ascent and descent pass the bar's 1.15 line, so two clamped lines clipped 2 px; padding, not line-height, keeps one line where it was */
     .rd-bindex-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; margin: 0 0 var(--sp-2); }
     .rd-bindex-tools .ui-seg { flex: none; width: auto; }
     :where(:root:not(.vot-large-text)) .rd-bindex-tools .ui-seg { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; }   /* sized to its labels: two equal halves, each the wider word (a flex track would give each its own) */
@@ -6804,6 +6808,27 @@
     .vot-large-text .rd-bindex .ui-row { flex-wrap: wrap; row-gap: 2px; }
     .vot-large-text .rd-bindex .ui-row-text { flex: 1 1 0; }
     .vot-large-text .rd-bindex .ui-row-value { order: 3; flex: 1 0 100%; text-align: left; }
+    /* lw-ui-14 (#1, #7): below large text the count stayed beside the name and, in Android's serif, squeezed to a word a
+       line and ran over the chevron ("5 books / 243 / chapters", 165 % at the Pixel's 411/427 px, 130 % at 360 and 320;
+       a genre's "28 chapters" at 320 / 165 %). The index is a size container: below the width its longest name and count
+       need side by side, the count goes under the name (the large-text layout), the whole list at once, the chevron
+       beside both. Measured one-line need in Noto: Groups ("Poetry & Wisdom", "5 books · 243 chapters") 22.8 rem, a
+       book list ("Song of Solomon", "8 chapters") 17.7 rem; Windows' Times 21.6 / 16.6. The thresholds keep 360 px
+       (20 rem) and 320 px (17.5 rem) at 100 % as they were in Windows' face; above them a count may still wrap beside
+       its name to two lines, as before. */
+    .rd-bindex { container: vot-bindex / inline-size; }
+    @container vot-bindex (max-width: 17.25rem) {
+      :where(:root:not(.vot-large-text)) .rd-bindex .ui-row:has(> .ui-row-value) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text chev" "val chev"; column-gap: 14px; row-gap: 2px; }
+      :where(:root:not(.vot-large-text)) .rd-bindex .ui-row > .ui-row-text { grid-area: text; }
+      :where(:root:not(.vot-large-text)) .rd-bindex .ui-row > .ui-row-value { grid-area: val; justify-self: start; text-align: left; }
+      :where(:root:not(.vot-large-text)) .rd-bindex .ui-row > .ui-row-chev { grid-area: chev; }
+    }
+    @container vot-bindex (max-width: 19.5rem) {
+      :where(:root:not(.vot-large-text)) .rd-bindex.is-groups .ui-row:has(> .ui-row-value) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text chev" "val chev"; column-gap: 14px; row-gap: 2px; }
+      :where(:root:not(.vot-large-text)) .rd-bindex.is-groups .ui-row > .ui-row-text { grid-area: text; }
+      :where(:root:not(.vot-large-text)) .rd-bindex.is-groups .ui-row > .ui-row-value { grid-area: val; justify-self: start; text-align: left; }
+      :where(:root:not(.vot-large-text)) .rd-bindex.is-groups .ui-row > .ui-row-chev { grid-area: chev; }
+    }
     /* ── end W2i readers (r-book, r-bindex, r-trans, gospels) ── */
     .ascroll-btn {
       background: none; border: none; cursor: pointer; color: var(--text-1);
