@@ -52,6 +52,9 @@ export function formatClock(seconds) {
  *   playing?: boolean,
  * }} props
  */
+/** The longest the spoken position holds while playing, in seconds (lw-check-fix-7b). */
+const HOLD_S = 30;
+
 export function AudioSeekSlider({ className, ariaLabel, time, duration, playing = false }) {
   /** Preview position while a finger is on the thumb; null = not scrubbing. */
   const [scrub, setScrub] = React.useState(/** @type {number | null} */ (null));
@@ -77,8 +80,12 @@ export function AudioSeekSlider({ className, ariaLabel, time, duration, playing 
   // by TalkBack whenever its focus sat on the slider; a value that moves under the same valuetext is silent). It is
   // the true clock again when playback stops, after a jump of more than 2.5 s (Back 10 seconds, a skip) and after
   // the reader's own step (commit below), so what a reader adjusts is still said.
+  // lw-check-fix-7b: a hold that never let go made a reader who reached the slider at 0:46 hear "0:06" (emulator,
+  // main ebc81805e). Focus takes the true clock (onFocus below), and a hold lasts HOLD_S at most: one time said per
+  // half minute while TalkBack sits on the slider, never one a second.
   const held = React.useRef(/** @type {{ at: number, last: number } | null} */ (null));
-  if (!playing || scrub != null || !held.current || Math.abs(clock - held.current.last) > 2.5) {
+  const [, retake] = React.useState(0);
+  if (!playing || scrub != null || !held.current || Math.abs(clock - held.current.last) > 2.5 || clock - held.current.at >= HOLD_S) {
     held.current = { at: clock, last: clock };
   } else held.current.last = clock;
   const spoken = scrub != null ? shown : playing ? held.current.at : clock;
@@ -119,6 +126,7 @@ export function AudioSeekSlider({ className, ariaLabel, time, duration, playing 
         ref={inputRef}
         disabled={dur === 0}
         aria-label={ariaLabel}
+        onFocus={() => { held.current = null; retake((n) => n + 1); }}
         aria-valuetext={formatClock(spoken) + ' of ' + (dur ? formatClock(dur) : 'unknown length')}
         style={/** @type {any} */ ({ '--seek-pct': pct.toFixed(2) + '%' })}
         onPointerDown={() => { dragging.current = true; previewed.current = false; }}

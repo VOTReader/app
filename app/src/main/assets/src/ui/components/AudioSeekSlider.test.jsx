@@ -241,6 +241,26 @@ describe('AudioSeekSlider — the spoken position does not tick while playing', 
     rerender(at(7.4, true)); // the store has not caught up yet
     expect(spoken()).toBe('0:08 of 2:34');
   });
+  /* lw-check-fix-7b (emulator 12-03, on main ebc81805e): the hold never let go, so a reader who reached the slider at
+     0:46 heard "0:06 of 1:24", the time playback started. Focus takes the true clock, and the hold lasts 30 s at most. */
+  it('a reader who reaches the slider mid-play hears the time now, not the time playback started', () => {
+    const { rerender } = render(at(6, true));
+    for (let t = 7; t <= 46; t += 1) rerender(at(t + 0.3, true));
+    expect(spoken()).not.toBe('0:06 of 2:34');
+    fireEvent.focus(slider());
+    expect(spoken()).toBe('0:46 of 2:34');
+    rerender(at(47.3, true)); rerender(at(48.3, true));
+    expect(spoken()).toBe('0:46 of 2:34'); // and holds again from there
+  });
+  it('holds 30 seconds at most while playing, so one time is said per half minute, never each second', () => {
+    const { rerender } = render(at(6, true));
+    for (let t = 7; t <= 35; t += 1) rerender(at(t + 0.3, true));
+    expect(spoken()).toBe('0:06 of 2:34');
+    rerender(at(36.3, true));
+    expect(spoken()).toBe('0:36 of 2:34');
+    rerender(at(37.3, true));
+    expect(spoken()).toBe('0:36 of 2:34');
+  });
   it('the thumb moves by the value PROPERTY only: a value ATTRIBUTE written each tick made TalkBack re-speak the slider every second, the same words or not', () => {
     const { rerender } = render(at(14, true));
     const attr = slider().getAttribute('value');
