@@ -268,6 +268,46 @@ export var JournalMediaStore = (function() {
     _urlCache.delete(id);
     _urlCache.set(id, url);
   }
+  /**
+   * put() itself. keepUrl (markLinked only: the same bytes re-put to drop a marker)
+   * keeps an id's cached URL: a block may be showing or playing it (W17). Every
+   * other put of a cached id is NEW bytes (lw-data-13: the memo draft's snapshot,
+   * then the finished take under the same id) and gets a fresh URL; _cacheUrl
+   * revokes the old one and tells its holders (subscribeUrls) to fetch the new one.
+   * @param {Omit<MediaRecord, 'id'> & { id?: string }} record
+   * @param {boolean} keepUrl
+   * @returns {Promise<string>}
+   */
+  function _put(record, keepUrl) {
+    if (!record || !record.blob || !record.type) {
+      return Promise.reject(new Error('Invalid media record: requires blob + type'));
+    }
+    if (!record.id) record.id = mediaId();
+    var id = record.id;   // the same id, held for the callbacks below (strictNullChecks loses the narrowing there)
+    if (!record.created) record.created = Date.now();
+    if (!record.size && record.blob.size) record.size = record.blob.size;
+    if (!record.mime && record.blob.type) record.mime = record.blob.type;
+    return _writeQ(function() { return tx('readwrite').then(function(store) {
+      return new Promise(function(resolve, reject) {
+        var req = store.put(record);
+        req.onerror = function(e) { reject(/** @type {IDBRequest} */ (e.target).error); };
+        // STORE-3: cache the object URL AND resolve only once the tx COMMITS, so a
+        // put the caller awaits (e.g. the import) is genuinely durable. req.onsuccess
+        // fires BEFORE commit; caching the URL there left a live URL pointing at a
+        // blob that a commit-time abort (e.g. quota) actually rolled back — masking
+        // the failure for the rest of the session.
+        store.transaction.addEventListener('complete', function() {
+          try {
+            if (keepUrl && _urlCache.has(id)) _touchUrl(id);
+            else _cacheUrl(id, URL.createObjectURL(record.blob));
+          } catch (_e) { /* best-effort; degrade silently if unsupported or quota hit */ }
+          resolve(id);
+        });
+        guardTx(store, reject);
+        commitNow(store.transaction);
+      });
+    }); });
+  }
 
   /**
    * Open (or reuse) the IDB connection. Rejects when IndexedDB is
@@ -498,36 +538,7 @@ export var JournalMediaStore = (function() {
      * @returns {Promise<string>}  the (possibly auto-generated) id
      */
     put: function(record) {
-      if (!record || !record.blob || !record.type) {
-        return Promise.reject(new Error('Invalid media record: requires blob + type'));
-      }
-      if (!record.id) record.id = mediaId();
-      var id = record.id;   // the same id, held for the callbacks below (strictNullChecks loses the narrowing there)
-      if (!record.created) record.created = Date.now();
-      if (!record.size && record.blob.size) record.size = record.blob.size;
-      if (!record.mime && record.blob.type) record.mime = record.blob.type;
-      return _writeQ(function() { return tx('readwrite').then(function(store) {
-        return new Promise(function(resolve, reject) {
-          var req = store.put(record);
-          req.onerror = function(e) { reject(/** @type {IDBRequest} */ (e.target).error); };
-          // STORE-3: cache the object URL AND resolve only once the tx COMMITS, so a
-          // put the caller awaits (e.g. the import) is genuinely durable. req.onsuccess
-          // fires BEFORE commit; caching the URL there left a live URL pointing at a
-          // blob that a commit-time abort (e.g. quota) actually rolled back — masking
-          // the failure for the rest of the session.
-          store.transaction.addEventListener('complete', function() {
-            // W17: a re-put of an id already cached (markLinked) keeps its URL: same
-            // media, and a block may be showing or playing it; a second URL leaked.
-            try {
-              if (_urlCache.has(id)) _touchUrl(id);
-              else _cacheUrl(id, URL.createObjectURL(record.blob));
-            } catch (_e) { /* best-effort; degrade silently if unsupported or quota hit */ }
-            resolve(id);
-          });
-          guardTx(store, reject);
-          commitNow(store.transaction);
-        });
-      }); });
+      return _put(record, false);
     },
 
     /**
@@ -669,7 +680,7 @@ export var JournalMediaStore = (function() {
         if (!rec || (!rec.unlinked && rec.draftFor === undefined)) return undefined;
         delete rec.unlinked;
         delete rec.draftFor;   // lw-data-13: in an entry now, no longer a take to offer back
-        return self.put(rec).then(function() { return undefined; });
+        return _put(rec, true).then(function() { return undefined; });   // same bytes: keep its URL
       });
     },
 

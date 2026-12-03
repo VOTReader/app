@@ -612,6 +612,31 @@ describe('JournalMediaStore — a URL on screen is never revoked under it (W17)'
     expect(await JournalMediaStore.objectUrl('rp1')).toBe(live()[0]);
   });
 
+  /* lw-data-13 refuter round 1: the memo draft puts a 4 s snapshot, then the
+     finished take under the same id. Keeping the cached URL on that re-put
+     played the 4 s snapshot of a longer take until reload. New bytes, new URL;
+     only markLinked (same bytes) keeps it. */
+  it('a re-put with NEW bytes replaces the cached URL (old revoked, holders told); markLinked then keeps it', async () => {
+    const urlBlob = new Map();
+    URL.createObjectURL = (b) => { const u = 'blob:w17-' + (++n); created.push(u); urlBlob.set(u, b); return u; };
+    const heard = [];
+    const off = JournalMediaStore.subscribeUrls((ids) => { heard.push(...ids); });
+    try {
+      await JournalMediaStore.put({ id: 'dr1', type: 'audio', blob: makeBlob(4, 'audio/webm'), unlinked: true, draftFor: 'e1' });
+      const u1 = await JournalMediaStore.acquireUrl('dr1');
+      await JournalMediaStore.put({ id: 'dr1', type: 'audio', blob: makeBlob(9, 'audio/webm'), unlinked: true, draftFor: 'e1' });
+      const u2 = await JournalMediaStore.objectUrl('dr1');
+      expect(u2).not.toBe(u1);
+      expect(urlBlob.get(u2).size).toBe(9);
+      expect(revoked).toContain(u1);
+      expect(heard).toContain('dr1');
+      expect(live()).toEqual([u2]);
+      await JournalMediaStore.markLinked('dr1');                     // same bytes: keeps its URL
+      expect(await JournalMediaStore.objectUrl('dr1')).toBe(u2);
+      expect(live()).toEqual([u2]);
+    } finally { off(); JournalMediaStore.releaseUrl('dr1'); }
+  });
+
   it('two first reads of one id share one URL', async () => {
     await JournalMediaStore.put({ id: 'cc1', type: 'image', blob: makeBlob(4, 'image/jpeg') });
     JournalMediaStore.releaseObjectUrls();
