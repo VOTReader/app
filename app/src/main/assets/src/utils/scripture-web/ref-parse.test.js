@@ -9,7 +9,7 @@ import { runInNewContext } from 'node:vm';
 import { decodeGraph } from './decode.js';
 import { refOfVerse, chapterRange } from './pick.js';
 import {
-  bookIndexOf, chapterIndexOf, placeOfRef, goToRows, booksStarting, frameOf, startPlace, bookSpan, webStartOfRef,
+  bookIndexOf, chapterIndexOf, placeOfRef, goToRows, booksStarting, frameOf, startPlace, bookSpan, bookPlace, webStartOfRef,
 } from './ref-parse.js';
 import { parseReference } from '../../search/ref-parser.js';
 
@@ -138,5 +138,76 @@ describe("a reader's reference as the web's start (the doors in)", () => {
     expect(webStartOfRef('love one another')).toBeNull();
     expect(webStartOfRef('')).toBeNull();
     expect(startPlace(g, webStartOfRef('Isaiah 13:11'))).toMatchObject({ kind: 'verse', label: 'Isaiah 13:11' });
+  });
+});
+
+describe('tests-9 item 10: the uncovered branches', () => {
+  it('bookIndexOf guards: no graph, no books, no id; the -plain strip', () => {
+    expect(bookIndexOf(null, 'matthew')).toBe(-1);
+    expect(bookIndexOf({}, 'matthew')).toBe(-1);
+    expect(bookIndexOf(g, null)).toBe(-1);
+    expect(bookIndexOf(g, 'matthew-plain-plain')).toBe(bookIndexOf(g, 'matthew'));
+  });
+
+  it('a book with no chapters has no span, and no place', () => {
+    expect(bookSpan(g, 999)).toBeNull();
+    expect(bookPlace(g, -1)).toBeNull();
+    expect(bookPlace(g, g.books.length)).toBeNull();
+  });
+
+  it('placeOfRef guards: no graph, no parse, a book the web does not hold', () => {
+    const r = parseReference('John 3:16', { corpus: 'scriptures' });
+    expect(placeOfRef(null, r)).toBeNull();
+    expect(placeOfRef(g, null)).toBeNull();
+    expect(placeOfRef(g, { kind: 'ref-bible', bookId: 'nope', chapter: 1, verseStart: 1 })).toBeNull();
+  });
+
+  it('a chapter range past the book end is nothing; with verses it spans them', () => {
+    expect(place('Matthew 5-99')).toBeNull();
+    const ci5 = chapterIndexOf(g, bookIndexOf(g, 'matthew'), 5);
+    const ci7 = chapterIndexOf(g, bookIndexOf(g, 'matthew'), 7);
+    const lo = chapterRange(g, ci5)[0] + 2;
+    const hi = chapterRange(g, ci7)[0] + 8;
+    expect(place('Matthew 5:3-7:9')).toMatchObject({ kind: 'range', lo, hi, label: 'Matthew 5:3-7:9' });
+  });
+
+  it('a named passage with verses labels them', () => {
+    const ci5 = chapterIndexOf(g, bookIndexOf(g, 'matthew'), 5);
+    const ci7 = chapterIndexOf(g, bookIndexOf(g, 'matthew'), 7);
+    const lo = chapterRange(g, ci5)[0] + 2;
+    const hi = chapterRange(g, ci7)[0] + 8;
+    expect(placeOfRef(g, { kind: 'named-passage', bookId: 'matthew', chapter: 5, verseStart: 3, chapterEnd: 7, verseEnd: 9 }))
+      .toMatchObject({ kind: 'range', lo, hi, label: 'Matthew 5:3-7:9' });
+  });
+
+  it('booksStarting guards: nothing typed, a name with a digit, no name table', () => {
+    expect(booksStarting(g, null)).toEqual([]);
+    expect(booksStarting(g, 'john3')).toEqual([]);
+    const saved = window.VotSearchData;
+    try {
+      window.VotSearchData = {};
+      expect(booksStarting(g, 'jo')).toEqual([]);
+    } finally {
+      window.VotSearchData = saved;
+    }
+  });
+
+  it('goToRows guards: no query, no graph; a quiet chapter ties on verse order', () => {
+    expect(goToRows(g, '')).toEqual([]);
+    expect(goToRows(g, null)).toEqual([]);
+    expect(goToRows(null, 'John 3:16')).toEqual([]);
+    expect(labels(goToRows(g, 'Jude 1:1', { density: 'famous', limit: 5 })))
+      .toEqual(['Jude 1:1', 'Jude 1:14', 'Jude 1:16', 'Jude 1:18', 'Jude 1 · whole chapter']);
+  });
+
+  it('startPlace guards: a verse with no number is the first, an empty start is nothing', () => {
+    expect(startPlace(g, { verse: { bookId: 'john', chapter: 3 } })).toMatchObject({ kind: 'verse', label: 'John 3:1' });
+    expect(startPlace(g, {})).toBeNull();
+    expect(startPlace(g, { book: 'nope' })).toBeNull();
+    expect(startPlace(g, { book: 'romans', chapter: 99 })).toMatchObject({ kind: 'book', label: 'Romans' });
+  });
+
+  it('a named passage is no web start', () => {
+    expect(webStartOfRef('Sermon on the Mount')).toBeNull();
   });
 });
