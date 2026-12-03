@@ -40,18 +40,30 @@ describe('as typed, and the near spelling offered', () => {
     for (const k of Object.keys(GLOBALS)) delete globalThis[k];
   });
 
-  it('asTyped searches the word as typed: no correction, nothing found', async () => {
+  it('asTyped searches the word as typed: no correction, nothing found, the near spelling offered', async () => {
     const r = await VotSearchMini.search('tleep', { asTyped: true });
     expect(r.corrections).toEqual([]);
     expect(r.results).toEqual([]);
+    expect(r.nearWords).toEqual([{ from: 'tleep', to: 'sleep' }]);
   });
   it('asTyped keeps the other words: "a little tleep" finds what holds "a little", nothing corrected', async () => {
     const r = await VotSearchMini.search('a little tleep a little slumber', { asTyped: true });
     expect(r.corrections).toEqual([]);
     expect(r.results.length).toBeGreaterThan(0);
   });
-  it('by default the word is still corrected', async () => {
+  it('by default the word is still corrected, and nothing is offered besides', async () => {
     const r = await VotSearchMini.search('tleep');
     expect(r.corrections).toEqual([{ from: 'tleep', to: 'sleep' }]);
+    expect(r.nearWords || []).toEqual([]);
+  });
+  it('one lost word beside one near spelling: nothing guessed, the near spelling offered', async () => {
+    const r = await VotSearchMini.search('zorbplex tleep');
+    expect(r.corrections).toEqual([]);
+    expect(r.nearWords).toEqual([{ from: 'tleep', to: 'sleep' }]);
+  });
+  it('two lost words: no near spelling offered', async () => {
+    const r = await VotSearchMini.search('zorbplex quaffnim tleep');
+    expect(r.corrections).toEqual([]);
+    expect(r.nearWords || []).toEqual([]);
   });
 });

@@ -103,3 +103,30 @@ describe('P11: sure and likely stay as they were', () => {
     expect(r.container.textContent).not.toContain('Nothing close');
   });
 });
+
+/* search W6 (P10b): a near spelling the engine would not guess (most typed words in no text) comes back as nearWords,
+   and the empty or nothing-close box offers it: "Did you mean zorbplex faith?", one tap into the box. */
+describe('P10: did you mean', () => {
+  const near = (/** @type {any[]} */ results, /** @type {string} */ confidence) => vi.fn(() => Promise.resolve({
+    parsed: { kind: 'text' }, parsedTerms: ['zorbplex', 'fiath'], results, confidence, corrections: [], nearWords: [{ from: 'fiath', to: 'faith' }],
+  }));
+  it('nothing found offers the near spelling, one tap into the box', async () => {
+    /** @type {any} */ (window).VotSearchMini.search = near([], 'none');
+    const onQueryChange = vi.fn();
+    const r = await typeAndWait({ ...baseProps(), onQueryChange }, 'zorbplex fiath');
+    const box = r.container.querySelector('.search-no-results');
+    expect(box.textContent).toContain('Did you mean zorbplex faith?');
+    fireEvent.click(screen.getByRole('button', { name: 'zorbplex faith' }));
+    expect(onQueryChange).toHaveBeenCalledWith('zorbplex faith');
+  });
+  it('nothing close offers it too', async () => {
+    /** @type {any} */ (window).VotSearchMini.search = near(spread(5), 'none');
+    const r = await typeAndWait(baseProps(), 'zorbplex fiath');
+    expect(r.container.querySelector('.srch-nothing-close').textContent).toContain('Did you mean zorbplex faith?');
+  });
+  it('no near spelling, no offer', async () => {
+    /** @type {any} */ (window).VotSearchMini.search = answer('none', 0);
+    const r = await typeAndWait(baseProps(), 'zorbplex quaffnim tleep');
+    expect(r.container.textContent).not.toContain('Did you mean');
+  });
+});

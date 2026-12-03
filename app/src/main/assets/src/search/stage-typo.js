@@ -3,7 +3,7 @@
 
    READS ctx.unheard / ctx.heard / ctx.heardOwn / ctx.unitOpts (stage-match.js), ctx.navAlso, ctx.keyword,
    ctx.spent / ctx.pause, ctx.eng (searchCorrected, formMisspelt).
-   WRITES ctx.corrections ({ from, to } per word corrected) and adds what each corrected word finds to the score
+   WRITES ctx.corrections ({ from, to } per word corrected), ctx.nearWords (a near spelling not used, to offer) and adds what each corrected word finds to the score
    tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
    Returns null to go on, or what the search returns when a page's turn stopped it. */
 
@@ -59,5 +59,14 @@ export async function typoFallback(ctx) {
     if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) corrections.push({ from: typed[0], to: fixed.to });
   }
   ctx.corrections = corrections;
+  /* "DID YOU MEAN" (search W6, P10): a near spelling not used comes back as ctx.nearWords for the screen to offer. As
+     typed, each word it would have corrected; where it guessed none, the one it dropped, when that is the only one
+     and at most one typed word is in no text ("zorbplex fiath": Did you mean zorbplex faith?). */
+  /** @type {Array<{from: string, to: string}>} */
+  const nearWords = [];
+  if (asTyped || (guessing && found.length === 1 && lost.size <= 1)) {
+    for (const { typed, fixed } of found) if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) nearWords.push({ from: typed[0], to: fixed.to });
+  }
+  ctx.nearWords = nearWords;
   return null;
 }

@@ -400,7 +400,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         try { const p = E.parse(q, { corpus: 'all' }); if (p && REF_CARD_KINDS.indexOf(p.kind) >= 0) refParsed = p; } catch { /* words, then */ }
       }
       // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
-      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater, confidence: r.confidence || null };
+      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater, confidence: r.confidence || null };
       if (!r.error) lastSearch = { memo, allWordsFor, asTypedFor, state: done };
       setState(done);
       if (r.meaningLater) rankWithMeaning();
@@ -1028,6 +1028,14 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      results for “zzyzxqw”" for text not searched yet, at each key. `answered` is the text
      the list answers; text still waiting for its search is "Searching…", said once. */
   const answered = typeof state.q === 'string' ? state.q : qTrim;
+  /* "Did you mean zorbplex faith?" (search W6, P10): a near spelling the engine did not use (nearWords), offered where
+     the search found nothing close; one tap puts the query with it into the box. */
+  const nearFix = state.nearWords && state.nearWords.length ? correctedQuery(answered, state.nearWords) : '';
+  const nearOffer = nearFix && nearFix !== answered ? (
+    <span className="srch-fewer srch-near-fix">
+      Did you mean <button type="button" className="srch-more-link" onClick={() => onQueryChange(nearFix)}>{nearFix}</button>?
+    </span>
+  ) : null;
   const pending = isDone && answered !== qTrim && qTrim.replace(/[^\p{L}\p{N}]/gu, '').length >= 2;
 
   /* A SEARCH THAT FOUND NOTHING OFFERS A WAY ON (search200 ideas G, mockups/G-empty-state). Under "No results for …":
@@ -1073,6 +1081,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (state.results.length > 0) {
       if (state.corrections.length > 0) said.push('Showing results for ' + correctedQuery(query, state.corrections) + '.');
       said.push(nothingClose ? 'Nothing close to “' + answered + '”' + scopeIn + '.' : countText + '.');
+      if (nothingClose && nearOffer) said.push('Did you mean ' + nearFix + '?');
     }
     if (letterRefMissing) said.push(letterRefMissing);
     else if (state.results.length === 0 && directEntries.length === 0) {
@@ -1080,6 +1089,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       else if (state.stopWordsOnly) said.push('“' + answered + '” is in nearly every verse and letter. Add another word to search.');
       else if (searchScope && conflict) said.push(scopeLabel + ' is in ' + conflict.home + ', and the ' + conflict.tab + ' tab is on.');
       else said.push('No results for “' + answered + '”' + scopeIn + '.');
+      if (nearOffer && !didYouMean && !state.stopWordsOnly) said.push('Did you mean ' + nearFix + '?');
       if (help && help.fewer) said.push('Try fewer words: ' + help.fewer + '.');
       if (help && help.nearest.length) said.push(help.nearest.length + (help.nearest.length === 1 ? ' text' : ' texts') + ' nearest by meaning.');
     }
@@ -1358,6 +1368,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             <div className="search-no-results srch-nothing-close">
               <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
               <h3 className="srch-none-title">Nothing close to “{answered}”{scopeIn}</h3>
+              {nearOffer}
               <span className="srch-no-results-tip">No text holds these words. Check the spelling, or try fewer words.</span>
               {searchScope ? <span className="srch-fewer"><button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button></span> :
                 tabName ? <span className="srch-fewer"><button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></span> : null}
@@ -1477,6 +1488,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
                 <>
                   <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
                   <h3 className="srch-none-title">Nothing for “{answered}”{scopeIn}</h3>
+                  {nearOffer}
                   {/* The fewer words and the way out of the tab or scope, as one line of links (G's pick). */}
                   <span className="srch-fewer">
                     Try fewer words:{' '}
@@ -1489,6 +1501,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
                 <>
                   <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
                   <h3 className="srch-none-title">Nothing for “{answered}”{scopeIn}</h3>
+                  {nearOffer}
                   {searchScope ? <>{' '}<button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button></> :
                     tabName ? <>{' '}<button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></> : null}
                 </>
