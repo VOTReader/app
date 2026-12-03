@@ -56,10 +56,26 @@ describe('a warning step cannot run out its job (lw-engine-16b)', () => {
       expect(caps.reduce((a, b) => a + b, 0) + REST).toBeLessThanOrEqual(jobMins);
     });
   }
-  it('finds the warning steps it is meant to guard', () => {
-    const n = Object.values(js).flatMap((j) => steps(j)).filter((s) => /\n {8}continue-on-error: true\b/.test(s)).length;
-    expect(n).toBeGreaterThanOrEqual(4);
+  /* lw-engine-18 (every CI run on main 12-03 read step by step, its own log not the API's 'success', which a warning
+     step reports even when it failed): the Android-serif walk 20/20 PASS at ~4.0 of 8 min, the swipe walk 6/6 at ~4.5
+     of 10, the full-disk walk 4/4 at ~4.9 of 11: blocking now, each keeping its own cap. The Android-serif 'more' walk
+     failed 10/10 (the footnote grabber over the pager, fixed in this batch): a warning until it has run green. */
+  const name = (s) => /- name: (.*)/.exec(s)[1];
+  const all = Object.values(js).flatMap((j) => steps(j));
+  it('the warning steps are the ones still unproven on Linux, and nothing else', () => {
+    expect(all.filter((s) => /\n {8}continue-on-error: true\b/.test(s)).map(name)).toEqual([
+      'Text in the Android serif on the sheets, players and inner pages (warning for now)',
+    ]);
   });
+  for (const [run, mins] of [['npm run e2e:textzoom:android\n', 8], ['node tools/e2e-tabs-true.mjs --no-upgrade\n', 10], ['npm run e2e:storage-full\n', 11]]) {
+    it(`ci.yml blocks on \`${run.trim()}\`, inside its own ${mins}-minute cap`, () => {
+      const s = all.find((x) => x.includes(`\n        run: ${run}`));
+      expect(s, run).toBeTruthy();
+      expect(s).not.toMatch(/continue-on-error/);
+      expect(name(s)).not.toMatch(/warning/);
+      expect(s).toMatch(new RegExp(`\\n {8}timeout-minutes: ${mins}\\b`));
+    });
+  }
 });
 
 describe('the restore walk is a CI gate (n7-06)', () => {

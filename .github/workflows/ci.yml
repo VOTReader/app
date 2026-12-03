@@ -591,16 +591,14 @@ jobs:
         # word or a sideways scroll. jsdom sees no layout, so app-css.home-large-text.test.js reads only the CSS. ~25 s.
         run: npm run e2e:home-tiles
 
-      - name: Text in the Android phone's own serif (warning for now)
+      - name: Text in the Android phone's own serif
         # tools/e2e-textzoom.mjs --fonts-dir android (lw-engine-12): System Serif, the default look, paints in the OS serif,
         # and Android's (Noto Serif, static 400/700, tools/fixtures/android-fonts, OFL) is wider than Windows' Times or this
         # runner's. The walk serves the app with the generic serif mapped to those files and checks 14 screens at 412 px (the
         # Pixel) and 360 px x text 100/130/165/180 % for a word broken over two lines, an ellipsis or clamp hiding text, or
         # text running past its box. Known cuts sit in tools/e2e-textzoom.android.baseline.json (fixes belong to lw-ui and
         # are named as cleared); a new one fails. It matched the Android 16 emulator's own Chrome cut for cut (0 misses of
-        # 103). A warning until its first Linux runs prove the Windows-written ledger holds here. ~3 min (4.0 on CI 12-03).
-        # Its own cap (lw-engine-16b): a warning step that runs out the JOB's timeout fails the job, so each has one.
-        continue-on-error: true
+        # 103). Blocking since lw-engine-18: 20 of 20 main runs on 12-03 PASS here at ~4.0 min. Its own cap stays.
         timeout-minutes: 8
         run: npm run e2e:textzoom:android
 
@@ -744,25 +742,23 @@ jobs:
       - name: Tabs survive an older build's upgrade
         run: node tools/e2e-tabs-upgrade.mjs
 
-      - name: A page swipe slides in the real neighbour, and the Tabs cards are the tabs (warning for now)
+      - name: A page swipe slides in the real neighbour, and the Tabs cards are the tabs
         # e2e-tabs-true.mjs (TABS1-6): 31 finger swipes over Bible chapters, letters, volume and part edges, plans,
         # search landings and a playing recording - the neighbour under the finger is the page that lands (S1, S4), nothing
         # pops in after the settle (S2), no drag frame shows a blank neighbour (S3) - plus the Tabs cards against their tabs
         # (C1-C5). It ran nowhere but the gates until lw-engine-14 (12-03), when its three red swipes were the walk's own
-        # focus ring (W1), not the pager. The upgrade case already runs above (--no-upgrade). A warning until its first
-        # Linux runs show its frame timing holds on this runner. ~5 min (4.5 on CI 12-03).
-        continue-on-error: true
+        # focus ring (W1), not the pager. The upgrade case already runs above (--no-upgrade). Blocking since lw-engine-18:
+        # 6 of 6 main runs on 12-03 PASS at ~4.5 min. Its own cap stays.
         timeout-minutes: 10
         run: node tools/e2e-tabs-true.mjs --no-upgrade
 
-      - name: A full disk loses nothing quietly (warning for now)
+      - name: A full disk loses nothing quietly
         # e2e-storage-full.mjs (lw-engine-16, 12-03): a highlight under a really full quota, then a note, bookmark,
         # journal entry and plan run the browser refuses - each told and kept on screen; Back up now on the full quota
         # holds what the disk refused; retries spent on a still-full quota, the search index gives way and the save
         # lands (lw-engine-17); room back, every failed store is saved; a newer-version tab and a closed database are
         # said, and Back up now then still holds what is on screen. ~5.3 min, ~200 s of it waiting out save retries.
-        # A warning until its first Linux runs show Chrome's quota override holds there as on Windows.
-        continue-on-error: true
+        # Blocking since lw-engine-18: 4 of 4 main runs on 12-03 PASS at ~4.9 min (3.1 before 17c). Its own cap stays.
         timeout-minutes: 11
         run: npm run e2e:storage-full
 
