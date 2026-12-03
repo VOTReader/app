@@ -218,4 +218,18 @@ describe('warm on the worker', () => {
       vi.useRealTimers();
     }
   });
+  it('let-go: an index the page will not ask for is let go at once, its waiting warm-cache write done (hub review 12-03)', async () => {
+    const put = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('caches', { open: () => Promise.resolve({ put, match: () => Promise.resolve(undefined) }) });
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(TWIN_JSON, { status: 200 }))));
+    await buildThere('a8', { save: 'sig-a8', warm: { twin: URL_TWIN } });
+    expect(put).not.toHaveBeenCalled();
+    const posts = /** @type {any[]} */ ([]);
+    await handleWorkerMessage({ id: 4, op: 'let-go', key: 'other' }, (m) => posts.push(m));
+    expect(put).not.toHaveBeenCalled();   // another key: nothing let go
+    await handleWorkerMessage({ id: 5, op: 'let-go', key: 'a8' }, (m) => posts.push(m));
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(posts.map((m) => m.done)).toEqual([true, true]);
+    expect((await warmThere({ key: 'a8', twin: URL_TWIN })).done.error).toMatch(/no index/);
+  });
 });

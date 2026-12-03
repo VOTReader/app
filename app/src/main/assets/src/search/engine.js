@@ -1398,12 +1398,15 @@ function warmHint() {
 async function readWarmOnWorker(/** @type {any} */ ms) {
   const k = WORKER_INDEX;
   WORKER_INDEX = null;   // the worker lets an index go once it is asked for it
-  if (!k || k.ms !== ms || msIndex !== ms || typeof document === 'undefined') return false;
-  const twin = TWIN_READ;
-  const url = twin ? kjvTwinUrl() : null;
-  if (twin && (!url || kjvTwin() !== twin)) return false;   // a wording set directly: the worker cannot read the same one
+  if (!k) return false;
   const w = searchWorker();
   if (!w) return false;
+  // not asked after all: the worker lets it go now, not at the session's end (its read is tens of MB; hub review 12-03)
+  const letGo = () => { w.request('let-go', { key: k.key }).catch(() => {}); return false; };
+  if (k.ms !== ms || msIndex !== ms || typeof document === 'undefined') return letGo();
+  const twin = TWIN_READ;
+  const url = twin ? kjvTwinUrl() : null;
+  if (twin && (!url || kjvTwin() !== twin)) return letGo();   // a wording set directly: the worker cannot read the same one
   const O = new Map();
   const S = new Map();
   /** @type {any} */ let store = null;

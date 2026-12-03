@@ -20,6 +20,7 @@
      read at once, while the page takes the index in, and a build's warm-cache
      write waits for it to be asked for (or SAVE_LATE_MS). The Answers
      excerpts come with it, after the store (`excerpts` parts, W7d).
+   - let-go: the page will not ask for the kept index's warm read; it is let go (and a waiting warm-cache write runs).
    Every request is answered by one message with `done: true` (and `error` when
    it failed); a restore posts its parts before that, a meaning-start `alive`
    every ALIVE_MS (the page gives up a worker that goes quiet, worker-client.js).
@@ -136,6 +137,16 @@ export async function handleWorkerMessage(data, post) {
       await k.warm.catch(() => {});
       setTimeout(() => { void save().catch(() => {}); }, SAVE_LATE_MS);
       return undefined;
+    }
+    if (op === 'let-go') {
+      // the page will not ask for this index's warm read (engine.js readWarmOnWorker gave up before asking): let the
+      // read go now and write the warm cache, rather than hold tens of MB for the session (hub review 12-03, item 4)
+      const k = kept;
+      if (k && k.key === data.key) {
+        kept = null;
+        if (k.save) await k.save().catch(() => {});
+      }
+      return reply({ done: true });
     }
     if (op === 'warm') {
       const k = kept;
