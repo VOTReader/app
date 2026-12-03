@@ -27,6 +27,51 @@ beforeEach(() => {
   LinkStore._resetForTests({ forceLoaded: true });
 });
 
+// Pending-state writes live here, FIRST in the file, on purpose: the
+// post-hydration subscriber in link-store.js is a one-shot that unsubscribes
+// the first time a bump lands while the store is loaded, so a bump while the
+// store is still hydrating is only observable before any loaded-state bump
+// in this file has fired it.
+describe('LinkStore — writes while the store is still hydrating (pending state)', () => {
+  const pend = (/** @type {string} */ id) => ({
+    id,
+    source: { type: 'bible', key: 'bible:genesis:1:1', label: 'Gen 1:1' },
+    target: { type: 'letter', key: 'letter:a:0', label: 'A' },
+    created: 1,
+  });
+
+  it('loads the pending overlay, not the durable list, while hydrating', () => {
+    LinkStore._resetForTests(); // pending: _cache null, _pendingCache null
+    expect(LinkStore.getState()).toBe('pending');
+    expect(LinkStore.all()).toEqual([]); // _pendingCache null → []
+    LinkStore.add(/** @type {any} */ (pend('p1')));
+    expect(LinkStore._queue.map((o) => o.op)).toEqual(['add']);
+    expect(LinkStore.all().map((l) => l.id)).toEqual(['p1']); // overlay
+  });
+
+  it('queues every mutation while pending and leaves the durable list alone', () => {
+    LinkStore._resetForTests(); // pending
+    LinkStore.add(/** @type {any} */ (pend('p1')));
+    LinkStore.remove('p1');
+    LinkStore.restore(/** @type {any} */ (pend('p1')), 0);
+    LinkStore.replaceAll(/** @type {any} */ ([pend('p2'), pend('p3')]));
+    expect(LinkStore._queue.map((o) => o.op)).toEqual(['add', 'remove', 'restore', 'replaceAll']);
+    expect(LinkStore.all().map((l) => l.id)).toEqual(['p2', 'p3']); // overlay
+    // Nothing was durable: a fresh loaded read finds an empty store.
+    LinkStore._resetForTests({ forceLoaded: true });
+    expect(LinkStore.all()).toEqual([]);
+  });
+
+  it('a bump while hydrating does not prune the pending overlay', () => {
+    LinkStore._resetForTests(); // pending
+    // A malformed record queued while pending sits in the overlay untouched:
+    // the post-hydration subscriber only normalizes once the store is loaded.
+    LinkStore.add(/** @type {any} */ ({ id: 'p_bad' }));
+    LinkStore._bump();
+    expect(LinkStore.all().map((l) => l.id)).toEqual(['p_bad']);
+  });
+});
+
 describe('LinkStore._normalize — malformed-record guard', () => {
   it('passes a modern {source, target} record through unchanged', () => {
     const modern = {
@@ -158,6 +203,14 @@ describe('LinkStore._normalize — malformed-record guard', () => {
   });
 });
 
+describe('LinkStore._normalize — non-list cache guard', () => {
+  it('returns at once when the cache is not a list', () => {
+    // _resetForTests leaves _cache null; _normalize must not throw or save.
+    LinkStore._normalize();
+    expect(LinkStore.all()).toEqual([]);
+  });
+});
+
 describe('LinkStore._normalize — Holy Days links keyed where their reader paints', () => {
   // Before 2026-09-26 the picker and the Scripture Web keyed every Holy Days
   // target wtlb:<id>, but 11 of the 16 entries render in LetterView, whose
@@ -216,6 +269,27 @@ describe('LinkStore._normalize — Holy Days links keyed where their reader pain
     // A real edit made after the repair, on the old key, still wins.
     const edited = [{ ...old[0], updated: 2 }];
     expect(mergeArrayStore(old, rekeyed, edited)[0].updated).toBe(2);
+  });
+
+  it('rekey stamps from updated when the record already carries one', () => {
+    localStorage.setItem('vot-links', JSON.stringify([
+      { ...hdLink('lnk_upd', { type: 'holy-days', key: 'wtlb:unleavened:4:10-52', entryId: 'unleavened', screen: 'holy-days-entry', label: 'Unleavened' }), updated: 10 },
+    ]));
+    const [l] = LinkStore.all();
+    expect(l.target.key).toBe('letter:unleavened:4:10-52');
+    expect(l.updated).toBe(10.5);
+  });
+
+  it('rekey stamps from zero when the record carries neither stamp', () => {
+    const bare = {
+      id: 'lnk_bare',
+      source: { type: 'bible', key: 'bible:exodus:12:1', label: 'Ex 12:1' },
+      target: { type: 'holy-days', key: 'wtlb:unleavened:4:10-52', entryId: 'unleavened', screen: 'holy-days-entry', label: 'Unleavened' },
+    };
+    localStorage.setItem('vot-links', JSON.stringify([bare]));
+    const [l] = LinkStore.all();
+    expect(l.target.key).toBe('letter:unleavened:4:10-52');
+    expect(l.updated).toBe(0.5);
   });
 
   it('is idempotent: a second load finds nothing to change', () => {
@@ -393,5 +467,21 @@ describe('LinkStore — restore() (0610: Undo after a delete)', () => {
     expect(JSON.parse(JSON.stringify(LinkStore.all()))).toEqual(before);
     LinkStore.restore(rec, 0);
     expect(LinkStore.all().map((l) => l.id)).toEqual(['l1', 'l2', 'l3']);
+  });
+
+  it('ignores a restore with no record or no id', () => {
+    const mk = (id, c) => /** @type {any} */ ({ id, created: c, source: { type: 'bible', key: 'bible:genesis:1:' + c }, target: { type: 'bible', key: 'bible:exodus:1:' + c } });
+    LinkStore.replaceAll([mk('l1', 1)]);
+    LinkStore.restore(/** @type {any} */ (null), 0);
+    LinkStore.restore(/** @type {any} */ ({}), 0);
+    LinkStore.restore(/** @type {any} */ (undefined), 0);
+    expect(LinkStore.all().map((l) => l.id)).toEqual(['l1']);
+  });
+
+  it('a non-finite index restores at the end', () => {
+    const mk = (id, c) => /** @type {any} */ ({ id, created: c, source: { type: 'bible', key: 'bible:genesis:1:' + c }, target: { type: 'bible', key: 'bible:exodus:1:' + c } });
+    LinkStore.replaceAll([mk('l1', 1)]);
+    LinkStore.restore(mk('l2', 2), NaN);
+    expect(LinkStore.all().map((l) => l.id)).toEqual(['l1', 'l2']);
   });
 });

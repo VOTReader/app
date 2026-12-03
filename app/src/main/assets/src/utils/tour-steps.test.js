@@ -229,6 +229,12 @@ describe('tour-steps — words', () => {
     expect(bannedWord('tap the UI')).toBe('UI');
   });
 
+  it('bannedWord treats a missing or empty string as clean, not as a match', () => {
+    expect(bannedWord(/** @type {any} */ (null))).toBeNull();
+    expect(bannedWord(/** @type {any} */ (undefined))).toBeNull();
+    expect(bannedWord('')).toBeNull();
+  });
+
   it("uses the trailer's phrases verbatim", () => {
     const all = TOUR_STEPS.map((s) => s.title + ' ' + s.text).join(' ');
     for (const w of ['Press Listen', 'The words light up as they are read', 'verse by verse', 'Journal', 'a backup', 'Back up now']) expect(all, w).toContain(w);
@@ -255,6 +261,36 @@ describe('tour-steps — findTarget', () => {
   it('returns null when nothing matches or the step has no target', () => {
     expect(findTarget({ target: { selector: '.nope' } })).toBeNull();
     expect(findTarget({ target: null })).toBeNull();
+  });
+
+  it('falls back to the whole page width when the window reports no width', () => {
+    // An element far to the right is off-screen at the real viewport width
+    // (1024) but on-screen once the width falls back to 100000 — so returning
+    // it proves the fallback ran.
+    document.body.innerHTML = '<button class="hero-play-pill" id="far">Listen</button>';
+    const far = document.getElementById('far');
+    far.getBoundingClientRect = () => /** @type {any} */ ({ x: 50000, y: 271, width: 94, height: 25, left: 50000, right: 50094, top: 271, bottom: 296 });
+    const prev = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 0, configurable: true });
+    try {
+      expect(findTarget({ target: { selector: '.hero-play-pill' } })).toBe(far);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: prev, configurable: true });
+    }
+  });
+
+  it('skips an element with no text when the step names one', () => {
+    document.body.innerHTML = '<button class="home-tile"></button><button class="home-tile">The Volumes of Truth</button>';
+    for (const b of document.querySelectorAll('button')) b.getBoundingClientRect = () => /** @type {any} */ ({ x: 24, y: 263, width: 312, height: 87, left: 24, right: 336, top: 263, bottom: 350 });
+    const el = findTarget({ target: { selector: '.home-tile', text: 'The Volumes of Truth' } });
+    expect(el && el.textContent).toBe('The Volumes of Truth');
+  });
+
+  it('skips an element with no size on the page', () => {
+    // jsdom reports a bare element as 0x0, so with no rect mock it is parked
+    // or hidden, and findTarget moves on past it.
+    document.body.innerHTML = '<button class="hero-play-pill">Listen</button>';
+    expect(findTarget({ target: { selector: '.hero-play-pill' } })).toBeNull();
   });
 });
 
