@@ -48,7 +48,7 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-6cf517b647';
+const CACHE_VERSION = 'v1.0.2-52c0d5523f';
 const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two's two Lamb of God "Bible Study" rows gain the in-app link to the study the app ships. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -317,7 +317,7 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '75ae0e6e42c874c6c57e08a898cd4e232dc668a2da2c1a53c8d186e3b1772fcb',
-  './dist/app.min.css': '1c63b9e52c565e5dda113367ec9e7c8b1e290cb48e08173dc67b62d9c87ad2b2',
+  './dist/app.min.css': '3ef7532374a3f59160f8d8f9f0081d7e176050795d21df8a56e3653bcf251e73',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'dc06873eef2907ebc6ad5b54f14470d80e3c415a02d6155e5bf7d2753e3b61ad',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',

@@ -168,6 +168,19 @@ describe("a verse card's meta line", () => {
   });
 });
 
+/* W10: the empty box read "Search everyt…" from 150% on a 360 px phone. With no query there is no ✕, so the hint takes
+   its room, and the hint's size steps down only as far as the field's width needs ("Search the Scriptures"). */
+describe('the empty search box hint', () => {
+  it('takes the clear button room while it shows', () => {
+    expect(px(decls('.search-input:placeholder-shown')['padding-right'])).toBe(14);
+    expect(px(decls('.vot-large-text .search-input:placeholder-shown')['padding-right'])).toBe(14);
+  });
+  it('fits the field: never above the box size, smaller only as the pill needs', () => {
+    expect(decls('.search-input::placeholder')['font-size']).toBe('min(1em, calc((100cqi - 56px) / 9.8))');
+    expect(decls('.srch-input-row')['container-type']).toBe('inline-size');
+  });
+});
+
 /* W10: a suggestion's name ("Faith Without W…" beside "James 2" at 100% in the phone's serif) and a passage card's
    "See it in the Scripture Web" (150%) ended in "…". Both wrap between words. */
 describe('suggestion names and the passage card rows', () => {

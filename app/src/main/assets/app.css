@@ -4253,6 +4253,12 @@
     .search-input { flex:1; min-width:0; height:100%; padding:0 48px 0 42px; background:none; border:0; outline:none; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); }
     .search-input:focus-visible { outline:2px solid var(--gold); outline-offset:-2px; border-radius:var(--r-pill); }
     .search-input::placeholder { color:var(--text-2); }
+    /* W10: the empty box read "Search everyt…" from 150% on a 360 px phone. With no query there is no ✕, so the hint
+       takes that room, and its size steps down only as far as the longest hint ("Search the Scriptures", 9.5 times
+       its font size) needs to fit the field (cqi: the pill's width). At 100% it is the size it was. */
+    .srch-input-row { container-type:inline-size; }
+    .search-input:placeholder-shown, .vot-large-text .search-input:placeholder-shown { padding-right:14px; }
+    .search-input::placeholder { font-size:min(1em, calc((100cqi - 56px) / 9.8)); }
     .srch-clear-btn { display:inline-flex; align-items:center; justify-content:center; flex:none; position:absolute; z-index:1; right:0; top:50%; transform:translateY(-50%); width:48px; height:48px; margin:0; padding:0; background:none; border:0; color:var(--text-2); cursor:pointer; }
     .srch-corpus-row { display:flex; margin:2px var(--gutter) 0; background:var(--surface-1); border-radius:var(--r-field); }
     .srch-corpus-btn { flex:1; min-height:var(--tap); border:4px solid transparent; background:none; background-clip:padding-box; border-radius:var(--r-field); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-control); cursor:pointer; }
