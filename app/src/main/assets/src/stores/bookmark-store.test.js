@@ -24,7 +24,7 @@
 
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { BookmarkStore } from './bookmark-store.js';
+import { BookmarkStore, bkmId } from './bookmark-store.js';
 
 beforeEach(() => {
   localStorage.clear();
@@ -398,5 +398,60 @@ describe('BookmarkStore — restore() (0610: Undo after a delete)', () => {
     BookmarkStore.remove('b3');
     BookmarkStore.restore(rec, 99);
     expect(BookmarkStore.all().map((b) => b.id)).toEqual(['b1', 'b2', 'b3']);
+  });
+});
+
+// tests-9 item 15: the _shouldDefer true sides (pending state), the restore
+// guard / NaN-index sides, and bkmId — all uncovered at the re-check.
+describe('BookmarkStore — pending-state deferral (tests-9 item 15)', () => {
+  it('queues add/update/remove/restore/replaceAll on the overlay, nothing durable', () => {
+    BookmarkStore._resetForTests();
+    BookmarkStore.add({ id: 'b1', hlKey: 'bible:genesis:1:1', label: 'One', created: 1, updated: 1 });
+    expect(BookmarkStore.all().map((b) => b.id)).toEqual(['b1']);
+    BookmarkStore.update('b1', { label: 'Uno' });
+    expect(BookmarkStore.get('b1').label).toBe('Uno');
+    BookmarkStore.add({ id: 'b2', hlKey: 'bible:genesis:1:2', label: 'Two', created: 2, updated: 2 });
+    BookmarkStore.remove('b2');
+    expect(BookmarkStore.all().map((b) => b.id)).toEqual(['b1']);
+    const rec = BookmarkStore.get('b1');
+    BookmarkStore.remove('b1');
+    BookmarkStore.restore(rec, 0);
+    expect(BookmarkStore.all().map((b) => b.id)).toEqual(['b1']);
+    BookmarkStore.replaceAll([{ id: 'b3', hlKey: 'bible:exodus:1:1', label: 'Three', created: 3, updated: 3 }]);
+    expect(BookmarkStore.all().map((b) => b.id)).toEqual(['b3']);
+    expect(BookmarkStore._queue.map((q) => q.op)).toEqual(['add', 'update', 'add', 'remove', 'remove', 'restore', 'replaceAll']);
+    // Nothing durable: a forced reload from the real backing store is empty.
+    BookmarkStore._resetForTests({ forceLoaded: true });
+    expect(BookmarkStore.all()).toEqual([]);
+  });
+});
+
+describe('BookmarkStore — restore() guards (tests-9 item 15)', () => {
+  it('is a no-op for a null, empty, or keyless record', () => {
+    BookmarkStore.restore(null);
+    BookmarkStore.restore(undefined);
+    BookmarkStore.restore(/** @type {any} */ ({}));
+    BookmarkStore.restore(/** @type {any} */ ({ id: 'b1' }));
+    expect(BookmarkStore.count()).toBe(0);
+  });
+
+  it('lands a NaN index at the end of the list', () => {
+    BookmarkStore.add({ id: 'b1', hlKey: 'bible:genesis:1:1', label: 'One', created: 1, updated: 1 });
+    BookmarkStore.add({ id: 'b2', hlKey: 'bible:genesis:1:2', label: 'Two', created: 2, updated: 2 });
+    BookmarkStore.add({ id: 'b3', hlKey: 'bible:genesis:1:3', label: 'Three', created: 3, updated: 3 });
+    const rec = BookmarkStore.get('b3');
+    BookmarkStore.remove('b3');
+    BookmarkStore.restore(rec, NaN);
+    expect(BookmarkStore.all().map((b) => b.id)).toEqual(['b1', 'b2', 'b3']);
+  });
+});
+
+describe('bkmId (tests-9 item 15)', () => {
+  it('mints bkm_<millis>_<4-base36> ids, unique per call', () => {
+    const a = bkmId();
+    const b = bkmId();
+    expect(a).toMatch(/^bkm_\d+_[a-z0-9]{4}$/);
+    expect(b).toMatch(/^bkm_\d+_[a-z0-9]{4}$/);
+    expect(a).not.toBe(b);
   });
 });

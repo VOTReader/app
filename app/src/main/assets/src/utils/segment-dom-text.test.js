@@ -11,7 +11,7 @@
 
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { segmentsDomText, segmentRenderText, segmentsReadText, blockReadText } from './segment-dom-text.js';
+import { segmentsDomText, segmentRenderText, segmentsDomPieces, segmentsReadText, blockReadText } from './segment-dom-text.js';
 import { renderTextWithScripRefs } from './render-text.jsx';
 import { Segments } from '../ui/components/Segments.jsx';
 
@@ -162,5 +162,35 @@ describe('segmentsReadText is the rendered text without its footnote numbers', (
   it('blockReadText reads a closing line, which the letter renders verbatim (search audit 2026-09-27)', () => {
     expect(blockReadText({ type: 'closing', text: 'Says The Lord, The One who sees, The One who knows.' }))
       .toBe('Says The Lord, The One who sees, The One who knows.');
+  });
+});
+
+// tests-9 item 15: the uncovered guard / fallback sides at the re-check.
+describe('segment-dom-text guard sides (tests-9 item 15)', () => {
+  it('segmentRenderText returns empty for a missing segment or a missing v', () => {
+    expect(segmentRenderText([null], 0)).toBe('');
+    expect(segmentRenderText([], 0)).toBe('');
+    expect(segmentRenderText([{ t: 'text', v: '' }], 0)).toBe('');
+    expect(segmentRenderText([{ t: 'text' }], 0)).toBe('');
+  });
+
+  it('segmentsDomPieces tolerates a null run, null entries, and null fn/label', () => {
+    expect(segmentsDomPieces(/** @type {any} */ (null))).toEqual([]);
+    expect(segmentsDomPieces([null, { t: 'text', v: 'kept' }])).toEqual([{ text: 'kept' }]);
+    expect(segmentsDomPieces([{ t: 'fn' }])).toEqual([{ text: '', fn: true }]);
+    expect(segmentsDomPieces([{ t: 'letter-link' }])).toEqual([{ text: '' }]);
+  });
+
+  it('segmentsReadText reads a labelless letter-link as nothing', () => {
+    expect(segmentsReadText([{ t: 'letter-link' }])).toBe('');
+  });
+
+  it('segmentsDomText unwraps a scripture ref through the pieces path', () => {
+    expect(segmentsDomText([{ t: 'text', v: 'see {{ref:John 3:16}} here' }])).toBe('see John 3:16 here');
+  });
+
+  it('blockReadText reads a block with segments, and a non-array poetry line as nothing', () => {
+    expect(blockReadText({ segments: [{ t: 'text', v: 'a ' }, { t: 'text', v: 'b' }] })).toBe('a b');
+    expect(blockReadText({ lines: ['not-an-array', [{ t: 'text', v: 'hi' }]] })).toBe(' hi');
   });
 });
