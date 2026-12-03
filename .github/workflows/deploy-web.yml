@@ -184,7 +184,10 @@ jobs:
     # by hand, dispatch the workflow (a fresh run, a fresh pick).
     if: needs.gate.outputs.publish == 'true' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 15   # n7-05: npm ci + build + staging
+    # n7-05: npm ci + build + staging take about a minute; the manual override's own checks (below) add up to their
+    # step's 25. The 15 this used to be cut a catch-up dispatch's checks off mid-vitest on 12-03 (47033420784,
+    # "exceeded the maximum execution time of 15m0s"), and nothing published that night.
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
@@ -212,14 +215,19 @@ jobs:
         # everything this list used to leave out (smoke:ci's black-screen walk, the
         # coverage floors, e2e:read, e2e:readalong, bible-sync, drive routing,
         # check:s22, the budgets), on this exact SHA: the gate picked it from main's
-        # green CI runs, and that pick is the proof.
-        # A manual dispatch has no CI run behind it - it is the override for a red
-        # CI - so it re-proves the checks that decide whether the published bytes
-        # are sound: the data gates (check_balance, schemas, corpus/search/audio
-        # versions, footnotes, CSS tokens, CSP), lint, typecheck and vitest. A
-        # non-zero exit stops the deploy before anything is published, and the site
-        # stays on the prior good version (the safe failure mode).
-        if: github.event_name == 'workflow_dispatch'
+        # green CI runs, and that pick is the proof. A catch-up dispatch
+        # (catchup=true, the PC's main-ci-watch.py) picks the same way, so it skips
+        # them too: on 12-03 it re-ran the full vitest on an already-green pick and
+        # ran out of time before it published.
+        # A manual override (a dispatch without catchup) has no CI run behind it - it
+        # is the override for a red CI - so it re-proves the checks that decide
+        # whether the published bytes are sound: the data gates (check_balance,
+        # schemas, corpus/search/audio versions, footnotes, CSS tokens, CSP), lint,
+        # typecheck and vitest (8-12 min on the runner in 12-02/03). A non-zero exit
+        # stops the deploy before anything is published, and the site stays on the
+        # prior good version (the safe failure mode).
+        if: github.event_name == 'workflow_dispatch' && !inputs.catchup
+        timeout-minutes: 25
         run: |
           pip install -r requirements-dev.txt   # esprima — check_balance's authoritative JS parse
           python check_balance.py --strict   # BLD3 — black-screen data gate (parse / en-dash / smart-quote)

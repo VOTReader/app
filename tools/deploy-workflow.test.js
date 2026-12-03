@@ -118,6 +118,27 @@ describe('deploy-web.yml - the deploy waits for green CI (v12-01)', () => {
     expect(code(jobs().deploy || ''), 'no second, job-level group').not.toMatch(/concurrency:/);
   });
 
+  /* lw-engine-10 (12-03): the PC's catch-up dispatch (catchup=true) picked 426225d56, green on CI, and then re-ran the
+     manual override's checks; the full vitest was still going when the build job's 15 min ran out, and nothing
+     published that night. Only the override (a dispatch without catchup) re-proves them, and the job leaves them room. */
+  it('a catch-up dispatch publishes its green pick without the override\'s checks; the override\'s checks fit the build job', () => {
+    const build = code(jobs().build || '');
+    const steps = build.split(/\n(?= {6}- )/);
+    const checks = steps.find((s) => s.includes('name: Gate — the publish checks')) || '';
+    expect(checks, 'the override re-proves the checks with vitest').toMatch(/\n {10}npm run test\b/);
+    expect(checks).toMatch(/\n {8}if: github\.event_name == 'workflow_dispatch' && !inputs\.catchup\n/);
+    // a catch-up picks like a window: the newest green commit, not the dispatched tip
+    expect(code(jobs().gate || '')).toMatch(/DISPATCH_SHA: \$\{\{ github\.event_name == 'workflow_dispatch' && !inputs\.catchup && github\.sha \|\| '' \}\}/);
+    const stepMins = Number((/\n {8}timeout-minutes: (\d+)\n/.exec(checks) || [])[1]);
+    const jobMins = Number((/\n {4}timeout-minutes: (\d+)\n/.exec(build) || [])[1]);
+    // vitest alone took 7.7-11.5 min on the runner on 12-02/03, lint 1.5, the data gates 1.5
+    expect(stepMins, 'the checks have their own ceiling').toBeGreaterThanOrEqual(20);
+    // npm ci, the build, the staging and the upload take about a minute; leave them five past the checks' ceiling
+    expect(jobMins - stepMins, 'the job outlives its longest step').toBeGreaterThanOrEqual(5);
+    // a later run waits for this one: nothing anywhere cancels a run in flight
+    expect(code(WF)).not.toMatch(/cancel-in-progress:\s*true/);
+  });
+
   it('checks out exactly the SHA the gate picked, without leaving a token in .git', () => {
     const build = code(jobs().build || '');
     expect(build).toMatch(/ref: \$\{\{ needs\.gate\.outputs\.sha \}\}/);
