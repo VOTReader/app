@@ -208,7 +208,7 @@ try {
         await page.evaluate(() => document.querySelector('[data-vot-shoot]').removeAttribute('data-vot-shoot'));
       }
       name = key(name);
-      console.log(`${String(scale).padEnd(4)} ${name.padEnd(13)} nav=${m.nav} offRight=${m.offRight.length} overflowX=${m.overflowX} ellipsed=${m.ellipsed.length} overlaps=${m.overlaps.length}${m.ellipsed.length ? '  (' + m.ellipsed.slice(0, 3).join(' | ') + ')' : ''}`);
+      console.log(`${String(scale).padEnd(4)} ${name.padEnd(13)} nav=${m.nav} offRight=${m.offRight.length} overflowX=${m.overflowX} ellipsed=${m.ellipsed.length} overlaps=${m.overlaps.length}${m.ellipsed.length ? '  (' + m.ellipsed.slice(0, 3).join(' | ') + ')' : ''}${m.overlaps.length ? '  [' + m.overlaps.slice(0, 3).join(' | ') + ']' : ''}`);
       if (scale === 1) navAt1[name] = m.nav;
       else if (m.nav != null && navAt1[name] != null && !/(^|:)search/.test(name) && Math.abs(m.nav - navAt1[name]) > NAV_TOLERANCE) fail(`${scale} ${name}: the nav moved ${navAt1[name]} → ${m.nav} px`);
       if (moreMode) {

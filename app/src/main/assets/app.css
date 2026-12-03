@@ -6145,6 +6145,12 @@
        4 px under it, the door 4 px under the head, 24 px at the foot, the 20 px gutter. */
     .fn-sheet:not(.rail) { padding: 8px var(--gutter) 24px; }
     .fn-sheet:not(.rail) .sheet-handle-row + .fn-sheet-num-row { min-height: 48px; margin-top: -28px; }   /* collapses with the handle row's -16 px: the head starts 16 px down */
+    /* lw-engine-18 (CI's Android-serif walk, red on every main run 12-03, and the Windows baseline's 1.3 entry): that pull
+       put the grabber's lower 26 px over the pager's top half wherever ‹ › reach the middle (a 360 px phone), and the
+       handle row paints on top, so a tap on the top of ‹ closed the footnote (the grabber's click is Close). With a pager
+       the grabber's hit box ends above the number row; the row keeps its 44 px, so nothing moves. */
+    .fn-sheet:not(.rail):has(.fn-sheet-nav) .sheet-handle-row { min-height: 44px; }
+    .fn-sheet:not(.rail):has(.fn-sheet-nav) .sheet-handle-grab { height: 18px; align-self: start; }
     .fn-sheet-num-row { margin-bottom: 4px; }
     .fn-sheet-num-row + .fn-sheet-link-btn { margin-top: 0; }
     .fn-sheet .fn-sheet-url-extra .fn-link { min-height: 48px; }
