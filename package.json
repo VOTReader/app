@@ -28,6 +28,8 @@
     "e2e:textzoom:android:more": "node tools/e2e-textzoom.mjs --fonts-dir android --screens more --widths 411,360 --scales 1.3,1.8 --cuts-ledger --baseline tools/e2e-textzoom.android-more.baseline.json",
     "e2e:textzoom:android:side": "node tools/e2e-textzoom.mjs --fonts-dir android --widths 640x360,800x360,915x412 --scales 1,1.3,1.8 --cuts-ledger --baseline tools/e2e-textzoom.android-side.baseline.json",
     "e2e:textzoom:android:side:more": "node tools/e2e-textzoom.mjs --fonts-dir android --screens more --widths 640x360,800x360,915x412 --scales 1,1.3,1.8 --cuts-ledger --baseline tools/e2e-textzoom.android-side-more.baseline.json",
+    "e2e:textzoom:android:tablet": "node tools/e2e-textzoom.mjs --fonts-dir android --widths 600x960,720x1024,840x900,1024x768 --scales 1,1.3,1.8 --cuts-ledger --baseline tools/e2e-textzoom.android-tablet.baseline.json",
+    "e2e:textzoom:android:tablet:more": "node tools/e2e-textzoom.mjs --fonts-dir android --screens more --widths 600x960,720x1024,840x900,1024x768 --scales 1,1.3,1.8 --cuts-ledger --baseline tools/e2e-textzoom.android-tablet-more.baseline.json",
     "e2e:readalong": "node tools/e2e-readalong.mjs",
     "e2e:restore-fresh": "node tools/e2e-restore-fresh.mjs",
     "e2e:storage-full": "node tools/e2e-storage-full.mjs",
