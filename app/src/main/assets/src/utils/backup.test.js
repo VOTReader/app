@@ -337,6 +337,42 @@ describe('buildExportPayload', () => {
     expect(res.unreadable).toContain('journal media');
   });
 
+  /* lw-engine-19 (review MED 2): the session-only file carried no mark, so Verify and the restore sheet read it as a
+     whole backup, and Replace with it emptied the library. It names its session-only parts, and the mark survives the
+     container round trip into Verify. */
+  it('lw-engine-19: a session-only file marks itself, and Verify says so after a round trip', async () => {
+    const refused = () => Promise.reject(Object.assign(new Error('Internal error opening backing store for indexedDB.open.'), { name: 'UnknownError' }));
+    const store = { store: { getState: () => 'degraded', whenSaved: () => Promise.resolve(true), exportValue: () => ({ 'v1:volume-one:christmas': [{ id: 'a9', text: 'added while full' }] }) }, method: 'replaceAll' };
+    const built = await buildV3Manifest({
+      storesMap: { 'vot-annotations': store }, flagMap: {},
+      idbAdapter: { get: refused, getAll: refused },
+      mediaStore: { allIds: refused, get: refused }, storageEstimate: noEstimate,
+      libraryNotOpened: true,
+    });
+    expect(built.ok).toBe(true);
+    expect(built.manifest.sessionOnly).toEqual(['vot-annotations']);
+    const chunks = [];
+    await writeContainer(built.manifest, built.mediaEntries, (u8) => chunks.push(u8.slice()));
+    const { manifest } = await readContainer(new Blob(chunks));
+    const s = summarizeBackupManifest(manifest);
+    expect(s.sessionOnly).toBe(true);
+    const r = formatVerifyReport(s, 'ok', 'v3');
+    expect(r.message).toMatch(/This file holds only what was added in one session while the saved library could not open\. Restore it with Merge, not Replace\./);
+    expect(r.level).toBe('warn');
+  });
+
+  it('lw-engine-19: a whole backup carries no session-only mark', async () => {
+    const store = { store: { getState: () => 'loaded', whenSaved: () => Promise.resolve(true), exportValue: () => ({}) }, method: 'replaceAll' };
+    const built = await buildV3Manifest({
+      storesMap: { 'vot-notes': store }, flagMap: {},
+      idbAdapter: { get: async () => ({ k: [1] }), getAll: async () => [] },
+      mediaStore: { allIds: async () => [], get: async () => null }, storageEstimate: noEstimate,
+    });
+    expect(built.ok).toBe(true);
+    expect('sessionOnly' in built.manifest).toBe(false);
+    expect(summarizeBackupManifest(built.manifest).sessionOnly).toBe(false);
+  });
+
   /* 'degraded' is a HYDRATION failure: this session's writes live in the
      overlay/queue (cached-store.js _shouldDefer), but the IDB read still
      returns the durable truth. Withholding the only backup to protect the

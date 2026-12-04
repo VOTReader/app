@@ -80,6 +80,18 @@ export const ALSO_REPLACED = [
   ['which tips you have seen', ['vot-welcomed', 'vot-about-seen', 'vot-garden-warning-acked', 'vot-ann-hint-dismissed', 'vot-tour-done']],
 ];
 
+/** lw-engine-19: what Verify and the restore sheet say about a file of one session's additions (and the flow's guard). */
+export const SESSION_ONLY_LINE = 'This file holds only what was added in one session while the saved library could not open. Restore it with Merge, not Replace.';
+
+/**
+ * lw-engine-19: true for a file written while the saved library could not open (it marks itself `sessionOnly`).
+ * @param {any} manifest
+ * @returns {boolean}
+ */
+export function isSessionOnlyBackup(manifest) {
+  return !!manifest && Array.isArray(manifest.sessionOnly) && manifest.sessionOnly.length > 0;
+}
+
 export function summarizeBackupManifest(manifest) {
   const counts = (manifest && manifest.counts && typeof manifest.counts === 'object')
     ? manifest.counts : {};
@@ -222,6 +234,8 @@ export function summarizeBackupManifest(manifest) {
   const alsoReplaced = ALSO_REPLACED.filter(([, names]) => names.some((n) => writes(n))).map(([words]) => words);
   return {
     date: (manifest && typeof manifest.exportDate === 'string') ? manifest.exportDate : null,
+    // lw-engine-19: the file holds one session's additions only (backup.js buildV3Manifest): Merge, never Replace.
+    sessionOnly: isSessionOnlyBackup(manifest),
     records,
     storeCount,
     mediaCount,
@@ -435,7 +449,8 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     tail = 'WARNING: this backup could not be checked — the integrity check did not complete, so nothing here says whether the file is damaged. What is listed above was read from it. Try Verify again, and make a fresh Export if it keeps failing.';
     level = 'warn';
   }
-  return { message: body + (skippedLine ? skippedLine + ' ' : '') + (missing.text ? missing.text + ' ' : '') + tail, level };
+  if (s.sessionOnly) level = 'warn';
+  return { message: (s.sessionOnly ? SESSION_ONLY_LINE + ' ' : '') + body + (skippedLine ? skippedLine + ' ' : '') + (missing.text ? missing.text + ' ' : '') + tail, level };
 }
 
 /** Words for the kinds the counts sheet names, as a sentence lists them. */

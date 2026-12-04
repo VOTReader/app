@@ -30,7 +30,7 @@ import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-ve
 import { deviceCopy } from '../../utils/device-word.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
-import { mediaWords, describeMissingMedia } from '../../utils/backup-verify.js';
+import { mediaWords, describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 
@@ -1020,7 +1020,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const [wipeConfirm, setWipeConfirm] = React.useState(false);
   const [wipeText, setWipeText] = React.useState('');
   // What the dialog's own "Back up first" came to: null (not pressed, or running), 'saved', or 'none' (cancelled or failed).
-  const [wipeBackup, setWipeBackup] = React.useState(/** @type {null | 'saved' | 'none'} */ (null));
+  const [wipeBackup, setWipeBackup] = React.useState(/** @type {null | 'saved' | 'session' | 'none'} */ (null));
   // Verify-a-Backup result — { message, level:'ok'|'warn' } | null. Rendered
   // as a row under the Verify button; screen-local (clears on nav away).
   const [verifyReport, setVerifyReport] = React.useState(
@@ -1093,6 +1093,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // window.confirm) is an in-app sheet driven by this state — see
   // _confirmDegradeApplyReload in utils/backup-flow.js. Registered for the same Back/Escape reason.
   const [importConfirm, setImportConfirm] = React.useState(null);
+  /** lw-engine-19: the file on the restore sheet holds one session's additions only (Merge only). */
+  const importSessionOnly = !!importConfirm && !!(/** @type {any} */ (importConfirm).sessionOnly || (/** @type {any} */ (importConfirm).summary && /** @type {any} */ (importConfirm).summary.sessionOnly));
   // ORDER-merge (Corbin 11-28): the sheet first asks Merge (gold) or Replace; Replace then shows today's confirm.
   const [importStep, setImportStep] = React.useState(/** @type {'choose' | 'replace'} */ ('choose'));
   // The confirm sheet is FIRE-AND-AWAIT: _confirmDegradeApplyReload shows it and
@@ -1832,11 +1834,14 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               ) : null}
               {/* WS3 settings (st-wipe): Back up first, inside the dialog; the dialog stays open while it runs. */}
               <UiButton wide icon="dl" className="ws3-dialog-backup" disabled={backupBusy}
-                onClick={() => { setWipeBackup(null); _runLockedBackupOperation(async () => { setWipeBackup((await exportPersonalData()) ? 'saved' : 'none'); }); }}>Back up first</UiButton>
+                onClick={() => { setWipeBackup(null); _runLockedBackupOperation(async () => { const r = await exportPersonalData(); setWipeBackup(r === true ? 'saved' : r === 'session' ? 'session' : 'none'); }); }}>Back up first</UiButton>
               {/* The dialog says what became of that backup: the toast sits behind it, and Delete waits while it runs. */}
               {backupBusy || wipeBackup ? (
                 <p className="ws3-dialog-text" role="status">
-                  {backupBusy ? 'Saving the backup…' : wipeBackup === 'saved' ? 'Backup saved.' : 'No backup was made. Your data has not been backed up.'}
+                  {backupBusy ? 'Saving the backup…' : wipeBackup === 'saved' ? 'Backup saved.'
+                    /* lw-engine-19 (review HIGH 1): the file holds this session's additions only; the library on disk is not in it. */
+                    : wipeBackup === 'session' ? deviceCopy('Only what you added since the app opened was saved. Your saved library could not open, so it is not in that file. Delete everything would erase it from this phone.')
+                    : 'No backup was made. Your data has not been backed up.'}
                 </p>
               ) : null}
               <input
@@ -1870,6 +1875,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           className="ws3-restore" label={importConfirm && _backupDay(importConfirm.date) ? 'Backup from ' + _backupDay(importConfirm.date) : null}
           title="Restore this backup?"
           confirm={importStep === 'replace' ? { label: 'Restore and overwrite', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } } : null}>
+          {/* lw-engine-19 (review MED 2): a file of one session's additions says so, and offers Merge only. */}
+          {importSessionOnly ? <p className="ws3-sheet-text ws3-skip-note">{SESSION_ONLY_LINE}</p> : null}
           {importConfirm && importConfirm.summary ? (
             <>
               <BackupCounts s={importConfirm.summary} here={importConfirm.here || null} />
@@ -1889,10 +1896,12 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 <UiButton kind="primary" wide onClick={() => _settleImportConfirm('merge')}>Merge</UiButton>
                 <p className="ws3-restore-line">{deviceCopy("Adds what this phone doesn’t have. Nothing here is removed, and you can undo it.")}</p>
               </div>
-              <div className="ws3-restore-option">
-                <UiButton wide onClick={() => setImportStep('replace')}>Replace</UiButton>
-                <p className="ws3-restore-line">{deviceCopy("Swaps this phone’s notes, highlights and the rest for the backup’s.")}</p>
-              </div>
+              {importSessionOnly ? null : (
+                <div className="ws3-restore-option">
+                  <UiButton wide onClick={() => setImportStep('replace')}>Replace</UiButton>
+                  <p className="ws3-restore-line">{deviceCopy("Swaps this phone’s notes, highlights and the rest for the backup’s.")}</p>
+                </div>
+              )}
               <UiButton kind="text" wide onClick={() => _settleImportConfirm(false)}>Cancel</UiButton>
             </div>
           ) : null}

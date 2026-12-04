@@ -382,6 +382,9 @@ export async function buildV3Manifest(ctx) {
     media: mediaMeta,
   };
   if (meta) /** @type {any} */ (manifest).meta = meta;
+  // lw-engine-19 (review MED 2): a file of one session's additions (the library refused at open) says so itself, so
+  // Verify and the restore sheet never take it for the whole library, and Replace with it is not offered.
+  if (sessionOnly.length) /** @type {any} */ (manifest).sessionOnly = sessionOnly.slice();
   // UTF-8 size of the manifest frame as it will be written. Android's native
   // import refuses a manifest over StorageManager.MAX_V3_MANIFEST_SIZE (16 MiB);
   // exposing the size lets the export UI warn while the data still lives on

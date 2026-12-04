@@ -111,7 +111,7 @@ export function _savedBackupToast(problems, nearLimit, unreadable) {
  * @param {{ current: number }} ctx.reloadTimerRef  the scheduled reload's timer id (0 when none)
  * @param {(busy: boolean) => void} ctx.setBusy  disables the backup rows
  * @param {(report: null | { message: string, level: 'ok' | 'warn' }) => void} ctx.setVerifyReport
- * @param {(message: string, details?: { date: string | null, summary: any, space: string } | null) => Promise<boolean>} ctx.confirmImport  shows the Restore this backup? sheet and settles once, from any dismiss path
+ * @param {(message: string, details?: { date: string | null, summary: any, space: string, here?: any, sessionOnly?: boolean } | null) => Promise<boolean>} ctx.confirmImport  shows the Restore this backup? sheet and settles once, from any dismiss path
  * @param {any[]} ctx.diagnosticLog  the crash-log snapshot an export carries
  */
 /** localStorage key: when this device last finished an export (Your Data shows it; in LS_SKIP_LIST). */
@@ -449,18 +449,22 @@ export function createBackupFlow(ctx) {
     }
     return built;
   };
-  /** The written file: mark the export and say what it holds (problems, the limit note). */
+  /** The written file: mark the export and say what it holds (problems, the limit note).
+   *  @returns {true | 'session'}  'session' (lw-engine-19): the file holds this session's additions only, not the library */
   const _finishV3Export = (/** @type {any} */ built) => {
     hideToast(_TOAST_ID);
     // lw-engine-17d: the library never opened, so the file holds this session's additions only: say so, and how they
     // go back. It is not a backup of the library, so the backup reminders are not reset by it.
     if (built.sessionOnly && built.sessionOnly.length) {
       _showToast('Backup saved. It holds only what you added since the app opened: your saved library could not open, so the rest is not in it. Once it opens, restore this file and choose Merge.', 0);
-      return;
+      return 'session';
     }
-    _markExported();
+    // lw-engine-19 (review LOW 4): a file without the journal's photos and voice notes (they could not be read) is not
+    // the whole backup either, so it leaves the backup reminders running; the toast names what it lacks.
+    if (!(Array.isArray(built.unreadable) && built.unreadable.includes('journal media'))) _markExported();
     const saved = _savedBackupToast(built.problems, built.manifestBytes > MANIFEST_WARN_BYTES, built.unreadable);
     if (saved.sticky) _showToast(saved.text, 0); else _showToast(saved.text);
+    return true;
   };
 
   const _exportV3Web = async () => {
@@ -523,8 +527,7 @@ export function createBackupFlow(ctx) {
         // any moment, so this scales to whatever the device can store.
         await writeContainer(built.manifest, built.mediaEntries, sink.write);
         await sink.close();
-        _finishV3Export(built);
-        return true;
+        return _finishV3Export(built);
       } catch (e) {
         hideToast(_TOAST_ID);
         backupWarn('export write failed', e);
@@ -585,8 +588,7 @@ export function createBackupFlow(ctx) {
           _showToast('Saving backup… ' + pct + '%', 0);
         },
       });
-      _finishV3Export(built);
-      return true;
+      return _finishV3Export(built);
     } catch (e) {
       backupWarn('android v3 export failed', e);
       hideToast(_TOAST_ID);
@@ -600,8 +602,10 @@ export function createBackupFlow(ctx) {
     // (The v2 writer lives in utils/backup-v2.fixture.js since data-8: the tests make legacy backups with it
     // for the v2 import path, and no build ships it.)
     // true once the backup file is written; false when it was cancelled or failed (the wipe dialog says which).
+    // lw-engine-19: 'session' when the file holds only this session's additions (the library could not open). It is
+    // truthy, so a caller that gates a destructive step compares with === true: that file is not the library's backup.
     const saved = PlatformBridge.isAndroid ? await _exportV3Android() : await _exportV3Web();
-    return saved === true;
+    return saved === true || saved === 'session' ? saved : false;
   };
 
   const importPersonalData = async () => {
@@ -708,14 +712,22 @@ export function createBackupFlow(ctx) {
       // (and therefore the caller's finally, which closes the native import
       // stream on Android) does not complete until the import truly settles.
       // WS3 settings (st-restore): the sheet also gets what the file holds, to show it as counts. Display only.
-      /** @type {{ date: string | null, summary: any, space: string, here: any } | null} */
+      /** @type {{ date: string | null, summary: any, space: string, here?: any, sessionOnly?: boolean } | null} */
       let details = null;
       try { details = fileSummary ? { date: parsed.exportDate || null, summary: fileSummary, space: spaceNote, here: await _hereSummary() } : null; } catch (_e) { details = null; }
+      // lw-engine-19: the sheet must know a session-only file even when it could not count it (Merge only).
+      if (Array.isArray(parsed && parsed.sessionOnly) && parsed.sessionOnly.length) details = { date: parsed.exportDate || null, summary: null, space: spaceNote, ...(details || {}), sessionOnly: true };
       const confirmed = await confirmImport(
         `Importing the backup from ${dateLabel} will OVERWRITE the data types contained in this backup; any data type not included is left unchanged.${summary}${spaceNote} You can undo it for a day.`,
         details,
       );
       if (!confirmed) return;                       // Cancel / backdrop / Back / Escape
+      // lw-engine-19 (review MED 2): a file of one session's additions has the rest of the library at its defaults, so
+      // Replace with it would empty the library. The sheet offers Merge only; this holds the line for any other caller.
+      if (confirmed !== 'merge' && Array.isArray(parsed && parsed.sessionOnly) && parsed.sessionOnly.length) {
+        _showToast('This file holds only what was added in one session while the saved library could not open, so it can only be merged. Nothing was changed.', 0);
+        return;
+      }
       // ORDER-merge (Corbin 11-28): the sheet's gold answer adds the file to what is here; Replace is today's restore.
       if (confirmed === 'merge') { await _withLiveWritersFrozen(() => _applyConfirmedMerge(parsed, applyFn, getIntegrity)); return; }
       // v04-01: the stale pre-import state must not be written over the restore.

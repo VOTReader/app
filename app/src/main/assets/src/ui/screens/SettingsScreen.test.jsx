@@ -961,6 +961,21 @@ describe('v3 export manifest limit', () => {
     })));
   });
 
+  /* lw-engine-19 (review LOW 4): a file the journal's photos and voice notes could not go into, or one of this session
+     only, is not the whole backup, so it does not reset the backup reminders; a whole one does. */
+  it('lw-engine-19: only a whole backup resets the backup reminders', async () => {
+    const stamped = async (built) => {
+      localStorage.removeItem('vot-last-export');
+      const toast = await exportWith(built);
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/^Backup saved/) })));
+      cleanup();
+      return localStorage.getItem('vot-last-export') != null;
+    };
+    expect(await stamped({ ...okManifest([]), unreadable: ['journal media'] }), 'no photos or voice notes').toBe(false);
+    expect(await stamped({ ...okManifest([]), sessionOnly: ['vot-notes'] }), 'one session only').toBe(false);
+    expect(await stamped(okManifest([])), 'a whole backup').toBe(true);
+  });
+
   it('stays a plain "Backup saved." when nothing is behind', async () => {
     const toast = await exportWith(okManifest([]));
     await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
@@ -1150,10 +1165,10 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
    backup was made, so a cancelled or failed one could be followed by a wipe. */
 describe('wipe dialog — Back up first (PL-SEARCH 6)', () => {
   const okBuilt = { ok: true, manifest: { app: 'VOTReader', exportVersion: 3, stores: {}, media: [] }, manifestBytes: 2048, mediaEntries: [], problems: [] };
-  const openWith = (openExportSink) => {
+  const openWith = (openExportSink, built = okBuilt) => {
     teardownSettingsGlobals();
     setupSettingsGlobals({
-      buildV3Manifest: vi.fn(async () => okBuilt),
+      buildV3Manifest: vi.fn(async () => built),
       showToast: vi.fn(),
       PlatformBridge: {
         isAndroid: false, setKeepScreenOn: () => {}, saveToFile: () => {},
@@ -1191,6 +1206,18 @@ describe('wipe dialog — Back up first (PL-SEARCH 6)', () => {
     openWith(vi.fn(async () => null));
     fireEvent.click(screen.getByRole('button', { name: 'Back up first' }));
     await vi.waitFor(() => expect(said()).toMatch(/^No backup was made/));
+    expect(del().disabled).toBe(false);
+  });
+
+  /* lw-engine-19 (review HIGH 1): with the library refused at open, Back up first writes this session's additions only.
+     The dialog said "Backup saved." and Delete then erased the library that was intact on disk. It says what the file
+     is and what Delete would take; the wipe stays the reader's choice. */
+  it('lw-engine-19: a session-only file is not "Backup saved.": the dialog says the library is not in it', async () => {
+    openWith(vi.fn(async () => ({ write: vi.fn(), close: vi.fn() })), { ...okBuilt, sessionOnly: ['vot-annotations', 'vot-notes'], unreadable: ['journal media'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Back up first' }));
+    await vi.waitFor(() => expect(said()).toMatch(/^Only what you added since the app opened was saved\./));
+    expect(said()).not.toMatch(/^Backup saved/);
+    expect(said()).toMatch(/Your saved library could not open, so it is not in that file\. Delete everything would erase it from this (phone|device)\./);
     expect(del().disabled).toBe(false);
   });
 });
@@ -1278,6 +1305,19 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     fireEvent.click(merge);
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
     expect(applySpy.mock.calls[0][1].merge).toEqual({ keepMediaIds: [] });
+  });
+
+  /* lw-engine-19 (review MED 2): a session-only file holds one session's additions, the rest at defaults; Replace with it
+     empties the library. The sheet says what the file is and offers Merge only. */
+  it('lw-engine-19: a session-only file is named on the sheet, and Replace is not offered', async () => {
+    const SESSION = JSON.stringify({ app: 'VOTReader', exportVersion: 2, exportDate: '2026-12-03T00:00:00.000Z', data: {}, stores: {}, media: {}, sessionOnly: ['vot-annotations'] });
+    const { pickImportFile } = setupImport();
+    pickImportFile.mockImplementation(async () => ({ size: SESSION.length, slice: () => ({ arrayBuffer: async () => new Uint8Array(8).buffer }), text: async () => SESSION }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
+    await findImportSheet();
+    expect(screen.getByText(/^This file holds only what was added in one session while the saved library could not open\./)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Merge' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull();
   });
 
   it('dismissing the sheet (Cancel OR the Back/Escape registry path) applies nothing', async () => {
