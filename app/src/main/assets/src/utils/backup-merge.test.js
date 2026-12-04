@@ -398,6 +398,19 @@ describe('lw-data-21: each capped join keeps Merge\'s rule (the phone\'s side ne
     expect(r.stores['vot-history'][0].key).toBe('f0004');
     expect(r.counts.full).toEqual({ recordings: 0, songs: 0, playlists: 0, places: 0 });   // logs are not shelves
   });
+  it('reading-stats days (rule 5) and link-picker places (rule 7): newest kept at the cap, as the store keeps them', () => {
+    /** @type {Record<string, number>} */ const pd = {}; /** @type {Record<string, number>} */ const fd = {};
+    for (let i = 0; i < 400; i++) pd['2025-' + String(1000 + i)] = 10;
+    for (let i = 0; i < 5; i++) fd['2026-' + String(1000 + i)] = 20;
+    const nav = (/** @type {string} */ id, /** @type {number} */ at) => ({ kind: 'letter', letterId: id, ts: at });
+    const r = run({ 'vot-reading-stats': { wordsByDay: pd }, 'vot-recent-nav': ids('p', 30).map((x, i) => nav(x, i)) },
+      { 'vot-reading-stats': { wordsByDay: fd }, 'vot-recent-nav': ids('f', 3).map((x, i) => nav(x, 900 + i)) });
+    const days = Object.keys(r.stores['vot-reading-stats'].wordsByDay).sort();
+    expect(days.length).toBe(400);
+    expect(days.slice(-5)).toEqual(Object.keys(fd).sort());
+    expect(r.stores['vot-recent-nav'].length).toBe(30);
+    expect(r.stores['vot-recent-nav'][0].letterId).toBe('f0002');
+  });
   it('nothing full, nothing counted', () => {
     const r = run({ [AL]: { saved: [rec('a', 1)], songSaved: ['s1'] } }, { [AL]: { saved: [rec('b', 2)], songSaved: ['s2'] } });
     expect(r.counts.full).toEqual({ recordings: 0, songs: 0, playlists: 0, places: 0 });
