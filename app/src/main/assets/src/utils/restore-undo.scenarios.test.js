@@ -1,0 +1,200 @@
+// @vitest-environment jsdom
+// @ts-nocheck — installs the bundle globals backup-flow.js and MergeResultSheet.jsx read
+/* lw-data-16 — restore's Undo, end to end: the Replace flow writes a fake library, the result sheet's Undo writes
+   it back, and each test says what the library must be after Undo. One test per hole the four refuter rounds on
+   branch lw-data-15 found (lanes/lw-data/out/lw-data-15-undo.md):
+   - a try that stops part way, then a retry of the same file: Undo goes back to before the FIRST try;
+   - 'Keep as it is' on the reopened 'did not finish' sheet, then a retry: the same;
+   - a retry refused by another tab's lock changes nothing;
+   - a second tab's sheet closed while a restore runs never drops that restore's copy;
+   - a different file after a failed try gets its own Undo, and the failed try's Undo comes back after it;
+   - a try killed mid-write: the next boot offers Undo. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import * as React from 'react';
+import * as ReactDOM from 'react-dom';
+import { IDBFactory } from 'fake-indexeddb';
+import { createBackupFlow } from './backup-flow.js';
+import { MERGE_RESULT_KEY } from './merge-undo.js';
+import { MergeResultSheet } from '../ui/components/MergeResultSheet.jsx';
+
+const G = globalThis;
+G.React = React; G.ReactDOM = ReactDOM;
+
+const STORE_NAMES = [
+  'AnnotationStore', 'NoteStore', 'BookmarkStore', 'LinkStore', 'ReadingPlanStore', 'NotebookStore', 'JournalStore',
+  'JournalNotebookStore', 'JournalIndexStore', 'JournalStatsStore', 'ReadingStreakStore', 'ReadingStatsStore',
+  'GardenPosStore', 'RecentNavStore', 'HistoryStore', 'ProphecyCardsStore', 'HomeOrderStore',
+  'LibraryOrderStore', 'NoteDefaultStore', 'StateStore',
+  'WelcomedFlagStore', 'AboutSeenFlagStore', 'GardenWarningFlagStore', 'AnnHintDismissedFlagStore', 'TourDoneFlagStore',
+];
+const INSTALLED = [];
+function put(name, value) { INSTALLED.push(name); G[name] = value; }
+
+/** The phone's library as IndexedDB holds it: store name -> value (key 'v'). */
+let LIB;
+const ORIGINAL = { 'vot-bookmarks': [{ id: 'bk-mine', hlKey: 'bible:john:3:16', label: 'J', created: 1, updated: 1 }], 'vot-notes': { 'n-mine': { text: 'x' } } };
+const fileA = { app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z', data: {},
+  stores: { 'vot-bookmarks': [{ id: 'bk-A', hlKey: 'bible:ruth:1:1', label: 'A', created: 2, updated: 2 }], 'vot-notes': { 'n-A': { text: 'a' } } }, media: {} };
+const fileB = { ...fileA, exportDate: '2026-08-01T12:00:00.000Z',
+  stores: { 'vot-bookmarks': [{ id: 'bk-B', hlKey: 'bible:ruth:1:2', label: 'B', created: 3, updated: 3 }], 'vot-notes': { 'n-B': { text: 'b' } } } };
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const OK = { importFailures: 0, writeFailures: 0, skippedStores: [], countMismatches: [] };
+
+/** applyImportPayload as the real one acts on LIB: 'half' writes the first part and dies; 'land' writes all. */
+const writeHalf = async (payload) => { LIB['vot-bookmarks'] = clone(payload.stores['vot-bookmarks']); throw new Error('power cut'); };
+const writeAll = async (payload) => { for (const [k, v] of Object.entries(payload.stores)) LIB[k] = clone(v); return OK; };
+const REFUSED = () => new Error('another backup import is already in progress');
+
+/** One Replace of `file` from a fresh Settings screen (a new tab, or the same tab after a reload). */
+async function replace(file) {
+  G.PlatformBridge.pickImportFile.mockResolvedValueOnce(new File([JSON.stringify(file)], 'b.json'));
+  const ctx = { busyRef: { current: false }, reloadPendingRef: { current: false }, reloadTimerRef: { current: 0 },
+    setBusy: vi.fn(), setVerifyReport: vi.fn(), confirmImport: vi.fn(() => Promise.resolve(true)), diagnosticLog: [] };
+  await createBackupFlow(ctx).importPersonalData();
+}
+/** A boot: the result sheet as the next page shows it. */
+async function boot() {
+  cleanup();
+  render(React.createElement(MergeResultSheet));
+  await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+}
+async function tap(name) {
+  const b = await screen.findByRole('button', { name }, { timeout: 2000 });
+  await act(async () => { fireEvent.click(b); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+}
+/** Undo from the sheet a boot shows, then the reload it asks for. */
+async function undoFromSheet(name) {
+  await boot();
+  localStorage.removeItem('vot-merge-undone');
+  await tap(name);
+  await vi.waitFor(() => expect(localStorage.getItem('vot-merge-undone')).toBeTruthy(), { timeout: 3000 });   // set as Undo finishes
+  localStorage.removeItem('vot-merge-undone');
+}
+
+beforeEach(() => {
+  LIB = clone(ORIGINAL);
+  localStorage.clear();
+  Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload: vi.fn() } });
+  for (const n of STORE_NAMES) put(n, { getState: () => 'loaded', whenSaved: async () => true });
+  put('IDBAdapter', {
+    get: async (store, key) => (key === 'v' && store in LIB ? clone(LIB[store]) : undefined),
+    put: async (store, key, v) => { if (key === 'v') LIB[store] = clone(v); },
+    delete: async (store, key) => { if (key === 'v') delete LIB[store]; },
+  });
+  put('JournalMediaStore', { allIds: async () => [], delete: async () => {} });
+  put('showToast', vi.fn());
+  put('hideToast', () => {});
+  put('setStoreWriteFence', vi.fn());
+  put('withBackupLock', (op) => op());
+  put('validateImportEnvelope', () => []);
+  put('isNewerBackup', () => false);
+  put('validateStorePayload', () => []);
+  put('validateMediaRecord', () => []);
+  put('summarizeBackupManifest', () => ({}));
+  put('describeBackupKinds', () => '');
+  put('formatImportSpaceWarning', () => '');
+  put('isContainerMagic', () => false);
+  put('applyImportPayload', vi.fn(writeAll));
+  put('__flushPersistState', vi.fn());
+  put('__freezePersistState', vi.fn());
+  put('PlatformBridge', { isAndroid: false, pickImportFile: vi.fn() });
+  const undoDb = new IDBFactory();
+  put('indexedDB', { open: (...a) => undoDb.open(...a), deleteDatabase: (...a) => undoDb.deleteDatabase(...a) });
+});
+
+afterEach(() => {
+  cleanup();
+  while (INSTALLED.length) delete G[INSTALLED.pop()];
+  vi.restoreAllMocks();
+});
+
+describe('lw-data-16: Undo puts back the library from before the restore', () => {
+  it('a Replace that stops part way, then a retry of the same file that lands: Undo goes back to before the first try', async () => {
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA).catch(() => {});
+    expect(LIB['vot-bookmarks'][0].id).toBe('bk-A');   // half written
+    await replace(fileA);
+    expect(LIB).toEqual(fileA.stores);
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('r4: the reopened "did not finish" sheet closed with "Keep as it is", then a retry that lands: Undo still goes back to before the first try', async () => {
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA).catch(() => {});
+    await boot();
+    await tap('Keep as it is');
+    await replace(fileA);
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('r1a: a retry refused by another tab\'s lock changes nothing: the "did not finish" sheet still undoes to before the first try', async () => {
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA).catch(() => {});
+    // The other tab holds the backup lock: the retry is refused before it writes anything.
+    put('withImportLock', async () => { throw REFUSED(); });
+    G.applyImportPayload.mockImplementationOnce(async () => { throw REFUSED(); });
+    await replace(fileA);
+    delete G.withImportLock;
+    await undoFromSheet('Undo the restore');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('r2/r3: a second tab closing an older result while a restore runs never drops the running restore\'s copy', async () => {
+    await replace(fileB);                                      // an earlier restore that landed; its result waits
+    const landedB = clone(LIB);
+    let finish;
+    G.applyImportPayload.mockImplementationOnce((payload) => new Promise((res) => { finish = () => res(writeAll(payload)); }));
+    const running = replace(fileA);                            // tab 1: a restore still writing
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+    await boot();                                              // tab 2 boots and shows B's result
+    await tap('Done');
+    finish();
+    await running;
+    expect(LIB).toEqual(fileA.stores);
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(landedB);                              // before A = B's library, not a half state, not lost
+  });
+
+  it('r4 low: a second tab\'s "Keep as it is" while a retry of the same file runs drops nothing: Undo goes back to before the first try', async () => {
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA).catch(() => {});
+    let finish;
+    G.applyImportPayload.mockImplementationOnce((payload) => new Promise((res) => { finish = () => res(writeAll(payload)); }));
+    const running = replace(fileA);
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+    await boot();
+    await tap('Keep as it is');
+    finish();
+    await running;
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('r1b: a DIFFERENT file after a failed try gets its own Undo (back to just before it), then the failed try\'s Undo comes back', async () => {
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA).catch(() => {});
+    const half = clone(LIB);
+    await replace(fileB);
+    expect(LIB).toEqual(fileB.stores);
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(half);
+    await undoFromSheet('Undo the restore');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('a try killed mid-write (no result left): the next boot says it did not finish and Undo goes back to before it', async () => {
+    // The page dies inside the write: the apply never returns, and the browser lets go of the lock with the tab.
+    G.applyImportPayload.mockImplementationOnce(async (payload) => { LIB['vot-bookmarks'] = clone(payload.stores['vot-bookmarks']); return new Promise(() => {}); });
+    put('withImportLock', (op) => { void op(); return new Promise(() => {}); });
+    void replace(fileA);
+    await vi.waitFor(() => expect(LIB['vot-bookmarks'][0].id).toBe('bk-A'));
+    delete G.withImportLock;
+    localStorage.removeItem(MERGE_RESULT_KEY);
+    await undoFromSheet('Undo the restore');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+});

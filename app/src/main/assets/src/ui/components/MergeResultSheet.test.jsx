@@ -6,11 +6,11 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import { MergeResultSheet, mergeResultWords, runMergeUndo } from './MergeResultSheet.jsx';
-import { saveMergeUndo, readMergeUndo, MERGE_RESULT_KEY } from '../../utils/merge-undo.js';
+import { saveMergeUndo, readMergeUndo, dropMergeUndo, MERGE_RESULT_KEY } from '../../utils/merge-undo.js';
 
 /** @type {any} */ const G = globalThis;
 G.React = React; G.ReactDOM = ReactDOM;
-afterEach(() => { cleanup(); localStorage.clear(); });
+afterEach(async () => { cleanup(); localStorage.clear(); await dropMergeUndo(); });   // lw-data-16: records outlive a test
 
 describe('mergeResultWords', () => {
   it('counts what was added per kind and what was already here', () => {
@@ -105,7 +105,9 @@ describe('a Replace\'s result', () => {
     const g = /** @type {any} */ (globalThis);
     g.IDBAdapter = { put: vi.fn(async () => { throw new Error('quota'); }), delete: vi.fn(async () => {}) };
     g.JournalMediaStore = { allIds: async () => [], delete: async () => {} };
-    expect(await runMergeUndo({ token: 'x', at: Date.now(), names: ['vot-notes'], pre: { 'vot-notes': {} }, mediaBefore: [], votes: null, kind: 'replace' })).toBe(false);
+    const x = { token: 'x', at: Date.now(), names: ['vot-notes'], pre: { 'vot-notes': {} }, mediaBefore: [], votes: null, kind: /** @type {'replace'} */ ('replace') };
+    await saveMergeUndo(x);   // lw-data-16: Undo acts only on a record that is there
+    expect(await runMergeUndo(x)).toBe(false);
     expect(toast.mock.calls[0][0].text).toBe('Could not undo the restore just now. Try again.');
     delete g.showToast; delete g.IDBAdapter; delete g.JournalMediaStore;
   });

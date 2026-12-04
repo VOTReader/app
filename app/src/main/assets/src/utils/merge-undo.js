@@ -9,8 +9,9 @@
      an id the phone holds, so Undo deletes the ids that are new and the phone's own bytes were never touched);
    - `votes`: the Liked Songs map as stored (a merge's votes join it).
    How big: the written parts as JSON, no media bytes; a heavy library is a few MB.
-   When it goes: Done or Undo on the result sheet, the next merge (it replaces it), Clear all (the database is
-   deleted with the rest), or MERGE_UNDO_KEEP_MS after the merge (the sheet then offers no Undo).
+   When it goes (lw-data-16, one record per restore id, see below): a finished Undo, Done on a landed result (that
+   record and older ones), Clear all (the database is deleted with the rest), or MERGE_UNDO_KEEP_MS after the
+   first try (the sheet then offers no Undo).
    The result the sheet shows rides in localStorage (MERGE_RESULT_KEY), set only when the merge landed.
    Replace (lw-data-1) keeps the same record and sheet, with `kind: 'replace'` on both (see MergeUndoCopy).
    ═══════════════════════════════════════════════════════════════════════ */
@@ -71,19 +72,162 @@ async function _tx(mode, run) {
   } finally { db.close(); }
 }
 
-/** Keep the copy (replacing an older one). Resolves true only once it is durably written. @param {MergeUndoCopy} copy */
+/* ═══ lw-data-16: one record per restore id (lanes/lw-data/out/lw-data-15-undo.md) ═══════════════════════════════
+   Each Replace or Merge has its own record, key = its id (= its `token`): the copy above plus
+   - `at`: when its before-state was taken (the 24 h clock; a retry keeps it), `seq`: its latest try's start (order;
+     the TOP record is the highest seq), `file`: the backup's exportDate, `status`: running | failed | landed, `tries`.
+   Written only by the restore under the backup Web Lock (beginRestoreUndo before its first write, endRestoreUndo
+   after its last), by Undo under the lock, and by settleDeadTries under the lock. A retry of the SAME file while the
+   top record is unfinished IS that restore: same id, same before-state. Dropped only by: a finished Undo (its own),
+   a landed restore the reader closed (its own and every older one: confirmRestoreUndo), or age. Sheets only read.
+   The old single record (key 'pre', builds before lw-data-16) reads as a landed record with its token as id. */
+
+/** @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed', tries: number }} UndoRecord */
+
+/** @param {any} v @param {any} key @returns {UndoRecord | null} */
+function _asRecord(v, key) {
+  if (!v || typeof v !== 'object' || typeof v.token !== 'string') return null;
+  const legacy = key === KEY;
+  return { ...v, id: legacy ? v.token : String(key), seq: +v.seq || +v.at || 0, status: v.status || 'landed', tries: +v.tries || 1, file: v.file || null };
+}
+
+/** Every record with its key and stored value, oldest first. @returns {Promise<Array<{ key: any, raw: any, rec: UndoRecord }>>} */
+async function _all() {
+  const db = await _open();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const s = tx.objectStore(STORE);
+      /** @type {Array<{ key: any, raw: any, rec: UndoRecord }>} */ const out = [];
+      const req = s.openCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return;
+        const rec = _asRecord(c.value, c.key);
+        if (rec) out.push({ key: c.key, raw: c.value, rec });
+        c.continue();
+      };
+      tx.oncomplete = () => resolve(out.sort((a, b) => a.rec.seq - b.rec.seq || (a.rec.id < b.rec.id ? -1 : 1)));
+      tx.onerror = () => reject(tx.error || new Error('transaction failed'));
+    });
+  } finally { db.close(); }
+}
+
+/** Delete these keys in one transaction (at least one). @param {any[]} keys */
+function _deleteKeys(keys) {
+  return _tx('readwrite', (s) => { for (const k of keys.slice(0, -1)) s.delete(k); return s.delete(keys[keys.length - 1]); });
+}
+
+/** @param {UndoRecord | null | undefined} r @param {number} [now] */
+export const isFreshUndo = (r, now = Date.now()) => !!r && now - (+r.at || 0) < MERGE_UNDO_KEEP_MS;
+
+/** Every live record, oldest first (too-old ones are dropped on the way). @returns {Promise<UndoRecord[]>} */
+export async function readUndoRecords() {
+  try {
+    const all = await _all();
+    const old = all.filter((x) => !isFreshUndo(x.rec));
+    if (old.length) await _deleteKeys(old.map((x) => x.key)).catch(() => {});
+    return all.filter((x) => isFreshUndo(x.rec)).map((x) => x.rec);
+  } catch (_e) { return []; }
+}
+
+/** The newest record (the only one Undo may act on). @param {UndoRecord[]} recs */
+export const topUndo = (recs) => (recs.length ? recs[recs.length - 1] : null);
+
+/** Drop the records whose ids are given. @param {(rec: UndoRecord) => boolean} which */
+async function _dropWhere(which) {
+  const all = await _all();
+  const gone = all.filter((x) => which(x.rec));
+  if (!gone.length) return;
+  await _deleteKeys(gone.map((x) => x.key));
+}
+
+/**
+ * The restore's first step, under the backup lock and before its first write: a retry of the same file while the
+ * top record is unfinished continues that record (its before-state kept; parts it lacks added as they are now, the
+ * failed try never wrote them); otherwise a new record with a fresh copy goes on top. Throws when nothing was kept.
+ * @param {readonly string[]} names
+ * @param {{ idb: { get: (s: string, k: string) => Promise<any> }, mediaStore: { allIds: () => Promise<string[]> } }} env
+ * @param {number} now
+ * @param {{ kind?: 'merge' | 'replace', lsKeys?: readonly string[], file?: string | null }} [opts]
+ * @returns {Promise<UndoRecord>}
+ */
+export async function beginRestoreUndo(names, env, now, opts = {}) {
+  const top = topUndo(await readUndoRecords());
+  const file = opts.file || null;
+  /** @type {UndoRecord} */ let rec;
+  if (top && top.status !== 'landed' && file && top.file === file) {
+    // The lock is ours, so a `running` top is a try that died: this is its retry.
+    const pre = { ...top.pre };
+    const all = top.names.slice();
+    for (const name of names) {
+      if (all.indexOf(name) >= 0) continue;
+      const v = await env.idb.get(name, 'v');
+      pre[name] = v === undefined ? null : v;
+      all.push(name);
+    }
+    rec = { ...top, pre, names: all, kind: opts.kind || top.kind || 'merge', status: 'running', seq: Math.max(now, top.seq + 1), tries: top.tries + 1 };
+    if (opts.lsKeys) {
+      const have = rec.ls && typeof rec.ls === 'object' ? rec.ls : {};
+      const missing = opts.lsKeys.filter((k) => !(k in have));
+      rec.ls = { ...readLsKeys(missing), ...have };
+    }
+  } else {
+    const copy = await takeMergeUndo(names, env, now, opts);
+    rec = { ...copy, id: copy.token, seq: Math.max(now, top ? top.seq + 1 : 0), file, status: 'running', tries: 1 };
+  }
+  const { id: _id, ...stored } = rec;
+  await _tx('readwrite', (s) => s.put(stored, rec.id));
+  return rec;
+}
+
+/** The restore's last step, under the same lock: landed or failed. @param {string} id @param {'failed' | 'landed'} status */
+export async function endRestoreUndo(id, status) {
+  const hit = (await _all()).find((x) => x.rec.id === id);
+  if (!hit) return;
+  await _tx('readwrite', (s) => s.put({ ...hit.raw, status }, hit.key));
+}
+
+/** Drop one restore's record (a finished Undo). @param {string} id */
+export async function dropRestoreUndo(id) {
+  try { await _dropWhere((r) => r.id === id); } catch (_e) { /* nothing kept */ }
+}
+
+/** A landed restore the reader closed: its record and every older one go (the reader kept a newer library). @param {string} id */
+export async function confirmRestoreUndo(id) {
+  try {
+    const me = (await _all()).find((x) => x.rec.id === id);
+    if (!me || me.rec.status !== 'landed') return;
+    await _dropWhere((r) => r.seq <= me.rec.seq);
+  } catch (_e) { /* the copy stays until it is too old */ }
+}
+
+/** Under the backup lock (nobody is restoring): a `running` record is a try that died. Marks them failed; returns them. */
+export async function settleDeadTries() {
+  try {
+    const dead = (await _all()).filter((x) => x.rec.status === 'running' && isFreshUndo(x.rec));
+    for (const x of dead) await endRestoreUndo(x.rec.id, 'failed');
+    return dead.map((x) => ({ ...x.rec, status: /** @type {'failed'} */ ('failed') }));
+  } catch (_e) { return []; }
+}
+
+/** Keep a copy as a landed record of its own (tests and older callers). Resolves true once written. @param {MergeUndoCopy & Partial<UndoRecord>} copy */
 export async function saveMergeUndo(copy) {
-  try { await _tx('readwrite', (s) => s.put(copy, KEY)); return true; } catch (_e) { return false; }
+  try {
+    const { id: _id, ...stored } = /** @type {any} */ ({ status: 'landed', tries: 1, seq: copy.at, ...copy });
+    await _tx('readwrite', (s) => s.put(stored, copy.token));
+    return true;
+  } catch (_e) { return false; }
 }
 
-/** The copy, or null. @returns {Promise<MergeUndoCopy | null>} */
+/** The top record whatever its age, or null (tests and older callers). @returns {Promise<UndoRecord | null>} */
 export async function readMergeUndo() {
-  try { const v = await _tx('readonly', (s) => s.get(KEY)); return v && typeof v === 'object' ? v : null; } catch (_e) { return null; }
+  try { return topUndo((await _all()).map((x) => x.rec)); } catch (_e) { return null; }
 }
 
-/** Drop the copy (Done, Undo, or too old). */
+/** Drop every record (tests). */
 export async function dropMergeUndo() {
-  try { await _tx('readwrite', (s) => s.delete(KEY)); } catch (_e) { /* nothing kept */ }
+  try { await _dropWhere(() => true); } catch (_e) { /* nothing kept */ }
 }
 
 /**

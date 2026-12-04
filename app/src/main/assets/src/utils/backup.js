@@ -710,6 +710,7 @@ export function verifyImportCounts(manifest, mediaApplied) {
  * @property {{ keepMediaIds: readonly string[] } | null} [merge] - Merge (backup-merge.js; Corbin 11-28): the payload's
  *   `stores` are already the merged set. Nothing of the phone's is dropped: its editor drafts and boot shim stay, a
  *   media id it holds keeps its copy, and no media is pruned. The caller passes the phone's media ids.
+ * @property {boolean} [lockHeld] - lw-data-16: the caller already holds the import lock (withImportLock)
  * @property {boolean} [keepPhoneMedia] - lw-data-1 (audit data-2): a Replace that can be undone leaves the phone's photos
  *   and voice notes the backup lacks where they are (no prune), so Undo (merge-undo.js) finds them. Nothing references
  *   them once the restored journal lands; the orphan sweep reclaims them after its week's hold.
@@ -940,7 +941,18 @@ async function _withUpdateHold(operation) {
 
 /** Apply a legacy v1/v2 import under the same cross-tab lock as v3. */
 export function applyImportPayload(parsed, ctx) {
+  if (ctx && ctx.lockHeld) return _applyImportPayloadUnlocked(parsed, ctx);   // lw-data-16: the caller holds withImportLock
   return _withImportLock(() => _applyImportPayloadUnlocked(parsed, ctx));
+}
+
+/**
+ * lw-data-16: the import lock for a caller that must do more under it than the apply: the restore flow writes Undo's
+ * record before the first write and its outcome after the last (merge-undo.js), and passes `lockHeld: true` to the
+ * apply inside. Refuses at once ('already in progress') while another tab holds it, as the apply alone does.
+ * @template T @param {() => Promise<T>} operation @returns {Promise<T>}
+ */
+export function withImportLock(operation) {
+  return _withImportLock(operation);
 }
 
 /**
@@ -1165,6 +1177,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
  * their media and structured-store commits.
  */
 export async function applyV3(manifest, entries, ctx) {
+  if (ctx && ctx.lockHeld) return _applyV3Unlocked(manifest, entries, ctx);   // lw-data-16: the caller holds withImportLock
   return _withImportLock(() => _applyV3Unlocked(manifest, entries, ctx));
 }
 

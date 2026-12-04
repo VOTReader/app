@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+/* lw-data-16: merge-undo.js's records, one per restore id: who may continue one, and what may drop one. */
+import 'fake-indexeddb/auto';
+import { describe, it, expect, afterEach } from 'vitest';
+import { beginRestoreUndo, endRestoreUndo, confirmRestoreUndo, dropRestoreUndo, settleDeadTries, readUndoRecords, topUndo, saveMergeUndo, dropMergeUndo, MERGE_UNDO_KEEP_MS } from './merge-undo.js';
+
+const T = Date.now() - 60000;
+let LIB = /** @type {Record<string, any>} */ ({});
+const env = { idb: { get: async (/** @type {string} */ s) => LIB[s] }, mediaStore: { allIds: async () => ['m1'] } };
+afterEach(async () => { await dropMergeUndo(); LIB = {}; localStorage.clear(); });
+
+describe('lw-data-16 records', () => {
+  it('a retry of the same file after a try that did not finish continues it: same id, same before-state and clock, parts it lacked added as they are now', async () => {
+    LIB = { a: 'orig-a' };
+    const first = await beginRestoreUndo(['a'], env, T + 1000, { kind: 'merge', file: 'F' });
+    await endRestoreUndo(first.id, 'failed');
+    LIB = { a: 'half-a', b: 'now-b' };
+    localStorage.setItem('vot-state', 'S');
+    const again = await beginRestoreUndo(['a', 'b'], env, T + 2000, { kind: 'replace', file: 'F', lsKeys: ['vot-state'] });
+    expect(again.id).toBe(first.id);
+    expect(again.at).toBe(T + 1000);
+    expect(again.tries).toBe(2);
+    expect(again.pre).toEqual({ a: 'orig-a', b: 'now-b' });
+    expect(again.ls).toEqual({ 'vot-state': 'S' });
+    expect((await readUndoRecords()).length).toBe(1);
+  });
+
+  it('a try that died (still running) is continued the same way; one that landed, or another file, starts its own record on top', async () => {
+    LIB = { a: 'orig' };
+    const dead = await beginRestoreUndo(['a'], env, T + 1000, { file: 'F' });
+    LIB = { a: 'half' };
+    expect((await beginRestoreUndo(['a'], env, T + 2000, { file: 'F' })).id).toBe(dead.id);
+    const other = await beginRestoreUndo(['a'], env, T + 3000, { file: 'G' });
+    expect(other.id).not.toBe(dead.id);
+    expect(other.pre).toEqual({ a: 'half' });
+    await endRestoreUndo(other.id, 'landed');
+    const after = await beginRestoreUndo(['a'], env, T + 4000, { file: 'G' });
+    expect(after.id).not.toBe(other.id);
+    expect(topUndo(await readUndoRecords()).id).toBe(after.id);
+    expect((await readUndoRecords()).map((r) => r.id)).toEqual([dead.id, other.id, after.id]);
+  });
+
+  it('no file date, no continuing: a fresh copy', async () => {
+    const a = await beginRestoreUndo([], env, T + 1000, {});
+    await endRestoreUndo(a.id, 'failed');
+    expect((await beginRestoreUndo([], env, T + 2000, {})).id).not.toBe(a.id);
+  });
+
+  it('a landed restore closed drops its record and every older one, never a newer one; a failed one is not dropped by it', async () => {
+    const old = await beginRestoreUndo([], env, T + 1000, { file: 'A' });
+    await endRestoreUndo(old.id, 'failed');
+    const mid = await beginRestoreUndo([], env, T + 2000, { file: 'B' });
+    await endRestoreUndo(mid.id, 'landed');
+    const running = await beginRestoreUndo([], env, T + 3000, { file: 'C' });
+    await confirmRestoreUndo(old.id);   // not landed: nothing goes
+    expect((await readUndoRecords()).length).toBe(3);
+    await confirmRestoreUndo(mid.id);
+    expect((await readUndoRecords()).map((r) => r.id)).toEqual([running.id]);
+  });
+
+  it('a finished Undo drops only its own record', async () => {
+    const a = await beginRestoreUndo([], env, T + 1000, { file: 'A' });
+    const b = await beginRestoreUndo([], env, T + 2000, { file: 'B' });
+    await dropRestoreUndo(b.id);
+    expect((await readUndoRecords()).map((r) => r.id)).toEqual([a.id]);
+  });
+
+  it('settling marks running records failed; too old ones go on read; a pre-lw-data-16 copy reads as landed under its token', async () => {
+    const now = Date.now();
+    const a = await beginRestoreUndo([], env, now, { file: 'A' });
+    expect((await settleDeadTries()).map((r) => r.id)).toEqual([a.id]);
+    expect((await readUndoRecords())[0].status).toBe('failed');
+    await beginRestoreUndo([], env, now - MERGE_UNDO_KEEP_MS - 1, { file: 'Z' });
+    expect((await readUndoRecords()).map((r) => r.id)).toEqual([a.id]);
+    await dropMergeUndo();
+    await saveMergeUndo({ token: 'legacy', at: now, names: [], pre: {}, mediaBefore: [], votes: null });
+    expect(topUndo(await readUndoRecords())).toMatchObject({ id: 'legacy', status: 'landed', tries: 1 });
+  });
+});

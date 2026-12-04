@@ -45,7 +45,9 @@ import { fileURLToPath } from 'node:url';
 // lw-data-1 (audit data-2): Replace saves an undo copy in IndexedDB before the apply and refuses without one. This
 // file fakes timers and stubs indexedDB for its own cases, so the copy's save is taken as done; it pins the order
 // of flush, freeze, apply and reload, not the copy (backup-flow.test.js and merge-undo.test.js do).
-vi.mock('../../utils/merge-undo.js', async (orig) => ({ .../** @type {any} */ (await orig()), saveMergeUndo: async () => true }));
+vi.mock('../../utils/merge-undo.js', async (orig) => ({ .../** @type {any} */ (await orig()), saveMergeUndo: async () => true,
+  // lw-data-16: the flow keeps the copy through beginRestoreUndo / endRestoreUndo under the import lock
+  beginRestoreUndo: async () => ({ id: 'r', token: 'r', at: 0, seq: 0, names: [], pre: {}, mediaBefore: [], votes: null, status: 'running', tries: 1 }), endRestoreUndo: async () => {} }));
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import {

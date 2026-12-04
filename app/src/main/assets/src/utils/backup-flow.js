@@ -24,7 +24,7 @@ import { backupWarn } from './backup-warn.js';
 import { storeLabel } from './store-labels.js';
 import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
-import { takeMergeUndo, saveMergeUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
+import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
 import { deviceCopy } from './device-word.js';
 
 /** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
@@ -40,6 +40,32 @@ export function _localStamp(d) {
 // sync with RESTORE_INFLIGHT_KEY in hooks/use-restore-guard.js (classic-script
 // seam — no import path from here; the lifecycle tests pin both sides).
 const RESTORE_INFLIGHT_KEY = 'vot-restore-inflight';
+
+/**
+ * lw-data-16: one restore's Undo record and its writes under ONE hold of the import lock (backup.js withImportLock, a
+ * bundle-d global): the record before the first write (merge-undo.js beginRestoreUndo: a retry of the same file after a
+ * try that did not finish keeps that try's copy), its outcome after the last. A refused lock writes neither.
+ * @param {string[]} names @param {{ kind: 'merge' | 'replace', lsKeys?: readonly string[], file?: string | null }} opts
+ * @param {(rec: any) => void} onCopy @param {() => Promise<any>} apply
+ * @returns {{ result: Promise<any>, copyFailed: () => boolean }}
+ */
+function _underImportLock(names, opts, onCopy, apply) {
+  let copyFailed = false;
+  const g = /** @type {any} */ (globalThis);
+  const lock = typeof g.withImportLock === 'function' ? g.withImportLock : (/** @type {() => Promise<any>} */ op) => op();
+  const result = lock(async () => {
+    let rec;
+    try { rec = await beginRestoreUndo(names, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore }, Date.now(), opts); }
+    catch (e) { copyFailed = true; throw e; }
+    onCopy(rec);
+    let out;
+    try { out = await apply(); }
+    catch (e) { await endRestoreUndo(rec.id, 'failed').catch(() => {}); throw e; }
+    await endRestoreUndo(rec.id, out && out.writeFailures > 0 ? 'failed' : 'landed').catch(() => {});
+    return out;
+  });
+  return { result, copyFailed: () => copyFailed };
+}
 
 // The reader's "weekly copy off" choice, which Clear All keeps (vs3). Keep the literal
 // in sync with WEEKLY_OFF_KEY in utils/data-safety.js (bundle-b; no import from here).
@@ -776,15 +802,12 @@ export function createBackupFlow(ctx) {
       // lw-data-1 (audit data-2): Replace gets Merge's Undo. Every part and flag a restore can write, the localStorage
       // keys it rewrites, the Liked Songs and the media ids, as they are now, kept BEFORE the first write (this
       // session's own saves landed first, so the copy is the whole truth). No copy, no replace.
+      // lw-data-16: the copy is written under the import lock, inside _underImportLock (merge-undo.js beginRestoreUndo);
+      // a retry of the same file after a try that did not finish keeps that try's copy.
       let undoToken = '';
       /** @type {string[]} */ let wasKinds = [];
       try {
         await Promise.all(Object.values(storesMap).map(({ store }) => (typeof store.whenSaved === 'function' ? store.whenSaved() : true)));
-        const copy = await takeMergeUndo(Object.keys(storesMap).concat(Object.keys(flagMap)), { idb: IDBAdapter, mediaStore: JournalMediaStore }, Date.now(),
-          { kind: 'replace', lsKeys: REPLACE_UNDO_LS_KEYS });
-        if (!(await saveMergeUndo(copy))) throw new Error('not saved');
-        undoToken = copy.token;
-        wasKinds = _kindsOf(copy.pre, copy.mediaBefore.length);
       } catch (e) {
         backupWarn('replace: undo copy failed', e);
         hideToast(_TOAST_ID);
@@ -822,12 +845,17 @@ export function createBackupFlow(ctx) {
       // barrier). applyFn SKIPS any section that fails shape validation so a
       // corrupt section can't overwrite good data.
       let applied;
-      try { applied = await applyFn(storesMap, flagMap, { manifest: parsed, merge: null, keepPhoneMedia: true }); }
+      const undoNames = Object.keys(storesMap).concat(Object.keys(flagMap));
+      const run = _underImportLock(undoNames, { kind: 'replace', lsKeys: REPLACE_UNDO_LS_KEYS, file: parsed && parsed.exportDate },
+        (rec) => { undoToken = rec.id; wasKinds = _kindsOf(rec.pre, rec.mediaBefore.length); },
+        () => applyFn(storesMap, flagMap, { manifest: parsed, merge: null, keepPhoneMedia: true, lockHeld: true }));
+      try { applied = await run.result; }
       catch (e) {
         // The apply paths hold a cross-tab Web Lock; contention gets its own
         // message instead of the generic corrupt-file one downstream. Nothing
         // ran in this tab, so restore whichever marker was present beforehand.
-        if (/already in progress/.test(String(e && e.message))) {
+        // lw-data-16: so does a copy for Undo that could not be kept (nothing was written either).
+        if (run.copyFailed() || /already in progress/.test(String(e && e.message))) {
           // This tab never mutated anything. Restore the marker it displaced
           // instead of deleting a concurrent import's crash warning.
           try {
@@ -837,7 +865,10 @@ export function createBackupFlow(ctx) {
             }
           } catch (_e) { /* best-effort */ }
           hideToast(_TOAST_ID);
-          _showToast('Another backup operation is running in a different tab. Please wait for it to finish.');
+          if (run.copyFailed()) {
+            backupWarn('replace: undo copy failed', e);
+            _showToast('Could not keep a copy to undo the restore with, so nothing was replaced. Free some space and try again.');
+          } else _showToast('Another backup operation is running in a different tab. Please wait for it to finish.');
           return NOTHING_WRITTEN;
         }
         // Part of it may have landed: the marker stays (the boot guard warns) and the next boot offers Undo.
@@ -977,17 +1008,8 @@ export function createBackupFlow(ctx) {
       const newMedia = fileMedia.filter((/** @type {string} */ id) => phoneMedia.indexOf(id) < 0);
       const names = Object.keys(res.stores).concat('vot-journal' in res.stores ? ['vot-journal-index'] : []);
       // Undo first: what the merge will write, as it is now, the media ids, the Liked Songs. No copy, no merge.
+      // lw-data-16: written under the import lock before the first write (_underImportLock, merge-undo.js beginRestoreUndo).
       let undoToken = '';
-      try {
-        const copy = await takeMergeUndo(names, { idb: IDBAdapter, mediaStore: JournalMediaStore }, Date.now());
-        if (!(await saveMergeUndo(copy))) throw new Error('not saved');
-        undoToken = copy.token;
-      } catch (e) {
-        backupWarn('merge: undo copy failed', e);
-        hideToast(_TOAST_ID);
-        _showToast('Could not keep a copy to undo the merge with, so nothing was merged. Free some space and try again.');
-        return NOTHING_WRITTEN;
-      }
       if (typeof DataSafety !== 'undefined' && typeof DataSafety.savePreImport === 'function') {
         try { await DataSafety.savePreImport(); } catch (_e) { /* best effort: Undo's copy is the one that counts */ }
       }
@@ -1000,9 +1022,11 @@ export function createBackupFlow(ctx) {
       // media (backup.js lands only ids the phone lacks), its Liked Songs; no counts (they describe the file).
       const merged = { ...parsed, exportVersion: Array.isArray(parsed.media) ? 3 : 2, stores: res.stores, data: {}, counts: undefined };
       let applied;
-      try { applied = await applyFn(storesMap, flagMap, { manifest: merged, merge: { keepMediaIds: phoneMedia } }); }
+      const run = _underImportLock(names, { kind: 'merge', file: parsed && parsed.exportDate }, (rec) => { undoToken = rec.id; },
+        () => applyFn(storesMap, flagMap, { manifest: merged, merge: { keepMediaIds: phoneMedia }, lockHeld: true }));
+      try { applied = await run.result; }
       catch (e) {
-        if (/already in progress/.test(String(e && /** @type {any} */ (e).message))) {
+        if (run.copyFailed() || /already in progress/.test(String(e && /** @type {any} */ (e).message))) {
           try {
             if (restoreMarker && localStorage.getItem(RESTORE_INFLIGHT_KEY) === restoreMarker.token) {
               if (restoreMarker.previous == null) localStorage.removeItem(RESTORE_INFLIGHT_KEY);
@@ -1010,7 +1034,10 @@ export function createBackupFlow(ctx) {
             }
           } catch (_e) { /* best-effort */ }
           hideToast(_TOAST_ID);
-          _showToast('Another backup operation is running in a different tab. Please wait for it to finish.');
+          if (run.copyFailed()) {
+            backupWarn('merge: undo copy failed', e);
+            _showToast('Could not keep a copy to undo the merge with, so nothing was merged. Free some space and try again.');
+          } else _showToast('Another backup operation is running in a different tab. Please wait for it to finish.');
           return NOTHING_WRITTEN;
         }
         // Part of it may have landed: the marker stays (the boot guard warns) and the next boot offers Undo.
@@ -1091,6 +1118,7 @@ export function createBackupFlow(ctx) {
         validateStorePayload: validateStorePayload,
         merge: m ? m.merge : null,
         keepPhoneMedia: !!(m && m.keepPhoneMedia),   // lw-data-1: a Replace that can be undone prunes nothing
+        lockHeld: !!(m && m.lockHeld),   // lw-data-16: _underImportLock holds the import lock
       }));
     };
 
@@ -1112,6 +1140,7 @@ export function createBackupFlow(ctx) {
           validateMediaRecord: validateMediaRecord,
           merge: m ? m.merge : null,
           keepPhoneMedia: !!(m && m.keepPhoneMedia),   // lw-data-1: a Replace that can be undone prunes nothing
+          lockHeld: !!(m && m.lockHeld),   // lw-data-16: _underImportLock holds the import lock
         }));
       } catch (err) {
         // SEC2: never surface the raw JSON.parse/exception text — V8 folds a
@@ -1208,6 +1237,7 @@ export function createBackupFlow(ctx) {
           validateStorePayload: validateStorePayload,
           merge: m ? m.merge : null,
           keepPhoneMedia: !!(m && m.keepPhoneMedia),   // lw-data-1: a Replace that can be undone prunes nothing
+          lockHeld: !!(m && m.lockHeld),   // lw-data-16: _underImportLock holds the import lock
         }), () => integrityResult);
       } catch (e) {
         backupWarn('android v3 import failed', e);

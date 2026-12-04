@@ -5,11 +5,14 @@
    Undo writes the copy back (the stores fenced, the marker set, then a reload) and the next boot says "Merge undone".
    Undo is offered only while its copy is there, is this merge's (token) and is younger than MERGE_UNDO_KEEP_MS.
    lw-data-1 (audit data-2): a Replace leaves its result here too (`kind: 'replace'`): "Backup restored", what the phone
-   now has and what it had before, Done / Undo, from the same copy. */
+   now has and what it had before, Done / Undo, from the same copy.
+   lw-data-16: the copies are merge-undo.js's records, one per restore id; this sheet only reads them. A 'did not
+   finish' sheet closed any way leaves its copy (a retry of the same file keeps it); a landed one closed confirms it
+   (its record and older ones go, under the lock). Undo acts only on the newest record, re-checked under the lock. */
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton } from './UiParts.jsx';
-import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, MERGE_UNDO_KEEP_MS, readMergeUndo, dropMergeUndo, applyMergeUndo } from '../../utils/merge-undo.js';
-import { withBackupLockWithin } from '../../utils/backup-lock.js';
+import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, readUndoRecords, topUndo, dropRestoreUndo, confirmRestoreUndo, settleDeadTries, applyMergeUndo } from '../../utils/merge-undo.js';
+import { withBackupLockWithin, withBackupLockIfFree } from '../../utils/backup-lock.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /** How long Undo waits for the backup lock (merge-2): the media sweep's hold is a moment; past this, a real one. */
@@ -97,7 +100,13 @@ function readResult() {
 export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   const g = /** @type {any} */ (globalThis);
   let ok = false;
+  let moved = false;
   const ran = await withBackupLockWithin(async () => {
+    // lw-data-16: under the lock, the copy must still be the newest record and the same try the sheet showed.
+    const recs = await readUndoRecords();
+    const top = topUndo(recs);
+    if (!copy || !top || top.id !== copy.token || (+top.tries || 1) !== (+copy.tries || 1)) { moved = true; return; }
+    copy = top;
     if (typeof g.__flushPersistState === 'function') g.__flushPersistState();
     if (typeof g.__freezePersistState === 'function') g.__freezePersistState(true);
     if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(true, { storesOnly: true });
@@ -106,9 +115,12 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
       await Promise.all(STORE_GLOBALS.map((k) => (g[k] && typeof g[k].whenSaved === 'function' ? g[k].whenSaved() : true)));
       try { localStorage.setItem(RESTORE_INFLIGHT_KEY, String(Date.now()) + ':undo'); } catch (_e) { /* no marker */ }
       await applyMergeUndo(copy, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore });
-      await dropMergeUndo();
+      await dropRestoreUndo(copy.token);
+      // The record under it, a try that did not finish, gets its own sheet after the reload.
+      const next = topUndo(recs.filter((r) => r.id !== copy.token));
       try {
         localStorage.removeItem(MERGE_RESULT_KEY);
+        if (next && next.status !== 'landed') localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ ...(next.kind === 'replace' ? { kind: 'replace' } : {}), token: next.id, at: Date.now(), failed: true }));
         localStorage.setItem(MERGE_UNDONE_KEY, copy && copy.kind === 'replace' ? 'replace' : '1');
         localStorage.setItem('vot-health-skip', '1');   // the smaller library is the reader's choice (data-safety.js)
         localStorage.removeItem(RESTORE_INFLIGHT_KEY);
@@ -126,16 +138,26 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   if (ok) { (g.location || window.location).reload(); return true; }
   if (typeof g.showToast === 'function') {
     const what = copy && copy.kind === 'replace' ? 'restore' : 'merge';
-    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text: ran ? 'Could not undo the ' + what + ' just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try Undo again in a moment.'), durationMs: 6000 });
+    const text = moved ? 'Nothing was undone: the ' + what + ' ran again since. Reopen the app to see where it stands.'
+      : ran ? 'Could not undo the ' + what + ' just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try Undo again in a moment.');
+    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 6000 });
   }
   return false;
+}
+
+/** A landed restore the reader closed: its record and every older one go, under the lock (merge-undo.js). @param {string} id */
+function confirmUndo(id) {
+  void withBackupLockWithin(() => confirmRestoreUndo(id), UNDO_WAIT_MS).catch(() => { /* the copy goes with age */ });
 }
 
 /** The sheet itself: mounted once, always (AppShellOverlays); it shows only when a merge left a result. */
 export function MergeResultSheet() {
   const [result, setResult] = React.useState(/** @type {any} */ (() => readResult()));
-  const [undoable, setUndoable] = React.useState(false);
+  const [shown, setShown] = React.useState(/** @type {any} */ (null));   // the record Undo would write back
   const [busy, setBusy] = React.useState(false);
+  const undoable = !!shown;
+  // lw-data-16: a restore marker left set may be a try that died (or one running in another tab).
+  const [inflight] = React.useState(() => { try { return !!localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { return false; } });
   React.useEffect(() => {
     try {
       const undone = localStorage.getItem(MERGE_UNDONE_KEY);
@@ -146,30 +168,44 @@ export function MergeResultSheet() {
         if (typeof show === 'function') show({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 5000 });
       }
     } catch (_e) { /* no storage */ }
-    if (!result) return;
+    if (!result && !inflight) return;
     let live = true;
-    readMergeUndo().then((copy) => {
+    (async () => {
+      // A try that died holds no lock: settle it to failed (under the lock, so never one that runs) and show it.
+      /** @type {any[]} */ let settled = [];
+      if (inflight) await withBackupLockIfFree(async () => { settled = await settleDeadTries(); }).catch(() => false);
+      const recs = await readUndoRecords();
       if (!live) return;
-      const fresh = !!copy && copy.token === result.token && Date.now() - copy.at < MERGE_UNDO_KEEP_MS;
-      if (copy && !fresh) void dropMergeUndo();
-      setUndoable(fresh);
-    });
+      const top = topUndo(recs);
+      let r = result;
+      if (!r && top && settled.some((s) => s.id === top.id)) {
+        r = { ...(top.kind === 'replace' ? { kind: 'replace' } : {}), token: top.id, at: Date.now(), failed: true };
+        try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(r)); } catch (_e) { /* shown this once */ }
+        setResult(r);
+      }
+      if (!r) return;
+      const mine = recs.find((x) => x.id === r.token);
+      setShown(mine && mine === top && mine.status !== 'running' ? mine : null);
+    })();
     return () => { live = false; };
-  }, [result]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once at boot: the note and the marker as this page found them
+  }, []);
   if (!result) return null;
   const words = mergeResultWords(result);
+  // A 'did not finish' sheet closed any way leaves the copy (a retry keeps it); a landed one closed confirms it.
   const done = () => {
     try { localStorage.removeItem(MERGE_RESULT_KEY); } catch (_e) { /* no storage */ }
-    void dropMergeUndo();
+    if (!result.failed) confirmUndo(result.token);
     setResult(null);
   };
   const undo = async () => {
-    if (busy) return;
+    if (busy || !shown) return;
     setBusy(true);
-    const copy = await readMergeUndo();
-    if (!copy || copy.token !== result.token) { setBusy(false); setUndoable(false); return; }
-    const ok = await runMergeUndo(copy);
-    if (!ok) setBusy(false);
+    const ok = await runMergeUndo(shown);
+    if (ok) return;
+    setBusy(false);
+    const top = topUndo(await readUndoRecords());
+    setShown(top && top.id === shown.id && top.tries === shown.tries && top.status !== 'running' ? top : null);
   };
   return (
     <ActionSheet id="merge-result-sheet" open onClose={done} title={words.title} portal className="merge-result">
