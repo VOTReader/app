@@ -121,7 +121,9 @@ export async function phoneViewport(page, width, onAndroid) {
     if (onAndroid) { const c = await page.createCDPSession(); await c.send('Emulation.clearDeviceMetricsOverride'); await c.detach(); return; }
     width = 412;
   }
-  await page.setViewport({ width: Number(width), height: 800, deviceScaleFactor: onAndroid ? 2.625 : 2, isMobile: true, hasTouch: true });
+  // 'WxH' (lw-ui-17): a phone on its side (800x360) or a tablet (1024x768); a bare width is a phone held upright, 800 high.
+  const m = /^(\d+)x(\d+)$/.exec(String(width));
+  await page.setViewport({ width: m ? Number(m[1]) : Number(width), height: m ? Number(m[2]) : 800, deviceScaleFactor: onAndroid ? 2.625 : 2, isMobile: true, hasTouch: true });
 }
 
 // ── the shared detector (runs in the page) ─────────────────────────────────────────────────────────────
@@ -175,4 +177,40 @@ export function textCuts() {
     if (over > 1) out.push({ kind: 'spill', el: name(el), text, px: Math.round(over), fs });
   }
   return out;
+}
+
+// ── unreachable (lw-ui-17, runs in the page) ──────────────────────────────────────────────────────────────
+/** Controls inside a fixed layer (a sheet, a bar, the player; not the top nav or the tab bar) that no scroll can bring
+    24 px of on screen: a scrolling box around the control must be able to show it inside the part of that box the screen
+    shows, else the control must already be on screen. The page's own rows scroll with the document and are not looked at.
+    On a phone on its side a sheet taller than 360 px that does not scroll hides its Save. Returns their labels. */
+export function unreachable() {
+  const vw = window.innerWidth, H = window.innerHeight;
+  const label = (e) => (e.getAttribute('aria-label') || e.textContent.trim().replace(/\s+/g, ' ')).slice(0, 26) || e.tagName.toLowerCase();
+  const shownLayer = (e) => {
+    for (let p = e; p; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || p.inert || p.getAttribute('aria-hidden') === 'true') return null;
+      if (cs.position === 'fixed') { const r = p.getBoundingClientRect(); return r.bottom > 0 && r.top < H && r.right > 0 && r.left < vw && r.width > 0 && r.height > 0 ? p : null; }
+    }
+    return null;
+  };
+  const reachable = (e, layer) => {
+    const r = e.getBoundingClientRect(); const h = Math.min(r.height, 24);
+    if (r.top >= -1 && r.top + h <= H + 1) return true;
+    for (let p = e.parentElement; p; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (/auto|scroll/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 1) {
+        const sr = p.getBoundingClientRect();
+        const vtop = Math.max(0, sr.top) - sr.top, vbot = Math.min(H, sr.bottom) - sr.top;   // the part of the box on screen
+        const c = r.top - sr.top + p.scrollTop; const maxS = p.scrollHeight - p.clientHeight;
+        if (vbot - vtop >= h && Math.max(0, c + h - vbot) <= Math.min(maxS, c - vtop) + 1) return true;
+      }
+      if (p === layer) break;
+    }
+    return false;
+  };
+  return [...document.querySelectorAll('button,[role=button],a[href],input,select,textarea,[role=switch],[role=menuitem]')]
+    .filter((e) => { const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || e.disabled) return false; const layer = shownLayer(e); return !!layer && !layer.matches('.tabbar, .top-nav') && !reachable(e, layer); })
+    .map(label);
 }

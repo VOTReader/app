@@ -19,6 +19,12 @@
  *                                               # Listen, the mini player, the player and its speed sheet (nav from
  *                                               # e2e-contrast). A stop that does not open FAILS: it measured nothing.
  *   --theme dark|light                          # the reader's theme (vot-state, as e2e-contrast sets it); default dark
+ *   --widths 800x360,1024x768                   # WxH (lw-ui-17): a phone on its side or a tablet; a bare width is 800 high
+ * Two more findings join the ledger at every stop (lw-ui-17):
+ *   unreach  a control in a fixed layer (a sheet, a bar, the player) that no scroll can bring 24 px of on screen: on a
+ *            phone on its side a sheet taller than 360 px hid its Save. The page's own rows scroll, so they pass.
+ *   measure  a paragraph wider than a readable line (over 95 characters a line), the widest one per stop; a tablet's
+ *            reading column. A sheet as wide as a screen 720 px or wider is 'wide-sheet'.
  *
  * At 360x800, for --font-scale 1, 1.8 and 2.0, on the screens a reader meets first
  * (About, Home, Volumes, a volume index, a letter, Gospels, a Bible chapter, Library,
@@ -44,7 +50,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'no
 import puppeteer from 'puppeteer';
 import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
 import { installFailureReport } from './e2e-walk-lib.mjs';
-import { faceArgs, serveAndroidFaces, connectAndroid, phoneViewport, textCuts } from './e2e-faces.mjs';
+import { faceArgs, serveAndroidFaces, connectAndroid, phoneViewport, textCuts, unreachable } from './e2e-faces.mjs';
 
 installFailureReport('e2e-textzoom');
 
@@ -139,7 +145,10 @@ try {
       // down. overflow-x alone is not enough: a box with only overflow-y: auto computes overflow-x to auto too
       // (27 sheets, panels and lists), and those stay checked. The six strips in app.css are all one-line boxes.
       const inScroller = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const cs = getComputedStyle(p); if (!/auto|scroll/.test(cs.overflowX)) continue; const oneLine = (/flex/.test(cs.display) && cs.flexWrap === 'nowrap') || cs.whiteSpace === 'nowrap'; if (oneLine && p.scrollWidth > p.clientWidth + 1 && p.scrollHeight <= p.clientHeight + 1) return true; } return false; };
-      const offRight = els.filter((e) => e.getBoundingClientRect().right > vw + 1 && !inScroller(e)).map((e) => `${label(e)} right=${Math.round(e.getBoundingClientRect().right)}`);
+      // A box that clips it (overflow not visible) and ends left of it hides it: a pager's next page beside a 760 px column
+      // on a screen 915 px wide starts inside the screen but is clipped by the column (lw-ui-17).
+      const clippedAway = (e) => { const r = e.getBoundingClientRect(); for (let p = e.parentElement; p; p = p.parentElement) { if (getComputedStyle(p).overflowX === 'visible') continue; const q = p.getBoundingClientRect(); if (q.right <= r.left + 1 || q.left >= r.right - 1) return true; } return false; };
+      const offRight = els.filter((e) => e.getBoundingClientRect().right > vw + 1 && !inScroller(e) && !clippedAway(e)).map((e) => `${label(e)} right=${Math.round(e.getBoundingClientRect().right)}`);
       // Any leaf that shortens its text (ellipsis or a line clamp), or a box whose children are all inline (a row's
       // meta line holding a minutes chip: '2% read · ~3 min l…' at 2.0 hid there, 11-15): reported when it loses a little,
       // FAILED when it loses more than a third of its width or height — that is a label that stopped
@@ -178,11 +187,24 @@ try {
         const ix = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), iy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
         if (ix > 6 && iy > 6) overlaps.push(`${label(a.e)} × ${label(b.e)}`);
       }
-      return { screen: name, title: document.title, nav: nav ? Math.round(nav.getBoundingClientRect().height * 10) / 10 : null, overflowX: document.documentElement.scrollWidth - vw, offRight, ellipsed, crushed, overlaps };
+      // measure (lw-ui-17): characters a line in the widest long paragraph; a sheet as wide as a big screen.
+      let measure = null;
+      for (const p of document.querySelectorAll('p, .letter-para, [data-hl-key], li')) {
+        const t = p.textContent.replace(/\s+/g, ' ').trim(); if (t.length < 200 || !vis(p)) continue;
+        const rg = document.createRange(); rg.selectNodeContents(p); const tops = new Set([...rg.getClientRects()].map((q) => Math.round(q.top))); const lines = tops.size;
+        if (lines < 2) continue;
+        const cpl = Math.round(t.length / lines);
+        if (cpl > 95 && (!measure || cpl > measure.cpl)) measure = { cpl, w: Math.round(p.getBoundingClientRect().width), text: t.slice(0, 24), sel: (p.className && typeof p.className === 'string' ? p.tagName.toLowerCase() + '.' + p.className.split(' ')[0] : p.tagName.toLowerCase()) };
+      }
+      // wide-sheet skips scrims and the full-screen player (a screen, not a sheet)
+      const H = window.innerHeight;
+      const wideSheet = vw >= 720 ? [...document.querySelectorAll('[role=dialog], [role=menu], [class*="sheet"]')].filter((e) => { if (/backdrop|overlay|scrim|-layer\b|now-playing/.test(String(e.className))) return false; const r = e.getBoundingClientRect(); return r.width >= vw - 2 && r.height > 80 && r.top < H && r.bottom > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).position === 'fixed'; }).map((e) => e.getAttribute('aria-label') || String(e.className).split(' ')[0]) : [];
+      return { measure, wideSheet, screen: name, title: document.title, nav: nav ? Math.round(nav.getBoundingClientRect().height * 10) / 10 : null, overflowX: document.documentElement.scrollWidth - vw, offRight, ellipsed, crushed, overlaps };
     }, name, moreMode);
     const stop = async (name) => {
       await setScale(); await sleep(200);
       const m = await measure(name);
+      m.unreach = await page.evaluate(unreachable);
       if (cutsFile || cutsLedger) {
         const cuts = await page.evaluate(textCuts);
         // 2 px and under is rasterising (Noto's line box differs by a pixel or two between Windows, Linux and Android)
@@ -226,6 +248,11 @@ try {
       if (m.crushed.length) fail(`${scale} ${name}: text crushed past a third: ${m.crushed.join(', ')}`);
       }
       for (const t of m.ellipsed) reported.add(`${scale}|${name}|${t}`);
+      // lw-ui-17: ledger findings in both modes (a phone held upright has none, so the old ledgers do not move)
+      for (const t of m.unreach) reported.add(`${scale}|${name}|unreach|${t}`);
+      if (m.measure) reported.add(`${scale}|${name}|measure|${m.measure.sel}`);
+      for (const t of m.wideSheet) reported.add(`${scale}|${name}|wide-sheet|${t}`);
+      if (m.unreach.length || m.measure || m.wideSheet.length) console.log(`     ${name} unreach=[${m.unreach.slice(0, 6).join(' | ')}] measure=${m.measure ? m.measure.cpl + 'cpl ' + m.measure.w + 'px ' + m.measure.sel : '-'} wide=[${m.wideSheet.join(' | ')}]`);
       if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${THEME === 'dark' ? '' : THEME + '-'}${WIDTHS.length > 1 ? width + '-' : ''}${String(scale).replace('.', '_')}-${name.replace(/:/g, '-')}.png`) });
     };
 

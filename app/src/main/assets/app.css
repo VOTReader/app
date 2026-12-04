@@ -1466,6 +1466,13 @@
       }
       /* Large text (200 %+): the body gives way first; the dock never scrolls (picture 06). */
       @media (max-height: 760px) { .audio-manager-play { width: 68px; height: 68px; } }
+      /* A phone on its side (360-412 px high, lw-ui-17): at large text the dock alone fills the height, so the body cannot
+         give way any further (it shrank to nothing, its title and a failed load's Retry out of reach). Here the body keeps
+         its own height and the whole player scrolls; where everything fits it still grows into the spare room as above. */
+      @media (max-height: 500px) {
+        .audio-manager-sheet.now-playing { overflow-y: auto; overscroll-behavior: contain; }
+        .np-body { flex: 1 0 auto; }
+      }
 
       /* ── W3e listen: the player's small sheets (PlayerSheets.jsx; listen.html au-speed, au-sleep, au-voice, au-upnext).
          A surface-1 sheet, a serif sheet title with its value in gold beside it, surface-2 options in a fixed grid, a
@@ -2547,8 +2554,9 @@
        Size a centred heading ("Misinterpretation") ran 76 px past a phone, so
        anywhere lets that word break, and max-width keeps the box in the column. */
     .letter-poetry { margin:2.2rem auto; display:block; width:fit-content; text-align:center; max-width:100%; overflow-wrap:anywhere; }
-    .poetry-line { font-size:var(--fs-16); line-height:1.9; color:var(--cream); font-style:italic; display:block; white-space:nowrap; }
-    @media (max-width:480px) { .poetry-line { font-size:var(--fs-16); white-space:normal; } }
+    /* A line wraps (centred, as a phone has always drawn it) only where it does not fit: nowrap above 480 px ran
+       "A day of rest from pain and sorrow, ..." 125 px past the column at 180 % on its side and on tablets (lw-ui-17). */
+    .poetry-line { font-size:var(--fs-16); line-height:1.9; color:var(--cream); font-style:italic; display:block; white-space:normal; }
     .stanza-break { height:0.9rem; display:block; }
     /* No line above a closing (Corbin 2026-11-26: nothing drawn inside the text but footnotes and references).
        It had a hairline with 2rem of padding under it; the space above stays, the line and its padding go. */
@@ -5031,6 +5039,10 @@
     }
     body.light .rd-sheet { box-shadow: 0 -10px 30px rgba(0,0,0,0.14); }
     :is(.rd-sheet, .rd-form-sheet)::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--surface-3); }
+    /* From 768 px the selection sheet and the highlight chip keep to the reading column, as .fn-sheet and .select-sheet do
+       (lw-ui-17: 915 px wide on a phone on its side, beside a 760 px column). left/right 0 with a max-width and auto margins
+       centre them; rdSheetIn animates transform, so not that. Here, after the base rule, at its specificity. */
+    @media (min-width: 768px) { .rd-sheet { max-width: var(--col-max); margin: 0 auto; } }
     @keyframes rdSheetIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
     /* cp1 sweep: while the selection is being changed (a handle drag, Shift+arrows) the sheet steps aside
        and fades back where the selection settles (SelectionToolbar SETTLE_MS). */
