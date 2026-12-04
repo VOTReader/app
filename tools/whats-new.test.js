@@ -1,6 +1,8 @@
 /* up1: the "What's new" list is built from a release's commits, in plain words (tools/whats-new.mjs). */
 import { describe, it, expect } from 'vitest';
 import { linesOf, releaseLinesOf, stripIds, buildItems, MAX_ITEMS } from './whats-new.mjs';
+import { readFileSync } from 'node:fs';
+import { resolve as resolvePath } from 'node:path';
 
 describe('linesOf: feat and fix only, internal scopes and review rounds left out', () => {
   it('keeps what a reader would notice', () => {
@@ -151,5 +153,52 @@ describe("release-pipeline-n2: a release commit speaks for the commits before it
       { t: 4000, message: 'fix(read): after both' },
     ];
     expect(buildItems(history).map((i) => i.text)).toEqual(['After both.', 'Second release.', 'First release.']);
+  });
+});
+
+/* lw-check-fix-9 (lw-check-8, 2026-12-03): the 21:07 list (97bda7084..9dac09be4, the real commits) showed readers a lane
+   id in a 41-character bracket and lines in code words. Lane and review brackets go at any length; a reader's own
+   bracket stays; the code words below go the way other tool words do. Items already published are cleaned too. */
+describe('lw-check-fix-9: lane ids and code words from the 12-03 list never reach a reader', () => {
+  const fx = JSON.parse(readFileSync(resolvePath(process.cwd(), 'tools/fixtures/whats-new-97bda7084-9dac09be4.json'), 'utf8'));
+  const QUOTED = [   // the five code-word lines; the 'unreadable part' line stays, without its lane bracket
+    /^Restore's Undo keeps one record per restore id/,
+    /^What a Pixel draws at 320-360 px/,
+    /^The worker lets a warm read go/,
+    /^A reading is part of its page for route focus/,
+    /^Settings has one h1/,
+  ];
+  const check = (items) => {
+    for (const i of items) {
+      expect(i.text, i.text).not.toMatch(/\blw-[a-z]|\breview \d{1,2}-\d{2}\b/i);
+      for (const re of QUOTED) expect(i.text, i.text).not.toMatch(re);
+    }
+  };
+  it('the real 97bda7084..9dac09be4 commits give no lane id, no review id and none of the quoted lines', () => {
+    const items = buildItems(fx.commits);
+    expect(items.length).toBeGreaterThan(20);
+    check(items);
+  });
+  it('the same lines already published (as 21:07 wrote them) are cleaned at the next deploy', () => {
+    const published = [
+      { t: 3, text: 'An unreadable part toasts once a session, a slow boot is not "cannot open", a stale window\'s close leaves the boot theme alone (lw-data-15b, review 12-03 data #3 #4 #5).' },
+      { t: 2, text: "Restore's Undo keeps one record per restore id, written only under the import lock." },
+      { t: 1, text: 'Settings has one h1 and its Back says where to, Back to results gives the opened row focus, a returned-to verse lets go when reused.' },
+    ];
+    check(buildItems([], published));
+  });
+  it('a long lane bracket goes at any length; a reader\'s own bracket stays', () => {
+    expect(linesOf('fix(storage): a slow boot is not "cannot open" (lw-data-15b, review 12-03 data #3 #4 #5)'))
+      .toEqual(['A slow boot is not "cannot open".']);
+    expect(linesOf('fix(a11y): Back to results gives the opened row focus (lw-check-fix-6)')).toEqual(['Back to results gives the opened row focus.']);
+    expect(linesOf('fix(search): Ctrl+K opens Search on every screen (Ctrl+K)')).toEqual(['Ctrl+K opens Search on every screen (Ctrl+K).']);
+    expect(linesOf('fix(read): the Bible text follows your version (KJV, ASV or WEB) on every page of a long letter'))
+      .toEqual(['The Bible text follows your version (KJV, ASV or WEB) on every page of a long letter.']);
+    expect(linesOf('fix(downloads): one kept song left: Remove this song (4.5 MB) from this phone?'))
+      .toEqual(['One kept song left: Remove this song (4.5 MB) from this phone?']);
+  });
+  it('a readable line with px is kept (it is live today)', () => {
+    expect(linesOf('fix(search): Back to a search keeps its place instead of landing 80 px lower each time'))
+      .toEqual(['Back to a search keeps its place instead of landing 80 px lower each time.']);
   });
 });

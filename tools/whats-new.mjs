@@ -70,7 +70,9 @@ const KNOWN_NAMES = new Set(['iPhone', 'iPhones', 'iPad', 'iPads', 'iOS', 'iPadO
   'PayPal', 'JavaScript', 'PowerPoint', 'OneDrive', 'LibreOffice', 'eBook', 'eBooks']);
 /** Test and tool words: a walk, a browser store or event, a contrast ratio, a kit class or token (text-1), lane work names. */
 const JARGON = [/\be2e\b|\be2e-/i, /\b(?:localStorage|sessionStorage|IndexedDB|contextmenu|pointerdown|pointerup|touchstart|touchend|useEffect|useState)\b/i,
-  /\b\d+(?:\.\d+)?:1\b/, /(?:^|[\s(])\.?ui-[a-z]/, /\bhunt\b/i, /^pass \d+\b/i, /\bkit\b/i, /\b[a-z]+-\d+\b/, /\brefuter\b|\breview round\b/i];
+  /\b\d+(?:\.\d+)?:1\b/, /(?:^|[\s(])\.?ui-[a-z]/, /\bhunt\b/i, /^pass \d+\b/i, /\bkit\b/i, /\b[a-z]+-\d+\b/, /\brefuter\b|\breview round\b/i,
+  // lw-check-fix-9 (the 12-03 list): markup, locks, record ids, focus plumbing and worker words a reader cannot read
+  /\bh[1-6]\b/i, /\bimport lock\b|\brestore id\b/i, /\broute focus\b|\bleave the tree\b/i, /\bwarm read\b/i, /\bwhat an? \w+ draws at\b/i];
 /** @param {string} clause */
 function isJargon(clause) {
   if (JARGON.some((re) => re.test(clause))) return true;
@@ -86,7 +88,7 @@ function isJargon(clause) {
  * @returns {string}
  */
 export function readerLine(s) {
-  const clauses = String(s || '').replace(/\s+/g, ' ').trim().split(/;\s+/);
+  const clauses = stripLaneBracket(String(s || '').replace(/\s+/g, ' ').trim()).split(/;\s+/);
   if (!clauses[0] || isJargon(clauses[0])) return '';
   return sentence(clauses.filter((c) => c && !isJargon(c)).join('; '));
 }
@@ -101,9 +103,19 @@ export function releaseLinesOf(message) {
   return [...text.matchAll(/^What's new \(release\):\s*(.+?)\s*$/gim)].map((m) => sentence(m[1])).filter(Boolean);
 }
 
+/**
+ * A trailing bracket that names lane work or a review, at any length: "(lw-data-15b, review 12-03 data #3 #4 #5)",
+ * "(lw-check-fix-6)". A reader's own bracket stays: "(KJV, ASV or WEB)", "(4.5 MB)", "(Ctrl+K)". lw-check-fix-9: the
+ * 30-character id rule below let a 41-character one through to readers on 12-03; readerLine also cleans published items.
+ * @param {string} s
+ */
+function stripLaneBracket(s) {
+  return s.replace(/\s*\(([^()]*)\)[.\s]*$/, (m, inner) => (/\b[a-z]+(?:-[a-z0-9]+)*-\d+[a-z]?\b|\breview\b|#\d/i.test(inner) ? '' : m));
+}
+
 /** The subject without the lane's work id at its head or a bracketed id at its end. @param {string} s */
 export function stripIds(s) {
-  let out = s.trim();
+  let out = stripLaneBracket(s.trim());
   // "up1 - ", "ds5 B3 - ", "mw18 C8/C9/C11 - ", "rp-s1 - ", "Wave 3 batch B3 - ": a short head holding a digit, then " - "
   const cut = out.indexOf(' - ');
   if (cut > 0 && cut <= 28 && /\d/.test(out.slice(0, cut))) out = out.slice(cut + 3);
