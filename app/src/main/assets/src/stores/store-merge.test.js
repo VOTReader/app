@@ -16,7 +16,7 @@ import {
   mergeRecordsById, mergeMapByKey, unionStrings,
   mergeArrayStore, mergeListStore, mergeMapStore,
   mergeAnnotationsStore, mergeJournalIndexStore,
-  mergeHistoryStore, mergeReadingStatsStore, mergeReadingStreakStore, mergeJournalStatsStore,
+  mergeRecentNavStore, mergeHistoryStore, mergeReadingStatsStore, mergeReadingStreakStore, mergeJournalStatsStore,
   mergeAudioLibraryStore, mergeAudioPositionsStore,
 } from './store-merge.js';
 
@@ -543,5 +543,44 @@ describe('lw-data-21: each capped tab-merge join keeps its rule (under the cap n
     expect(Object.keys(over).length).toBe(200);
     expect('b0000' in over).toBe(false);
     for (const u of ids('o', 5).concat(ids('t', 5))) expect(u in over).toBe(true);
+  });
+});
+
+describe('lw-data-22: link-picker places and reading stats keep the tab-merge rule (under the cap nothing either tab holds is lost; over it the oldest go)', () => {
+  const ids = (/** @type {string} */ p, /** @type {number} */ k) => Array.from({ length: k }, (_, i) => p + String(i).padStart(4, '0'));
+  it('link-picker places: both tabs\' kept under 30; over it the oldest go', () => {
+    const nav = (/** @type {string} */ id, /** @type {number} */ ts) => ({ kind: 'letter', letterId: id, ts });
+    const mk = (/** @type {number} */ base) => {
+      const B = ids('b', base).map((x, i) => nav(x, base - i));
+      return mergeRecentNavStore(B, ids('o', 2).map((x, i) => nav(x, 900 + i * 2)).concat(B), ids('t', 2).map((x, i) => nav(x, 901 + i * 2)).concat(B));
+    };
+    expect(mk(26).length).toBe(30);
+    const over = mk(28);
+    expect(over.length).toBe(30);
+    for (const x of ids('o', 2).concat(ids('t', 2))) expect(over.some((/** @type {any} */ e) => e.letterId === x)).toBe(true);
+    expect(over.some((/** @type {any} */ e) => e.letterId === 'b0027')).toBe(false);   // the oldest went
+  });
+  it('reading stats: both tabs\' days, samples and places kept under their caps; over them the oldest go', () => {
+    const day = (/** @type {number} */ i) => new Date(Date.UTC(2025, 0, 1) + i * 864e5).toISOString().slice(0, 10);
+    const mk = (/** @type {number} */ base) => {
+      /** @type {Record<string, number>} */ const bd = {}; /** @type {Record<string, any>} */ const bp = {};
+      for (let i = 0; i < base; i++) { bd[day(i)] = 10; }
+      for (let i = 0; i < base / 8; i++) bp['p' + i] = { t: i, w: 1 };
+      const B = { wordsByDay: bd, progress: bp, wpmSamples: [] };
+      const O = { wordsByDay: { ...bd, [day(500)]: 5 }, progress: { ...bp, oX: { t: 1000, w: 1 } }, wpmSamples: [] };
+      const T = { wordsByDay: { ...bd, [day(501)]: 6 }, progress: { ...bp, tX: { t: 1001, w: 1 } }, wpmSamples: [] };
+      return mergeReadingStatsStore(B, O, T);
+    };
+    const under = mk(398);
+    expect(Object.keys(under.wordsByDay).length).toBe(400);
+    expect(Object.keys(under.progress)).toEqual(expect.arrayContaining(['oX', 'tX']));
+    const over = mk(400);
+    expect(Object.keys(over.wordsByDay).length).toBe(400);
+    expect(over.wordsByDay[day(500)]).toBe(5);
+    expect(over.wordsByDay[day(501)]).toBe(6);
+    expect(day(0) in over.wordsByDay).toBe(false);   // the oldest day went
+    expect(Object.keys(over.progress).length).toBe(50);
+    expect(Object.keys(over.progress)).toEqual(expect.arrayContaining(['oX', 'tX']));
+    expect('p0' in over.progress).toBe(false);
   });
 });
