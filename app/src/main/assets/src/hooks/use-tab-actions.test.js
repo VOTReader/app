@@ -179,6 +179,30 @@ describe('useTabActions — tab cap + feedback (Wave 0)', () => {
       expect.objectContaining({ id: 'vot-toast-tab-cap' }),
     );
   });
+
+  it('lw-data-20: a reopen refused at the cap keeps the closed tab; once a tab is closed it reopens', () => {
+    // The toast says "Close a tab to open a new one": the tab the reader asked back must still be there after.
+    vi.useFakeTimers();
+    const ts = makeTabState([tab('a'), tab('b')]);
+    const { result } = mount(ts);
+    act(() => { result.current.closeTab(0); });
+    ts.setTabs.mock.calls[0][0]([tab('a'), tab('b')]); // snapshot {a, 0}
+    act(() => { vi.advanceTimersByTime(0); }); // the close's own 'Tab closed. Undo'
+    vi.clearAllMocks();
+    const full = fiftyTabs();
+    /** @type {any[]} */ const got = [];
+    ts.setTabs.mockImplementationOnce((u) => { got.push(u(full)); }); // React may run the updater at once
+    act(() => { result.current.restoreClosedTab(); });
+    expect(got[0]).toBe(full); // refused at 50
+    act(() => { vi.advanceTimersByTime(0); });
+    expect(showToast).not.toHaveBeenCalledWith(expect.objectContaining({ html: expect.stringContaining('Tab reopened') }));
+    ts.setTabs.mockClear();
+    act(() => { result.current.restoreClosedTab(); });
+    expect(ts.setTabs).toHaveBeenCalled();
+    const room = fiftyTabs().slice(1);
+    expect(ts.setTabs.mock.calls[0][0](room).map((t) => t.id)).toContain('a');
+    vi.useRealTimers();
+  });
 });
 
 /* FABLE5 [7] — rename + pin. Same captured-updater technique: apply the

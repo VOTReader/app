@@ -146,8 +146,16 @@ export function useTabActions({ tabState, cancelDwell, setTabThumbnails }) {
     const snap = closedTabsRef.current.pop();
     hideToast('vot-toast-undo');
     if (!snap) return;
+    let refused = false;
     setTabs((prev) => {
-      if (prev.length >= MAX_TABS) { _tabCapToast(); return prev; }
+      if (prev.length >= MAX_TABS) {
+        refused = true;
+        // lw-data-20: the toast says close a tab first; the one asked back waits for that, not dropped (once: React may run this twice).
+        const stack = closedTabsRef.current;
+        if (stack[stack.length - 1] !== snap) stack.push(snap);
+        _tabCapToast();
+        return prev;
+      }
       const at = Math.max(0, Math.min(snap.idx, prev.length));
       const next = prev.slice();
       next.splice(at, 0, snap.tab);
@@ -156,7 +164,7 @@ export function useTabActions({ tabState, cancelDwell, setTabThumbnails }) {
     });
     if (closedTabsRef.current.length) {
       setTimeout(() => {
-        if (closedTabsRef.current.length) showUndoToast('Tab reopened. <button type="button" class="vot-undo-btn">Reopen another</button>');
+        if (!refused && closedTabsRef.current.length) showUndoToast('Tab reopened. <button type="button" class="vot-undo-btn">Reopen another</button>');
       }, 0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setters from tabState (useState origin); showUndoToast reads refs only; see header above.
