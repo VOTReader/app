@@ -28,7 +28,10 @@ import puppeteer from 'puppeteer';
 import { serveOwnTree } from './e2e-read-serve.mjs';
 import { connectAndroid } from './e2e-faces.mjs';
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const OUT = process.env.E2E_OUT || join(tmpdir(), 'e2e-device-writes'); try { mkdirSync(OUT, { recursive: true }); } catch (_e) { /* exists */ }
 
 const TAG = 'e2e-device-writes';
 const argv = process.argv.slice(2);
@@ -38,6 +41,8 @@ const LABEL = at('--label') || 'run';
 const FILL = argv.includes('--fill') || argv.includes('--leave');
 const AT_BOOT = argv.includes('--full-at-boot');
 const ROOM_BACK = argv.includes('--room-back');   // before the reload: free the disk with the app open, wait for the library   // fill before the page loads: the phone is full when the reader opens the app
+const APK = argv.includes('--apk');   // the Android app (its WebView) instead of the local build in Chrome
+const PKG = 'com.votreader.sacredui';
 const LEAVE_MB = Number(at('--leave') || 0);   // --leave N: fill to N MB free (0: until dd is refused; Chrome itself then dies of SIGBUS)
 const ADB = process.env.ADB || (existsSync('D:/platform-tools/adb.exe') ? 'D:/platform-tools/adb.exe' : 'adb');
 const sh = (...a) => { try { return execFileSync(ADB, ['-s', SERIAL, 'shell', ...a], { encoding: 'utf8', windowsHide: true, env: { ...process.env, MSYS_NO_PATHCONV: '1' } }).trim(); } catch (e) { return String(e.stdout || '').trim(); } };
@@ -117,16 +122,101 @@ const storageState = () => page.evaluate(async () => {
   return { est, db };
 });
 
+/** The few page calls the walk makes, over the WebView page's own socket: Puppeteer's connect hangs on a WebView
+    (its browser endpoint answers none of the target calls), as e2e-tour-device found. */
+class WvPage {
+  constructor(ws) {
+    this.ws = ws; this.id = 0; this.pending = new Map(); this.handlers = [];
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.method === 'Runtime.exceptionThrown') { for (const h of this.handlers) h(new Error((m.params.exceptionDetails.exception || {}).description || m.params.exceptionDetails.text)); return; }
+      const p = this.pending.get(m.id); if (!p) return; this.pending.delete(m.id);
+      if (m.error) p.reject(new Error(m.error.message)); else p.resolve(m.result);
+    };
+  }
+  send(method, params = {}) { const id = ++this.id; return new Promise((ok, no) => { this.pending.set(id, { resolve: ok, reject: no }); setTimeout(() => { if (this.pending.delete(id)) no(new Error(method + ' timed out')); }, 60000); this.ws.send(JSON.stringify({ id, method, params })); }); }
+  async evaluate(fn, ...args) {
+    const expression = typeof fn === 'string' ? fn : `(${fn.toString()})(${args.map((a) => JSON.stringify(a === undefined ? null : a)).join(',')})`;
+    const r = await this.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true });
+    if (r.exceptionDetails) throw new Error('evaluate: ' + ((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text));
+    return r.result.value;
+  }
+  async waitForFunction(fn, opts = {}, ...args) {
+    const end = Date.now() + (opts.timeout || 30000);
+    while (Date.now() < end) { try { if (await this.evaluate(fn, ...args)) return true; } catch (_e) { /* page busy */ } await sleep(300); }
+    throw new Error('waitForFunction timed out');
+  }
+  async waitForSelector(sel, opts = {}) { return this.waitForFunction((s) => !!document.querySelector(s), opts, sel); }
+  async $(sel) { return (await this.evaluate((s) => !!document.querySelector(s), sel)) || null; }
+  async type(sel, text) { await this.evaluate((s) => { const e = document.querySelector(s); if (e) e.focus(); }, sel); await this.send('Input.insertText', { text }); }
+  on(ev, h) { if (ev === 'pageerror') { this.handlers.push(h); this.send('Runtime.enable').catch(() => {}); } }
+  setDefaultTimeout() { /* per call */ }
+}
+
+/** The installed app (--apk): stopped, the disk filled first when --full-at-boot, launched, its WebView over CDP. */
+async function connectApk(fill) {
+  sh('am', 'force-stop', PKG);
+  // A reader's app has run before: its WebView data folder exists. Opened the first time on a full disk the WebView
+  // cannot make it and the app dies in onCreate (webview_data.lock, ENOENT), so the walk opens it once with room first.
+  if (fill) { const warm = await connectApk(false); await warm.page.waitForFunction(() => !!(window.NoteStore && window.BookmarkStore), { timeout: 90000 }); await sleep(4000); await warm.close(); sh('am', 'force-stop', PKG); await sleep(1500); }
+  if (fill) note(`[${LABEL}] /data filled before the app opens: ${fillDisk()}`);
+  sh('am', 'start', '-n', PKG + '/.MainActivity');
+  let pid = '';
+  for (let i = 0; i < 60 && !pid; i++) { await sleep(500); pid = sh('pidof', PKG); }
+  need(pid, 'the app did not start');
+  const fwd = () => execFileSync(ADB, ['-s', SERIAL, 'forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`], { encoding: 'utf8', windowsHide: true }).trim();
+  let port = 0, pg = null, ws = null;
+  for (let i = 0; i < 60 && !pg; i++) {
+    try {
+      if (!port) port = Number(fwd());
+      const list = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(4000) })).json();
+      const tg = list.find((x) => x.type === 'page' && /index\.html/.test(x.url));
+      if (tg) { ws = new WebSocket(tg.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; setTimeout(() => no(new Error('ws open timed out')), 5000); }); pg = new WvPage(ws); }
+    } catch (_e) { /* the WebView's devtools socket is not up yet */ }
+    if (!pg) await sleep(1000);
+  }
+  need(pg, 'no app page in the WebView');
+  return { page: pg, async close() { try { ws.close(); } catch (_e) { /* gone */ } try { execFileSync(ADB, ['-s', SERIAL, 'forward', '--remove', `tcp:${port}`], { windowsHide: true }); } catch (_e) { /* gone */ } } };
+}
+
+/** The system file picker the app's Back up now opens (Android's Storage Access Framework): tap its Save. */
+async function savePicker() {
+  let last = '';
+  for (let i = 0; i < 40; i++) {
+    let xml = '';
+    try { xml = execFileSync(ADB, ['-s', SERIAL, 'exec-out', 'uiautomator', 'dump', '/dev/tty'], { encoding: 'utf8', windowsHide: true, env: { ...process.env, MSYS_NO_PATHCONV: '1' } }); } catch (e) { xml = String(e.stdout || ''); }
+    const m = /<node[^>]*text="(SAVE|Save)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(xml);
+    if (m) { sh('input', 'tap', String((+m[2] + +m[4]) >> 1), String((+m[3] + +m[5]) >> 1)); return 'picker: Save tapped'; }
+    if (/votreader\.sacredui/.test(xml) && i > 6 && !/documentsui/.test(xml)) return 'picker: none shown';
+    if (i === 8) { try { writeFileSync(`${OUT}/${LABEL}-picker.png`, execFileSync(ADB, ['-s', SERIAL, 'exec-out', 'screencap', '-p'], { windowsHide: true, maxBuffer: 1 << 26 })); } catch (_e) { /* no picture */ } }
+    last = xml.slice(0, 160).replace(/\s+/g, ' ') + ' … pkgs ' + [...new Set([...xml.matchAll(/package="([^"]+)"/g)].map((x) => x[1]))].join(',');
+    await sleep(700);
+  }
+  return 'picker: no Save found in 28 s; last dump: ' + last;
+}
+
+/** The newest backup file on the device's shared storage, as text (the manifest frame is JSON), or ''. */
+function deviceBackup() {
+  const list = sh('ls -t /sdcard/Download/*.votbak 2>/dev/null | head -1');
+  if (!list || !/votbak/.test(list)) return { name: '', text: '' };
+  try { return { name: list, text: execFileSync(ADB, ['-s', SERIAL, 'exec-out', 'cat', list], { windowsHide: true, maxBuffer: 1 << 28 }).toString('latin1') }; } catch (_e) { return { name: list, text: '' }; }
+}
+
 async function main() {
-  const served = await serveOwnTree();
-  const conn = await connectAndroid(puppeteer, SERIAL);
-  const url = conn.urlFor(served.server.address().port);
+  // a hung step must never leave the device full
+  setTimeout(() => { if (FILL) unfillDisk(); console.log(`[${TAG}] harness: watchdog (12 min)`); process.exit(3); }, 12 * 60000).unref();
+  const served = APK ? null : await serveOwnTree();
+  let conn;
+  try { conn = APK ? await connectApk(FILL && AT_BOOT) : await connectAndroid(puppeteer, SERIAL); }
+  catch (e) { if (FILL) unfillDisk(); console.log(`[${TAG}] harness: ${(e && e.message) || e}`); process.exit(3); }
+  const url = APK ? '' : conn.urlFor(served.server.address().port);
+  if (APK) sh('rm -f /sdcard/Download/votreader-backup-*.votbak');
   const rows = {};
   const row = (k) => (rows[k] = rows[k] || { refused: '-', told: '-', screen: '-', backup: '-', room: '-', reload: '-' });
   try {
-    page = await conn.browser.newPage();
+    page = APK ? conn.page : await conn.browser.newPage();
     page.setDefaultTimeout(30000);
-    await page.evaluateOnNewDocument(() => {
+    await page[APK ? 'evaluate' : 'evaluateOnNewDocument'](() => {
       try { window.showSaveFilePicker = undefined; } catch (_e) { /* read-only */ }
       window.__e2eBlobs = []; window.__e2eToasts = [];
       new MutationObserver(() => { for (const t of document.querySelectorAll('.vot-toast')) { const x = (t.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 220); if (x && !window.__e2eToasts.includes(x)) window.__e2eToasts.push(x); } }).observe(document, { subtree: true, childList: true, characterData: true });
@@ -145,8 +235,8 @@ async function main() {
     });
     const errs = [];
     page.on('pageerror', (e) => errs.push(String((e && e.message) || e).slice(0, 120)));
-    if (AT_BOOT) note(`[${LABEL}] /data filled before the page loads: ${fillDisk()}`);
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    if (AT_BOOT && !APK) note(`[${LABEL}] /data filled before the page loads: ${fillDisk()}`);
+    if (!APK) await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => { const r = document.getElementById('root'); return !!r && r.children.length > 0; }, { timeout: 90000 });
     await page.waitForFunction(() => !!(window.NoteStore && window.BookmarkStore), { timeout: 90000 });
     await sleep(3000);
@@ -262,12 +352,15 @@ async function main() {
     // Who asked for which lock around the tap, and whether it was granted (the Android "another tab" line).
     const lockTrail = () => page.evaluate(() => (window.__e2eLocks || []).slice(-12));
     const locksAt = await page.evaluate(async () => { try { const q = await navigator.locks.query(); return { held: q.held.map((l) => l.name), pending: q.pending.map((l) => l.name) }; } catch (_e) { return null; } });
-    const tE = await watch(12000);
-    note(`[${LABEL}] E1 locks at the tap: ${JSON.stringify(locksAt)}; toasts: ${JSON.stringify(await page.evaluate(() => window.__e2eToasts.slice(-3)))}`);
+    if (APK) note(`[${LABEL}] E1 ${await savePicker()}`);
+    const tE = await watch(APK ? 20000 : 12000);
+    note(`[${LABEL}] E1 locks at the tap: ${JSON.stringify(locksAt)}; toasts: ${JSON.stringify(await page.evaluate(() => (window.__e2eToasts || ['(page reloaded: no toast record)']).slice(-3)))}`);
     note(`[${LABEL}] E1 lock requests: ${JSON.stringify(await lockTrail())}`);
     note(`[${LABEL}] E1 console: ${JSON.stringify(await page.evaluate(() => (window.__e2eConsole || []).slice(-8)))}`);
-    const blobs = await page.evaluate(() => window.__e2eBlobs.slice());
-    const backup = blobs.find((t) => /vot-|"version"|exportDate/.test(t)) || '';
+    const blobs = APK ? [] : await page.evaluate(() => window.__e2eBlobs.slice());
+    const onDevice = APK ? deviceBackup() : { name: '', text: '' };
+    if (APK) note(`[${LABEL}] E1 file on the device: ${onDevice.name ? onDevice.name + ' (' + Math.round(onDevice.text.length / 1024) + ' KB)' : 'none'}`);
+    const backup = APK ? onDevice.text : (blobs.find((t) => /vot-|"version"|exportDate/.test(t)) || '');
     note(`[${LABEL}] E1 Back up now: ${backup ? 'a backup handed to the browser (' + Math.round(backup.length / 1024) + ' KB)' : 'NO backup made'}; shown: ${JSON.stringify(tE)}`);
     row('W1 highlight').backup = backup.includes(gid);
     row('W2 note').backup = backup.includes(W2);
@@ -300,7 +393,8 @@ async function main() {
       row('W3 bookmark').room = !!(disk && disk[W3]); row('W4 journal entry').room = !!(disk && disk[W4]);
     }
     // after a reload
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    if (APK) { await conn.close(); conn = await connectApk(false); page = conn.page; } // the reader closes the app and opens it again
+    else await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!(window.NoteStore && window.BookmarkStore && window.StateStore), { timeout: 90000 });
     await sleep(5000);
     const after = await page.evaluate((m) => ({
@@ -322,9 +416,9 @@ async function main() {
     console.log(`[${TAG}] ${LABEL} | write | save refused | told | kept on screen | in backup | on disk once room is back (app open) | after reload`);
     for (const [k, r] of Object.entries(rows)) console.log(`[${TAG}] ${LABEL} | ${k} | ${r.refused} | ${r.told} | ${r.screen} | ${r.backup} | ${r.room} | ${r.reload}`);
     if (FILL) unfillDisk();
-    try { if (page) await page.close(); } catch (_e) { /* gone */ }
+    try { if (page && !APK) await page.close(); } catch (_e) { /* gone */ }
     await conn.close();
-    served.server.close();
+    if (served) served.server.close();
   }
   process.exit(process.exitCode === 3 ? 3 : 0);
 }
