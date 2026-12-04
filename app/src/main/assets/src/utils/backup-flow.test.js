@@ -444,6 +444,29 @@ describe('Export (Android)', () => {
     expect(globalThis.runV3AndroidExport).not.toHaveBeenCalled();
   });
 
+  /* lw-engine-18 (vot_play36, 0 KB free): the picker could not create the file ("Failed to touch .../votreader-backup-
+     ....votbak: No space left on device") and handed back no file, which reads as a dismissed picker: the reader tapped
+     Save and nothing was said. On a nearly full phone the app says no backup was saved, and what helps. */
+  it('lw-engine-18: on a nearly full phone, a picker that hands back no file says no backup was saved and why', async () => {
+    const was = globalThis.StorageHealth;
+    globalThis.StorageHealth = { ...(was || {}), diskNearlyFull: () => true };
+    try {
+      bridge.v3ExportOpen.mockImplementation(() => { window.__onV3ExportReady('cancelled'); });
+      expect(await createBackupFlow(ctx).exportPersonalData()).toBe(false);
+      expect(lastToast()).toMatch(/^No backup was saved\. If you tapped Save, this phone had no room for the file\./);
+    } finally { globalThis.StorageHealth = was; }
+  });
+
+  it('and with room on the phone a dismissed picker stays quiet', async () => {
+    const was = globalThis.StorageHealth;
+    globalThis.StorageHealth = { ...(was || {}), diskNearlyFull: () => false };
+    try {
+      bridge.v3ExportOpen.mockImplementation(() => { window.__onV3ExportReady('cancelled'); });
+      await createBackupFlow(ctx).exportPersonalData();
+      expect(lastToast() || '').not.toMatch(/No backup was saved/);
+    } finally { globalThis.StorageHealth = was; }
+  });
+
   it('a picker error fails loud', async () => {
     bridge.v3ExportOpen.mockImplementation(() => { window.__onV3ExportReady('error'); });
     await createBackupFlow(ctx).exportPersonalData();

@@ -567,7 +567,15 @@ export function createBackupFlow(ctx) {
         window.__onV3ExportReady = (status) => { window.__onV3ExportReady = null; resolve(status); };
         PlatformBridge.v3ExportOpen(filename);
       });
-      if (ready === 'cancelled') return;                 // user dismissed the picker
+      if (ready === 'cancelled') {                       // user dismissed the picker
+        // lw-engine-18 (vot_play36, 0 KB free): the picker could not create the file (No space left on device) and
+        // handed back no file, which reads the same as a dismissed picker. On a nearly full phone say so, and what helps.
+        const sh = /** @type {any} */ (globalThis).StorageHealth;
+        if (sh && typeof sh.diskNearlyFull === 'function' && sh.diskNearlyFull()) {
+          _showToast('No backup was saved. If you tapped Save, this phone had no room for the file. Free some space, or choose Google Drive in the picker, then tap Back up now again.', 0);
+        }
+        return;
+      }
       if (ready !== 'ok') throw new Error('picker: ' + ready);
       _showToast('Saving backup…', 0);
       // Stream the v3 container through the native bridge: the manifest frame,
