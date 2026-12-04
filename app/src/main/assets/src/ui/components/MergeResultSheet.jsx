@@ -173,7 +173,7 @@ export function MergeResultSheet() {
     (async () => {
       // A try that died holds no lock: settle it to failed (under the lock, so never one that runs) and show it.
       /** @type {any[]} */ let settled = [];
-      if (inflight) await withBackupLockIfFree(async () => { settled = await settleDeadTries(); }).catch(() => false);
+      await withBackupLockIfFree(async () => { settled = await settleDeadTries(); }).catch(() => false);
       const recs = await readUndoRecords();
       if (!live) return;
       const top = topUndo(recs);

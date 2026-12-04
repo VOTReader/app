@@ -65,6 +65,21 @@ describe('lw-data-16 records', () => {
     expect((await readUndoRecords()).map((r) => r.id)).toEqual([a.id]);
   });
 
+  it('refuter r1: an old build\'s copy (key pre) of a try that did not finish is settled as unfinished; a retry continues it, after Keep too', async () => {
+    LIB = { a: 'ORIG' };
+    const db = await new Promise((res, rej) => { const q = indexedDB.open('vot-merge-undo', 1); q.onupgradeneeded = () => q.result.createObjectStore('v'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    await new Promise((res) => { const tx = /** @type {any} */ (db).transaction('v', 'readwrite'); tx.objectStore('v').put({ token: 'old', at: Date.now(), names: ['a'], pre: { a: 'ORIG' }, mediaBefore: [], votes: null, kind: 'replace' }, 'pre'); tx.oncomplete = res; });
+    /** @type {any} */ (db).close();
+    localStorage.setItem('vot-merge-result', JSON.stringify({ kind: 'replace', token: 'old', at: Date.now(), failed: true }));
+    await settleDeadTries();                 // the first boot on the new build
+    localStorage.removeItem('vot-merge-result');   // 'Keep as it is'
+    LIB = { a: 'HALF' };
+    const retry = await beginRestoreUndo(['a'], env, Date.now(), { kind: 'replace', file: '2026-12-01T00:00:00.000Z' });
+    expect(retry.id).toBe('old');
+    expect(retry.pre).toEqual({ a: 'ORIG' });
+    expect((await readUndoRecords()).length).toBe(1);
+  });
+
   it('settling marks running records failed; too old ones go on read; a pre-lw-data-16 copy reads as landed under its token', async () => {
     const now = Date.now();
     const a = await beginRestoreUndo([], env, now, { file: 'A' });

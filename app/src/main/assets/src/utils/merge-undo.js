@@ -156,7 +156,7 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
   const top = topUndo(await readUndoRecords());
   const file = opts.file || null;
   /** @type {UndoRecord} */ let rec;
-  if (top && top.status !== 'landed' && file && top.file === file) {
+  if (top && top.status !== 'landed' && ((file && top.file === file) || top.file === ANY_FILE)) {
     // The lock is ours, so a `running` top is a try that died: this is its retry.
     const pre = { ...top.pre };
     const all = top.names.slice();
@@ -202,9 +202,21 @@ export async function confirmRestoreUndo(id) {
   } catch (_e) { /* the copy stays until it is too old */ }
 }
 
-/** Under the backup lock (nobody is restoring): a `running` record is a try that died. Marks them failed; returns them. */
+/** An old build's copy of a try that did not finish names no file: a retry of any file continues it (refuter r1). */
+const ANY_FILE = '*';
+
+/** Under the backup lock (nobody is restoring): a `running` record is a try that died. Marks them failed; returns them.
+ *  Also: an old build's single copy (key 'pre') whose result note says it did not finish becomes a failed record of its
+ *  own, so 'Keep as it is' (which removes the note) cannot turn it back into a landed one. */
 export async function settleDeadTries() {
   try {
+    const legacy = (await _all()).find((x) => x.key === KEY);
+    /** @type {any} */ let note = null;
+    try { note = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY) || 'null'); } catch (_e) { /* no note */ }
+    if (legacy && note && note.failed && note.token === legacy.rec.id) {
+      const moved = { ...legacy.raw, status: 'failed', seq: legacy.rec.seq, tries: 1, file: ANY_FILE };
+      await _tx('readwrite', (s) => { s.put(moved, legacy.rec.id); return s.delete(KEY); });
+    }
     const dead = (await _all()).filter((x) => x.rec.status === 'running' && isFreshUndo(x.rec));
     for (const x of dead) await endRestoreUndo(x.rec.id, 'failed');
     return dead.map((x) => ({ ...x.rec, status: /** @type {'failed'} */ ('failed') }));
