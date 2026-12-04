@@ -133,9 +133,15 @@ export function JournalHubScreen(props) {
     if (typeof JournalMediaStore === 'undefined' || !JournalMediaStore.unclaimed) return undefined;
     // marker AND unreferenced — the marker alone is not authoritative, since
     // it is written in one transaction and cleared in another.
-    JournalMediaStore.unclaimed(JournalStore.collectAllMediaIds())
+    // lw-data-18: Discard deletes the bytes, so "unreferenced" must be read from a loaded journal AND the disk: a
+    // journal not loaded yet (or unreadable) shows the empty default in memory, and a sibling tab's newer entries are
+    // on disk only. A disk read that fails offers nothing.
+    if (typeof JournalStore.isReady === 'function' && !JournalStore.isReady()) { setUnclaimed([]); return undefined; }
+    var onDisk = typeof JournalStore.mediaIdsOnDisk === 'function' ? JournalStore.mediaIdsOnDisk() : Promise.resolve([]);
+    onDisk
+      .then(function(disk) { return JournalMediaStore.unclaimed(JournalStore.collectAllMediaIds().concat(disk || [])); })
       .then(function(rows) { if (!cancelled) setUnclaimed(rows || []); })
-      .catch(function() { /* a failed read must not take the hub down */ });
+      .catch(function() { if (!cancelled) setUnclaimed([]); /* a failed read must not take the hub down, nor offer a guess */ });
     return function() { cancelled = true; };
   }, [storeVersion, setUnclaimed]);
 

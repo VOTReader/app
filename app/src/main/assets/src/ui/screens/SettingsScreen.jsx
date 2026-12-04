@@ -1020,7 +1020,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const [wipeConfirm, setWipeConfirm] = React.useState(false);
   const [wipeText, setWipeText] = React.useState('');
   // What the dialog's own "Back up first" came to: null (not pressed, or running), 'saved', or 'none' (cancelled or failed).
-  const [wipeBackup, setWipeBackup] = React.useState(/** @type {null | 'saved' | 'session' | 'none'} */ (null));
+  const [wipeBackup, setWipeBackup] = React.useState(/** @type {null | 'saved' | 'session' | 'partial' | 'download' | 'none'} */ (null));
   // Verify-a-Backup result — { message, level:'ok'|'warn' } | null. Rendered
   // as a row under the Verify button; screen-local (clears on nav away).
   const [verifyReport, setVerifyReport] = React.useState(
@@ -1834,13 +1834,17 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               ) : null}
               {/* WS3 settings (st-wipe): Back up first, inside the dialog; the dialog stays open while it runs. */}
               <UiButton wide icon="dl" className="ws3-dialog-backup" disabled={backupBusy}
-                onClick={() => { setWipeBackup(null); _runLockedBackupOperation(async () => { const r = await exportPersonalData(); setWipeBackup(r === true ? 'saved' : r === 'session' ? 'session' : 'none'); }); }}>Back up first</UiButton>
+                onClick={() => { setWipeBackup(null); _runLockedBackupOperation(async () => { const r = await exportPersonalData(); setWipeBackup(r === true ? 'saved' : r === 'session' || r === 'partial' || r === 'download' ? r : 'none'); }); }}>Back up first</UiButton>
               {/* The dialog says what became of that backup: the toast sits behind it, and Delete waits while it runs. */}
               {backupBusy || wipeBackup ? (
                 <p className="ws3-dialog-text" role="status">
                   {backupBusy ? 'Saving the backup…' : wipeBackup === 'saved' ? 'Backup saved.'
                     /* lw-engine-19 (review HIGH 1): the file holds this session's additions only; the library on disk is not in it. */
                     : wipeBackup === 'session' ? deviceCopy('Only what you added since the app opened was saved. Your saved library could not open, so it is not in that file. Delete everything would erase it from this phone.')
+                    /* lw-data-18: the file lacks part of the library (unreadable photos, voice notes or stores, or recent changes). */
+                    : wipeBackup === 'partial' ? deviceCopy('The backup was saved without part of your data. This phone could not read all of it. Delete everything would erase what is missing from this phone.')
+                    /* lw-data-18: a browser download: nothing here can tell whether it finished. */
+                    : wipeBackup === 'download' ? 'The backup was handed to your downloads. Check that the file is there before you delete anything.'
                     : 'No backup was made. Your data has not been backed up.'}
                 </p>
               ) : null}

@@ -479,7 +479,9 @@ export function createBackupFlow(ctx) {
     return built;
   };
   /** The written file: mark the export and say what it holds (problems, the limit note).
-   *  @returns {true | 'session'}  'session' (lw-engine-19): the file holds this session's additions only, not the library */
+   *  @returns {true | 'session' | 'partial'}  'session' (lw-engine-19): the file holds this session's additions only, not
+   *  the library; 'partial' (lw-data-18): it lacks part of the library (unreadable photos/voice notes or stores, or
+   *  recent changes that had not reached the disk). Only `true` is the whole library. */
   const _finishV3Export = (/** @type {any} */ built) => {
     hideToast(_TOAST_ID);
     // lw-engine-17d: the library never opened, so the file holds this session's additions only: say so, and how they
@@ -493,7 +495,8 @@ export function createBackupFlow(ctx) {
     if (!(Array.isArray(built.unreadable) && built.unreadable.includes('journal media'))) _markExported();
     const saved = _savedBackupToast(built.problems, built.manifestBytes > MANIFEST_WARN_BYTES, built.unreadable);
     if (saved.sticky) _showToast(saved.text, 0); else _showToast(saved.text);
-    return true;
+    const lacks = (Array.isArray(built.unreadable) && built.unreadable.length > 0) || (Array.isArray(built.problems) && built.problems.length > 0);
+    return lacks ? 'partial' : true;
   };
 
   const _exportV3Web = async () => {
@@ -556,7 +559,9 @@ export function createBackupFlow(ctx) {
         // any moment, so this scales to whatever the device can store.
         await writeContainer(built.manifest, built.mediaEntries, sink.write);
         await sink.close();
-        return _finishV3Export(built);
+        const done = _finishV3Export(built);
+        // lw-data-18: a browser download's close() only starts it; nobody here learns whether it finished.
+        return done === true && /** @type {any} */ (sink).kind === 'download' ? 'download' : done;
       } catch (e) {
         hideToast(_TOAST_ID);
         backupWarn('export write failed', e);
@@ -641,8 +646,10 @@ export function createBackupFlow(ctx) {
     // true once the backup file is written; false when it was cancelled or failed (the wipe dialog says which).
     // lw-engine-19: 'session' when the file holds only this session's additions (the library could not open). It is
     // truthy, so a caller that gates a destructive step compares with === true: that file is not the library's backup.
+    // lw-data-18: 'partial' when it lacks part of the library; 'download' when it went to a browser download that
+    // nobody can confirm finished. Neither is `true`.
     const saved = PlatformBridge.isAndroid ? await _exportV3Android() : await _exportV3Web();
-    return saved === true || saved === 'session' ? saved : false;
+    return saved === true || saved === 'session' || saved === 'partial' || saved === 'download' ? saved : false;
   };
 
   const importPersonalData = async () => {

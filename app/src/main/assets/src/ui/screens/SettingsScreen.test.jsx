@@ -1220,6 +1220,33 @@ describe('wipe dialog — Back up first (PL-SEARCH 6)', () => {
     expect(said()).toMatch(/Your saved library could not open, so it is not in that file\. Delete everything would erase it from this (phone|device)\./);
     expect(del().disabled).toBe(false);
   });
+
+  /* lw-data-18 (siblings of lw-engine-19): a file this device wrote WITHOUT part of the library (the journal's photos
+     and voice notes or a whole store could not be read, or recent changes had not reached the disk) is not
+     "Backup saved." either: Delete would erase what the file lacks. */
+  it.each([
+    ['the journal photos and voice notes could not be read', { unreadable: ['journal media'] }],
+    ['a store could not be read', { unreadable: ['vot-notes'] }],
+    ['recent changes had not reached the disk', { problems: [{ store: 'vot-notes' }] }],
+  ])('lw-data-18: a file written without part of the library is not "Backup saved." (%s)', async (_why, extra) => {
+    openWith(vi.fn(async () => ({ write: vi.fn(), close: vi.fn() })), { ...okBuilt, ...extra });
+    fireEvent.click(screen.getByRole('button', { name: 'Back up first' }));
+    await vi.waitFor(() => expect(said()).not.toBe(''));
+    await vi.waitFor(() => expect(said()).not.toMatch(/Saving the backup/));
+    expect(said()).not.toMatch(/^Backup saved/);
+    expect(said()).toMatch(/^The backup was saved without part of your data\./);
+    expect(said()).toMatch(/Delete everything would erase what is missing from this (phone|device)\./);
+  });
+
+  /* lw-data-18: with no save picker (the Android PWA, iOS, Firefox) the file is a browser download: close() only starts
+     it, and a download that fails (a full phone - when readers wipe) still read "Backup saved.". */
+  it('lw-data-18: a browser download is not "Backup saved.": the dialog says to check the file is there', async () => {
+    openWith(vi.fn(async () => ({ write: vi.fn(), close: vi.fn(), kind: 'download' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Back up first' }));
+    await vi.waitFor(() => expect(said()).toMatch(/downloads/));
+    expect(said()).not.toMatch(/^Backup saved/);
+    expect(said()).toMatch(/^The backup was handed to your downloads\. Check that the file is there before you delete anything\./);
+  });
 });
 
 describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)', () => {

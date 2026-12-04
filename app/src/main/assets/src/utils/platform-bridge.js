@@ -455,12 +455,14 @@ const PICKER_SLOW_MS = 4000;
  * No streaming-to-disk here, so it is memory-bounded (best-effort for moderate
  * sizes; the GB-scale web path is the FS Access API / the Android native bridge).
  * @param {string} suggestedName
- * @returns {{ write: (chunk: Uint8Array) => Promise<void>, close: () => Promise<void>, abort: () => Promise<void> }}
+ * @returns {{ write: (chunk: Uint8Array) => Promise<void>, close: () => Promise<void>, abort: () => Promise<void>, kind?: 'download' }}
  */
 function webBlobExportSink(suggestedName) {
   /** @type {Uint8Array[]} */
   const chunks = [];
   return {
+    // lw-data-18: close() only STARTS a browser download; a caller must not take it as a file known to be saved.
+    kind: 'download',
     write: (chunk) => { chunks.push(chunk.slice()); return Promise.resolve(); },
     // BAK5: nothing is written to disk until close() triggers the download, so
     // abort just drops the buffered chunks — no partial file can exist on this path.
@@ -497,7 +499,7 @@ function webBlobExportSink(suggestedName) {
  *
  * @param {string} suggestedName
  * @param {{ onSlow?: (escape: () => void) => void }} [opts]
- * @returns {Promise<{ write: (chunk: Uint8Array) => Promise<void>, close: () => Promise<void>, abort: () => Promise<void> } | null>}
+ * @returns {Promise<{ write: (chunk: Uint8Array) => Promise<void>, close: () => Promise<void>, abort: () => Promise<void>, kind?: 'download' } | null>}
  */
 function webOpenExportSink(suggestedName, opts) {
   const picker = /** @type {any} */ (window).showSaveFilePicker;
