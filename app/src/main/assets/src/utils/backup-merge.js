@@ -317,7 +317,16 @@ function mergeAudioLibrary(phone, file) {
   const P = obj(phone), F = obj(file);
   const url = (/** @type {any} */ r) => String((r && (r.url || r.key)) || JSON.stringify(r));
   const out = Object.assign({}, copy(F), copy(P));
-  if ('saved' in P || 'saved' in F) out.saved = joinByTime(arr(P.saved), arr(F.saved), url, (r) => num(r && r.savedAt), AUDIO_SAVED_CAP);
+  if ('saved' in P || 'saved' in F) {
+    // Rule 1 (lw-data-20): a newest-first cut at the shelf's 100 pushed the phone's own saved recordings off for the
+    // file's newer ones. The phone's all stay; the file's fill the room left, newest first.
+    const savedAt = (/** @type {any} */ r) => num(r && r.savedAt);
+    const all = joinByTime(arr(P.saved), arr(F.saved), url, savedAt, Infinity);
+    const mine = new Set(arr(P.saved).filter((r) => r != null).map(url));
+    const room = Math.max(0, AUDIO_SAVED_CAP - mine.size);
+    const theirs = new Set(all.filter((r) => !mine.has(url(r))).slice(0, room).map(url));
+    out.saved = all.filter((r) => mine.has(url(r)) || theirs.has(url(r)));
+  }
   if ('recent' in P || 'recent' in F) out.recent = joinByTime(arr(P.recent), arr(F.recent), url, (r) => num(r && r.playedAt), AUDIO_RECENT_CAP);
   if ('songSaved' in P || 'songSaved' in F) out.songSaved = unionStrings(P.songSaved, F.songSaved).slice(0, SONG_SAVED_CAP);
   if ('songRecent' in P || 'songRecent' in F) out.songRecent = unionStrings(P.songRecent, F.songRecent).slice(0, SONG_RECENT_CAP);

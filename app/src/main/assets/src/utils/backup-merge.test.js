@@ -327,3 +327,25 @@ describe('backupStoresOf', () => {
     expect(backupStoresOf({ data: { 'vot-notes': '{"a":1}', 'vot-bookmarks': 'not json', other: '[]' } }, ['vot-notes', 'vot-bookmarks'])).toEqual({ 'vot-notes': { a: 1 } });
   });
 });
+
+describe('lw-data-20: a full Saved recordings shelf in the file never pushes off the phone\'s own (rule 1)', () => {
+  const rec = (/** @type {string} */ id, /** @type {number} */ at) => ({ url: 'https://x/' + id + '.mp3', title: id, savedAt: at });
+  it('keeps every recording the phone saved; the file fills only the room left, newest first', () => {
+    const phone = { 'vot-audio-library': { saved: Array.from({ length: 60 }, (_, i) => rec('p' + i, 1000 + i)) } };
+    const file = { 'vot-audio-library': { saved: Array.from({ length: 80 }, (_, i) => rec('f' + i, 9000 + i)) } };
+    const saved = mergeBackup(phone, file).stores['vot-audio-library'].saved;
+    const urls = new Set(saved.map((/** @type {any} */ r) => r.url));
+    for (const r of phone['vot-audio-library'].saved) expect(urls.has(r.url)).toBe(true);
+    expect(saved.length).toBe(100);
+    expect(urls.has(rec('f79', 0).url)).toBe(true);   // the file's newest 40 take the room
+    expect(urls.has(rec('f39', 0).url)).toBe(false);
+    expect(saved.map((/** @type {any} */ r) => r.savedAt)).toEqual(saved.map((/** @type {any} */ r) => r.savedAt).slice().sort((a, b) => b - a));
+  });
+  it('a recording on both sides keeps its later save time and counts once', () => {
+    const phone = { 'vot-audio-library': { saved: [rec('a', 5), rec('b', 4)] } };
+    const file = { 'vot-audio-library': { saved: [rec('a', 50), rec('c', 3)] } };
+    const saved = mergeBackup(phone, file).stores['vot-audio-library'].saved;
+    expect(saved.map((/** @type {any} */ r) => r.title)).toEqual(['a', 'b', 'c']);
+    expect(saved[0].savedAt).toBe(50);
+  });
+});
