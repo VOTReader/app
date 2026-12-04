@@ -53,11 +53,19 @@ export function mergeResultWords(r) {
   if (a.readMarks) kinds.push(count(a.readMarks, 'place marked read', 'places marked read'));
   if (r.newMedia) kinds.push(count(r.newMedia, 'photo or voice note', 'photos and voice notes'));
   const here = ((r.counts && r.counts.already) || 0) + ((r.counts && r.counts.twins) || 0);
+  // lw-data-21: what a full list had no room for (backup-merge counts.full; the phone's own all stay).
+  const full = (r.counts && r.counts.full) || {};
+  const over = [];
+  if (full.recordings) over.push(count(full.recordings, 'saved recording', 'saved recordings'));
+  if (full.songs) over.push(count(full.songs, 'saved song', 'saved songs'));
+  if (full.playlists) over.push(count(full.playlists, 'playlist', 'playlists'));
+  if (full.places) over.push(count(full.places, 'place in a recording', 'places in recordings'));
   const lines = [];
-  lines.push(kinds.length ? 'Added ' + list(kinds) + '.' : deviceCopy('Nothing new: everything in the backup was already on this phone.'));
+  lines.push(kinds.length ? 'Added ' + list(kinds) + '.' : over.length ? 'Nothing new was added.' : deviceCopy('Nothing new: everything in the backup was already on this phone.'));
   if (kinds.length && here) lines.push(n(here) + (here === 1 ? ' was' : ' were') + ' already here.');
   const newer = (r.counts && r.counts.newer) || 0;
   if (newer) lines.push(n(newer) + (newer === 1 ? ' was' : ' were') + ' changed later in the backup, so the backup’s version is kept.');
+  if (over.length) lines.push(deviceCopy(list(over) + ' from the backup did not fit: ' + (over.length === 1 ? 'that list was' : 'those lists were') + ' full, so this phone’s own were kept.'));
   if (r.missingMedia) lines.push(count(r.missingMedia, 'photo or voice note', 'photos or voice notes') + ' that the backup’s journal entries show ' + (r.missingMedia === 1 ? 'was' : 'were') + ' not in the file.');
   for (const p of r.problems || []) lines.push('Also: ' + p + '.');
   return { title: 'Backup merged', lines };

@@ -28,6 +28,21 @@ describe('mergeResultWords', () => {
     expect(mergeResultWords({ counts: { added: {}, already: 5, twins: 0, newer: 0 } }).lines).toEqual(['Nothing new: everything in the backup was already on this phone.']);
     expect(mergeResultWords({ failed: true }).title).toBe('The merge did not finish');
   });
+
+  it('lw-data-21: a full shelf says, in one line, what from the backup did not fit; nothing else moves', () => {
+    const base = { added: { notes: 2 }, already: 1, twins: 0, newer: 0 };
+    const plain = mergeResultWords({ counts: base }).lines;
+    const w = mergeResultWords({ counts: { ...base, full: { recordings: 12, songs: 0, playlists: 1, places: 0 } } }).lines;
+    expect(w).toEqual(plain.concat(['12 saved recordings and 1 playlist from the backup did not fit: those lists were full, so this phone’s own were kept.']));
+    expect(mergeResultWords({ counts: { ...base, full: { recordings: 1, songs: 0, playlists: 0, places: 0 } } }).lines.slice(-1)[0])
+      .toBe('1 saved recording from the backup did not fit: that list was full, so this phone’s own were kept.');
+    expect(mergeResultWords({ counts: { ...base, full: { recordings: 0, songs: 0, playlists: 0, places: 0 } } }).lines).toEqual(plain);
+  });
+  it('lw-data-21: with nothing else new, the sheet does not claim everything was already here when some did not fit', () => {
+    const w = mergeResultWords({ counts: { added: {}, already: 5, twins: 0, newer: 0, full: { recordings: 0, songs: 0, playlists: 0, places: 40 } } }).lines;
+    expect(w[0]).not.toMatch(/everything in the backup was already/);
+    expect(w).toContain('40 places in recordings from the backup did not fit: that list was full, so this phone’s own were kept.');
+  });
 });
 
 
