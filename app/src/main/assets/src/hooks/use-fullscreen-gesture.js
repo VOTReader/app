@@ -34,6 +34,8 @@ const INTERACTIVE_SELECTOR = [
   '[class*="-input"]', '[class*="-slider"]', '[class*="-nav"]', '[class*="-card"]',
   '[class*="-row"]', '[class*="-sheet"]', '[class*="-modal"]', '[class*="-overlay"]',
   '[class*="-toolbar"]', '[class*="-picker"]', '[class*="-tab"]',
+  // A section title is role="heading" (lw-check-6), not a button, but its tap hides the titles (review 12-03 LOW 2).
+  '.section-heading-tappable',
 ].join(', ');
 
 function distance(a, b) {

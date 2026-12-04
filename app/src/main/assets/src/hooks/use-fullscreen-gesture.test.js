@@ -298,4 +298,15 @@ describe('isFullscreenGestureTarget', () => {
     expect(isFullscreenGestureTarget(document.body)).toBe(true);
     expect(isFullscreenGestureTarget(control)).toBe(false);
   });
+
+  /* Review 12-03 LOW 2: section titles became role="heading" (lw-check-6), so no selector caught them and a double
+     tap that started on one hid the titles AND toggled fullscreen. The tap that hides them is the title's own. */
+  it('a tappable section title (a heading now, not a button) is its own tap, not the fullscreen gesture', () => {
+    const h = document.body.appendChild(document.createElement('div'));
+    h.className = 'section-heading section-heading-tappable';
+    h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '2');
+    const inner = h.appendChild(document.createElement('span'));
+    expect(isFullscreenGestureTarget(h)).toBe(false);
+    expect(isFullscreenGestureTarget(inner)).toBe(false);
+  });
 });
