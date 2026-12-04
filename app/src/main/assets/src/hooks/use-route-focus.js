@@ -33,6 +33,8 @@
 
 export const ROUTE_FOCUSABLE = 'a[href], button, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], '
   + '[role="menuitem"], [role="option"], [role="radio"], [tabindex]:not([tabindex="-1"])';
+import { sharedState } from '../utils/shared-state.js';
+
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 /** A sheet, a dialog or a popup menu over the page (Quick settings and the More menus are role="menu"). */
 const DIALOG = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"]';
@@ -46,6 +48,18 @@ const HOLD_MS = 1200;
 
 /** A page key without its reading: the screen and its own page. @param {string | null} k */
 const bareKey = (k) => String(k || '').split('#')[0];
+
+/* lw-check-fix-8 (review 12-03, MED 1): a screen opened afresh is not a return, wherever it sits on the stack.
+   Search reopened from a result's bar (goSearch) found [home, search, chapter] and was taken for Back to the
+   results: the box got no focus, so a keyboard reader's typing went nowhere. How a screen was opened decides, not
+   the stack: the door that opens it says so here, and the next landing on that screen (within FRESH_MS) is a new
+   open. Kept in sharedState: goSearch (bundle b) and the route focus may be separate bundled copies. */
+const FRESH_MS = 2000;
+const fresh = sharedState('use-route-focus', () => ({ screen: '', at: 0 }));
+/** The door that opens `screen` as a new page (not Back to it) says so first. @param {string} screen */
+export function openRouteFresh(screen) { fresh.screen = screen || ''; fresh.at = Date.now(); }
+/** @param {string} s */
+const isFresh = (s) => !!s && fresh.screen === s && Date.now() - fresh.at < FRESH_MS;
 
 /**
  * The reading a screen shows, as part of its page (null for a screen that shows none). The tab keeps every
@@ -236,7 +250,9 @@ export function createRouteFocus(doc, opts = {}) {
     top.opener = lastFocus && lastFocus.key === lastKey ? lastFocus.desc : null;
     // Back is a return to the page just before this one. The same screen further down is a new open: the first
     // run leaves a letter there, and Home > Volumes > that letter is not a Back to it.
-    const at = stack.length >= 2 && stack[stack.length - 2].key === key ? stack.length - 2 : -1;
+    const opened = isFresh(bareKey(key));
+    if (opened) fresh.screen = ''; // taken once
+    const at = !opened && stack.length >= 2 && stack[stack.length - 2].key === key ? stack.length - 2 : -1;
     /** @type {{ sig: string, n: number } | null} */ let opener = null;
     if (at >= 0) { stack.length = at + 1; opener = stack[at].opener; } // a return: Back by any road
     else stack.push({ key, opener: null });
@@ -274,6 +290,7 @@ export function createRouteFocus(doc, opts = {}) {
     /** Whether opening screen `s` now is a return to the page just before the live one (Back by any road).
      *  Asked by a screen as it first draws, before App names it. @param {string} s */
     isReturn(s) {
+      if (isFresh(s)) return false; // opened by its door, not by Back (lw-check-fix-8)
       const st = stacks.get(tab) || [];
       const i = st.length && st[st.length - 1].key === lastKey ? st.length - 2 : st.length - 1;
       return lastKey !== null && bareKey(lastKey) !== s && i >= 0 && bareKey(st[i].key) === s;

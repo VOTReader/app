@@ -8,7 +8,7 @@ import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener, routeUnit } from './use-route-focus.js';
+import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener, routeUnit, openRouteFresh } from './use-route-focus.js';
 import { RouteSlot } from '../components/RouteSlot.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { utilityNav, rootNavStart } from '../ui/components/RootNav.jsx';
@@ -91,7 +91,7 @@ const ROUTES = {
   anchored: () => <Anchored />,
   /* A reading screen: every chapter is the same screen id (bible-ch); the chapter is its unit. */
   chapter: () => (
-    <Layout nav={<>{utilityNav({ title: 'Chapter ' + curUnit, onBack: () => api.go('results'), backLabel: 'Back to results' })}<button type="button" onClick={() => api.go('results')}>Search</button></>}>
+    <Layout nav={<>{utilityNav({ title: 'Chapter ' + curUnit, onBack: () => api.go('results'), backLabel: 'Back to results' })}<button type="button" onClick={() => { openRouteFresh('results'); api.go('results'); }}>Search</button></>}>
       <p>The chapter&apos;s words</p>
       <button type="button" onClick={() => api.go('chapter', curUnit === 'gen:1' ? 'gen:2' : 'gen:1')}>Next chapter</button>
     </Layout>
@@ -432,6 +432,34 @@ describe('a return to Search gives focus to the result the reader opened, not th
     act(() => { api.go('results'); });
     await frames();
     expect(desc(active())).toBe('INPUT:Search');
+  });
+
+  /* lw-check-fix-8 (review 12-03, MED 1): the stack was [home, results, chapter], so Search opened again from the
+     chapter's bar (goSearch) was taken for Back to the results: the box lost the focus and typed keys went nowhere. */
+  it("Search opened again from a result's bar is a new open: the box has the focus (Home > Search > John 4 > Search)", async () => {
+    await boot();
+    act(() => { api.go('results'); });
+    await frames();
+    press(named(/^Result in John$/)[0]);
+    await frames(200);
+    press(named(/^Search$/).find((b) => b.tagName === 'BUTTON'));
+    await frames(200);
+    expect(desc(active())).toBe('INPUT:Search');
+  });
+
+  it('after that new open, Back to results from a result still gives the row back', async () => {
+    await boot();
+    act(() => { api.go('results'); });
+    await frames();
+    press(named(/^Result in John$/)[0]);
+    await frames(200);
+    press(named(/^Search$/).find((b) => b.tagName === 'BUTTON'));
+    await frames(200);
+    press(named(/^Result two$/)[0]);
+    await frames();
+    press(named(/^Back to results$/)[0]);
+    await frames(200);
+    expect(desc(active())).toBe('BUTTON:Result two');
   });
 });
 

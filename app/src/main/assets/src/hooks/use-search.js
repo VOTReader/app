@@ -194,6 +194,7 @@ import { formsToMark } from '../utils/marked-forms.js';
 import { kjvVisitEdition } from '../utils/kjv-visit.js';
 import { warmSearchAtLaunch } from '../search/warm-at-launch.js';
 import { noteGaveUp } from '../utils/wait-notice.js';
+import { openRouteFresh } from './use-route-focus.js';
 
 /* s04.6: a result whose letter, volume or kind the app cannot find no longer does nothing. */
 const cannotOpen = () => noteGaveUp('Couldn’t open that result.');
@@ -318,6 +319,7 @@ export function useSearch({
   // Opens the search screen with a computed context snapshot. Takes the
   // navHandoff 'pendingSearchQuery' one-shot to pre-fill from SelectionToolbar.
   const goSearch = () => {
+    openRouteFresh('search'); // a new open, even from a result opened from Search (lw-check-fix-8)
     // The study fields ride along: a bible-study hit overwrites them, and Back
     // to a 'bible-study-chapter' origin would otherwise open the hit's study
     // (sweep v060).
