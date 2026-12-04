@@ -40,6 +40,9 @@ export function _localStamp(d) {
 // sync with RESTORE_INFLIGHT_KEY in hooks/use-restore-guard.js (classic-script
 // seam — no import path from here; the lifecycle tests pin both sides).
 const RESTORE_INFLIGHT_KEY = 'vot-restore-inflight';
+/** This build's marker: 'time:n<random>'. An old build wrote 'time:<random>' (a digit after the colon); merge-undo.js
+ *  settleDeadTries reads only that shape as an old build's try (refuter r3). */
+const newRestoreMarker = () => String(Date.now()) + ':n' + String(Math.random()).slice(2);
 
 /**
  * lw-data-16: one restore's Undo record and its writes under ONE hold of the import lock (backup.js withImportLock, a
@@ -836,7 +839,7 @@ export function createBackupFlow(ctx) {
       try {
         restoreMarker = {
           previous: localStorage.getItem(RESTORE_INFLIGHT_KEY),
-          token: String(Date.now()) + ':' + String(Math.random()),
+          token: newRestoreMarker(),
         };
         localStorage.setItem(RESTORE_INFLIGHT_KEY, restoreMarker.token);
       } catch (_e) { restoreMarker = null; /* privacy mode */ }
@@ -1015,7 +1018,7 @@ export function createBackupFlow(ctx) {
       }
       let restoreMarker = /** @type {{ previous: string | null, token: string } | null} */ (null);
       try {
-        restoreMarker = { previous: localStorage.getItem(RESTORE_INFLIGHT_KEY), token: String(Date.now()) + ':' + String(Math.random()) };
+        restoreMarker = { previous: localStorage.getItem(RESTORE_INFLIGHT_KEY), token: newRestoreMarker() };
         localStorage.setItem(RESTORE_INFLIGHT_KEY, restoreMarker.token);
       } catch (_e) { restoreMarker = null; }
       // The merged set as a payload Restore's write takes: the merged stores block (an old v1 file's too), the file's

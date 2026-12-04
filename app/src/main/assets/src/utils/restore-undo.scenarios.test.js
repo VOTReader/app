@@ -233,4 +233,18 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     expect(screen.queryByRole('button', { name: 'Keep as it is' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Undo the restore' })).toBeNull();
   });
+
+  it('refuter r3: a landed old-build copy stays landed after a new-build try that failed left its own marker: Undo never goes back past it', async () => {
+    const at = Date.now() - 60000;
+    await seedOldBuildCopy(at, 0);                       // an old build's try that wrote nothing: copy, no note, no marker
+    LIB['vot-bookmarks'].push({ id: 'bk-later', hlKey: 'bible:john:1:1', label: 'L', created: 4, updated: 4 });
+    const LATER = clone(LIB);
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA);                                // new build: fails part way, its marker stays
+    await undoFromSheet('Undo the restore');
+    expect(LIB).toEqual(LATER);
+    await boot();
+    expect(screen.queryByRole('button', { name: 'Undo the restore' })).toBeNull();
+    expect(LIB).toEqual(LATER);
+  });
 });

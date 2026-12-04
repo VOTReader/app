@@ -211,7 +211,8 @@ const ANY_FILE = '*';
  *  Also an old build's single copy (key 'pre') of a try that did not finish becomes a failed record of its own, so
  *  'Keep as it is' (which removes the note) cannot turn it back into a landed one: (1) its result note says failed;
  *  (2) refuter r2: it was killed mid-write, so no note of its own, but the restore marker it set just after taking
- *  the copy is still there (marker time >= copy time; a finished restore removed its own marker). The second is
+ *  the copy is still there (an old build's marker shape, marker time >= copy time; a finished restore removed its own
+ *  marker; this build's markers have another shape, so a try of this build that failed never counts - refuter r3). The second is
  *  settled as a dead try, so the boot shows its 'did not finish' sheet.
  *  @param {string | null} [bootMarker] the restore marker as this page found it at boot (default: as it is now) */
 export async function settleDeadTries(bootMarker) {
@@ -221,7 +222,9 @@ export async function settleDeadTries(bootMarker) {
     try { note = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY) || 'null'); } catch (_e) { /* no note */ }
     let marker = bootMarker;
     if (marker === undefined) { try { marker = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { marker = null; } }
-    const markerAt = marker ? parseInt(String(marker), 10) : NaN;
+    // Only an old build's marker counts ('time:<random>', a digit after the colon): this build's restores write
+    // 'time:n...' and its Undo 'time:undo', and either can be left behind by a try that failed (refuter r3).
+    const markerAt = marker && /^\d+:\d/.test(String(marker)) ? parseInt(String(marker), 10) : NaN;
     const ownNote = !!(legacy && note && note.token === legacy.rec.id);
     const killed = !!(legacy && !ownNote && markerAt >= (+legacy.raw.at || Infinity));
     if (legacy && ((ownNote && note.failed) || killed)) {
