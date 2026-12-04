@@ -209,15 +209,20 @@ function _unloadedStores(storesMap, flagMap) {
  * @param {Record<string, any>} flagMap
  * @param {any} idbAdapter
  * @param {string[]} dataLsKeys  the localStorage keys carried as `data` (the boot shim)
- * @param {{ libraryNotOpened?: boolean }} [opts]  lw-engine-17d: the database refused to open (a full phone)
+ * @param {{ libraryNotOpened?: boolean, deadline?: ReturnType<typeof _exportDeadline> }} [opts]  lw-engine-17d: the database refused
+ *   to open (a full phone); lw-engine-18: the export's shared read deadline (its own when none is given)
  * @returns {Promise<{ staleProblems: string[], exportProblems: string[], data: Record<string, string>, stores: Record<string, any>, meta: Record<string, any> | null, unreadable: string[], fromMemory: string[], sessionOnly: string[] }>}
  */
 export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys, opts) {
   const staleProblems = _unloadedStores(storesMap, flagMap);
+  const ownDeadline = !(opts && opts.deadline);
+  const deadline = (opts && opts.deadline) || _exportDeadline(EXPORT_READ_WAIT_MS);
+  try {
 
   const _saveNames = [...Object.keys(storesMap), ...Object.keys(flagMap)];
   const _saveTargets = [...Object.values(storesMap).map(({ store }) => store), ...Object.values(flagMap)];
-  const saveResults = await Promise.all(_saveTargets.map((s) => _whenSaved(s)));
+  // lw-engine-18: a save that has not landed in EXPORT_SAVE_WAIT_MS is one that failed (a full disk stops answering).
+  const saveResults = await _allSavedWithin(_saveTargets, EXPORT_SAVE_WAIT_MS);
   /* lw-engine-16: a store whose save failed (a full disk) is exported as the reader sees it - what its save would have
      written - not as the older copy on disk: the banner offers Back up now to keep exactly that work. Only a loaded
      store (an unloaded one's session edits sit in its queue: staleProblems above) that can say so. */
@@ -263,7 +268,7 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   const sessionOnly = [];
   for (const name of Object.keys(storesMap)) {
     try {
-      const v = await idbAdapter.get(name, 'v');
+      const v = await deadline.race(idbAdapter.get(name, 'v'), name);
       if (fromScreen.has(name)) stores[name] = storesMap[name].store.exportValue(v);
       else if (v !== undefined) stores[name] = v;
     } catch (e) {
@@ -276,7 +281,7 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   }
   for (const name of Object.keys(flagMap)) {
     try {
-      const v = await idbAdapter.get(name, 'v');
+      const v = await deadline.race(idbAdapter.get(name, 'v'), name);
       if (fromScreen.has(name)) stores[name] = !!flagMap[name].exportValue(v);
       else if (v !== undefined) stores[name] = !!v;
     } catch (e) {
@@ -290,9 +295,67 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   /** @type {Record<string, any> | null} */
   let meta = null;
   // Best effort: an unreadable votes map never costs the reader the rest of the backup.
-  try { meta = await readBackupMeta(idbAdapter); } catch (e) { backupWarn('export: meta read failed', 'song-votes', e); }
+  try { meta = await deadline.race(readBackupMeta(idbAdapter), 'song-votes'); } catch (e) { backupWarn('export: meta read failed', 'song-votes', e); }
   // An unreadable store is named once, as unreadable, not also as a change that may be missing.
   return { staleProblems: staleProblems.filter((n) => !unreadable.includes(n) && !fromMemory.includes(n) && !sessionOnly.includes(n)), exportProblems, data, stores, meta, unreadable, fromMemory, sessionOnly };
+  } finally { if (ownDeadline) deadline.stop(); }
+}
+
+/* lw-engine-18 (APK on vot_play36, the phone full when the app opened): Back up now stayed on 'Preparing export…' for
+   good. On a full disk the database stops answering: a merge save waits inside its store lock on a read or put that
+   never settles, so whenSaved() never settles, and every read after it waits the same way. Each wait on the disk in an
+   export is bounded: a save not landed by EXPORT_SAVE_WAIT_MS counts as failed (the store goes out as the reader sees
+   it), and every read after is bounded by EXPORT_READ_WAIT_MS (a read that has not answered counts as a read
+   failure: the on-screen or session copy, else the loud abort). After one read has gone unanswered the rest fail at
+   once, so twenty stores that never answer cost one wait, not twenty. */
+/** How long the export waits for the stores' last saves to land. */
+export const EXPORT_SAVE_WAIT_MS = 5000;
+/** How long one read of an export may wait on the database. */
+export const EXPORT_READ_WAIT_MS = 10000;
+
+/** @param {string} what */
+function _exportTimeout(what) {
+  const e = new Error(what + ': the database did not answer in time (a full disk?)');
+  e.name = 'TimeoutError';
+  return e;
+}
+
+/**
+ * The bound on an export's reads: each read that has not answered in `ms` fails, and once one has, the database is
+ * taken as not answering and every later read fails at once. A slow disk that does answer is read in full, however
+ * many photos it holds; a disk that never answers costs one wait, not one per store.
+ * @param {number} ms
+ * @returns {{ race: <T>(p: Promise<T>, what: string) => Promise<T>, stop: () => void }}
+ */
+export function _exportDeadline(ms) {
+  let gone = false;
+  /** @type {Set<any>} */ const timers = new Set();
+  return {
+    race: (p, what) => {
+      if (gone) { Promise.resolve(p).catch(() => {}); return Promise.reject(_exportTimeout(what)); }
+      /** @type {any} */ let timer = null;
+      const late = new Promise((_resolve, reject) => {
+        timer = setTimeout(() => { gone = true; reject(_exportTimeout(what)); }, ms);
+        timers.add(timer);
+      });
+      return /** @type {any} */ (Promise.race([p, late]).finally(() => { clearTimeout(timer); timers.delete(timer); }));
+    },
+    stop: () => { for (const t of timers) clearTimeout(t); timers.clear(); },
+  };
+}
+
+/**
+ * whenSaved() for every target, each false once `ms` has passed without an answer.
+ * @param {any[]} targets
+ * @param {number} ms
+ * @returns {Promise<boolean[]>}
+ */
+async function _allSavedWithin(targets, ms) {
+  /** @type {any} */ let timer = null;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(false), ms); });
+  try {
+    return await Promise.all(targets.map((s) => Promise.race([_whenSaved(s), late])));
+  } finally { clearTimeout(timer); }
 }
 
 /**
@@ -329,7 +392,9 @@ export async function buildV3Manifest(ctx) {
   } = ctx;
 
   // The same durability barrier, data and store read as v2 (_collectStoresForExport).
-  const { staleProblems, exportProblems, data, stores, meta, unreadable, fromMemory, sessionOnly } = await _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys, { libraryNotOpened: !!ctx.libraryNotOpened });
+  const deadline = _exportDeadline(EXPORT_READ_WAIT_MS);   // lw-engine-18: every read of this export shares it
+  try {
+  const { staleProblems, exportProblems, data, stores, meta, unreadable, fromMemory, sessionOnly } = await _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys, { libraryNotOpened: !!ctx.libraryNotOpened, deadline });
 
   // Media: per-blob METADATA for the manifest + the blob refs (SAME order) for
   // the container to stream. No base64, no size cap (streaming is bounded). The
@@ -340,9 +405,9 @@ export async function buildV3Manifest(ctx) {
   /** @type {Array<{id:string, blob:Blob}>} */
   const mediaEntries = [];
   try {
-    const ids = await mediaStore.allIds();
+    const ids = await deadline.race(mediaStore.allIds(), 'journal media');
     for (const id of ids) {
-      const rec = await mediaStore.get(id);
+      const rec = await deadline.race(mediaStore.get(id), 'journal media');
       if (!rec || !rec.blob) continue;
       mediaMeta.push({
         id: id, type: rec.type, mime: rec.mime, size: rec.blob.size,
@@ -358,7 +423,8 @@ export async function buildV3Manifest(ctx) {
     else exportProblems.push('journal media');
   }
 
-  const { quota: storageQuota, usage: storageUsed } = await storageEstimate();
+  // Best effort, as the estimate always was: past the deadline it is unknown.
+  const { quota: storageQuota, usage: storageUsed } = await deadline.race(storageEstimate(), 'storage estimate').catch(() => ({ quota: null, usage: null }));
 
   if (exportProblems.length) {
     return { ok: false, reason: 'read-failure', problems: exportProblems };
@@ -391,6 +457,7 @@ export async function buildV3Manifest(ctx) {
   // this device instead of at restore time on a wiped phone.
   const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest)).length;
   return { ok: true, manifest, manifestBytes, mediaEntries, problems: staleProblems, unreadable, ...(sessionOnly.length ? { sessionOnly } : {}) };
+  } finally { deadline.stop(); }
 }
 
 /**

@@ -26,11 +26,12 @@ import { Blob as NodeBlob } from 'node:buffer';
 /** @type {any} */ (globalThis).Blob = NodeBlob;
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import {
   base64ToBlob, applyImportPayload,
   buildV3Manifest, applyV3, verifyImportCounts, COUNTS_VERSION, DEFAULT_MEDIA_LIMIT_BYTES, formatImportSpaceWarning,
+  EXPORT_SAVE_WAIT_MS, EXPORT_READ_WAIT_MS,
 } from './backup.js';
 import { blobToBase64, buildExportPayload } from './backup-v2.fixture.js';
 import { writeContainer, readContainer } from './backup-container.js';
@@ -408,6 +409,78 @@ describe('buildExportPayload', () => {
 
   it('exposes a sane default media limit', () => {
     expect(DEFAULT_MEDIA_LIMIT_BYTES).toBe(100 * 1024 * 1024);
+  });
+});
+
+/* lw-engine-18 (APK debug on vot_play36, the phone full when the app opens; WebView 157): Back up now stopped at
+   'Preparing export…' for good. The database on a full disk stops answering: a merge save waits inside its store lock
+   on a read or put that never settles, so whenSaved() never settles, and every read after it waits the same way. Each
+   wait on the disk is bounded now: a save that has not landed is one that failed (the store goes from the screen), a
+   read that has not answered is one that failed (the on-screen or session copy, else the loud abort). */
+describe('lw-engine-18: Back up now on a database that never answers', () => {
+  const never = () => new Promise(() => {});
+  beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  /** settles `p` under fake time; returns { done, value } after `ms` */
+  async function after(p, ms) {
+    const out = { done: false, value: /** @type {any} */ (undefined) };
+    p.then((v) => { out.done = true; out.value = v; }, (e) => { out.done = true; out.value = e; });
+    await vi.advanceTimersByTimeAsync(ms);
+    return out;
+  }
+
+  it('a loaded store whose save and read never settle is exported from the screen, and the backup is written', async () => {
+    const onScreen = { 'v1:volume-one:christmas': [{ id: 'h1', text: 'highlight added on a full phone' }] };
+    const store = { store: { getState: () => 'loaded', whenSaved: never, exportValue: () => onScreen }, method: 'replaceAll' };
+    const flag = { getState: () => 'loaded', whenSaved: never, exportValue: () => true };
+    const res = await after(buildV3Manifest({
+      storesMap: { 'vot-annotations': store }, flagMap: { 'vot-ann-hint-dismissed': flag },
+      idbAdapter: { get: never, getAll: never },
+      mediaStore: { allIds: never, get: never }, storageEstimate: never,
+    }), EXPORT_SAVE_WAIT_MS + EXPORT_READ_WAIT_MS + 50);
+    expect(res.done, 'buildV3Manifest settles within its bound').toBe(true);
+    expect(res.value.ok).toBe(true);
+    expect(res.value.manifest.stores['vot-annotations']).toEqual(onScreen);
+    expect(res.value.manifest.stores['vot-ann-hint-dismissed']).toBe(true);
+    expect(res.value.unreadable).toContain('journal media');
+  });
+
+  it('twenty stores that never answer cost one wait, not twenty', async () => {
+    const storesMap = {};
+    for (let i = 0; i < 20; i++) storesMap['s' + i] = { store: { getState: () => 'loaded', whenSaved: never, exportValue: () => ({ i }) }, method: 'replaceAll' };
+    const res = await after(buildV3Manifest({
+      storesMap, flagMap: {}, idbAdapter: { get: never, getAll: never },
+      mediaStore: { allIds: never, get: never }, storageEstimate: never,
+    }), EXPORT_SAVE_WAIT_MS + EXPORT_READ_WAIT_MS + 50);
+    expect(res.done).toBe(true);
+    expect(res.value.ok).toBe(true);
+    expect(res.value.manifest.stores.s19).toEqual({ i: 19 });
+  });
+
+  it('a store that never loaded and whose read never answers is still the loud abort, not a hang', async () => {
+    const store = { store: { getState: () => 'pending', whenSaved: never, exportValue: () => ({}) }, method: 'replaceAll' };
+    const res = await after(buildV3Manifest({
+      storesMap: { 'vot-notes': store }, flagMap: {}, idbAdapter: { get: never, getAll: never },
+      mediaStore: { allIds: async () => [], get: never }, storageEstimate: never,
+    }), EXPORT_SAVE_WAIT_MS + EXPORT_READ_WAIT_MS + 50);
+    expect(res.done).toBe(true);
+    expect(res.value.ok).toBe(false);
+    expect(res.value.problems).toContain('vot-notes');
+  });
+
+  it('a slow disk inside the bound is still read from disk', async () => {
+    const onDisk = { k: ['from disk'] };
+    const slow = (v, ms) => () => new Promise((r) => setTimeout(() => r(v), ms));
+    const store = { store: { getState: () => 'loaded', whenSaved: slow(true, EXPORT_SAVE_WAIT_MS - 500), exportValue: () => ({ k: ['from screen'] }) }, method: 'replaceAll' };
+    const res = await after(buildV3Manifest({
+      storesMap: { 'vot-notes': store }, flagMap: {}, idbAdapter: { get: slow(onDisk, EXPORT_READ_WAIT_MS - 500), getAll: never },
+      mediaStore: { allIds: slow([], EXPORT_READ_WAIT_MS - 500), get: never }, storageEstimate: async () => ({ quota: 1, usage: 1 }),
+    }), EXPORT_SAVE_WAIT_MS + 4 * EXPORT_READ_WAIT_MS);   // each read under the bound: the save, the store, song votes, media
+    expect(res.done).toBe(true);
+    expect(res.value.ok).toBe(true);
+    expect(res.value.manifest.stores['vot-notes']).toEqual(onDisk);
+    expect(res.value.problems).toEqual([]);
   });
 });
 
