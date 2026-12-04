@@ -165,9 +165,13 @@ try {
       // lw-ui-18: a control drawn ON another on purpose is not two controls colliding: a card's own ⋯ and × above
       // its full-card Switch button (TabsOverview), a field's search / clear button inside the field (Answers,
       // Search). Layered = the small box lies wholly inside the big one AND is what a tap at its own centre hits.
-      // A small control covered by the big one (unreachable), or two boxes crossing at an edge, still count.
+      // A small control covered by the big one (unreachable), or two boxes crossing at an edge, still count; so does a
+      // fixed bar's button over a page row (the mini-player's Play over a list row): layered controls are one
+      // component's, so the small one's parent or grandparent holds the big one.
       const layered = (a, b) => {
         const [s, g] = a.r.width * a.r.height <= b.r.width * b.r.height ? [a, b] : [b, a];
+        const near = s.e.parentElement && (s.e.parentElement.contains(g.e) || (s.e.parentElement.parentElement && s.e.parentElement.parentElement.contains(g.e)));
+        if (!near) return false;
         if (s.r.left < g.r.left - 0.5 || s.r.top < g.r.top - 0.5 || s.r.right > g.r.right + 0.5 || s.r.bottom > g.r.bottom + 0.5) return false;
         const hit = document.elementFromPoint((s.r.left + s.r.right) / 2, (s.r.top + s.r.bottom) / 2);
         return !!hit && (hit === s.e || s.e.contains(hit));
