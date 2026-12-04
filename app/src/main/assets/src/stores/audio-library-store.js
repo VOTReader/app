@@ -21,10 +21,13 @@ export const MAX_RECENT_AUDIO_TRACKS = 30;
  *  song's shard can be re-hosted, its id cannot change). Separate from the
  *  recordings' shelves on purpose: one evening of shuffle must not flush the
  *  letters a reader was hearing off the 30-row recent shelf. */
-export const MAX_SAVED_SONGS = 500;
 export const MAX_RECENT_SONGS = 30;
 /** Songs kept on this phone (K1): every song the catalog holds, with room to grow. */
 export const MAX_KEPT_SONGS = 5000;
+/** Saved songs: the same bound as kept (lw-data-19). It was 500 against a catalog of ~1,082, and the 501st save
+ *  dropped the oldest without a word. Ids are short strings, so 5000 is ~80 KB at most. store-merge.js and
+ *  backup-merge.js SONG_SAVED_CAP agree. */
+export const MAX_SAVED_SONGS = MAX_KEPT_SONGS;
 /** Kept playlists (songs-sort slice 2): more than anyone keeps; the bound is for a hostile import. */
 export const MAX_SONG_SETS = 200;
 

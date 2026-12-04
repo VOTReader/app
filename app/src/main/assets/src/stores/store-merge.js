@@ -683,7 +683,7 @@ export function mergeJournalStatsStore(base, ours, theirs) {
 /** The caps the two stores keep (audio-library-store.js, audio-positions-store.js). */
 const AUDIO_SAVED_CAP = 100;
 const AUDIO_RECENT_CAP = 30;
-const SONG_SAVED_CAP = 500;
+const SONG_SAVED_CAP = 5000;   // audio-library-store.js MAX_SAVED_SONGS (lw-data-19)
 const SONG_RECENT_CAP = 30;
 const SONG_KEPT_CAP = 5000;
 const SONG_SETS_CAP = 200;    // audio-library-store's MAX_SONG_SETS

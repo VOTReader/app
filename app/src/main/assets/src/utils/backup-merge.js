@@ -43,7 +43,7 @@ export const MERGE_PHONE_ONLY = Object.freeze(['vot-garden-pos', 'vot-home-order
 const SESSION_FIELDS = ['tabs', 'activeTabIdx', 'theme', 'settings', 'activeReadKey'];
 const HISTORY_CAP = 2000;        // history-store.js
 const RECENT_NAV_CAP = 30;       // recent-nav-store.js
-const AUDIO_SAVED_CAP = 100, AUDIO_RECENT_CAP = 30, SONG_SAVED_CAP = 500, SONG_RECENT_CAP = 30, SONG_SETS_CAP = 200, AUDIO_POSITIONS_CAP = 200;   // store-merge.js
+const AUDIO_SAVED_CAP = 100, AUDIO_RECENT_CAP = 30, SONG_SAVED_CAP = 5000, SONG_RECENT_CAP = 30, SONG_SETS_CAP = 200, AUDIO_POSITIONS_CAP = 200;   // store-merge.js
 const WPM_SAMPLES_CAP = 50, STATS_MAX_DAYS = 400;   // reading-stats-store.js
 
 /* ── small total helpers ─────────────────────────────────────────────── */

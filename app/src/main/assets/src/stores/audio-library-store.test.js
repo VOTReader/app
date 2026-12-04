@@ -653,3 +653,43 @@ describe('AudioLibraryStore — every mutator deferred before load (tests-7 item
   });
 });
 
+
+/* lw-data-19: Saved songs stopped at 500 (MAX_SAVED_SONGS, songs landing A 09-24) against a catalog of ~1,082. The
+   501st save showed on screen and the OLDEST saved song left the shelf without a word (memory and disk alike), and a
+   cross-tab merge or a Merge restore trimmed the same way. Every song the catalog holds can now be saved, with room
+   to grow: the kept-songs bound, the same in the store, the tab merge and the backup merge. */
+describe('lw-data-19: Saved songs hold every song the catalog has', () => {
+  const sid = (n) => n.toString(16).padStart(12, '0');
+  const ids = (from, n) => Array.from({ length: n }, (_u, i) => sid(from + i));
+
+  it('the 501st save keeps the first one (nothing leaves the shelf quietly)', () => {
+    AudioLibraryStore.replaceAll({ songSaved: ids(1, 500) });
+    expect(AudioLibraryStore.toggleSongSaved(sid(501))).toBe(true);
+    const saved = AudioLibraryStore.songSaved();
+    expect(saved).toHaveLength(501);
+    expect(saved[0]).toBe(sid(501));
+    expect(saved).toContain(sid(1));
+  });
+
+  it('a whole catalog of saves (1,082) survives the load normalizer', () => {
+    expect(normalizeAudioLibrary({ songSaved: ids(1, 1082) }).songSaved).toHaveLength(1082);
+  });
+
+  it('a second tab\'s saves merge in whole past 500', async () => {
+    const { mergeAudioLibraryStore } = await import('./store-merge.js');
+    const base = normalizeAudioLibrary({ songSaved: ids(1, 400) });
+    const ours = normalizeAudioLibrary({ songSaved: ids(401, 300).concat(ids(1, 400)) });
+    const theirs = normalizeAudioLibrary({ songSaved: ids(701, 300).concat(ids(1, 400)) });
+    expect(mergeAudioLibraryStore(base, ours, theirs).songSaved).toHaveLength(1000);
+  });
+
+  it('a Merge restore keeps every saved song from the phone and the file past 500', async () => {
+    const { mergeBackup } = await import('../utils/backup-merge.js');
+    const res = mergeBackup({ 'vot-audio-library': { songSaved: ids(1, 450) } }, { 'vot-audio-library': { songSaved: ids(451, 450) } });
+    expect(res.stores['vot-audio-library'].songSaved).toHaveLength(900);
+  });
+
+  it('the bound is the kept-songs bound', () => {
+    expect(MAX_SAVED_SONGS).toBe(MAX_KEPT_SONGS);
+  });
+});
