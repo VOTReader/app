@@ -157,7 +157,7 @@ export function MergeResultSheet() {
   const [busy, setBusy] = React.useState(false);
   const undoable = !!shown;
   // lw-data-16: a restore marker left set may be a try that died (or one running in another tab).
-  const [inflight] = React.useState(() => { try { return !!localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { return false; } });
+  const [inflight] = React.useState(() => { try { return localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { return null; } });
   React.useEffect(() => {
     try {
       const undone = localStorage.getItem(MERGE_UNDONE_KEY);
@@ -173,7 +173,7 @@ export function MergeResultSheet() {
     (async () => {
       // A try that died holds no lock: settle it to failed (under the lock, so never one that runs) and show it.
       /** @type {any[]} */ let settled = [];
-      await withBackupLockIfFree(async () => { settled = await settleDeadTries(); }).catch(() => false);
+      await withBackupLockIfFree(async () => { settled = await settleDeadTries(inflight); }).catch(() => false);
       const recs = await readUndoRecords();
       if (!live) return;
       const top = topUndo(recs);

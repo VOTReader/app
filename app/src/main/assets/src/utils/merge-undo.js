@@ -25,6 +25,8 @@ const KEY = 'pre';
 export const MERGE_RESULT_KEY = 'vot-merge-result';
 /** localStorage: "Merge undone", said once on the boot after an Undo. */
 export const MERGE_UNDONE_KEY = 'vot-merge-undone';
+/** The restore marker backup-flow.js sets (time:random) just after taking the copy; read here to settle an old build's try. */
+const RESTORE_INFLIGHT_KEY = 'vot-restore-inflight';
 /** How long Undo stays on offer after a merge. */
 export const MERGE_UNDO_KEEP_MS = 24 * 3600 * 1000;
 /** The meta record that holds the Liked Songs votes (song-votes-backup.js SONG_VOTES_META). */
@@ -206,15 +208,24 @@ export async function confirmRestoreUndo(id) {
 const ANY_FILE = '*';
 
 /** Under the backup lock (nobody is restoring): a `running` record is a try that died. Marks them failed; returns them.
- *  Also: an old build's single copy (key 'pre') whose result note says it did not finish becomes a failed record of its
- *  own, so 'Keep as it is' (which removes the note) cannot turn it back into a landed one. */
-export async function settleDeadTries() {
+ *  Also an old build's single copy (key 'pre') of a try that did not finish becomes a failed record of its own, so
+ *  'Keep as it is' (which removes the note) cannot turn it back into a landed one: (1) its result note says failed;
+ *  (2) refuter r2: it was killed mid-write, so no note of its own, but the restore marker it set just after taking
+ *  the copy is still there (marker time >= copy time; a finished restore removed its own marker). The second is
+ *  settled as a dead try, so the boot shows its 'did not finish' sheet.
+ *  @param {string | null} [bootMarker] the restore marker as this page found it at boot (default: as it is now) */
+export async function settleDeadTries(bootMarker) {
   try {
     const legacy = (await _all()).find((x) => x.key === KEY);
     /** @type {any} */ let note = null;
     try { note = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY) || 'null'); } catch (_e) { /* no note */ }
-    if (legacy && note && note.failed && note.token === legacy.rec.id) {
-      const moved = { ...legacy.raw, status: 'failed', seq: legacy.rec.seq, tries: 1, file: ANY_FILE };
+    let marker = bootMarker;
+    if (marker === undefined) { try { marker = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { marker = null; } }
+    const markerAt = marker ? parseInt(String(marker), 10) : NaN;
+    const ownNote = !!(legacy && note && note.token === legacy.rec.id);
+    const killed = !!(legacy && !ownNote && markerAt >= (+legacy.raw.at || Infinity));
+    if (legacy && ((ownNote && note.failed) || killed)) {
+      const moved = { ...legacy.raw, status: killed ? 'running' : 'failed', seq: legacy.rec.seq, tries: 1, file: ANY_FILE };
       await _tx('readwrite', (s) => { s.put(moved, legacy.rec.id); return s.delete(KEY); });
     }
     const dead = (await _all()).filter((x) => x.rec.status === 'running' && isFreshUndo(x.rec));

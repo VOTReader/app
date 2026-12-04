@@ -127,6 +127,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     await boot();
     await tap('Keep as it is');
     await replace(fileA);
+    console.log('DBG', localStorage.getItem(MERGE_RESULT_KEY), JSON.stringify(await (await import('./merge-undo.js')).readUndoRecords()), JSON.stringify(LIB));
     await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
@@ -196,5 +197,40 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     localStorage.removeItem(MERGE_RESULT_KEY);
     await undoFromSheet('Undo the restore');
     expect(LIB).toEqual(ORIGINAL);
+  });
+
+  /** An old build (before lw-data-16) left its single copy under key 'pre' and the restore marker it set after it. */
+  async function seedOldBuildCopy(at, markerAt) {
+    const db = await new Promise((res, rej) => { const q = indexedDB.open('vot-merge-undo', 1); q.onupgradeneeded = () => q.result.createObjectStore('v'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    await new Promise((res) => { const tx = db.transaction('v', 'readwrite'); tx.objectStore('v').put({ token: 'old', at, names: ['vot-bookmarks', 'vot-notes'], pre: clone(ORIGINAL), mediaBefore: [], votes: null, kind: 'replace', ls: {} }, 'pre'); tx.oncomplete = res; });
+    db.close();
+    if (markerAt) localStorage.setItem('vot-restore-inflight', String(markerAt) + ':0.5');
+  }
+
+  it('refuter r2: an old build killed mid-write (copy under pre, marker set, no note): the new build says it did not finish and Undo goes back to before it', async () => {
+    const at = Date.now() - 60000;
+    await seedOldBuildCopy(at, at + 5);
+    LIB['vot-bookmarks'] = clone(fileA.stores['vot-bookmarks']);   // half written
+    await undoFromSheet('Undo the restore');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('refuter r2: the same, then "Keep as it is" and a retry of the same file that lands: Undo goes back to before the old build\'s try', async () => {
+    const at = Date.now() - 60000;
+    await seedOldBuildCopy(at, at + 5);
+    LIB['vot-bookmarks'] = clone(fileA.stores['vot-bookmarks']);
+    await boot();
+    await tap('Keep as it is');
+    await replace(fileA);
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('refuter r2 guard: an old build\'s landed copy with an older leftover marker stays landed (no "did not finish" sheet)', async () => {
+    const at = Date.now() - 60000;
+    await seedOldBuildCopy(at, at - 5000);
+    await boot();
+    expect(screen.queryByRole('button', { name: 'Keep as it is' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo the restore' })).toBeNull();
   });
 });
