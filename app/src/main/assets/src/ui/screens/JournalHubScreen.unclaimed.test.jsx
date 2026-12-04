@@ -29,6 +29,7 @@ function setupGlobals() {
     delete: vi.fn(),
   };
   window.JournalHelpers = JournalHelpers;
+  window.ConfirmStrip = ({ yesLabel, onConfirm }) => (<button type="button" onClick={onConfirm}>{yesLabel}</button>);
 }
 const banner = () => /never attached to an entry/.test(document.body.textContent || '');
 async function show() {
@@ -39,7 +40,7 @@ async function show() {
 beforeEach(() => { modalRegistry._reset(); setupGlobals(); ready = true; onDisk = async () => []; });
 afterEach(() => {
   cleanup(); modalRegistry._reset();
-  for (const k of ['ScreenLayout', 'LibraryNav', 'JournalStore', 'JournalMediaStore', 'JournalHelpers']) delete window[k];
+  for (const k of ['ScreenLayout', 'LibraryNav', 'JournalStore', 'JournalMediaStore', 'JournalHelpers', 'ConfirmStrip']) delete window[k];
 });
 
 describe('lw-data-18: the hub never offers a memo an entry holds for Discard', () => {
@@ -70,5 +71,25 @@ describe('lw-data-18: the hub never offers a memo an entry holds for Discard', (
   it('loaded, and no entry in memory or on disk holds it: the banner offers it', async () => {
     await show();
     expect(banner()).toBe(true);
+  });
+
+  it('Discard asks the disk again at the tap: a memo a sibling tab attached since is kept', async () => {
+    await show();
+    expect(banner()).toBe(true);
+    onDisk = async () => ['m9'];   // the other tab saved an entry holding it
+    const { fireEvent, screen } = await import('@testing-library/react');
+    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    const yes = await screen.findByRole('button', { name: /Yes, delete/ });
+    await act(async () => { fireEvent.click(yes); await new Promise((r) => setTimeout(r, 30)); });
+    expect(window.JournalMediaStore.delete).not.toHaveBeenCalled();
+  });
+
+  it('Discard of a memo no entry holds deletes it', async () => {
+    await show();
+    const { fireEvent, screen } = await import('@testing-library/react');
+    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    const yes = await screen.findByRole('button', { name: /Yes, delete/ });
+    await act(async () => { fireEvent.click(yes); await new Promise((r) => setTimeout(r, 30)); });
+    expect(window.JournalMediaStore.delete).toHaveBeenCalledWith('m9');
   });
 });

@@ -295,7 +295,9 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   /** @type {Record<string, any> | null} */
   let meta = null;
   // Best effort: an unreadable votes map never costs the reader the rest of the backup.
-  try { meta = await deadline.race(readBackupMeta(idbAdapter), 'song-votes'); } catch (e) { backupWarn('export: meta read failed', 'song-votes', e); }
+  // lw-data-18 (refuter): still best effort, but NAMED: a file without the Liked Songs is not the whole library, and
+  // a caller that gates Delete everything on 'saved' must hear so ('partial').
+  try { meta = await deadline.race(readBackupMeta(idbAdapter), 'song-votes'); } catch (e) { backupWarn('export: meta read failed', 'song-votes', e); unreadable.push('song-votes'); }
   // An unreadable store is named once, as unreadable, not also as a change that may be missing.
   return { staleProblems: staleProblems.filter((n) => !unreadable.includes(n) && !fromMemory.includes(n) && !sessionOnly.includes(n)), exportProblems, data, stores, meta, unreadable, fromMemory, sessionOnly };
   } finally { if (ownDeadline) deadline.stop(); }

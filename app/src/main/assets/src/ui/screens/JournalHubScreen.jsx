@@ -160,9 +160,15 @@ export function JournalHubScreen(props) {
   }
 
   function discardUnclaimed(rec) {
-    JournalMediaStore.delete(rec.id);
     setDiscarding(null);
     setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
+    // lw-data-18 (refuter): asked again at the tap, from the disk: a sibling tab may have attached it since the list
+    // was built. Held by an entry, or the disk cannot say: nothing is deleted.
+    var onDisk = typeof JournalStore.mediaIdsOnDisk === 'function' ? JournalStore.mediaIdsOnDisk() : Promise.resolve([]);
+    onDisk.then(function(disk) {
+      if ((disk || []).indexOf(rec.id) >= 0 || JournalStore.collectAllMediaIds().indexOf(rec.id) >= 0) return;
+      JournalMediaStore.delete(rec.id);
+    }).catch(function() { /* kept: a failed read never deletes */ });
   }
 
   function renderUnclaimed() {

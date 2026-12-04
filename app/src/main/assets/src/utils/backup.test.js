@@ -303,6 +303,30 @@ describe('buildExportPayload', () => {
     expect(res.unreadable).toContain('journal media');
   });
 
+  it('lw-data-18 refuter: Liked Songs it cannot read are named (the file is not the whole library), not left out quietly', async () => {
+    const store = { store: { getState: () => 'loaded', whenSaved: () => Promise.resolve(true), exportValue: () => ({ k: [1] }) }, method: 'replaceAll' };
+    const broken = Object.assign(new Error('broken record'), { name: 'DataError' });
+    const res = await buildV3Manifest({
+      storesMap: { 'vot-annotations': store }, flagMap: {},
+      idbAdapter: { get: (s) => (s === 'meta' ? Promise.reject(broken) : Promise.resolve({ k: [1] })), getAll: () => Promise.resolve([]) },
+      mediaStore: emptyMedia, storageEstimate: noEstimate,
+    });
+    expect(res.ok).toBe(true);
+    expect(res.manifest.meta).toBeUndefined();
+    expect(res.unreadable).toContain('song-votes');
+  });
+
+  it('lw-data-18 refuter: a phone with no Liked Songs record is not called short of them', async () => {
+    const store = { store: { getState: () => 'loaded', whenSaved: () => Promise.resolve(true), exportValue: () => ({ k: [1] }) }, method: 'replaceAll' };
+    const res = await buildV3Manifest({
+      storesMap: { 'vot-annotations': store }, flagMap: {},
+      idbAdapter: { get: (s) => (s === 'meta' ? Promise.resolve(undefined) : Promise.resolve({ k: [1] })), getAll: () => Promise.resolve([]) },
+      mediaStore: emptyMedia, storageEstimate: noEstimate,
+    });
+    expect(res.ok).toBe(true);
+    expect(res.unreadable || []).not.toContain('song-votes');
+  });
+
   it('lw-engine-17: a store that never loaded still aborts on a read failure (its memory is not the library)', async () => {
     const closed = () => Promise.reject(Object.assign(new Error('closed'), { name: 'InvalidStateError' }));
     const store = { store: { getState: () => 'pending', whenSaved: () => Promise.resolve(true), exportValue: () => ({}) }, method: 'replaceAll' };
