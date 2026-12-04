@@ -16,6 +16,9 @@ import * as ReactDOM from 'react-dom';
 import { IDBFactory } from 'fake-indexeddb';
 import { createBackupFlow } from './backup-flow.js';
 import { MERGE_RESULT_KEY } from './merge-undo.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import process from 'node:process';
 import { MergeResultSheet } from '../ui/components/MergeResultSheet.jsx';
 
 const G = globalThis;
@@ -279,5 +282,96 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     await boot();
     await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
     expect((await rawUndoKeys()).length).toBe(1);
+  });
+});
+
+/* lw-data-17: the half-done states an OLD build's own restore flow leaves (tools/fixtures/restore-states/<build>/,
+   made by gen/states.sh inside a scratch copy of that build - never by hand), opened by today's build. The clock is
+   set to just after each dump so the copy's age reads as it would on the phone. */
+const STATES = resolve(process.cwd(), 'tools/fixtures/restore-states');
+const BUILDS = readdirSync(STATES).filter((d) => /^[0-9a-f]{7,}$/.test(d));
+async function seedState(build, name, ageMs = 60000) {
+  const d = JSON.parse(readFileSync(resolve(STATES, build, name + '.json'), 'utf8'));
+  expect(d.original).toEqual(ORIGINAL);
+  expect(d.file).toBe(fileA.exportDate);
+  const real = Date.now();
+  const skew = d.dumpedAt + ageMs - real;
+  vi.spyOn(Date, 'now').mockImplementation(() => real + skew + (performance.now() | 0));
+  const db = await new Promise((res, rej) => { const q = indexedDB.open('vot-merge-undo', 1); q.onupgradeneeded = () => q.result.createObjectStore('v'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  await new Promise((res) => { const tx = db.transaction('v', 'readwrite'); for (const [k, v] of d.undo) tx.objectStore('v').put(v, k); tx.oncomplete = res; });
+  db.close();
+  for (const [k, v] of Object.entries(d.ls)) { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
+  LIB = clone(d.lib);
+  return d;
+}
+const noUndoButton = () => expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull();
+
+describe.each(BUILDS)('lw-data-17: a phone updated mid-restore from old build %s', (build) => {
+  it('refused (copy, nothing written, no note or marker): no sheet; the library stays as it was', async () => {
+    await seedState(build, 'refused');
+    await boot();
+    noUndoButton();
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('failed with its note: "did not finish", Undo goes back to before it', async () => {
+    await seedState(build, 'failed-note');
+    await undoFromSheet('Undo the restore');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('failed with its note, "Keep as it is", then a retry of the same file that lands: Undo goes back to before the old try', async () => {
+    await seedState(build, 'failed-note');
+    await boot();
+    await tap('Keep as it is');
+    await replace(fileA);
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('killed mid-write (copy, marker, no note): "did not finish", Undo goes back to before it', async () => {
+    await seedState(build, 'killed');
+    await undoFromSheet('Undo the restore');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('killed mid-write, "Keep as it is", then a retry of the same file that lands: Undo goes back to before the old try', async () => {
+    await seedState(build, 'killed');
+    await boot();
+    await tap('Keep as it is');
+    await replace(fileA);
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('failed and kept on the old build (its Keep dropped the copy): no sheet, nothing to undo, the library untouched', async () => {
+    const d = await seedState(build, 'failed-kept');
+    await boot();
+    noUndoButton();
+    expect(LIB).toEqual(d.lib);
+  });
+
+  it('landed, sheet not seen: its sheet offers Undo back to before it', async () => {
+    await seedState(build, 'landed');
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('landed and Done on the old build: no sheet, the library untouched', async () => {
+    const d = await seedState(build, 'landed-done');
+    await boot();
+    noUndoButton();
+    expect(LIB).toEqual(d.lib);
+  });
+
+  it.each(['refused', 'failed-note', 'killed', 'landed'])('%s, opened after its day: the copy is dropped and no Undo is offered', async (name) => {
+    await seedState(build, name, 25 * 3600 * 1000);
+    await boot();
+    await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
+    noUndoButton();
+    const db = await new Promise((res) => { const q = indexedDB.open('vot-merge-undo', 1); q.onsuccess = () => res(q.result); });
+    const n = await new Promise((res) => { const q = db.transaction('v', 'readonly').objectStore('v').count(); q.onsuccess = () => res(q.result); });
+    db.close();
+    expect(n).toBe(0);
   });
 });

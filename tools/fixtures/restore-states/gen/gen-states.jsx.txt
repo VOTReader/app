@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+// lw-data-17 generator: run INSIDE an old build's scratch copy (utils/zz-bk17-states.test.jsx). The old build's own
+// backup-flow.js and MergeResultSheet.jsx leave each half-done restore state; this dumps what they left (the undo
+// database raw, the result note, the restore marker, the library) as JSON. Never edit the output by hand.
+// @ts-nocheck — installs the bundle globals backup-flow.js and MergeResultSheet.jsx read
+/* lw-data-16 — restore's Undo, end to end: the Replace flow writes a fake library, the result sheet's Undo writes
+   it back, and each test says what the library must be after Undo. One test per hole the four refuter rounds on
+   branch lw-data-15 found (lanes/lw-data/out/lw-data-15-undo.md):
+   - a try that stops part way, then a retry of the same file: Undo goes back to before the FIRST try;
+   - 'Keep as it is' on the reopened 'did not finish' sheet, then a retry: the same;
+   - a retry refused by another tab's lock changes nothing;
+   - a second tab's sheet closed while a restore runs never drops that restore's copy;
+   - a different file after a failed try gets its own Undo, and the failed try's Undo comes back after it;
+   - a try killed mid-write: the next boot offers Undo. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import * as React from 'react';
+import * as ReactDOM from 'react-dom';
+import { IDBFactory } from 'fake-indexeddb';
+import { createBackupFlow } from './backup-flow.js';
+import { MERGE_RESULT_KEY } from './merge-undo.js';
+import { writeFileSync } from 'node:fs';
+import process from 'node:process';
+import { MergeResultSheet } from '../ui/components/MergeResultSheet.jsx';
+
+const G = globalThis;
+G.React = React; G.ReactDOM = ReactDOM;
+
+const STORE_NAMES = [
+  'AnnotationStore', 'NoteStore', 'BookmarkStore', 'LinkStore', 'ReadingPlanStore', 'NotebookStore', 'JournalStore',
+  'JournalNotebookStore', 'JournalIndexStore', 'JournalStatsStore', 'ReadingStreakStore', 'ReadingStatsStore',
+  'GardenPosStore', 'RecentNavStore', 'HistoryStore', 'ProphecyCardsStore', 'HomeOrderStore',
+  'LibraryOrderStore', 'NoteDefaultStore', 'StateStore',
+  'WelcomedFlagStore', 'AboutSeenFlagStore', 'GardenWarningFlagStore', 'AnnHintDismissedFlagStore', 'TourDoneFlagStore',
+];
+const INSTALLED = [];
+function put(name, value) { INSTALLED.push(name); G[name] = value; }
+
+/** The phone's library as IndexedDB holds it: store name -> value (key 'v'). */
+let LIB;
+const ORIGINAL = { 'vot-bookmarks': [{ id: 'bk-mine', hlKey: 'bible:john:3:16', label: 'J', created: 1, updated: 1 }], 'vot-notes': { 'n-mine': { text: 'x' } } };
+const fileA = { app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z', data: {},
+  stores: { 'vot-bookmarks': [{ id: 'bk-A', hlKey: 'bible:ruth:1:1', label: 'A', created: 2, updated: 2 }], 'vot-notes': { 'n-A': { text: 'a' } } }, media: {} };
+const fileB = { ...fileA, exportDate: '2026-08-01T12:00:00.000Z',
+  stores: { 'vot-bookmarks': [{ id: 'bk-B', hlKey: 'bible:ruth:1:2', label: 'B', created: 3, updated: 3 }], 'vot-notes': { 'n-B': { text: 'b' } } } };
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const OK = { importFailures: 0, writeFailures: 0, skippedStores: [], countMismatches: [] };
+
+/** applyImportPayload as the real one acts on LIB: 'half' writes the first part and dies; 'land' writes all. */
+const writeHalf = async (payload) => { LIB['vot-bookmarks'] = clone(payload.stores['vot-bookmarks']); throw new Error('power cut'); };
+const writeAll = async (payload) => { for (const [k, v] of Object.entries(payload.stores)) LIB[k] = clone(v); return OK; };
+const REFUSED = () => new Error('another backup import is already in progress');
+
+/** One Replace of `file` from a fresh Settings screen (a new tab, or the same tab after a reload). */
+async function replace(file) {
+  G.PlatformBridge.pickImportFile.mockResolvedValueOnce(new File([JSON.stringify(file)], 'b.json'));
+  const ctx = { busyRef: { current: false }, reloadPendingRef: { current: false }, reloadTimerRef: { current: 0 },
+    setBusy: vi.fn(), setVerifyReport: vi.fn(), confirmImport: vi.fn(() => Promise.resolve(true)), diagnosticLog: [] };
+  await createBackupFlow(ctx).importPersonalData();
+}
+/** A boot: the result sheet as the next page shows it. */
+async function boot() {
+  cleanup();
+  render(React.createElement(MergeResultSheet));
+  await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+}
+async function tap(name) {
+  const b = await screen.findByRole('button', { name }, { timeout: 2000 });
+  await act(async () => { fireEvent.click(b); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+}
+/** Undo from the sheet a boot shows, then the reload it asks for. */
+async function undoFromSheet(name) {
+  await boot();
+  localStorage.removeItem('vot-merge-undone');
+  await tap(name);
+  await vi.waitFor(() => expect(localStorage.getItem('vot-merge-undone')).toBeTruthy(), { timeout: 3000 });   // set as Undo finishes
+  localStorage.removeItem('vot-merge-undone');
+}
+
+beforeEach(() => {
+  LIB = clone(ORIGINAL);
+  localStorage.clear();
+  Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload: vi.fn() } });
+  for (const n of STORE_NAMES) put(n, { getState: () => 'loaded', whenSaved: async () => true });
+  put('IDBAdapter', {
+    get: async (store, key) => (key === 'v' && store in LIB ? clone(LIB[store]) : undefined),
+    put: async (store, key, v) => { if (key === 'v') LIB[store] = clone(v); },
+    delete: async (store, key) => { if (key === 'v') delete LIB[store]; },
+  });
+  put('JournalMediaStore', { allIds: async () => [], delete: async () => {} });
+  put('showToast', vi.fn());
+  put('hideToast', () => {});
+  put('setStoreWriteFence', vi.fn());
+  put('withBackupLock', (op) => op());
+  put('validateImportEnvelope', () => []);
+  put('isNewerBackup', () => false);
+  put('validateStorePayload', () => []);
+  put('validateMediaRecord', () => []);
+  put('summarizeBackupManifest', () => ({}));
+  put('describeBackupKinds', () => '');
+  put('formatImportSpaceWarning', () => '');
+  put('isContainerMagic', () => false);
+  put('applyImportPayload', vi.fn(writeAll));
+  put('__flushPersistState', vi.fn());
+  put('__freezePersistState', vi.fn());
+  put('PlatformBridge', { isAndroid: false, pickImportFile: vi.fn() });
+  const undoDb = new IDBFactory();
+  put('indexedDB', { open: (...a) => undoDb.open(...a), deleteDatabase: (...a) => undoDb.deleteDatabase(...a) });
+});
+
+afterEach(() => {
+  cleanup();
+  while (INSTALLED.length) delete G[INSTALLED.pop()];
+  vi.restoreAllMocks();
+});
+
+
+const OUT = process.env.BK17_OUT;
+async function dump(name) {
+  const db = await new Promise((res, rej) => { const q = indexedDB.open('vot-merge-undo', 1); q.onupgradeneeded = () => q.result.createObjectStore('v'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const rows = await new Promise((res) => {
+    const out = []; const q = db.transaction('v', 'readonly').objectStore('v').openCursor();
+    q.onsuccess = () => { const c = q.result; if (!c) { res(out); return; } out.push([c.key, c.value]); c.continue(); };
+  });
+  db.close();
+  const ls = {};
+  for (const k of ['vot-merge-result', 'vot-restore-inflight', 'vot-merge-undone']) ls[k] = localStorage.getItem(k);
+  writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ state: name, commit: process.env.BK17_COMMIT, dumpedAt: Date.now(), original: ORIGINAL, file: fileA.exportDate, undo: rows, ls, lib: LIB }, null, 1));
+}
+
+describe('old build leaves each half-done restore state', () => {
+  it('refused: another tab held the import (copy taken, nothing written)', async () => {
+    G.applyImportPayload.mockImplementationOnce(async () => { throw REFUSED(); });
+    await replace(fileA);
+    await dump('refused');
+  });
+  it('failed: the write stopped part way, the result note says so', async () => {
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA);
+    await dump('failed-note');
+  });
+  it('failed then "Keep as it is" on its sheet', async () => {
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA);
+    await boot();
+    await tap('Keep as it is');
+    await dump('failed-kept');
+  });
+  it('killed mid-write: no result note, marker left', async () => {
+    G.applyImportPayload.mockImplementationOnce(async (payload) => { LIB['vot-bookmarks'] = clone(payload.stores['vot-bookmarks']); return new Promise(() => {}); });
+    put('withImportLock', (op) => { void op(); return new Promise(() => {}); });
+    void replace(fileA);
+    await vi.waitFor(() => expect(LIB['vot-bookmarks'][0].id).toBe('bk-A'));
+    await new Promise((r) => setTimeout(r, 50));
+    await dump('killed');
+  });
+  it('landed, sheet not seen yet', async () => {
+    await replace(fileA);
+    await dump('landed');
+  });
+  it('landed then Done', async () => {
+    await replace(fileA);
+    await boot();
+    await tap('Done');
+    await dump('landed-done');
+  });
+});

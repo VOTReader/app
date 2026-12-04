@@ -1,0 +1,44 @@
+{
+ "state": "landed-done",
+ "commit": "97bda7084",
+ "dumpedAt": 1796353414546,
+ "original": {
+  "vot-bookmarks": [
+   {
+    "id": "bk-mine",
+    "hlKey": "bible:john:3:16",
+    "label": "J",
+    "created": 1,
+    "updated": 1
+   }
+  ],
+  "vot-notes": {
+   "n-mine": {
+    "text": "x"
+   }
+  }
+ },
+ "file": "2026-07-01T12:00:00.000Z",
+ "undo": [],
+ "ls": {
+  "vot-merge-result": null,
+  "vot-restore-inflight": null,
+  "vot-merge-undone": null
+ },
+ "lib": {
+  "vot-bookmarks": [
+   {
+    "id": "bk-A",
+    "hlKey": "bible:ruth:1:1",
+    "label": "A",
+    "created": 2,
+    "updated": 2
+   }
+  ],
+  "vot-notes": {
+   "n-A": {
+    "text": "a"
+   }
+  }
+ }
+}

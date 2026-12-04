@@ -1,0 +1,128 @@
+{
+ "state": "landed",
+ "commit": "97bda7084",
+ "dumpedAt": 1796353414375,
+ "original": {
+  "vot-bookmarks": [
+   {
+    "id": "bk-mine",
+    "hlKey": "bible:john:3:16",
+    "label": "J",
+    "created": 1,
+    "updated": 1
+   }
+  ],
+  "vot-notes": {
+   "n-mine": {
+    "text": "x"
+   }
+  }
+ },
+ "file": "2026-07-01T12:00:00.000Z",
+ "undo": [
+  [
+   "pre",
+   {
+    "token": "1796353414375:ftpban6pek",
+    "at": 1796353414375,
+    "names": [
+     "vot-annotations",
+     "vot-notes",
+     "vot-bookmarks",
+     "vot-links",
+     "vot-reading-plans",
+     "vot-notebooks",
+     "vot-journal",
+     "vot-journal-notebooks",
+     "vot-journal-index",
+     "vot-journal-stats",
+     "vot-reading-streak",
+     "vot-reading-stats",
+     "vot-garden-pos",
+     "vot-recent-nav",
+     "vot-history",
+     "vot-prophecy-cards",
+     "vot-home-order",
+     "vot-library-order",
+     "vot-note-default",
+     "vot-state",
+     "vot-welcomed",
+     "vot-about-seen",
+     "vot-garden-warning-acked",
+     "vot-ann-hint-dismissed",
+     "vot-tour-done"
+    ],
+    "pre": {
+     "vot-annotations": null,
+     "vot-notes": {
+      "n-mine": {
+       "text": "x"
+      }
+     },
+     "vot-bookmarks": [
+      {
+       "id": "bk-mine",
+       "hlKey": "bible:john:3:16",
+       "label": "J",
+       "created": 1,
+       "updated": 1
+      }
+     ],
+     "vot-links": null,
+     "vot-reading-plans": null,
+     "vot-notebooks": null,
+     "vot-journal": null,
+     "vot-journal-notebooks": null,
+     "vot-journal-index": null,
+     "vot-journal-stats": null,
+     "vot-reading-streak": null,
+     "vot-reading-stats": null,
+     "vot-garden-pos": null,
+     "vot-recent-nav": null,
+     "vot-history": null,
+     "vot-prophecy-cards": null,
+     "vot-home-order": null,
+     "vot-library-order": null,
+     "vot-note-default": null,
+     "vot-state": null,
+     "vot-welcomed": null,
+     "vot-about-seen": null,
+     "vot-garden-warning-acked": null,
+     "vot-ann-hint-dismissed": null,
+     "vot-tour-done": null
+    },
+    "mediaBefore": [],
+    "votes": null,
+    "kind": "replace",
+    "ls": {
+     "vot-state": null,
+     "vot.journalRekey": null,
+     "vot-journal-draft": null,
+     "vot-journal-new-entry-stats": null,
+     "vot-note-draft": null
+    }
+   }
+  ]
+ ],
+ "ls": {
+  "vot-merge-result": "{\"kind\":\"replace\",\"token\":\"1796353414375:ftpban6pek\",\"at\":1796353414375,\"failed\":false,\"was\":\"\",\"date\":\"2026-07-01T12:00:00.000Z\",\"now\":\"\",\"problems\":[]}",
+  "vot-restore-inflight": null,
+  "vot-merge-undone": null
+ },
+ "lib": {
+  "vot-bookmarks": [
+   {
+    "id": "bk-A",
+    "hlKey": "bible:ruth:1:1",
+    "label": "A",
+    "created": 2,
+    "updated": 2
+   }
+  ],
+  "vot-notes": {
+   "n-A": {
+    "text": "a"
+   }
+  }
+ }
+}
