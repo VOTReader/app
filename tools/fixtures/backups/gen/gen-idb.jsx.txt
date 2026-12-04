@@ -5,7 +5,10 @@
      - BK11_MODE=screen: the export closure of SettingsScreen.jsx, sliced verbatim from the commit's
        source (_TOAST_ID .. importPersonalData; the screen needs bundle globals jsdom lacks) and run
        with the commit's modules as its globals;
-     - BK11_MODE=flow: backup-flow.js createBackupFlow(ctx).exportPersonalData (once the flows moved there).
+     - BK11_MODE=flow: backup-flow.js createBackupFlow(ctx).exportPersonalData (once the flows moved there);
+     - BK11_MODE=session (lw-data-17, builds with lw-engine-17d/19): the flow's Back up now while the saved library
+       refused to open (indexedDB.open answers the error a full phone gives): the seed lands as this session's
+       additions only and the commit's own writer marks the file `sessionOnly`.
    The commit's own web save path runs (PlatformBridge: showSaveFilePicker stream, else Blob download);
    the bytes are kept where the browser would have taken them. */
 import { Blob as NodeBlob } from 'node:buffer';
@@ -15,6 +18,8 @@ import { it, expect } from 'vitest';
 import { writeFileSync, readFileSync } from 'node:fs';
 
 const OUT = process.env.BK11_OUT;
+// lw-data-17: a Liked Song is sent to the votes Worker; nothing leaves this machine.
+globalThis.fetch = async () => { throw new TypeError('offline (generator)'); };
 const MODE = process.env.BK11_MODE || 'screen';
 const W = ['Thank You, Lord 🙏🏽 for the morning — "the Way"', 'שָׁלוֹם and سلام; 平安 too', '👨‍👩‍👧‍👦 the family, a back\\slash, </script> and all'];
 
@@ -28,6 +33,12 @@ const has = (s, m) => G[s] && typeof G[s][m] === 'function';
 
 async function seed() {
   if (G.hydrateAllStores) await G.hydrateAllStores();
+  if (MODE === 'session' && G.StorageHealth) {
+    // HydrationGate starts StorageHealth once hydration settles; its first assessment carries the refusal
+    G.StorageHealth.start();
+    for (let i = 0; i < 80 && !G.StorageHealth.getReport().storesDegraded; i++) await new Promise((r) => setTimeout(r, 25));
+    log.push('health: degraded ' + G.StorageHealth.getReport().storesDegraded + ', refused ' + G.StorageHealth.storeOpenRefused());
+  }
   const T = Date.now();
   const A = G.AnnotationStore, N = G.NoteStore, J = G.JournalStore;
   tryDo('ann a1', () => A.add('bible:psalms:23:1', { id: 'a1', groupId: 'a1', kind: 'highlight', color: 'yellow', start: 0, end: 13, text: 'The LORD is m' }));
@@ -43,8 +54,10 @@ async function seed() {
   // the journal: an entry with a photo and a voice note, the way the composer saves them (media first, then the blocks)
   const img = new NodeBlob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 250, 0, 7])], { type: 'image/jpeg' });
   const aud = new NodeBlob([new Uint8Array(4000).map((_, i) => i % 251)], { type: 'audio/webm' });
-  await G.JournalMediaStore.put({ id: 'm_img', type: 'image', blob: img, mime: 'image/jpeg', size: img.size, width: 4, height: 2, created: T });
-  await G.JournalMediaStore.put({ id: 'm_aud', type: 'audio', blob: aud, mime: 'audio/webm', size: aud.size, duration: 3, created: T });
+  for (const rec of [{ id: 'm_img', type: 'image', blob: img, mime: 'image/jpeg', size: img.size, width: 4, height: 2, created: T },
+    { id: 'm_aud', type: 'audio', blob: aud, mime: 'audio/webm', size: aud.size, duration: 3, created: T }]) {
+    try { await G.JournalMediaStore.put(rec); log.push('ok media ' + rec.id); } catch (e) { log.push('MISS media ' + rec.id + ': ' + e.message); }   // session mode: the database is refused
+  }
   const e1 = tryDo('journal 1', () => J.add({ title: 'Psalm 23 ☀', blocks: [{ type: 'p', text: W[1] },
     { type: 'image', mediaId: 'm_img', caption: 'The garden 🌸' }, { type: 'audio', mediaId: 'm_aud', duration: 3, caption: '', samples: [0.1, 0.5, 0.2] }] }));
   const e2 = tryDo('journal 2', () => J.add({ title: 'Evening', blocks: [{ type: 'p', text: W[2] }] }));
@@ -76,9 +89,20 @@ async function seed() {
   }
   if (G.AudioPositionsStore) tryDo('audio pos', () => G.AudioPositionsStore.setPosition({ url: 'https://github.com/x/releases/download/a/vol2_the-wide-path.mp3' }, 75, 600));
   if (G.AudioLibraryStore) { tryDo('audio rate', () => G.AudioLibraryStore.setPlaybackRate(1.5)); tryDo('audio play', () => G.AudioLibraryStore.countPlay()); }
+  // lw-data-17: the songs shelf (09-25 K1 kept songs, 11-27 kept playlists) and Liked Songs (11-26, IDB meta 'song-votes')
+  if (has('AudioLibraryStore', 'setSongSaved')) tryDo('song star', () => G.AudioLibraryStore.setSongSaved('5a1f0c3e9b2d', true));
+  if (has('AudioLibraryStore', 'setSongsKept')) tryDo('songs kept', () => G.AudioLibraryStore.setSongsKept(['5a1f0c3e9b2d', '0b7e44a1c9f3'], true));
+  if (has('AudioLibraryStore', 'setSongSet')) tryDo('song playlist', () => G.AudioLibraryStore.setSongSet('theme:morning', { all: true, grow: true }));
+  if (typeof G.setSongVote === 'function') {
+    if (!globalThis.IDBAdapter) globalThis.IDBAdapter = G.IDBAdapter;     // song-votes reaches it as a bundle global
+    try { await G.loadSongVotes(); } catch (e) { log.push('MISS votes load: ' + e.message); }
+    tryDo('liked song', () => G.setSongVote('5a1f0c3e9b2d', 1));
+    tryDo('down song', () => G.setSongVote('0b7e44a1c9f3', -1));
+    for (let i = 0; i < 40; i++) { let v = null; try { v = await G.IDBAdapter.get('meta', 'song-votes'); } catch (_e) { break; } if (v && Object.keys(v).length === 2) break; await new Promise((r) => setTimeout(r, 25)); }
+  }
   for (const f of ['WelcomedFlagStore', 'TourDoneFlagStore', 'AnnHintDismissedFlagStore']) if (G[f]) tryDo(f, () => G[f].set());
   // every write on disk before the export reads it
-  for (const v of Object.values(G)) if (v && typeof v.whenSaved === 'function') { try { await v.whenSaved(); } catch (_e) { /* a store with nothing queued */ } }
+  for (const v of Object.values(G)) if (v && typeof v.whenSaved === 'function') { try { await Promise.race([v.whenSaved(), new Promise((r) => setTimeout(r, 3000))]); } catch (_e) { /* a store with nothing queued */ } }
 }
 
 function captureSaves() {
@@ -102,12 +126,18 @@ function sliceScreenExport() {
 }
 
 it('IDB-era writer: seed, Export, keep the file', async () => {
+  if (MODE === 'session') {
+    // a phone full when the app opened: the browser refuses the database (Chrome's words), and keeps refusing
+    indexedDB.open = () => { const req = { result: undefined, error: null, readyState: 'pending' };
+      setTimeout(() => { req.error = new DOMException('Internal error opening backing store for indexedDB.open.', 'UnknownError'); req.readyState = 'done'; if (req.onerror) req.onerror({ target: req }); }, 0);
+      return req; };
+  }
   await seed();
   const cap = captureSaves();
   const toasts = [];
   const stubs = {
     settings: {}, onSetting: () => {}, onToggle: () => {}, onBack: () => {}, readItems: {}, theme: 'dark',
-    showToast: (o) => { toasts.push(typeof o === 'string' ? o : o && o.message); return 'id'; }, hideToast: () => {}, diagnosticLog: [],
+    showToast: (o) => { toasts.push(typeof o === 'string' ? o : o && (o.text || o.html || o.message)); return 'id'; }, hideToast: () => {}, diagnosticLog: [],
     React: { useState: (v) => [typeof v === 'function' ? v() : v, () => {}], useRef: (v) => ({ current: v }), useEffect: () => {}, useCallback: (f) => f, useMemo: (f) => f() },
   };
   let exportFn;
@@ -126,7 +156,7 @@ it('IDB-era writer: seed, Export, keep the file', async () => {
     if (weekly.length) writeFileSync(OUT.replace('snapshot', 'weekly'), weekly[weekly.length - 1]);
     return;
   }
-  if (MODE === 'flow') {
+  if (MODE === 'flow' || MODE === 'session') {
     // the bundle's global scope: backup-flow.js of this era calls its siblings by bare name
     for (const [k, v] of Object.entries(G)) if (!(k in globalThis)) globalThis[k] = v;
     globalThis.showToast = stubs.showToast; globalThis.hideToast = () => {};

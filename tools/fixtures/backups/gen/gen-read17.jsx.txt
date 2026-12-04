@@ -1,0 +1,112 @@
+// @ts-nocheck
+/* lw-data-17 READER probe: today's backup (BK11_IN) opened by an OLD build (this scratch copy of it, gen/mk.sh),
+   through that build's own Settings flow (backup-flow.js createBackupFlow):
+     BK11_ACT=check    Check a backup (verifyBackupFile): the report and toasts; the device must not change
+     BK11_ACT=replace  Restore, answered "Replace" (the old sheet's answer: true)
+   on BK11_DEVICE=fresh (an empty library) or seeded (a small library put in through THAT build's own store writers,
+   ids no file uses). Writes BK11_OUT: per store, records in the file / on the device before / after, whether the
+   device's own records survived and the file's arrived, media and Liked Songs before/after, every toast/confirm. */
+import { Blob as NodeBlob, File as NodeFile } from 'node:buffer';
+import process from 'node:process';
+globalThis.Blob = NodeBlob; globalThis.File = NodeFile;
+import 'fake-indexeddb/auto';
+import { it, expect, vi } from 'vitest';
+import { writeFileSync, readFileSync } from 'node:fs';
+
+const IN = process.env.BK11_IN, OUT = process.env.BK11_OUT;
+const ACT = process.env.BK11_ACT || 'replace', DEVICE = process.env.BK11_DEVICE || 'fresh';
+globalThis.fetch = async () => { throw new TypeError('offline (probe)'); };
+const storeMods = import.meta.glob(['../stores/*.js', '!../stores/*.test.js', '!../stores/*.fixture.*'], { eager: true });
+const utilMods = import.meta.glob(['../utils/*.js', '!../utils/*.test.js', '!../utils/*.fixture.js', '!../utils/zz-*'], { eager: true });
+const G = {};
+for (const m of [...Object.values(utilMods), ...Object.values(storeMods)]) for (const [k, v] of Object.entries(m)) if (!(k in G)) G[k] = v;
+
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+function ids(name, v) {
+  if (v === undefined || v === null) return [];
+  if (name === 'vot-annotations') return Object.values(v).flat().map((a) => a.id);
+  if (Array.isArray(v)) return v.map((x, i) => (x && typeof x === 'object' ? (x.id || x.key || x.k || i) : String(x)));
+  if (isMap(v) && Array.isArray(v.list)) return v.list.map((x) => x.id);
+  if (name === 'vot-audio-library' && isMap(v)) return [...(v.songSets || []).map((s) => 'set:' + s.k), ...(v.songKept || []).map((s) => 'kept:' + s), ...(v.songSaved || []).map((s) => 'star:' + s)];
+  if (isMap(v)) return Object.keys(v);
+  return v === false ? [] : ['1'];
+}
+const DEV = { 'vot-annotations': ['ann_dev'], 'vot-bookmarks': ['bk_dev'], 'vot-journal': [], 'vot-history': [], 'vot-audio-library': ['set:device:set', 'kept:aaaaaaaaaaaa'] };
+
+async function seedDevice() {
+  const T = Date.now();
+  const tryDo = (f) => { try { return f(); } catch (e) { return 'MISS ' + e.message; } };
+  tryDo(() => G.AnnotationStore.add('bible:genesis:1:1', { id: 'ann_dev', groupId: 'ann_dev', kind: 'highlight', color: 'yellow', start: 0, end: 2, text: 'In' }));
+  tryDo(() => G.BookmarkStore.add({ id: 'bk_dev', hlKey: 'bible:genesis:1:1:0-2', label: 'Genesis 1:1' }));
+  const png = new NodeBlob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 9, 9])], { type: 'image/png' });
+  await G.JournalMediaStore.put({ id: 'm_dev', type: 'image', blob: png, mime: 'image/png', size: png.size, width: 1, height: 1, created: T });
+  const e = tryDo(() => G.JournalStore.add({ title: 'Device entry', blocks: [{ type: 'image', mediaId: 'm_dev', caption: '' }] }));
+  if (e && e.id) DEV['vot-journal'].push(e.id);
+  tryDo(() => G.HistoryStore.add({ type: 'chapter', bookId: 'genesis', chapterNum: 1 }));
+  if (G.AudioLibraryStore.setSongSet) tryDo(() => G.AudioLibraryStore.setSongSet('device:set', { all: true }));
+  if (G.AudioLibraryStore.setSongsKept) tryDo(() => G.AudioLibraryStore.setSongsKept(['aaaaaaaaaaaa'], true));
+  if (typeof G.setSongVote === 'function') { await G.loadSongVotes(); G.setSongVote('cccccccccccc', 1); await new Promise((r) => setTimeout(r, 100)); }
+  for (const v of Object.values(G)) if (v && typeof v.whenSaved === 'function') { try { await Promise.race([v.whenSaved(), new Promise((r) => setTimeout(r, 3000))]); } catch (_e) { /* */ } }
+  const h = await G.IDBAdapter.get('vot-history', 'v');
+  DEV['vot-history'] = ids('vot-history', h);
+}
+
+async function snapshotDevice(names) {
+  const out = {};
+  for (const n of names) { try { out[n] = await G.IDBAdapter.get(n, 'v'); } catch (e) { out[n] = 'ERR ' + e.message; } }
+  let media = []; try { media = await G.JournalMediaStore.allIds(); } catch (_e) { /* */ }
+  let votes = null; try { votes = await G.IDBAdapter.get('meta', 'song-votes'); } catch (_e) { /* */ }
+  return { stores: out, media, votes };
+}
+
+it('old build reads today\'s backup', async () => {
+  const bytes = readFileSync(IN);
+  const manifest = JSON.parse(bytes.subarray(16, 16 + Number(bytes.readBigUInt64BE(8))).toString('utf8'));
+  for (const [k, v] of Object.entries(G)) if (!(k in globalThis)) globalThis[k] = v;
+  if (!globalThis.IDBAdapter) globalThis.IDBAdapter = G.IDBAdapter;
+  if (G.hydrateAllStores) await G.hydrateAllStores();
+  if (DEVICE === 'seeded') await seedDevice();
+  const names = [...new Set([...Object.keys(manifest.stores || {}), ...Object.keys(DEV)])];
+  const before = await snapshotDevice(names);
+  const seen = [];
+  console.warn = (...a) => { seen.push('warn: ' + a.map((x) => (x && x.message ? x.name + ': ' + x.message : String(x))).join(' ').slice(0, 300)); };
+  globalThis.showToast = (o) => { seen.push('toast: ' + ((o && (o.text || o.html)) || String(o))); return 'id'; };
+  globalThis.hideToast = () => {};
+  window.confirm = (m) => { seen.push('window.confirm: ' + m); return true; };
+  window.alert = (m) => { seen.push('alert: ' + m); };
+  const reload = vi.fn();
+  try { Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, reload } }); } catch (_e) { /* the timer ref below still says it */ }
+  G.PlatformBridge.pickImportFile = async () => new NodeFile([bytes], 'votreader-backup-2026-12-03.votbak');
+  globalThis.__flushPersistState = () => {}; globalThis.__freezePersistState = () => {};
+  let report = null, offered = null;
+  const ctx = { busyRef: { current: false }, reloadPendingRef: { current: false }, reloadTimerRef: { current: 0 },
+    setBusy: () => {}, setVerifyReport: (r) => { report = r; },
+    confirmImport: async (m, details) => { offered = { message: m, sessionOnlySeen: !!(details && details.sessionOnly) }; seen.push('confirm: ' + m); return true; }, diagnosticLog: [] };
+  const flow = G.createBackupFlow(ctx);
+  let threw = null;
+  try {
+    if (ACT === 'check') { await flow.verifyBackupFile(); for (let i = 0; i < 200 && !report; i++) await new Promise((r) => setTimeout(r, 10)); }
+    else { await flow.importPersonalData(); for (let i = 0; i < 400 && !ctx.reloadPendingRef.current && !reload.mock.calls.length; i++) await new Promise((r) => setTimeout(r, 25)); }
+  } catch (e) { threw = e.name + ': ' + e.message; }
+  if (ctx.reloadTimerRef.current) clearTimeout(ctx.reloadTimerRef.current);
+  for (const v of Object.values(G)) if (v && typeof v.whenSaved === 'function') { try { await Promise.race([v.whenSaved(), new Promise((r) => setTimeout(r, 3000))]); } catch (_e) { /* */ } }
+  const after = await snapshotDevice(names);
+  const rows = {};
+  for (const n of names) {
+    const f = ids(n, (manifest.stores || {})[n]), b = ids(n, before.stores[n]), a = ids(n, after.stores[n]);
+    const aset = new Set(a.map(String));
+    const changed = JSON.stringify(before.stores[n]) !== JSON.stringify(after.stores[n]);
+    rows[n] = { file: f.length, before: b.length, after: a.length, changed, fileArrived: f.every((x) => aset.has(String(x))),
+      deviceKept: (DEV[n] || []).every((x) => aset.has(String(x))), deviceLost: (DEV[n] || []).filter((x) => !aset.has(String(x))) };
+  }
+  const res = { act: ACT, device: DEVICE, sessionOnlyInFile: manifest.sessionOnly || null, threw,
+    reloadScheduled: !!ctx.reloadPendingRef.current || reload.mock.calls.length > 0, offered,
+    report: report && { message: report.message, level: report.level, summary: report.summary && { sessionOnly: report.summary.sessionOnly, newerParts: report.summary.newerParts, skippedStores: report.summary.skippedStores } },
+    media: { file: (manifest.media || []).length, before: before.media, after: after.media },
+    votes: { file: manifest.meta ? Object.keys(manifest.meta['song-votes'] || {}) : [], before: Object.keys(before.votes || {}), after: Object.keys(after.votes || {}) },
+    storesChanged: Object.entries(rows).filter(([, r]) => r.changed).map(([n]) => n),
+    deviceLost: Object.fromEntries(Object.entries(rows).filter(([, r]) => r.deviceLost.length).map(([n, r]) => [n, r.deviceLost])),
+    rows, seen };
+  writeFileSync(OUT, JSON.stringify(res, null, 1));
+  expect(true).toBe(true);
+}, 90000);

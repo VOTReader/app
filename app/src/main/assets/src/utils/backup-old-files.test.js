@@ -48,6 +48,7 @@ const FILES = {
   'v3-a1b87380e-nocrc.votbak': { written: 'a1b87380e 2026-07-22', kind: 'v3 .votbak, the last without a checksum' },
   'v3-7bcef9e66-crc.votbak':   { written: '7bcef9e66 2026-09-25', kind: 'v3 .votbak with checksum, counts before countsVersion' },
   'v3-ea11d0f33-counts1.votbak': { written: 'ea11d0f33 2026-11-04', kind: 'v3 .votbak, countsVersion 1' },
+  'v3-97bda7084-songs.votbak': { written: '97bda7084 2026-12-03', kind: 'v3 .votbak with song playlists, kept songs and Liked Songs (meta)' },
   'weekly-02424434d.json':     { written: '02424434d 2026-10-05', kind: 'weekly copy in Downloads (v2 JSON, weeklyCopy)' },
   'weekly-ea11d0f33.json':     { written: 'ea11d0f33 2026-11-04', kind: 'weekly copy in Downloads (v2 JSON, weeklyCopy)' },
 };
@@ -85,6 +86,10 @@ async function fileParts(name) {
   if (isMap(parsed.media)) for (const [id, m] of Object.entries(parsed.media)) media[id] = Buffer.from(m.data, 'base64');
   return { bytes, manifest: parsed, stores, media };
 }
+
+/** lw-data-17: the Liked Songs a file carries beside its stores (top-level meta, 11-26), and those on the device. */
+const fileVotes = (f) => (f.manifest.meta && f.manifest.meta['song-votes']) || {};
+const diskVotes = async () => (await IDBAdapter.get('meta', 'song-votes')) || {};
 
 /** A store's records as ids: a person's count of what is in it. */
 function recordIds(name, v) {
@@ -206,6 +211,8 @@ describe('every backup a reader ever made still opens on today\'s build', () => 
           if (ids) expect({ store, ids: recordIds(store, after[store]).sort() }).toEqual({ store, ids: [...ids].sort() });
           else expectFields(store, after[store], value);
         }
+        const votes = await diskVotes();
+        for (const [id, vote] of Object.entries(fileVotes(f))) expect({ likedSong: id, vote: votes[id] }).toEqual({ likedSong: id, vote });
         const media = await diskMedia();
         for (const [id, b] of Object.entries(f.media)) {
           expect(SEEDED_MEDIA[id]).toBeDefined();
@@ -231,6 +238,8 @@ describe('every backup a reader ever made still opens on today\'s build', () => 
           const have = new Set(recordIds(store, after[store]));
           expect({ store, phoneMissing: recordIds(store, value).filter((x) => !have.has(x)) }).toEqual({ store, phoneMissing: [] });
         }
+        const votes = await diskVotes();
+        for (const [id, vote] of Object.entries(fileVotes(f))) expect({ likedSong: id, vote: votes[id] }).toEqual({ likedSong: id, vote });
         const media = await diskMedia();
         expect(Object.keys(media).sort()).toEqual([...new Set(['m_phone', ...Object.keys(f.media)])].sort());
       }, 60000);
@@ -270,6 +279,15 @@ describe('the automatic snapshots (OPFS / SnapshotStore.kt) restore on today\'s 
 });
 
 describe('what each format never carried', () => {
+  it('the 12-03 file (97bda7084) carries the song playlists, kept songs and Liked Songs the 11-04 file lacks', async () => {
+    const f = await fileParts('v3-97bda7084-songs.votbak');
+    expect(f.stores['vot-audio-library'].songSets.map((s) => s.k)).toEqual(['theme:morning']);
+    expect(f.stores['vot-audio-library'].songKept.length).toBe(2);
+    expect(Object.keys(fileVotes(f)).sort()).toEqual(['0b7e44a1c9f3', '5a1f0c3e9b2d']);
+    const old = await fileParts('v3-ea11d0f33-counts1.votbak');
+    expect(old.stores['vot-audio-library'].songSets).toBeUndefined();
+    expect(old.manifest.meta).toBeUndefined();
+  });
   it('v1 never carried photos or voice notes (they lived in their own database), nor the stores added after 05-27', async () => {
     const f = await fileParts('v1-bea5877d6.json');
     expect(f.media).toEqual({});
