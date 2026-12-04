@@ -92,4 +92,29 @@ describe('lw-data-18: the hub never offers a memo an entry holds for Discard', (
     await act(async () => { fireEvent.click(yes); await new Promise((r) => setTimeout(r, 30)); });
     expect(window.JournalMediaStore.delete).toHaveBeenCalledWith('m9');
   });
+it('lw-data-22: Discard whose disk check fails deletes nothing and the row stays on the list', async () => {
+    await show();
+    onDisk = async () => { throw new Error('read failed'); };
+    const { fireEvent, screen } = await import('@testing-library/react');
+    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    const yes = await screen.findByRole('button', { name: /Yes, delete/ });
+    await act(async () => { fireEvent.click(yes); await new Promise((r) => setTimeout(r, 30)); });
+    expect(window.JournalMediaStore.delete).not.toHaveBeenCalled();
+    expect(banner()).toBe(true);
+  });
+
+  it('lw-data-22: Discard whose delete fails keeps the row; one that deletes takes it off', async () => {
+    await show();
+    window.JournalMediaStore.delete = vi.fn(() => Promise.reject(new Error('no room')));
+    const { fireEvent, screen } = await import('@testing-library/react');
+    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /Yes, delete/ })); await new Promise((r) => setTimeout(r, 30)); });
+    expect(banner()).toBe(true);
+    window.JournalMediaStore.delete = vi.fn(() => Promise.resolve(true));
+    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /Yes, delete/ })); await new Promise((r) => setTimeout(r, 30)); });
+    expect(window.JournalMediaStore.delete).toHaveBeenCalledWith('m9');
+    expect(banner()).toBe(false);
+  });
 });
+

@@ -161,14 +161,16 @@ export function JournalHubScreen(props) {
 
   function discardUnclaimed(rec) {
     setDiscarding(null);
-    setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); });
+    // lw-data-22: the row leaves only once the bytes are gone, or an entry holds the memo (it is attached, not unclaimed);
+    // a failed read or delete leaves it on the list, since nothing was deleted.
+    var drop = function() { setUnclaimed(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); }); };
     // lw-data-18 (refuter): asked again at the tap, from the disk: a sibling tab may have attached it since the list
     // was built. Held by an entry, or the disk cannot say: nothing is deleted.
     var onDisk = typeof JournalStore.mediaIdsOnDisk === 'function' ? JournalStore.mediaIdsOnDisk() : Promise.resolve([]);
     onDisk.then(function(disk) {
-      if ((disk || []).indexOf(rec.id) >= 0 || JournalStore.collectAllMediaIds().indexOf(rec.id) >= 0) return;
-      JournalMediaStore.delete(rec.id);
-    }).catch(function() { /* kept: a failed read never deletes */ });
+      if ((disk || []).indexOf(rec.id) >= 0 || JournalStore.collectAllMediaIds().indexOf(rec.id) >= 0) { drop(); return undefined; }
+      return Promise.resolve(JournalMediaStore.delete(rec.id)).then(drop);
+    }).catch(function() { /* kept: a failed read never deletes, and the row stays */ });
   }
 
   function renderUnclaimed() {
