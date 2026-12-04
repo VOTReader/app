@@ -8349,6 +8349,13 @@
     .sw-root.sw-panel-open .sw-wbot .sw-legend-line { display: none; }
     .sw-root.sw-panel-open[data-panel="dock"] .sw-wbot { right: calc(var(--sw-panel-w, 42%) + 12px); }
     .sw-root.sw-panel-open[data-panel="sheet"] .sw-wbot { bottom: calc(var(--sw-sheet-h, 60%) + 10px); }
+    /* lw-ui-18: where the bar cannot hold pills + key + zoom (legend-fit.js measures; the root says which).
+       A tablet: the key takes its own centred row just above the bar, wrapping only on a screen narrower than
+       its line. A phone on its side (no height for a row): the cues give way as on a zoomed phone, kept laid out
+       (visibility, not display) so the measure still reads them; the count and the credit stay. */
+    .sw-root.sw-legend-row .sw-wbot .sw-legend { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); align-self: auto; }
+    .sw-root.sw-legend-row .sw-wbot .sw-legend-line { flex-wrap: wrap; row-gap: 6px; max-width: calc(100% + 14px); }
+    .sw-root.sw-cues-off .sw-wbot .sw-legend-line { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
     /* hidden controls: the key stays, the bar's buttons go; "Show controls" keeps the corner */
     .sw-root.sw-chrome-hidden .sw-wbot > :not(.sw-legend) { visibility: hidden; }
     .sw-root .sw-hide-all { right: 12px; bottom: calc(7px + var(--sw-safe-bottom)); background: var(--sw-glass); border: 0; box-shadow: var(--sw-glass-shadow); font-family: var(--font-ui); font-size: var(--fsc-14); }

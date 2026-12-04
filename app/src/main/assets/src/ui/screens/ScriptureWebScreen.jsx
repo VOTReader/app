@@ -58,6 +58,7 @@ import { parseReference } from '../../search/ref-parser.js';
 import { usePersonalWeb } from '../scripture-web/use-personal-web.js';
 import { useWebSelection, showsStop } from '../scripture-web/use-web-selection.js';
 import { usePanelLayout, usePanelInset, stackedFor } from '../scripture-web/use-panel-layout.js';
+import { measureLegend } from '../scripture-web/legend-fit.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from '../scripture-web/use-web-keys.js';
@@ -581,6 +582,26 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web' });
   }, [navigateToLink, camRef, focusRef, modeRef, detail, web.filters, journey]);
 
+  // lw-ui-18: where the key goes (legend-fit.js). Measured off the bar as laid out, on every change of
+  // what the bar holds and on any resize of it or the key (a font arriving): the key stays in the bar where
+  // pills + key + zoom fit, takes its own row above it on a tablet, and gives up its cues on a phone on its side.
+  const wbotRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [legendAt, setLegendAt] = React.useState(/** @type {'bar' | 'row' | 'cues-off'} */ ('bar'));
+  const compactNow = !!(layout && layout.compact);
+  const layoutW = layout ? layout.w : 0;
+  React.useLayoutEffect(() => {
+    const bar = wbotRef.current;
+    if (!bar) return undefined;
+    const read = () => setLegendAt(measureLegend(wbotRef.current, compactNow));
+    read();
+    if (typeof ResizeObserver !== 'function') return undefined;
+    const ro = new ResizeObserver(read);
+    ro.observe(bar);
+    const line = bar.querySelector('.sw-legend-line');
+    if (line) for (const k of line.children) ro.observe(k);
+    return () => ro.disconnect();
+  }, [compactNow, layoutW, mode, graph, railZoom.whole, panelOpen, web.sheetOpen, web.on, chromeHidden]);
+
   // ── render ──────────────────────────────────────────────────────────────
   if (loadError) return loadErrorPanel(loadError, retryLoad, onBack, !!(layout && layout.compact));
   if (listShown && graph) {
@@ -619,7 +640,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       // the layout classes from the root's own box (use-panel-layout.js); sw-narrow agrees with the
       // renderer's classList toggle, so a re-render cannot drop it
       + (layout && layout.narrow ? ' sw-narrow' : '') + (layout && layout.compact ? ' sw-compact' : '')
-      + (panelOpen ? ' sw-panel-open' : '') + (mode !== 'personal' && railZoom.whole ? ' sw-zoomed' : '') + (collapse ? ' sw-collapse' : '') + (collapse && menuOpen ? ' sw-menu-open' : '') + (stack ? ' sw-stack' : '')}
+      + (panelOpen ? ' sw-panel-open' : '') + (mode !== 'personal' && railZoom.whole ? ' sw-zoomed' : '') + (collapse ? ' sw-collapse' : '') + (collapse && menuOpen ? ' sw-menu-open' : '') + (stack ? ' sw-stack' : '')
+      + (legendAt === 'row' ? ' sw-legend-row' : legendAt === 'cues-off' ? ' sw-cues-off' : '')}
       ref={wrapRef} data-panel={panelOpen ? (layout && layout.sheet ? 'sheet' : 'dock') : undefined} data-density={density}
       tabIndex={0} onKeyDown={onKeyDown}
       role="application"
@@ -779,7 +801,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       {/* THE BOTTOM BAR (WA4, w-main): Go to, Filters (a count when any is on), List (was Nearby); the key
           with the count and the OpenBible.info credit (Q5) on its second line; Whole web while zoomed in or
           a card is open; the zoom pair. The go-to's button is goto.jsx's (null in My Web). */}
-      <div className="sw-wbot">
+      <div className="sw-wbot" ref={wbotRef}>
         <div className="sw-wpills">
           {goTo.button}
           {web.canon && graph ? (

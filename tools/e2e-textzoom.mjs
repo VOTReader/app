@@ -24,7 +24,7 @@
  *   unreach  a control in a fixed layer (a sheet, a bar, the player) that no scroll can bring 24 px of on screen: on a
  *            phone on its side a sheet taller than 360 px hid its Save. The page's own rows scroll, so they pass.
  *   measure  a paragraph wider than a readable line (over 95 characters a line), the widest one per stop; a tablet's
- *            reading column. A sheet as wide as a screen 720 px or wider is 'wide-sheet'.
+ *            reading column. A sheet as wide as a screen 720 px or wider while the app is a narrower column (>=768) is 'wide-sheet'.
  *
  * At 360x800, for --font-scale 1, 1.8 and 2.0, on the screens a reader meets first
  * (About, Home, Volumes, a volume index, a letter, Gospels, a Bible chapter, Library,
@@ -35,7 +35,7 @@
  *   - the top nav is the same height it was at 1.0 (within 8 px — the tabs pill and
  *     the reading dot are rem, and grow a little by design); the Search bar's field
  *     is content chrome and is allowed to grow;
- *   - no two visible controls overlap;
+ *   - no two visible controls overlap (a control drawn wholly on another and hit at its own centre, a card's × or a field's clear button, is layered, not overlapping);
  *   - no page errors.
  * Labels that shorten a little are REPORTED against a committed baseline
  * (tools/e2e-textzoom.baseline.json): a report the baseline does not know FAILS, a known one
@@ -162,6 +162,16 @@ try {
       const crushed = clipped.filter((e) => e.scrollWidth > e.clientWidth * 1.5 || (e.scrollHeight > e.clientHeight * 1.5 && e.clientWidth < 4 * parseFloat(getComputedStyle(e).fontSize))).map((e) => `${e.textContent.trim().slice(0, 24)} ${e.clientWidth}x${e.clientHeight} of ${e.scrollWidth}x${e.scrollHeight}`);
       const boxes = els.map((e) => ({ e, r: e.getBoundingClientRect() }));
       const overlaps = [];
+      // lw-ui-18: a control drawn ON another on purpose is not two controls colliding: a card's own ⋯ and × above
+      // its full-card Switch button (TabsOverview), a field's search / clear button inside the field (Answers,
+      // Search). Layered = the small box lies wholly inside the big one AND is what a tap at its own centre hits.
+      // A small control covered by the big one (unreachable), or two boxes crossing at an edge, still count.
+      const layered = (a, b) => {
+        const [s, g] = a.r.width * a.r.height <= b.r.width * b.r.height ? [a, b] : [b, a];
+        if (s.r.left < g.r.left - 0.5 || s.r.top < g.r.top - 0.5 || s.r.right > g.r.right + 0.5 || s.r.bottom > g.r.bottom + 0.5) return false;
+        const hit = document.elementFromPoint((s.r.left + s.r.right) / 2, (s.r.top + s.r.bottom) / 2);
+        return !!hit && (hit === s.e || s.e.contains(hit));
+      };
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i], b = boxes[j];
         if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
@@ -185,7 +195,7 @@ try {
           if (top && bar.contains(top)) continue;
         }
         const ix = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), iy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-        if (ix > 6 && iy > 6) overlaps.push(`${label(a.e)} × ${label(b.e)}`);
+        if (ix > 6 && iy > 6 && !layered(a, b)) overlaps.push(`${label(a.e)} × ${label(b.e)}`);
       }
       // measure (lw-ui-17): characters a line in the widest long paragraph; a sheet as wide as a big screen.
       let measure = null;
@@ -198,7 +208,11 @@ try {
       }
       // wide-sheet skips scrims and the full-screen player (a screen, not a sheet)
       const H = window.innerHeight;
-      const wideSheet = vw >= 720 ? [...document.querySelectorAll('[role=dialog], [role=menu], [class*="sheet"]')].filter((e) => { if (/backdrop|overlay|scrim|-layer\b|now-playing/.test(String(e.className))) return false; const r = e.getBoundingClientRect(); return r.width >= vw - 2 && r.height > 80 && r.top < H && r.bottom > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).position === 'fixed'; }).map((e) => e.getAttribute('aria-label') || String(e.className).split(' ')[0]) : [];
+      // lw-ui-18: wide means wider than the reading COLUMN while the app is one: below 768 px the app is the whole
+      // screen (app.css W4.1), so a sheet as wide as the screen is as wide as the column, as .rd-sheet is by design.
+      const colEl = document.querySelector('.screen-layout');
+      const colW = colEl ? colEl.getBoundingClientRect().width : vw;
+      const wideSheet = vw >= 720 && colW < vw - 2 ? [...document.querySelectorAll('[role=dialog], [role=menu], [class*="sheet"]')].filter((e) => { if (/backdrop|overlay|scrim|-layer\b|now-playing/.test(String(e.className))) return false; const r = e.getBoundingClientRect(); return r.width >= vw - 2 && r.height > 80 && r.top < H && r.bottom > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).position === 'fixed'; }).map((e) => e.getAttribute('aria-label') || String(e.className).split(' ')[0]) : [];
       return { measure, wideSheet, screen: name, title: document.title, nav: nav ? Math.round(nav.getBoundingClientRect().height * 10) / 10 : null, overflowX: document.documentElement.scrollWidth - vw, offRight, ellipsed, crushed, overlaps };
     }, name, moreMode);
     const stop = async (name) => {
