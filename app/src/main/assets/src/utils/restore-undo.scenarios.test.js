@@ -247,4 +247,37 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     expect(screen.queryByRole('button', { name: 'Undo the restore' })).toBeNull();
     expect(LIB).toEqual(LATER);
   });
+
+  /** What the undo database holds, raw (no age filter): its keys. */
+  async function rawUndoKeys() {
+    const db = await new Promise((res, rej) => { const q = indexedDB.open('vot-merge-undo', 1); q.onupgradeneeded = () => q.result.createObjectStore('v'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    const keys = await new Promise((res) => { const q = db.transaction('v', 'readonly').objectStore('v').getAllKeys(); q.onsuccess = () => res(q.result); });
+    db.close();
+    return keys;
+  }
+
+  it('lw-data-17: a copy kept by "Keep as it is" goes at the first boot past its day, with no note or marker left', async () => {
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA);
+    await boot();
+    await tap('Keep as it is');
+    localStorage.removeItem('vot-restore-inflight');
+    expect((await rawUndoKeys()).length).toBe(1);
+    const t = Date.now() + 25 * 3600 * 1000;
+    vi.spyOn(Date, 'now').mockReturnValue(t);
+    await boot();
+    await vi.waitFor(async () => expect((await rawUndoKeys()).length).toBe(0), { timeout: 2000 });
+  });
+
+  it('lw-data-17: a boot within the day keeps that copy (a retry still continues it)', async () => {
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA);
+    await boot();
+    await tap('Keep as it is');
+    localStorage.removeItem('vot-restore-inflight');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 23 * 3600 * 1000);
+    await boot();
+    await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
+    expect((await rawUndoKeys()).length).toBe(1);
+  });
 });

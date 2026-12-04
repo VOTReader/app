@@ -11,7 +11,7 @@
    (its record and older ones go, under the lock). Undo acts only on the newest record, re-checked under the lock. */
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton } from './UiParts.jsx';
-import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, readUndoRecords, topUndo, dropRestoreUndo, confirmRestoreUndo, settleDeadTries, applyMergeUndo } from '../../utils/merge-undo.js';
+import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, readUndoRecords, dropOldUndo, topUndo, dropRestoreUndo, confirmRestoreUndo, settleDeadTries, applyMergeUndo } from '../../utils/merge-undo.js';
 import { withBackupLockWithin, withBackupLockIfFree } from '../../utils/backup-lock.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
@@ -168,7 +168,9 @@ export function MergeResultSheet() {
         if (typeof show === 'function') show({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 5000 });
       }
     } catch (_e) { /* no storage */ }
-    if (!result && !inflight) return;
+    // lw-data-17: any boot drops copies past their day (a cheap read, no lock wait): a failed try kept by 'Keep as it
+    // is' holds several MB, and nothing else would drop it until the next restore.
+    if (!result && !inflight) { void dropOldUndo(); return; }
     let live = true;
     (async () => {
       // A try that died holds no lock: settle it to failed (under the lock, so never one that runs) and show it.

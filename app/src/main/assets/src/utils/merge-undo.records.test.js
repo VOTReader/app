@@ -2,7 +2,7 @@
 /* lw-data-16: merge-undo.js's records, one per restore id: who may continue one, and what may drop one. */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, afterEach } from 'vitest';
-import { beginRestoreUndo, endRestoreUndo, confirmRestoreUndo, dropRestoreUndo, settleDeadTries, readUndoRecords, topUndo, saveMergeUndo, dropMergeUndo, MERGE_UNDO_KEEP_MS } from './merge-undo.js';
+import { beginRestoreUndo, endRestoreUndo, confirmRestoreUndo, dropRestoreUndo, settleDeadTries, readUndoRecords, topUndo, saveMergeUndo, dropMergeUndo, dropOldUndo, MERGE_UNDO_KEEP_MS } from './merge-undo.js';
 
 const T = Date.now() - 60000;
 let LIB = /** @type {Record<string, any>} */ ({});
@@ -90,5 +90,13 @@ describe('lw-data-16 records', () => {
     await dropMergeUndo();
     await saveMergeUndo({ token: 'legacy', at: now, names: [], pre: {}, mediaBefore: [], votes: null });
     expect(topUndo(await readUndoRecords())).toMatchObject({ id: 'legacy', status: 'landed', tries: 1 });
+  });
+
+  it('lw-data-17: the boot drop never opens (so never creates) the undo database on a phone that has none', async () => {
+    const real = globalThis.indexedDB;
+    let opened = 0;
+    globalThis.indexedDB = /** @type {any} */ ({ databases: async () => [{ name: 'votreader' }], open: (/** @type {string} */ name, /** @type {number} */ v) => { opened++; return real.open(name, v); } });
+    try { await dropOldUndo(); } finally { globalThis.indexedDB = real; }
+    expect(opened).toBe(0);
   });
 });

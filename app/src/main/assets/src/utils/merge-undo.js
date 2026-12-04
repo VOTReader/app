@@ -133,6 +133,19 @@ export async function readUndoRecords() {
   } catch (_e) { return []; }
 }
 
+/** Any boot (lw-data-17): drop the copies past their day. A cheap read with no lock wait; a phone that never kept a
+ *  copy is not given an empty database. */
+export async function dropOldUndo() {
+  try {
+    const idb = /** @type {any} */ (globalThis).indexedDB;
+    if (idb && typeof idb.databases === 'function') {
+      const dbs = await idb.databases();
+      if (!dbs.some((/** @type {{ name?: string }} */ d) => d.name === MERGE_UNDO_DB)) return;
+    }
+    await readUndoRecords();
+  } catch (_e) { /* kept until a later boot */ }
+}
+
 /** The newest record (the only one Undo may act on). @param {UndoRecord[]} recs */
 export const topUndo = (recs) => (recs.length ? recs[recs.length - 1] : null);
 
