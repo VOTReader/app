@@ -164,6 +164,12 @@ let _writeFailedThisSession = false;
  * @type {'full' | 'closed' | 'other' | null}
  */
 let _writeFailKind = null;
+/* lw-engine-20 (review LOW 3): a write in a browser failed as UnknownError this session. Chrome's real full disk fails
+   that way (then closes the database) and a browser cannot read its free space, so the reader is told 'other' /
+   'closed', but room may help: the search index, rebuilt offline, may give way for it (cached-store _giveWayForRoom).
+   A wrong guess costs one offline rebuild of the index (~10 s, then held off for a day). Not in the phone app, which
+   reads its free space (diskNearlyFull) and calls a full disk 'full'. */
+let _unknownWriteFailure = false;
 /** lw-data-9: the browser force-closed the database this session (data-safety's onBrowserClose listener). */
 let _dbClosed = false;
 /**
@@ -719,6 +725,7 @@ function _onWriteFailure(err, writer) {
   _failedWriters.add(writer || '');
   _writeFailedThisSession = true;
   _writeFailKind = _failKind(err);
+  if (err && /** @type {any} */ (err).name === 'UnknownError' && !(/** @type {any} */ (globalThis).AndroidBridge)) _unknownWriteFailure = true;
   // v04-03: a newer app's database is not full storage; its own banner explains it.
   if (!(err && /** @type {any} */ (err).name === 'VersionError')) _notifyWriteFailureToast(_writeFailKind);
   if (_report) {
@@ -766,6 +773,7 @@ function _onWriteSuccess(writer) {
   if (_failedWriters.size > 0) return;
   _writeFailedThisSession = false;
   _writeFailKind = null;
+  _unknownWriteFailure = false;
   // D5: storage recovered — clear the error toast + reset the cooldown so a
   // genuinely new failure surfaces immediately instead of waiting one out.
   _lastWriteFailToastAt = 0;
@@ -1084,6 +1092,7 @@ function _resetForTests(opts) {
   _platform = (opts && opts.platform) || null;
   _writeFailedThisSession = false;
   _writeFailKind = null;
+  _unknownWriteFailure = false;
   _dbClosed = false;
   _failedWriters = new Set();
   _lastWriteFailToastAt = 0;
@@ -1129,6 +1138,8 @@ export const StorageHealth = {
   /** data-3: store names whose record cannot be read. @returns {string[]} */
   getStoresUnreadable: function () { return _storesUnreadable.slice(); },
   diskNearlyFull: diskNearlyFull,
+  /** lw-engine-20: a refused write that room may cure (a full disk, or Chrome's UnknownError, see _unknownWriteFailure). @returns {boolean} */
+  roomMayHelp: function () { return _writeFailedThisSession && (_writeFailKind === 'full' || _unknownWriteFailure); },
   noteUnreadableWrite: _noteUnreadableWrite,
   setVersionTooNew: _setVersionTooNew,
   setLibraryElsewhere: _setLibraryElsewhere,

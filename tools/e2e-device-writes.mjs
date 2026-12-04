@@ -12,6 +12,8 @@
  * --room-back: after Back up now, take the filler away with the app still open and wait for the library to open
  *   (column "room back"); the reload then follows. Without it the reload happens on the full disk.
  * --leave N: the same, filled to N MB free (Chrome needs some room of its own or its browser process dies).
+ * --give-way S: after the writes, wait S seconds (a failed save's retries run out in ~2 min, then the search index may
+ *   give way for room) and report what the app made of the failure (writeFailKind, a closed database, the index entry).
  * --fill: once the letter is open (the corpus cached, as for a reader whose phone filled up later), fill the device's
  * /data with adb dd until it refuses, do the writes, and take the filler away at the end (run the emulator
  * -read-only and nothing of it outlives the run anyway).
@@ -339,6 +341,22 @@ async function main() {
 
     } catch (e) { if (!(e instanceof Harness)) throw e; note(`[${LABEL}] ${e.message}`); p1 = ''; }
     note(`[${LABEL}] stores the page says failed: ${JSON.stringify(await failedStores())}`);
+
+    // lw-engine-20 (review LOW 3): what the app made of the failure, and whether the search index gave way for room.
+    const GIVE_WAY = Number(at('--give-way') || 0);
+    if (GIVE_WAY > 0) {
+      const probe = () => page.evaluate(async () => {
+        const g = /** @type {any} */ (window);
+        const rep = g.StorageHealth && g.StorageHealth.getReport ? g.StorageHealth.getReport() : null;
+        let index = 'unknown';
+        try { const c = await caches.open('vot-search-index'); index = (await c.match('/__vot/search-index')) ? 'present' : 'gone'; } catch (e) { index = 'error ' + (e && e.name); }
+        const diag = g.DiagnosticLog && g.DiagnosticLog.entries ? g.DiagnosticLog.entries().map((x) => String((x && (x.message || x.msg)) || JSON.stringify(x))).filter((t) => /gave way|closed the database|full|Unknown|Internal/i.test(t)).slice(-6) : [];
+        return { writeFailKind: rep && rep.writeFailKind, storesDegraded: rep && rep.storesDegraded, index, diag, console: (g.__e2eConsole || []).filter((t) => /IDB|Unknown|Internal|closing|Quota/i.test(t)).slice(-6) };
+      }).catch((e) => ({ error: String(e && e.message) }));
+      note(`[${LABEL}] G0 right after the writes: ${JSON.stringify(await probe())}`);
+      await sleep(GIVE_WAY * 1000);
+      note(`[${LABEL}] G1 after ${GIVE_WAY} s: ${JSON.stringify(await probe())}`);
+    }
 
     // E1 Back up now from Settings
     await page.evaluate(() => { window.__votOpenYourData = true; window.dispatchEvent(new Event('vot-open-your-data')); });

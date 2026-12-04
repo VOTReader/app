@@ -763,6 +763,20 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
     expect(entries.has('/__vot/search-index')).toBe(true);
   });
 
+  /* lw-engine-20 (review LOW 3): on the Chrome PWA a full disk fails as UnknownError and the kind reads 'other', then
+     'closed'; StorageHealth.roomMayHelp() says room may still help, and the index gives way. A wrong guess costs one
+     offline rebuild of the index. */
+  it('lw-engine-20: kind closed but room may help (an UnknownError in Chrome): the index gives way', async () => {
+    const entries = fakeCaches();
+    vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { throw Object.assign(new Error('Internal error.'), { name: 'UnknownError' }); });
+    window.StorageHealth = { onWriteFailure: vi.fn(), onWriteSuccess: vi.fn(), getReport: () => ({ writeFailKind: 'closed' }), roomMayHelp: () => true };
+    const notes = createTestStore('vot-test-e20-unknown', { idb: true });
+    notes._resetForTests({ forceLoaded: true });
+    notes.add({ id: 'n1', label: 'x' });
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(entries.has('/__vot/search-index')).toBe(false);
+  });
+
   it('lw-engine-16: the reader coming back to the app saves again what failed', async () => {
     let full = true;
     vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });

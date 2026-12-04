@@ -1396,6 +1396,29 @@ describe('lw-data-9: a refused write is worded by its cause', () => {
       expect(await fail(named('UnknownError'))).toEqual({ kind: 'other', text: WRITE_FAIL_OTHER_TOAST_TEXT });
     });
   });
+  /* lw-engine-20 (review LOW 3): in Chrome a real full disk fails a write as UnknownError (then the browser closes the
+     database), never naming the disk, and a browser cannot read its free space. The reader is still told 'other' /
+     'closed' (no guess in the words), but room may help: the search index (rebuilt offline) may give way for it. */
+  it('lw-engine-20: in a browser an UnknownError write says room may help; a closed or other cause alone does not', async () => {
+    await fail(named('UnknownError'));
+    expect(StorageHealth.roomMayHelp()).toBe(true);
+    StorageHealth.setDatabaseClosed();
+    expect(StorageHealth.getReport().writeFailKind).toBe('closed');
+    expect(StorageHealth.roomMayHelp(), 'the close after it does not undo it').toBe(true);
+    await fail(named('InvalidStateError'));
+    expect(StorageHealth.roomMayHelp()).toBe(false);
+    await fail(named('AbortError'));
+    expect(StorageHealth.roomMayHelp()).toBe(false);
+    await fail(named('QuotaExceededError'));
+    expect(StorageHealth.roomMayHelp()).toBe(true);
+  });
+  it('lw-engine-20: in the phone app an UnknownError with room left is not taken for a full disk', async () => {
+    globalThis.AndroidBridge = {}; /** @type {any} */ (globalThis).OfflineAudio = { refresh: () => {}, freeBytes: () => 900e6 };
+    try {
+      await fail(named('UnknownError'));
+      expect(StorageHealth.roomMayHelp()).toBe(false);
+    } finally { delete globalThis.AndroidBridge; delete /** @type {any} */ (globalThis).OfflineAudio; }
+  });
   it('a landed save clears the kind with the failure', async () => {
     await fail(named('QuotaExceededError'));
     await StorageHealth.onWriteSuccess('vot-notes');

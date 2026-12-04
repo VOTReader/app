@@ -95,7 +95,9 @@ let _gaveWayForRoom = false;
 function _giveWayForRoom() {
   if (_gaveWayForRoom) return;
   const r = typeof StorageHealth !== 'undefined' && typeof StorageHealth.getReport === 'function' ? StorageHealth.getReport() : null;
-  if (!r || r.writeFailKind !== 'full') return;
+  // lw-engine-20: or room may help though the kind does not say full (Chrome's UnknownError, then its close).
+  const mayHelp = typeof StorageHealth !== 'undefined' && typeof StorageHealth.roomMayHelp === 'function' && StorageHealth.roomMayHelp();
+  if (!r || (r.writeFailKind !== 'full' && !mayHelp)) return;
   _gaveWayForRoom = true;
   dropForRoom().then(function (had) {
     if (!had) return;
