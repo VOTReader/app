@@ -487,7 +487,8 @@ export function createBackupFlow(ctx) {
     // lw-engine-17d: the library never opened, so the file holds this session's additions only: say so, and how they
     // go back. It is not a backup of the library, so the backup reminders are not reset by it.
     if (built.sessionOnly && built.sessionOnly.length) {
-      _showToast('Backup saved. It holds only what you added since the app opened: your saved library could not open, so the rest is not in it. Once it opens, restore this file and choose Merge.', 0);
+      // lw-engine-20: never called a saved backup (lw-engine-19): the library on this phone is not in it.
+      _showToast('Only what you added since the app opened went into this file: your saved library could not open, so it is not in it. This is not a full backup. Once the library opens, restore this file and choose Merge.', 0);
       return 'session';
     }
     // lw-engine-19 (review LOW 4): a file without the journal's photos and voice notes (they could not be read) is not

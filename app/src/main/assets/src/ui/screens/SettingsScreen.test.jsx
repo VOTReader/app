@@ -957,8 +957,10 @@ describe('v3 export manifest limit', () => {
     const built = { ...okManifest([]), sessionOnly: ['vot-annotations', 'vot-notes'], unreadable: ['journal media'] };
     const toast = await exportWith(built);
     await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-      text: expect.stringMatching(/^Backup saved\. It holds only what you added since the app opened: your saved library could not open, so the rest is not in it\. Once it opens, restore this file and choose Merge\./),
+      text: expect.stringMatching(/^Only what you added since the app opened went into this file: your saved library could not open, so it is not in it\. This is not a full backup\. Once the library opens, restore this file and choose Merge\./),
     })));
+    // lw-engine-20: a session-only file is never called a saved backup, on any route.
+    expect(toast.mock.calls.map((c) => String((c[0] && c[0].text) || c[0])).filter((t) => /Backup saved/.test(t))).toEqual([]);
   });
 
   /* lw-engine-19 (review LOW 4): a file the journal's photos and voice notes could not go into, or one of this session
@@ -967,7 +969,7 @@ describe('v3 export manifest limit', () => {
     const stamped = async (built) => {
       localStorage.removeItem('vot-last-export');
       const toast = await exportWith(built);
-      await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/^Backup saved/) })));
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/^Backup saved|^Only what you added/) })));
       cleanup();
       return localStorage.getItem('vot-last-export') != null;
     };
@@ -2040,5 +2042,19 @@ describe('Backup says where the file goes (intuit-fix #28)', () => {
     // the line comes after the button
     const btn = [...card.querySelectorAll('button')].find((b) => /Back up now/.test(b.textContent));
     expect(btn.compareDocumentPosition(where) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+/* lw-engine-20: a file of one session's additions (the library could not open) is never called a backup that is whole
+   or saved. Verify's title fell through to "This backup could not be fully checked" for it (its report is a warning,
+   not damage): it says what the file is. */
+describe('lw-engine-20: Verify names a session-only file for what it is', () => {
+  it('its title says it is not a full backup, and the line leads with why', async () => {
+    const { _verifyWords } = await import('./SettingsScreen.jsx');
+    const { summarizeBackupManifest, formatVerifyReport } = await import('../../utils/backup-verify.js');
+    const s = summarizeBackupManifest({ app: 'VOTReader', exportVersion: 3, exportDate: '2026-12-03T00:00:00.000Z', countsVersion: 2, counts: { _media: 0, 'vot-notes': 1 }, data: {}, stores: { 'vot-notes': { n1: { id: 'n1', text: 'x' } } }, media: [], sessionOnly: ['vot-notes'] });
+    const v = _verifyWords({ ...formatVerifyReport(s, 'ok', 'v3'), summary: s, integrity: 'ok', kind: 'v3' });
+    expect(v.title).toBe('This file is not a full backup');
+    expect(v.line).toMatch(/^This file holds only what was added in one session while the saved library could not open\./);
   });
 });

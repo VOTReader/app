@@ -546,8 +546,8 @@ function _backupDay(iso) {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-/** The check's verdict, its sub line and its plain line, from the report backup-flow hands over. */
-function _verifyWords(r) {
+/** The check's verdict, its sub line and its plain line, from the report backup-flow hands over (exported for tests). */
+export function _verifyWords(r) {
   const s = r.summary || null;
   const damaged = ['mismatch', 'malformed', 'trailing', 'truncated'].indexOf(r.integrity) >= 0;
   const skips = !!(s && Array.isArray(s.skippedStores) && s.skippedStores.length);
@@ -556,6 +556,8 @@ function _verifyWords(r) {
   const missing = s ? describeMissingMedia(s) : { text: '', warn: false };
   const title = !s ? 'This file could not be checked' : r.level === 'ok' ? 'This backup is intact'
     : damaged ? 'This backup may be damaged'
+      // lw-engine-20: one session's additions only (the library could not open): never 'intact' or 'not fully checked'.
+      : s.sessionOnly ? 'This file is not a full backup'
       : skips && settled ? 'Part of this backup can\'t be restored'
         : missing.warn && settled ? 'Some photos or voice notes are not in this backup'
           : 'This backup could not be fully checked';
