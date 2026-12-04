@@ -349,3 +349,57 @@ describe('lw-data-20: a full Saved recordings shelf in the file never pushes off
     expect(saved[0].savedAt).toBe(50);
   });
 });
+
+describe('lw-data-21: each capped join keeps Merge\'s rule (the phone\'s side never shrinks; logs cut newest first by rule 7)', () => {
+  const AL = 'vot-audio-library', AP = 'vot-audio-positions';
+  const rec = (/** @type {string} */ id, /** @type {number} */ at) => ({ url: 'https://x/' + id + '.mp3', title: id, savedAt: at, playedAt: at });
+  const ids = (/** @type {string} */ p, /** @type {number} */ k) => Array.from({ length: k }, (_, i) => p + String(i).padStart(4, '0'));
+  const run = (/** @type {any} */ P, /** @type {any} */ F) => mergeBackup(P, F);
+
+  it('saved recordings: the phone\'s 100 stay, the file\'s newer ones are counted as not fitting', () => {
+    const r = run({ [AL]: { saved: ids('p', 100).map((x, i) => rec(x, i)) } }, { [AL]: { saved: ids('f', 7).map((x, i) => rec(x, 500 + i)) } });
+    expect(r.stores[AL].saved.filter((/** @type {any} */ x) => x.title[0] === 'p').length).toBe(100);
+    expect(r.counts.full).toEqual({ recordings: 7, songs: 0, playlists: 0, places: 0 });
+  });
+  it('saved songs: the phone\'s all stay at the cap; the file\'s extras are counted', () => {
+    const phone = ids('p', 4990), file = ids('f', 20);
+    const r = run({ [AL]: { songSaved: phone } }, { [AL]: { songSaved: file.concat(phone.slice(0, 5)) } });
+    expect(r.stores[AL].songSaved.slice(0, 4990)).toEqual(phone);
+    expect(r.stores[AL].songSaved.length).toBe(5000);
+    expect(r.counts.full.songs).toBe(10);
+  });
+  it('playlists: the phone\'s all stay at the cap; the file\'s extras are counted', () => {
+    const set = (/** @type {string} */ k) => ({ k, all: false, grow: false, at: 1 });
+    const r = run({ [AL]: { songSets: ids('p', 195).map(set) } }, { [AL]: { songSets: ids('f', 10).map(set) } });
+    expect(r.stores[AL].songSets.filter((/** @type {any} */ s) => s.k[0] === 'p').length).toBe(195);
+    expect(r.stores[AL].songSets.length).toBe(200);
+    expect(r.counts.full.playlists).toBe(5);
+  });
+  it('places in recordings: the phone\'s all stay even when the file\'s are fresher; a place on both keeps the later touch', () => {
+    /** @type {Record<string, any>} */ const mine = {}; /** @type {Record<string, any>} */ const theirs = {};
+    ids('p', 150).forEach((u, i) => { mine[u] = { t: 1, at: i }; });
+    ids('f', 100).forEach((u, i) => { theirs[u] = { t: 2, at: 1000 + i }; });
+    theirs.p0000 = { t: 9, at: 5000 };
+    const r = run({ [AP]: { positions: mine } }, { [AP]: { positions: theirs } });
+    const got = r.stores[AP].positions;
+    for (const u of Object.keys(mine)) expect(u in got).toBe(true);
+    expect(Object.keys(got).length).toBe(200);
+    expect(got.p0000.t).toBe(9);
+    expect('f0099' in got).toBe(true);   // the freshest of the file's take the room
+    expect('f0000' in got).toBe(false);
+    expect(r.counts.full.places).toBe(50);
+  });
+  it('recent recordings and history (rule 7): logs joined by time, newest first, cut at the cap', () => {
+    const r = run({ [AL]: { recent: ids('p', 30).map((x, i) => rec(x, i)) }, 'vot-history': ids('p', 2000).map((k, i) => ({ type: 'l', key: k, ts: i })) },
+      { [AL]: { recent: ids('f', 5).map((x, i) => rec(x, 900 + i)) }, 'vot-history': ids('f', 5).map((k, i) => ({ type: 'l', key: k, ts: 9000 + i })) });
+    expect(r.stores[AL].recent.length).toBe(30);
+    expect(r.stores[AL].recent[0].title).toBe('f0004');
+    expect(r.stores['vot-history'].length).toBe(2000);
+    expect(r.stores['vot-history'][0].key).toBe('f0004');
+    expect(r.counts.full).toEqual({ recordings: 0, songs: 0, playlists: 0, places: 0 });   // logs are not shelves
+  });
+  it('nothing full, nothing counted', () => {
+    const r = run({ [AL]: { saved: [rec('a', 1)], songSaved: ['s1'] } }, { [AL]: { saved: [rec('b', 2)], songSaved: ['s2'] } });
+    expect(r.counts.full).toEqual({ recordings: 0, songs: 0, playlists: 0, places: 0 });
+  });
+});

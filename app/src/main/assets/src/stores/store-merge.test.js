@@ -489,3 +489,59 @@ describe('h1104-16 — the listening library and the places in recordings', () =
     expect(out.positions[U(1199)]).toBeUndefined();
   });
 });
+
+describe('lw-data-21: each capped tab-merge join keeps its rule (under the cap nothing either tab holds is lost; over it the oldest go)', () => {
+  const tr = (/** @type {string} */ id, /** @type {number} */ at) => ({ url: 'https://x/' + id + '.mp3', title: id, savedAt: at, playedAt: at });
+  const ids = (/** @type {string} */ p, /** @type {number} */ k) => Array.from({ length: k }, (_, i) => p + String(i).padStart(4, '0'));
+  /** @param {number} base @param {number} each @param {number} cap @param {string} f @param {(id: string, i: number) => any} mk */
+  const lib = (base, each, cap, f, mk) => {
+    const B = ids('b', base).map(mk);
+    const O = ids('o', each).map((x, i) => mk(x, 1000 + i * 2)).concat(B);
+    const T = ids('t', each).map((x, i) => mk(x, 1001 + i * 2)).concat(B);
+    return mergeAudioLibraryStore({ [f]: B }, { [f]: O }, { [f]: T })[f];
+  };
+  for (const [f, cap] of /** @type {[string, number][]} */ ([['saved', 100], ['recent', 30]])) {
+    it(f + ': both tabs\' recordings kept under the cap; over it the oldest go', () => {
+      const under = lib(cap - 10, 5, cap, f, (x, i) => tr(x, i));
+      expect(under.length).toBe(cap);
+      const over = lib(cap - 4, 5, cap, f, (x, i) => tr(x, i));
+      expect(over.length).toBe(cap);
+      for (const x of ids('o', 5).concat(ids('t', 5))) expect(over.some((/** @type {any} */ r) => r.title === x)).toBe(true);
+      expect(over.some((/** @type {any} */ r) => r.title === 'b0000')).toBe(false);   // the oldest went
+    });
+  }
+  for (const [f, cap] of /** @type {[string, number][]} */ ([['songSaved', 5000], ['songRecent', 30], ['songKept', 5000]])) {
+    it(f + ': both tabs\' songs kept under the cap', () => {
+      const under = lib(cap - 10, 5, cap, f, (x) => x);
+      expect(new Set(under).size).toBe(cap);
+    });
+  }
+  it('songSets: both tabs\' playlists kept under the cap', () => {
+    expect(lib(190, 5, 200, 'songSets', (x, i) => ({ k: x, all: false, grow: false, at: i })).length).toBe(200);
+  });
+  it('history: both tabs\' visits kept under the cap; over it the oldest go', () => {
+    const v = (/** @type {string} */ k, /** @type {number} */ ts) => ({ type: 'l', key: k, ts });
+    const mk = (/** @type {number} */ base) => {
+      const B = ids('b', base).map((k, i) => v(k, base - i));   // newest first, as the store keeps it
+      return mergeHistoryStore(B, ids('o', 5).map((k, i) => v(k, 9000 - i * 2)).concat(B), ids('t', 5).map((k, i) => v(k, 8999 - i * 2)).concat(B));
+    };
+    expect(mk(1990).length).toBe(2000);
+    const over = mk(1996);
+    expect(over.length).toBe(2000);
+    expect(over.some((/** @type {any} */ e) => e.key === 'b1995')).toBe(false);
+    for (const k of ids('o', 5).concat(ids('t', 5))) expect(over.some((/** @type {any} */ e) => e.key === k)).toBe(true);
+  });
+  it('places in recordings: both tabs\' places kept under the cap; over it the stalest go', () => {
+    const mk = (/** @type {number} */ base) => {
+      /** @type {Record<string, any>} */ const B = {}; ids('b', base).forEach((u, i) => { B[u] = { t: 1, at: i }; });
+      /** @type {Record<string, any>} */ const O = { ...B }; ids('o', 5).forEach((u, i) => { O[u] = { t: 1, at: 1000 + i }; });
+      /** @type {Record<string, any>} */ const T = { ...B }; ids('t', 5).forEach((u, i) => { T[u] = { t: 1, at: 2000 + i }; });
+      return mergeAudioPositionsStore({ positions: B }, { positions: O }, { positions: T }).positions;
+    };
+    expect(Object.keys(mk(190)).length).toBe(200);
+    const over = mk(196);
+    expect(Object.keys(over).length).toBe(200);
+    expect('b0000' in over).toBe(false);
+    for (const u of ids('o', 5).concat(ids('t', 5))) expect(u in over).toBe(true);
+  });
+});
