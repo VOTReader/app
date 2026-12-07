@@ -3,12 +3,22 @@
    just linked for an orphan and deleted it. The sweep now also keeps what the stored journal names, read with the
    journal's save lock held. Real stores on fake-indexeddb. */
 import 'fake-indexeddb/auto';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { JournalStore } from './journal-store.js';
 import { JournalMediaStore } from './journal-media-store.js';
 import { IDBAdapter } from './idb-adapter.js';
 
 describe('orphan sweep vs a sibling tab', () => {
+  // Each case starts from the same disk: no media, a stored journal with no entries. The four share one fake
+  // IndexedDB, so without this a case's leftovers (m7, p-old's sweep, e3) decide another's count, and the
+  // marker case read an empty disk when it ran first (shuffled run, seed 20261206).
+  beforeEach(async () => {
+    await JournalMediaStore.abortImportReplace();
+    const ids = await JournalMediaStore.allIds();
+    await Promise.all(ids.map((id) => JournalMediaStore.delete(id)));
+    await IDBAdapter.put('vot-journal', 'v', { list: [] });
+  });
+
   it('keeps media another tab linked after this tab loaded the journal', async () => {
     // This tab boots: one entry, no media.
     await IDBAdapter.put('vot-journal', 'v', { list: [{ id: 'e1', created: 1, updated: 1, title: 'old', blocks: [{ id: 'b1', type: 'text', text: 'x' }] }] });
