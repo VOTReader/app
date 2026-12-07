@@ -44,7 +44,8 @@ import java.util.concurrent.TimeUnit
  *   the queue holds as 'space' only when nothing left fits ([reasonNow], with the shortfall in the state's `need`).
  * - A failed download is tried again after [retryDelays], then moves to the "will try again" list (`later`): never
  *   dropped. That list is tried again by itself with growing gaps ([laterDelays], capped at 30 min), whenever the
- *   network changes, and at every start. A GitHub 404 or 5xx is recorded as the server's answer ('server' and its
+ *   network changes, and at every start, until [STOP_AFTER_REFUSED] tries from it on a 4xx refusal or [STOP_AFTER_OTHER]
+ *   otherwise; then it stays on the list (`stopped`) untried until Retry or asked again. A GitHub 404 or 5xx is recorded as the server's answer ('server' and its
  *   status), not as no network.
  * - Waiting, never silent: when nothing can start the state says why ([reasonNow]: paused, wifi, offline, space,
  *   retrying, later), and a timer ([timer]) or a change (a network, a removal, Resume) looks again.
@@ -143,7 +144,7 @@ class OfflineAudioStore(
 
     /** One waiting download's retry state (guarded by lock): its tries, not before [at], and why the last failed. */
     private class Wait(var tries: Int = 0, var at: Long = 0L, var reason: String = "network", var status: Int = 0,
-        var later: Boolean = false, var noRoom: Boolean = false)
+        var later: Boolean = false, var noRoom: Boolean = false, var stopped: Boolean = false)
 
     /** The batch the notification counts: recordings asked since the queue was last empty (kept songs left out). */
     class Summary(
@@ -478,7 +479,7 @@ class OfflineAudioStore(
         synchronized(lock) {
             for ((url, w) in waits) {
                 w.at = 0L; w.noRoom = false
-                if (w.later) { w.later = false; w.tries = 0; if (!isSong(url) && batchFailed > 0) batchFailed-- }
+                if (w.later) { w.later = false; w.stopped = false; w.tries = 0; if (!isSong(url) && batchFailed > 0) batchFailed-- }
             }
             persistQueue()
         }
@@ -578,7 +579,7 @@ class OfflineAudioStore(
                     if (item.pri < next.pri) next = next.copy(pri = item.pri)
                     if (next != had) pending[item.url] = next
                     waits[item.url]?.let { w ->
-                        if (w.later) { w.later = false; w.tries = 0; if (!isSong(item.url) && batchFailed > 0) batchFailed-- }
+                        if (w.later) { w.later = false; w.stopped = false; w.tries = 0; if (!isSong(item.url) && batchFailed > 0) batchFailed-- }
                         w.at = 0L; w.noRoom = false
                     }
                     moved = true
@@ -727,7 +728,9 @@ class OfflineAudioStore(
             val w = waits[u] ?: continue
             if (!w.later) continue
             val it = pending[u] ?: continue
-            later.put(brief(it).put("reason", w.reason).put("status", w.status).put("tries", w.tries).put("at", w.at))
+            val row = brief(it).put("reason", w.reason).put("status", w.status).put("tries", w.tries).put("at", w.at)
+            if (w.stopped) row.put("stopped", true)
+            later.put(row)
         }
         val first = actives.values.firstOrNull()
         val reason = reasonNowLocked()
@@ -880,6 +883,7 @@ class OfflineAudioStore(
             for (url in orderedLocked()) {
                 val item = pending[url] ?: continue
                 val w = waits[url]
+                if (w != null && w.stopped) continue   // LOW 7: no longer tried by itself; Retry or asking again starts it
                 if (w != null && w.at > now) {
                     soonest = minOf(soonest, w.at)
                     if (w.noRoom) space = true else if (!w.later) retry = true
@@ -977,6 +981,7 @@ class OfflineAudioStore(
     private fun failed(url: String, reason: String, status: Int, quick: Boolean) {
         val wait: Long
         val kind: Int   // 1: a quick retry; 2: onto the "will try again" list; 3: on it already, a longer gap
+        val stopped: Boolean
         synchronized(lock) {
             if (!pending.containsKey(url)) return
             val w = waits.getOrPut(url) { Wait() }
@@ -991,23 +996,33 @@ class OfflineAudioStore(
             } else {
                 kind = if (w.later) 3 else 2
                 w.later = true
-                wait = laterDelays[minOf(w.tries - retryDelays.size - 1, laterDelays.size - 1)]
+                val fromList = w.tries - retryDelays.size
+                wait = laterDelays[minOf(fromList - 1, laterDelays.size - 1)]
                 if (kind == 2 && !isSong(url)) batchFailed++
+                // LOW 7: the web's limits (offline-audio-web.js STOP_AFTER): a refusal that will not change stops after 3
+                // tries from the list, anything else after 20. It stays on the list, untried until Retry or asked again.
+                if (fromList >= (if (refusedAnswer(reason, status)) STOP_AFTER_REFUSED else STOP_AFTER_OTHER)) w.stopped = true
             }
-            w.at = clock() + wait
+            stopped = w.stopped
+            w.at = if (stopped) 0L else clock() + wait
             persistQueue()
         }
-        when (kind) {
-            1 -> send(event("waiting", url).put("reason", "retrying").toString())
-            2 -> {
+        when {
+            kind == 1 -> send(event("waiting", url).put("reason", "retrying").toString())
+            kind == 2 || stopped -> {
                 val e = event("failed", url).put("reason", reason)
                 if (status > 0) e.put("status", status)
+                if (stopped) e.put("stopped", true)
                 send(e.toString())
             }
             else -> send(JSONObject().put("type", "checked").toString())
         }
-        arm(wait)
+        if (!stopped) arm(wait)
     }
+
+    /** The server's answer will not change by waiting: a 4xx other than 408 (timeout) and 429 (too many). */
+    private fun refusedAnswer(reason: String, status: Int): Boolean =
+        reason == "server" && status in 400..499 && status != 408 && status != 429
 
     /**
      * One try at [item]. Finished: done or cancelled (its event sent), or moved to the "will try again" list. Held,
@@ -1306,7 +1321,7 @@ class OfflineAudioStore(
                 if (o.optBoolean("later", false)) {
                     later[url] = Wait(tries = o.optInt("tries").coerceAtLeast(retryDelays.size + 1), at = 0L,
                         reason = o.optString("reason").takeIf { it.isNotEmpty() }?.take(16) ?: "network",
-                        status = o.optInt("status").coerceIn(0, 999), later = true)
+                        status = o.optInt("status").coerceIn(0, 999), later = true, stopped = o.optBoolean("stopped", false))
                 }
             }
         }
@@ -1368,6 +1383,7 @@ class OfflineAudioStore(
             waits[item.url]?.takeIf { it.later }?.let { w ->
                 o.put("later", true).put("tries", w.tries).put("reason", w.reason)
                 if (w.status > 0) o.put("status", w.status)
+                if (w.stopped) o.put("stopped", true)
             }
             list.put(o)
         }
@@ -1507,6 +1523,9 @@ class OfflineAudioStore(
             }
 
         const val DIR_NAME = "offline-audio"
+        /** LOW 7: tries from the "will try again" list before it stops trying by itself (the web's STOP_AFTER). */
+        const val STOP_AFTER_REFUSED = 3
+        const val STOP_AFTER_OTHER = 20
         /** How many recordings download at once (the browser store's DOWNLOADS_AT_ONCE is the same). */
         const val PARALLEL = 3
         /** Priorities, first served first: one the listener tapped by itself, a set, automatic ones and kept songs. */

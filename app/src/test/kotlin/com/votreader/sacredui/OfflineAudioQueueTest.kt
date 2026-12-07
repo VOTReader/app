@@ -344,6 +344,61 @@ class OfflineAudioQueueTest {
         assertEquals(404, saved.getInt("status"))
     }
 
+    // LOW 7 (review-audio, lw-engine-21): the "will try again" list never stopped: a link gone for good was fetched at
+    // every open, every network change and every 30 min for ever. The web stops after 3 tries from the list on a refusal
+    // (a 4xx other than 408/429) and 20 otherwise; it stays on the list (Retry, or asking again, starts it over).
+    private fun triesSettle(tries: java.util.concurrent.atomic.AtomicInteger, want: Int) {
+        waitFor("$want tries") { tries.get() >= want }
+        Thread.sleep(300)
+    }
+
+    @Test
+    fun `a 404 is tried 3 times from the list, then stays on it untried`() {
+        val tries = java.util.concurrent.atomic.AtomicInteger()
+        val s = store(executor = pool(), opener = { tries.incrementAndGet(); throw OfflineAudioStore.ServerAnswer(404) }, later = listOf(5L))
+        s.enqueueJson(items(1).toString())
+        triesSettle(tries, 3)
+        assertEquals(3, tries.get(), "a refusal that will not change is not asked again by itself")
+        val later = JSONObject(s.stateJson()).getJSONArray("later").getJSONObject(0)
+        assertEquals(true, later.optBoolean("stopped"), "it stays on the list, marked stopped")
+        assertTrue(synchronized(events) { events.any { it.getString("type") == "failed" && it.optBoolean("stopped") } }, "the page is told")
+        s.opened(); s.gateChanged()
+        Thread.sleep(300)
+        assertEquals(3, tries.get(), "an open or a network change does not start it again")
+        s.retryNow()
+        waitFor("Retry starts it over") { tries.get() > 3 }
+    }
+
+    @Test
+    fun `a failure that may pass (no network, a 5xx, a 429) is tried 20 times from the list, then stops`() {
+        for (answer in listOf(0, 503, 429)) {
+            val tries = java.util.concurrent.atomic.AtomicInteger()
+            val s = store(executor = pool(), opener = { tries.incrementAndGet(); if (answer > 0) throw OfflineAudioStore.ServerAnswer(answer) else null },
+                later = listOf(2L))
+            s.enqueueJson(items(1).toString())
+            triesSettle(tries, 20)
+            assertEquals(20, tries.get(), "answer $answer")
+            s.cancelAll()
+            synchronized(events) { events.clear() }
+        }
+    }
+
+    @Test
+    fun `a stopped one stays stopped across a restart, and asking for it again starts it over`() {
+        val tries = java.util.concurrent.atomic.AtomicInteger()
+        val s = store(executor = pool(), opener = { tries.incrementAndGet(); throw OfflineAudioStore.ServerAnswer(410) }, later = listOf(5L))
+        s.enqueueJson(items(1).toString())
+        triesSettle(tries, 3)
+        assertEquals(true, JSONObject(File(dir(), "queue.json").readText()).getJSONArray("items").getJSONObject(0).optBoolean("stopped"))
+        val after = java.util.concurrent.atomic.AtomicInteger()
+        val s2 = store(executor = pool(), opener = { after.incrementAndGet(); whole() })
+        Thread.sleep(300)
+        assertEquals(0, after.get(), "a start does not try a stopped one")
+        assertEquals(true, JSONObject(s2.stateJson()).getJSONArray("later").getJSONObject(0).optBoolean("stopped"))
+        s2.enqueueJson(items(1).toString())
+        waitFor("asked again, it lands") { s2.isSaved(url(1)) }
+    }
+
     // dl-rework D (defect 9): one at a time, first in first out; a tap waited behind a whole edition.
     @Test
     fun `three download at once, and one tapped by itself goes ahead of a set`() {
