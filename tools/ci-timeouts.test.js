@@ -113,9 +113,30 @@ describe('the required check covers every CI job (ln1)', () => {
     expect(other).not.toBe('build + syntax-check');
   });
   // search-bench (2026-10-05) joined them: the benchmark's floor gates main like the rest.
-  it('needs gates, vitest, browser, browser-walks, browser-place and search-bench, and runs when one of them fails', () => {
-    expect(build).toMatch(/\n {4}needs: \[gates, vitest, browser, browser-walks, browser-place, search-bench\]\n/);
+  // kotlin-tests (audit 2026-12-07 E1) joined them: a red Kotlin suite holds main like the rest.
+  it('needs gates, vitest, browser, browser-walks, browser-place, search-bench and kotlin-tests, and runs when one of them fails', () => {
+    expect(build).toMatch(/\n {4}needs: \[gates, vitest, browser, browser-walks, browser-place, search-bench, kotlin-tests\]\n/);
     expect(build).toMatch(/\n {4}if: >-\n {6}always\(\) &&/);
     expect(build).toMatch(/\[ "\$r" = success \] \|\| exit 1/);
+  });
+});
+
+/* audit 2026-12-07 (E1): `build + syntax-check` is the required check on main and stands for the whole run, but its
+   needs left out kotlin-tests, so a red Kotlin suite never held a merge or the deploy that waits for this check. Every
+   job but build itself and a job named "(warning only)" is in its needs, and its words count them right. */
+describe('ci.yml: build waits for every blocking job', () => {
+  const js = jobs(wf('ci.yml'));
+  const needs = (/\n {4}needs: \[([^\]]*)\]/.exec(js.build) || [])[1];
+  const listed = String(needs || '').split(',').map((s) => s.trim()).filter(Boolean);
+  it('needs lists every job that is not a warning', () => {
+    const blocking = Object.keys(js).filter((id) => id !== 'build' && !/\n {4}name: [^\n]*\(warning only\)/.test(js[id]));
+    expect(blocking).toContain('kotlin-tests');
+    expect([...listed].sort()).toEqual([...blocking].sort());
+  });
+  it('the step that reads the results names and counts the same jobs', () => {
+    const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    expect(js.build).toContain(`All ${words[listed.length]} CI jobs passed`);
+    expect(js.build).toContain(`echo "${listed.join('/')}: $RESULTS"`);
+    expect(js.build).toContain(`fails unless\n    # all ${words[listed.length]} jobs succeeded`);
   });
 });

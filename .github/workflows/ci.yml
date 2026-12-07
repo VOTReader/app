@@ -883,7 +883,7 @@ jobs:
     name: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) && 'build + syntax-check' || 'build + syntax-check (skipped PR copy)' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [gates, vitest, browser, browser-walks, browser-place, search-bench]
+    needs: [gates, vitest, browser, browser-walks, browser-place, search-bench, kotlin-tests]
     # Every PR opened here ran this whole chain TWICE. Measured, not inferred:
     # `gh pr checks 13` listed each check under two distinct run ids
     # (33872042913 and 33872045621). The `push` and `pull_request` events both
@@ -915,17 +915,18 @@ jobs:
     #
     # always(): a job whose needs failed is SKIPPED by default, and a skipped
     # required check counts as passing. This one runs anyway and fails unless
-    # all six jobs succeeded.
+    # all seven jobs succeeded (kotlin-tests joined them on 2026-12-07: before,
+    # a red Kotlin suite held neither a merge nor the deploy).
     if: >-
       always() &&
       (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name != github.repository)
     steps:
-      - name: All six CI jobs passed
+      - name: All seven CI jobs passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "gates/vitest/browser/browser-walks/browser-place/search-bench: $RESULTS"
+          echo "gates/vitest/browser/browser-walks/browser-place/search-bench/kotlin-tests: $RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done
 
 

@@ -149,7 +149,7 @@ export async function findTarget({ repo, api, dispatchSha = '', liveSha = '', lo
   return decision === 'publish' ? sha : null;
 }
 
-/** The roll-up job's one step ('All six CI jobs passed') only repeats that another job failed. */
+/** The roll-up job's one step ('All seven CI jobs passed') only repeats that another job failed. */
 const ROLL_UP = /^All \S+ CI jobs passed$/;
 
 /**
