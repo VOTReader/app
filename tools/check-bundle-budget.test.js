@@ -98,11 +98,32 @@ describe('budgetsIn reads a copy of the file at another commit', () => {
   it('reads this file as the module declares it', () => {
     expect(budgetsIn(readFileSync(GATE, 'utf8'))).toEqual(JSON.parse(JSON.stringify(BUDGETS)));
   });
+  // The base is often main's copy, still in the format of 5deddd414: rows between comment lines, no parts. Inline here,
+  // because CI checks out one commit deep and has no 5deddd414 to `git show`.
+  const OLD_FORMAT = [
+    '#!/usr/bin/env node',
+    'import { statSync } from \'node:fs\';',
+    'const BUDGETS = [',
+    '  // ── cold-boot blocking path (parsed before first paint, every launch) ──',
+    '  // c43 (2026-09-03): matthew-nkjv.js LEFT this bundle for bundle-a-matthew',
+    '  // (-53,976 B raw). Re-baselined DOWN so the collapse detector keeps its teeth.',
+    '  { file: \'bundle-a.js\', measured: 155404, max: 178800 },   // react + react-dom + bible-audio-manifest',
+    '  // 411,563.2 -> the hundred above.',
+    '  { file: \'bundle-b.js\', measured: 357881, max: 411600 },   // stores/hooks/journal machinery/bridge',
+    '  { file: \'bundle-d.js\', measured: 1936406, max: 2226900 },',
+    '  { file: \'src/data/bible-sync-brm-kjv.js\', measured: 180717, max: 207900, optional: true },',
+    '];',
+    '',
+    'function main() {}',
+    '',
+  ].join('\n');
   it('reads the old format (5deddd414) and nothing from text without the array', () => {
-    const old = execFileSync('git', ['show', '5deddd414:tools/check-bundle-budget.js'], { cwd: resolve(HERE, '..'), encoding: 'utf8' });
-    const rows = budgetsIn(old);
+    const rows = budgetsIn(OLD_FORMAT);
+    expect(rows && rows.map((r) => r.file)).toEqual(['bundle-a.js', 'bundle-b.js', 'bundle-d.js', 'src/data/bible-sync-brm-kjv.js']);
     expect(rows && rows.find((r) => r.file === 'bundle-d.js')).toMatchObject({ max: 2226900 });
+    expect(rows && rows[3]).toMatchObject({ max: 207900, optional: true });
     expect(budgetsIn('const x = 1;')).toBe(null);
+    expect(budgetsIn(OLD_FORMAT.replace('\n];', '\n'))).toBe(null);   // an array that never closes reads as nothing
   });
 });
 
