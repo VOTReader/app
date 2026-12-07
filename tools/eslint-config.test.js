@@ -37,10 +37,10 @@ const unusedVarsWarn = ['warn', {
 }];
 
 describe('eslint.config.js', () => {
-  it('exports an array of six config objects', () => {
+  it('exports an array of seven config objects', () => {
     expect(Array.isArray(config)).toBe(true);
-    // ignores, src, service-worker, tools, src tests, tools tests; the two test blocks came with the stubGlobal guard (2026-11-26)
-    expect(config).toHaveLength(6);
+    // ignores, src, service-worker, tools, ui, src tests, tools tests
+    expect(config).toHaveLength(7);
   });
 
   it('ignores dist, minified, generated data, vendor and node_modules', () => {
@@ -109,5 +109,15 @@ describe('eslint.config.js', () => {
     expect(tools.rules['no-undef']).toBe('error');
     expect(tools.rules['no-unused-vars']).toEqual(unusedVarsWarn);
     expect(tools.rules['no-empty']).toBe('warn');
+  });
+
+  it('ui block: refuses direct BookmarkStore.remove and LinkStore.remove', () => {
+    const ui = blockFor('app/src/main/assets/src/ui/**');
+    expect(ui.rules['no-restricted-syntax'][0]).toBe('error');
+    expect(ui.rules['no-restricted-syntax']).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        message: 'use removeBookmarkWithUndo / removeLinkWithUndo so the delete offers Undo (0610)',
+      }),
+    ]));
   });
 });

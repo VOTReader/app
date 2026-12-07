@@ -244,9 +244,15 @@ export default [
   },
 
   // UI files: bookmark and link deletes must go through removeBookmarkWithUndo / removeLinkWithUndo (0610).
+  // Two exceptions are legitimate undo-of-add callbacks (not deletes): ChapterBookmarkBtn.jsx undoes adding a
+  // bookmark inside showUndoToast, and LinkPicker.jsx undoes creating a link via its in-sheet Undo button.
   // The src block's hooks-2 selector is listed again because this block's no-restricted-syntax replaces that block's options.
   {
     files: ['app/src/main/assets/src/ui/**/*.{js,jsx}'],
+    ignores: [
+      'app/src/main/assets/src/ui/components/ChapterBookmarkBtn.jsx',
+      'app/src/main/assets/src/ui/sheets/LinkPicker.jsx',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
