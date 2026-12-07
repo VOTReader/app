@@ -576,6 +576,15 @@ fi
 # re-stages what it regenerated once every gate has passed. The trigger list
 # and the reasons for each entry are in Step 5's header.
 bundle_source_changed=$(echo "$staged" | grep -E '^app/src/main/assets/(src/.*\.js|src/.*\.jsx|search\.js|search-data\.js|flexsearch\.min\.js|react\.min\.js|react-dom\.min\.js|html2canvas\.min\.js|app\.css|index\.html|manifest\.json|offline\.html|service-worker\.js)$' || true)
+# A commit that changes the budget's rows but no bundle source runs no rebuild, so Step 5a3 below never sees it; the
+# rows answer to the same rules here, against the dist/ on disk (audit 2026-12-07 B: a ceiling raised on its own).
+if [ -z "$bundle_source_changed" ] && printf '%s\n' "$staged" | grep -qx 'tools/check-bundle-budget.js'; then
+  echo "[pre-commit] tools/check-bundle-budget.js is staged: checking the dist/ byte budget..."
+  if ! node tools/check-bundle-budget.js; then
+    echo "BUNDLE BUDGET gate FAILED — see the named row above."
+    exit 1
+  fi
+fi
 
 if [ -n "$bundle_source_changed" ]; then
   echo "[pre-commit] Bundle source files changed — rebuilding dist/bundle-*.js before the gates..."
@@ -810,18 +819,18 @@ if [ -n "$bundle_source_changed" ]; then
 
   # ─── Step 5a3: bundle byte budget (C2-D [D3]) ─────────────────────
   # Runs AFTER the rebuild above, against the bundles just regenerated +
-  # staged. Nothing watched dist/ bytes before this, and bundle-d/-e grew
-  # ~70%/~110% past their documented sizes unnoticed. Ceilings sit ~15% over
-  # the measured baseline — a collapse detector, not a diet.
+  # staged. Each ceiling sits at most 3% over its measured size, a ceiling
+  # never rises against origin/main without Corbin's decision line, and one
+  # left more than 8% above the real size must come down (audit 2026-12-07 B).
   echo "[pre-commit] Checking the dist/ byte budget..."
   node tools/check-bundle-budget.js
   status=$?
   if [ $status -ne 0 ]; then
     echo ""
     echo "---------------------------------------------------------------"
-    echo "BUNDLE BUDGET gate FAILED — see the named bundle above. Find what"
-    echo "got pulled in before assuming the ceiling is stale; re-baselining"
-    echo "means editing tools/check-bundle-budget.js in this same commit."
+    echo "BUNDLE BUDGET gate FAILED — see the named row above. Cut what the"
+    echo "change pulled in, or ask Corbin for a decision line on that row;"
+    echo "a ceiling more than 8% above the real size must come down."
     echo "---------------------------------------------------------------"
     exit 1
   fi

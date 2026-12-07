@@ -403,11 +403,19 @@ jobs:
         run: npm run check:css-tokens
 
       - name: Verify the dist/ byte budget (C2-D [D3])
-        # Per-bundle byte ceilings ~15% over the size measured 2026-08-10.
-        # Nothing watched dist/ bytes before this gate and bundle-d/-e grew
-        # ~70%/~110% past their documented sizes across many green commits.
+        # Each ceiling at most 3% over its measured size, at most 8% above the
+        # real one, and never raised against the base without a decision line
+        # from Corbin (audit 2026-12-07 B). The base is the commit this push or
+        # PR builds on (the branch's previous tip, a PR's base, or main for a
+        # new branch), fetched here because the checkout is one commit deep.
         # Runs after `npm run build` so it measures freshly-built output.
-        run: npm run check:bundle-budget
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          base="$BASE_SHA"
+          case "$base" in ''|0000000000000000000000000000000000000000) base=main ;; esac
+          git fetch --no-tags --depth=1 origin "$base"
+          BUDGET_BASE=FETCH_HEAD npm run check:bundle-budget
 
       - name: Verify the Scripture Web frame-time budget is measured and met (S22)
         # tools/perf/s22-frame-time.json is the phone's own measurement

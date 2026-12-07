@@ -1,115 +1,167 @@
-/* check-bundle-budget — dist/ bytes have ceilings; the gate stats every
-   declared bundle and reports overruns, missing bundles, and the tightest
-   headroom. Same mirror harness as check-type-scale.test.js: the gate
-   resolves its paths from import.meta.url and exports nothing, so each case
-   mirrors the real tools/check-bundle-budget.js into a throwaway repo tree
-   with a fake app/src/main/assets (dist/ + src/data/) and runs the gate as
-   a child process, exactly as pre-commit does. Fully offline, deterministic.
-   Sizes are exact byte counts (Buffer.alloc), so the over-by arithmetic and
-   the tightest-headroom line are pinned, not approximated. */
+/* check-bundle-budget — the shipped bytes held to what they are (audit 2026-12-07 B). The rules are pure functions
+   (check, decisionStands, budgetsIn) tested directly; the command itself runs in a throwaway git repo that mirrors
+   the gate, so the base it compares against is a real commit, exactly as pre-commit and CI run it. */
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { spawnSync } from './test-spawn.js'; // file stdio: no pipe another worker's child can hold
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync } from 'fs';
+import { spawnSync, execFileSync } from './test-spawn.js'; // file stdio: no pipe another worker's child can hold
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { BUDGETS, check, ceilingFor, decisionStands, budgetsIn, sizeOf } from './check-bundle-budget.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GATE = resolve(HERE, 'check-bundle-budget.js');
 
+/** @param {any[]} fails */
+const rules = (fails) => fails.map((f) => `${f.rule} ${f.file}`);
+const row = (over = {}) => ({ file: 'bundle-x.js', measured: 1000, max: 1030, ...over });
+const CORBIN = { by: 'Corbin', date: '2026-12-07', words: 'let it grow for the new player' };
+
+describe('rule 1: a ceiling sits at most 3% over its measured size', () => {
+  it('every row in the real file keeps it (or carries a decision)', () => {
+    for (const r of BUDGETS) expect(r.decision || r.max <= ceilingFor(r.measured), `${r.file} ${r.measured} -> ${r.max}`).toBeTruthy();
+  });
+  it('a ceiling further over fails and names the ceiling to write', () => {
+    const f = check([row({ max: 1031 })], { 'bundle-x.js': 1000 }, [row({ max: 1031 })]);
+    expect(rules(f)).toEqual(['headroom bundle-x.js']);
+    expect(f[0].fix).toContain('set its max to 1030');
+  });
+});
+
+describe('rule 2: a ceiling that rises against the base needs a new decision line from Corbin', () => {
+  const base = [row()];
+  it('a rise with no decision fails, naming both ceilings', () => {
+    const f = check([row({ measured: 1100, max: 1133 })], { 'bundle-x.js': 1100 }, base, 'origin/main');
+    expect(rules(f)).toEqual(['rise bundle-x.js']);
+    expect(f[0].text).toBe('bundle-x.js: ceiling 1030 at origin/main -> 1133 here, with no new decision line from Corbin');
+    expect(f[0].fix).toContain('ask Corbin for a decision line');
+  });
+  it("a rise with Corbin's dated words passes", () => {
+    expect(check([row({ measured: 1100, max: 1133, decision: CORBIN })], { 'bundle-x.js': 1100 }, base)).toEqual([]);
+  });
+  it("anyone else's decision, an undated or wordless one, or the base row's own old one does not stand", () => {
+    for (const d of [{ ...CORBIN, by: 'hub' }, { ...CORBIN, date: 'today' }, { ...CORBIN, words: ' ' }]) {
+      expect(decisionStands(/** @type {any} */ ({ ...row(), decision: d }), undefined), JSON.stringify(d)).toBe(false);
+    }
+    const old = [row({ decision: CORBIN })];
+    expect(rules(check([row({ measured: 1100, max: 1133, decision: CORBIN })], { 'bundle-x.js': 1100 }, old))).toEqual(['rise bundle-x.js']);
+  });
+  it('the same or a lower ceiling, and a new row, need nothing', () => {
+    expect(check([row()], { 'bundle-x.js': 1000 }, base)).toEqual([]);
+    expect(check([row({ measured: 990, max: 1019 })], { 'bundle-x.js': 990 }, base)).toEqual([]);
+    expect(check([row(), row({ file: 'bundle-y.js' })], { 'bundle-x.js': 1000, 'bundle-y.js': 1000 }, base)).toEqual([]);
+  });
+  it('a base that cannot be read fails closed', () => {
+    const f = check([row()], { 'bundle-x.js': 1000 }, null, 'origin/main');
+    expect(rules(f)).toEqual(['base tools/check-bundle-budget.js']);
+    expect(f[0].fix).toContain('git fetch origin main');
+  });
+});
+
+describe('rule 3: a file more than 8% under its ceiling fails with the ceiling to write', () => {
+  it('8% under passes; further under fails with "lower the ceiling to <n>"', () => {
+    expect(check([row()], { 'bundle-x.js': 948 }, [row()])).toEqual([]);   // 1030 x 0.92 = 947.6
+    const f = check([row()], { 'bundle-x.js': 947 }, [row()]);
+    expect(rules(f)).toEqual(['slack bundle-x.js']);
+    expect(f[0].fix).toContain(`lower the ceiling to ${ceilingFor(947)}`);
+  });
+});
+
+describe('over, missing and the cold-boot total', () => {
+  it('a file over its ceiling fails with the bytes over and the fix: cut it, or ask Corbin', () => {
+    const f = check([row()], { 'bundle-x.js': 1031 }, [row()]);
+    expect(rules(f)).toEqual(['over bundle-x.js']);
+    expect(f[0].text).toContain('over by 1 bytes');
+    expect(f[0].fix).toContain('cut it, or ask Corbin for a decision line');
+    expect(f[0].fix).not.toMatch(/raise/i);
+  });
+  it('a missing file fails unless its row is optional', () => {
+    expect(rules(check([row()], {}, [row()]))).toEqual(['missing bundle-x.js']);
+    expect(check([row({ optional: true })], {}, [row({ optional: true })])).toEqual([]);
+  });
+  it('the total is the sum of its parts and fails on its own when the parts each fit', () => {
+    const parts = [row({ file: 'a.js' }), row({ file: 'b.js' })];
+    const total = { file: 'cold-boot total', parts: ['a.js', 'b.js'], measured: 2000, max: 2040 };
+    const rows = [...parts, total];
+    expect(sizeOf(total, { 'a.js': 1000, 'b.js': 1030 })).toBe(2030);
+    expect(check(rows, { 'a.js': 1000, 'b.js': 1030 }, rows)).toEqual([]);
+    expect(rules(check(rows, { 'a.js': 1030, 'b.js': 1030 }, rows))).toEqual(['over cold-boot total']);
+  });
+  it('the real file has the cold-boot row over a + b + c + d + app.min.css', () => {
+    const t = BUDGETS.find((r) => r.file === 'cold-boot total');
+    expect(t && t.parts).toEqual(['bundle-a.js', 'bundle-b.js', 'bundle-c.js', 'bundle-d.js', 'app.min.css']);
+  });
+});
+
+describe('budgetsIn reads a copy of the file at another commit', () => {
+  it('reads this file as the module declares it', () => {
+    expect(budgetsIn(readFileSync(GATE, 'utf8'))).toEqual(JSON.parse(JSON.stringify(BUDGETS)));
+  });
+  it('reads the old format (5deddd414) and nothing from text without the array', () => {
+    const old = execFileSync('git', ['show', '5deddd414:tools/check-bundle-budget.js'], { cwd: resolve(HERE, '..'), encoding: 'utf8' });
+    const rows = budgetsIn(old);
+    expect(rows && rows.find((r) => r.file === 'bundle-d.js')).toMatchObject({ max: 2226900 });
+    expect(budgetsIn('const x = 1;')).toBe(null);
+  });
+});
+
+/* The command, in a throwaway git repo mirroring the gate: the base is a real commit (BUDGET_BASE=HEAD). */
 const mirrors = [];
 afterEach(() => { for (const m of mirrors.splice(0)) rmSync(m, { recursive: true, force: true }); });
 
-/** The 14 required rows, all comfortably under their ceilings. Paths are
- * relative to app/src/main/assets: bare names stat in dist/, paths with a
- * separator stat under the assets root — exactly the gate's rule. */
-const REQUIRED = {
-  'dist/bundle-a.js': 100000,
-  'dist/bundle-b.js': 200000,
-  'dist/bundle-c.js': 20000,
-  'dist/bundle-d.js': 1000000,
-  'dist/bundle-w.js': 30000,
-  'dist/app.min.css': 400000,
-  'dist/bundle-a-bible.js': 4000000,
-  'dist/bundle-a-matthew.js': 400000,
-  'dist/bundle-a-vot.js': 2000000,
-  'src/data/audio-sync.js': 100000,
-  'src/data/audio-lengths.js': 100000,
-  'src/data/verse-cites.js': 100000,
-  'src/data/answers.js': 2000000,
-  'src/data/answers-meta.js': 300000,
-};
-
-/** A throwaway repo mirror with the real gate + the fixture files.
- * `overrides` replaces or adds files (size in bytes, or exact content);
- * `omit` drops files from the fixture. */
-function mirror(overrides = {}, omit = []) {
+function mirror() {
   const root = mkdtempSync(join(tmpdir(), 'vot-bundle-budget-'));
   mirrors.push(root);
   writeFileSync(join(root, 'package.json'), '{ "type": "module" }\n');
-  const toolsDir = join(root, 'tools');
-  mkdirSync(toolsDir, { recursive: true });
-  copyFileSync(GATE, join(toolsDir, 'check-bundle-budget.js'));
-  // The gate imports fixLine from its sibling (name-the-fix, 3b96c0cbe), so the mirror carries it too.
-  copyFileSync(join(dirname(GATE), 'e2e-walk-lib.mjs'), join(toolsDir, 'e2e-walk-lib.mjs'));
+  mkdirSync(join(root, 'tools'), { recursive: true });
+  copyFileSync(GATE, join(root, 'tools', 'check-bundle-budget.js'));
+  copyFileSync(join(HERE, 'e2e-walk-lib.mjs'), join(root, 'tools', 'e2e-walk-lib.mjs'));
   const assets = join(root, 'app', 'src', 'main', 'assets');
-  const files = { ...REQUIRED, ...overrides };
-  for (const f of omit) delete files[f];
-  for (const [rel, v] of Object.entries(files)) {
-    const p = join(assets, rel);
+  for (const r of BUDGETS) {
+    if (r.parts) continue;
+    const p = join(assets, r.file.includes('/') ? r.file : join('dist', r.file));
     mkdirSync(dirname(p), { recursive: true });
-    writeFileSync(p, typeof v === 'number' ? Buffer.alloc(v) : v);
+    writeFileSync(p, Buffer.alloc(r.measured));
   }
+  const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' });
+  git('init', '-q');
+  git('-c', 'user.email=t@t', '-c', 'user.name=t', 'add', 'tools');
+  git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'base');
   return { root, assets };
 }
 
 function runGate(root) {
-  const r = spawnSync(process.execPath, [join(root, 'tools', 'check-bundle-budget.js')], {
-    encoding: 'utf8', cwd: root,
-  });
+  const env = { ...process.env, BUDGET_BASE: 'HEAD' };
+  for (const k of Object.keys(env)) if (/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX)$/.test(k)) delete env[k];
+  const r = spawnSync(process.execPath, [join(root, 'tools', 'check-bundle-budget.js')], { encoding: 'utf8', cwd: root, env });
   return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '' };
 }
 
-describe('check-bundle-budget', () => {
-  it('passes a clean tree and counts seen vs declared, optional absent', () => {
+describe('the command', () => {
+  it('passes the tree it was measured on and says what it held', () => {
+    const r = runGate(mirror().root);
+    expect(r.stderr + r.stdout).toContain('[bundle-budget] OK');
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain(`all ${BUDGETS.length} of ${BUDGETS.length} declared`);
+    expect(r.stdout).toContain('none raised against HEAD');
+  });
+  it('fails a ceiling raised in the working copy against the committed base, with the fix line', () => {
     const { root } = mirror();
-    const r = runGate(root);
-    expect(r.status).toBe(0);
-    expect(r.stdout).toContain('[bundle-budget] OK — all 14 of 19 declared (5 optional absent) inside their byte ceilings.');
-  });
-
-  it('counts a present optional row as seen and names the tightest row across both sets', () => {
-    // bundle-c headroom is 100 (26600 - 26500); the src/data row is
-    // tighter at 50 (730000 - 729950) — the tightest line must name the
-    // data row, not the bare bundle that is nearly as tight.
-    const { root } = mirror({
-      'dist/bundle-c.js': 26500,
-      'src/data/audio-sync.js': 729950,
-      'src/data/audio-sync-sections.js': 100000,
-    });
-    const r = runGate(root);
-    expect(r.status).toBe(0);
-    expect(r.stdout).toContain('[bundle-budget] OK — all 15 of 19 declared (4 optional absent) inside their byte ceilings.');
-    expect(r.stdout).toContain('tightest: src/data/audio-sync.js 729950 / 730000, 50 left');
-  });
-
-  it('fails a bundle over its ceiling with the over-by bytes and the growth % vs measured', () => {
-    // bundle-c at 27000: over by 400; (27000/23103 - 1) * 100 = 16.9%.
-    const { root } = mirror({ 'dist/bundle-c.js': 27000 });
+    const p = join(root, 'tools', 'check-bundle-budget.js');
+    const d = BUDGETS.find((r) => r.file === 'bundle-d.js');
+    const src = readFileSync(p, 'utf8');
+    writeFileSync(p, src.replace(`{ file: 'bundle-d.js', measured: ${d.measured}, max: ${d.max}`, `{ file: 'bundle-d.js', measured: ${d.measured}, max: ${d.max + 1}`));
     const r = runGate(root);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('[bundle-budget] a bundle grew past its byte ceiling:');
-    expect(r.stderr).toContain('bundle-c.js');
-    expect(r.stderr).toContain('over by 400 bytes');
-    expect(r.stderr).toContain('(+16.9% vs the 23.1 KB baseline)');
+    expect(r.stderr).toContain(`[rise] bundle-d.js: ceiling ${d.max} at HEAD -> ${d.max + 1} here`);
+    expect(r.stderr).toContain('ask Corbin for a decision line');
   });
-
-  it('fails a missing non-optional bundle and names it', () => {
-    const { root } = mirror({}, ['dist/bundle-a.js']);
+  it('fails a bundle that shrank more than 8% with the lower ceiling to write', () => {
+    const { root, assets } = mirror();
+    writeFileSync(join(assets, 'dist', 'bundle-c.js'), Buffer.alloc(1000));
     const r = runGate(root);
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('[bundle-budget] these bundles are missing from dist/ — run `npm run build`:');
-    expect(r.stderr).toContain('bundle-a.js');
+    expect(r.stderr).toContain(`lower the ceiling to ${ceilingFor(1000)}`);
   });
 });

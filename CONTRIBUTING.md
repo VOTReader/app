@@ -83,8 +83,9 @@ README.md has the table. What follows is what you do with it.
    "Lazy corpora").
 3. Route it in `src/ui/screen-routes.jsx`. A screen that reads a corpus waits for it the way the reading screens do:
    `_corpusView(window.__votCorpus, window.__loadVotCorpus, 'Loading…')` (or `_kickVot`) until it has landed.
-4. Re-measure: `npm run check:bundle-budget`. Raising a ceiling is a deliberate edit to
-   `tools/check-bundle-budget.js`, justified in the commit.
+4. Re-measure: `npm run check:bundle-budget`. Each ceiling sits at most 3% over its measured size; growth past it is
+   cut, or the row gets a decision line in Corbin's words (`decision: { by: 'Corbin', date, words }`), and a ceiling
+   left more than 8% above the real size has to come down.
 
 **A new lazy code bundle** was the e-h design from 2026-08 to 2026-10, and it was reversed: it saved ~60 ms on Android
 and cost a shipped bug, two mixed-build races and an 8 s stylesheet stall. Do not split code again without a phone A/B
