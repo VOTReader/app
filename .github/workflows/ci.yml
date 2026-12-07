@@ -26,8 +26,9 @@ name: CI
 #          hooks) with checkJs=true, strict=false. Same zero-tolerance discipline
 #          as lint (any type error fails CI). Cross-bundle bare-name globals are
 #          ambient-declared in tools/globals.generated.d.ts. No production file
-#          carries @ts-nocheck (since 2026-11-29); test files and four test
-#          harnesses do.
+#          carries @ts-nocheck (since 2026-11-29); test files, four test
+#          harnesses, six .jsx.txt fixture writers and one data generator
+#          (tools/gen-bible-words.mjs) do.
 #   NK1  — Kotlin unit-test gate: `./gradlew :app:testDebugUnitTest` runs the
 #          JUnit 5 + Robolectric suite (junit-vintage bridges JUnit 4 / JUnit 5
 #          on the same platform). Zero-tolerance — any failing Kotlin test fails

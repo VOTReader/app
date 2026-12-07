@@ -45,7 +45,8 @@ python tools/preview-server.py 8090 app/src/main/assets    # then open http://12
 ```
 
 `npm run build` runs, in order: `tools/build.py` (bundle-a and the three corpus bundles), esbuild for bundles
-b, c, d and w (the search worker) and the CSS (`--format=iife --target=chrome108 --minify`), `tools/sync-csp-hashes.js` (the CSP
+b, c, d and w (the search worker; all `--bundle --target=chrome108 --minify`, b, c and d `--format=iife`, w
+`--format=esm`) and the CSS (`--minify --target=chrome108,safari16.4,ios16.4`), `tools/sync-csp-hashes.js` (the CSP
 `script-src` hashes of index.html's inline scripts) and `tools/sync-sw-version.js` (the service worker's
 `CACHE_VERSION` and its `ASSET_INTEGRITY` hashes). The bundles in `dist/` are committed: CI rebuilds and fails if the
 committed bytes differ from what the source builds.
@@ -84,7 +85,7 @@ README.md has the table. What follows is what you do with it.
 3. Route it in `src/ui/screen-routes.jsx`. A screen that reads a corpus waits for it the way the reading screens do:
    `_corpusView(window.__votCorpus, window.__loadVotCorpus, 'Loading…')` (or `_kickVot`) until it has landed.
 4. Re-measure: `npm run check:bundle-budget`. Each ceiling sits at most 3% over its measured size; growth past it is
-   cut, or the row gets a decision line in Corbin's words (`decision: { by: 'Corbin', date, words }`), and a ceiling
+   cut, or the row gets a decision line in Corbin's words (`decision: { by: 'Corbin', date, words, max }`, naming the ceiling it approves), and a ceiling
    left more than 8% above the real size has to come down.
 
 **A new lazy code bundle** was the e-h design from 2026-08 to 2026-10, and it was reversed: it saved ~60 ms on Android

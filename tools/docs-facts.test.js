@@ -56,6 +56,19 @@ describe('docs state the current build facts', () => {
     expect(built.split(/,\s*|\s+and\s+/).map((s) => s.trim()).filter(Boolean).sort()).toEqual(dist.filter((b) => b.length === 1 && b !== 'a'));
   });
 
+  // review of audit F: CONTRIBUTING.md gave bundle-w and the CSS the iife format and chrome108-only target of b, c, d
+  it("CONTRIBUTING.md gives each esbuild step package.json's format and target", () => {
+    const scripts = JSON.parse(read(resolve(ROOT, 'package.json'))).scripts;
+    const flag = (/** @type {string} */ name, /** @type {string} */ key) => new RegExp(`--${key}=(\\S+)`).exec(scripts[name] || '')?.[1];
+    const contrib = read(resolve(ROOT, 'CONTRIBUTING.md')).replace(/\s+/g, ' ');
+    const target = flag('build:b', 'target');
+    for (const b of ['b', 'c', 'd', 'w']) expect(flag(`build:${b}`, 'target'), b).toBe(target);
+    expect(contrib).toContain(`all \`--bundle --target=${target} --minify\``);
+    for (const b of ['c', 'd']) expect(flag(`build:${b}`, 'format'), b).toBe(flag('build:b', 'format'));
+    expect(contrib).toContain(`b, c and d \`--format=${flag('build:b', 'format')}\`, w \`--format=${flag('build:w', 'format')}\``);
+    expect(contrib).toContain(`the CSS (\`--minify --target=${flag('build:css', 'target')}\`)`);
+  });
+
   it('the MiniSearch header names only dist bundles that exist', () => {
     const head = read(resolve(ASSETS, 'src', 'search', 'vendor', 'minisearch.js')).slice(0, 3000);
     const named = [...head.matchAll(/dist\/(bundle-[a-z-]+\.js)/g)].map((m) => m[1]);
