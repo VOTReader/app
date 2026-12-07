@@ -301,4 +301,49 @@ describe('body size and rate order', () => {
     }
     expect((await rawVote('not valid json {')).status).toBe(429);
   });
+
+  it('refuses Content-Length over MAX_BODY_BYTES with 413 without reading the body stream', async () => {
+    let pulls = 0;
+    const body = new ReadableStream({
+      pull(controller) {
+        pulls++;
+        controller.enqueue(new TextEncoder().encode('{"install":"install-aaaaaaaaaaaa"}'));
+        controller.close();
+      },
+    }, new CountQueuingStrategy({ highWaterMark: 0 }));
+    const res = await handle(new Request(BASE + '/v1/vote', {
+      method: 'POST', body, duplex: 'half',
+      headers: { 'Content-Type': 'application/json', Origin: ORIGINS[0], 'CF-Connecting-IP': '1.2.3.4', 'Content-Length': '5000' },
+    }), env, NOW);
+    expect(res.status).toBe(413);
+    expect(pulls).toBe(0);
+    expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM votes').get().n).toBe(0);
+    expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM rate').get().n).toBe(0);
+  });
+
+  it('caps a chunked stream with no Content-Length while reading and stops pulling past MAX_BODY_BYTES', async () => {
+    let pulls = 0;
+    const enc = new TextEncoder();
+    const chunks = [
+      enc.encode('{"install":"install-aaaaaaaaaaaa","song":"' + SONG + '","v":1,"at":' + NOW + ',"pad":"'),
+      enc.encode('x'.repeat(2048)),
+      enc.encode('y'.repeat(2048)),
+      enc.encode('z'.repeat(2048) + '"}'),
+    ];
+    const body = new ReadableStream({
+      pull(controller) {
+        const next = chunks[pulls++];
+        if (next) controller.enqueue(next);
+        else controller.close();
+      },
+    });
+    const res = await handle(new Request(BASE + '/v1/vote', {
+      method: 'POST', body, duplex: 'half',
+      headers: { 'Content-Type': 'application/json', Origin: ORIGINS[0], 'CF-Connecting-IP': '1.2.3.4' },
+    }), env, NOW);
+    expect(res.status).toBe(413);
+    expect(pulls).toBeLessThan(4);
+    expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM votes').get().n).toBe(0);
+    expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM rate').get().n).toBe(0);
+  });
 });

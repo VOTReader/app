@@ -16,7 +16,7 @@
      one song on one network (a home, a church's Wi-Fi) count once a month. The salted network hash is nulled after 30
      days (the daily cron), a clear is deleted after 90 (a vote older than that is refused, so the clear guards
      nothing), the rate rows after 2.
-   - Body cap and rate limit per network (applied before reading/parsing JSON): bodies over MAX_BODY_BYTES (4096) get 413; over RATE_PER_HOUR votes an hour gets 429.
+   - Body cap and rate limit per network: Content-Length over MAX_BODY_BYTES (4096) gets 413 before reading; streaming reads stop with 413 as soon as bytes read pass MAX_BODY_BYTES; over RATE_PER_HOUR votes an hour gets 429 before JSON parsing.
    - No play counts, no logs or analytics of its own (wrangler.toml observability off; Corbin 09-25: no usage stats).
    - CORS for the reader's two origins only: the web app and the APK's WebView. */
 
@@ -87,9 +87,26 @@ export async function handle(req, env, now = Date.now()) {
   if (url.pathname !== '/v1/vote') return new Response(null, { status: 404, headers: headers(req) });
   if (req.method !== 'POST') return new Response(null, { status: 405, headers: headers(req, { Allow: 'POST, OPTIONS' }) });
 
-  const t = await req.text();
-  if (new TextEncoder().encode(t).length > MAX_BODY_BYTES) {
+  const len = Number(req.headers.get('Content-Length'));
+  if (Number.isFinite(len) && len > MAX_BODY_BYTES) {
     return new Response(null, { status: 413, headers: headers(req) });
+  }
+  let t = '';
+  if (req.body) {
+    const reader = req.body.getReader();
+    const dec = new TextDecoder();
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return new Response(null, { status: 413, headers: headers(req) });
+      }
+      t += dec.decode(value, { stream: true });
+    }
+    t += dec.decode();
   }
   const iph = await hash(env.SALT, networkOf(req.headers.get('CF-Connecting-IP') || ''));
   const hour = Math.floor(now / 3600e3);
