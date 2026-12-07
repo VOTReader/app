@@ -45,12 +45,19 @@ if [ -n "$LAND_GATED_SHA" ]; then
   echo "[pre-push] LAND_GATED_SHA $LAND_GATED_SHA: a gate counts as passed only where it passed on that commit's tree (${gated_tree:-not a commit here}) and its changes are this push's."
 fi
 # changes <from> <to>: the hand-made part of a diff as one hash (empty when there is none): no context, line numbers or
-# blob ids, and none of what land.sh's rebuild writes (its GEN_RE paths, GENLINE_RE lines, and WORKER_FINGERPRINT)
-GENLINE="CACHE_VERSION = '|^[+-][[:space:]]*'[^']*': '[0-9a-f]{64}',?[[:space:]]*\$|'sha(256|384|512)-"
-SW_FINGERPRINT="^[+-]const WORKER_FINGERPRINT = '[0-9a-f]{12}';\$"
+# blob ids, and none of what land.sh's rebuild writes (dist/, tools/*.generated.*, and only exact anchored generated
+# lines inside app/src/main/assets/service-worker.js and app/src/main/assets/index.html)
+SW_GENLINE="^[+-]const CACHE_VERSION = 'v[0-9][0-9A-Za-z.-]*-[0-9a-f]{10}';\$|^[+-]const WORKER_FINGERPRINT = '[0-9a-f]{12}';\$|^[+-]  '[.]/[A-Za-z0-9._/-]*': '[0-9a-f]{64}',\$"
+HTML_GENLINE="^[+-][[:space:]]*script-src 'self' 'wasm-unsafe-eval' https://static[.]cloudflareinsights[.]com( 'sha(256|384|512)-[A-Za-z0-9+/]+=*')+;\$"
 changes() {
   git diff --no-color --no-ext-diff --no-renames --binary --src-prefix=a/ --dst-prefix=b/ -U0 "$1" "$2" -- . ':(exclude)app/src/main/assets/dist' ':(exclude,glob)tools/*.generated.*' 2>/dev/null |
-    awk -v gen="$GENLINE" -v sw_fp="$SW_FINGERPRINT" '/^diff --git /{f=$0; next} /^(index |@@ |--- |\+\+\+ )/{next} $0 ~ gen {next} f == "diff --git a/app/src/main/assets/service-worker.js b/app/src/main/assets/service-worker.js" && $0 ~ sw_fp {next} {print f "\t" $0}' |
+    awk -v sw="$SW_GENLINE" -v html="$HTML_GENLINE" '
+      /^diff --git /{f=$0; next}
+      /^(index |@@ |--- |\+\+\+ )/{next}
+      f == "diff --git a/app/src/main/assets/service-worker.js b/app/src/main/assets/service-worker.js" && $0 ~ sw {next}
+      f == "diff --git a/app/src/main/assets/index.html b/app/src/main/assets/index.html" && $0 ~ html {next}
+      {print f "\t" $0}
+    ' |
     { c=$(cat); [ -n "$c" ] && printf '%s\n' "$c" | git hash-object --stdin; }
 }
 

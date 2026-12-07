@@ -140,7 +140,7 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
   function landing(change, { rebasedChange = change } = {}) {
     const gated = commitWith({ ...change, ...swVersion('v1.0.2-aaaaaaaaaa', 'aaaaaaaaaaaa'), ...plus('app/src/main/assets/dist/bundle-c.js', '\n// built on the fork\n') });
     const main = commitWith(plus('AGENTS.md', '\n<!-- main moved -->\n'));
-    const pushed = commitWith({ ...rebasedChange, ...swVersion('v1.0.2-bbbbbbbbbb', 'bbbbbbbbbbbb'), ...plus('app/src/main/assets/dist/bundle-c.js', '\n// rebuilt on main\n') }, main.sha);
+    const pushed = commitWith({ ...swVersion('v1.0.2-bbbbbbbbbb', 'bbbbbbbbbbbb'), ...plus('app/src/main/assets/dist/bundle-c.js', '\n// rebuilt on main\n'), ...rebasedChange }, main.sha);
     return { gated, main, pushed };
   }
   it("trusts land.sh's gate run on the commits before its rebase: a gate that passed on that tree", () => {
@@ -193,6 +193,45 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
     record(cache, redone.gated.tree, 'vitest-cov');
     const { out } = push(line(redone.pushed.sha, redone.main.sha), { env: { LAND_GATED_SHA: redone.gated.sha, VOT_PREPUSH_CACHE: cache } });
     expect(out).toMatch(/would run: vitest npm run test:coverage/);
+  }, HOOK_RUN_MS);
+
+  it('ignores only anchored generated lines in service-worker.js and index.html, never untested code elsewhere', () => {
+    const base = plus('app/src/main/assets/src/utils/backup.js', '\n// mine\n');
+    const swPath = 'app/src/main/assets/service-worker.js';
+    const htmlPath = 'app/src/main/assets/index.html';
+    const swText = readFileSync(resolve(root, swPath), 'utf8');
+    const htmlText = readFileSync(resolve(root, htmlPath), 'utf8');
+    const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
+
+    // Untested lines in another file (even exact generated lines) or unanchored lines in SW / index.html must run the gate
+    const smuggled = [
+      ['sha256 substring in backup.js', plus('app/src/main/assets/src/utils/backup.js', "\n// mine\nbroken(); // 'sha256-\n")],
+      ['CACHE_VERSION line in backup.js', plus('app/src/main/assets/src/utils/backup.js', "\n// mine\nconst CACHE_VERSION = 'v1.0.2-1234567890';\n")],
+      ['trailing code on CACHE_VERSION in service-worker.js', { ...base, [swPath]: swText.replace(/const CACHE_VERSION = '[^']*';/, "const CACHE_VERSION = 'v1.0.2-bbbbbbbbbb'; broken();") }],
+      ['sha256 comment in index.html script', { ...base, [htmlPath]: htmlText + "\n<script>broken(); // 'sha256-aaaa'</script>\n" }],
+      ['unsafe-inline added to index.html CSP', { ...base, [htmlPath]: htmlText.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'") }],
+    ];
+    for (const [label, rebasedChange] of smuggled) {
+      const { gated, main, pushed } = landing(base, { rebasedChange });
+      record(cache, gated.tree, 'vitest-cov');
+      const { out, status } = push(line(pushed.sha, main.sha), { env: { LAND_GATED_SHA: gated.sha, VOT_PREPUSH_CACHE: cache } });
+      expect(status, `${label}\n${out}`).toBe(DRY);
+      expect(out, label).toMatch(/would run: vitest npm run test:coverage/);
+      expect(out, label).toContain('are not this push');
+    }
+
+    // Legitimate rebuild diffs: ASSET_INTEGRITY 64-hex hash in service-worker.js and CSP sha256 hash in index.html still match
+    const swHash = swText
+      .replace(/const CACHE_VERSION = '[^']*';/, "const CACHE_VERSION = 'v1.0.2-cccccccccc';")
+      .replace(/const WORKER_FINGERPRINT = '[^']*';/, "const WORKER_FINGERPRINT = 'cccccccccccc';")
+      .replace(/('\.\/dist\/bundle-c\.js': ')[0-9a-f]{64}(',)/, `$1${'c'.repeat(64)}$2`);
+    const htmlHash = htmlText.replace(/'sha256-[A-Za-z0-9+/]+={0,2}'/, "'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='");
+    const ok = landing(base, { rebasedChange: { ...base, [swPath]: swHash, [htmlPath]: htmlHash } });
+    record(cache, ok.gated.tree, 'vitest-cov');
+    const res = push(line(ok.pushed.sha, ok.main.sha), { env: { LAND_GATED_SHA: ok.gated.sha, VOT_PREPUSH_CACHE: cache } });
+    expect(res.status, res.out).toBe(DRY);
+    expect(res.out).toMatch(/vitest-cov passed on the commit land\.sh gated/);
+    expect(res.out).not.toMatch(/would run/);
   }, HOOK_RUN_MS);
 
   it('an empty, hand-made or copied pass record is no pass', () => {
