@@ -580,7 +580,7 @@ bundle_source_changed=$(echo "$staged" | grep -E '^app/src/main/assets/(src/.*\.
 # rows answer to the same rules here, against the dist/ on disk (audit 2026-12-07 B: a ceiling raised on its own).
 if [ -z "$bundle_source_changed" ] && printf '%s\n' "$staged" | grep -qx 'tools/check-bundle-budget.js'; then
   echo "[pre-commit] tools/check-bundle-budget.js is staged: checking the dist/ byte budget..."
-  if ! node tools/check-bundle-budget.js; then
+  if ! BUDGET_BASE=origin/main node tools/check-bundle-budget.js; then
     echo "BUNDLE BUDGET gate FAILED — see the named row above."
     exit 1
   fi
@@ -822,8 +822,9 @@ if [ -n "$bundle_source_changed" ]; then
   # staged. Each ceiling sits at most 3% over its measured size, a ceiling
   # never rises against origin/main without Corbin's decision line, and one
   # left more than 8% above the real size must come down (audit 2026-12-07 B).
+  # The base is pinned: a BUDGET_BASE=HEAD in the shell would compare the commit against itself.
   echo "[pre-commit] Checking the dist/ byte budget..."
-  node tools/check-bundle-budget.js
+  BUDGET_BASE=origin/main node tools/check-bundle-budget.js
   status=$?
   if [ $status -ne 0 ]; then
     echo ""

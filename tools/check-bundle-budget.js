@@ -9,13 +9,17 @@
  * the same commit, while the measured values beside them went stale (audit 2026-12-07 B). Now:
  *   1. each `max` sits at most 3% over the size `measured` beside it, which was the real size on 2026-12-07;
  *   2. a `max` that rises against the base (origin/main; CI passes BUDGET_BASE) fails unless that row carries a NEW
- *      decision line in Corbin's words: `decision: { by: 'Corbin', date: 'YYYY-MM-DD', words: '<his words, quoted>' }`;
+ *      decision line in Corbin's words naming the ceiling it approves:
+ *      `decision: { by: 'Corbin', date: 'YYYY-MM-DD', words: '<his words, quoted>', max: <that ceiling> }`;
  *   3. a file more than 8% under its `max` fails with the lower ceiling to write, so room never piles up unseen;
  *   4. the cold-boot total (a + b + c + d + app.min.css) has its own row under the same rules;
  *   5. a row is the file it weighs, however it is spelled ('bundle-d.js' = 'dist/bundle-d.js'), one row per file; a
  *      row at the base that is gone here, a total that leaves out a part it summed there, or a row turned optional
- *      fails unless the row carries a new decision line (a renamed file keeps its old row, optional, with one).
- * There is no env var or flag that skips a rule.
+ *      fails unless the row carries a new decision line (a renamed file keeps its old row, optional, with one);
+ *   6. the same holds against FROZEN, the ceilings the audit set on 2026-12-07, whatever the base: a second push of a
+ *      raise (whose base is the first) or BUDGET_BASE=HEAD cannot carry a ceiling over its frozen value, drop or narrow a
+ *      frozen row, or add a row the audit never froze, without Corbin's decision naming that ceiling.
+ * There is no env var or flag that skips a rule; BUDGET_BASE only says where main's copy is (the hooks pin it).
  *
  * Run: node tools/check-bundle-budget.js   (exit 1 on any failure)
  */
@@ -70,8 +74,34 @@ export const BUDGETS = [
   { file: 'src/data/answers-meta.js', measured: 367773, max: 378806 },
 ];
 
-/** @typedef {{ file: string, measured: number, max: number, parts?: string[], optional?: boolean,
- *   decision?: { by: string, date: string, words: string } }} Row */
+/* The ceilings the audit froze on 2026-12-07 (the rows above as first written). This list is never edited: a ceiling
+   over its frozen value needs Corbin's decision naming it, and tools/check-bundle-budget.test.js pins every value, so
+   a change here is an edit a reviewer sees in two files. */
+export const FROZEN = Object.freeze([
+  { file: 'bundle-a.js', max: 160066 },
+  { file: 'bundle-b.js', max: 411600 },
+  { file: 'bundle-c.js', max: 22766 },
+  { file: 'bundle-d.js', max: 2190644 },
+  { file: 'app.min.css', max: 543277 },
+  { file: 'cold-boot total', parts: Object.freeze(['bundle-a.js', 'bundle-b.js', 'bundle-c.js', 'bundle-d.js', 'app.min.css']), max: 3335727 },
+  { file: 'bundle-w.js', max: 42632 },
+  { file: 'bundle-a-bible.js', max: 5145013 },
+  { file: 'bundle-a-matthew.js', max: 563102 },
+  { file: 'bundle-a-vot.js', max: 2350407 },
+  { file: 'src/data/bible-sync-brm-kjv.js', max: 186139, optional: true },
+  { file: 'src/data/bible-sync-wop-nkjv.js', max: 188650, optional: true },
+  { file: 'src/data/bible-sync-web-ebible.js', max: 190199, optional: true },
+  { file: 'src/data/bible-sync-tsot-matthew.js', max: 7185, optional: true },
+  { file: 'src/data/audio-sync.js', max: 724241 },
+  { file: 'src/data/audio-sync-sections.js', max: 114665, optional: true },
+  { file: 'src/data/audio-lengths.js', max: 173267 },
+  { file: 'src/data/verse-cites.js', max: 125838 },
+  { file: 'src/data/answers.js', max: 2582804 },
+  { file: 'src/data/answers-meta.js', max: 378806 },
+].map((r) => Object.freeze(r)));
+
+/** @typedef {{ file: string, measured?: number, max: number, parts?: readonly string[], optional?: boolean,
+ *   decision?: { by: string, date: string, words: string, max: number } }} Row */
 
 /** The path a row's file is stat'ed at. @param {string} file */
 export const pathOf = (file) => (file.includes('/') ? join(ASSETS, file) : join(DIST, file));
@@ -80,12 +110,14 @@ export const pathOf = (file) => (file.includes('/') ? join(ASSETS, file) : join(
 export const keyOf = (file) => relative(ASSETS, pathOf(file)).split(sep).join('/');
 
 /**
- * A decision line that may stand for a rise: Corbin's, dated, in his words, and not the one the base row already had.
+ * A decision line that may stand for a rise: Corbin's, dated, in his words, naming a ceiling at or over the row's, and
+ * not the one the base row already had.
  * @param {Row} row @param {Row | undefined} base
  */
 export function decisionStands(row, base) {
   const d = row.decision;
   if (!d || d.by !== 'Corbin' || !/^\d{4}-\d{2}-\d{2}$/.test(String(d.date)) || typeof d.words !== 'string' || d.words.trim().length < 3) return false;
+  if (typeof d.max !== 'number' || !(row.max <= d.max)) return false;
   const b = base && base.decision;
   return !(b && b.date === d.date && b.words === d.words);
 }
@@ -103,14 +135,16 @@ export function sizeOf(r, sizes) {
  * @param {Row[]} rows @param {Record<string, number | undefined>} sizes file -> bytes on disk (undefined: absent)
  * @param {Row[] | null} baseRows the rows at the base, or null when it could not be read
  * @param {string} [baseName]
+ * @param {readonly Row[]} [frozen] the ceilings no base can move (FROZEN)
  */
-export function check(rows, sizes, baseRows, baseName = 'origin/main') {
+export function check(rows, sizes, baseRows, baseName = 'origin/main', frozen = FROZEN) {
   const out = [];
   if (!baseRows) {
     out.push({ file: 'tools/check-bundle-budget.js', rule: 'base', text: `cannot read the ceilings at ${baseName}, so a rise cannot be checked`,
       fix: 'git fetch origin main (CI: the step fetches BUDGET_BASE), then run node tools/check-bundle-budget.js again' });
   }
   const baseBy = new Map((baseRows || []).map((r) => [keyOf(r.file), r]));
+  const frozenBy = new Map(frozen.map((r) => [keyOf(r.file), r]));
   const here = new Set();
   for (const r of rows) {
     const key = keyOf(r.file);
@@ -137,6 +171,27 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main') {
       out.push({ file: r.file, rule: 'optional', text: `${r.file}: optional here, required at ${baseName}, with no new decision line from Corbin`,
         fix: `${r.file}: drop optional: true from its row, or ask Corbin for a decision line and add it to the row` });
     }
+    const cap = frozenBy.get(key);
+    if (!cap) {
+      if (!decisionStands(r, undefined)) out.push({ file: r.file, rule: 'unfrozen', text: `${r.file}: the 2026-12-07 audit froze no ceiling for it, and it has no decision line from Corbin naming ${r.max}`,
+        fix: `${r.file}: ask Corbin for a decision line and add decision: { by: 'Corbin', date, words, max: ${r.max} } (his words) to its row` });
+    } else {
+      const ask = `ask Corbin for a decision line and add decision: { by: 'Corbin', date, words, max: ${r.max} } (his words) to its row`;
+      if (r.max > cap.max && !decisionStands(r, undefined)) {
+        out.push({ file: r.file, rule: 'frozen-rise', text: `${r.file}: ceiling ${cap.max} frozen by the 2026-12-07 audit -> ${r.max} here, with no decision line from Corbin naming ${r.max}`,
+          fix: `${r.file}: put its ceiling back to ${cap.max} or under and cut the growth, or ${ask}` });
+      }
+      if (cap.parts) {
+        const has = new Set((r.parts || []).map(keyOf));
+        const left = cap.parts.filter((p) => !has.has(keyOf(p)));
+        if (left.length && !decisionStands(r, undefined)) out.push({ file: r.file, rule: 'frozen-parts', text: `${r.file}: leaves out ${left.join(', ')}, which it summed when the 2026-12-07 audit froze it, with no decision line from Corbin`,
+          fix: `${r.file}: put ${left.join(', ')} back in its parts, or ${ask}` });
+      }
+      if (!cap.optional && r.optional && !decisionStands(r, undefined)) {
+        out.push({ file: r.file, rule: 'frozen-optional', text: `${r.file}: optional here, required when the 2026-12-07 audit froze it, with no decision line from Corbin`,
+          fix: `${r.file}: drop optional: true from its row, or ${ask}` });
+      }
+    }
     if (!r.decision && r.max > ceilingFor(r.measured)) {
       out.push({ file: r.file, rule: 'headroom', text: `${r.file}: ceiling ${r.max} is more than 3% over its measured ${r.measured}`,
         fix: `${r.file}: set its max to ${ceilingFor(r.measured)} (measured x 1.03), or ask Corbin for a decision line` });
@@ -158,6 +213,11 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main') {
     if (here.has(key)) continue;
     out.push({ file: base.file, rule: 'dropped', text: `${base.file}: its row (ceiling ${base.max}) is at ${baseName} and gone here`,
       fix: `${base.file}: put the row back in tools/check-bundle-budget.js; a file renamed or gone for good keeps its old row, with optional: true and a decision line from Corbin` });
+  }
+  for (const [key, cap] of frozenBy) {
+    if (here.has(key)) continue;
+    out.push({ file: cap.file, rule: 'frozen-dropped', text: `${cap.file}: the 2026-12-07 audit froze its ceiling (${cap.max}) and its row is gone here`,
+      fix: `${cap.file}: put the row back in tools/check-bundle-budget.js; a file renamed or gone for good keeps its old row, with optional: true and a decision line from Corbin` });
   }
   return out;
 }
@@ -199,7 +259,7 @@ function main() {
     process.exit(1);
   }
   const seen = BUDGETS.map((r) => ({ r, size: sizeOf(r, sizes) })).filter((x) => x.size != null);
-  console.log(`[bundle-budget] OK — all ${seen.length} of ${BUDGETS.length} declared (${BUDGETS.length - seen.length} optional absent) within 3% over and 8% under their ceilings, none raised against ${baseName}.`);
+  console.log(`[bundle-budget] OK — all ${seen.length} of ${BUDGETS.length} declared (${BUDGETS.length - seen.length} optional absent) within 3% over and 8% under their ceilings, none raised against ${baseName} or over the 2026-12-07 frozen ceilings without Corbin's decision.`);
   const t = seen.reduce((a, b) => (b.r.max - /** @type {number} */ (b.size) < a.r.max - /** @type {number} */ (a.size) ? b : a));
   console.log(`  tightest: ${t.r.file} ${t.size} / ${t.r.max}, ${t.r.max - /** @type {number} */ (t.size)} left`);
 }

@@ -406,12 +406,15 @@ jobs:
       - name: Verify the dist/ byte budget (C2-D [D3])
         # Each ceiling at most 3% over its measured size, at most 8% above the
         # real one, and never raised against the base without a decision line
-        # from Corbin (audit 2026-12-07 B). The base is the commit this push or
-        # PR builds on (the branch's previous tip, a PR's base, or main for a
-        # new branch), fetched here because the checkout is one commit deep.
-        # Runs after `npm run build` so it measures freshly-built output.
+        # from Corbin (audit 2026-12-07 B). The base is main's previous tip for
+        # a push to main, a PR's base, and main itself for any other branch (a
+        # branch's own previous tip would let a raise pass on its second push),
+        # fetched here because the checkout is one commit deep. Whatever the
+        # base, no ceiling passes its frozen 2026-12-07 value without Corbin's
+        # decision naming it. Runs after `npm run build` so it measures
+        # freshly-built output.
         env:
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before || '') }}
         run: |
           base="$BASE_SHA"
           case "$base" in ''|0000000000000000000000000000000000000000) base=main ;; esac

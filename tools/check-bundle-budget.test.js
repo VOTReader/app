@@ -8,7 +8,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync, readFileSy
 import { tmpdir } from 'os';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { BUDGETS, check, ceilingFor, decisionStands, budgetsIn, sizeOf } from './check-bundle-budget.js';
+import { BUDGETS, FROZEN, check as checkRows, ceilingFor, decisionStands, budgetsIn, sizeOf } from './check-bundle-budget.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GATE = resolve(HERE, 'check-bundle-budget.js');
@@ -16,7 +16,11 @@ const GATE = resolve(HERE, 'check-bundle-budget.js');
 /** @param {any[]} fails */
 const rules = (fails) => fails.map((f) => `${f.rule} ${f.file}`);
 const row = (over = {}) => ({ file: 'bundle-x.js', measured: 1000, max: 1030, ...over });
-const CORBIN = { by: 'Corbin', date: '2026-12-07', words: 'let it grow for the new player' };
+/** Corbin's decision line, naming the ceiling it approves. @param {number} max */
+const corbin = (max) => ({ by: 'Corbin', date: '2026-12-07', words: 'let it grow for the new player', max });
+/* The rules against the base, with the frozen audit list set to the rows themselves unless a case names one: the
+   frozen rules have their own cases below. */
+const check = (rows, sizes, base, name = 'origin/main', frozen = rows) => checkRows(rows, sizes, base, name, frozen);
 
 describe('rule 1: a ceiling sits at most 3% over its measured size', () => {
   it('every row in the real file keeps it (or carries a decision)', () => {
@@ -38,14 +42,14 @@ describe('rule 2: a ceiling that rises against the base needs a new decision lin
     expect(f[0].fix).toContain('ask Corbin for a decision line');
   });
   it("a rise with Corbin's dated words passes", () => {
-    expect(check([row({ measured: 1100, max: 1133, decision: CORBIN })], { 'bundle-x.js': 1100 }, base)).toEqual([]);
+    expect(check([row({ measured: 1100, max: 1133, decision: corbin(1133) })], { 'bundle-x.js': 1100 }, base)).toEqual([]);
   });
   it("anyone else's decision, an undated or wordless one, or the base row's own old one does not stand", () => {
-    for (const d of [{ ...CORBIN, by: 'hub' }, { ...CORBIN, date: 'today' }, { ...CORBIN, words: ' ' }]) {
+    for (const d of [{ ...corbin(1030), by: 'hub' }, { ...corbin(1030), date: 'today' }, { ...corbin(1030), words: ' ' }]) {
       expect(decisionStands(/** @type {any} */ ({ ...row(), decision: d }), undefined), JSON.stringify(d)).toBe(false);
     }
-    const old = [row({ decision: CORBIN })];
-    expect(rules(check([row({ measured: 1100, max: 1133, decision: CORBIN })], { 'bundle-x.js': 1100 }, old))).toEqual(['rise bundle-x.js']);
+    const old = [row({ decision: corbin(1030) })];
+    expect(rules(check([row({ measured: 1100, max: 1133, decision: corbin(1030) })], { 'bundle-x.js': 1100 }, old))).toEqual(['rise bundle-x.js']);
   });
   it('the same or a lower ceiling, and a new row, need nothing', () => {
     expect(check([row()], { 'bundle-x.js': 1000 }, base)).toEqual([]);
@@ -88,16 +92,98 @@ describe('a row is the file it weighs: renaming, removing or narrowing it moves 
     expect(narrowed[0].text).toBe('cold-boot total: leaves out b.js, which it sums at origin/main, with no new decision line from Corbin');
     // the same parts spelled another way are not narrower
     expect(check([...parts, { ...total, parts: ['dist/b.js', 'a.js'] }], { ...sizes, 'dist/b.js': 1000 }, at)).toEqual([]);
-    expect(check([...parts, { ...total, parts: ['a.js'], measured: 1000, max: 1030, decision: CORBIN }], sizes, at)).toEqual([]);
+    expect(check([...parts, { ...total, parts: ['a.js'], measured: 1000, max: 1030, decision: corbin(1030) }], sizes, at)).toEqual([]);
   });
   it('a row turned optional (its file may vanish unweighed) fails without a decision', () => {
     expect(rules(check([row({ optional: true })], {}, base))).toEqual(['optional bundle-x.js']);
-    expect(check([row({ optional: true, decision: CORBIN })], {}, base)).toEqual([]);
+    expect(check([row({ optional: true, decision: corbin(1030) })], {}, base)).toEqual([]);
     expect(check([row({ optional: true })], {}, [row({ optional: true })])).toEqual([]);
   });
   it('two rows for one file fail (only one ceiling can be the file\'s)', () => {
-    const f = check([row(), row({ file: 'dist/bundle-x.js', max: 1020 })], { 'bundle-x.js': 1000, 'dist/bundle-x.js': 1000 }, base);
+    const f = check([row(), row({ file: 'dist/bundle-x.js', max: 1020 })], { 'bundle-x.js': 1000, 'dist/bundle-x.js': 1000 }, base, 'origin/main', base);
     expect(rules(f)).toEqual(['duplicate dist/bundle-x.js']);
+  });
+});
+
+/* No comparison base can raise a ceiling: the second push of a raise compares against the first, and
+   BUDGET_BASE=HEAD compares a commit against itself. So each row also answers to the ceilings the audit froze on
+   2026-12-07, and above one of those only Corbin's decision naming that ceiling stands. */
+describe('the frozen 2026-12-07 ceilings hold whatever the base is', () => {
+  const frozen = [row()];
+  const raised = row({ measured: 1100, max: 1133 });
+  it('a raise that is already in the base (a second push, BUDGET_BASE=HEAD) still fails', () => {
+    const f = checkRows([raised], { 'bundle-x.js': 1100 }, [raised], 'HEAD', frozen);
+    expect(rules(f)).toEqual(['frozen-rise bundle-x.js']);
+    expect(f[0].text).toBe('bundle-x.js: ceiling 1030 frozen by the 2026-12-07 audit -> 1133 here, with no decision line from Corbin naming 1133');
+  });
+  it("only Corbin's decision naming that ceiling (or a higher one) stands; one naming less, or none, does not", () => {
+    expect(checkRows([{ ...raised, decision: corbin(1133) }], { 'bundle-x.js': 1100 }, [raised], 'HEAD', frozen)).toEqual([]);
+    for (const decision of [corbin(1132), { ...corbin(1133), max: undefined }, { ...corbin(1133), max: '1133' }]) {
+      expect(rules(checkRows([{ ...raised, decision }], { 'bundle-x.js': 1100 }, [raised], 'HEAD', frozen)), JSON.stringify(decision)).toEqual(['frozen-rise bundle-x.js']);
+      expect(decisionStands(/** @type {any} */ ({ ...raised, decision }), undefined)).toBe(false);
+    }
+  });
+  it('a frozen row gone, narrowed or turned optional fails even when the base already lost it', () => {
+    expect(rules(checkRows([], {}, [], 'HEAD', frozen))).toEqual(['frozen-dropped bundle-x.js']);
+    const total = { file: 'cold-boot total', parts: ['a.js', 'b.js'], measured: 2000, max: 2060 };
+    const narrowed = { ...total, parts: ['a.js'], measured: 1000, max: 1030 };
+    const parts = [row({ file: 'a.js' }), row({ file: 'b.js' })];
+    const sizes = { 'a.js': 1000, 'b.js': 1000 };
+    expect(rules(checkRows([...parts, narrowed], sizes, [...parts, narrowed], 'HEAD', [...parts, total]))).toEqual(['frozen-parts cold-boot total']);
+    const opt = row({ optional: true });
+    expect(rules(checkRows([opt], {}, [opt], 'HEAD', frozen))).toEqual(['frozen-optional bundle-x.js']);
+  });
+  it("a row the audit never froze needs Corbin's decision naming its ceiling", () => {
+    const y = row({ file: 'bundle-y.js' });
+    const sizes = { 'bundle-x.js': 1000, 'bundle-y.js': 1000 };
+    expect(rules(checkRows([row(), y], sizes, [row(), y], 'HEAD', frozen))).toEqual(['unfrozen bundle-y.js']);
+    expect(checkRows([row(), { ...y, decision: corbin(1030) }], sizes, [row(), y], 'HEAD', frozen)).toEqual([]);
+  });
+  it('a ceiling at or under its frozen value needs nothing', () => {
+    expect(checkRows([row()], { 'bundle-x.js': 1000 }, frozen, 'HEAD', frozen)).toEqual([]);
+    expect(checkRows([row({ measured: 990, max: 1019 })], { 'bundle-x.js': 990 }, frozen, 'HEAD', frozen)).toEqual([]);
+  });
+  it('the frozen list is the one the audit set, unchangeable at run time, and the real rows sit at or under it', () => {
+    expect(Object.isFrozen(FROZEN) && FROZEN.every((r) => Object.isFrozen(r))).toBe(true);
+    // Pinned here on purpose: this list only ever changes by an edit a reviewer sees in two files.
+    expect(FROZEN.map((r) => [r.file, r.max, r.parts ? r.parts.join('+') : '', r.optional ? 'optional' : ''])).toEqual([
+      ['bundle-a.js', 160066, '', ''],
+      ['bundle-b.js', 411600, '', ''],
+      ['bundle-c.js', 22766, '', ''],
+      ['bundle-d.js', 2190644, '', ''],
+      ['app.min.css', 543277, '', ''],
+      ['cold-boot total', 3335727, 'bundle-a.js+bundle-b.js+bundle-c.js+bundle-d.js+app.min.css', ''],
+      ['bundle-w.js', 42632, '', ''],
+      ['bundle-a-bible.js', 5145013, '', ''],
+      ['bundle-a-matthew.js', 563102, '', ''],
+      ['bundle-a-vot.js', 2350407, '', ''],
+      ['src/data/bible-sync-brm-kjv.js', 186139, '', 'optional'],
+      ['src/data/bible-sync-wop-nkjv.js', 188650, '', 'optional'],
+      ['src/data/bible-sync-web-ebible.js', 190199, '', 'optional'],
+      ['src/data/bible-sync-tsot-matthew.js', 7185, '', 'optional'],
+      ['src/data/audio-sync.js', 724241, '', ''],
+      ['src/data/audio-sync-sections.js', 114665, '', 'optional'],
+      ['src/data/audio-lengths.js', 173267, '', ''],
+      ['src/data/verse-cites.js', 125838, '', ''],
+      ['src/data/answers.js', 2582804, '', ''],
+      ['src/data/answers-meta.js', 378806, '', ''],
+    ]);
+    expect(checkRows(BUDGETS, Object.fromEntries(BUDGETS.filter((r) => !r.parts).map((r) => [r.file, r.measured])), BUDGETS, 'HEAD')).toEqual([]);
+  });
+});
+
+describe('every runner compares against a base the pusher does not pick', () => {
+  it('the commit hook runs the gate against origin/main, whatever BUDGET_BASE the shell holds', () => {
+    const hook = readFileSync(resolve(HERE, '..', '.githooks', 'pre-commit'), 'utf8');
+    const runs = hook.split('\n').filter((l) => /node tools\/check-bundle-budget\.js/.test(l) && !l.trim().startsWith('#'));
+    expect(runs.length).toBeGreaterThanOrEqual(2);
+    for (const l of runs) expect(l, l).toMatch(/BUDGET_BASE=origin\/main node tools\/check-bundle-budget\.js/);
+  });
+  it("CI compares a branch push against main, and only a push to main against main's previous tip", () => {
+    const ci = readFileSync(resolve(HERE, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+    const step = ci.slice(ci.indexOf('- name: Verify the dist/ byte budget'), ci.indexOf('- name: Verify the Scripture Web frame-time budget'));
+    expect(step).toContain("github.ref == 'refs/heads/main' && github.event.before");
+    expect(step).not.toMatch(/\|\| github\.event\.before \}\}/);
   });
 });
 
@@ -233,6 +319,20 @@ describe('the command', () => {
     r = runGate(root);
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('[dropped] cold-boot total: its row');
+  });
+  it('fails a raise already committed (the second push) when compared against that commit (BUDGET_BASE=HEAD)', () => {
+    const { root } = mirror();
+    const p = join(root, 'tools', 'check-bundle-budget.js');
+    const d = BUDGETS.find((r) => r.file === 'bundle-d.js');
+    const src = readFileSync(p, 'utf8');
+    // measured and max raised together, as a raise that keeps rule 1 would be (the file is still the old size: 7% under)
+    const measured = Math.round(d.measured * 1.05), max = ceilingFor(measured);
+    writeFileSync(p, src.replace(`{ file: 'bundle-d.js', measured: ${d.measured}, max: ${d.max}`, `{ file: 'bundle-d.js', measured: ${measured}, max: ${max}`));
+    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-am', 'push 1: raise'], { cwd: root, encoding: 'utf8' });
+    const r = runGate(root);
+    expect(r.status, r.stderr + r.stdout).toBe(1);
+    expect(r.stderr).toContain(`[frozen-rise] bundle-d.js: ceiling ${d.max} frozen by the 2026-12-07 audit -> ${max} here`);
+    expect(r.stderr).not.toContain('[headroom]');
   });
   it('fails a bundle that shrank more than 8% with the lower ceiling to write', () => {
     const { root, assets } = mirror();
