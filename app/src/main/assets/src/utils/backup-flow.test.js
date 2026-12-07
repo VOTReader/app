@@ -16,7 +16,7 @@
    validator and verify formatter are used wherever the flow reads a file. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createBackupFlow, _savedBackupToast } from './backup-flow.js';
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBFactory, IDBKeyRange as FakeKeyRange } from 'fake-indexeddb';
 import { readMergeUndo, MERGE_RESULT_KEY } from './merge-undo.js';
 // held4: Clear all's downloaded-audio switch passes the remover in; the store side is downloaded-audio.test.js
 const clearDownloadedAudio = vi.fn(async () => {});
@@ -121,6 +121,7 @@ beforeEach(() => {
   };
   put('PlatformBridge', bridge);
   const undoDb = new IDBFactory();
+  put('IDBKeyRange', FakeKeyRange);   // lw-data-25: Undo's copy goes through idb-chunks, which names key ranges as any browser can
   put('indexedDB', {
     deleteDatabase: vi.fn(() => {
       const req = {};

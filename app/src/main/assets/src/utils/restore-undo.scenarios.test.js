@@ -13,7 +13,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBFactory, IDBKeyRange as FakeKeyRange } from 'fake-indexeddb';
 import { createBackupFlow } from './backup-flow.js';
 import { MERGE_RESULT_KEY } from './merge-undo.js';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -105,6 +105,7 @@ beforeEach(() => {
   put('PlatformBridge', { isAndroid: false, pickImportFile: vi.fn() });
   const undoDb = new IDBFactory();
   put('indexedDB', { open: (...a) => undoDb.open(...a), deleteDatabase: (...a) => undoDb.deleteDatabase(...a) });
+  put('IDBKeyRange', FakeKeyRange);   // lw-data-25: the copy goes through idb-chunks, which names key ranges as any browser can
 });
 
 afterEach(() => {
@@ -258,6 +259,8 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     db.close();
     return keys;
   }
+  /** lw-data-25: one copy is a head plus its parts (K#p:...) and pieces; the records are the keys with no '#'. */
+  const recordKeys = (keys) => keys.filter((k) => String(k).indexOf('#') < 0);
 
   it('lw-data-17: a copy kept by "Keep as it is" goes at the first boot past its day, with no note or marker left', async () => {
     G.applyImportPayload.mockImplementationOnce(writeHalf);
@@ -265,7 +268,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     await boot();
     await tap('Keep as it is');
     localStorage.removeItem('vot-restore-inflight');
-    expect((await rawUndoKeys()).length).toBe(1);
+    expect(recordKeys(await rawUndoKeys()).length).toBe(1);
     const t = Date.now() + 25 * 3600 * 1000;
     vi.spyOn(Date, 'now').mockReturnValue(t);
     await boot();
@@ -281,7 +284,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 23 * 3600 * 1000);
     await boot();
     await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
-    expect((await rawUndoKeys()).length).toBe(1);
+    expect(recordKeys(await rawUndoKeys()).length).toBe(1);
   });
 });
 
