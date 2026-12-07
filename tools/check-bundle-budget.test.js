@@ -40,6 +40,17 @@ describe('rule 1: a ceiling sits at most 3% over its measured size', () => {
     expect(rules(f)).toEqual(['headroom bundle-x.js']);
     expect(f[0].fix).toContain('set its max to 1030');
   });
+  it('missing or non-finite measured fails headroom, and decision.max: Infinity never stands', () => {
+    for (const measured of [undefined, NaN, Infinity]) {
+      const r = row({ measured, max: 1070 });
+      expect(rules(check([r], { 'bundle-x.js': 1000 }, [r])), String(measured)).toEqual(['headroom bundle-x.js']);
+    }
+    for (const badMax of [Infinity, -Infinity, NaN]) {
+      const r = row({ max: 1070, decision: corbin(badMax) });
+      expect(decisionStands(r, undefined), String(badMax)).toBe(false);
+      expect(rules(check([r], { 'bundle-x.js': 1000 }, [r])), String(badMax)).toEqual(['headroom bundle-x.js']);
+    }
+  });
 });
 
 describe('rule 2: a ceiling that rises against the base needs a new decision line from Corbin', () => {

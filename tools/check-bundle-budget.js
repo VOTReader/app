@@ -117,7 +117,7 @@ export const keyOf = (file) => relative(ASSETS, pathOf(file)).split(sep).join('/
 export function decisionStands(row, base) {
   const d = row.decision;
   if (!d || d.by !== 'Corbin' || !/^\d{4}-\d{2}-\d{2}$/.test(String(d.date)) || typeof d.words !== 'string' || d.words.trim().length < 3) return false;
-  if (typeof d.max !== 'number' || !(row.max <= d.max)) return false;
+  if (!Number.isFinite(d.max) || !(row.max <= d.max)) return false;
   const b = base && base.decision;
   return !(b && b.date === d.date && b.words === d.words);
 }
@@ -192,9 +192,10 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main', frozen = 
           fix: `${r.file}: drop optional: true from its row, or ${ask}` });
       }
     }
-    if (r.max > ceilingFor(r.measured) && !decisionStands(r, undefined)) {
+    if ((!Number.isFinite(r.measured) || !(r.max <= ceilingFor(r.measured))) && !decisionStands(r, undefined)) {
+      const cap = Number.isFinite(r.measured) ? `${ceilingFor(r.measured)} (measured x 1.03)` : 'measured x 1.03 (and record measured)';
       out.push({ file: r.file, rule: 'headroom', text: `${r.file}: ceiling ${r.max} is more than 3% over its measured ${r.measured}`,
-        fix: `${r.file}: set its max to ${ceilingFor(r.measured)} (measured x 1.03), or ask Corbin for a decision line` });
+        fix: `${r.file}: set its max to ${cap}, or ask Corbin for a decision line` });
     }
     if (size == null) {
       if (!r.optional) out.push({ file: r.file, rule: 'missing', text: `${r.file} is missing`,
