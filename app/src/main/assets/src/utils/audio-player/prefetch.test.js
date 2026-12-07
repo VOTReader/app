@@ -21,6 +21,9 @@ vi.mock('./core.js', () => ({
   _offline: () => h.offline,
 }));
 vi.mock('./offline.js', () => ({ _songKept: (/** @type {any} */ t) => !!(t && t.kept) }));
+/** Recordings saved in this browser (lw-data-24.2), by URL. */
+const saved = vi.hoisted(() => new Set());
+vi.mock('../offline-audio.js', () => ({ OfflineAudio: { isSaved: (/** @type {string} */ url) => saved.has(url) } }));
 
 /** The detached warmer: records its listeners and src, never loads anything. */
 class FakeAudio {
@@ -106,6 +109,18 @@ describe('audio-player prefetch', () => {
     h.state.queue[1] = track('b', { kept: true });
     P._maybePrefetchNext();
     expect(warmer().src).toBe(track('c').url);
+  });
+
+  // lw-data-24.2 (audio review MED 2): the player plays a saved recording's own copy, signal or none, so warming it
+  // from GitHub spent the listener's data on bytes nothing reads.
+  it('a recording saved on the phone is not warmed: the warm skips to the next track', () => {
+    saved.add(track('b').url);
+    try {
+      P._maybePrefetchNext();
+      expect(warmer().src).toBe(track('c').url);
+      warmer().fire('canplaythrough');
+      expect(warmer().src).toBe('');   // nothing else in the window: b never warmed
+    } finally { saved.clear(); }
   });
 
   it("'suspend' with usable data finishes the warm and walks on; without it, keeps waiting", () => {

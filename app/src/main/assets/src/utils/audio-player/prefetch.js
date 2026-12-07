@@ -10,6 +10,7 @@ import {
   _state,
 } from './core.js';
 import { _songKept } from './offline.js';
+import { OfflineAudio } from '../offline-audio.js';
 
 /* ── gentle queue prefetch (owner directive 2026-08-09) ───────────────────
    When the CURRENT track is fully buffered and the connection is healthy,
@@ -63,6 +64,9 @@ function _warmTargets() {
   for (let i = _state.qi + 1; i < limit; i++) {
     const url = _state.queue[i] && _state.queue[i].url;
     if (_songKept(_state.queue[i])) continue;   // on the phone already: nothing to warm
+    // A recording saved in this browser plays its own copy, signal or none (offline-audio-web webSrc): warming it from
+    // GitHub spent the listener's data on bytes nothing reads (lw-data-24.2). Native never warms (see below).
+    if (url && OfflineAudio.isSaved(url)) continue;
     // Whole-book Bible tracks are 30–260 MB each — "warming" one is a full
     // audiobook download, not a head-of-file cache fill. That shape now lives
     // ONLY on audio-bible-v1 (legacy saved tracks + pre-switch resumes), so
