@@ -635,8 +635,9 @@ class JournalMemoKeptTest {
         next.joinParts = catJoin
         next.listRecordings()
 
-        val byLen = served().associateBy { it.length() }
-        assertEquals(setOf(150L, 260L, 300L), byLen.keys)
+        val files = served()
+        assertEquals(listOf(150L, 260L, 300L), files.map { it.length() }.sorted())
+        val byLen = files.associateBy { it.length() }
         val legacyBytes = byLen[150L]!!.readBytes()
         assertEquals(1.toByte(), legacyBytes[0])
         assertEquals(1.toByte(), legacyBytes[99])
