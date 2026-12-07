@@ -17,6 +17,8 @@
 # lane's commits BEFORE its rebase (the tree the lane built and saw) and pushes the rebased result with LAND_GATED_SHA
 # set, so a landing pays for one vitest, not one per retry. A gate that passed is remembered per tree
 # ($GIT_COMMON_DIR/vot-gates/<tree>.<gate>), so pushing the same tree again (a branch, then main) runs nothing twice.
+# LAND_GATED_SHA counts only through that record (audit 2026-12-07 E3): a gate this push needs is skipped when it
+# passed on the pushed tree or on LAND_GATED_SHA's tree, and runs otherwise. Any non-empty value used to skip them all.
 #
 # Tests: tools/pre-push.test.js (VOT_PREPUSH_DRY=1 prints the gates instead of running them).
 # Emergency bypass (not recommended): git push --no-verify. CI still runs everything.
@@ -24,12 +26,14 @@
 exec 1>&2
 
 ZERO=0000000000000000000000000000000000000000
-if [ -n "$LAND_GATED_SHA" ]; then
-  echo "[pre-push] gated by land.sh before its rebase ($LAND_GATED_SHA): not running the gates again."
-  exit 0
-fi
-
 cache=${VOT_PREPUSH_CACHE:-$(git rev-parse --git-common-dir)/vot-gates}
+
+# land.sh's commit before its rebase: its tree's recorded passes stand for this push's gates (none when it names no commit)
+gated_tree=""
+if [ -n "$LAND_GATED_SHA" ]; then
+  gated_tree=$(git rev-parse -q --verify "$LAND_GATED_SHA^{tree}" 2>/dev/null) || gated_tree=""
+  echo "[pre-push] LAND_GATED_SHA $LAND_GATED_SHA: a gate counts as passed only where it passed on that commit's tree (${gated_tree:-not a commit here})."
+fi
 
 # npm/npx on PATH (winget's Node may not be on an inherited PATH; same probe as the commit hook)
 if ! command -v npm >/dev/null 2>&1; then
@@ -102,6 +106,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   for g in $gates; do
     if passed "$tree" "$g" || { [ "$g" = vitest-tools ] && passed "$tree" vitest; }; then
       echo "[pre-push] $g already passed on tree ${tree%"${tree#???????}"} ($(cat "$cache/$tree.$g" 2>/dev/null || cat "$cache/$tree.vitest"))."
+    elif [ -n "$gated_tree" ] && { passed "$gated_tree" "$g" || { [ "$g" = vitest-tools ] && passed "$gated_tree" vitest; }; }; then
+      echo "[pre-push] $g passed on the commit land.sh gated before its rebase (tree ${gated_tree%"${gated_tree#???????}"})."
     else
       todo="$todo $g"
     fi

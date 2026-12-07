@@ -121,12 +121,37 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
     expect(out).not.toMatch(/would run: vitest/);
   }, HOOK_RUN_MS);
 
-  it("trusts land.sh's gate run on the commits before its rebase", () => {
-    const { sha } = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// landed\n'));
-    const { out, status } = push(line(sha), { env: { LAND_GATED_SHA: sha } });
+  // audit 2026-12-07 (E3): any non-empty LAND_GATED_SHA used to skip every gate. Now it stands only for a gate that
+  // really passed on that commit's tree (the pass cache land.sh's own run writes), and only for that gate.
+  it("trusts land.sh's gate run on the commits before its rebase: a gate that passed on that tree", () => {
+    const gated = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// as the lane built it\n'));
+    const { sha } = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// landed, rebased\n'));
+    const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
+    writeFileSync(join(cache, `${gated.tree}.vitest`), 'passed\n');
+    const { out, status } = push(line(sha), { env: { LAND_GATED_SHA: gated.sha, VOT_PREPUSH_CACHE: cache } });
     expect(status, out).toBe(0);
-    expect(out).toMatch(/gated by land\.sh/);
+    expect(out).toMatch(/vitest passed on the commit land\.sh gated/);
     expect(out).not.toMatch(/would run/);
+  }, HOOK_RUN_MS);
+
+  it('runs the gates when LAND_GATED_SHA names a commit no gate passed on, or no commit at all', () => {
+    const { sha } = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// landed\n'));
+    for (const value of [sha, 'yes', git(['rev-parse', 'HEAD'])]) {
+      const { out, status } = push(line(sha), { env: { LAND_GATED_SHA: value } });
+      expect(status, out).toBe(0);
+      expect(out, value).toMatch(/would run: vitest npm run test:coverage/);
+    }
+  }, HOOK_RUN_MS);
+
+  it("a pass on land.sh's commit stands only for that gate, not for one its run never needed", () => {
+    const gated = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// app source only\n'));
+    const { sha } = commitWith({ ...plus('app/src/main/assets/src/utils/backup.js', '\n// landed\n'), ...plus('app/build.gradle.kts', '\n// pre-push test\n') });
+    const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
+    writeFileSync(join(cache, `${gated.tree}.vitest`), 'passed\n');
+    const { out, status } = push(line(sha), { env: { LAND_GATED_SHA: gated.sha, VOT_PREPUSH_CACHE: cache } });
+    expect(status, out).toBe(0);
+    expect(out).not.toMatch(/would run: vitest/);
+    expect(out).toMatch(/would run: gradle/);
   }, HOOK_RUN_MS);
 
   it("appends who pushed which commit to the swarm's push log, so a red branch CI pages the pusher (nw12)", () => {
