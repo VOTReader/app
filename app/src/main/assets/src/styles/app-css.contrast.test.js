@@ -206,3 +206,14 @@ describe('app.css — surrounding contrast stays green', () => {
     expect(ratio).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
 });
+
+/* lw-check-9b: the action toasts' gold link ("Open Your Data" on the storage-full toast, "Save the usual way") was
+   var(--accent) on the toast's --surface-3: 4.37:1 in light at 100 % text, measured in the walk. The Undo toast's
+   button had the same miss and took --gold-bright in light (rel11, 5.11:1 there); these take it too. */
+describe("app.css — the action toasts' link reads at AA in light", () => {
+  it.each(['.vot-toast-action .vot-toast-link', '.vot-toast-action .vot-escape-btn'])('body.light %s takes --gold-bright', (sel) => {
+    const b = exactRuleBlock(CSS, 'body.light ' + sel);
+    expect(b).not.toBeNull();
+    expect(b).toMatch(/color:\s*var\(--gold-bright\b/);
+  });
+});
