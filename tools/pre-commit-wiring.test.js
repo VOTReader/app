@@ -126,6 +126,51 @@ describe('pre-commit: the commit is the index (v12-04, improvement sweep 2026-09
   });
 });
 
+/**
+ * Run the real hook with several paths staged at given contents in a private index (HEAD plus those blobs); the
+ * working tree is never touched. Returns the combined output and the exit status.
+ * @param {Record<string, string>} blobs path -> staged content
+ */
+function runHookWithBlobs(blobs) {
+  const idx = join(mkdtempSync(join(tmpdir(), 'vot-hook-')), 'index');
+  const env = { ...process.env, GIT_INDEX_FILE: idx, GATE_SKIP: '1' };
+  try {
+    execFileSync('git', ['read-tree', 'HEAD'], { cwd: root, env });
+    for (const [path, content] of Object.entries(blobs)) {
+      const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: root, env, input: content, encoding: 'utf8' }).trim();
+      execFileSync('git', ['update-index', '--add', '--cacheinfo', `100644,${blob},${path}`], { cwd: root, env });
+    }
+    const r = spawnSync('sh', ['.githooks/pre-commit'], { cwd: root, env, encoding: 'utf8' });
+    return { out: (r.stdout || '') + (r.stderr || ''), status: r.status };
+  } finally {
+    try { unlinkSync(idx); } catch { /* the temp dir goes with the run */ }
+  }
+}
+
+/* audit 2026-12-07 (E2): service-worker.js was exempt from the stage guard and Step 5 re-stages it whole, so an unstaged
+   hand edit to the worker rode into any commit that changed a bundle source. Each case also stages a bundle source that
+   differs from the disk, so the hook always stops at the guard and the case never runs the full battery. */
+describe('pre-commit: an unstaged hand edit to the service worker is refused; the build\'s own rewrite is not', () => {
+  const swPath = 'app/src/main/assets/service-worker.js';
+  const srcPath = 'app/src/main/assets/src/utils/backup.js';
+  const sw = readFileSync(resolve(root, swPath), 'utf8');
+  const src = readFileSync(resolve(root, srcPath), 'utf8') + '\n// a line only the index has\n';
+  it('a worker line the build never writes, differing between index and disk, is named and refused', () => {
+    const { out, status } = runHookWithBlobs({ [srcPath]: src, [swPath]: sw.replace('const BUILD_KEY', '// staged only\nconst BUILD_KEY') });
+    expect(status, out.slice(-800)).toBe(1);
+    expect(out).toContain(swPath);
+    expect(out).toContain('gone from disk: // staged only');
+  }, 60_000);
+  it('a worker that differs only in what the build writes passes the guard', () => {
+    const staged = sw.replace(/const CACHE_VERSION = '[^']*';/, "const CACHE_VERSION = 'v0.0.0-0000000000';")
+      .replace(/const WORKER_FINGERPRINT = '[^']*';/, "const WORKER_FINGERPRINT = '000000000000';");
+    const { out, status } = runHookWithBlobs({ [srcPath]: src, [swPath]: staged });
+    expect(status, out.slice(-800)).toBe(1);
+    expect(out).toContain(srcPath);
+    expect(out).not.toContain(swPath);
+  }, 60_000);
+});
+
 describe('pre-commit: the globals mirror is regenerated from every input the generator reads', () => {
   const gen = readFileSync(resolve(root, 'tools/gen-eslint-globals.py'), 'utf8');
   const paths = (re) => [...gen.matchAll(re)].map((m) => m[1]);

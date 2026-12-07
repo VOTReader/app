@@ -128,8 +128,11 @@ gate_heavy=$(printf '%s\n' "$staged" | grep -vE '^$|\.(md|txt)$' || true)
 # stages the dist/ it builds from them. A bundle source with UNSTAGED edits
 # therefore commits bundles compiled from code the commit does not contain, and
 # the gates pass on code that is not being committed (improvement sweep
-# 2026-09-22, v12-04). Refuse before anything runs. service-worker.js is exempt:
-# the build rewrites its version and Step 5 re-stages it whole. index.html is NOT
+# 2026-09-22, v12-04). Refuse before anything runs. service-worker.js is checked
+# apart (audit 2026-12-07 E2): the build rewrites its version, fingerprint and hash
+# tables and Step 5 re-stages it whole, so only those lines may differ unstaged;
+# any other unstaged worker line is a hand edit the re-stage would commit unseen
+# (tools/sw-unstaged-check.mjs names it). index.html is NOT
 # (n7-10, sweep 2026-09-25): Step 5 re-stages it whole too, so an edit the
 # developer never staged was committed without a word; the build's own CSP-hash
 # rewrite happens after this check, so an unstaged index.html here is always theirs.
@@ -138,6 +141,11 @@ gate_heavy=$(printf '%s\n' "$staged" | grep -vE '^$|\.(md|txt)$' || true)
 # work reads as unstaged.
 if [ -z "$VOT_HOOK_TEST_NO_STAGE_GUARD" ]; then
   unstaged_sources=$(git diff --name-only | grep -E '^app/src/main/assets/(src/.*\.js|src/.*\.jsx|search\.js|search-data\.js|flexsearch\.min\.js|react\.min\.js|react-dom\.min\.js|html2canvas\.min\.js|app\.css|manifest\.json|offline\.html|index\.html)$' || true)
+  if ! git diff --quiet -- app/src/main/assets/service-worker.js; then
+    if ! sw_hand=$(node tools/sw-unstaged-check.mjs); then
+      unstaged_sources=$(printf '%s\n%s\n%s' "$unstaged_sources" "app/src/main/assets/service-worker.js (lines the build does not write):" "$sw_hand" | sed '/^$/d')
+    fi
+  fi
   if [ -n "$unstaged_sources" ]; then
     echo "[pre-commit] FATAL: bundle sources with UNSTAGED changes:"
     echo "$unstaged_sources" | sed 's/^/    /'
