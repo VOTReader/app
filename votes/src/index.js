@@ -16,11 +16,12 @@
      one song on one network (a home, a church's Wi-Fi) count once a month. The salted network hash is nulled after 30
      days (the daily cron), a clear is deleted after 90 (a vote older than that is refused, so the clear guards
      nothing), the rate rows after 2.
-   - Rate limit per network: RATE_PER_HOUR votes an hour.
+   - Body cap and rate limit per network (applied before reading/parsing JSON): bodies over MAX_BODY_BYTES (4096) get 413; over RATE_PER_HOUR votes an hour gets 429.
    - No play counts, no logs or analytics of its own (wrangler.toml observability off; Corbin 09-25: no usage stats).
    - CORS for the reader's two origins only: the web app and the APK's WebView. */
 
 export const ORIGINS = ['https://votreader.github.io', 'https://appassets.androidplatform.net'];
+export const MAX_BODY_BYTES = 4096;
 export const RATE_PER_HOUR = 120;
 export const WINDOW_MS = 30 * 24 * 3600 * 1000;
 /** A vote older than this is refused; a clear (v 0) older than this is forgotten by the daily sweep (privacy-egress-n3). */
@@ -86,16 +87,10 @@ export async function handle(req, env, now = Date.now()) {
   if (url.pathname !== '/v1/vote') return new Response(null, { status: 404, headers: headers(req) });
   if (req.method !== 'POST') return new Response(null, { status: 405, headers: headers(req, { Allow: 'POST, OPTIONS' }) });
 
-  let b;
-  try { b = await req.json(); } catch { return new Response(null, { status: 400, headers: headers(req) }); }
-  let at = Number(b && b.at);
-  if (!b || !INSTALL.test(b.install) || !SONG.test(b.song) || (b.v !== 1 && b.v !== 0)
-      || !Number.isFinite(at) || at < now - MAX_AGE_MS) {
-    return new Response(null, { status: 400, headers: headers(req) });
+  const t = await req.text();
+  if (new TextEncoder().encode(t).length > MAX_BODY_BYTES) {
+    return new Response(null, { status: 413, headers: headers(req) });
   }
-  // a phone whose clock runs ahead still counts: its vote takes the server's time (the outbox sends only each
-  // song's latest state, so this cannot reorder one install's votes)
-  if (at > now) at = now;
   const iph = await hash(env.SALT, networkOf(req.headers.get('CF-Connecting-IP') || ''));
   const hour = Math.floor(now / 3600e3);
   const used = await env.DB.prepare(
@@ -104,6 +99,16 @@ export async function handle(req, env, now = Date.now()) {
   if (used && used.n > RATE_PER_HOUR) {
     return new Response(null, { status: 429, headers: headers(req, { 'Retry-After': '3600' }) });
   }
+  let b;
+  try { b = JSON.parse(t); } catch { return new Response(null, { status: 400, headers: headers(req) }); }
+  let at = Number(b && b.at);
+  if (!b || !INSTALL.test(b.install) || !SONG.test(b.song) || (b.v !== 1 && b.v !== 0)
+      || !Number.isFinite(at) || at < now - MAX_AGE_MS) {
+    return new Response(null, { status: 400, headers: headers(req) });
+  }
+  // a phone whose clock runs ahead still counts: its vote takes the server's time (the outbox sends only each
+  // song's latest state, so this cannot reorder one install's votes)
+  if (at > now) at = now;
   // Newer than what this install already said about this song, or nothing changes (idempotent, order-proof). A like
   // counts unless it arrives more than LATE_MS after the time it claims, or NETWORK_LIKES other installs' likes of the
   // song from this network in the last 30 days (server time, so both sides of the claim) already do: then it is kept
