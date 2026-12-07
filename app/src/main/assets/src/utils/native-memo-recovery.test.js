@@ -134,4 +134,11 @@ describe('recoverNativeMemos', () => {
     expect(await recoverNativeMemos({ bridge: { nativeListRecordings: () => '[]' }, store: st })).toBe(0);
     expect(st.sourceNames).not.toHaveBeenCalled();
   });
+
+  it('uses recordedAt over mtime for the record created time when present', async () => {
+    const br = bridge([{ name: A, size: 900, mtime: 1700009000000, recordedAt: 1700000000000 }]);
+    const st = store();
+    expect(await recoverNativeMemos({ bridge: br, store: st, fetchFn: okFetch(900) })).toBe(1);
+    expect(st.puts[0].created).toBe(1700000000000);
+  });
 });

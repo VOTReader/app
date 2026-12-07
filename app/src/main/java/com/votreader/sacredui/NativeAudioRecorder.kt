@@ -537,6 +537,7 @@ class NativeAudioRecorder(private val context: Context) {
     fun deleteRecording(name: String): Boolean {
         val f = resolveServedRecording(name) ?: return false
         servedNames.remove(f.name)
+        try { File(recordingsMetaDir(), "${f.name}$RECORDED_AT_SUFFIX").delete() } catch (_: Exception) {}
         return try {
             f.delete()
         } catch (e: Exception) {
@@ -561,6 +562,11 @@ class NativeAudioRecorder(private val context: Context) {
             recordingsDir().listFiles()?.forEach { file ->
                 if (file.isFile) {
                     try { file.delete() } catch (e: Exception) { Timber.w(e, "clearRecordings failed for %s", file.name) }
+                }
+            }
+            recordingsMetaDir().listFiles()?.forEach { file ->
+                if (file.isFile) {
+                    try { file.delete() } catch (_: Exception) {}
                 }
             }
         } catch (e: Exception) {
@@ -680,6 +686,9 @@ class NativeAudioRecorder(private val context: Context) {
             // MED 4: the length, for a memo the page recovers without having recorded it (absent when unreadable).
             val dur = durationMs(real)
             if (dur > 0L) sb.append(",\"dur\":").append(dur)
+            // Original recording time when filing stamped mtime forward for the 7-day sweep.
+            val recordedAt = readRecordedAtMs(real)
+            if (recordedAt > 0L) sb.append(",\"recordedAt\":").append(recordedAt)
             sb.append('}')
         }
         return sb.append(']').toString()
@@ -1037,10 +1046,11 @@ class NativeAudioRecorder(private val context: Context) {
      */
     private fun fileWithPartsCleanupLocked(src: File, sourceParts: List<File>, takeId: String): File? {
         val servedName = UUID.randomUUID().toString() + ".m4a"
+        val recordedAtMs = earliestRecordedAt(sourceParts, src)
         val marker = if (sourceParts.isNotEmpty()) {
             File(takeDir(), filedMarkerName(takeId)).also { try { it.writeText(servedName) } catch (_: Exception) {} }
         } else null
-        val served = fileIntoRecordingsLocked(src, servedName)
+        val served = fileIntoRecordingsLocked(src, servedName, recordedAtMs)
         if (served != null) {
             for (part in sourceParts) try { part.delete() } catch (_: Exception) {}
             marker?.let { try { it.delete() } catch (_: Exception) {} }
@@ -1050,16 +1060,40 @@ class NativeAudioRecorder(private val context: Context) {
         return null
     }
 
-    /** Move [src] into [recordingsDir] under [servedName] and stamp mtime now so the 7-day sweep counts from filing (LOW 4). */
+    /**
+     * Move [src] into [recordingsDir] under [servedName] and stamp mtime now so the 7-day sweep counts from filing
+     * (LOW 4). When the original recording time is older than the filing stamp, save it in a `.ts` sidecar so
+     * [listRecordings] can report `recordedAt` separately for the journal record's created timestamp.
+     */
     private fun fileIntoRecordingsLocked(
         src: File,
         servedName: String = UUID.randomUUID().toString() + ".m4a",
+        recordedAtMs: Long = src.lastModified(),
     ): File? {
+        val origTime = if (recordedAtMs > 0L) recordedAtMs else src.lastModified()
         val served = File(recordingsDir(), servedName)
         val moved = try { renameFile(src, served) } catch (_: Exception) { false }
         if (!moved) return null
-        try { served.setLastModified(System.currentTimeMillis()) } catch (_: Exception) {}
+        val now = System.currentTimeMillis()
+        try { served.setLastModified(now) } catch (_: Exception) {}
+        if (origTime > 0L && now - origTime >= 1_000L) {
+            try {
+                val metaDir = recordingsMetaDir().apply { mkdirs() }
+                File(metaDir, "${served.name}$RECORDED_AT_SUFFIX").writeText(origTime.toString())
+            } catch (_: Exception) {}
+        }
         return served
+    }
+
+    private fun earliestRecordedAt(sourceParts: List<File>, fallback: File): Long {
+        val earliestPart = sourceParts.mapNotNull { it.lastModified().takeIf { t -> t > 0L } }.minOrNull()
+        return earliestPart ?: fallback.lastModified()
+    }
+
+    private fun readRecordedAtMs(served: File): Long {
+        val sidecar = File(recordingsMetaDir(), "${served.name}$RECORDED_AT_SUFFIX")
+        if (!sidecar.isFile) return -1L
+        return try { sidecar.readText().trim().toLongOrNull() ?: -1L } catch (_: Exception) { -1L }
     }
 
     /** True when [f] is a non-empty MPEG-4 file with a readable audio duration. */
@@ -1137,6 +1171,9 @@ class NativeAudioRecorder(private val context: Context) {
      *  store once JS fetches the URL. */
     private fun recordingsDir(): File = File(context.cacheDir, RECORDINGS_DIR).apply { mkdirs() }
 
+    /** cacheDir/recordings-meta — private sidecars holding original recording times (never served over HTTP). */
+    private fun recordingsMetaDir(): File = File(context.cacheDir, RECORDINGS_META_DIR)
+
     /** Delete served recordings older than [RECORDING_TTL_MS] — orphans left when
      *  the app died before JS fetched them (the happy path fetches within a second
      *  of stop()).
@@ -1155,9 +1192,18 @@ class NativeAudioRecorder(private val context: Context) {
             val cutoff = System.currentTimeMillis() - RECORDING_TTL_MS
             val claimCutoff = SystemClock.elapsedRealtime() - CLAIM_TTL_MS
             servedNames.entries.removeIf { it.value < claimCutoff }
-            recordingsDir().listFiles()?.forEach { file ->
+            val recDir = recordingsDir()
+            val metaDir = recordingsMetaDir()
+            recDir.listFiles()?.forEach { file ->
                 if (file.isFile && !servedNames.containsKey(file.name) && file.lastModified() < cutoff) {
                     try { file.delete() } catch (_: Exception) {}
+                    try { File(metaDir, "${file.name}$RECORDED_AT_SUFFIX").delete() } catch (_: Exception) {}
+                }
+            }
+            metaDir.listFiles()?.forEach { sidecar ->
+                if (sidecar.isFile && sidecar.name.endsWith(RECORDED_AT_SUFFIX)) {
+                    val base = File(recDir, sidecar.name.removeSuffix(RECORDED_AT_SUFFIX))
+                    if (!base.isFile) try { sidecar.delete() } catch (_: Exception) {}
                 }
             }
         } catch (_: Exception) { /* best-effort */ }
@@ -1182,6 +1228,7 @@ class NativeAudioRecorder(private val context: Context) {
 
     companion object {
         const val RECORDINGS_DIR = "recordings"
+        const val RECORDINGS_META_DIR = "recordings-meta"
 
         /** MED 4: where a take's finished parts wait ([parts]); and their names. */
         const val TAKE_DIR = "memo-take"
@@ -1190,6 +1237,7 @@ class NativeAudioRecorder(private val context: Context) {
         private const val JOINING_NAME = "joining.m4a.tmp"
         private const val FILED_MARKER_NAME = "filed.done"
         private const val FILED_BASE64 = "base64"
+        private const val RECORDED_AT_SUFFIX = ".ts"
         private val PART_WITH_ID = Regex("^part-([0-9a-f]+)-(\\d{3,})\\.m4a$")
         private val PART_LEGACY = Regex("^part-(\\d{3,})\\.m4a$")
         private val JOINED_WITH_ID = Regex("^joined-([0-9a-f]+)\\.m4a$")

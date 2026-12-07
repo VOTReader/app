@@ -46,6 +46,7 @@ class JournalMemoKeptTest {
         ShadowMediaMetadataRetriever.reset()
         File(application.cacheDir, "memo-take").deleteRecursively()
         File(application.cacheDir, "recordings").deleteRecursively()
+        File(application.cacheDir, "recordings-meta").deleteRecursively()
         application.cacheDir.listFiles()?.filter { it.name.startsWith("votrec_") }?.forEach { it.delete() }
         recorder = NativeAudioRecorder(application)
     }
@@ -681,5 +682,31 @@ class JournalMemoKeptTest {
         )
         assertTrue(parts().isEmpty())
         assertFalse(orig.exists())
+    }
+
+    @Test
+    fun `a recovered take preserves its original recording time in recordedAt while mtime is stamped for the sweep`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        val oldTime = System.currentTimeMillis() - NativeAudioRecorder.RECORDING_TTL_MS - 60_000L
+        val oldPart = File(dir, "part-000.m4a").apply {
+            writeBytes(ByteArray(512) { 4 })
+            setLastModified(oldTime)
+        }
+        val recordedAt = oldPart.lastModified()
+        val beforeFiling = System.currentTimeMillis()
+
+        val next = NativeAudioRecorder(application)
+        val listing = next.listRecordings()
+        val filed = served().single()
+        assertTrue(filed.lastModified() >= beforeFiling - 2_000L, "mtime must still be stamped now for the 7-day sweep")
+        assertTrue(
+            listing.contains("\"recordedAt\":$recordedAt"),
+            "listing row must carry the original recording time ($recordedAt): $listing"
+        )
+        assertTrue(next.deleteRecording(filed.name))
+        assertFalse(
+            File(File(application.cacheDir, NativeAudioRecorder.RECORDINGS_META_DIR), "${filed.name}.ts").exists(),
+            "deleteRecording must clean up the timestamp sidecar"
+        )
     }
 }

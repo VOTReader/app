@@ -78,7 +78,8 @@ async function _recover(deps) {
       unlinked: true,
       sourceName: name,
     };
-    if (typeof row.mtime === 'number' && row.mtime > 0) record.created = row.mtime;
+    const created = typeof row.recordedAt === 'number' && row.recordedAt > 0 ? row.recordedAt : row.mtime;
+    if (typeof created === 'number' && created > 0) record.created = created;
     try {
       await store.put(record);
     } catch (e) {
