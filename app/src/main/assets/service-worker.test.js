@@ -68,7 +68,7 @@ class FakeCaches {
 // cache mode it asked for. Keeps `.url` as the raw relative string so cache
 // keys stay identical to the plain-string era.
 class FakeRequest {
-  constructor(url, init) { this.url = typeof url === 'string' ? url : url.url; this.cache = (init && init.cache) || 'default'; }
+  constructor(url, init) { this.url = typeof url === 'string' ? url : url.url; this.cache = (init && init.cache) || 'default'; this.method = (init && init.method) || 'GET'; }
 }
 
 /**
@@ -120,14 +120,23 @@ async function otherCorpusAfter(res, len) {
   return win.__votOtherCorpus;
 }
 
-function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, clientCount = 1, resolveKeys = false, registration = undefined, scriptPath = undefined, windows = null, connection = undefined, caches: sharedCaches = null, src = SW_SRC } = {}) {
+function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, clientCount = 1, resolveKeys = false, registration = undefined, scriptPath = undefined, windows = null, connection = undefined, caches: sharedCaches = null, src = SW_SRC, noEtag = false } = {}) {
   const handlers = {};
   const cacheModes = [];   // every mode the install precache actually requested
   const attempts = new Map();   // url -> how many times install fetched it
   const warnLog = [];      // every console.warn call, as its argument list
   const postedMessages = [];   // every message posted to an open client
+  const heads = new Map();      // url -> how many HEAD requests went out (lw-engine-22: the refused file's probe)
+  // An ETag per served body, as GitHub Pages sends: the corrupt copy and the real one differ.
+  const etagOf = (url, wrong) => (noEtag ? null : '"' + (wrong ? 'bad-' : 'ok-') + url + '"');
+  const hdrs = (url, wrong) => ({ get: (h) => (String(h).toLowerCase() === 'etag' ? etagOf(url, wrong) : null) });
   const installFetch = async (req) => {
     const url = typeof req === 'string' ? req : req.url;
+    if (req && req.method === 'HEAD') {
+      heads.set(url, (heads.get(url) || 0) + 1);
+      if (fail.includes(url)) return { ok: false, status: 404, headers: hdrs(url, false) };
+      return { ok: true, status: 200, headers: hdrs(url, corrupt.includes(url)) };
+    }
     if (req && req.cache) cacheModes.push(req.cache);
     const n = (attempts.get(url) || 0) + 1;
     attempts.set(url, n);
@@ -141,7 +150,7 @@ function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, cli
     const clone = bytes
       ? { arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }
       : { body: url };
-    return { ok: true, status: 200, body: url, clone: () => clone, ...(bytes ? { arrayBuffer: clone.arrayBuffer } : {}) };
+    return { ok: true, status: 200, body: url, headers: hdrs(url, wrong), clone: () => clone, ...(bytes ? { arrayBuffer: clone.arrayBuffer } : {}) };
   };
   // The SW's runtime `fetch` (coreFirst/corpusFirst) can be overridden per-test;
   // the FakeCaches' own fetch (for install cache.add) stays the install one.
@@ -174,7 +183,7 @@ function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, cli
   // eslint-disable-next-line no-new-func
   const run = new Function('self', 'caches', 'fetch', 'console', 'Request', 'crypto', src);
   run(self, caches, fetchFn, { log() {}, warn: (...args) => warnLog.push(args), error() {} }, FakeRequest, webcrypto);
-  return { handlers, caches, claimed, cacheModes, attempts, warnLog, postedMessages, skipped, failSkip: () => { skipped.fail = true; } };
+  return { handlers, caches, claimed, cacheModes, attempts, heads, warnLog, postedMessages, skipped, failSkip: () => { skipped.fail = true; } };
 }
 
 // Drive the fetch handler: returns the promise passed to respondWith, or
@@ -518,8 +527,42 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     at(1 * MIN);   // the reader switches back to the app a minute later
     const poke = bootSW({ corrupt: [BAD], caches: first.caches });
     await expect(install(poke)).rejects.toThrow(/refused/);
-    expect(totalFetches(poke)).toBe(0);
+    expect(totalFetches(poke), 'no body is downloaded').toBe(0);
+    expect(poke.heads.get(BAD), 'one HEAD asks whether the refused file changed').toBe(1);
     expect(refusedPosts(poke)).toEqual([]);
+  }));
+
+  it('the same build fixed on the server (no new build id) installs at the next attempt, back-off or not', withClock(async () => {
+    const first = bootSW({ corrupt: [BAD] });
+    await expect(install(first)).rejects.toBeTruthy();
+    at(1 * MIN);
+    const fixed = bootSW({ caches: first.caches });   // the edge now serves the right bytes, new ETag
+    await install(fixed);
+    expect(fixed.skipped.count, 'it took over').toBe(1);
+    expect(fixed.attempts.get(BAD)).toBe(1);
+    expect(fixed.attempts.get(GOOD) || 0).toBe(0);
+  }));
+
+  it('a refused file that answered 404 and now answers is tried at once', withClock(async () => {
+    const first = bootSW({ fail: [BAD] });
+    await expect(install(first)).rejects.toBeTruthy();
+    at(1 * MIN);
+    const still = bootSW({ fail: [BAD], caches: first.caches });
+    await expect(install(still)).rejects.toThrow(/refused/);
+    expect(totalFetches(still)).toBe(0);
+    at(2 * MIN);
+    const back = bootSW({ caches: first.caches });
+    await install(back);
+    expect(back.skipped.count).toBe(1);
+  }));
+
+  it('with no ETag or Last-Modified to compare, the back-off holds (the HEAD cannot tell)', withClock(async () => {
+    const first = bootSW({ corrupt: [BAD], noEtag: true });
+    await expect(install(first)).rejects.toBeTruthy();
+    at(1 * MIN);
+    const poke = bootSW({ noEtag: true, caches: first.caches });
+    await expect(install(poke)).rejects.toThrow(/refused/);
+    expect(totalFetches(poke)).toBe(0);
   }));
 
   it('the failure message is posted once per refused build, not at every attempt', withClock(async () => {

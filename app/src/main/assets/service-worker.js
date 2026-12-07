@@ -510,10 +510,12 @@ async function keptFromEarlierAttempt(cache, url) {
    and hourly (sw-register pokeUpdate), and at navigations. A build refused because a file it names never matches
    its hash (a stale CDN copy, a wrong generated hash) or answers an HTTP error stays refused until a new build is
    published, so each attempt only cost data and a toast. Now its refusal is remembered by build: the next
-   attempts wait 15 min, 1 h, 4 h, 16 h, then a day (refusing at once, fetching nothing, telling no page), the
-   reader is told once per build, and a newly published build (another CACHE_VERSION) is tried at once. A refusal
-   the network caused (a fetch with no answer) does not hold the next attempt back. Readers stay on the build
-   they have meanwhile, as before. */
+   attempts wait 15 min, 1 h, 4 h, 16 h, then a day (refusing at once, telling no page), the reader is told once
+   per build, and a newly published build (another CACHE_VERSION) is tried at once. A refusal the network caused
+   (a fetch with no answer) does not hold the next attempt back. Readers stay on the build they have meanwhile.
+   THE SAME BUILD FIXED ON THE SERVER IS NOT HELD (hub, 22b): a held attempt sends one HEAD (no body) for the file
+   that failed; when its ETag or Last-Modified differs from the refused copy's, or a file that answered an HTTP
+   error now answers, the install runs on that attempt. With neither header to compare, the back-off holds. */
 const SW_META_CACHE = 'vot-sw-meta';
 const REFUSED_KEY = './__vot-refused-build';
 const REFUSED_WAIT_MS = [15 * 60e3, 60 * 60e3, 4 * 60 * 60e3, 16 * 60 * 60e3, 24 * 60 * 60e3];
@@ -540,6 +542,32 @@ async function forgetRefusal() {
 function serverRefused(err) {
   return !!(err && err.swUrl && (err.swExpected || / HTTP \d+$/.test(String(err.message))));
 }
+/** The validators a response carries, to tell later whether the server's copy changed. */
+function validatorsOf(res) {
+  try {
+    const h = res && res.headers;
+    if (!h || typeof h.get !== 'function') return null;
+    const etag = h.get('etag') || null;
+    const lm = h.get('last-modified') || null;
+    return etag || lm ? { etag, lm } : null;
+  } catch (_e) { return null; }
+}
+
+/** One HEAD for the file a held build was refused over: true when the server's copy has changed since. */
+async function refusedFileChanged(r) {
+  if (!r || !r.url) return false;
+  let res;
+  try { res = await fetch(new Request(r.url, { method: 'HEAD', cache: 'no-store' })); } catch (_e) { return false; }
+  if (!res) return false;
+  if (r.http) return !!res.ok;
+  if (!res.ok || !r.v) return false;
+  const now = validatorsOf(res);
+  if (!now) return false;
+  if (r.v.etag && now.etag) return now.etag !== r.v.etag;
+  if (r.v.lm && now.lm) return now.lm !== r.v.lm;
+  return false;
+}
+
 /** When this build may be tried again, or 0 when it may be tried now. */
 function refusedUntil(r) {
   if (!r || r.build !== CACHE_VERSION || !r.held) return 0;
@@ -593,16 +621,19 @@ async function addVerified(cache, url, expected) {
   // and hashes refused the install, without re-deriving them from the
   // message string. lastActual survives past the loop for the final throw.
   let lastActual = null;
+  /** @type {{ etag: string | null, lm: string | null } | null} */
+  let lastValidators = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(freshReq(url));
     if (!res.ok) {
-      throw Object.assign(new Error('[sw] ' + url + ' HTTP ' + res.status), { swUrl: url });
+      throw Object.assign(new Error('[sw] ' + url + ' HTTP ' + res.status), { swUrl: url, swHttp: res.status });
     }
     // clone() BEFORE reading: a Response body is single-use, and cache.put must
     // receive the original so the stored entry keeps its real headers
     // (Content-Type especially — a bundle served as octet-stream will not run).
     const actual = await sha256Stripped(await res.clone().arrayBuffer());
     lastActual = actual;
+    lastValidators = validatorsOf(res);
     if (actual === expected) {
       await cache.put(url, res);
       return;
@@ -614,7 +645,7 @@ async function addVerified(cache, url, expected) {
   throw Object.assign(
     new Error('[sw] integrity check failed for ' + url
       + ' after a refetch — refusing to install this build so the previous one keeps serving.'),
-    { swUrl: url, swExpected: expected, swActual: lastActual }
+    { swUrl: url, swExpected: expected, swActual: lastActual, swValidators: lastValidators }
   );
 }
 
@@ -624,9 +655,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const refusal = await readRefusal();
     const until = refusedUntil(refusal);
-    if (until) {
+    if (until && !(await refusedFileChanged(refusal))) {
       throw new Error('[sw] this build was refused ' + refusal.count + ' time(s); not tried again before '
-        + new Date(until).toISOString());
+        + new Date(until).toISOString() + ' unless ' + refusal.url + ' changes on the server');
     }
     try {
       await installCore();
@@ -648,7 +679,10 @@ self.addEventListener('install', (event) => {
       console.warn('[sw] install refused:', err && err.message);
       const same = refusal && refusal.build === CACHE_VERSION;
       const count = (same ? refusal.count : 0) + 1;
-      await writeRefusal({ build: CACHE_VERSION, at: Date.now(), count, held: serverRefused(err) });
+      await writeRefusal({
+        build: CACHE_VERSION, at: Date.now(), count, held: serverRefused(err),
+        url: (err && err.swUrl) || null, http: (err && err.swHttp) || 0, v: (err && err.swValidators) || null,
+      });
       if (same) throw err;   // the reader was told when this build was first refused
       const clientsList = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
       const payload = {
