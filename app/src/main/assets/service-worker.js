@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-1adf013031';
+const CACHE_VERSION = 'v1.0.2-79dbdce980';
 const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two's two Lamb of God "Bible Study" rows gain the in-app link to the study the app ships. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '4c794ecbe8f0';
+const WORKER_FINGERPRINT = 'f4c17485fc90';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -324,9 +324,9 @@ const ASSET_INTEGRITY = {
   './': '5b9b9d549549b0e521ea363d9e082df0931d675834a336e0b0714a6ba7e3255e',
   './dist/app.min.css': '660bac308c196ec682e4d6e48f4d5a3fff938a09be33f92dd4f72de3af425cd3',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '1fc2b12d27896fb5e91d88e4222120959a36a179a76662cce672e65ef9aa3418',
+  './dist/bundle-b.js': 'd264f028525a3337355905aa4e742b0a168948ed0729f0452f98a2a0c1a6a19d',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': '1f3f655108f1911368672e19b0da495accc5c1cd49e6639a68c34ac1241ebc98',
+  './dist/bundle-d.js': '81280d0dcabc7be2ac965b61c485eadc1859329a91ebf0e42fcb23f38c3b9750',
   './dist/bundle-w.js': '2220e19cff0a7c53220106fe1add654add06e361f5e714725070a6e7807dfc0d',
   './index.html': '5b9b9d549549b0e521ea363d9e082df0931d675834a336e0b0714a6ba7e3255e',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
