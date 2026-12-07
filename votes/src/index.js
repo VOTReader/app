@@ -27,6 +27,13 @@ export const WINDOW_MS = 30 * 24 * 3600 * 1000;
 export const MAX_AGE_MS = 90 * 24 * 3600 * 1000;
 /** Likes of one song that count from one network in WINDOW_MS. */
 export const NETWORK_LIKES = 1;
+/**
+ * A like that reaches the Worker more than this long after the time it claims is kept, uncounted (lw-data-24b, review
+ * MED 3). The network hash that holds a network's one like goes WINDOW_MS after the like's own time, so likes claiming
+ * a month back each found their network free and all counted. An outbox that waited up to a week still counts; no
+ * network gets a second counted like of a song within WINDOW_MS - LATE_MS (23 days), whatever its likes claim.
+ */
+export const LATE_MS = 7 * 24 * 3600 * 1000;
 const SONG = /^[0-9a-f]{12}$/;
 const INSTALL = /^[A-Za-z0-9_-]{16,64}$/;
 
@@ -98,15 +105,16 @@ export async function handle(req, env, now = Date.now()) {
     return new Response(null, { status: 429, headers: headers(req, { 'Retry-After': '3600' }) });
   }
   // Newer than what this install already said about this song, or nothing changes (idempotent, order-proof). A like
-  // counts unless NETWORK_LIKES other installs' likes of the song from this network within 30 days already do: then it
-  // is kept uncounted, and theirs stand (no write here ever un-counts another install's row).
+  // counts unless it arrives more than LATE_MS after the time it claims, or NETWORK_LIKES other installs' likes of the
+  // song from this network in the last 30 days (server time, so both sides of the claim) already do: then it is kept
+  // uncounted, and theirs stand (no write here ever un-counts another install's row).
   await env.DB.prepare(
     `INSERT INTO votes (install, song, v, at, iph, trh, counted) VALUES (?1, ?2, ?3, ?4, ?5, NULL,
-       CASE WHEN ?3 = 1 AND (SELECT COUNT(*) FROM votes o WHERE o.song = ?2 AND o.install != ?1 AND o.iph = ?5
-         AND o.v = 1 AND o.counted = 1 AND o.at > ?6) >= ?7 THEN 0 ELSE 1 END)
+       CASE WHEN ?3 = 1 AND (?4 < ?8 OR (SELECT COUNT(*) FROM votes o WHERE o.song = ?2 AND o.install != ?1 AND o.iph = ?5
+         AND o.v = 1 AND o.counted = 1 AND o.at > ?6) >= ?7) THEN 0 ELSE 1 END)
      ON CONFLICT (install, song) DO UPDATE SET v = ?3, at = ?4, iph = ?5, trh = NULL, counted = excluded.counted
        WHERE excluded.at > votes.at`,
-  ).bind(b.install, b.song, b.v, at, iph, at - WINDOW_MS, NETWORK_LIKES).run();
+  ).bind(b.install, b.song, b.v, at, iph, now - WINDOW_MS, NETWORK_LIKES, now - LATE_MS).run();
   return new Response(null, { status: 204, headers: headers(req) });
 }
 

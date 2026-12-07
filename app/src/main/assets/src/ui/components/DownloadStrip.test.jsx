@@ -109,6 +109,13 @@ describe('DownloadStrip', () => {
     expect(said(retry.container)).toMatch(/^Trying again/);
   });
 
+  // lw-data-24b (review MED 2): another tab is downloading, so this one waits; it said nothing.
+  it('another tab downloading: says this one waits for it, and goes on after', () => {
+    const { container } = render(<DownloadStrip off={queue({ reason: () => 'tab' })} />);
+    expect(said(container)).toMatch(/^Waiting for another tab/);
+    expect(container.textContent).toMatch(/One tab downloads at a time/);
+  });
+
   // dl-rework D/E: only the store's will-try-again list is left.
   it('only the will-try-again list left: says so, and Retry now tries them all', () => {
     const failed = [{ url: 'a', key: '', title: 'A' }, { url: 'b', key: '', title: 'B' }];

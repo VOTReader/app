@@ -1265,6 +1265,31 @@ describe('offline-audio-web: a recording uploaded again', () => {
     expect(OfflineAudio.items()[0]).toEqual(expect.objectContaining({ bytes: 5000, stale: true }));
   });
 
+  // lw-data-24b (review LOW 5): Remove while the new copy took the old one's place brought the recording back.
+  it('Remove while an update takes over the old copy: the recording stays removed', async () => {
+    await saveAll(['u6']);
+    relay({ u6: 6200 }, { u6: 6200 });
+    OfflineAudio.checkForUpdates();
+    await vi.waitFor(() => expect(OfflineAudio.items()[0].stale).toBe(true));
+    let put;
+    const realOpen = caches.open;
+    caches.open = async (name) => {
+      const b = await realOpen(name);
+      if (name !== OFFLINE_AUDIO_CACHE) return b;
+      return { ...b, put: (r, res) => new Promise((ok) => { put = async () => { await b.put(r, res); ok(undefined); }; }) };
+    };
+    OfflineAudio.update([OfflineAudio.items()[0]]);
+    await vi.waitFor(() => expect(put).toBeTypeOf('function'));   // the swap into the main cache is on its way
+    OfflineAudio.remove([URL_OF('u6')]);
+    await new Promise((r) => setTimeout(r, 10));
+    await put();
+    caches.open = realOpen;
+    await vi.waitFor(() => expect(OfflineAudio.isUpdating(URL_OF('u6'))).toBe(false));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(OfflineAudio.isSaved(URL_OF('u6'))).toBe(false);
+    expect(await stored('u6')).toBe(0);
+  });
+
   it('asks a few at a time: each recording at most every 6 h, so a whole edition is never a thousand requests at once', async () => {
     const ids = Array.from({ length: 70 }, (_u, i) => 'e' + i);
     await saveAll(ids);

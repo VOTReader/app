@@ -84,6 +84,11 @@ export function stripModel(off, online) {
     line1 = 'No connection · ' + count + ' left';
     line2 = 'Starts again when you’re online';
     cls = 'is-waiting';
+  } else if (reason === 'tab') {
+    // lw-data-24b: the app open in another tab (or window) is downloading; this one goes on when it is done.
+    line1 = 'Waiting for another tab · ' + count + ' left';
+    line2 = 'One tab downloads at a time; this one goes on when the other is done';
+    cls = 'is-waiting';
   } else if (reason === 'retrying') {
     line1 = 'Trying again · ' + count + ' left';
     line2 = 'The server didn’t answer; it tries again by itself';

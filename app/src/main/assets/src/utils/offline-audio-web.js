@@ -110,7 +110,8 @@ let _queue = [];
 /** The downloads on their way, by URL. held: stopped for mobile data or Pause, so it goes back in line. @type {Map<string, Job>} */
 let _actives = new Map();
 let _paused = false;
-/** Why nothing started at the last look: offline | space | retrying | wifi | later, or null. @type {string | null} */
+/** Why nothing started at the last look: offline | space | retrying | wifi | later | tab (another tab is downloading,
+ *  lw-data-24b), or null. @type {string | null} */
 let _hold = null;
 /** @type {ReturnType<typeof setTimeout> | null} */
 let _wakeTimer = null;
@@ -354,7 +355,7 @@ function _state() {
   };
 }
 
-/** Why the queue is not moving (paused, wifi, offline, space, retrying, later), or null when it is, or is empty. */
+/** Why the queue is not moving (paused, wifi, offline, space, retrying, later, tab), or null when it is, or is empty. */
 function _reasonNow() {
   const waiting = _queue.some((t) => !t.later);
   if (!waiting && !_actives.size) return _queue.length ? 'later' : null;
@@ -529,6 +530,9 @@ function _locks() {
   return l && typeof l.request === 'function' ? l : null;
 }
 
+/** A lock not granted in this long is held by another tab's downloads: the rows say so (lw-data-24b). */
+const TAB_WAIT_MS = 500;
+
 /** This tab may start a download now; else the lock is asked for, and its grant goes on from here. */
 function _mayRun() {
   const locks = _locks();
@@ -536,6 +540,12 @@ function _mayRun() {
   if (_lockWanted) return false;
   _lockWanted = true;
   const gen = _gen;
+  // Not granted at once: another tab downloads, and what waits here says so (else it sat in line with no reason).
+  setTimeout(() => {
+    if (gen !== _gen || !_lockWanted || _lockHeld || _hold === 'tab') return;
+    _hold = 'tab';
+    _emit({ type: 'checked' });
+  }, TAB_WAIT_MS);
   try {
     locks.request(QUEUE_LOCK, () => new Promise((release) => {
       if (gen !== _gen || !_lockWanted) { release(undefined); return; }
@@ -598,7 +608,9 @@ async function _savedElsewhere(url) {
  */
 function _pump() {
   if (!_loaded) return;
-  if (_paused || downloadsWait()) { _emit({ type: 'checked' }); return; }
+  // Paused, or waiting for Wi-Fi: with nothing on its way here, another tab may download (lw-data-24b: the lock was
+  // kept, and the other tab's downloads waited until this one resumed or closed).
+  if (_paused || downloadsWait()) { if (!_actives.size) _letLockGo(); _emit({ type: 'checked' }); return; }
   const now = Date.now();
   let soonest = Infinity;
   let blockedWifi = false;
@@ -852,10 +864,17 @@ async function _run(it) {
       // Whole: it takes the old copy's place in one put (one that fails stores nothing: the old copy stays).
       const fresh = await cache.match(it.url);
       if (!fresh) throw new Failed('disk');
-      await (await caches.open(OFFLINE_AUDIO_CACHE)).put(it.url, fresh);
+      const main = await caches.open(OFFLINE_AUDIO_CACHE);
+      await main.put(it.url, fresh);
       try { await cache.delete(it.url); } catch (_e) { /* swept at the next update */ }
       stored = false;
       if (gen !== _gen) return;
+      // Removed while it took the old copy's place (lw-data-24b, review LOW 5): Remove's delete may have come first,
+      // so it goes again here. A Pause or a Cancel keeps it: the new copy is whole, and the old one is gone.
+      if (ctl.signal.aborted && !job.held && !_items.has(it.url)) {
+        try { await main.delete(it.url); } catch (_e) { /* the next load reads what is really there */ }
+        throw new Failed('stopped');
+      }
     }
     _items.set(it.url, { url: it.url, key: it.key, title: it.title, bytes: total, savedAt });
     _writeIndex();

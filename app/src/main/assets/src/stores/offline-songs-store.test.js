@@ -67,4 +67,18 @@ describe('OfflineSongsStore on IndexedDB', () => {
     await OfflineSongsStore.delete(ID_A);
     expect((await OfflineSongsStore.all()).map((s) => s.id)).toEqual([ID_B]);
   });
+
+  // lw-data-24b (review MED 1): a kept song's new copy is checked under its own key before it goes over the kept one.
+  it('a staged new copy is kept apart: not in all(), readable by its key, cleared by dropStaged; the kept copy stands', async () => {
+    const staged = OfflineSongsStore.stagedId(ID_A);
+    await OfflineSongsStore.put(song(ID_A, 'old'));
+    await OfflineSongsStore.put(song(staged, 'new bytes'));
+    expect((await OfflineSongsStore.all()).map((s) => s.id)).toEqual([ID_A]);
+    expect(await (await OfflineSongsStore.get(staged)).blob.text()).toBe('new bytes');
+    expect(await (await OfflineSongsStore.get(ID_A)).blob.text()).toBe('old');
+    await OfflineSongsStore.dropStaged();
+    expect(await OfflineSongsStore.get(staged)).toBe(null);
+    expect(await (await OfflineSongsStore.get(ID_A)).blob.text()).toBe('old');
+    await expect(OfflineSongsStore.put(song(ID_A + '.old', 'x'))).rejects.toThrow('not a song id');
+  });
 });

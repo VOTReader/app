@@ -37,6 +37,8 @@ function fakeStore() {
     }),
     put: vi.fn(async (rec) => { map.set(rec.id, rec); }),
     delete: vi.fn(async (id) => { map.delete(id); }),
+    stagedId: (id) => id + '.new',
+    dropStaged: vi.fn(async () => { for (const k of [...map.keys()]) if (k.endsWith('.new')) map.delete(k); }),
   };
 }
 
@@ -87,6 +89,7 @@ beforeEach(async () => {
   Object.defineProperty(window.navigator, 'storage', { configurable: true, value: { estimate, persist } });
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true });
   if (!globalThis.indexedDB) globalThis.indexedDB = {};
+  localStorage.removeItem('vot-song-refresh-tried');
   await load();
   Songs.adoptSongCatalog(smallCatalog());
 });
@@ -1001,6 +1004,7 @@ describe('song-keep on the web: a kept song whose file changed', () => {
     expect(SongKeep.isKept(A1)).toBe(true);
     expect(SongKeep.bytesOf([A1])).toBe(1000);
     expect(lib.setSongsKept).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect([...store.map.keys()]).toEqual([A1]));   // the checked copy is not left beside it (lw-data-24b)
   });
 
   it('a kept copy at the catalog size is not fetched', async () => {
@@ -1025,6 +1029,23 @@ describe('song-keep on the web: a kept song whose file changed', () => {
     expect(songGets(A1)).toBe(1);
   });
 
+  // lw-data-24b (review LOW 4): a catalog size that is simply wrong cost a download (two) at every start.
+  it('a new copy that failed is not fetched at the next start while the catalog size is the same; a new size tries again', async () => {
+    seed(A1, 900);
+    fetchMock.mockImplementation(async () => ({ ok: false, status: 500 }));
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(songGets(A1)).toBe(1));
+    await new Promise((r) => setTimeout(r, 20));
+    await load();                                   // the next start
+    Songs.adoptSongCatalog(smallCatalog());
+    await SongKeep.ready();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(songGets(A1)).toBe(1);
+    Songs.adoptSongCatalog(smallCatalog(1100));     // the file uploaded again
+    await vi.waitFor(() => expect(songGets(A1)).toBe(2));
+    expect(store.map.get(A1).bytes).toBe(900);
+  });
+
   it('Cancel on a set does not take a kept song whose new copy is on its way; Remove does', async () => {
     seed(A1, 900);
     let release;
@@ -1042,6 +1063,41 @@ describe('song-keep on the web: a kept song whose file changed', () => {
     await vi.waitFor(() => expect(store.map.has(A1)).toBe(false));
     expect(SongKeep.isKept(A1)).toBe(false);
     expect(lib.kept).toEqual([]);
+  });
+
+  // lw-data-24b (review MED 1): the new copy was put over the kept one before its check, and a failed check deleted
+  // it: the only kept copy was gone from the phone at the next start.
+  it('a new copy whose stored check fails twice: the old copy stays on disk, whole', async () => {
+    seed(A1, 900);
+    fetchMock.mockImplementation(async (url) => ({ ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer }));
+    store.corruptNextGet = 2;
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(songGets(A1)).toBe(2));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(store.map.get(A1).bytes).toBe(900);
+    expect(store.map.get(A1).blob.size).toBe(900);
+    expect([...store.map.keys()]).toEqual([A1]);
+    expect(SongKeep.statusOf(A1)).toBe('kept');
+  });
+
+  it('a check that fails, then a retry that fails on the network: the old copy stays on disk', async () => {
+    seed(A1, 900);
+    let n = 0;
+    fetchMock.mockImplementation(async (url) => (++n === 1 ? { ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer } : { ok: false, status: 500 }));
+    store.corruptNextGet = 1;
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(songGets(A1)).toBe(2));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(store.map.get(A1).bytes).toBe(900);
+    expect([...store.map.keys()]).toEqual([A1]);
+  });
+
+  it('a new copy left half-way by a closed tab is cleared at the next start; the kept one stands', async () => {
+    seed(A1, 1000);
+    store.map.set(A1 + '.new', { id: A1 + '.new', blob: new Blob([bytes(1000)]), bytes: 1000, sha256: '', keptAt: 2 });
+    await SongKeep.ready();
+    expect([...store.map.keys()]).toEqual([A1]);
+    expect(SongKeep.isKept(A1)).toBe(true);
   });
 
   it('Remove while the new copy is on its way: it stays removed when the download ends', async () => {

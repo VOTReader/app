@@ -203,7 +203,9 @@ function _ensureLoaded() {
   if (_loading) return _loading;
   const st = _store();
   if (!st || typeof st.all !== 'function') return Promise.resolve();
-  _loading = Promise.resolve().then(() => st.all()).then((list) => {
+  // A new copy a closed tab left half-way goes first (lw-data-24b); the kept copies stand.
+  const drop = () => (typeof st.dropStaged === 'function' ? Promise.resolve(st.dropStaged()).catch(() => {}) : undefined);
+  _loading = Promise.resolve().then(drop).then(() => st.all()).then((list) => {
     for (const rec of Array.isArray(list) ? list : []) {
       if (rec && isSongId(rec.id) && !_kept.has(rec.id)) _kept.set(rec.id, { blob: rec.blob, bytes: rec.bytes, keptAt: rec.keptAt });
     }
@@ -403,6 +405,26 @@ async function keep(ids, key = '') {
 /** Kept songs fetched again this run because their file changed (lw-data-24.9): each at most once per start. */
 const _refreshTried = new Set();
 
+/** lw-data-24b (review LOW 4): a new copy that failed, by song id -> the catalog size it was tried at. Not tried again,
+ *  across starts, until the catalog says another size (a size that is simply wrong cost a download every start). */
+const REFRESH_FAILED_KEY = 'vot-song-refresh-tried';
+/** @returns {Record<string, number>} */
+function _refreshFailed() {
+  try {
+    const v = JSON.parse(localStorage.getItem(REFRESH_FAILED_KEY) || '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch (_e) { return {}; }
+}
+/** @param {string} id */
+function _noteRefreshFailed(id) {
+  const s = songById(id);
+  if (!s || !(s.b > 0)) return;
+  /** @type {Record<string, number>} */ const out = {};
+  for (const [k, b] of Object.entries(_refreshFailed())) if (_kept.has(k)) out[k] = b;   // only kept songs stay listed
+  out[id] = Number(s.b);
+  try { localStorage.setItem(REFRESH_FAILED_KEY, JSON.stringify(out)); } catch (_e) { /* tried again next start */ }
+}
+
 /**
  * A kept song whose stored size is not the catalog's was uploaded again (re-tagged, re-cut): the phone app removes it
  * and fetches it again (_onNative). The web fetches it again quietly: the old copy stays kept and plays until the new
@@ -412,10 +434,12 @@ const _refreshTried = new Set();
 function _refreshChanged() {
   if (_native() || !_loaded || !SongCatalog.loaded || availability() !== 'ok') return;
   let n = 0;
+  const failed = _refreshFailed();
   for (const [id, rec] of _kept) {
     const s = songById(id);
     if (!s || s.hid || !s.sh || !(s.b > 0) || s.b > MAX_SONG_BYTES || !songAssetUrl(s)) continue;
     if (!(rec.bytes > 0) || rec.bytes === s.b || _refreshTried.has(id) || _active === id || _queue.indexOf(id) >= 0) continue;
+    if (failed[id] === s.b) continue;
     _refreshTried.add(id);
     _queue.push(id);
     n++;
@@ -537,15 +561,32 @@ async function _keepOne(id) {
   const expected = s ? Number(s.b) : 0;
   const st = _store();
   if (!url || !(expected > 0) || expected > MAX_SONG_BYTES || !st) throw new Error('network');
+  // lw-data-24b (review MED 1): a kept song's new copy (lw-data-24.9) is stored and checked under its own key, and
+  // only then written over the kept one: a failed check, a stall or a closed tab leaves the kept copy as it was.
+  const again = _kept.has(id) && typeof st.stagedId === 'function';
+  const key = again ? st.stagedId(id) : id;
   // Cancelled or removed on its way (sweep W64): the abort reaches only the download, so after every wait the keep
   // asks again, and a copy it already stored goes. Else it came back as kept and on the backup's list, and a remove
   // during the store (its delete before the read-back) fetched it all again.
   const stop = async (/** @type {boolean} */ stored) => {
-    if (stored) { try { await st.delete(id); } catch (_e) { /* gone already */ } }
+    if (stored) { try { await st.delete(key); } catch (_e) { /* gone already */ } }
     const e = new Error('cancelled');
     e.name = 'AbortError';
     throw e;
   };
+  try {
+    await _storeChecked(id, key, url, expected, st, stop);
+  } finally {
+    if (again) { try { await st.delete(key); } catch (_e) { /* the next start clears it */ } }
+  }
+}
+
+/**
+ * The download, check and store of _keepOne, under `key` (the song's id, or a kept song's staged key).
+ * @param {string} id @param {string} key @param {string} url @param {number} expected @param {any} st
+ * @param {(stored: boolean) => Promise<never>} stop
+ */
+async function _storeChecked(id, key, url, expected, st, stop) {
   for (let attempt = 0; attempt < 2; attempt++) {
     if (_halted) await stop(false);
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -566,24 +607,35 @@ async function _keepOne(id) {
     const sha = await _sha256(buf);
     if (_halted) await stop(false);
     const keptAt = Date.now();
-    try {
-      await st.put({ id, blob: new Blob([buf], { type: 'audio/mpeg' }), bytes: expected, sha256: sha, keptAt });
-    } catch (e) {
-      if (_halted) await stop(false);
-      const quota = !!(e && /** @type {any} */ (e).name === 'QuotaExceededError');
-      throw new Error(quota ? 'space' : 'check');
-    }
+    /** @param {string} k */
+    const putAt = async (k) => {
+      try {
+        await st.put({ id: k, blob: new Blob([buf], { type: 'audio/mpeg' }), bytes: expected, sha256: sha, keptAt });
+      } catch (e) {
+        if (_halted) await stop(false);
+        const quota = !!(e && /** @type {any} */ (e).name === 'QuotaExceededError');
+        throw new Error(quota ? 'space' : 'check');
+      }
+    };
+    await putAt(key);
     if (_halted) await stop(true);
-    const back = await st.get(id);
+    let back = await st.get(key);
     const good = !!back && back.blob.size === expected && (await _sha256(await back.blob.arrayBuffer())) === sha;
     if (_halted) await stop(true);
     if (!good) {
-      try { await st.delete(id); } catch (_e) { /* the next try overwrites it */ }
+      try { await st.delete(key); } catch (_e) { /* the next try overwrites it */ }
       if (attempt) throw new Error('check');
       continue;
     }
+    if (key !== id) {
+      // Checked: now over the kept copy (one write; a refused one leaves the kept copy whole).
+      await putAt(id);
+      if (_halted) { try { await st.delete(id); } catch (_e) { /* gone already */ } await stop(false); }
+      const at = await st.get(id);
+      if (at && at.blob.size === expected) back = at;
+    }
     const again = _kept.has(id);   // a new copy of a kept song (lw-data-24.9): already on the backup's list
-    _kept.set(id, { blob: back.blob, bytes: expected, keptAt });
+    _kept.set(id, { blob: /** @type {any} */ (back).blob, bytes: expected, keptAt });
     const lib = _library();
     if (!again && lib && typeof lib.setSongsKept === 'function') lib.setSongsKept([id], true);
     return;
@@ -651,7 +703,9 @@ async function _pump() {
     if (_halted) { const st = _store(); if (st) { try { await st.delete(id); } catch (_e) { /* gone already */ } } }
     // Stopped for mobile data, not cancelled: it waits at the head of the queue for Wi-Fi.
     else if (_held && aborted) _queue.unshift(id);
-    // A new copy of a kept song that failed: the old one stays kept and plays (lw-data-24.9).
+    // A new copy of a kept song that failed: the old one stays kept and plays (lw-data-24.9), and it is not tried
+    // again until the catalog's size changes (lw-data-24b).
+    if (!aborted && _kept.has(id)) _noteRefreshFailed(id);
     if (!aborted && !_kept.has(id)) {
       const why = e && /** @type {any} */ (e).message ? String(/** @type {any} */ (e).message) : 'network';
       _failed.set(id, why);

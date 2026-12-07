@@ -14,7 +14,9 @@ needs real agreement, plus All-time loved and New; no play counts; votes send wh
 - One counted like per song per network in 30 days (`NETWORK_LIKES`): a network is the IPv4 address or the IPv6 /64.
   Another install's like of it from that network is kept uncounted; a like that counts is never taken back by another
   install's. So two people liking one song on one home or church Wi-Fi count once a month (the price of a client
-  that makes up install ids and screen traits counting once). The network hash is nulled after 30 days (daily cron),
+  that makes up install ids and screen traits counting once). A like that arrives more than a week after the time it
+  claims (`LATE_MS`) is kept uncounted, so backdated likes cannot free their network early: at most one counted like
+  per song per network in 23 days, whatever the likes claim. The network hash is nulled after 30 days (daily cron),
   a clear (`v: 0`) is deleted after 90 (a vote older than that is refused), rate rows after 2.
   The raw address is never stored. 120 votes an hour per network.
 - CORS: `https://votreader.github.io` and the APK's `https://appassets.androidplatform.net` only.

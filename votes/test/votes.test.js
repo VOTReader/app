@@ -73,10 +73,14 @@ describe('song votes (sync sy4)', () => {
     expect((await tallies())[SONG][0]).toBe(1);
   });
 
-  it('a like older than 30 days is liked, not recent', async () => {
-    await like('install-aaaaaaaaaaaa', NOW - WINDOW_MS - 1, {});
-    // a vote dated in the past is accepted up to 90 days back (an outbox that waited)
-    expect(await tallies()).toEqual({ [SONG]: [1, 0] });
+  it('a like that waited in an outbox up to a week counts; one that waited longer is kept, uncounted', async () => {
+    // lw-data-24b (review MED 3): a like may claim any time in the last 90 days, and the network's one like was judged
+    // by that claim: likes backdated 30 days apart from one network each counted. Only a week's wait counts now.
+    await like('install-aaaaaaaaaaaa', NOW - 6 * 86400e3);
+    expect(await tallies()).toEqual({ [SONG]: [1, 1] });
+    await vote({ install: 'install-bbbbbbbbbbbb', song: SONG, v: 1, at: NOW - WINDOW_MS - 1, traits: PHONE }, '5.6.7.8');
+    expect(await tallies()).toEqual({ [SONG]: [1, 1] });
+    expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM votes').get().n).toBe(2);   // kept all the same
   });
 
   it('refuses a malformed vote and never accepts a thumbs-down', async () => {
@@ -228,6 +232,40 @@ describe('song votes: one like per song per network', () => {
     await vote({ install: A, song: SONG, v: 0, at: NOW + 1000 }, '1.2.3.4', NOW + 1000);
     await vote({ install: A, song: SONG, v: 1, at: NOW + 2000, traits: PHONE }, '1.2.3.4', NOW + 2000);
     expect((await tallies(NOW + 2000))[SONG][0]).toBe(1);
+  });
+
+  it('likes backdated a month apart from one network count once, not three times', async () => {
+    const DAY = 86400e3;
+    await like(A, NOW - 89 * DAY);
+    await like(B, NOW - 59 * DAY);
+    await like(C, NOW - 29 * DAY);
+    expect((await tallies())[SONG]).toBeUndefined();   // none was made in the last week: none counts
+    await like('install-dddddddddddd', NOW - 6 * DAY);
+    expect((await tallies())[SONG][0]).toBe(1);
+  });
+
+  it('whatever time its likes claim, the next counted like of a network comes no sooner than 23 days after the last', async () => {
+    const DAY = 86400e3;
+    /** @type {number[]} */
+    const days = [];
+    for (let d = 0; d <= 40; d++) {
+      const now = NOW + d * DAY;
+      const id = 'install-day' + String(d).padStart(9, '0');
+      await sweep(env, now);
+      // a new install each day, claiming 29 days back (its hash goes soonest) or a week back (the most that counts)
+      await vote({ install: id, song: SONG, v: 1, at: d % 2 ? now - 7 * DAY + 1000 : now - 29 * DAY, traits: PHONE }, '1.2.3.4', now);
+      if (counted()[id] === 1) days.push(d);
+    }
+    expect(days.length).toBeGreaterThan(0);
+    for (let i = 1; i < days.length; i++) expect(days[i] - days[i - 1]).toBeGreaterThanOrEqual(23);
+  });
+
+  it('a missed daily sweep changes nothing: 24 days after the like that counts, one sent a week late counts', async () => {
+    const DAY = 86400e3;
+    await like(A, NOW - 7 * DAY + 1000);                       // counted, arrived at NOW
+    const later = NOW + 24 * DAY;
+    await vote({ install: B, song: SONG, v: 1, at: later - 7 * DAY + 1000, traits: PHONE }, '1.2.3.4', later);
+    expect(counted()).toEqual({ [A]: 1, [B]: 1 });
   });
 
   it('stores no trait hash: the traits decide nothing', async () => {

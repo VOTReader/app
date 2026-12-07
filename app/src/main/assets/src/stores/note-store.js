@@ -7,6 +7,8 @@
 
 import { CachedStore, extendStore } from './cached-store.js';
 import { mergeMapStore } from './store-merge.js';
+// note-draft is a leaf (no imports, no module state: localStorage only), so a copy in this bundle is the same one.
+import { clearNoteDraft } from '../utils/note-draft.js';
 
 /**
  * A note record — exists iff its group's kind === 'note' in AnnotationStore.
@@ -128,6 +130,9 @@ export const NoteStore = extendStore(
       const note = data[groupId];   // capture keys BEFORE delete so its verses re-check has-note
       delete data[groupId];
       this._save();
+      // Its draft goes too, by every route a note is deleted (lw-data-24b): a draft whose save failed (`lost`) put the
+      // deleted note back at the next start.
+      clearNoteDraft(groupId);
       this._bumpKeys(note);
     },
 

@@ -24,6 +24,22 @@ beforeEach(() => {
   NoteStore._resetForTests({ forceLoaded: true });
 });
 
+// lw-data-24b (review LOW 6): a note whose save failed keeps its record in the draft (`lost`, lw-data-24.12), and the
+// next start puts back a lost note the database lacks. Deleted through the toolbar, a chip, a saved answer or the
+// journal (not NoteSheet), the draft stayed, and the deleted note came back.
+describe('NoteStore — remove takes the note draft too', () => {
+  it('a deleted note with a lost save is not put back at the next start', async () => {
+    const { NOTE_DRAFT_KEY, restoreUnsavedNotes } = await import('../utils/note-draft.js');
+    NoteStore.set('g_lost', { body: 'words', color: 'yellow' });
+    localStorage.setItem(NOTE_DRAFT_KEY, JSON.stringify({ v: 1, drafts: { g_lost: { body: 'words', ts: 1, lost: { note: { groupId: 'g_lost', body: 'words' }, segs: [] } } } }));
+    NoteStore.remove('g_lost');
+    expect(localStorage.getItem(NOTE_DRAFT_KEY)).toBeNull();
+    const put = vi.fn();
+    restoreUnsavedNotes({ get: () => null, set: put, replaceAll: put }, { get: () => [], add: put, replaceAll: put });
+    expect(put).not.toHaveBeenCalled();
+  });
+});
+
 describe('NoteStore — CRUD surface', () => {
   it('get returns null for unknown groupId', () => {
     expect(NoteStore.get('g_never')).toBeNull();

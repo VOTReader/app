@@ -1602,6 +1602,7 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-recent-searches',          // search/recent-searches.js
   'vot-journal-draft',            // JournalEditorScreen
   'vot-note-draft',               // utils/note-draft.js — a note's words typed before a kill (dl4)
+  'vot-song-refresh-tried',       // utils/song-keep.js — a kept song's new copy that failed, by catalog size (lw-data-24b)
   'vot-journal-new-entry-stats',  // use-journal-mutations → JournalEditorScreen
   'vot-restore-inflight',         // use-restore-guard
   'vot-last-seen-build',          // utils/update-toast.js — the last build this profile saw

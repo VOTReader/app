@@ -20,6 +20,10 @@ import { IDBAdapter } from './idb-adapter.js';
 
 const STORE = 'offline-songs';
 const ID_RE = /^[0-9a-f]{12}$/;
+/** lw-data-24b (review MED 1): a kept song's new copy waits under `<id>.new` until it is stored and checked, so the
+ *  kept copy is never written over first. all() leaves these out; dropStaged() clears one a closed tab left. */
+const STAGED_RE = /^[0-9a-f]{12}\.new$/;
+const _isKey = (/** @type {string} */ k) => ID_RE.test(k) || STAGED_RE.test(k);
 
 /** @typedef {{ id: string, blob: Blob, bytes: number, sha256: string, keptAt: number }} KeptSong */
 
@@ -29,7 +33,7 @@ const ID_RE = /^[0-9a-f]{12}$/;
  */
 function _record(key, v) {
   const r = /** @type {any} */ (v);
-  if (!ID_RE.test(key) || !r || typeof r !== 'object' || r.id !== key) return null;
+  if (!_isKey(key) || !r || typeof r !== 'object' || r.id !== key) return null;
   if (typeof Blob === 'undefined' || !(r.blob instanceof Blob)) return null;
   const bytes = Number(r.bytes);
   if (!(bytes > 0)) return null;
@@ -45,28 +49,38 @@ export const OfflineSongsStore = {
     /** @type {KeptSong[]} */
     const out = [];
     for (const key of Object.keys(raw || {})) {
+      if (!ID_RE.test(key)) continue;
       const rec = _record(key, raw[key]);
       if (rec) out.push(rec);
     }
     return out;
   },
 
+  /** The key a kept song's new copy is checked under. @param {string} id @returns {string} */
+  stagedId(id) { return id + '.new'; },
+
+  /** Clear new copies a closed tab left half-way (the kept copies are not touched). @returns {Promise<void>} */
+  async dropStaged() {
+    const raw = await IDBAdapter.getAll(STORE);
+    for (const key of Object.keys(raw || {})) if (STAGED_RE.test(key)) await IDBAdapter.delete(STORE, key);
+  },
+
   /** @param {string} id @returns {Promise<KeptSong | null>} */
   async get(id) {
-    if (!ID_RE.test(String(id))) return null;
+    if (!_isKey(String(id))) return null;
     return _record(id, await IDBAdapter.get(STORE, id));
   },
 
   /** @param {KeptSong} rec @returns {Promise<void>} */
   async put(rec) {
-    if (!rec || !ID_RE.test(String(rec.id))) throw new Error('offline-songs: not a song id');
+    if (!rec || !_isKey(String(rec.id))) throw new Error('offline-songs: not a song id');
     if (typeof Blob === 'undefined' || !(rec.blob instanceof Blob) || !(rec.bytes > 0)) throw new Error('offline-songs: no song bytes');
     await IDBAdapter.put(STORE, rec.id, { id: rec.id, blob: rec.blob, bytes: rec.bytes, sha256: String(rec.sha256 || ''), keptAt: Number(rec.keptAt) || Date.now() });
   },
 
   /** @param {string} id @returns {Promise<void>} */
   async delete(id) {
-    if (!ID_RE.test(String(id))) return;
+    if (!_isKey(String(id))) return;
     await IDBAdapter.delete(STORE, id);
   },
 };

@@ -140,4 +140,44 @@ describe('offline-audio-web: two tabs', () => {
     await vi.waitFor(() => expect(savedIn(b)).toEqual([URL_OF('w1')]));
     expect(gets()).toHaveLength(1);
   });
+
+  // lw-data-24b (review MED 2): Pause all (or the Wi-Fi gate) returned before the lock was let go, so the other tab's
+  // downloads sat in line, with no reason shown, until this one resumed or closed.
+  it('Pause all in one tab lets the other tab download', async () => {
+    // A's downloads hang until they are stopped (Pause aborts them).
+    const base = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation((url, init) => (/pp\d/.test(String(url)) && !(init && init.method === 'HEAD')
+      ? new Promise((_r, rej) => init.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))))
+      : base(url, init)));
+    const a = await openTab();
+    const b = await openTab();
+    tabs = [a, b];
+    a.offlineAudioState(); b.offlineAudioState();
+    await vi.waitFor(() => expect(JSON.parse(b.offlineAudioState()).items).toEqual([]));
+    a.offlineAudioSave(JSON.stringify(['pp1', 'pp2', 'pp3', 'pp4'].map((id) => ({ url: URL_OF(id), key: 'k:' + id, title: 'T ' + id }))));
+    await vi.waitFor(() => expect(JSON.parse(a.offlineAudioState()).actives.length).toBeGreaterThan(0));
+    a.offlineAudioPause();
+    await vi.waitFor(() => expect(JSON.parse(a.offlineAudioState()).actives).toEqual([]));
+    b.offlineAudioSave(JSON.stringify([{ url: URL_OF('p9'), key: 'k:p9', title: 'T p9' }]));
+    await vi.waitFor(() => expect(savedIn(b)).toContain(URL_OF('p9')), { timeout: 3000 });
+  });
+
+  it('a tab whose downloads wait for the other tab says so, and goes on when that one is done', async () => {
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const base = fetchMock.getMockImplementation();
+    fetchMock.mockImplementation(async (url, init) => { if (String(url).includes('q1') && !(init && init.method === 'HEAD')) await gate; return base(url, init); });
+    const a = await openTab();
+    const b = await openTab();
+    tabs = [a, b];
+    a.offlineAudioState(); b.offlineAudioState();
+    await vi.waitFor(() => expect(JSON.parse(b.offlineAudioState()).items).toEqual([]));
+    a.offlineAudioSave(JSON.stringify([{ url: URL_OF('q1'), key: 'k:q1', title: 'T q1' }]));
+    await vi.waitFor(() => expect(gets().some((u) => String(u).includes('q1'))).toBe(true));
+    b.offlineAudioSave(JSON.stringify([{ url: URL_OF('q2'), key: 'k:q2', title: 'T q2' }]));
+    await vi.waitFor(() => expect(JSON.parse(b.offlineAudioState()).reason).toBe('tab'), { timeout: 3000 });
+    release();
+    await vi.waitFor(() => expect(savedIn(b)).toContain(URL_OF('q2')), { timeout: 3000 });
+    expect(JSON.parse(b.offlineAudioState()).reason).toBe(null);
+  });
 });
