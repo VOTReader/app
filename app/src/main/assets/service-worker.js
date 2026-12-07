@@ -485,8 +485,66 @@ async function copyForward(cache, url, prefix, current) {
 
 /** addVerified, from the previous bucket when the bytes are unchanged. */
 async function addCore(cache, url) {
+  if (await keptFromEarlierAttempt(cache, url)) return;
   if (await copyForward(cache, url, 'vot-core-', CORE_CACHE)) return;
   await addVerified(cache, url, ASSET_INTEGRITY[url]);
+}
+
+/**
+ * lw-engine-22: this build's own bucket already holds the file from an earlier attempt to install it (a refused
+ * install leaves the files it verified in place). Kept when its bytes still match the hash this build names;
+ * a file with no hash is kept as it is. So the next attempt fetches only what failed, not the whole shell again.
+ */
+async function keptFromEarlierAttempt(cache, url) {
+  try {
+    const hit = await cache.match(url);
+    if (!hit) return false;
+    const want = ASSET_INTEGRITY[url] || ASSET_REVISIONS[url];
+    if (!want) return true;
+    return (await sha256Stripped(await hit.arrayBuffer())) === want;
+  } catch (_e) { return false; }
+}
+
+/* ── A REFUSED BUILD IS TRIED AGAIN SPARINGLY (lw-engine-22, review-sw MED 1) ──
+   The browser installs a worker that differs from the active one at every update check: each return to the app
+   and hourly (sw-register pokeUpdate), and at navigations. A build refused because a file it names never matches
+   its hash (a stale CDN copy, a wrong generated hash) or answers an HTTP error stays refused until a new build is
+   published, so each attempt only cost data and a toast. Now its refusal is remembered by build: the next
+   attempts wait 15 min, 1 h, 4 h, 16 h, then a day (refusing at once, fetching nothing, telling no page), the
+   reader is told once per build, and a newly published build (another CACHE_VERSION) is tried at once. A refusal
+   the network caused (a fetch with no answer) does not hold the next attempt back. Readers stay on the build
+   they have meanwhile, as before. */
+const SW_META_CACHE = 'vot-sw-meta';
+const REFUSED_KEY = './__vot-refused-build';
+const REFUSED_WAIT_MS = [15 * 60e3, 60 * 60e3, 4 * 60 * 60e3, 16 * 60 * 60e3, 24 * 60 * 60e3];
+
+/** @returns {Promise<{ build: string, at: number, count: number, held: boolean } | null>} */
+async function readRefusal() {
+  try {
+    const hit = await (await caches.open(SW_META_CACHE)).match(REFUSED_KEY);
+    if (!hit) return null;
+    const r = JSON.parse(await hit.text());
+    return r && typeof r.build === 'string' ? r : null;
+  } catch (_e) { return null; }
+}
+async function writeRefusal(r) {
+  try {
+    await (await caches.open(SW_META_CACHE)).put(REFUSED_KEY,
+      new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json' } }));
+  } catch (_e) { /* storage full: the next attempt simply runs */ }
+}
+async function forgetRefusal() {
+  try { await (await caches.open(SW_META_CACHE)).delete(REFUSED_KEY); } catch (_e) { /* nothing to forget */ }
+}
+/** The server, not the link, refused: a hash that never matched or an HTTP error. Those hold attempts back. */
+function serverRefused(err) {
+  return !!(err && err.swUrl && (err.swExpected || / HTTP \d+$/.test(String(err.message))));
+}
+/** When this build may be tried again, or 0 when it may be tried now. */
+function refusedUntil(r) {
+  if (!r || r.build !== CACHE_VERSION || !r.held) return 0;
+  const until = r.at + REFUSED_WAIT_MS[Math.min(r.count, REFUSED_WAIT_MS.length) - 1];
+  return Date.now() < until ? until : 0;
 }
 
 /**
@@ -564,6 +622,12 @@ self.addEventListener('install', (event) => {
   // THE NEW BUILD TAKES OVER THE MOMENT IT HAS INSTALLED (Corbin 2026-11-20; takeOver below). From 2026-10-23 to
   // then (up1) it waited for the page to ask, at the next open or after 10+ minutes away.
   event.waitUntil((async () => {
+    const refusal = await readRefusal();
+    const until = refusedUntil(refusal);
+    if (until) {
+      throw new Error('[sw] this build was refused ' + refusal.count + ' time(s); not tried again before '
+        + new Date(until).toISOString());
+    }
     try {
       await installCore();
       // An older worker (one that predates the 2026-09-25 pruning guard) may delete this worker's buckets while it
@@ -582,9 +646,14 @@ self.addEventListener('install', (event) => {
       // cannot open. Failing the install is still the right call (the previous
       // worker keeps serving) — but the page should get to say SOMETHING.
       console.warn('[sw] install refused:', err && err.message);
+      const same = refusal && refusal.build === CACHE_VERSION;
+      const count = (same ? refusal.count : 0) + 1;
+      await writeRefusal({ build: CACHE_VERSION, at: Date.now(), count, held: serverRefused(err) });
+      if (same) throw err;   // the reader was told when this build was first refused
       const clientsList = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
       const payload = {
         type: 'INSTALL_REFUSED',
+        build: CACHE_VERSION,
         message: String((err && err.message) || err),
         url: (err && err.swUrl) || null,
         expected: (err && err.swExpected) ? err.swExpected.slice(0, 12) : null,
@@ -593,6 +662,7 @@ self.addEventListener('install', (event) => {
       for (const client of clientsList) client.postMessage(payload);
       throw err; // still fail the install — the previous worker keeps serving
     }
+    if (refusal) await forgetRefusal();
     await takeOver();
   })());
 });
@@ -627,10 +697,14 @@ async function shellCached() {
 /** The install body, split out so the try/catch above stays a thin wrapper. */
 async function installCore() {
   const core = await caches.open(CORE_CACHE);
-  // Critical shell — all-or-nothing; a miss here SHOULD fail install.
-  await Promise.all(
+  // Critical shell — all-or-nothing; a miss here SHOULD fail install. Every critical file is let finish first
+  // (lw-engine-22): what verified stays in this build's bucket for the next attempt, so a refusal over one file
+  // does not cost the others' download again.
+  const critical = await Promise.allSettled(
     CORE_ASSETS.filter((a) => CRITICAL_ASSETS.has(a)).map((u) => addCore(core, u))
   );
+  const refused = critical.find((r) => r.status === 'rejected');
+  if (refused) throw refused.reason;
   // Everything else — best-effort, so a single 404 (e.g. a partial deploy or
   // a renamed asset) doesn't abort the install and silently pin the old SW.
   // NOTE: an integrity failure here does NOT fail the install — addVerified
@@ -842,7 +916,7 @@ async function pruneStale(missing) {
   const keys = await caches.keys();
   const drop = []
     // An old core bucket is worth keeping only for what it may serve offline (oldCopyServes), never for code.
-    .concat(await staleToDrop(keys, 'vot-core-', CORE_CACHE, missing.filter((m) => oldCopyServes(m.url))))
+    .concat(await staleToDrop(keys, 'vot-core-', CORE_CACHE, missing.filter((m) => oldCopyServes(m.url)), true))
     .concat(await staleToDrop(keys, 'vot-corpus-', CORPUS_CACHE, missing));
   // One-day design (2026-07-31): the download-on-demand font bucket.
   // Fonts are all vendored + corpus-cached now; reclaim the space.
@@ -856,7 +930,7 @@ async function pruneStale(missing) {
  * far holds: two short installs in a row (the 5 MB Bible failing twice on a weak signal) keep the bucket
  * that still has the Bible, not merely the newest one.
  */
-async function staleToDrop(keys, prefix, current, missing) {
+async function staleToDrop(keys, prefix, current, missing, trim = false) {
   // caches.keys() is in creation order: only the buckets created before this worker's own are its to judge.
   const own = keys.indexOf(current);
   if (own < 0) return [];
@@ -868,10 +942,25 @@ async function staleToDrop(keys, prefix, current, missing) {
     const cache = await caches.open(key);
     const held = [];
     for (const url of need) if (await cache.match(url)) held.push(url);
-    if (held.length) need = need.filter((u) => !held.includes(u));
-    else drop.push(key);
+    if (held.length) {
+      need = need.filter((u) => !held.includes(u));
+      // trim (old core buckets, lw-engine-22 LOW 5): a bucket kept for a picture or a font keeps only those, not the
+      // ~4 MB of code and CSS it can never serve (oldCopyServes); on a full phone that space is the squeeze.
+      if (trim) await keepOnly(cache, held);
+    } else drop.push(key);
   }
   return drop;
+}
+
+/** Delete every entry of a cache but these files (relative './x' urls; the cache may key them absolute). */
+async function keepOnly(cache, urls) {
+  try {
+    const tails = urls.map((u) => u.replace(/^\./, ''));
+    for (const req of await cache.keys()) {
+      const k = typeof req === 'string' ? req : req.url;
+      if (!urls.includes(k) && !tails.some((t) => t !== '/' && k.endsWith(t))) await cache.delete(req);
+    }
+  } catch (_e) { /* a bucket that cannot be trimmed is kept whole, as before */ }
 }
 
 /** The current build's copy: this core bucket, then this corpus bucket. Never an older bucket. */
