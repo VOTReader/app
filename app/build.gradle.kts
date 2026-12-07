@@ -348,7 +348,7 @@ android {
 // classes were ungated, so a suite could be deleted wholesale without the
 // build noticing.
 //
-// The five here are exactly the classes whose JaCoCo numbers are HONEST —
+// The seven here are exactly the classes whose JaCoCo numbers are HONEST —
 // measured 2026-08-10 by pointing classDirectories at the whole package and
 // reading jacocoTestReport.xml:
 //
@@ -357,6 +357,7 @@ android {
 //   JsBridge           32/46   69.6%
 //   AppInterface      135/232  58.2%
 //   GardenImageCache   74/137  54.0%
+//   (Table predates NativeAudioLogic, added in cc36c5efa, and PlanReminderLogic, added in 46132546c.)
 //
 // EXCLUDED, and why — every one of these HAS tests that run on every commit;
 // they are excluded because JaCoCo cannot see them, not because they are
@@ -444,7 +445,7 @@ tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
     violationRules {
         // PER-CLASS floors ([D5]) — each a few points under what that class
         // measures today, so the rule only trips when a class LOSES its tests.
-        // A blended bundle rule cannot do this: at 5 classes, BoundedLogTree's
+        // A blended bundle rule cannot do this: at 7 classes, BoundedLogTree's
         // 100% masks a total collapse of GardenImageCache. The NK6 bundle rule
         // (0.85 across 2 classes) is superseded, not relaxed — JsBridge is now
         // pinned at 0.65 and BoundedLogTree at 0.95 individually, which is
