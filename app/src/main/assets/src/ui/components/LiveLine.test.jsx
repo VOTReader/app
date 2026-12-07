@@ -348,6 +348,96 @@ describe('liveLineAt — a Bible chapter', () => {
     }
   });
 
+  /* lw-ui-19: at 360 px / 180 % the player's failure note ("No signal. Your place is kept. Retry") sat wholly below the
+     body's fold: the card held its two-line floor and the body scrolled the note away. While a note shows, the card's
+     words give way past two lines, to none, before the note leaves the screen. */
+  it('gives its words up past two lines, to none, so a failure note stays on screen', () => {
+    const LONG = 'word '.repeat(120).trim();
+    globalThis.resolveVerseText = () => LONG;
+    // As above (564 px to spare in a 600 px body, 17 lines) less a note: 520 px leaves 44 (one 32 px line), 550 leaves 14 (none).
+    let note = 520;
+    const heights = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () {
+      const c = this.classList;
+      return c.contains('np-status') ? note : c.contains('np-live-roll') ? 960 : c.contains('np-live') ? 560 : c.contains('np-live-head') ? 28 : c.contains('np-live-kicker') ? 20 : c.contains('np-live-cue') ? 28 : 0;
+    });
+    const rooms = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function () {
+      const c = this.classList;
+      return c.contains('np-live-text') ? 160 : c.contains('np-live') ? 558 : c.contains('np-body') ? 600 : 0;
+    });
+    const real = window.getComputedStyle;
+    const styles = vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => (el.classList && el.classList.contains('np-live-roll') ? { lineHeight: '32px' } : real(el)));
+    try {
+      playJohn(1);
+      act(() => tick(5));
+      const body = (t) => <div className="np-body"><LiveLine track={current()} time={t} title="John 1" onOpen={() => {}} /><p className="np-status" role="status">No signal.</p></div>;
+      const { rerender } = render(body(5));
+      expect(document.querySelector('.np-live-text').style.maxHeight).toBe('32px');
+      note = 550;
+      rerender(body(6));
+      expect(document.querySelector('.np-live-text').style.maxHeight).toBe('0px');
+    } finally {
+      heights.mockRestore(); rooms.mockRestore(); styles.mockRestore();
+    }
+  });
+
+  /* A phone on its side at 180 % (640 x 360): the whole player scrolls (lw-ui-17), so the body is as tall as its
+     content and the note's Retry sat 32 px below the window. With a note showing, the card's room ends where the
+     scrolling sheet's window does. */
+  it('with a note, ends the card at the bottom of the scrolling sheet window', () => {
+    const LONG = 'word '.repeat(120).trim();
+    globalThis.resolveVerseText = () => LONG;
+    // The body is 600 px but the sheet shows its first 300 px: 300 - 30 (card chrome) - 200 (note) - 6 = 64, two lines.
+    const heights = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () {
+      const c = this.classList;
+      return c.contains('np-status') ? 200 : c.contains('np-live-roll') ? 960 : c.contains('np-live') ? 560 : c.contains('np-live-head') ? 28 : c.contains('np-live-kicker') ? 20 : c.contains('np-live-cue') ? 28 : 0;
+    });
+    const rooms = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function () {
+      const c = this.classList;
+      return c.contains('np-live-text') ? 160 : c.contains('np-live') ? 558 : c.contains('np-body') ? 600 : c.contains('audio-manager-sheet') ? 300 : 0;
+    });
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      const c = this.classList;
+      const r = c.contains('audio-manager-sheet') ? [0, 300] : c.contains('np-body') ? [0, 600] : [0, 0];
+      return /** @type {DOMRect} */ ({ top: r[0], bottom: r[1], left: 0, right: 0, width: 0, height: r[1] - r[0], x: 0, y: r[0], toJSON() {} });
+    });
+    const real = window.getComputedStyle;
+    const styles = vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => (el.classList && el.classList.contains('np-live-roll') ? { lineHeight: '32px' } : el.classList && el.classList.contains('audio-manager-sheet') ? { overflowY: 'auto' } : real(el)));
+    try {
+      playJohn(1);
+      act(() => tick(5));
+      const sheet = (note) => <div className="audio-manager-sheet"><div className="np-body"><LiveLine track={current()} time={5} title="John 1" onOpen={() => {}} />{note ? <p className="np-status" role="status">No signal.</p> : null}</div></div>;
+      const { rerender } = render(sheet(true));
+      expect(document.querySelector('.np-live-text').style.maxHeight).toBe('64px');
+      rerender(sheet(false));   // no note: the body's own room, as lw-ui-17 left it (600 - 30 - 6 = 564, 17 lines)
+      expect(document.querySelector('.np-live-text').style.maxHeight).toBe('544px');
+    } finally {
+      heights.mockRestore(); rooms.mockRestore(); rects.mockRestore(); styles.mockRestore();
+    }
+  });
+
+  it('keeps its two-line floor with no note (a long title is the body scrolling, not words lost)', () => {
+    const LONG = 'word '.repeat(120).trim();
+    globalThis.resolveVerseText = () => LONG;
+    const heights = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () {
+      const c = this.classList;
+      return c.contains('np-title') ? 540 : c.contains('np-live-roll') ? 960 : c.contains('np-live') ? 560 : c.contains('np-live-head') ? 28 : c.contains('np-live-kicker') ? 20 : c.contains('np-live-cue') ? 28 : 0;
+    });
+    const rooms = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function () {
+      const c = this.classList;
+      return c.contains('np-live-text') ? 160 : c.contains('np-live') ? 558 : c.contains('np-body') ? 600 : 0;
+    });
+    const real = window.getComputedStyle;
+    const styles = vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => (el.classList && el.classList.contains('np-live-roll') ? { lineHeight: '32px' } : real(el)));
+    try {
+      playJohn(1);
+      act(() => tick(5));
+      render(<div className="np-body"><h2 className="np-title">John 1</h2><LiveLine track={current()} time={5} title="John 1" onOpen={() => {}} /></div>);
+      expect(document.querySelector('.np-live-text').style.maxHeight).toBe('64px');
+    } finally {
+      heights.mockRestore(); rooms.mockRestore(); styles.mockRestore();
+    }
+  });
+
   it('shows the verse on the card', () => {
     playJohn(1);
     act(() => tick(13));

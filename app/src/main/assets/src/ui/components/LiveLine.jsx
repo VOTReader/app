@@ -26,7 +26,8 @@ import { UiIcon } from './UiIcon.jsx';
 
 /** How many clauses before the one being read may share the card. */
 const LEAD_CLAUSES = 2;
-/** The lines of words the card shows outside the player, and the fewest it gives way to when the player is short of room. */
+/** The lines of words the card shows outside the player, and the fewest it gives way to when the player is short of room
+    (none while a failure note shows beneath it: the note and its Retry stay on screen). */
 const MOST_LINES = 5;
 const FEWEST_LINES = 2;
 /** About how many characters a voice reads a second: where the last row ends when no row follows it. */
@@ -323,7 +324,24 @@ function spareFor(box) {
     used += card.offsetHeight - card.clientHeight + (parseFloat(ccs.paddingTop) || 0) + (parseFloat(ccs.paddingBottom) || 0);
     for (const part of Array.from(card.children)) used += (part === box ? 0 : /** @type {HTMLElement} */ (part).offsetHeight) + marginsOf(part);
   }
-  return body.clientHeight - used - 6;   // 6: the card's own 4 px top margin and sub-pixel rounding
+  return roomOf(body) - used - 6;   // 6: the card's own 4 px top margin and sub-pixel rounding
+}
+
+/**
+ * The body's height for the card's sums. With a failure note showing (No signal ... Retry) and the player scrolling as
+ * a whole (a phone on its side at large text, lw-ui-17: the body is as tall as its content), only as much as the
+ * scrolling sheet shows below the body's top: the note stays in the window the player opens on.
+ * @param {HTMLElement} body @returns {number}
+ */
+function roomOf(body) {
+  const room = body.clientHeight;
+  if (!body.querySelector(':scope > [role=status]')) return room;
+  for (let p = body.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if (o !== 'auto' && o !== 'scroll') continue;
+    return Math.min(room, Math.max(0, p.getBoundingClientRect().bottom - body.getBoundingClientRect().top - p.scrollTop));
+  }
+  return room;
 }
 
 /** The lazy Bible corpus as a store (index.html's __bibleCorpus), inert before it exists. @param {() => void} cb */
@@ -386,7 +404,10 @@ export function LiveLine({ track, time, title, onOpen }) {
     let room = box.clientHeight;
     if (lineH > 0) {
       const spare = spareFor(box);
-      const lines = spare === Infinity ? MOST_LINES : Math.max(FEWEST_LINES, Math.floor(spare / lineH));
+      // lw-ui-19: a failure note under the card (No signal ... Retry) outranks the floor: the words give way to none
+      // before the note is scrolled out of the body (360 px / 180 %, where the tile row grew a line).
+      const fewest = box.closest('.np-body')?.querySelector(':scope > [role=status]') ? 0 : FEWEST_LINES;
+      const lines = spare === Infinity ? MOST_LINES : Math.max(fewest, Math.floor(spare / lineH));
       const most = lines * lineH + 'px';
       if (box.style.maxHeight !== most) box.style.maxHeight = most;
       room = Math.min(full, lines * lineH);

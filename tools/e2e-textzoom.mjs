@@ -235,6 +235,20 @@ try {
       await setScale(); await sleep(200);
       const m = await measure(name);
       m.unreach = await page.evaluate(unreachable);
+      // lw-ui-19: a status note (role=status) is news the screen opens on, so it must be in view where the screen opens
+      // (each scrolling box at its top: a sheet opened from a tile the reader scrolled down to is not the opening view),
+      // not past the fold of its scrolling box ("No signal. Your place is kept. Retry" sat wholly below the player's body
+      // at 360 px / 180 %: the taller tile row took its room and the body scrolled it away).
+      m.statusHidden = await page.evaluate(() => [...document.querySelectorAll('[role=status]')].filter((e) => {
+        const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || !(e.textContent || '').trim()) return false;
+        let top = 0, bottom = window.innerHeight, y0 = r.top, y1 = r.bottom;
+        for (let p = e.parentElement; p; p = p.parentElement) {
+          const o = getComputedStyle(p).overflowY; if (o !== 'auto' && o !== 'scroll' && o !== 'hidden') continue;
+          const q = p.getBoundingClientRect(); top = Math.max(top, q.top); bottom = Math.min(bottom, q.bottom);
+          y0 += p.scrollTop; y1 += p.scrollTop;   // as the box opens, at its top
+        }
+        return y0 < top - 2 || y1 > bottom + 2;
+      }).map((e) => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)));
       if (cutsFile || cutsLedger) {
         const cuts = await page.evaluate(textCuts);
         // 2 px and under is rasterising (Noto's line box differs by a pixel or two between Windows, Linux and Android)
@@ -280,6 +294,8 @@ try {
       for (const t of m.ellipsed) reported.add(`${scale}|${name}|${t}`);
       // lw-ui-17: ledger findings in both modes (a phone held upright has none, so the old ledgers do not move)
       for (const t of m.unreach) reported.add(`${scale}|${name}|unreach|${t}`);
+      for (const t of m.statusHidden) reported.add(`${scale}|${name}|status-hidden|${t}`);
+      if (m.statusHidden.length) console.log(`     ${name} status-hidden=[${m.statusHidden.join(' | ')}]`);
       if (m.measure) reported.add(`${scale}|${name}|measure|${m.measure.sel}`);
       for (const t of m.wideSheet) reported.add(`${scale}|${name}|wide-sheet|${t}`);
       if (m.unreach.length || m.measure || m.wideSheet.length) console.log(`     ${name} unreach=[${m.unreach.slice(0, 6).join(' | ')}] measure=${m.measure ? m.measure.cpl + 'cpl ' + m.measure.w + 'px ' + m.measure.sel : '-'} wide=[${m.wideSheet.join(' | ')}]`);
