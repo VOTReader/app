@@ -100,6 +100,7 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { hasBox, placeTarget, announcePlaced } from '../utils/scroll-place.js';
+import { scrollKeyOf, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
 // ── scrollPositions LRU bound (Wave 0) ─────────────────────────────────────
@@ -143,69 +144,8 @@ function mergeScrollPosition(map, key, record) {
   return next;
 }
 
-// ── Module-private helper ──────────────────────────────────────────────────
-// Derives a stable localStorage / scrollPositions key for the current
-// screen. COL_BY_LETTER_SC is a bare-name window global (bundle-b.js).
-function getScrollKey(scr, bid, cnum, lid, sid, scid, jid, gid) {
-  if (scr === "matthew-ch" || scr === "bible-ch") return bid + '-' + cnum;
-  // Index screens are PER-ITEM too (sweep v119): with the bare screen name every
-  // book's chapter grid shared one slot, so Psalms' 150-chapter grid left scrolled
-  // down restored onto Genesis's grid. Same for each study's index and each
-  // genre's book list. (matthew-idx has one book; Songs key per frame below.)
-  if (scr === "bible-idx") return scr + '-' + (bid || '');
-  if (scr === "bible-study-index") return scr + '-' + (sid || '');
-  if (scr === GENRE_SCREEN_NAME) return scr + '-' + (gid || '');
-  if (scr === "bible-study-chapter") return 'study-' + (sid || '') + '-' + (scid || '');
-  if (scr === "hm-letter") return 'entry-' + lid;
-  // Journal viewer/editor keys are PER-ENTRY: with the bare screen name,
-  // every entry shared ONE slot, so opening entry B force-restored entry A's
-  // offset — a nonsense position the 90-frame restore loop then re-applied
-  // against the user's finger ("scroll keeps jerking me back", Android).
-  if (scr === "journal-viewer" || scr === "journal-editor") return scr + '-' + (jid || '');
-  // Same reason, per Answers shelf (its key rides letterId, answers-group-5): one shared slot
-  // restored a long group's offset onto a short one.
-  if (scr === "answers-group") return scr + '-' + (lid || '');
-  var _sc = COL_BY_LETTER_SC.get(scr);
-  if (_sc) {
-    var pfx = _sc.kind === 'holy-days' ? 'holyday' : _sc.kind === 'letter' ? 'letter' : _sc.kind;
-    return pfx + '-' + lid;
-  }
-  return scr;
-}
-
-// ── The Songs screens' frames (W2-01, Songs walk 2026-09-25) ───────────────
-// Songs of the Letters is ONE routed screen ('audio-library-songs') whose
-// stack of frames (the hub, a list, a song page, the readings) rides the
-// tab's audioColKey as `songs:<json>` (utils/songs-route.js). With the bare
-// screen name as its key the whole stack shared one scroll place: a song page
-// pushed over a list scrolled to 2398 px opened at the list's offset, clamped
-// to its own bottom, with the cover, the title and PLAY off screen. Each frame
-// is its own place here: the path of kinds and values, never the hub's Find
-// words or chip (typing must not re-key the hub, or every keystroke would
-// restore). A new frame has nothing saved, so it opens at the top; Back finds
-// the frame below where it was left. Unreadable stacks read as the hub.
-const SONGS_SCREEN_NAME = 'audio-library-songs';
-// The genre page (a genre's book list): its genreId keys its scroll place.
-const GENRE_SCREEN_NAME = 'scripture-genre';
-
-/** @param {unknown} colKey @returns {string} */
-function songsPlaceOf(colKey) {
-  var frames = null;
-  if (typeof colKey === 'string' && colKey.lastIndexOf('songs:', 0) === 0) {
-    try { frames = JSON.parse(colKey.slice(6)); } catch (_e) { frames = null; }
-  }
-  if (!Array.isArray(frames) || !frames.length) return 'hub';
-  return frames.map(function (f) {
-    var k = f && typeof f.k === 'string' ? f.k : '?';
-    return f && typeof f.v === 'string' ? k + ':' + f.v : k;
-  }).join('>');
-}
-
-/** The scroll key of what is on screen: getScrollKey, with the Songs frame appended on the Songs screen. */
-function scrollKeyOf(scr, bid, cnum, lid, sid, scid, jid, songsPlace, genrePlace) {
-  var key = getScrollKey(scr, bid, cnum, lid, sid, scid, jid, genrePlace);
-  return scr === SONGS_SCREEN_NAME ? key + '|' + songsPlace : key;
-}
+// The scroll key of what is on screen (getScrollKey, the Songs frames, the genre page) lives in utils/scroll-key.js,
+// shared with the tab cards (scrollKeyForTab), so a card reads its place under the key it was saved under.
 
 // ── CONTENT-ANCHOR capture / restore ───────────────────────────────────────
 // Pixel offsets (and percentages) DRIFT when the page reflows: font-size (the
@@ -391,7 +331,7 @@ export function useScrollMemory({
   // the book and chapter screens keep it for their back link), so its change must re-fire no other screen's restore.
   const genrePlace = screen === GENRE_SCREEN_NAME ? (genreId || '') : '';
   // ── Refs ───────────────────────────────────────────────────────────────
-  const scrollKeyRef = React.useRef(scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace));
+  const scrollKeyRef = React.useRef(scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, COL_BY_LETTER_SC));
   const tabsOverviewOpenRef = useRefMirror(tabsOverviewOpen);
   // Last REAL scroll position, stamped on every scroll event. The debounced
   // flush only fires 120 ms after scrolling STOPS — navigating inside that
@@ -628,7 +568,7 @@ export function useScrollMemory({
   // shifted the offset — async content / images). Cleanup cancels a stale rAF so a
   // rapid re-fire can't fight the next restore.
   React.useLayoutEffect(() => {
-    const key = scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace);
+    const key = scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, COL_BY_LETTER_SC);
     // NAV-TIME EXACT CAPTURE: commit the live stash for the key being LEFT,
     // before the new screen's restore runs. The debounced flush alone loses
     // any scrolling done within 120 ms of the nav tap (its timeout fires

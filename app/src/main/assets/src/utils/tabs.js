@@ -12,6 +12,7 @@
 import { ANSWERS_GROUP_SHORT, ANSWERS_OTHER_LABEL } from './answers-site.js';
 import { answersRetiredPlace } from './answers-retired.js';
 import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
+import { scrollKeyForTabWith } from './scroll-key.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -239,32 +240,9 @@ export function tabHasProgressBar(tab) {
   return READING_SCREENS.has(tab.screen);
 }
 
-/**
- * Build the scroll-position key for a tab — used by useScrollMemory to
- * save/restore scroll between navigations. Different screen kinds get
- * different prefixes (bible vs. study vs. letter) so per-tab restoration
- * doesn't collide across genres.
- *
- * @param {TabState} tab
- * @returns {string}
- */
-export function scrollKeyForTab(tab) {
-  const s = tab.screen;
-  if (s === 'matthew-ch' || s === 'bible-ch') return `${tab.bookId}-${tab.chapterNum}`;
-  if (s === 'bible-study-chapter') return `study-${tab.studyId || ''}-${tab.studyChapterId || ''}`;
-  // Index screens key per book / study / genre, as useScrollMemory saves them (sweep v119).
-  if (s === 'bible-idx') return `bible-idx-${tab.bookId || ''}`;
-  if (s === 'bible-study-index') return `bible-study-index-${tab.studyId || ''}`;
-  if (s === 'scripture-genre') return `scripture-genre-${tab.genreId || ''}`;
-  if (s === 'hm-letter') return `entry-${tab.letterId}`;
-  if (s === 'answers-group') return `answers-group-${tab.letterId || ''}`;
-  const _sc = COL_BY_LETTER_SC.get(s);
-  if (_sc) {
-    const pfx = _sc.kind === 'holy-days' ? 'holyday' : _sc.kind === 'letter' ? 'letter' : _sc.kind;
-    return `${pfx}-${tab.letterId}`;
-  }
-  return s || 'home';
-}
+/** The scroll-position key for a tab: useScrollMemory's own (utils/scroll-key.js), so a card reads the place where
+ *  it was saved, journal entries and Songs frames included (lw-check-fix-11). */
+export function scrollKeyForTab(/** @type {TabState} */ tab) { return scrollKeyForTabWith(tab, COL_BY_LETTER_SC); }
 
 
 /**

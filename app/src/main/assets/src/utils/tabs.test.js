@@ -373,6 +373,18 @@ describe('tabContentKey / scrollKeyForTab fallbacks (tests-7 item 8)', () => {
     expect(tabContentKey({ screen: 'audio-library-collection' })).toBe('audio-library-collection|||||||');
   });
 
+  // lw-check-fix-11 (review 12-06 LOW 4): the card reads the place under the key useScrollMemory saved it under. A
+  // journal entry keys per entry and a Songs frame per frame there; the card read the bare screen name and showed 0 %.
+  it('journal and Songs tabs key their place as useScrollMemory saves it (per entry, per Songs frame)', () => {
+    expect(scrollKeyForTab({ screen: 'journal-viewer', journalEntryId: 'j1' })).toBe('journal-viewer-j1');
+    expect(scrollKeyForTab({ screen: 'journal-editor', journalEntryId: 'j2' })).toBe('journal-editor-j2');
+    expect(scrollKeyForTab({ screen: 'audio-library-songs', audioColKey: encodeSongsRoute([]) })).toBe('audio-library-songs|hub');
+    const song = encodeSongsRoute([{ k: 'hub' }, { k: 'song', v: 'abc' }]);
+    expect(scrollKeyForTab({ screen: 'audio-library-songs', audioColKey: song })).toBe('audio-library-songs|hub>song:abc');
+    expect(scrollKeyForTab({ screen: 'scripture-genre', genreId: 'law' })).toBe('scripture-genre-law');
+    expect(scrollKeyForTab({})).toBe('home');
+  });
+
   it('scroll keys fall back to empty ids, and an Answers shelf keys on its group', () => {
     expect(scrollKeyForTab({ screen: 'bible-study-chapter' })).toBe('study--');
     expect(scrollKeyForTab({ screen: 'bible-idx' })).toBe('bible-idx-');
