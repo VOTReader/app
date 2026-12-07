@@ -995,8 +995,14 @@ class JournalMemoKeptTest {
     }
 
     @Test
-    fun `base64 fallback keeps the joined file when a part delete fails`() {
-        recorder.joinParts = catJoin
+    fun `base64 fallback deletes joined file and marks moved-base64 when a part delete fails so recovery drops leftovers`() {
+        recorder.joinParts = { list, out ->
+            val ok = catJoin(list, out)
+            val promotedPath = File(out.parentFile, out.name.replaceFirst("joining-", "joined-").removeSuffix(".tmp")).path
+            ShadowMediaMetadataRetriever.addMetadata(out.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+            ShadowMediaMetadataRetriever.addMetadata(promotedPath, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+            ok
+        }
         recorder.renameFile = { from, to ->
             if (to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) false
             else from.renameTo(to)
@@ -1013,10 +1019,16 @@ class JournalMemoKeptTest {
         val done = recorder.stop()
         assertIs<NativeAudioRecorder.Result.Success<NativeAudioRecorder.RecordingResult>>(done)
         assertTrue(done.value.base64 != null && done.value.fileName == null)
+        assertFalse(parts().any { it.name.startsWith("joined-") }, "joined file must be deleted once base64 is in hand")
         assertTrue(parts().any { it.name.endsWith("001.m4a") }, "part-001 failed to delete")
-        assertTrue(
-            parts().any { it.name.startsWith("joined-") && it.name.endsWith(".m4a") },
-            "joined file must be kept when deletePartsLocked returns false"
-        )
+        val marker = parts().singleOrNull { it.name.startsWith("filed-") && it.name.endsWith(".done") }
+        assertEquals("moved:base64", marker?.readText()?.trim(), "leftover parts must be marked moved:base64")
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertTrue(served().isEmpty(), "next recovery must not file a duplicate take or leftover part")
+        assertTrue(parts().isEmpty(), "next recovery must delete leftover part and marker")
     }
 }

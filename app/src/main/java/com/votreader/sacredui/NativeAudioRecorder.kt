@@ -454,11 +454,13 @@ class NativeAudioRecorder(private val context: Context) {
         }
         val b64 = encodeFileToBase64(f)
         if (b64 != null) {
-            // LOW 2: no marker on the base64 fallback (bytes have not left the process yet). Delete source parts
-            // first and the joined file last — keeping the joined file if any part delete fails so recovery does not
-            // later file a partial leftover on its own.
-            if (deletePartsLocked(sourceParts)) {
-                try { deleteFile(f) } catch (_: Exception) {}
+            // Delete source parts first and always delete the joined file once base64 is in hand; if any part
+            // remained on disk, mark `moved:base64` just before returning so the next recovery drops the leftovers
+            // instead of filing a second memo.
+            val allPartsGone = deletePartsLocked(sourceParts)
+            try { deleteFile(f) } catch (_: Exception) {}
+            if (!allPartsGone) {
+                markMovedAtomically(File(takeDir(), filedMarkerName(takeId)), "base64")
             }
             return Result.Success(
                 RecordingResult(base64 = b64, durationMs = safeDur, fileName = null, splitPartsFiled = splitPartsFiled)
