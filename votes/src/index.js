@@ -4,15 +4,19 @@
    Only a thumbs-up ever reaches here. A thumbs-down is private: it lowers the song in that device's own shuffle and
    is never sent ("Thumbs down private, yes"); switching a 👍 to 👎, or clearing it, sends a clear (v 0).
 
-     POST /v1/vote     {install, song, v: 1|0, at, traits?: {w, h, dpr, tz}}   -> 204 (idempotent upsert)
+     POST /v1/vote     {install, song, v: 1|0, at}   -> 204 (idempotent upsert; `traits` a client sends is ignored)
      GET  /v1/tallies  -> {generated, songs: {<id>: [liked, liked in the last 30 days]}}  (read by songs_publish.py)
 
    - A vote is keyed by (install, song) with the device's own timestamp: a retry or an older vote arriving late never
      changes the count, so the offline outbox can resend freely.
-   - Soft same-device cap: the same salted IP hash + trait hash liking the same song from a different install within
-     30 days counts once (the latest wins). The hashes are nulled after 30 days (the daily cron), a clear is deleted after
-     90 (a vote older than that is refused, so the clear guards nothing), the rate rows after 2.
-   - Rate limit per IP hash: RATE_PER_HOUR votes an hour.
+   - One counted like per song per network in 30 days (lw-data-24.10, security review MED 1 + LOW 2): a network is
+     the IPv4 address or the IPv6 /64 (a host rotates through its /64). An install id is any string a client makes up
+     and screen traits are free fields, so neither makes a second like count. A like from a network whose like already
+     counts is kept, uncounted; one that counts is never taken back by another install's. Its cost: two people liking
+     one song on one network (a home, a church's Wi-Fi) count once a month. The salted network hash is nulled after 30
+     days (the daily cron), a clear is deleted after 90 (a vote older than that is refused, so the clear guards
+     nothing), the rate rows after 2.
+   - Rate limit per network: RATE_PER_HOUR votes an hour.
    - No play counts, no logs or analytics of its own (wrangler.toml observability off; Corbin 09-25: no usage stats).
    - CORS for the reader's two origins only: the web app and the APK's WebView. */
 
@@ -21,6 +25,8 @@ export const RATE_PER_HOUR = 120;
 export const WINDOW_MS = 30 * 24 * 3600 * 1000;
 /** A vote older than this is refused; a clear (v 0) older than this is forgotten by the daily sweep (privacy-egress-n3). */
 export const MAX_AGE_MS = 90 * 24 * 3600 * 1000;
+/** Likes of one song that count from one network in WINDOW_MS. */
+export const NETWORK_LIKES = 1;
 const SONG = /^[0-9a-f]{12}$/;
 const INSTALL = /^[A-Za-z0-9_-]{16,64}$/;
 
@@ -41,12 +47,21 @@ async function hash(salt, text) {
   return [...new Uint8Array(d).slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** The few coarse traits a vote may carry, in a fixed shape, so nothing else can ride along. */
-export function traitKey(t) {
-  if (!t || typeof t !== 'object') return '';
-  const n = (x) => (Number.isFinite(x) ? Math.round(x * 100) / 100 : '');
-  const tz = typeof t.tz === 'string' ? t.tz.slice(0, 40) : '';
-  return [n(t.w), n(t.h), n(t.dpr), tz].join(',');
+/**
+ * The network an address belongs to: an IPv4 address as it is (also written as IPv6, ::ffff:a.b.c.d), an IPv6 address
+ * as its /64 (the part a provider gives one home or phone; the rest the host picks and rotates).
+ * @param {string} ip
+ */
+export function networkOf(ip) {
+  const s = String(ip || '').trim().toLowerCase();
+  if (!s.includes(':')) return s;
+  const v4 = s.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (v4) return v4[1];
+  const [head, tail] = s.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail === undefined ? null : (tail ? tail.split(':') : []);
+  const groups = t === null ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+  return groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':') + '::/64';
 }
 
 /**
@@ -74,7 +89,7 @@ export async function handle(req, env, now = Date.now()) {
   // a phone whose clock runs ahead still counts: its vote takes the server's time (the outbox sends only each
   // song's latest state, so this cannot reorder one install's votes)
   if (at > now) at = now;
-  const iph = await hash(env.SALT, req.headers.get('CF-Connecting-IP') || '');
+  const iph = await hash(env.SALT, networkOf(req.headers.get('CF-Connecting-IP') || ''));
   const hour = Math.floor(now / 3600e3);
   const used = await env.DB.prepare(
     'INSERT INTO rate (iph, hour, n) VALUES (?1, ?2, 1) ON CONFLICT (iph, hour) DO UPDATE SET n = n + 1 RETURNING n',
@@ -82,23 +97,16 @@ export async function handle(req, env, now = Date.now()) {
   if (used && used.n > RATE_PER_HOUR) {
     return new Response(null, { status: 429, headers: headers(req, { 'Retry-After': '3600' }) });
   }
-  const trh = await hash(env.SALT, traitKey(b.traits));
-  // newer than what this install already said about this song, or nothing changes (idempotent, order-proof)
-  const w = await env.DB.prepare(
-    `INSERT INTO votes (install, song, v, at, iph, trh, counted) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1)
-     ON CONFLICT (install, song) DO UPDATE SET v = ?3, at = ?4, iph = ?5, trh = ?6, counted = 1 WHERE excluded.at > votes.at`,
-  ).bind(b.install, b.song, b.v, at, iph, trh).run();
-  if (b.v === 1 && w.meta && w.meta.changes) {
-    // the same device (same network + traits) under another install: count it once, the latest wins
-    await env.DB.prepare(
-      `UPDATE votes SET counted = 0 WHERE song = ?1 AND install != ?2 AND iph = ?3 AND trh = ?4 AND at > ?5 AND at <= ?6`,
-    ).bind(b.song, b.install, iph, trh, at - WINDOW_MS, at).run();
-    // and if this like arrived late (another install's like from the same device is newer), this one steps aside
-    await env.DB.prepare(
-      `UPDATE votes SET counted = 0 WHERE install = ?2 AND song = ?1 AND EXISTS (SELECT 1 FROM votes o WHERE o.song = ?1
-       AND o.install != ?2 AND o.iph = ?3 AND o.trh = ?4 AND o.v = 1 AND o.counted = 1 AND o.at > ?5 AND o.at < ?6)`,
-    ).bind(b.song, b.install, iph, trh, at, at + WINDOW_MS).run();
-  }
+  // Newer than what this install already said about this song, or nothing changes (idempotent, order-proof). A like
+  // counts unless NETWORK_LIKES other installs' likes of the song from this network within 30 days already do: then it
+  // is kept uncounted, and theirs stand (no write here ever un-counts another install's row).
+  await env.DB.prepare(
+    `INSERT INTO votes (install, song, v, at, iph, trh, counted) VALUES (?1, ?2, ?3, ?4, ?5, NULL,
+       CASE WHEN ?3 = 1 AND (SELECT COUNT(*) FROM votes o WHERE o.song = ?2 AND o.install != ?1 AND o.iph = ?5
+         AND o.v = 1 AND o.counted = 1 AND o.at > ?6) >= ?7 THEN 0 ELSE 1 END)
+     ON CONFLICT (install, song) DO UPDATE SET v = ?3, at = ?4, iph = ?5, trh = NULL, counted = excluded.counted
+       WHERE excluded.at > votes.at`,
+  ).bind(b.install, b.song, b.v, at, iph, at - WINDOW_MS, NETWORK_LIKES).run();
   return new Response(null, { status: 204, headers: headers(req) });
 }
 

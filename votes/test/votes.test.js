@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { handle, sweep, traitKey, ORIGINS, RATE_PER_HOUR, WINDOW_MS, MAX_AGE_MS } from '../src/index.js';
+import { handle, sweep, networkOf, ORIGINS, RATE_PER_HOUR, WINDOW_MS, MAX_AGE_MS } from '../src/index.js';
 import { webcrypto } from 'node:crypto';
 
 // the Worker runtime has Web Crypto; the hook's vmThreads pool (test:hook) does not
@@ -57,9 +57,9 @@ describe('song votes (sync sy4)', () => {
     expect(await tallies()).toEqual({ [SONG]: [1, 1] });
   });
 
-  it('two people on one network with different phones count twice', async () => {
+  it('two people on two networks count twice', async () => {
     await like('install-aaaaaaaaaaaa');
-    await like('install-bbbbbbbbbbbb', NOW + 1, { traits: { ...PHONE, w: 360, h: 800 } });
+    await vote({ install: 'install-bbbbbbbbbbbb', song: SONG, v: 1, at: NOW + 1, traits: PHONE }, '5.6.7.8');
     expect((await tallies())[SONG][0]).toBe(2);
   });
 
@@ -115,8 +115,14 @@ describe('song votes (sync sy4)', () => {
     expect(other.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
-  it('a trait key carries only the four coarse traits', () => {
-    expect(traitKey({ w: 412, h: 915, dpr: 2.625, tz: 'America/Denver', ua: 'secret' })).toBe('412,915,2.63,America/Denver');
+  it('a network is an IPv4 address, or the /64 of an IPv6 one', () => {
+    expect(networkOf('1.2.3.4')).toBe('1.2.3.4');
+    expect(networkOf('::ffff:1.2.3.4')).toBe('1.2.3.4');
+    expect(networkOf('2001:db8:1:2::a')).toBe('2001:db8:1:2::/64');
+    expect(networkOf('2001:0DB8:0001:0002:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:1:2::/64');
+    expect(networkOf('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(networkOf('::1')).toBe('0:0:0:0::/64');
+    expect(networkOf('')).toBe('');
   });
 
   // lw-data-7 (audit privacy-egress-n3): a clear (v 0) was kept for good, a record of every like taken back. Past
@@ -143,5 +149,89 @@ describe('song votes (sync sy4)', () => {
     await sweep(env, later);
     expect((await vote({ install: A, song: SONG, v: 1, at: NOW }, '1.2.3.4', later)).status).toBe(400);
     expect(await tallies(later)).toEqual({});
+  });
+
+});
+
+// lw-data-24.10 (security review MED 1 + LOW 2): one client could stuff likes. Traits are free client fields (any new
+// `w` made a "different phone"), an install id is any string, and an IPv6 host rotates through its /64 (each address
+// its own rate limit). And a like from a shared network un-counted the like of another person on it.
+describe('song votes: one like per song per network', () => {
+  beforeEach(() => { env = { DB: d1(), SALT: 'test-salt' }; });
+  const A = 'install-aaaaaaaaaaaa', B = 'install-bbbbbbbbbbbb', C = 'install-cccccccccccc';
+  const counted = () => Object.fromEntries(env.DB.raw.prepare('SELECT install, counted FROM votes ORDER BY install').all().map((r) => [r.install, r.counted]));
+
+  it('new installs with made-up traits on one address count once', async () => {
+    for (let i = 0; i < 20; i++) {
+      await vote({ install: 'install-stuff' + String(i).padStart(8, '0'), song: SONG, v: 1, at: NOW + i, traits: { ...PHONE, w: 300 + i } });
+    }
+    expect((await tallies())[SONG][0]).toBe(1);
+  });
+
+  it('addresses in one IPv6 /64 are one network: one like, one rate limit', async () => {
+    await vote({ install: A, song: SONG, v: 1, at: NOW, traits: PHONE }, '2001:db8:1:2::a');
+    await vote({ install: B, song: SONG, v: 1, at: NOW + 1, traits: { ...PHONE, w: 360 } }, '2001:db8:1:2:ffff:1:2:3');
+    expect((await tallies())[SONG][0]).toBe(1);
+    await vote({ install: C, song: SONG, v: 1, at: NOW + 2, traits: PHONE }, '2001:db8:1:3::a');   // the next /64
+    expect((await tallies())[SONG][0]).toBe(2);
+    for (let i = 0; i < RATE_PER_HOUR; i++) await vote({ install: A, song: SONG, v: i % 2, at: NOW + 10 + i }, '2001:db8:9:9::' + (i + 1).toString(16));
+    expect((await vote({ install: A, song: SONG, v: 1, at: NOW + 999 }, '2001:0db8:0009:0009:0:0:0:ffff')).status).toBe(429);
+  });
+
+  it('an IPv4 address written as IPv6 is the same address', async () => {
+    await like(A);
+    await vote({ install: B, song: SONG, v: 1, at: NOW + 1, traits: PHONE }, '::ffff:1.2.3.4');
+    expect((await tallies())[SONG][0]).toBe(1);
+  });
+
+  it('a like from a shared network never takes back the like that counts: the newer one is kept uncounted', async () => {
+    await like(A, NOW);
+    await like(B, NOW + 60_000);
+    expect(counted()).toEqual({ [A]: 1, [B]: 0 });
+    env = { DB: d1(), SALT: 'test-salt' };
+    await like(B, NOW + 60_000);          // the newer like lands first
+    await like(A, NOW);                   // the older one late
+    expect(counted()).toEqual({ [A]: 0, [B]: 1 });
+    expect((await tallies())[SONG][0]).toBe(1);
+  });
+
+  it('once the counted like is cleared, the next like from that network counts', async () => {
+    await like(A, NOW);
+    await vote({ install: A, song: SONG, v: 0, at: NOW + 1000 }, '1.2.3.4', NOW + 1000);
+    await vote({ install: B, song: SONG, v: 1, at: NOW + 2000, traits: PHONE }, '1.2.3.4', NOW + 2000);
+    expect((await tallies(NOW + 2000))[SONG][0]).toBe(1);
+  });
+
+  it('an uncounted like does not hold the place: after the counted one is cleared a new like counts', async () => {
+    await like(A, NOW);
+    await like(B, NOW + 500);              // uncounted
+    await vote({ install: A, song: SONG, v: 0, at: NOW + 1000 }, '1.2.3.4', NOW + 1000);
+    await vote({ install: C, song: SONG, v: 1, at: NOW + 2000, traits: PHONE }, '1.2.3.4', NOW + 2000);
+    expect((await tallies(NOW + 2000))[SONG][0]).toBe(1);
+  });
+
+  it('a newer like from the install whose like counts keeps counting', async () => {
+    await like(A, NOW);
+    await vote({ install: A, song: SONG, v: 1, at: NOW + 5000, traits: PHONE }, '1.2.3.4', NOW + 5000);
+    expect((await tallies(NOW + 5000))[SONG][0]).toBe(1);
+  });
+
+  it('a like 30 days after the one that counts counts again', async () => {
+    await like(A, NOW);
+    const later = NOW + WINDOW_MS + 1000;
+    await vote({ install: B, song: SONG, v: 1, at: later, traits: PHONE }, '1.2.3.4', later);
+    expect((await tallies(later))[SONG][0]).toBe(2);
+  });
+
+  it('one install liking again after its own clear still counts', async () => {
+    await like(A, NOW);
+    await vote({ install: A, song: SONG, v: 0, at: NOW + 1000 }, '1.2.3.4', NOW + 1000);
+    await vote({ install: A, song: SONG, v: 1, at: NOW + 2000, traits: PHONE }, '1.2.3.4', NOW + 2000);
+    expect((await tallies(NOW + 2000))[SONG][0]).toBe(1);
+  });
+
+  it('stores no trait hash: the traits decide nothing', async () => {
+    await like(A, NOW);
+    expect(env.DB.raw.prepare('SELECT trh FROM votes').get().trh).toBeNull();
   });
 });

@@ -4,9 +4,9 @@ CREATE TABLE IF NOT EXISTS votes (
   song    TEXT NOT NULL,          -- catalog id, 12 hex
   v       INTEGER NOT NULL,       -- 1 liked, 0 cleared (a thumbs-down is never sent)
   at      INTEGER NOT NULL,       -- the device's own time of the vote, ms
-  iph     TEXT,                   -- salted IP hash, nulled after 30 days
-  trh     TEXT,                   -- salted hash of screen size, pixel ratio, timezone; nulled after 30 days
-  counted INTEGER NOT NULL DEFAULT 1,   -- 0 = the same device liked it again under another install (latest wins)
+  iph     TEXT,                   -- salted network hash (IPv4 address, IPv6 /64), nulled after 30 days
+  trh     TEXT,                   -- unused since lw-data-24.10 (always NULL): traits are free client fields
+  counted INTEGER NOT NULL DEFAULT 1,   -- 0 = a like from a network whose like of the song already counts (30 days)
   PRIMARY KEY (install, song)
 );
 CREATE INDEX IF NOT EXISTS votes_song ON votes (song, iph, trh);

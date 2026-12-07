@@ -4,17 +4,19 @@ Live at `https://votes.votreader.workers.dev` (Corbin's Cloudflare account, `wor
 Corbin 2026-10-22 23:0x (DECISIONS): 👍/👎 per song, one vote, changeable; 👎 is private; a Popular tab from 👍 that
 needs real agreement, plus All-time loved and New; no play counts; votes send when online, even with the app closed.
 
-    POST /v1/vote     {install, song, v: 1|0, at, traits?: {w, h, dpr, tz}}  -> 204
+    POST /v1/vote     {install, song, v: 1|0, at}  -> 204   (traits a client sends are ignored)
     GET  /v1/tallies  -> {generated, songs: {<id>: [liked, liked in the last 30 days]}}
 
 - Only 👍 is ever sent. 👎 lowers a song in that device's own shuffle and stays on the device; turning a 👍 into a 👎
   or clearing it sends `v: 0`.
 - A vote is an upsert keyed by (install, song) and carries the device's own time: a retry or a late older vote never
   changes a count, so the app's outbox resends freely.
-- The same salted IP hash + trait hash (screen size, pixel ratio, timezone) liking a song from another install within
-  30 days counts once, the latest wins. The hashes are nulled after 30 days (daily cron), a clear (`v: 0`) is deleted
-  after 90 (a vote older than that is refused), rate rows after 2.
-  The raw address is never stored. 120 votes an hour per address.
+- One counted like per song per network in 30 days (`NETWORK_LIKES`): a network is the IPv4 address or the IPv6 /64.
+  Another install's like of it from that network is kept uncounted; a like that counts is never taken back by another
+  install's. So two people liking one song on one home or church Wi-Fi count once a month (the price of a client
+  that makes up install ids and screen traits counting once). The network hash is nulled after 30 days (daily cron),
+  a clear (`v: 0`) is deleted after 90 (a vote older than that is refused), rate rows after 2.
+  The raw address is never stored. 120 votes an hour per network.
 - CORS: `https://votreader.github.io` and the APK's `https://appassets.androidplatform.net` only.
 - No logs or analytics of its own (`[observability] enabled = false`).
 
