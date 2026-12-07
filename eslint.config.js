@@ -243,6 +243,22 @@ export default [
     },
   },
 
+  // UI files: bookmark and link deletes must go through removeBookmarkWithUndo / removeLinkWithUndo (0610).
+  // The src block's hooks-2 selector is listed again because this block's no-restricted-syntax replaces that block's options.
+  {
+    files: ['app/src/main/assets/src/ui/**/*.{js,jsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        SUBSCRIBE_SYNTAX,
+        {
+          selector: "CallExpression[callee.object.name=/^(BookmarkStore|LinkStore)$/][callee.property.name='remove']",
+          message: 'use removeBookmarkWithUndo / removeLinkWithUndo so the delete offers Undo (0610)',
+        },
+      ],
+    },
+  },
+
   // Test files: no vi.stubGlobal on jsdom's unforgeable globals (STUB_GLOBAL_SYNTAX above). The src block's hooks-2
   // selector is listed again because this block's no-restricted-syntax replaces that block's options.
   {
