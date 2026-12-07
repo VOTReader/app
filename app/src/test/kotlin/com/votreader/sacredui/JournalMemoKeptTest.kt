@@ -882,4 +882,63 @@ class JournalMemoKeptTest {
         recorder.clearRecordings()
         assertFalse(freshTs.exists())
     }
+
+    @Test
+    fun `a leftover part after failed delete is not re-filed even after the page deletes the served file`() {
+        recorder.joinParts = catJoin
+        recorder.deleteFile = { f -> if (f.name.endsWith("001.m4a")) false else f.delete() }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        val done = recorder.stop()
+        assertIs<NativeAudioRecorder.Result.Success<NativeAudioRecorder.RecordingResult>>(done)
+        val servedName = done.value.fileName!!
+        // The page fetches, commits to IndexedDB, and releases the served file before the next recovery.
+        assertTrue(recorder.deleteRecording(servedName))
+        assertTrue(served().isEmpty())
+        assertTrue(parts().any { it.name.endsWith("001.m4a") })
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertTrue(served().isEmpty(), "leftover part must be discarded, not filed as a duplicate after deleteRecording")
+        assertTrue(parts().isEmpty(), "leftover part and moved marker must both be cleaned up")
+    }
+
+    @Test
+    fun `a kill during part deletion does not re-file leftovers after a 7-day sweep removes the filed take`() {
+        recorder.joinParts = catJoin
+        recorder.deleteFile = { f ->
+            if (f.name.endsWith("001.m4a")) throw SimulatedKill()
+            f.delete()
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        try {
+            recorder.keep()
+        } catch (_: SimulatedKill) {
+            // Killed partway through deleting parts after the joined take landed in recordings/.
+        }
+        val filed = served().single()
+        filed.setLastModified(System.currentTimeMillis() - NativeAudioRecorder.RECORDING_TTL_MS - 60_000L)
+
+        // Next start >7 days later: start() sweeps recordings/ first, then runs recoverLeftoverTake().
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(next.start())
+        try {
+            assertTrue(served().isEmpty(), "sweep-deleted take must not have its leftover part re-filed as a new memo")
+            assertTrue(parts().isEmpty(), "leftover part and moved marker must be cleaned up")
+        } finally {
+            next.cancel()
+        }
+    }
 }

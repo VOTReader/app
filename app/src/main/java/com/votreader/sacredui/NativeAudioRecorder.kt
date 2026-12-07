@@ -1002,8 +1002,9 @@ class NativeAudioRecorder(private val context: Context) {
         hasOriginalTemps: Boolean,
     ) {
         if (marker != null && marker.isFile) {
-            val filedName = try { marker.readText().trim() } catch (_: Exception) { "" }
-            val moveLanded = filedName.isNotEmpty() && File(recordingsDir(), filedName).isFile
+            val content = try { marker.readText().trim() } catch (_: Exception) { "" }
+            val moveLanded = content.startsWith(FILED_MOVED_PREFIX) ||
+                (content.isNotEmpty() && File(recordingsDir(), content).isFile)
             if (moveLanded) {
                 // Take was already filed into recordings/; remove marker only once every leftover part is actually gone.
                 if (deletePartsLocked(allParts)) {
@@ -1050,6 +1051,7 @@ class NativeAudioRecorder(private val context: Context) {
         } else null
         val served = fileIntoRecordingsLocked(src, servedName, recordedAtMs)
         if (served != null) {
+            marker?.let { markMovedAtomically(it, servedName) }
             if (deletePartsLocked(sourceParts)) {
                 marker?.let { try { it.delete() } catch (_: Exception) {} }
             }
@@ -1057,6 +1059,33 @@ class NativeAudioRecorder(private val context: Context) {
         }
         marker?.let { try { it.delete() } catch (_: Exception) {} }
         return null
+    }
+
+    /** Atomically rewrite [marker] to `moved:<servedName>` once the move into recordings/ has landed. */
+    private fun markMovedAtomically(marker: File, servedName: String) {
+        val text = "$FILED_MOVED_PREFIX$servedName"
+        val tmp = File(marker.parentFile, "${marker.name}.tmp")
+        try {
+            tmp.writeText(text)
+            try {
+                java.nio.file.Files.move(
+                    tmp.toPath(),
+                    marker.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                )
+            } catch (_: Exception) {
+                java.nio.file.Files.move(
+                    tmp.toPath(),
+                    marker.toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            }
+        } catch (_: Exception) {
+            try { marker.writeText(text) } catch (_: Exception) {}
+        } finally {
+            try { tmp.delete() } catch (_: Exception) {}
+        }
     }
 
     /** Delete every part in [sourceParts]; true only when every part is actually gone from disk. */
@@ -1249,6 +1278,7 @@ class NativeAudioRecorder(private val context: Context) {
         private const val JOINED_NAME = "joined.m4a"
         private const val JOINING_NAME = "joining.m4a.tmp"
         private const val FILED_MARKER_NAME = "filed.done"
+        private const val FILED_MOVED_PREFIX = "moved:"
         private const val RECORDED_AT_SUFFIX = ".ts"
         private val PART_WITH_ID = Regex("^part-([0-9a-f]+)-(\\d{3,})\\.m4a$")
         private val PART_LEGACY = Regex("^part-(\\d{3,})\\.m4a$")
