@@ -42,6 +42,20 @@ describe('docs state the current build facts', () => {
     expect(bad).toEqual([]);
   });
 
+  // audit 2026-12-07 (F): ARCHITECTURE.md still listed a lazy bundle-e and CONTRIBUTING.md built "b, c, d, e, f, g, h"
+  // seven weeks after lz1 folded e-h into d.
+  it('ARCHITECTURE.md and CONTRIBUTING.md name exactly the bundles dist/ holds', () => {
+    const dist = readdirSync(resolve(ASSETS, 'dist')).map((f) => /^bundle-([a-z]+(?:-[a-z]+)?)\.js$/.exec(f)).filter(Boolean).map((m) => m[1]).sort();
+    const arch = read(resolve(ROOT, 'ARCHITECTURE.md')).split('\n').find((l) => /\*\*\d+ bundles\*\*/.test(l)) || '';
+    expect(Number(/\*\*(\d+) bundles\*\*/.exec(arch)?.[1])).toBe(dist.length);
+    const named = [...arch.matchAll(/(?:\*\*: |, )([a-z]) \(/g)].map((m) => m[1]);
+    const corpora = [...arch.matchAll(/\b(a-[a-z]+)\b/g)].map((m) => m[1]);
+    expect([...new Set([...named, ...corpora])].sort()).toEqual(dist);
+    const contrib = read(resolve(ROOT, 'CONTRIBUTING.md')).replace(/\s+/g, ' ');
+    const built = /esbuild for bundles ([a-z, ]+?) (?:\(|and the CSS)/.exec(contrib)?.[1] || '';
+    expect(built.split(/,\s*|\s+and\s+/).map((s) => s.trim()).filter(Boolean).sort()).toEqual(dist.filter((b) => b.length === 1 && b !== 'a'));
+  });
+
   it('the MiniSearch header names only dist bundles that exist', () => {
     const head = read(resolve(ASSETS, 'src', 'search', 'vendor', 'minisearch.js')).slice(0, 3000);
     const named = [...head.matchAll(/dist\/(bundle-[a-z-]+\.js)/g)].map((m) => m[1]);

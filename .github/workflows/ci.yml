@@ -25,8 +25,9 @@ name: CI
 #   Q4.1 — typecheck gate: `tsc --noEmit` against the Q4 scope (utils + stores +
 #          hooks) with checkJs=true, strict=false. Same zero-tolerance discipline
 #          as lint (any type error fails CI). Cross-bundle bare-name globals are
-#          ambient-declared as `any` in tools/globals.generated.d.ts; not-yet-typed
-#          stores/utils carry @ts-nocheck placeholders (lifted as Q4.2/Q4.3 land).
+#          ambient-declared in tools/globals.generated.d.ts. No production file
+#          carries @ts-nocheck (since 2026-11-29); test files and four test
+#          harnesses do.
 #   NK1  — Kotlin unit-test gate: `./gradlew :app:testDebugUnitTest` runs the
 #          JUnit 5 + Robolectric suite (junit-vintage bridges JUnit 4 / JUnit 5
 #          on the same platform). Zero-tolerance — any failing Kotlin test fails

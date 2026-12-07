@@ -159,6 +159,7 @@ The dated narrative of each landing lives in one file per month, newest entries 
 entry at the top of its month's file (`docs/history/YYYY-MM.md`, made if new) and a one-liner to the
 Closed-phases index above.
 
+- [2026-12](docs/history/2026-12.md)
 - [2026-11](docs/history/2026-11.md)
 - [2026-10](docs/history/2026-10.md)
 - [2026-09](docs/history/2026-09.md)
