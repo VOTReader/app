@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 // Node's Blob: jsdom's replaces the global one, and Node's Response cannot read a jsdom Blob (cf1's range tests).
 import { Blob as NodeBlob, Buffer } from 'buffer';
 import { readFileSync } from 'fs';
-import { webcrypto } from 'crypto';
+import { webcrypto, createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -569,7 +569,7 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     const first = bootSW({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     expect(refusedPosts(first).length).toBe(1);
-    expect(refusedPosts(first)[0].build).toBe(CURRENT_CORE.slice('vot-core-'.length));
+    expect(refusedPosts(first)[0].build).toContain(CURRENT_CORE.slice('vot-core-'.length));
     at(25 * 60 * MIN);
     const later = bootSW({ corrupt: [BAD], caches: first.caches });
     await expect(install(later)).rejects.toBeTruthy();
@@ -609,6 +609,72 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     await install(next);
     expect(next.attempts.get(BAD)).toBe(1);
     expect(await (await next.caches.open('vot-core-v-next-build')).match(BAD)).toBeTruthy();
+  }));
+
+  /** A publish as the build makes it: the source changed, then the fingerprint line regenerated (sync-sw-version.js). */
+  const published = (src) => {
+    const re = /const WORKER_FINGERPRINT = '[^']*';/;
+    const blank = src.replace(re, "const WORKER_FINGERPRINT = '';");
+    const fp = createHash('sha256').update(Buffer.from(blank, 'utf8').filter((b) => b !== 0x0d)).digest('hex').slice(0, 12);
+    return src.replace(re, "const WORKER_FINGERPRINT = '" + fp + "';");
+  };
+
+  it('the committed worker carries its own fingerprint (regenerate with npm run build:sw)', () => {
+    expect(SW_SRC).toMatch(/const WORKER_FINGERPRINT = '[0-9a-f]{12}';/);
+    expect(published(SW_SRC)).toBe(SW_SRC);
+  });
+
+  it('a publish that changes only the corpus version is tried at once (same CACHE_VERSION)', withClock(async () => {
+    const first = bootSW({ corrupt: [BAD] });
+    await expect(install(first)).rejects.toBeTruthy();
+    at(1 * MIN);
+    const v = SW_SRC.match(/const CORPUS_VERSION = '([^']+)'/)[1];
+    const src = published(SW_SRC.replace("const CORPUS_VERSION = '" + v + "'", "const CORPUS_VERSION = 'c-next'"));
+    // the server still has the bad copy (its HEAD unchanged): only the new build's own key can let it try
+    const next = bootSW({ corrupt: [BAD], caches: first.caches, src });
+    await expect(install(next)).rejects.toThrow(/integrity/);
+    expect(next.attempts.get(BAD), 'tried, not held').toBe(2);
+  }));
+
+  it('a publish that changes only the worker code is tried at once (same CACHE_VERSION)', withClock(async () => {
+    const first = bootSW({ corrupt: [BAD] });
+    await expect(install(first)).rejects.toBeTruthy();
+    at(1 * MIN);
+    const src = published(SW_SRC.replace('async function takeOver() {', 'async function takeOver() {\n  /* a worker-only fix */'));
+    const next = bootSW({ corrupt: [BAD], caches: first.caches, src });
+    await expect(install(next)).rejects.toThrow(/integrity/);
+    expect(next.attempts.get(BAD), 'tried, not held').toBe(2);
+  }));
+
+  it('a network drop is not counted: a real refusal after it still waits only the first step', withClock(async () => {
+    const dropped = async (req, net) => { if ((req.url || req) === BAD && req.method !== 'HEAD') throw new TypeError('Failed to fetch'); return net(req); };
+    const first = bootSW({ fetchImpl: dropped });
+    await expect(install(first)).rejects.toBeTruthy();
+    at(1 * MIN);
+    const refused = bootSW({ corrupt: [BAD], caches: first.caches });
+    await expect(install(refused)).rejects.toThrow(/integrity/);
+    expect(refusedPosts(refused), 'the reader was told at the drop').toEqual([]);
+    at(1 * MIN + 16 * MIN);   // past the first step (15 min), inside the second (1 h)
+    const later = bootSW({ corrupt: [BAD], caches: first.caches });
+    await expect(install(later)).rejects.toThrow(/integrity/);
+    expect(later.attempts.get(BAD)).toBe(2);
+  }));
+
+  it('a 5xx or any status but 404/410 is not held: the next attempt fetches again', withClock(async () => {
+    let asked = 0;
+    const busy = async (req, net) => {
+      if ((req.url || req) !== BAD || req.method === 'HEAD') return net(req);
+      asked++;
+      return { ok: false, status: 503, headers: { get: () => null } };
+    };
+    const first = bootSW({ fetchImpl: busy });
+    await expect(install(first)).rejects.toThrow(/HTTP 503/);
+    at(1 * MIN);
+    const before = asked;
+    const again = bootSW({ fetchImpl: busy, caches: first.caches });
+    await expect(install(again)).rejects.toThrow(/HTTP 503/);
+    expect(asked - before, 'fetched again a minute later').toBe(1);
+    expect(refusedPosts(again), 'told once').toEqual([]);
   }));
 
   it('a refusal the network caused (no answer at all) does not hold the next attempt back', withClock(async () => {

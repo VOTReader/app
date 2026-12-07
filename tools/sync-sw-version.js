@@ -227,6 +227,17 @@ const revBody = Object.keys(revisions).map((k) => `  '${k}': '${revisions[k]}',`
 next = next.slice(0, rbi) + REV_BEGIN + '\nconst ASSET_REVISIONS = {\n' + revBody + '\n};\n' + REV_END
   + next.slice(rei + REV_END.length);
 
+// lw-engine-22b: WORKER_FINGERPRINT, a hash of the whole worker as written (this line blanked, CR bytes dropped so
+// a CRLF tree and CI agree). CACHE_VERSION covers only the core assets; the worker remembers a refused build by
+// CACHE_VERSION + CORPUS_VERSION + this, so a publish that changes only its code or a generated map is a new build.
+// Written last, over everything above. A worker without the line (older trees, these tests' fixtures) is left as is.
+const FP_RE = /const WORKER_FINGERPRINT = '[^']*';/;
+if (FP_RE.test(next)) {
+  const blank = next.replace(FP_RE, "const WORKER_FINGERPRINT = '';");
+  const fp = createHash('sha256').update(Buffer.from(blank, 'utf8').filter((b) => b !== 0x0d)).digest('hex').slice(0, 12);
+  next = next.replace(FP_RE, `const WORKER_FINGERPRINT = '${fp}';`);
+}
+
 if (next === sw) {
   console.log(`[sw-version] CACHE_VERSION already '${target}' (${counted} core assets, ${keys.length} integrity hashes) — no change.`);
 } else {

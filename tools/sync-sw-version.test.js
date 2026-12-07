@@ -54,6 +54,8 @@ function swText(o = {}) {
   if (o.cacheVersion !== false) {
     lines.push(`const CACHE_VERSION = '${o.cacheVersion ?? 'v0.0.0-0000000000'}';`);
   }
+  if (o.fingerprint) lines.push("const WORKER_FINGERPRINT = '';");
+  if (o.extraCode) lines.push(o.extraCode);
   if (o.core !== false) {
     lines.push('const CORE_ASSETS = [');
     lines.push(...(o.core ?? defaultCore()));
@@ -251,6 +253,46 @@ describe('happy path', () => {
     expect(r2.stdout).toContain('already');
     expect(readFileSync(swPath, 'utf-8')).toBe(afterFirst);
     expect(statSync(swPath).mtimeMs).toBe(mtime);
+  });
+});
+
+describe('WORKER_FINGERPRINT (lw-engine-22b)', () => {
+  const fpOf = (text) => (text.match(/const WORKER_FINGERPRINT = '([^']*)';/) || [])[1];
+  const recompute = (text) => createHash('sha256')
+    .update(Buffer.from(text.replace(/const WORKER_FINGERPRINT = '[^']*';/, "const WORKER_FINGERPRINT = '';"), 'utf8').filter((b) => b !== 0x0d))
+    .digest('hex').slice(0, 12);
+
+  it('is the hash of the whole written worker with its own line blanked', () => {
+    const { root, swPath } = mirror({ sw: { fingerprint: true } });
+    expect(runScript(root).status).toBe(0);
+    const out = readFileSync(swPath, 'utf-8');
+    expect(fpOf(out)).toMatch(/^[0-9a-f]{12}$/);
+    expect(fpOf(out)).toBe(recompute(out));
+  });
+
+  it('a second run leaves it as it is', () => {
+    const { root, swPath } = mirror({ sw: { fingerprint: true } });
+    expect(runScript(root).status).toBe(0);
+    const first = readFileSync(swPath, 'utf-8');
+    expect(runScript(root).stdout).toContain('already');
+    expect(readFileSync(swPath, 'utf-8')).toBe(first);
+  });
+
+  it('a change to the worker code alone shifts it while CACHE_VERSION stays', () => {
+    const a = mirror({ sw: { fingerprint: true } });
+    const b = mirror({ sw: { fingerprint: true, extraCode: 'function workerOnlyFix() {}' } });
+    expect(runScript(a.root).status).toBe(0);
+    expect(runScript(b.root).status).toBe(0);
+    const ta = readFileSync(a.swPath, 'utf-8');
+    const tb = readFileSync(b.swPath, 'utf-8');
+    expect(versionOf(tb)).toBe(versionOf(ta));
+    expect(fpOf(tb)).not.toBe(fpOf(ta));
+  });
+
+  it('a worker without the line is left without one', () => {
+    const { root, swPath } = mirror();
+    expect(runScript(root).status).toBe(0);
+    expect(readFileSync(swPath, 'utf-8')).not.toContain('WORKER_FINGERPRINT');
   });
 });
 

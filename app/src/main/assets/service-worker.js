@@ -50,6 +50,11 @@
 
 const CACHE_VERSION = 'v1.0.2-f7e1219b0a';
 const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two's two Lamb of God "Bible Study" rows gain the in-app link to the study the app ships. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+// lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
+// hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
+// it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
+const WORKER_FINGERPRINT = 'a502e5570694';
+const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
 const CORPUS_CACHE = `vot-corpus-${CORPUS_VERSION}`;
@@ -538,9 +543,10 @@ async function writeRefusal(r) {
 async function forgetRefusal() {
   try { await (await caches.open(SW_META_CACHE)).delete(REFUSED_KEY); } catch (_e) { /* nothing to forget */ }
 }
-/** The server, not the link, refused: a hash that never matched or an HTTP error. Those hold attempts back. */
+/** The server, not the link, refused: a hash that never matched, or a checked file that is not there (404/410).
+ *  Only those hold attempts back; a 5xx, a captive portal's answer or a drop is retried as before. */
 function serverRefused(err) {
-  return !!(err && err.swUrl && (err.swExpected || / HTTP \d+$/.test(String(err.message))));
+  return !!(err && err.swUrl && (err.swExpected || err.swHttp === 404 || err.swHttp === 410));
 }
 /** The validators a response carries, to tell later whether the server's copy changed. */
 function validatorsOf(res) {
@@ -570,7 +576,7 @@ async function refusedFileChanged(r) {
 
 /** When this build may be tried again, or 0 when it may be tried now. */
 function refusedUntil(r) {
-  if (!r || r.build !== CACHE_VERSION || !r.held) return 0;
+  if (!r || r.build !== BUILD_KEY || !r.held || !(r.count > 0)) return 0;
   const until = r.at + REFUSED_WAIT_MS[Math.min(r.count, REFUSED_WAIT_MS.length) - 1];
   return Date.now() < until ? until : 0;
 }
@@ -677,17 +683,23 @@ self.addEventListener('install', (event) => {
       // cannot open. Failing the install is still the right call (the previous
       // worker keeps serving) — but the page should get to say SOMETHING.
       console.warn('[sw] install refused:', err && err.message);
-      const same = refusal && refusal.build === CACHE_VERSION;
-      const count = (same ? refusal.count : 0) + 1;
-      await writeRefusal({
-        build: CACHE_VERSION, at: Date.now(), count, held: serverRefused(err),
-        url: (err && err.swUrl) || null, http: (err && err.swHttp) || 0, v: (err && err.swValidators) || null,
-      });
-      if (same) throw err;   // the reader was told when this build was first refused
+      const same = refusal && refusal.build === BUILD_KEY;
+      const told = !!(same && refusal.told);
+      if (serverRefused(err)) {
+        await writeRefusal({
+          build: BUILD_KEY, at: Date.now(), count: (same && refusal.held ? refusal.count : 0) + 1, held: true, told: true,
+          url: (err && err.swUrl) || null, http: (err && err.swHttp) || 0, v: (err && err.swValidators) || null,
+        });
+      } else if (!told) {
+        // A drop, a 5xx, a portal: not counted and holds nothing back; only noted so the reader is told once.
+        await writeRefusal(same ? Object.assign({}, refusal, { told: true })
+          : { build: BUILD_KEY, at: Date.now(), count: 0, held: false, told: true });
+      }
+      if (told) throw err;   // the reader was told when this build first failed to install
       const clientsList = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
       const payload = {
         type: 'INSTALL_REFUSED',
-        build: CACHE_VERSION,
+        build: BUILD_KEY,
         message: String((err && err.message) || err),
         url: (err && err.swUrl) || null,
         expected: (err && err.swExpected) ? err.swExpected.slice(0, 12) : null,
