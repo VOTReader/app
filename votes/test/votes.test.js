@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { handle, sweep, networkOf, ORIGINS, RATE_PER_HOUR, WINDOW_MS, MAX_AGE_MS } from '../src/index.js';
 import { webcrypto } from 'node:crypto';
+import { ReadableStream, CountQueuingStrategy } from 'node:stream/web';
 
 // the Worker runtime has Web Crypto; the hook's vmThreads pool (test:hook) does not
 if (!globalThis.crypto || !globalThis.crypto.subtle) {
@@ -336,7 +337,7 @@ describe('body size and rate order', () => {
         if (next) controller.enqueue(next);
         else controller.close();
       },
-    });
+    }, new CountQueuingStrategy({ highWaterMark: 0 }));
     const res = await handle(new Request(BASE + '/v1/vote', {
       method: 'POST', body, duplex: 'half',
       headers: { 'Content-Type': 'application/json', Origin: ORIGINS[0], 'CF-Connecting-IP': '1.2.3.4' },
