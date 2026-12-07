@@ -122,6 +122,18 @@ describe('remapCorpusMarkData - a mark goes back to its words along a proven mov
     expect(run(NEW, { annotations: { [P + '2']: [off] } }, SHIFTS, { unkeyed: [2] }).annotations).toBeUndefined();
   });
 
+  it('lw-check-fix-11: a ranged bookmark moves by the words it was made on (text), whatever its label says', () => {
+    const a = seg(2, 'some teach, and some serve');
+    const range = ':' + a.start + '-' + a.end;
+    const edited = { id: 'b2', hlKey: P + '2' + range, label: 'Gifts - mine', text: a.text, created: 9 };    // a label the reader renamed
+    const cut = { id: 'b3', hlKey: P + '2' + range, label: a.text.slice(0, 10) + '...', text: a.text, created: 9 };   // a cut label
+    const out = run(NEW, { bookmarks: [edited, cut] });
+    expect(out.bookmarks.map((b) => b.hlKey)).toEqual([P + '3' + range, P + '3' + range]);   // pre-fix: both stayed on P2
+    expect(out.bookmarks[0].label).toBe('Gifts - mine');
+    const old = { id: 'b4', hlKey: P + '2' + range, label: a.text, created: 9 };   // a record from before W48: no text, its label is the words
+    expect(run(NEW, { bookmarks: [old] }).bookmarks[0].hlKey).toBe(P + '3' + range);
+  });
+
   it('a note follows its segment; a link end with its range moves', () => {
     const a = seg(2, 'some teach, and some serve');
     const note = { groupId: 'g2', keys: [P + '2'], fullText: a.text, body: 'mine', updated: 500 };

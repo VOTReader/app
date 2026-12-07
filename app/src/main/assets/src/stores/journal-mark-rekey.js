@@ -517,7 +517,10 @@ export function rekeyMarkStores(data, how) {
     var nextBk = bookmarks.map(function(b) {
       if (!b || !b.hlKey) return b;
       var r = RANGE.exec(String(b.hlKey));
-      var nk = move(b.hlKey, b.label, r ? { start: Number(r[1]), end: Number(r[2]), text: b.label } : null, true);
+      // A ranged bookmark's words are its text (W48); its label is the reader's name for it, which can be renamed or
+      // cut at 120, and then never matched (lw-check-fix-11, review 12-06 LOW 3). A record from before W48 has only the label.
+      var words = typeof b.text === 'string' && b.text ? b.text : b.label;
+      var nk = move(b.hlKey, words, r ? { start: Number(r[1]), end: Number(r[2]), text: words } : null, true);
       if (!nk) return b;
       bkChanged = true;
       return Object.assign({}, b, { hlKey: nk, updated: stamp(b) + STAMP_STEP });
