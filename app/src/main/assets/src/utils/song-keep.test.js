@@ -976,3 +976,85 @@ describe('song-keep on the web: a download that stalls', () => {
     expect(SongKeep.isKept(A1)).toBe(true);
   });
 });
+
+// lw-data-24.9 (audio review LOW 9): a kept song on the web never noticed the file was uploaded again (re-tagged: a
+// new size in the catalog). The phone app removes and fetches it again; the web now fetches it again quietly, and the
+// old copy stays and plays until the new one is stored and checked.
+describe('song-keep on the web: a kept song whose file changed', () => {
+  const seed = (id, n) => {
+    store.map.set(id, { id, blob: new Blob([bytes(n)]), bytes: n, sha256: '', keptAt: 1 });
+    lib.kept.push(id);
+  };
+  const songGets = (id) => fetchMock.mock.calls.filter((c) => String(c[0]).includes(id)).length;
+
+  it('a kept copy at another size than the catalog is fetched again; it stays kept all along, the list untouched', async () => {
+    seed(A1, 900);
+    let release;
+    fetchMock.mockImplementation((url) => new Promise((r) => { release = () => r({ ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer }); }));
+    await new Promise((r) => setTimeout(r, 10));   // the catalog is in before the kept list is read
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(release).toBeTypeOf('function'));
+    expect(SongKeep.statusOf(A1)).toBe('kept');   // the old copy plays meanwhile
+    expect(store.map.get(A1).bytes).toBe(900);
+    release();
+    await vi.waitFor(() => expect(store.map.get(A1).bytes).toBe(1000));
+    expect(SongKeep.isKept(A1)).toBe(true);
+    expect(SongKeep.bytesOf([A1])).toBe(1000);
+    expect(lib.setSongsKept).not.toHaveBeenCalled();
+  });
+
+  it('a kept copy at the catalog size is not fetched', async () => {
+    seed(A1, 1000);
+    await SongKeep.ready();
+    Songs.adoptSongCatalog(smallCatalog());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('one that fails keeps the old copy, is not failed, and is not fetched again before the next start', async () => {
+    seed(A1, 900);
+    fetchMock.mockImplementation(async () => ({ ok: false, status: 500 }));
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(songGets(A1)).toBe(1));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(store.map.get(A1).bytes).toBe(900);
+    expect(SongKeep.statusOf(A1)).toBe('kept');
+    expect(SongKeep.noteFor('')).toBeFalsy();
+    Songs.adoptSongCatalog(smallCatalog());   // the catalog checked again
+    await new Promise((r) => setTimeout(r, 20));
+    expect(songGets(A1)).toBe(1);
+  });
+
+  it('Cancel on a set does not take a kept song whose new copy is on its way; Remove does', async () => {
+    seed(A1, 900);
+    let release;
+    fetchMock.mockImplementation((url, init) => new Promise((r, rej) => {
+      release = () => r({ ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer });
+      if (init && init.signal) init.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')));
+    }));
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(release).toBeTypeOf('function'));
+    SongKeep.cancel([A1]);
+    release();
+    await vi.waitFor(() => expect(store.map.get(A1).bytes).toBe(1000));
+    expect(SongKeep.isKept(A1)).toBe(true);
+    await SongKeep.remove([A1]);
+    await vi.waitFor(() => expect(store.map.has(A1)).toBe(false));
+    expect(SongKeep.isKept(A1)).toBe(false);
+    expect(lib.kept).toEqual([]);
+  });
+
+  it('Remove while the new copy is on its way: it stays removed when the download ends', async () => {
+    seed(A1, 900);
+    let release;
+    fetchMock.mockImplementation((url) => new Promise((r) => { release = () => r({ ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer }); }));
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(release).toBeTypeOf('function'));
+    await SongKeep.remove([A1]);
+    release();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(store.map.has(A1)).toBe(false);
+    expect(SongKeep.isKept(A1)).toBe(false);
+    expect(lib.kept).toEqual([]);
+  });
+});

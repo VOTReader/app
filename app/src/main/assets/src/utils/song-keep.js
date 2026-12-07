@@ -209,6 +209,7 @@ function _ensureLoaded() {
     }
     _loaded = true;
     _notify();
+    _refreshChanged();
   }, () => { _loading = null; });
   return _loading;
 }
@@ -399,6 +400,29 @@ async function keep(ids, key = '') {
   return { ok: true, text: '' };
 }
 
+/** Kept songs fetched again this run because their file changed (lw-data-24.9): each at most once per start. */
+const _refreshTried = new Set();
+
+/**
+ * A kept song whose stored size is not the catalog's was uploaded again (re-tagged, re-cut): the phone app removes it
+ * and fetches it again (_onNative). The web fetches it again quietly: the old copy stays kept and plays until the new
+ * one is stored and checked, and one that fails leaves it as it was. Once per start, so a catalog that disagrees with
+ * its own file costs one try, not one each time it is read. Wi-Fi only and the queue order are keep()'s.
+ */
+function _refreshChanged() {
+  if (_native() || !_loaded || !SongCatalog.loaded || availability() !== 'ok') return;
+  let n = 0;
+  for (const [id, rec] of _kept) {
+    const s = songById(id);
+    if (!s || s.hid || !s.sh || !(s.b > 0) || s.b > MAX_SONG_BYTES || !songAssetUrl(s)) continue;
+    if (!(rec.bytes > 0) || rec.bytes === s.b || _refreshTried.has(id) || _active === id || _queue.indexOf(id) >= 0) continue;
+    _refreshTried.add(id);
+    _queue.push(id);
+    n++;
+  }
+  if (n) void _pump();
+}
+
 /**
  * Kept playlists that grow (songs-sort slice 2, the keep sheet's "Keep new songs as they join"): each kept set with
  * the switch on keeps its songs first seen after the day it was kept (one of each, or every version, as it was kept).
@@ -425,7 +449,7 @@ let _growHooked = false;
 function _hookGrow() {
   if (_growHooked || typeof SongCatalog.subscribe !== 'function') return;
   _growHooked = true;
-  SongCatalog.subscribe(() => { setTimeout(() => { if (SongCatalog.loaded) keepGrowingSets(); }, 0); });
+  SongCatalog.subscribe(() => { setTimeout(() => { if (SongCatalog.loaded) { keepGrowingSets(); _refreshChanged(); } }, 0); });
 }
 _hookGrow();
 
@@ -558,9 +582,10 @@ async function _keepOne(id) {
       if (attempt) throw new Error('check');
       continue;
     }
+    const again = _kept.has(id);   // a new copy of a kept song (lw-data-24.9): already on the backup's list
     _kept.set(id, { blob: back.blob, bytes: expected, keptAt });
     const lib = _library();
-    if (lib && typeof lib.setSongsKept === 'function') lib.setSongsKept([id], true);
+    if (!again && lib && typeof lib.setSongsKept === 'function') lib.setSongsKept([id], true);
     return;
   }
 }
@@ -582,7 +607,8 @@ function _onGate() {
 /** @returns {boolean} songs to keep wait for Wi-Fi now */
 function waiting() {
   if (_native()) return OfflineAudio.waiting();
-  return !!_queue.length && downloadsWait();
+  // A kept song's quiet new copy (lw-data-24.9) is nothing the listener waits on.
+  return _queue.some((id) => !_kept.has(id)) && downloadsWait();
 }
 
 /**
@@ -625,7 +651,8 @@ async function _pump() {
     if (_halted) { const st = _store(); if (st) { try { await st.delete(id); } catch (_e) { /* gone already */ } } }
     // Stopped for mobile data, not cancelled: it waits at the head of the queue for Wi-Fi.
     else if (_held && aborted) _queue.unshift(id);
-    if (!aborted) {
+    // A new copy of a kept song that failed: the old one stays kept and plays (lw-data-24.9).
+    if (!aborted && !_kept.has(id)) {
       const why = e && /** @type {any} */ (e).message ? String(/** @type {any} */ (e).message) : 'network';
       _failed.set(id, why);
       _failNote(id, why);
@@ -643,7 +670,14 @@ async function _pump() {
 }
 
 /** Stop keeping `ids` (what waits comes off at once; the one on its way stops). @param {string[]} ids */
-function cancel(ids) {
+function cancel(ids) { _cancel(ids, false); }
+
+/**
+ * @param {string[]} ids
+ * @param {boolean} kept  a kept song's new copy on its way stops too (Remove); a Cancel leaves it, as its stop deletes
+ *   what is stored under the song, the kept copy (lw-data-24.9)
+ */
+function _cancel(ids, kept) {
   const set = new Set(Array.isArray(ids) ? ids : []);
   for (const id of set) _stoppedAt.set(id, ++_stopSeq);
   if (_native()) {
@@ -653,8 +687,8 @@ function cancel(ids) {
     if (urls.length) OfflineAudio.cancel(urls);
     return;
   }
-  _queue = _queue.filter((id) => !set.has(id));
-  if (_active && set.has(_active)) {
+  _queue = _queue.filter((id) => !set.has(id) || (!kept && _kept.has(id)));
+  if (_active && set.has(_active) && (kept || !_kept.has(_active))) {
     _halted = true;   // past the download, the keep stops at its next wait (W64)
     if (_abort) { try { _abort.abort(); } catch (_e) { /* done already */ } }
   }
@@ -665,7 +699,7 @@ function cancel(ids) {
 async function remove(ids) {
   const list = [...new Set((Array.isArray(ids) ? ids : []).filter(isSongId))];
   if (!list.length) return;
-  cancel(list);
+  _cancel(list, true);
   const lib = _library();
   if (lib && typeof lib.setSongsKept === 'function') lib.setSongsKept(list, false);
   if (_native()) {
@@ -788,7 +822,7 @@ export const SongKeep = {
   /** Tests only. */
   _reset() {
     _listeners.clear();
-    _kept.clear(); _failed.clear(); _notes.clear(); _askedBy.clear(); _retried.clear(); _listed.clear(); _dropping.clear(); _redo.clear();
+    _kept.clear(); _failed.clear(); _refreshTried.clear(); _notes.clear(); _askedBy.clear(); _retried.clear(); _listed.clear(); _dropping.clear(); _redo.clear();
     _queue = []; _active = null; _abort = null; _live = null; _held = false;
     if (_unhookGate) _unhookGate();
     _unhookGate = null;
