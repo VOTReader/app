@@ -3,6 +3,7 @@
 // the saved queue and downloaded all of it: the data spent twice. One tab downloads at a time (a Web Lock), and the
 // other learns from the cache what the first one saved instead of fetching it again.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { TransformStream } from 'node:stream/web';
 
 const URL_OF = (id) => 'https://github.com/VOTReader/votreader-assets/releases/download/audio-v1/' + id + '.mp3';
 const SW_URL = 'https://votreader.github.io/app/service-worker.js';
@@ -75,6 +76,10 @@ beforeEach(() => {
   define(window, 'caches', caches);
   define(globalThis, 'caches', caches);
   define(globalThis, 'fetch', fetchMock);
+  // vmThreads' jsdom VM context omits WHATWG Streams globals (unlike forks, which inherit Node's).
+  // offline-audio-web's _run() uses TransformStream to count bytes, so without it every download throws
+  // ReferenceError (caught as a 'network' retry) and all 6 tests time out with savedIn === [].
+  if (typeof globalThis.TransformStream !== 'function') define(globalThis, 'TransformStream', TransformStream);
   define(navigator, 'serviceWorker', { controller: { scriptURL: SW_URL } });
   define(navigator, 'storage', { estimate: async () => ({ quota: 1e9, usage: 1e6 }), persist: vi.fn(async () => true) });
   define(navigator, 'locks', fakeLocks());
