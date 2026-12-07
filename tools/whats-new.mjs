@@ -5,24 +5,22 @@
  * twice a day (tools/release-window.mjs), and the app says "Updated · What's new" at most once per release, opening a
  * plain list of what changed for the reader (utils/update-toast.js, WhatsNewSheet). This builds that list:
  *
- *   - from feat and fix commits only: chore, ci, test, docs, refactor, style, build and the like are left out, and so
- *     are feat/fix commits whose scope is internal (ci, build, deps, tools, test, e2e, gate, lint, types, docs) and the
- *     follow-up rounds a reviewer asked for;
- *   - in plain words: the subject without its "type(scope):" head, without the lane's work id ("up1 - ", "ds5 B3 - ")
- *     and without a trailing id in brackets ("(mw18 C9)");
- *   - a commit may say it better itself: a body line `What's new: <words>` replaces its subject (one line each, any
- *     number), and `What's new: none` keeps it out;
+ *   - only what a commit says for the reader itself: a body line `What's new: <words>` (one line each, any number);
+ *     `What's new: none` or no such line keeps the commit out. A subject never speaks (audit 2026-12-07 C2: subjects
+ *     put hub, walk and engine words in front of readers, 8 of the 100 live lines);
  *   - a release may say it as a whole: a commit with `What's new (release): <words>` lines (a long branch landing at
  *     once, vot-ui 2026-11-16: 343 commits of work-in-progress subjects) makes those lines the release's whole list,
  *     in place of the lines of every commit before it (a feat or fix after the newest release commit still speaks for
  *     itself: the APK reads the newest 300 commits, and one release commit there froze its list from 11-17, audit
  *     2026-11-23 release-pipeline-n2). Items already published are kept as before;
- *   - never in test or tool words (audit 2026-11-23 pipeline-3: the live list read like test logs): a clause naming a
- *     walk (e2e-), a browser store or event, a contrast ratio, a kit class or a code name is dropped, and a line whose
- *     lead clause is one goes whole. Items already published are cleaned the same way at each deploy.
+ *   - never in test or tool words (audit 2026-11-23 pipeline-3): a clause naming a walk (e2e-), a browser store or
+ *     event, a contrast ratio, a kit class or a code name is dropped, and a line whose lead clause is one goes whole.
+ *     Items already published are cleaned the same way at each deploy.
  *
- * Output: { generated, since, items: [{ t, text }] }, newest first, at most MAX_ITEMS. `t` is the commit time (epoch
- * ms); the app shows the items newer than the last ones it showed (or, the first time, newer than `since`).
+ * Output: { generated, since, from: 'trailers', items: [{ t, text }] }, newest first, at most MAX_ITEMS. `t` is the
+ * commit time (epoch ms); the app shows the items newer than the last ones it showed (or, the first time, newer than
+ * `since`). The deploy adds to the live file's items only when that file says `from: 'trailers'`: an older file's
+ * items came from subjects and are dropped whole.
  *
  * Usage:
  *   Deploy (deploy-web.yml's build job): REPO=owner/name GH_TOKEN=... BASE=<live sha> HEAD=<sha> \
@@ -39,12 +37,11 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export const MAX_ITEMS = 100;
-const KEEP_TYPES = new Set(['feat', 'fix']);
-const INTERNAL_SCOPES = new Set(['ci', 'build', 'deps', 'tools', 'tool', 'test', 'tests', 'e2e', 'gate', 'gates', 'lint',
-  'types', 'typecheck', 'docs', 'dev', 'swarm', 'bench', 'coverage']);
+/** What this rule writes into its file: the deploy carries on only a file that says it. */
+export const SOURCE = 'trailers';
 
 /**
- * The plain-words lines one commit message gives the reader (none, one, or its own `What's new:` lines).
+ * The plain-words lines one commit message gives the reader: its own `What's new:` lines, or none.
  * @param {string} message the whole commit message
  * @returns {string[]}
  */
@@ -52,17 +49,7 @@ export function linesOf(message) {
   const text = String(message || '').replace(/\r\n/g, '\n');
   const own = [...text.matchAll(/^What's new:\s*(.+?)\s*$/gim)].map((m) => m[1]);
   if (own.some((l) => /^none\.?$/i.test(l))) return [];
-  if (own.length) return own.map(readerLine).filter(Boolean);
-  const subject = text.split('\n')[0].trim();
-  const m = /^([a-z]+)(?:\(([^)]*)\))?!?:\s*(.+)$/.exec(subject);
-  if (!m || !KEEP_TYPES.has(m[1])) return [];
-  const scopes = (m[2] || '').split(/[,/]/).map((s) => s.trim().toLowerCase()).filter(Boolean);
-  if (scopes.length && scopes.every((s) => INTERNAL_SCOPES.has(s))) return [];
-  let words = m[3];
-  if (/\brefuter\b|\breview round\b/i.test(words)) return [];   // the follow-up a reviewer asked for, not news
-  words = stripIds(words);
-  const s = readerLine(words);
-  return s ? [s] : [];
+  return own.map(readerLine).filter(Boolean);
 }
 
 // Names a reader knows that look like code names (camelCase or an inner capital).
@@ -70,9 +57,7 @@ const KNOWN_NAMES = new Set(['iPhone', 'iPhones', 'iPad', 'iPads', 'iOS', 'iPadO
   'PayPal', 'JavaScript', 'PowerPoint', 'OneDrive', 'LibreOffice', 'eBook', 'eBooks']);
 /** Test and tool words: a walk, a browser store or event, a contrast ratio, a kit class or token (text-1), lane work names. */
 const JARGON = [/\be2e\b|\be2e-/i, /\b(?:localStorage|sessionStorage|IndexedDB|contextmenu|pointerdown|pointerup|touchstart|touchend|useEffect|useState)\b/i,
-  /\b\d+(?:\.\d+)?:1\b/, /(?:^|[\s(])\.?ui-[a-z]/, /\bhunt\b/i, /^pass \d+\b/i, /\bkit\b/i, /\b[a-z]+-\d+\b/, /\brefuter\b|\breview round\b/i,
-  // lw-check-fix-9 (the 12-03 list): markup, locks, record ids, focus plumbing and worker words a reader cannot read
-  /\bh[1-6]\b/i, /\bimport lock\b|\brestore id\b/i, /\broute focus\b|\bleave the tree\b/i, /\bwarm read\b/i, /\bwhat an? \w+ draws at\b/i];
+  /\b\d+(?:\.\d+)?:1\b/, /(?:^|[\s(])\.?ui-[a-z]/, /\bhunt\b/i, /^pass \d+\b/i, /\bkit\b/i, /\b[a-z]+-\d+\b/, /\brefuter\b|\breview round\b/i];
 /** @param {string} clause */
 function isJargon(clause) {
   if (JARGON.some((re) => re.test(clause))) return true;
@@ -88,7 +73,7 @@ function isJargon(clause) {
  * @returns {string}
  */
 export function readerLine(s) {
-  const clauses = stripLaneBracket(String(s || '').replace(/\s+/g, ' ').trim()).split(/;\s+/);
+  const clauses = String(s || '').replace(/\s+/g, ' ').trim().split(/;\s+/);
   if (!clauses[0] || isJargon(clauses[0])) return '';
   return sentence(clauses.filter((c) => c && !isJargon(c)).join('; '));
 }
@@ -104,24 +89,12 @@ export function releaseLinesOf(message) {
 }
 
 /**
- * A trailing bracket that names lane work or a review, at any length: "(lw-data-15b, review 12-03 data #3 #4 #5)",
- * "(lw-check-fix-6)". A reader's own bracket stays: "(KJV, ASV or WEB)", "(4.5 MB)", "(Ctrl+K)". lw-check-fix-9: the
- * 30-character id rule below let a 41-character one through to readers on 12-03; readerLine also cleans published items.
- * @param {string} s
+ * The items an earlier file holds that may carry on: only those this rule wrote (`from: 'trailers'`).
+ * @param {any} doc the live whats-new.json, or nothing
+ * @returns {{ t: number, text: string }[]}
  */
-function stripLaneBracket(s) {
-  return s.replace(/\s*\(([^()]*)\)[.\s]*$/, (m, inner) => (/\b[a-z]+(?:-[a-z0-9]+)*-\d+[a-z]?\b|\breview\b|#\d/i.test(inner) ? '' : m));
-}
-
-/** The subject without the lane's work id at its head or a bracketed id at its end. @param {string} s */
-export function stripIds(s) {
-  let out = stripLaneBracket(s.trim());
-  // "up1 - ", "ds5 B3 - ", "mw18 C8/C9/C11 - ", "rp-s1 - ", "Wave 3 batch B3 - ": a short head holding a digit, then " - "
-  const cut = out.indexOf(' - ');
-  if (cut > 0 && cut <= 28 && /\d/.test(out.slice(0, cut))) out = out.slice(cut + 3);
-  // "... (mw18 C9)", "... (call 4A)", "... (sweep W14)": a trailing bracket that holds an id
-  out = out.replace(/\s*\((?=[^()]*\d)[^()]{1,30}\)\s*$/, '');
-  return out.trim();
+export function prevItemsOf(doc) {
+  return doc && doc.from === SOURCE && Array.isArray(doc.items) ? doc.items : [];
 }
 
 /** Capitalised, one line, ending in a full stop (a question or an exclamation keeps its own mark). @param {string} s */
@@ -195,22 +168,22 @@ async function main() {
   const out = arg('--out');
   if (!out) { console.error('usage: whats-new.mjs (--compare | --git) [--prev file] --out file'); process.exit(2); }
   const prev = readJson(arg('--prev') || '') || {};
-  const prevItems = Array.isArray(prev.items) ? prev.items : [];
-  /** @type {{ generated: string, since: number | null, items: { t: number, text: string }[] }} */
+  const prevItems = prevItemsOf(prev);
+  /** @type {{ generated: string, since: number | null, from: string, items: { t: number, text: string }[] }} */
   let doc;
   try {
     if (args.includes('--git')) {
-      doc = { generated: new Date().toISOString(), since: null, items: buildItems(gitCommits(300)) };
+      doc = { generated: new Date().toISOString(), since: null, from: SOURCE, items: buildItems(gitCommits(300)) };
     } else {
       const { REPO, GH_TOKEN, BASE, HEAD } = process.env;
       if (!REPO || !HEAD) throw new Error('REPO and HEAD are needed');
       const { commits, since } = BASE ? await compareCommits(REPO, BASE, HEAD, GH_TOKEN) : { commits: [], since: null };
-      doc = { generated: new Date().toISOString(), since, items: buildItems(commits, prevItems) };
+      doc = { generated: new Date().toISOString(), since, from: SOURCE, items: buildItems(commits, prevItems) };
     }
   } catch (e) {
     // Never fail a deploy or a build over the notes: keep what was there (the app then shows nothing new).
     console.error('whats-new: ' + ((e && e.message) || e) + ' - keeping the previous items');
-    doc = { generated: new Date().toISOString(), since: Number(prev.since) || null, items: prevItems.slice(0, MAX_ITEMS) };
+    doc = { generated: new Date().toISOString(), since: Number(prev.since) || null, from: SOURCE, items: prevItems.slice(0, MAX_ITEMS) };
   }
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(doc) + '\n');

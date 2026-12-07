@@ -323,9 +323,9 @@ jobs:
 
       - name: What's new (the reader-facing changes since the live build)
         # up1 (2026-10-23): the app says "Updated · What's new" once per release and opens this
-        # list (utils/whats-new.js). tools/whats-new.mjs takes the feat/fix commits GitHub's
-        # compare lists between the live build-sha.txt and this commit, in plain words, added to
-        # the live list. Read-only token, no repository code beyond the tool; any failure keeps
+        # list (utils/whats-new.js). tools/whats-new.mjs takes the What's new: lines of the
+        # commits GitHub's compare lists between the live build-sha.txt and this commit (a
+        # subject never speaks), added to the live list when that list says from: 'trailers'. Read-only token, no repository code beyond the tool; any failure keeps
         # the live list (or an empty one) and never stops the deploy.
         env:
           GH_TOKEN: ${{ github.token }}
