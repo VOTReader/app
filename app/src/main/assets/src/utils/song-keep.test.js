@@ -933,3 +933,46 @@ describe('song-keep — kept playlists that grow', () => {
     expect(SongKeep.keepGrowingSets()).toBe(0);
   });
 });
+
+// lw-data-24.6 (audio review LOW 6): a song body that stopped without an error held the keep for good ("Keeping…" with
+// no end, the queue stuck behind it). The recordings queue has a 30 s stall abort; songs now have one too.
+describe('song-keep on the web: a download that stalls', () => {
+  /** A body that sends `n` bytes and then nothing, never ending (until cancelled). */
+  const stallingBody = (n) => new ReadableStream({ start(c) { c.enqueue(bytes(n)); } });
+  /** A fetch that never answers until aborted. */
+  const hangingFetch = (_url, init) => new Promise((_res, rej) => {
+    if (init && init.signal) init.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')));
+  });
+
+  it('a body that stops is given up after the stall time, tried once more, failed, and the queue goes on', async () => {
+    SongKeep._setStall(60);
+    let calls = 0;
+    fetchMock.mockImplementation(async (url) => {
+      if (String(url).includes(A1)) { calls++; return { ok: true, body: stallingBody(400), arrayBuffer: async () => { throw new Error('read the body'); } }; }
+      return { ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer };
+    });
+    await SongKeep.keep([A1, A2]);
+    await vi.waitFor(() => expect(SongKeep.isKept(A2)).toBe(true), { timeout: 3000 });
+    expect(calls).toBe(2);
+    expect(SongKeep.statusOf(A1)).toBe('failed');
+    expect(store.map.has(A1)).toBe(false);
+  });
+
+  it('a request that never answers is given up the same way', async () => {
+    SongKeep._setStall(60);
+    fetchMock.mockImplementation(async (url, init) => (String(url).includes(A1) ? hangingFetch(url, init) : { ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer }));
+    await SongKeep.keep([A1, A2]);
+    await vi.waitFor(() => expect(SongKeep.isKept(A2)).toBe(true), { timeout: 3000 });
+    expect(SongKeep.statusOf(A1)).toBe('failed');
+  });
+
+  it('a body that keeps coming, slowly, is not given up', async () => {
+    SongKeep._setStall(80);
+    fetchMock.mockImplementation(async () => ({ ok: true, body: new ReadableStream({
+      async start(c) { for (let i = 0; i < 5; i++) { await new Promise((r) => setTimeout(r, 40)); c.enqueue(bytes(200)); } c.close(); },
+    }) }));
+    await SongKeep.keep([A1]);
+    await settled();
+    expect(SongKeep.isKept(A1)).toBe(true);
+  });
+});

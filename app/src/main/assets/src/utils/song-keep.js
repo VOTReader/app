@@ -432,6 +432,68 @@ _hookGrow();
 /** The free room keeping can use, in bytes (-1 when the browser will not say). @returns {Promise<number>} */
 function roomLeft() { return _room(); }
 
+/** A song download with no bytes this long is given up (the recordings queue's STALL_MS, offline-audio-web.js). */
+const STALL_MS = 30000;
+let _stallMs = STALL_MS;
+
+/** An abort that is the listener's (Cancel, mobile data), not a stall. */
+function _abortError() {
+  const e = new Error('cancelled');
+  e.name = 'AbortError';
+  return e;
+}
+
+/**
+ * Fetch a song's bytes, given up after _stallMs with none coming (lw-data-24.6): a body that stopped without an error
+ * held the keep for good, and the queue behind it. Only time the page was running counts (a late tick: the page was
+ * frozen in the background, where no chunk could come either). A stall throws 'stalled'; the listener's abort stays
+ * an AbortError; a refused answer resolves null.
+ * @param {string} url @param {AbortController | null} ctl
+ * @returns {Promise<ArrayBuffer | null>}
+ */
+async function _download(url, ctl) {
+  let last = Date.now();
+  let tick = last;
+  let stalled = false;
+  const every = Math.max(10, Math.min(5000, Math.floor(_stallMs / 3)));
+  const watch = setInterval(() => {
+    const now = Date.now();
+    if (now - tick > Math.max(1000, every * 2)) last = now;
+    tick = now;
+    if (now - last >= _stallMs && ctl && !ctl.signal.aborted) { stalled = true; ctl.abort(); }
+  }, every);
+  try {
+    const res = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+    last = Date.now();
+    if (!res.ok) return null;
+    if (!res.body || typeof res.body.getReader !== 'function') return await res.arrayBuffer();
+    const reader = res.body.getReader();
+    // A body the abort does not reach (it is not always ended by it) is cancelled, so its read gives up too.
+    const cut = () => { try { void reader.cancel(); } catch (_e) { /* done already */ } };
+    if (ctl) ctl.signal.addEventListener('abort', cut, { once: true });
+    /** @type {Uint8Array[]} */
+    const parts = [];
+    let n = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      n += value.byteLength;
+      last = Date.now();
+    }
+    if (ctl) ctl.signal.removeEventListener('abort', cut);
+    if (ctl && ctl.signal.aborted) throw stalled ? new Error('stalled') : _abortError();
+    const out = new Uint8Array(n);
+    let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.byteLength; }
+    return out.buffer;
+  } catch (e) {
+    throw stalled ? new Error('stalled') : e;
+  } finally {
+    clearInterval(watch);
+  }
+}
+
 /** @param {ArrayBuffer} buf @returns {Promise<string>} lowercase hex SHA-256 */
 async function _sha256(buf) {
   const digest = await crypto.subtle.digest('SHA-256', buf);
@@ -464,11 +526,18 @@ async function _keepOne(id) {
     if (_halted) await stop(false);
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     _abort = ctl;
-    const res = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: ctl ? ctl.signal : undefined });
+    /** @type {ArrayBuffer | null} */
+    let buf;
+    try {
+      buf = await _download(url, ctl);
+    } catch (e) {
+      if (_halted) await stop(false);
+      // A stall is tried once more, as a wrong size is; the second one fails the keep.
+      if (e && /** @type {any} */ (e).message === 'stalled' && !attempt) continue;
+      throw e;
+    }
     if (_halted) await stop(false);
-    if (!res.ok) throw new Error('network');
-    const buf = await res.arrayBuffer();
-    if (_halted) await stop(false);
+    if (!buf) throw new Error('network');
     if (buf.byteLength !== expected) { if (attempt) throw new Error('size'); continue; }
     const sha = await _sha256(buf);
     if (_halted) await stop(false);
@@ -714,6 +783,8 @@ export const SongKeep = {
   waiting,
   /** Resolves once the web's kept songs are read (tests, the boot restore). */
   ready: () => _ensureLoaded(),
+  /** Tests only: the stall time, shortened. @param {number} ms */
+  _setStall(ms) { _stallMs = ms; },
   /** Tests only. */
   _reset() {
     _listeners.clear();
