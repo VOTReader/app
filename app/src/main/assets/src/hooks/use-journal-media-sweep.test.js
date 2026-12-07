@@ -25,6 +25,9 @@ import { heldLongEnough, ORPHANS_SEEN_KEY, ORPHAN_HOLD_MS } from './use-journal-
 vi.mock('../stores/journal-media-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalMediaStore() { return /** @type {any} */ (globalThis).JournalMediaStore; } }; });
 vi.mock('../stores/journal-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStore() { return /** @type {any} */ (globalThis).JournalStore; } }; });
 // data-1: the prune waits for this boot's health verdict; healthy unless a case says otherwise.
+// MED 4: the native memo recovery rides this timer; spied here, tested in utils/native-memo-recovery.test.js.
+vi.mock('../utils/native-memo-recovery.js', () => ({ recoverNativeMemos: vi.fn(() => Promise.resolve(0)) }));
+import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
 vi.mock('../utils/data-safety.js', () => ({
   whenJudged: () => /** @type {any} */ (globalThis).__verdict || Promise.resolve('snapshotted'),
   judgedHealthy: (/** @type {string} */ v) => v === 'snapshotted' || v === 'fresh',
@@ -345,6 +348,31 @@ describe('useJournalMediaSweep — data-1: the prune waits for a healthy verdict
     judge('snapshotted');
     await vi.advanceTimersByTimeAsync(1);
     expect(pruneOrphans).not.toHaveBeenCalled();
+  });
+});
+
+describe('useJournalMediaSweep — MED 4: Android voice memos the app let go are taken in', () => {
+  const stores = () => {
+    /** @type {any} */ (globalThis).JournalMediaStore = { abortImportReplace: vi.fn().mockResolvedValue(undefined), pruneOrphans: vi.fn().mockResolvedValue(0) };
+    /** @type {any} */ (globalThis).JournalStore = { isReady: () => true, getState: () => 'ready', collectAllMediaIds: () => [] };
+  };
+  beforeEach(() => { /** @type {any} */ (recoverNativeMemos).mockClear(); });
+
+  it('runs once, 4 s after boot, when no restore is live', async () => {
+    stores();
+    renderHook(() => useJournalMediaSweep());
+    await vi.advanceTimersByTimeAsync(3999);
+    expect(recoverNativeMemos).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(recoverNativeMemos).toHaveBeenCalledTimes(1);
+  });
+
+  it('never while a restore is live: a replace would wipe what it put after the phone let the file go', async () => {
+    stores();
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, String(Date.now()) + ':x');
+    renderHook(() => useJournalMediaSweep());
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(recoverNativeMemos).not.toHaveBeenCalled();
   });
 });
 

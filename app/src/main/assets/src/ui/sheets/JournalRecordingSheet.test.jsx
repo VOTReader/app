@@ -18,6 +18,8 @@ const MockBridge = /** @type {any} */ ({
   nativeRecordAmplitude: () => 8000,
   nativeRecordStop: vi.fn(),
   nativeRecordCancel: vi.fn(),
+  // MED 4: the take let go kept; '' (nothing kept) unless a test says otherwise.
+  nativeRecordKeep: vi.fn(() => ''),
   nativeRecordPause: vi.fn(() => 'ok'),
   nativeRecordResume: vi.fn(() => 'ok'),
   // journal-3 clause (d), 2a-web. Spies, not no-ops: the whole point of both
@@ -86,6 +88,27 @@ function renderRecording(onClose) {
   act(() => { vi.advanceTimersByTime(1300); });  // tick interval → seconds >= 1
   return utils;
 }
+
+describe('JournalRecordingSheet lets a take go kept, never deleted, without the reader\'s Discard (MED 4)', () => {
+  beforeEach(() => { vi.useFakeTimers(); MockBridge.isAndroid = true; });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it('REPRO: the sheet going away mid-take (a remount, the page going) keeps the native take', () => {
+    const utils = renderRecording(() => {});
+    utils.unmount();
+    expect(MockBridge.nativeRecordKeep).toHaveBeenCalledTimes(1);
+    expect(MockBridge.nativeRecordCancel).not.toHaveBeenCalled();
+  });
+
+  it('the reader\'s confirmed Discard deletes the take, and the sheet closing after keeps nothing', () => {
+    const utils = renderRecording(() => {});
+    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByText('Yes, discard'));
+    expect(MockBridge.nativeRecordCancel).toHaveBeenCalled();
+    utils.unmount();
+    expect(MockBridge.nativeRecordKeep).not.toHaveBeenCalled();
+  });
+});
 
 describe('JournalRecordingSheet discard confirm', () => {
   beforeEach(() => { vi.useFakeTimers(); });
@@ -1169,6 +1192,8 @@ describe('JournalRecordingSheet keeps a take still recording (lw-data-13)', () =
     await settle(0);
     expect(recs.size).toBe(1);
     expect([...recs.values()][0].blob.size).toBe(bytes());
-    expect(MockBridge.nativeRecordCancel).toHaveBeenCalled();
+    // The recorder is let go kept (MED 4): on the web that releases the mic, the draft above already holding the take.
+    expect(MockBridge.nativeRecordKeep).toHaveBeenCalled();
+    expect(MockBridge.nativeRecordCancel).not.toHaveBeenCalled();
   });
 });

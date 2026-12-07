@@ -35,6 +35,7 @@ const MAX_RECORDING_SECONDS = 300; // 5 min
 const SCRUB_STEP_SECONDS = 5;
 // No Try again goes with this: there is no take to fetch again, only a new one to record (W15).
 import { createMemoDraft } from '../../utils/memo-draft.js';
+import { claimServedMemo, recoverNativeMemos } from '../../utils/native-memo-recovery.js';
 
 const NOTHING_RECORDED = 'Nothing was recorded. Close this and record again, speaking after the timer starts.';
 
@@ -204,9 +205,18 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
   // exit path (cancel, unmount, error). Bridge owns MediaStream cleanup
   // per [[mediastream-track-cleanup]] — nativeRecordCancel stops tracks,
   // closes AudioContext, releases mic (mic indicator goes off).
-  function cleanup() {
+  // keep (MED 4): the sheet is going without the reader's Discard (a remount, the page going away), so the take in
+  // progress is let go KEPT: native files it for utils/native-memo-recovery.js, which puts it in the journal's media
+  // for the Hub to offer back. Only the reader's own Discard and the paths that already hold the take cancel.
+  function cleanup(keep) {
     PlatformBridge.endAudioSession();   // Android: restore audio mode; web: no-op
-    PlatformBridge.nativeRecordCancel(); // safe even if already inactive
+    if (keep && typeof PlatformBridge.nativeRecordKeep === 'function') {
+      var kept = '';
+      try { kept = PlatformBridge.nativeRecordKeep(); } catch (_e) { kept = ''; }
+      if (kept) recoverNativeMemos().catch(function() { /* the file stays on the phone for the next boot */ });
+    } else {
+      PlatformBridge.nativeRecordCancel(); // safe even if already inactive
+    }
     try { if (ampRef.current) clearInterval(ampRef.current); } catch (_e) { /* best-effort */ }
     try { if (tickRef.current) clearInterval(tickRef.current); } catch (_e) { /* best-effort */ }
     ampRef.current = 0;
@@ -280,6 +290,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         var nameMatch = /\/recordings\/([^/?#]+)$/.exec(url || '');
         servedName = nameMatch ? nameMatch[1] : null;
       } catch (_e) { servedName = null; }
+      claimServedMemo(servedName);   // MED 4: this sheet takes this memo in; the boot recovery leaves it alone
 
       // A take the reader discarded while it was still on its way in (sweep v028/v029): discard()
       // found no committed id, so what arrives is dropped here -- the record if the put already
@@ -667,7 +678,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       var draft = draftRef.current;
       draftRef.current = null;
       if (draft) { draft.flush(); draft.stop(); }
-      cleanup();
+      cleanup(!discardedRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one recording session per attempt (a new one only after a mic denial's Try again). setError/setSeconds/setStage/setWaveFinal/setWaveLive are useState setters (identity-stable); persistRecording/stopRecording are local functions whose closure reads the same setters + refs that this effect's closure does — same lifecycle, no stale-value risk.
   }, [attempt]);

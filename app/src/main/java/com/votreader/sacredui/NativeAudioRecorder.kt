@@ -76,6 +76,17 @@ class NativeAudioRecorder(private val context: Context) {
     private val servedNames = ConcurrentHashMap<String, Long>()
     private var recorder: MediaRecorder? = null
     private var recordFile: File? = null
+    /**
+     * MED 4 (lw-engine-21, review-audio): the parts of the take in progress already finished on disk, oldest first,
+     * in [takeDir]. A take is cut into parts where the app left the screen ([checkpointForBackground]): MediaRecorder
+     * writes the MPEG-4 index only at stop(), so a take paused in the background and then killed (swiped from Recents,
+     * reclaimed for memory) was an unplayable file, and a teardown deleted it outright. A finished part survives a kill;
+     * Resume records the next part, Finish joins them ([joinParts]), and a take nobody finished is offered back at the
+     * next start ([recoverLeftoverTake]). Only the reader's Discard ([cancel]) deletes it.
+     */
+    private val parts = mutableListOf<File>()
+    /** Audio already in [parts], in ms (each part's own length, capped as [stop] caps one). */
+    private var partsDurMs = 0L
     private var startMs = 0L
     private var pausedAccumMs = 0L
     private var pauseStartMs = 0L
@@ -135,20 +146,18 @@ class NativeAudioRecorder(private val context: Context) {
         // tap that is refused the mic is no reason to prune anybody's data.
         sweepStaleRecordings()
 
-        // Drop any prior instance defensively -- the JS side could double-
-        // fire start without a stop / cancel in between (race with
-        // recoveries, network hiccups). We never want two recorders alive.
-        // reset() returns the old recorder to its idle state (freeing the mic /
-        // encoder) BEFORE release(); on some OEMs this releases the hardware more
-        // promptly, reducing the chance the fresh MediaRecorder below hits a
-        // still-busy mic on a rapid restart.
-        recorder?.let {
-            try { it.reset() } catch (_: Exception) {}
-            try { it.release() } catch (_: Exception) {}
-        }
-        recorder = null
-        recordFile?.let { try { it.delete() } catch (_: Exception) {} }
-        recordFile = null
+        // The JS side could double-fire start without a stop / cancel in between (race with recoveries, network
+        // hiccups); we never want two recorders alive. MED 4: a take still in progress is finished and kept for the
+        // reader (filed in recordings/, offered back), where this used to reset it and delete its file.
+        if (recorder != null || parts.isNotEmpty()) keepLocked()
+        recoverLeftoverTake()
+        recorderFailed = false
+        autoStopped = false
+        return startPartLocked()
+    }
+
+    /** A new MediaRecorder writing the take's next part. Clears back to idle-for-this-part on any failure. */
+    private fun startPartLocked(): Result<Unit> {
         recorderFailed = false
         autoStopped = false
 
@@ -234,24 +243,69 @@ class NativeAudioRecorder(private val context: Context) {
 
     /**
      * The app is leaving the screen mid-memo (sweep W14): Android hands a backgrounded app a silent mic, so the memo
-     * went on recording silence and was saved at full length. Pause it, once; true when this call paused a live memo
-     * (the page is told and shows Paused; Resume carries on). A memo already paused, finished by the backstop or
-     * killed by an error is left alone.
+     * went on recording silence and was saved at full length. Now the take so far is finished into a part on disk
+     * (MED 4: a backgrounded app is the one Android kills, and an unfinished MPEG-4 does not play), which also pauses
+     * it; Resume records the next part. True when this call stopped a memo that was recording (the page is told and
+     * shows Paused). A memo the reader had paused is finished into a part too, quietly (the page already shows
+     * Paused); one finished by the backstop or killed by an error is left to [stop].
      */
-    fun pauseIfRecording(): Boolean = synchronized(lock) {
+    fun checkpointForBackground(): Boolean = synchronized(lock) {
+        if (recorder == null || autoStopped || recorderFailed) return false
+        val wasRecording = pauseStartMs == 0L
+        return finishPartLocked() && wasRecording
+    }
+
+    /**
+     * Finish the live part: stop its MediaRecorder (which writes the MPEG-4 index) and file it in [takeDir] as the
+     * take's next part. False when there was no live part or it held nothing playable (stopped too fast, or the
+     * session died: then it is deleted, as [stop] does). Clears the live recorder either way.
+     */
+    private fun finishPartLocked(): Boolean {
         val mr = recorder ?: return false
-        if (pauseStartMs > 0L || autoStopped || recorderFailed) return false
-        return try {
-            mr.pause()
-            pauseStartMs = System.currentTimeMillis()
-            true
-        } catch (e: Exception) {
-            Timber.w(e, "pausing the memo as the app left the screen failed")
-            false
+        val f = recordFile
+        recorder = null
+        recordFile = null
+        val now = System.currentTimeMillis()
+        var durMs = now - startMs - pausedAccumMs
+        if (pauseStartMs > 0L) durMs -= now - pauseStartMs
+        startMs = 0L; pausedAccumMs = 0L; pauseStartMs = 0L
+        if (f == null) {
+            try { mr.release() } catch (_: Exception) {}
+            return false
         }
+        if (recorderFailed) {
+            try { mr.reset() } catch (_: Exception) {}
+            try { mr.release() } catch (_: Exception) {}
+            try { f.delete() } catch (_: Exception) {}
+            return false
+        }
+        if (!autoStopped) {
+            try {
+                mr.stop()
+            } catch (e: Exception) {
+                Timber.w(e, "finishing a memo part: stop() failed")
+                try { mr.release() } catch (_: Exception) {}
+                try { f.delete() } catch (_: Exception) {}
+                return false
+            }
+        }
+        try { mr.release() } catch (_: Exception) {}
+        val maxDur = MAX_DURATION_MS.toLong()
+        partsDurMs += if (autoStopped) maxDur else durMs.coerceIn(0L, maxDur)
+        val dest = File(takeDir(), PART_PREFIX + String.format(java.util.Locale.ROOT, "%03d", parts.size) + ".m4a")
+        val moved = try { f.renameTo(dest) } catch (_: Exception) { false }
+        parts += if (moved) dest else f
+        return true
     }
 
     fun resume(): Result<Unit> = synchronized(lock) {
+        // MED 4: the take was finished into parts as the app left the screen; Resume records the next part.
+        if (recorder == null && parts.isNotEmpty()) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                return Result.Failure("permission")
+            }
+            return startPartLocked()
+        }
         return try {
             recorder?.resume()
             if (pauseStartMs > 0L) {
@@ -276,6 +330,7 @@ class NativeAudioRecorder(private val context: Context) {
      * "no_recording" if start was never called or already cleared.
      */
     fun stop(): Result<RecordingResult> = synchronized(lock) {
+        if (parts.isNotEmpty()) return stopPartsLocked()
         val mr = recorder
         val f = recordFile
         recorder = null
@@ -323,6 +378,20 @@ class NativeAudioRecorder(private val context: Context) {
         // from this recorder is longer than the cap, so the cap bounds every length.
         val maxDur = MAX_DURATION_MS.toLong()
         val safeDur = if (autoStopped) maxDur else durMs.coerceIn(0L, maxDur)
+        recordFile = null
+        return serveLocked(f, safeDur)
+    }
+
+    /** [stop] for a take cut into parts: finish the live part, join them, and hand JS the take as one memo. */
+    private fun stopPartsLocked(): Result<RecordingResult> {
+        if (recorder != null) finishPartLocked()
+        val dur = partsDurMs.coerceIn(0L, MAX_DURATION_MS.toLong())
+        val take = assembleTakeLocked() ?: return Result.Failure("join_failed")
+        return serveLocked(take, dur)
+    }
+
+    /** Hand a finished take to JS: moved into recordings/ under a claimed uuid name, or base64 if the move fails. */
+    private fun serveLocked(f: File, safeDur: Long): Result<RecordingResult> {
         // #1 (fetch bridge): move the finished recording into the served
         // recordings/ dir under a uuid name and hand JS a URL to fetch, instead of
         // base64-inflating the whole file through the string bridge (a 5-min memo
@@ -337,12 +406,10 @@ class NativeAudioRecorder(private val context: Context) {
             // the COMMIT path and a memo the reader never commits leaves a claim
             // nobody ends, which would pin the file for the whole process.
             servedNames[served.name] = SystemClock.elapsedRealtime()
-            recordFile = null
             return Result.Success(RecordingResult(base64 = null, durationMs = safeDur, fileName = served.name))
         }
         val b64 = encodeFileToBase64(f)
         try { f.delete() } catch (_: Exception) {}
-        recordFile = null
         return if (b64 == null) Result.Failure("read_failed")
         else Result.Success(RecordingResult(base64 = b64, durationMs = safeDur, fileName = null))
     }
@@ -445,6 +512,14 @@ class NativeAudioRecorder(private val context: Context) {
         // Raw audio a process killed mid-recording left in cacheDir. Nothing else claims it (start() removes only its
         // own previous temp file), so it would outlive the wipe. The live recording's file is recordFile, and it stays.
         val live = recordFile?.name
+        // A take's finished parts (MED 4): wiped too, unless a take is in progress right now.
+        if (recorder == null && parts.isEmpty()) {
+            try {
+                takeDir().listFiles()?.forEach { file -> if (file.isFile) try { file.delete() } catch (_: Exception) {} }
+            } catch (e: Exception) {
+                Timber.w(e, "clearRecordings could not enumerate the take's parts")
+            }
+        }
         try {
             context.cacheDir.listFiles()?.forEach { file ->
                 if (file.isFile && file.name.startsWith("votrec_") && file.name.endsWith(".m4a") && file.name != live) {
@@ -506,6 +581,9 @@ class NativeAudioRecorder(private val context: Context) {
      * [recordFile].
      */
     fun listRecordings(): String {
+        // MED 4: a take a closed app left in parts is joined and filed here first, so the page that asks finds it.
+        // The lock only for that, and only when no take is in progress (recoverLeftoverTake checks under it).
+        synchronized(lock) { recoverLeftoverTake() }
         val files = try {
             recordingsDir().listFiles()
         } catch (e: Exception) {
@@ -542,7 +620,10 @@ class NativeAudioRecorder(private val context: Context) {
             sb.append("{\"name\":\"").append(real.name).append('"')
                 .append(",\"size\":").append(len)
                 .append(",\"mtime\":").append(real.lastModified())
-                .append('}')
+            // MED 4: the length, for a memo the page recovers without having recorded it (absent when unreadable).
+            val dur = durationMs(real)
+            if (dur > 0L) sb.append(",\"dur\":").append(dur)
+            sb.append('}')
         }
         return sb.append(']').toString()
     }
@@ -668,7 +749,7 @@ class NativeAudioRecorder(private val context: Context) {
         null
     }
 
-    /** Abort recording and delete the temp file. No JS callback. */
+    /** The reader's Discard: abort recording and delete the take (the live file and every part). No JS callback. */
     fun cancel() {
         synchronized(lock) {
             val mr = recorder
@@ -682,15 +763,142 @@ class NativeAudioRecorder(private val context: Context) {
                 try { mr.release() } catch (_: Exception) {}
             }
             f?.let { try { it.delete() } catch (_: Exception) {} }
+            for (part in parts) try { part.delete() } catch (_: Exception) {}
+            parts.clear()
+            partsDurMs = 0L
+            startMs = 0L; pausedAccumMs = 0L; pauseStartMs = 0L
         }
     }
 
     /**
-     * Released by [MainViewModel.onCleared] when the Activity is
-     * finishing, so a recording in progress at app-exit doesn't leak the
-     * mic session or orphan its cacheDir temp file.
+     * MED 4: the take is let go WITHOUT the reader's Discard (the app closing, a teardown, the page that owned it
+     * gone): finish it and file it in recordings/ unclaimed, where the next page's recovery
+     * (utils/native-memo-recovery.js) puts it in the journal's media as an unclaimed recording the Hub offers back.
+     * Returns its served name, or null when there was nothing to keep. Never throws.
      */
-    fun release() = cancel()
+    fun keep(): String? = synchronized(lock) { keepLocked() }
+
+    private fun keepLocked(): String? {
+        return try {
+            if (recorder != null) finishPartLocked()
+            val take = assembleTakeLocked() ?: return null
+            val served = File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")
+            if (take.renameTo(served)) served.name else null   // else it stays in takeDir: recovered at the next start
+        } catch (e: Exception) {
+            Timber.w(e, "keeping the memo in progress failed")
+            null
+        }
+    }
+
+    /**
+     * Released by [MainViewModel.onCleared] when the Activity is finishing (the app closed, swiped from Recents
+     * while alive). It used to cancel, which deleted a take the reader had not discarded; now it keeps it.
+     */
+    fun release() { keep() }
+
+    /**
+     * The take's parts as one file, and the take's state cleared. One part is the file itself; more are joined
+     * ([joinParts]). If the join fails, the first part is the take and every other part is filed in recordings/ on
+     * its own, so nothing is lost (the reader gets the take in pieces). Null when there is no part.
+     */
+    private fun assembleTakeLocked(): File? {
+        val list = parts.toList()
+        parts.clear()
+        partsDurMs = 0L
+        if (list.isEmpty()) return null
+        if (list.size == 1) return list[0]
+        val out = File(takeDir(), JOINED_NAME)
+        val joined = try { out.delete(); joinParts(list, out) } catch (e: Exception) { Timber.w(e, "joining memo parts failed"); false }
+        if (joined && out.length() > 0L) {
+            for (part in list) try { part.delete() } catch (_: Exception) {}
+            return out
+        }
+        try { out.delete() } catch (_: Exception) {}
+        for (part in list.drop(1)) {
+            try { part.renameTo(File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")) } catch (_: Exception) {}
+        }
+        return list[0]
+    }
+
+    /**
+     * A take a dead process left in [takeDir] (its parts were finished when the app left the screen, then the app was
+     * killed): joined and filed in recordings/ unclaimed, for the page's recovery to offer back. Only while no take is
+     * in progress here. Runs under [lock].
+     */
+    private fun recoverLeftoverTake() {
+        if (recorder != null || parts.isNotEmpty()) return
+        try {
+            val left = takeDir().listFiles()?.filter { it.isFile && it.name.endsWith(".m4a") && it.length() > 0L }
+                ?.sortedBy { it.name } ?: return
+            if (left.isEmpty()) return
+            parts.addAll(left)
+            keepLocked()
+        } catch (e: Exception) {
+            Timber.w(e, "recovering a memo left by a closed app failed")
+        }
+    }
+
+    /** Joins MPEG-4 audio parts into one; a test swaps in a fake (MediaMuxer does nothing under Robolectric). */
+    @VisibleForTesting
+    internal var joinParts: (List<File>, File) -> Boolean = { list, out -> muxParts(list, out) }
+
+    /** Copy every part's AAC samples, in order, into one MPEG-4 file, each part's time shifted to follow the last. */
+    private fun muxParts(list: List<File>, out: File): Boolean {
+        val muxer = android.media.MediaMuxer(out.path, android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        var track = -1
+        var offsetUs = 0L
+        val buf = java.nio.ByteBuffer.allocate(1 shl 20)
+        val info = android.media.MediaCodec.BufferInfo()
+        try {
+            for (part in list) {
+                val ex = android.media.MediaExtractor()
+                try {
+                    ex.setDataSource(part.path)
+                    val ti = (0 until ex.trackCount).firstOrNull {
+                        ex.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+                    } ?: continue
+                    ex.selectTrack(ti)
+                    if (track < 0) { track = muxer.addTrack(ex.getTrackFormat(ti)); muxer.start() }
+                    var lastUs = -1L
+                    while (true) {
+                        val n = ex.readSampleData(buf, 0)
+                        if (n < 0) break
+                        val t = ex.sampleTime
+                        val flags = if ((ex.sampleFlags and android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0)
+                            android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
+                        info.set(0, n, offsetUs + t, flags)
+                        muxer.writeSampleData(track, buf, info)
+                        lastUs = t
+                        ex.advance()
+                    }
+                    if (lastUs >= 0) offsetUs += lastUs + AAC_FRAME_US
+                } finally {
+                    try { ex.release() } catch (_: Exception) {}
+                }
+            }
+            if (track < 0) return false
+            muxer.stop()
+            return true
+        } finally {
+            try { muxer.release() } catch (_: Exception) {}
+        }
+    }
+
+    /** A file's audio length in ms from its MPEG-4 header, or -1. */
+    private fun durationMs(f: File): Long {
+        val mmr = android.media.MediaMetadataRetriever()
+        return try {
+            mmr.setDataSource(f.path)
+            mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: -1L
+        } catch (_: Exception) {
+            -1L
+        } finally {
+            try { mmr.release() } catch (_: Exception) {}
+        }
+    }
+
+    /** cacheDir/memo-take: the parts of the take in progress (or of one a closed app left). */
+    private fun takeDir(): File = File(context.cacheDir, TAKE_DIR).apply { mkdirs() }
 
     /** cacheDir/recordings — the WebViewAssetLoader-served dir for finished memos
      *  (MainActivity registers a /recordings/ PathHandler over it). Files here are
@@ -736,6 +944,13 @@ class NativeAudioRecorder(private val context: Context) {
 
     companion object {
         const val RECORDINGS_DIR = "recordings"
+
+        /** MED 4: where a take's finished parts wait ([parts]); and their names. */
+        const val TAKE_DIR = "memo-take"
+        private const val PART_PREFIX = "part-"
+        private const val JOINED_NAME = "joined.m4a"
+        /** One AAC frame (1024 samples) at the 44.1 kHz this recorder uses: the gap after a part's last sample. */
+        private const val AAC_FRAME_US = 1_000_000L * 1024 / 44_100
 
         /**
          * How long an orphaned served memo stays on disk before the sweep may take it.

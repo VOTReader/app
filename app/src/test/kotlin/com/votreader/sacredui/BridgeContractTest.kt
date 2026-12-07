@@ -43,6 +43,8 @@ class BridgeContractTest {
         "nativeRecordAmplitude" to 0,
         "nativeRecordStop" to 0,
         "nativeRecordCancel" to 0,
+        // MED 4 (lw-engine-21): let the take go kept, not deleted (a teardown, the sheet gone without a Discard).
+        "nativeRecordKeep" to 0,
         // journal-3 2a: the second route to a finished memo, and the handshake that
         // releases it. Both land callerless for one cycle -- the JS call sites arrive
         // with 2a-web -- so this map is what stops them rotting unnoticed meanwhile.

@@ -32,6 +32,7 @@ const METHODS = [
   'nativeRecordAmplitude',
   'nativeRecordStop',
   'nativeRecordCancel',
+  'nativeRecordKeep',
   'nativeRecordSnapshot',
   'nativeListRecordings',
   'nativeReadRecording',
@@ -81,6 +82,7 @@ function mockAndroidBridge() {
     nativeRecordAmplitude: vi.fn(() => 8192),
     nativeRecordStop: vi.fn(),
     nativeRecordCancel: vi.fn(),
+    nativeRecordKeep: vi.fn(() => 'k.m4a'),
     nativeListRecordings: vi.fn(() => '[]'),
     nativeReadRecording: vi.fn(() => 'YWJj'),
     nativeDeleteRecording: vi.fn(() => true),
@@ -191,6 +193,8 @@ describe('PlatformBridge — Android impl (passthrough)', () => {
     // a caller written against `listRecordings` forwards, compiles, passes
     // against a stub and fails on device only as "undefined is not a function".
     ['nativeListRecordings', [], '[]'],
+    // MED 4: the served name of the take let go kept ('' when none); always a String.
+    ['nativeRecordKeep', [], 'k.m4a'],
     ['nativeReadRecording', ['b1b0e3a2-0000-4000-8000-000000000000.m4a'], 'YWJj'],
     ['nativeDeleteRecording', ['b1b0e3a2-0000-4000-8000-000000000000.m4a'], true],
     // getCrashLog is NO LONGER a pure passthrough — W7.4 merges the native

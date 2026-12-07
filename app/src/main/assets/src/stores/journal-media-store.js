@@ -685,6 +685,31 @@ export var JournalMediaStore = (function() {
     },
 
     /**
+     * The served native memo names (`sourceName`) of every stored record.
+     * @returns {Promise<string[]>}
+     */
+    sourceNames: function() {
+      // MED 4 (lw-engine-21): the served memo names already stored, so a native file whose handshake delete failed is
+      // never recovered into a second record (utils/native-memo-recovery.js).
+      return tx('readonly').then(function(store) {
+        return new Promise(function(resolve, reject) {
+          /** @type {string[]} */
+          var out = [];
+          var req = store.openCursor();
+          req.onsuccess = function(e) {
+            var cursor = /** @type {IDBRequest<IDBCursorWithValue | null>} */ (e.target).result;
+            if (!cursor) { resolve(out); return; }
+            var v = cursor.value || {};
+            if (typeof v.sourceName === 'string' && v.sourceName) out.push(v.sourceName);
+            cursor.continue();
+          };
+          req.onerror = function(e) { reject(/** @type {IDBRequest} */ (e.target).error); };
+          guardTx(store, reject);
+        });
+      });
+    },
+
+    /**
      * Every id in the store. Uses openKeyCursor when available (cheaper
      * — no value materialization).
      * @returns {Promise<string[]>}

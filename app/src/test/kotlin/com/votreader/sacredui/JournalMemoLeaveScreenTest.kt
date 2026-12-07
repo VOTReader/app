@@ -47,7 +47,7 @@ class JournalMemoLeaveScreenTest {
 
     @After
     fun tearDown() {
-        recorder.release()
+        recorder.cancel()
     }
 
     private fun tempMemos(): Set<String> =
@@ -78,18 +78,18 @@ class JournalMemoLeaveScreenTest {
     @Test
     fun `leaving the screen pauses a live memo once, and again after a resume`() {
         assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
-        assertTrue(recorder.pauseIfRecording(), "a live memo pauses as the app leaves the screen")
-        assertFalse(recorder.pauseIfRecording(), "a memo already paused is not paused again (its pause clock stays)")
+        assertTrue(recorder.checkpointForBackground(), "a live memo pauses as the app leaves the screen")
+        assertFalse(recorder.checkpointForBackground(), "a memo already paused is not paused again (its pause clock stays)")
         assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
-        assertTrue(recorder.pauseIfRecording())
+        assertTrue(recorder.checkpointForBackground())
     }
 
     @Test
     fun `nothing recording, or a memo the backstop already finished, is left alone`() {
-        assertFalse(recorder.pauseIfRecording())
+        assertFalse(recorder.checkpointForBackground())
         assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
         recorder.onRecorderInfo(MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED)
-        assertFalse(recorder.pauseIfRecording())
+        assertFalse(recorder.checkpointForBackground())
     }
 
     @Test
@@ -100,11 +100,11 @@ class JournalMemoLeaveScreenTest {
         every { vm.audioRecorder } returns audio
         val app = AppInterface(FakeBridgeHost(), bridge, vm)
 
-        every { audio.pauseIfRecording() } returns false
+        every { audio.checkpointForBackground() } returns false
         app.pauseRecordingForBackground()
         verify(exactly = 0) { bridge.callOptional(JsEvent.NativeRecordingPaused) }
 
-        every { audio.pauseIfRecording() } returns true
+        every { audio.checkpointForBackground() } returns true
         app.pauseRecordingForBackground()
         verify(exactly = 1) { bridge.callOptional(JsEvent.NativeRecordingPaused) }
         assertEquals("__onNativeRecordingPaused", JsEvent.NativeRecordingPaused.fn)

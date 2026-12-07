@@ -8,6 +8,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { Segmented, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine } from '../components/LibraryList.jsx';
 import { copyNow, shareText, canShareText } from '../../utils/copy-share.js';
+import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
 /* The entry menu (mock v2 l-jmenu) and the three-step delete kept as one sheet with a step bar (l-jdel). Owner call
    2026-07-28: the triple confirm alone gates an entry delete; the type-DELETE ritual is reserved for the Settings
@@ -128,6 +129,14 @@ export function JournalHubScreen(props) {
   var discarding = _discarding[0]; var setDiscarding = _discarding[1];
 
   var storeVersion = JournalStore.getVersion();
+  // MED 4: voice memos the app let go are taken in a few seconds after boot; the list is read again when they land.
+  var _recovered = useState(0);
+  var recoveredRuns = _recovered[0]; var setRecoveredRuns = _recovered[1];
+  React.useEffect(function() {
+    function onRecovered() { setRecoveredRuns(function(n) { return n + 1; }); }
+    window.addEventListener(MEMOS_RECOVERED_EVENT, onRecovered);
+    return function() { window.removeEventListener(MEMOS_RECOVERED_EVENT, onRecovered); };
+  }, [setRecoveredRuns]);
   React.useEffect(function() {
     var cancelled = false;
     if (typeof JournalMediaStore === 'undefined' || !JournalMediaStore.unclaimed) return undefined;
@@ -143,7 +152,7 @@ export function JournalHubScreen(props) {
       .then(function(rows) { if (!cancelled) setUnclaimed(rows || []); })
       .catch(function() { if (!cancelled) setUnclaimed([]); /* a failed read must not take the hub down, nor offer a guess */ });
     return function() { cancelled = true; };
-  }, [storeVersion, setUnclaimed]);
+  }, [storeVersion, recoveredRuns, setUnclaimed]);
 
   function recoverUnclaimed(rec) {
     // No samples: the waveform degrades to a flat bar. Inventing samples would

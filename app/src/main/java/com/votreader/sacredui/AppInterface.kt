@@ -337,7 +337,8 @@ class AppInterface(
     internal fun stopAudioCaptureForTeardown() {
         synchronized(audioLifecycleLock) {
             audioCaptureAllowed = false
-            vm.audioRecorder.cancel()
+            // MED 4: a teardown is not the reader's Discard: the take in progress is kept and offered back.
+            vm.audioRecorder.keep()
             // Restore routing only when a session is actually live. A plain app
             // exit with no recording must not write the device-global audio
             // mode (another app — a call — may own it right now), so the guard
@@ -351,7 +352,8 @@ class AppInterface(
     /** The activity left the screen (onStop) mid-memo: pause it, since Android hands a backgrounded app a silent
      *  mic, and tell the page so the sheet shows Paused (sweep W14). */
     internal fun pauseRecordingForBackground() {
-        if (vm.audioRecorder.pauseIfRecording()) bridge.callOptional(JsEvent.NativeRecordingPaused)
+        // MED 4: the take so far is finished into a part on disk as it pauses, so a kill in the background keeps it.
+        if (vm.audioRecorder.checkpointForBackground()) bridge.callOptional(JsEvent.NativeRecordingPaused)
     }
 
     @JavascriptInterface
@@ -389,6 +391,11 @@ class AppInterface(
     fun nativeRecordCancel() {
         vm.audioRecorder.cancel()
     }
+
+    /** MED 4: the sheet is going without the reader's Discard (a remount, a page going away): keep the take in
+     *  recordings/, unclaimed, for the recovery to offer back. Its served name, or "" when there was nothing. */
+    @JavascriptInterface
+    fun nativeRecordKeep(): String = vm.audioRecorder.keep() ?: ""
 
     /** journal-3 2a: the second route to a finished memo. Base64 of the served
      *  recording, or null when it is gone, oversized, or the name is refused -- JS

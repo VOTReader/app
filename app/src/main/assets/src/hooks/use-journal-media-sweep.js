@@ -50,6 +50,7 @@ import { JournalMediaStore } from '../stores/journal-media-store.js';
 import { JournalStore } from '../stores/journal-store.js';
 import { backupLockBusy, canQueryBackupLock, whenBackupLockFree, withBackupLockIfFree } from '../utils/backup-lock.js';
 import { judgedHealthy, whenJudged } from '../utils/data-safety.js';
+import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
 
 /** data-1: unreferenced blobs first seen when (localStorage, `{ id: ms }`); one is deleted only
  *  once it has stayed unreferenced on healthy boots for ORPHAN_HOLD_MS. */
@@ -137,6 +138,11 @@ function _sweep(restoreAtBoot, restoreNow, queryable, isLive) {
       console.info('Journal media orphan sweep skipped — a restore was in progress');
       return stopWaiting;
     }
+    // MED 4 (lw-engine-21): Android voice memos the app let go without a Discard (closed mid-take, swiped from
+    // Recents) are taken into the journal's media for the Hub to offer back. Adds only; never during a restore, and
+    // under the backup lock so a restore cannot replace the store between its put and the native file's release.
+    withBackupLockIfFree(() => recoverNativeMemos())
+      .catch((e) => console.warn('Recovering voice memos the app let go failed', e));
     // U1: only sweep when the journal store is fully hydrated. If it is
     // still pending/degraded (slow IDB, or a fresh import that hasn't
     // rebased yet), collectAllMediaIds() under-reports referenced blobs and

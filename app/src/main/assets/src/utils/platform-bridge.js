@@ -56,6 +56,7 @@ import { DiagnosticLog } from './diagnostic-log.js';
  * @property {() => number} nativeRecordAmplitude
  * @property {() => void} nativeRecordStop
  * @property {() => void} nativeRecordCancel
+ * @property {() => string} nativeRecordKeep
  * @property {() => ({ blob: Blob, durMs: number, mime: string } | null)} nativeRecordSnapshot
  * @property {() => string} nativeListRecordings
  * @property {(name: string) => string | null} nativeReadRecording
@@ -131,6 +132,9 @@ const androidImpl = {
   nativeRecordAmplitude: () => /** @type {any} */ (window).AndroidBridge.nativeRecordAmplitude(),
   nativeRecordStop: () => /** @type {any} */ (window).AndroidBridge.nativeRecordStop(),
   nativeRecordCancel: () => /** @type {any} */ (window).AndroidBridge.nativeRecordCancel(),
+  // MED 4: let a take go WITHOUT the reader's Discard: native keeps it in recordings/ and returns its served name
+  // ("" when nothing was recording), for utils/native-memo-recovery.js to put in the journal's media.
+  nativeRecordKeep: () => String(/** @type {any} */ (window).AndroidBridge.nativeRecordKeep() || ''),
   // lw-data-13: the native take is a file on disk while it records; there is no in-memory copy to snapshot.
   nativeRecordSnapshot: () => null,
   // Always a String, never null: a JSON array of {name, size, mtime} rows, or
@@ -934,6 +938,8 @@ const webImpl = {
   nativeRecordAmplitude: webNativeRecordAmplitude,
   nativeRecordStop: webNativeRecordStop,
   nativeRecordCancel: webNativeRecordCancel,
+  // The web's take is already in its memo draft (lw-data-13), written before the sheet lets the recorder go.
+  nativeRecordKeep: () => { webNativeRecordCancel(); return ''; },
   nativeRecordSnapshot: webNativeRecordSnapshot,
   // Web has no served-file dir: webNativeRecordStop hands the Blob straight to
   // __onNativeRecordingComplete, so there is never a second route to fall back to
