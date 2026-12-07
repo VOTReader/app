@@ -53,7 +53,7 @@ const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '5d07fc3220ff';
+const WORKER_FINGERPRINT = '82fe3be9d74a';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -544,9 +544,12 @@ async function forgetRefusal() {
   try { await (await caches.open(SW_META_CACHE)).delete(REFUSED_KEY); } catch (_e) { /* nothing to forget */ }
 }
 /** The server, not the link, refused: a hash that never matched, or a checked file that is not there (404/410).
- *  Only those hold attempts back; a 5xx, a captive portal's answer or a drop is retried as before. */
+ *  Only those hold attempts back; a 5xx, a captive portal's answer or a drop is retried as before.
+ *  lw-engine-22c (refuter LOW 3): an answer that came through a redirect (a portal's page, a rewriting proxy) is not
+ *  the server's and is not counted. */
 function serverRefused(err) {
-  return !!(err && err.swUrl && (err.swExpected || err.swHttp === 404 || err.swHttp === 410));
+  if (!err || !err.swUrl || err.swRedirected) return false;
+  return !!(err.swExpected || err.swHttp === 404 || err.swHttp === 410);
 }
 /** The validators a response carries, to tell later whether the server's copy changed. */
 function validatorsOf(res) {
@@ -577,6 +580,9 @@ async function refusedFileChanged(r) {
 /** When this build may be tried again, or 0 when it may be tried now. */
 function refusedUntil(r) {
   if (!r || r.build !== BUILD_KEY || !r.held || !(r.count > 0)) return 0;
+  // lw-engine-22c (refuter LOW 2): a record stamped in the future was written on a clock since set back; it would
+  // hold past the 24 h cap, so it holds nothing.
+  if (!(r.at <= Date.now())) return 0;
   const until = r.at + REFUSED_WAIT_MS[Math.min(r.count, REFUSED_WAIT_MS.length) - 1];
   return Date.now() < until ? until : 0;
 }
@@ -629,10 +635,13 @@ async function addVerified(cache, url, expected) {
   let lastActual = null;
   /** @type {{ etag: string | null, lm: string | null } | null} */
   let lastValidators = null;
+  let redirected = false;
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(freshReq(url));
+    if (res.redirected) redirected = true;
     if (!res.ok) {
-      throw Object.assign(new Error('[sw] ' + url + ' HTTP ' + res.status), { swUrl: url, swHttp: res.status });
+      throw Object.assign(new Error('[sw] ' + url + ' HTTP ' + res.status),
+        { swUrl: url, swHttp: res.status, swRedirected: redirected });
     }
     // clone() BEFORE reading: a Response body is single-use, and cache.put must
     // receive the original so the stored entry keeps its real headers
@@ -651,7 +660,7 @@ async function addVerified(cache, url, expected) {
   throw Object.assign(
     new Error('[sw] integrity check failed for ' + url
       + ' after a refetch — refusing to install this build so the previous one keeps serving.'),
-    { swUrl: url, swExpected: expected, swActual: lastActual, swValidators: lastValidators }
+    { swUrl: url, swExpected: expected, swActual: lastActual, swValidators: lastValidators, swRedirected: redirected }
   );
 }
 
@@ -661,7 +670,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const refusal = await readRefusal();
     const until = refusedUntil(refusal);
-    if (until && !(await refusedFileChanged(refusal))) {
+    // lw-engine-22c (refuter LOW 1): only an update is held. A first-ever install has no worker to keep serving, so
+    // holding it would leave a new reader online-only; it tries at every visit.
+    if (until && self.registration && self.registration.active && !(await refusedFileChanged(refusal))) {
       throw new Error('[sw] this build was refused ' + refusal.count + ' time(s); not tried again before '
         + new Date(until).toISOString() + ' unless ' + refusal.url + ' changes on the server');
     }

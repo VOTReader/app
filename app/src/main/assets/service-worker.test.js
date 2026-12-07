@@ -491,6 +491,8 @@ describe('service-worker — a refused build is not fetched again and again (lw-
   const BAD = './dist/bundle-a.js';
   const GOOD = './dist/app.min.css';
   const MIN = 60 * 1000;
+  // An update: a worker is already active (self.registration.active). A first-ever install has none (LOW 1, below).
+  const boot = (o = {}) => bootSW({ registration: { active: {} }, ...o });
   const refusedPosts = (sw) => sw.postedMessages.filter((m) => m.type === 'INSTALL_REFUSED');
   const totalFetches = (sw) => [...sw.attempts.values()].reduce((a, b) => a + b, 0);
   const at = (ms) => vi.setSystemTime(new Date(Date.UTC(2026, 11, 7, 0, 0, 0) + ms));
@@ -500,32 +502,32 @@ describe('service-worker — a refused build is not fetched again and again (lw-
   };
 
   it('files verified on an earlier attempt for the same build are kept, not fetched again', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toThrow(/integrity check failed/);
     expect(first.attempts.get(GOOD)).toBe(1);
     at(25 * 60 * MIN);   // well past any back-off
-    const again = bootSW({ corrupt: [BAD], caches: first.caches });
+    const again = boot({ corrupt: [BAD], caches: first.caches });
     await expect(install(again)).rejects.toThrow(/integrity check failed/);
     expect(again.attempts.get(GOOD) || 0, "the CSS was verified last time; its copy is still in this build's bucket").toBe(0);
     expect(again.attempts.get(BAD), 'the file that failed is the one tried again').toBe(2);
   }));
 
   it('a kept copy is checked again: one whose bytes no longer match is fetched', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     const core = await first.caches.open(CURRENT_CORE);
     await core.put(GOOD, bytesResp(otherBuildBytes(GOOD)));
     at(25 * 60 * MIN);
-    const again = bootSW({ corrupt: [BAD], caches: first.caches });
+    const again = boot({ corrupt: [BAD], caches: first.caches });
     await expect(install(again)).rejects.toBeTruthy();
     expect(again.attempts.get(GOOD)).toBe(1);
   }));
 
   it('attempts at the same refused build back off: right after a refusal nothing is fetched', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     at(1 * MIN);   // the reader switches back to the app a minute later
-    const poke = bootSW({ corrupt: [BAD], caches: first.caches });
+    const poke = boot({ corrupt: [BAD], caches: first.caches });
     await expect(install(poke)).rejects.toThrow(/refused/);
     expect(totalFetches(poke), 'no body is downloaded').toBe(0);
     expect(poke.heads.get(BAD), 'one HEAD asks whether the refused file changed').toBe(1);
@@ -533,10 +535,10 @@ describe('service-worker — a refused build is not fetched again and again (lw-
   }));
 
   it('the same build fixed on the server (no new build id) installs at the next attempt, back-off or not', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     at(1 * MIN);
-    const fixed = bootSW({ caches: first.caches });   // the edge now serves the right bytes, new ETag
+    const fixed = boot({ caches: first.caches });   // the edge now serves the right bytes, new ETag
     await install(fixed);
     expect(fixed.skipped.count, 'it took over').toBe(1);
     expect(fixed.attempts.get(BAD)).toBe(1);
@@ -544,40 +546,99 @@ describe('service-worker — a refused build is not fetched again and again (lw-
   }));
 
   it('a refused file that answered 404 and now answers is tried at once', withClock(async () => {
-    const first = bootSW({ fail: [BAD] });
+    const first = boot({ fail: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     at(1 * MIN);
-    const still = bootSW({ fail: [BAD], caches: first.caches });
+    const still = boot({ fail: [BAD], caches: first.caches });
     await expect(install(still)).rejects.toThrow(/refused/);
     expect(totalFetches(still)).toBe(0);
     at(2 * MIN);
-    const back = bootSW({ caches: first.caches });
+    const back = boot({ caches: first.caches });
     await install(back);
     expect(back.skipped.count).toBe(1);
   }));
 
   it('with no ETag or Last-Modified to compare, the back-off holds (the HEAD cannot tell)', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD], noEtag: true });
+    const first = boot({ corrupt: [BAD], noEtag: true });
     await expect(install(first)).rejects.toBeTruthy();
     at(1 * MIN);
-    const poke = bootSW({ noEtag: true, caches: first.caches });
+    const poke = boot({ noEtag: true, caches: first.caches });
+    await expect(install(poke)).rejects.toThrow(/refused/);
+    expect(totalFetches(poke)).toBe(0);
+  }));
+
+  // lw-engine-22c (refuter LOW 3, narrowed by the hub 12-07): an answer that came through a redirect is a captive
+  // portal's or a rewriting proxy's, not the server's: it is not counted.
+  it('a portal that redirects the file to its own 200 page is not counted, ETag or not', withClock(async () => {
+    const portal = async (req, net) => {
+      const res = await net(req);
+      return (req.url || req) === BAD && req.method !== 'HEAD' ? { ...res, redirected: true } : res;
+    };
+    const first = boot({ corrupt: [BAD], fetchImpl: portal });
+    await expect(install(first)).rejects.toThrow(/integrity/);
+    expect(refusedPosts(first).length, 'the reader is told once').toBe(1);
+    at(1 * MIN);
+    const again = boot({ corrupt: [BAD], fetchImpl: portal, caches: first.caches });
+    await expect(install(again)).rejects.toThrow(/integrity/);
+    expect(again.attempts.get(BAD), 'fetched again a minute later').toBe(2);
+    expect(again.heads.get(BAD) || 0, 'no HEAD: nothing was held').toBe(0);
+  }));
+
+  it('a redirect that lands on a 404 is not counted either', withClock(async () => {
+    const portal = async (req, net) => ((req.url || req) === BAD && req.method !== 'HEAD'
+      ? { ok: false, status: 404, redirected: true, headers: { get: () => null } } : net(req));
+    const first = boot({ fetchImpl: portal });
+    await expect(install(first)).rejects.toThrow(/HTTP 404/);
+    at(1 * MIN);
+    const again = boot({ fetchImpl: portal, caches: first.caches });
+    await expect(install(again)).rejects.toThrow(/HTTP 404/);
+    expect(again.heads.get(BAD) || 0, 'no HEAD: nothing was held').toBe(0);
+  }));
+
+  // lw-engine-22c (refuter LOW 1): a new reader's very first visit that meets a stale CDN copy has no worker to fall
+  // back on. Holding the next visits would leave them online-only for up to 24 h; every visit tries again instead.
+  it('a first-ever install (no active worker) is never held back', withClock(async () => {
+    const first = bootSW({ corrupt: [BAD] });
+    await expect(install(first)).rejects.toThrow(/integrity/);
+    at(1 * MIN);
+    const second = bootSW({ corrupt: [BAD], caches: first.caches });
+    await expect(install(second)).rejects.toThrow(/integrity/);
+    expect(second.attempts.get(BAD), 'tried, not held').toBe(2);
+    at(2 * MIN);
+    const fixed = bootSW({ caches: first.caches });
+    await install(fixed);
+    expect(fixed.skipped.count).toBe(1);
+  }));
+
+  // lw-engine-22c (refuter LOW 2): a refusal written while the clock ran ahead would hold until that future moment
+  // plus the wait, past the 24 h cap. A record from the future is treated as expired.
+  it('a refusal stamped in the future (clock set back since) does not hold', withClock(async () => {
+    at(30 * 24 * 60 * MIN);   // the clock runs a month ahead
+    const first = boot({ corrupt: [BAD] });
+    await expect(install(first)).rejects.toBeTruthy();
+    at(1 * MIN);              // corrected
+    const again = boot({ corrupt: [BAD], caches: first.caches });
+    await expect(install(again)).rejects.toThrow(/integrity/);
+    expect(again.attempts.get(BAD), 'tried, not held').toBe(2);
+    at(2 * MIN);              // and the new record, stamped on the right clock, holds as usual
+    const poke = boot({ corrupt: [BAD], caches: first.caches });
     await expect(install(poke)).rejects.toThrow(/refused/);
     expect(totalFetches(poke)).toBe(0);
   }));
 
   it('the failure message is posted once per refused build, not at every attempt', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     expect(refusedPosts(first).length).toBe(1);
     expect(refusedPosts(first)[0].build).toContain(CURRENT_CORE.slice('vot-core-'.length));
     at(25 * 60 * MIN);
-    const later = bootSW({ corrupt: [BAD], caches: first.caches });
+    const later = boot({ corrupt: [BAD], caches: first.caches });
     await expect(install(later)).rejects.toBeTruthy();
     expect(refusedPosts(later)).toEqual([]);
   }));
 
   it('a day of hourly checks and app switches fetches the shell once and the bad file a few times', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     let caches = first.caches;
     let bad = first.attempts.get(BAD);
@@ -586,7 +647,7 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     // every 20 minutes for 24 hours: hourly checks plus returns to the app (72 attempts)
     for (let t = 20; t <= 24 * 60; t += 20) {
       at(t * MIN);
-      const sw = bootSW({ corrupt: [BAD], caches });
+      const sw = boot({ corrupt: [BAD], caches });
       await install(sw).catch(() => {});
       bad += sw.attempts.get(BAD) || 0;
       good += sw.attempts.get(GOOD) || 0;
@@ -600,12 +661,12 @@ describe('service-worker — a refused build is not fetched again and again (lw-
   }));
 
   it("a newly published build is tried at once, whatever the refused one's back-off", withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     at(1 * MIN);
     const version = SW_SRC.match(/const CACHE_VERSION = '([^']+)'/)[1];
     const nextSrc = SW_SRC.replace("const CACHE_VERSION = '" + version + "'", "const CACHE_VERSION = 'v-next-build'");
-    const next = bootSW({ caches: first.caches, src: nextSrc });
+    const next = boot({ caches: first.caches, src: nextSrc });
     await install(next);
     expect(next.attempts.get(BAD)).toBe(1);
     expect(await (await next.caches.open('vot-core-v-next-build')).match(BAD)).toBeTruthy();
@@ -625,37 +686,37 @@ describe('service-worker — a refused build is not fetched again and again (lw-
   });
 
   it('a publish that changes only the corpus version is tried at once (same CACHE_VERSION)', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     at(1 * MIN);
     const v = SW_SRC.match(/const CORPUS_VERSION = '([^']+)'/)[1];
     const src = published(SW_SRC.replace("const CORPUS_VERSION = '" + v + "'", "const CORPUS_VERSION = 'c-next'"));
     // the server still has the bad copy (its HEAD unchanged): only the new build's own key can let it try
-    const next = bootSW({ corrupt: [BAD], caches: first.caches, src });
+    const next = boot({ corrupt: [BAD], caches: first.caches, src });
     await expect(install(next)).rejects.toThrow(/integrity/);
     expect(next.attempts.get(BAD), 'tried, not held').toBe(2);
   }));
 
   it('a publish that changes only the worker code is tried at once (same CACHE_VERSION)', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     at(1 * MIN);
     const src = published(SW_SRC.replace('async function takeOver() {', 'async function takeOver() {\n  /* a worker-only fix */'));
-    const next = bootSW({ corrupt: [BAD], caches: first.caches, src });
+    const next = boot({ corrupt: [BAD], caches: first.caches, src });
     await expect(install(next)).rejects.toThrow(/integrity/);
     expect(next.attempts.get(BAD), 'tried, not held').toBe(2);
   }));
 
   it('a network drop is not counted: a real refusal after it still waits only the first step', withClock(async () => {
     const dropped = async (req, net) => { if ((req.url || req) === BAD && req.method !== 'HEAD') throw new TypeError('Failed to fetch'); return net(req); };
-    const first = bootSW({ fetchImpl: dropped });
+    const first = boot({ fetchImpl: dropped });
     await expect(install(first)).rejects.toBeTruthy();
     at(1 * MIN);
-    const refused = bootSW({ corrupt: [BAD], caches: first.caches });
+    const refused = boot({ corrupt: [BAD], caches: first.caches });
     await expect(install(refused)).rejects.toThrow(/integrity/);
     expect(refusedPosts(refused), 'the reader was told at the drop').toEqual([]);
     at(1 * MIN + 16 * MIN);   // past the first step (15 min), inside the second (1 h)
-    const later = bootSW({ corrupt: [BAD], caches: first.caches });
+    const later = boot({ corrupt: [BAD], caches: first.caches });
     await expect(install(later)).rejects.toThrow(/integrity/);
     expect(later.attempts.get(BAD)).toBe(2);
   }));
@@ -667,11 +728,11 @@ describe('service-worker — a refused build is not fetched again and again (lw-
       asked++;
       return { ok: false, status: 503, headers: { get: () => null } };
     };
-    const first = bootSW({ fetchImpl: busy });
+    const first = boot({ fetchImpl: busy });
     await expect(install(first)).rejects.toThrow(/HTTP 503/);
     at(1 * MIN);
     const before = asked;
-    const again = bootSW({ fetchImpl: busy, caches: first.caches });
+    const again = boot({ fetchImpl: busy, caches: first.caches });
     await expect(install(again)).rejects.toThrow(/HTTP 503/);
     expect(asked - before, 'fetched again a minute later').toBe(1);
     expect(refusedPosts(again), 'told once').toEqual([]);
@@ -679,26 +740,26 @@ describe('service-worker — a refused build is not fetched again and again (lw-
 
   it('a refusal the network caused (no answer at all) does not hold the next attempt back', withClock(async () => {
     const dropped = async (req, net) => { if ((req.url || req) === BAD) throw new TypeError('Failed to fetch'); return net(req); };
-    const first = bootSW({ fetchImpl: dropped });
+    const first = boot({ fetchImpl: dropped });
     await expect(install(first)).rejects.toBeTruthy();
     expect(refusedPosts(first).length).toBe(1);
     at(1 * MIN);
-    const back = bootSW({ caches: first.caches });   // signal back
+    const back = boot({ caches: first.caches });   // signal back
     await install(back);
     expect(back.attempts.get(BAD)).toBe(1);
     expect(back.attempts.get(GOOD) || 0, 'the CSS fetched before the drop is kept').toBe(0);
   }));
 
   it('once the build installs, its refusal is forgotten', withClock(async () => {
-    const first = bootSW({ corrupt: [BAD] });
+    const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
     at(25 * 60 * MIN);
-    const fixed = bootSW({ caches: first.caches });   // the CDN finally serves the right bytes
+    const fixed = boot({ caches: first.caches });   // the CDN finally serves the right bytes
     await install(fixed);
     expect(fixed.skipped.count).toBe(1);
     // refused again later (another bad edge): that is news, the reader is told
     at(26 * 60 * MIN);
-    const again = bootSW({ corrupt: [BAD], caches: fixed.caches });
+    const again = boot({ corrupt: [BAD], caches: fixed.caches });
     await (await again.caches.open(CURRENT_CORE)).delete(BAD);
     await expect(install(again)).rejects.toBeTruthy();
     expect(refusedPosts(again).length).toBe(1);
