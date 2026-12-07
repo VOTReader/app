@@ -19,21 +19,30 @@ const HOOK = '.githooks/pre-push';
 const ZERO = '0'.repeat(40);
 const git = (args, opts = {}) => execFileSync('git', args, { cwd: root, encoding: 'utf8', ...opts }).trim();
 
-/** A commit whose parent is HEAD and whose tree is HEAD's plus `files` ({path: content}). Never checked out. */
-function commitWith(files) {
+/** A commit whose parent is `parent` (HEAD) and whose tree is the parent's plus `files` ({path: content}). Never checked out. */
+function commitWith(files, parent = 'HEAD') {
   const idx = join(mkdtempSync(join(tmpdir(), 'vot-prepush-')), 'index');
   // CI's runners have no git identity, and commit-tree refuses without one
   const who = { GIT_AUTHOR_NAME: 'pre-push test', GIT_AUTHOR_EMAIL: 'test@invalid', GIT_COMMITTER_NAME: 'pre-push test', GIT_COMMITTER_EMAIL: 'test@invalid' };
   const env = { ...process.env, ...who, GIT_INDEX_FILE: idx };
-  git(['read-tree', 'HEAD'], { env });
+  git(['read-tree', parent], { env });
   for (const [path, content] of Object.entries(files)) {
     const blob = git(['hash-object', '-w', '--stdin'], { env, input: content });
     git(['update-index', '--add', '--cacheinfo', `100644,${blob},${path}`], { env });
   }
   const tree = git(['write-tree'], { env });
-  return { sha: git(['commit-tree', tree, '-p', 'HEAD', '-m', 'pre-push test'], { env }), tree };
+  return { sha: git(['commit-tree', tree, '-p', parent, '-m', 'pre-push test'], { env }), tree };
 }
 const plus = (path, line) => ({ [path]: readFileSync(resolve(root, path), 'utf8') + line });
+/** service-worker.js with another cache version: a line the build writes, as land.sh's rebuild after a rebase does */
+const swVersion = (v) => {
+  const path = 'app/src/main/assets/service-worker.js';
+  return { [path]: readFileSync(resolve(root, path), 'utf8').replace(/CACHE_VERSION = '[^']*'/, `CACHE_VERSION = '${v}'`) };
+};
+/** A pass record as the hook writes it: it names the tree and the gate. */
+const record = (cache, tree, gate) => writeFileSync(join(cache, `${tree}.${gate}`), `${tree} ${gate} 2026-12-07 00:00:00 test\n`);
+/** A dry run prints the gates instead of running them, and never lets a push through. */
+const DRY = 3;
 
 /** Run the hook as `git push` would; `guard: false` skips the working-tree guard (these commits are not on disk). */
 function push(stdin, { guard = false, env: extra = {} } = {}) {
@@ -57,7 +66,7 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
   it('runs vitest when the pushed commits change app source', () => {
     const { sha } = commitWith(plus('app/src/main/assets/src/ui/components/HistoryEntryCard.jsx', '\n// pre-push test\n'));
     const { out, status } = push(line(sha));
-    expect(status, out).toBe(0);
+    expect(status, out).toBe(DRY);
     expect(out).toMatch(/\[pre-push\] would run: vitest npm run test:hook/);
     expect(out).not.toMatch(/would run: gradle/);
   }, HOOK_RUN_MS);
@@ -70,14 +79,14 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
   ])('runs vitest with coverage when the push touches %s', (_, path) => {
     const { sha } = commitWith(plus(path, '\n// pre-push test\n'));
     const { out, status } = push(line(sha));
-    expect(status, out).toBe(0);
+    expect(status, out).toBe(DRY);
     expect(out).toMatch(/would run: vitest npm run test:coverage/);
   }, HOOK_RUN_MS);
 
   it('runs only the tools/ suite when the push changes a gate script and no app source', () => {
     const { sha } = commitWith(plus('tools/check-bundle-budget.js', '\n// pre-push test\n'));
     const { out, status } = push(line(sha));
-    expect(status, out).toBe(0);
+    expect(status, out).toBe(DRY);
     expect(out).toMatch(/would run: vitest-tools npx vitest run tools\//);
     expect(out).not.toMatch(/would run: vitest npm/);
   }, HOOK_RUN_MS);
@@ -85,7 +94,7 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
   it('runs the Kotlin tests when the push changes an input the Robolectric suite reads', () => {
     const { sha } = commitWith(plus('app/src/main/AndroidManifest.xml', '\n'));
     const { out, status } = push(line(sha));
-    expect(status, out).toBe(0);
+    expect(status, out).toBe(DRY);
     expect(out).toMatch(/would run: gradle \S+ :app:testDebugUnitTest :app:jacocoTestCoverageVerification/);
     expect(out).not.toMatch(/would run: vitest/);
   }, HOOK_RUN_MS);
@@ -95,7 +104,7 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
     const head = git(['rev-parse', 'HEAD']);
     for (const stdin of [line(sha), `(delete) ${ZERO} refs/heads/x ${head}\n`, line(head, head)]) {
       const { out, status } = push(stdin);
-      expect(status, out).toBe(0);
+      expect(status, out).toBe(DRY);
       expect(out, stdin).not.toMatch(/would run/);
     }
   }, HOOK_RUN_MS);
@@ -114,23 +123,30 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
   it('skips a gate that already passed on the same tree (the pass cache)', () => {
     const { sha, tree } = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// cached\n'));
     const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
-    writeFileSync(join(cache, `${tree}.vitest`), 'passed\n');
+    record(cache, tree, 'vitest-cov');
     const { out, status } = push(line(sha), { env: { VOT_PREPUSH_CACHE: cache } });
-    expect(status, out).toBe(0);
-    expect(out).toMatch(/vitest already passed on tree/);
+    expect(status, out).toBe(DRY);
+    expect(out).toMatch(/vitest-cov already passed on tree/);
     expect(out).not.toMatch(/would run: vitest/);
   }, HOOK_RUN_MS);
 
   // audit 2026-12-07 (E3): any non-empty LAND_GATED_SHA used to skip every gate. Now it stands only for a gate that
   // really passed on that commit's tree (the pass cache land.sh's own run writes), and only for that gate.
+  /** land.sh's landing: the lane's change gated on its fork, main moved meanwhile, the same change rebased onto main
+   * with the generated parts rebuilt (dist/, the service worker's cache version) */
+  function landing(change, { rebasedChange = change } = {}) {
+    const gated = commitWith({ ...change, ...swVersion('v-gated'), ...plus('app/src/main/assets/dist/bundle-c.js', '\n// built on the fork\n') });
+    const main = commitWith(plus('AGENTS.md', '\n<!-- main moved -->\n'));
+    const pushed = commitWith({ ...rebasedChange, ...swVersion('v-rebuilt'), ...plus('app/src/main/assets/dist/bundle-c.js', '\n// rebuilt on main\n') }, main.sha);
+    return { gated, main, pushed };
+  }
   it("trusts land.sh's gate run on the commits before its rebase: a gate that passed on that tree", () => {
-    const gated = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// as the lane built it\n'));
-    const { sha } = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// landed, rebased\n'));
+    const { gated, main, pushed } = landing(plus('app/src/main/assets/src/utils/backup.js', '\n// as the lane built it\n'));
     const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
-    writeFileSync(join(cache, `${gated.tree}.vitest`), 'passed\n');
-    const { out, status } = push(line(sha), { env: { LAND_GATED_SHA: gated.sha, VOT_PREPUSH_CACHE: cache } });
-    expect(status, out).toBe(0);
-    expect(out).toMatch(/vitest passed on the commit land\.sh gated/);
+    record(cache, gated.tree, 'vitest-cov');
+    const { out, status } = push(line(pushed.sha, main.sha), { env: { LAND_GATED_SHA: gated.sha, VOT_PREPUSH_CACHE: cache } });
+    expect(status, out).toBe(DRY);
+    expect(out).toMatch(/vitest-cov passed on the commit land\.sh gated/);
     expect(out).not.toMatch(/would run/);
   }, HOOK_RUN_MS);
 
@@ -138,20 +154,83 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
     const { sha } = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// landed\n'));
     for (const value of [sha, 'yes', git(['rev-parse', 'HEAD'])]) {
       const { out, status } = push(line(sha), { env: { LAND_GATED_SHA: value } });
-      expect(status, out).toBe(0);
+      expect(status, out).toBe(DRY);
       expect(out, value).toMatch(/would run: vitest npm run test:coverage/);
     }
   }, HOOK_RUN_MS);
 
   it("a pass on land.sh's commit stands only for that gate, not for one its run never needed", () => {
-    const gated = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// app source only\n'));
-    const { sha } = commitWith({ ...plus('app/src/main/assets/src/utils/backup.js', '\n// landed\n'), ...plus('app/build.gradle.kts', '\n// pre-push test\n') });
+    const { gated, main, pushed } = landing({ ...plus('app/src/main/assets/src/utils/backup.js', '\n// landed\n'), ...plus('app/build.gradle.kts', '\n// pre-push test\n') });
     const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
-    writeFileSync(join(cache, `${gated.tree}.vitest`), 'passed\n');
-    const { out, status } = push(line(sha), { env: { LAND_GATED_SHA: gated.sha, VOT_PREPUSH_CACHE: cache } });
-    expect(status, out).toBe(0);
+    record(cache, gated.tree, 'vitest-cov');   // its run never needed gradle
+    const { out, status } = push(line(pushed.sha, main.sha), { env: { LAND_GATED_SHA: gated.sha, VOT_PREPUSH_CACHE: cache } });
+    expect(status, out).toBe(DRY);
     expect(out).not.toMatch(/would run: vitest/);
     expect(out).toMatch(/would run: gradle/);
+  }, HOOK_RUN_MS);
+
+  // audit 2026-12-07 (review of E3): LAND_GATED_SHA could name any commit whose tree passed in the last week (origin/main,
+  // or another lane's), planted or copied records counted, a fast run stood for the coverage run, and the dry-run and
+  // cache variables worked on a real push.
+  it("LAND_GATED_SHA stands only for a commit whose changes are this push's (not main, not another change)", () => {
+    const head = commitWith({});   // stands in for main: a commit under the push, its tree passed
+    const other = landing(plus('app/src/main/assets/src/utils/backup.js', '\n// another lane\'s change\n'));
+    const mine = landing(plus('app/src/main/assets/src/utils/backup.js', '\n// my change\n'));
+    const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
+    for (const t of [head.tree, other.gated.tree]) { record(cache, t, 'vitest'); record(cache, t, 'vitest-cov'); }
+    const pushed = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// my change\n'), head.sha);
+    for (const [gated, stdin] of [[head.sha, line(pushed.sha, head.sha)], [other.gated.sha, line(mine.pushed.sha, mine.main.sha)]]) {
+      const { out, status } = push(stdin, { env: { LAND_GATED_SHA: gated, VOT_PREPUSH_CACHE: cache } });
+      expect(status, out).toBe(DRY);
+      expect(out, gated).toMatch(/would run: vitest npm run test:coverage/);
+      expect(out).toContain('are not this push');
+    }
+    // a change made again by hand after the rebase is not the gated one either
+    const redone = landing(plus('app/src/main/assets/src/utils/backup.js', '\n// mine\n'), { rebasedChange: plus('app/src/main/assets/src/utils/backup.js', '\n// mine, edited\n') });
+    record(cache, redone.gated.tree, 'vitest-cov');
+    const { out } = push(line(redone.pushed.sha, redone.main.sha), { env: { LAND_GATED_SHA: redone.gated.sha, VOT_PREPUSH_CACHE: cache } });
+    expect(out).toMatch(/would run: vitest npm run test:coverage/);
+  }, HOOK_RUN_MS);
+
+  it('an empty, hand-made or copied pass record is no pass', () => {
+    const { sha, tree } = commitWith(plus('app/src/main/assets/src/ui/components/HistoryEntryCard.jsx', '\n// planted\n'));
+    const other = commitWith(plus('app/src/main/assets/src/ui/components/HistoryEntryCard.jsx', '\n// really ran\n'));
+    for (const plant of [() => '', () => 'passed\n', () => `${other.tree} vitest 2026-12-07 00:00:00 test\n`]) {
+      const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
+      for (const g of ['vitest', 'vitest-cov']) writeFileSync(join(cache, `${tree}.${g}`), plant());
+      const { out, status } = push(line(sha), { env: { VOT_PREPUSH_CACHE: cache } });
+      expect(status, out).toBe(DRY);
+      expect(out, JSON.stringify(plant())).toMatch(/would run: vitest npm run test:hook/);
+    }
+  }, HOOK_RUN_MS);
+
+  it('a pass of the fast vitest run does not stand for the coverage run a floored file needs', () => {
+    const { sha, tree } = commitWith(plus('app/src/main/assets/src/utils/backup.js', '\n// fast only\n'));
+    const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
+    record(cache, tree, 'vitest');
+    const { out, status } = push(line(sha), { env: { VOT_PREPUSH_CACHE: cache } });
+    expect(status, out).toBe(DRY);
+    expect(out).toMatch(/would run: vitest npm run test:coverage/);
+  }, HOOK_RUN_MS);
+
+  it('a dry run never lets a push through, even one that needs no gate', () => {
+    const { sha } = commitWith(plus('AGENTS.md', '\n'));
+    const { out, status } = push(line(sha));
+    expect(status, out).toBe(DRY);
+    expect(out).toContain('dry run');
+  }, HOOK_RUN_MS);
+
+  it('VOT_PREPUSH_CACHE is read only in a dry run: a real push checks its own record', () => {
+    // a real push of a commit that is not on disk: with no pass of its own it stops at the tree guard (exit 1) before
+    // any gate runs; a record in a cache the pusher named must not let it through
+    const { sha, tree } = commitWith(plus('app/src/main/assets/src/ui/components/HistoryEntryCard.jsx', '\n// named cache\n'));
+    const cache = mkdtempSync(join(tmpdir(), 'vot-prepush-cache-'));
+    for (const g of ['vitest', 'vitest-cov']) record(cache, tree, g);
+    const log = join(mkdtempSync(join(tmpdir(), 'vot-prepush-log-')), 'pushes.log');
+    const { out, status } = push(line(sha), { guard: true, env: { VOT_PREPUSH_DRY: '', VOT_PREPUSH_CACHE: cache, VOT_PUSH_LOG: log } });
+    expect(status, out).toBe(1);
+    expect(out).toContain('the working tree is not the commit being pushed');
+    expect(out).not.toMatch(/already passed/);
   }, HOOK_RUN_MS);
 
   it("appends who pushed which commit to the swarm's push log, so a red branch CI pages the pusher (nw12)", () => {
@@ -160,9 +239,9 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
     const log = join(mkdtempSync(join(tmpdir(), 'vot-prepush-log-')), 'pushes.log');
     const env = { VOT_PUSH_LOG: log, SWARM_LANE: 'readalong' };
     let r = push(`refs/heads/x ${sha} refs/heads/overhaul ${head}\n`, { env });
-    expect(r.status, r.out).toBe(0);
+    expect(r.status, r.out).toBe(DRY);
     r = push(`(delete) ${ZERO} refs/heads/x ${head}\n`, { env });   // a branch delete pushes nothing: no line
-    expect(r.status, r.out).toBe(0);
+    expect(r.status, r.out).toBe(DRY);
     expect(readFileSync(log, 'utf8')).toMatch(new RegExp(`^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d readalong ${sha} overhaul pre-push\\n$`));
     // a dry run that names no log leaves the real one alone. Other pushes append to the real log while this runs (flake
     // 10-15: 18545 -> 18624 bytes mid-test), so look for this push's own lane and commit, not for a change in size

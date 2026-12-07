@@ -16,24 +16,42 @@
 # from the disk (outside .md/.txt) - check out what you push, or commit the edits (never git stash: one stack for every worktree). land.sh runs this hook on the
 # lane's commits BEFORE its rebase (the tree the lane built and saw) and pushes the rebased result with LAND_GATED_SHA
 # set, so a landing pays for one vitest, not one per retry. A gate that passed is remembered per tree
-# ($GIT_COMMON_DIR/vot-gates/<tree>.<gate>), so pushing the same tree again (a branch, then main) runs nothing twice.
-# LAND_GATED_SHA counts only through that record (audit 2026-12-07 E3): a gate this push needs is skipped when it
-# passed on the pushed tree or on LAND_GATED_SHA's tree, and runs otherwise. Any non-empty value used to skip them all.
+# ($GIT_COMMON_DIR/vot-gates/<tree>.<gate>, a record naming the tree and the gate: an empty or copied file is no pass),
+# so pushing the same tree again (a branch, then main) runs nothing twice. The coverage run (vitest-cov) stands for the
+# fast one (vitest), never the other way round.
+# LAND_GATED_SHA counts only through that record, and only for a commit whose changes are this push's (audit
+# 2026-12-07 E3 and its review): its diff from where it forked off the remote's tip must equal this push's diff from
+# that tip, leaving out what land.sh's rebuild writes (dist/, tools/*.generated.*, the cache version, integrity and CSP
+# hash lines). Main itself, another change, or a change edited after the rebase counts for nothing.
 #
-# Tests: tools/pre-push.test.js (VOT_PREPUSH_DRY=1 prints the gates instead of running them).
+# Tests: tools/pre-push.test.js. VOT_PREPUSH_DRY=1 prints the gates instead of running them and always exits 3, so a
+# dry run never lets a push through; only a dry run reads VOT_PREPUSH_CACHE.
 # Emergency bypass (not recommended): git push --no-verify. CI still runs everything.
 
 exec 1>&2
 
 ZERO=0000000000000000000000000000000000000000
-cache=${VOT_PREPUSH_CACHE:-$(git rev-parse --git-common-dir)/vot-gates}
+cache=$(git rev-parse --git-common-dir)/vot-gates
+if [ -n "$VOT_PREPUSH_DRY" ]; then
+  [ -n "$VOT_PREPUSH_CACHE" ] && cache=$VOT_PREPUSH_CACHE
+elif [ -n "$VOT_PREPUSH_CACHE" ]; then
+  echo "[pre-push] VOT_PREPUSH_CACHE is read only in a dry run; the pass record here is $cache."
+fi
 
-# land.sh's commit before its rebase: its tree's recorded passes stand for this push's gates (none when it names no commit)
+# land.sh's commit before its rebase: its tree's recorded passes may stand for this push's gates (see the header)
 gated_tree=""
 if [ -n "$LAND_GATED_SHA" ]; then
   gated_tree=$(git rev-parse -q --verify "$LAND_GATED_SHA^{tree}" 2>/dev/null) || gated_tree=""
-  echo "[pre-push] LAND_GATED_SHA $LAND_GATED_SHA: a gate counts as passed only where it passed on that commit's tree (${gated_tree:-not a commit here})."
+  echo "[pre-push] LAND_GATED_SHA $LAND_GATED_SHA: a gate counts as passed only where it passed on that commit's tree (${gated_tree:-not a commit here}) and its changes are this push's."
 fi
+# changes <from> <to>: the hand-made part of a diff as one hash (empty when there is none): no context, line numbers or
+# blob ids, and none of what land.sh's rebuild writes (its GEN_RE paths and GENLINE_RE lines)
+GENLINE="CACHE_VERSION = '|^[+-][[:space:]]*'[^']*': '[0-9a-f]{64}',?[[:space:]]*$|'sha(256|384|512)-"
+changes() {
+  git diff --no-color --no-ext-diff --no-renames --binary -U0 "$1" "$2" -- . ':(exclude)app/src/main/assets/dist' ':(exclude,glob)tools/*.generated.*' 2>/dev/null |
+    awk -v gen="$GENLINE" '/^diff --git /{f=$0; next} /^(index |@@ |--- |\+\+\+ )/{next} $0 ~ gen {next} {print f "\t" $0}' |
+    { c=$(cat); [ -n "$c" ] && printf '%s\n' "$c" | git hash-object --stdin; }
+}
 
 # npm/npx on PATH (winget's Node may not be on an inherited PATH; same probe as the commit hook)
 if ! command -v npm >/dev/null 2>&1; then
@@ -54,11 +72,19 @@ heavy_run() {  # heavy_run <what> <command...>
   fi
 }
 
-# passed <tree> <gate>: this gate already passed on this exact tree
-passed() { [ -f "$cache/$1.$2" ]; }
+# passed <tree> <gate>: this gate already passed on this exact tree (the record names both)
+passed() { [ -f "$cache/$1.$2" ] && read -r p_tree p_gate _ < "$cache/$1.$2" && [ "$p_tree" = "$1" ] && [ "$p_gate" = "$2" ]; }
+# covers <tree> <gate>: a recorded pass that stands for this gate (coverage covers the fast run; any vitest covers tools/)
+covers() {
+  case $2 in
+    vitest) passed "$1" vitest || passed "$1" vitest-cov ;;
+    vitest-tools) passed "$1" vitest-tools || passed "$1" vitest || passed "$1" vitest-cov ;;
+    *) passed "$1" "$2" ;;
+  esac
+}
 remember() {   # a week of passes is plenty; older ones are pruned here
   [ -n "$VOT_PREPUSH_DRY" ] && return 0
-  mkdir -p "$cache" && echo "$(date '+%F %T') ${SWARM_LANE:-?}" > "$cache/$1.$2"
+  mkdir -p "$cache" && echo "$1 $2 $(date '+%F %T') ${SWARM_LANE:-?}" > "$cache/$1.$2"
   find "$cache" -type f -mtime +7 -delete 2>/dev/null
   return 0
 }
@@ -99,14 +125,26 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 
   tree=$(git rev-parse "$local_sha^{tree}")
   gates=""
-  if [ -n "$src_changed" ]; then gates="vitest"
+  if [ -n "$cov_changed" ]; then gates="vitest-cov"
+  elif [ -n "$src_changed" ]; then gates="vitest"
   elif [ -n "$tools_changed" ]; then gates="vitest-tools"; fi
   [ -n "$kotlin_changed" ] && gates="$gates gradle"
+  # land.sh's gated commit stands for this push only when its changes are this push's (the header says why)
+  gated_ok=""
+  if [ -n "$gated_tree" ] && [ -n "$gates" ]; then
+    if [ "$remote_sha" != "$ZERO" ] && git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null &&
+       fork=$(git merge-base "$LAND_GATED_SHA" "$remote_sha" 2>/dev/null) &&
+       want=$(changes "$fork" "$LAND_GATED_SHA") && [ -n "$want" ] && [ "$want" = "$(changes "$remote_sha" "$local_sha")" ]; then
+      gated_ok=1
+    else
+      echo "[pre-push] LAND_GATED_SHA $LAND_GATED_SHA: its changes are not this push's, so its passes do not count here."
+    fi
+  fi
   todo=""
   for g in $gates; do
-    if passed "$tree" "$g" || { [ "$g" = vitest-tools ] && passed "$tree" vitest; }; then
-      echo "[pre-push] $g already passed on tree ${tree%"${tree#???????}"} ($(cat "$cache/$tree.$g" 2>/dev/null || cat "$cache/$tree.vitest"))."
-    elif [ -n "$gated_tree" ] && { passed "$gated_tree" "$g" || { [ "$g" = vitest-tools ] && passed "$gated_tree" vitest; }; }; then
+    if covers "$tree" "$g"; then
+      echo "[pre-push] $g already passed on tree ${tree%"${tree#???????}"}."
+    elif [ -n "$gated_ok" ] && covers "$gated_tree" "$g"; then
       echo "[pre-push] $g passed on the commit land.sh gated before its rebase (tree ${gated_tree%"${gated_tree#???????}"})."
     else
       todo="$todo $g"
@@ -134,11 +172,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   export TZ=UTC
   for g in $todo; do
     case $g in
-      vitest)
+      vitest|vitest-cov)
         echo "[pre-push] app source in this push - running vitest (fast mode; CI enforces the coverage floors)..."
         # core.hooksPath is ABSOLUTE (the primary checkout's copy runs for every worktree): a worktree branched before
         # test:hook existed keeps its own tree's command.
-        if [ -n "$cov_changed" ]; then
+        if [ "$g" = vitest-cov ]; then
           echo "[pre-push] the push touches a file with a coverage floor ($(echo "$cov_changed" | head -1)) - running vitest with coverage, as CI does..."
           heavy_run vitest npm run test:coverage
         elif grep -q '"test:hook"' package.json; then
@@ -185,7 +223,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       echo "[pre-push] $g FAILED - see the output above. Nothing was pushed."
       [ "$g" = gradle ] && echo "Reports: app/build/reports/tests/testDebugUnitTest/index.html, app/build/reports/jacoco/"
       case $g in
-        vitest) echo "FIX: make the failing test above pass (a guard test prints its own fix line above), commit, push again; rerun it alone with npx vitest run <its file>" ;;
+        vitest|vitest-cov) echo "FIX: make the failing test above pass (a guard test prints its own fix line above), commit, push again; rerun it alone with npx vitest run <its file>" ;;
         vitest-tools) echo "FIX: make the failing tools/ test above pass, commit, push again; rerun with npx vitest run tools/" ;;
         gradle) echo "FIX: make the failing Kotlin test or coverage rule above pass (the reports above name it), commit, push again" ;;
       esac
@@ -197,4 +235,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     [ -z "$VOT_PREPUSH_DRY" ] && echo "[pre-push] $g OK."
   done
 done
+if [ -n "$VOT_PREPUSH_DRY" ]; then
+  echo "[pre-push] dry run (VOT_PREPUSH_DRY): no gate ran, so this push is refused (exit 3)."
+  exit 3
+fi
 exit 0
