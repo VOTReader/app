@@ -18,6 +18,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
+import java.io.RandomAccessFile
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -394,5 +395,101 @@ class JournalMemoKeptTest {
         } finally {
             next.cancel()
         }
+    }
+
+    @Test
+    fun `stop writes temp, promotes to joined, moves into recordings, and only then deletes parts (LOW 7)`() {
+        val events = mutableListOf<String>()
+        recorder.joinParts = { list, out ->
+            events += "join:${out.name}:parts=${parts().filter { it.name.startsWith("part-") }.size}"
+            catJoin(list, out)
+        }
+        recorder.renameFile = { from, to ->
+            val partCount = parts().count { it.name.startsWith("part-") }
+            val destKind = if (to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) "recordings" else to.name
+            events += "rename:${from.name}->$destKind:parts=$partCount"
+            from.renameTo(to)
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        val done = recorder.stop()
+        assertIs<NativeAudioRecorder.Result.Success<NativeAudioRecorder.RecordingResult>>(done)
+        assertEquals(
+            listOf(
+                "join:joining.m4a.tmp:parts=2",
+                "rename:joining.m4a.tmp->joined.m4a:parts=2",
+                "rename:joined.m4a->recordings:parts=2",
+            ),
+            events.filter { it.startsWith("join:") || it.contains("joining.m4a.tmp") || it.startsWith("rename:joined.m4a") },
+            "parts must remain intact through join, promote, and move into recordings/"
+        )
+        assertEquals(1, served().size)
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty(), "parts are deleted only after the joined take has moved into recordings/")
+    }
+
+    @Test
+    fun `failed rename of leftover joined file during recovery keeps joined take and parts intact for retry (LOW 7)`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        val joined = File(dir, "joined.m4a").apply { writeBytes(ByteArray(500) { 9 }) }
+        ShadowMediaMetadataRetriever.addMetadata(joined.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+        File(dir, "part-000.m4a").writeBytes(ByteArray(300) { 1 })
+        File(dir, "part-001.m4a").writeBytes(ByteArray(200) { 2 })
+
+        val blocked = NativeAudioRecorder(application)
+        blocked.renameFile = { _, _ -> false }
+        assertEquals("[]", blocked.listRecordings())
+        assertTrue(served().isEmpty())
+        assertEquals(listOf("joined.m4a", "part-000.m4a", "part-001.m4a"), parts().map { it.name })
+
+        // Once rename works again, recovery files joined.m4a and cleans up the leftover parts.
+        var joinCalls = 0
+        val retry = NativeAudioRecorder(application)
+        retry.joinParts = { list, out -> joinCalls++; catJoin(list, out) }
+        retry.listRecordings()
+        assertEquals(0, joinCalls)
+        assertEquals(1, served().size)
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `failed rename of joined file during stop keeps joined take and parts when base64 fallback fails (LOW 7)`() {
+        // Produce an over-ceiling joined file so encodeFileToBase64() returns null after rename into recordings/ fails.
+        recorder.joinParts = { _, out ->
+            RandomAccessFile(out, "rw").use { it.setLength(NativeAudioRecorder.MAX_RECORDING_BYTES + 1) }
+            true
+        }
+        recorder.renameFile = { from, to ->
+            if (from.name == "joined.m4a" && to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) false
+            else from.renameTo(to)
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        val res = recorder.stop()
+        assertIs<NativeAudioRecorder.Result.Failure>(res)
+        assertEquals("read_failed", res.reason)
+        assertEquals(listOf("joined.m4a", "part-000.m4a", "part-001.m4a"), parts().map { it.name })
+    }
+
+    @Test
+    fun `listRecordings reports header duration via MediaMetadataRetriever for recovered takes (LOW 7)`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        File(dir, "part-000.m4a").writeBytes(ByteArray(512) { 5 })
+
+        val next = NativeAudioRecorder(application)
+        next.listRecordings()
+        val filed = served().single()
+        ShadowMediaMetadataRetriever.addMetadata(filed.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "4200")
+        val listing = next.listRecordings()
+        assertTrue(listing.contains("\"dur\":4200"), "expected dur:4200 in listing: $listing")
     }
 }
