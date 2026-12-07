@@ -1005,15 +1005,16 @@ class NativeAudioRecorder(private val context: Context) {
     ) {
         if (marker != null && marker.isFile) {
             val filedName = try { marker.readText().trim() } catch (_: Exception) { "" }
-            val moveLanded = joined == null || !joined.isFile || filedName == FILED_BASE64 ||
+            val moveLanded = filedName == FILED_BASE64 ||
                 (filedName.isNotEmpty() && File(recordingsDir(), filedName).isFile)
             if (moveLanded) {
-                // Take was already filed into recordings/; clean up its leftover parts and marker without re-filing.
-                for (part in allParts) try { part.delete() } catch (_: Exception) {}
-                try { marker.delete() } catch (_: Exception) {}
+                // Take was already filed into recordings/; remove marker only once every leftover part is actually gone.
+                if (deletePartsLocked(allParts)) {
+                    try { marker.delete() } catch (_: Exception) {}
+                }
                 return
             }
-            // Killed after writing the marker but before moving the joined file: discard stale marker and recover.
+            // Killed after writing the marker but before the target landed in recordings/: discard stale marker and recover.
             try { marker.delete() } catch (_: Exception) {}
         }
         if (joined != null && joined.isFile) {
@@ -1052,12 +1053,23 @@ class NativeAudioRecorder(private val context: Context) {
         } else null
         val served = fileIntoRecordingsLocked(src, servedName, recordedAtMs)
         if (served != null) {
-            for (part in sourceParts) try { part.delete() } catch (_: Exception) {}
-            marker?.let { try { it.delete() } catch (_: Exception) {} }
+            if (deletePartsLocked(sourceParts)) {
+                marker?.let { try { it.delete() } catch (_: Exception) {} }
+            }
             return served
         }
         marker?.let { try { it.delete() } catch (_: Exception) {} }
         return null
+    }
+
+    /** Delete every part in [sourceParts]; true only when every part is actually gone from disk. */
+    private fun deletePartsLocked(sourceParts: List<File>): Boolean {
+        var allGone = true
+        for (part in sourceParts) {
+            val gone = try { !part.exists() || deleteFile(part) || !part.exists() } catch (_: Exception) { !part.exists() }
+            if (!gone) allGone = false
+        }
+        return allGone
     }
 
     /**
@@ -1102,6 +1114,10 @@ class NativeAudioRecorder(private val context: Context) {
     /** Renames [from] to [to]; a test swaps this to exercise failed renames deterministically. */
     @VisibleForTesting
     internal var renameFile: (File, File) -> Boolean = { from, to -> from.renameTo(to) }
+
+    /** Deletes a file; a test swaps this to exercise failed part deletes or mid-cleanup kills. */
+    @VisibleForTesting
+    internal var deleteFile: (File) -> Boolean = { it.delete() }
 
     /** Joins MPEG-4 audio parts into one; a test swaps in a fake (MediaMuxer does nothing under Robolectric). */
     @VisibleForTesting

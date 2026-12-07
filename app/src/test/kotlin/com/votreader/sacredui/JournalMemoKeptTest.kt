@@ -709,4 +709,64 @@ class JournalMemoKeptTest {
             "deleteRecording must clean up the timestamp sidecar"
         )
     }
+
+    @Test
+    fun `a kill before move when joining-to-joined rename failed does not delete the take (LOW 1)`() {
+        recorder.joinParts = catJoin
+        recorder.renameFile = { from, to ->
+            when {
+                from.name.startsWith("joining-") && to.name.startsWith("joined-") -> false
+                to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR -> throw SimulatedKill()
+                else -> from.renameTo(to)
+            }
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        try {
+            recorder.keep()
+        } catch (_: SimulatedKill) {
+            // Killed after writing filed-<id>.done for joining-<id>.m4a.tmp, before move into recordings/.
+        }
+        assertTrue(served().isEmpty(), "move into recordings/ never happened")
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(1, served().size, "stale marker with missing target in recordings/ must not delete the parts")
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `a failed part delete keeps the filed marker so recovery cleans up instead of filing a duplicate (LOW 1)`() {
+        recorder.joinParts = catJoin
+        recorder.deleteFile = { f ->
+            if (f.name.endsWith("001.m4a")) false else f.delete()
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        val done = recorder.stop()
+        assertIs<NativeAudioRecorder.Result.Success<NativeAudioRecorder.RecordingResult>>(done)
+        assertEquals(1, served().size)
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().any { it.name.endsWith("001.m4a") }, "part-001 remained after failed delete")
+        assertTrue(parts().any { it.name.startsWith("filed-") && it.name.endsWith(".done") }, "marker must stay while a part remains")
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(1, served().size, "leftover part must be cleaned up, not filed as a duplicate")
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty())
+    }
 }
