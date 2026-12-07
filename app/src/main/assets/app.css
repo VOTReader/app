@@ -6357,7 +6357,11 @@
     /* FIXC: centred, but over the keyboard (the APK writes it into --inset-bottom): the flat padding dropped the
        overlay's lift and left "Type DELETE" and Delete behind it. */
     .note-sheet-overlay.ws3-dialog-overlay { align-items:center; justify-content:center; padding:var(--gutter) var(--gutter) max(var(--gutter), var(--keyboard-height, 0px), var(--inset-bottom, 0px)); }
-    .note-sheet.ws3-dialog { width:100%; max-width:420px; border-radius:var(--r-sheet); padding:var(--sp-6) var(--gutter) var(--gutter); background:var(--surface-1); }
+    .note-sheet.ws3-dialog { width:100%; max-width:420px; border-radius:var(--r-sheet); padding:var(--sp-6) var(--gutter) var(--gutter); background:var(--surface-1); display:flex; flex-direction:column; overflow:hidden; }
+    /* lw-ui-19: the words scroll alone (the body spans the dialog's width so a focus ring at its edge is not cut); the
+       DELETE field and the two buttons stay in a foot under them at any text size, keyboard up or not. */
+    .ws3-dialog-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; margin:0 calc(-1 * var(--gutter)); padding:0 var(--gutter); }
+    .ws3-dialog-foot { flex:none; }
     .ws3-dialog-title { margin:0 0 var(--sp-3); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-sheet); font-weight:600; }
     .ws3-dialog-text, .ws3-sheet-text { margin:0 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     /* ORDER-merge: the restore sheet's two answers, each a full-width button over its one line (gold Merge first). */

@@ -1815,6 +1815,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) closeWipe(); }}
           >
             <div className="note-sheet ws3-dialog" ref={wipeTrapRef} role="dialog" aria-modal="true" aria-labelledby="settings-wipe-title" aria-describedby="settings-wipe-text" onClick={(e) => e.stopPropagation()}>
+              {/* lw-ui-19: the words scroll in a body of their own and the field and buttons sit in a foot that never
+                  scrolls away: at 180 % on a 360 x 800 phone the result lines after Back up first pushed Cancel below
+                  the fold (lw-data-22), and with the keyboard up the dialog is about half as tall. */}
+              <div className="ws3-dialog-body">
               <h2 className="ws3-dialog-title" id="settings-wipe-title">Delete all your data?</h2>
               <p className="ws3-dialog-text" id="settings-wipe-text">
                 This removes every note, highlight, notebook, journal entry, bookmark, link, reading mark, history record and saved tab{wipeAudioSum && wipeAudioSum.webSongs ? deviceCopy(', the songs kept on this phone') : ''}, the search cache and the automatic copies of your data{weekly && weekly.supported ? ', including the weekly copies in Downloads/VOTReader' : ''}.{wipeAudioWords ? ' ' + (wipeAudio ? wipeAudioWords.goes : wipeAudioWords.stays) : ''} Settings go back to their defaults. This cannot be undone.
@@ -1850,6 +1854,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                     : 'No backup was made. Your data has not been backed up.'}
                 </p>
               ) : null}
+              </div>
+              <div className="ws3-dialog-foot">
               <input
                 className="ws3-dialog-field"
                 type="text"
@@ -1868,6 +1874,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 <UiButton onClick={() => { closeWipe(); }}>Cancel</UiButton>
                 <UiButton danger disabled={!wipeOk || backupBusy}
                   onClick={() => { if (!wipeOk || backupBusy) return; closeWipe(); _runLockedBackupOperation(wipeAll); }}>Delete everything</UiButton>
+              </div>
               </div>
             </div>
           </div>

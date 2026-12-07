@@ -1011,6 +1011,24 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
     expect(field.getAttribute('placeholder')).toBe('Type DELETE');
   });
 
+  // lw-ui-19: at 180 % on a 360 x 800 phone, after Back up first, the longer result lines pushed the DELETE field and
+  // Cancel below the dialog's fold, inside its scroll (lw-data-22 shots). The words scroll in a body of their own; the
+  // field and the two buttons sit in a foot under it that never scrolls away, keyboard up or not.
+  it('keeps the field, Cancel and Delete everything in a foot outside the scrolling words', () => {
+    openWipeDialog();
+    const dlg = screen.getByRole('dialog', { name: 'Delete all your data?' });
+    const body = dlg.querySelector(':scope > .ws3-dialog-body');
+    const foot = dlg.querySelector(':scope > .ws3-dialog-foot');
+    expect(body).toBeTruthy();
+    expect(foot).toBeTruthy();
+    expect(body.contains(screen.getByText('Delete all your data?'))).toBe(true);
+    expect(body.contains(document.getElementById('settings-wipe-text'))).toBe(true);
+    expect(body.contains(screen.getByText('Back up first'))).toBe(true);
+    expect(foot.contains(screen.getByLabelText('Type DELETE to confirm'))).toBe(true);
+    expect(foot.contains(screen.getByText('Cancel'))).toBe(true);
+    expect(foot.contains(screen.getByText('Delete everything'))).toBe(true);
+  });
+
   it('the registry dismiss path (what Back/Escape calls) closes the dialog, not the screen', () => {
     const onBack = vi.fn();
     openWipeDialog({ onBack });

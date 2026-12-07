@@ -28,3 +28,17 @@ describe('the delete-all dialog\'s Cancel and Delete everything', () => {
     expect(CSS).toMatch(/\.ui-btn-row \{ display: grid; grid-template-columns: 1fr 1fr;/);
   });
 });
+
+/* lw-ui-19: at 180 % on 360 x 800 the result lines after Back up first pushed the DELETE field and Cancel under the
+   dialog's fold (lw-data-22). The dialog is a column: the words scroll in .ws3-dialog-body, the foot never shrinks. */
+describe('the delete-all dialog keeps Cancel on screen', () => {
+  it('is a column whose body scrolls and whose foot keeps its height', () => {
+    expect(block('.note-sheet.ws3-dialog')).toMatch(/display:\s*flex/);
+    expect(block('.note-sheet.ws3-dialog')).toMatch(/flex-direction:\s*column/);
+    expect(block('.note-sheet.ws3-dialog')).toMatch(/overflow:\s*hidden/);
+    const body = block('.ws3-dialog-body');
+    expect(body).toMatch(/overflow-y:\s*auto/);
+    expect(body).toMatch(/min-height:\s*0/);
+    expect(block('.ws3-dialog-foot')).toMatch(/flex:\s*none/);
+  });
+});
