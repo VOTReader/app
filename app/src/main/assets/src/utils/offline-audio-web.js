@@ -36,6 +36,10 @@
    - DOWNLOADS_AT_ONCE run at a time. The next is the first waiting one by priority: one the listener tapped by itself
      ('tap'), then a set ('bulk'), then automatic ones (plan week, the next 3: 'auto'); in the order asked within each.
    - One that does not fit in the free space is stepped over; the queue holds as 'space' only when nothing left fits.
+   - A write the browser refuses for room (QuotaExceededError) outranks the estimate, which can say there is room when
+     there is not, or say nothing at all (iOS before Safari 17): from then on nothing bigger than what was refused
+     starts, after REFUSED_STOP refusals in a row nothing starts, and a reload remembers it. It lifts when room is made
+     here (Remove gives back what it freed), when the listener asks again (Retry, a save) or when a write that big lands.
    - A failed fetch is tried again at 5, 20 and 60 s, then moves to the "will try again" list (`later`): never dropped.
      That list is tried again by itself with growing gaps (LATER_MS, capped at 30 min), whenever the signal comes back,
      and at every open. A relay answer (404, 5xx) is a server answer ('server' with its status), not "no network".
@@ -111,6 +115,15 @@ let _gen = 0;
 /** @type {(() => void) | null} */
 let _unhookGate = null;
 let _free = -1;
+/**
+ * lw-data-24.1: the room a refused write proved there is not: less than this many bytes, whatever the estimate says.
+ * -1: no refusal on record. Saved with the queue.
+ */
+let _refusedRoom = -1;
+/** Writes refused for room in a row, none landing between. */
+let _refusedRun = 0;
+/** After this many refused writes in a row nothing starts by itself until the listener acts or room is made here. */
+const REFUSED_STOP = 3;
 let _loaded = false;
 /** The index has been read into _items (the cache may not have been yet). */
 let _seeded = false;
@@ -291,6 +304,29 @@ function _reasonNow() {
   return _hold;
 }
 
+/**
+ * The room there is, as far as is known: the estimate, never more than a refused write proved. Infinity when neither
+ * says (no estimate and nothing refused yet).
+ */
+function _room() {
+  const est = _free >= 0 ? _free : Infinity;
+  return _refusedRoom >= 0 ? Math.min(est, _refusedRoom) : est;
+}
+
+/** A write of `bytes` was refused for room: nothing that big starts again by itself; REFUSED_STOP in a row, nothing. @param {number} bytes */
+function _noteRefused(bytes) {
+  _refusedRun++;
+  const below = Math.max(0, (bytes > 0 ? bytes : 1) - 1);
+  _refusedRoom = _refusedRoom >= 0 ? Math.min(_refusedRoom, below) : below;
+  if (_refusedRun >= REFUSED_STOP) _refusedRoom = 0;
+}
+
+/** The listener asked again, or room is known to be there: what a refusal held back may start. */
+function _liftRefused() {
+  _refusedRoom = -1;
+  _refusedRun = 0;
+}
+
 /** The bytes the downloads on their way still need (all of them, planned sizes too: for choosing what fits). */
 function _reserved() {
   let n = 0;
@@ -307,7 +343,8 @@ function _receiving(url) {
 
 /** How much more room the smallest waiting one needs (0 when unknown). */
 function _need() {
-  if (!(_free >= 0)) return 0;
+  // A refused write set the room: what is missing is not known (the estimate was wrong or absent).
+  if (!(_free >= 0) || (_refusedRoom >= 0 && _refusedRoom < _free)) return 0;
   const room = _free - _reserved();
   let best = 0;
   for (const t of _queue) {
@@ -351,6 +388,7 @@ function _persistQueue() {
       })),
       paused: _paused,
       batch: _batch,
+      ...(_refusedRoom >= 0 ? { refusedRoom: _refusedRoom, refusedRun: _refusedRun } : {}),
     }));
   } catch (_e) { /* storage off or full: the queue lives as long as the page */ }
 }
@@ -386,6 +424,12 @@ function _restoreQueue() {
     });
   }
   if (!back.length) { _persistQueue(); return; }
+  // A refused write from before the close still holds: fetching the file again would only learn it again.
+  const was = Number(saved.refusedRoom);
+  if (Number.isFinite(was) && was >= 0) {
+    _refusedRoom = _refusedRoom >= 0 ? Math.min(_refusedRoom, was) : was;
+    _refusedRun = Math.max(_refusedRun, Math.max(0, Number(saved.refusedRun) || 0));
+  }
   for (const t of _queue) t.seq = ++_seq;   // asked before the cache was read: after what the close left
   _queue = back.concat(_queue);
   // A queue the old build saved (no v) was held as 'closed' until Resume (h1104-19), so its paused: false is not a
@@ -435,7 +479,7 @@ function _pump() {
   while (_actives.size < DOWNLOADS_AT_ONCE) {
     /** @type {QueueItem | null} */
     let pick = null;
-    const room = _free >= 0 ? _free - _reserved() : Infinity;
+    const room = _room() - _reserved();
     blockedWifi = false; blockedSpace = false; blockedRetry = false;
     for (const t of _ordered()) {
       if (t.stopped) continue;
@@ -445,8 +489,8 @@ function _pump() {
         continue;
       }
       if (t.wifi && !_unmetered()) { blockedWifi = true; continue; }
-      // Known not to fit: stepped over; the next one may.
-      if (t.bytes > 0 && t.bytes > room) { blockedSpace = true; continue; }
+      // Known not to fit: stepped over; the next one may. With no room at all one of unknown size cannot fit either.
+      if (t.bytes > 0 ? t.bytes > room : room <= 0) { blockedSpace = true; continue; }
       pick = t;
       break;
     }
@@ -619,7 +663,7 @@ async function _run(it) {
     // Its size known (the page's baked bytes): no room is known before a byte is fetched.
     if (it.bytes > 0) {
       await _estimate();
-      if (_free >= 0 && it.bytes > _free - _receiving(it.url)) throw new Failed('space');
+      if (it.bytes > _room() - _receiving(it.url)) throw new Failed('space');
     }
     if (ctl.signal.aborted || gen !== _gen) throw new Failed('stopped');
     job.last = Date.now();
@@ -637,7 +681,7 @@ async function _run(it) {
     if (!it.counted && it.b === _batchId) { _batch.bytes += total; it.counted = true; }
     await _estimate();
     // The room the others already receiving still need is spoken for.
-    if (_free >= 0 && total > _free - _receiving(it.url)) { _drop(res); throw new Failed('space'); }
+    if (total > _room() - _receiving(it.url)) { _drop(res); throw new Failed('space'); }
     let lastEmit = 0;
     const count = new TransformStream({
       start(c) { job.body = c; },
@@ -668,6 +712,9 @@ async function _run(it) {
     _items.set(it.url, { url: it.url, key: it.key, title: it.title, bytes: total, savedAt });
     _writeIndex();
     _actives.delete(it.url);
+    // A write landed: the refusals were not in a row; one bigger than the refused room proves the room was there.
+    _refusedRun = 0;
+    if (_refusedRoom >= 0) { if (total > _refusedRoom) _liftRefused(); else _refusedRoom -= total; }
     _landed(it, total);
     await _estimate();
     _persistQueue();
@@ -680,7 +727,9 @@ async function _run(it) {
     if (stored) { try { await (await caches.open(OFFLINE_AUDIO_CACHE)).delete(it.url); } catch (_e) { /* gone already */ } }
     let reason = e instanceof Failed ? e.reason : 'network';
     const status = e instanceof Failed ? e.status : 0;
-    if (e && /** @type {any} */ (e).name === 'QuotaExceededError') reason = 'space';
+    // The browser refused the write for room, whatever its estimate said (lw-data-24.1).
+    const refusedWrite = !!(e && /** @type {any} */ (e).name === 'QuotaExceededError');
+    if (refusedWrite) reason = 'space';
     if (job.stalled) reason = 'stalled';
     if (_items.has(it.url)) { _landed(it, _items.get(it.url)?.bytes || 0); _persistQueue(); _emit({ type: 'done', url: it.url }); }
     // Stopped for mobile data or Pause all: back at the head of its line, from the top (its bytes are gone).
@@ -688,6 +737,7 @@ async function _run(it) {
     else if (ctl.signal.aborted && !job.stalled) { _persistQueue(); _emit({ type: 'cancelled', url: it.url }); }
     // No room is never a failure (brief 3i): it waits a while, and the queue steps over it to what fits.
     else if (reason === 'space') {
+      if (refusedWrite && !job.stalled) _noteRefused(job.total > 0 ? job.total : it.bytes);
       it.at = Date.now() + _timing.space;
       it.noRoom = true;
       _queue.unshift(it);
@@ -771,6 +821,8 @@ export const WebOfflineAudio = {
       queued.push(t.url);
     }
     if (!queued.length && !moved) return;
+    // The listener asked (not an automatic one): what a refused write held back is tried again.
+    if (_refusedRoom >= 0 && _list(json).some((t) => t && _priOf(t) < PRIORITY.auto)) _liftRefused();
     _batch.total += queued.length;
     _persistQueue();
     // One event for the batch, as the phone app sends it (n2-03).
@@ -797,6 +849,7 @@ export const WebOfflineAudio = {
   },
   /** Retry now: every one on the "will try again" list (and every wait) is tried at once. */
   offlineAudioRetry() {
+    _liftRefused();
     for (const t of _queue) { t.at = 0; t.noRoom = false; if (t.later) { t.later = false; t.stopped = false; t.tries = 0; _unfail(t); } }
     _persistQueue();
     _pump();
@@ -810,6 +863,8 @@ export const WebOfflineAudio = {
     if (urls.includes('*')) WebOfflineAudio.offlineAudioCancel(JSON.stringify(['*']));
     const gone = urls.includes('*') ? [..._items.keys()] : urls.filter((u) => _items.has(u));
     if (!gone.length) return;
+    let made = 0;
+    for (const u of gone) made += (_items.get(u)?.bytes || 0);
     for (const u of gone) _items.delete(u);
     _writeIndex();
     (async () => {
@@ -821,6 +876,8 @@ export const WebOfflineAudio = {
       _emit({ type: 'removed', url: gone.length === 1 ? gone[0] : null });
       // Room was made: what waited for space tries again now.
       let freed = false;
+      // What a refused write held back gets the room this freed (lw-data-24.1), no more: a guess past it is a fetch.
+      if (_refusedRoom >= 0) { _refusedRoom += made; _refusedRun = 0; freed = true; _persistQueue(); }
       for (const t of _queue) if (t.noRoom) { t.at = 0; t.noRoom = false; freed = true; }
       if (freed || _hold === 'space') _pump();
     })();
@@ -898,7 +955,7 @@ export const WebOfflineAudio = {
     _gen++;
     _paused = false; _batch = { done: 0, total: 0, failed: 0, bytes: 0, doneBytes: 0 }; _batchId++;
     _timing = { retry: RETRY_MS, later: LATER_MS, space: SPACE_RECHECK_MS, offline: OFFLINE_RECHECK_MS, stall: STALL_MS };
-    _items = new Map(); _queue = []; _actives = new Map(); _free = -1; _loaded = false; _seeded = false; _loading = null; _persistAsked = false; _persisted = null;
+    _items = new Map(); _queue = []; _actives = new Map(); _free = -1; _refusedRoom = -1; _refusedRun = 0; _loaded = false; _seeded = false; _loading = null; _persistAsked = false; _persisted = null;
   },
 };
 

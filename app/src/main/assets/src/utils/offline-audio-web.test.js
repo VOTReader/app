@@ -1078,3 +1078,115 @@ describe('offline-audio-web: tests-9 item 8', () => {
     expect(gets()).toEqual([]);
   });
 });
+
+// lw-data-24.1 (audio review HIGH 1): a write the browser refused for room (QuotaExceededError) while the estimate still
+// said there was room, or with no estimate at all (an iPhone Home Screen app on iOS 16.4-16.x), was fetched again in
+// full every 30 s, for ever, three at a time.
+describe('offline-audio-web: a write refused for room', () => {
+  const gets = () => fetchMock.mock.calls.filter((c) => !(c[1] && c[1].method === 'HEAD')).map((c) => c[0]);
+  /** Every write into the downloads cache is refused for room (the body is read first, as the browser does). */
+  let refused = 0;
+  const refuseWrites = () => {
+    let refusing = true;
+    refused = 0;
+    const open = caches.open;
+    caches.open = async (name) => {
+      const b = await open(name);
+      return { ...b, put: async (r, res) => { if (!refusing) return b.put(r, res); await res.arrayBuffer(); refused++; throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); } };
+    };
+    return () => { refusing = false; };
+  };
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const asked = (ids) => ids.map((id) => ({ url: URL_OF(id), key: 'k:' + id, title: 'T ' + id }));
+
+  it('the estimate saying there is room: the refused one is not fetched again by itself, and waits for room', async () => {
+    await ready();
+    WebOfflineAudio._setTiming({ space: 10 });
+    refuseWrites();
+    OfflineAudio.download(asked(['q1']));
+    await vi.waitFor(() => expect(OfflineAudio.reason()).toBe('space'));
+    await pause(150);   // fifteen of its rechecks
+    expect(gets()).toEqual([RELAY + 'audio-v1/q1.mp3']);
+    expect(OfflineAudio.statusOf(URL_OF('q1'))).toBe('queued');   // no room is never a failure: it waits
+    expect(OfflineAudio.failureOf(URL_OF('q1'))).toBe(null);
+    expect(OfflineAudio.news().text).toBe('Not enough room on this phone. Downloads wait until there is.');
+  });
+
+  it('with no estimate at all, a refused write is never followed by "unlimited room": the queue stops after 3 tries', async () => {
+    define(navigator, 'storage', { persist: vi.fn(async () => true) });   // iOS 16: no storage.estimate
+    WebOfflineAudio._setTiming({ space: 10 });
+    refuseWrites();
+    // Smaller and smaller, so each refusal leaves room "known" for the next: only the stop after 3 holds them.
+    const size = { n1: 6000, n2: 5000, n3: 4000, n4: 3000, n5: 2000, n6: 1000 };
+    fetchMock.mockImplementation(async (url, init) => {
+      const id = String(url).split('/').pop().replace('.mp3', '');
+      return init && init.method === 'HEAD' ? relayResponse(0, 1234) : relayResponse(size[id] || 900);
+    });
+    /** @type {string[]} */ const said = [];
+    let seen = OfflineAudio.news().seq;
+    OfflineAudio.subscribe(() => { const n = OfflineAudio.news(); if (n.seq !== seen) { seen = n.seq; said.push(n.text); } });
+    OfflineAudio.download([
+      ...Object.entries(size).map(([id, bytes]) => ({ url: URL_OF(id), key: 'k:' + id, title: 'T ' + id, bytes })),
+      { url: URL_OF('n7'), key: 'k:n7', title: 'T n7' },   // its size not known
+    ]);
+    await vi.waitFor(() => expect(OfflineAudio.reason()).toBe('space'));
+    await pause(150);
+    expect(refused).toBe(3);
+    expect(gets()).toEqual([RELAY + 'audio-v1/n1.mp3', RELAY + 'audio-v1/n2.mp3', RELAY + 'audio-v1/n3.mp3']);
+    expect(OfflineAudio.reason()).toBe('space');
+    expect(OfflineAudio.need()).toBe(0);   // the room missing is not known: "Remove some downloads to go on"
+    for (const id of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7']) expect(OfflineAudio.statusOf(URL_OF(id))).toBe('queued');
+    // Told once, in the Downloads words.
+    expect(said.filter((t) => /not enough room/i.test(t))).toEqual(['Not enough room on this phone. Downloads wait until there is.']);
+  });
+
+  it('a refused write outranks an estimate that has room: "needs more room" is not guessed from it', async () => {
+    await ready();
+    WebOfflineAudio._setTiming({ space: 10 });
+    navigator.storage.estimate = async () => ({ quota: 1e6, usage: 1e6 - 3000 });   // says 3000 free
+    refuseWrites();
+    OfflineAudio.download([{ url: URL_OF('s1'), key: 'k', title: 't', bytes: 2500 }, { url: URL_OF('s2'), key: 'k', title: 't', bytes: 5000 }]);
+    fetchMock.mockImplementation(async () => relayResponse(2500));
+    await vi.waitFor(() => expect(OfflineAudio.reason()).toBe('space'));
+    await pause(50);
+    expect(refused).toBe(1);
+    expect(OfflineAudio.need()).toBe(0);
+  });
+
+  it('a reload remembers it: the queue does not fetch the file again to learn there is no room', async () => {
+    await ready();
+    WebOfflineAudio._setTiming({ space: 10 });
+    refuseWrites();
+    OfflineAudio.download(asked(['r1']));
+    await vi.waitFor(() => expect(OfflineAudio.reason()).toBe('space'));
+    WebOfflineAudio._reset();   // the page closes; the estimate still says there is room
+    OfflineAudio._reset();
+    WebOfflineAudio._setTiming({ space: 10 });
+    fetchMock.mockClear();
+    await ready();
+    await vi.waitFor(() => expect(OfflineAudio.statusOf(URL_OF('r1'))).toBe('queued'));
+    await pause(150);
+    expect(gets()).toEqual([]);
+    expect(OfflineAudio.reason()).toBe('space');
+  });
+
+  it('Remove makes room: what fits in the room it made goes on; Retry tries again at once', async () => {
+    await ready();
+    WebOfflineAudio._setTiming({ space: 10 });
+    OfflineAudio.download(asked(['have']));
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('have'))).toBe(true));
+    const allow = refuseWrites();
+    OfflineAudio.download(asked(['m1']));
+    await vi.waitFor(() => expect(OfflineAudio.reason()).toBe('space'));
+    allow();
+    OfflineAudio.remove([URL_OF('have')]);   // 5000 bytes made: the 5000-byte one fits now
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('m1'))).toBe(true));
+    // Retry: the listener says try now, whatever was refused before.
+    const allow2 = refuseWrites();
+    OfflineAudio.download(asked(['m2']));
+    await vi.waitFor(() => expect(OfflineAudio.reason()).toBe('space'));
+    allow2();
+    OfflineAudio.retryAll();
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('m2'))).toBe(true));
+  });
+});

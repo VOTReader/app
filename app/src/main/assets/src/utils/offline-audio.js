@@ -96,6 +96,8 @@ let _sizeRetryTimer = null;
 let _news = { seq: 0, text: '' };
 /** @param {string} text */
 function _say(text) { _news = { seq: _news.seq + 1, text }; }
+/** "Not enough room" was said and nothing has moved since (lw-data-24.1): three slots refused at once say it once. */
+let _roomSaid = false;
 /** The most urls one size call carries (OfflineAudioStore.MAX_SIZE_BATCH). */
 const SIZE_BATCH = 400;
 /**
@@ -297,11 +299,12 @@ function _onEvent(json) {
       refresh();
       return;
     case 'waiting':   // dl-d2: the head of the queue holds (space, retrying, offline); the state says why
-      if (e.reason === 'space' && _reason !== 'space') _say(deviceCopy('Not enough room on this phone. Downloads wait until there is.'));
+      if (e.reason === 'space' && _reason !== 'space' && !_roomSaid) { _roomSaid = true; _say(deviceCopy('Not enough room on this phone. Downloads wait until there is.')); }
       refresh();
       return;
     case 'done':
     case 'removed':
+      _roomSaid = false;   // a download landed, or room was made: a later "no room" is news again
       if (url) _actives.delete(url);
       if (e.type === 'done' && !_actives.size && !_queued.size) _say('Download finished');
       refresh();
@@ -311,6 +314,7 @@ function _onEvent(json) {
       const urls = Array.isArray(e.urls) ? e.urls.filter((u) => typeof u === 'string') : url ? [url] : [];
       if (!urls.length) return;
       for (const u of urls) { _queued.add(u); _failed.delete(u); _later.delete(u); }
+      _roomSaid = false;
       _say(urls.length === 1 ? 'Download started' : 'Downloading ' + urls.length + ' recordings');
       break;
     }
@@ -330,6 +334,8 @@ function _onEvent(json) {
       _failed.set(url, reason);
       const t = _asked.get(url) || { url, key: '', title: '' };
       _later.set(url, { ...t, reason, status: Number(e.status) || 0, tries: 0, at: 0, ...(e.stopped === true ? { stopped: true } : {}) });
+      if (reason === 'space' && _roomSaid) break;
+      if (reason === 'space') _roomSaid = true;
       _say(reason === 'space' ? deviceCopy('Not downloaded yet: not enough room on this phone') : e.stopped === true ? 'Not downloaded. It stopped trying by itself.' : 'Not downloaded yet. It will try again by itself.');
       break;
     }
@@ -749,7 +755,7 @@ export const OfflineAudio = {
     _saved = new Map(); _queued = new Set(); _failed = new Map(); _sizes = new Map(); _sizesAsked = new Set(); _asked = new Map();
     _sizesToSend = new Set(); _sizesFlushQueued = false;
     if (_sizeRetryTimer) clearTimeout(_sizeRetryTimer);
-    _sizeRetryTimer = null; _sizeRetry = 0; _news = { seq: 0, text: '' };
+    _sizeRetryTimer = null; _sizeRetry = 0; _news = { seq: 0, text: '' }; _roomSaid = false;
     _actives = new Map(); _later = new Map(); _order = []; _need = 0; _closedRuns = false; _unsent = []; _samples = [];
     _totalBytes = 0; _freeBytes = -1; _evictable = false; _waiting = false; _loaded = false; _version = 0;
     _paused = false; _reason = null; _left = { count: 0, bytes: 0, unknown: 0 }; _batch = { done: 0, total: 0, failed: 0, bytes: 0, doneBytes: 0 };
