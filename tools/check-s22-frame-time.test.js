@@ -88,7 +88,7 @@ describe('the gate', () => {
   it('in CI a stale measurement becomes a warning annotation and a job-summary note', () => {
     write(JSON_PATH, JSON.stringify(measurement(sourceHash(root))));
     write(`${SRC}/geometry.js`, 'export const A = 4;\n');
-    const n = staleNotice(check(root));
+    const n = staleNotice(check(root, Date.parse('2026-10-01T08:00:00Z')));   // 9 days after the measurement
     expect(n.annotation).toMatch(/^::warning file=tools\/perf\/s22-frame-time\.json,title=[^:]+::/);
     expect(n.annotation).toMatch(/measure:s22/);
     expect(n.annotation, 'one line: a newline would end the workflow command').not.toMatch(/\n/);
@@ -99,6 +99,46 @@ describe('the gate', () => {
   it('no notice when the measurement is fresh', () => {
     write(JSON_PATH, JSON.stringify(measurement(sourceHash(root))));
     expect(staleNotice(check(root))).toBe(null);
+  });
+
+  /* audit 2026-12-07 (E5): STALE could stand forever (measured 10-30, 35 commits to the web since, no failure and one
+     warning line among many). A stale measurement older than 30 days is OVERDUE: an error-level annotation and a loud
+     summary. Not a failure: the check runs in CI's gates job, which the deploy waits on, and the S22 must never block
+     (Corbin 09-24). */
+  describe('OVERDUE: stale and older than 30 days', () => {
+    const DAY = 86_400_000;
+    const at = Date.parse('2026-09-22T08:00:00Z');
+    const stale = () => { write(JSON_PATH, JSON.stringify(measurement(sourceHash(root)))); write(`${SRC}/geometry.js`, 'export const A = 5;\n'); };
+    it('a stale measurement 31 days old is overdue, says its age, and still does not fail', () => {
+      stale();
+      const r = check(root, at + 31 * DAY);
+      expect(r.ok, r.lines.join('\n')).toBe(true);
+      expect(r.overdue).toBe(true);
+      expect(r.lines.join('\n')).toMatch(/OVERDUE: measured 31 days ago/);
+    });
+    it('in CI it is an error annotation and a summary that leads with OVERDUE', () => {
+      stale();
+      const n = staleNotice(check(root, at + 31 * DAY));
+      expect(n.annotation).toMatch(/^::error file=tools\/perf\/s22-frame-time\.json,title=S22 frame-time measurement is OVERDUE::/);
+      expect(n.annotation).not.toMatch(/\n/);
+      expect(n.summary.split('\n')[0]).toMatch(/^## S22 frame-time: OVERDUE/);
+      expect(n.summary).toMatch(/31 days/);
+    });
+    it('30 days stale is a warning still; a fresh measurement of any age is not overdue', () => {
+      stale();
+      const r = check(root, at + 30 * DAY);
+      expect(r.overdue).toBe(false);
+      expect(staleNotice(r).annotation).toMatch(/^::warning/);
+      write(JSON_PATH, JSON.stringify(measurement(sourceHash(root))));
+      const fresh = check(root, at + 400 * DAY);
+      expect(fresh.overdue).toBe(false);
+      expect(staleNotice(fresh)).toBe(null);
+    });
+    it('a measurement with no readable date counts as overdue once stale', () => {
+      write(JSON_PATH, JSON.stringify({ ...measurement(sourceHash(root)), measured: 'unknown' }));
+      write(`${SRC}/geometry.js`, 'export const A = 6;\n');
+      expect(check(root, at).overdue).toBe(true);
+    });
   });
 
   it('fails a scene over budget and names it', () => {

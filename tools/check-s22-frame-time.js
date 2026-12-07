@@ -26,6 +26,13 @@
  * web re-measures when the phone is back. Docs, tests, CSS and the rest of the
  * app do not move the hash.
  *
+ * OVERDUE (audit 2026-12-07 E5): a warning nobody acts on stands forever (the
+ * 10-30 measurement had 35 commits to the web after it). A STALE measurement
+ * older than OVERDUE_DAYS is OVERDUE: an ::error annotation and a summary that
+ * leads with it. Still exit 0: this runs in CI's gates job, which the deploy
+ * waits on, and failing it would block every push until the phone is plugged
+ * in, which the 09-24 ruling forbids.
+ *
  * RE-BASELINING the budget is a deliberate act: edit BUDGET below in the
  * same commit as the reason. No env var and no flag silences the budget.
  *
@@ -49,6 +56,8 @@ export const SCENES = ['fit', 'mid', 'ceiling', 'ceilingUp'];
  * median 16.7 / p90 16.8.
  */
 export const BUDGET = { median: 17.0, p90: 20.0 };
+/** A stale measurement older than this many days is OVERDUE. */
+export const OVERDUE_DAYS = 30;
 
 /** The Scripture Web source the measurement speaks for (tests excluded). */
 const SOURCE_DIRS = ['app/src/main/assets/src/utils/scripture-web', 'app/src/main/assets/src/ui/scripture-web'];
@@ -75,16 +84,23 @@ export function sourceHash(root) {
 
 /**
  * @param {string} root
- * @returns {{ok:boolean, stale:boolean, lines:string[]}}  ok = no failure; stale = warn
+ * @param {number} [nowMs] the time to judge the measurement's age at
+ * @returns {{ok:boolean, stale:boolean, overdue:boolean, lines:string[]}}  ok = no failure; stale = warn; overdue = loud
  */
-export function check(root) {
+export function check(root, nowMs = Date.now()) {
   const lines = [];
   const path = join(root, JSON_PATH);
-  if (!existsSync(path)) return { ok: false, stale: false, lines: [`${JSON_PATH} missing - run npm run measure:s22 on the phone`] };
+  if (!existsSync(path)) return { ok: false, stale: false, overdue: false, lines: [`${JSON_PATH} missing - run npm run measure:s22 on the phone`] };
   const m = JSON.parse(readFileSync(path, 'utf8'));
   let ok = true;
   const now = sourceHash(root);
   const stale = m.sourceHash !== now;
+  const at = Date.parse(m.measured);
+  const days = Number.isFinite(at) ? Math.floor((nowMs - at) / 86_400_000) : null;
+  const overdue = stale && (days == null || days > OVERDUE_DAYS);
+  if (overdue) {
+    lines.push(`OVERDUE: measured ${days == null ? 'at an unreadable date' : days + ' days ago'} (${m.measured}, ${m.sha}) and the Scripture Web source has changed since (${m.sourceHash} -> ${now}); nobody knows its frame time on the phone - with the S22 on adb, run npm run measure:s22 and commit ${JSON_PATH}`);
+  }
   if (stale) {
     lines.push(`STALE (a warning, not a failure): the Scripture Web source is ${now}, the measurement (${m.measured}, ${m.sha}) speaks for ${m.sourceHash} - with the S22 on adb, run npm run measure:s22 and commit ${JSON_PATH}`);
   }
@@ -98,18 +114,34 @@ export function check(root) {
     else lines.push(`ok ${k.padEnd(9)} median ${s.median} p90 ${s.p90} ms (${s.frames} frames)`);
   }
   lines.push(`${m.device && m.device.renderer} - measured ${m.measured} at ${m.sha}, source ${m.sourceHash}`);
-  return { ok, stale, lines };
+  return { ok, stale, overdue, lines };
 }
 
 /**
  * What CI shows for a stale measurement: a one-line GitHub Actions ::warning
  * annotation (on the measurement file) and a markdown note for the job
  * summary. Null when the measurement is fresh.
- * @param {{stale:boolean, lines:string[]}} result
+ * @param {{stale:boolean, overdue?:boolean, lines:string[]}} result
  * @returns {{annotation:string, summary:string} | null}
  */
 export function staleNotice(result) {
   if (!result || !result.stale) return null;
+  if (result.overdue) {
+    const why = (result.lines.find((l) => l.startsWith('OVERDUE')) || 'OVERDUE').replace(/[\r\n]+/g, ' ');
+    return {
+      annotation: `::error file=${JSON_PATH},title=S22 frame-time measurement is OVERDUE::${why.replace(/%/g, '%25')}`,
+      summary: [
+        '## S22 frame-time: OVERDUE - the Scripture Web is running unmeasured on the phone',
+        '',
+        why,
+        '',
+        'Not a failure only because the S22 must never block a deploy (Corbin, 2026-09-24). Until someone measures,',
+        'no number here says the web still draws at 60 fps on the S22. Plug it in and run `npm run measure:s22`,',
+        'then commit `' + JSON_PATH + '`.',
+        '',
+      ].join('\n'),
+    };
+  }
   const why = (result.lines.find((l) => l.startsWith('STALE')) || 'STALE').replace(/[\r\n]+/g, ' ');
   // A workflow command ends at the newline; '%' ':' ',' in the message are fine after the '::'.
   const annotation = `::warning file=${JSON_PATH},title=S22 frame-time measurement is stale::${why.replace(/%/g, '%25')}`;
@@ -138,5 +170,7 @@ if (isMain) {
     }
   }
   if (!result.ok) { console.error('[s22-frame-time] FAIL'); process.exit(1); }
-  console.log(notice ? '[s22-frame-time] ok, with a WARNING: the measurement is STALE (not blocking)' : '[s22-frame-time] ok');
+  console.log(!notice ? '[s22-frame-time] ok'
+    : result.overdue ? '[s22-frame-time] ok, with an ERROR notice: the measurement is OVERDUE (not blocking by the 09-24 ruling)'
+      : '[s22-frame-time] ok, with a WARNING: the measurement is STALE (not blocking)');
 }

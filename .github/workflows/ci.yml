@@ -424,7 +424,9 @@ jobs:
         # fails when a scene is over budget (median 17 / p90 20 ms) or the
         # measurement is missing, and only WARNS (an annotation + a job-summary
         # note) when the source moved without a fresh `npm run measure:s22` -
-        # the S22 must never block a deploy (Corbin, 2026-09-24).
+        # the S22 must never block a deploy (Corbin, 2026-09-24). Stale and over
+        # 30 days old is OVERDUE: an ::error annotation and a summary that leads
+        # with it, still not a failure (audit 2026-12-07 E5).
         run: npm run check:s22
 
       - name: Verify the type scale (one ladder, no literal font-sizes)
