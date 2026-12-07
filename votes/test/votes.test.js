@@ -273,3 +273,32 @@ describe('song votes: one like per song per network', () => {
     expect(env.DB.raw.prepare('SELECT trh FROM votes').get().trh).toBeNull();
   });
 });
+
+describe('body size and rate order', () => {
+  beforeEach(() => { env = { DB: d1(), SALT: 'test-salt' }; });
+  const rawVote = (rawBody, extraHeaders = {}, ip = '1.2.3.4', now = NOW) => handle(new Request(BASE + '/v1/vote', {
+    method: 'POST', body: rawBody,
+    headers: { 'Content-Type': 'application/json', Origin: ORIGINS[0], 'CF-Connecting-IP': ip, ...extraHeaders },
+  }), env, now);
+
+  it('refuses a body over 4096 bytes with 413 and writes no votes row and no rate row', async () => {
+    const big = JSON.stringify({ install: 'install-aaaaaaaaaaaa', song: SONG, v: 1, at: NOW, pad: 'x'.repeat(4097) });
+    expect((await rawVote(big)).status).toBe(413);
+    expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM votes').get().n).toBe(0);
+    expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM rate').get().n).toBe(0);
+  });
+
+  it('refuses a body over 4096 bytes even when Content-Length lies and says 20', async () => {
+    const big = JSON.stringify({ install: 'install-aaaaaaaaaaaa', song: SONG, v: 1, at: NOW, pad: 'x'.repeat(4097) });
+    expect((await rawVote(big, { 'Content-Length': '20' })).status).toBe(413);
+    expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM votes').get().n).toBe(0);
+    expect(env.DB.raw.prepare('SELECT COUNT(*) AS n FROM rate').get().n).toBe(0);
+  });
+
+  it('rate-limits before parsing JSON: a non-JSON body from an over-limit network gets 429, not 400', async () => {
+    for (let i = 0; i < RATE_PER_HOUR; i++) {
+      await vote({ install: 'install-aaaaaaaaaaaa', song: SONG, v: i % 2, at: NOW + i });
+    }
+    expect((await rawVote('not valid json {')).status).toBe(429);
+  });
+});
