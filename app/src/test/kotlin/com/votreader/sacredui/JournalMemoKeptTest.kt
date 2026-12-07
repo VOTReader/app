@@ -941,4 +941,81 @@ class JournalMemoKeptTest {
             next.cancel()
         }
     }
+
+    @Test
+    fun `a kill during base64 fallback after joining-to-joined rename failed still recovers the readable temp file`() {
+        recorder.joinParts = { list, out ->
+            val ok = catJoin(list, out)
+            ShadowMediaMetadataRetriever.addMetadata(out.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+            ok
+        }
+        recorder.renameFile = { from, to ->
+            when {
+                from.name.startsWith("joining-") && to.name.startsWith("joined-") -> false
+                to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR -> false
+                else -> from.renameTo(to)
+            }
+        }
+        recorder.deleteFile = { f ->
+            if (f.name.endsWith("001.m4a")) throw SimulatedKill()
+            f.delete()
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        var killed = false
+        try {
+            recorder.stop()
+        } catch (_: SimulatedKill) {
+            killed = true
+        }
+        assertTrue(killed)
+        assertTrue(parts().any { it.name.startsWith("joining-") && it.name.endsWith(".m4a.tmp") })
+        assertFalse(parts().any { it.name.endsWith("000.m4a") }, "part-000 was already deleted before the kill")
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        // After promoting joining-<id>.m4a.tmp -> joined-<id>.m4a, register duration on the promoted path too.
+        val promotedPath = File(
+            File(application.cacheDir, "memo-take"),
+            parts().single { it.name.startsWith("joining-") }.name
+                .replaceFirst("joining-", "joined-")
+                .removeSuffix(".tmp")
+        ).path
+        ShadowMediaMetadataRetriever.addMetadata(promotedPath, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+        next.listRecordings()
+
+        assertEquals(1, served().size, "readable joining-*.m4a.tmp must be promoted and filed, not deleted")
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `base64 fallback keeps the joined file when a part delete fails`() {
+        recorder.joinParts = catJoin
+        recorder.renameFile = { from, to ->
+            if (to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) false
+            else from.renameTo(to)
+        }
+        recorder.deleteFile = { f ->
+            if (f.name.endsWith("001.m4a")) false else f.delete()
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        val done = recorder.stop()
+        assertIs<NativeAudioRecorder.Result.Success<NativeAudioRecorder.RecordingResult>>(done)
+        assertTrue(done.value.base64 != null && done.value.fileName == null)
+        assertTrue(parts().any { it.name.endsWith("001.m4a") }, "part-001 failed to delete")
+        assertTrue(
+            parts().any { it.name.startsWith("joined-") && it.name.endsWith(".m4a") },
+            "joined file must be kept when deletePartsLocked returns false"
+        )
+    }
 }

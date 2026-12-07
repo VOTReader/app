@@ -455,9 +455,11 @@ class NativeAudioRecorder(private val context: Context) {
         val b64 = encodeFileToBase64(f)
         if (b64 != null) {
             // LOW 2: no marker on the base64 fallback (bytes have not left the process yet). Delete source parts
-            // first and the joined file last so any kill partway through leaves the complete file on disk to recover.
-            deletePartsLocked(sourceParts)
-            try { deleteFile(f) } catch (_: Exception) {}
+            // first and the joined file last — keeping the joined file if any part delete fails so recovery does not
+            // later file a partial leftover on its own.
+            if (deletePartsLocked(sourceParts)) {
+                try { deleteFile(f) } catch (_: Exception) {}
+            }
             return Result.Success(
                 RecordingResult(base64 = b64, durationMs = safeDur, fileName = null, splitPartsFiled = splitPartsFiled)
             )
@@ -939,12 +941,27 @@ class NativeAudioRecorder(private val context: Context) {
             val dir = takeDir()
             val files = dir.listFiles()
             if (files != null) {
-                for (f in files) {
-                    if (f.isFile && f.name.endsWith(".tmp")) try { f.delete() } catch (_: Exception) {}
-                }
                 val partsByTake = mutableMapOf<String, MutableList<File>>()
                 val joinedByTake = mutableMapOf<String, File>()
                 val markerByTake = mutableMapOf<String, File>()
+                for (f in files) {
+                    if (!f.isFile || !f.name.endsWith(".tmp")) continue
+                    val joiningTakeId = JOINING_WITH_ID.matchEntire(f.name)?.groupValues?.get(1)
+                        ?: if (f.name == JOINING_NAME) "" else null
+                    if (joiningTakeId != null && isReadableJoined(f)) {
+                        // Complete joining temp left behind when joining->joined rename failed: promote instead of deleting.
+                        val target = File(dir, joinedFileName(joiningTakeId))
+                        if (!target.isFile || !isReadableJoined(target)) {
+                            if (target.isFile) try { target.delete() } catch (_: Exception) {}
+                            val promoted = if (try { renameFile(f, target) } catch (_: Exception) { false }) target else f
+                            joinedByTake[joiningTakeId] = promoted
+                        } else {
+                            try { f.delete() } catch (_: Exception) {}
+                        }
+                    } else {
+                        try { f.delete() } catch (_: Exception) {}
+                    }
+                }
                 for (f in files) {
                     if (!f.isFile) continue
                     val name = f.name
@@ -957,11 +974,11 @@ class NativeAudioRecorder(private val context: Context) {
                         continue
                     }
                     JOINED_WITH_ID.matchEntire(name)?.let { m ->
-                        joinedByTake[m.groupValues[1]] = f
+                        joinedByTake.putIfAbsent(m.groupValues[1], f)
                         continue
                     }
                     if (name == JOINED_NAME) {
-                        joinedByTake[""] = f
+                        joinedByTake.putIfAbsent("", f)
                         continue
                     }
                     FILED_WITH_ID.matchEntire(name)?.let { m ->
@@ -1283,6 +1300,7 @@ class NativeAudioRecorder(private val context: Context) {
         private val PART_WITH_ID = Regex("^part-([0-9a-f]+)-(\\d{3,})\\.m4a$")
         private val PART_LEGACY = Regex("^part-(\\d{3,})\\.m4a$")
         private val JOINED_WITH_ID = Regex("^joined-([0-9a-f]+)\\.m4a$")
+        private val JOINING_WITH_ID = Regex("^joining-([0-9a-f]+)\\.m4a\\.tmp$")
         private val FILED_WITH_ID = Regex("^filed-([0-9a-f]+)\\.done$")
 
         private fun partFileName(takeId: String, index: Int): String =
