@@ -24,7 +24,16 @@ const check = (rows, sizes, base, name = 'origin/main', frozen = rows) => checkR
 
 describe('rule 1: a ceiling sits at most 3% over its measured size', () => {
   it('every row in the real file keeps it (or carries a decision)', () => {
-    for (const r of BUDGETS) expect(r.decision || r.max <= ceilingFor(r.measured), `${r.file} ${r.measured} -> ${r.max}`).toBeTruthy();
+    for (const r of BUDGETS) expect(decisionStands(r, undefined) || r.max <= ceilingFor(r.measured), `${r.file} ${r.measured} -> ${r.max}`).toBeTruthy();
+  });
+  it("only Corbin's decision naming the ceiling lifts it: an empty, someone else's, or smaller one does not", () => {
+    const wide = row({ max: 1070 });   // 7% over measured 1000
+    for (const decision of [{}, { by: 'Corbin' }, { ...corbin(1070), by: 'hub' }, corbin(1069)]) {
+      const r = { ...wide, decision };
+      expect(rules(check([r], { 'bundle-x.js': 1000 }, [r])), JSON.stringify(decision)).toEqual(['headroom bundle-x.js']);
+    }
+    const ok = { ...wide, decision: corbin(1070) };
+    expect(check([ok], { 'bundle-x.js': 1000 }, [ok])).toEqual([]);
   });
   it('a ceiling further over fails and names the ceiling to write', () => {
     const f = check([row({ max: 1031 })], { 'bundle-x.js': 1000 }, [row({ max: 1031 })]);

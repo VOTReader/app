@@ -192,7 +192,7 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main', frozen = 
           fix: `${r.file}: drop optional: true from its row, or ${ask}` });
       }
     }
-    if (!r.decision && r.max > ceilingFor(r.measured)) {
+    if (r.max > ceilingFor(r.measured) && !decisionStands(r, undefined)) {
       out.push({ file: r.file, rule: 'headroom', text: `${r.file}: ceiling ${r.max} is more than 3% over its measured ${r.measured}`,
         fix: `${r.file}: set its max to ${ceilingFor(r.measured)} (measured x 1.03), or ask Corbin for a decision line` });
     }
