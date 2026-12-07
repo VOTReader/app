@@ -18,6 +18,8 @@ import { RESTORE_INFLIGHT_KEY, newRestoreMarker, bootRestoreMarker } from '../..
 
 /** How long Undo waits for the backup lock (merge-2): the media sweep's hold is a moment; past this, a real one. */
 export const UNDO_WAIT_MS = 10000;
+/** lw-data-26: how long the sheet waits for its Undo check before it shows anyway (a stuck IndexedDB read). */
+export const SHEET_CHECK_MS = 3000;
 
 /** The stores' globals (bundle-b), whose saves already on their way land before Undo writes. */
 const STORE_GLOBALS = ['AnnotationStore', 'NoteStore', 'BookmarkStore', 'LinkStore', 'ReadingPlanStore', 'NotebookStore', 'JournalStore',
@@ -164,6 +166,9 @@ export function MergeResultSheet() {
   const [shown, setShown] = React.useState(/** @type {any} */ (null));   // the record Undo would write back
   const [busy, setBusy] = React.useState(false);
   const undoable = !!shown;
+  // lw-data-26 (main CI red 5334dc773): the sheet shows once its Undo copy has been looked for, never before, so it
+  // does not read 'Done' alone and then grow an Undo (or say a cut-off try's copy is gone while it is being read).
+  const [checked, setChecked] = React.useState(false);
   // lw-data-16: a restore marker left set may be a try that died (or one running in another tab).
   // lw-data-25: as this page found it at boot, even when the boot guard has removed it already (restore-marker.js).
   const [inflight] = React.useState(() => bootRestoreMarker());
@@ -181,6 +186,7 @@ export function MergeResultSheet() {
     // is' holds several MB, and nothing else would drop it until the next restore.
     if (!result && !inflight) { void dropOldUndo(); return; }
     let live = true;
+    const giveUp = setTimeout(() => { if (live) setChecked(true); }, SHEET_CHECK_MS);
     (async () => {
       // A try that died holds no lock: settle it to failed (under the lock, so never one that runs) and show it.
       /** @type {any[]} */ let settled = [];
@@ -197,11 +203,11 @@ export function MergeResultSheet() {
       if (!r) return;
       const mine = recs.find((x) => x.id === r.token);
       setShown(mine && mine === top && mine.status !== 'running' ? mine : null);
-    })();
-    return () => { live = false; };
+    })().catch(() => { /* shown without Undo */ }).finally(() => { clearTimeout(giveUp); if (live) setChecked(true); });
+    return () => { live = false; clearTimeout(giveUp); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once at boot: the note and the marker as this page found them
   }, []);
-  if (!result) return null;
+  if (!result || !checked) return null;
   const words = mergeResultWords(result);
   // A 'did not finish' sheet closed any way leaves the copy (a retry keeps it); a landed one closed confirms it.
   const done = () => {

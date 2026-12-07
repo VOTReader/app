@@ -91,7 +91,7 @@ describe('a Replace\'s result', () => {
     g.IDBAdapter = { put: vi.fn(async () => {}), delete: vi.fn(async () => {}) };
     g.JournalMediaStore = { allIds: async () => ['m1', 'm-backup'], delete: vi.fn(async () => {}) };
     render(<MergeResultSheet />);
-    expect(screen.getByText('Backup restored')).toBeTruthy();
+    expect(await screen.findByText('Backup restored')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' }).className).toMatch(/\bis-primary\b/);
     const undo = await screen.findByRole('button', { name: 'Undo' });
     await act(async () => { fireEvent.click(undo); });
@@ -107,6 +107,23 @@ describe('a Replace\'s result', () => {
     await vi.waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast.mock.calls[0][0].text).toBe('Restore undone. This phone is back as it was.');
     delete g.showToast; delete g.IDBAdapter; delete g.JournalMediaStore;
+  });
+  // lw-data-26 (main CI red 5334dc773): the sheet showed at mount and its Undo only after the boot's lock and copy
+  // reads, so for a moment it read 'Done' alone (a cut-off try: "The copy to undo it with is gone"). It shows once checked.
+  it('lw-data-26: the sheet first shows with its Undo already in it, never without it while the copy is read', async () => {
+    await saveMergeUndo({ token: 'r1', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace' });
+    localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(R));
+    render(<MergeResultSheet />);
+    expect(screen.queryByText('Backup restored')).toBeNull();
+    await screen.findByText('Backup restored');
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+    cleanup();
+    localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind: 'replace', token: 'r1', at: Date.now(), failed: true }));
+    render(<MergeResultSheet />);
+    expect(screen.queryByText('The copy to undo it with is gone.')).toBeNull();
+    await screen.findByText('The restore did not finish');
+    expect(screen.getByRole('button', { name: 'Undo the restore' })).toBeTruthy();
+    expect(screen.queryByText('The copy to undo it with is gone.')).toBeNull();
   });
   it('a cut-off Replace offers "Undo the restore"', async () => {
     await saveMergeUndo({ token: 'r1', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace' });
@@ -135,7 +152,7 @@ describe('MergeResultSheet', () => {
     await saveMergeUndo(copy);
     localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ token: 't1', at: Date.now(), counts: { added: { notes: 2 }, already: 1, twins: 0, newer: 0 } }));
     render(<MergeResultSheet />);
-    expect(screen.getByText('Backup merged')).toBeTruthy();
+    expect(await screen.findByText('Backup merged')).toBeTruthy();
     expect(screen.getByText('Added 2 notes.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' }).className).toMatch(/\bis-primary\b/);
     await screen.findByRole('button', { name: 'Undo' });
