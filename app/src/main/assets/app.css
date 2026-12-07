@@ -6659,8 +6659,8 @@
       .ui-meta-keep { white-space: normal; }
     }
 
-    .bkm-row-opens { display: block; flex: 0 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .vot-large-text .bkm-row-opens { white-space: normal; }
+    /* Wrap the "Opens at" preview at every text size so it stays whole on phone widths instead of clipping below large text. */
+    .bkm-row-opens { display: block; flex: 0 0 100%; min-width: 0; white-space: normal; overflow-wrap: break-word; }
     /* Relative date below the bookmark label, subtle Cinzel caps. */
     .bkm-popover-date {
       font-family: 'Cinzel', serif; font-size: var(--fs-10);

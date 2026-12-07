@@ -1,18 +1,8 @@
 [
-  "1.3|360:lib-bookmarks-menu|Opens at “For the sixth day is",
-  "1.3|360:lib-bookmarks-menu|crushed|Opens at “For the sixth ",
-  "1.3|360:lib-bookmarks|Opens at “For the sixth day is",
-  "1.3|360:lib-bookmarks|crushed|Opens at “For the sixth ",
-  "1.3|411:lib-bookmarks-menu|Opens at “For the sixth day is",
-  "1.3|411:lib-bookmarks|Opens at “For the sixth day is",
   "1.8|360:note-sheet|For the sixth day is ending, y",
   "1.8|360:player-speed|Text-to-speech",
   "1.8|360:player|Text-to-speech",
-  "cut|360|1.3|lib-bookmarks-menu|clip|Opens at “For the sixth day is ending, y",
-  "cut|360|1.3|lib-bookmarks|clip|Opens at “For the sixth day is ending, y",
   "cut|360|1.3|listen-root|spill|Automatic",
   "cut|360|1.8|note-sheet|clip|For the sixth day is ending, yet not as ",
-  "cut|411|1.3|lib-bookmarks-menu|clip|Opens at “For the sixth day is ending, y",
-  "cut|411|1.3|lib-bookmarks|clip|Opens at “For the sixth day is ending, y",
   "cut|411|1.3|listen-root|spill|Automatic"
 ]
