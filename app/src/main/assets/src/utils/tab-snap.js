@@ -35,8 +35,16 @@ export const SNAP_VERSION = 1;
 const BAND_PAD = 64;
 /** Recursion floor: deeper than this a block is copied whole. */
 const MAX_DEPTH = 14;
-/** Elements a snapshot never carries. */
-const DROP = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'AUDIO', 'VIDEO', 'SOURCE', 'TRACK', 'NOSCRIPT', 'TEMPLATE', 'DIALOG']);
+/**
+ * Elements a snapshot never carries (upper case: SVG names its own in lower or camel case). lw-data-24.11: and none
+ * that acts on the whole page once a card's copy is in it: STYLE and LINK (restyle or load for the live page), META (a
+ * refresh navigates), BASE (moves every relative URL), SVG animate/set (can rewrite an href), foreignObject (HTML
+ * carried past the SVG). The app renders none of them in a reading column.
+ */
+const DROP = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'AUDIO', 'VIDEO', 'SOURCE', 'TRACK', 'NOSCRIPT', 'TEMPLATE', 'DIALOG',
+  'STYLE', 'LINK', 'META', 'BASE', 'ANIMATE', 'SET', 'ANIMATETRANSFORM', 'ANIMATEMOTION', 'DISCARD', 'FOREIGNOBJECT']);
+/** @param {Element} el @returns {boolean} a snapshot never carries it */
+const dropped = (el) => DROP.has(el.tagName.toUpperCase());
 const XHTML = 'http://www.w3.org/1999/xhtml';
 const BLOCKISH = /^(block|flex|grid|list-item|table|flow-root)$/;
 
@@ -71,7 +79,7 @@ export function scrubTree(root) {
   const all = root.querySelectorAll('*');
   for (let i = 0; i < all.length; i++) {
     const el = all[i];
-    if (DROP.has(el.tagName)) { el.remove(); continue; }
+    if (dropped(el)) { el.remove(); continue; }
     scrubEl(el);
   }
 }
@@ -139,7 +147,7 @@ export function snapArea({ layout, viewport, scroller, track }) {
       if (n.nodeType === 3) { c.appendChild(n.cloneNode(false)); continue; }
       if (n.nodeType !== 1) continue;
       const el = /** @type {Element} */ (n);
-      if (DROP.has(el.tagName)) continue;
+      if (dropped(el)) continue;
       const ccs = getComputedStyle(el);
       const pos = ccs.position;
       const r = el.getBoundingClientRect();

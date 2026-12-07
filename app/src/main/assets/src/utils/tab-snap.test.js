@@ -311,3 +311,47 @@ describe('paintSnap (tests-6 item 11)', () => {
     expect(sc.scrollTop).toBe(0);
   });
 });
+
+// lw-data-24.11 (security review LOW 4): the scrubber missed elements that act on the whole page when a card's copy is
+// put in it: a STYLE or LINK restyles (or loads) for the live page, a META refresh navigates, a BASE moves every
+// relative URL, an SVG animate/set can rewrite an href, a foreignObject carries HTML past the SVG. And SVG names its
+// elements in lower case, so an SVG script was never matched.
+describe('readSnap: elements that act on the whole page go', () => {
+  const read = (inner) => /** @type {any} */ (readSnap({ v: SNAP_VERSION, html: '<div class="screen-layout"><p>kept</p>' + inner + '</div>', w: 412, h: 800, top: 0, st: 0 }));
+  const SVG = (body) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><a href="#x"><rect width="5" height="5"/></a>' + body + '</svg>';
+  it.each([
+    ['STYLE', '<style>body{display:none}</style>', 'style'],
+    ['LINK', '<link rel="stylesheet" href="https://example.com/x.css">', 'link'],
+    ['META', '<meta http-equiv="refresh" content="0;url=https://example.com">', 'meta'],
+    ['BASE', '<base href="https://example.com/">', 'base'],
+    ['SVG style', SVG('<style>rect{fill:red}</style>'), 'svg style'],
+    ['ANIMATE', SVG('<animate attributeName="href" values="https://example.com" />'), 'animate'],
+    ['SET', SVG('<set attributeName="href" to="https://example.com" />'), 'set'],
+    ['ANIMATETRANSFORM', SVG('<animateTransform attributeName="transform" type="rotate" from="0" to="90" dur="1s" />'), 'animateTransform'],
+    ['ANIMATEMOTION', SVG('<animateMotion path="M0,0 L5,5" dur="1s" />'), 'animateMotion'],
+    ['FOREIGNOBJECT', SVG('<foreignObject width="5" height="5"><div>inside</div></foreignObject>'), 'foreignObject'],
+    ['SVG script', SVG('<script>bad()</script>'), 'svg script'],
+  ])('%s is dropped', (_name, inner, sel) => {
+    const r = read(inner);
+    const t = document.createElement('template');
+    t.innerHTML = r.html;
+    const tag = sel.split(' ').pop();
+    const found = [...t.content.querySelectorAll('*')].filter((el) => el.localName.toLowerCase() === tag.toLowerCase());
+    expect(found).toEqual([]);
+    expect(t.content.querySelector('p').textContent).toBe('kept');
+    if (inner.startsWith('<svg')) expect(t.content.querySelector('svg rect')).not.toBeNull();
+  });
+});
+
+describe('snapLiveTab: elements that act on the whole page are not copied (lw-data-24.11)', () => {
+  it('a STYLE and an SVG set in the live column stay out of the copy', () => {
+    page();
+    const seen = /** @type {Element} */ (document.querySelector('.seen'));
+    seen.insertAdjacentHTML('beforeend', '<style>body{display:none}</style><svg xmlns="http://www.w3.org/2000/svg"><a href="#x"><set attributeName="href" to="https://example.com"/><rect width="5" height="5"/></a></svg>');
+    const s = /** @type {any} */ (snapLiveTab());
+    const t = document.createElement('template');
+    t.innerHTML = s.html;
+    expect([...t.content.querySelectorAll('*')].map((el) => el.localName).filter((n) => n === 'style' || n === 'set')).toEqual([]);
+    expect(t.content.querySelector('svg rect')).not.toBeNull();
+  });
+});
