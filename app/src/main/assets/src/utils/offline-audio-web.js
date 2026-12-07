@@ -140,6 +140,16 @@ let _refusedRun = 0;
 let _remote = new Map();
 let _remoteRead = false;
 let _checking = false;
+/**
+ * lw-data-24.8: one tab downloads at a time (two windows of the app each read the saved queue and fetched all of it).
+ * The Web Lock is held while this tab has downloads it can run and let go when it has none; the next tab to get it
+ * first reads what the last one saved. Without navigator.locks each job still asks the cache first.
+ */
+const QUEUE_LOCK = 'vot-offline-audio-queue';
+let _lockHeld = false;
+let _lockWanted = false;
+/** @type {(() => void) | null} */
+let _lockRelease = null;
 /** After this many refused writes in a row nothing starts by itself until the listener acts or room is made here. */
 const REFUSED_STOP = 3;
 let _loaded = false;
@@ -289,7 +299,8 @@ function _load() {
       _writeIndex();
     } catch (_e) { /* no cache here (a private window): nothing is saved */ _items = new Map(); }
     // An update cut off by a close left its part beside the old copy: no job runs yet, and a restored one starts over.
-    try { await caches.delete(UPDATE_CACHE); } catch (_e) { /* none */ }
+    // With Web Locks this waits for the lock (another tab may be updating right now).
+    if (!_locks()) { try { await caches.delete(UPDATE_CACHE); } catch (_e) { /* none */ } }
     _restoreQueue();
     _loaded = true;
     _pump();
@@ -512,6 +523,75 @@ function _wakeIn(ms) {
   _wakeTimer = setTimeout(() => { _wakeTimer = null; _pump(); }, Math.max(0, ms));
 }
 
+/** @returns {any} navigator.locks, when this browser has it */
+function _locks() {
+  const l = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator).locks : null;
+  return l && typeof l.request === 'function' ? l : null;
+}
+
+/** This tab may start a download now; else the lock is asked for, and its grant goes on from here. */
+function _mayRun() {
+  const locks = _locks();
+  if (!locks || _lockHeld) return true;
+  if (_lockWanted) return false;
+  _lockWanted = true;
+  const gen = _gen;
+  try {
+    locks.request(QUEUE_LOCK, () => new Promise((release) => {
+      if (gen !== _gen || !_lockWanted) { release(undefined); return; }
+      _lockRelease = () => release(undefined);
+      void (async () => {
+        // The tab before let go with nothing on its way, so a part beside an old copy is a cut-off update's.
+        try { await caches.delete(UPDATE_CACHE); } catch (_e) { /* none */ }
+        await _learnSaved();
+        if (gen !== _gen || !_lockRelease) return;   // let go meanwhile: nothing here to run
+        _lockHeld = true;
+        _pump();
+      })();
+    })).catch(() => { if (gen === _gen) { _lockWanted = false; _lockHeld = false; _lockRelease = null; } });
+  } catch (_e) { _lockWanted = false; return true; }
+  return false;
+}
+
+/** Nothing here to run: another tab may download. */
+function _letLockGo() {
+  if (!_lockRelease) return;
+  const r = _lockRelease;
+  _lockHeld = false; _lockWanted = false; _lockRelease = null;
+  if (r) r();
+}
+
+/** What another tab saved (the cache is the truth), so this one does not fetch it again: off the queue, counted as landed. */
+async function _learnSaved() {
+  let learned = false;
+  try {
+    const reqs = await (await caches.open(OFFLINE_AUDIO_CACHE)).keys();
+    for (const req of reqs) {
+      if (_items.has(req.url)) continue;
+      const have = await _savedElsewhere(req.url);
+      if (have) { _items.set(req.url, have); learned = true; }
+    }
+  } catch (_e) { /* no cache: each job still asks it */ }
+  if (!learned) return;
+  _writeIndex();
+  for (const t of _queue.filter((q) => _items.has(q.url) && !q.update)) {
+    _queue.splice(_queue.indexOf(t), 1);
+    _landed(t, _items.get(t.url)?.bytes || 0);
+  }
+  _persistQueue();
+  _emit({ type: 'checked' });
+}
+
+/** A copy another tab put in the cache meanwhile: its record, or null. @param {string} url @returns {Promise<SavedItem | null>} */
+async function _savedElsewhere(url) {
+  try {
+    const res = await (await caches.open(OFFLINE_AUDIO_CACHE)).match(url);
+    if (!res) return null;
+    const h = res.headers;
+    return { url, key: _dec(h.get('X-Vot-Key')), title: _dec(h.get('X-Vot-Title')), bytes: Number(h.get('X-Vot-Bytes')) || 0, savedAt: Number(h.get('X-Vot-Saved-At')) || 0 };
+  } catch (_e) { return null; }
+}
+
 /**
  * Start what may start, up to DOWNLOADS_AT_ONCE: the first waiting by priority that is due, allowed on this network and
  * fits in the free space. When nothing more can start, say why (_hold) and look again when that may have changed.
@@ -546,12 +626,15 @@ function _pump() {
     }
     if (!pick) break;
     if (offline) { _hold = 'offline'; _hookOnline(); _wakeIn(_timing.offline); _emit({ type: 'waiting', url: pick.url, reason: 'offline' }); return; }
+    // Another tab is downloading: this one goes on when it lets go (lw-data-24.8).
+    if (!_mayRun()) return;
     _queue.splice(_queue.indexOf(pick), 1);
     pick.noRoom = false;
     started = true;
     void _run(pick);
   }
   if (started || _actives.size) { _hold = null; if (soonest < Infinity) _wakeIn(soonest - now); return; }
+  _letLockGo();
   const before = _hold;
   _hold = blockedSpace ? 'space' : blockedRetry ? 'retrying' : blockedWifi ? 'wifi' : _queue.length ? 'later' : null;
   if (blockedSpace) _wakeIn(_timing.space);
@@ -698,6 +781,11 @@ async function _run(it) {
   let stored = false;
   try {
     if (_items.has(it.url) && !it.update) throw new Failed('saved');
+    // Saved by another tab meanwhile (lw-data-24.8): the cache is the truth, so it is not fetched again.
+    if (!it.update) {
+      const have = await _savedElsewhere(it.url);
+      if (have) { _items.set(it.url, have); _writeIndex(); throw new Failed('saved'); }
+    }
     if (!_persistAsked) {
       _persistAsked = true;
       // The answer was ignored, so downloads the browser may clear carried no word of it (brief section 7 item 3).
@@ -1050,6 +1138,7 @@ export const WebOfflineAudio = {
   /** Tests only (a reload: what localStorage and the cache hold stays). */
   _reset() {
     for (const j of _actives.values()) j.ctl.abort();
+    _letLockGo(); _lockWanted = false;
     if (_unhookGate) _unhookGate();
     _unhookGate = null;
     if (_wakeTimer) clearTimeout(_wakeTimer);
