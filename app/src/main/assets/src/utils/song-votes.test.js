@@ -363,3 +363,79 @@ describe('the tallies (votes.json)', () => {
     expect(normalizeSongTally({ v: 1, popular: [A, 'x', 3, C], loved: 'no' })).toEqual({ min: 3, songs: {}, popular: [A, C], loved: [] });
   });
 });
+
+// lw-data-24.5 (audio review LOW 5): a vote cast before the votes were read wrote a votes record holding only itself
+// over every stored vote, and its send went out before the load (a stand-in install id, an outbox put without the
+// stored ones). An IDB get is answered from the data as it was when asked (its transaction came first).
+describe('a vote cast before the votes are read', () => {
+  /** gets answer later, with the data as it was when asked */
+  const slowReads = () => {
+    let open = () => {};
+    const gate = new Promise((r) => { open = r; });
+    idb.get = vi.fn(async (store, key) => { const v = store === 'meta' ? idb.data.get(key) : undefined; await gate; return v; });
+    return () => open();
+  };
+  const body = (song, at) => ({ install: 'storedrandomid_0000', song, v: 1, at, traits: { w: 1, h: 1, dpr: 1, tz: '' } });
+
+  it('keeps every stored vote on the device', async () => {
+    idb.data.set(SONG_VOTE_KEYS.votes, { [A]: { v: 1, at: 1 }, [B]: { v: -1, at: 2 } });
+    const read = slowReads();
+    setSongVote(C, 1, Date.now());
+    await settle();
+    read();
+    await loadSongVotes();
+    await settle();
+    expect(Object.keys(idb.data.get(SONG_VOTE_KEYS.votes)).sort()).toEqual([A, B, C].sort());
+    expect(voteOf(A)).toBe(1);
+    expect(voteOf(B)).toBe(-1);
+  });
+
+  it('keeps the stored votes still waiting to be sent, and sends nothing as a stand-in install', async () => {
+    globalThis.fetch = fakeFetch('net');
+    idb.data.set(SONG_VOTE_KEYS.install, 'storedrandomid_0000');
+    idb.data.set(SONG_VOTE_KEYS.outbox, { [A]: body(A, Date.now() - 1000) });
+    const read = slowReads();
+    setSongVote(B, 1, Date.now());
+    await settle();
+    expect(globalThis.fetch).not.toHaveBeenCalled();   // not before the install id is known
+    read();
+    await loadSongVotes();
+    await settle(); await settle();
+    expect(Object.keys(idb.data.get(SONG_VOTE_KEYS.outbox)).sort()).toEqual([A, B].sort());
+    for (const call of globalThis.fetch.mock.calls) expect(JSON.parse(call[1].body).install).toBe('storedrandomid_0000');
+  });
+
+  it('closed before the read comes back: what is stored is untouched', async () => {
+    idb.data.set(SONG_VOTE_KEYS.votes, { [A]: { v: 1, at: 1 }, [B]: { v: -1, at: 2 } });
+    idb.data.set(SONG_VOTE_KEYS.outbox, { [A]: body(A, Date.now() - 1000) });
+    slowReads();   // never answers: the app is closed first
+    setSongVote(C, 1, Date.now());
+    await settle(); await settle();
+    expect(Object.keys(idb.data.get(SONG_VOTE_KEYS.votes)).sort()).toEqual([A, B].sort());
+    expect(Object.keys(idb.data.get(SONG_VOTE_KEYS.outbox))).toEqual([A]);
+  });
+
+  it('the joined outbox is stored once read, while the send is still on its way', async () => {
+    globalThis.fetch = vi.fn(() => new Promise(() => {}));   // the send hangs
+    idb.data.set(SONG_VOTE_KEYS.install, 'storedrandomid_0000');
+    idb.data.set(SONG_VOTE_KEYS.outbox, { [A]: body(A, Date.now() - 1000) });
+    const read = slowReads();
+    setSongVote(B, 1, Date.now());
+    read();
+    await loadSongVotes();
+    await settle(); await settle();
+    expect(Object.keys(idb.data.get(SONG_VOTE_KEYS.outbox)).sort()).toEqual([A, B].sort());
+  });
+
+  it('a load that could not read the device writes nothing over it; the next one does', async () => {
+    idb.data.set(SONG_VOTE_KEYS.votes, { [A]: { v: 1, at: 1 } });
+    const real = globalThis.IDBAdapter;
+    delete globalThis.IDBAdapter;   // bundle-b not there yet
+    setSongVote(B, 1, Date.now());
+    await loadSongVotes();
+    globalThis.IDBAdapter = real;
+    setSongVote(C, -1, Date.now());
+    await settle(); await settle();
+    expect(Object.keys(idb.data.get(SONG_VOTE_KEYS.votes)).sort()).toEqual([A, B, C].sort());
+  });
+});

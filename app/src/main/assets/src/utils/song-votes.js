@@ -84,6 +84,14 @@ let _tallyAt = 0;
 let _version = 0;
 /** @type {Promise<void> | null} */
 let _loadPromise = null;
+/**
+ * lw-data-24.5: the stored votes and outbox have been read into memory. Until then nothing is written over them (a
+ * vote's write held only that vote and replaced every stored one) and nothing is sent (no install id yet).
+ */
+let _loaded = false;
+/** A vote was cast before the load: the load writes the votes / the outbox once it has joined them. */
+let _votesHeld = false;
+let _outboxHeld = false;
 /** @type {Promise<void> | null} */
 let _flushing = null;
 /** @type {Promise<void> | null} */
@@ -108,6 +116,14 @@ async function _get(key) {
   try { return await idb.get(META, key); } catch (_e) { return null; }
 }
 
+/** What a read that could not happen answers: no adapter yet (bundle-b), or the get threw. */
+const UNREAD = Symbol('unread');
+/** @param {string} key @returns {Promise<any>} the stored value, or UNREAD */
+async function _read(key) {
+  const idb = _idb();
+  if (!idb || typeof idb.get !== 'function') return UNREAD;
+  try { return await idb.get(META, key); } catch (_e) { return UNREAD; }
+}
 /** @param {string} key @param {unknown} value @returns {Promise<void>} */
 async function _put(key, value) {
   const idb = _idb();
@@ -171,9 +187,12 @@ export function loadSongVotes() {
   const gen = _gen;
   _loadPromise = (async () => {
     const [votes, outbox, install, note] = await Promise.all([
-      _get(SONG_VOTE_KEYS.votes), _get(SONG_VOTE_KEYS.outbox), _get(SONG_VOTE_KEYS.install), _get(SONG_VOTE_KEYS.downNote),
+      _read(SONG_VOTE_KEYS.votes), _read(SONG_VOTE_KEYS.outbox), _read(SONG_VOTE_KEYS.install), _read(SONG_VOTE_KEYS.downNote),
     ]);
     if (gen !== _gen) return;
+    // Not read (lw-data-24.5): what is stored is not known, so nothing may be written over it. The votes cast meanwhile
+    // stay in memory, held; the next vote or open loads again.
+    if (votes === UNREAD || outbox === UNREAD || install === UNREAD) { _loadPromise = null; return; }
     // A vote cast before the load finished stands over the stored one.
     const stored = _cleanVotes(votes);
     for (const [id, e] of _votes) stored.set(id, e);
@@ -184,6 +203,10 @@ export function loadSongVotes() {
     if (!_install) { _install = _randomId(); void _put(SONG_VOTE_KEYS.install, _install); }
     // A vote cast before the load finished may carry a stand-in id: every waiting vote speaks as this install.
     for (const body of Object.values(_outbox)) body.install = _install;
+    _loaded = true;
+    // What was cast before the load is joined with what was stored: write the whole of it now.
+    if (_votesHeld) { _votesHeld = false; void _put(SONG_VOTE_KEYS.votes, Object.fromEntries(_votes)); }
+    if (_outboxHeld) { _outboxHeld = false; void _put(SONG_VOTE_KEYS.outbox, _outbox); }
     _bump();
     void flushSongVotes();
   })();
@@ -246,13 +269,14 @@ export function setSongVote(id, v, now) {
   if (from === v) return v;
   const at = Math.max(Number(now) || Date.now(), 1);
   if (v) _votes.set(id, { v, at }); else _votes.delete(id);
-  void _put(SONG_VOTE_KEYS.votes, Object.fromEntries(_votes));
+  if (_loaded) void _put(SONG_VOTE_KEYS.votes, Object.fromEntries(_votes)); else _votesHeld = true;
   const send = voteToSend(from, v);
   if (send !== null) {
     if (!_install) _install = _bridgeInstall() || _randomId();
     _outbox[id] = { install: _install, song: id, v: send, at, traits: voteTraits() };
-    // The id is stored by the load (which reads the stored one first); a vote before it carries a stand-in.
-    void _put(SONG_VOTE_KEYS.outbox, _outbox);
+    // The id is stored by the load (which reads the stored one first); a vote before it carries a stand-in, which the
+    // load replaces before anything is sent.
+    if (_loaded) void _put(SONG_VOTE_KEYS.outbox, _outbox); else _outboxHeld = true;
   }
   _bump();
   if (send !== null) void flushSongVotes();
@@ -351,6 +375,12 @@ export function flushSongVotes() {
     // A tick first: an empty run must not clear _flushing before the assignment below has made it.
     await Promise.resolve();
     try {
+      // Nothing goes before the stored votes are read (lw-data-24.5): the install id is not known, and the outbox put
+      // below would replace the stored one with this session's alone.
+      if (!_loaded) {
+        if (_loadPromise) await _loadPromise;
+        if (gen !== _gen || !_loaded) return;
+      }
       const list = Object.values(_outbox).sort((a, b) => a.at - b.at);
       if (!list.length) return;
       const bridge = _bridge();
@@ -473,6 +503,9 @@ export function _resetSongVotesForTests() {
   _tallyAt = 0;
   _version = 0;
   _loadPromise = null;
+  _loaded = false;
+  _votesHeld = false;
+  _outboxHeld = false;
   _flushing = null;
   _tallyLoading = null;
   _gen++;
