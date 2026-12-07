@@ -247,18 +247,21 @@ class JournalMemoKeptTest {
         recDir.writeBytes(byteArrayOf(0))
 
         assertEquals(null, recorder.keep())
-        assertTrue(joinOutName != null && joinOutName != "joined.m4a", "join must write to a temp name, got $joinOutName")
+        assertTrue(joinOutName != null && joinOutName!!.endsWith(".tmp"), "join must write to a temp name, got $joinOutName")
 
-        val takeFiles = parts().associateBy { it.name }
-        assertTrue(takeFiles.containsKey("joined.m4a"), "joined.m4a must remain in memo-take/ after failed move")
-        assertEquals(500L, takeFiles["joined.m4a"]!!.length())
-        assertTrue(takeFiles.containsKey("part-000.m4a"), "part-000.m4a must not be deleted before move succeeds")
-        assertTrue(takeFiles.containsKey("part-001.m4a"), "part-001.m4a must not be deleted before move succeeds")
+        val takeFiles = parts()
+        val joinedFile = takeFiles.single { it.name.startsWith("joined-") && it.name.endsWith(".m4a") }
+        assertEquals(500L, joinedFile.length())
+        assertEquals(
+            2,
+            takeFiles.count { it.name.startsWith("part-") && it.name.endsWith(".m4a") },
+            "parts must not be deleted before move succeeds: ${takeFiles.map { it.name }}"
+        )
 
         // Unblock recordings/ and recover on the next start.
         recDir.delete()
         ShadowMediaMetadataRetriever.addMetadata(
-            takeFiles["joined.m4a"]!!.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000"
+            joinedFile.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000"
         )
         var nextJoinCalls = 0
         val next = NativeAudioRecorder(application)
@@ -346,7 +349,7 @@ class JournalMemoKeptTest {
 
         assertTrue(renameFailedForTemp, "test must exercise a failed rename from cacheDir to memo-take/")
         assertEquals(null, liveTemp(), "votrec_*.m4a must not be left orphaned in cacheDir")
-        assertEquals(listOf("part-000.m4a"), parts().map { it.name })
+        assertTrue(parts().size == 1 && Regex("^part-[0-9a-f]+-000\\.m4a$").matches(parts()[0].name))
         assertEquals(listOf(640L), parts().map { it.length() })
 
         // Simulate process kill: a fresh recorder must recover the copied part.
@@ -364,7 +367,7 @@ class JournalMemoKeptTest {
         assertTrue(recorder.checkpointForBackground())
 
         assertEquals(null, liveTemp())
-        assertEquals(listOf("part-000.m4a"), parts().map { it.name })
+        assertTrue(parts().size == 1 && Regex("^part-[0-9a-f]+-000\\.m4a$").matches(parts()[0].name))
         assertEquals(listOf(320L), parts().map { it.length() })
         assertEquals(8.toByte(), parts()[0].readBytes()[0])
     }
@@ -401,13 +404,24 @@ class JournalMemoKeptTest {
     fun `stop writes temp, promotes to joined, moves into recordings, and only then deletes parts (LOW 7)`() {
         val events = mutableListOf<String>()
         recorder.joinParts = { list, out ->
-            events += "join:${out.name}:parts=${parts().filter { it.name.startsWith("part-") }.size}"
+            events += "join:${out.name.endsWith(".tmp")}:parts=${parts().count { it.name.startsWith("part-") }}"
             catJoin(list, out)
         }
         recorder.renameFile = { from, to ->
             val partCount = parts().count { it.name.startsWith("part-") }
-            val destKind = if (to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) "recordings" else to.name
-            events += "rename:${from.name}->$destKind:parts=$partCount"
+            val fromKind = when {
+                from.name.startsWith("joining-") -> "joining"
+                from.name.startsWith("joined-") -> "joined"
+                else -> from.name
+            }
+            val destKind = when {
+                to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR -> "recordings"
+                to.name.startsWith("joined-") -> "joined"
+                else -> to.name
+            }
+            if (fromKind == "joining" || fromKind == "joined") {
+                events += "rename:$fromKind->$destKind:parts=$partCount"
+            }
             from.renameTo(to)
         }
         assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
@@ -420,11 +434,11 @@ class JournalMemoKeptTest {
         assertIs<NativeAudioRecorder.Result.Success<NativeAudioRecorder.RecordingResult>>(done)
         assertEquals(
             listOf(
-                "join:joining.m4a.tmp:parts=2",
-                "rename:joining.m4a.tmp->joined.m4a:parts=2",
-                "rename:joined.m4a->recordings:parts=2",
+                "join:true:parts=2",
+                "rename:joining->joined:parts=2",
+                "rename:joined->recordings:parts=2",
             ),
-            events.filter { it.startsWith("join:") || it.contains("joining.m4a.tmp") || it.startsWith("rename:joined.m4a") },
+            events,
             "parts must remain intact through join, promote, and move into recordings/"
         )
         assertEquals(1, served().size)
@@ -465,7 +479,7 @@ class JournalMemoKeptTest {
             true
         }
         recorder.renameFile = { from, to ->
-            if (from.name == "joined.m4a" && to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) false
+            if (from.name.startsWith("joined-") && to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) false
             else from.renameTo(to)
         }
         assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
@@ -477,7 +491,8 @@ class JournalMemoKeptTest {
         val res = recorder.stop()
         assertIs<NativeAudioRecorder.Result.Failure>(res)
         assertEquals("read_failed", res.reason)
-        assertEquals(listOf("joined.m4a", "part-000.m4a", "part-001.m4a"), parts().map { it.name })
+        assertEquals(1, parts().count { it.name.startsWith("joined-") })
+        assertEquals(2, parts().count { it.name.startsWith("part-") })
     }
 
     @Test
@@ -562,6 +577,76 @@ class JournalMemoKeptTest {
 
         assertEquals(1, served().size, "stale marker from an incomplete move must not discard the unmoved take")
         assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `a new take checkpoint does not overwrite an unmoved old single-part leftover and recovery files both takes`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        // Old-style leftover from a prior take whose move into recordings/ failed.
+        File(dir, "part-000.m4a").writeBytes(ByteArray(111) { 1 })
+
+        recorder.renameFile = { from, to ->
+            if (to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) false
+            else from.renameTo(to)
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(222) { 2 })
+        assertTrue(recorder.checkpointForBackground())
+
+        // Both the old leftover and the new take's part must coexist in memo-take/.
+        assertEquals(listOf(111L, 222L), parts().map { it.length() }.sorted())
+
+        // Process killed: a fresh recorder recovers both takes separately.
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(listOf(111L, 222L), served().map { it.length() }.sorted())
+        assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `recovery of an old joined take deletes only its own parts and still recovers a separate new take`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        val oldJoined = File(dir, "joined.m4a").apply { writeBytes(ByteArray(500) { 9 }) }
+        ShadowMediaMetadataRetriever.addMetadata(oldJoined.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+        File(dir, "part-000.m4a").writeBytes(ByteArray(300) { 1 })
+
+        recorder.renameFile = { from, to ->
+            if (to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) false
+            else from.renameTo(to)
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(400) { 4 })
+        assertTrue(recorder.checkpointForBackground())
+
+        // Process killed: recovery files old joined.m4a (deleting only old part-000.m4a) AND files the new take (400 B).
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(listOf(400L, 500L), served().map { it.length() }.sorted())
+        assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `recovery handles distinct take ids and legacy part-NNN files each as their own take`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        // Legacy take (build before per-take ids)
+        File(dir, "part-000.m4a").writeBytes(ByteArray(100) { 1 })
+        File(dir, "part-001.m4a").writeBytes(ByteArray(50) { 1 })
+        // Take aaaa
+        File(dir, "part-aaaa11112222-000.m4a").writeBytes(ByteArray(200) { 2 })
+        File(dir, "part-aaaa11112222-001.m4a").writeBytes(ByteArray(60) { 2 })
+        // Take bbbb
+        File(dir, "part-bbbb33334444-000.m4a").writeBytes(ByteArray(300) { 3 })
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(listOf(150L, 260L, 300L), served().map { it.length() }.sorted())
         assertTrue(parts().isEmpty())
     }
 }

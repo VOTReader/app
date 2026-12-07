@@ -85,6 +85,8 @@ class NativeAudioRecorder(private val context: Context) {
      * next start ([recoverLeftoverTake]). Only the reader's Discard ([cancel]) deletes it.
      */
     private val parts = mutableListOf<File>()
+    /** Per-take id carried in `part-<id>-NNN.m4a`, `joined-<id>.m4a`, and `filed-<id>.done` so takes never collide. */
+    private var currentTakeId: String? = null
     /** Each finished part's recorded length in ms (parallel to [parts]), fallback if its header is unreadable. */
     private val partDursMs = mutableListOf<Long>()
     /** Audio already in [parts], in ms (each part's own length, capped as [stop] caps one). */
@@ -296,10 +298,15 @@ class NativeAudioRecorder(private val context: Context) {
         val partDur = if (autoStopped) maxDur else durMs.coerceIn(0L, maxDur)
         partsDurMs += partDur
         partDursMs += partDur
-        val dest = File(takeDir(), PART_PREFIX + String.format(java.util.Locale.ROOT, "%03d", parts.size) + ".m4a")
+        val takeId = ensureTakeIdLocked()
+        val dest = File(takeDir(), partFileName(takeId, parts.size))
         parts += movePartToTakeDirLocked(f, dest)
         return true
     }
+
+    /** Return the current take's id, minting a fresh 12-hex id for a new take. */
+    private fun ensureTakeIdLocked(): String =
+        currentTakeId ?: UUID.randomUUID().toString().replace("-", "").take(12).also { currentTakeId = it }
 
     /**
      * Move a finished part from cacheDir into [takeDir]. If [renameFile] fails (LOW 3), copy the bytes into [takeDir]
@@ -427,7 +434,7 @@ class NativeAudioRecorder(private val context: Context) {
         val take = assembleTakeLocked() ?: return Result.Failure("join_failed")
         // LOW 2: if the join failed and only part 1 is returned, report part 1's length (not the whole take's).
         val dur = take.fallbackDurMs ?: totalDur
-        return serveLocked(take.file, dur, take.sourceParts, take.splitPartsFiled)
+        return serveLocked(take.file, dur, take.sourceParts, take.splitPartsFiled, take.takeId)
     }
 
     /** Hand a finished take to JS: moved into recordings/ under a claimed uuid name, or base64 if the move fails. */
@@ -436,13 +443,14 @@ class NativeAudioRecorder(private val context: Context) {
         safeDur: Long,
         sourceParts: List<File> = emptyList(),
         splitPartsFiled: Boolean = false,
+        takeId: String = "",
     ): Result<RecordingResult> {
         // #1 (fetch bridge): move the finished recording into the served
         // recordings/ dir under a uuid name and hand JS a URL to fetch, instead of
         // base64-inflating the whole file through the string bridge (a 5-min memo
         // is ~6.7 MB of base64 for evaluateJavascript to parse). If the move fails
         // for any reason, fall back to the base64 path so a recording is never lost.
-        val served = fileWithPartsCleanupLocked(f, sourceParts)
+        val served = fileWithPartsCleanupLocked(f, sourceParts, takeId)
         if (served != null) {
             // JS now owns this name until it calls deleteRecording; the sweep skips it
             // until then, however old the FILE gets waiting for a fetch that keeps
@@ -457,7 +465,7 @@ class NativeAudioRecorder(private val context: Context) {
         val b64 = encodeFileToBase64(f)
         if (b64 != null) {
             val marker = if (sourceParts.isNotEmpty()) {
-                File(takeDir(), FILED_MARKER_NAME).also { try { it.writeText(FILED_BASE64) } catch (_: Exception) {} }
+                File(takeDir(), filedMarkerName(takeId)).also { try { it.writeText(FILED_BASE64) } catch (_: Exception) {} }
             } else null
             try { f.delete() } catch (_: Exception) {}
             for (part in sourceParts) try { part.delete() } catch (_: Exception) {}
@@ -824,6 +832,7 @@ class NativeAudioRecorder(private val context: Context) {
             f?.let { try { it.delete() } catch (_: Exception) {} }
             for (part in parts) try { part.delete() } catch (_: Exception) {}
             parts.clear()
+            currentTakeId = null
             partDursMs.clear()
             partsDurMs = 0L
             startMs = 0L; pausedAccumMs = 0L; pauseStartMs = 0L
@@ -842,8 +851,8 @@ class NativeAudioRecorder(private val context: Context) {
         return try {
             if (recorder != null) finishPartLocked()
             val take = assembleTakeLocked() ?: return null
-            val served = fileWithPartsCleanupLocked(take.file, take.sourceParts)
-            served?.name   // null -> joined.m4a and its parts stay in takeDir: recovered at the next start
+            val served = fileWithPartsCleanupLocked(take.file, take.sourceParts, take.takeId)
+            served?.name   // null -> joined file and its parts stay in takeDir: recovered at the next start
         } catch (e: Exception) {
             Timber.w(e, "keeping the memo in progress failed")
             null
@@ -860,28 +869,31 @@ class NativeAudioRecorder(private val context: Context) {
     private data class AssembledTake(
         val file: File,
         val sourceParts: List<File>,
+        val takeId: String,
         val fallbackDurMs: Long? = null,
         val splitPartsFiled: Boolean = false,
     )
 
     /**
      * The take's parts as one file, and the take's state cleared. One part is the file itself; more are joined
-     * ([joinParts]) into a temp file and promoted to [JOINED_NAME] only once complete, keeping [sourceParts] on disk
-     * until the caller has moved the joined file into recordings/ (MED 1). If the join fails, the first part is the
-     * take and every other part is filed in recordings/ on its own, so nothing is lost (the reader gets the take in
+     * ([joinParts]) into a temp file and promoted to `joined-<id>.m4a` only once complete, keeping [sourceParts] on
+     * disk until the caller has moved the joined file into recordings/ (MED 1). If the join fails, the first part is
+     * the take and every other part is filed in recordings/ on its own, so nothing is lost (the reader gets the take in
      * pieces). Null when there is no part.
      */
     private fun assembleTakeLocked(): AssembledTake? {
         val list = parts.toList()
         val durs = partDursMs.toList()
+        val takeId = currentTakeId.orEmpty()
         parts.clear()
+        currentTakeId = null
         partDursMs.clear()
         partsDurMs = 0L
         if (list.isEmpty()) return null
-        if (list.size == 1) return AssembledTake(list[0], emptyList())
+        if (list.size == 1) return AssembledTake(list[0], emptyList(), takeId)
         val dir = takeDir()
-        val tmp = File(dir, JOINING_NAME)
-        val out = File(dir, JOINED_NAME)
+        val tmp = File(dir, joiningFileName(takeId))
+        val out = File(dir, joinedFileName(takeId))
         val joined = try {
             tmp.delete()
             joinParts(list, tmp)
@@ -894,7 +906,7 @@ class NativeAudioRecorder(private val context: Context) {
                 try { out.delete() } catch (_: Exception) {}
             }
             val ready = if (!out.exists() && try { renameFile(tmp, out) } catch (_: Exception) { false }) out else tmp
-            return AssembledTake(ready, list)
+            return AssembledTake(ready, list, takeId)
         }
         try { tmp.delete() } catch (_: Exception) {}
         val maxDur = MAX_DURATION_MS.toLong()
@@ -908,18 +920,17 @@ class NativeAudioRecorder(private val context: Context) {
         for (part in list.drop(1)) {
             if (fileIntoRecordingsLocked(part) != null) filedExtra = true
         }
-        return AssembledTake(list[0], emptyList(), fallbackDurMs = firstDur, splitPartsFiled = filedExtra)
+        return AssembledTake(list[0], emptyList(), takeId, fallbackDurMs = firstDur, splitPartsFiled = filedExtra)
     }
 
     /**
-     * A take a dead process left in [takeDir] (its parts were finished when the app left the screen, then the app was
-     * killed): joined and filed in recordings/ unclaimed, for the page's recovery to offer back. Only while no take is
-     * in progress here. Runs under [lock].
+     * Takes a dead process left in [takeDir] (their parts were finished when the app left the screen, then the app was
+     * killed): each take id is recovered independently and filed in recordings/ unclaimed, for the page's recovery to
+     * offer back. Only while no take is in progress here. Runs under [lock].
      *
-     * MED 1: only `part-*.m4a` files are treated as parts. A complete, readable [JOINED_NAME] left behind (a kill
-     * while deleting parts, or a failed move into recordings/) is filed directly and its leftover parts are removed
-     * only after the move into recordings/ succeeds. An incomplete [JOINING_NAME] or unreadable [JOINED_NAME] is
-     * discarded so recovery falls back to joining the intact `part-*` files.
+     * Parts carry their take id (`part-<id>-NNN.m4a`) alongside `joined-<id>.m4a` and `filed-<id>.done`, so an unmoved
+     * leftover from an older take can never be overwritten or deleted by a newer take; legacy `part-NNN.m4a` /
+     * `joined.m4a` / `filed.done` files from an earlier build are grouped under take id `""` and recovered together.
      */
     private fun recoverLeftoverTake() {
         if (recorder != null || parts.isNotEmpty()) return
@@ -929,51 +940,95 @@ class NativeAudioRecorder(private val context: Context) {
             for (f in files) {
                 if (f.isFile && f.name.endsWith(".tmp")) try { f.delete() } catch (_: Exception) {}
             }
-            val allParts = files
-                .filter { it.isFile && it.name.startsWith(PART_PREFIX) && it.name.endsWith(".m4a") }
-                .sortedBy { it.name }
-            val joined = File(dir, JOINED_NAME)
-            val marker = File(dir, FILED_MARKER_NAME)
-            if (marker.isFile) {
-                val filedName = try { marker.readText().trim() } catch (_: Exception) { "" }
-                val moveLanded = !joined.isFile || filedName == FILED_BASE64 ||
-                    (filedName.isNotEmpty() && File(recordingsDir(), filedName).isFile)
-                if (moveLanded) {
-                    // Take was already filed into recordings/; clean up leftover parts and marker without re-filing.
-                    for (part in allParts) try { part.delete() } catch (_: Exception) {}
-                    try { marker.delete() } catch (_: Exception) {}
-                    return
+            val partsByTake = mutableMapOf<String, MutableList<File>>()
+            val joinedByTake = mutableMapOf<String, File>()
+            val markerByTake = mutableMapOf<String, File>()
+            for (f in files) {
+                if (!f.isFile) continue
+                val name = f.name
+                PART_WITH_ID.matchEntire(name)?.let { m ->
+                    partsByTake.getOrPut(m.groupValues[1]) { mutableListOf() }.add(f)
+                    continue
                 }
-                // Killed after writing the marker but before moving joined.m4a: discard stale marker and recover.
-                try { marker.delete() } catch (_: Exception) {}
-            }
-            if (joined.isFile) {
-                if (isReadableJoined(joined)) {
-                    fileWithPartsCleanupLocked(joined, allParts)
-                    return
+                if (PART_LEGACY.matches(name)) {
+                    partsByTake.getOrPut("") { mutableListOf() }.add(f)
+                    continue
                 }
-                try { joined.delete() } catch (_: Exception) {}
+                JOINED_WITH_ID.matchEntire(name)?.let { m ->
+                    joinedByTake[m.groupValues[1]] = f
+                    continue
+                }
+                if (name == JOINED_NAME) {
+                    joinedByTake[""] = f
+                    continue
+                }
+                FILED_WITH_ID.matchEntire(name)?.let { m ->
+                    markerByTake[m.groupValues[1]] = f
+                    continue
+                }
+                if (name == FILED_MARKER_NAME) {
+                    markerByTake[""] = f
+                }
             }
-            val usableParts = allParts.filter { it.length() > 0L }
-            for (empty in allParts) {
-                if (empty.length() == 0L) try { empty.delete() } catch (_: Exception) {}
+            val takeIds = (partsByTake.keys + joinedByTake.keys + markerByTake.keys).sorted()
+            for (takeId in takeIds) {
+                recoverOneTakeLocked(
+                    takeId = takeId,
+                    allParts = partsByTake[takeId].orEmpty().sortedBy { it.name },
+                    joined = joinedByTake[takeId],
+                    marker = markerByTake[takeId],
+                )
             }
-            if (usableParts.isEmpty()) return
-            parts.addAll(usableParts)
-            keepLocked()
         } catch (e: Exception) {
             Timber.w(e, "recovering a memo left by a closed app failed")
         }
     }
 
+    /** Recover one take bucket (either a `<id>` bucket or legacy `""`) without touching any other take's files. */
+    private fun recoverOneTakeLocked(
+        takeId: String,
+        allParts: List<File>,
+        joined: File?,
+        marker: File?,
+    ) {
+        if (marker != null && marker.isFile) {
+            val filedName = try { marker.readText().trim() } catch (_: Exception) { "" }
+            val moveLanded = joined == null || !joined.isFile || filedName == FILED_BASE64 ||
+                (filedName.isNotEmpty() && File(recordingsDir(), filedName).isFile)
+            if (moveLanded) {
+                // Take was already filed into recordings/; clean up its leftover parts and marker without re-filing.
+                for (part in allParts) try { part.delete() } catch (_: Exception) {}
+                try { marker.delete() } catch (_: Exception) {}
+                return
+            }
+            // Killed after writing the marker but before moving the joined file: discard stale marker and recover.
+            try { marker.delete() } catch (_: Exception) {}
+        }
+        if (joined != null && joined.isFile) {
+            if (isReadableJoined(joined)) {
+                fileWithPartsCleanupLocked(joined, allParts, takeId)
+                return
+            }
+            try { joined.delete() } catch (_: Exception) {}
+        }
+        val usableParts = allParts.filter { it.length() > 0L }
+        for (empty in allParts) {
+            if (empty.length() == 0L) try { empty.delete() } catch (_: Exception) {}
+        }
+        if (usableParts.isEmpty()) return
+        currentTakeId = takeId
+        parts.addAll(usableParts)
+        keepLocked()
+    }
+
     /**
-     * File [src] into [recordingsDir], writing a marker naming the filed file before deleting [sourceParts] so a kill
-     * partway through part deletion cleans up leftovers on the next start instead of filing a duplicate memo.
+     * File [src] into [recordingsDir], writing a per-take marker naming the filed file before deleting [sourceParts] so
+     * a kill partway through part deletion cleans up leftovers on the next start instead of filing a duplicate memo.
      */
-    private fun fileWithPartsCleanupLocked(src: File, sourceParts: List<File>): File? {
+    private fun fileWithPartsCleanupLocked(src: File, sourceParts: List<File>, takeId: String): File? {
         val servedName = UUID.randomUUID().toString() + ".m4a"
         val marker = if (sourceParts.isNotEmpty()) {
-            File(takeDir(), FILED_MARKER_NAME).also { try { it.writeText(servedName) } catch (_: Exception) {} }
+            File(takeDir(), filedMarkerName(takeId)).also { try { it.writeText(servedName) } catch (_: Exception) {} }
         } else null
         val served = fileIntoRecordingsLocked(src, servedName)
         if (served != null) {
@@ -1125,6 +1180,22 @@ class NativeAudioRecorder(private val context: Context) {
         private const val JOINING_NAME = "joining.m4a.tmp"
         private const val FILED_MARKER_NAME = "filed.done"
         private const val FILED_BASE64 = "base64"
+        private val PART_WITH_ID = Regex("^part-([0-9a-f]+)-(\\d{3,})\\.m4a$")
+        private val PART_LEGACY = Regex("^part-(\\d{3,})\\.m4a$")
+        private val JOINED_WITH_ID = Regex("^joined-([0-9a-f]+)\\.m4a$")
+        private val FILED_WITH_ID = Regex("^filed-([0-9a-f]+)\\.done$")
+
+        private fun partFileName(takeId: String, index: Int): String =
+            "$PART_PREFIX$takeId-${String.format(java.util.Locale.ROOT, "%03d", index)}.m4a"
+
+        private fun joinedFileName(takeId: String): String =
+            if (takeId.isEmpty()) JOINED_NAME else "joined-$takeId.m4a"
+
+        private fun joiningFileName(takeId: String): String =
+            if (takeId.isEmpty()) JOINING_NAME else "joining-$takeId.m4a.tmp"
+
+        private fun filedMarkerName(takeId: String): String =
+            if (takeId.isEmpty()) FILED_MARKER_NAME else "filed-$takeId.done"
         /** One AAC frame (1024 samples) at the 44.1 kHz this recorder uses: the gap after a part's last sample. */
         private const val AAC_FRAME_US = 1_000_000L * 1024 / 44_100
 
