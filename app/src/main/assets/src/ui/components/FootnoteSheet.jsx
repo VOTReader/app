@@ -150,7 +150,7 @@ export function FootnoteSheet({ num, fn, nkjv, footnotes, onClose, onInAppLink, 
             <div className="fn-sheet-num-row">
               <div className="fn-sheet-num">
                 Footnote {num}
-                {total > 0 && curIdx !== -1 && <span className="fn-sheet-num-of">{numberIsPlace ? ` of ${total}` : ` \xB7 ${curIdx + 1} of ${total}`}</span>}
+                {total > 0 && curIdx !== -1 && <>{' '}<span className="fn-sheet-num-of">{numberIsPlace ? `of ${total}` : `\xB7 ${curIdx + 1} of ${total}`}</span></>}
               </div>
               {showNav && (
                 <div className="fn-sheet-nav">

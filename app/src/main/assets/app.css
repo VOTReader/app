@@ -6173,7 +6173,7 @@
     .fn-sheet:has(.fn-sheet-x) .sheet-handle-back { display: none; }
     .fn-sheet-num-row { flex-wrap: nowrap; gap: 4px; }
     .fn-sheet-num-row .fn-sheet-num { flex: 1; min-width: 0; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-sheet); font-weight: 700; letter-spacing: 0; text-transform: none; }
-    .fn-sheet-num-of { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 400; letter-spacing: 0; }
+    .fn-sheet-num-of { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-weight: 400; letter-spacing: 0; white-space: nowrap; }
     .fn-sheet-nav { gap: 0; }
     .fn-sheet-nav-btn { width: var(--tap); height: var(--tap); border: 0; color: var(--text-1); }
     .fn-sheet-x { margin-right: -12px; }

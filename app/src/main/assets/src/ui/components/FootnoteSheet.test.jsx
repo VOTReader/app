@@ -336,6 +336,15 @@ describe('the footnote counter', () => {
     render(<Sheet num="2" fn={fn} nkjv={{}} footnotes={fns} onClose={() => {}} onNavigate={() => {}} />);
     expect(num()).toBe('Footnote 2 of 3');
   });
+
+  /* lw-check-9b: the count never wraps inside itself (app.css .fn-sheet-num-of nowrap), so the space before it must sit
+     outside it: inside, it was the only break and 180 % text on a 360 px phone read "Footnote" over "1 of 3". */
+  it.each([['1', { '1': fn, '2': fn, '3': fn }], ['8', { '8': fn, '9': fn }]])('Footnote %s can wrap before its count, not inside it', (n, fns) => {
+    render(<Sheet num={n} fn={fn} nkjv={{}} footnotes={fns} onClose={() => {}} onNavigate={() => {}} />);
+    const of = document.querySelector('.fn-sheet-num-of');
+    expect(of.textContent).toMatch(/^\S/);
+    expect(of.previousSibling && of.previousSibling.textContent).toMatch(/\s$/);
+  });
 });
 
 /* reader-behaviour-n1: a footnote that names one part of a Bible study ("See: PART 2 - Q & A ...",
