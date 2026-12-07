@@ -419,6 +419,11 @@ class MainActivity : AppCompatActivity(), BridgeHost {
 
         // The cache folder the share card is written to; res/xml/share_paths.xml exposes exactly this one.
         private const val SHARE_CACHE_DIR = "shared"
+
+        // lw-engine-21: tests throw here, where Chromium throws when the WebView cannot start
+        // (webview_data.lock on a full disk, a missing or updating WebView package).
+        @androidx.annotation.VisibleForTesting
+        internal var webViewStartForTest: (() -> Unit)? = null
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -595,13 +600,24 @@ class MainActivity : AppCompatActivity(), BridgeHost {
         // chrome://inspect/#devices. Static method — affects all WebViews
         // in the process. BuildConfig.DEBUG is false on release builds, so
         // the debugging surface is never exposed in shipped APKs.
-        if (BuildConfig.DEBUG) {
-            WebView.setWebContentsDebuggingEnabled(true)
-        }
-
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
 
-        webView = createConfiguredWebView()
+        // lw-engine-21: the first WebView in the process makes app_webview/webview_data.lock, and on a full disk
+        // Chromium throws out of the constructor (or out of setWebContentsDebuggingEnabled, which starts it too);
+        // a missing or updating WebView package throws the same way. Without a page there is nothing else to run:
+        // one plain line, and the splash lets go so it shows.
+        try {
+            webViewStartForTest?.invoke()
+            if (BuildConfig.DEBUG) {
+                WebView.setWebContentsDebuggingEnabled(true)
+            }
+            webView = createConfiguredWebView()
+        } catch (t: Throwable) {
+            Timber.e(t, "WebView could not start")
+            vm.splashHolding = false
+            showWebViewStartFailedView()
+            return
+        }
         setContentView(webView)
 
         // Downloaded recordings (listening item 8): the process-wide store's
@@ -1318,6 +1334,46 @@ class MainActivity : AppCompatActivity(), BridgeHost {
     }
 
     /**
+     * lw-engine-21: the WebView could not start, so there is no page. One plain line says why (a full disk is
+     * named only when /data really is nearly full) and a tap starts the app again in a fresh process: a WebView
+     * that failed to start can stay broken for the rest of the process, so building another one here is no retry.
+     */
+    private fun showWebViewStartFailedView() {
+        val free = try { filesDir.usableSpace } catch (_: Exception) { -1L }
+        val message = MainActivityLogic.webViewStartFailWords(free)
+        val tv = TextView(this).apply {
+            text = message
+            gravity = Gravity.CENTER
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.BLACK)
+            setPadding(48, 48, 48, 48)
+            ViewCompat.setAccessibilityHeading(this, true)
+            contentDescription = message
+            ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    v: android.view.View,
+                    info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(v, info)
+                    info.className = android.widget.Button::class.java.name
+                }
+            })
+            setOnClickListener { restartInFreshProcess() }
+        }
+        setContentView(tv)
+        @Suppress("DEPRECATION")
+        tv.post { tv.announceForAccessibility(message) }
+    }
+
+    private fun restartInFreshProcess() {
+        val launch = packageManager.getLaunchIntentForPackage(packageName)?.component
+        if (launch != null) startActivity(Intent.makeRestartActivityTask(launch))
+        finish()
+        Runtime.getRuntime().exit(0)
+    }
+
+    /**
      * Which inset types the web layout reserves space for, as --inset-top /
      * --inset-bottom. This is Compose's `safeDrawing` set, expressed for
      * Views: system bars ∪ display cutout ∪ IME. Android's edge-to-edge
@@ -1483,7 +1539,7 @@ class MainActivity : AppCompatActivity(), BridgeHost {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        webView.saveState(outState)
+        if (::webView.isInitialized) webView.saveState(outState)
     }
 
     /**
@@ -1510,6 +1566,7 @@ class MainActivity : AppCompatActivity(), BridgeHost {
 
     override fun onResume() {
         super.onResume()
+        if (!::webView.isInitialized) return   // lw-engine-21: no WebView started; the plain line is all there is
         webView.onResume()
         // dl-d2: a download queue saved from an earlier run goes on under its job, which Android lets the app
         // schedule only now, while it is visible.
@@ -1527,7 +1584,7 @@ class MainActivity : AppCompatActivity(), BridgeHost {
         // setAudioActive bridge) skip it — screen-off / brief backgrounding
         // keeps the letter reading aloud. Everything else pauses as before;
         // onResume()'s webView.onResume() is a safe no-op when we never paused.
-        if (!vm.streamAudioActive) webView.onPause()
+        if (!vm.streamAudioActive && ::webView.isInitialized) webView.onPause()
     }
 
     override fun onStop() {
@@ -1611,7 +1668,7 @@ class MainActivity : AppCompatActivity(), BridgeHost {
         // callback ("ValueCallback already called" on the next chooser).
         fileChooserCallback?.let { try { it.onReceiveValue(null) } catch (_: Exception) {} }
         fileChooserCallback = null
-        webView.destroy()
+        if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
     }
 

@@ -10,6 +10,20 @@ package com.votreader.sacredui
  */
 object MainActivityLogic {
 
+    /** lw-engine-21: below this much free space on /data a WebView that cannot start is blamed on the full disk. */
+    const val WEBVIEW_LOW_SPACE_BYTES = 64L * 1024 * 1024
+
+    /**
+     * The one line a reader sees when the WebView cannot start (Chromium cannot make webview_data.lock on a
+     * full disk, or the WebView package is missing or being updated). [freeBytes] is /data's usable space;
+     * a negative value means it could not be read, and then storage is not blamed.
+     */
+    fun webViewStartFailWords(freeBytes: Long): String =
+        if (freeBytes in 0 until WEBVIEW_LOW_SPACE_BYTES)
+            "Your phone's storage is full, so VOTReader can't open. Free up some space, then tap here to try again."
+        else
+            "VOTReader can't open because Android System WebView didn't start. Restart your phone or update Android System WebView, then tap here to try again."
+
     /**
      * Convert a device-pixel tap coordinate to CSS px. The WebView reports the
      * document at `density * scale` physical px per CSS px, so both factors
