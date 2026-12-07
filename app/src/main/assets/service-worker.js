@@ -53,7 +53,7 @@ const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '05927bafd1a5';
+const WORKER_FINGERPRINT = 'ebf1999f284f';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -638,7 +638,7 @@ async function addVerified(cache, url, expected) {
   let redirected = false;
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(freshReq(url));
-    if (res.redirected) redirected = true;
+    redirected = !!res.redirected;
     if (!res.ok) {
       throw Object.assign(new Error('[sw] ' + url + ' HTTP ' + res.status),
         { swUrl: url, swHttp: res.status, swRedirected: redirected });

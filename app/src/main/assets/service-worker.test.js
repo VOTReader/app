@@ -582,6 +582,34 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     await expect(install(again)).rejects.toThrow(/integrity/);
     expect(again.attempts.get(BAD), 'fetched again a minute later').toBe(2);
     expect(again.heads.get(BAD) || 0, 'no HEAD: nothing was held').toBe(0);
+
+    const firstNoEtag = boot({ corrupt: [BAD], fetchImpl: portal, noEtag: true });
+    await expect(install(firstNoEtag)).rejects.toThrow(/integrity/);
+    expect(refusedPosts(firstNoEtag).length, 'the reader is told once (no ETag)').toBe(1);
+    at(2 * MIN);
+    const againNoEtag = boot({ corrupt: [BAD], fetchImpl: portal, noEtag: true, caches: firstNoEtag.caches });
+    await expect(install(againNoEtag)).rejects.toThrow(/integrity/);
+    expect(againNoEtag.attempts.get(BAD), 'fetched again a minute later (no ETag)').toBe(2);
+    expect(againNoEtag.heads.get(BAD) || 0, 'no HEAD: nothing was held (no ETag)').toBe(0);
+  }));
+
+  it('first try through a redirect and second try a plain wrong file: the refusal IS counted', withClock(async () => {
+    let calls = 0;
+    const portalThenPlain = async (req, net) => {
+      const res = await net(req);
+      if ((req.url || req) === BAD && req.method !== 'HEAD') {
+        calls++;
+        if (calls === 1) return { ...res, redirected: true };
+      }
+      return res;
+    };
+    const first = boot({ corrupt: [BAD], fetchImpl: portalThenPlain });
+    await expect(install(first)).rejects.toThrow(/integrity/);
+    at(1 * MIN);
+    const poke = boot({ corrupt: [BAD], fetchImpl: portalThenPlain, caches: first.caches });
+    await expect(install(poke)).rejects.toThrow(/refused/);
+    expect(totalFetches(poke), 'no body is downloaded').toBe(0);
+    expect(poke.heads.get(BAD), 'one HEAD asks whether the refused file changed').toBe(1);
   }));
 
   it('a redirect that lands on a 404 is not counted either', withClock(async () => {
