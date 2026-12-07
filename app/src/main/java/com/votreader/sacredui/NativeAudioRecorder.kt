@@ -309,37 +309,27 @@ class NativeAudioRecorder(private val context: Context) {
         currentTakeId ?: UUID.randomUUID().toString().replace("-", "").take(12).also { currentTakeId = it }
 
     /**
-     * Move a finished part from cacheDir into [takeDir]. If [renameFile] fails (LOW 3), copy the bytes into [takeDir]
-     * via a `.tmp` file (or directly if same-dir rename also fails) and remove [src] only once the copy's size matches,
-     * so a finished part never stays stranded as `votrec_*.m4a` where recovery does not look.
+     * Move a finished part from cacheDir into [takeDir]. If [renameFile] fails (LOW 3), copy ONLY through a `.tmp`
+     * file in [takeDir] and promote it by rename, removing [src] only once the full copy lands — never a direct
+     * non-atomic copy onto `part-*.m4a` that a kill could leave truncated. If that also fails, [src] stays intact in
+     * cacheDir where recovery checks readable finished `votrec_*.m4a` files.
      */
     private fun movePartToTakeDirLocked(src: File, dest: File): File {
         if (try { renameFile(src, dest) } catch (_: Exception) { false }) return dest
         val tmp = File(dest.parentFile, dest.name + ".tmp")
-        try {
+        return try {
             src.copyTo(tmp, overwrite = true)
             if (tmp.isFile && tmp.length() == src.length() && try { renameFile(tmp, dest) } catch (_: Exception) { false }) {
                 try { src.delete() } catch (_: Exception) {}
-                return dest
-            }
-        } catch (e: Exception) {
-            Timber.w(e, "copying memo part via temp file into memo-take/ failed")
-        } finally {
-            try { tmp.delete() } catch (_: Exception) {}
-        }
-        return try {
-            src.copyTo(dest, overwrite = true)
-            if (dest.isFile && dest.length() == src.length()) {
-                try { src.delete() } catch (_: Exception) {}
                 dest
             } else {
-                try { dest.delete() } catch (_: Exception) {}
                 src
             }
         } catch (e: Exception) {
-            Timber.w(e, "copying memo part into memo-take/ failed")
-            try { dest.delete() } catch (_: Exception) {}
+            Timber.w(e, "copying memo part via temp file into memo-take/ failed")
             src
+        } finally {
+            try { tmp.delete() } catch (_: Exception) {}
         }
     }
 
@@ -935,49 +925,61 @@ class NativeAudioRecorder(private val context: Context) {
     private fun recoverLeftoverTake() {
         if (recorder != null || parts.isNotEmpty()) return
         try {
+            val cacheTemps = context.cacheDir.listFiles()
+                ?.filter { it.isFile && it.name.startsWith("votrec_") && it.name.endsWith(".m4a") && it.length() > 0L }
+                ?.sortedBy { it.lastModified() }
+                .orEmpty()
             val dir = takeDir()
-            val files = dir.listFiles() ?: return
-            for (f in files) {
-                if (f.isFile && f.name.endsWith(".tmp")) try { f.delete() } catch (_: Exception) {}
+            val files = dir.listFiles()
+            if (files != null) {
+                for (f in files) {
+                    if (f.isFile && f.name.endsWith(".tmp")) try { f.delete() } catch (_: Exception) {}
+                }
+                val partsByTake = mutableMapOf<String, MutableList<File>>()
+                val joinedByTake = mutableMapOf<String, File>()
+                val markerByTake = mutableMapOf<String, File>()
+                for (f in files) {
+                    if (!f.isFile) continue
+                    val name = f.name
+                    PART_WITH_ID.matchEntire(name)?.let { m ->
+                        partsByTake.getOrPut(m.groupValues[1]) { mutableListOf() }.add(f)
+                        continue
+                    }
+                    if (PART_LEGACY.matches(name)) {
+                        partsByTake.getOrPut("") { mutableListOf() }.add(f)
+                        continue
+                    }
+                    JOINED_WITH_ID.matchEntire(name)?.let { m ->
+                        joinedByTake[m.groupValues[1]] = f
+                        continue
+                    }
+                    if (name == JOINED_NAME) {
+                        joinedByTake[""] = f
+                        continue
+                    }
+                    FILED_WITH_ID.matchEntire(name)?.let { m ->
+                        markerByTake[m.groupValues[1]] = f
+                        continue
+                    }
+                    if (name == FILED_MARKER_NAME) {
+                        markerByTake[""] = f
+                    }
+                }
+                val takeIds = (partsByTake.keys + joinedByTake.keys + markerByTake.keys).sorted()
+                for (takeId in takeIds) {
+                    recoverOneTakeLocked(
+                        takeId = takeId,
+                        allParts = partsByTake[takeId].orEmpty().sortedBy { it.name },
+                        joined = joinedByTake[takeId],
+                        marker = markerByTake[takeId],
+                        hasOriginalTemps = cacheTemps.isNotEmpty(),
+                    )
+                }
             }
-            val partsByTake = mutableMapOf<String, MutableList<File>>()
-            val joinedByTake = mutableMapOf<String, File>()
-            val markerByTake = mutableMapOf<String, File>()
-            for (f in files) {
-                if (!f.isFile) continue
-                val name = f.name
-                PART_WITH_ID.matchEntire(name)?.let { m ->
-                    partsByTake.getOrPut(m.groupValues[1]) { mutableListOf() }.add(f)
-                    continue
-                }
-                if (PART_LEGACY.matches(name)) {
-                    partsByTake.getOrPut("") { mutableListOf() }.add(f)
-                    continue
-                }
-                JOINED_WITH_ID.matchEntire(name)?.let { m ->
-                    joinedByTake[m.groupValues[1]] = f
-                    continue
-                }
-                if (name == JOINED_NAME) {
-                    joinedByTake[""] = f
-                    continue
-                }
-                FILED_WITH_ID.matchEntire(name)?.let { m ->
-                    markerByTake[m.groupValues[1]] = f
-                    continue
-                }
-                if (name == FILED_MARKER_NAME) {
-                    markerByTake[""] = f
-                }
-            }
-            val takeIds = (partsByTake.keys + joinedByTake.keys + markerByTake.keys).sorted()
-            for (takeId in takeIds) {
-                recoverOneTakeLocked(
-                    takeId = takeId,
-                    allParts = partsByTake[takeId].orEmpty().sortedBy { it.name },
-                    joined = joinedByTake[takeId],
-                    marker = markerByTake[takeId],
-                )
+            // Recover any readable finished votrec_*.m4a stranded in cacheDir (e.g. when every rename into memo-take/
+            // failed); unfinished mid-recording crash files have no moov atom (durationMs <= 0) and are skipped.
+            for (orig in cacheTemps) {
+                if (isReadableJoined(orig)) fileIntoRecordingsLocked(orig)
             }
         } catch (e: Exception) {
             Timber.w(e, "recovering a memo left by a closed app failed")
@@ -990,6 +992,7 @@ class NativeAudioRecorder(private val context: Context) {
         allParts: List<File>,
         joined: File?,
         marker: File?,
+        hasOriginalTemps: Boolean,
     ) {
         if (marker != null && marker.isFile) {
             val filedName = try { marker.readText().trim() } catch (_: Exception) { "" }
@@ -1011,9 +1014,16 @@ class NativeAudioRecorder(private val context: Context) {
             }
             try { joined.delete() } catch (_: Exception) {}
         }
-        val usableParts = allParts.filter { it.length() > 0L }
-        for (empty in allParts) {
-            if (empty.length() == 0L) try { empty.delete() } catch (_: Exception) {}
+        val usableParts = mutableListOf<File>()
+        for (part in allParts) {
+            if (part.length() == 0L) {
+                try { part.delete() } catch (_: Exception) {}
+            } else if (hasOriginalTemps && !isReadableJoined(part)) {
+                // Never file an unreadable half-copied part while an original votrec_*.m4a still exists in cacheDir.
+                try { part.delete() } catch (_: Exception) {}
+            } else {
+                usableParts += part
+            }
         }
         if (usableParts.isEmpty()) return
         currentTakeId = takeId

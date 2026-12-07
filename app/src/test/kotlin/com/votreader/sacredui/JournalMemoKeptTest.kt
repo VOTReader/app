@@ -46,6 +46,7 @@ class JournalMemoKeptTest {
         ShadowMediaMetadataRetriever.reset()
         File(application.cacheDir, "memo-take").deleteRecursively()
         File(application.cacheDir, "recordings").deleteRecursively()
+        application.cacheDir.listFiles()?.filter { it.name.startsWith("votrec_") }?.forEach { it.delete() }
         recorder = NativeAudioRecorder(application)
     }
 
@@ -360,19 +361,6 @@ class JournalMemoKeptTest {
     }
 
     @Test
-    fun `a part still reaches memo-take via direct copy when every rename fails (LOW 3)`() {
-        recorder.renameFile = { _, _ -> false }
-        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
-        say(ByteArray(320) { 8 })
-        assertTrue(recorder.checkpointForBackground())
-
-        assertEquals(null, liveTemp())
-        assertTrue(parts().size == 1 && Regex("^part-[0-9a-f]+-000\\.m4a$").matches(parts()[0].name))
-        assertEquals(listOf(320L), parts().map { it.length() })
-        assertEquals(8.toByte(), parts()[0].readBytes()[0])
-    }
-
-    @Test
     fun `a kept take from an old part is stamped with the current time when filed and survives the 7-day sweep (LOW 4)`() {
         val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
         val oldTime = System.currentTimeMillis() - NativeAudioRecorder.RECORDING_TTL_MS - 60_000L
@@ -648,5 +636,50 @@ class JournalMemoKeptTest {
 
         assertEquals(listOf(150L, 260L, 300L), served().map { it.length() }.sorted())
         assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `when every rename fails, part copy never writes directly to a part file and keeps the original in cacheDir`() {
+        recorder.renameFile = { _, _ -> false }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(320) { 8 })
+        assertTrue(recorder.checkpointForBackground())
+
+        // No non-atomic direct copy to memo-take/part-*; original stays intact in cacheDir.
+        assertTrue(parts().isEmpty(), "direct copy must not write a non-atomic part file when temp rename fails")
+        val orig = liveTemp()
+        assertTrue(orig != null && orig.length() == 320L, "original votrec_*.m4a must remain intact in cacheDir")
+
+        // On recovery after kill, a readable finished votrec_*.m4a in cacheDir is still recovered.
+        ShadowMediaMetadataRetriever.addMetadata(orig!!.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "3000")
+        val next = NativeAudioRecorder(application)
+        next.listRecordings()
+        assertEquals(listOf(320L), served().map { it.length() })
+        assertEquals(8.toByte(), served()[0].readBytes()[0])
+        assertFalse(orig.exists())
+    }
+
+    @Test
+    fun `an unreadable truncated part in memo-take is not filed while an original votrec temp file still exists`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        val goodPart = File(dir, "part-000.m4a").apply { writeBytes(ByteArray(300) { 1 }) }
+        ShadowMediaMetadataRetriever.addMetadata(goodPart.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "3000")
+        // Truncated half-copy with no valid MPEG-4 duration metadata:
+        File(dir, "part-001.m4a").writeBytes(ByteArray(50) { 0 })
+        // Intact readable original still sitting in cacheDir:
+        val orig = File(application.cacheDir, "votrec_orig.m4a").apply { writeBytes(ByteArray(200) { 2 }) }
+        ShadowMediaMetadataRetriever.addMetadata(orig.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "2000")
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(
+            listOf(200L, 300L),
+            served().map { it.length() }.sorted(),
+            "unreadable half-copied part must not be filed while original exists; readable part and original are kept"
+        )
+        assertTrue(parts().isEmpty())
+        assertFalse(orig.exists())
     }
 }
