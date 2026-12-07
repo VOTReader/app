@@ -327,4 +327,44 @@ class JournalMemoKeptTest {
             "without header metadata, fallback must report part 1's recorded duration, not ${done.value.durationMs}"
         )
     }
+
+    @Test
+    fun `a part whose rename into memo-take fails is copied there so recovery still finds it (LOW 3)`() {
+        var renameFailedForTemp = false
+        recorder.renameFile = { from, to ->
+            if (from.name.startsWith("votrec_")) {
+                renameFailedForTemp = true
+                false
+            } else {
+                from.renameTo(to)
+            }
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(640) { 6 })
+        assertTrue(recorder.checkpointForBackground())
+
+        assertTrue(renameFailedForTemp, "test must exercise a failed rename from cacheDir to memo-take/")
+        assertEquals(null, liveTemp(), "votrec_*.m4a must not be left orphaned in cacheDir")
+        assertEquals(listOf("part-000.m4a"), parts().map { it.name })
+        assertEquals(listOf(640L), parts().map { it.length() })
+
+        // Simulate process kill: a fresh recorder must recover the copied part.
+        val listing = NativeAudioRecorder(application).listRecordings()
+        assertEquals(1, served().size, "copied part must be recovered on the next start: $listing")
+        assertEquals(640L, served()[0].length())
+        assertEquals(6.toByte(), served()[0].readBytes()[0])
+    }
+
+    @Test
+    fun `a part still reaches memo-take via direct copy when every rename fails (LOW 3)`() {
+        recorder.renameFile = { _, _ -> false }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(320) { 8 })
+        assertTrue(recorder.checkpointForBackground())
+
+        assertEquals(null, liveTemp())
+        assertEquals(listOf("part-000.m4a"), parts().map { it.name })
+        assertEquals(listOf(320L), parts().map { it.length() })
+        assertEquals(8.toByte(), parts()[0].readBytes()[0])
+    }
 }

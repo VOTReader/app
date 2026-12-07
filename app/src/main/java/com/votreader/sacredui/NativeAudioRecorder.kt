@@ -297,9 +297,43 @@ class NativeAudioRecorder(private val context: Context) {
         partsDurMs += partDur
         partDursMs += partDur
         val dest = File(takeDir(), PART_PREFIX + String.format(java.util.Locale.ROOT, "%03d", parts.size) + ".m4a")
-        val moved = try { f.renameTo(dest) } catch (_: Exception) { false }
-        parts += if (moved) dest else f
+        parts += movePartToTakeDirLocked(f, dest)
         return true
+    }
+
+    /**
+     * Move a finished part from cacheDir into [takeDir]. If [renameFile] fails (LOW 3), copy the bytes into [takeDir]
+     * via a `.tmp` file (or directly if same-dir rename also fails) and remove [src] only once the copy's size matches,
+     * so a finished part never stays stranded as `votrec_*.m4a` where recovery does not look.
+     */
+    private fun movePartToTakeDirLocked(src: File, dest: File): File {
+        if (try { renameFile(src, dest) } catch (_: Exception) { false }) return dest
+        val tmp = File(dest.parentFile, dest.name + ".tmp")
+        try {
+            src.copyTo(tmp, overwrite = true)
+            if (tmp.isFile && tmp.length() == src.length() && try { renameFile(tmp, dest) } catch (_: Exception) { false }) {
+                try { src.delete() } catch (_: Exception) {}
+                return dest
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "copying memo part via temp file into memo-take/ failed")
+        } finally {
+            try { tmp.delete() } catch (_: Exception) {}
+        }
+        return try {
+            src.copyTo(dest, overwrite = true)
+            if (dest.isFile && dest.length() == src.length()) {
+                try { src.delete() } catch (_: Exception) {}
+                dest
+            } else {
+                try { dest.delete() } catch (_: Exception) {}
+                src
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "copying memo part into memo-take/ failed")
+            try { dest.delete() } catch (_: Exception) {}
+            src
+        }
     }
 
     fun resume(): Result<Unit> = synchronized(lock) {
