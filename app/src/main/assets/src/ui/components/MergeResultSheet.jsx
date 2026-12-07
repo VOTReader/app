@@ -14,11 +14,11 @@ import { UiButton } from './UiParts.jsx';
 import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, readUndoRecords, dropOldUndo, topUndo, dropRestoreUndo, confirmRestoreUndo, settleDeadTries, applyMergeUndo } from '../../utils/merge-undo.js';
 import { withBackupLockWithin, withBackupLockIfFree } from '../../utils/backup-lock.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { RESTORE_INFLIGHT_KEY, newRestoreMarker, bootRestoreMarker } from '../../utils/restore-marker.js';
 
 /** How long Undo waits for the backup lock (merge-2): the media sweep's hold is a moment; past this, a real one. */
 export const UNDO_WAIT_MS = 10000;
 
-const RESTORE_INFLIGHT_KEY = 'vot-restore-inflight';   // backup-flow.js / use-restore-guard.js
 /** The stores' globals (bundle-b), whose saves already on their way land before Undo writes. */
 const STORE_GLOBALS = ['AnnotationStore', 'NoteStore', 'BookmarkStore', 'LinkStore', 'ReadingPlanStore', 'NotebookStore', 'JournalStore',
   'JournalNotebookStore', 'JournalIndexStore', 'JournalStatsStore', 'ReadingStreakStore', 'ReadingStatsStore', 'GardenPosStore', 'RecentNavStore',
@@ -121,7 +121,7 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
     const op = typeof g.announceLibraryChange === 'function' ? g.announceLibraryChange('changing') : null;
     try {
       await Promise.all(STORE_GLOBALS.map((k) => (g[k] && typeof g[k].whenSaved === 'function' ? g[k].whenSaved() : true)));
-      try { localStorage.setItem(RESTORE_INFLIGHT_KEY, String(Date.now()) + ':undo'); } catch (_e) { /* no marker */ }
+      try { localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('undo')); } catch (_e) { /* no marker */ }
       await applyMergeUndo(copy, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore });
       await dropRestoreUndo(copy.token);
       // The record under it, a try that did not finish, gets its own sheet after the reload.
@@ -165,7 +165,8 @@ export function MergeResultSheet() {
   const [busy, setBusy] = React.useState(false);
   const undoable = !!shown;
   // lw-data-16: a restore marker left set may be a try that died (or one running in another tab).
-  const [inflight] = React.useState(() => { try { return localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { return null; } });
+  // lw-data-25: as this page found it at boot, even when the boot guard has removed it already (restore-marker.js).
+  const [inflight] = React.useState(() => bootRestoreMarker());
   React.useEffect(() => {
     try {
       const undone = localStorage.getItem(MERGE_UNDONE_KEY);

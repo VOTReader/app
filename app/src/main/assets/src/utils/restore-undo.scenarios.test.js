@@ -10,12 +10,14 @@
    - a different file after a failed try gets its own Undo, and the failed try's Undo comes back after it;
    - a try killed mid-write: the next boot offers Undo. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import { render, renderHook, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import { IDBFactory, IDBKeyRange as FakeKeyRange } from 'fake-indexeddb';
 import { createBackupFlow } from './backup-flow.js';
 import { MERGE_RESULT_KEY } from './merge-undo.js';
+import { forgetBootRestoreMarker } from './restore-marker.js';
+import { useRestoreGuard } from '../hooks/use-restore-guard.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
@@ -110,6 +112,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  forgetBootRestoreMarker();   // each test is its own page
   while (INSTALLED.length) delete G[INSTALLED.pop()];
   vi.restoreAllMocks();
 });
@@ -215,6 +218,16 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     const at = Date.now() - 60000;
     await seedOldBuildCopy(at, at + 5);
     LIB['vot-bookmarks'] = clone(fileA.stores['vot-bookmarks']);   // half written
+    await undoFromSheet('Undo the restore');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('lw-data-25: this build\'s boot guard removes an old build\'s marker before the sheet mounts: the sheet still says it did not finish', async () => {
+    const at = Date.now() - 60000;
+    await seedOldBuildCopy(at, at + 5);
+    LIB['vot-bookmarks'] = clone(fileA.stores['vot-bookmarks']);   // half written
+    renderHook(() => useRestoreGuard());                          // no navigator.locks here: it removes the marker at once
+    expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
     await undoFromSheet('Undo the restore');
     expect(LIB).toEqual(ORIGINAL);
   });

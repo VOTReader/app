@@ -45,7 +45,7 @@
    bare globals (bundle-b), both typeof-guarded.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { RESTORE_INFLIGHT_KEY } from './use-restore-guard.js';
+import { RESTORE_INFLIGHT_KEY } from '../utils/restore-marker.js';
 import { JournalMediaStore } from '../stores/journal-media-store.js';
 import { JournalStore } from '../stores/journal-store.js';
 import { backupLockBusy, canQueryBackupLock, whenBackupLockFree, withBackupLockIfFree, withBackupLockWithin } from '../utils/backup-lock.js';

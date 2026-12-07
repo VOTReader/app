@@ -26,6 +26,7 @@ import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
 import { deviceCopy } from './device-word.js';
+import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
 
 /** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
  *  is UTC, so an evening export in the Americas was named for tomorrow (lw1).
@@ -36,13 +37,8 @@ export function _localStamp(d) {
 
 // Set immediately before an import applies; removed only when the apply
 // completes (or provably never started). A crash mid-restore leaves it behind,
-// and useRestoreGuard turns that into a loud boot prompt. Keep the literal in
-// sync with RESTORE_INFLIGHT_KEY in hooks/use-restore-guard.js (classic-script
-// seam — no import path from here; the lifecycle tests pin both sides).
-const RESTORE_INFLIGHT_KEY = 'vot-restore-inflight';
-/** This build's marker: 'time:n<random>'. An old build wrote 'time:<random>' (a digit after the colon); merge-undo.js
- *  settleDeadTries reads only that shape as an old build's try (refuter r3). */
-const newRestoreMarker = () => String(Date.now()) + ':n' + String(Math.random()).slice(2);
+// and useRestoreGuard turns that into a loud boot prompt. The key and the
+// marker's versioned shape live in restore-marker.js (lw-data-25).
 
 /**
  * lw-data-16: one restore's Undo record and its writes under ONE hold of the import lock (backup.js withImportLock, a
@@ -847,7 +843,7 @@ export function createBackupFlow(ctx) {
       try {
         restoreMarker = {
           previous: localStorage.getItem(RESTORE_INFLIGHT_KEY),
-          token: newRestoreMarker(),
+          token: newRestoreMarker('restore'),
         };
         localStorage.setItem(RESTORE_INFLIGHT_KEY, restoreMarker.token);
       } catch (_e) { restoreMarker = null; /* privacy mode */ }
@@ -1026,7 +1022,7 @@ export function createBackupFlow(ctx) {
       }
       let restoreMarker = /** @type {{ previous: string | null, token: string } | null} */ (null);
       try {
-        restoreMarker = { previous: localStorage.getItem(RESTORE_INFLIGHT_KEY), token: newRestoreMarker() };
+        restoreMarker = { previous: localStorage.getItem(RESTORE_INFLIGHT_KEY), token: newRestoreMarker('restore') };
         localStorage.setItem(RESTORE_INFLIGHT_KEY, restoreMarker.token);
       } catch (_e) { restoreMarker = null; }
       // The merged set as a payload Restore's write takes: the merged stores block (an old v1 file's too), the file's

@@ -19,6 +19,7 @@
 
 import { readLsKeys, writeLsKeys } from './ls-keys-copy.js';
 import { writeValue, foldRows, commitNow, PIECES_PER_TX } from '../stores/idb-chunks.js';
+import { RESTORE_INFLIGHT_KEY, parseRestoreMarker } from './restore-marker.js';
 
 export const MERGE_UNDO_DB = 'vot-merge-undo';
 const STORE = 'v';
@@ -27,8 +28,6 @@ const KEY = 'pre';
 export const MERGE_RESULT_KEY = 'vot-merge-result';
 /** localStorage: "Merge undone", said once on the boot after an Undo. */
 export const MERGE_UNDONE_KEY = 'vot-merge-undone';
-/** The restore marker backup-flow.js sets (time:random) just after taking the copy; read here to settle an old build's try. */
-const RESTORE_INFLIGHT_KEY = 'vot-restore-inflight';
 /** How long Undo stays on offer after a merge. */
 export const MERGE_UNDO_KEEP_MS = 24 * 3600 * 1000;
 /** The meta record that holds the Liked Songs votes (song-votes-backup.js SONG_VOTES_META). */
@@ -357,9 +356,10 @@ export async function settleDeadTries(bootMarker) {
     try { note = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY) || 'null'); } catch (_e) { /* no note */ }
     let marker = bootMarker;
     if (marker === undefined) { try { marker = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { marker = null; } }
-    // Only an old build's marker counts ('time:<random>', a digit after the colon): this build's restores write
-    // 'time:n...' and its Undo 'time:undo', and either can be left behind by a try that failed (refuter r3).
-    const markerAt = marker && /^\d+:\d/.test(String(marker)) ? parseInt(String(marker), 10) : NaN;
+    // Only an old build's marker counts (version 1, the builds that kept their copy under 'pre'): a later build's
+    // restore or Undo marker can be left behind by a try that failed (refuter r3). restore-marker.js has the versions.
+    const m = parseRestoreMarker(marker);
+    const markerAt = m && m.v === 1 ? m.at : NaN;
     const ownNote = !!(legacy && note && note.token === legacy.rec.id);
     const killed = !!(legacy && !ownNote && markerAt >= (+legacy.rec.at || Infinity));
     if (legacy && ((ownNote && note.failed) || killed)) {

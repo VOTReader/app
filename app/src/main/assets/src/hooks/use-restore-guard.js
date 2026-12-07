@@ -33,8 +33,10 @@
  *  neither export nor reseed it. */
 import { showToast } from '../utils/toast.js';
 import { canQueryBackupLock, whenBackupLockFree } from '../utils/backup-lock.js';
+import { RESTORE_INFLIGHT_KEY, removeDeadRestoreMarker } from '../utils/restore-marker.js';
 
-export const RESTORE_INFLIGHT_KEY = 'vot-restore-inflight';
+/** The key and its versioned marker live in utils/restore-marker.js (lw-data-25). */
+export { RESTORE_INFLIGHT_KEY };
 
 /** Mount-only: warn once if the previous session died mid-restore. */
 export function useRestoreGuard() {
@@ -43,7 +45,8 @@ export function useRestoreGuard() {
     try { pending = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { /* privacy mode */ }
     if (!pending) return;
     const warn = () => {
-      try { localStorage.removeItem(RESTORE_INFLIGHT_KEY); } catch (_e) { /* best-effort */ }
+      // lw-data-25: kept for this page, so the Undo sheet mounting after this still sees it (restore-marker.js).
+      removeDeadRestoreMarker(/** @type {string} */ (pending));
       if (typeof showToast !== 'function') return;
       showToast({
         id: 'vot-restore-guard', className: 'vot-toast',
