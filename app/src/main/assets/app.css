@@ -3426,7 +3426,9 @@
     .np-tools .np-tool-box, .np-tools .np-tool.is-on .np-tool-box { width: auto; height: 26px; border: 0; background: none; }
     .np-tools .np-tool-box svg { width: var(--icon); height: var(--icon); }
     .np-tools .np-tool-word { color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-    .np-tool-value { max-width: 100%; overflow: hidden; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); line-height: var(--lh-label); white-space: nowrap; text-overflow: ellipsis; }
+    /* lw-ui-19: the value breaks at its spaces and hyphens onto three centred lines at most ("Text-to-" / "speech"; in a
+       360 px tile at 180 % "Text-" / "to-" / "spee...", "speech" alone being wider than the tile; Up next is three lines there too); one line cut with an ellipsis read "Text-to-spe..." at 130 % on a 1024 px tablet and 180 % on a 600 px one. */
+    .np-tool-value { max-width: 100%; overflow: hidden; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); line-height: var(--lh-label); text-align: center; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
     .np-live { display: block; width: 100%; padding: 14px 16px 16px; border: 0; border-radius: var(--r-card); background: var(--surface-1); text-align: left; }
     .np-live-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
     .np-live .np-live-kicker { margin: 0; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 600; letter-spacing: var(--track-label); text-transform: uppercase; }
@@ -8347,6 +8349,10 @@
     .sw-root .sw-wbot .sw-legend-line > * { margin-left: 14px; white-space: nowrap; }
     .sw-root .sw-wbot .sw-legend-line > *::before { content: none; }
     .sw-legend-sub { max-width: 100%; text-align: center; line-height: 1.2; font-size: var(--fsc-11); color: var(--sw-text-muted); }
+    /* lw-ui-19: a phone on its side zoomed in leaves the key a 149 px slot; the credit (229 px) held on one line ran 80 px
+       under Whole web. In the bar it breaks at its spaces when short of room, one line otherwise; one block, so it starts
+       its own line after the count rather than splitting "Cross-" / "reference". */
+    .sw-root .sw-wbot .sw-legend-sub .sw-credit { display: inline-block; white-space: normal; }
     /* a phone zoomed in: the key's cues give way to the deep ruler (the canvas keeps its text above the key's top;
        two lines cost the verse numerals at ~200x); the count and the credit stay, and Filters holds the same toggles */
     .sw-root.sw-compact.sw-zoomed .sw-wbot .sw-legend-line { display: none; }

@@ -154,7 +154,10 @@ try {
       // FAILED when it loses more than a third of its width or height — that is a label that stopped
       // doing its job, whatever the selector ("Matthew" rendering as "M a…" at 1.8 was one).
       const inlineOnly = (e) => [...e.children].every((c) => getComputedStyle(c).display.startsWith('inline'));
-      const clipped = [...document.querySelectorAll('*')].filter((e) => { if (!vis(e) || (e.children.length && !inlineOnly(e))) return false; const cs = getComputedStyle(e); return (cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) || (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && e.scrollHeight > e.clientHeight + 1); });
+      // lw-ui-19: a line clamp hides whole lines, so it has cut only when more than half a line is past the box; less is
+      // the face's ascent and descent spilling past a tight line-height (the player's title at 180 %: 45 of 47 px, one
+      // line, nothing hidden).
+      const clipped = [...document.querySelectorAll('*')].filter((e) => { if (!vis(e) || (e.children.length && !inlineOnly(e))) return false; const cs = getComputedStyle(e); return (cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) || (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && e.scrollHeight > e.clientHeight + Math.max(1, (cs.lineHeight === 'normal' ? 1.2 * parseFloat(cs.fontSize) : parseFloat(cs.lineHeight)) / 2)); });
       const ellipsed = clipped.map((e) => e.textContent.trim().slice(0, 30));
       // Width: a label that cannot show two thirds of itself has stopped doing its job. Height: a
       // line clamp is a design choice for long titles, so it fails only when the column is under
@@ -172,7 +175,11 @@ try {
         const [s, g] = a.r.width * a.r.height <= b.r.width * b.r.height ? [a, b] : [b, a];
         const near = s.e.parentElement && (s.e.parentElement.contains(g.e) || (s.e.parentElement.parentElement && s.e.parentElement.parentElement.contains(g.e)));
         if (!near) return false;
-        if (s.r.left < g.r.left - 0.5 || s.r.top < g.r.top - 0.5 || s.r.right > g.r.right + 0.5 || s.r.bottom > g.r.bottom + 0.5) return false;
+        // lw-ui-19: 'inside' allows a 4 px overhang: Search's clear button is the 48 x 48 target e2e-phone-fit's T1 asks for,
+        // centred on a 44 px pill whose field is 42 px inside its border, so it overhangs the field by 3 px top and bottom and
+        // was listed as overlapping it at every width and scale (28 ledger lines) though it is the case this rule names.
+        const OVER = 4;
+        if (s.r.left < g.r.left - OVER || s.r.top < g.r.top - OVER || s.r.right > g.r.right + OVER || s.r.bottom > g.r.bottom + OVER) return false;
         const hit = document.elementFromPoint((s.r.left + s.r.right) / 2, (s.r.top + s.r.bottom) / 2);
         return !!hit && (hit === s.e || s.e.contains(hit));
       };
@@ -186,11 +193,16 @@ try {
         // what is covered at the middle of the overlap must not be the bar.
         // At the tab bar only a row of the scrolling page passes: a fixed control (the audio bar, a FAB, a toast, the
         // find pill) over or under a tab is two controls overlapping wherever it is drawn.
-        const barOf = (e) => e.closest('.tabbar, .top-nav');
+        // lw-ui-19: the mini player is a foot bar too: the page's end padding holds its measured height (--dock-player =
+        // --audio-bar-h while body.audio-bar-open, app.css), so a page row passing under it scrolls clear as one under the
+        // tab bar does ("Continue: Genesis 1" under Play on a phone on its side; the Answers card at 180 %). A fixed
+        // control under it, or the bar up without that padding, still counts.
+        const footBar = (e) => e.closest('.tabbar') || (document.body.classList.contains('audio-bar-open') ? e.closest('.audio-bar') : null);
+        const barOf = (e) => footBar(e) || e.closest('.top-nav');
         if (!!barOf(a.e) !== !!barOf(b.e)) {
           const bar = barOf(a.e) || barOf(b.e);
           const other = bar.contains(a.e) ? b.e : a.e;
-          if (bar.classList.contains('tabbar') && !other.closest('.screen-scroll')) {
+          if (footBar(bar) && !other.closest('.screen-scroll')) {
             const ix0 = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), iy0 = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
             if (ix0 > 6 && iy0 > 6) overlaps.push(`${label(a.e)} × ${label(b.e)}`);
             continue;
@@ -412,6 +424,11 @@ async function walkMore(page, { scale, setScale, stop, key }) {
     await tab('Read'); await ev(() => window.__openScriptureWeb({ book: 'genesis' })); await settle(3000); await stop('web-guide');
     await ev(() => { const e = [...document.querySelectorAll('.sw-guide-close')].find((b) => /^got it$/i.test(b.textContent.trim())); if (e) e.click(); }); await sleep(800);
     await ev(() => { const e = [...document.querySelectorAll('.sw-whole')].find((b) => /^whole web$/i.test(b.textContent.trim())); if (e) e.click(); }); await settle(1500); await stop('web-main');
+    // lw-ui-19: My Web draws its own key (Timothy's notes, your links, the credit) in the same bar; lw-ui-18 measured the
+    // canon's only. Then back to the canon, whose menu the next stop reads.
+    if (!(await clickSel('button', '^my web$'))) throw new Error('no My Web in Scripture Web');
+    await settle(1500); await stop('web-mine');
+    if (!(await clickSel('button', '^scripture web$'))) throw new Error('no way back from My Web'); await settle(1500);
     if (!(await clickSel('button', '^more controls$'))) throw new Error('no More controls in Scripture Web');
     await settle(); await stop('web-menu'); await esc(2);
     await ev(() => window.__screenBack && window.__screenBack()); await sleep(800);
