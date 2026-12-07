@@ -1020,6 +1020,7 @@ interface Window {
   __votListenFrom: any;
   __votMediaCommand: any;
   __votNativeAudio: any;
+  __votNativeMemoRecovery: any;
   __votNotificationsResult: any;
   __votOfflineAudio: any;
   __votOpenPlanItem: any;
