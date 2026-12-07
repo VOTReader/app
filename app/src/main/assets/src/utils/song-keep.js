@@ -703,11 +703,12 @@ async function _pump() {
     if (_halted) { const st = _store(); if (st) { try { await st.delete(id); } catch (_e) { /* gone already */ } } }
     // Stopped for mobile data, not cancelled: it waits at the head of the queue for Wi-Fi.
     else if (_held && aborted) _queue.unshift(id);
-    // A new copy of a kept song that failed: the old one stays kept and plays (lw-data-24.9), and it is not tried
-    // again until the catalog's size changes (lw-data-24b).
-    if (!aborted && _kept.has(id)) _noteRefreshFailed(id);
+    const why = e && /** @type {any} */ (e).message ? String(/** @type {any} */ (e).message) : 'network';
+    // A new copy of a kept song that failed: the old one stays kept and plays (lw-data-24.9). One whose file is wrong
+    // (its size, its stored check) is not tried again until the catalog's size changes (lw-data-24b); a network drop
+    // or a stall says nothing about the file, so the next start tries it again (lw-data-24c).
+    if (!aborted && _kept.has(id) && (why === 'size' || why === 'check')) _noteRefreshFailed(id);
     if (!aborted && !_kept.has(id)) {
-      const why = e && /** @type {any} */ (e).message ? String(/** @type {any} */ (e).message) : 'network';
       _failed.set(id, why);
       _failNote(id, why);
     }

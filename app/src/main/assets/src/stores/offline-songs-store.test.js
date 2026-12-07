@@ -81,4 +81,21 @@ describe('OfflineSongsStore on IndexedDB', () => {
     expect(await (await OfflineSongsStore.get(ID_A)).blob.text()).toBe('old');
     await expect(OfflineSongsStore.put(song(ID_A + '.old', 'x'))).rejects.toThrow('not a song id');
   });
+
+  // lw-data-24c (verify N2): a second tab's start cleared the new copy the first tab was still checking.
+  it('dropStaged leaves a new copy put in the last minutes; an old, far-dated or unreadable one goes', async () => {
+    const now = Date.now();
+    const a = OfflineSongsStore.stagedId(ID_A);
+    const b = OfflineSongsStore.stagedId(ID_B);
+    await OfflineSongsStore.put({ ...song(a, 'fresh'), keptAt: now - 60_000 });
+    await OfflineSongsStore.put({ ...song(b, 'old'), keptAt: now - 11 * 60_000 });
+    await OfflineSongsStore.dropStaged();
+    expect(await (await OfflineSongsStore.get(a)).blob.text()).toBe('fresh');
+    expect(await OfflineSongsStore.get(b)).toBe(null);
+    await OfflineSongsStore.put({ ...song(a, 'fresh'), keptAt: now + 60 * 60_000 });   // the clock was set back since
+    await IDBAdapter.put(OfflineSongsStore.STORE, b, { id: b, bytes: 3 });            // no blob: not a record this build wrote
+    await OfflineSongsStore.dropStaged();
+    expect(await OfflineSongsStore.get(a)).toBe(null);
+    expect(await IDBAdapter.get(OfflineSongsStore.STORE, b)).toBeFalsy();
+  });
 });

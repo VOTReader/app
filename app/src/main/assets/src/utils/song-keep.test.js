@@ -1030,19 +1030,39 @@ describe('song-keep on the web: a kept song whose file changed', () => {
   });
 
   // lw-data-24b (review LOW 4): a catalog size that is simply wrong cost a download (two) at every start.
-  it('a new copy that failed is not fetched at the next start while the catalog size is the same; a new size tries again', async () => {
+  it('a new copy that failed its size is not fetched at the next start while the catalog size is the same; a new size tries again', async () => {
+    seed(A1, 900);
+    fetchMock.mockImplementation(async (url) => ({ ok: true, arrayBuffer: async () => bytes(1200, url.length).buffer }));
+    await SongKeep.ready();
+    await vi.waitFor(() => expect(songGets(A1)).toBe(2));   // a wrong size is tried once more, then fails
+    await new Promise((r) => setTimeout(r, 20));
+    expect(JSON.parse(localStorage.getItem('vot-song-refresh-tried'))).toEqual({ [A1]: 1000 });
+    await load();                                   // the next start
+    Songs.adoptSongCatalog(smallCatalog());
+    await SongKeep.ready();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(songGets(A1)).toBe(2);
+    Songs.adoptSongCatalog(smallCatalog(1100));     // the file uploaded again
+    await vi.waitFor(() => expect(songGets(A1)).toBeGreaterThan(2));
+    expect(store.map.get(A1).bytes).toBe(900);
+  });
+
+  // lw-data-24c (verify N1): a network drop said nothing about the file, yet it kept the new copy from being tried
+  // again until the catalog size changed.
+  it('a new copy that failed on the network is not remembered: the next start tries it again', async () => {
     seed(A1, 900);
     fetchMock.mockImplementation(async () => ({ ok: false, status: 500 }));
     await SongKeep.ready();
     await vi.waitFor(() => expect(songGets(A1)).toBe(1));
     await new Promise((r) => setTimeout(r, 20));
+    expect(localStorage.getItem('vot-song-refresh-tried')).toBe(null);
+    fetchMock.mockImplementation(async () => { throw new TypeError('Failed to fetch'); });
     await load();                                   // the next start
     Songs.adoptSongCatalog(smallCatalog());
     await SongKeep.ready();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(songGets(A1)).toBe(1);
-    Songs.adoptSongCatalog(smallCatalog(1100));     // the file uploaded again
     await vi.waitFor(() => expect(songGets(A1)).toBe(2));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(localStorage.getItem('vot-song-refresh-tried')).toBe(null);
     expect(store.map.get(A1).bytes).toBe(900);
   });
 
@@ -1078,6 +1098,7 @@ describe('song-keep on the web: a kept song whose file changed', () => {
     expect(store.map.get(A1).blob.size).toBe(900);
     expect([...store.map.keys()]).toEqual([A1]);
     expect(SongKeep.statusOf(A1)).toBe('kept');
+    expect(JSON.parse(localStorage.getItem('vot-song-refresh-tried'))).toEqual({ [A1]: 1000 });   // a failed check is remembered
   });
 
   it('a check that fails, then a retry that fails on the network: the old copy stays on disk', async () => {

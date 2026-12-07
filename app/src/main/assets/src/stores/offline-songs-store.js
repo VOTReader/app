@@ -24,6 +24,8 @@ const ID_RE = /^[0-9a-f]{12}$/;
  *  kept copy is never written over first. all() leaves these out; dropStaged() clears one a closed tab left. */
 const STAGED_RE = /^[0-9a-f]{12}\.new$/;
 const _isKey = (/** @type {string} */ k) => ID_RE.test(k) || STAGED_RE.test(k);
+/** lw-data-24c (verify N2): a new copy put this recently may be one another open tab is still checking. */
+const STAGED_MAX_AGE_MS = 10 * 60 * 1000;
 
 /** @typedef {{ id: string, blob: Blob, bytes: number, sha256: string, keptAt: number }} KeptSong */
 
@@ -59,10 +61,20 @@ export const OfflineSongsStore = {
   /** The key a kept song's new copy is checked under. @param {string} id @returns {string} */
   stagedId(id) { return id + '.new'; },
 
-  /** Clear new copies a closed tab left half-way (the kept copies are not touched). @returns {Promise<void>} */
+  /**
+   * Clear new copies a closed tab left half-way (the kept copies are not touched). One put in the last ten minutes is
+   * left: another open tab may be checking it still (lw-data-24c); one dated far ahead (a clock set back) goes.
+   * @returns {Promise<void>}
+   */
   async dropStaged() {
     const raw = await IDBAdapter.getAll(STORE);
-    for (const key of Object.keys(raw || {})) if (STAGED_RE.test(key)) await IDBAdapter.delete(STORE, key);
+    const now = Date.now();
+    for (const key of Object.keys(raw || {})) {
+      if (!STAGED_RE.test(key)) continue;
+      const rec = _record(key, raw[key]);
+      if (rec && Math.abs(now - rec.keptAt) < STAGED_MAX_AGE_MS) continue;
+      await IDBAdapter.delete(STORE, key);
+    }
   },
 
   /** @param {string} id @returns {Promise<KeptSong | null>} */
