@@ -34,10 +34,13 @@ function commitWith(files, parent = 'HEAD') {
   return { sha: git(['commit-tree', tree, '-p', parent, '-m', 'pre-push test'], { env }), tree };
 }
 const plus = (path, line) => ({ [path]: readFileSync(resolve(root, path), 'utf8') + line });
-/** service-worker.js with another cache version: a line the build writes, as land.sh's rebuild after a rebase does */
-const swVersion = (v) => {
+/** service-worker.js with another cache version and worker fingerprint: the lines sync-sw-version.js writes on rebuild */
+const swVersion = (v, fp) => {
   const path = 'app/src/main/assets/service-worker.js';
-  return { [path]: readFileSync(resolve(root, path), 'utf8').replace(/CACHE_VERSION = '[^']*'/, `CACHE_VERSION = '${v}'`) };
+  const next = readFileSync(resolve(root, path), 'utf8')
+    .replace(/const CACHE_VERSION = '[^']*';/, `const CACHE_VERSION = '${v}';`)
+    .replace(/const WORKER_FINGERPRINT = '[^']*';/, `const WORKER_FINGERPRINT = '${fp}';`);
+  return { [path]: next };
 };
 /** A pass record as the hook writes it: it names the tree and the gate. */
 const record = (cache, tree, gate) => writeFileSync(join(cache, `${tree}.${gate}`), `${tree} ${gate} 2026-12-07 00:00:00 test\n`);
@@ -133,11 +136,11 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
   // audit 2026-12-07 (E3): any non-empty LAND_GATED_SHA used to skip every gate. Now it stands only for a gate that
   // really passed on that commit's tree (the pass cache land.sh's own run writes), and only for that gate.
   /** land.sh's landing: the lane's change gated on its fork, main moved meanwhile, the same change rebased onto main
-   * with the generated parts rebuilt (dist/, the service worker's cache version) */
+   * with the generated parts rebuilt (dist/, the service worker's cache version and worker fingerprint) */
   function landing(change, { rebasedChange = change } = {}) {
-    const gated = commitWith({ ...change, ...swVersion('v-gated'), ...plus('app/src/main/assets/dist/bundle-c.js', '\n// built on the fork\n') });
+    const gated = commitWith({ ...change, ...swVersion('v1.0.2-aaaaaaaaaa', 'aaaaaaaaaaaa'), ...plus('app/src/main/assets/dist/bundle-c.js', '\n// built on the fork\n') });
     const main = commitWith(plus('AGENTS.md', '\n<!-- main moved -->\n'));
-    const pushed = commitWith({ ...rebasedChange, ...swVersion('v-rebuilt'), ...plus('app/src/main/assets/dist/bundle-c.js', '\n// rebuilt on main\n') }, main.sha);
+    const pushed = commitWith({ ...rebasedChange, ...swVersion('v1.0.2-bbbbbbbbbb', 'bbbbbbbbbbbb'), ...plus('app/src/main/assets/dist/bundle-c.js', '\n// rebuilt on main\n') }, main.sha);
     return { gated, main, pushed };
   }
   it("trusts land.sh's gate run on the commits before its rebase: a gate that passed on that tree", () => {

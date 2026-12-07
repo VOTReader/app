@@ -21,8 +21,8 @@
 # fast one (vitest), never the other way round.
 # LAND_GATED_SHA counts only through that record, and only for a commit whose changes are this push's (audit
 # 2026-12-07 E3 and its review): its diff from where it forked off the remote's tip must equal this push's diff from
-# that tip, leaving out what land.sh's rebuild writes (dist/, tools/*.generated.*, the cache version, integrity and CSP
-# hash lines). Main itself, another change, or a change edited after the rebase counts for nothing.
+# that tip, leaving out what land.sh's rebuild writes (dist/, tools/*.generated.*, the cache version, worker
+# fingerprint, integrity and CSP hash lines). Main itself, another change, or a change edited after the rebase counts for nothing.
 #
 # Tests: tools/pre-push.test.js. VOT_PREPUSH_DRY=1 prints the gates instead of running them and always exits 3, so a
 # dry run never lets a push through; only a dry run reads VOT_PREPUSH_CACHE.
@@ -45,11 +45,12 @@ if [ -n "$LAND_GATED_SHA" ]; then
   echo "[pre-push] LAND_GATED_SHA $LAND_GATED_SHA: a gate counts as passed only where it passed on that commit's tree (${gated_tree:-not a commit here}) and its changes are this push's."
 fi
 # changes <from> <to>: the hand-made part of a diff as one hash (empty when there is none): no context, line numbers or
-# blob ids, and none of what land.sh's rebuild writes (its GEN_RE paths and GENLINE_RE lines)
-GENLINE="CACHE_VERSION = '|^[+-][[:space:]]*'[^']*': '[0-9a-f]{64}',?[[:space:]]*$|'sha(256|384|512)-"
+# blob ids, and none of what land.sh's rebuild writes (its GEN_RE paths, GENLINE_RE lines, and WORKER_FINGERPRINT)
+GENLINE="CACHE_VERSION = '|^[+-][[:space:]]*'[^']*': '[0-9a-f]{64}',?[[:space:]]*\$|'sha(256|384|512)-"
+SW_FINGERPRINT="^[+-]const WORKER_FINGERPRINT = '[0-9a-f]{12}';\$"
 changes() {
-  git diff --no-color --no-ext-diff --no-renames --binary -U0 "$1" "$2" -- . ':(exclude)app/src/main/assets/dist' ':(exclude,glob)tools/*.generated.*' 2>/dev/null |
-    awk -v gen="$GENLINE" '/^diff --git /{f=$0; next} /^(index |@@ |--- |\+\+\+ )/{next} $0 ~ gen {next} {print f "\t" $0}' |
+  git diff --no-color --no-ext-diff --no-renames --binary --src-prefix=a/ --dst-prefix=b/ -U0 "$1" "$2" -- . ':(exclude)app/src/main/assets/dist' ':(exclude,glob)tools/*.generated.*' 2>/dev/null |
+    awk -v gen="$GENLINE" -v sw_fp="$SW_FINGERPRINT" '/^diff --git /{f=$0; next} /^(index |@@ |--- |\+\+\+ )/{next} $0 ~ gen {next} f == "diff --git a/app/src/main/assets/service-worker.js b/app/src/main/assets/service-worker.js" && $0 ~ sw_fp {next} {print f "\t" $0}' |
     { c=$(cat); [ -n "$c" ] && printf '%s\n' "$c" | git hash-object --stdin; }
 }
 
