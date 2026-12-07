@@ -622,12 +622,12 @@ class JournalMemoKeptTest {
     @Test
     fun `recovery handles distinct take ids and legacy part-NNN files each as their own take`() {
         val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
-        // Legacy take (build before per-take ids)
+        // Legacy take (build before per-take ids) — distinct bytes per part to prove part order is preserved.
         File(dir, "part-000.m4a").writeBytes(ByteArray(100) { 1 })
-        File(dir, "part-001.m4a").writeBytes(ByteArray(50) { 1 })
-        // Take aaaa
+        File(dir, "part-001.m4a").writeBytes(ByteArray(50) { 7 })
+        // Take aaaa — distinct bytes per part too.
         File(dir, "part-aaaa11112222-000.m4a").writeBytes(ByteArray(200) { 2 })
-        File(dir, "part-aaaa11112222-001.m4a").writeBytes(ByteArray(60) { 2 })
+        File(dir, "part-aaaa11112222-001.m4a").writeBytes(ByteArray(60) { 8 })
         // Take bbbb
         File(dir, "part-bbbb33334444-000.m4a").writeBytes(ByteArray(300) { 3 })
 
@@ -635,7 +635,16 @@ class JournalMemoKeptTest {
         next.joinParts = catJoin
         next.listRecordings()
 
-        assertEquals(listOf(150L, 260L, 300L), served().map { it.length() }.sorted())
+        val byLen = served().associateBy { it.length() }
+        assertEquals(setOf(150L, 260L, 300L), byLen.keys)
+        val legacyBytes = byLen[150L]!!.readBytes()
+        assertEquals(1.toByte(), legacyBytes[0])
+        assertEquals(1.toByte(), legacyBytes[99])
+        assertEquals(7.toByte(), legacyBytes[100])
+        assertEquals(7.toByte(), legacyBytes[149])
+        val takeABytes = byLen[260L]!!.readBytes()
+        assertEquals(2.toByte(), takeABytes[0])
+        assertEquals(8.toByte(), takeABytes[259])
         assertTrue(parts().isEmpty())
     }
 
@@ -837,5 +846,40 @@ class JournalMemoKeptTest {
         assertEquals(1, served().size, "complete joined take must survive a kill during base64 cleanup")
         assertEquals(500L, served()[0].length())
         assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `sweep, clearRecordings, and malformed timestamp sidecars behave safely (LOW 5)`() {
+        val recDir = File(application.cacheDir, NativeAudioRecorder.RECORDINGS_DIR).apply { mkdirs() }
+        val metaDir = File(application.cacheDir, NativeAudioRecorder.RECORDINGS_META_DIR).apply { mkdirs() }
+        val oldMs = System.currentTimeMillis() - NativeAudioRecorder.RECORDING_TTL_MS - 60_000L
+
+        val staleName = "11111111-1111-1111-1111-111111111111.m4a"
+        val freshName = "22222222-2222-2222-2222-222222222222.m4a"
+        val orphanTs = File(metaDir, "33333333-3333-3333-3333-333333333333.m4a.ts").apply { writeText("1700000000000") }
+        val staleRec = File(recDir, staleName).apply { writeBytes(ByteArray(16) { 1 }); setLastModified(oldMs) }
+        val staleTs = File(metaDir, "$staleName.ts").apply { writeText("1700000000000") }
+        File(recDir, freshName).writeBytes(ByteArray(16) { 2 })
+        val freshTs = File(metaDir, "$freshName.ts").apply { writeText("not-a-number") }
+
+        // Malformed .ts is ignored (omits recordedAt on that row) without breaking listRecordings().
+        val listing = recorder.listRecordings()
+        assertTrue(listing.contains(freshName))
+        assertTrue(listing.substringAfter(staleName).substringBefore("}").contains("\"recordedAt\":1700000000000"))
+        assertFalse(listing.substringAfter(freshName).substringBefore("}").contains("\"recordedAt\":"))
+
+        // start() sweep removes the expired recording, its sidecar, and the orphaned sidecar, leaving fresh ones.
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        recorder.cancel()
+        assertFalse(staleRec.exists())
+        assertFalse(staleTs.exists())
+        assertFalse(orphanTs.exists())
+        assertTrue(freshTs.exists())
+
+        // Empty .ts also omits recordedAt safely, and clearRecordings() removes remaining sidecars.
+        freshTs.writeText("")
+        assertFalse(recorder.listRecordings().contains("\"recordedAt\":"))
+        recorder.clearRecordings()
+        assertFalse(freshTs.exists())
     }
 }
