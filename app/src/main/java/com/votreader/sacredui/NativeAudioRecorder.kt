@@ -387,18 +387,18 @@ class NativeAudioRecorder(private val context: Context) {
         if (recorder != null) finishPartLocked()
         val dur = partsDurMs.coerceIn(0L, MAX_DURATION_MS.toLong())
         val take = assembleTakeLocked() ?: return Result.Failure("join_failed")
-        return serveLocked(take, dur)
+        return serveLocked(take.file, dur, take.sourceParts)
     }
 
     /** Hand a finished take to JS: moved into recordings/ under a claimed uuid name, or base64 if the move fails. */
-    private fun serveLocked(f: File, safeDur: Long): Result<RecordingResult> {
+    private fun serveLocked(f: File, safeDur: Long, sourceParts: List<File> = emptyList()): Result<RecordingResult> {
         // #1 (fetch bridge): move the finished recording into the served
         // recordings/ dir under a uuid name and hand JS a URL to fetch, instead of
         // base64-inflating the whole file through the string bridge (a 5-min memo
         // is ~6.7 MB of base64 for evaluateJavascript to parse). If the move fails
         // for any reason, fall back to the base64 path so a recording is never lost.
         val served = File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")
-        val moved = try { f.renameTo(served) } catch (_: Exception) { false }
+        val moved = try { renameFile(f, served) } catch (_: Exception) { false }
         if (moved) {
             // JS now owns this name until it calls deleteRecording; the sweep skips it
             // until then, however old the FILE gets waiting for a fetch that keeps
@@ -406,12 +406,21 @@ class NativeAudioRecorder(private val context: Context) {
             // the COMMIT path and a memo the reader never commits leaves a claim
             // nobody ends, which would pin the file for the whole process.
             servedNames[served.name] = SystemClock.elapsedRealtime()
+            // MED 1: only delete the parts once the joined take is safely in recordings/.
+            for (part in sourceParts) try { part.delete() } catch (_: Exception) {}
             return Result.Success(RecordingResult(base64 = null, durationMs = safeDur, fileName = served.name))
         }
         val b64 = encodeFileToBase64(f)
-        try { f.delete() } catch (_: Exception) {}
-        return if (b64 == null) Result.Failure("read_failed")
-        else Result.Success(RecordingResult(base64 = b64, durationMs = safeDur, fileName = null))
+        if (b64 != null) {
+            try { f.delete() } catch (_: Exception) {}
+            for (part in sourceParts) try { part.delete() } catch (_: Exception) {}
+            return Result.Success(RecordingResult(base64 = b64, durationMs = safeDur, fileName = null))
+        }
+        // Keep a non-empty take in memo-take/ (and its parts) when delivery failed so recovery still has it.
+        if ((sourceParts.isEmpty() && f.parentFile != takeDir()) || f.length() == 0L) {
+            try { f.delete() } catch (_: Exception) {}
+        }
+        return Result.Failure("read_failed")
     }
 
     /**
@@ -783,7 +792,14 @@ class NativeAudioRecorder(private val context: Context) {
             if (recorder != null) finishPartLocked()
             val take = assembleTakeLocked() ?: return null
             val served = File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")
-            if (take.renameTo(served)) served.name else null   // else it stays in takeDir: recovered at the next start
+            val moved = try { renameFile(take.file, served) } catch (_: Exception) { false }
+            if (moved) {
+                // MED 1: only delete the parts once the joined take is safely in recordings/.
+                for (part in take.sourceParts) try { part.delete() } catch (_: Exception) {}
+                served.name
+            } else {
+                null   // joined.m4a and its parts stay in takeDir: recovered at the next start
+            }
         } catch (e: Exception) {
             Timber.w(e, "keeping the memo in progress failed")
             null
@@ -796,47 +812,96 @@ class NativeAudioRecorder(private val context: Context) {
      */
     fun release() { keep() }
 
+    /** An assembled take ready to move into recordings/, plus the [sourceParts] to delete only after the move lands. */
+    private data class AssembledTake(val file: File, val sourceParts: List<File>)
+
     /**
      * The take's parts as one file, and the take's state cleared. One part is the file itself; more are joined
-     * ([joinParts]). If the join fails, the first part is the take and every other part is filed in recordings/ on
-     * its own, so nothing is lost (the reader gets the take in pieces). Null when there is no part.
+     * ([joinParts]) into a temp file and promoted to [JOINED_NAME] only once complete, keeping [sourceParts] on disk
+     * until the caller has moved the joined file into recordings/ (MED 1). If the join fails, the first part is the
+     * take and every other part is filed in recordings/ on its own, so nothing is lost (the reader gets the take in
+     * pieces). Null when there is no part.
      */
-    private fun assembleTakeLocked(): File? {
+    private fun assembleTakeLocked(): AssembledTake? {
         val list = parts.toList()
         parts.clear()
         partsDurMs = 0L
         if (list.isEmpty()) return null
-        if (list.size == 1) return list[0]
-        val out = File(takeDir(), JOINED_NAME)
-        val joined = try { out.delete(); joinParts(list, out) } catch (e: Exception) { Timber.w(e, "joining memo parts failed"); false }
-        if (joined && out.length() > 0L) {
-            for (part in list) try { part.delete() } catch (_: Exception) {}
-            return out
+        if (list.size == 1) return AssembledTake(list[0], emptyList())
+        val dir = takeDir()
+        val tmp = File(dir, JOINING_NAME)
+        val out = File(dir, JOINED_NAME)
+        val joined = try {
+            tmp.delete()
+            joinParts(list, tmp)
+        } catch (e: Exception) {
+            Timber.w(e, "joining memo parts failed")
+            false
         }
-        try { out.delete() } catch (_: Exception) {}
+        if (joined && tmp.length() > 0L) {
+            if (out.exists() && !isReadableJoined(out)) {
+                try { out.delete() } catch (_: Exception) {}
+            }
+            val ready = if (!out.exists() && try { renameFile(tmp, out) } catch (_: Exception) { false }) out else tmp
+            return AssembledTake(ready, list)
+        }
+        try { tmp.delete() } catch (_: Exception) {}
         for (part in list.drop(1)) {
-            try { part.renameTo(File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")) } catch (_: Exception) {}
+            try { renameFile(part, File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")) } catch (_: Exception) {}
         }
-        return list[0]
+        return AssembledTake(list[0], emptyList())
     }
 
     /**
      * A take a dead process left in [takeDir] (its parts were finished when the app left the screen, then the app was
      * killed): joined and filed in recordings/ unclaimed, for the page's recovery to offer back. Only while no take is
      * in progress here. Runs under [lock].
+     *
+     * MED 1: only `part-*.m4a` files are treated as parts. A complete, readable [JOINED_NAME] left behind (a kill
+     * while deleting parts, or a failed move into recordings/) is filed directly and its leftover parts are removed
+     * only after the move into recordings/ succeeds. An incomplete [JOINING_NAME] or unreadable [JOINED_NAME] is
+     * discarded so recovery falls back to joining the intact `part-*` files.
      */
     private fun recoverLeftoverTake() {
         if (recorder != null || parts.isNotEmpty()) return
         try {
-            val left = takeDir().listFiles()?.filter { it.isFile && it.name.endsWith(".m4a") && it.length() > 0L }
-                ?.sortedBy { it.name } ?: return
-            if (left.isEmpty()) return
-            parts.addAll(left)
+            val dir = takeDir()
+            val files = dir.listFiles() ?: return
+            for (f in files) {
+                if (f.isFile && f.name.endsWith(".tmp")) try { f.delete() } catch (_: Exception) {}
+            }
+            val allParts = files
+                .filter { it.isFile && it.name.startsWith(PART_PREFIX) && it.name.endsWith(".m4a") }
+                .sortedBy { it.name }
+            val joined = File(dir, JOINED_NAME)
+            if (joined.isFile) {
+                if (isReadableJoined(joined)) {
+                    val served = File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")
+                    if (try { renameFile(joined, served) } catch (_: Exception) { false }) {
+                        for (part in allParts) try { part.delete() } catch (_: Exception) {}
+                    }
+                    return
+                }
+                try { joined.delete() } catch (_: Exception) {}
+            }
+            val usableParts = allParts.filter { it.length() > 0L }
+            for (empty in allParts) {
+                if (empty.length() == 0L) try { empty.delete() } catch (_: Exception) {}
+            }
+            if (usableParts.isEmpty()) return
+            parts.addAll(usableParts)
             keepLocked()
         } catch (e: Exception) {
             Timber.w(e, "recovering a memo left by a closed app failed")
         }
     }
+
+    /** True when [f] is a non-empty MPEG-4 file with a readable audio duration. */
+    private fun isReadableJoined(f: File): Boolean = f.isFile && f.length() > 0L && durationMs(f) > 0L
+
+    /** Renames [from] to [to]; a test swaps this to exercise failed renames deterministically. */
+    @VisibleForTesting
+    internal var renameFile: (File, File) -> Boolean = { from, to -> from.renameTo(to) }
 
     /** Joins MPEG-4 audio parts into one; a test swaps in a fake (MediaMuxer does nothing under Robolectric). */
     @VisibleForTesting
@@ -949,6 +1014,7 @@ class NativeAudioRecorder(private val context: Context) {
         const val TAKE_DIR = "memo-take"
         private const val PART_PREFIX = "part-"
         private const val JOINED_NAME = "joined.m4a"
+        private const val JOINING_NAME = "joining.m4a.tmp"
         /** One AAC frame (1024 samples) at the 44.1 kHz this recorder uses: the gap after a part's last sample. */
         private const val AAC_FRAME_US = 1_000_000L * 1024 / 44_100
 

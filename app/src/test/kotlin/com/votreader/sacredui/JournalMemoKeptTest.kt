@@ -2,6 +2,7 @@ package com.votreader.sacredui
 
 import android.Manifest
 import android.app.Application
+import android.media.MediaMetadataRetriever
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -11,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowMediaMetadataRetriever
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -39,6 +41,7 @@ class JournalMemoKeptTest {
     fun setup() {
         application = ApplicationProvider.getApplicationContext()
         shadowOf(application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        ShadowMediaMetadataRetriever.reset()
         File(application.cacheDir, "memo-take").deleteRecursively()
         File(application.cacheDir, "recordings").deleteRecursively()
         recorder = NativeAudioRecorder(application)
@@ -47,6 +50,7 @@ class JournalMemoKeptTest {
     @After
     fun tearDown() {
         recorder.cancel()
+        ShadowMediaMetadataRetriever.reset()
     }
 
     private fun served(): List<File> = File(application.cacheDir, "recordings").listFiles()?.filter { it.isFile }.orEmpty()
@@ -180,5 +184,108 @@ class JournalMemoKeptTest {
         assertEquals("", app.nativeRecordKeep())
         app.nativeRecordCancel()
         verify(exactly = 1) { audio.cancel() }
+    }
+
+    @Test
+    fun `a kill partway through deleting parts keeps the leftover joined take instead of deleting it`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        val joined = File(dir, "joined.m4a").apply { writeBytes(ByteArray(500) { 9 }) }
+        ShadowMediaMetadataRetriever.addMetadata(joined.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+        // part-000.m4a was already deleted before the kill; only part-001.m4a remains beside joined.m4a.
+        File(dir, "part-001.m4a").writeBytes(ByteArray(200) { 2 })
+
+        var joinCalls = 0
+        val next = NativeAudioRecorder(application)
+        next.joinParts = { list, out -> joinCalls++; catJoin(list, out) }
+        val listing = next.listRecordings()
+
+        assertEquals(0, joinCalls, "a complete readable joined.m4a must be filed directly without re-joining")
+        assertEquals(1, served().size, "joined.m4a must be filed as the one take: $listing")
+        assertEquals(500L, served()[0].length())
+        assertEquals(9.toByte(), served()[0].readBytes()[0])
+        assertTrue(parts().isEmpty(), "leftover parts must be removed once joined.m4a is filed")
+    }
+
+    @Test
+    fun `a leftover readable joined take beside all parts is filed and its parts removed without re-joining`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        val joined = File(dir, "joined.m4a").apply { writeBytes(ByteArray(500) { 9 }) }
+        ShadowMediaMetadataRetriever.addMetadata(joined.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+        File(dir, "part-000.m4a").writeBytes(ByteArray(300) { 1 })
+        File(dir, "part-001.m4a").writeBytes(ByteArray(200) { 2 })
+
+        var joinCalls = 0
+        val next = NativeAudioRecorder(application)
+        next.joinParts = { list, out -> joinCalls++; catJoin(list, out) }
+        next.listRecordings()
+
+        assertEquals(0, joinCalls)
+        assertEquals(1, served().size)
+        assertEquals(500L, served()[0].length())
+        assertEquals(9.toByte(), served()[0].readBytes()[0])
+        assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `joining writes to a temp file and keeps the parts until the joined take is moved into recordings`() {
+        var joinOutName: String? = null
+        recorder.joinParts = { list, out ->
+            joinOutName = out.name
+            catJoin(list, out)
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        // Block recordings/ by making it a regular file so moving joined.m4a into recordings/ fails.
+        val recDir = File(application.cacheDir, "recordings")
+        recDir.deleteRecursively()
+        recDir.writeBytes(byteArrayOf(0))
+
+        assertEquals(null, recorder.keep())
+        assertTrue(joinOutName != null && joinOutName != "joined.m4a", "join must write to a temp name, got $joinOutName")
+
+        val takeFiles = parts().associateBy { it.name }
+        assertTrue(takeFiles.containsKey("joined.m4a"), "joined.m4a must remain in memo-take/ after failed move")
+        assertEquals(500L, takeFiles["joined.m4a"]!!.length())
+        assertTrue(takeFiles.containsKey("part-000.m4a"), "part-000.m4a must not be deleted before move succeeds")
+        assertTrue(takeFiles.containsKey("part-001.m4a"), "part-001.m4a must not be deleted before move succeeds")
+
+        // Unblock recordings/ and recover on the next start.
+        recDir.delete()
+        ShadowMediaMetadataRetriever.addMetadata(
+            takeFiles["joined.m4a"]!!.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000"
+        )
+        var nextJoinCalls = 0
+        val next = NativeAudioRecorder(application)
+        next.joinParts = { list, out -> nextJoinCalls++; catJoin(list, out) }
+        next.listRecordings()
+
+        assertEquals(0, nextJoinCalls)
+        assertEquals(1, served().size)
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `an unreadable leftover joined file beside parts is discarded and the parts are joined instead`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        // No duration metadata registered => MediaMetadataRetriever returns -1 (unreadable/corrupt).
+        File(dir, "joined.m4a").writeBytes(ByteArray(50) { 0 })
+        File(dir, "joining.m4a.tmp").writeBytes(ByteArray(10) { 0 })
+        File(dir, "part-000.m4a").writeBytes(ByteArray(300) { 1 })
+        File(dir, "part-001.m4a").writeBytes(ByteArray(200) { 2 })
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(1, served().size)
+        assertEquals(500L, served()[0].length())
+        assertEquals(1.toByte(), served()[0].readBytes()[0])
+        assertEquals(2.toByte(), served()[0].readBytes()[499])
+        assertTrue(parts().isEmpty())
     }
 }
