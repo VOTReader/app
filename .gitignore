@@ -111,7 +111,7 @@ quality-uplift-plan.txt
 .idea/deploymentTargetSelector.xml
 .idea/deploymentTargetDropDown.xml
 
-# one-shot audit intermediates (regenerate via tools/_audit-extract-html.py + _audit-dump-app.mjs)
+# one-shot audit intermediates of July 2026 (their generators, tools/_audit-*, were deleted 2026-12-07; history keeps them)
 tools/_audit-app.json
 tools/_audit-html.json
 
