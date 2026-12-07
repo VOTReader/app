@@ -355,6 +355,7 @@ catalogued yet, rather than silently incomplete:
 - `__onTrimMemory` — `stores/_entry-b.js:307` (Android memory-pressure signal)
 - `__onExportComplete` — `copy-share.js`, `notes-export.js`; `__onV3ExportReady`, `__onV3ImportReady` — `backup-flow.js` (export/import completion callbacks; JsEvent ExportComplete / V3ExportReady / V3ImportReady)
 - `__NAV_INDEX_SIG` — `nav-index.js:217` (cache-invalidation sibling of `__NAV_INDEX`, §8)
+- `__votNativeMemoRecovery` — `native-memo-recovery.js:25` (MED 4: the served memos a recording sheet is taking in, and the boot recovery's run, shared by the module's two bundled copies, b and d)
 
 Next docs pass: give each the full Setter/Cleanup/Consumers treatment used above.
 
