@@ -454,12 +454,10 @@ class NativeAudioRecorder(private val context: Context) {
         }
         val b64 = encodeFileToBase64(f)
         if (b64 != null) {
-            val marker = if (sourceParts.isNotEmpty()) {
-                File(takeDir(), filedMarkerName(takeId)).also { try { it.writeText(FILED_BASE64) } catch (_: Exception) {} }
-            } else null
-            try { f.delete() } catch (_: Exception) {}
-            for (part in sourceParts) try { part.delete() } catch (_: Exception) {}
-            marker?.let { try { it.delete() } catch (_: Exception) {} }
+            // LOW 2: no marker on the base64 fallback (bytes have not left the process yet). Delete source parts
+            // first and the joined file last so any kill partway through leaves the complete file on disk to recover.
+            deletePartsLocked(sourceParts)
+            try { deleteFile(f) } catch (_: Exception) {}
             return Result.Success(
                 RecordingResult(base64 = b64, durationMs = safeDur, fileName = null, splitPartsFiled = splitPartsFiled)
             )
@@ -1005,8 +1003,7 @@ class NativeAudioRecorder(private val context: Context) {
     ) {
         if (marker != null && marker.isFile) {
             val filedName = try { marker.readText().trim() } catch (_: Exception) { "" }
-            val moveLanded = filedName == FILED_BASE64 ||
-                (filedName.isNotEmpty() && File(recordingsDir(), filedName).isFile)
+            val moveLanded = filedName.isNotEmpty() && File(recordingsDir(), filedName).isFile
             if (moveLanded) {
                 // Take was already filed into recordings/; remove marker only once every leftover part is actually gone.
                 if (deletePartsLocked(allParts)) {
@@ -1252,7 +1249,6 @@ class NativeAudioRecorder(private val context: Context) {
         private const val JOINED_NAME = "joined.m4a"
         private const val JOINING_NAME = "joining.m4a.tmp"
         private const val FILED_MARKER_NAME = "filed.done"
-        private const val FILED_BASE64 = "base64"
         private const val RECORDED_AT_SUFFIX = ".ts"
         private val PART_WITH_ID = Regex("^part-([0-9a-f]+)-(\\d{3,})\\.m4a$")
         private val PART_LEGACY = Regex("^part-(\\d{3,})\\.m4a$")

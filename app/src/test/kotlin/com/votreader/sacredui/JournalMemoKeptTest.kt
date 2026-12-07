@@ -769,4 +769,73 @@ class JournalMemoKeptTest {
         assertEquals(500L, served()[0].length())
         assertTrue(parts().isEmpty())
     }
+
+    @Test
+    fun `base64 fallback writes no marker and deletes parts before deleting the joined file last (LOW 2)`() {
+        val deletedOrder = mutableListOf<String>()
+        var markerSeenDuringCleanup = false
+        recorder.joinParts = catJoin
+        recorder.renameFile = { from, to ->
+            if (to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) false
+            else from.renameTo(to)
+        }
+        recorder.deleteFile = { f ->
+            if (parts().any { it.name.startsWith("filed-") }) markerSeenDuringCleanup = true
+            deletedOrder += when {
+                f.name.startsWith("part-") -> "part"
+                f.name.startsWith("joined-") -> "joined"
+                else -> f.name
+            }
+            f.delete()
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        val done = recorder.stop()
+        assertIs<NativeAudioRecorder.Result.Success<NativeAudioRecorder.RecordingResult>>(done)
+        assertTrue(done.value.base64 != null && done.value.fileName == null)
+        assertFalse(markerSeenDuringCleanup, "base64 fallback must not write a filed marker")
+        assertEquals(listOf("part", "part", "joined"), deletedOrder, "parts must be deleted before the joined file")
+        assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `a kill partway through base64 fallback part deletion keeps the complete joined file for recovery (LOW 2)`() {
+        recorder.joinParts = catJoin
+        recorder.renameFile = { from, to ->
+            if (to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) false
+            else from.renameTo(to)
+        }
+        recorder.deleteFile = { f ->
+            if (f.name.endsWith("001.m4a")) throw SimulatedKill()
+            f.delete()
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        var killed = false
+        try {
+            recorder.stop()
+        } catch (_: SimulatedKill) {
+            killed = true
+        }
+        assertTrue(killed, "simulated kill must trigger during part deletion")
+        assertFalse(parts().any { it.name.startsWith("filed-") }, "no marker on base64 fallback path")
+        val joined = parts().single { it.name.startsWith("joined-") }
+        ShadowMediaMetadataRetriever.addMetadata(joined.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(1, served().size, "complete joined take must survive a kill during base64 cleanup")
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty())
+    }
 }
