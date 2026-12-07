@@ -1190,3 +1190,110 @@ describe('offline-audio-web: a write refused for room', () => {
     await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('m2'))).toBe(true));
   });
 });
+
+// lw-data-24.3 (audio review MED 3): the web never noticed a recording uploaded again (same URL, new bytes: the
+// read-along timings are made on the new ones), and Update did nothing there. The phone app reads the release listing;
+// a page may reach only the relay, so it asks the relay the size (HEAD), a few at a time, each at most every 6 h.
+describe('offline-audio-web: a recording uploaded again', () => {
+  const heads = () => fetchMock.mock.calls.filter((c) => c[1] && c[1].method === 'HEAD').map((c) => c[0]);
+  const gets = () => fetchMock.mock.calls.filter((c) => !(c[1] && c[1].method === 'HEAD')).map((c) => c[0]);
+  /** The relay: GETs give `body` bytes, HEADs say `head` bytes (per id; 5000 when not named). */
+  const relay = (/** @type {Record<string, number>} */ head, /** @type {Record<string, number>} */ body = {}) => {
+    fetchMock.mockImplementation(async (url, init) => {
+      const id = String(url).split('/').pop().replace('.mp3', '');
+      if (init && init.method === 'HEAD') return relayResponse(0, head[id] || 5000);
+      return relayResponse(body[id] || 5000);
+    });
+  };
+  /** Recordings saved on an earlier day (5000 bytes each): in the cache before the page reads it. */
+  const saveAll = async (ids) => {
+    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+    for (const id of ids) {
+      await cache.put(URL_OF(id), new Response(new Uint8Array(5000), { headers: {
+        'Content-Type': 'audio/mpeg', 'X-Vot-Key': 'k%3A' + id, 'X-Vot-Title': 'T%20' + id, 'X-Vot-Bytes': '5000', 'X-Vot-Saved-At': '1700000000000',
+      } }));
+    }
+    await ready();
+    await vi.waitFor(() => { for (const id of ids) expect(OfflineAudio.isSaved(URL_OF(id))).toBe(true); });
+  };
+  const stored = async (id) => {
+    const res = await (await caches.open(OFFLINE_AUDIO_CACHE)).match(URL_OF(id));
+    return res ? (await res.arrayBuffer()).byteLength : 0;
+  };
+
+  it('the shelf opening asks the relay: one at another size than the copy here is marked, the same size is not', async () => {
+    await saveAll(['u1', 'u2']);
+    relay({ u1: 6200 });
+    fetchMock.mockClear();
+    OfflineAudio.checkForUpdates();
+    await vi.waitFor(() => expect(OfflineAudio.items().find((it) => it.url === URL_OF('u1')).stale).toBe(true));
+    expect(OfflineAudio.items().find((it) => it.url === URL_OF('u2')).stale).toBe(false);
+    expect(heads().sort()).toEqual([RELAY + 'audio-v1/u1.mp3', RELAY + 'audio-v1/u2.mp3']);
+    expect(gets()).toEqual([]);   // asking is not downloading
+  });
+
+  it('Update fetches the new bytes; the old copy plays until the new one is whole, then it is not marked', async () => {
+    await saveAll(['u3']);
+    relay({ u3: 6200 }, { u3: 6200 });
+    OfflineAudio.checkForUpdates();
+    await vi.waitFor(() => expect(OfflineAudio.items()[0].stale).toBe(true));
+    let release = () => {};
+    fetchMock.mockImplementationOnce(() => new Promise((r) => { release = () => r(relayResponse(6200)); }));
+    expect(OfflineAudio.update([OfflineAudio.items()[0]])).toBe(true);
+    await vi.waitFor(() => expect(OfflineAudio.isUpdating(URL_OF('u3'))).toBe(true));
+    expect(await stored('u3')).toBe(5000);              // still the old copy while the new one comes
+    expect(OfflineAudio.isSaved(URL_OF('u3'))).toBe(true);
+    release();
+    await vi.waitFor(() => expect(OfflineAudio.isUpdating(URL_OF('u3'))).toBe(false));
+    expect(await stored('u3')).toBe(6200);
+    expect(OfflineAudio.items()[0]).toEqual(expect.objectContaining({ bytes: 6200, stale: false }));
+  });
+
+  it('an update cut short keeps the old copy, still saved and still marked', async () => {
+    await saveAll(['u4']);
+    relay({ u4: 6200 });
+    OfflineAudio.checkForUpdates();
+    await vi.waitFor(() => expect(OfflineAudio.items()[0].stale).toBe(true));
+    WebOfflineAudio._setTiming({ retry: [], later: [600000] });
+    fetchMock.mockImplementation(async (url, init) => (init && init.method === 'HEAD' ? relayResponse(0, 6200) : relayResponse(3000, 6200)));
+    OfflineAudio.update([OfflineAudio.items()[0]]);
+    // It waits on the "will try again" list as a short download; it is not taken as done.
+    await vi.waitFor(() => expect(JSON.parse(WebOfflineAudio.offlineAudioState()).later).toEqual([expect.objectContaining({ url: URL_OF('u4'), reason: 'short' })]));
+    expect(OfflineAudio.isUpdating(URL_OF('u4'))).toBe(false);
+    expect(await stored('u4')).toBe(5000);
+    expect(OfflineAudio.isSaved(URL_OF('u4'))).toBe(true);
+    expect(OfflineAudio.items()[0]).toEqual(expect.objectContaining({ bytes: 5000, stale: true }));
+  });
+
+  it('asks a few at a time: each recording at most every 6 h, so a whole edition is never a thousand requests at once', async () => {
+    const ids = Array.from({ length: 70 }, (_u, i) => 'e' + i);
+    await saveAll(ids);
+    relay({});
+    fetchMock.mockClear();
+    OfflineAudio.checkForUpdates();
+    await vi.waitFor(() => expect(heads().length).toBe(40));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(heads().length).toBe(40);
+    OfflineAudio.checkForUpdates();   // the next opening asks the rest
+    await vi.waitFor(() => expect(heads().length).toBe(70));
+    OfflineAudio.checkForUpdates();   // all asked within 6 h: nothing
+    await new Promise((r) => setTimeout(r, 30));
+    expect(heads().length).toBe(70);
+    expect(new Set(heads()).size).toBe(70);
+  });
+
+  it('a download that just landed is the release as it is now: an older answer does not mark it', async () => {
+    await saveAll(['u5']);
+    relay({ u5: 6200 }, { u5: 7000 });   // uploaded again once more between the check and the update
+    OfflineAudio.checkForUpdates();
+    await vi.waitFor(() => expect(OfflineAudio.items()[0].stale).toBe(true));
+    OfflineAudio.update([OfflineAudio.items()[0]]);
+    await vi.waitFor(() => expect(OfflineAudio.items()[0].bytes).toBe(7000));
+    expect(OfflineAudio.items()[0].stale).toBe(false);
+    WebOfflineAudio._reset();   // a reload: the answers are kept
+    OfflineAudio._reset();
+    await ready();
+    await vi.waitFor(() => expect(OfflineAudio.items()).toHaveLength(1));
+    expect(OfflineAudio.items()[0].stale).toBe(false);
+  });
+});

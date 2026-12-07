@@ -64,6 +64,19 @@ const PROGRESS_MS = 250;
 export const INDEX_KEY = 'vot.offlineAudioIndex';
 /** The queue, paused and the batch's counts, so a reload or a closed tab finds them again (brief section 7 item 11). */
 export const QUEUE_KEY = 'vot.offlineAudioQueue';
+/**
+ * lw-data-24.3: the size the release has for each saved recording, as the relay last answered it ({v: 1, sizes: {url:
+ * [bytes, at]}}). A copy here at another size is out of date: the recording was uploaded again (same URL, new bytes;
+ * the read-along timings are made on the new ones). The phone app reads the release listing (api.github.com); a page
+ * may reach only the relay (connect-src), so it asks it the size with a HEAD.
+ */
+export const CHECK_KEY = 'vot.offlineAudioChecked';
+/** An update's new bytes wait here until they are whole; the old copy plays meanwhile. */
+const UPDATE_CACHE = OFFLINE_AUDIO_CACHE + '-update';
+/** Each recording is asked again at most this often (the phone app's CHECK_TTL). */
+const CHECK_TTL_MS = 6 * 3600 * 1000;
+/** Recordings asked per shelf opening, the longest unasked first: a whole edition (~1,200) is asked over many openings. */
+const CHECK_BUDGET = 40;
 /** Quick retries of a failed fetch (the phone app's RETRY_DELAYS); then it moves to the "will try again" list. */
 const RETRY_MS = [5000, 20000, 60000];
 /** The "will try again" list's gaps: growing, capped at 30 min. */
@@ -72,17 +85,18 @@ const SPACE_RECHECK_MS = 30000;
 const OFFLINE_RECHECK_MS = 30000;
 /** A transfer with no bytes this long is aborted and tried again. */
 const STALL_MS = 30000;
-let _timing = { retry: RETRY_MS, later: LATER_MS, space: SPACE_RECHECK_MS, offline: OFFLINE_RECHECK_MS, stall: STALL_MS };
+let _timing = { retry: RETRY_MS, later: LATER_MS, space: SPACE_RECHECK_MS, offline: OFFLINE_RECHECK_MS, stall: STALL_MS, check: CHECK_TTL_MS };
 
 /** @typedef {{ url: string, key: string, title: string, bytes: number, savedAt: number }} SavedItem */
 /**
  * @typedef {{ url: string, key: string, title: string, bytes: number, pri: number, wifi?: boolean, tries?: number,
  *   at?: number, reason?: string, status?: number, later?: boolean, stopped?: boolean, b?: number, counted?: boolean, failedIn?: number,
- *   noRoom?: boolean, seq?: number }} QueueItem
+ *   noRoom?: boolean, seq?: number, update?: boolean }} QueueItem
  *   bytes 0 = not known; wifi: an automatic download (dl-d5), started only on Wi-Fi; tries: failed tries so far; at: not
  *   before this time (a retry's wait); reason/status: why the last try failed; later: on the "will try again" list;
  *   b: the batch it was asked in, counted: its bytes are in that batch's total, failedIn: the batch whose failed count
- *   holds it; noRoom: its wait is for space, not a retry; seq: its place in the order asked
+ *   holds it; noRoom: its wait is for space, not a retry; seq: its place in the order asked; update: new bytes for a
+ *   recording saved here (lw-data-24.3), the old copy kept until they are whole
  */
 /**
  * @typedef {{ it: QueueItem, url: string, bytes: number, total: number, ctl: AbortController, held: boolean,
@@ -122,6 +136,10 @@ let _free = -1;
 let _refusedRoom = -1;
 /** Writes refused for room in a row, none landing between. */
 let _refusedRun = 0;
+/** CHECK_KEY as read: url -> [the release's bytes (0: no answer), when asked]. @type {Map<string, [number, number]>} */
+let _remote = new Map();
+let _remoteRead = false;
+let _checking = false;
 /** After this many refused writes in a row nothing starts by itself until the listener acts or room is made here. */
 const REFUSED_STOP = 3;
 let _loaded = false;
@@ -189,6 +207,35 @@ async function _estimate() {
 /** @param {string | null} v */
 const _dec = (v) => { try { return v ? decodeURIComponent(v) : ''; } catch (_e) { return ''; } };
 
+function _readRemote() {
+  if (_remoteRead) return;
+  _remoteRead = true;
+  try {
+    const o = JSON.parse(localStorage.getItem(CHECK_KEY) || 'null');
+    if (!o || o.v !== 1 || !o.sizes || typeof o.sizes !== 'object') return;
+    for (const [u, a] of Object.entries(o.sizes)) {
+      if (Array.isArray(a) && _release(u)) _remote.set(u, [Math.max(0, Number(a[0]) || 0), Math.max(0, Number(a[1]) || 0)]);
+    }
+  } catch (_e) { /* none, or broken: asked again */ }
+}
+
+/** Keep the answers for what is still saved. */
+function _writeRemote() {
+  try {
+    /** @type {Record<string, [number, number]>} */
+    const sizes = {};
+    for (const [u, a] of _remote) if (_items.has(u)) sizes[u] = a;
+    localStorage.setItem(CHECK_KEY, JSON.stringify({ v: 1, sizes }));
+  } catch (_e) { /* storage off or full: asked again next time */ }
+}
+
+/** The release has this recording at another size than the copy here (lw-data-24.3). @param {SavedItem} it */
+function _stale(it) {
+  _readRemote();
+  const r = _remote.get(it.url);
+  return !!r && r[0] > 0 && it.bytes > 0 && r[0] !== it.bytes;
+}
+
 /** Write what is saved to the index (after every change, and once the cache has been read). */
 function _writeIndex() {
   try { localStorage.setItem(INDEX_KEY, JSON.stringify([..._items.values()])); } catch (_e) { /* storage off or full */ }
@@ -241,6 +288,8 @@ function _load() {
       _items = items;
       _writeIndex();
     } catch (_e) { /* no cache here (a private window): nothing is saved */ _items = new Map(); }
+    // An update cut off by a close left its part beside the old copy: no job runs yet, and a restored one starts over.
+    try { await caches.delete(UPDATE_CACHE); } catch (_e) { /* none */ }
     _restoreQueue();
     _loaded = true;
     _pump();
@@ -272,7 +321,7 @@ function _state() {
   const waiting = _ordered().filter((t) => !t.later);
   const reason = _reasonNow();
   return {
-    items: [..._items.values()],
+    items: [..._items.values()].map((it) => ({ ...it, stale: _stale(it) })),
     totalBytes: total,
     freeBytes: _free,
     persisted: _persisted,
@@ -384,7 +433,7 @@ function _persistQueue() {
       items: q.map((t) => ({
         url: t.url, key: t.key, title: t.title, bytes: t.bytes, pri: t.pri,
         ...(t.wifi ? { wifi: true } : {}), ...(t.later ? { later: true, tries: t.tries || 0 } : {}), ...(t.stopped ? { stopped: true } : {}),
-        ...(t.reason ? { reason: t.reason } : {}), ...(t.status ? { status: t.status } : {}),
+        ...(t.reason ? { reason: t.reason } : {}), ...(t.status ? { status: t.status } : {}), ...(t.update ? { update: true } : {}),
       })),
       paused: _paused,
       batch: _batch,
@@ -413,13 +462,14 @@ function _restoreQueue() {
   /** @type {QueueItem[]} */
   const back = [];
   for (const t of saved.items) {
-    if (!t || typeof t.url !== 'string' || !relayUrl(t.url) || _items.has(t.url) || have.has(t.url)) continue;
+    if (!t || typeof t.url !== 'string' || !relayUrl(t.url) || (_items.has(t.url) && t.update !== true) || have.has(t.url)) continue;
     have.add(t.url);
     back.push({
       url: t.url, key: String(t.key || ''), title: String(t.title || ''), bytes: Number(t.bytes) > 0 ? Number(t.bytes) : 0,
       pri: _priOf(t), ...(t.wifi === true ? { wifi: true } : {}),
       ...(t.later === true ? { later: true, tries: Math.max(0, Number(t.tries) || 0), reason: String(t.reason || 'network'), status: Number(t.status) || 0, failedIn: _batchId } : {}),
       ...(t.later === true && t.stopped === true ? { stopped: true } : {}),
+      ...(t.update === true && _items.has(t.url) ? { update: true } : {}),
       at: 0, b: _batchId, counted: true, seq: ++_seq,
     });
   }
@@ -647,7 +697,7 @@ async function _run(it) {
   }, every);
   let stored = false;
   try {
-    if (_items.has(it.url)) throw new Failed('saved');
+    if (_items.has(it.url) && !it.update) throw new Failed('saved');
     if (!_persistAsked) {
       _persistAsked = true;
       // The answer was ignored, so downloads the browser may clear carried no word of it (brief section 7 item 3).
@@ -694,7 +744,8 @@ async function _run(it) {
       },
     });
     const savedAt = Date.now();
-    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+    // An update's bytes go beside the old copy, which plays until they are whole (lw-data-24.3).
+    const cache = await caches.open(it.update ? UPDATE_CACHE : OFFLINE_AUDIO_CACHE);
     await cache.put(it.url, new Response(res.body.pipeThrough(count), {
       headers: {
         'Content-Type': 'audio/mpeg',
@@ -709,8 +760,21 @@ async function _run(it) {
     if (ctl.signal.aborted) throw new Failed(job.stalled ? 'stalled' : 'stopped');
     if (job.bytes !== total) throw new Failed('short');
     if (gen !== _gen) return;
+    if (it.update) {
+      // Whole: it takes the old copy's place in one put (one that fails stores nothing: the old copy stays).
+      const fresh = await cache.match(it.url);
+      if (!fresh) throw new Failed('disk');
+      await (await caches.open(OFFLINE_AUDIO_CACHE)).put(it.url, fresh);
+      try { await cache.delete(it.url); } catch (_e) { /* swept at the next update */ }
+      stored = false;
+      if (gen !== _gen) return;
+    }
     _items.set(it.url, { url: it.url, key: it.key, title: it.title, bytes: total, savedAt });
     _writeIndex();
+    // What just landed is the release as it is now: newer than any answer held (the phone app's noteLanded).
+    _readRemote();
+    _remote.set(it.url, [total, Date.now()]);
+    _writeRemote();
     _actives.delete(it.url);
     // A write landed: the refusals were not in a row; one bigger than the refused room proves the room was there.
     _refusedRun = 0;
@@ -724,14 +788,15 @@ async function _run(it) {
     _actives.delete(it.url);
     // A cut-off copy never stays behind to play half a letter. (A put that failed stored nothing: a copy saved
     // before it is untouched.)
-    if (stored) { try { await (await caches.open(OFFLINE_AUDIO_CACHE)).delete(it.url); } catch (_e) { /* gone already */ } }
+    // An update's are beside the old copy, which stays.
+    if (stored) { try { await (await caches.open(it.update ? UPDATE_CACHE : OFFLINE_AUDIO_CACHE)).delete(it.url); } catch (_e) { /* gone already */ } }
     let reason = e instanceof Failed ? e.reason : 'network';
     const status = e instanceof Failed ? e.status : 0;
     // The browser refused the write for room, whatever its estimate said (lw-data-24.1).
     const refusedWrite = !!(e && /** @type {any} */ (e).name === 'QuotaExceededError');
     if (refusedWrite) reason = 'space';
     if (job.stalled) reason = 'stalled';
-    if (_items.has(it.url)) { _landed(it, _items.get(it.url)?.bytes || 0); _persistQueue(); _emit({ type: 'done', url: it.url }); }
+    if (_items.has(it.url) && !it.update) { _landed(it, _items.get(it.url)?.bytes || 0); _persistQueue(); _emit({ type: 'done', url: it.url }); }
     // Stopped for mobile data or Pause all: back at the head of its line, from the top (its bytes are gone).
     else if (job.held) { _queue.unshift(it); _persistQueue(); _emit({ type: 'checked' }); }
     else if (ctl.signal.aborted && !job.stalled) { _persistQueue(); _emit({ type: 'cancelled', url: it.url }); }
@@ -800,7 +865,8 @@ export const WebOfflineAudio = {
     const queued = [];
     let moved = false;
     for (const t of _list(json)) {
-      if (!t || typeof t.url !== 'string' || _items.has(t.url) || _actives.has(t.url)) continue;
+      // A saved one is asked again only as an update (new bytes for it, lw-data-24.3).
+      if (!t || typeof t.url !== 'string' || _actives.has(t.url) || (_items.has(t.url) && t.update !== true)) continue;
       const pri = _priOf(t);
       const had = _queue.find((q) => q.url === t.url);
       if (had) {
@@ -816,7 +882,7 @@ export const WebOfflineAudio = {
       if (!relayUrl(t.url)) { _emit({ type: 'failed', url: t.url, reason: 'network' }); continue; }
       const bytes = Number(t.bytes) > 0 ? Number(t.bytes) : 0;
       _queue.push({ url: t.url, key: String(t.key || ''), title: String(t.title || ''), bytes, pri, b: _batchId, counted: bytes > 0, seq: ++_seq,
-        ...(t.wifi === true ? { wifi: true } : {}) });
+        ...(t.wifi === true ? { wifi: true } : {}), ...(_items.has(t.url) ? { update: true } : {}) });
       _batch.bytes += bytes;
       queued.push(t.url);
     }
@@ -863,6 +929,9 @@ export const WebOfflineAudio = {
     if (urls.includes('*')) WebOfflineAudio.offlineAudioCancel(JSON.stringify(['*']));
     const gone = urls.includes('*') ? [..._items.keys()] : urls.filter((u) => _items.has(u));
     if (!gone.length) return;
+    // An update on its way for one removed would bring it back: it goes too.
+    const updating = gone.filter((u) => _actives.has(u) || _queue.some((t) => t.url === u));
+    if (updating.length && !urls.includes('*')) WebOfflineAudio.offlineAudioCancel(JSON.stringify(updating));
     let made = 0;
     for (const u of gone) made += (_items.get(u)?.bytes || 0);
     for (const u of gone) _items.delete(u);
@@ -896,6 +965,41 @@ export const WebOfflineAudio = {
     if (off) _batch.total = Math.max(0, _batch.total - off);
     if (!_queue.length && [..._actives.values()].every((j) => j.ctl.signal.aborted)) _batchEnds(true);
     _persistQueue();
+  },
+  /**
+   * The shelf opened (lw-data-24.3): ask the relay the release's size of the saved recordings not asked in the last 6 h,
+   * CHECK_BUDGET at most, the longest unasked first; one 'checked' event back, whose state marks each `stale`.
+   */
+  offlineAudioCheck() {
+    if (!_loaded) { void _load().then(() => WebOfflineAudio.offlineAudioCheck()); return; }
+    if (_checking || _offlineNow()) return;
+    _readRemote();
+    const now = Date.now();
+    const askedAt = (/** @type {string} */ u) => (_remote.get(u) || [0, 0])[1];
+    const due = [..._items.keys()].filter((u) => relayUrl(u) && now - askedAt(u) >= _timing.check)
+      .sort((a, b) => askedAt(a) - askedAt(b)).slice(0, CHECK_BUDGET);
+    if (!due.length) return;
+    _checking = true;
+    const gen = _gen;
+    (async () => {
+      let i = 0;
+      const lane = async () => {
+        while (i < due.length) {
+          const u = due[i++];
+          try {
+            const r = await fetch(/** @type {string} */ (relayUrl(u)), { method: 'HEAD', credentials: 'omit' });
+            const n = Number(r.headers.get('Content-Length'));
+            // An answer without a size (a 404: the release no longer names it) marks nothing and is not asked for 6 h.
+            _remote.set(u, [r.ok && n > 0 ? n : 0, Date.now()]);
+          } catch (_e) { /* no signal: asked again at the next opening */ }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(SIZE_LOOKUPS, due.length) }, lane));
+      if (gen !== _gen) return;
+      _checking = false;
+      _writeRemote();
+      _emit({ type: 'checked' });
+    })();
   },
   /** @param {string} json urls whose sizes the page wants (answered by one 'sizes' event) */
   offlineAudioSizes(json) {
@@ -954,7 +1058,8 @@ export const WebOfflineAudio = {
     _wakeTimer = null; _onlineHooked = false; _hold = null; _visHooked = false; _lock = null; _lockAsking = false;
     _gen++;
     _paused = false; _batch = { done: 0, total: 0, failed: 0, bytes: 0, doneBytes: 0 }; _batchId++;
-    _timing = { retry: RETRY_MS, later: LATER_MS, space: SPACE_RECHECK_MS, offline: OFFLINE_RECHECK_MS, stall: STALL_MS };
+    _timing = { retry: RETRY_MS, later: LATER_MS, space: SPACE_RECHECK_MS, offline: OFFLINE_RECHECK_MS, stall: STALL_MS, check: CHECK_TTL_MS };
+    _remote = new Map(); _remoteRead = false; _checking = false;
     _items = new Map(); _queue = []; _actives = new Map(); _free = -1; _refusedRoom = -1; _refusedRun = 0; _loaded = false; _seeded = false; _loading = null; _persistAsked = false; _persisted = null;
   },
 };
