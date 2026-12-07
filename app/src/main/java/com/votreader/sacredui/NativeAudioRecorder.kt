@@ -442,9 +442,8 @@ class NativeAudioRecorder(private val context: Context) {
         // base64-inflating the whole file through the string bridge (a 5-min memo
         // is ~6.7 MB of base64 for evaluateJavascript to parse). If the move fails
         // for any reason, fall back to the base64 path so a recording is never lost.
-        val served = File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")
-        val moved = try { renameFile(f, served) } catch (_: Exception) { false }
-        if (moved) {
+        val served = fileIntoRecordingsLocked(f)
+        if (served != null) {
             // JS now owns this name until it calls deleteRecording; the sweep skips it
             // until then, however old the FILE gets waiting for a fetch that keeps
             // failing -- but not past CLAIM_TTL_MS, because the release runs only on
@@ -841,9 +840,8 @@ class NativeAudioRecorder(private val context: Context) {
         return try {
             if (recorder != null) finishPartLocked()
             val take = assembleTakeLocked() ?: return null
-            val served = File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")
-            val moved = try { renameFile(take.file, served) } catch (_: Exception) { false }
-            if (moved) {
+            val served = fileIntoRecordingsLocked(take.file)
+            if (served != null) {
                 // MED 1: only delete the parts once the joined take is safely in recordings/.
                 for (part in take.sourceParts) try { part.delete() } catch (_: Exception) {}
                 served.name
@@ -912,10 +910,7 @@ class NativeAudioRecorder(private val context: Context) {
         }
         var filedExtra = false
         for (part in list.drop(1)) {
-            val moved = try {
-                renameFile(part, File(recordingsDir(), UUID.randomUUID().toString() + ".m4a"))
-            } catch (_: Exception) { false }
-            if (moved) filedExtra = true
+            if (fileIntoRecordingsLocked(part) != null) filedExtra = true
         }
         return AssembledTake(list[0], emptyList(), fallbackDurMs = firstDur, splitPartsFiled = filedExtra)
     }
@@ -944,8 +939,7 @@ class NativeAudioRecorder(private val context: Context) {
             val joined = File(dir, JOINED_NAME)
             if (joined.isFile) {
                 if (isReadableJoined(joined)) {
-                    val served = File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")
-                    if (try { renameFile(joined, served) } catch (_: Exception) { false }) {
+                    if (fileIntoRecordingsLocked(joined) != null) {
                         for (part in allParts) try { part.delete() } catch (_: Exception) {}
                     }
                     return
@@ -962,6 +956,15 @@ class NativeAudioRecorder(private val context: Context) {
         } catch (e: Exception) {
             Timber.w(e, "recovering a memo left by a closed app failed")
         }
+    }
+
+    /** Move [src] into [recordingsDir] under a fresh uuid name and stamp mtime now so the 7-day sweep counts from filing (LOW 4). */
+    private fun fileIntoRecordingsLocked(src: File): File? {
+        val served = File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")
+        val moved = try { renameFile(src, served) } catch (_: Exception) { false }
+        if (!moved) return null
+        try { served.setLastModified(System.currentTimeMillis()) } catch (_: Exception) {}
+        return served
     }
 
     /** True when [f] is a non-empty MPEG-4 file with a readable audio duration. */

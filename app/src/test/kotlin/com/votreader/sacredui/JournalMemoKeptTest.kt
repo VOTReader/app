@@ -367,4 +367,32 @@ class JournalMemoKeptTest {
         assertEquals(listOf(320L), parts().map { it.length() })
         assertEquals(8.toByte(), parts()[0].readBytes()[0])
     }
+
+    @Test
+    fun `a kept take from an old part is stamped with the current time when filed and survives the 7-day sweep (LOW 4)`() {
+        val dir = File(application.cacheDir, "memo-take").apply { mkdirs() }
+        val oldTime = System.currentTimeMillis() - NativeAudioRecorder.RECORDING_TTL_MS - 60_000L
+        val oldPart = File(dir, "part-000.m4a").apply {
+            writeBytes(ByteArray(512) { 4 })
+            setLastModified(oldTime)
+        }
+        assertTrue(oldPart.lastModified() <= oldTime + 1_000L, "fixture must carry an mtime past the 7-day TTL")
+
+        val beforeFiling = System.currentTimeMillis()
+        NativeAudioRecorder(application).listRecordings()
+        val filed = served().single()
+        assertTrue(
+            filed.lastModified() >= beforeFiling - 2_000L,
+            "filed take must be stamped with current time, not its old checkpoint mtime (${filed.lastModified()})"
+        )
+
+        // A new record tap sweeps recordings/ past 7 days: the freshly filed take must survive.
+        val next = NativeAudioRecorder(application)
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(next.start())
+        try {
+            assertTrue(filed.exists(), "a freshly filed take must not be eaten by the 7-day sweep on start()")
+        } finally {
+            next.cancel()
+        }
+    }
 }
