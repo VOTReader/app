@@ -138,7 +138,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     // dl4: the words stay written down until the save that carries them is on disk.
     writeNoteDraft(groupId, body);
     NoteStore.update(groupId, { body });
-    clearNoteDraftWhenSaved(NoteStore, groupId, body);
+    // lw-data-24.12: a write that fails keeps the note and its marks in the draft, to be put back at the next start.
+    clearNoteDraftWhenSaved(NoteStore, groupId, body, AnnotationStore);
     if (edited) setMode('read'); else onClose();
   };
 

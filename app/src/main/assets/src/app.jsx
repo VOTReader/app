@@ -543,9 +543,9 @@ function App() {
      (2026-08-02 -- the one App() effect with zero closure deps). */
   useJournalMediaSweep();
 
-  /* Boot warning if the previous session died mid-restore ->
-     src/hooks/use-restore-guard.js (2026-08-03). */
-  useRestoreGuard();
+  /* Boot warning if the previous session died mid-restore -> src/hooks/use-restore-guard.js (2026-08-03);
+     a note whose save failed comes back -> src/hooks/use-unsaved-notes-restore.js (lw-data-24.12). */
+  useRestoreGuard(); useUnsavedNotesRestore();
 
   /* Boot-time mark (2026-08-03): one DiagnosticLog 'I' entry per cold boot
      recording how long index.html -> App() first mount took. Rides the

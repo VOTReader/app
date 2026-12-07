@@ -124,6 +124,7 @@ import { useSurprise } from '../hooks/use-surprise.js';
 import { useTranslationLoader } from '../hooks/use-translation-loader.js';
 import { useJournalMediaSweep } from '../hooks/use-journal-media-sweep.js';
 import { useRestoreGuard } from '../hooks/use-restore-guard.js';
+import { useUnsavedNotesRestore } from '../hooks/use-unsaved-notes-restore.js';
 import { useReadTracker } from '../hooks/use-read-tracker.js';
 import { useRailMode, RAIL_MIN_WIDTH_PX } from '../hooks/use-rail-mode.js';
 import { useDomAnnotationSync } from '../hooks/use-dom-annotation-sync.js';
@@ -276,6 +277,7 @@ Object.assign(window, {
   useTranslationLoader,
   useJournalMediaSweep,
   useRestoreGuard,
+  useUnsavedNotesRestore,
   useReadTracker,
   useRailMode, RAIL_MIN_WIDTH_PX,
   useDomAnnotationSync,

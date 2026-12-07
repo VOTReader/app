@@ -114,6 +114,19 @@ describe('dl4 — a note being typed outlives a kill', () => {
     expect(readNoteDraft('g1').body).toBe('half a thought');
   });
 
+  it('lw-data-24.12: a Save whose write fails keeps the note and its marks in the draft, to be put back at the next start', async () => {
+    setupStores({ body: '' });
+    render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
+    fireEvent.change(textarea(), { target: { value: 'words the database refused' } });
+    fireEvent.click(screen.getByText('Save'));
+    await act(async () => { landWrite(false); await Promise.resolve(); await Promise.resolve(); });
+    const d = /** @type {any} */ (readNoteDraft('g1'));
+    expect(d.body).toBe('words the database refused');
+    const raw = JSON.parse(/** @type {string} */ (localStorage.getItem(NOTE_DRAFT_KEY))).drafts.g1;
+    expect(raw.lost.note).toMatchObject({ groupId: 'g1', fullText: 'anchor', keys: ['k'] });
+    expect(raw.lost.segs).toEqual([{ key: 'k', ann: expect.objectContaining({ id: 'g1', groupId: 'g1', text: 'anchor' }) }]);
+  });
+
   it('Save keeps the draft until its write is on disk, then lets it go', async () => {
     setupStores({ body: 'before' });
     render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
