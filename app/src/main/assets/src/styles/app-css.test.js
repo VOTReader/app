@@ -753,6 +753,18 @@ describe('bottom dock stack (cz1)', () => {
     expect(decl('body:is(.audio-bar-open, .autoscroll-on, :has(.jrn-fab, .find-pill)) .screen-scroll {', 'padding-bottom'))
       .toBe('calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + var(--dock-context) + 8px)');
   });
+  /* lw-check-12: a storage-full toast rose in the bottom lane over an open sheet's Discard / Save (voice-note review).
+     While a bottom sheet is open the toast takes the top lane, over the dimmed page; full-screen layers keep the bottom
+     lane, and the tour and selection-bar lanes (written after this rule) still win. */
+  it('a toast waits above an open sheet, never over its action row', () => {
+    const sel = 'body:has(:where([aria-modal="true"]:not(.tabs-overview-layer, .picker-screen, .plan-daydone))) {';
+    expect(decl(sel, '--dock-toast-bottom')).toBe('auto');
+    expect(decl(sel, '--dock-toast-top')).toBe('calc(var(--inset-top, 0px) + 8px)');
+    const at = bare.indexOf(sel);
+    expect(at).toBeGreaterThan(bare.indexOf('--dock-toast-bottom: var(--dock-message)'));
+    expect(at).toBeLessThan(bare.indexOf('body.tour-open { --dock-toast-bottom'));
+    expect(at).toBeLessThan(bare.indexOf('body:has(.sel-toolbar) { --dock-toast-bottom'));
+  });
   it('the root-exit toast and the journal FAB ride the same stack', () => {
     const exit = readFileSync(join(SRC_ROOT, 'utils', 'root-exit-toast.js'), 'utf8');
     expect(exit).toContain("'bottom:var(--dock-toast-bottom, calc(env(safe-area-inset-bottom, 0px) + 2rem))'");

@@ -656,6 +656,10 @@
         body:has(.find-pill) .ascroll-dwell-row { display: none; }
         body.autoscroll-on:has(.ascroll-pill.is-expanded):has(.find-pill) { --dock-transport: 60px; }
       }
+      /* lw-check-12: while a bottom sheet is open a toast (Storage is full) takes the top lane over the dimmed page,
+         never the sheet's Discard / Save row. Full-screen layers keep the bottom lane; the tour and selection-bar
+         lanes below still win (:where keeps this rule at body weight, under body.tour-open). */
+      body:has(:where([aria-modal="true"]:not(.tabs-overview-layer, .picker-screen, .plan-daydone))) { --dock-toast-bottom: auto; --dock-toast-top: calc(var(--inset-top, 0px) + 8px); }
       /* While the tour card is up a toast sits beside it, never over its Back (TourOverlay sets the two lengths). */
       body.tour-open { --dock-toast-bottom: var(--tour-toast-bottom, var(--dock-message)); --dock-toast-top: var(--tour-toast-top, auto); }
       /* While the selection bar is up (it fills the bottom), a toast (Highlighted · Undo) sits 12 px above the sheet's top edge,
