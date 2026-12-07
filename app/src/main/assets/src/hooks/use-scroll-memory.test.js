@@ -335,6 +335,64 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(tabsArr.every((t) => !t.scrollPositions['letter-alpha'])).toBe(true);
   });
 
+  // lw-check-fix-11 (review 12-06 MED 1): the tests above use a different letter per tab, so the key changed with the
+  // tab and the restore ran. Two tabs on the SAME letter keep the key and the index across a close: the restore has to
+  // follow the tab itself, or the tab that slides in shows (and then writes over its own) the closed tab's place.
+  it('closing the shown tab when the next one is on the same letter: the next tab opens at ITS place and keeps it', () => {
+    const A = { letterId: 'zeta', scrollPositions: {} };
+    const X = { letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 200 } } };
+    const B = { letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 900 } } };
+    tabsArr = [A, X, B];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const props = (/** @type {any} */ t, /** @type {any[]} */ all) => baseProps({ setTabs, tabs: all, activeTab: t, activeTabIdx: 1, letterId: t.letterId });
+    activeIdxForUpdater = 1;
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: props(X, tabsArr) });
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(200);
+    tabsArr = [A, B];                                  // X closed from the overview: B slides into index 1
+    rerender(props(B, tabsArr));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(900);                    // pre-fix: 200, X's place
+    act(() => { hidePage(); });                        // the next disk write
+    expect(B.scrollPositions['letter-alpha']).toMatchObject({ y: 900 });   // pre-fix: X's 200 over B's own
+  });
+
+  it('Undo reopening a closed tab on the same letter into the same index: it opens at its own place', () => {
+    const A = { letterId: 'zeta', scrollPositions: {} };
+    const X = { letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 200 } } };
+    const B = { letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 900 } } };
+    tabsArr = [A, B];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const props = (/** @type {any} */ t, /** @type {any[]} */ all) => baseProps({ setTabs, tabs: all, activeTab: t, activeTabIdx: 1, letterId: t.letterId });
+    activeIdxForUpdater = 1;
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: props(B, tabsArr) });
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(900);
+    tabsArr = [A, X, B];                               // Undo: X back at index 1
+    rerender(props(X, tabsArr));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(200);                    // pre-fix: 900, B's place
+    act(() => { hidePage(); });
+    expect(X.scrollPositions['letter-alpha']).toMatchObject({ y: 200 });
+    expect(B.scrollPositions['letter-alpha']).toMatchObject({ y: 900 });
+  });
+
+  it('a scroll saved into the shown tab (a new tab object, no switch) does not run the restore again', () => {
+    const X = { letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 200 } } };
+    tabsArr = [X];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const props = (/** @type {any} */ t, /** @type {any[]} */ all) => baseProps({ setTabs, tabs: all, activeTab: t, activeTabIdx: 0, letterId: t.letterId });
+    activeIdxForUpdater = 0;
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: props(X, tabsArr) });
+    settleRestoreRaf();
+    act(() => { scrollTo(650); vi.advanceTimersByTime(150); });
+    const X2 = { ...X, scrollPositions: { 'letter-alpha': { y: 400 } } };   // a stale record arrives in a new object
+    tabsArr = [X2];
+    rerender(props(X2, tabsArr));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(650);                    // the reader's place, not yanked to the record
+  });
+
 });
 
 describe('hooks-3: no poll for the scroll container', () => {

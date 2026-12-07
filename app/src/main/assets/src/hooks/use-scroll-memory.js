@@ -337,6 +337,17 @@ function startRestore(saved) {
   };
 }
 
+/** heart-3: whether the shown tab is another tab (a switch) or the same one renewed (an in-tab nav, a saved place):
+ *  by object identity when the tabs array is known (a switch shows an object the last array held, or leaves the old
+ *  one in place), else by index. Shared by Effect 2b and the restore's switch count (lw-check-fix-11).
+ *  @param {any} left @param {any[]|null} before @param {number} prevIdx @param {any} activeTab @param {any} tabs @param {number} activeTabIdx */
+function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
+  const now = Array.isArray(tabs) ? tabs : null;
+  return activeTab !== left && (now && before
+    ? (before.includes(activeTab) || now.includes(left))
+    : prevIdx !== activeTabIdx);
+}
+
 /**
  * Per-tab scroll-position persistence. Saves the active tab's scroll
  * percentage on scroll-stop / page-hide / pagehide; restores it on
@@ -398,6 +409,17 @@ export function useScrollMemory({
   const prevTabRef = React.useRef(activeTab);
   const prevTabsRef = React.useRef(/** @type {any[] | null} */ (Array.isArray(tabs) ? tabs : null));
   const switchedRef = React.useRef(false);
+  // lw-check-fix-11 (review 12-06 MED 1): the restore below must follow the TAB, not only its key and index. Closing
+  // the shown tab slides the next one into the same index, and Undo's Reopen puts one back there; with both tabs on
+  // the same chapter or letter neither the key nor the index changes, so the restore did not run and the tab that
+  // came on screen showed (and then saved over its own) the other tab's place. Counted here, at render, by the same
+  // identity rule as Effect 2b, so a place saved into the shown tab (a new object, no switch) never restores again.
+  const switchCountRef = React.useRef({ tab: activeTab, n: 0 });
+  if (activeTab !== switchCountRef.current.tab &&
+      tabSwitched(prevTabRef.current, prevTabsRef.current, prevTabIdxRef.current, activeTab, tabs, activeTabIdx)) {
+    switchCountRef.current = { tab: activeTab, n: switchCountRef.current.n + 1 };
+  }
+  const tabSwitchCount = switchCountRef.current.n;
   // Whether the stash holds scrolling no commit has carried into tab state yet.
   const liveDirtyRef = React.useRef(false);
   const setTabsRef = useRefMirror(setTabs);
@@ -577,11 +599,8 @@ export function useScrollMemory({
   // own switches, so they are not dirty here.
   React.useLayoutEffect(() => {
     const left = prevTabRef.current;
-    const before = prevTabsRef.current;
     const now = Array.isArray(tabs) ? tabs : null;
-    const switched = activeTab !== left && (now && before
-      ? (before.includes(activeTab) || now.includes(left))
-      : prevTabIdxRef.current !== activeTabIdx);
+    const switched = tabSwitched(left, prevTabsRef.current, prevTabIdxRef.current, activeTab, tabs, activeTabIdx);
     switchedRef.current = switched;
     const live = liveScrollRef.current;
     if (switched && liveDirtyRef.current && left && live && live.key === scrollKeyRef.current && typeof setTabsRef.current === 'function') {
@@ -651,8 +670,8 @@ export function useScrollMemory({
     // this layout effect's cleanup cancels pending frames if a rapid re-nav
     // supersedes the restore.
     return startRestore(saved);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs. surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
-  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, activeTabIdx]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs; tabSwitchCount re-runs it for a switch at the same index and key (a close, Undo's Reopen). surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
+  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, activeTabIdx, tabSwitchCount]);
 
   // ── Effect 4: publish saved positions for the pager's inert neighbor peek ─
   // The finger-follow swipe's neighbor peek (ScreenLayout `inert`) renders the
