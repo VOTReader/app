@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { downsampleWave, JournalRecordingSheet } from './JournalRecordingSheet.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
+import { _resetNativeMemoRecoveryForTest, MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 /* The sheet reads PlatformBridge as a free global (it rides the lazy
    bundle-g and must not bundle a second copy of the bridge), so the double is
    INSTALLED on globalThis here, the way ConfirmStrip already is below. */
@@ -107,6 +108,50 @@ describe('JournalRecordingSheet lets a take go kept, never deleted, without the 
     expect(MockBridge.nativeRecordCancel).toHaveBeenCalled();
     utils.unmount();
     expect(MockBridge.nativeRecordKeep).not.toHaveBeenCalled();
+  });
+
+  it('a split take from a failed join recovers its remaining parts immediately while leaving part 1 to the sheet (LOW 2)', async () => {
+    const realFetch = globalThis.fetch;
+    const part1 = '11111111-1111-1111-1111-111111111111.m4a';
+    const part2 = '22222222-2222-2222-2222-222222222222.m4a';
+    const puts = [];
+    const recoveredEvents = [];
+    const onRecovered = (e) => recoveredEvents.push(e.detail);
+    window.addEventListener(MEMOS_RECOVERED_EVENT, onRecovered);
+    _resetNativeMemoRecoveryForTest();
+    window.JournalMediaStore = {
+      put: vi.fn((rec) => { puts.push(rec); return Promise.resolve('media-' + puts.length); }),
+      sourceNames: vi.fn(() => Promise.resolve([])),
+      delete: vi.fn(() => Promise.resolve()),
+      markLinked: vi.fn(() => Promise.resolve()),
+    };
+    MockBridge.nativeListRecordings.mockReturnValue(JSON.stringify([
+      { name: part1, size: 100, mtime: 1000, dur: 4200 },
+      { name: part2, size: 200, mtime: 1000, dur: 8000 },
+    ]));
+    globalThis.fetch = /** @type {any} */ (vi.fn((u) => Promise.resolve({
+      ok: true,
+      blob: () => Promise.resolve(new Blob([String(u).includes(part2) ? 'part2-bytes' : 'part1-bytes'], { type: 'audio/mp4' })),
+    })));
+    try {
+      renderRecording(() => {});
+      await act(async () => {
+        window.__onNativeRecordingComplete(
+          null, 4200, 'audio/mp4', undefined,
+          'https://appassets.androidplatform.net/recordings/' + part1,
+          true
+        );
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(puts.map((r) => r.sourceName).sort()).toEqual([part1, part2]);
+      expect(MockBridge.nativeDeleteRecording).toHaveBeenCalledWith(part2);
+      expect(recoveredEvents).toEqual([{ count: 1 }]);
+    } finally {
+      window.removeEventListener(MEMOS_RECOVERED_EVENT, onRecovered);
+      globalThis.fetch = realFetch;
+      delete window.JournalMediaStore;
+      _resetNativeMemoRecoveryForTest();
+    }
   });
 });
 

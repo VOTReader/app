@@ -3,6 +3,7 @@ package com.votreader.sacredui
 import android.Manifest
 import android.app.Application
 import android.media.MediaMetadataRetriever
+import android.media.MediaRecorder
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -287,5 +288,43 @@ class JournalMemoKeptTest {
         assertEquals(1.toByte(), served()[0].readBytes()[0])
         assertEquals(2.toByte(), served()[0].readBytes()[499])
         assertTrue(parts().isEmpty())
+    }
+
+    @Test
+    fun `a join that fails at Finish reports part 1's actual length instead of the whole take's length`() {
+        recorder.joinParts = { _, _ -> false }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(10) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        val part0 = parts().single()
+        ShadowMediaMetadataRetriever.addMetadata(part0.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "4200")
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(20) { 2 })
+        // Part 2 hits the 330 s native backstop so the whole take's length is far larger than part 1's 4200 ms.
+        recorder.onRecorderInfo(MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED)
+
+        val done = recorder.stop()
+        assertIs<NativeAudioRecorder.Result.Success<NativeAudioRecorder.RecordingResult>>(done)
+        assertEquals(4200L, done.value.durationMs, "fallback must report part 1's actual length, not the whole take")
+        assertTrue(done.value.splitPartsFiled, "remaining parts filed in recordings/ must flag immediate page recovery")
+        assertEquals(listOf(10L, 20L), served().map { it.length() }.sorted())
+    }
+
+    @Test
+    fun `a join that fails at Finish with unreadable metadata still falls back to part 1's own length`() {
+        recorder.joinParts = { _, _ -> false }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(10) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(20) { 2 })
+        recorder.onRecorderInfo(MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED)
+
+        val done = recorder.stop()
+        assertIs<NativeAudioRecorder.Result.Success<NativeAudioRecorder.RecordingResult>>(done)
+        assertTrue(
+            done.value.durationMs < 60_000L,
+            "without header metadata, fallback must report part 1's recorded duration, not ${done.value.durationMs}"
+        )
     }
 }

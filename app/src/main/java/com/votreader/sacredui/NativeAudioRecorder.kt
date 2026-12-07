@@ -85,6 +85,8 @@ class NativeAudioRecorder(private val context: Context) {
      * next start ([recoverLeftoverTake]). Only the reader's Discard ([cancel]) deletes it.
      */
     private val parts = mutableListOf<File>()
+    /** Each finished part's recorded length in ms (parallel to [parts]), fallback if its header is unreadable. */
+    private val partDursMs = mutableListOf<Long>()
     /** Audio already in [parts], in ms (each part's own length, capped as [stop] caps one). */
     private var partsDurMs = 0L
     private var startMs = 0L
@@ -291,7 +293,9 @@ class NativeAudioRecorder(private val context: Context) {
         }
         try { mr.release() } catch (_: Exception) {}
         val maxDur = MAX_DURATION_MS.toLong()
-        partsDurMs += if (autoStopped) maxDur else durMs.coerceIn(0L, maxDur)
+        val partDur = if (autoStopped) maxDur else durMs.coerceIn(0L, maxDur)
+        partsDurMs += partDur
+        partDursMs += partDur
         val dest = File(takeDir(), PART_PREFIX + String.format(java.util.Locale.ROOT, "%03d", parts.size) + ".m4a")
         val moved = try { f.renameTo(dest) } catch (_: Exception) { false }
         parts += if (moved) dest else f
@@ -385,13 +389,20 @@ class NativeAudioRecorder(private val context: Context) {
     /** [stop] for a take cut into parts: finish the live part, join them, and hand JS the take as one memo. */
     private fun stopPartsLocked(): Result<RecordingResult> {
         if (recorder != null) finishPartLocked()
-        val dur = partsDurMs.coerceIn(0L, MAX_DURATION_MS.toLong())
+        val totalDur = partsDurMs.coerceIn(0L, MAX_DURATION_MS.toLong())
         val take = assembleTakeLocked() ?: return Result.Failure("join_failed")
-        return serveLocked(take.file, dur, take.sourceParts)
+        // LOW 2: if the join failed and only part 1 is returned, report part 1's length (not the whole take's).
+        val dur = take.fallbackDurMs ?: totalDur
+        return serveLocked(take.file, dur, take.sourceParts, take.splitPartsFiled)
     }
 
     /** Hand a finished take to JS: moved into recordings/ under a claimed uuid name, or base64 if the move fails. */
-    private fun serveLocked(f: File, safeDur: Long, sourceParts: List<File> = emptyList()): Result<RecordingResult> {
+    private fun serveLocked(
+        f: File,
+        safeDur: Long,
+        sourceParts: List<File> = emptyList(),
+        splitPartsFiled: Boolean = false,
+    ): Result<RecordingResult> {
         // #1 (fetch bridge): move the finished recording into the served
         // recordings/ dir under a uuid name and hand JS a URL to fetch, instead of
         // base64-inflating the whole file through the string bridge (a 5-min memo
@@ -408,13 +419,17 @@ class NativeAudioRecorder(private val context: Context) {
             servedNames[served.name] = SystemClock.elapsedRealtime()
             // MED 1: only delete the parts once the joined take is safely in recordings/.
             for (part in sourceParts) try { part.delete() } catch (_: Exception) {}
-            return Result.Success(RecordingResult(base64 = null, durationMs = safeDur, fileName = served.name))
+            return Result.Success(
+                RecordingResult(base64 = null, durationMs = safeDur, fileName = served.name, splitPartsFiled = splitPartsFiled)
+            )
         }
         val b64 = encodeFileToBase64(f)
         if (b64 != null) {
             try { f.delete() } catch (_: Exception) {}
             for (part in sourceParts) try { part.delete() } catch (_: Exception) {}
-            return Result.Success(RecordingResult(base64 = b64, durationMs = safeDur, fileName = null))
+            return Result.Success(
+                RecordingResult(base64 = b64, durationMs = safeDur, fileName = null, splitPartsFiled = splitPartsFiled)
+            )
         }
         // Keep a non-empty take in memo-take/ (and its parts) when delivery failed so recovery still has it.
         if ((sourceParts.isEmpty() && f.parentFile != takeDir()) || f.length() == 0L) {
@@ -774,6 +789,7 @@ class NativeAudioRecorder(private val context: Context) {
             f?.let { try { it.delete() } catch (_: Exception) {} }
             for (part in parts) try { part.delete() } catch (_: Exception) {}
             parts.clear()
+            partDursMs.clear()
             partsDurMs = 0L
             startMs = 0L; pausedAccumMs = 0L; pauseStartMs = 0L
         }
@@ -813,7 +829,12 @@ class NativeAudioRecorder(private val context: Context) {
     fun release() { keep() }
 
     /** An assembled take ready to move into recordings/, plus the [sourceParts] to delete only after the move lands. */
-    private data class AssembledTake(val file: File, val sourceParts: List<File>)
+    private data class AssembledTake(
+        val file: File,
+        val sourceParts: List<File>,
+        val fallbackDurMs: Long? = null,
+        val splitPartsFiled: Boolean = false,
+    )
 
     /**
      * The take's parts as one file, and the take's state cleared. One part is the file itself; more are joined
@@ -824,7 +845,9 @@ class NativeAudioRecorder(private val context: Context) {
      */
     private fun assembleTakeLocked(): AssembledTake? {
         val list = parts.toList()
+        val durs = partDursMs.toList()
         parts.clear()
+        partDursMs.clear()
         partsDurMs = 0L
         if (list.isEmpty()) return null
         if (list.size == 1) return AssembledTake(list[0], emptyList())
@@ -846,10 +869,21 @@ class NativeAudioRecorder(private val context: Context) {
             return AssembledTake(ready, list)
         }
         try { tmp.delete() } catch (_: Exception) {}
-        for (part in list.drop(1)) {
-            try { renameFile(part, File(recordingsDir(), UUID.randomUUID().toString() + ".m4a")) } catch (_: Exception) {}
+        val maxDur = MAX_DURATION_MS.toLong()
+        val headerDur = durationMs(list[0])
+        val firstDur = when {
+            headerDur > 0L -> headerDur.coerceIn(0L, maxDur)
+            durs.isNotEmpty() -> durs[0].coerceIn(0L, maxDur)
+            else -> 0L
         }
-        return AssembledTake(list[0], emptyList())
+        var filedExtra = false
+        for (part in list.drop(1)) {
+            val moved = try {
+                renameFile(part, File(recordingsDir(), UUID.randomUUID().toString() + ".m4a"))
+            } catch (_: Exception) { false }
+            if (moved) filedExtra = true
+        }
+        return AssembledTake(list[0], emptyList(), fallbackDurMs = firstDur, splitPartsFiled = filedExtra)
     }
 
     /**
@@ -999,8 +1033,15 @@ class NativeAudioRecorder(private val context: Context) {
 
     /** base64 is set only on the fallback (file-move failed); fileName is the
      *  served recordings/ file name on the happy fetch-bridge path. Exactly one of
-     *  the two is non-null on success. */
-    data class RecordingResult(val base64: String?, val durationMs: Long, val fileName: String? = null)
+     *  the two is non-null on success. [splitPartsFiled] is true when a multi-part
+     *  join failed at Finish and the remaining parts were filed in recordings/ for
+     *  immediate page recovery (LOW 2). */
+    data class RecordingResult(
+        val base64: String?,
+        val durationMs: Long,
+        val fileName: String? = null,
+        val splitPartsFiled: Boolean = false,
+    )
 
     sealed interface Result<out T> {
         data class Success<T>(val value: T) : Result<T>

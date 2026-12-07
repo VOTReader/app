@@ -474,6 +474,28 @@ class AppInterfaceTest {
     }
 
     @Test
+    fun `nativeRecordStop with split parts filed passes hasMoreParts flag for immediate recovery (LOW 2)`() {
+        val vm = mockk<MainViewModel>(relaxed = true)
+        every { vm.audioRecorder.stop() } returns
+            NativeAudioRecorder.Result.Success(
+                NativeAudioRecorder.RecordingResult(
+                    base64 = null, durationMs = 4200L, fileName = "abc.m4a", splitPartsFiled = true
+                )
+            )
+        val bridge = mockk<JsBridge>(relaxed = true)
+        val (app, _, _) = newSubject(bridge = bridge, vm = vm)
+
+        app.nativeRecordStop()
+
+        verify(exactly = 1) {
+            bridge.callOptional(
+                JsEvent.NativeRecordingComplete, null, 4200L, "audio/mp4", null,
+                "https://appassets.androidplatform.net/recordings/abc.m4a", true
+            )
+        }
+    }
+
+    @Test
     fun `nativeRecordStop success without a file posts base64 (fallback path)`() {
         // Move-failed fallback: fileName null, base64 set → delivered as the 1st arg,
         // url (5th) null.

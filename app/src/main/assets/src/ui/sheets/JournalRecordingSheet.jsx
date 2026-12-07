@@ -9,7 +9,7 @@
    [[callback-flow-unification]]):
      window.__onMicPermissionResult(granted: boolean)
        Fires after PlatformBridge.requestMicPermission().
-     window.__onNativeRecordingComplete(base64: string|null, durMs: number, mime: string, blob?: Blob, url?: string)
+     window.__onNativeRecordingComplete(base64: string|null, durMs: number, mime: string, blob?: Blob, url?: string, hasMoreParts?: boolean)
        Fires after PlatformBridge.nativeRecordStop() finalizes the recording.
        Web (J3) passes the Blob directly (4th arg); Android passes a served-file
        URL (5th arg, #1 fetch bridge) or base64 (1st arg, fallback).
@@ -258,7 +258,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       freezeForPause();
     };
 
-    window.__onNativeRecordingComplete = function(b64, durMs, mime, blob, url) {
+    window.__onNativeRecordingComplete = function(b64, durMs, mime, blob, url, hasMoreParts) {
       if (cancelled) return;
       try { if (ampRef.current) clearInterval(ampRef.current); } catch (_e) { /* best-effort */ }
       try { if (tickRef.current) clearInterval(tickRef.current); } catch (_e) { /* best-effort */ }
@@ -291,6 +291,10 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         servedName = nameMatch ? nameMatch[1] : null;
       } catch (_e) { servedName = null; }
       claimServedMemo(servedName);   // MED 4: this sheet takes this memo in; the boot recovery leaves it alone
+      if (hasMoreParts) {
+        // LOW 2: join failed at Finish, so native filed the remaining parts in recordings/ — recover them now.
+        recoverNativeMemos().catch(function() { /* the files stay on the phone for the next boot */ });
+      }
 
       // A take the reader discarded while it was still on its way in (sweep v028/v029): discard()
       // found no committed id, so what arrives is dropped here -- the record if the put already

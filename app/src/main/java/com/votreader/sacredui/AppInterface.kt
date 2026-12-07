@@ -926,9 +926,15 @@ class AppInterface(
             return
         }
         val url = result.fileName?.let { "https://appassets.androidplatform.net/recordings/$it" }
-        bridge.callOptional(
-            JsEvent.NativeRecordingComplete, result.base64, result.durationMs, "audio/mp4", null, url
-        )
+        if (result.splitPartsFiled) {
+            bridge.callOptional(
+                JsEvent.NativeRecordingComplete, result.base64, result.durationMs, "audio/mp4", null, url, true
+            )
+        } else {
+            bridge.callOptional(
+                JsEvent.NativeRecordingComplete, result.base64, result.durationMs, "audio/mp4", null, url
+            )
+        }
     }
 
     companion object {
