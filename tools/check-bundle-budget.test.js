@@ -59,6 +59,48 @@ describe('rule 2: a ceiling that rises against the base needs a new decision lin
   });
 });
 
+describe('a row is the file it weighs: renaming, removing or narrowing it moves no ceiling', () => {
+  const base = [row()];
+  it('the same file under another spelling is the same row, so a rise through a rename fails', () => {
+    for (const file of ['dist/bundle-x.js', 'dist//bundle-x.js', 'src/../dist/bundle-x.js']) {
+      const f = check([row({ file, measured: 1100, max: 1133 })], { [file]: 1100 }, base);
+      expect(rules(f), file).toEqual([`rise ${file}`]);
+      expect(f[0].text).toContain('ceiling 1030 at origin/main -> 1133 here');
+    }
+  });
+  it('a row at the base that is gone here fails, by name, with the fix', () => {
+    const f = check([], {}, base);
+    expect(rules(f)).toEqual(['dropped bundle-x.js']);
+    expect(f[0].text).toBe('bundle-x.js: its row (ceiling 1030) is at origin/main and gone here');
+    expect(f[0].fix).toContain('put the row back');
+    // renamed to another file: the old row is gone (and the new one is a new row)
+    expect(rules(check([row({ file: 'bundle-y.js' })], { 'bundle-y.js': 1000 }, base))).toEqual(['dropped bundle-x.js']);
+  });
+  it('the cold-boot total removed, renamed, or with a part left out fails without a decision', () => {
+    const parts = [row({ file: 'a.js' }), row({ file: 'b.js' })];
+    const total = { file: 'cold-boot total', parts: ['a.js', 'b.js'], measured: 2000, max: 2060 };
+    const sizes = { 'a.js': 1000, 'b.js': 1000 };
+    const at = [...parts, total];
+    expect(rules(check(parts, sizes, at))).toEqual(['dropped cold-boot total']);
+    expect(rules(check([...parts, { ...total, file: 'boot total' }], sizes, at))).toEqual(['dropped cold-boot total']);
+    const narrowed = check([...parts, { ...total, parts: ['a.js'], measured: 1000, max: 1030 }], sizes, at);
+    expect(rules(narrowed)).toEqual(['parts cold-boot total']);
+    expect(narrowed[0].text).toBe('cold-boot total: leaves out b.js, which it sums at origin/main, with no new decision line from Corbin');
+    // the same parts spelled another way are not narrower
+    expect(check([...parts, { ...total, parts: ['dist/b.js', 'a.js'] }], { ...sizes, 'dist/b.js': 1000 }, at)).toEqual([]);
+    expect(check([...parts, { ...total, parts: ['a.js'], measured: 1000, max: 1030, decision: CORBIN }], sizes, at)).toEqual([]);
+  });
+  it('a row turned optional (its file may vanish unweighed) fails without a decision', () => {
+    expect(rules(check([row({ optional: true })], {}, base))).toEqual(['optional bundle-x.js']);
+    expect(check([row({ optional: true, decision: CORBIN })], {}, base)).toEqual([]);
+    expect(check([row({ optional: true })], {}, [row({ optional: true })])).toEqual([]);
+  });
+  it('two rows for one file fail (only one ceiling can be the file\'s)', () => {
+    const f = check([row(), row({ file: 'dist/bundle-x.js', max: 1020 })], { 'bundle-x.js': 1000, 'dist/bundle-x.js': 1000 }, base);
+    expect(rules(f)).toEqual(['duplicate dist/bundle-x.js']);
+  });
+});
+
 describe('rule 3: a file more than 8% under its ceiling fails with the ceiling to write', () => {
   it('8% under passes; further under fails with "lower the ceiling to <n>"', () => {
     expect(check([row()], { 'bundle-x.js': 948 }, [row()])).toEqual([]);   // 1030 x 0.92 = 947.6
@@ -177,6 +219,20 @@ describe('the command', () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toContain(`[rise] bundle-d.js: ceiling ${d.max} at HEAD -> ${d.max + 1} here`);
     expect(r.stderr).toContain('ask Corbin for a decision line');
+  });
+  it('fails a ceiling raised through a renamed row, and a removed cold-boot row, against the committed base', () => {
+    const { root } = mirror();
+    const p = join(root, 'tools', 'check-bundle-budget.js');
+    const d = BUDGETS.find((r) => r.file === 'bundle-d.js');
+    const src = readFileSync(p, 'utf8');
+    writeFileSync(p, src.replace(`{ file: 'bundle-d.js', measured: ${d.measured}, max: ${d.max}`, `{ file: 'dist/bundle-d.js', measured: ${d.measured}, max: ${d.max + 1}`));
+    let r = runGate(root);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(`[rise] dist/bundle-d.js: ceiling ${d.max} at HEAD -> ${d.max + 1} here`);
+    writeFileSync(p, src.replace(/\n *\{ file: 'cold-boot total'[^\n]*/, ''));
+    r = runGate(root);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('[dropped] cold-boot total: its row');
   });
   it('fails a bundle that shrank more than 8% with the lower ceiling to write', () => {
     const { root, assets } = mirror();

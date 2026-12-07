@@ -11,14 +11,17 @@
  *   2. a `max` that rises against the base (origin/main; CI passes BUDGET_BASE) fails unless that row carries a NEW
  *      decision line in Corbin's words: `decision: { by: 'Corbin', date: 'YYYY-MM-DD', words: '<his words, quoted>' }`;
  *   3. a file more than 8% under its `max` fails with the lower ceiling to write, so room never piles up unseen;
- *   4. the cold-boot total (a + b + c + d + app.min.css) has its own row under the same rules.
+ *   4. the cold-boot total (a + b + c + d + app.min.css) has its own row under the same rules;
+ *   5. a row is the file it weighs, however it is spelled ('bundle-d.js' = 'dist/bundle-d.js'), one row per file; a
+ *      row at the base that is gone here, a total that leaves out a part it summed there, or a row turned optional
+ *      fails unless the row carries a new decision line (a renamed file keeps its old row, optional, with one).
  * There is no env var or flag that skips a rule.
  *
  * Run: node tools/check-bundle-budget.js   (exit 1 on any failure)
  */
 import { statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { join, dirname } from 'node:path';
+import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fixLine } from './e2e-walk-lib.mjs';
 
@@ -72,6 +75,9 @@ export const BUDGETS = [
 
 /** The path a row's file is stat'ed at. @param {string} file */
 export const pathOf = (file) => (file.includes('/') ? join(ASSETS, file) : join(DIST, file));
+/** What a row weighs, as one spelling: 'bundle-d.js', 'dist/bundle-d.js' and 'dist//bundle-d.js' are one file, one row.
+ * @param {string} file */
+export const keyOf = (file) => relative(ASSETS, pathOf(file)).split(sep).join('/');
 
 /**
  * A decision line that may stand for a rise: Corbin's, dated, in his words, and not the one the base row already had.
@@ -104,13 +110,32 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main') {
     out.push({ file: 'tools/check-bundle-budget.js', rule: 'base', text: `cannot read the ceilings at ${baseName}, so a rise cannot be checked`,
       fix: 'git fetch origin main (CI: the step fetches BUDGET_BASE), then run node tools/check-bundle-budget.js again' });
   }
-  const baseBy = new Map((baseRows || []).map((r) => [r.file, r]));
+  const baseBy = new Map((baseRows || []).map((r) => [keyOf(r.file), r]));
+  const here = new Set();
   for (const r of rows) {
+    const key = keyOf(r.file);
+    if (here.has(key)) {
+      out.push({ file: r.file, rule: 'duplicate', text: `${r.file}: a second row for ${key}, which another row already weighs`,
+        fix: `${r.file}: keep one row per file in tools/check-bundle-budget.js (the one with the lower ceiling)` });
+    }
+    here.add(key);
     const size = sizeOf(r, sizes);
-    const base = baseBy.get(r.file);
+    const base = baseBy.get(key);
     if (base && r.max > base.max && !decisionStands(r, base)) {
       out.push({ file: r.file, rule: 'rise', text: `${r.file}: ceiling ${base.max} at ${baseName} -> ${r.max} here, with no new decision line from Corbin`,
         fix: `${r.file}: put its ceiling back to ${base.max} and cut the growth, or ask Corbin for a decision line and add decision: { by: 'Corbin', date, words } (his words) to its row` });
+    }
+    if (base && base.parts) {
+      const has = new Set((r.parts || []).map(keyOf));
+      const left = base.parts.filter((p) => !has.has(keyOf(p)));
+      if (left.length && !decisionStands(r, base)) {
+        out.push({ file: r.file, rule: 'parts', text: `${r.file}: leaves out ${left.join(', ')}, which it sums at ${baseName}, with no new decision line from Corbin`,
+          fix: `${r.file}: put ${left.join(', ')} back in its parts, or ask Corbin for a decision line and add it to the row` });
+      }
+    }
+    if (base && !base.optional && r.optional && !decisionStands(r, base)) {
+      out.push({ file: r.file, rule: 'optional', text: `${r.file}: optional here, required at ${baseName}, with no new decision line from Corbin`,
+        fix: `${r.file}: drop optional: true from its row, or ask Corbin for a decision line and add it to the row` });
     }
     if (!r.decision && r.max > ceilingFor(r.measured)) {
       out.push({ file: r.file, rule: 'headroom', text: `${r.file}: ceiling ${r.max} is more than 3% over its measured ${r.measured}`,
@@ -128,6 +153,11 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main') {
       out.push({ file: r.file, rule: 'slack', text: `${r.file} ${size} B is more than 8% under its ceiling ${r.max} B`,
         fix: `${r.file}: lower the ceiling to ${ceilingFor(size)} and measured to ${size} in tools/check-bundle-budget.js` });
     }
+  }
+  for (const [key, base] of baseBy) {
+    if (here.has(key)) continue;
+    out.push({ file: base.file, rule: 'dropped', text: `${base.file}: its row (ceiling ${base.max}) is at ${baseName} and gone here`,
+      fix: `${base.file}: put the row back in tools/check-bundle-budget.js; a file renamed or gone for good keeps its old row, with optional: true and a decision line from Corbin` });
   }
   return out;
 }
