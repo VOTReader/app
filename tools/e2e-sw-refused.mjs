@@ -50,6 +50,11 @@ const check = (id, ok, what) => { rows.push({ id, ok, what }); console.log((ok ?
 
 // ── builds ──
 const sha = (buf) => createHash('sha256').update(Buffer.from(buf).filter((b) => b !== 0x0d)).digest('hex');
+// A content-hash ETag. GitHub Pages differs (read 2026-12-07, lw-engine-22c): its ETag is "<deploy mtime hex>-<size hex>",
+// weak W/"..." on the gzip variant a browser gets (identity and gzip differ; HEAD and GET of one variant agree), with
+// Last-Modified = the deploy time on every file. So on Pages every deploy changes every file's ETag, and the worker's
+// one HEAD reads any new deploy as "changed": a refused build is tried again at each deploy, never held across one.
+// Both kinds change when the bytes change, which is all the walk's cases need.
 const etag = (buf) => '"' + createHash('sha1').update(buf).digest('hex').slice(0, 16) + '"';
 const FP_RE = /const WORKER_FINGERPRINT = '[^']*';/;
 function fingerprint(src) {
