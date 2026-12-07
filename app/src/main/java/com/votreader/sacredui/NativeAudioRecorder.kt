@@ -1101,7 +1101,8 @@ class NativeAudioRecorder(private val context: Context) {
                 )
             }
         } catch (_: Exception) {
-            try { marker.writeText(text) } catch (_: Exception) {}
+            // Leave the existing marker untouched (it still holds the bare target name, which recovery handles while
+            // recordings/<name> exists) rather than risking a truncated marker from a non-atomic overwrite.
         } finally {
             try { tmp.delete() } catch (_: Exception) {}
         }
