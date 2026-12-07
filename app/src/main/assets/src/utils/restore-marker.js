@@ -17,7 +17,11 @@
    marker). removeDeadRestoreMarker keeps what it removed for this page and bootRestoreMarker hands it back, so the
    order the two run in no longer matters. A marker an OLD build's guard already removed (it booted once more before
    the update) cannot be recovered: what it leaves is exactly what a refused try leaves (copy, no note, no marker).
+   Bundle b (the guard) and bundle d (the sheet) each carry a copy of this module, so what was removed is kept in
+   sharedState, one object for both copies (refute-undo-1; tools/check-bundle-state.js).
    ═══════════════════════════════════════════════════════════════════════ */
+
+import { sharedState } from './shared-state.js';
 
 export const RESTORE_INFLIGHT_KEY = 'vot-restore-inflight';
 
@@ -54,12 +58,12 @@ export function parseRestoreMarker(s) {
   return null;
 }
 
-/** What the boot guard removed on this page (see header). @type {string | null} */
-let _removedAtBoot = null;
+/** What the boot guard removed on this page (see header), shared by every bundled copy. */
+const _boot = sharedState('restore-marker', () => ({ removedAtBoot: /** @type {string | null} */ (null) }));
 
 /** The boot guard: remove the marker of a restore that died, keeping it for this page's boot readers. @param {string} seen */
 export function removeDeadRestoreMarker(seen) {
-  _removedAtBoot = seen;
+  _boot.removedAtBoot = seen;
   try { localStorage.removeItem(RESTORE_INFLIGHT_KEY); } catch (_e) { /* best-effort */ }
 }
 
@@ -67,8 +71,8 @@ export function removeDeadRestoreMarker(seen) {
 export function bootRestoreMarker() {
   /** @type {string | null} */ let now = null;
   try { now = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { /* privacy mode */ }
-  return now != null ? now : _removedAtBoot;
+  return now != null ? now : _boot.removedAtBoot;
 }
 
 /** A new page (tests): nothing removed yet. */
-export function forgetBootRestoreMarker() { _removedAtBoot = null; }
+export function forgetBootRestoreMarker() { _boot.removedAtBoot = null; }

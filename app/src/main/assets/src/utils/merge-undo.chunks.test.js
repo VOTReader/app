@@ -23,8 +23,11 @@ const size = (/** @type {any} */ v) => { if (typeof v === 'string') return v.len
 
 /** @type {Array<{ chars: number, puts: number, deletes: number, ranges: number, committed: boolean }>} */
 let txs = [];
+/** The put (counted across vot-merge-undo's readwrite transactions) whose transaction a full disk aborts; 0 = none. */
+let quotaAt = 0;
+let putsSeen = 0;
 beforeEach(async () => {
-  txs = [];
+  txs = []; quotaAt = 0; putsSeen = 0;
   const db = await rawOpen();
   const TxP = Object.getPrototypeOf(db.transaction('v', 'readonly'));
   const OsP = Object.getPrototypeOf(db.transaction('v', 'readonly').objectStore('v'));
@@ -40,7 +43,9 @@ beforeEach(async () => {
   const realPut = OsP.put, realDel = OsP.delete;
   vi.spyOn(OsP, 'put').mockImplementation(function (/** @type {any} */ v, /** @type {any} */ k) {
     const s = of.get(this.transaction); if (s) { s.chars += size(v); s.puts++; }
-    return realPut.call(this, v, k);
+    const req = realPut.call(this, v, k);
+    if (s && quotaAt && ++putsSeen === quotaAt) this.transaction.abort();   // QuotaExceededError aborts the transaction
+    return req;
   });
   vi.spyOn(OsP, 'delete').mockImplementation(function (/** @type {any} */ k) {
     const s = of.get(this.transaction); if (s) { s.deletes++; if (typeof k === 'object') s.ranges++; }
@@ -164,6 +169,48 @@ describe('lw-data-25: the copy is written in small committed transactions', () =
     await new Promise((res) => { const tx = db.transaction('v', 'readwrite'); tx.objectStore('v').delete(/** @type {string} */ (part)); tx.oncomplete = res; });
     db.close();
     expect((await readUndoRecords()).map((r) => r.id)).not.toContain(rec.id);
+  });
+});
+
+describe('refute-undo-1 MED: a copy a full disk cuts short leaves nothing behind', () => {
+  it('a new copy that fails part way is taken back: no pieces stay in vot-merge-undo, and the error reaches the restore', async () => {
+    LIB = HEAVY();
+    quotaAt = 40;                                     // past the first store's pieces, before the head
+    await expect(beginRestoreUndo(Object.keys(LIB), env, T + 1000, { kind: 'replace', file: 'F' })).rejects.toBeTruthy();
+    quotaAt = 0;
+    expect(await rawKeys()).toEqual([]);
+  });
+
+  it('a retry that fails adding parts takes back the parts it added; the first try stays as it was, readable', async () => {
+    const first = HEAVY();
+    LIB = { ...first };
+    const rec = await beginRestoreUndo(['AnnotationStore'], env, T + 1000, { file: 'F' });
+    await endRestoreUndo(rec.id, 'failed');
+    const before = (await rawKeys()).slice().sort();
+    putsSeen = 0; quotaAt = 110;                      // HistoryStore's part commits, JournalStore's is cut short
+    await expect(beginRestoreUndo(['AnnotationStore', 'HistoryStore', 'JournalStore'], env, T + 2000, { file: 'F' })).rejects.toBeTruthy();
+    quotaAt = 0;
+    expect((await rawKeys()).slice().sort()).toEqual(before);
+    expect(topUndo(await readUndoRecords())).toMatchObject({ id: rec.id, status: 'failed', tries: 1, names: ['AnnotationStore'], pre: { AnnotationStore: first.AnnotationStore } });
+  });
+
+  it('pieces a killed copy left with no head are swept by a later boot when no restore holds the lock', async () => {
+    await rawPut({ 'r9:x#p:pre:HistoryStore': { a: 1 }, 'r9:x#p:media#chunk:g:00000': 'zz' });
+    const { dropOldUndo } = await import('./merge-undo.js');
+    await dropOldUndo();
+    expect(await rawKeys()).toEqual([]);
+  });
+
+  it('...but not while a restore holds the lock: those are the pieces it is writing', async () => {
+    await rawPut({ 'r9:x#p:pre:HistoryStore': { a: 1 } });
+    const nav = /** @type {any} */ (globalThis.navigator);
+    const had = Object.getOwnPropertyDescriptor(nav, 'locks');
+    Object.defineProperty(nav, 'locks', { configurable: true, value: { request: async (/** @type {any} */ _n, /** @type {any} */ _o, /** @type {any} */ fn) => fn(null) } });   // ifAvailable: another tab has it
+    try {
+      const { dropOldUndo } = await import('./merge-undo.js');
+      await dropOldUndo();
+    } finally { if (had) Object.defineProperty(nav, 'locks', had); else delete nav.locks; }
+    expect(await rawKeys()).toEqual(['r9:x#p:pre:HistoryStore']);
   });
 });
 

@@ -20,6 +20,7 @@
 import { readLsKeys, writeLsKeys } from './ls-keys-copy.js';
 import { writeValue, foldRows, commitNow, PIECES_PER_TX } from '../stores/idb-chunks.js';
 import { RESTORE_INFLIGHT_KEY, parseRestoreMarker } from './restore-marker.js';
+import { withBackupLockIfFree } from './backup-lock.js';
 
 export const MERGE_UNDO_DB = 'vot-merge-undo';
 const STORE = 'v';
@@ -199,18 +200,45 @@ async function _sweepOrphans() {
   if (orphans.length) await _withDb((db) => _deleteBatched(db, orphans));
 }
 
-/** Write a new record: its parts, then its head. @param {string} key @param {UndoRecord} rec */
+/** Every stored key of these values: each value's own key and its pieces (idb-chunks' K#chunk:...).
+ *  @param {IDBDatabase} db @param {string[]} vkeys @returns {Promise<string[]>} */
+function _keysOf(db, vkeys) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly');
+    const os = tx.objectStore(STORE);
+    /** @type {string[]} */ const out = [];
+    for (const k of vkeys) {
+      const q = os.getAllKeys(IDBKeyRange.bound(k, k + '\uffff'));
+      q.onsuccess = () => { for (const x of q.result) { const s = String(x); if (s === k || s.indexOf(k + '#chunk:') === 0) out.push(s); } };
+    }
+    tx.oncomplete = () => resolve(out);
+    tx.onerror = () => reject(tx.error || new Error('transaction failed'));
+  });
+}
+
+/** A copy a full disk (or any error) cut short: take back what it wrote, then let the error reach the restore, which
+ *  stops before its first write (refute-undo-1: on a full phone the pieces would stay until the next restore).
+ *  @param {string[]} vkeys @param {any} err @returns {Promise<never>} */
+async function _takeBack(vkeys, err) {
+  await _withDb(async (db) => _deleteBatched(db, await _keysOf(db, vkeys))).catch(() => { /* swept under the lock later */ });
+  throw err;
+}
+
+/** Write a new record: its parts, then its head; on a failure, none of it stays. @param {string} key @param {UndoRecord} rec */
 async function _writeNew(key, rec) {
+  /** @type {string[]} */ const wrote = [];
+  /** @param {IDBDatabase} db @param {string} k @param {any} v */
+  const put = (db, k, v) => { wrote.push(k); return writeValue(db, STORE, k, v); };
   await _withDb(async (db) => {
-    for (const name of rec.names) { const v = rec.pre[name]; await writeValue(db, STORE, key + PART + 'pre:' + name, v === undefined ? null : v); }
-    await writeValue(db, STORE, key + PART + 'media', rec.mediaBefore || []);
-    await writeValue(db, STORE, key + PART + 'votes', rec.votes === undefined ? null : rec.votes);
+    for (const name of rec.names) { const v = rec.pre[name]; await put(db, key + PART + 'pre:' + name, v === undefined ? null : v); }
+    await put(db, key + PART + 'media', rec.mediaBefore || []);
+    await put(db, key + PART + 'votes', rec.votes === undefined ? null : rec.votes);
     const ls = rec.ls && typeof rec.ls === 'object' ? rec.ls : null;
-    if (ls) for (const k of Object.keys(ls)) await writeValue(db, STORE, key + PART + 'ls:' + k, ls[k] === undefined ? null : ls[k]);
+    if (ls) for (const k of Object.keys(ls)) await put(db, key + PART + 'ls:' + k, ls[k] === undefined ? null : ls[k]);
     /** @type {Record<string, any>} */ const head = { [HEAD]: 2, tok: rec.token, at: rec.at, names: rec.names.slice(), kind: rec.kind || 'merge', seq: rec.seq, file: rec.file || null, status: rec.status, tries: rec.tries };
     if (ls) head.lsKeys = Object.keys(ls);
-    await writeValue(db, STORE, key, head);
-  });
+    await put(db, key, head);
+  }).catch((e) => _takeBack(wrote, e));
 }
 
 /** Write K#st (small). @param {string} key @param {Record<string, any>} st */
@@ -240,12 +268,15 @@ export const isFreshUndo = (r, now = Date.now()) => !!r && now - (+r.at || 0) < 
 
 /** Every live record, oldest first (too-old ones, and ones a part of which is lost, are dropped on the way). @returns {Promise<UndoRecord[]>} */
 export async function readUndoRecords() {
-  try {
-    const { entries } = await _scan();
-    const gone = entries.filter((x) => x.broken || !isFreshUndo(x.rec));
-    if (gone.length) await _dropEntries(gone).catch(() => {});
-    return entries.filter((x) => !x.broken && isFreshUndo(x.rec)).map((x) => x.rec);
-  } catch (_e) { return []; }
+  try { return (await _readLive()).recs; } catch (_e) { return []; }
+}
+
+/** readUndoRecords, and the keys that belong to no record. @returns {Promise<{ recs: UndoRecord[], orphans: string[] }>} */
+async function _readLive() {
+  const { entries, orphans } = await _scan();
+  const gone = entries.filter((x) => x.broken || !isFreshUndo(x.rec));
+  if (gone.length) await _dropEntries(gone).catch(() => {});
+  return { recs: entries.filter((x) => !x.broken && isFreshUndo(x.rec)).map((x) => x.rec), orphans };
 }
 
 /** Any boot (lw-data-17): drop the copies past their day. A cheap read with no lock wait; a phone that never kept a
@@ -257,7 +288,10 @@ export async function dropOldUndo() {
       const dbs = await idb.databases();
       if (!dbs.some((/** @type {{ name?: string }} */ d) => d.name === MERGE_UNDO_DB)) return;
     }
-    await readUndoRecords();
+    const { orphans } = await _readLive();
+    // refute-undo-1: pieces of a copy that never got its head (a kill, or a full disk before its take-back ran) are
+    // swept only while no restore holds the lock (one that runs is writing exactly such pieces).
+    if (orphans.length) await withBackupLockIfFree(_sweepOrphans);
   } catch (_e) { /* kept until a later boot */ }
 }
 
@@ -290,24 +324,30 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
     // The lock is ours, so a 'running' top is a try that died: this is its retry. Only what it lacked is written.
     const pre = { ...top.pre };
     const all = top.names.slice();
-    for (const name of names) {
-      if (all.indexOf(name) >= 0) continue;
-      const v = await env.idb.get(name, 'v');
-      pre[name] = v === undefined ? null : v;
-      all.push(name);
-      await _writePart(topEntry.key, 'pre:' + name, pre[name]);
-    }
-    /** @type {UndoRecord} */ const rec = { ...top, pre, names: all, kind: opts.kind || top.kind || 'merge', status: 'running', seq: Math.max(now, top.seq + 1), tries: top.tries + 1 };
-    /** @type {Record<string, any>} */ const st = { ...(topEntry.st || {}), names: all, kind: rec.kind, status: 'running', seq: rec.seq, tries: rec.tries, file: top.file };
-    if (opts.lsKeys) {
-      const have = rec.ls && typeof rec.ls === 'object' ? rec.ls : {};
-      const got = readLsKeys(opts.lsKeys.filter((k) => !(k in have)));
-      for (const k of Object.keys(got)) await _writePart(topEntry.key, 'ls:' + k, got[k]);
-      rec.ls = { ...got, ...have };
-      st.lsKeys = Object.keys(rec.ls);
-    }
-    await _writeSt(topEntry.key, st);
-    return rec;
+    // What this retry adds: taken back if it cannot finish, so the next retry never writes a second copy beside it.
+    /** @type {string[]} */ const added = [];
+    /** @param {string} name @param {any} v */
+    const addPart = (name, v) => { added.push(topEntry.key + PART + name); return _writePart(topEntry.key, name, v); };
+    try {
+      for (const name of names) {
+        if (all.indexOf(name) >= 0) continue;
+        const v = await env.idb.get(name, 'v');
+        pre[name] = v === undefined ? null : v;
+        all.push(name);
+        await addPart('pre:' + name, pre[name]);
+      }
+      /** @type {UndoRecord} */ const rec = { ...top, pre, names: all, kind: opts.kind || top.kind || 'merge', status: 'running', seq: Math.max(now, top.seq + 1), tries: top.tries + 1 };
+      /** @type {Record<string, any>} */ const st = { ...(topEntry.st || {}), names: all, kind: rec.kind, status: 'running', seq: rec.seq, tries: rec.tries, file: top.file };
+      if (opts.lsKeys) {
+        const have = rec.ls && typeof rec.ls === 'object' ? rec.ls : {};
+        const got = readLsKeys(opts.lsKeys.filter((k) => !(k in have)));
+        for (const k of Object.keys(got)) await addPart('ls:' + k, got[k]);
+        rec.ls = { ...got, ...have };
+        st.lsKeys = Object.keys(rec.ls);
+      }
+      await _writeSt(topEntry.key, st);
+      return rec;
+    } catch (e) { return _takeBack(added, e); }
   }
   const copy = await takeMergeUndo(names, env, now, opts);
   /** @type {UndoRecord} */ const rec = { ...copy, id: copy.token, seq: Math.max(now, top ? top.seq + 1 : 0), file, status: 'running', tries: 1 };
