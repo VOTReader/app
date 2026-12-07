@@ -492,4 +492,76 @@ class JournalMemoKeptTest {
         val listing = next.listRecordings()
         assertTrue(listing.contains("\"dur\":4200"), "expected dur:4200 in listing: $listing")
     }
+
+    private class SimulatedKill : Error("simulated process kill")
+
+    @Test
+    fun `a kill while deleting parts after filing joined take does not file leftovers as a second memo`() {
+        recorder.joinParts = catJoin
+        recorder.renameFile = { from, to ->
+            val ok = from.renameTo(to)
+            if (ok && to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) {
+                // Process dies right after joined take lands in recordings/, before part cleanup completes.
+                throw SimulatedKill()
+            }
+            ok
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        try {
+            recorder.stop()
+        } catch (_: SimulatedKill) {
+            // Expected simulated kill.
+        }
+        assertEquals(1, served().size, "joined take already landed in recordings/")
+        assertEquals(500L, served()[0].length())
+        // Simulate dying partway through deleting parts: delete one part, leave the other behind.
+        parts().first { it.name.endsWith("000.m4a") }.delete()
+        assertTrue(parts().any { it.name.endsWith("001.m4a") })
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(1, served().size, "leftover parts of an already-filed take must not be filed as a second memo")
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty(), "leftover parts and marker must be cleaned up")
+    }
+
+    @Test
+    fun `a kill right after writing the filed marker but before moving joined take still recovers the take`() {
+        recorder.joinParts = catJoin
+        recorder.renameFile = { from, to ->
+            if (to.parentFile?.name == NativeAudioRecorder.RECORDINGS_DIR) {
+                throw SimulatedKill()
+            }
+            from.renameTo(to)
+        }
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.start())
+        say(ByteArray(300) { 1 })
+        assertTrue(recorder.checkpointForBackground())
+        assertIs<NativeAudioRecorder.Result.Success<Unit>>(recorder.resume())
+        say(ByteArray(200) { 2 })
+
+        try {
+            recorder.keep()
+        } catch (_: SimulatedKill) {
+            // Expected simulated kill right before move into recordings/.
+        }
+        assertTrue(served().isEmpty(), "move into recordings/ never completed")
+        val joined = parts().first { it.name.startsWith("joined") }
+        ShadowMediaMetadataRetriever.addMetadata(joined.path, MediaMetadataRetriever.METADATA_KEY_DURATION, "5000")
+
+        val next = NativeAudioRecorder(application)
+        next.joinParts = catJoin
+        next.listRecordings()
+
+        assertEquals(1, served().size, "stale marker from an incomplete move must not discard the unmoved take")
+        assertEquals(500L, served()[0].length())
+        assertTrue(parts().isEmpty())
+    }
 }
