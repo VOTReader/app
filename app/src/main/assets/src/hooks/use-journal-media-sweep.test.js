@@ -367,6 +367,40 @@ describe('useJournalMediaSweep — MED 4: Android voice memos the app let go are
     expect(recoverNativeMemos).toHaveBeenCalledTimes(1);
   });
 
+  it('REPRO (emulator): runs although the staging clear holds the backup lock at that moment', async () => {
+    stores();
+    // A lock manager like the browser's: one holder; ifAvailable gets null while it is held; others wait in turn.
+    /** @type {string | null} */
+    let held = null;
+    /** @type {Array<() => void>} */
+    const queue = [];
+    const locks = {
+      query: async () => ({ held: held ? [{ name: held }] : [], pending: [] }),
+      request: (/** @type {string} */ name, /** @type {any} */ opts, /** @type {any} */ cb) => {
+        if (typeof opts === 'function') { cb = opts; opts = {}; }
+        if (held && opts.ifAvailable) return Promise.resolve(cb(null));
+        return new Promise((resolve, reject) => {
+          const run = () => {
+            held = name;
+            Promise.resolve().then(() => cb({ name })).then(resolve, reject).finally(() => { held = null; const next = queue.shift(); if (next) next(); });
+          };
+          if (held) queue.push(run); else run();
+        });
+      },
+    };
+    /** @type {any} */ (globalThis).JournalMediaStore.abortImportReplace = vi.fn(() => new Promise((r) => setTimeout(r, 50)));
+    vi.stubGlobal('navigator', { ...globalThis.navigator, locks });
+    try {
+      renderHook(() => useJournalMediaSweep());
+      await vi.advanceTimersByTimeAsync(4000);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(/** @type {any} */ (globalThis).JournalMediaStore.abortImportReplace).toHaveBeenCalledTimes(1);
+      expect(recoverNativeMemos).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('never while a restore is live: a replace would wipe what it put after the phone let the file go', async () => {
     stores();
     localStorage.setItem(RESTORE_INFLIGHT_KEY, String(Date.now()) + ':x');

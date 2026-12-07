@@ -48,7 +48,7 @@
 import { RESTORE_INFLIGHT_KEY } from './use-restore-guard.js';
 import { JournalMediaStore } from '../stores/journal-media-store.js';
 import { JournalStore } from '../stores/journal-store.js';
-import { backupLockBusy, canQueryBackupLock, whenBackupLockFree, withBackupLockIfFree } from '../utils/backup-lock.js';
+import { backupLockBusy, canQueryBackupLock, whenBackupLockFree, withBackupLockIfFree, withBackupLockWithin } from '../utils/backup-lock.js';
 import { judgedHealthy, whenJudged } from '../utils/data-safety.js';
 import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
 
@@ -141,7 +141,10 @@ function _sweep(restoreAtBoot, restoreNow, queryable, isLive) {
     // MED 4 (lw-engine-21): Android voice memos the app let go without a Discard (closed mid-take, swiped from
     // Recents) are taken into the journal's media for the Hub to offer back. Adds only; never during a restore, and
     // under the backup lock so a restore cannot replace the store between its put and the native file's release.
-    withBackupLockIfFree(() => recoverNativeMemos())
+    // WAITS for the lock (not ifAvailable): the staging clear just above holds it at this very moment, and an
+    // ifAvailable request was refused on every boot (found on the emulator). A restore begun meanwhile sets its marker
+    // first, so it is asked again once the lock is ours.
+    withBackupLockWithin(() => (_markerSet() ? 0 : recoverNativeMemos()), 60000)
       .catch((e) => console.warn('Recovering voice memos the app let go failed', e));
     // U1: only sweep when the journal store is fully hydrated. If it is
     // still pending/degraded (slow IDB, or a fresh import that hasn't
