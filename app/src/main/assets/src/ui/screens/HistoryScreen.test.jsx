@@ -16,7 +16,7 @@
        row and the card drift apart, which is the whole point of the
        shared chip helper. */
 
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, afterAll, beforeEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, within } from '@testing-library/react';
 import ReactDOM from 'react-dom';
 import { HistoryScreen } from './HistoryScreen.jsx';
@@ -99,6 +99,15 @@ afterEach(() => {
 
 const DAY = 86400000;
 const noop = () => {};
+/* The file's clock is a fixed noon (lw-data 12-07): today(n) is "n minutes ago", so from 00:05 to 00:20 the 0610
+   fixture's today(5)/today(20) split one row over two days (red at 00:10). The other fixtures here reach up to
+   today(250); none may rest on the real clock's time of day.
+   Pinned at load, for the fixtures the describes build as they are collected, and again before each test, since two
+   describes pin their own day and hand back real timers. */
+const NOON = new Date(2026, 9, 15, 12).getTime();
+vi.useFakeTimers({ toFake: ['Date'], now: NOON });
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: NOON }); });
+afterAll(() => { vi.useRealTimers(); });
 /** Timestamps inside today, so every fixture row lands in the current-day group. */
 const today = (minutesAgo) => Date.now() - minutesAgo * 60000;
 
