@@ -1594,3 +1594,241 @@ describe('item 5a (tests-12): platform and detection edges', () => {
   });
 });
 
+/* ═══════════════════════════════════════════════════════════════════
+   item 5b (tests-12): the uncovered sides
+   ───────────────────────────────────────────────────────────────────
+   Baseline (single suite): 149 tests, branch 91.07% (347/381). The
+   uncovered sides the hub's split left for 5b: setStoresUnreadable /
+   noteUnreadableWrite / setDataMissing / setVersionTooNew /
+   setLibraryElsewhere (never called), the quota-message arm of
+   _failKind, setDatabaseClosed with no report yet, diskNearlyFull
+   without a refresh hook, the in-flight guard and the denied arm of
+   ensurePersistence, noteStoreOpenRefused with a report, and the
+   hidden / stale arms of start's interval and visibility handler.
+   The two typeof-window sides (_detectPlatform, _isStandalone) stay
+   uncovered: untestable in this repo (5a).
+   ═══════════════════════════════════════════════════════════════════ */
+describe('item 5b (tests-12): the uncovered sides', () => {
+  it('setStoresUnreadable sorts names and reports them; the same set again is no news; a non-list clears', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME });
+    StorageHealth.setStoresUnreadable(['vot-notes', 'vot-journal']);
+    expect(StorageHealth.getStoresUnreadable()).toEqual(['vot-journal', 'vot-notes']);
+    const v = StorageHealth.getVersion();
+    StorageHealth.setStoresUnreadable(['vot-journal', 'vot-notes']);
+    expect(StorageHealth.getVersion(), 'the same set again is no news').toBe(v);
+    StorageHealth.setStoresUnreadable(/** @type {any} */ ('not-a-list'));
+    expect(StorageHealth.getStoresUnreadable()).toEqual([]);
+  });
+
+  it('setStoresUnreadable after an assess re-renders the report', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    const v = StorageHealth.getVersion();
+    StorageHealth.setStoresUnreadable(['vot-notes']);
+    expect(StorageHealth.getStoresUnreadable()).toEqual(['vot-notes']);
+    expect(StorageHealth.getVersion()).toBe(v + 1);
+  });
+
+  it('noteUnreadableWrite warns once per store per session', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME });
+    StorageHealth.noteUnreadableWrite('vot-notes');
+    expect(vi.mocked(showToast)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(showToast).mock.calls[0][0].text).toMatch(/notes/);
+    StorageHealth.noteUnreadableWrite('vot-notes');
+    expect(vi.mocked(showToast)).toHaveBeenCalledTimes(1);
+    StorageHealth.noteUnreadableWrite('vot-journal');
+    expect(vi.mocked(showToast)).toHaveBeenCalledTimes(2);
+  });
+
+  it('noteUnreadableWrite with the toast on screen adds the Your data button', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME });
+    const el = document.createElement('div');
+    el.id = 'vot-toast-unreadable';
+    document.body.appendChild(el);
+    try {
+      StorageHealth.noteUnreadableWrite('vot-journal');
+      const btn = el.querySelector('button.vot-toast-link');
+      expect(btn).not.toBeNull();
+      /** @type {any} */ (btn).click();
+      expect(vi.mocked(hideToast)).toHaveBeenCalledWith('vot-toast-unreadable');
+      expect(/** @type {any} */ (window).__votOpenYourData).toBe(true);
+    } finally {
+      el.remove();
+      delete /** @type {any} */ (window).__votOpenYourData;
+    }
+  });
+
+  it('setDataMissing(null) with no report clears to the default report', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME });
+    StorageHealth.setDataMissing(null);
+    expect(StorageHealth.getReport().dataMissing).toBeNull();
+  });
+
+  it('setDataMissing puts the finding on the report', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    const finding = { name: 'vot-notes', at: 1, then: { a: 1 }, now: null };
+    StorageHealth.setDataMissing(finding);
+    expect(StorageHealth.getReport().dataMissing).toEqual(finding);
+  });
+
+  it('setting the same version flag is a no-op', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME });
+    const v = StorageHealth.getVersion();
+    StorageHealth.setVersionTooNew(false);
+    expect(StorageHealth.getVersion()).toBe(v);
+  });
+
+  it('setVersionTooNew(true) before any report still lands on the next assess', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    StorageHealth.setVersionTooNew(true);
+    expect(StorageHealth.getReport().versionTooNew).toBe(false);
+    const r = await StorageHealth.assess();
+    expect(r.versionTooNew).toBe(true);
+  });
+
+  it('setVersionTooNew(true) flips the live report', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    expect(StorageHealth.getReport().versionTooNew).toBe(false);
+    StorageHealth.setVersionTooNew(true);
+    expect(StorageHealth.getReport().versionTooNew).toBe(true);
+  });
+
+  it('setting the same library state is a no-op', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME });
+    const v = StorageHealth.getVersion();
+    StorageHealth.setLibraryElsewhere(null);
+    expect(StorageHealth.getVersion()).toBe(v);
+  });
+
+  it('a quota message without the error name still reads full', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    StorageHealth.onWriteFailure({ message: 'storage quota exceeded while saving' }, 'vot-notes');
+    expect(StorageHealth.getReport().writeFailKind).toBe('full');
+    expect(StorageHealth.getReport().tier).toBe(TIER.READONLY);
+  });
+
+  it('an error with no message at all still reads other', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    StorageHealth.onWriteFailure({}, 'vot-notes');
+    expect(StorageHealth.getReport().writeFailKind).toBe('other');
+  });
+
+  it('a close before any report still rewords the failure to closed', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    StorageHealth.onWriteFailure(new Error('boom'), 'vot-notes');
+    StorageHealth.setDatabaseClosed();
+    const r = await StorageHealth.assess();
+    expect(r.writeFailKind).toBe('closed');
+  });
+
+  it('diskNearlyFull without a refresh hook still reads the mirror; a throwing mirror reads as not-full', () => {
+    globalThis.AndroidBridge = {};
+    /** @type {any} */ (globalThis).OfflineAudio = { freeBytes: () => 1024 };
+    try {
+      expect(StorageHealth.diskNearlyFull()).toBe(true);
+      /** @type {any} */ (globalThis).OfflineAudio = { freeBytes: () => { throw new Error('mirror dead'); } };
+      expect(StorageHealth.diskNearlyFull()).toBe(false);
+    } finally {
+      delete globalThis.AndroidBridge;
+      delete /** @type {any} */ (globalThis).OfflineAudio;
+    }
+  });
+
+  it('a second ensurePersistence while one is in flight does not call persist again', async () => {
+    /** @type {(() => void) | null} */
+    let releasePersist = null;
+    const api = {
+      estimate: vi.fn().mockResolvedValue({ quota: 1e9, usage: 1e6 }),
+      persisted: vi.fn().mockResolvedValue(false),
+      persist: vi.fn(() => new Promise((resolve) => { releasePersist = () => resolve(true); })),
+    };
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: api });
+    const first = StorageHealth.ensurePersistence();
+    const second = StorageHealth.ensurePersistence();
+    await second;
+    expect(api.persist).toHaveBeenCalledTimes(1);
+    if (releasePersist) releasePersist();
+    await first;
+    expect(api.persist).toHaveBeenCalledTimes(1);
+  });
+
+  it('a denied persist is not a re-assess', async () => {
+    const api = mockStorage({ persisted: false, persistResult: false });
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: api });
+    await StorageHealth.assess();
+    expect(StorageHealth.getReport().persisted).toBe(false);
+    const v = StorageHealth.getVersion();
+    await StorageHealth.ensurePersistence();
+    expect(api.persist).toHaveBeenCalledTimes(1);
+    expect(StorageHealth.getReport().persisted).toBe(false);
+    expect(StorageHealth.getVersion(), 'no re-assess on a denial').toBe(v);
+  });
+
+  it('noteStoreOpenRefused with a report re-renders it', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    expect(StorageHealth.storeOpenRefused()).toBe(false);
+    const before = StorageHealth.getReport();
+    const v = StorageHealth.getVersion();
+    StorageHealth.noteStoreOpenRefused();
+    expect(StorageHealth.storeOpenRefused()).toBe(true);
+    expect(StorageHealth.getVersion()).toBe(v + 1);
+    expect(StorageHealth.getReport()).not.toBe(before);
+  });
+
+  it('the periodic refresh skips a hidden tab', async () => {
+    const api = mockStorage();
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: api });
+    StorageHealth.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(api.estimate).toHaveBeenCalledTimes(1);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    try {
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(api.estimate).toHaveBeenCalledTimes(1);
+    } finally {
+      delete /** @type {any} */ (document).visibilityState;
+      StorageHealth.stop();
+    }
+  });
+
+  it('a visible resume re-assesses only when stale', async () => {
+    const api = mockStorage();
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: api });
+    StorageHealth.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(api.estimate).toHaveBeenCalledTimes(1);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(api.estimate, 'hidden resume does nothing').toHaveBeenCalledTimes(1);
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+      await vi.advanceTimersByTimeAsync(61_000);
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(api.estimate, 'stale resume re-assesses').toHaveBeenCalledTimes(2);
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(api.estimate, 'fresh resume does not re-assess').toHaveBeenCalledTimes(2);
+    } finally {
+      delete /** @type {any} */ (document).visibilityState;
+      StorageHealth.stop();
+    }
+  });
+
+  it('a corrupt stored answer does not stop the gate', () => {
+    localStorage.setItem(SAFARI_ANSWER_KEY, '{not json');
+    try {
+      StorageHealth._resetForTests({ platform: PLATFORM.SAFARI_TAB });
+      expect(StorageHealth.checkFirstDataCreation().shouldBlock).toBe(true);
+    } finally {
+      localStorage.removeItem(SAFARI_ANSWER_KEY);
+    }
+  });
+});
+
