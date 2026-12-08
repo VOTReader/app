@@ -89,3 +89,17 @@ describe('repeatTarget / startRepeat', () => {
     expect(startRepeat(null, 'x')).toBe(false);
   });
 });
+
+describe('listenFromTarget — the guards the single-suite run never took', () => {
+  it('an empty selection (no ranges) offers nothing', () => {
+    const sel = document.getSelection();
+    sel.removeAllRanges();
+    expect(sel.rangeCount).toBe(0);
+    expect(listenFromTarget(sel)).toBe(null);
+  });
+
+  it('a block whose key is empty is not a block the pane times', () => {
+    body.innerHTML = '<p data-hl-key="">Empty key.</p>';
+    expect(listenFromTarget(selectAt(body.querySelector('p').firstChild, 1))).toBe(null);
+  });
+});
