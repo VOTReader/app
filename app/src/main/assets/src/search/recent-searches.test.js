@@ -66,4 +66,13 @@ describe('recent-searches', () => {
     expect(removeRecentSearch('')).toEqual([]);
     expect(removeRecentSearch('  ')).toEqual([]);
   });
+
+  it('reads stored JSON that is not a list as empty, and drops non-string entries', () => {
+    localStorage.setItem('vot-recent-searches', '{"q": "mercy"}');
+    expect(getRecentSearches()).toEqual([]);
+    localStorage.setItem('vot-recent-searches', '"mercy"');
+    expect(getRecentSearches()).toEqual([]);
+    localStorage.setItem('vot-recent-searches', '["mercy", 42, null]');
+    expect(getRecentSearches()).toEqual(['mercy']);
+  });
 });
