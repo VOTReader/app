@@ -1500,3 +1500,97 @@ describe('safari 7-day gate: the first save is not lost (fix list #1)', () => {
   });
 });
 
+/* ═══════════════════════════════════════════════════════════════════
+   Item 5a (tests-12): platform and detection edges. The hub's 20:47
+   ruling on the item-5 escalation set the bar at 95% of 381 = 362
+   branch sides; these tests take the detection half of the gap.
+   ═══════════════════════════════════════════════════════════════════ */
+
+describe('item 5a (tests-12): platform and detection edges', () => {
+  const SAFARI_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
+
+  /** Run body with window.matchMedia stubbed to answer per query.
+   * jsdom's MediaQueryList is far wider than the two fields read here. */
+  function withMatchMedia(answer, body) {
+    const orig = window.matchMedia;
+    window.matchMedia = /** @type {any} */ ((query) => ({ matches: answer(query), media: query }));
+    try { return body(); } finally {
+      if (orig === undefined) delete window.matchMedia;
+      else window.matchMedia = orig;
+    }
+  }
+
+  it('no navigator at all → assess falls back, platform detects unknown', async () => {
+    vi.stubGlobal('navigator', undefined);
+    try {
+      StorageHealth._resetForTests();
+      const r = await StorageHealth.assess();
+      expect(r.tier).toBe(TIER.HEALTHY);
+      expect(r.platform).toBe(PLATFORM.UNKNOWN);
+      expect(r.quota).toBeNull();
+      expect(StorageHealth.getPlatform()).toBe(PLATFORM.UNKNOWN);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('Safari UA + navigator.standalone → safari-pwa', () => {
+    vi.stubGlobal('navigator', { standalone: true });
+    try {
+      expect(StorageHealth._detectPlatform(SAFARI_UA)).toBe(PLATFORM.SAFARI_PWA);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('matchMedia display-mode standalone → installed', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    expect(withMatchMedia((q) => q === '(display-mode: standalone)', () => StorageHealth._isStandalone())).toBe(true);
+  });
+
+  it('matchMedia window-controls-overlay → installed', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    expect(withMatchMedia((q) => q === '(display-mode: window-controls-overlay)', () => StorageHealth._isStandalone())).toBe(true);
+  });
+
+  it('matchMedia minimal-ui → installed', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    expect(withMatchMedia((q) => q === '(display-mode: minimal-ui)', () => StorageHealth._isStandalone())).toBe(true);
+  });
+
+  it('matchMedia fullscreen → installed', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    expect(withMatchMedia((q) => q === '(display-mode: fullscreen)', () => StorageHealth._isStandalone())).toBe(true);
+  });
+
+  it('matchMedia all browser + navigator.standalone → installed', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    vi.stubGlobal('navigator', { standalone: true });
+    try {
+      expect(withMatchMedia(() => false, () => StorageHealth._isStandalone())).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('storage without persisted() → persisted is false', async () => {
+    const api = {
+      estimate: vi.fn().mockResolvedValue({ quota: 1_000_000_000, usage: 100_000_000 }),
+      persist: vi.fn().mockResolvedValue(true),
+    };
+    StorageHealth._resetForTests({ platform: PLATFORM.FIREFOX, storageApi: api });
+    const r = await StorageHealth.assess();
+    expect(r.persisted).toBe(false);
+    expect(r.tier).toBe(TIER.CAUTION);
+  });
+
+  it('an unsubscribe taken before a reset is a silent no-op', () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    const unsub = StorageHealth.subscribe(() => {});
+    StorageHealth._resetForTests();
+    const v = StorageHealth.getVersion();
+    expect(() => unsub()).not.toThrow();
+    expect(StorageHealth.getVersion()).toBe(v);
+  });
+});
+
