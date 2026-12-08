@@ -25,6 +25,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useJournalMutations } from './use-journal-mutations.js';
+import { StorageHealth } from '../utils/storage-health.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../stores/journal-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStore() { return /** @type {any} */ (globalThis).JournalStore; } }; });
@@ -36,6 +37,9 @@ beforeEach(() => {
   _prevJournalStore = window.JournalStore;
   _prevJournalStatsStore = window.JournalStatsStore;
   localStorage.clear();
+  // The storage-health gate must start non-blocking for every test; the
+  // blocking test below opts into the Safari-tab platform itself.
+  StorageHealth._resetForTests({ platform: 'chrome' });
 
   window.JournalStore = { add: vi.fn(() => ({ id: 'jrn-1', created: 1700000000000 })) };
   window.JournalStatsStore = { recordNewEntry: vi.fn() };
@@ -108,6 +112,19 @@ describe('useJournalMutations — createAndEditJournal', () => {
     delete window.JournalStore;
     const { result, setters } = setup();
     act(() => { result.current.createAndEditJournal(); });
+    expect(setters.setJournalEntryId).not.toHaveBeenCalled();
+    expect(setters.setScreen).not.toHaveBeenCalled();
+    expect(localStorage.getItem('vot-journal-new-entry-stats')).toBeNull();
+  });
+
+  it('is a no-op (early return) when the Safari 7-day gate blocks first data creation', () => {
+    // The storage-health gate returns shouldBlock true exactly once per
+    // session on a Safari tab; the hook must not create the entry or
+    // navigate — the resume runs only once the reader answers the warning.
+    StorageHealth._resetForTests({ platform: 'safari-tab' });
+    const { result, setters } = setup();
+    act(() => { result.current.createAndEditJournal(); });
+    expect(window.JournalStore.add).not.toHaveBeenCalled();
     expect(setters.setJournalEntryId).not.toHaveBeenCalled();
     expect(setters.setScreen).not.toHaveBeenCalled();
     expect(localStorage.getItem('vot-journal-new-entry-stats')).toBeNull();
