@@ -70,4 +70,25 @@ describe('cover-art - a collection cover for the lock screen (pl-l5)', () => {
     expect(coverArt('Volume One')).toBe('data:image/png;base64,COVER2');
     expect(coverArt('Volume One')).toBe('data:image/png;base64,COVER2');
   });
+
+  it('a data url that is not an image is no picture and is not kept', () => {
+    const good = canvasProto.toDataURL;
+    canvasProto.toDataURL = function () { return 'text/plain,NOPE'; };
+    expect(coverArt('Volume One')).toBe('');
+    canvasProto.toDataURL = good;
+    expect(coverArt('Volume One')).toBe('data:image/png;base64,COVER2');
+    expect(coverArt('Volume One')).toBe('data:image/png;base64,COVER2');
+    expect(drawn).toHaveLength(2);
+  });
+
+  it('the cache keeps twelve covers and drops the oldest', () => {
+    const urls = [];
+    for (let i = 1; i <= 13; i++) urls.push(coverArt('Collection ' + i));
+    expect(new Set(urls).size).toBe(13);
+    expect(drawn).toHaveLength(13);
+    expect(coverArt('Collection 1')).toBe('data:image/png;base64,COVER14');
+    expect(drawn).toHaveLength(14);
+    expect(coverArt('Collection 13')).toBe('data:image/png;base64,COVER13');
+    expect(drawn).toHaveLength(14);
+  });
 });
