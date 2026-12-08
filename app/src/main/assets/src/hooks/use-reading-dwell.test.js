@@ -189,6 +189,24 @@ describe('useReadingDwell — a mid-session dwell change reaches the resume path
     act(() => { vi.advanceTimersByTime(3700); }); // 400 + 4600 = 5000
     expect(recordReadingDay).toHaveBeenCalledTimes(1);
   });
+
+  it('nothing arms while the app is hidden, and a hidden-then-visible round trip with no key arms nothing', () => {
+    const recordReadingDay = vi.fn();
+    window.ReadingStreakStore = { recordReadingDay };
+    const { result } = mount();
+    act(() => { setVis('hidden'); });    // pauseDwell with no timer: nothing to pause
+    act(() => { setVis('visible'); });   // scheduleDwell with no key: nothing to time
+    expect(vi.getTimerCount()).toBe(0);
+    act(() => { setVis('hidden'); });
+    act(() => { result.current.setActiveReadKey('bible:psalms:23'); });
+    expect(result.current.activeReadKey).toBe('bible:psalms:23'); // position commits even hidden
+    expect(vi.getTimerCount()).toBe(0); // but no dwell starts until the app is visible again
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(recordReadingDay).not.toHaveBeenCalled();
+    act(() => { setVis('visible'); });
+    act(() => { vi.advanceTimersByTime(1100); });
+    expect(recordReadingDay).toHaveBeenCalledTimes(1);
+  });
 });
 
 /* ds5 s04.2 (idea sweep 2026-10-22): every setActiveReadKey reset the dwell, and the Bible arm
