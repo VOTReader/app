@@ -496,3 +496,42 @@ describe('JournalStatsStore — imported counts are numbers (ds5 s11.2)', () => 
     expect(JournalStatsStore.get().totalEntries).toBe(42);
   });
 });
+
+describe('JournalStatsStore — the streak math the single-suite run never took', () => {
+  it('a next-day entry after a delete-to-zero restarts the streak at 1, not 0 + 1', () => {
+    // Seed: yesterday's entry, streak already cleared to 0 by a delete.
+    const data = JournalStatsStore._load();
+    data.totalEntries = 1;
+    data.currentStreak = 0;
+    data.longestStreak = 0;
+    data.lastEntryDate = _jrnDateStr(_tsRelative(-1));
+    JournalStatsStore._save();
+
+    JournalStatsStore.recordNewEntry(_tsRelative(0));
+
+    const stats = JournalStatsStore.get();
+    expect(stats.totalEntries).toBe(2);
+    expect(stats.currentStreak).toBe(1);
+    expect(stats.longestStreak).toBe(1);
+  });
+});
+
+describe('JournalStatsStore — writes while hydration is pending', () => {
+  it('writes queue and show in the overlay, but nothing is durable', () => {
+    JournalStatsStore._resetForTests();
+    JournalStatsStore.recordNewEntry(_tsRelative(0));
+    expect(JournalStatsStore._queue.map((q) => q.op)).toEqual(['recordNewEntry']);
+    expect(JournalStatsStore.get().totalEntries).toBe(1);
+    expect(JournalStatsStore.get().currentStreak).toBe(1);
+    expect(localStorage.getItem('vot-journal-stats')).toBe(null);
+    JournalStatsStore.recordDeletion();
+    expect(JournalStatsStore._queue.map((q) => q.op)).toEqual(['recordNewEntry', 'recordDeletion']);
+    expect(JournalStatsStore.get().totalEntries).toBe(0);
+    expect(JournalStatsStore.get().currentStreak).toBe(0);
+    JournalStatsStore.replaceAll({ totalEntries: 7, currentStreak: 2, longestStreak: 2, lastEntryDate: _jrnDateStr(_tsRelative(0)) });
+    expect(JournalStatsStore._queue.map((q) => q.op)).toEqual(['recordNewEntry', 'recordDeletion', 'replaceAll']);
+    expect(JournalStatsStore.get().totalEntries).toBe(7);
+    expect(JournalStatsStore.get().currentStreak).toBe(2);
+    expect(localStorage.getItem('vot-journal-stats')).toBe(null);
+  });
+});
