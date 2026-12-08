@@ -64,4 +64,29 @@ describe('keyTouchesVerse (mw17 s29.4)', () => {
     expect(keyTouchesVerse('bible:john:4:16', v)).toBe(false);
     expect(keyTouchesVerse('study:matthew-5:3-5', 'study:matthew-5:4')).toBe(true);
   });
+
+  it('a key that is not a string touches nothing', async () => {
+    const { keyTouchesVerse } = await import('./hl-keys.js');
+    const v = 'bible:john:3:16';
+    expect(keyTouchesVerse(null, v)).toBe(false);
+    expect(keyTouchesVerse(undefined, v)).toBe(false);
+    expect(keyTouchesVerse(16, v)).toBe(false);
+  });
+});
+
+describe('verseKeyParts', () => {
+  it('splits a verse key into its chapter part and verse number', async () => {
+    const { verseKeyParts } = await import('./hl-keys.js');
+    expect(verseKeyParts('bible:john:3:16')).toEqual(['bible:john:3', 16]);
+    expect(verseKeyParts('study:matthew-5:4')).toEqual(['study:matthew-5', 4]);
+  });
+
+  it('returns null for anything that is not a verse key', async () => {
+    const { verseKeyParts } = await import('./hl-keys.js');
+    expect(verseKeyParts('bible:john:3')).toBeNull();
+    expect(verseKeyParts('letter:some-letter:2')).toBeNull();
+    expect(verseKeyParts('study:matthew-5:12-s0')).toBeNull();
+    expect(verseKeyParts(null)).toBeNull();
+    expect(verseKeyParts('')).toBeNull();
+  });
 });
