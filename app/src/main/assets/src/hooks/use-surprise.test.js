@@ -164,6 +164,18 @@ describe('useSurprise — pool filtering', () => {
     expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
   });
 
+  it('a collection with no preface function contributes letters only (colPreface not a function)', () => {
+    // colPreface is read through the scripture-resolution bridge; when it is
+    // not a function the preface is skipped (null) instead of crashing.
+    window.colPreface = undefined;
+    const props = baseProps();
+    const { result } = renderHook(() => useSurprise(props));
+    setRandomIndex(4, 5);  // 5th item: col two / wide (no preface in the pool)
+    act(() => { result.current.handleSurprise(); });
+    expect(props.setLetterId).toHaveBeenCalledWith('wide');
+    expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
+  });
+
   it('Holy Days entries appear in the pool when COLLECTIONS includes them', () => {
     // Regression: Holy Days surpriseType was null pre-2026-05-26, filtered
     // from the dice. Now flipped to 'holydays' in scripture-resolution.js,
@@ -288,5 +300,34 @@ describe('useSurprise — randomness', () => {
     // Index 1 with current pool (matthew × 2, bible × 1, study × 1, col × 1) = matthew ch 5
     expect(props.setBookId).toHaveBeenCalledWith('matthew');
     expect(props.setChapterNum).toHaveBeenCalledWith(5);
+  });
+
+  it('falls back to Math.random when crypto.getRandomValues is unavailable', () => {
+    // The header promises this fallback; jsdom always has crypto, so take
+    // the function away for one test. setRandomIndex then stubs only
+    // Math.random (its crypto branch sees no function to stub).
+    window.crypto.getRandomValues = undefined;
+    const props = baseProps();
+    const { result } = renderHook(() => useSurprise(props));
+    setRandomIndex(1, 5);  // idx 1: matthew ch 5, via Math.random
+    act(() => { result.current.handleSurprise(); });
+    expect(props.setBookId).toHaveBeenCalledWith('matthew');
+    expect(props.setChapterNum).toHaveBeenCalledWith(5);
+  });
+
+  it('rejection sampling retries when the first draw is out of range', () => {
+    // Pool of 5: acceptCeiling is 2^32 - 1, so a draw of 0xFFFFFFFF is
+    // rejected and the loop draws again instead of returning a biased pick.
+    const draws = [0xFFFFFFFF, 2];
+    let n = 0;
+    const stub = vi.fn((buf) => { buf[0] = draws[n++] ?? 2; return buf; });
+    window.crypto.getRandomValues = stub;
+    const props = baseProps();
+    const { result } = renderHook(() => useSurprise(props));
+    act(() => { result.current.handleSurprise(); });
+    expect(stub).toHaveBeenCalledTimes(2);
+    expect(props.setBookId).toHaveBeenCalledWith('genesis');
+    expect(props.setChapterNum).toHaveBeenCalledWith(1);
+    expect(props.setScreen).toHaveBeenCalledWith('bible-ch');
   });
 });
