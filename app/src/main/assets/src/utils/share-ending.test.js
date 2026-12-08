@@ -4,7 +4,7 @@
    actions, named by the same passageSourceFor every Copy and Share path uses. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { passageSourceFor } from './passage-copy.js';
-import { sharedText, endingChoice, canSwapLink, SHARE_ENDING_DEFAULTS, SCRIPTURE_CHOICES, LETTER_CHOICES } from './share-ending.js';
+import { sharedText, endingChoice, canSwapLink, quotedPassage, sourceLink, endingFor, SHARE_ENDING_DEFAULTS, SCRIPTURE_CHOICES, LETTER_CHOICES } from './share-ending.js';
 
 const g = /** @type {any} */ (globalThis);
 const W = 'For God so loved the world';
@@ -115,5 +115,61 @@ describe('a note\'s Share and the settings', () => {
     expect(endingChoice(null, 'share', 'letter')).toBe('link');
     expect(SCRIPTURE_CHOICES.map((o) => o.label)).toEqual(['Reference', 'Reference and translation', 'Reference and link', 'Nothing']);
     expect(LETTER_CHOICES.map((o) => o.label)).toEqual(['Link', 'Title and link', 'Full citation and link', 'Nothing']);
+  });
+});
+
+describe('the uncovered sides: quoting, fallbacks, no settings, no words', () => {
+  it('quotedPassage: empty words stay empty; words already quoted are not quoted twice', () => {
+    expect(quotedPassage('')).toBe('');
+    expect(quotedPassage(null)).toBe('');
+    expect(quotedPassage('"For God so loved the world"')).toBe('"For God so loved the world"');
+    expect(quotedPassage('“For God so loved the world”')).toBe('“For God so loved the world”');
+    expect(quotedPassage('"yes" today')).toBe('""yes" today"');
+    expect(quotedPassage('He said "yes" today')).toBe('"He said "yes" today"');
+  });
+
+  it('with no settings store, a throwing store, or a store with no settings, the defaults stand', () => {
+    const src = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16-18', translation: 'NKJV', title: '', citation: '', siteLink: '', appLink: APP + 'bible%3Ajohn%3A3%3A16' };
+    delete g.StateStore;
+    expect(sharedText(W, src, { action: 'copy' })).toBe('"' + W + '"\n\nJohn 3:16-18');
+    g.StateStore = { get: () => { throw new Error('boom'); } };
+    expect(sharedText(W, src, { action: 'copy' })).toBe('"' + W + '"\n\nJohn 3:16-18');
+    g.StateStore = { get: () => ({}) };
+    expect(sharedText(W, src, { action: 'copy' })).toBe('"' + W + '"\n\nJohn 3:16-18');
+  });
+
+  it('sourceLink: the chosen link, else the other, else nothing', () => {
+    const both = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: 'NKJV', title: '', citation: '', siteLink: 'https://www.thevolumesoftruth.com/John_3', appLink: APP + 'bible%3Ajohn%3A3%3A16' };
+    expect(sourceLink(both, 'site')).toBe('thevolumesoftruth.com/John_3');
+    expect(sourceLink(both, 'app')).toBe(APP + 'bible%3Ajohn%3A3%3A16');
+    expect(sourceLink({ ...both, appLink: '' }, 'app')).toBe('thevolumesoftruth.com/John_3');
+    expect(sourceLink({ ...both, siteLink: '' }, 'site')).toBe(APP + 'bible%3Ajohn%3A3%3A16');
+    expect(sourceLink({ ...both, siteLink: '', appLink: '' }, 'site')).toBe('');
+    expect(sourceLink({ ...both, siteLink: '', appLink: '' }, 'app')).toBe('');
+  });
+
+  it('endingFor: a scripture with no translation shows no parens; a letter with no citation falls back to its title', () => {
+    const noTr = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: '', title: '', citation: '', siteLink: '', appLink: '' };
+    expect(endingFor(noTr, 'translation', 'site')).toBe('John 3:16');
+    const noCite = { kind: /** @type {'letter'} */ ('letter'), place: '', translation: '', title: 'The Wide Path', citation: '', siteLink: 'https://www.thevolumesoftruth.com/The_Wide_Path', appLink: '' };
+    expect(endingFor(noCite, 'citation', 'site')).toBe('The Wide Path\nthevolumesoftruth.com/The_Wide_Path');
+  });
+
+  it('no words travel as nothing, with or without a note or a source', () => {
+    expect(sharedText('', null, { action: 'share', note: 'Mine' })).toBe('Mine');
+    expect(sharedText(null, null, { action: 'share' })).toBe('');
+    const src = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: 'NKJV', title: '', citation: '', siteLink: '', appLink: '' };
+    expect(sharedText('', src, { action: 'share', choice: 'none' })).toBe('');
+    expect(sharedText('  ', src, { action: 'share', choice: 'none' })).toBe('');
+  });
+
+  it('the other link is offered for a scripture with both links, only when the choice adds one', () => {
+    const src = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: 'NKJV', title: '', citation: '', siteLink: 'https://www.thevolumesoftruth.com/John_3', appLink: APP + 'bible%3Ajohn%3A3%3A16' };
+    settings = { shareScripture: 'link' };
+    expect(canSwapLink(src, 'share')).toBe(true);
+    settings = { shareScripture: 'reference' };
+    expect(canSwapLink(src, 'share')).toBe(false);
+    settings = { shareScripture: 'translation' };
+    expect(canSwapLink(src, 'share')).toBe(false);
   });
 });
