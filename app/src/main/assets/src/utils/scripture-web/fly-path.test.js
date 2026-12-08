@@ -45,6 +45,17 @@ describe('flyPath', () => {
   it('nowhere to go has no length', () => {
     expect(flyPath(500, 40, 500, 40).S).toBe(0);
   });
+  it('a degenerate width (zero or negative) has no length and stays at the destination', () => {
+    // The caller clamps w to its own fit, so this guard is defensive: a
+    // zero or negative width must not produce a NaN path, it stays put.
+    for (const [w0, w1] of [[0, 50], [50, 0], [-10, 50], [50, -5]]) {
+      const p = flyPath(100, w0, 200, w1);
+      expect(p.S, w0 + ' to ' + w1).toBe(0);
+      expect(p.at(0)).toEqual([200, w1]);
+      expect(p.at(0.5)).toEqual([200, w1]);
+      expect(p.at(1)).toEqual([200, w1]);
+    }
+  });
   it('a hair of a pan with a big zoom (b large) is the zoom, not a NaN: no cancellation in r0, r1', () => {
     // dx 1e-5 is past the zoom-alone branch (dx^2 > 1e-12), so b0 and b1 are about 2.5e10 and
     // 2.5e8; log(sqrt(b^2 + 1) - b) took the log of 0 there (review of 2026-10-18), -asinh(b) does not
