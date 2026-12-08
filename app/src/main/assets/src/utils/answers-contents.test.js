@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import { answersContents, contentsSummary, passageTextBefore } from './answers-contents.js';
+import { answersContents, contentsSummary, passageTextBefore, answersSource, passageSource, isQuotedWords } from './answers-contents.js';
 
 const P = (text, align = 'justify') => ({ text, align });
 
@@ -146,5 +146,89 @@ describe('passageTextBefore', () => {
   it('is empty when there is nothing to quote', () => {
     expect(passageTextBefore(paras, 0)).toBe('');
     expect(passageTextBefore(null, 3)).toBe('');
+  });
+});
+
+describe('answersSource', () => {
+  it('splits a source line into its title and collection, curly or straight quotes', () => {
+    expect(answersSource('~ [From “Pentecost” ~ Volume 6]')).toEqual({ title: 'Pentecost', collection: 'Volume 6' });
+    expect(answersSource('~ [From "Pentecost" ~ Volume 6]')).toEqual({ title: 'Pentecost', collection: 'Volume 6' });
+  });
+
+  it('is null for anything that is not a source line', () => {
+    expect(answersSource('~ [From The Lord]')).toBe(null);
+    expect(answersSource('plain words')).toBe(null);
+    expect(answersSource(42)).toBe(null);
+    expect(answersSource(null)).toBe(null);
+  });
+});
+
+describe('answersContents — an attribution that is not a source line', () => {
+  it('a passage closed by a bare attribution keeps its place with no title or collection', () => {
+    const c = answersContents({ paragraphs: [
+      P('Some words.'),
+      P('~ [From The Lord]', 'right'),
+    ] });
+    expect(c.passages).toBe(1);
+    expect(c.sections[0].passages).toEqual([{ index: 0, title: '', collection: '' }]);
+  });
+
+  it('a source line with no passage before it starts at its own paragraph', () => {
+    const c = answersContents({ paragraphs: [P('~ [From “Solo” ~ Volume 1]', 'right')] });
+    expect(c.passages).toBe(1);
+    expect(c.sections[0].passages).toEqual([{ index: 0, title: 'Solo', collection: 'Volume 1' }]);
+  });
+});
+
+describe('passageSource', () => {
+  const paras = [
+    P('words'),                                              // 0
+    P('more words'),                                         // 1
+    P('~ [From “T” ~ C]', 'right'),                          // 2
+  ];
+
+  it('is null with no paragraphs, or when they run past the source line', () => {
+    expect(passageSource(null, 0, 2)).toBe(null);
+    expect(passageSource('nope', 0, 2)).toBe(null);
+    expect(passageSource([P('words'), P('more words')], 0, 5)).toBe(null);
+  });
+
+  it('names the source closing the passage, the first at or after from', () => {
+    expect(passageSource(paras, 0, 2)).toEqual({ title: 'T', collection: 'C' });
+    expect(passageSource(paras, 2, 2)).toEqual({ title: 'T', collection: 'C' });
+  });
+
+  it('is null when the source line comes before to (the quote spans passages)', () => {
+    expect(passageSource(paras, 0, 3)).toBe(null);
+  });
+
+  it('skips empty, missing and untexted paragraphs on the way', () => {
+    expect(passageSource([
+      null,
+      {},
+      P(''),
+      P('words'),
+      P('~ [From “T” ~ C]', 'right'),
+    ], 0, 4)).toEqual({ title: 'T', collection: 'C' });
+  });
+
+  it('is null when a section heading comes first', () => {
+    expect(passageSource([
+      P('words'),
+      P('**Head**', 'center'),
+      P('~ [From “T” ~ C]', 'right'),
+    ], 0, 2)).toBe(null);
+  });
+});
+
+describe('isQuotedWords', () => {
+  it('is the letter\'s own words, not the topic\'s frame', () => {
+    expect(isQuotedWords(P('Real words.'))).toBe(true);
+    expect(isQuotedWords(null)).toBe(false);
+    expect(isQuotedWords({})).toBe(false);
+    expect(isQuotedWords(P(''))).toBe(false);
+    expect(isQuotedWords(P('~ [From “T” ~ C]', 'right'))).toBe(false);
+    expect(isQuotedWords(P('✦', 'center'))).toBe(false);
+    expect(isQuotedWords(P('**Head**', 'center'))).toBe(false);
   });
 });
