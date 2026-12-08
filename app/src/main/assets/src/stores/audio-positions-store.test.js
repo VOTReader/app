@@ -177,3 +177,38 @@ describe('normalizeAudioPositions — import boundary', () => {
     expect(AudioPositionsStore.getPosition(url(1))).toEqual({ t: 120, d: 900 });
   });
 });
+
+describe('AudioPositionsStore — the guards the single-suite run never took', () => {
+  it('a track with no trusted URL is nothing remembered, and forgetting it is a no-op', () => {
+    expect(AudioPositionsStore.getPosition(null)).toBe(null);
+    expect(AudioPositionsStore.getPosition('javascript:alert(1)')).toBe(null);
+    const before = AudioPositionsStore.getVersion();
+    AudioPositionsStore.clearPosition(null);
+    AudioPositionsStore.clearPosition('javascript:alert(1)');
+    expect(AudioPositionsStore.getVersion()).toBe(before);
+    expect(keysOf()).toEqual([]);
+  });
+
+  it('getPosition reads a corrupt persisted map as nothing remembered', () => {
+    localStorage.setItem('vot-audio-positions', JSON.stringify({ v: 1, positions: 'not-a-map' }));
+    expect(AudioPositionsStore.getPosition(url(1))).toBe(null);
+    AudioPositionsStore._resetForTests({ forceLoaded: true });
+    localStorage.setItem('vot-audio-positions', JSON.stringify({ v: 1, positions: { [url(1)]: { t: 0, d: 600, at: 1 } } }));
+    expect(AudioPositionsStore.getPosition(url(1))).toBe(null);
+  });
+
+  it('while hydration is pending, writes queue and show in the overlay but nothing is durable', () => {
+    AudioPositionsStore._resetForTests();
+    AudioPositionsStore.setPosition(track(1), 60, 600);
+    expect(AudioPositionsStore._queue.map((q) => q.op)).toEqual(['setPosition']);
+    expect(AudioPositionsStore.getPosition(url(1))).toEqual({ t: 60, d: 600 });
+    expect(localStorage.getItem('vot-audio-positions')).toBe(null);
+    AudioPositionsStore.clearPosition(url(1));
+    expect(AudioPositionsStore._queue.map((q) => q.op)).toEqual(['setPosition', 'clearPosition']);
+    expect(AudioPositionsStore.getPosition(url(1))).toBe(null);
+    AudioPositionsStore.replaceAll({ positions: { [url(2)]: { t: 120, d: 900, at: 42 } } });
+    expect(AudioPositionsStore._queue.map((q) => q.op)).toEqual(['setPosition', 'clearPosition', 'replaceAll']);
+    expect(AudioPositionsStore.getPosition(url(2))).toEqual({ t: 120, d: 900 });
+    expect(localStorage.getItem('vot-audio-positions')).toBe(null);
+  });
+});
