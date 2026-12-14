@@ -294,7 +294,7 @@
     // present ⇒ we're on the home grid (no other screen has them).
     var btns = [].slice.call(document.querySelectorAll('button,[role="button"]'));
     var hits = btns.filter(function (b) {
-      return /Prophetic Letters|Personal Study|The Holy Bible|Study Editions/
+      return /Prophetic Letters|Personal Study|Holy Scripture|Study Editions/
         .test(b.textContent || '');
     }).length;
     return hits >= 2;
@@ -545,8 +545,9 @@
       return painted;
     });
     await step('Scriptures browser', async function () {
-      clickByText(/Holy Bible|The Scriptures/); await sleep(320);
-      return /Scriptures of Truth|Genesis|Old Testament/.test(document.body.textContent || '');
+      clickByText(/Holy Scripture/); await sleep(320);
+      // Home's Bible card says "Genesis to Revelation", so arrival is the browser's own tools row (or its Old Testament list).
+    return !!document.querySelector('.rd-bindex-tools') || /Old Testament/.test(document.body.textContent || '');
     });
     await step('Studies browser', async function () {
       clickByText(/Study Editions|Studies/); await sleep(320);

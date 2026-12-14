@@ -172,7 +172,7 @@ try {
     await check('a-letter');
   });
   await step('bible', async () => {
-    await tab('Read'); await tap('^(the )?(holy bible|bible|scriptures)'); await check('bible');
+    await tab('Read'); await tap('^(the )?(holy scripture|holy bible|bible|scriptures)'); await check('bible');
     await tap('^the law'); await tap('^genesis'); await sleep(600);
     await ev(() => { const b = [...document.querySelectorAll('.screen-scroll button, .screen-scroll [role="button"]')].find((x) => /^(chapter )?1$/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (b) b.click(); }); await sleep(1500);
     await check('genesis-1');

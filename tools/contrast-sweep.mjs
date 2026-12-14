@@ -131,7 +131,7 @@ try {
   await click('Volume One'); await stop('volume-index');
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][1]; b && b.click(); }); await sleep(900);
   await stop('letter');
-  await click('Home'); await click('The Holy Bible'); await stop('scriptures');
+  await click('Home'); await click('Holy Scripture'); await stop('scriptures');
   await click('Gospels'); await stop('gospels');
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(600);
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(900);

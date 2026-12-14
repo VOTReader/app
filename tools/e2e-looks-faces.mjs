@@ -112,7 +112,7 @@ try {
     await home(); await setLook(css); { const c = await census(look, 'home'); count += c; per.push(`home:${c}`); }
     await click('volumes of truth'); await click('^volume two'); await click('the seventh day'); await sleep(900); await setLook(css); { const c = await census(look, 'letter'); count += c; per.push(`letter:${c}`); }
     if (await page.evaluate(() => { const f = document.querySelector('.fn-ref'); if (f) f.click(); return !!f; })) { await sleep(900); await setLook(css); { const c = await census(look, 'footnote'); count += c; per.push(`footnote:${c}`); } await page.keyboard.press('Escape'); await sleep(400); }
-    await home(); await click('^(the )?(holy bible|bible|scriptures)'); await setLook(css); { const c = await census(look, 'scriptures'); count += c; per.push(`scriptures:${c}`); }
+    await home(); await click('^(the )?(holy scripture|holy bible|bible|scriptures)'); await setLook(css); { const c = await census(look, 'scriptures'); count += c; per.push(`scriptures:${c}`); }
     await home(); await click('^quick settings$'); await click('^settings$'); await setLook(css); { const c = await census(look, 'settings'); count += c; per.push(`settings:${c}`); }
     const mine = found.filter((f) => f.look === look.id);
     console.log(`${look.id.padEnd(22)} elements=${String(count).padStart(4)} [${per.join(' ')}] in-OS-serif=${mine.length}${mine.length ? '  (' + [...new Set(mine.map((f) => f.el))].slice(0, 4).join(' | ') + ')' : ''}`);

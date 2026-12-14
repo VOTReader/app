@@ -310,7 +310,7 @@ try {
     await click('Volume One'); await stop('volume-index');
     await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][1]; b && b.click(); }); await sleep(900); await setScale();
     await stop('letter');
-    await tab('Read'); await click('The Holy Bible'); await stop('scriptures');
+    await tab('Read'); await click('Holy Scripture'); await stop('scriptures');
     await click('Gospels'); await stop('gospels');
     await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(600); await setScale();
     await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(900); await setScale();
@@ -423,7 +423,7 @@ async function walkMore(page, { scale, setScale, stop, key }) {
   });
   // a Bible verse's menu: a finger's selection inside a verse
   await step('verse-menu', async () => {
-    await tab('Read'); await tap('^(the )?(holy bible|bible|scriptures)'); await tap('^the law'); await tap('^genesis'); await settle(600);
+    await tab('Read'); await tap('^(the )?(holy scripture|holy bible|bible|scriptures)'); await tap('^the law'); await tap('^genesis'); await settle(600);
     if (!(await ev(() => { const b = [...document.querySelectorAll('.screen-scroll button, .screen-scroll [role="button"]')].find((x) => /^(chapter )?1$/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (b) b.click(); return !!b; }))) throw new Error('no chapter 1');
     await settle(1500); await top();
     if (!(await select('[data-hl-key]', 2, 30))) throw new Error('no verse to select');

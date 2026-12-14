@@ -341,7 +341,7 @@ async function main() {
     await step('library', async () => { await goHome(); await clickText(/^Library$/, '.tabbar-tab'); await check('library'); });
     await step('listening', async () => { await goHome(); await clickText(/^Listen$/, '.tabbar-tab'); await check('listening'); });
     await step('bible', async () => {
-      await goHome(); await clickText(/^The Holy Bible/); await check('bible');
+      await goHome(); await clickText(/^Holy Scripture/); await check('bible');
       await clickText(/^The Law/); await clickText(/^Genesis/); await check('genesis');
       // \s: the facts' dot follows a no-break space (lw-ui-8)
       await clickText(/Chapter 1\s·/, '.ui-group .sty-row'); await check('chapter-top');
