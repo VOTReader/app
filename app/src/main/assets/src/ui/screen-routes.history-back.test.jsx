@@ -80,7 +80,7 @@ beforeEach(() => {
     ['two', { volKey: 'two', letterScreen: 'vot-letter' }],
   ]);
   // SCRIPTURE_GENRES deliberately left undefined — the routes guard it
-  // with typeof, so backLabel falls back to 'Scriptures' here.
+  // with typeof, so backLabel falls back to 'The Bible' here.
 });
 afterEach(() => {
   delete /** @type {any} */ (globalThis).HistoryScreen;
@@ -305,7 +305,7 @@ describe('screen-routes — matthew-idx onBack mirrors hardware-back (hub parity
     el.props.onBack();
     expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
     expect(props.goHome).not.toHaveBeenCalled();
-    expect(el.props.backLabel).toBe('Scriptures');
+    expect(el.props.backLabel).toBe('The Bible');
   });
 
   it('back with an active genre returns to scripture-genre', () => {
@@ -356,14 +356,14 @@ describe('screen-routes — bible-idx onBack consumes fromSearch', () => {
     el.props.onBack();
     expect(props.setScreen).toHaveBeenCalledWith('scripture-genre');
     // SCRIPTURE_GENRES is undefined in this harness → generic label fallback.
-    expect(el.props.backLabel).toBe('Scriptures');
+    expect(el.props.backLabel).toBe('The Bible');
   });
 
   it('plain back goes to Scriptures (regression guard)', () => {
     const { el, props } = idxProps();
     el.props.onBack();
     expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
-    expect(el.props.backLabel).toBe('Scriptures');
+    expect(el.props.backLabel).toBe('The Bible');
   });
 });
 

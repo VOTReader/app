@@ -70,7 +70,7 @@ describe('HomeScreen — the Read root', () => {
     const { container } = renderHome({ onSearch });
     fireEvent.click(screen.getByRole('button', { name: 'Search the letters and the Bible' }));
     expect(onSearch).toHaveBeenCalledTimes(1);
-    expect(tileTitles()).toEqual(['The Volumes of Truth', 'The Scriptures of Truth', 'Studies', 'Answers Only God Can Give']);
+    expect(tileTitles()).toEqual(['The Volumes of Truth', 'The Bible', 'Studies', 'Answers Only God Can Give']);
     expect([...container.querySelectorAll('.root-section')].map((h) => h.textContent)).toEqual(['Read', 'Explore']);
     for (const gone of ['Listening Library', 'Songs of the Letters', 'Library', 'Settings', 'History']) {
       expect(container.querySelector('.home-tile[data-tile="' + gone.toLowerCase() + '"]')).toBeNull();
@@ -101,7 +101,7 @@ describe('HomeScreen — the Read root', () => {
     fireEvent.keyDown(tiles[1], { key: 'ArrowUp', altKey: true });
     expect(HomeOrderStore.set).toHaveBeenCalledTimes(1);
     expect(readTileOrder(HomeOrderStore.set.mock.calls[0][0]).slice(0, 2)).toEqual(['scriptures', 'volumes']);
-    expect(screen.getByRole('status').textContent).toBe('The Scriptures of Truth moved earlier.');
+    expect(screen.getByRole('status').textContent).toBe('The Bible moved earlier.');
   });
 
   it('keeps corpora idle until a destination is approached, even with Surprise enabled', () => {
@@ -111,7 +111,7 @@ describe('HomeScreen — the Read root', () => {
     renderHome();
     expect(window.__loadVotCorpus).not.toHaveBeenCalled();
     expect(window.__loadBibleCorpus).not.toHaveBeenCalled();
-    fireEvent.focus(screen.getByRole('button', { name: /The Scriptures of Truth/ }));
+    fireEvent.focus(screen.getByRole('button', { name: /The Bible/ }));
     expect(window.__loadBibleCorpus).toHaveBeenCalledTimes(1);
     expect(window.__loadVotCorpus).not.toHaveBeenCalled();
   });

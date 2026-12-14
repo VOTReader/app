@@ -164,7 +164,7 @@ describe('LibraryScreen — History', () => {
     expect(list).toHaveLength(RECENT_ROWS);
     expect(list[0].querySelector('.ui-row-title').textContent).toBe('Wisdom Has Spoken');
     expect(list[0].querySelector('.ui-row-meta').textContent).toBe('Volume Two · Letter 14 · today');
-    expect(list[1].textContent).toContain('The Scriptures of Truth · today');
+    expect(list[1].textContent).toContain('The Bible · today');
     expect(list[2].textContent).toContain('John 3');
     fireEvent.click(list[1]);
     expect(onOpenHistoryEntry).toHaveBeenCalledWith(rows[1]);

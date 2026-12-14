@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    ScripturesHome — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   r-bindex (W2h, mock v2 readers.html): the utility bar (Back, "The Scriptures of Truth", Search; no gear, rule 11), then the
+   r-bindex (W2h, mock v2 readers.html): the utility bar (Back, "The Bible", Search; no gear, rule 11), then the
    translation pill (code + name, opens "Bible translation") and a Groups | All books switch, then grouped lists. The
    switch writes settings.scriptureLayout: Groups = 'genre'; All books = 'canon' (the old 'compact' and 'grid' read as
    All books). */
@@ -41,7 +41,7 @@ export function ScripturesHome({ onSelect, onGenre, onBack, onSearch, layout, on
     && typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) && TRANSLATION_OPTIONS.length > 1;
   const allBooks = layout && layout !== 'genre';
   const utility = {
-    title: 'The Scriptures of Truth', onBack, backLabel: 'Back to Home',
+    title: 'The Bible', onBack, backLabel: 'Back to Home',
     actions: [
       onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null,
     ],

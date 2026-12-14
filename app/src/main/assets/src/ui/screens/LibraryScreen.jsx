@@ -47,7 +47,7 @@ export function readWhen(ts, now = new Date()) {
 /** The second line of a History row: its place ("Volume Two, Letter 14", or the Bible) and when. @param {any} entry @param {any} lab */
 function recentLine(entry, lab, now = new Date()) {
   // "Volume One · Letter 1 · today" (mock v2 l-root): the place's own comma reads as one more dot.
-  const place = (lab.place || (entry.type === 'study-chapter' ? 'Studies' : entry.type === 'letter' ? '' : 'The Scriptures of Truth')).replace(', ', ' · ');
+  const place = (lab.place || (entry.type === 'study-chapter' ? 'Studies' : entry.type === 'letter' ? '' : 'The Bible')).replace(', ', ' · ');
   return [place, readWhen(entry.ts, now)].filter(Boolean).join(' · ');
 }
 

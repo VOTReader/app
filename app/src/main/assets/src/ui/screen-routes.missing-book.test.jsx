@@ -63,7 +63,7 @@ describe.each(['bible-idx', 'bible-ch'])('%s: a persisted bookId that no longer 
     expect(el).not.toBeNull();
     render(el);
     expect(screen.getByText(/This book is no longer available/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Back to Scriptures/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Back to the Bible/ }));
     expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
   });
 
@@ -72,7 +72,7 @@ describe.each(['bible-idx', 'bible-ch'])('%s: a persisted bookId that no longer 
     const { routes, props } = makeRoutes({ bookId: 'notabook', book: undefined, chapterNum: 1, chapter: null });
     render(routes[route]());
     expect(navProps).not.toBeNull();
-    expect(navProps.backLabel).toBe('Scriptures');
+    expect(navProps.backLabel).toBe('The Bible');
     navProps.onBack();
     expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
   });
@@ -83,7 +83,7 @@ describe.each(['bible-idx', 'bible-ch'])('%s: a persisted bookId that no longer 
     window.__bibleCorpus = { loaded: true, error: false };
     const { routes, props } = makeRoutes({ bookId: 'notabook', book: undefined, chapterNum: 1, chapter: null });
     render(routes[route]());
-    fireEvent.click(screen.getByRole('button', { name: /Back to Scriptures/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Back to the Bible/ }));
     expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
   });
 
@@ -108,8 +108,8 @@ describe('scripture-genre: a genreId no genre has (s21.2)', () => {
     expect(el).toBeTruthy();
     render(el);
     expect(navProps).not.toBeNull();
-    expect(navProps.backLabel).toBe('Scriptures');
-    fireEvent.click(screen.getByRole('button', { name: /Back to Scriptures/ }));
+    expect(navProps.backLabel).toBe('The Bible');
+    fireEvent.click(screen.getByRole('button', { name: /Back to the Bible/ }));
     expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
   });
 });

@@ -20,7 +20,7 @@ export function ScriptureGenre({ genreId, onSelect, onBack, onSearch }) {
   if (!genre) return null;
   const testament = SCRIPTURE_GENRES.nt.some((g) => g.id === genreId) ? "New Testament" : "Old Testament";
   const utility = {
-    title: genre.label, onBack, backLabel: 'Back to Scriptures',
+    title: genre.label, onBack, backLabel: 'Back to the Bible',
     actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null],
   };
   return (

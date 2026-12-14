@@ -84,14 +84,14 @@ export function describeTab(tab) {
     const title = book ? book.title : 'Book';
     return { title, subtitle: book && OT_BOOK_IDS && OT_BOOK_IDS.has(book.id) ? 'Old Testament' : 'New Testament', resolved: !!book };
   }
-  if (s === 'scriptures-home') return { title: 'Scriptures', subtitle: 'The Scriptures of Truth', resolved: true };
+  if (s === 'scriptures-home') return { title: 'The Bible', subtitle: 'Genesis to Revelation', resolved: true };
   if (s === 'scripture-genre') {
     // The genre's own name ("The Law", "Minor Prophets"), not its raw id: the
     // window title read "history — VOTReader" (the 2026-09-25 walk).
     const _genres = (typeof SCRIPTURE_GENRES !== 'undefined' && SCRIPTURE_GENRES)
       ? [...(SCRIPTURE_GENRES.ot || []), ...(SCRIPTURE_GENRES.nt || [])] : [];
     const _genre = _genres.find((g) => g.id === tab.genreId);
-    return { title: _genre ? _genre.label : 'Scriptures', subtitle: 'Browse by genre', resolved: !!_genre };
+    return { title: _genre ? _genre.label : 'The Bible', subtitle: 'Browse by genre', resolved: !!_genre };
   }
 
   // Answers Only God Can Give — its landing is also the collection's

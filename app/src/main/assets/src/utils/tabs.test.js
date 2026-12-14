@@ -130,7 +130,7 @@ describe('tabHasProgressBar', () => {
 
 describe('describeTab', () => {
   it('names the simple meta screens', () => {
-    expect(describeTab({ screen: 'scriptures-home' })).toEqual({ title: 'Scriptures', subtitle: 'The Scriptures of Truth', resolved: true });
+    expect(describeTab({ screen: 'scriptures-home' })).toEqual({ title: 'The Bible', subtitle: 'Genesis to Revelation', resolved: true });
     expect(describeTab({ screen: 'settings' })).toEqual({ title: 'Settings', subtitle: 'App configuration', resolved: true });
     expect(describeTab({ screen: 'history' })).toEqual({ title: 'History', subtitle: 'Recently visited', resolved: true });
   });
@@ -211,7 +211,7 @@ describe('describeTab', () => {
       g.SCRIPTURE_GENRES = { ot: [{ id: 'history', label: 'History' }], nt: [{ id: 'gospels', label: 'Gospels' }] };
       try {
         expect(describeTab({ screen: 'scripture-genre', genreId: 'gospels' })).toEqual({ title: 'Gospels', subtitle: 'Browse by genre', resolved: true });
-        expect(describeTab({ screen: 'scripture-genre', genreId: 'gone' })).toEqual({ title: 'Scriptures', subtitle: 'Browse by genre', resolved: false });
+        expect(describeTab({ screen: 'scripture-genre', genreId: 'gone' })).toEqual({ title: 'The Bible', subtitle: 'Browse by genre', resolved: false });
       } finally { delete g.SCRIPTURE_GENRES; }
     });
 
@@ -303,7 +303,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
 
   it('a genre tab before the genre table loads is unresolved, and a one-sided table still names its genres', () => {
     expect(describeTab({ screen: 'scripture-genre', genreId: 'law' }))
-      .toEqual({ title: 'Scriptures', subtitle: 'Browse by genre', resolved: false });
+      .toEqual({ title: 'The Bible', subtitle: 'Browse by genre', resolved: false });
     g.SCRIPTURE_GENRES = { ot: [{ id: 'law', label: 'The Law' }] };
     expect(describeTab({ screen: 'scripture-genre', genreId: 'law' }).title).toBe('The Law');
     g.SCRIPTURE_GENRES = { nt: [{ id: 'gospels', label: 'Gospels' }] };

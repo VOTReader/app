@@ -22,7 +22,7 @@ const SRCH_CMD_UI = /** @type {Record<string, [string, string]>} */ ({
   'Random verse or letter': ['shuffle', 'Surprise me'],
   'Go home': ['home', 'Go to Read'],
   'Open settings': ['gear', 'Settings'],
-  'Go to scriptures': ['book', 'The Scriptures of Truth'],
+  'Go to scriptures': ['book', 'The Bible'],
   'Go to volumes': ['note', 'The Volumes of Truth'],
   'Clear search history': ['trash', 'Clear recent searches'],
   'Clear current search': ['x', 'Clear current search'],

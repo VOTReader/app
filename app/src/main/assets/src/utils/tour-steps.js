@@ -43,7 +43,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 export const TOUR_WORDS = Object.freeze([
-  'The Volumes of Truth', 'The Scriptures of Truth', 'Press Listen',
+  'The Volumes of Truth', 'The Bible', 'Press Listen',
   'The words light up as they are read', 'verse by verse', 'Journal', 'New Entry',
   'a backup', 'Export', 'Import', 'Your Data',
   // The two words the real selection bar shows, so the reader recognises them under their finger.
@@ -237,9 +237,9 @@ const STOPS = [
   {
     id: 'bible', screen: 'bible-ch', enter: 'openBible',
     target: { selector: '.hero-play-pill' }, act: 'press',
-    label: 'The Scriptures',
+    label: 'The Bible',
     title: 'The Bible too, verse by verse',
-    text: 'I opened John 3 for you: Home › The Scriptures of Truth › Gospels › John › 3. Press Listen and the verses light up one by one as they are read.',
+    text: 'I opened John 3 for you: Home › The Bible › Gospels › John › 3. Press Listen and the verses light up one by one as they are read.',
     after: 'Hear it? Each verse lights up as it is read. Press Next when you are ready.',
     primary: 'Next',
   },

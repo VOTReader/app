@@ -119,7 +119,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   /** @type {Record<string, { eyebrow: string, title: string, detail: string }>} */
   const TILES = {
     volumes: { eyebrow: 'Prophetic Letters', title: 'The Volumes of Truth', detail: '7 volumes · 7 collections' },
-    scriptures: { eyebrow: 'The Holy Bible', title: 'The Scriptures of Truth', detail: 'Genesis to Revelation · ' + editionShownLabel(translation) },
+    scriptures: { eyebrow: 'Holy Scripture', title: 'The Bible', detail: 'Genesis to Revelation · ' + editionShownLabel(translation) },
     answers: { eyebrow: 'Topics & Doctrines', title: 'Answers Only God Can Give', detail: 'Ask a question' },
     studies: { eyebrow: 'Study Editions', title: 'Studies', detail: 'Matthew Study Bible and more' },
   };

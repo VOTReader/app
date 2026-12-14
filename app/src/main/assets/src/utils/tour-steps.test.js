@@ -252,7 +252,7 @@ describe('tour-steps — findTarget', () => {
   });
 
   it('matches by text when the step names one, so a reordered Home still finds the tile', () => {
-    document.body.innerHTML = '<button class="home-tile">The Holy Bible</button><button class="home-tile">The Volumes of Truth</button>';
+    document.body.innerHTML = '<button class="home-tile">The Bible</button><button class="home-tile">The Volumes of Truth</button>';
     for (const b of document.querySelectorAll('button')) b.getBoundingClientRect = () => /** @type {any} */ ({ x: 24, y: 263, width: 312, height: 87, left: 24, right: 336, top: 263, bottom: 350 });
     const el = findTarget({ target: { selector: '.home-tile', text: 'The Volumes of Truth' } });
     expect(el && el.textContent).toBe('The Volumes of Truth');

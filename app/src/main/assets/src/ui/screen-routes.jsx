@@ -1024,8 +1024,8 @@ export function buildScreenRoutes({
    * @returns {any} never null
    */
   const _missingBook = () => _fallbackView({
-    say: 'This book is no longer available.', label: 'Back to Scriptures', onGo: goScripturesHome,
-    nav: _navTo(goScripturesHome, 'Scriptures'),
+    say: 'This book is no longer available.', label: 'Back to the Bible', onGo: goScripturesHome,
+    nav: _navTo(goScripturesHome, 'The Bible'),
   });
 
   /* s17.8: a History letter row opens its own letter. An old row has no
@@ -1652,8 +1652,8 @@ export function buildScreenRoutes({
       && ![...(SCRIPTURE_GENRES.ot || []), ...(SCRIPTURE_GENRES.nt || [])].some((g) => g && g.id === genreId)))
       // s21.2: a stale genreId said nothing at all (a blank screen); now it says so and goes back.
       ? _fallbackView({
-        say: 'This group of books is no longer available.', label: 'Back to Scriptures', onGo: goScripturesHome,
-        nav: _navTo(goScripturesHome, 'Scriptures'),
+        say: 'This group of books is no longer available.', label: 'Back to the Bible', onGo: goScripturesHome,
+        nav: _navTo(goScripturesHome, 'The Bible'),
       })
       : (
       <ScriptureGenre
@@ -1835,7 +1835,7 @@ export function buildScreenRoutes({
           onBack={() => { if (fromSearch) { _backToResults(); } else if (fromStudies) { setFromStudies(false); goStudiesHome(); } else if (genreId) { setScreen('scripture-genre'); } else { goScripturesHome(); } }}
           // Wave 0: label names the real destination (Search / Studies /
           // the genre / Scriptures — never "Books").
-          backLabel={fromSearch ? RESULTS_LABEL : fromStudies ? 'Studies' : _idxGenre ? _idxGenre.label : 'Scriptures'}
+          backLabel={fromSearch ? RESULTS_LABEL : fromStudies ? 'Studies' : _idxGenre ? _idxGenre.label : 'The Bible'}
           onSearch={searchDoor}
           onHistory={goHistory}
           onSettings={goSettings}
@@ -1893,7 +1893,7 @@ export function buildScreenRoutes({
           bibleAudio={bibleAudioFor(book.id)}
           onSelect={(num) => { _pickFromIndex(); selectBibleCh(num); }}
           onBack={fromSearch ? _backToResults : genreId ? () => setScreen('scripture-genre') : goScripturesHome}
-          backLabel={fromSearch ? RESULTS_LABEL : _idxGenre ? _idxGenre.label : 'Scriptures'}
+          backLabel={fromSearch ? RESULTS_LABEL : _idxGenre ? _idxGenre.label : 'The Bible'}
           onSearch={searchDoor}
           onHistory={goHistory}
           onSettings={goSettings}
@@ -1909,7 +1909,7 @@ export function buildScreenRoutes({
       );
       // Q8: BOOKS not loaded yet — show loading (or a retry on failure, E1).
       if (bookId && typeof window.__bibleCorpus !== 'undefined' && !window.__bibleCorpus.loaded) {
-        return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading Bible…', _navTo(goScripturesHome, 'Scriptures'), _barTo(goScripturesHome, 'Scriptures'));
+        return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading Bible…', _navTo(goScripturesHome, 'The Bible'), _barTo(goScripturesHome, 'The Bible'));
       }
       // The corpus is in and the bookId did not resolve (v109): a way out, not nothing.
       return _missingBook();
@@ -1956,7 +1956,7 @@ export function buildScreenRoutes({
       );
       // Q8: BOOKS not loaded yet — show loading (or a retry on failure, E1).
       if (bookId && typeof window.__bibleCorpus !== 'undefined' && !window.__bibleCorpus.loaded) {
-        return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading Bible…', _navTo(goScripturesHome, 'Scriptures'));
+        return _corpusView(window.__bibleCorpus, window.__loadBibleCorpus, 'Loading Bible…', _navTo(goScripturesHome, 'The Bible'));
       }
       // The corpus is in and the book resolved, but not this chapter: a way out, not nothing.
       if (book && !chapter) return _missingChapter(book, chapterNum);
