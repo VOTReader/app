@@ -144,7 +144,7 @@ describe('passageCopy — letters and poems', () => {
     const body = letter();
     const out = /** @type {any} */ (passageCopy(range(body, 0, body, body.childNodes.length)));
     expect(out.text).toBe('"Hear the Word of The Lord.\n\nTherefore, turn from this\nWicked way you have chosen!"\n\n'
-      + 'thevolumesoftruth.com/The_Wide_Path');
+      + 'TheVolumesofTruth.com/The_Wide_Path');
   });
 
   // U07.4 (hub 2026-10-23): a numbered letter's citation carries its number, the copy otherwise the same.
@@ -156,7 +156,7 @@ describe('passageCopy — letters and poems', () => {
     document.body.appendChild(p);
     const out = /** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length)));
     expect(out.reference).toBe('Volume One, Letter 1: Chosen by God');
-    expect(out.text).toBe('"You are chosen."\n\n' + out.link.replace('https://www.', ''));   // the link stands in for the reference (2026-11-11)
+    expect(out.text).toBe('"You are chosen."\n\n' + out.link.replace('https://www.thevolumesoftruth.com', 'TheVolumesofTruth.com'));   // the link stands in for the reference (2026-11-11)
     const q = document.createElement('p');
     q.className = 'letter-para';
     q.setAttribute('data-hl-key', 'letter:v1-preface:0');
@@ -172,7 +172,7 @@ describe('passageCopy — letters and poems', () => {
     document.body.appendChild(p);
     expect(/** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length))).text)
       .toBe('"Take your every thought captive\n\nThat you may be set apart"\n\n'
-        + 'thevolumesoftruth.com/Words_To_Live_By:_Part_One#Faith');
+        + 'TheVolumesofTruth.com/Words_To_Live_By:_Part_One#Faith');
   });
 
   it('a verse number inside a quoted poem line gets its space too', () => {
@@ -189,7 +189,7 @@ describe('passageCopy — letters and poems', () => {
     p.textContent = 'I AM the Bread of Life.';
     document.body.appendChild(p);
     expect(/** @type {any} */ (passageCopy(range(p, 0, p, 1))).text)
-      .toBe('"I AM the Bread of Life."\n\nthevolumesoftruth.com/The_Bread_of_Life');
+      .toBe('"I AM the Bread of Life."\n\nTheVolumesofTruth.com/The_Bread_of_Life');
   });
 
   it('the reader\'s own journal: the words alone, and not public (the browser keeps its own copy)', () => {
@@ -354,7 +354,7 @@ describe('passageCopy — always ends with where the words are from', () => {
     document.body.appendChild(page);
     const p = /** @type {Element} */ (page.firstElementChild);
     expect(/** @type {any} */ (passageCopy(range(p, 0, p, 1))).text)
-      .toBe('"Hear the Word of The Lord."\n\nthevolumesoftruth.com/The_Wide_Path');
+      .toBe('"Hear the Word of The Lord."\n\nTheVolumesofTruth.com/The_Wide_Path');
   });
 
   it('a control\'s label inside a sheet is not the passage', () => {
@@ -422,7 +422,7 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     expect(out.reference).toBe('The Wide Path (Volume Two)');
     // "eloved," is not a word the page has; "way. Few" runs across the site's "[3]".
     expect(out.link).toBe(SITE + 'The_Wide_Path#:~:text=walk%20the%20narrow%20way.,they%20who%20find%20it%2E');
-    expect(out.text).toBe('"' + out.body + '"\n\n' + out.link.replace('https://www.', ''));   // Corbin 11-28: the text reads it bare
+    expect(out.text).toBe('"' + out.body + '"\n\n' + out.link.replace('https://www.thevolumesoftruth.com', 'TheVolumesofTruth.com'));   // Corbin 11-28, 12-15: the text reads it bare, with the site's capitals
   });
 
   it('marks left alone past a footnote ("dunghill³...") are not quoted: the quote ends on words', () => {
@@ -487,7 +487,7 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     document.body.appendChild(page);
     const h = /** @type {Element} */ (page.firstElementChild);
     const out = /** @type {any} */ (passageCopy(range(h, 0, h, 1)));
-    expect(out.text).toBe('"The Wide Path"\n\nthevolumesoftruth.com/The_Wide_Path#:~:text=The%20Wide%20Path');
+    expect(out.text).toBe('"The Wide Path"\n\nTheVolumesofTruth.com/The_Wide_Path#:~:text=The%20Wide%20Path');
   });
 
   it('cp3: by default the link names the letter alone (a compilation entry, its section); the setting adds the words', () => {
@@ -669,7 +669,7 @@ describe('tests-9 item 13 — the uncovered branches', () => {
     p.setAttribute('data-hl-key', 'letter:the-wide-path:5');
     p.innerHTML = '<span class="verse-num"></span>Hear the Word.';
     document.body.appendChild(p);
-    expect(/** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length))).text).toBe('"Hear the Word."\n\nthevolumesoftruth.com/The_Wide_Path');
+    expect(/** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length))).text).toBe('"Hear the Word."\n\nTheVolumesofTruth.com/The_Wide_Path');
   });
 
   it('passageCopy: no selection, and a selection that only touches a boundary, copy nothing', () => {

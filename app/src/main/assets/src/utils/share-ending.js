@@ -94,7 +94,7 @@ export function quotedPassage(body) {
     @param {PassageSource} src @param {'site' | 'app'} target */
 export function sourceLink(src, target) {
   const link = target === 'app' ? (src.appLink || src.siteLink || '') : (src.siteLink || src.appLink || '');
-  // Corbin 11-28: the text a person reads shows the bare site, "thevolumesoftruth.com/..." (the app's own link keeps https)
+  // Corbin 11-28: the text a person reads shows the bare site, "TheVolumesofTruth.com/..." (the app's own link keeps https)
   return readableUrl(link);
 }
 

@@ -40,7 +40,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { pageSiteLink } from '../../utils/passage-copy.js';
-import { readableUrl } from '../../utils/site-link.js';
+import { readableHost, readableUrl } from '../../utils/site-link.js';
 import { copyText } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { SelectSheet } from './SelectField.jsx';
@@ -77,9 +77,9 @@ export const NavMenuContext = React.createContext(/** @type {NavMenuValue | null
 
 const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 
-/** "thevolumesoftruth.com": the site a link goes to, under "Copy website link". @param {string} link */
+/** "TheVolumesofTruth.com": the site a link goes to, under "Copy website link". @param {string} link */
 function siteName(link) {
-  try { return new URL(link).host.replace(/^www\./, ''); } catch (_e) { return ''; }
+  try { return readableHost(new URL(link).host); } catch (_e) { return ''; }
 }
 
 /** @param {string} text */
@@ -199,7 +199,7 @@ export function MoreMenuBtn() {
     const here = page;
     close(true);
     if (!here) return;
-    // Corbin 11-28: the copied link is the bare site, "thevolumesoftruth.com/..."
+    // Corbin 11-28, 12-15: the copied link is the bare site, "TheVolumesofTruth.com/..."
     const link = readableUrl(here.link);
     copyText(link).then((outcome) => {
       if (outcome === 'copied') toast('Link copied: ' + here.reference);

@@ -39,10 +39,21 @@ export const SITE_URL = 'https://www.thevolumesoftruth.com/';
 /** The app's own host: its links keep https, the one scheme Android hands to the installed app (AndroidManifest.xml). */
 const APP_HOST = 'votreader.github.io';
 
+/** Hosts a person reads with capitals, as the site writes its own name (Corbin 12-15: capitalize The Volumes of
+    Truth "but not the O in of ... to look nice"). A host's case does not change where the link goes.
+    @type {Record<string, string>} */
+const HOST_AS_READ = { 'thevolumesoftruth.com': 'TheVolumesofTruth.com' };
+
+/** A host as a person reads it: no "www.", lower case, the site's own capitals where it has them. @param {string} host */
+export function readableHost(host) {
+  const h = String(host || '').toLowerCase().replace(/^www\./, '');
+  return HOST_AS_READ[h] || h;
+}
+
 /**
  * A link as a person reads it (Corbin 11-28: "Get rid of https www when copying and sharing and stuff, just
- * thevolumesoftruth.com"): "https://www.thevolumesoftruth.com/X#..." → "thevolumesoftruth.com/X#...", the same for
- * answersonlygodcangive.com and any other site the app writes. Only for text a person reads (copied and shared
+ * thevolumesoftruth.com"; 12-15: with the site's capitals): "https://www.thevolumesoftruth.com/X#..." →
+ * "TheVolumesofTruth.com/X#...", and "answersonlygodcangive.com/X" for the Answers site and any other the app writes. Only for text a person reads (copied and shared
  * words, Copy website link): an href, window.open and the like keep the full address. The app's own link stays
  * whole, since without https a tap opens the browser, not the installed app. Anything else passes through.
  * @param {string} url
@@ -52,7 +63,7 @@ export function readableUrl(url) {
   const s = String(url || '');
   const m = /^https?:\/\/(?:www\.)?([^/?#]+)(.*)$/i.exec(s);
   if (!m || m[1].toLowerCase() === APP_HOST) return s;
-  return m[1].toLowerCase() + m[2];
+  return readableHost(m[1]) + m[2];
 }
 
 /** App titles whose page the site names differently. @type {Record<string, string>} */
