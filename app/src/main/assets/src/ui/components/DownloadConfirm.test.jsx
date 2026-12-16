@@ -110,4 +110,24 @@ describe('the Downloads door', () => {
     expect(off.download).toHaveBeenCalledTimes(1);
     expect(screen.queryAllByRole('dialog')).toHaveLength(0);
   });
+
+  // listen 5b: the voice row in this sheet is not decoration. Picking another voice there changes the files the
+  // Apply downloads, and the size the sheet and its button show follows the voice picked.
+  it('picking another voice in the sheet changes what downloads and the size it shows', () => {
+    off.sizeOf = (u) => (/-T\.mp3$/.test(u) ? 40e6 : 150e6);
+    globalThis.AudioPlayer.renditionsFor = (volKey, item) => ['B', 'T'].map((r) => (
+      { reader: r, tracks: [{ url: U(volKey + '-' + item.id + (r === 'T' ? '-T' : '')), key: volKey + ':' + item.id, readerCode: r }] }));
+    const { container } = render(<DownloadChooser off={off} />);
+    apply(container);
+    expect(within(confirmSheet()).getByRole('button', { name: 'Download 150 MB' })).toBeTruthy();
+    fireEvent.click(within(confirmSheet()).getByRole('button', { name: /^Voice/ }));
+    fireEvent.click(within(document.querySelector('.voice-pick-sheet')).getByText('Read by Timothy'));
+    const sheet = confirmSheet();
+    expect(within(sheet).getByRole('button', { name: /^Voice/ }).textContent).toMatch(/Read by Timothy/);
+    expect(sheet.querySelector('.dl-sheet-row').textContent).toMatch(/40 MB/);
+    expect(sheet.textContent).toMatch(/Downloads 40 MB/);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Download 40 MB' }));
+    expect(off.download).toHaveBeenCalledTimes(1);
+    expect(off.download.mock.calls[0][0].map((i) => i.url)).toEqual([U('v2-one-T')]);
+  });
 });
