@@ -94,8 +94,12 @@ export function DownloadConfirmSheet({ open, onClose, title, add = [], remove = 
   const removing = remove.length > 0;
   const size = addBytes != null ? (addBytes ? formatBytes(addBytes) : '') : addKnown ? 'at least ' + formatBytes(addKnown) : '';
   const after = free >= 0 && addBytes != null ? free - addBytes + removeBytes : -1;
+  // One thing added and nothing removed (a collection's own Download, or one row ticked): its row already says its size
+  // and the button says it again, so no lone "Add" heads the row and the summary says only what is new, the room left
+  // (picture review 12-15: the size was said three times).
+  const single = add.length === 1 && !removing;
   const summary = [
-    adding && size ? 'Downloads ' + size : '',
+    adding && size && !single ? 'Downloads ' + size : '',
     removing && removeBytes ? 'frees ' + formatBytes(removeBytes) : '',
     after > 0 ? formatBytes(after) + ' left after' : '',
   ].filter(Boolean).join(' · ');
@@ -119,11 +123,12 @@ export function DownloadConfirmSheet({ open, onClose, title, add = [], remove = 
   return (
     <ActionSheet open onClose={onClose} title={title} className={'dl-sheet listen-dl-sheet dl-confirm-sheet' + (className ? ' ' + className : '')}
       confirm={wifi
-        ? { label: 'Wait for Wi-Fi', disabled, onConfirm: () => onApply(false), alt: { label: spend ? 'Download now · ' + spend : 'Download now', onClick: () => onApply(true) } }
+        ? { label: 'Wait for Wi-Fi', disabled, onConfirm: () => onApply(false), stacked: true,
+          alt: { label: spend ? 'Download now · ' + spend : 'Download now', onClick: () => onApply(true) } }
         : { label: /** @type {any} */ (go), disabled, onConfirm: () => onApply(true) }}>
       <div className="dl-sheet-body">
         {split ? <p className="dl-sheet-split">{split}</p> : null}
-        {add.length ? <div className="dl-sheet-kicker">Add</div> : null}
+        {add.length && !single ? <div className="dl-sheet-kicker">Add</div> : null}
         {add.map((g) => row(g, false))}
         {removing ? <div className="dl-sheet-kicker is-remove">Remove</div> : null}
         {remove.map((g) => row(g, true))}

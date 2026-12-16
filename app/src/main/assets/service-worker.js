@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-0b479ee582';
+const CACHE_VERSION = 'v1.0.2-ab822ed3f8';
 const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two's two Lamb of God "Bible Study" rows gain the in-app link to the study the app ships. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'e2ccb07a6636';
+const WORKER_FINGERPRINT = '7337f4a2568c';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -322,11 +322,11 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '3f0e8852b92f1480bcad5d481467ac8cf7c72416623f4033005f02536ffb9452',
-  './dist/app.min.css': '660bac308c196ec682e4d6e48f4d5a3fff938a09be33f92dd4f72de3af425cd3',
+  './dist/app.min.css': '27a4b7e774499f77defb41ce27c06426683b6271eff62e61182c93d81d1c29e6',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '7e36a4982b1ee9a643335440d8a86f055857cb31c072d31573628a988666836c',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': '3d3ece94715aaa1c67df738e8d9ad628e6786038e310b8c0fc25598ea3e2d1cf',
+  './dist/bundle-d.js': '87bd51f4856ee8aba1faebe51eb47dd8401693e7666e93ce4929b2fa077836da',
   './dist/bundle-w.js': '2220e19cff0a7c53220106fe1add654add06e361f5e714725070a6e7807dfc0d',
   './index.html': '3f0e8852b92f1480bcad5d481467ac8cf7c72416623f4033005f02536ffb9452',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',

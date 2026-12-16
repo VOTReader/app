@@ -165,7 +165,7 @@ export function SelectSheet({ id, open, onClose, eyebrow, title, value, options,
 /** @param {{ id?: string, open: boolean, onClose: () => void, title: any, label?: any, sub?: any, lead?: any,
      actions?: Array<{ id: string, label: any, sub?: any, icon?: string, value?: any, danger?: boolean, onSelect: () => void, keepOpen?: boolean }>,
      confirm?: { label: string, onConfirm: () => (void | boolean), danger?: boolean, disabled?: boolean,
-       alt?: { label: string, onClick: () => (void | boolean) } | null, only?: boolean } | null, cancelLabel?: string,
+       alt?: { label: string, onClick: () => (void | boolean) } | null, only?: boolean, stacked?: boolean } | null, cancelLabel?: string,
      children?: any, portal?: boolean, className?: string }} props */
 export function ActionSheet({ id, open, onClose, title, label, sub, lead = null, actions = [], confirm = null, cancelLabel = 'Cancel', children, portal = false, className = '' }) {
   const ownId = React.useId();
@@ -209,8 +209,9 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
           </div>
         ) : null}
         {confirm ? (
-          <div className="ui-sheet-foot">
-            {/* alt: a plain second choice in Cancel's place (held4's Wait for Wi-Fi / Download now); only: the one button */}
+          <div className={'ui-sheet-foot' + (confirm.stacked ? ' is-stacked' : '')}>
+            {/* alt: a plain second choice in Cancel's place (held4's Wait for Wi-Fi / Download now); only: the one button;
+                stacked: the two buttons one above the other, full width, at every text size */}
             {confirm.alt ? <UiButton onClick={() => { if (/** @type {any} */ (confirm.alt).onClick() !== false) onClose(); }}>{confirm.alt.label}</UiButton>
               : confirm.only ? null : <UiButton onClick={onClose}>{cancelLabel}</UiButton>}
             <UiButton kind="primary" danger={!!confirm.danger} disabled={!!confirm.disabled}

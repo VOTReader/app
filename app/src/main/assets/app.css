@@ -1980,7 +1980,7 @@
       .songs-keep-sheet .songs-files-other { margin: var(--sp-3) 0 0; }
       /* Download everything (download-all 11-29): ten file rows push the foot below the fold, so its buttons stay
          at the sheet's bottom edge as the list scrolls under them; the run's status reads as a note, in full colour. */
-      .songs-files-all-sheet>.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--inset-bottom, 0px) + var(--sp-6))); z-index: 1;
+      .songs-files-all-sheet>.ui-sheet-foot, .dl-confirm-sheet>.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--inset-bottom, 0px) + var(--sp-6))); z-index: 1;
         margin: var(--sp-3) calc(-1 * var(--gutter)) calc(-1 * (var(--inset-bottom, 0px) + var(--sp-6)));
         padding: 10px var(--gutter) calc(var(--inset-bottom, 0px) + var(--sp-4)); background: var(--surface-1); box-shadow: 0 -1px 0 var(--hairline); }
       .songs-files-all-sheet .songs-files-all-status { color: var(--text-1, var(--cream)); }
@@ -5977,6 +5977,9 @@
        the restore confirm's second button past the screen's right edge. The two buttons stack, and a label still
        too wide wraps at its spaces in a px inline padding (as #54's Safari buttons), so the words get the width. */
     .vot-large-text .ui-sheet-foot { grid-template-columns: minmax(0, 1fr); }
+    /* ActionSheet confirm.stacked: two long labels (the download confirm's Download now with its size, and Wait for
+       Wi-Fi) stack full width at every text size, the plain one above the gold one, as the large-text foot orders them. */
+    .ui-sheet-foot.is-stacked { grid-template-columns: minmax(0, 1fr); }
     .vot-large-text .ui-sheet-foot > .ui-btn { min-width: 0; height: auto; white-space: normal; text-align: center; padding: 6px 12px; border-radius: var(--r-card); }
     /* A run inside a wrapping label that stays on one line, as a size's number and unit ("1.24 GB"). */
     .ui-sheet-foot .ui-nowrap { white-space: nowrap; }
@@ -9635,6 +9638,13 @@ body.light .install-ask-go { color: #fff; }
     .listen-dl-warn { margin: var(--sp-3) 2px 0; color: var(--tone-danger); font-family: var(--font-ui); font-size: var(--ts-meta); }
     .listen-dl-sheet .ui-group.is-inset { margin-top: var(--sp-2); }
     .listen-dl-sheet .ui-row-title { font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; }
+    /* The download confirm (picture review 12-15). Its buttons stay pinned at the sheet's foot (the sticky foot with
+       .songs-files-all-sheet) and the sheet itself scrolls the rest, so the list gives up its own inner scroll. It keeps
+       the header x both old download sheets had, in every state (#11 hides it on a sheet with a foot; off Wi-Fi this
+       one has no Cancel), and its title leaves the x its room. */
+    .dl-confirm-sheet .dl-sheet-body { max-height: none; overflow: visible; }
+    .select-sheet.dl-confirm-sheet .sheet-handle-back { display: flex; }
+    .dl-confirm-sheet>.sheet-handle-row+.ui-sheet-head { padding-right: 34px; }
     .dl-tabs.ui-seg { margin: var(--sp-3) 0; }
     .dl-tab.ui-seg-item.is-on { background: var(--surface-3); color: var(--text-1); box-shadow: inset 0 0 0 1px var(--accent-ring); }
     .ui-row.is-switch { width: 100%; text-align: left; }
