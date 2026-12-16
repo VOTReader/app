@@ -47,8 +47,8 @@ let _ids = { of: null, byId: new Map() };
  * Whether a key is a paragraph of an Answers topic (ANSWERS ids, built once per corpus array),
  * as its topic id and the paragraph's place in the topic today (address stage: the key names the
  * paragraph's id, which an edit above it does not change). A key whose id no paragraph of the
- * topic holds (added in a later corpus, or removed) is null here: nothing to show or quote. It
- * stays in the store and in every backup.
+ * topic holds (added in a later corpus, or removed) is null here: no paragraph to quote. It stays
+ * in the store and in every backup, and Saved answers still lists it (answersSavedPlace).
  * @param {any[] | null | undefined} entries ANSWERS
  * @param {string} key
  * @returns {{ id: string, index: number } | null}
@@ -64,6 +64,25 @@ export function answersIsTopicKey(entries, key) {
 }
 
 /**
+ * Where Saved answers lists a key of an Answers topic: its paragraph's place today, or, for an id
+ * no paragraph of the topic holds (a mark made on a longer version of the topic, or by a later
+ * corpus), past every paragraph in id order, as the live build before the address stage listed it
+ * (by the mark's recorded words; nothing a reader made is hidden, ruling 2026-12-15). A place past
+ * the last paragraph names no paragraph, so opening it lands nowhere. Null: not an Answers topic.
+ * @param {any[]} entries ANSWERS
+ * @param {string} key
+ * @returns {{ id: string, index: number } | null}
+ */
+function answersSavedPlace(entries, key) {
+  const k = answersKeyParts(key);
+  if (!k) return null;
+  const at = answersIsTopicKey(entries, key);
+  if (at) return at;
+  const e = _ids.byId.get(k.id);
+  return e ? { id: k.id, index: (Array.isArray(e.paragraphs) ? e.paragraphs.length : 0) + k.index } : null;
+}
+
+/**
  * @typedef {{ gid: string, kind: string, index: number, start: number, text: string, note: string, created?: number }} AnswersSavedItem
  * @typedef {{ entry: any, items: AnswersSavedItem[] }} AnswersSavedTopic
  * @typedef {{ topics: AnswersSavedTopic[], marks: number, notes: number }} AnswersSaved
@@ -72,7 +91,8 @@ export function answersIsTopicKey(entries, key) {
 /**
  * The reader's marks and notes on Answers, one group per topic in the site's order (a page
  * outside the site's menu after them), each in reading order. A mark spanning paragraphs is one
- * item, placed at its first paragraph.
+ * item, placed at its first paragraph. A mark whose paragraph id no paragraph holds is listed after
+ * the topic's paragraphs (answersSavedPlace).
  * @param {any[] | null} entries ANSWERS
  * @param {Record<string, any[]> | null} all AnnotationStore.all()
  * @param {(groupId: string) => string} [noteOf] a note's body (NoteStore)
@@ -85,7 +105,7 @@ export function answersSaved(entries, all, noteOf) {
   /** @type {Map<string, { gid: string, id: string, kind: string, index: number, start: number, created: number, segs: { index: number, start: number, text: string }[] }>} */
   const groups = new Map();
   for (const key of Object.keys(all)) {
-    const k = answersIsTopicKey(entries, key);
+    const k = answersSavedPlace(entries, key);
     if (!k) continue;
     for (const a of all[key] || []) {
       if (!a || !(isMarkKind(a.kind) || a.kind === 'note')) continue;

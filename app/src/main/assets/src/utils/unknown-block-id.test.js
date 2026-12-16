@@ -206,11 +206,11 @@ describe('a key whose block id no block holds is kept (address 2b)', () => {
     same(remapCorpusMarkData(entries, data));                                 // the shipped list
   });
 
-  it('Saved answers leaves it out and changes nothing; a later corpus that holds the id shows it', () => {
+  it('Saved answers lists it after the topic\'s paragraphs, by its words, and changes nothing; a later corpus that holds the id places it (REFUTE 3)', () => {
     const topic = (n) => ({ id: 'regarding-spiritual-gifts', title: 'Regarding Spiritual Gifts', paragraphs: Array.from({ length: n }, (_, i) => ({ text: 'p' + i })) });
     const all = JSON.parse(JSON.stringify(RECORDS['vot-annotations']));
     const today = answersSaved([topic(3)], all);
-    expect(today.topics[0].items.map((x) => x.gid)).toEqual(['a_ans0']);
+    expect(today.topics[0].items.map((x) => [x.gid, x.index])).toEqual([['a_ans0', 0], ['a_ans', 3 + 999]]);   // the live build listed it too (ruling 2026-12-15)
     expect(all).toEqual(RECORDS['vot-annotations']);
     expect(answersIsTopicKey([topic(3)], ANSWERS + '999')).toBeNull();
     const later = [{ ...topic(3), paragraphs: [...topic(3).paragraphs, { text: 'added', bid: 999 }] }];

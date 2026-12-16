@@ -73,6 +73,42 @@ describe('Saved answers (O5)', () => {
     expect(onOpenTopic).toHaveBeenLastCalledWith('god-speaks-about-the-sabbath', expect.anything(), 'Saved answers', null, null, expect.any(Number));
   });
 
+  /* REFUTE 3 (ruling 2026-12-15: nothing a reader made is hidden by the address stage). A mark whose key names a
+     paragraph id no paragraph of the topic holds (made on a longer version of the topic, or by a later corpus) is
+     listed as the live build 99fd7aa5f listed it: by its recorded words, at the end of its topic; opening it opens
+     the topic with no landing (no paragraph's words to land on), and Remove takes its group out. A mark whose id a
+     paragraph holds sits at that paragraph's place, even after a paragraph went in above it. */
+  it('lists a mark whose paragraph id no paragraph holds at the end of its topic, opens the topic and removes it', () => {
+    const real = ANSWERS.find((e) => e.id === 'there-is-no-other');
+    const n = real.paragraphs.length;
+    // a paragraph went in at the top (it takes a fresh id); every other paragraph keeps its id
+    const topic = { ...real, paragraphs: [{ ...real.paragraphs[0], text: 'A new first paragraph.', bid: n + 50 }, ...real.paragraphs.map((p, i) => ({ ...p, bid: i }))] };
+    const entries = ANSWERS.map((e) => (e.id === real.id ? topic : e));
+    const removeGroup = vi.fn();
+    stores({
+      ['wtlb:there-is-no-other:' + (n + 7)]: [mark('gone2', 0, 'words of a paragraph since cut')],
+      ['wtlb:there-is-no-other:' + (n + 3)]: [mark('gone1', 0, 'an older paragraph')],
+      'wtlb:there-is-no-other:5': [mark('kept5', 0, 'there is no other', 'underline')],
+      'wtlb:there-is-no-other:1': [mark('kept1', 4, 'the first kept words')],
+    });
+    window.AnnotationStore.removeGroup = removeGroup;
+    const onOpenTopic = vi.fn();
+    render(<AnswersSaved {...nav} entries={entries} onOpenTopic={onOpenTopic} />);
+    expect(NB(document.querySelector('.ans-saved-note').textContent)).toMatch(/^4 highlights in 1 topic/);
+    const hits = [...document.querySelectorAll('.ans-hit')];
+    // known ids in reading order (id 1 now sits at place 2, id 5 at place 6), then the unknown ones in id order
+    expect(hits.map((h) => h.querySelector('.ans-hit-snip').textContent))
+      .toEqual(['“the first kept words”', '“there is no other”', '“an older paragraph”', '“words of a paragraph since cut”']);
+    fireEvent.click(hits[1]);
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', real.paragraphs[5].text, 'Saved answers', null, null, 6);
+    fireEvent.click(hits[2]);
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', null, 'Saved answers', null, null, expect.any(Number));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[3]);
+    fireEvent.click(screen.getByText('Remove'));
+    fireEvent.click(within(screen.getByText('Remove this highlight?').closest('[role="dialog"]') || document.body).getAllByRole('button', { name: 'Remove' }).pop());
+    expect(removeGroup).toHaveBeenCalledWith('gone2');
+  });
+
   /* Fix list 7: Copy the words dropped the copy's answer (no 'Copied') and wrapped words that already open on a
      curly quote in a second pair. */
   it("'Copy the words' copies one pair of quotes and says Copied", async () => {
