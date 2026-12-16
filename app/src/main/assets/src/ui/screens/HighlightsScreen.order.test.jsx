@@ -14,7 +14,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { _collectMarks } from './HighlightsScreen.jsx';
 
-const GLOBALS = ['AnnotationStore', 'normalizeExcerptDisplay'];
+const GLOBALS = ['AnnotationStore', 'normalizeExcerptDisplay', 'findEntryContext'];
 let marks = {};
 
 beforeEach(() => {
@@ -85,5 +85,26 @@ describe('Highlights — a multi-container mark quotes in reading order (sweep v
       'letter:the-letter:4': [seg('b', 0, 'earlier', 1000)],
     };
     expect(quote()).toBe('earlier later');
+  });
+
+  it('address stage: keys name block ids, so a block inserted mid-letter reads at its place, not by its id', () => {
+    // The site inserted a block between the letter's 3 and 4; the block-id tool gave it the next free id, 12.
+    const blocks = [0, 1, 2, 3].map(() => ({ type: 'para' })).concat([{ type: 'para', bid: 12 }, { type: 'para', bid: 4 }, { type: 'para', bid: 5 }]);
+    globalThis.findEntryContext = (id, kind) => (id === 'the-letter' && kind === 'letter' ? { entry: { id, blocks } } : null);
+    marks = {
+      'letter:the-letter:3': [seg('a', 50, 'the end of the third')],
+      'letter:the-letter:12': [seg('n', 0, 'the inserted block')],
+      'letter:the-letter:4': [seg('b', 0, 'and the next')],
+    };
+    expect(quote()).toBe('the end of the third the inserted block and the next');
+  });
+
+  it('a key whose id no block holds, or an entry not loaded, falls back to the key order', () => {
+    globalThis.findEntryContext = () => null;
+    marks = {
+      'letter:the-letter:10': [seg('b', 0, 'ten')],
+      'letter:the-letter:9': [seg('a', 0, 'nine')],
+    };
+    expect(quote()).toBe('nine ten');
   });
 });

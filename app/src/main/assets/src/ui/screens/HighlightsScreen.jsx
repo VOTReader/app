@@ -7,6 +7,7 @@
    bundle-d fills — one copy of each law, and no second module state.
    mark-kinds.js is the exception: pure, stateless, a few lines (v05-04). */
 import { isCountedMark } from '../../utils/mark-kinds.js';
+import { keyReadingPlace } from '../../utils/hl-keys.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { ListSearch, ListLine } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, UiButton } from '../components/UiParts.jsx';
@@ -34,10 +35,18 @@ export function _hlColorIndex(c) {
 }
 
 /* Reading order of two hlKeys from one view (sweep v067). Every key format ends in its block,
-   verse or paragraph index (utils/hl-keys.js), so the parts compare one by one, numbers as
+   verse or paragraph (utils/hl-keys.js), so the parts compare one by one, numbers as
    numbers ('9' before '10', '12' before '12-s0' before '13'). A prophecy group's cards render
-   intro, ot, nt, vot (ProphecyGroup.jsx), which is not alphabetical, so they compare by that. */
+   intro, ot, nt, vot (ProphecyGroup.jsx), which is not alphabetical, so they compare by that.
+   A letter or WTLB key's number is its block's id (address stage), which an inserted block
+   leaves out of reading order: two keys of one entry compare by where their blocks sit today
+   (keyReadingPlace), and by the key only when the entry or the block is not at hand. */
 var _CARD_ORDER = ['intro', 'ot', 'nt', 'vot'];
+/** The entry a key names, from the corpus (data/scripture-resolution.js findEntryContext, a global). @param {string} id @param {string} kind */
+function _entryOf(id, kind) {
+  var ctx = typeof findEntryContext === 'function' ? findEntryContext(id, kind) : null;
+  return ctx ? ctx.entry : null;
+}
 /**
  * @param {string} a
  * @param {string} b
@@ -45,6 +54,13 @@ var _CARD_ORDER = ['intro', 'ot', 'nt', 'vot'];
  */
 function _hlKeyOrder(a, b) {
   var pa = a.split(':'), pb = b.split(':');
+  if (pa[0] === pb[0] && pa[1] === pb[1]) {
+    var qa = keyReadingPlace(a, _entryOf), qb = keyReadingPlace(b, _entryOf);
+    if (qa && qb) {
+      for (var j = 0; j < qa.length && j < qb.length; j++) if (qa[j] !== qb[j]) return qa[j] - qb[j];
+      if (qa.length !== qb.length) return qa.length - qb.length;
+    }
+  }
   for (var i = 0; i < pa.length && i < pb.length; i++) {
     if (pa[i] === pb[i]) continue;
     var ca = _CARD_ORDER.indexOf(pa[i]), cb = _CARD_ORDER.indexOf(pb[i]);

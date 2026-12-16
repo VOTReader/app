@@ -14,7 +14,7 @@ import { runInNewContext } from 'vm';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-import { HOLY_DAYS_LETTER_IDS, entryHlBase, blockId, blockIndexOf } from './hl-keys.js';
+import { HOLY_DAYS_LETTER_IDS, entryHlBase, blockId, blockIndexOf, keyReadingPlace } from './hl-keys.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -106,5 +106,29 @@ describe('blockId / blockIndexOf (address stage)', () => {
     expect(blockIndexOf(list, 2)).toBe(-1);
     expect(blockIndexOf(list, 99)).toBe(-1);
     expect(blockIndexOf(null, 0)).toBe(-1);
+  });
+});
+
+describe('keyReadingPlace (address stage)', () => {
+  const group = { type: 'prophecy-group', intro: [{ v: 'i0' }], nt: { blocks: [{ v: 'n-new', bid: 3 }, { v: 'n0' }] } };
+  const entries = { l: { blocks: [{ v: 'a' }, { v: 'new', bid: 9 }, { v: 'b', bid: 1 }] }, w: { paragraphs: [{ text: 'x', bid: 2 }, { text: 'y', bid: 0 }] } };
+  const of = (id) => entries[id] || null;
+  it('names where the block sits, not its id', () => {
+    expect(keyReadingPlace('letter:l:9', of)).toEqual([1]);
+    expect(keyReadingPlace('letter:l:1', of)).toEqual([2]);
+    expect(keyReadingPlace('wtlb:w:0', of)).toEqual([1]);
+  });
+  it('a prophecy card paragraph: its group, its card, its place in the card', () => {
+    const e = { blocks: [{ v: 'a' }, { ...group, bid: 7 }] };
+    expect(keyReadingPlace('letter:g:7:nt:3', () => e)).toEqual([1, 2, 0]);
+    expect(keyReadingPlace('letter:g:7:nt:1', () => e)).toEqual([1, 2, 1]);
+    expect(keyReadingPlace('letter:g:7:intro:0', () => e)).toEqual([1, 0, 0]);
+  });
+  it('null when the entry is not at hand, the id is unknown, or the key is not a block key', () => {
+    expect(keyReadingPlace('letter:nope:0', of)).toBeNull();
+    expect(keyReadingPlace('letter:l:42', of)).toBeNull();
+    expect(keyReadingPlace('bible:john:3:16', of)).toBeNull();
+    expect(keyReadingPlace('letter:l:x', of)).toBeNull();
+    expect(keyReadingPlace('letter:l:0', () => { throw new Error('no corpus'); })).toBeNull();
   });
 });

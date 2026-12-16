@@ -242,22 +242,31 @@ function oneEach(list, moved) {
  * that end in a position (<entry>:<n>, a corpus block or a prophecy card's
  * paragraph) trade places by that position; every other key keeps its place.
  * A note's icon paints at its last key and the Notes index opens its first
- * (annotation-engine.jsx ANN1, note-source.js).
+ * (annotation-engine.jsx ANN1, note-source.js). A corpus key's number is its
+ * block's id (address stage), which an inserted block leaves out of reading
+ * order: `placeOf`, when it knows the key, gives where its block sits, and the
+ * keys of one entry it knows order by that.
  * @param {string[]} keys
+ * @param {(key: string) => number | null} [placeOf]
  * @returns {string[]}
  */
-function inReadingOrder(keys) {
+export function inReadingOrder(keys, placeOf) {
   /** @type {Record<string, number[]>} */ var slots = Object.create(null);
   /** @type {number[]} */ var pos = [];
+  /** @type {boolean[]} */ var placed = [];
   keys.forEach(function(k, i) {
     var m = /^(.*):(\d+)$/.exec(k);
     if (!m) return;
-    pos[i] = Number(m[2]);
+    var at = placeOf ? placeOf(k) : null;
+    placed[i] = typeof at === 'number' && at >= 0;
+    pos[i] = placed[i] ? /** @type {number} */ (at) : Number(m[2]);
     (slots[m[1]] || (slots[m[1]] = [])).push(i);
   });
   var out = keys.slice();
   Object.keys(slots).forEach(function(head) {
     var at = slots[head];
+    // Places and numbers are not one scale: an entry's keys order by place only when every one has a place.
+    if (!at.every(function(i) { return placed[i]; })) at.forEach(function(i) { pos[i] = Number(/** @type {RegExpExecArray} */ (/:(\d+)$/.exec(keys[i]))[1]); });
     var order = at.slice().sort(function(a, b) { return pos[a] - pos[b] || a - b; });
     at.forEach(function(slot, j) { out[slot] = keys[order[j]]; });
   });
@@ -362,6 +371,9 @@ export function rekeyJournalMarks(entries, data) {
  * under now; null when nothing places it (counted as left) and false when it
  * is fine where it is (not counted). `text` is the mark's words when it kept
  * them; `at` its words with the offsets they were made at, or null.
+ * how.placeOf(key), optional: where a key's block sits in reading order, or
+ * null; a repaired note's keys order by it (a corpus key's number is its
+ * block's id since the address stage, not its place), else by that number.
  *
  * @param {{
  *   annotations?: Record<string, any[]> | null,
@@ -372,6 +384,7 @@ export function rekeyJournalMarks(entries, data) {
  * @param {{
  *   parse: (key: any, ranged: boolean) => any,
  *   place: (p: any, text: any, at: {start?: any, end?: any, text?: any} | null) => string | null | false,
+ *   placeOf?: (key: string) => number | null,
  * }} how
  * @returns {{annotations?: Record<string, any[]>, notes?: Record<string, any>, bookmarks?: any[], links?: any[], moved: number, left: number}}
  */
@@ -504,7 +517,7 @@ export function rekeyMarkStores(data, how) {
         if (nk) changed = true;
         keep(nk || k);
       });
-      if (repaired) nextKeys = inReadingOrder(nextKeys);
+      if (repaired) nextKeys = inReadingOrder(nextKeys, how.placeOf);
       nextNotes[gid] = changed ? Object.assign({}, n, { keys: nextKeys, updated: stamp(n) + STAMP_STEP }) : n;
       if (changed) notesChanged = true;
     });

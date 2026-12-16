@@ -4,7 +4,7 @@
    keys the photo took position 0 and every mark slid one paragraph up; the
    re-key has to put each mark back on the words it was made on. */
 import { describe, it, expect, vi } from 'vitest';
-import { rekeyJournalMarks, pickBlock, blockPlainText, journalBlockKey, inlineLinkLabel } from './journal-mark-rekey.js';
+import { rekeyJournalMarks, pickBlock, blockPlainText, journalBlockKey, inlineLinkLabel, inReadingOrder } from './journal-mark-rekey.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('./bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return /** @type {any} */ (globalThis).BookmarkStore; } }; });
@@ -327,5 +327,21 @@ describe('journal marks: the second refutation', () => {
     } finally {
       if (had === undefined) delete G.BookmarkStore; else G.BookmarkStore = had;
     }
+  });
+});
+
+describe('inReadingOrder (address stage)', () => {
+  it('without places, one entry\'s keys order by their number; other keys keep their slot', () => {
+    expect(inReadingOrder(['letter:a:4', 'bible:john:3:16:0-4', 'letter:a:2'])).toEqual(['letter:a:2', 'bible:john:3:16:0-4', 'letter:a:4']);
+  });
+  it('with places, by where the blocks sit: an inserted block (id 12) between 3 and 4', () => {
+    const place = { 'letter:a:3': 3, 'letter:a:12': 4, 'letter:a:4': 5 };
+    expect(inReadingOrder(['letter:a:4', 'letter:a:12', 'letter:a:3'], (k) => (k in place ? place[k] : null)))
+      .toEqual(['letter:a:3', 'letter:a:12', 'letter:a:4']);
+  });
+  it('an entry with one key not placed (an id no block holds) orders all its keys by number', () => {
+    const place = { 'letter:a:3': 3, 'letter:a:12': 4 };
+    expect(inReadingOrder(['letter:a:12', 'letter:a:40', 'letter:a:3'], (k) => (k in place ? place[k] : null)))
+      .toEqual(['letter:a:3', 'letter:a:12', 'letter:a:40']);
   });
 });

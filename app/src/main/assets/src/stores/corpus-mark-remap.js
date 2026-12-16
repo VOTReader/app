@@ -70,7 +70,8 @@ var RANGE = /:(\d+)-(\d+)$/;
  *   prefix: string,
  *   count: number,
  *   view: (n: number) => BlockView | null,
- * }} MarkEntry - one entry on screen: its key prefix, its block count, the words of a block it keys
+ *   place?: (key: string) => number | null,
+ * }} MarkEntry - place: where a key's block sits on screen (document order), null for none - one entry on screen: its key prefix, its block count, the words of a block it keys
  */
 
 /**
@@ -164,7 +165,16 @@ export function remapCorpusMarkData(entries, data, shifts) {
     return null;
   }
 
-  return rekeyMarkStores(data, { parse: parse, place: place });
+  /** A repaired note's keys go in reading order: where their blocks sit, not their ids. @param {string} key */
+  function placeOf(key) {
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (key.lastIndexOf(e.prefix, 0) === 0) return e.place ? e.place(key) : null;
+    }
+    return null;
+  }
+
+  return rekeyMarkStores(data, { parse: parse, place: place, placeOf: placeOf });
 }
 
 /** The store versions and entries the last pass saw: nothing changed, nothing to do. */
@@ -190,9 +200,11 @@ export function remapCorpusMarks(root) {
     if (!prefix || !MOVES[prefix] || seen[prefix] || !(count >= 0)) return;
     seen[prefix] = true;
     /** @type {Map<number, Element>} */ var blocks = new Map();
+    /** @type {Map<string, number>} */ var order = new Map();
     el.querySelectorAll('[data-hl-key]').forEach(function(b) {
       var k = b.getAttribute('data-hl-key') || '';
       if (k.lastIndexOf(prefix, 0) !== 0) return;
+      if (!order.has(k)) order.set(k, order.size);
       var tail = k.slice(prefix.length);
       if (/^\d+$/.test(tail) && !blocks.has(Number(tail))) blocks.set(Number(tail), b);
     });
@@ -200,6 +212,7 @@ export function remapCorpusMarks(root) {
     entries.push({
       prefix: prefix,
       count: count,
+      place: function(k) { var at = order.get(k); return at == null ? null : at; },
       view: function(n) {
         var v = views.get(n);
         if (v) return v;
