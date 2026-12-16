@@ -32,6 +32,9 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** A block serialized without its id (tools/block-ids.mjs): the id says which block, not what it holds. @param {any} b */
+const contentOf = (b) => JSON.stringify(b, (k, x) => (k === 'bid' ? undefined : x));
 const DATA = 'app/src/main/assets/src/data/';
 
 /** The data files whose entries readers mark by block position. */
@@ -56,7 +59,8 @@ export function entriesOf(src) {
     if (typeof v.id === 'string') {
       const list = Array.isArray(v.blocks) ? v.blocks : Array.isArray(v.paragraphs) ? v.paragraphs : null;
       if (list && !out.has(v.id)) {
-        out.set(v.id, list.map((b) => JSON.stringify(b)));
+        // A block's id (tools/block-ids.mjs) is not its content.
+        out.set(v.id, list.map((b) => contentOf(b)));
         // A Bible Study prophecy card keys its paragraphs by their index IN THE CARD
         // (letter:<id>:<group block>:<part>:<n>, ProphecyCard), so each card's list is an
         // entry of its own: an insert inside a card moves its later paragraphs' marks (sweep mw14).
@@ -64,7 +68,7 @@ export function entriesOf(src) {
           if (!b || b.type !== 'prophecy-group') return;
           for (const part of ['intro', 'ot', 'nt', 'vot']) {
             const inner = part === 'intro' ? b.intro : b[part] && b[part].blocks;
-            if (Array.isArray(inner)) out.set(v.id + ':' + bi + ':' + part, inner.map((x) => JSON.stringify(x)));
+            if (Array.isArray(inner)) out.set(v.id + ':' + bi + ':' + part, inner.map((x) => contentOf(x)));
           }
         });
         return;
