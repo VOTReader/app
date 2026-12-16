@@ -283,6 +283,16 @@ if [ -n "$data_changed" ]; then
   node tools/check-mark-anchors.mjs || exit 1
 fi
 
+# ─── Step 1b1b: block ids stay put (address stage, 2026-12-15) ───────
+# Every markable block has a permanent id (tools/block-ids.mjs; no `bid` in
+# the data means the id is the block's index). Refuses a staged keyed file or
+# tools/block-ids.lock.json whose ids moved off their blocks, repeat, or were
+# used before. After an edit: node tools/block-ids.mjs --assign, then stage.
+lock_changed=$(echo "$staged" | grep '^tools/block-ids' || true)
+if [ -n "$data_changed" ] || [ -n "$lock_changed" ]; then
+  node tools/block-ids.mjs --check || exit 1
+fi
+
 # ─── Step 1b2: read-along offsets address the right characters ──────
 # AUDIO_SYNC ships CHARACTER OFFSETS into a block's rendered textContent. That
 # domain is defined in the app (segment-dom-text.js) and measured offline by

@@ -10,7 +10,10 @@ const letterFile = (blocks) => 'var LETTERS = [\n  {\n    "id": "fx",\n    "titl
 const wtlbFile = (paras) => 'var WTLB_ONE = [{"id":"fx","num":1,"paragraphs":[' + paras.map((p) => JSON.stringify(p)).join(',') + ']}];\n';
 const para = (v, bid) => ({ ...(bid == null ? {} : { bid }), type: 'para', segments: [{ t: 'text', v }] });
 const W = ['One said the first thing.', 'Two said the second thing.', 'Three said the third thing.', 'Four said the fourth.'];
-const ids = (src, path = 'fx') => listsOf(src).get(path).map((it) => it.bid);
+/** Each block's id: its bid, or its index where it carries none. */
+const ids = (src, path = 'fx') => listsOf(src).get(path).map((it, i) => (it.bid == null ? i : it.bid));
+/** The bids written in the data (null: none, the id is the index). */
+const written = (src, path = 'fx') => listsOf(src).get(path).map((it) => it.bid);
 
 /** Assign the way the command does: plan against the committed version, write, read back. */
 function assign(before, after, lock) {
@@ -24,27 +27,35 @@ function epoch(src, history) {
 
 describe('block-ids: giving ids', () => {
   it('the epoch gives each block its index, and the next free id clears the longest the list has been', () => {
-    const e = epoch(letterFile(W.map((w) => para(w))), { fx: 6 });
+    const src = letterFile(W.map((w) => para(w)));
+    const e = epoch(src, { fx: 6 });
     expect(ids(e.src)).toEqual([0, 1, 2, 3]);
+    expect(e.src).toBe(src); // an id that is its index is not written
     expect(e.lock).toEqual({ fx: 6 });
     expect(epoch(wtlbFile(W.map((w) => ({ align: 'justify', text: w })))).lock).toEqual({ fx: 4 });
   });
 
-  it('writes the id in the file\'s own style and changes nothing else', () => {
-    const src = letterFile(W.map((w) => para(w)));
-    const e = epoch(src);
-    expect(e.src).toContain('{"bid":0,"type":"para"');
-    expect(e.src.replace(/"bid":\d+,/g, '')).toBe(src);
-    const pretty = 'var L = [{\n  id: "fx",\n  blocks: [\n    {\n      type: "para",\n      segments: []\n    }\n  ]\n}];\n';
-    expect(epoch(pretty).src).toContain('    {\n      bid: 0,\n      type: "para",');
-    const w = epoch(wtlbFile([{ align: 'center', text: 'x' }])).src;
+  it('writes the id in the file\'s own style and changes nothing else; an id back at its index comes out', () => {
+    const v1 = letterFile(W.map((w) => para(w)));
+    const src = letterFile([para('New.'), ...W.map((w) => para(w))]);
+    const a = assign(v1, src, { fx: 4 });
+    expect(a.src).toContain('{"bid":4,"type":"para"');
+    expect(a.src.replace(/"bid":\d+,/g, '')).toBe(src);
+    const pretty = (extra) => 'var L = [{\n  id: "fx",\n  blocks: [\n' + extra + '    {\n      type: "para",\n      segments: []\n    }\n  ]\n}];\n';
+    expect(assign(pretty(''), pretty('    { type: "new", segments: [] },\n'), { fx: 1 }).src)
+      .toContain('    {\n      bid: 0,\n      type: "para",');
+    const w = assign(wtlbFile([{ align: 'center', text: 'x' }]), wtlbFile([{ align: 'center', text: 'y z' }, { align: 'center', text: 'x' }]), { fx: 1 }).src;
     expect(w).toContain('{"bid":0,"align":"center","text":"x"}');
+    // The new block is removed again: the old one is back at its index and its bid comes out.
+    expect(assign(w, wtlbFile([{ align: 'center', text: 'x' }]), { fx: 2 }).src).toBe(wtlbFile([{ align: 'center', text: 'x' }]));
+    expect(assign(a.src, v1, { fx: 5 }).src).toBe(v1);
   });
 
   it('a block inserted at the top takes the next free id; every other block keeps its own', () => {
     const v1 = epoch(letterFile(W.map((w) => para(w))), { fx: 4 });
     const v2 = assign(v1.src, letterFile([para('A new first paragraph.'), ...W.map((w, i) => para(w, i))]), v1.lock);
     expect(ids(v2.src)).toEqual([4, 0, 1, 2, 3]);
+    expect(written(v2.src)).toEqual([4, 0, 1, 2, 3]);
     expect(v2.lock).toEqual({ fx: 5 });
     // A generator that rewrote the file without ids gets the same answer.
     expect(ids(assign(v1.src, letterFile([para('A new first paragraph.'), ...W.map((w) => para(w))]), v1.lock).src)).toEqual([4, 0, 1, 2, 3]);
@@ -58,6 +69,7 @@ describe('block-ids: giving ids', () => {
     expect(ids(dropped.src)).toEqual([0, 1, 2]);
     const readded = assign(dropped.src, letterFile([para(W[0]), para(W[1]), para(W[2]), para('A different last word.')]), dropped.lock);
     expect(ids(readded.src)).toEqual([0, 1, 2, 4]);
+    expect(written(readded.src)).toEqual([null, null, null, 4]);
   });
 
   it('assigning again changes nothing', () => {
@@ -67,7 +79,8 @@ describe('block-ids: giving ids', () => {
   });
 
   it('pairs a run of edited blocks with the most alike old ones when a block also went in', () => {
-    expect(alignBlocks(['a b c d', 'e f g h', 'z'], ['new words here', 'a b c d x', 'e f g h y', 'z'])).toEqual([null, 0, 1, 2]);
+    const t = (s) => JSON.stringify({ type: 'para', segments: [{ t: 'text', v: s }] });
+    expect(alignBlocks([t('a b c d'), t('e f g h'), t('z')], [t('new words here'), t('a b c d x'), t('e f g h y'), t('z')])).toEqual([null, 0, 1, 2]);
   });
 
   it('a prophecy card\'s lists are lists of their own, under the group\'s id', () => {
@@ -90,15 +103,25 @@ describe('block-ids: the check', () => {
 
   it('fails an insert made by hand that slid the ids (the old way)', () => {
     const slid = letterFile([para('New.', 0), ...W.map((w, i) => para(w, i + 1))]);
-    expect(run(slid, { fx: 5 }).join('\n')).toMatch(/unchanged block's id changed from 0 to 1/);
+    expect(run(slid, { fx: 5 }).join('\n')).toMatch(/block 1 is the committed block 0 \(id 0\) but carries id 1/);
+    expect(run(letterFile([para('New.'), ...W.map((w) => para(w))]), { fx: 5 }).join('\n')).toMatch(/carries id 1/);
   });
 
-  it('fails a missing id, a repeated id, a reused id and a lock that went back', () => {
-    expect(run(letterFile([...W.map((w, i) => para(w, i)), para('New.')]), { fx: 5 }).join('\n')).toMatch(/no id/);
+  it('fails an edit made by hand that reshaped every block and slid the ids with no unchanged block to tell', () => {
+    const allEdited = letterFile([para('New.'), ...W.map((w) => para(w + ' Amended.'))]);
+    expect(run(allEdited, { fx: 5 }).join('\n')).toMatch(/block 1 is the committed block 0 \(id 0\) but carries id 1/);
+  });
+
+  it('passes a block added at the end at its index past the next free id, and fails one below it', () => {
+    expect(run(letterFile([...W.map((w) => para(w)), para('New at the end.')]), { fx: 5 })).toEqual([]);
+    expect(run(letterFile([...W.map((w) => para(w)), para('New at the end.')]), { fx: 7 }, v1.src, { fx: 6 }).join('\n')).toMatch(/used before/);
+  });
+
+  it('fails a repeated id, a reused id and a lock that went back', () => {
     expect(run(letterFile([...W.map((w, i) => para(w, i)), para('New.', 3)]), { fx: 5 }).join('\n')).toMatch(/on two blocks/);
     const gone = assign(v1.src, letterFile(W.slice(0, 3).map((w) => para(w))), v1.lock);
     expect(run(letterFile([...W.slice(0, 3).map((w, i) => para(w, i)), para('Other.', 3)]), { fx: 4 }, gone.src, gone.lock).join('\n'))
-      .toMatch(/id 3 was used before/);
+      .toMatch(/carries id 3, which was used before/);
     expect(run(v1.src, { fx: 3 }).join('\n')).toMatch(/went back|is in use/);
     expect(run(v1.src, {}).join('\n')).toMatch(/no row/);
   });

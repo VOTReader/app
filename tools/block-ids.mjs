@@ -6,7 +6,11 @@
  *
  * The ids began as each block's index on the day they were assigned (the epoch), so every key a
  * reader already holds - a position under the corpus every earlier build shipped since c62 -
- * already names the right block; the moves before that are stores/mark-shifts.js's. A block
+ * already names the right block; the moves before that are stores/mark-shifts.js's.
+ *
+ * Where a block's id is its index the data leaves it out: no `bid` means "my id is my index"
+ * (utils/hl-keys.js blockId). The tool writes `bid` on exactly the blocks whose id and index
+ * differ, so the corpus pays bytes only for entries an edit has reshaped. A block
  * added later takes the entry's next free id from tools/block-ids.lock.json, which starts above
  * the longest that list has ever been in git history: a fresh id never names a position an older
  * build or an older key knows, and an id is never given twice, even after its block is removed.
@@ -118,8 +122,18 @@ export function listsOf(src) {
 
 /** The id a block carries, or (only for a version before the ids) its index. @param {Item} it @param {number} i */
 const idOr = (it, i) => (it.bid != null ? it.bid : i);
-/** @param {string} s */
-const words = (s) => new Set(String(s).toLowerCase().match(/[a-z0-9']+/g) || []);
+/** The words a block's content reads (its `v` and `text` strings; never its keys or type names). @param {string} content */
+function words(content) {
+  /** @type {string[]} */ const out = [];
+  /** @param {any} v @param {string} k */
+  const walk = (v, k) => {
+    if (typeof v === 'string') { if (k === 'v' || k === 'text') out.push(v); return; }
+    if (Array.isArray(v)) { v.forEach((x) => walk(x, k)); return; }
+    if (v && typeof v === 'object') Object.keys(v).forEach((kk) => walk(v[kk], kk));
+  };
+  try { walk(JSON.parse(content), ''); } catch (_e) { out.push(content); }
+  return new Set(out.join(' ').toLowerCase().match(/[a-z0-9']+/g) || []);
+}
 /** @param {Set<string>} a @param {Set<string>} b */
 function jaccard(a, b) {
   if (!a.size && !b.size) return 1;
@@ -220,8 +234,9 @@ export function epochIds(lists, history) {
 }
 
 /**
- * The source with each block's id written in, in the file's own style: a quoted key where its
- * keys are quoted, and on its own line where the block's first key is.
+ * The source with each block's id written in, in the file's own style (a quoted key where its
+ * keys are quoted, on its own line where the block's first key is), only where the id is not
+ * the block's index; a `bid` equal to its index comes out.
  * @param {string} src @param {Lists} lists @param {Map<string, number[]>} ids
  */
 export function writeIds(src, lists, ids) {
@@ -231,10 +246,19 @@ export function writeIds(src, lists, ids) {
     if (!want) continue;
     list.forEach((it, j) => {
       const id = want[j];
+      if (it.bidNode && id === j) {
+        // The id is the index again: the key and what follows it up to the next key go.
+        const props = it.node.properties, k = props.indexOf(it.bidNode);
+        const end = k + 1 < props.length ? props[k + 1].start : it.node.end - 1;
+        const start = k + 1 < props.length ? it.bidNode.start : (k > 0 ? props[k - 1].end : it.bidNode.start);
+        edits.push({ at: start, end, text: '' });
+        return;
+      }
       if (it.bidNode) {
         if (it.bid !== id) edits.push({ at: it.bidNode.value.start, end: it.bidNode.value.end, text: String(id) });
         return;
       }
+      if (id === j) return;
       const first = it.node.properties[0];
       if (!first) { edits.push({ at: it.node.start + 1, end: it.node.start + 1, text: '"bid": ' + id }); return; }
       const quoted = first.key.type !== 'Identifier';
@@ -251,36 +275,37 @@ export function writeIds(src, lists, ids) {
 }
 
 /**
- * What is wrong with a version's ids against the committed one. Blocks of a committed version
- * from before the ids count as carrying their index.
+ * What is wrong with a version's ids against the committed one. A block with no `bid` carries
+ * its index. Each block alignBlocks finds in the committed version (the pairing --assign carries
+ * ids by) must carry that block's id; every other block, an id the list never had.
  * @param {Lists | null} before @param {Lists} after
  * @param {Record<string, number>} lockBefore @param {Record<string, number>} lockAfter
  * @returns {string[]}
  */
 export function checkIds(before, after, lockBefore, lockAfter) {
   /** @type {string[]} */ const bad = [];
+  const fix = ' (run node tools/block-ids.mjs --assign)';
   for (const [path, list] of after) {
-    const missing = list.filter((it) => it.bid == null).length;
-    if (missing) { bad.push(path + ': ' + missing + ' block' + (missing === 1 ? ' has' : 's have') + ' no id (run node tools/block-ids.mjs --assign)'); continue; }
+    const got = list.map(idOr);
     /** @type {Map<number, number>} */ const seen = new Map();
-    list.forEach((it, j) => {
-      if (seen.has(/** @type {number} */ (it.bid))) bad.push(path + ': id ' + it.bid + ' is on two blocks (' + seen.get(/** @type {number} */ (it.bid)) + ' and ' + j + ')');
-      seen.set(/** @type {number} */ (it.bid), j);
+    got.forEach((id, j) => {
+      if (seen.has(id)) bad.push(path + ': id ' + id + ' is on two blocks (' + seen.get(id) + ' and ' + j + ')' + fix);
+      seen.set(id, j);
     });
-    if (!(path in lockAfter)) { bad.push(path + ': no row in ' + LOCK + ' (run node tools/block-ids.mjs --assign)'); continue; }
-    const top = Math.max(-1, ...list.map((it) => /** @type {number} */ (it.bid)));
-    if (lockAfter[path] <= top) bad.push(path + ': ' + LOCK + ' says the next free id is ' + lockAfter[path] + ' but id ' + top + ' is in use');
+    if (!(path in lockAfter)) { bad.push(path + ': no row in ' + LOCK + fix); continue; }
+    const top = Math.max(-1, ...got);
+    if (lockAfter[path] <= top) bad.push(path + ': ' + LOCK + ' says the next free id is ' + lockAfter[path] + ' but id ' + top + ' is in use' + fix);
     if ((lockBefore[path] || 0) > lockAfter[path]) bad.push(path + ': the next free id went back from ' + lockBefore[path] + ' to ' + lockAfter[path] + ' (an id would be given twice)');
     const old = before ? before.get(path) : null;
     if (!old) continue;
     const oldIds = new Set(old.map(idOr));
-    const a = onceMap(old.map((x) => x.content)), b = onceMap(list.map((x) => x.content));
-    a.forEach((i, s) => {
-      const j = b.get(s);
-      if (j !== undefined && idOr(old[i], i) !== list[j].bid) bad.push(path + ': an unchanged block\'s id changed from ' + idOr(old[i], i) + ' to ' + list[j].bid);
-    });
-    list.forEach((it) => {
-      if (!oldIds.has(/** @type {number} */ (it.bid)) && /** @type {number} */ (it.bid) < (lockBefore[path] || 0)) bad.push(path + ': id ' + it.bid + ' was used before (the next free id was ' + lockBefore[path] + ')');
+    const al = alignBlocks(old.map((x) => x.content), list.map((x) => x.content));
+    al.forEach((i, j) => {
+      if (i != null && idOr(old[i], i) !== got[j]) {
+        bad.push(path + ': block ' + j + ' is the committed block ' + i + ' (id ' + idOr(old[i], i) + ') but carries id ' + got[j] + fix);
+      } else if (i == null && (oldIds.has(got[j]) || got[j] < (lockBefore[path] || 0))) {
+        bad.push(path + ': new block ' + j + ' carries id ' + got[j] + ', which was used before (the next free id was ' + (lockBefore[path] || 0) + ')' + fix);
+      }
     });
   }
   for (const path of Object.keys(lockBefore)) {

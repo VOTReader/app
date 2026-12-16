@@ -127,6 +127,20 @@ jobs:
         # gate; fails fast (cheap) before the heavier typecheck/test/build.
         run: npm run validate:data
 
+      - name: Check block ids (address stage)
+        # node tools/block-ids.mjs --check --base: every markable block keeps
+        # its permanent id against the commit before this push (or the PR's
+        # base): none moved to another block, repeats, or was used before.
+        # Mirrors the pre-commit Step 1b1b gate.
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before || '') }}
+        run: |
+          base="$BASE_SHA"
+          case "$base" in ''|0000000000000000000000000000000000000000) base=origin/main ;; esac
+          git fetch --no-tags --depth=1 origin "${base#origin/}" 2>/dev/null || true
+          git cat-file -e "$base^{commit}" 2>/dev/null || base=FETCH_HEAD
+          node tools/block-ids.mjs --check --base "$base"
+
       - name: Check read-along offsets (audio-sync)
         # node tools/check-audio-sync.js: every shipped AUDIO_SYNC span must
         # start and end on a word boundary in the block's CURRENT rendered
