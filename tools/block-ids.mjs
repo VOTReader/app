@@ -176,14 +176,22 @@ export function alignBlocks(oldC, newC) {
   const fences = [[-1, -1], ...anchors, [oldC.length, newC.length]];
   for (let f = 0; f + 1 < fences.length; f++) {
     const o0 = fences[f][0] + 1, o1 = fences[f + 1][0], n0 = fences[f][1] + 1, n1 = fences[f + 1][1];
-    if (o1 - o0 === n1 - n0) { for (let k = 0; k < n1 - n0; k++) out[n0 + k] = o0 + k; continue; }
+    // Most alike in order: each new block pairs with the old one sharing half its words or more.
+    /** @type {Array<number | null>} */ const alike = [];
     let from = o0;
     for (let j = n0; j < n1; j++) {
       const wj = words(newC[j]);
       let pick = -1, score = 0.5;
       for (let i = from; i < o1; i++) { const s = jaccard(wj, words(oldC[i])); if (s >= score) { score = s; pick = i; } }
-      if (pick >= 0) { out[j] = pick; from = pick + 1; }
+      alike.push(pick >= 0 ? pick : null);
+      if (pick >= 0) from = pick + 1;
     }
+    // A run as long on both sides is the same blocks edited in place, unless a block in it no
+    // longer reads like the old block at its place but does like ANOTHER (one went in and one
+    // went out, or two swapped): then in place would hand it the id of the block beside it.
+    const inPlace = o1 - o0 === n1 - n0 && alike.every((i, k) => i == null || i === o0 + k ||
+      jaccard(words(newC[n0 + k]), words(oldC[o0 + k])) >= 0.5);
+    for (let k = 0; k < n1 - n0; k++) out[n0 + k] = inPlace ? o0 + k : alike[k];
   }
   return out;
 }

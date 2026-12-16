@@ -83,6 +83,20 @@ describe('block-ids: giving ids', () => {
     expect(alignBlocks([t('a b c d'), t('e f g h'), t('z')], [t('new words here'), t('a b c d x'), t('e f g h y'), t('z')])).toEqual([null, 0, 1, 2]);
   });
 
+  it('a gap as long on both sides is not paired in place when its blocks match others (an insert plus a removal, or a swap)', () => {
+    const t = (s) => JSON.stringify({ type: 'para', segments: [{ t: 'text', v: s }] });
+    // B edited lightly, a new X went in above it and C went out: X is new, B' is still B.
+    expect(alignBlocks([t('a a a'), t('b c d e f'), t('g h i j k'), t('z z z')], [t('a a a'), t('new words only'), t('b c d e f x'), t('z z z')]))
+      .toEqual([0, null, 1, 3]);
+    // Two lightly edited blocks swapped: each keeps its own block, never the other's.
+    expect(alignBlocks([t('a a a'), t('b c d e f'), t('g h i j k'), t('z z z')], [t('a a a'), t('g h i j k y'), t('b c d e f x'), t('z z z')]))
+      .toEqual([0, 2, null, 3]);
+    // A gap of blocks edited in place still pairs in place, a block rewritten past recognition too.
+    expect(alignBlocks([t('a a a'), t('b c d e f'), t('g h i j k'), t('z z z')], [t('a a a'), t('b c d e f x'), t('g h i j k y'), t('z z z')]))
+      .toEqual([0, 1, 2, 3]);
+    expect(alignBlocks([t('a a a'), t('b c d e f'), t('z z z')], [t('a a a'), t('wholly other text'), t('z z z')])).toEqual([0, 1, 2]);
+  });
+
   it('a prophecy card\'s lists are lists of their own, under the group\'s id', () => {
     const group = { type: 'prophecy-group', intro: [para('i0')], ot: { blocks: [para('o0'), para('o1')] }, nt: { blocks: [] } };
     const e = epoch(letterFile([para('top'), group]));
@@ -110,6 +124,11 @@ describe('block-ids: the check', () => {
   it('fails an edit made by hand that reshaped every block and slid the ids with no unchanged block to tell', () => {
     const allEdited = letterFile([para('New.'), ...W.map((w) => para(w + ' Amended.'))]);
     expect(run(allEdited, { fx: 5 }).join('\n')).toMatch(/block 1 is the committed block 0 \(id 0\) but carries id 1/);
+  });
+
+  it('fails a hand edit that put a block in above an edited one and took the next one out (a gap as long on both sides)', () => {
+    const slid = letterFile([para(W[0]), para('Something new entirely.'), para(W[1] + ' Amended.'), para(W[3])]);
+    expect(run(slid, { fx: 5 }).join('\n')).toMatch(/block 2 is the committed block 1 \(id 1\) but carries id 2/);
   });
 
   it('passes a block added at the end at its index past the next free id, and fails one below it', () => {
