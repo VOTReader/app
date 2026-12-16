@@ -136,7 +136,7 @@ const openSpeed = () => fireEvent.click(tool('Speed, '));
 const openSleep = () => fireEvent.click(tool('Sleep timer'));
 const openUpNext = () => fireEvent.click(tool('Up next'));
 const openVoice = () => fireEvent.click(voiceChip());
-const sleepStatus = () => subSheet('np-sleep-sheet').querySelector('.np-sheet-status').textContent;
+const sleepStatus = () => /* the visible head line */ subSheet('np-sleep-sheet').querySelector('.np-sheet-status').textContent;
 const sleepChip = (label) => within(subSheet('np-sleep-sheet')).getByRole('switch', { name: label });
 
 const upNext = () => subSheet('np-upnext-sheet');
@@ -539,12 +539,13 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
     fireEvent.click(inPlayer().getByRole('button', { name: 'Pause' }));   // no playback tick to lean on
     openSleep();
 
-    // listen.html au-sleep: four lengths, the two ends, your own time as its own row, Off wide; the head says Off.
+    // listen.html au-sleep: four lengths, the two ends, your own time as its own row, Off wide; the head stays empty while off (listen item 3), a screen reader still hears Off.
     const labels = subSheet('np-sleep-sheet').querySelectorAll('.np-grid button');
     expect(Array.from(labels).map((b) => b.textContent))
       .toEqual(['15 min', '30 min', '45 min', '60 min', 'End of this letter', 'End of Up next', 'Off']);
     expect(subSheet('np-sleep-sheet').querySelector('.np-custom-label').textContent).toBe('Your own');
-    expect(sleepStatus()).toBe('Off');
+    expect(sleepStatus()).toBe('');
+    expect(subSheet('np-sleep-sheet').querySelector('.sr-only[role="status"]').textContent).toBe('Off');
     expect(sleepChip('Off').getAttribute('aria-checked')).toBe('true');
 
     fireEvent.click(sleepChip('30 min'));
@@ -560,7 +561,8 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
 
     fireEvent.click(sleepChip('Off'));
     expect(AudioPlayer.getState().sleepEndsAt).toBe(0);
-    expect(sleepStatus()).toBe('Off');
+    expect(sleepStatus()).toBe('');
+    expect(subSheet('np-sleep-sheet').querySelector('.sr-only[role="status"]').textContent).toBe('Off');
     expect(sleepChip('Off').getAttribute('aria-checked')).toBe('true');
     expect(tool('Sleep timer').getAttribute('aria-label')).toBe('Sleep timer, off');
     expect(toolValue(tool('Sleep timer'))).toBe('Off');
@@ -610,7 +612,7 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
     emit('ended');
     expect(AudioPlayer.getState().qi).toBe(0);            // the next recording never started
     expect(AudioPlayer.getState().status).toBe('paused');
-    expect(sleepStatus()).toBe('Off');                       // one-shot, cleared itself
+    expect(sleepStatus()).toBe('');                       // one-shot, cleared itself
     expect(sleepChip('Off').getAttribute('aria-checked')).toBe('true');
   });
 
@@ -630,7 +632,7 @@ describe('AudioManagerSheet — Sleep timer sheet', () => {
     expect(AudioPlayer.getSleepRemainingSeconds()).toBe(0);
 
     fireEvent.click(sleepChip('Off'));
-    expect(sleepStatus()).toBe('Off');
+    expect(sleepStatus()).toBe('');
     expect(AudioPlayer.getState().sleepAtTrackEnd).toBe(false);
 
     emit('ended');

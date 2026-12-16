@@ -3,7 +3,7 @@
 
    Split out of the Listen root so the root can stay a menu. The search lives HERE, where the list it filters is; the
    root carries only the one row that leads to it. A row: round play, title, one meta line, its star, and (for a
-   recording) one menu: Play next, Add to the end of Up next, Open the letter, Remove from Saved.
+   recording) one menu: Play next, Add to the end of Up next, Open the letter. The star takes a row off the list.
 */
 
 /* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13). AudioPlayer, the AudioShelf helpers and the
@@ -187,7 +187,6 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
               id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to the end of Up next' : m.text, onSelect: m.onSelect,
             })),
             ...(hasTextDestination(menuTrack) ? [{ id: 'open', icon: 'book', label: 'Open the letter', onSelect: () => onOpenTrack(menuTrack) }] : []),
-            { id: 'unsave', icon: 'star', label: 'Remove from Saved', onSelect: () => toggleSavedRecording(library, menuTrack) },
           ]} />
       ) : null}
     </ScreenLayout>

@@ -144,12 +144,14 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
     expect(queueUrls()).toEqual([URL_OF('idA'), URL_OF('idC1'), URL_OF('idC2')]);
   });
 
-  it('the row menu is a sheet: Open the letter first (walk #17), Play next, Add to the end of Up next, Save, the other voice', () => {
+  // listen item 3: the row's star saves it, so its menu does not say Save a second time.
+  it('the row menu is a sheet: Open the letter first (walk #17), Play next, Add to the end of Up next, the other voice', () => {
     renderScreen('one');
     openMenu('Letter C');
     expect(screen.getByRole('dialog', { name: 'Letter C' })).toBeTruthy();
     expect(document.querySelector('.ui-sheet-sub').textContent).toBe('Volume One · Letter 3 · Read by Timothy');
-    expect(sheetRows()).toEqual(['Open the letter', 'Play next', 'Add to the end of Up next', 'Save', 'Play in another voice: Text-to-speech']);
+    expect(document.querySelector('.listen-rec .ui-row-star'), 'PRECONDITION: the row has its star').toBeTruthy();
+    expect(sheetRows()).toEqual(['Open the letter', 'Play next', 'Add to the end of Up next', 'Play in another voice: Text-to-speech']);
     pick('Play in another voice');
     expect(queueUrls()).toEqual([URL_OF('idC1v'), URL_OF('idC2v')]);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -235,6 +237,14 @@ describe('AudioCollectionScreen -- a Bible edition', () => {
     expect(screen.queryByText('Psalms')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Play Exodus' }));
     expect(queueUrls()).toEqual([BURL('brm-kjv_exodus')]);
+  });
+
+  // listen item 3: a Bible book's row has no star, so its menu keeps Save.
+  it('a Bible book has no star on its row, so its menu keeps Save', () => {
+    renderScreen('bible-brm-kjv');
+    expect(document.querySelector('.listen-rec .ui-row-star')).toBeNull();
+    openMenu('Exodus');
+    expect(sheetRows()).toContain('Save');
   });
 
   it('a book opens its chapters from its menu and starts AT the tapped one; its length is in hours and minutes', () => {

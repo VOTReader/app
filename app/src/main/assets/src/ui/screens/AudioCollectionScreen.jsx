@@ -384,7 +384,8 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                     ? [{ id: 'download', icon: 'dl', label: 'Download this ' + noun + '…',
                       onSelect: () => window.__openDownloads({ tab: 'choose', focus: volKey, pick: volKey + ':' + item.id }, label) }] : []),
                   ...queued.map((q) => ({ id: q.id, icon: q.id === 'next' ? 'next' : 'plus', label: q.id === 'queue' ? 'Add to the end of Up next' : q.text, onSelect: q.onSelect })),
-                  ...(starTrack ? [{ id: 'save', icon: 'star', label: starred ? 'Remove from Saved' : 'Save', onSelect: toggleStar }] : []),
+                  // A row with its star saves from the star; only a row with none (a Bible book) says Save here (listen item 3).
+                  ...(starTrack && bible ? [{ id: 'save', icon: 'star', label: starred ? 'Remove from Saved' : 'Save', onSelect: toggleStar }] : []),
                   ...renditions.filter((/** @type {any} */ r) => r !== reading).map((/** @type {any} */ r) => ({
                     id: 'voice-' + (r.reader || ''), icon: 'mic', label: 'Play in another voice: ' + (AudioPlayer.readerLabel(r.reader) || 'this reading'),
                     onSelect: () => AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label, startId: item.id, startReader: r.reader }),

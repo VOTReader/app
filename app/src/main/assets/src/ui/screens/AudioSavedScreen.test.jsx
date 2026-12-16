@@ -100,6 +100,14 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
     expect(globalThis.AudioLibraryStore.toggleSaved).toHaveBeenCalledWith(narrow);
   });
 
+  // listen item 3: the star on the row takes it off the list; the menu does not say it a second time.
+  it('the row menu has no Remove from Saved beside the row\'s star', () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'More for The Wide Path' }));
+    expect(screen.getByRole('button', { name: /Open the letter/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove from Saved' })).toBeNull();
+  });
+
   it('search filters the list and says the narrowed count', () => {
     renderScreen();
     fireEvent.change(screen.getByRole('textbox', { name: 'Search what you saved' }), { target: { value: 'narrow' } });

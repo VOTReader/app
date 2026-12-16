@@ -343,15 +343,17 @@ describe('AudioSongsScreen -- the song page (final-03)', () => {
     expect(screen.queryByRole('region', { name: 'Lyrics of Come, Love Awaits You' })).toBeNull();
   });
 
-  it('a row\'s star saves it; its menu (⋯ or a long-press) saves it too and opens its letter', () => {
+  // listen item 3: the star on the row saves it; its menu does not say Save a second time.
+  it('a row\'s star saves it; its menu (⋯ or a long-press) opens its letter and has no second Save', () => {
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'col:wtlb1' }]);
     const row = rowOf('Come, Love Awaits You');
     fireEvent.click(within(row).getByRole('button', { name: 'Save Come, Love Awaits You' }));
     expect(library.toggleSongSaved).toHaveBeenLastCalledWith('aaaaaaaaaaa1');
     fireEvent.contextMenu(row);
     const sheet = screen.getByRole('dialog', { name: 'Come, Love Awaits You' });
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
-    expect(library.toggleSongSaved).toHaveBeenCalledTimes(2);
+    expect(within(sheet).queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(within(sheet).queryByRole('button', { name: 'Remove from Saved' })).toBeNull();
+    fireEvent.click(document.querySelector('.select-sheet-backdrop'));
     fireEvent.click(within(row).getByRole('button', { name: 'More for Come, Love Awaits You' }));
     const letter = within(screen.getByRole('dialog')).getByRole('button', { name: /Open the letter/ });
     expect(letter.querySelector('.ui-row-meta').textContent).toBe('Come, Love Awaits You (the letter)');

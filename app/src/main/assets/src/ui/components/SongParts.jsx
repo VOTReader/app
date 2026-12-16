@@ -25,8 +25,6 @@ import { SongVotes } from '../../utils/song-votes.js';
 import { queueMenuItems } from './queue-menu.js';
 import { ActionSheet } from './SelectField.jsx';
 import { UiIcon } from './UiIcon.jsx';
-import { AUDIO_TOAST_ID } from '../../utils/audio-player.js';
-import { showToast } from '../../utils/toast.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 
 /**
@@ -235,7 +233,8 @@ function songLibrary() {
 
 /**
  * The song menu (listen.html au-songmenu): the song and its line, I like it | Not for me, then Play next, Add to the
- * end of Up next, Save, Song page and lyrics, Open the letter. One menu, the same order on every song row.
+ * end of Up next, Song page and lyrics, Open the letter. One menu, the same order on every song row. Save is the row's
+ * star, not a menu line (listen item 3).
  * @param {{ song: any, title: string, line?: string, onOpenPage?: () => void, onClose: () => void }} props
  */
 export function SongMenuSheet({ song, title, line = '', onOpenPage, onClose }) {
@@ -244,18 +243,14 @@ export function SongMenuSheet({ song, title, line = '', onOpenPage, onClose }) {
   // With no signal a song that is not on the phone cannot play: it is not lined up either (its row's play is off).
   const canPlay = useSongsOnline() || SongKeep.isKept(id);
   const vote = useSongVote(id);
-  const library = songLibrary();
-  const saved = !!library && typeof library.isSongSaved === 'function' && library.isSongSaved(id);
   const letter = songLetterOf(song);
   // The song's collection, not the row's line (a style list's row names its maker): "Letters from Timothy · 2:53".
   // Its shelf by its sorted basis; a song not sorted yet names none (hub 11-28).
   const sub = [SongCatalog.songShelfLabel(song) || (song.bs === 'unsorted' ? '' : line), songClock(song.d)].filter(Boolean).join(' · ');
-  const say = (/** @type {string} */ text) => { if (typeof showToast === 'function') showToast({ id: AUDIO_TOAST_ID, className: 'vot-toast', text, ariaLive: 'polite' }); };
   const actions = [
     ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []).map((m) => ({
       id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to the end of Up next' : m.text, onSelect: m.onSelect,
     })),
-    ...(library ? [{ id: 'save', icon: 'star', label: saved ? 'Remove from Saved' : 'Save', onSelect: () => { library.toggleSongSaved(id); say(saved ? 'Removed from Saved' : 'Saved: ' + title); } }] : []),
     ...(onOpenPage ? [{ id: 'page', icon: 'music', label: 'Song page and lyrics', onSelect: onOpenPage }] : []),
     ...(letter && typeof window.__openAudioText === 'function'
       ? [{ id: 'letter', icon: 'book', label: 'Open the letter', sub: letter.title, onSelect: () => window.__openAudioText({ key: letter.key, title: letter.title }) }] : []),

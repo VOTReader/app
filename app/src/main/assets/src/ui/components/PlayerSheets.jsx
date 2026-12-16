@@ -116,7 +116,9 @@ export function SleepSheet({ state, noun, onClose }) {
   const off = !state.sleepEndsAt && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd;
   const status = state.sleepAtTrackEnd ? 'Stops after this ' + noun
     : state.sleepAtQueueEnd ? 'Stops when Up next ends'
-      : left > 0 ? 'Stops in ' + countdown(left) : off ? 'Off' : '';
+      : left > 0 ? 'Stops in ' + countdown(left) : '';
+  // listen item 3: while off the head line stays empty (the lit wide Off button already says it); a screen reader
+  // is still told Off.
   // lw-check-7: the countdown above ticks every second, and as a live region TalkBack spoke each tick over the
   // recording. The eye keeps the ticking line (aria-hidden); a screen reader is told in whole minutes, and only
   // when the timer itself changes (armed, changed, cleared), so the words hold while it runs.
@@ -124,7 +126,7 @@ export function SleepSheet({ state, noun, onClose }) {
   const said = React.useRef(/** @type {{ key: string, text: string } | null} */ (null));
   if (!said.current || said.current.key !== timerKey) {
     const mins = Math.ceil(left / 60);
-    said.current = { key: timerKey, text: left > 0 && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd ? 'Stops in ' + mins + (mins === 1 ? ' minute' : ' minutes') : status };
+    said.current = { key: timerKey, text: left > 0 && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd ? 'Stops in ' + mins + (mins === 1 ? ' minute' : ' minutes') : off ? 'Off' : status };
   }
   // The custom length is told only when a step changes it (a live region already holding "20 min" was spoken as
   // the sheet opened).
