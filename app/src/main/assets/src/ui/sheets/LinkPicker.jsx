@@ -92,6 +92,11 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   // engine still preparing its index, [] / [...] = resolved rows.
   const [contentHits, setContentHits] = React.useState(/** @type {any} */ (null));
   const inputRef = React.useRef(null);
+  // The corpora the picker warms (the effect below), and whether it is still open: a pick that
+  // needs a corpus not yet landed waits for them (createLinkTo).
+  const corporaRef = React.useRef(/** @type {Promise<any> | null} */ (null));
+  const aliveRef = React.useRef(true);
+  const createLinkToRef = React.useRef(/** @type {(item: any, afterLoad?: boolean) => void} */ (() => {}));
   const trapRef = useFocusTrap(true);
   // Re-read RecentNavStore every render so newly-added picks float to the top
   // without remounting the picker. Cheap localStorage read; runs at most once
@@ -125,6 +130,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     // Awaited with the corpora (v09-perf-01): an index built without the studies
     // is cached under a different key than one built with them.
     try { if (typeof loadBibleStudies === 'function') loaders.push(Promise.resolve(loadBibleStudies()).catch(() => {})); } catch (_e) { /* best-effort */ }
+    corporaRef.current = Promise.all(loaders);
     // The 400ms floor stays: it keeps a cold ~10s index build off the picker's
     // own first paint. The corpora simply have to be in as WELL.
     const t = setTimeout(() => {
@@ -134,7 +140,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
         if (eng && typeof eng.init === 'function') eng.init({ translation: readerTranslation() }).catch(() => {});
       });
     }, 400);
-    return () => { cancelled = true; clearTimeout(t); };
+    return () => { cancelled = true; aliveRef.current = false; clearTimeout(t); };
   }, []);
 
   // Android back button closes the picker (same save/restore pattern as every
@@ -187,10 +193,19 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     return () => { cancelled = true; clearTimeout(t); };
   }, [input, view, searchScope, corpusScope]);
 
-  const createLinkTo = React.useCallback((item) => {
+  const createLinkTo = React.useCallback((/** @type {any} */ item, /** @type {boolean} */ afterLoad = false) => {
     if (!item) return;
     const target = navItemToEndpoint(item);
-    if (!target) return;
+    if (!target) {
+      // A letter, entry or study chapter is keyed at its first block's id (address stage), which
+      // needs its corpus: a Recent item can name one not on the page yet. Pick it again once the
+      // corpora are in, never with a key guessed from a place; still missing then, it is gone.
+      const p = corporaRef.current;
+      if (!afterLoad && p && item.kind !== 'bible-chapter' && item.kind !== 'study-chapter') {
+        p.then(() => { if (aliveRef.current) createLinkToRef.current(item, true); });
+      }
+      return;
+    }
     RecentNavStore.add(item);
 
     // mode === 'card' → return the target directly without prompting for an
@@ -238,6 +253,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       onLinkCreated(newLink);
     }
   }, [sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, bumpRecent, onLinkCreated, mode, onPickTarget, onRequestRefine]);
+  createLinkToRef.current = createLinkTo;
 
   // Reuse a stored link endpoint as the new target, verbatim — it is already
   // refined (verse span / excerpt range included), so no refinement step.

@@ -42,7 +42,7 @@ beforeEach(() => {
   g._matthew = () => MATTHEW;
   g.COLLECTIONS = [{ volKey: 'one', kind: 'letter', label: 'Volume One', letterScreen: 'vot-one-letter' }];
   g.colPreface = () => null;
-  g.colLetterArr = () => [{ id: 'the-wide-path', num: 1, title: 'The Wide Path' }];
+  g.colLetterArr = () => [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [{ type: 'para' }] }];
   g.bookCategory = () => 'Old Testament';
   g.bibleHlKey = (b, c, v) => `bible:${b}:${c}:${v}`;
   // Minimal reference parser: only what these cases exercise.
@@ -55,6 +55,9 @@ beforeEach(() => {
 });
 
 afterEach(() => { STUBS.forEach((k) => delete g[k]); });
+
+/** An entry whose blocks carry no ids yet: its first block is id 0. */
+const TOP0 = () => ({ blocks: [{ type: 'para' }] });
 
 /* ── searchNavIndex ───────────────────────────────────────────────── */
 
@@ -173,21 +176,50 @@ describe('navItemToEndpoint — the object LinkStore keeps forever', () => {
     expect(navItemToEndpoint({ kind: 'bible-chapter', bookId: 'genesis', chapter: 1, label: 'Genesis 1' })).not.toHaveProperty('verseEnd');
   });
 
+  /* Address stage (Corbin's ruling 2026-12-15: a stored key is never written from a position
+     fallback). A whole-entry target's key names the entry's first block by its id: after a block
+     went in at the top (bid 7 at place 0), ':0' would name the old first block, now second. */
+  it('names a whole-entry target\'s top block by its id, never by its place', () => {
+    g.COLLECTIONS = [
+      { volKey: 'one', kind: 'letter', label: 'Volume One', letterScreen: 'vot-one-letter' },
+      { volKey: 'wtlb1', kind: 'wtlb', label: 'Words To Live By: Part One', letterScreen: 'wtlb-one-entry' },
+    ];
+    g.colLetterArr = (col) => (col.volKey === 'one'
+      ? [{ id: 'the-wide-path', num: 1, title: 'The Wide Path', blocks: [{ type: 'para', bid: 7 }, { type: 'para' }] }]
+      : [{ id: 'devotion', num: 1, title: 'Devotion', paragraphs: [{ text: 'new', bid: 12 }, { text: 'old' }] }]);
+    g.BIBLE_STUDIES = [{ slug: 'the-trinity', chapters: [{ id: 'trinity-ch1', blocks: [{ type: 'para', bid: 3 }] }] }];
+    expect(navItemToEndpoint({ kind: 'letter', letterId: 'the-wide-path', volKey: 'one', collection: 'Volume One', label: 'The Wide Path' }).key)
+      .toBe('letter:the-wide-path:7');
+    expect(navItemToEndpoint({ kind: 'wtlb-entry', entryId: 'devotion', volKey: 'wtlb1', collection: 'Words To Live By: Part One', label: 'Devotion' }).key)
+      .toBe('wtlb:devotion:12');
+    expect(navItemToEndpoint({ kind: 'study-letter-chapter', studyId: 'the-trinity', studyChapterId: 'trinity-ch1', label: 'Chapter 1' }).key)
+      .toBe('letter:trinity-ch1:3');
+    // An entry with no ids yet: its first block is id 0, as every build before this one wrote.
+    expect(navItemToEndpoint({ kind: 'letter', letterId: 'x', label: 'X' }, () => ({ blocks: [{ type: 'para' }] })).key).toBe('letter:x:0');
+  });
+
+  it('gives no whole-entry target while the entry is not at hand (the picker loads it first)', () => {
+    g.colLetterArr = () => [];
+    expect(navItemToEndpoint({ kind: 'letter', letterId: 'the-wide-path', volKey: 'one', collection: 'Volume One', label: 'The Wide Path' })).toBeNull();
+    expect(navItemToEndpoint({ kind: 'wtlb-entry', entryId: 'e1', label: 'L' })).toBeNull();
+    expect(navItemToEndpoint({ kind: 'study-letter-chapter', studyId: 's', studyChapterId: 'c', label: 'C' })).toBeNull();
+  });
+
   it('gives letters and the three entry kinds their own type but a shared key shape', () => {
-    expect(navItemToEndpoint({ kind: 'letter', letterId: 'the-wide-path', screen: 'vot-one-letter', collection: 'Volume One', label: 'The Wide Path' }))
+    expect(navItemToEndpoint({ kind: 'letter', letterId: 'the-wide-path', screen: 'vot-one-letter', collection: 'Volume One', label: 'The Wide Path' }, TOP0))
       .toMatchObject({ type: 'letter', key: 'letter:the-wide-path:0', letterId: 'the-wide-path' });
     for (const [kind, type] of [['wtlb-entry', 'wtlb'], ['blessed-entry', 'blessed'], ['holy-days-entry', 'holy-days']]) {
-      const ep = navItemToEndpoint({ kind, entryId: 'e1', screen: 's', collection: 'c', label: 'L' });
+      const ep = navItemToEndpoint({ kind, entryId: 'e1', screen: 's', collection: 'c', label: 'L' }, TOP0);
       expect(ep.type).toBe(type);
       expect(ep.key).toBe('wtlb:e1:0');    // WtlbEntryView's key space for all three
     }
   });
 
   it('keys a block-shaped Holy Days entry letter:, the space LetterView paints it in', () => {
-    expect(navItemToEndpoint({ kind: 'holy-days-entry', entryId: 'unleavened', screen: 'holy-days-entry', collection: 'Regarding The Holy Days', label: 'Unleavened' }))
+    expect(navItemToEndpoint({ kind: 'holy-days-entry', entryId: 'unleavened', screen: 'holy-days-entry', collection: 'Regarding The Holy Days', label: 'Unleavened' }, TOP0))
       .toMatchObject({ type: 'holy-days', key: 'letter:unleavened:0', entryId: 'unleavened' });
     // The same id in WTLB One stays wtlb: ("devotion" is in both).
-    expect(navItemToEndpoint({ kind: 'wtlb-entry', entryId: 'devotion', screen: 'wtlb-one-entry', collection: 'WTLB', label: 'Devotion' }).key)
+    expect(navItemToEndpoint({ kind: 'wtlb-entry', entryId: 'devotion', screen: 'wtlb-one-entry', collection: 'WTLB', label: 'Devotion' }, TOP0).key)
       .toBe('wtlb:devotion:0');
   });
 
@@ -202,7 +234,7 @@ describe('navItemToEndpoint — the object LinkStore keeps forever', () => {
     const ep = navItemToEndpoint({
       kind: 'study-letter-chapter', studyId: 'the-trinity', studyChapterId: 'trinity-ch1',
       collection: 'Bible Studies', label: 'Chapter 1',
-    });
+    }, TOP0);
     expect(ep.type).toBe('study-letter');
     expect(ep.key).toBe('letter:trinity-ch1:0');
     expect(ep.letterId).toBe('trinity-ch1');
@@ -277,7 +309,7 @@ describe('w3: the endpoint carries its collection\'s volKey', () => {
     const hit = searchNavIndex('wide path').find((h) => h.item.kind === 'letter');
     expect(hit.item.volKey).toBe('one');
     expect(navItemToEndpoint(hit.item)).toMatchObject({ type: 'letter', letterId: 'the-wide-path', collection: 'Volume One', volKey: 'one' });
-    const entry = navItemToEndpoint({ kind: 'holy-days-entry', entryId: 'e1', screen: 's', collection: 'Holy Days', volKey: 'holydays', label: 'L' });
+    const entry = navItemToEndpoint({ kind: 'holy-days-entry', entryId: 'e1', screen: 's', collection: 'Holy Days', volKey: 'holydays', label: 'L' }, TOP0);
     expect(entry.volKey).toBe('holydays');
   });
 

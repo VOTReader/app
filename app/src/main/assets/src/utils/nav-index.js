@@ -37,7 +37,7 @@
  *
  * @returns {NavItem[]}
  */
-import { bibleHlKey, entryHlBase } from './hl-keys.js';
+import { bibleHlKey, entryHlBase, blockId } from './hl-keys.js';
 
 export function buildNavIndex() {
   const sig = Object.keys(_allBooks()).length
@@ -478,15 +478,62 @@ function volKeyOfLabel(label) {
 }
 
 /**
+ * The corpus entry a letter / entry / Bible Study chapter NavItem names, from the corpora on the
+ * page (its own collection first: 'introduction' is in WTLB One, Two and The Blessed), or null
+ * when that corpus has not landed. A Recent item (RecentNavStore) can outlive the page it was
+ * made on, so this is read at pick time, never kept on the item.
+ *
+ * @param {NavItem} it
+ * @returns {any}
+ */
+export function entryOfNavItem(it) {
+  if (!it) return null;
+  if (it.kind === 'study-letter-chapter') {
+    const studies = Array.isArray(window.BIBLE_STUDIES) ? window.BIBLE_STUDIES : [];
+    const study = studies.find((s) => s && (s.slug || s.id) === it.studyId);
+    const chapters = study && Array.isArray(study.chapters) ? study.chapters : [];
+    return chapters.find((c) => c && c.id === it.studyChapterId) || null;
+  }
+  const id = it.letterId || it.entryId;
+  if (!id || typeof COLLECTIONS === 'undefined' || !Array.isArray(COLLECTIONS)) return null;
+  const own = COLLECTIONS.filter((c) => c && (it.volKey ? c.volKey === it.volKey : c.label === it.collection));
+  for (const col of own.length ? own : COLLECTIONS) {
+    const pref = typeof colPreface === 'function' ? colPreface(col) : null;
+    if (pref && pref.id === id) return pref;
+    const hit = colLetterArr(col).find((e) => e && e.id === id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
+ * The id of an entry's first block (utils/hl-keys.js blockId), or null when the entry is not at
+ * hand. A whole-entry endpoint's key ends in it (address stage): after a block went in at the
+ * top, ':0' would name the old first block, now the second.
+ * @param {NavItem} it @param {(it: NavItem) => any} entryOf
+ * @returns {number | null}
+ */
+function topBlockIdOf(it, entryOf) {
+  let e = null;
+  try { e = entryOf(it); } catch (_e) { e = null; }
+  const list = e ? (Array.isArray(e.blocks) ? e.blocks : e.paragraphs) : null;
+  return Array.isArray(list) ? blockId(list[0], 0) : null;
+}
+
+/**
  * Convert a NavItem into a link-endpoint object — shape varies by kind
  * (bible / letter / wtlb / blessed / holy-days / study / study-letter).
  * Returns null on unknown kind. Used when the user picks a target in
  * LinkPicker; the endpoint is what gets persisted to LinkStore.
+ * A letter, entry or Bible Study chapter target is keyed at its first block's id, so it needs
+ * the entry: null while its corpus has not landed (never a key guessed from a place; the picker
+ * loads the corpora and picks again).
  *
  * @param {NavItem} it
+ * @param {(it: NavItem) => any} [entryOf]  the entry an item names (default entryOfNavItem)
  * @returns {any}  endpoint object | null
  */
-export function navItemToEndpoint(it) {
+export function navItemToEndpoint(it, entryOf = entryOfNavItem) {
   if (it.kind === 'bible-chapter') {
     const hasVerse = it.verse != null;
     const key = hasVerse ? bibleHlKey(it.bookId, it.chapter, it.verse) : ('bible:' + it.bookId + ':' + it.chapter);
@@ -498,8 +545,10 @@ export function navItemToEndpoint(it) {
     };
   }
   if (it.kind === 'letter') {
+    const top = topBlockIdOf(it, entryOf);
+    if (top == null) return null;
     return {
-      type: 'letter', key: 'letter:' + it.letterId + ':0',
+      type: 'letter', key: 'letter:' + it.letterId + ':' + top,
       letterId: it.letterId, screen: it.screen, collection: it.collection,
       ...volKeyOf(it.volKey),
       label: it.label, preview: ''
@@ -507,8 +556,10 @@ export function navItemToEndpoint(it) {
   }
   if (it.kind === 'wtlb-entry' || it.kind === 'blessed-entry' || it.kind === 'holy-days-entry') {
     const _type = it.kind === 'holy-days-entry' ? 'holy-days' : it.kind === 'blessed-entry' ? 'blessed' : 'wtlb';
+    const top = topBlockIdOf(it, entryOf);
+    if (top == null) return null;
     return {
-      type: _type, key: entryHlBase(_type, it.entryId) + ':0',
+      type: _type, key: entryHlBase(_type, it.entryId) + ':' + top,
       entryId: it.entryId, screen: it.screen, collection: it.collection,
       ...volKeyOf(it.volKey),
       label: it.label, preview: ''
@@ -527,10 +578,12 @@ export function navItemToEndpoint(it) {
   }
   if (it.kind === 'study-letter-chapter') {
     // Bible-study chapter (non-Matthew). The hlKey shape mirrors letters
-    // (`letter:{chapterId}:0`) so per-block link icons work in LetterView,
+    // (`letter:{chapterId}:{first block id}`) so per-block link icons work in LetterView,
     // which is what renders these chapters via the letterShim.
+    const top = topBlockIdOf(it, entryOf);
+    if (top == null) return null;
     return {
-      type: 'study-letter', key: 'letter:' + it.studyChapterId + ':0',
+      type: 'study-letter', key: 'letter:' + it.studyChapterId + ':' + top,
       letterId: it.studyChapterId,
       studyId: it.studyId, studyChapterId: it.studyChapterId,
       screen: it.screen || 'bible-study-chapter',

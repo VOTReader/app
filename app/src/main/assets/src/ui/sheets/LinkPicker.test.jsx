@@ -521,3 +521,42 @@ describe('LinkPicker verse rows show the verse', () => {
     } finally { delete /** @type {any} */ (globalThis)._allBooks; }
   });
 });
+
+/* Address stage (Corbin's ruling 2026-12-15): a stored key is never written from a position
+   fallback. A whole-entry target is keyed at its first block's id (nav-index navItemToEndpoint),
+   which needs the entry; a Recent item can name one whose corpus has not landed yet. */
+describe('LinkPicker keys a whole entry only once its corpus is in', () => {
+  it('a letter not on the page yet is handed back after its corpus lands, at its top block id', async () => {
+    stubGlobals();
+    let landed = false;
+    let land = () => {};
+    window.__loadVotCorpus = () => new Promise((resolve) => { land = () => { landed = true; resolve(undefined); }; });
+    window.navItemToEndpoint = (item) => (landed ? { type: 'letter', key: 'letter:l1:7', letterId: 'l1', label: item.label } : null);
+    const letter = { kind: 'letter', letterId: 'l1', label: 'First Letter', title: 'First Letter', collection: 'Volume One' };
+    window.searchNavIndex = () => [{ item: letter }];
+    const onPickTarget = vi.fn();
+    const { container } = render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={onPickTarget} />);
+    fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'first' } });
+    fireEvent.click(screen.getByText('First Letter').closest('button'));
+    expect(onPickTarget).not.toHaveBeenCalled();           // nothing guessed while the letter is not at hand
+    await act(async () => { land(); await new Promise((r) => setTimeout(r, 0)); });
+    expect(onPickTarget).toHaveBeenCalledTimes(1);
+    expect(onPickTarget).toHaveBeenCalledWith(expect.objectContaining({ key: 'letter:l1:7' }), letter);
+  });
+
+  it('a pick whose entry is still missing after the corpora land makes nothing, once', async () => {
+    stubGlobals();
+    const resolveEp = vi.fn(() => null);
+    window.navItemToEndpoint = resolveEp;
+    const gone = { kind: 'wtlb-entry', entryId: 'gone', label: 'Gone Entry', title: 'Gone Entry', collection: 'WTLB' };
+    window.searchNavIndex = () => [{ item: gone }];
+    const onPickTarget = vi.fn();
+    const { container } = render(<LinkPicker {...baseProps} sourceKey={null} mode="card" onPickTarget={onPickTarget} />);
+    fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'gone' } });
+    fireEvent.click(screen.getByText('Gone Entry').closest('button'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(resolveEp).toHaveBeenCalledTimes(2);            // the tap, and once after the corpora
+    expect(onPickTarget).not.toHaveBeenCalled();
+    expect(window.persistLink).not.toHaveBeenCalled();
+  });
+});
