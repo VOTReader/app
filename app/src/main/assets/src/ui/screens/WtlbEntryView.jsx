@@ -16,7 +16,7 @@ import { LetterListenRow, LetterSongsCard } from '../components/LetterSongs.jsx'
 import { EndNav } from '../components/EndNav.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
-import { wtlbHlKey, wtlbHlPrefix } from '../../utils/hl-keys.js';
+import { wtlbHlKey, wtlbHlPrefix, blockId } from '../../utils/hl-keys.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { AnswersTopic, answersHeadCover, answersHlDomChanged } from '../components/AnswersTopic.jsx';
 import { AnsIcon, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
@@ -28,6 +28,12 @@ import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
 import { EditionCompare } from '../components/EditionCompare.jsx';
 import { PlanRibbon, PlanSessionStrip, usePlanSessionNav } from '../components/PlanRibbon.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
+
+/** The key of the paragraph at position `index` (address stage: a key names the paragraph's id, not its place).
+ * @param {{ id: string, paragraphs?: any[] }} entry @param {number} index */
+function paraKey(entry, index) {
+  return wtlbHlKey(entry.id, blockId((entry.paragraphs || [])[index], index));
+}
 
 /** Readable fallback for a {{nav:bookId:ch}} target before the lazy Bible
     corpus loads — "esther" → "Esther". BOOKS[id].title is preferred when
@@ -102,7 +108,7 @@ export function WtlbEntryView(props) {
   React.useEffect(() => () => clearTimeout(jumpTimerRef.current), []);
   // opts.el: the element to bring up (an Answers heading); opts.pulse false: no glow (a section jump).
   const jumpToPara = React.useCallback((/** @type {number} */ index, /** @type {{ pulse?: boolean, el?: HTMLElement | null }} */ o = {}) => {
-    let el = o.el || (wtlbMainRef.current && /** @type {HTMLElement|null} */ (wtlbMainRef.current.querySelector(`[data-hl-key="${wtlbHlKey(entry.id, index)}"]`)));
+    let el = o.el || (wtlbMainRef.current && /** @type {HTMLElement|null} */ (wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey({ id: entry.id, paragraphs: entry.paragraphs }, index)}"]`)));
     if (!el) return;
     if (isAns) {
       // a heading the site made up ("Section One") sits just before the paragraph it heads
@@ -124,7 +130,7 @@ export function WtlbEntryView(props) {
     setLandedOff(null);
     clearTimeout(jumpTimerRef.current);
     jumpTimerRef.current = setTimeout(() => setLandedPara(-1), 4000);
-  }, [entry.id, isAns]);
+  }, [entry.id, entry.paragraphs, isAns]);
   // v01-03: a landing belongs to its entry. The instance is reused (no key) for the
   // next entry, and the landing effect below returns early for an anchor made for
   // another entry - before anything reset these - so the next entry's paragraph at
@@ -175,7 +181,7 @@ export function WtlbEntryView(props) {
     setLandedPara(found);
     setLandedOff(off);
     const timer = setTimeout(() => {
-      const el = wtlbMainRef.current && wtlbMainRef.current.querySelector(`[data-hl-key="${wtlbHlKey(entry.id, found)}"]`);
+      const el = wtlbMainRef.current && wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(entry, found)}"]`);
       if (!el) return;
       // the landed words: a tall paragraph centres on them, and a landing that named its paragraph marks them (F1)
       const range = landingRange(el, excerpt);
@@ -579,7 +585,7 @@ export function WtlbEntryView(props) {
                   key={entry.id + ":" + pi}
                   style={{ textAlign: p.align }}
                   className={(p.align === 'center' ? 'letter-poetry' : 'letter-para') + (landedPara === pi ? ' pulse' : '')}
-                  data-hl-key={wtlbHlKey(entry.id, pi)}
+                  data-hl-key={wtlbHlKey(entry.id, blockId(p, pi))}
                   data-hl-dom={true}
                 >
                   <StaticSubtree>
@@ -641,7 +647,7 @@ export function WtlbEntryView(props) {
       {/* Opened from search: every place the words appear, marked, and the pill
           that steps between them. Live pane only, like the read-along. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={entry.id} mainRef={wtlbMainRef} noun={partLabel === 'Answers' ? 'topic' : 'entry'} keyPrefix={wtlbHlPrefix(entry.id)} />}
-      {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={wtlbHlKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? wtlbHlKey(entry.id, landedPara) : null} seekOffset={landedOff} />}
+      {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={wtlbHlKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? paraKey(entry, landedPara) : null} seekOffset={landedOff} />}
 
       {/* position:fixed bottom sheet. Skipped in an inert peek (a clone is
           non-interactive and a duplicate sheet in <body> would be wrong); for the

@@ -273,19 +273,12 @@ if [ -n "$data_changed" ] || [ -n "$schema_tool_changed" ]; then
   echo ""
 fi
 
-# ─── Step 1b1: a corpus edit must not move readers' marks (n4-02) ───
-# Marks on letters, WTLB / Answers / Blessed / Holy Days entries and study
-# chapters key on block POSITION (utils/hl-keys.js). An edit that inserts or
-# removes a paragraph above unchanged ones moves every mark below it onto other
-# words, in silence (c62 did it to 'Regarding Spiritual Gifts'). Compares each
-# staged keyed file with HEAD's; ACCEPT_MARK_SHIFT=1 lets an intended move through.
-if [ -n "$data_changed" ]; then
-  node tools/check-mark-anchors.mjs || exit 1
-fi
-
-# ─── Step 1b1b: block ids stay put (address stage, 2026-12-15) ───────
-# Every markable block has a permanent id (tools/block-ids.mjs; no `bid` in
-# the data means the id is the block's index). Refuses a staged keyed file or
+# ─── Step 1b1: block ids stay put (address stage, 2026-12-15) ────────
+# A mark keys on its block's permanent id (utils/hl-keys.js blockId), so a
+# block inserted or removed above others moves no mark: the old position check
+# (tools/check-mark-anchors.mjs, n4-02) left the hook in the commit that made
+# the readers key by id. Every markable block has an id (tools/block-ids.mjs; no
+# `bid` in the data means the id is the block's index). Refuses a staged keyed file or
 # tools/block-ids.lock.json whose ids moved off their blocks, repeat, or were
 # used before. After an edit: node tools/block-ids.mjs --assign, then stage.
 lock_changed=$(echo "$staged" | grep '^tools/block-ids' || true)

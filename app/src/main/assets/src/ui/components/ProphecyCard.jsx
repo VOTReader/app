@@ -25,7 +25,7 @@
    `letter:<chapterId>:<groupIdx>:<ot|nt|vot|intro>:<blockIdx>`. Only
    `data-read-seg` stays absent — annotation on, measurement off. */
 
-import { letterHlKey } from '../../utils/hl-keys.js';
+import { letterHlKey, blockId } from '../../utils/hl-keys.js';
 
 export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, statesRef, onSaveStates, expandSignal }) {
   // Read initial state from persistent ref, default to expanded (true)
@@ -74,7 +74,7 @@ export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, stat
         {label && <div className="prophecy-card-sublabel">{label}</div>}
         {blocks.map((block, bi) => {
           if (block.type === "para") return (
-            <p key={letterHlKey(stateKey, bi)} className="letter-para" data-hl-key={letterHlKey(stateKey, bi)} data-hl-dom={true}>
+            <p key={letterHlKey(stateKey, blockId(block, bi))} className="letter-para" data-hl-key={letterHlKey(stateKey, blockId(block, bi))} data-hl-dom={true}>
               <StaticSubtree>
                 <Segments {..._extends({ segments: block.segments }, cardFnProps)} />
               </StaticSubtree>
@@ -82,7 +82,7 @@ export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, stat
           );
 
           if (block.type === "poetry") return (
-            <div key={letterHlKey(stateKey, bi)} className="letter-poetry" data-hl-key={letterHlKey(stateKey, bi)} data-hl-dom={true}>
+            <div key={letterHlKey(stateKey, blockId(block, bi))} className="letter-poetry" data-hl-key={letterHlKey(stateKey, blockId(block, bi))} data-hl-dom={true}>
               <StaticSubtree>
                 {block.lines.map((line, li) => (
                   <div key={li} className="poetry-line">

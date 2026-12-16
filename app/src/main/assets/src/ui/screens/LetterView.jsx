@@ -13,7 +13,7 @@ import { ListGroup, ListLink, UiButton } from '../components/UiParts.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { landingRange, scrollLandingIntoView, markLanding, clearLanding } from '../../utils/landing-mark.js';
 import { FindInUnit } from '../components/FindInUnit.jsx';
-import { letterHlKey, letterHlPrefix } from '../../utils/hl-keys.js';
+import { letterHlKey, letterHlPrefix, blockId } from '../../utils/hl-keys.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { EndNav } from '../components/EndNav.jsx';
 import { PlanRibbon, PlanSessionStrip, usePlanSessionNav } from '../components/PlanRibbon.jsx';
@@ -52,7 +52,7 @@ export function prophecyCardKeysOf(letter) {
   const keys = [];
   letter.blocks.forEach((b, bi) => {
     if (!b || b.type !== "prophecy-group") return;
-    const g = letter.id + ":" + bi;
+    const g = letter.id + ":" + blockId(b, bi);
     prophecyCardsOf(b).forEach((c) => keys.push(g + ":" + c.type));
   });
   return keys;
@@ -306,7 +306,7 @@ export function LetterView(props) {
     const { index: found, off } = inPara ? { index: para, off: inPara.index === 0 ? inPara.off : null }
       : excerptLanding(excerpt, blocks.map((b) => _squash(_blockText(b))), terms);
     if (found < 0) return;
-    const hlKey = letterHlKey(letter.id, found);
+    const hlKey = letterHlKey(letter.id, blockId(blocks[found], found));
     setSurpriseBlockKey(hlKey);
     setSurpriseBlockOff(off);   // the rows' domain is the block's DOM text; the squash and any footnote numbers before the landing drift it by a few characters
     const timer = setTimeout(() => {
@@ -501,7 +501,7 @@ export function LetterView(props) {
           <div className="letter-body" ref={mainRef} data-mark-entry={'letter:' + letter.id + ':'} data-mark-blocks={letter.blocks.length}>
             {letter.blocks.map((block, bi) => {
               if (block.type === "intro") return (
-                <p key={letter.id + ":" + bi} className="letter-intro" data-hl-key={letterHlKey(letter.id, bi)} data-hl-dom={true}>
+                <p key={letter.id + ":" + bi} className="letter-intro" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                   <StaticSubtree>
                     <Segments segments={block.segments} {...fnProps} />
                   </StaticSubtree>
@@ -520,7 +520,7 @@ export function LetterView(props) {
                 const prevType = bi > 0 && letter.blocks[bi - 1].type;
                 const headLines = (prevType === "closing" || prevType === "closing-fn") ? addendumHeadLines(block.segments) : null;
                 if (headLines) return (
-                  <p key={letter.id + ":" + bi} className="letter-para letter-addendum-head" data-hl-key={letterHlKey(letter.id, bi)} data-hl-dom={true}>
+                  <p key={letter.id + ":" + bi} className="letter-para letter-addendum-head" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                     <StaticSubtree>
                       <AddendumHeadLines lines={headLines} onScripClick={fnProps.onScripClick} highlightText={fnProps.highlightText} />
                     </StaticSubtree>
@@ -528,7 +528,7 @@ export function LetterView(props) {
                 );
               }
               if (block.type === "para") return (
-                <p key={letter.id + ":" + bi} className={"letter-para" + (studyMode && isFigureRow(block) ? " is-figure-row" : "")} data-hl-key={letterHlKey(letter.id, bi)} data-hl-dom={true}>
+                <p key={letter.id + ":" + bi} className={"letter-para" + (studyMode && isFigureRow(block) ? " is-figure-row" : "")} data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                   <StaticSubtree>
                     <Segments segments={block.segments} {...fnProps} />
                   </StaticSubtree>
@@ -537,7 +537,7 @@ export function LetterView(props) {
 
               if (block.type === "poetry") {
                 if (block.lines) return (
-                  <div key={letter.id + ":" + bi} className="letter-poetry" data-hl-key={letterHlKey(letter.id, bi)} data-hl-dom={true}>
+                  <div key={letter.id + ":" + bi} className="letter-poetry" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                     <StaticSubtree>
                       {block.lines.map((line, li) => (
                         <div key={li} className="poetry-line">
@@ -548,7 +548,7 @@ export function LetterView(props) {
                   </div>
                 );
                 return (
-                  <div key={letter.id + ":" + bi} className="letter-poetry" data-hl-key={letterHlKey(letter.id, bi)} data-hl-dom={true}>
+                  <div key={letter.id + ":" + bi} className="letter-poetry" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                     <StaticSubtree>
                       {(block.segments || []).map((seg, li) => {
                         const lineSeg = { ...seg, v: (seg.v || '').replace(/^\n/, '') };
@@ -563,13 +563,13 @@ export function LetterView(props) {
                 );
               }
               if (block.type === "closing") return (
-                <div key={letter.id + ":" + bi} className={"letter-closing" + (closingMid(letter.blocks, bi) ? " letter-closing-mid" : "")} data-hl-key={letterHlKey(letter.id, bi)} data-hl-dom={true}>
+                <div key={letter.id + ":" + bi} className={"letter-closing" + (closingMid(letter.blocks, bi) ? " letter-closing-mid" : "")} data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                   <StaticSubtree>{block.text}</StaticSubtree>
                 </div>
               );
 
               if (block.type === "closing-fn") return (
-                <div key={letter.id + ":" + bi} className={"letter-closing-fn" + (closingMid(letter.blocks, bi) ? " letter-closing-mid" : "")} data-hl-key={letterHlKey(letter.id, bi)} data-hl-dom={true}>
+                <div key={letter.id + ":" + bi} className={"letter-closing-fn" + (closingMid(letter.blocks, bi) ? " letter-closing-mid" : "")} data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                   <StaticSubtree>
                     <Segments segments={block.segments} {...fnProps} />
                   </StaticSubtree>
@@ -594,7 +594,7 @@ export function LetterView(props) {
                   block={block}
                   fnProps={fnProps}
                   expandSignal={expandSignal}
-                  groupKey={letter.id + ":" + bi}
+                  groupKey={letter.id + ":" + blockId(block, bi)}
                   statesRef={prophecyCardStatesRef}
                   onSaveStates={saveCardStates}
                 />
@@ -616,7 +616,7 @@ export function LetterView(props) {
                   {/* Captions are readable prose — annotatable like the
                       paragraph beside them (2026-08-09 study-surface sweep). */}
                   {block.caption && (
-                    <p className="study-image-caption" data-hl-key={letterHlKey(letter.id, bi)} data-hl-dom={true}>
+                    <p className="study-image-caption" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                       <StaticSubtree>{block.caption}</StaticSubtree>
                     </p>
                   )}

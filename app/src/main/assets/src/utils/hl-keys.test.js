@@ -14,7 +14,7 @@ import { runInNewContext } from 'vm';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-import { HOLY_DAYS_LETTER_IDS, entryHlBase } from './hl-keys.js';
+import { HOLY_DAYS_LETTER_IDS, entryHlBase, blockId, blockIndexOf } from './hl-keys.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -88,5 +88,23 @@ describe('verseKeyParts', () => {
     expect(verseKeyParts('study:matthew-5:12-s0')).toBeNull();
     expect(verseKeyParts(null)).toBeNull();
     expect(verseKeyParts('')).toBeNull();
+  });
+});
+
+describe('blockId / blockIndexOf (address stage)', () => {
+  const list = [{ v: 'new', bid: 7 }, { v: 'a' }, { v: 'b', bid: 0 }, { v: 'c' }];
+  it('a block with no id is keyed by its index; one with an id by its id', () => {
+    expect(list.map(blockId)).toEqual([7, 1, 0, 3]);
+    expect(blockId(null, 4)).toBe(4);
+    expect(blockId({ bid: -1 }, 2)).toBe(2);
+    expect(blockId({ bid: '3' }, 2)).toBe(2);
+  });
+  it('an id finds its block wherever it sits; an id no block holds finds nothing', () => {
+    expect(blockIndexOf(list, 7)).toBe(0);
+    expect(blockIndexOf(list, 0)).toBe(2);
+    expect(blockIndexOf(list, 3)).toBe(3);
+    expect(blockIndexOf(list, 2)).toBe(-1);
+    expect(blockIndexOf(list, 99)).toBe(-1);
+    expect(blockIndexOf(null, 0)).toBe(-1);
   });
 });

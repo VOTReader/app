@@ -143,7 +143,9 @@ export function remapCorpusMarkData(entries, data, shifts) {
     var e = p.entry, n = p.n;
     // A listed position whose block today has no key (a heading now sits where a
     // paragraph was) holds no mark made on today's text: straight to the targets.
-    var own = n < e.count ? e.view(n) : null;
+    // (By the block's key, not its place: since the address stage a key's tail is the block's
+    // id, which can be past the entry's length; view(n) is null when no block carries it.)
+    var own = e.view(n);
     /** @param {BlockView} v */
     var holdsAtOffsets = function(v) { return v.text.slice(viewIndexOf(v.at, at.start), viewIndexOf(v.at, at.end)) === words; };
     // Its words AT its own offsets: made on today's text, it stays. Only that proves it
@@ -152,7 +154,7 @@ export function remapCorpusMarkData(entries, data, shifts) {
     if (own && holdsAtOffsets(own)) return false;
     /** @type {number[]} */ var hits = [];
     p.to.forEach(function(t) {
-      var v = t < e.count ? e.view(t) : null;
+      var v = e.view(t);
       if (v && holdsAtOffsets(v)) hits.push(t);
     });
     if (hits.length === 1) return e.prefix + hits[0];

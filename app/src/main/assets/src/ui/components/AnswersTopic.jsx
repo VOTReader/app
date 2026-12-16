@@ -37,7 +37,7 @@ import {
   answersNoteRange, answersNoteLabel,
 } from '../../utils/answers-topic.js';
 import { answersFragmentStart } from '../../utils/answers-links.js';
-import { wtlbHlKey } from '../../utils/hl-keys.js';
+import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
@@ -155,7 +155,7 @@ const Para = React.memo(/**
   const raw = String(p.text || '');
   const plan = answersParaPlan(entry, meta, i);
   const pm = answersParaMeta(meta, i);
-  const hl = { 'data-hl-key': wtlbHlKey(entry.id, i), 'data-hl-dom': true };
+  const hl = { 'data-hl-key': wtlbHlKey(entry.id, blockId(p, i)), 'data-hl-dom': true };
   const pulse = landed ? ' pulse' : '';
   const nodes = (o) => renderNodes(answersInline(raw, pm, o), i, 'n');
   const S = (c) => <StaticSubtree>{c}</StaticSubtree>;
@@ -647,7 +647,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   // The Main Page's H1 is its own first paragraph (keyed, C2), drawn at the title's size.
   const h1 = main ? (
     <h1 className={'letter-para ans-display is-long' + (landedPara === 0 ? ' pulse' : '')} id={(rows[0] && rows[0].anchor) || 'Answers_Only_God_Can_Give'} tabIndex={-1}
-      data-hl-key={wtlbHlKey(entry.id, 0)} data-hl-dom={true} data-ans-sec={rows.length && rows[0].at === 0 ? 0 : undefined}>
+      data-hl-key={wtlbHlKey(entry.id, blockId(entry.paragraphs[0], 0))} data-hl-dom={true} data-ans-sec={rows.length && rows[0].at === 0 ? 0 : undefined}>
       <StaticSubtree>{renderNodes(answersInline(String(entry.paragraphs[0].text || ''), null, { noBold: true }), 0, 'h')}</StaticSubtree>
     </h1>
   ) : null;

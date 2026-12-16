@@ -22,8 +22,39 @@
 export function bibleHlKey(bookId, chapter, verse) { return 'bible:' + bookId + ':' + chapter + ':' + verse; }
 
 /**
+ * A block's permanent id (address stage, Corbin 2026-12-15): the `bid` the corpus gives it, or,
+ * where the data writes none, its index (tools/block-ids.mjs writes `bid` only where the two
+ * differ). Every block key ends in it, so a block inserted above others moves no mark.
+ *
+ * @param {any} block  a Format A block, a Format B paragraph or a prophecy card's inner block
+ * @param {number} index  its position in its list
+ * @returns {number}
+ */
+export function blockId(block, index) {
+  const b = block && block.bid;
+  return Number.isInteger(b) && b >= 0 ? b : index;
+}
+
+/**
+ * The position of the block whose id is `id` in a list, or -1 (an id no block holds: a block
+ * added after the key was made, or removed since). The way back from a key to the text.
+ *
+ * @param {any[]} list
+ * @param {number} id
+ * @returns {number}
+ */
+export function blockIndexOf(list, id) {
+  if (!Array.isArray(list) || !Number.isInteger(id) || id < 0) return -1;
+  // Most lists carry no ids, or the block still sits at its id: try there first.
+  if (id < list.length && blockId(list[id], id) === id) return id;
+  for (let i = 0; i < list.length; i++) if (blockId(list[i], i) === id) return i;
+  return -1;
+}
+
+/**
  * Build the canonical hlKey for a Letter block anchor.
- * Format: `letter:<letterId>:<blockIdx>`.
+ * Format: `letter:<letterId>:<blockId>` (utils/hl-keys.js blockId: the block's id, its index
+ * where the data gives none).
  *
  * @param {string} letterId
  * @param {number} blockIdx
