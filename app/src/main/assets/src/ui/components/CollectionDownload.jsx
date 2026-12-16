@@ -8,9 +8,9 @@
    "On this phone". Single letters or several collections: Open Downloads.
    Cluster D (bundle-d.js), with the screen that draws it. */
 
-import { ActionSheet } from './SelectField.jsx';
-import { VoicePickSheet, voiceOptions } from './VoicePicker.jsx';
-import { ListGroup, ListRow, UiButton } from './UiParts.jsx';
+import { voiceOptions } from './VoicePicker.jsx';
+import { DownloadConfirmSheet, holdForWifi } from './DownloadConfirm.jsx';
+import { UiButton } from './UiParts.jsx';
 import { SPACE_MARGIN, downloadWhenOnline, formatBytes, unitState, useOfflineAudio, useOnline } from './OfflineAudioControls.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -39,7 +39,6 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
   const off = useOfflineAudio();
   const online = useOnline();
   const [open, setOpen] = React.useState(false);
-  const [picking, setPicking] = React.useState(false);
   const [voice, setVoice] = React.useState('');
   if (!off) return null;
   const units = unitsFor(voice).filter((u) => u.tracks.length);
@@ -62,9 +61,7 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
   const free = off.freeBytes();
   const noRoom = need !== null && free > 0 && need + SPACE_MARGIN > free;
   const options = downloadVoiceOptions(readers);
-  const voiceName = (options.find((o) => o.id === voice) || options[0]).label;
   const some = units.length - todo.length;
-  const go = () => { downloadWhenOnline(off, tracks); setOpen(false); };
   const ask = () => { off.refresh(); off.requestSizes(urls); setOpen(true); };
   // Another voice is other files: their sizes are asked for too (the size on the button, the room check).
   const pick = (/** @type {string} */ v) => {
@@ -73,31 +70,22 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
     if (theirs.length) off.requestSizes(theirs);
   };
   const runsClosed = typeof off.runsClosed === 'function' && off.runsClosed();
+  /** @param {boolean} now */
+  const apply = (now) => { if (now) downloadWhenOnline(off, tracks); else holdForWifi(off, tracks); setOpen(false); };
   return (
     <>
       <UiButton icon="dl" onClick={ask} ariaLabel={'Download ' + label}>{some && todo.length ? 'Download the other ' + todo.length : 'Download'}</UiButton>
-      <ActionSheet open={open} onClose={() => setOpen(false)} title={'Download ' + label} className="listen-dl-sheet">
-        <ListGroup inset ariaLabel={'What downloads'}>
-          <ListRow noLead one title={todo.length ? countOf(todo.length, 'recording') : deviceCopy('All on this phone')} value={need ? formatBytes(need) : ''} />
-          <ListRow noLead one title="Voice" value={voiceName} onClick={() => { setOpen(false); setPicking(true); }} />
-          {free > 0 ? <ListRow noLead one title={deviceCopy("Free on this phone")} value={formatBytes(free)} /> : null}
-        </ListGroup>
-        {noRoom ? <p className="listen-dl-warn" role="alert">{deviceCopy("Not enough room: free some space on the phone first.")}</p> : null}
-        <p className="listen-dl-note">
-          {(runsClosed ? 'It goes on with VOTReader closed.' : 'Keep VOTReader open until it finishes.')
-            + (online ? '' : ' It starts when you are back online.')
-            + ' To pick single letters or several collections, open Downloads.'}
-        </p>
-        {/* The size's number and unit stay on one line when the label wraps ("Download 1.24 / GB" at 300 %). A
-            nowrap run, not a no-break space, so the button's accessible name and formatBytes stay unchanged. The whole
-            label is one span: .ui-btn is inline-flex, and bare text beside the run would be two flex items that never wrap. */}
-        <div className="ui-sheet-foot">
-          <UiButton onClick={() => { setOpen(false); onOpenDownloads('choose'); }}>Open Downloads</UiButton>
-          <UiButton kind="primary" disabled={noRoom || !tracks.length} onClick={go}><span>Download{need ? <>{' '}<span className="ui-nowrap">{formatBytes(need)}</span></> : null}</span></UiButton>
-        </div>
-      </ActionSheet>
-      <VoicePickSheet open={picking} onClose={() => { setPicking(false); setOpen(true); }} title="Which voice to download" value={voice}
-        options={options} onChange={pick} />
+      {/* listen item 2: the one confirm sheet, shared with the Downloads chooser's Apply. */}
+      <DownloadConfirmSheet open={open} onClose={() => setOpen(false)} title={'Download ' + label}
+        add={[{ id: 'c', label, line: todo.length ? [countOf(todo.length, 'recording'), need ? formatBytes(need) : ''].filter(Boolean).join(' · ') : deviceCopy('All on this phone') }]}
+        addBytes={tracks.length ? need : 0} free={free > 0 ? free : -1} disabled={noRoom || !tracks.length}
+        warn={noRoom ? deviceCopy('Not enough room: free some space on the phone first.') : ''}
+        voice={{ value: voice, options, onPick: pick }}
+        note={(runsClosed ? 'It goes on with VOTReader closed.' : 'Keep VOTReader open until it finishes.')
+          + (online ? '' : ' It starts when you are back online.')
+          + ' To pick single letters or several collections, open Downloads.'}
+        link={{ label: 'Open Downloads', onClick: () => onOpenDownloads('choose') }}
+        onApply={apply} />
     </>
   );
 }

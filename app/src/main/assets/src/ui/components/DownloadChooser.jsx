@@ -4,7 +4,8 @@
    Built to the dl-mock pictures ($SWARM/calls/downloads-mockups/ 03-07, 20): The Volumes of Truth by collection
    and letter, the Bible by edition, testament, book and a chapter grid; a tick means "on this phone after Apply",
    so what is on the phone starts ticked and an untick reads "Will be removed". The footer totals what Apply does;
-   Apply asks once with what is added and removed, and over 100 MB on mobile data it asks about Wi-Fi first.
+   Apply asks once, in the one confirm sheet (DownloadConfirm, shared with a collection's Download), with what is
+   added and removed; over 100 MB on mobile data that same sheet asks about Wi-Fi.
 
    The tree logic is utils/download-tree.js. Globals read at call time, as the other Cluster H screens do:
    OfflineAudio's store comes in as `off`; AudioPlayer, COLLECTIONS, colPreface/colLetterArr (the lazy VOT
@@ -16,13 +17,12 @@
    each letter row names the reading Apply fetches, and a letter with more than one reading has a tick per reading.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { formatBytes, DownloadIcon, SPACE_MARGIN } from './OfflineAudioControls.jsx';
-import { SheetHandle } from './SheetHandle.jsx';
+import { formatBytes, SPACE_MARGIN } from './OfflineAudioControls.jsx';
 import { VoicePickSheet } from './VoicePicker.jsx';
+import { DownloadConfirmSheet, holdForWifi, heldForWifi, subscribeHeld } from './DownloadConfirm.jsx';
 import { ListGroup, ListRow, SectionLabel, Chip } from './UiParts.jsx';
 import { downloadVoiceOptions } from './CollectionDownload.jsx';
 import { formatClock } from './AudioSeekSlider.jsx';
-import { networkType } from '../../utils/download-gate.js';
 import {
   buildTvot, buildBible, buildStudies, checkState, toggleNode, selectRange, initialWanted, planOf, roomShort, groupPicked,
   countOf, formatLength, unitOnPhone, unitHeld, readerName, readingsOf, readingId, readingOnPhone, readingHeld,
@@ -31,8 +31,6 @@ import {
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
-/** On mobile data, an Apply past this asks first (brief 3e). */
-const MOBILE_ASK_BYTES = 100e6;
 /** A press this long on a chapter starts a range from it (brief 3c). */
 const LONG_PRESS_MS = 500;
 
@@ -131,52 +129,6 @@ function statsLine(s, noun, length = false) {
 /** The download list item for one track, named as the rows' own Download names it ("Christmas · Part 2"). */
 function _item(/** @type {any} */ t, /** @type {string} */ name) {
   return { url: t.url, key: t.key || '', title: name + (t.partLabel ? ' · ' + t.partLabel : '') };
-}
-
-/**
- * A plan held for Wi-Fi ("Wait for Wi-Fi", brief 3e). h1104-19: it goes to the store at once as Wi-Fi-only items
- * (wifi: true), the same saved queue the plan's automatic downloads use: it outlives a close (on the phone it starts
- * with the app closed), and a second plan adds to it. It used to wait in this variable, so a close or a second Wait
- * lost it and nothing ever downloaded. What stays here is only what the chooser says: how many of the plan's
- * recordings still wait while the connection is mobile data. Whichever chooser is open subscribes (subscribeHeld),
- * never the Apply's own callback (#60, item 4: a reopened chooser said "Waiting for Wi-Fi" after they had started).
- */
-let _held = /** @type {null | { off: any, urls: Set<string> }} */ (null);
-/** @type {Set<() => void>} */
-const _heldSubs = new Set();
-function _heldChanged() {
-  for (const cb of [..._heldSubs]) { try { cb(); } catch (_e) { /* one listener never stops the rest */ } }
-}
-/** @param {() => void} cb @returns {() => void} unsubscribe */
-function subscribeHeld(cb) {
-  _heldSubs.add(cb);
-  return () => { _heldSubs.delete(cb); };
-}
-function _connection() {
-  const n = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator) : null;
-  return n ? n.connection || n.mozConnection || n.webkitConnection || null : null;
-}
-/** The connection changed: the store starts the plan on Wi-Fi itself; the line re-reads. */
-function _onConnection() { _heldChanged(); }
-/** @param {any} off @param {any[]} items */
-function holdForWifi(off, items) {
-  off.download(items.map((i) => ({ ...i, wifi: true })));
-  const urls = new Set(_held && _held.off === off ? _held.urls : []);
-  for (const i of items) urls.add(i.url);
-  _held = { off, urls };
-  const c = _connection();
-  if (c && typeof c.addEventListener === 'function') {
-    if (typeof c.removeEventListener === 'function') c.removeEventListener('change', _onConnection);
-    c.addEventListener('change', _onConnection);
-  }
-  _heldChanged();
-}
-/** @returns {number} the held plan's recordings still waiting for Wi-Fi now */
-export function heldForWifi() {
-  if (!_held || networkType() !== 'cellular') return 0;
-  let n = 0;
-  for (const u of _held.urls) if (_held.off.statusOf(u) === 'queued') n += 1;
-  return n;
 }
 
 function CheckGlyph() { return <path d="M6.5 12.5l3.8 3.8 7.2-8.3" />; }
@@ -395,29 +347,6 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
   );
 }
 
-export function TrashIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14" /><path d="M9 7V5h6v2" /><path d="M7 7l1 12h8l1-12" /><path d="M10.5 10.5v5.5" /><path d="M13.5 10.5v5.5" /></svg>;
-}
-
-/**
- * A bottom sheet in the app's select-sheet grammar (both Downloads tabs).
- * @param {{ id: string, title: string, onClose: () => void, children: any }} props
- */
-export function Sheet({ id, title, onClose, children }) {
-  useModalRegistry({ id, dismiss: onClose, active: true });
-  const trapRef = useFocusTrap(true);
-  return (
-    <>
-      <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
-      <div id={id} className="select-sheet dl-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={id + '-t'}>
-        <SheetHandle onClose={onClose} />
-        <div className="select-sheet-title dl-sheet-title" id={id + '-t'}>{title}</div>
-        {children}
-      </div>
-    </>
-  );
-}
-
 /** @param {any[]} units @param {any} off bytes still to download (or held to free, for removals) */
 function _bytesOf(units, off, saved) {
   let n = 0;
@@ -439,66 +368,31 @@ export function splitWords(add, voice) {
 }
 
 /**
- * The one confirm before anything is added or removed (brief 3c, picture 06).
- * @param {{ plan: any, groups: any[], off: any, free: number, voice: string, onCancel: () => void, onApply: () => void }} props
+ * The Downloads door to the one confirm sheet (listen item 2, DownloadConfirm): what Apply adds and removes, by
+ * collection and book (brief 3c, picture 06), the split a voice makes of the letters, and the voice row when letters
+ * are added.
+ * @param {{ open: boolean, plan: any, groups: any[], off: any, free: number, voice: string, pick: string,
+ *   onPick: (id: string) => void, onCancel: () => void, onApply: (now: boolean) => void }} props
  */
-function ApplySheet({ plan, groups, off, free, voice, onCancel, onApply }) {
+function ApplySheet({ open, plan, groups, off, free, voice, pick, onPick, onCancel, onApply }) {
+  if (!open) return null;
   const add = groupPicked(groups, plan.add);
   const remove = groupPicked(groups, plan.remove);
-  const split = splitWords(plan.add, voice);
   const title = add.length && remove.length ? 'Download and remove?' : add.length ? 'Download these?' : 'Remove these?';
-  const size = plan.addBytes != null ? formatBytes(plan.addBytes) : plan.addKnown ? 'at least ' + formatBytes(plan.addKnown) : '';
-  // The button says what it does (walk #49: it said "Apply"): "Download 238 MB", "Remove", "Download and remove".
-  const go = add.length && remove.length ? 'Download and remove' : add.length ? (plan.addBytes != null ? 'Download ' + size : 'Download') : 'Remove';
-  const after = free >= 0 && plan.addBytes != null ? free - plan.addBytes + plan.removeBytes : -1;
-  const summary = [
-    add.length && size ? 'Downloads ' + size : '',
-    remove.length && plan.removeBytes ? 'frees ' + formatBytes(plan.removeBytes) : '',
-    after > 0 ? formatBytes(after) + ' left after' : '',
-  ].filter(Boolean).join(' · ');
   const line = (/** @type {any} */ g, /** @type {boolean} */ saved) => {
     const bytes = _bytesOf(g.units, off, saved);
     // Removing what is only on its way cancels it (defect 28: it read as a removal of something on the phone).
     const onItsWay = saved && !bytes ? 'on their way: cancelled' : '';
     return [countOf(g.units.length, g.noun), formatBytes(bytes), onItsWay].filter(Boolean).join(' · ');
   };
+  const letters = plan.add.some((/** @type {any} */ u) => u && typeof u.id === 'string' && !u.chapter && u.reader);
   return (
-    <Sheet id="dl-apply-sheet" title={title} onClose={onCancel}>
-      <div className="dl-sheet-body">
-        {split ? <p className="dl-sheet-split">{split}</p> : null}
-        {add.length ? <div className="dl-sheet-kicker">Add</div> : null}
-        {add.map((g) => (
-          <div key={'a' + g.id} className="dl-sheet-row"><DownloadIcon /><span><strong>{g.label}</strong><small>{line(g, false)}</small></span></div>
-        ))}
-        {remove.length ? <div className="dl-sheet-kicker is-remove">Remove</div> : null}
-        {remove.map((g) => (
-          <div key={'r' + g.id} className="dl-sheet-row is-remove"><TrashIcon /><span><strong>{g.label}</strong><small>{line(g, true)}</small></span></div>
-        ))}
-      </div>
-      {summary ? <p className="dl-sheet-summary">{summary}</p> : null}
-      <div className="dl-sheet-actions">
-        <button type="button" className="ui-btn" onClick={onCancel}>Cancel</button>
-        <button type="button" className="ui-btn is-primary" onClick={onApply} data-autofocus>{go}</button>
-      </div>
-    </Sheet>
-  );
-}
-
-/**
- * Over 100 MB on mobile data (brief 3e, picture 07).
- * held4 #52 (Corbin 11-28, the hub's ruling): waiting is the gold button; "Download now" is the plain one and names the
- * size it spends ("Download now · 48 MB"). Nothing else on the sheet moves.
- * @param {{ size: string, onWait: () => void, onNow: () => void, onCancel: () => void }} props
- */
-function MobileSheet({ size, onWait, onNow, onCancel }) {
-  return (
-    <Sheet id="dl-mobile-sheet" title={'Download ' + size + ' on mobile data?'} onClose={onCancel}>
-      <p className="dl-sheet-summary">{deviceCopy("The phone is not on Wi-Fi. Waiting starts it by itself once it is.")}</p>
-      <div className="dl-sheet-actions">
-        <button type="button" className="ui-btn is-primary" onClick={onWait} data-autofocus>Wait for Wi-Fi</button>
-        <button type="button" className="ui-btn" onClick={onNow}>{size ? 'Download now · ' + size : 'Download now'}</button>
-      </div>
-    </Sheet>
+    <DownloadConfirmSheet open onClose={onCancel} title={title}
+      add={add.map((/** @type {any} */ g) => ({ id: g.id, label: g.label, line: line(g, false) }))}
+      remove={remove.map((/** @type {any} */ g) => ({ id: g.id, label: g.label, line: line(g, true) }))}
+      split={splitWords(plan.add, voice)} addBytes={plan.addBytes} addKnown={plan.addKnown} removeBytes={plan.removeBytes} free={free}
+      voice={letters ? { value: pick, options: downloadVoiceOptions(null), onPick } : null}
+      onApply={onApply} />
   );
 }
 
@@ -658,7 +552,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
 
   const plan = planOf(off, allUnits, wanted, _secondsOf, voice);
   const free = off.freeBytes();
-  const [asking, setAsking] = React.useState(/** @type {'' | 'apply' | 'mobile'} */ (''));
+  const [asking, setAsking] = React.useState(false);
 
   const run = (/** @type {boolean} */ now) => {
     const removeUrls = [];
@@ -680,11 +574,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
       else holdForWifi(off, items);
     }
     if (!now) setEdits(new Map());
-    setAsking('');
-  };
-  const apply = () => {
-    if (plan.add.length && (plan.addBytes || 0) > MOBILE_ASK_BYTES && networkType() === 'cellular') setAsking('mobile');
-    else run(true);
+    setAsking(false);
   };
 
   const shownBible = bibles.find((b) => b.id === editionId) || bibles[0] || null;
@@ -793,14 +683,10 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
 
       {after}
       {/* listen.html au-dl: no bar until something is ticked or unticked */}
-      {plan.add.length || plan.remove.length ? <Footer plan={plan} free={free} onApply={() => setAsking('apply')} /> : null}
-      {asking === 'apply' ? (
-        <ApplySheet plan={plan} groups={groups} off={off} free={free} voice={voice} onCancel={() => setAsking('')} onApply={apply} />
-      ) : null}
-      {asking === 'mobile' ? (
-        <MobileSheet size={formatBytes(plan.addBytes || plan.addKnown)} onCancel={() => setAsking('')}
-          onWait={() => run(false)} onNow={() => run(true)} />
-      ) : null}
+      {plan.add.length || plan.remove.length ? <Footer plan={plan} free={free} onApply={() => setAsking(true)} /> : null}
+      {/* listen item 2: the one confirm sheet, shared with a collection's Download; off Wi-Fi it asks in place. */}
+      <ApplySheet open={asking} plan={plan} groups={groups} off={off} free={free} voice={voice} pick={pick} onPick={setPick}
+        onCancel={() => setAsking(false)} onApply={run} />
     </div>
   );
 }

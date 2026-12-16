@@ -348,9 +348,9 @@ describe('Choose: mobile data', () => {
     const { container, getByRole } = render(<DownloadChooser off={off} />);
     fireEvent.click(box(container, 'Volume Two'));
     fireEvent.click(within(footer(container)).getByRole('button'));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 150 MB' }));
+    // listen item 2: the one confirm sheet asks in place; no second sheet stacks after it.
     const ask = getByRole('dialog');
-    expect(ask.textContent).toMatch(/Download 150 MB on mobile data\?/);
+    expect(ask.textContent).toMatch(/not on Wi-Fi/);
     // held4 #52 (Corbin 11-28, hub ruling): waiting is the gold answer; going ahead is the plain one and names the size.
     expect(within(ask).getByRole('button', { name: 'Wait for Wi-Fi' }).className).toMatch(/\bis-primary\b/);
     const now = within(ask).getByRole('button', { name: 'Download now · 150 MB' });
@@ -370,7 +370,6 @@ describe('Choose: mobile data', () => {
     const { container, getByRole } = render(<DownloadChooser off={off} />);
     fireEvent.click(box(container, 'Volume Two'));
     fireEvent.click(within(footer(container)).getByRole('button'));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 150 MB' }));
     fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Wait for Wi-Fi' }));
     expect(off.download).toHaveBeenCalledWith([{ url: U('v2-one'), key: 'v2:one', title: 'Letter One', wifi: true }]);
     expect(container.textContent).toMatch(/Waiting for Wi-Fi · 1 recording/);
@@ -391,7 +390,6 @@ describe('Choose: mobile data', () => {
     const { container, getByRole } = render(<DownloadChooser off={off} />);
     fireEvent.click(box(container, 'Volume Two'));
     fireEvent.click(within(footer(container)).getByRole('button'));
-    fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Download 150 MB' }));
     fireEvent.click(within(getByRole('dialog')).getByRole('button', { name: 'Wait for Wi-Fi' }));
     expect(off.resume).not.toHaveBeenCalled();
   });
@@ -407,7 +405,6 @@ describe('Choose: mobile data', () => {
     const first = render(<DownloadChooser off={off} />);
     fireEvent.click(box(first.container, 'Volume Two'));
     fireEvent.click(within(footer(first.container)).getByRole('button'));
-    fireEvent.click(within(first.getByRole('dialog')).getByRole('button', { name: 'Download 150 MB' }));
     fireEvent.click(within(first.getByRole('dialog')).getByRole('button', { name: 'Wait for Wi-Fi' }));
     first.unmount();
     const { container } = render(<DownloadChooser off={off} />);

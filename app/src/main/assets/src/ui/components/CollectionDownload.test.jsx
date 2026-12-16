@@ -37,7 +37,8 @@ describe('CollectionDownload voice pick (fix list 13)', () => {
     expect(screen.getByText('All on this phone')).toBeTruthy();
     fireEvent.click(screen.getByText('Voice'));
     fireEvent.click(screen.getByText('Your Letter voice'));
-    expect(screen.getByText('2 recordings')).toBeTruthy();
+    // listen item 2: the one confirm sheet names the collection, then what of it downloads.
+    expect(screen.getByText(/^2 recordings/)).toBeTruthy();
   });
 
   it('the voice Listen plays all on the phone still shows On this phone', () => {

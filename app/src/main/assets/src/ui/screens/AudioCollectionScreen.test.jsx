@@ -340,7 +340,8 @@ describe('a recordings screen in the phone app: downloads', () => {
     expect(sheet.textContent).toContain('2 recordings');
     expect(sheet.textContent).toContain('15 MB');
     expect(sheet.textContent).toContain('Your Letter voice');
-    expect(sheet.textContent).toContain('Free on this phone');
+    // listen item 2: the one confirm sheet (shared with the Downloads chooser) says the room left after it.
+    expect(sheet.textContent).toContain('left after');
     fireEvent.click(screen.getByRole('button', { name: 'Download 15 MB' }));
     expect(store.download.mock.calls[0][0].map((t) => t.url)).toEqual([URL_OF('idA'), URL_OF('idC1'), URL_OF('idC2')]);
   });
