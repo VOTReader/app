@@ -3,7 +3,9 @@
  * file's own style, and the check refuses a version whose ids moved, repeat, are missing or were
  * used before. */
 import { describe, it, expect } from 'vitest';
-import { listsOf, planIds, epochIds, writeIds, checkIds, alignBlocks } from './block-ids.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { listsOf, planIds, epochIds, writeIds, checkIds, alignBlocks, KEYED } from './block-ids.mjs';
+import { COLLECTIONS } from '../app/src/main/assets/src/data/scripture-resolution.js';
 
 const letterFile = (blocks) => 'var LETTERS = [\n  {\n    "id": "fx",\n    "title": "Fx",\n    "blocks": [\n' +
   blocks.map((b) => '      ' + JSON.stringify(b)).join(',\n') + '\n    ]\n  }\n];\n';
@@ -102,6 +104,20 @@ describe('block-ids: giving ids', () => {
     const e = epoch(letterFile([para('top'), group]));
     expect([...listsOf(e.src).keys()]).toEqual(['fx', 'fx:1:intro', 'fx:1:ot', 'fx:1:nt']);
     expect(ids(e.src, 'fx:1:ot')).toEqual([0, 1]);
+  });
+});
+
+describe('block-ids: which files', () => {
+  it('every collection a reader opens and marks is a keyed file with a row in the lock', () => {
+    const dir = 'app/src/main/assets/src/data/';
+    const files = readdirSync(dir).filter((f) => f.endsWith('.js') && !f.includes('.test.'));
+    const lock = JSON.parse(readFileSync('tools/block-ids.lock.json', 'utf8'));
+    const unkeyed = [];
+    for (const c of COLLECTIONS) {
+      const f = files.find((x) => new RegExp('^var ' + c.globalName + ' = ', 'm').test(readFileSync(dir + x, 'utf8')));
+      if (!f || !KEYED.test(dir + f) || !lock[f]) unkeyed.push(c.volKey + ' (' + (f || 'no file') + ')');
+    }
+    expect(unkeyed).toEqual([]);
   });
 });
 
