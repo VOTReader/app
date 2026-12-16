@@ -14,8 +14,11 @@
  * same key prefix (WTLB One / Two / The Blessed each have an 'introduction') is
  * left out: its keys cannot say which book a mark is in.
  *
- * Writes app/src/main/assets/src/stores/mark-shifts.js. Run it after any commit
- * that passes the gate with ACCEPT_MARK_SHIFT=1, and commit the result.
+ * Writes app/src/main/assets/src/stores/mark-shifts.js. Since the address stage
+ * (2026-12-15) a key ends in the block's id (tools/block-ids.mjs), and the moves
+ * are between keys: a block inserted with its own id moves nothing, so the list
+ * is frozen unless an edit gives a kept block another id. Moves already listed
+ * are never dropped (mergeShifts).
  *
  * Usage: node tools/gen-mark-shifts.mjs [--check]   (--check: exit 1 when the file is stale)
  */
@@ -24,6 +27,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { entriesOf, KEYED } from './check-mark-anchors.mjs';
+import { listsOf } from './block-ids.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = 'app/src/main/assets/src/data/';
@@ -35,11 +39,34 @@ export function kindOf(file) {
 }
 
 /**
- * The moves between one version of an entry and HEAD's.
- * @param {string[]} oldList @param {string[]} newList
- * @returns {Array<[number, number]>} [old index, new index]
+ * Every keyed list of a data file's source: each block's content and the id its key ends in
+ * (address stage: the block's `bid`, else its index; tools/block-ids.mjs). A version the id tool
+ * cannot read is read as every version before the ids was: id = index.
+ * @param {string} src
+ * @returns {Map<string, { content: string[], ids: number[] }>}
  */
-export function movesOf(oldList, newList) {
+export function keyedListsOf(src) {
+  /** @type {Map<string, { content: string[], ids: number[] }>} */ const out = new Map();
+  try {
+    for (const [p, items] of listsOf(src)) out.set(p, { content: items.map((x) => x.content), ids: items.map((x, i) => (x.bid != null ? x.bid : i)) });
+  } catch (_e) {
+    for (const [p, list] of entriesOf(src)) out.set(p, { content: list, ids: list.map((_x, i) => i) });
+  }
+  return out;
+}
+
+/**
+ * The moves between one version of an entry and HEAD's: per unchanged block whose key changed,
+ * [the key it had, the key it has]. Since the address stage a key ends in the block's id, so a
+ * block inserted above others moves no key and lists nothing; before it, a key was the index.
+ * @param {string[]} oldList @param {string[]} newList
+ * @param {number[]} [oldIds] - the old blocks' key tails (default: their indexes)
+ * @param {number[]} [newIds] - HEAD's blocks' key tails (default: their indexes)
+ * @returns {Array<[number, number]>} [old key, new key]
+ */
+export function movesOf(oldList, newList, oldIds, newIds) {
+  const oid = (/** @type {number} */ i) => (oldIds ? oldIds[i] : i);
+  const nid = (/** @type {number} */ j) => (newIds ? newIds[j] : j);
   /** @param {string[]} list */
   const once = (list) => {
     /** @type {Map<string, number>} */ const at = new Map();
@@ -50,9 +77,12 @@ export function movesOf(oldList, newList) {
   };
   const inNew = once(newList);
   /** @type {Array<[number, number]>} */ const out = [];
+  /** @type {Map<number, number>} HEAD key -> HEAD index */ const at = new Map(newList.map((_s, j) => [nid(j), j]));
   once(oldList).forEach((i, s) => {
     const j = inNew.get(s);
-    if (j != null && j !== i && newList[i] !== s) out.push([i, j]);
+    if (j == null || nid(j) === oid(i)) return;
+    const there = at.get(oid(i));
+    if (there == null || newList[there] !== s) out.push([oid(i), nid(j)]);
   });
   return out.sort((a, b) => a[0] - b[0]);
 }
@@ -68,7 +98,7 @@ export function buildShifts() {
   const pairs = new Map();
   for (const file of files) {
     const kind = kindOf(file);
-    const head = entriesOf(readFileSync(resolve(root, file), 'utf8'));
+    const head = keyedListsOf(readFileSync(resolve(root, file), 'utf8'));
     for (const id of head.keys()) {
       const p = kind + ':' + id + ':';
       if (!owners.has(p)) owners.set(p, new Set());
@@ -84,11 +114,11 @@ export function buildShifts() {
       let src;
       try { src = git(['show', sha + ':' + path]); } catch (_e) { continue; }
       let old;
-      try { old = entriesOf(src); } catch (_e) { continue; }
-      for (const [id, oldList] of old) {
-        const newList = head.get(id);
-        if (!newList) continue;
-        const moves = movesOf(oldList, newList);
+      try { old = keyedListsOf(src); } catch (_e) { continue; }
+      for (const [id, oldL] of old) {
+        const newL = head.get(id);
+        if (!newL) continue;
+        const moves = movesOf(oldL.content, newL.content, oldL.ids, newL.ids);
         if (!moves.length) continue;
         const p = kind + ':' + id + ':';
         if (!pairs.has(p)) pairs.set(p, new Set());
@@ -118,9 +148,32 @@ export function render(shifts) {
     'export const MARK_SHIFTS = {\n' + lines.join('\n') + (lines.length ? '\n' : '') + '};\n';
 }
 
+/**
+ * The committed moves and the found ones together. A move once listed stays listed: a later
+ * edit to the block it led to can stop the content match that found it, but a reader's old
+ * key still needs it (lamb-of-god-ch7's 9 -> 10, address stage). Rows two books share stay out.
+ * @param {Record<string, number[]>} found @param {Record<string, number[]>} committed
+ */
+export function mergeShifts(found, committed) {
+  /** @type {Record<string, number[]>} */ const out = {};
+  [...new Set([...Object.keys(committed || {}), ...Object.keys(found)])].sort().forEach((p) => {
+    /** @type {Set<string>} */ const s = new Set();
+    for (const flat of [(committed || {})[p] || [], found[p] || []]) for (let i = 0; i + 1 < flat.length; i += 2) s.add(flat[i] + ',' + flat[i + 1]);
+    out[p] = [...s].map((x) => x.split(',').map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1]).flat();
+  });
+  return out;
+}
+
+/** The committed MARK_SHIFTS, read from its file. @param {string} path */
+function committedShifts(path) {
+  if (!existsSync(path)) return {};
+  const m = /export const MARK_SHIFTS = (\{[\s\S]*?\n\});/.exec(readFileSync(path, 'utf8'));
+  return m ? JSON.parse(m[1].replace(/,\n\}$/, '\n}')) : {};
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const text = render(buildShifts());
   const path = resolve(root, OUT);
+  const text = render(mergeShifts(buildShifts(), committedShifts(path)));
   if (process.argv.includes('--check')) {
     const cur = existsSync(path) ? readFileSync(path, 'utf8').replace(/\r\n/g, '\n') : '';
     if (cur !== text) { console.error('[mark-shifts] ' + OUT + ' is stale: run node tools/gen-mark-shifts.mjs'); process.exit(1); }
