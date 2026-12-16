@@ -394,7 +394,7 @@ function main() {
       const back = listsOf(out);
       for (const [p, l] of back) {
         const want = plan.ids.get(p);
-        if (want && l.some((it, j) => it.bid !== want[j])) throw new Error('[block-ids] ' + name + ' ' + p + ': ids did not read back as written');
+        if (want && l.some((it, j) => idOr(it, j) !== want[j])) throw new Error('[block-ids] ' + name + ' ' + p + ': ids did not read back as written');
       }
       writeFileSync(resolve(root, f), out);
       changedFiles++;
