@@ -3,12 +3,16 @@
    stores/mark-shifts.js. Needs the history: a shallow clone (CI) skips it; the pre-push run,
    in a full checkout, does not.
 
-   KNOWN_GAPS is what the first run found (2026-12-15), reported to the owning chat, not
-   repaired here: in e714e51e6 (Answers' first version, live 2026-09-22 to 09-25, before c62),
-   48 blocks of 'Regarding Spiritual Gifts' that c62 moved but MARK_SHIFTS cannot list, because
-   their words repeat in the entry ('✦', 'Says The Lord.', a passage's date line) or c62 edited
-   them (a "=Romans 12:4-8=" heading folded into its paragraph). A mark made on one of them that
-   week sits one paragraph off. Any other gap, or a change to these, fails here. */
+   KNOWN_GAPS (ruled frozen, no repair, owning chat 2026-12-15): what the first run found.
+   What they are: one version, e714e51e6 (Answers' first version, live 2026-09-22 to 09-25,
+   before c62), one entry, 'Regarding Spiritual Gifts': 48 blocks c62 moved that MARK_SHIFTS
+   cannot list by design, because their words repeat in the entry ('✦', 'Says The Lord.', a
+   passage's date line) or c62 edited them (a "=Romans 12:4-8=" heading folded into its
+   paragraph). A mark made on one of them that week sits one paragraph off.
+   Why frozen: the remap's word check (stores/corpus-mark-remap.js place) already declines to
+   move a mark it cannot confirm, so it never makes such a mark worse, and this stage adds none.
+   A NEW gap (any other version, entry or count) must fail this test: never widen KNOWN_GAPS to
+   let one through; list the move in mark-shifts.js or keep the block's id. */
 import { describe, it, expect } from 'vitest';
 import { proveHistory, hasHistory } from './mark-history-proof.mjs';
 
