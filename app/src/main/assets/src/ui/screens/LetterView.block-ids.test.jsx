@@ -20,7 +20,8 @@ import { segmentRenderText } from '../../utils/segment-dom-text.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { MARK_SHIFTS } from '../../stores/mark-shifts.js';
 
-vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: () => null }));
+const seen = vi.hoisted(() => ({ props: [] }));
+vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: (p) => { seen.props.push(p); return null; } }));
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'FootnoteSheet', 'FootnoteListSection', 'useMarkAsRead', 'useModalRegistry', 'Segments', 'ProphecyGroup', 'ProphecyExpandToggle',
@@ -116,6 +117,20 @@ describe('a block inserted at the top moves no mark (block ids)', () => {
     const c = renderLetter(LETTER_V2);
     expect(c.querySelector('[data-hl-key="letter:fx-block-ids:5"]').textContent).toContain('A new opening');
     expect(c.querySelector('[data-hl-key="letter:fx-block-ids:0"]').textContent).toBe(WORDS[0]);
+  });
+
+  it('the read-along, whose rows name a block by its place, paints the block under its id', () => {
+    seen.props.length = 0;
+    renderLetter(LETTER_V2);
+    const fn = seen.props[seen.props.length - 1].hlKeyFn;
+    expect(fn('fx-block-ids', 0)).toBe('letter:fx-block-ids:5');
+    expect(fn('fx-block-ids', 1)).toBe('letter:fx-block-ids:0');
+    cleanup();
+    seen.props.length = 0;
+    renderEntry(ENTRY_V2);
+    const wf = seen.props[seen.props.length - 1].hlKeyFn;
+    expect(wf('fx-block-ids-wtlb', 0)).toBe('wtlb:fx-block-ids-wtlb:5');
+    expect(wf('fx-block-ids-wtlb', 4)).toBe('wtlb:fx-block-ids-wtlb:3');
   });
 
   it('a letter whose blocks carry no ids yet keys them by position, as every build before this one did', () => {

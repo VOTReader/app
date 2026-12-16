@@ -482,3 +482,29 @@ describe('the shipped asset, decoded', () => {
     expect(vc.expandStudyLinks(null)).toEqual({ prophecy: [], votLinks: [] });
   });
 });
+
+/* ── address stage: the graph names blocks by place, the key by id ─────── */
+
+describe('endpointFor keys the block by its id (address stage)', () => {
+  // The site inserted a block above; the block-id tool gave it the next free id. The graph,
+  // made with the corpus, names the cited block by its place (3); its id is still 2.
+  const entry = { blocks: [{ v: 'a' }, { v: 'new', bid: 9 }, { v: 'b', bid: 1 }, { v: 'cited', bid: 2 },
+    { type: 'prophecy-group', bid: 3, nt: { blocks: [{ v: 'inserted', bid: 5 }, { v: 'n0', bid: 0 }] } }] };
+  it('blockKeyTail: the id, and inside a prophecy group the group id, part and inner id', () => {
+    expect(vc.blockKeyTail(entry, 3, null)).toBe('2');
+    expect(vc.blockKeyTail(entry, 4, ['nt', 1])).toBe('3:nt:0');
+    expect(vc.blockKeyTail(null, 3, null), 'no corpus yet: the place stands in').toBe('3');
+    expect(vc.blockKeyTail({ paragraphs: [{ text: 'x', bid: 7 }] }, 0, null)).toBe('7');
+  });
+  it('the key ends in the id; the landing still names the place', () => {
+    const ep = vc.endpointFor({ volKey: 'two', letterId: 'x', paragraph: 3, keyTail: '2', excerpt: 'cited' });
+    expect(ep.key).toBe('letter:x:2');
+    expect(ep.surpriseAnchor.para).toBe(3);
+    expect(vc.endpointFor({ volKey: 'wtlb1', entryId: 'e', paragraph: 3, keyTail: '2' }).key).toBe('wtlb:e:2');
+    expect(vc.endpointFor({ studyId: 's', chapterId: 'c', paragraph: 4, sub: ['nt', 1], keyTail: '3:nt:0' }).key).toBe('letter:c:3:nt:0');
+  });
+  it('citationsForVerse carries the tail it read from the corpus (ids equal places today)', () => {
+    const [c] = vc.citationsForVerse(graph, vid('psalms', 2, 12), corpus).filter((x) => x.letterKey === 'two/the-wide-path');
+    expect(c.keyTail).toBe(String(c.paragraph));
+  });
+});

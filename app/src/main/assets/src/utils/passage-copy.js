@@ -83,6 +83,7 @@ import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
 import { siteTarget, sourceTarget, pageTarget, siteUrl, collectionName, MATTHEW_STUDY_PAGE } from './site-link.js';
 import { passageSource, isQuotedWords } from './answers-contents.js';
+import { blockIndexOf } from './hl-keys.js';
 import { passageLinkFor } from './passage-link.js';
 import { quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
@@ -251,9 +252,11 @@ function letterParts(title, reference, entry) {
     @returns {Origin} */
 function answersOrigin(ctx, keys) {
   const paras = ctx.entry && Array.isArray(ctx.entry.paragraphs) ? ctx.entry.paragraphs : [];
-  const at = keys.map((k) => Number(k.split(':')[2])).filter((n) => Number.isInteger(n));
+  // A key's tail is the paragraph's id (address stage); its place is where the passage is looked up.
+  const placeOf = (/** @type {string} */ k) => blockIndexOf(paras, Number(k.split(':')[2]));
+  const at = keys.map(placeOf).filter((n) => n >= 0);
   const src = at.length ? passageSource(paras, Math.min(...at), Math.max(...at)) : null;
-  const quoteKeys = new Set(keys.filter((k) => isQuotedWords(paras[Number(k.split(':')[2])])));
+  const quoteKeys = new Set(keys.filter((k) => isQuotedWords(paras[placeOf(k)])));
   if (src) {
     const reference = src.title + ' (' + collectionName(src.collection) + ')';
     return { reference, target: sourceTarget(src.title, src.collection), quoteKeys, ...letterParts(src.title, reference, null) };

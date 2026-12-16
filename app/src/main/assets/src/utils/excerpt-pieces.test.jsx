@@ -214,3 +214,12 @@ describe('Format B entries render their references the way their route does', ()
     expect(formatBFootnotesMode(null)).toBe(false);
   });
 });
+
+describe('excerptBlocks keys a block by its id, the one the reader\'s key ends in (address stage)', () => {
+  it('Format A and Format B', () => {
+    const letter = { id: 'l', blocks: [{ type: 'para', segments: [{ t: 'text', v: 'first' }] }, { type: 'para', bid: 7, segments: [{ t: 'text', v: 'inserted' }] }, { type: 'para', bid: 1, segments: [{ t: 'text', v: 'second' }] }] };
+    expect(excerptBlocks(letter).map((b) => b.key)).toEqual(['0', '7', '1']);
+    const entry = { id: 'w', paragraphs: [{ text: 'new', bid: 4 }, { text: 'old', bid: 0 }] };
+    expect(excerptBlocks(entry).map((b) => b.key)).toEqual(['4', '0']);
+  });
+});

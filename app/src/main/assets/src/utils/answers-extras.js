@@ -19,11 +19,14 @@ import { pl, NBSP, answersSourceParts, answersInlinePieces, answersWordCount } f
 import { answersSiteOrder } from './answers-site.js';
 import { answersSectionOf } from './answers-sections.js';
 import { isMarkKind } from './mark-kinds.js';
+import { blockIndexOf } from './hl-keys.js';
 
 /* ── Saved answers ─────────────────────────────────────────────────── */
 
 /**
- * A wtlb paragraph key split into its topic id and paragraph index, or null.
+ * A wtlb paragraph key split into its topic id and its tail, or null. The tail is the
+ * paragraph's id (utils/hl-keys.js blockId: its index where the data gives none); only
+ * answersIsTopicKey turns it into the paragraph's place.
  * @param {string} key
  * @returns {{ id: string, index: number } | null}
  */
@@ -38,18 +41,26 @@ export function answersKeyParts(key) {
   return { id: s.slice(5, at), index: Number(tail) };
 }
 
-/** @type {{ of: any, ids: Set<string> }} */
-let _ids = { of: null, ids: new Set() };
+/** @type {{ of: any, byId: Map<string, any> }} */
+let _ids = { of: null, byId: new Map() };
 /**
- * Whether a key is a paragraph of an Answers topic (ANSWERS ids, built once per corpus array).
+ * Whether a key is a paragraph of an Answers topic (ANSWERS ids, built once per corpus array),
+ * as its topic id and the paragraph's place in the topic today (address stage: the key names the
+ * paragraph's id, which an edit above it does not change). A key whose id no paragraph of the
+ * topic holds (added in a later corpus, or removed) is null here: nothing to show or quote. It
+ * stays in the store and in every backup.
  * @param {any[] | null | undefined} entries ANSWERS
  * @param {string} key
+ * @returns {{ id: string, index: number } | null}
  */
 export function answersIsTopicKey(entries, key) {
   const k = answersKeyParts(key);
   if (!k || !Array.isArray(entries)) return null;
-  if (_ids.of !== entries) _ids = { of: entries, ids: new Set(entries.map((e) => e.id)) };
-  return _ids.ids.has(k.id) ? k : null;
+  if (_ids.of !== entries) _ids = { of: entries, byId: new Map(entries.map((e) => [e.id, e])) };
+  const e = _ids.byId.get(k.id);
+  if (!e) return null;
+  const index = blockIndexOf(e.paragraphs, k.index);
+  return index < 0 ? null : { id: k.id, index };
 }
 
 /**

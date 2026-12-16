@@ -226,3 +226,20 @@ describe('tests-9 item 12 — uncovered branches', () => {
       .toEqual({ index: 0, src: -1, date: '', sec: '' });
   });
 });
+
+describe('Saved answers read a key as the paragraph\'s id (address stage)', () => {
+  const E = [{ id: 'topic', title: 'Topic', paragraphs: [{ text: 'zero' }, { text: 'inserted', bid: 9 }, { text: 'one', bid: 1 }, { text: 'two', bid: 2 }] }];
+  it('answersIsTopicKey gives the paragraph\'s place today; an id no paragraph holds is null', () => {
+    expect(answersIsTopicKey(E, 'wtlb:topic:9')).toEqual({ id: 'topic', index: 1 });
+    expect(answersIsTopicKey(E, 'wtlb:topic:2')).toEqual({ id: 'topic', index: 3 });
+    expect(answersIsTopicKey(E, 'wtlb:topic:40')).toBeNull();
+  });
+  it('the saved list orders by place, and a mark on an unknown id is not listed (it stays stored)', () => {
+    const mk = (id, text) => [{ id, groupId: id, kind: 'highlight', start: 0, end: text.length, text, created: 1 }];
+    const all = { 'wtlb:topic:2': mk('a', 'two'), 'wtlb:topic:9': mk('b', 'inserted'), 'wtlb:topic:40': mk('c', 'gone') };
+    const s = answersSaved(E, all);
+    expect(s.topics[0].items.map((i) => [i.text, i.index])).toEqual([['inserted', 1], ['two', 3]]);
+    expect(s.marks).toBe(2);
+    expect(Object.keys(all)).toContain('wtlb:topic:40');
+  });
+});

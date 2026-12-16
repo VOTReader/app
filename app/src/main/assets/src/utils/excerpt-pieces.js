@@ -26,6 +26,7 @@
 
 import { segmentsDomPieces } from './segment-dom-text.js';
 import { formatBDomPieces, formatBRefScan } from './format-b-dom-text.js';
+import { blockId } from './hl-keys.js';
 
 /** @typedef {{text: string, fn?: boolean, seam?: boolean}} Piece */
 
@@ -122,8 +123,8 @@ export function piecesQuote(pieces, start, end) {
 }
 
 /**
- * Every pickable block of an entry. `key` is the block's index, the one the
- * reader's hl-key ends in (LetterView's letterHlKey, WtlbEntryView's
+ * Every pickable block of an entry. `key` is the block's id (utils/hl-keys.js blockId: its
+ * index where the data gives none), the one the reader's hl-key ends in (LetterView's letterHlKey, WtlbEntryView's
  * wtlbHlKey); a block with nothing to read is left out.
  * @param {any} entry  a letter or study chapter (blocks) or a Format B entry (paragraphs)
  * @param {boolean} [footnotesMode]  how the entry's route renders its references
@@ -136,11 +137,11 @@ export function excerptBlocks(entry, footnotesMode) {
   if (entry.paragraphs) {
     const scan = formatBRefScan(entry.paragraphs, footnotesMode);
     list = entry.paragraphs.map((p, i) => ({
-      key: String(i),
+      key: String(blockId(p, i)),
       pieces: formatBDomPieces((p && p.text) || '', { refs: scan.perParagraph[i], footnotesMode: !!footnotesMode }),
     }));
   } else if (entry.blocks) {
-    list = entry.blocks.map((b, i) => ({ key: String(i), pieces: letterBlockPieces(b) }));
+    list = entry.blocks.map((b, i) => ({ key: String(blockId(b, i)), pieces: letterBlockPieces(b) }));
   }
   return list
     .map((b) => ({ ...b, readText: piecesReadText(b.pieces) }))

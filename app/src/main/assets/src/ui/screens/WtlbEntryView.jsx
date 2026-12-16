@@ -16,7 +16,7 @@ import { LetterListenRow, LetterSongsCard } from '../components/LetterSongs.jsx'
 import { EndNav } from '../components/EndNav.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
-import { wtlbHlKey, wtlbHlPrefix, blockId } from '../../utils/hl-keys.js';
+import { wtlbHlKey, wtlbHlPrefix, blockId, blockIndexOf } from '../../utils/hl-keys.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { AnswersTopic, answersHeadCover, answersHlDomChanged } from '../components/AnswersTopic.jsx';
 import { AnsIcon, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
@@ -131,6 +131,9 @@ export function WtlbEntryView(props) {
     clearTimeout(jumpTimerRef.current);
     jumpTimerRef.current = setTimeout(() => setLandedPara(-1), 4000);
   }, [entry.id, entry.paragraphs, isAns]);
+  // The read-along's rows name a paragraph by its place (data/audio-sync.js); its key names its id.
+  const readAlongKey = React.useCallback((/** @type {string} */ id, /** @type {number} */ pi) =>
+    (id === entry.id ? paraKey({ id: entry.id, paragraphs: entry.paragraphs }, pi) : wtlbHlKey(id, pi)), [entry.id, entry.paragraphs]);
   // v01-03: a landing belongs to its entry. The instance is reused (no key) for the
   // next entry, and the landing effect below returns early for an anchor made for
   // another entry - before anything reset these - so the next entry's paragraph at
@@ -403,7 +406,8 @@ export function WtlbEntryView(props) {
           const sourceTarget = (/** @type {any} */ ev) => {
             const host = ev && ev.currentTarget && ev.currentTarget.closest ? ev.currentTarget.closest('[data-hl-key]') : null;
             const at = host ? /:(\d+)$/.exec(host.getAttribute('data-hl-key') || '') : null;
-            const excerpt = at ? passageTextBefore(entry.paragraphs, Number(at[1])) : '';
+            const pi = at ? blockIndexOf(entry.paragraphs, Number(at[1])) : -1;   // the key names the paragraph's id
+            const excerpt = pi >= 0 ? passageTextBefore(entry.paragraphs, pi) : '';
             return excerpt ? { collection: collection, letterTitle: title, excerpt } : { collection: collection, letterTitle: title };
           };
           return (
@@ -647,7 +651,7 @@ export function WtlbEntryView(props) {
       {/* Opened from search: every place the words appear, marked, and the pill
           that steps between them. Live pane only, like the read-along. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={entry.id} mainRef={wtlbMainRef} noun={partLabel === 'Answers' ? 'topic' : 'entry'} keyPrefix={wtlbHlPrefix(entry.id)} />}
-      {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={wtlbHlKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? paraKey(entry, landedPara) : null} seekOffset={landedOff} />}
+      {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? paraKey(entry, landedPara) : null} seekOffset={landedOff} />}
 
       {/* position:fixed bottom sheet. Skipped in an inert peek (a clone is
           non-interactive and a duplicate sheet in <body> would be wrong); for the

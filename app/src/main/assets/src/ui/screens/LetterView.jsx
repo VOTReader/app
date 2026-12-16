@@ -321,6 +321,12 @@ export function LetterView(props) {
     return () => { clearTimeout(timer); clearTimeout(fadeTimer); clearLanding(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- identity-based cache key: letter.blocks is corpus data (read-only after boot); letter.id uniquely identifies the letter. Re-running when surpriseAnchor changes OR letter.id changes is the intent — letter.blocks changing without letter.id changing is impossible by design.
   }, [surpriseAnchor, letter.id]);
+  // The read-along's rows name a block by its place in the letter (data/audio-sync.js, made with
+  // the corpus); the block's key names its id (address stage). The swipe neighbour's rows are its own.
+  const readAlongKey = React.useCallback((/** @type {string} */ id, /** @type {number} */ bi) => {
+    const l = id === letter.id ? letter : resolveNeighborLetter(volKey, id);
+    return letterHlKey(id, blockId(l && Array.isArray(l.blocks) ? l.blocks[bi] : null, bi));
+  }, [letter, volKey]);
 
   const handleFnClick = (num) => {
     setSheetFn((prev) => (prev === num ? null : num));
@@ -721,7 +727,7 @@ export function LetterView(props) {
       {/* Opened from search: every place the words appear, marked, and the pill
           that steps between them. Live pane only, like the read-along. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={letter.id} mainRef={mainRef} noun={unit.toLowerCase()} keyPrefix={letterHlPrefix(letter.id)} />}
-      {!inert && <ReadAlongHighlight volKey={volKey} letterId={letter.id} mainRef={mainRef} onListen={AudioPlayer.hasAudio(volKey, letter.id) ? () => AudioPlayer.playLetter({ volKey, letter, collectionLabel: volumeLabel || null }) : null} hlKeyFn={letterHlKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} seekTo={surpriseBlockKey} seekOffset={surpriseBlockOff} nearIds={[letter.prevLetter ? letter.prevLetter.id : null, letter.nextLetter ? letter.nextLetter.id : null]} />}
+      {!inert && <ReadAlongHighlight volKey={volKey} letterId={letter.id} mainRef={mainRef} onListen={AudioPlayer.hasAudio(volKey, letter.id) ? () => AudioPlayer.playLetter({ volKey, letter, collectionLabel: volumeLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} seekTo={surpriseBlockKey} seekOffset={surpriseBlockOff} nearIds={[letter.prevLetter ? letter.prevLetter.id : null, letter.nextLetter ? letter.nextLetter.id : null]} />}
 
       {/* Interactive chrome (bottom sheets + the prophecy expand FAB) portals
           to <body>, so an inert peek rendering it would put a DUPLICATE,

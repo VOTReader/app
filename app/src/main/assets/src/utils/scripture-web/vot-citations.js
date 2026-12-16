@@ -38,7 +38,7 @@
 
 import { segmentRenderText } from '../segment-dom-text.js';
 import { splitFormatBInline } from '../format-b-inline.js';
-import { entryHlBase } from '../hl-keys.js';
+import { entryHlBase, blockId } from '../hl-keys.js';
 
 /** The longest excerpt a card is given, in characters (ellipses included). */
 export const EXCERPT_MAX = 280;
@@ -182,6 +182,24 @@ export function blockTextAt(entry, p, sub) {
     block = Array.isArray(part) ? part[sub[1]] : null;
   }
   return block ? formatAText(block) : null;
+}
+
+/**
+ * The tail of the reader's key for the block a citation sits in (address stage): the block's id
+ * (utils/hl-keys.js blockId), and inside a prophecy group the group's id, the part and the inner
+ * block's id. The graph names blocks by place (made with the corpus); the key names them by id.
+ * Without the entry (the corpus not landed) the places stand in: an id is its place until an
+ * edit reshapes the entry.
+ * @param {any} entry @param {number} p @param {[string, number]|null|undefined} [sub]
+ * @returns {string}
+ */
+export function blockKeyTail(entry, p, sub) {
+  const list = entry ? (Array.isArray(entry.paragraphs) ? entry.paragraphs : entry.blocks) : null;
+  const b = Array.isArray(list) ? list[p] : null;
+  const g = blockId(b, p);
+  if (!sub) return String(g);
+  const part = b ? (sub[0] === 'intro' ? b.intro : b[sub[0]] && b[sub[0]].blocks) : null;
+  return g + ':' + sub[0] + ':' + blockId(Array.isArray(part) ? part[sub[1]] : null, sub[1]);
 }
 
 /* ── excerpts ──────────────────────────────────────────────────────────── */
@@ -522,7 +540,7 @@ const collectionRank = (c) => {
  * @typedef {{
  *   letterKey:string, title:string, collection:string, collectionName:string,
  *   paragraph:number, sub:[string, number]|null, kind:string, kinds:string[],
- *   verse:number, verseEnd:number, excerpt:string,
+ *   verse:number, verseEnd:number, excerpt:string, keyTail?:string,
  *   volKey?:string, letterId?:string, entryId?:string, studyId?:string, chapterId?:string,
  *   cite:{fn?:string, r?:number, o?:number, n?:number, sub?:[string, number]},
  * }} VotCitation
@@ -581,6 +599,7 @@ export function citationsForVerse(graph, verseId, corpus) {
       verse: e.v,
       verseEnd: Math.max(e.v, at.ve >= 0 ? at.ve : e.v),
       excerpt: excerptFor(corpus, key, at.p, cite),
+      keyTail: blockKeyTail(entryFor(corpus, key), at.p, at.sub),
       cite,
       _ord: e.ord >= 0 ? e.ord : Infinity,
     };
@@ -650,8 +669,9 @@ export function endpointFor(c) {
   if (!c) return null;
   const p = c.paragraph >= 0 ? c.paragraph : 0;
   const label = c.title || '';
+  // The key names the block's id (citationsForVerse's keyTail, read with the corpus); the landing, its place.
+  const tail = typeof c.keyTail === 'string' && c.keyTail ? c.keyTail : c.sub ? p + ':' + c.sub[0] + ':' + c.sub[1] : String(p);
   if (c.studyId && c.chapterId) {
-    const tail = c.sub ? p + ':' + c.sub[0] + ':' + c.sub[1] : String(p);
     return {
       type: 'study-letter', key: 'letter:' + c.chapterId + ':' + tail,
       studyId: c.studyId, studyChapterId: c.chapterId, screen: 'bible-study-chapter',
@@ -669,14 +689,14 @@ export function endpointFor(c) {
   if (c.entryId) {
     const type = volKey === 'blessed' ? 'blessed' : volKey === 'holydays' ? 'holy-days' : 'wtlb';
     return {
-      type, key: entryHlBase(type, c.entryId) + ':' + p, entryId: c.entryId,
+      type, key: entryHlBase(type, c.entryId) + ':' + tail, entryId: c.entryId,
       screen: LETTER_SCREENS[volKey] || 'wtlb-one-entry', volKey, collection, label,
       surpriseAnchor: landing(c.entryId),
     };
   }
   if (c.letterId) {
     return {
-      type: 'letter', key: 'letter:' + c.letterId + ':' + p, letterId: c.letterId,
+      type: 'letter', key: 'letter:' + c.letterId + ':' + tail, letterId: c.letterId,
       screen: LETTER_SCREENS[volKey] || 'vot-letter', volKey, collection, label,
       surpriseAnchor: landing(c.letterId),
     };
