@@ -216,6 +216,10 @@ describe('AudioLibraryScreen -- the Listen root', () => {
       expect(row.textContent).toContain('Each recording’s own reader');
       expect(row.querySelector('.root-row-count').textContent).toBe('Automatic');
       fireEvent.click(row);
+      // listen item 1: the one voice sheet (Settings' Letter voice opens the same), Automatic then the readers.
+      const sheet = document.querySelector('.voice-pick-sheet');
+      expect(Array.from(sheet.querySelectorAll('[role="radio"] .select-sheet-option-label')).map((n) => n.textContent))
+        .toEqual(['Automatic', 'Read by Benjamin', 'Read by Timothy', 'Text-to-speech', 'Read with music']);
       fireEvent.click(screen.getByRole('radio', { name: /Read by Timothy/ }));
       expect(onSetLetterReader).toHaveBeenCalledWith('T');
       cleanup();

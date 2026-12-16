@@ -28,7 +28,11 @@ describe('CollectionDownload voice pick (fix list 13)', () => {
     render(<CollectionDownload label="Volume One" unitsFor={unitsFor} readers={['B', 'T']} onOpenDownloads={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Download Volume One' }));
     fireEvent.click(screen.getByText('Voice'));
-    fireEvent.click(screen.getByText('Timothy'));
+    // listen item 1: the one voice sheet, readers by their whole names in the registry order.
+    const sheet = document.querySelector('.voice-pick-sheet');
+    expect(Array.from(sheet.querySelectorAll('[role="radio"] .select-sheet-option-label')).map((n) => n.textContent))
+      .toEqual(['Your Letter voice', 'Read by Benjamin', 'Read by Timothy']);
+    fireEvent.click(screen.getByText('Read by Timothy'));
     expect(screen.queryByText('On this phone')).toBeNull();
     expect(screen.getByText('All on this phone')).toBeTruthy();
     fireEvent.click(screen.getByText('Voice'));

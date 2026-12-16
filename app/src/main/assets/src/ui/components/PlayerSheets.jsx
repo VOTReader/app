@@ -6,8 +6,8 @@
      SpeedSheet    the presets and the 1 % stepper (AudioSpeedControl)
      SleepSheet    15/30/45/60 min, end of this recording, end of the queue,
                    Custom, Off; the head counts down
-     VoiceSheet    the readers (or Bible editions) of this recording as radio
-                   rows; "Use this voice" switches, keeping Up next
+     VoiceSheet    the readers (or Bible editions) of this recording in the one
+                   voice sheet (VoicePicker); a tap switches, keeping Up next
      UpNextSheet   the whole queue: the playing row pinned with its own
                    Play/Pause and Next, played rows folded under "Earlier (N)",
                    the upcoming rows to drag or swipe away (with Undo), Clear
@@ -22,7 +22,8 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
 import { displayPartLabel, queuePlace, upNextWord } from '../../utils/audio-track.js';
 import { AudioSpeedControl, AudioSpeedReadout } from './AudioSpeedControl.jsx';
-import { ConfirmStrip } from './ConfirmStrip.jsx';
+import { ActionSheet } from './SelectField.jsx';
+import { VoicePickSheet, voiceKind, voiceRank } from './VoicePicker.jsx';
 import { SheetHandle } from './SheetHandle.jsx';
 import { TrackOnPhone } from './OfflineAudioControls.jsx';
 import { PlayIcon, PauseIcon, chapterTitleOf } from './AudioShelf.jsx';
@@ -169,63 +170,59 @@ export function SleepSheet({ state, noun, onClose }) {
 }
 
 /**
+ * The player's door to the one voice sheet (listen item 1, VoicePicker): this recording's readers (or a Bible
+ * chapter's editions) as the sheet's rows, the reader rows in the registry's order, and a tap switches, as at every
+ * other door ("Use this voice" is gone). The one ask that stays: on a queue the listener made, a switch that cannot be
+ * made in place rebuilds the queue and drops their changes to it, so that one asks first (Cancel goes back to the
+ * voices). A switch starts the recording again from its top, which the note under the rows says before the tap.
  * @param {{ voices: { kind: 'reader'|'edition', chips: Array<{ id: string, label: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> },
  *   title: string, noun?: string, needsConfirm: boolean, single: boolean, onClose: () => void }} props noun names what
- *   the voice is for ("Voice for this letter"): letter, chapter or recording
+ *   the voice is for ("Voice for this letter"): letter, chapter or recording; title is the recording's name
  */
-export function VoiceSheet({ voices, title, noun = 'letter', needsConfirm, single, onClose }) {
-  const active = voices.chips.find((c) => c.active);
-  const [picked, setPicked] = React.useState(active ? active.id : '');
-  const [confirming, setConfirming] = React.useState(false);
-  const chip = voices.chips.find((c) => c.id === picked) || null;
+export function VoiceSheet({ voices, noun = 'letter', needsConfirm, single, onClose }) {
   const edition = voices.kind === 'edition';
-  const use = () => {
+  const active = voices.chips.find((c) => c.active);
+  const [asking, setAsking] = React.useState('');
+  // A tap that opens the ask must not let the sheet's own close (SelectSheet closes after every pick) close the player's.
+  const held = React.useRef(false);
+  const chips = edition ? voices.chips : voices.chips.slice().sort((a, b) => voiceRank(a.id) - voiceRank(b.id));
+  const options = chips.map((c) => ({
+    id: c.id, label: c.label,
+    desc: c.active ? 'Playing now' : edition ? 'Recorded edition' : voiceKind(c.id),
+  }));
+  /** @param {string} id */
+  const pick = (id) => {
+    const chip = voices.chips.find((c) => c.id === id);
     // The voice already playing switches nothing: a rebuild would start the letter again from its top (sweep v003).
-    if (!chip || chip.active) { onClose(); return; }
+    if (!chip || chip.active) return;
     // A queue the listener made switches IN PLACE and keeps its shape; only when that cannot be done does the
     // rebuild, which would drop the edits, ask first. Plain queues rebuild to themselves.
-    if (!needsConfirm) { chip.select(); onClose(); return; }
-    if (chip.swap()) { onClose(); return; }
-    setConfirming(true);
+    if (!needsConfirm) { chip.select(); return; }
+    if (chip.swap()) return;
+    held.current = true;
+    setAsking(chip.id);
   };
+  const close = () => {
+    if (held.current) { held.current = false; return; }
+    onClose();
+  };
+  // Read afresh each render: a voice that started some other way while the ask is up has nothing left to ask (sweep v003).
+  const askChip = asking ? voices.chips.find((c) => c.id === asking && !c.active) : null;
+  if (askChip) {
+    return (
+      <ActionSheet open portal className="audio-manager-voice-confirm" title={'Switch to ' + askChip.label + '?'}
+        sub={single ? 'Switching voice rebuilds this into a full queue.' : 'Switching voice rebuilds this queue and drops your changes to it.'}
+        onClose={() => setAsking('')}
+        confirm={{ label: 'Yes, switch', onConfirm: () => { askChip.select(); onClose(); return false; } }} />
+    );
+  }
   return (
     // listen.html au-voice: "Voice for this letter" says what it is for; the letter's name is on the player behind it.
-    <PlayerSheet id="np-voice" title={edition ? 'Edition for this chapter' : 'Voice for this ' + noun} onClose={onClose} className="np-voice-sheet">
-      <div className="np-radios" role="radiogroup" aria-label={(edition ? 'Recorded edition for ' : 'Reader for ') + (title || 'this recording')}>
-        {voices.chips.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            role="radio"
-            aria-checked={c.id === picked}
-            className={'np-radio' + (c.id === picked ? ' is-active' : '')}
-            onClick={() => { setPicked(c.id); setConfirming(false); }}
-          >
-            <span className="np-radio-copy">
-              <strong>{c.label}</strong>
-              <small>{c.active ? 'Playing now' : edition ? 'Recorded edition' : /text-to-speech/i.test(c.label) ? 'A computer voice' : 'A recorded reading'}</small>
-            </span>
-            <span className="np-radio-dot" aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-      {confirming && chip && !chip.active ? (
-        <ConfirmStrip
-          className="audio-manager-voice-confirm"
-          question={single
-            ? 'Switching voice rebuilds this into a full queue. Continue?'
-            : 'Switching voice rebuilds this queue and drops your changes to it. Continue?'}
-          yesLabel="Yes, switch"
-          onCancel={() => setConfirming(false)}
-          onConfirm={() => { setConfirming(false); chip.select(); onClose(); }}
-        />
-      ) : (
-        <p className="np-sheet-note">{edition
-          ? 'Starts this chapter again in the edition you pick. Your Up next stays.'
-          : 'Starts this recording again in the voice you pick. Your Up next stays.'}</p>
-      )}
-      <button type="button" className="np-sheet-go" onClick={use}>{edition ? 'Use this edition' : 'Use this voice'}</button>
-    </PlayerSheet>
+    <VoicePickSheet open portal id="np-voice" className="np-voice-sheet" title={edition ? 'Edition for this chapter' : 'Voice for this ' + noun}
+      value={active ? active.id : ''} options={options} onChange={pick} onClose={close}
+      note={edition
+        ? 'Starts this chapter again in the edition you pick. Your Up next stays.'
+        : 'Starts this recording again in the voice you pick. Your Up next stays.'} />
   );
 }
 

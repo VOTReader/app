@@ -4,6 +4,7 @@
 
 import { settingsGlance, daysAgo } from '../../utils/settings-glance.js';
 import { letterVoiceOptions } from './AudioLibraryScreen.jsx';
+import { VoicePickSheet, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
 import { createBackupFlow } from '../../utils/backup-flow.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
 import { canTell } from '../../utils/download-gate.js';
@@ -1522,8 +1523,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               find="voice reader recording automatic"
               value={settings.letterReader || "auto"}
               /* One list with the Listen tab's Letter voice row (AudioLibraryScreen letterVoiceOptions: Automatic, then
-                 utils/audio-track.js AUDIO_READERS in the app's reader rank). */
+                 utils/audio-track.js AUDIO_READERS in the app's reader rank), in the one voice sheet (listen item 1). */
               options={letterVoiceOptions()}
+              sheetAs={VoicePickSheet}
+              sheetNote={LETTER_VOICE_NOTE}
               onChange={(v) => onSetting("letterReader", v)}
             />
           </SettingsSection>

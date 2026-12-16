@@ -16,9 +16,9 @@ import { UiIcon } from './UiIcon.jsx';
    - sample / sampleStyle: a sample line under the description, in its own style (A09.4).
    `valueStyle` does the same for the closed row's current-value span.
    `heard` (lw-check-a11y): the row's name for a screen reader when its shown label repeats on the same page (Sharing's
-   When I copy / When I share rows); the words shown stay `label`. */
+   When I copy / When I share rows); the words shown stay `label`. `sheetNote` is the sheet's muted line under the options. */
 export function SelectField({ eyebrow, title, label, desc, line = null, value, options, onChange, valueStyle = null, valueLabel = null,
-  find = '', moreTitle = null, moreLabel = null, sheetSub = null, sheetFoot = null, sheetTop = null, heard = null }) {
+  find = '', moreTitle = null, moreLabel = null, sheetSub = null, sheetFoot = null, sheetTop = null, heard = null, sheetAs = null, sheetNote = '' }) {
   const [open, setOpen] = React.useState(false);
   // WS1 settings (st-restored): a long description (a node, not a sentence) waits behind "More" under its one plain line.
   // WS2 settings (st-restored): with a moreTitle, More opens it as a readable page in a sheet of its own.
@@ -33,6 +33,8 @@ export function SelectField({ eyebrow, title, label, desc, line = null, value, o
   // WS2 settings (st-find): the row is found by its name, its line, its options' names and its synonyms.
   const f = useSettingsFind([label, typeof desc === 'string' ? desc : '', line || '', find, ...options.map((o) => o.label)].join(' '));
   if (!f.show) return null;
+  // `sheetAs`: a sheet built on SelectSheet that takes its props (Letter voice opens VoicePicker's one voice sheet).
+  const Sheet = sheetAs || SelectSheet;
 
   // WS1 settings (U 8.7): name, its plain line always shown (no "i" to open), then the value and a chevron.
   return (
@@ -53,8 +55,8 @@ export function SelectField({ eyebrow, title, label, desc, line = null, value, o
           <div className="ws2-more-page">{desc}</div>
         </ActionSheet>
       ) : null}
-      <SelectSheet id={sheetId} open={open} onClose={() => setOpen(false)} eyebrow={eyebrow} title={title || label}
-        value={value} options={options} onChange={onChange} sub={sheetSub} top={sheetTop}>{sheetFoot}</SelectSheet>
+      <Sheet id={sheetId} open={open} onClose={() => setOpen(false)} eyebrow={eyebrow} title={title || label}
+        value={value} options={options} onChange={onChange} sub={sheetSub} top={sheetTop} note={sheetNote}>{sheetFoot}</Sheet>
     </div>
   );
 }
@@ -65,9 +67,10 @@ export function SelectField({ eyebrow, title, label, desc, line = null, value, o
    Renders nothing while closed; picking an option calls onChange, then
    onClose. `portal` moves it to <body> for callers inside the top bar. */
 /** @param {{ id?: string, open: boolean, onClose: () => void, eyebrow?: string, title: string, value: string,
-     options: any[], onChange: (v: string) => void, portal?: boolean, note?: string, sub?: any, top?: any, children?: any }} props
-   `note`: one muted line under the options (listen.html au-voicepref: "Your pick is used wherever that reading exists."). */
-export function SelectSheet({ id, open, onClose, eyebrow, title, value, options, onChange, portal = false, note = '', sub = null, top = null, children = null }) {
+     options: any[], onChange: (v: string) => void, portal?: boolean, note?: string, sub?: any, top?: any, children?: any, className?: string }} props
+   `note`: one muted line under the options (listen.html au-voicepref: "Your pick is used wherever that reading exists.").
+   `className`: added to the sheet (VoicePicker's voice-pick-sheet). */
+export function SelectSheet({ id, open, onClose, eyebrow, title, value, options, onChange, portal = false, note = '', sub = null, top = null, children = null, className = '' }) {
   const ownId = React.useId();
   const sheetId = id || `select-sheet-${ownId}`;
   const titleId = `select-sheet-title-${ownId}`;
@@ -92,7 +95,7 @@ export function SelectSheet({ id, open, onClose, eyebrow, title, value, options,
   const sheet = (
     <>
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
-      <div id={sheetId} className="select-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
+      <div id={sheetId} className={'select-sheet' + (className ? ' ' + className : '')} ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
         <SheetHandle onClose={onClose} />
         {eyebrow ? <div className="select-sheet-eyebrow">{eyebrow}</div> : null}
         <div className="select-sheet-title" id={titleId}>{title}</div>

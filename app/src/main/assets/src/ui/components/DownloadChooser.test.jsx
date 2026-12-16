@@ -197,7 +197,11 @@ describe('Choose: voices and readings', () => {
     expect(container.querySelector('.dl-voice-line').textContent)
       .toBe('Timothy reads 1 letter. The other 2 will download in their default reading (2 Benjamin).');
     fireEvent.click(row);
-    fireEvent.click(within(getByRole('dialog')).getByText('Benjamin'));
+    // listen item 1: the one voice sheet, readers by their whole names in the registry order.
+    expect(getByRole('dialog').classList.contains('voice-pick-sheet')).toBe(true);
+    expect(Array.from(getByRole('dialog').querySelectorAll('[role="radio"] .select-sheet-option-label')).map((n) => n.textContent))
+      .toEqual(['Your Letter voice', 'Read by Benjamin', 'Read by Timothy', 'Text-to-speech', 'Read with music']);
+    fireEvent.click(within(getByRole('dialog')).getByText('Read by Benjamin'));
     expect(within(container).getByRole('button', { name: /^Which voice to download/ }).textContent).toMatch(/Benjamin/);
     expect(container.querySelector('.dl-voice-line').textContent).toMatch(/^Benjamin reads 3 letters\./);
   });

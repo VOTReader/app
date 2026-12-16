@@ -8,21 +8,21 @@
    "On this phone". Single letters or several collections: Open Downloads.
    Cluster D (bundle-d.js), with the screen that draws it. */
 
-import { ActionSheet, SelectSheet } from './SelectField.jsx';
+import { ActionSheet } from './SelectField.jsx';
+import { VoicePickSheet, voiceOptions } from './VoicePicker.jsx';
 import { ListGroup, ListRow, UiButton } from './UiParts.jsx';
 import { SPACE_MARGIN, downloadWhenOnline, formatBytes, unitState, useOfflineAudio, useOnline } from './OfflineAudioControls.jsx';
-import { READER_NAMES, countOf } from '../../utils/download-tree.js';
+import { countOf } from '../../utils/download-tree.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
-/** The voice choices for a download: the reader's Letter voice (the setting Listen plays), then each reader.
- *  @param {string[]} readers the reader codes this collection has @returns {{ id: string, label: string, desc?: string }[]} */
+/** The download doors' first row: the reader's Letter voice (the setting Listen plays). walk #12: said the way a
+ *  reader would; the setting's own name is the label, so no line under it. */
+const YOUR_LETTER_VOICE = Object.freeze({ id: '', label: 'Your Letter voice' });
+
+/** The voice choices for a download: Your Letter voice, then each reader as the one voice sheet lists them (listen
+ *  item 1). @param {string[] | null} readers the reader codes this collection has @returns {{ id: string, label: string, desc?: string }[]} */
 export function downloadVoiceOptions(readers) {
-  const codes = Object.keys(READER_NAMES).filter((c) => !readers || readers.includes(c));
-  return [
-    // walk #12: said the way a reader would; the setting's own name is the label, so no line under it.
-    { id: '', label: 'Your Letter voice' },
-    ...codes.map((c) => ({ id: c, label: READER_NAMES[/** @type {keyof typeof READER_NAMES} */ (c)] })),
-  ];
+  return voiceOptions({ readers, first: YOUR_LETTER_VOICE });
 }
 
 /** @param {any} t a player track @param {string} name */
@@ -96,7 +96,7 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
           <UiButton kind="primary" disabled={noRoom || !tracks.length} onClick={go}><span>Download{need ? <>{' '}<span className="ui-nowrap">{formatBytes(need)}</span></> : null}</span></UiButton>
         </div>
       </ActionSheet>
-      <SelectSheet open={picking} onClose={() => { setPicking(false); setOpen(true); }} title="Which voice to download" value={voice}
+      <VoicePickSheet open={picking} onClose={() => { setPicking(false); setOpen(true); }} title="Which voice to download" value={voice}
         options={options} onChange={pick} />
     </>
   );

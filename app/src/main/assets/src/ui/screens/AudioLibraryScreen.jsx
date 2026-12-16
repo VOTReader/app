@@ -23,7 +23,7 @@ import { stripModel } from '../components/DownloadStrip.jsx';
 import { showUndoToast } from '../../utils/toast.js';
 import { secondsOf } from '../../utils/audio-lengths.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
-import { SelectSheet } from '../components/SelectField.jsx';
+import { VoicePickSheet, voiceOptions, AUTOMATIC_VOICE, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
 import { ListRow as UiRow, RowPlay } from '../components/UiParts.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
@@ -103,21 +103,10 @@ function downloadsLine(/** @type {any} */ offline, /** @type {any} */ queueLine,
   return (downloads.length === 1 ? '1 recording' : downloads.length + ' recordings') + ' · ' + formatBytes(offline.totalBytes());
 }
 
-/** The Letter Voice choices, one list for Settings > Listening and the Listen tab's row: Automatic, then every reader
- *  in the registry's rank (utils/audio-track.js AUDIO_READERS). @returns {{ id: string, label: string, desc: string }[]} */
+/** The Letter Voice choices, one list for Settings > Listening and the Listen tab's row (listen item 1, the one voice
+ *  sheet): Automatic, then every reader in the registry's rank (VoicePicker voiceOptions). */
 export function letterVoiceOptions() {
-  return [
-    { id: 'auto', label: 'Automatic', desc: "Each recording's primary reading" },
-    ...Object.entries(/** @type {any} */ (globalThis).AUDIO_READERS || {}).map(([id, label]) => ({
-      id, label: String(label), desc: 'Prefer this reading wherever it exists',
-    })),
-  ];
-}
-
-/** The Letter voice sheet on the Listen root (listen.html au-voicepref): the five choices, the rule said once under
- *  them, Automatic's own line kept. Settings > Listening keeps letterVoiceOptions as it is. */
-export function rootVoiceOptions() {
-  return letterVoiceOptions().map((o) => ({ id: o.id, label: o.label, desc: o.id === 'auto' ? 'Each recording’s own reader' : '' }));
+  return voiceOptions({ first: AUTOMATIC_VOICE });
 }
 
 /** The Letter voice row's value at the right (au-root): "Automatic", or the reader. @param {string | undefined} code */
@@ -365,11 +354,10 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
         </section>
         ) : null}
       </div>
-      {/* The same choice as Settings > Listening > Letter Voice, picked here (the hub, 2026-11-10). */}
+      {/* The same choice as Settings > Listening > Letter Voice, picked here (the hub, 2026-11-10), in the one voice sheet. */}
       {onSetLetterReader ? (
-        <SelectSheet open={voiceOpen} onClose={() => setVoiceOpen(false)} title="Letter voice"
-          value={letterReader || 'auto'} options={rootVoiceOptions()} onChange={onSetLetterReader} portal
-          note="Your pick is used wherever that reading exists." />
+        <VoicePickSheet open={voiceOpen} onClose={() => setVoiceOpen(false)} title="Letter voice"
+          value={letterReader || 'auto'} first={AUTOMATIC_VOICE} onChange={onSetLetterReader} portal note={LETTER_VOICE_NOTE} />
       ) : null}
     </ScreenLayout>
   );

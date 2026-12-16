@@ -149,14 +149,13 @@ const playedTitles = () => Array.from(upNext().querySelectorAll('.np-upnext-play
 const voiceChip = () => Array.from(document.querySelectorAll('.np-tools button')).find((b) => /^(Voice|Edition)[,:]/.test(b.getAttribute('aria-label') || '')) || null;
 const toolValue = (button) => { const v = button.querySelector('.np-tool-value'); return v ? v.textContent : null; };
 const voiceRadios = () => Array.from(subSheet('np-voice-sheet').querySelectorAll('[role="radio"]'));
-const voiceNames = () => voiceRadios().map((r) => r.querySelector('strong').textContent);
+const voiceNames = () => voiceRadios().map((r) => r.querySelector('.select-sheet-option-label').textContent);
 const voiceChecked = () => voiceRadios().map((r) => r.getAttribute('aria-checked'));
-/** Pick the radio whose name matches, then apply it with the sheet's one button. */
+/** Pick the radio whose name matches: a tap switches (listen item 1, the one voice sheet; no Use button). */
 const pickVoice = (match) => {
-  const radio = voiceRadios().find((r) => match.test(r.querySelector('strong').textContent));
+  const radio = voiceRadios().find((r) => match.test(r.querySelector('.select-sheet-option-label').textContent));
   if (!radio) throw new Error('no voice radio matches ' + match);
   fireEvent.click(radio);
-  fireEvent.click(within(subSheet('np-voice-sheet')).getByRole('button', { name: /^Use this (voice|edition)$/ }));
 };
 
 beforeEach(() => {
@@ -1023,7 +1022,7 @@ describe('AudioManagerSheet — Voice: letter readers', () => {
     // The registry label is the whole name ("Read by Benjamin", "Text-to-speech"), never prefixed twice.
     expect(voiceNames()).toEqual(['Read by Benjamin', 'Text-to-speech']);
     expect(voiceChecked()).toEqual(['true', 'false']);
-    expect(subSheet('np-voice-sheet').querySelector('.np-sheet-note').textContent)
+    expect(subSheet('np-voice-sheet').querySelector('.select-sheet-note').textContent)
       .toBe('Starts this recording again in the voice you pick. Your Up next stays.');
 
     setDuration(300);
@@ -1162,7 +1161,7 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
     // a row that taps through to silence is worse than no row.
     expect(voiceNames()).toEqual(['KJV · Biblical Restoration', 'NKJV · Dramatized']);
     expect(voiceChecked()).toEqual(['true', 'false']);
-    expect(subSheet('np-voice-sheet').querySelector('.np-sheet-note').textContent)
+    expect(subSheet('np-voice-sheet').querySelector('.select-sheet-note').textContent)
       .toBe('Starts this chapter again in the edition you pick. Your Up next stays.');
 
     pickVoice(/^NKJV · Dramatized$/);

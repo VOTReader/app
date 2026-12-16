@@ -18,7 +18,7 @@
 
 import { formatBytes, DownloadIcon, SPACE_MARGIN } from './OfflineAudioControls.jsx';
 import { SheetHandle } from './SheetHandle.jsx';
-import { SelectSheet } from './SelectField.jsx';
+import { VoicePickSheet } from './VoicePicker.jsx';
 import { ListGroup, ListRow, SectionLabel, Chip } from './UiParts.jsx';
 import { downloadVoiceOptions } from './CollectionDownload.jsx';
 import { formatClock } from './AudioSeekSlider.jsx';
@@ -568,7 +568,7 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
         ) : null}
       </ListGroup>
       {voice && line ? <p className="dl-voice-line" id="dl-voice-line">{line}</p> : null}
-      <SelectSheet open={picking} onClose={() => setPicking(false)} title="Which voice to download" value={pick}
+      <VoicePickSheet open={picking} onClose={() => setPicking(false)} title="Which voice to download" value={pick}
         options={options} onChange={(id) => { onPick(id); setPicking(false); }} />
     </>
   );
