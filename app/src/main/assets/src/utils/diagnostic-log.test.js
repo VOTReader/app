@@ -237,12 +237,16 @@ describe('DiagnosticLog — one buffer for every bundle copy', () => {
   it('a module reset still starts a fresh buffer, seeded from the ring (vitest.setup.js drops the shared state)', async () => {
     DiagnosticLog.warn('render', 'this page only');
     localStorage.setItem(PERSIST_KEY, JSON.stringify([{ t: 1, lvl: 'W', tag: 'store', msg: 'an earlier session' }]));
+    // The reset drops window.__votShared, so this file's own DiagnosticLog would be left writing a buffer no later
+    // copy reads; the shared state goes back as it was once this test is done.
+    const shared = /** @type {any} */ (window).__votShared;
     try {
       vi.resetModules();
       const fresh = await import('./diagnostic-log.js');
       expect(fresh.DiagnosticLog.entries().map((e) => e.msg)).toEqual(['an earlier session']);
     } finally {
       localStorage.removeItem(PERSIST_KEY);
+      /** @type {any} */ (window).__votShared = shared;
     }
   });
 });
