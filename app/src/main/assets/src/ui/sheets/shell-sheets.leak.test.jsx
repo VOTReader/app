@@ -37,6 +37,7 @@ const subs = () => { const l = new Set(); return { subscribe: (cb) => { l.add(cb
 const leakFree = (label, mount, interact) => { h = h || installLeakHarness(); return expectNoLeaks(h, mount, { label, interact, cycles: 20 }); };
 
 beforeEach(() => {
+  localStorage.clear();   // NoteSheet's typed words go to a localStorage draft (utils/note-draft.js) that reopens the next sheet in edit mode
   g.ReactDOM = ReactDOM;
   g.ConfirmStrip = ConfirmStrip;
   document.documentElement.lang = 'en';
@@ -50,6 +51,7 @@ afterEach(() => {
   modalRegistry._reset();
   _resetToasts();
   document.body.innerHTML = '';
+  localStorage.clear();
 });
 
 function noteStores(body) {
