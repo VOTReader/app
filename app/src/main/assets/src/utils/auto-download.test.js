@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { markDay, newRun, pauseRun } from '../data/plan-engine.js';
 import { AUDIO_RELEASE_PREFIX } from './audio-track.js';
-import { _resetAutoDownload, autoDownloadPass, planWeekRefs, setAutoDownloads, starredTracks, unmeteredNow, upNextTracks } from './auto-download.js';
+import { _resetAutoDownload, autoDownloadPass, planWeekRefs, starredTracks, unmeteredNow, upNextTracks } from './auto-download.js';
 
 const at = (key) => new Date(key + 'T09:00:00');
 /** A 30-day plan of one chapter a day: Psalms 1..30. */
@@ -223,8 +223,9 @@ describe('starredTracks', () => {
   });
 });
 /* The watcher (setAutoDownloads / _run / _start): the pass runs on a timer after any
-   change, and only where downloads work. The module's watcher state is per-import, so
-   these run in order: the first hand-over starts it, later ones only flip switches. */
+   change, and only where downloads work. The module's watcher state is per-import (started,
+   the switches, what it heard), so each test imports it afresh, and one that needs a running
+   watcher starts it itself (startWatcher): the first hand-over starts it, later ones only flip switches. */
 describe('auto-download - the watcher (dl-d5)', () => {
   const { off, player } = watcherMocks;
   const connCalls = [];
@@ -232,11 +233,22 @@ describe('auto-download - the watcher (dl-d5)', () => {
   const libSubs = [];
   let connHad;
   let run;
+  /** @type {typeof import('./auto-download.js').setAutoDownloads} */
+  let setAutoDownloadsHere;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules();
+    const fresh = await import('./auto-download.js');
+    setAutoDownloadsHere = fresh.setAutoDownloads;
     vi.useFakeTimers();
     localStorage.clear();
-    _resetAutoDownload();
+    fresh._resetAutoDownload();
+    off.subs = [];
+    player.subs = [];
+    connCalls.length = 0;
+    planSubs.length = 0;
+    libSubs.length = 0;
+    run = undefined;
     off.available = true;
     off.status = {};
     off.downloads = [];
@@ -262,10 +274,16 @@ describe('auto-download - the watcher (dl-d5)', () => {
 
   const tracksOf = (refs) => refs.map((r) => track(20 + r.cid));
   const flush = () => vi.advanceTimersByTime(2000);
+  /** A running watcher with these switches: started, its first pass run, its once-a-minute interval dropped. */
+  const startWatcher = (keepNext, keepStarred = false) => {
+    setAutoDownloadsHere(tracksOf, keepNext, keepStarred);
+    flush();
+    vi.clearAllTimers();
+  };
 
   it('does not start where downloads are not available', () => {
     off.available = false;
-    setAutoDownloads(tracksOf, true);
+    setAutoDownloadsHere(tracksOf, true);
     expect(off.subs).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -275,7 +293,7 @@ describe('auto-download - the watcher (dl-d5)', () => {
       configurable: true,
       value: { addEventListener: (...args) => connCalls.push(args) },
     });
-    setAutoDownloads(() => [track(1)], true);
+    setAutoDownloadsHere(() => [track(1)], true);
     expect(off.subs).toHaveLength(1);
     expect(connCalls).toEqual([['change', expect.any(Function)]]);
     expect(vi.getTimerCount()).toBe(2);   // the settle timeout + the once-a-minute interval
@@ -287,17 +305,19 @@ describe('auto-download - the watcher (dl-d5)', () => {
   });
 
   it('a flip schedules another pass, a repeat hand-over does not', () => {
-    setAutoDownloads(tracksOf, true);   // Keep-next already on: no flip, no pass
+    startWatcher(true);
+    setAutoDownloadsHere(tracksOf, true);   // Keep-next already on: no flip, no pass
     expect(vi.getTimerCount()).toBe(0);
-    setAutoDownloads(tracksOf, false);  // flipped: a pass is scheduled
+    setAutoDownloadsHere(tracksOf, false);  // flipped: a pass is scheduled
     expect(vi.getTimerCount()).toBe(1);
-    setAutoDownloads(tracksOf, true);   // flipped again, but the pass is already scheduled
+    setAutoDownloadsHere(tracksOf, true);   // flipped again, but the pass is already scheduled
     expect(vi.getTimerCount()).toBe(1);
     flush();
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it('a new track playing schedules a pass only when Keep-next is on', () => {
+    startWatcher(true);
     const onPlayer = player.subs[0];
     expect(typeof onPlayer).toBe('function');
     player.state = { queue: [track(1), track(2)], qi: 0 };
@@ -308,7 +328,7 @@ describe('auto-download - the watcher (dl-d5)', () => {
     flush();      // the pass runs: up-next track(2) is queued
     expect(off.downloads.flat().map((it) => it.url)).toContain(track(2).url);
     expect(vi.getTimerCount()).toBe(0);
-    setAutoDownloads(tracksOf, false);   // Keep-next off
+    setAutoDownloadsHere(tracksOf, false);   // Keep-next off
     flush();
     player.state = { queue: [track(1), track(2)], qi: 1 };
     onPlayer();   // a new track, but Keep-next is off: nothing scheduled
@@ -319,12 +339,13 @@ describe('auto-download - the watcher (dl-d5)', () => {
   });
 
   it('hears the plan store once it appears, and only once', () => {
+    startWatcher(false);
     run = psalms(new Date());
     /** @type {any} */ (globalThis).ReadingPlanStore = {
       all: () => [run],
       subscribe: (cb) => { planSubs.push(cb); return () => {}; },
     };
-    setAutoDownloads(tracksOf, true);   // flipped: Keep-next was off
+    setAutoDownloadsHere(tracksOf, true);   // flipped: Keep-next was off
     flush();
     expect(planSubs).toHaveLength(1);
     expect(off.downloads.flat().map((it) => it.url)).toEqual(
@@ -337,14 +358,16 @@ describe('auto-download - the watcher (dl-d5)', () => {
   });
 
   it('a hand-over that throws waits for the next pass', () => {
+    startWatcher(true);
+    run = psalms(new Date());
     /** @type {any} */ (globalThis).ReadingPlanStore = {
       all: () => [run],
       subscribe: () => () => {},
     };
-    setAutoDownloads(() => { throw new Error('boom'); }, false);   // flipped: Keep-next was on
+    setAutoDownloadsHere(() => { throw new Error('boom'); }, false);   // flipped: Keep-next was on
     expect(() => flush()).not.toThrow();
     expect(off.downloads).toHaveLength(0);
-    setAutoDownloads(tracksOf, true);   // a good hand-over again
+    setAutoDownloadsHere(tracksOf, true);   // a good hand-over again
     flush();
     expect(off.downloads.flat().map((it) => it.url)).toEqual(
       [21, 22, 23, 24, 25, 26, 27].map((n) => track(n).url),
@@ -352,8 +375,9 @@ describe('auto-download - the watcher (dl-d5)', () => {
   });
 
   it('hears the library when it appears, and a star is queued like a plan day', () => {
+    startWatcher(true);
     /** @type {any} */ (globalThis).AudioLibraryStore = { saved: () => [track(31)] };   // no subscribe: still read
-    setAutoDownloads(tracksOf, true, true);   // flipped: Keep-starred was off
+    setAutoDownloadsHere(tracksOf, true, true);   // flipped: Keep-starred was off
     flush();
     expect(off.downloads.flat().map((it) => it.url)).toContain(track(31).url);
     /** @type {any} */ (globalThis).AudioLibraryStore = {
@@ -370,17 +394,18 @@ describe('auto-download - the watcher (dl-d5)', () => {
     flush();
     expect(libSubs).toHaveLength(1);
     expect(off.downloads).toHaveLength(2);
-    setAutoDownloads(tracksOf, true, false);   // Keep-starred off
+    setAutoDownloadsHere(tracksOf, true, false);   // Keep-starred off
     flush();
     libSubs[0]();   // a new star, but Keep-starred is off: nothing scheduled
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it('a plan store without all() and a library without saved() are ignored', () => {
+    startWatcher(true);
     /** @type {any} */ (globalThis).ReadingPlanStore = {};
     /** @type {any} */ (globalThis).AudioLibraryStore = {};
     player.state = { queue: [], qi: 0 };
-    setAutoDownloads(tracksOf, true, true);   // flipped: Keep-starred was off
+    setAutoDownloadsHere(tracksOf, true, true);   // flipped: Keep-starred was off
     flush();
     expect(off.downloads).toHaveLength(0);
   });
