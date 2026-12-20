@@ -2,8 +2,7 @@
    store the worker reads of the index it just built or restored, with the KJV wording read from the page's file,
    arrive on the page as the page reads them itself (warm-read.js readWarm on the page's own index and wording). A key
    it does not hold, or a wording file it cannot read, is an error: the page reads them then. Synthetic texts only. */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { handleWorkerMessage } from './worker-ops.js';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
 import { indexAssembler } from './index-transfer.js';
@@ -28,6 +27,15 @@ const docs = [
   { id: 'a-cite', kind: 'answers', title: 'Of Gates', text: 'The porter keeps the door. ~ [From “Letter 1” ~ Volume 3] ✦ The gate is shut by night. ~ [From “Nowhere At All” ~ Volume 2] ✦ No source here.' },
 ];
 
+/* worker-ops.js keeps the index it last built and the KJV wording it last read (by its file) at module scope, as the
+   worker does for a session; each test starts on a fresh worker, so a wording an earlier test read is not taken as
+   read here (a test that asks for the file must see it fetched). */
+/** @type {typeof import('./worker-ops.js').handleWorkerMessage} */
+let handleWorkerMessage;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ handleWorkerMessage } = await import('./worker-ops.js'));
+});
 afterEach(() => vi.unstubAllGlobals());
 
 /** Build on the worker, under `key`; the page's index as it assembles it from the parts. `end`: more of build-end's message. */
