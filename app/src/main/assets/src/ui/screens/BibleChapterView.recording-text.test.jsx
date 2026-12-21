@@ -24,8 +24,12 @@ vi.mock('../../data/translations.js', async (importOriginal) => {
   return { ...real, loadTranslation: vi.fn(() => new Promise((r) => { resolveLoad = r; })) };
 });
 
-import { BibleChapterView } from './BibleChapterView.jsx';
-import { releaseTranslationsExcept, _translationLoaded } from '../../data/translations.js';
+/* BibleChapterView keeps the reader's pick over a loaded recording at module scope (FIXC: `pickedOver`, for the
+   module's life), and translations.js its loaded editions and holds; so each test imports both afresh, and a pick
+   one test made over John's recording is not still standing in the next. */
+let BibleChapterView;
+let releaseTranslationsExcept;
+let _translationLoaded;
 
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
@@ -34,7 +38,10 @@ const STUBBED = [
 ];
 let priorScrollIntoView;
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules();
+  ({ BibleChapterView } = await import('./BibleChapterView.jsx'));
+  ({ releaseTranslationsExcept, _translationLoaded } = await import('../../data/translations.js'));
   recording = 'kjv';
   globalThis.ReactDOM = ReactDOM;
   globalThis.ScreenLayout = ({ children, navChildren }) => <div>{navChildren}{children}</div>;
