@@ -19,7 +19,7 @@ import { placeName } from '../../utils/reading-order.js';
  * @param {any} entry
  * @returns {{ title: string | null, label: string, num: string | null, fallback: string }}
  *   title: the place's own title (null when it has none); label: its collection, book or study ('' when unknown);
- *   num: "Letter 4", "Part 3" or "Chapter 23" (null for an Answers topic); fallback: what stands in for no title.
+ *   num: "Letter 4", "Part 3", "Section Five" or "Chapter 23" (null for an Answers topic); fallback: what stands in for no title.
  */
 export function historyEntryWords(entry) {
   const isLetter = entry.type === 'letter';
@@ -29,8 +29,10 @@ export function historyEntryWords(entry) {
   if (!isLetter && !isStudy && entry.bookTitle && n) return { title: entry.bookTitle + ' ' + n, label: entry.chapterTitle || '', num: null, fallback: '' };
   const col = isLetter && entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
   // A letter goes by the name and number it has now: a new letter before it moves its number, and the author may rename it.
-  const now = col ? placeName({ kind: 'letter', col: col.volKey, id: entry.letterId }) : null;
-  const title = (isLetter ? (now && now.title) || entry.letterTitle : entry.chapterTitle) || null;
+  // A study's page is what the page says of itself: "Section Five", "Chapter 13", not "Part 5" of a study in three parts.
+  const now = col ? placeName({ kind: 'letter', col: col.volKey, id: entry.letterId })
+    : isStudy && entry.studyId ? placeName({ kind: 'study', studyId: entry.studyId, chapterId: entry.studyChapterId }) : null;
+  const title = (now && now.title) || (isLetter ? entry.letterTitle : entry.chapterTitle) || null;
   /* C2-C [C2]: the collection line used to END at 'Volume Two' — every letter
      row the registry could not resolve was labelled Volume Two on a screen
      whose whole job is telling you what you read. Resolve through the
@@ -42,7 +44,7 @@ export function historyEntryWords(entry) {
   const label = (isStudy
     ? (typeof studyAbbrev === 'function' ? studyAbbrev(entry.studySlug, entry.studyTitle) : entry.studyTitle)
     : isLetter ? (col ? col.label : legacyVol) : entry.bookTitle) || '';
-  const num = isLetter ? (now && now.title ? now.sub || null : itemNumber(col, n)) : n != null && n !== '' ? (isStudy ? 'Part ' : 'Chapter ') + n : null;
+  const num = now && now.title ? now.sub || null : isLetter ? itemNumber(col, n) : n != null && n !== '' ? (isStudy ? 'Part ' : 'Chapter ') + n : null;
   return { title, label, num, fallback: num || label || (isLetter ? 'Letter' : isStudy ? 'Part' : 'Chapter') };
 }
 

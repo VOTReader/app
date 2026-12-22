@@ -42,7 +42,8 @@ function _entrySearchText(entry) {
     const words = historyEntryWords(entry);
     parts.push(col ? col.label : '', words.title, entry.letterTitle, words.num, entry.letterId);
   } else if (entry.type === 'study-chapter') {
-    parts.push(entry.studyTitle, entry.studySlug, entry.chapterTitle, 'Part ' + entry.chapterNum);
+    const words = historyEntryWords(entry);
+    parts.push(entry.studyTitle, entry.studySlug, words.title, entry.chapterTitle, words.num, 'Part ' + entry.chapterNum);
   } else {
     // Book title FIRST, then the number: "psalms 23" is one substring of it.
     parts.push(entry.bookTitle, entry.bookTitle + ' ' + entry.chapterNum,

@@ -118,6 +118,19 @@ describe('HistoryEntryCard — chapter and study rows', () => {
     expect(label()).toBe('The Lamb of God');
     expect(title()).toBe('Part 3');
   });
+
+  /* studies (12-22): the row said "Part 5" of a study in three parts, whose page is headed "Section Five". */
+  it('names a study page as the page itself does: its section, its chapter, or nothing for a study of one page', () => {
+    const num = () => { const e = document.querySelector('.history-entry-num'); return e ? e.textContent : null; };
+    const row = (studyId, n, studyTitle, chapterTitle) => { cleanup(); show({ type: 'study-chapter', key: 'st', studyId, studyChapterId: studyId + '-ch' + n, studyTitle, chapterNum: n, chapterTitle, ts: Date.now() }); };
+    row('more-than-a-man', 5, 'YAHUSHUA More Than a Man', 'Section Five: The Characteristics of YahuShua The Messiah');
+    expect(title()).toBe('The Characteristics of YahuShua The Messiah');
+    expect(num()).toBe('Section Five');
+    row('more-than-a-man', 13, 'YAHUSHUA More Than a Man', 'x');
+    expect(num()).toBe('Chapter 13');
+    row('odds-chart', 1, 'Odds Chart: YahuShua Fulfills Over 200 Messianic Prophecies', 'Odds Chart: YahuShua Fulfills Over 200 Messianic Prophecies');
+    expect(num()).toBeNull();
+  });
 });
 
 /* reader-behaviour-n3 (audit 11-23): an entry collection's row said "Letter 63", and an Answers topic carried a

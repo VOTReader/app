@@ -475,6 +475,8 @@ describe('HomeScreen — Continue reading, and the plan', () => {
         .toEqual({ title: 'The Narrow Gate', place: 'Purity, Part 2' });
       expect(continueLabel({ type: 'study-chapter', studySlug: 'purity', studyTitle: 'Purity', chapterNum: 2, chapterTitle: null }))
         .toEqual({ title: 'Part 2', place: 'Purity' });
+      expect(continueLabel({ type: 'study-chapter', studyId: 'more-than-a-man', studyChapterId: 'more-than-a-man-ch5', studyTitle: 'YAHUSHUA More Than a Man: YahuShua Is The Fulfillment of All Messianic Prophecy', chapterNum: 5, chapterTitle: 'Section Five: The Characteristics of YahuShua The Messiah' }))
+        .toEqual({ title: 'The Characteristics of YahuShua The Messiah', place: 'YAHUSHUA More Than a Man, Section Five' });
     } finally {
       delete globalThis.studyAbbrev;
     }
