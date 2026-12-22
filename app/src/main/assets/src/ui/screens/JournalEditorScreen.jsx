@@ -1027,6 +1027,14 @@ export function JournalEditorScreen(props) {
     scheduleSave();
   }
 
+  // An entry just begun with "New entry" opens ready to write: the caret stands in its first, empty paragraph.
+  useEffect(function() {
+    var first = blocksRef.current[0];
+    if (window.navHandoff && window.navHandoff.peek('journalNewEntry') === entryId && first && first.type === 'p' && !_blocksHaveContent(blocksRef.current)) {
+      pendingFocusRef.current = { id: first.id, caret: 0 };
+    }
+  }, [entryId]);
+
   // After every render, if pendingFocusRef is set, focus that block's
   // textarea and put the caret back where the insert flow left it.
   useEffect(function() {

@@ -27,6 +27,7 @@ import { JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
+import { navHandoff } from '../../utils/nav-handoff.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
@@ -589,6 +590,20 @@ describe('JournalEditorScreen — P1-6: no bare registry dismiss for the recordi
 });
 
 describe('JournalEditorScreen — P1-7: blank entries prune on exit', () => {
+  it('a new entry opens with the caret in its text; one opened again does not take the focus', () => {
+    const e = JournalStore.add();
+    window.navHandoff = navHandoff;
+    navHandoff.set('journalNewEntry', e.id);
+    const { container, unmount } = render(<JournalEditorScreen entryId={e.id} onBack={() => {}} />);
+    expect(document.activeElement).toBe(container.querySelector('.jrn-block-textarea'));
+    fireEvent.change(document.activeElement, { target: { value: 'Grace for today.' } });
+    unmount();
+    const again = render(<JournalEditorScreen entryId={e.id} onBack={() => {}} />);
+    expect(again.container.querySelector('.jrn-block-textarea').value).toBe('Grace for today.');
+    expect(document.activeElement).toBe(document.body);
+    delete window.navHandoff;
+  });
+
   it('backing out of a blank new entry REMOVES it (no empty Untitled card)', () => {
     const entry = JournalStore.add(); // exactly what the New-Entry flow creates
     const { unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
