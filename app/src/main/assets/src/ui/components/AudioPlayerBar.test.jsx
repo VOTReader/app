@@ -144,7 +144,7 @@ describe('AudioPlayerBar — offline, what is on the phone', () => {
     clockAt(5, 240);
     expect(line2()).toMatch(/1 of 3/);
     act(() => { NetStatus.reportFailure(); });
-    expect(line2()).toBe('1 of 2 · Skipped 1 not on this phone · Volume One');
+    expect(line2()).toBe('Skipped 1 not on this phone · 1 of 2 · Volume One');
   });
 });
 
@@ -187,15 +187,15 @@ describe('AudioPlayerBar — visibility + the reading-surface body class', () =>
       expect(screen.queryByRole('button', { name: 'Back 10 seconds' })).toBeNull();
       act(() => { el().duration = 240; el().dispatchEvent(new Event('durationchange')); });
       emit('playing');
-      expect(line2()).toBe('Volume One · 4 min left');
+      expect(line2()).toBe('4 min left · Volume One');
       expect(screen.getByRole('button', { name: 'Back 10 seconds' }).disabled).toBe(false);
       // A stall mid-recording keeps the place: the time left is what the reader needs then.
       clockAt(65);
       emit('waiting');
       expect(AudioPlayer.getState().status).toBe('loading');
-      expect(line2()).toBe('Volume One · 3 min left');
+      expect(line2()).toBe('3 min left · Volume One');
       clockAt(200);
-      expect(line2()).toBe('Volume One · 0:40 left');   // m:ss under a minute
+      expect(line2()).toBe('0:40 left · Volume One');   // m:ss under a minute
     } finally {
       vi.useRealTimers();
     }

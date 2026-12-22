@@ -799,6 +799,13 @@ describe('app.css — the mini player title wraps before it cuts', () => {
     expect(t).not.toMatch(/white-space:\s*nowrap/);
     expect(t).toMatch(/-webkit-line-clamp:\s*2/);
     expect(t).toMatch(/overflow-wrap:\s*break-word/);
+    expect(t).not.toMatch(/text-wrap:/);   // balanced over all its lines, "Honor Not / the Day of th…" lost a word the clamp had room for
+  });
+  it('the line under it shows whole parts only (S22, 12-22: "1 of 28 · 2 min le…")', () => {
+    const line = ruleBlock(CSS, '\n      .audio-bar-line2 {');
+    expect(line).toMatch(/flex-wrap:\s*wrap/);
+    expect(line).toMatch(/max-height:\s*calc\(1em \* var\(--lh-meta\)\)/);
+    expect(line).not.toMatch(/ellipsis/);
   });
 });
 
@@ -819,7 +826,7 @@ describe('app.css — a sheet handle row never swallows a tap meant for the head
 describe('app.css — the Songs list buttons stack at large text', () => {
   it('one column for both Listen rows', () => {
     expect(CSS).toMatch(/\.vot-large-text \.songs-list-actions \{ grid-template-columns: minmax\(0, 1fr\); \}/);
-    expect(CSS).toMatch(/\.vot-large-text \.listen-coll-actions > \.ui-btn \{ flex-basis: 100%;/);
+    expect(CSS).toMatch(/\.vot-large-text \.listen-coll-actions > \.ui-btn \{ flex-basis: 100%; min-width: 0;/);   // that row is flex: its first button is as wide as "Continue Letter 4"
   });
 });
 

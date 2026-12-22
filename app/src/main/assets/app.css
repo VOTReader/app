@@ -1265,20 +1265,27 @@
       .audio-bar-title {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
         color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; line-height: 1.25;
-        overflow-wrap: break-word; text-wrap: balance;
+        overflow-wrap: break-word;   /* no text-wrap: balance: it evens out all the lines of a long name, and the clamp then shows less of it */
       }
       .audio-bar-part { color: var(--cream-muted); }
-      /* Line 2 is one line (r-listen: "1 of 29 · 1 min left · Volu…"): the place first, so the edge loses the source;
-         at large text it wraps between its parts. The chips stay whole. */
+      /* Line 2 is one line of whole parts: what has no room wraps to a second line nobody sees (on a 360 px phone it
+         read "1 of 28 · 2 min le…"). At large text the second line shows. Each part's dot hangs in front of it, and the
+         left edge cuts off the one that starts a line. The chips come first and stay whole. */
       .audio-bar-sub {
-        display: flex; align-items: center; gap: 2px 6px; min-width: 0;
+        display: flex; align-items: center; gap: 2px 6px; min-width: 0; overflow-x: clip;
         color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta);
       }
-      .audio-bar-line2 { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+      .audio-bar-line2 {
+        display: flex; flex-wrap: wrap; min-width: 0; max-height: calc(1em * var(--lh-meta)); margin-left: -0.8em;
+        overflow: hidden; font-variant-numeric: tabular-nums;
+      }
       .vot-large-text .audio-bar-sub { flex-wrap: wrap; }
-      .vot-large-text .audio-bar-line2 { white-space: normal; }
-      .audio-bar-seg { white-space: nowrap; }
-      .vot-large-text .audio-bar-seg, .audio-bar-line2.is-failed .audio-bar-seg { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+      .vot-large-text .audio-bar-line2, .audio-bar-line2.is-failed { max-height: none; }
+      .audio-bar-seg { position: relative; box-sizing: border-box; max-width: 100%; padding-left: 0.8em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .audio-bar-dot { position: absolute; left: 0.28em; }
+      /* Beside the chips a part that does not fit goes too, not "2…": the nothing in front of it holds the line. */
+      :root:not(.vot-large-text) .audio-bar-chip ~ .audio-bar-line2::before { content: '\200b'; }
+      :root:not(.vot-large-text) .audio-bar-chip ~ .audio-bar-line2 .audio-bar-seg { max-width: none; }
       .audio-bar-line2.is-loop { color: var(--gold); }
       .audio-bar-line2.is-offline { color: var(--cream-dim); }
       .audio-bar-line2.is-failed .audio-bar-seg { white-space: normal; text-wrap: balance; }   /* "You're offline. / Your place is kept.": a line for each sentence */

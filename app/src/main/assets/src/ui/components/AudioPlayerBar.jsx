@@ -436,10 +436,9 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   } else {
     // With a sleep or speed chip beside it, line 2 keeps the source and its place and gives up the time left
     // (picture 02, "Sleep and speed set"): the full player has the clock.
-    // A07.12: the place first, the source last, so a short line loses the edition ("KJV · BRM"), not "1 of 19".
-    line2 = place || bibleChapter
-      ? [place, skippedLine || (sleepChip || speedChip ? null : left), track.sub].filter(Boolean).join(' · ')
-      : [track.sub, skippedLine || (sleepChip || speedChip ? null : left)].filter(Boolean).join(' · ');
+    // The time left first, the source last (A07.12): a narrow phone shows only the parts it has room for, whole, and
+    // the place in the run is on the cover too.
+    line2 = [skippedLine || (sleepChip || speedChip ? null : left), place, track.sub].filter(Boolean).join(' · ');
   }
 
   const segs = line2.split(' · ');
@@ -505,14 +504,14 @@ export function AudioPlayerBar({ hidden = false } = {}) {
             {titlePart ? <span className="audio-bar-part">{' · ' + titlePart}</span> : null}
           </span>
           <span className="audio-bar-sub">
+            {sleepChip ? <span className="audio-bar-chip"><MoonIcon />{sleepChip}</span> : null}
+            {speedChip ? <span className="audio-bar-chip">{speedChip}</span> : null}
             <span className={'audio-bar-line2' + lineClass}>
               {/* It breaks only between its parts, never inside "6 min left" (picture 04). */}
               {segs.map((p, i) => (
-                <React.Fragment key={i}>{i ? ' ' : null}<span className="audio-bar-seg">{p + (i < segs.length - 1 ? ' ·' : '')}</span></React.Fragment>
+                <React.Fragment key={i}>{i ? ' ' : null}<span className="audio-bar-seg">{i ? <span className="audio-bar-dot">· </span> : null}{p}</span></React.Fragment>
               ))}
             </span>
-            {sleepChip ? <span className="audio-bar-chip"><MoonIcon />{sleepChip}</span> : null}
-            {speedChip ? <span className="audio-bar-chip">{speedChip}</span> : null}
           </span>
         </span>
       </button>

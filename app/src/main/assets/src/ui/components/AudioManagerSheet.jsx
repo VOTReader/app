@@ -472,7 +472,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
               <div className="np-byrow">
                 {byline ? <p className="np-byline">{byline}</p> : null}
               </div>
-              {state.waiting ? <p className="np-status" role="status">{WAITING_LINE}. It plays by itself when you’re back online.</p> : null}
+              {state.waiting ? <p className="np-status" role="status">{WAITING_LINE}. It goes on by itself.</p> : null}
               {state.failed ? (
                 <p className="np-status" role="status">
                   {sheetFailLine(state.failed)}
