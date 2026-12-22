@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { serveOwnTree } from './e2e-read-serve.mjs';
 import { installFailureReport, WalkFailure } from './e2e-walk-lib.mjs';
 import * as O from '../app/src/main/assets/src/utils/reading-order.js';
+import { pageEnds } from '../app/src/main/assets/src/ui/pager/page-ends.js';
 import { GARDEN_TOTAL } from '../app/src/main/assets/src/utils/garden.js';
 
 installFailureReport('reading-chain');
@@ -33,7 +34,7 @@ function keyOf(p) {
 }
 /** What a page must show. @param {any} p */
 function wanted(p) {
-  const ends = O.pageEnds(p, () => {});
+  const ends = pageEnds({ place: p });
   const say = (/** @type {any} */ e) => (e ? { label: e.label, title: e.title } : null);
   return { key: O.placeKey(p), title: O.placeName(p).title, hl: keyOf(p), prev: say(ends.prev), next: say(ends.next) };
 }
