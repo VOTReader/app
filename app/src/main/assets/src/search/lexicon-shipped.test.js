@@ -61,5 +61,7 @@ describe('the shipped lexicon (search-lexicon.json)', () => {
     const has = (/** @type {string} */ w) => J.words.includes(' ' + w + ' ');
     for (const w of ['york', 'pork', 'cancel', 'pizza', 'covid', 'vaccine', 'flawed']) expect(has(w), w).toBe(true);
     for (const w of ['begining', 'recieve', 'shephard', 'isreal', 'shepard', 'phillip', 'colour', 'theatre', 'marriage', 'lord']) expect(has(w), w).toBe(false);
+    // Words too, but here the slip of another: "forty years in the dessert", "away in a manager", "water into whine".
+    for (const w of ['dessert', 'manager', 'parish', 'whine', 'hoarse', 'crater', 'cannon', 'warship', 'plaque', 'prefect', 'morale']) expect(has(w), w).toBe(false);
   });
 });

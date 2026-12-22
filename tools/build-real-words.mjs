@@ -16,7 +16,8 @@
    and is not:
      held by a letter, a study or an Answers topic, title or text (every edition's index has those, so it is found);
      another spelling of a word some text holds: a WordNet synonym at most two letters away (colour, color);
-     a name heard as a word some text holds: the same first letter and consonants, three or more (shepard, shepherd).
+     a name heard as a word some text holds: the same first letter and consonants, three or more (shepard, shepherd);
+     typed here for a word the texts hold (MIXED_UP below): "dessert" is a slip of desert, "manager" of manger.
    A word only the Bible holds stays on the list: which verses are indexed depends on the edition, and a word the index
    holds is found before the list is asked.
    Deterministic: sorted, every step a fixed order.
@@ -46,6 +47,9 @@ const { joinApostropheS } = await mod('ranking.js');
 const NEWER = ['android', 'biden', 'bitcoin', 'chatgpt', 'coronavirus', 'covid', 'cryptocurrency', 'fentanyl', 'iphone', 'lgbtq',
   'livestream', 'netflix', 'putin', 'selfie', 'selfies', 'smartphone', 'smartphones', 'tiktok', 'transgender', 'vape',
   'vaping', 'zelensky', 'zoom'];
+/** Words that are the usual slip of one the texts hold: desert, manger, perish, wine, horse, creator, canon, worship, plague, perfect, moral. */
+const MIXED_UP = new Set(['dessert', 'manager', 'parish', 'parishes', 'whine', 'hoarse', 'crater', 'cannon', 'warship', 'warships',
+  'plaque', 'plaques', 'prefect', 'morale']);
 
 const POS = ['noun', 'verb', 'adj', 'adv'];
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(DICT, f), 'latin1').split('\n');
@@ -112,7 +116,7 @@ for (const w of vocab.concat(counted)) {
   if (isCommon(w)) { if (!otherSpelling(w)) words.add(w); }
   else if (w.length >= 4 && names.has(w) && !heldBySound.has(heard(w))) words.add(w);
 }
-const kept = [...words].filter((w) => !own.has(w) && kjvEncode(w).length === 1 && kjvEncode(w)[0] === w).sort();
+const kept = [...words].filter((w) => !own.has(w) && !MIXED_UP.has(w) && kjvEncode(w).length === 1 && kjvEncode(w)[0] === w).sort();
 
 const { lexicon, words: before, ...head } = JSON.parse(fs.readFileSync(OUT, 'utf8'));
 const now = ' ' + kept.join(' ') + ' ';
