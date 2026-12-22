@@ -124,9 +124,6 @@ export function patchValue(src, node, was, now, order = []) {
 function patchList(src, node, was, now, order, st, pad) {
   const els = node.elements;
   if (!els.length || !now.length) return [{ at: node.start, end: node.end, text: print(now, pad, { ...st, flat: st.flat && !!els.length }) }];
-  const sep = between(src, els, node), col = sep.includes('\n') ? sep.slice(sep.lastIndexOf('\n') + 1) : pad;
-  const one = styleOf(src, els[0]);
-  const show = (/** @type {any} */ v) => print(v, col, { ...one, flat: one.flat && !(v && typeof v === 'object' && sep.includes('\n') && !one.bare && hasLines(v)) });
   /** @type {Edit[]} */ const out = [];
   const pairs = [...common(was, now), /** @type {[number, number]} */ ([was.length, now.length])];
   let i = 0, j = 0;
@@ -134,14 +131,18 @@ function patchList(src, node, was, now, order, st, pad) {
     const both = Math.min(x - i, y - j);
     for (let k = 0; k < both; k++) out.push(...patchValue(src, els[i + k], was[i + k], now[j + k], order));   // changed in place
     if (x > i + both) out.push(cut(els, i + both, x));          // gone
-    if (y - j > both) {                                         // new ones, after the element before them
-      const add = now.slice(j + both, y).map(show), after = i + both - 1;
-      if (after >= 0) out.push({ at: els[after].end, end: els[after].end, text: add.map((t) => sep + t).join('') });
-      else out.push({ at: els[0].start, end: els[0].start, text: add.map((t) => t + sep).join('') });
-    }
+    if (y - j > both) out.push(insertAfter(src, node, i + both - 1, now.slice(j + both, y)));   // new ones, after the element before them
     i = x + 1; j = y + 1;
   }
   return out;
+}
+/** New elements for a list that has some, after its element `after` (-1: before the first), written as their neighbours are.
+ * @param {string} src @param {any} node the list @param {number} after @param {any[]} add @returns {Edit} */
+export function insertAfter(src, node, after, add) {
+  const els = node.elements, sep = between(src, els, node), col = sep.includes('\n') ? sep.slice(sep.lastIndexOf('\n') + 1) : indentAt(src, node.start);
+  const one = styleOf(src, els[0]);
+  const texts = add.map((v) => print(v, col, { ...one, flat: one.flat && !(v && typeof v === 'object' && sep.includes('\n') && !one.bare && hasLines(v)) }));
+  return after >= 0 ? { at: els[after].end, end: els[after].end, text: texts.map((t) => sep + t).join('') } : { at: els[0].start, end: els[0].start, text: texts.map((t) => t + sep).join('') };
 }
 /** Takes neighbours from..to-1 out of a list, with the commas they leave behind. @param {any[]} els @param {number} from @param {number} to @returns {Edit} */
 const cut = (els, from, to) => (to < els.length ? { at: els[from].start, end: els[to].start, text: '' } : { at: from ? els[from - 1].end : els[from].start, end: els[to - 1].end, text: '' });

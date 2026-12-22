@@ -1,10 +1,10 @@
 /**
- * site-sync: the app's side. Which file holds which page of the website, and a change written into it in the file's own
- * hand (patch.mjs).
+ * site-sync: the app's side. Which file holds which page of the website, and its entries, changed here in memory and
+ * written once, by save(), in the file's own hand (patch.mjs).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parse, findVar, findEntry, valueOf, patchValue, applyEdits, print, equal } from './patch.mjs';
+import { parse, findVar, findEntry, valueOf, patchValue, insertAfter, applyEdits, equal } from './patch.mjs';
 
 export const DATA = 'app/src/main/assets/src/data/';
 
@@ -31,67 +31,111 @@ export const COMPILATIONS = [
   { page: 'The Blessed: More Declarations of Blessedness From The Lord, Our God and Savior', file: 'the-blessed.js', list: 'THE_BLESSED' },
 ];
 /** The keys of a letter in the order the files write them (Volume Two has its own). */
-export const KEYS = ['id', 'title', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'sectionIntro', 'blocks', 'footnotes', 'nkjv',
+export const KEYS = ['id', 'title', 'formerTitles', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'sectionIntro', 'blocks', 'footnotes', 'nkjv',
   'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel', 'videoMusicUrl', 'videos', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'num'];
-const KEYS_V2 = ['id', 'num', 'title', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel',
+const KEYS_V2 = ['id', 'num', 'title', 'formerTitles', 'date', 'from', 'spoken', 'forLine', 'noteLine', 'metaAddendum', 'metaAddendumUrl', 'metaAddendumLink', 'preamble', 'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoVoiceLabel',
   'videoMusicUrl', 'videos', 'bibleStudies', 'relatedTopics', 'addendum', 'addendumUrl', 'addendumLink', 'footnotes', 'nkjv', 'blocks'];
+
+/** A value whatever the order of its keys. @param {any} v */
+const canon = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+
+/** @typedef {{ file: string, name: string }} At a file and the variable in it */
 
 export class Corpus {
   /** @param {string} root the checkout */
   constructor(root) {
     this.root = root;
-    /** @type {Map<string, { src: string, ast: any, edits: import('./patch.mjs').Edit[] }>} */ this.files = new Map();
+    /** @type {Map<string, { src: string, ast: any }>} */ this.files = new Map();
+    /** One per variable: its entries as the file has them, and as they shall be.
+     * @type {Map<string, At & { single: boolean, was: any[], now: any[] }>} */ this.lists = new Map();
   }
 
   /** @param {string} file */
   open(file) {
     let f = this.files.get(file);
-    if (!f) { const src = readFileSync(resolve(this.root, DATA, file), 'utf8'); f = { src, ast: parse(src), edits: [] }; this.files.set(file, f); }
+    if (!f) { const src = readFileSync(resolve(this.root, DATA, file), 'utf8'); f = { src, ast: parse(src) }; this.files.set(file, f); }
     return f;
   }
 
-  /** The value of a variable of a file. @param {string} file @param {string} name @returns {any} */
-  read(file, name) { return valueOf(findVar(this.open(file).ast, name)); }
-
-  /** Every letter: { shelf, name (the variable), entry }. */
-  letters() {
-    return SHELVES.flatMap((shelf) => [shelf.preface, shelf.list].filter(Boolean).flatMap((name) => [].concat(this.read(shelf.file, /** @type {string} */ (name)))
-      .filter(Boolean).map((/** @type {any} */ entry) => ({ shelf, file: shelf.file, name: /** @type {string} */ (name), entry }))));
+  /** @param {At} at */
+  list(at) {
+    const key = at.file + ' ' + at.name;
+    let l = this.lists.get(key);
+    if (!l) {
+      const v = valueOf(findVar(this.open(at.file).ast, at.name)), was = [].concat(v ?? []);
+      l = { file: at.file, name: at.name, single: !Array.isArray(v), was, now: [...was] };
+      this.lists.set(key, l);
+    }
+    return l;
   }
 
-  /** The Holy Days' own copies of whole letters. */
-  copies() { return this.read('holy-days.js', 'HOLY_DAYS').filter((/** @type {any} */ e) => Array.isArray(e.blocks)).map((/** @type {any} */ entry) => ({ file: 'holy-days.js', name: 'HOLY_DAYS', entry })); }
+  /** The entries of a variable of a file, as they shall be. @param {string} file @param {string} name @returns {any[]} */
+  read(file, name) { return this.list({ file, name }).now; }
 
-  /** Writes an entry's new value. @param {{ file: string, name: string }} at @param {any} was @param {any} now @returns {boolean} */
-  put(at, was, now) {
-    if (equal(was, now)) return false;
-    const f = this.open(at.file), node = findEntry(f.ast, at.name, was.id);
-    if (!node) throw new Error(at.file + ' has no ' + was.id);
-    f.edits.push(...patchValue(f.src, node, was, now, at.file === 'volume-two.js' ? KEYS_V2 : KEYS));
+  /** Every letter: { shelf, file, name (the variable), entry }. */
+  letters() {
+    return SHELVES.flatMap((shelf) => [shelf.preface, shelf.list].filter(Boolean).flatMap((name) => this.read(shelf.file, /** @type {string} */ (name))
+      .map((/** @type {any} */ entry) => ({ shelf, file: shelf.file, name: /** @type {string} */ (name), entry }))));
+  }
+
+  /** The Holy Days' own copies of letters and of entries. */
+  copies() { return this.read('holy-days.js', 'HOLY_DAYS').filter((/** @type {any} */ e) => Array.isArray(e.blocks) || Array.isArray(e.paragraphs)).map((/** @type {any} */ entry) => ({ file: 'holy-days.js', name: 'HOLY_DAYS', entry })); }
+
+  /** An entry's new value, under the id it has. @param {At} at @param {any} now @returns {boolean} whether it differs */
+  put(at, now) {
+    const l = this.list(at), i = l.now.findIndex((e) => e.id === now.id);
+    if (i < 0) throw new Error(at.file + ' has no ' + now.id);
+    if (equal(l.now[i], now)) return false;
+    l.now[i] = now;
     return true;
   }
 
-  /** Puts a new entry into a list, after the entry with id `after` (null: first). @param {{ file: string, name: string }} at @param {any} entry @param {string | null} after */
+  /** Puts a new entry into a list, after the entry with id `after` (null: first). @param {At} at @param {any} entry @param {string | null} after */
   insert(at, entry, after) {
-    const f = this.open(at.file), list = findVar(f.ast, at.name), els = list.elements;
-    const i = after === null ? -1 : els.findIndex((/** @type {any} */ n) => valueOf(n).id === after);
+    const l = this.list(at), i = after === null ? -1 : l.now.findIndex((e) => e.id === after);
     if (after !== null && i < 0) throw new Error(at.file + ' has no ' + after);
-    const was = els.map(valueOf);
-    f.edits.push(...patchValue(f.src, list, was, [...was.slice(0, i + 1), entry, ...was.slice(i + 1)]));
+    l.now.splice(i + 1, 0, entry);
+  }
+
+  /** What differs from the files: { file, name, id, was (undefined: new), now }. */
+  differences() {
+    return [...this.lists.values()].flatMap((l) => {
+      const was = new Map(l.was.map((e) => [e.id, e]));
+      return l.now.filter((e) => !equal(was.get(e.id), e)).map((now) => ({ file: l.file, name: l.name, id: now.id, was: was.get(now.id), now }));
+    });
   }
 
   /** The files' new text, by name. @returns {Map<string, string>} */
   changed() {
-    /** @type {Map<string, string>} */ const out = new Map();
-    for (const [file, f] of this.files) if (f.edits.length) out.set(file, applyEdits(f.src, f.edits));
-    return out;
+    /** @type {Map<string, import('./patch.mjs').Edit[]>} */ const edits = new Map();
+    for (const l of this.lists.values()) {
+      const f = this.open(l.file), order = l.file === 'volume-two.js' ? KEYS_V2 : KEYS, ids = l.was.map((e) => e.id);
+      /** @type {Map<number, any[]>} */ const add = new Map();
+      /** @type {import('./patch.mjs').Edit[]} */ const mine = [];
+      let last = -1;
+      for (const e of l.now) {
+        const i = ids.indexOf(e.id);
+        if (i < 0) { add.set(last, [...(add.get(last) || []), e]); continue; }
+        last = i;
+        mine.push(...patchValue(f.src, findEntry(f.ast, l.name, e.id), l.was[i], e, order));
+      }
+      for (const [after, entries] of add) mine.push(insertAfter(f.src, findVar(f.ast, l.name), after, entries));
+      if (mine.length) edits.set(l.file, [...(edits.get(l.file) || []), ...mine]);
+    }
+    return new Map([...edits].map(([file, e]) => [file, applyEdits(this.open(file).src, e)]));
   }
+
+  /** Writes them: all, or none when one would not parse to what was asked. @returns {string[]} the files */
   save() {
     const c = this.changed();
-    for (const [file, src] of c) { try { parse(src); } catch (e) { throw new Error(file + ' would not parse: ' + /** @type {Error} */ (e).message); } }   // all or none
+    for (const [file, src] of c) {
+      let ast;
+      try { ast = parse(src); } catch (e) { throw new Error(file + ' would not parse: ' + /** @type {Error} */ (e).message); }
+      for (const l of this.lists.values()) if (l.file === file && canon([].concat(valueOf(findVar(ast, l.name)))) !== canon(l.now)) throw new Error(file + ' would not say what was asked');
+    }
     for (const [file, src] of c) writeFileSync(resolve(this.root, DATA, file), src);
     this.files.clear();
+    this.lists.clear();
     return [...c.keys()];
   }
 }
-export { print };

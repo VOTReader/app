@@ -126,6 +126,12 @@ export function proveLetter(e, html, opt = {}) {
 }
 
 /**
+ * What a proof found that accepted.json does not name. A note's number is left out of the comparing: an edit moves it.
+ * @param {{ kind: string, app: string, site: string }[]} found @param {{ same?: Array<{ kind: string, app: string, site: string }> } | undefined} accepted
+ */
+export const unnamed = (found, accepted) => found.filter((d) => !((accepted && accepted.same) || []).some((x) => x.kind === d.kind && x.app === (x.kind === 'note' ? d.app.replace(/^\d+ /, '') : d.app)));
+
+/**
  * An entry of a compilation (Words To Live By, The Blessed) against its section of the page. A reference is a mark in the
  * app ({{ref:Matthew 4:4}}, drawn "(Matthew 4:4)") and a numbered link, a named link or bracketed words on the page.
  * @param {any} e @param {string} html its section @returns {{ kind: string, app: string, site: string }[]}

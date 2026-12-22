@@ -134,3 +134,6 @@ FLOCK-SYNC-ATTENTION.txt
 tools/_rvr-cache/
 # pipeline-11 (2026-12-02): Android Studio's project folder is per machine; none of it is tracked.
 /.idea/
+
+# ─── site-sync: pages read, the last run (tools/site-sync/sync.mjs) ──
+tools/site-sync/.state/
