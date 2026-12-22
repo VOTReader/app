@@ -605,9 +605,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
 
   // lw-ui-18: where the key goes (legend-fit.js). Measured off the bar as laid out, on every change of
   // what the bar holds and on any resize of it or the key (a font arriving): the key stays in the bar where
-  // pills + key + zoom fit, takes its own row above it on a tablet, and gives up its cues on a phone on its side.
+  // pills + key + zoom fit, takes its own row above it on a tablet, and keeps the cues that fit on a phone on its side.
   const wbotRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  const [legendAt, setLegendAt] = React.useState(/** @type {'bar' | 'row' | 'cues-off'} */ ('bar'));
+  const [legendAt, setLegendAt] = React.useState(/** @type {import('../scripture-web/legend-fit.js').LegendPlace} */ ('bar'));
   const compactNow = !!(layout && layout.compact);
   const layoutW = layout ? layout.w : 0;
   React.useLayoutEffect(() => {
@@ -662,7 +662,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       // renderer's classList toggle, so a re-render cannot drop it
       + (layout && layout.narrow ? ' sw-narrow' : '') + (layout && layout.compact ? ' sw-compact' : '')
       + (sideOpen ? ' sw-panel-open' : '') + (mode !== 'personal' && railZoom.whole ? ' sw-zoomed' : '') + (collapse ? ' sw-collapse' : '') + (collapse && menuOpen ? ' sw-menu-open' : '')
-      + (legendAt === 'row' ? ' sw-legend-row' : legendAt === 'cues-off' ? ' sw-cues-off' : '')}
+      + (legendAt === 'row' ? ' sw-legend-row' : legendAt === 'bar' ? '' : ' sw-' + legendAt)}
       ref={wrapRef} data-panel={sideOpen ? (layout && layout.sheet ? 'sheet' : 'dock') : undefined} data-density={density}
       tabIndex={0} onKeyDown={onKeyDown}
       role="application"

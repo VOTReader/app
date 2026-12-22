@@ -41,6 +41,13 @@ describe('#1 Scripture Web key off the bottom bar where it does not fit', () => 
     expect(r).toMatch(/position:\s*absolute/);
     expect(r).not.toMatch(/display:\s*none/);
   });
+  it('.sw-cues-1 and .sw-cues-2 hide the cues past the first one or two, still laid out', () => {
+    for (const [cls, from] of [['sw-cues-1', 2], ['sw-cues-2', 3]]) {
+      const at = RAW.indexOf('.sw-root.' + cls + ' .sw-wbot .sw-legend-line > :nth-child(n + ' + from + ')');
+      expect(at, cls).toBeGreaterThan(0);
+      expect(RAW.slice(at, RAW.indexOf('}', at))).toMatch(/position: absolute;[^}]*visibility: hidden/);
+    }
+  });
   it('both rules come after the bar\'s own .sw-legend rules, so they win at equal specificity', () => {
     const base = RAW.indexOf('.sw-root .sw-wbot .sw-legend {');
     expect(base).toBeGreaterThan(0);

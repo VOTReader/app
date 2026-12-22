@@ -9,19 +9,25 @@
  *
  *   'bar'       it fits, or nothing was measured: the key stays where it was (nothing moves on a guess)
  *   'row'       a tablet: the key takes its own row above the bar (app.css .sw-legend-row)
- *   'cues-off'  a phone on its side (compact, no height for a row): the cues give way, the count and the
- *               credit stay, as they already do on a zoomed-in phone; Filters holds the same toggles
- *               (app.css .sw-cues-off)
+ *   'cues-2', 'cues-1'  a phone on its side (compact, no height for a row): as many cues as fit stay, from the
+ *               first, so a 780 px phone still says which color is near and which is far; the rest give way,
+ *               and Filters holds them as toggles (app.css .sw-cues-1, .sw-cues-2)
+ *   'cues-off'  no cue fits: the count and the credit stay, as they do on a zoomed-in phone (.sw-cues-off)
  */
 
+/** @typedef {'bar' | 'row' | 'cues-2' | 'cues-1' | 'cues-off'} LegendPlace */
+
 /**
- * @param {{ bar: number, pills: number, end: number, line: number, gap?: number, compact: boolean }} m  CSS px
- * @returns {'bar' | 'row' | 'cues-off'}
+ * @param {{ bar: number, pills: number, end: number, cues: number[], between?: number, gap?: number, compact: boolean }} m
+ *   CSS px; `cues` is each cue's own width, `between` the margin from one to the next
+ * @returns {LegendPlace}
  */
-export function legendPlace({ bar, pills, end, line, gap = 8, compact }) {
-  if (!(bar > 0) || !(line > 0)) return 'bar';
-  if (pills + gap + line + gap + end <= bar + 0.5) return 'bar';
-  return compact ? 'cues-off' : 'row';
+export function legendPlace({ bar, pills, end, cues, between = 14, gap = 8, compact }) {
+  if (!(bar > 0) || !(lineNatural(cues, between) > 0)) return 'bar';
+  const fits = (/** @type {number} */ n) => pills + gap + lineNatural(cues.slice(0, n), between) + gap + end <= bar + 0.5;
+  if (fits(cues.length)) return 'bar';
+  if (!compact) return 'row';
+  return cues.length > 2 && fits(2) ? 'cues-2' : fits(1) ? 'cues-1' : 'cues-off';
 }
 
 /**
@@ -35,12 +41,12 @@ export function lineNatural(widths, gap) {
 }
 
 /**
- * Read the bar as laid out now. The cue line stays laid out in every place (.sw-cues-off hides it with
+ * Read the bar as laid out now. The cue line stays laid out in every place (a cue that gives way is hidden with
  * visibility, not display), so its items' widths read the same wherever the key sits; a key display:none'd by
  * another rule (a card open, the filter sheet, a zoomed phone) reads 0 and the answer is 'bar'.
  * @param {HTMLElement | null} barEl  .sw-wbot
  * @param {boolean} compact
- * @returns {'bar' | 'row' | 'cues-off'}
+ * @returns {LegendPlace}
  */
 export function measureLegend(barEl, compact) {
   if (!barEl) return 'bar';
@@ -49,10 +55,10 @@ export function measureLegend(barEl, compact) {
   const line = /** @type {HTMLElement | null} */ (barEl.querySelector('.sw-legend-line'));
   if (!pills || !end || !line) return 'bar';
   const kids = /** @type {HTMLElement[]} */ ([...line.children]);
-  const gap = kids.length > 1 ? parseFloat(getComputedStyle(kids[1]).marginLeft) || 0 : 0;
+  const between = kids.length > 1 ? parseFloat(getComputedStyle(kids[1]).marginLeft) || 0 : 0;
   const cs = getComputedStyle(barEl);
   return legendPlace({
     bar: barEl.clientWidth, pills: pills.offsetWidth, end: end.offsetWidth,
-    line: lineNatural(kids.map((k) => k.offsetWidth), gap), gap: parseFloat(cs.columnGap) || 8, compact,
+    cues: kids.map((k) => k.offsetWidth), between, gap: parseFloat(cs.columnGap) || 8, compact,
   });
 }
