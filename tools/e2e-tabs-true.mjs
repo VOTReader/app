@@ -536,7 +536,7 @@ async function main() {
     const domDiff = sigDiff(peekSig, liveSig);
     if (domDiff && SHOTS) for (const [k, v] of [['peek', peekSig], ['page', liveSig]]) writeFileSync(join(SHOTS, `tabs2-dom-${label}-x${throttle}-${k}.txt`), v ? v.top + '\n' + v.lines.join('\n') : '-');
     // each frame's finger offset: the last move dispatched before it
-    const behind = stoodAt == null ? 0 : Math.max(0, Math.abs(dx) - Math.abs(stoodAt)); const real = (d) => (d == null ? d : Math.sign(d) * Math.max(0, Math.abs(d) - behind));
+    const behind = stoodAt == null ? 0 : Math.max(0, Math.abs(dx) - Math.abs(stoodAt)); const real = (d) => (d == null ? d : Math.sign(d) * Math.max(0, Math.round(Math.abs(d) - behind)));   // the glass draws it on whole pixels
     for (const f of frames) { let d = null; for (const l of log) if (l.t <= f.t) d = l.dx; f.finger = d; f.dx = real(d); }
     const r = await ana.evaluate((fr, rc, d, t, s, m, ts) => window.__ana.swipe(fr, rc, d, t, s, m, ts), frames, rect, real(dx), tRel, win.fromSec - settle.from, ov, settle.from);
     r.behind = Math.round(behind * 10) / 10;
