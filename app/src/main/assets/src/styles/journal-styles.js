@@ -86,7 +86,7 @@
   R('.jrn-block-textarea.h2 { color: var(--gold); }');
   R('.jrn-block-quote { border-left: 3px solid var(--gold); padding: 10px 0 10px 18px; margin: 4px 0; }');
   R('.jrn-block-quote textarea { background: none; color: var(--cream); outline: none; }');
-  R('.jrn-block-quote-cite { width: 100%; background: none; border: none; outline: none; font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); margin-top: 8px; }');
+  R('.jrn-block-quote-cite { width: 100%; background: none; border: none; outline: none; font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); margin-top: 8px; }');
   // id-datasafe2 161: the B / I / Scripture row under a block holding a selection.
   R('.jrn-fmt-row { display: flex; gap: 6px; margin-top: 6px; }');
   R('.jrn-fmt-btn { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: var(--r-card); background: var(--surface-1); border: 1px solid var(--line); color: var(--gold); font-family: var(--font-ui); font-size: var(--fs-14); cursor: pointer; }');
@@ -162,9 +162,9 @@
   // Image embed
   R('.jrn-embed-image { border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); position: relative; }');
   R('.jrn-embed-image img { width: 100%; display: block; max-height: 420px; object-fit: cover; }');
-  R('.jrn-embed-image .jrn-img-caption { padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-style: italic; font-size: var(--fs-13); color: var(--cream-dim); border: none; width: 100%; outline: none; }');
+  R('.jrn-embed-image .jrn-img-caption { padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); border: none; width: 100%; outline: none; }');
   // id-datasafe 126: the voice memo's caption field, under its player.
-  R('.jrn-aud-caption-input { display: block; box-sizing: border-box; margin-top: 6px; padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-style: italic; font-size: var(--fs-13); color: var(--cream-dim); border: 1px solid var(--line); border-radius: var(--r-card); width: 100%; outline: none; }');
+  R('.jrn-aud-caption-input { display: block; box-sizing: border-box; margin-top: 6px; padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); border: 1px solid var(--line); border-radius: var(--r-field); width: 100%; outline: none; }');
   R('.jrn-img-delete { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.55); color: var(--cream); width: 28px; height: 28px; border-radius: 50%; border: none; cursor: pointer; z-index: 2; display: flex; align-items: center; justify-content: center; }');
   R('.jrn-img-delete:hover { background: rgba(199, 92, 74, 0.7); }');
 

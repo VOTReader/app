@@ -26,7 +26,6 @@
 
 import { countMarks } from '../../utils/mark-kinds.js';
 import { BarAction } from '../components/RootNav.jsx';
-import { GearMenuBtn } from '../components/GearMenu.jsx';
 import { SectionLabel, ListRow, EmptyState } from '../components/UiParts.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { readKind, readWords, countedReads } from '../../utils/read-kind.js';
@@ -78,7 +77,7 @@ function _fmtDuration(ms) {
   return Math.floor(min / 60) + 'h ' + (min % 60) + 'm';
 }
 
-export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, settings, readItems, historyCount, historyEnabled, onStartReading,
+export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readItems, historyCount, historyEnabled, onStartReading,
   onEnableMarkAsRead, onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenSource }) {
   // The reading table + most-annotated titles read the lazy corpora
   // (BOOKS for NT/OT totals, VOT for volume totals + letter titles,
@@ -362,9 +361,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
 
   return (
     <ScreenLayout utility={{ title: 'Progress', onBack, backLabel: 'Back to Library',
-      actions: onSearch ? [<BarAction key="s" icon="search" label="Search" onClick={onSearch} />] : [],
-      // the gear after Tabs, as on every root and utility bar (mock v2 l-prog)
-      menu: onSettings ? <GearMenuBtn className="bar-action" onSettings={onSettings} /> : null }}>
+      actions: onSearch ? [<BarAction key="s" icon="search" label="Search" onClick={onSearch} />] : [] }}>
       <div className="prg-screen lib-screen">
         {isEmpty ? (
           <>

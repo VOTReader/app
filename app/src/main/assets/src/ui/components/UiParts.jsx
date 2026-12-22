@@ -285,10 +285,10 @@ export function UiButton({ kind = 'secondary', small = false, danger = false, wi
 
 /** A chip: a 38 px outline; `on` is the selected (soft gold) state, announced as a switch's On or Off (lw-check-7: TalkBack
  *  says an aria-pressed button's state on no focus, "Green, Switch" either way).
- * @param {{ on?: boolean, icon?: string, children: any, onClick: () => void }} props */
-export function Chip({ on = false, icon, children, onClick }) {
+ * @param {{ on?: boolean, icon?: string, label?: string, children: any, onClick: () => void }} props */
+export function Chip({ on = false, icon, label, children, onClick }) {
   return (
-    <button type="button" className="ui-chip" role="switch" aria-checked={on} onClick={onClick}>
+    <button type="button" className="ui-chip" role="switch" aria-checked={on} aria-label={label} onClick={onClick}>
       {icon ? <UiIcon name={icon} size="sm" /> : null}{children}
     </button>
   );

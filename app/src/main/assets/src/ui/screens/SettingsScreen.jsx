@@ -77,6 +77,7 @@ function TextSizeSliderRow({ value, onChange }) {
           step="0.05"
           value={v}
           onChange={(e) => onChange(String(parseFloat(e.target.value)))}
+          style={/** @type {any} */ ({ '--at': (v - 0.8) / 2.2 })}
           aria-label="Text size"
           aria-valuetext={pct === 100 ? 'Standard' : pct + ' percent'}
         />
@@ -135,6 +136,7 @@ function AutoScrollSpeedRow({ value, onChange }) {
         <div className="txtsize-controls">
           <button type="button" className="settings-step-btn" aria-label="Slower" disabled={v <= 4} onClick={() => set(v - 1)}><UiIcon name="minus" size="sm" /></button>
           <input type="range" className="txtsize-slider" min="4" max="40" step="1" value={v}
+            style={/** @type {any} */ ({ '--at': (v - 4) / 36 })}
             onChange={(e) => set(Number(e.target.value))}
             aria-label="Auto-scroll speed in lines per minute"
             aria-valuetext={v + (v === 1 ? ' line' : ' lines') + ' per minute'} />

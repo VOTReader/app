@@ -299,7 +299,7 @@ export function HighlightsScreen(props) {
             )}
             {presentColors.length > 1 && (
               <div className="hlx-colors" role="group" aria-label="Color">
-                <Chip on={colorFilter === null} onClick={function() { setColorFilter(null); }}>Any color</Chip>
+                <Chip on={colorFilter === null} label="Any color" onClick={function() { setColorFilter(null); }}>Any</Chip>
                 {presentColors.map(function(c) {
                   var name = c.charAt(0).toUpperCase() + c.slice(1);
                   return (

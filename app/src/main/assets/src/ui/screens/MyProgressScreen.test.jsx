@@ -87,7 +87,7 @@ afterEach(() => {
 const noop = () => {};
 const renderScreen = (props = {}) => render(
   <MyProgressScreen
-    onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop}
+    onBack={noop} onSearch={noop} onHistory={noop}
     theme="dark" onThemeChange={noop}
     settings={{ markAsRead: true }}
     readItems={{}}
@@ -516,7 +516,7 @@ describe('MyProgressScreen — large libraries', () => {
     globalThis.AnnotationStore.all = () => { annWalks++; return annAll(); };
     globalThis.JournalStore.all = () => { jrnWalks++; return jrnAll(); };
     const at = (n) => (
-      <MyProgressScreen onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop}
+      <MyProgressScreen onBack={noop} onSearch={noop} onHistory={noop} theme="dark" onThemeChange={noop}
         settings={{ markAsRead: true }} readItems={{}} historyCount={n} historyEnabled={true} />
     );
     const { container, rerender } = render(at(0));

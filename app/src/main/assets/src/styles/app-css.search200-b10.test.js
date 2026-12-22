@@ -131,7 +131,7 @@ describe('B10 item 3 — real 44px search tap targets, paid for by trimmed paddi
     const b = decls('.srch-corpus-btn');
     expect(atLeast44(b['min-height'])).toBe(true);
     expect(b['border-radius']).toBe('var(--r-field)');
-    expect(b['font-size']).toBe('var(--ts-control)');
+    expect(b['font-size']).toBe('var(--ts-value)');
     expect(b.border).toMatch(/^\d+px solid transparent$/);
     expect(b['background-clip']).toBe('padding-box');
   });
@@ -258,8 +258,8 @@ describe('B10 item 5 — the chosen pill is a raised segment in either theme', (
     for (const sel of ['body.light .srch-corpus-btn.active', 'body.light .srch-sort-btn.active']) expect(decls(sel), sel).toEqual({});
   });
 
-  it('lit: the corpus pill on --surface-3, the order half on --surface-1, both in --text-1; unlit, no fill and --text-2', () => {
-    expect(decls('.srch-corpus-btn.active')).toMatchObject({ 'background-color': 'var(--surface-3)', color: 'var(--text-1)' });
+  it('lit: the corpus pill as the segment of the kit (--accent-soft, --accent), the order half on --surface-1; unlit, no fill and --text-2', () => {
+    expect(decls('.srch-corpus-btn.active')).toMatchObject({ 'background-color': 'var(--accent-soft)', color: 'var(--accent)' });
     expect(decls('.srch-sort-btn.active')).toMatchObject({ 'background-color': 'var(--surface-1)', color: 'var(--text-1)' });
     expect(decls('.srch-corpus-btn')).toMatchObject({ background: 'none', color: 'var(--text-2)' });
     expect(decls('.srch-sort-btn')).toMatchObject({ background: 'none', color: 'var(--text-2)' });

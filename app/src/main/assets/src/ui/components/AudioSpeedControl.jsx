@@ -22,6 +22,7 @@
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { AUDIO_PLAYBACK_RATES, AUDIO_RATE_MAX, AUDIO_RATE_MIN, formatAudioRate } from '../../utils/audio-track.js';
+import { UiIcon } from './UiIcon.jsx';
 
 const HOLD_DELAY_MS = 400;
 const HOLD_REPEAT_MS = 80;
@@ -112,7 +113,6 @@ export function AudioSpeedControl({ rate }) {
   const stepButton = (dir) => (
     <button
       type="button"
-      className="audio-manager-round audio-speed-step"
       aria-label={(dir > 0 ? 'Faster' : 'Slower') + ' by 1 %'}
       disabled={dir > 0 ? pct >= PCT_MAX : pct <= PCT_MIN}
       onPointerDown={() => startHold(dir)}
@@ -120,7 +120,7 @@ export function AudioSpeedControl({ rate }) {
       onPointerCancel={stopHold}
       onPointerLeave={stopHold}
       onClick={(event) => { if (event.detail === 0) { setStepped(true); applyPct(pct + dir); } }}
-    >{dir > 0 ? '+' : '−'}</button>
+    ><UiIcon name={dir > 0 ? 'plus' : 'minus'} size="sm" /></button>
   );
 
   return (
@@ -143,9 +143,11 @@ export function AudioSpeedControl({ rate }) {
       {/* listen.html au-speed: the label leads the row, the value sits between \u2212 and + */}
       <div className="audio-speed-row">
         <span className="audio-speed-fine">Fine-tune by {'1\u00a0%'}</span>
-        {stepButton(-1)}
-        <span className="audio-speed-value" aria-hidden="true">{(pct / 100).toFixed(2) + '\u00d7'}</span>
-        {stepButton(1)}
+        <span className="ui-stepper">
+          {stepButton(-1)}
+          <span className="ui-stepper-value" aria-hidden="true">{(pct / 100).toFixed(2) + '\u00d7'}</span>
+          {stepButton(1)}
+        </span>
       </div>
       <span className="sr-only" role="status">{stepped ? 'Speed ' + pct / 100 : ''}</span>
     </div>

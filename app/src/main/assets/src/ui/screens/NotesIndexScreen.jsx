@@ -376,7 +376,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
                   action={{ label: 'All notes', onClick: () => { popDrill(); setTab('all-notes'); } }} />
               : drilledNotesShown.length === 0 ? noMatch : cards(drilledNotesShown, drilledNbId)}
             {drilledNbId === 'uncategorized' && drilledNotes.length > 0 && (
-              <p className="lib-foot">Notes you have not filed stay here. Move one with its menu. A notebook you make can be renamed, recoloured, shared as text or deleted from the menu at the top.</p>
+              <p className="lib-foot">Notes you have not filed stay here. Move one with its menu. A notebook you make can be renamed, recolored, shared as text or deleted from the menu at the top.</p>
             )}
           </>
         )}

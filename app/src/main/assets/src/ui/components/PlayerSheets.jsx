@@ -154,12 +154,14 @@ export function SleepSheet({ state, noun, onClose }) {
       </div>
       <div className={'np-custom' + (customArmed ? ' is-active' : '')} role="group" aria-label="Your own time">
         <span className="np-custom-label">Your own</span>
-        <button type="button" className="audio-manager-round" aria-label="5 minutes less" disabled={custom <= CUSTOM_MIN}
-          onClick={() => stepCustom(Math.max(CUSTOM_MIN, custom - CUSTOM_STEP))}>−</button>
-        <span className="np-custom-value">{custom} min</span>
+        <span className="ui-stepper">
+          <button type="button" aria-label="5 minutes less" disabled={custom <= CUSTOM_MIN}
+            onClick={() => stepCustom(Math.max(CUSTOM_MIN, custom - CUSTOM_STEP))}><UiIcon name="minus" size="sm" /></button>
+          <span className="ui-stepper-value np-custom-value">{custom} min</span>
+          <button type="button" aria-label="5 minutes more" disabled={custom >= CUSTOM_MAX}
+            onClick={() => stepCustom(Math.min(CUSTOM_MAX, custom + CUSTOM_STEP))}><UiIcon name="plus" size="sm" /></button>
+        </span>
         <span className="sr-only" aria-live="polite">{customSaid}</span>
-        <button type="button" className="audio-manager-round" aria-label="5 minutes more" disabled={custom >= CUSTOM_MAX}
-          onClick={() => stepCustom(Math.min(CUSTOM_MAX, custom + CUSTOM_STEP))}>+</button>
         <button type="button" className="np-custom-go" role="switch" aria-checked={customArmed && state.sleepMinutes === custom}
           onClick={() => { AudioPlayer.setSleepTimer(custom); _ownSleepEndsAt = AudioPlayer.getState().sleepEndsAt || 0; }}>Start</button>
       </div>

@@ -1338,7 +1338,6 @@ export function buildScreenRoutes({
         onBack={goNavOrigin}
         onSearch={searchDoor}
         onHistory={goHistory}
-        onSettings={goSettings}
         settings={settings}
         readItems={readItems}
         historyCount={readHistory.length}

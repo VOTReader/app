@@ -60,7 +60,7 @@ describe('tour-steps — shape', () => {
     expect(stop.text.startsWith(mod.HIGHLIGHT_GESTURE_WORDS)).toBe(true);
     // n88 (A06.8): the bar has no "Highlight" button; the words name what it holds.
     expect(mod.HIGHLIGHT_GESTURE_WORDS).not.toContain('Highlight, or Note');
-    expect(mod.HIGHLIGHT_GESTURE_WORDS).toContain('tap a colour to highlight');
+    expect(mod.HIGHLIGHT_GESTURE_WORDS).toContain('tap a color to highlight');
     for (const name of ['Note', 'Link', 'Copy', 'Share']) expect(mod.HIGHLIGHT_GESTURE_WORDS, name).toContain(name);
   });
 

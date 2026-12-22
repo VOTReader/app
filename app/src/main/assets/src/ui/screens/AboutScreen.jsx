@@ -164,7 +164,8 @@ function AboutHome({ onBack, onYourData }) {
 const minutesOf = (w) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'].indexOf(String(w || '').toLowerCase());
 
 /** A narrow phone at 180% breaks the site's address before ".com", not mid-word (hub 18:05). @param {string} t */
-const breakBeforeCom = (t) => { const i = t.indexOf('.com'); return i < 0 ? t : <>{t.slice(0, i)}<wbr />{t.slice(i)}</>; };
+const breakBeforeCom = (t) => { const m = /\S+\.com\S*/.exec(t); if (!m) return t; const i = m[0].indexOf('.com');
+  return <>{t.slice(0, m.index)}<span className="about-site">{m[0].slice(0, i)}<wbr />{m[0].slice(i)}</span>{t.slice(m.index + m[0].length)}</>; };
 
 /* The first run's points (fr-1). newcomer (2026-11-27, mock 3-first-run-B, cleared by the hub): the welcome is one
    page, and the two points that keep the app from passing for the official source stay on it, word for word. The
