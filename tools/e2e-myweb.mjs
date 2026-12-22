@@ -452,11 +452,11 @@ async function makeLink(page, route, verseIdx, ref) {
   return picked.key + ' -> ' + ref;
 }
 const LINK_PLAN = [
-  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^The Creation\b.*Chapter 1\b/], 0, 'Eph 6:5'],
-  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^The Creation\b.*Chapter 1\b/], 5, 'Rom 8:28'],
-  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^The Creation\b.*Chapter 1\b/], 12, 'Ps 23:1'],
-  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^The Creation\b.*Chapter 1\b/], 20, 'John 3:16'],
-  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^The Creation\b.*Chapter 1\b/], 26, 'Isa 53:5'],
+  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^Chapter 1$/], 0, 'Eph 6:5'],
+  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^Chapter 1$/], 5, 'Rom 8:28'],
+  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^Chapter 1$/], 12, 'Ps 23:1'],
+  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^Chapter 1$/], 20, 'John 3:16'],
+  [['Holy Scripture', /^Old Testament$/, /^Genesis/, /^Chapter 1$/], 26, 'Isa 53:5'],
 ];
 async function shot(page, name) { if (!OUT) return; await page.screenshot({ path: resolve(OUT, name + '.png') }); }
 
