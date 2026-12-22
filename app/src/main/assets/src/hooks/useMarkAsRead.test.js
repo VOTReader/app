@@ -71,6 +71,14 @@ describe('useReadProgress — audio listen bridge', () => {
     } finally { delete /** @type {any} */ (globalThis).ReadingStatsStore; }
   });
 
+  it('a study chapter heard to its end counts as its page does, for the marks and the plans', () => {
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => window.__votAudioListened('study', 'the-lamb-of-god-ch4'));
+    expect(result.current.readItems['v1:bible-study-the-lamb-of-god:the-lamb-of-god-ch4']).toBe(1);
+    act(() => window.__votAudioListened('study', 'no-chapter-in-it'));
+    expect(Object.keys(result.current.readItems)).toHaveLength(1);
+  });
+
   it('clears the bridge on unmount', () => {
     const { unmount } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
     unmount();

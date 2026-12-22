@@ -280,7 +280,9 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
           return;
         }
         const col = (typeof COL_BY_KEY !== 'undefined' && COL_BY_KEY) ? COL_BY_KEY.get(volKey) : null;
-        const rk = col && col.readKey;
+        // A study is no entry in COL_BY_KEY: its chapter names it, and studyReadKey (use-bible-studies.js) is its key.
+        const study = volKey === 'study' ? /^(.+)-ch\d+$/.exec(itemId) : null;
+        const rk = study ? 'bible-study-' + study[1] : col && col.readKey;
         if (!rk) return;
         notePlans(rk, itemId, true);
         if (enabledRef.current === false) return;
