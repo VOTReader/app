@@ -34,6 +34,8 @@ describe('voiceTileWord: the Voice tile shows the reader\'s name', () => {
   it('drops "Read by " so the fixed-width tile is not cut ("Read by Benj…")', () => {
     expect(voiceTileWord('Read by Benjamin')).toBe('Benjamin');
     expect(voiceTileWord('Text-to-speech')).toBe('Text-to-speech');
+    expect(voiceTileWord('KJV · Biblical Restoration')).toBe('KJV');
+    expect(voiceTileWord('Matthew · TSOT')).toBe('Matthew · TSOT');
     expect(voiceTileWord(null)).toBe('');
   });
 });

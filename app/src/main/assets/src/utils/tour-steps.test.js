@@ -257,6 +257,15 @@ describe('tour-steps — findTarget', () => {
     expect(el && el.textContent).toBe('The Volumes of Truth');
   });
 
+  it('looks for `or` only when the first selector finds nothing, wherever the two stand on the page', () => {
+    document.body.innerHTML = '<div class="transport"></div><button class="voice" disabled></button>';
+    for (const b of document.body.children) b.getBoundingClientRect = () => /** @type {any} */ ({ x: 24, y: 263, width: 312, height: 87, left: 24, right: 336, top: 263, bottom: 350 });
+    const step = { target: { selector: '.voice:not(:disabled)', or: '.transport' } };
+    expect(findTarget(step)?.className).toBe('transport');
+    /** @type {HTMLButtonElement} */ (document.querySelector('.voice')).disabled = false;
+    expect(findTarget(step)?.className).toBe('voice');
+  });
+
   it('returns null when nothing matches or the step has no target', () => {
     expect(findTarget({ target: { selector: '.nope' } })).toBeNull();
     expect(findTarget({ target: null })).toBeNull();
@@ -322,7 +331,7 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
     expect(p.listening).toBe(true);
     expect(p.target).toEqual({ selector: '.audio-bar-summary' });
     expect(p.act).toBe('press');
-    expect(p.afterTarget).toEqual({ selector: '.np-tool-voice:not(:disabled), .audio-manager-transport' });
+    expect(p.afterTarget).toEqual({ selector: '.np-tool-voice:not(:disabled)', or: '.audio-manager-transport' });
     expect(p.doneIf).toEqual({ selector: '.audio-manager-sheet', present: true });
     expect(p.label).toBe('The Player');
     expect(p.primary).toBe('Next');

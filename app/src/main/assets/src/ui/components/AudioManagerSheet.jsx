@@ -273,11 +273,12 @@ function Scrubber({ state, marks }) {
 /**
  * The Voice tile's value: the reader's name alone. The tile is a fixed width and "Read by Benjamin" was cut to
  * "Read by Benj…" (look-6, 11-26); the tile's word already says Voice, and its label keeps the whole name.
- * @param {string | null | undefined} label  a reader label ("Read by Benjamin", "Text-to-speech")
+ * A Bible edition by its letters alone ("KJV"): the player's top line names the reader.
+ * @param {string | null | undefined} label  a reader label ("Read by Benjamin", "Text-to-speech", "KJV · Biblical Restoration")
  * @returns {string}
  */
 export function voiceTileWord(label) {
-  return String(label || '').replace(/^Read by /, '');
+  return String(label || '').replace(/^Read by /, '').replace(/^([A-Z]{3,5}) · .*$/, '$1');
 }
 
 export function sheetFailLine(failed) {
@@ -412,11 +413,15 @@ export function AudioManagerSheet({ open, state, onClose }) {
         <header className="np-head">
           <button type="button" className="sheet-handle-back np-close" onClick={onClose} aria-label="Close player"><DownIcon /></button>
           {/* The head is the drag zone (the kicker's words are not a control): a drag down closes the screen. */}
-          {/* One line at any text size: the collection gives way (ellipsis) before the count does. */}
+          {/* Nothing is cut: a long name wraps, and the count goes to the second line with the name's last word. */}
           <div className="np-kicker" {...grab} onClick={undefined}>
-            {kickerFrom ? <span className="np-kicker-from">{kickerFrom}</span> : null}
-            {kickerFrom && kickerAt ? <span className="np-kicker-dot" aria-hidden="true">{' · '}</span> : null}
-            {kickerAt ? <span className="np-kicker-at">{kickerAt}</span> : null}
+            <span className="np-kicker-line">
+              {kickerFrom ? <span className="np-kicker-from">{kickerFrom}</span> : null}
+              <span className="np-kicker-end">
+                {kickerFrom && kickerAt ? <span className="np-kicker-dot" aria-hidden="true">{' · '}</span> : null}
+                {kickerAt ? <span className="np-kicker-at">{kickerAt}</span> : null}
+              </span>
+            </span>
           </div>
           <button type="button" className={'np-star' + (starOn ? ' is-on' : '')} onClick={toggleStar}
             aria-label={starOn ? 'Remove ' + name + ' from Saved' : 'Save ' + name} title={starOn ? 'Saved' : 'Save'}>

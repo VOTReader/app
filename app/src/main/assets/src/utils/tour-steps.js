@@ -72,7 +72,7 @@ const BANNED = ['tutorial', 'onboarding', 'coach mark', 'coachmark', 'modal', 'U
  * @property {string} [tip]
  * @property {string} [after]      what the card says once the ringed control has been pressed (Listen stops)
  * @property {string} [afterTitle] the card's title once it has been pressed (tr-after: "Hear it?")
- * @property {{selector:string,text?:string}} [afterTarget]  the control ringed once pressed, where the press
+ * @property {{selector:string,text?:string,or?:string}} [afterTarget]  the control ringed once pressed, where the press
  *                                 opened something (the player stop rings the voice row inside the sheet)
  * @property {boolean} [listening] the tour's playback is up on this stop by construction: entering keeps it,
  *                                 leaving the listening span stops it, the card docks (tour-controller / overlay)
@@ -248,7 +248,7 @@ const STOPS = [
   {
     id: 'player', screen: 'bible-ch', enter: 'ensureListening', listening: true,
     target: { selector: '.audio-bar-summary' }, act: 'press',
-    afterTarget: { selector: '.np-tool-voice:not(:disabled), .audio-manager-transport' },
+    afterTarget: { selector: '.np-tool-voice:not(:disabled)', or: '.audio-manager-transport' },
     doneIf: { selector: '.audio-manager-sheet', present: true },
     label: 'The Player',
     title: 'Whatever is playing lives here',
@@ -324,7 +324,9 @@ export function bannedWord(text) {
  * The control a stop rings: the first match that is actually on screen. The
  * pager keeps a copy of the neighbouring letters parked off-screen, so a bare
  * querySelector would ring a Listen pill the reader cannot see.
- * @param {{target: {selector:string, text?:string}|null}} step
+ * `or` is looked for only when the first selector finds nothing (a list with a
+ * comma would take whichever comes first on the page).
+ * @param {{target: {selector:string, text?:string, or?:string}|null}} step
  * @param {Document|Element} [root]
  * @returns {Element|null}
  */
@@ -335,7 +337,7 @@ export function findTarget(step, root) {
   if (!doc) return null;
   const vw = (typeof window !== 'undefined' && window.innerWidth) || 100000;
   const want = t.text ? String(t.text).toLowerCase() : null;
-  for (const el of doc.querySelectorAll(t.selector)) {
+  for (const el of [t.selector, t.or].flatMap((s) => (s ? [...doc.querySelectorAll(s)] : []))) {
     if (want && !(el.textContent || '').toLowerCase().includes(want)) continue;
     const r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) continue;

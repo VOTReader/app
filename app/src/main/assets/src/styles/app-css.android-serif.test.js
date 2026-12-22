@@ -87,10 +87,11 @@ describe('lw-ui-14d: what a Pixel draws at 320 px below the large-text class (lw
     expect(q[1]).toMatch(/\.srch-group-header\s*\{[^}]*display:\s*grid/);
     expect(q[1]).toMatch(/\.srch-group-count-inline\s*\{[^}]*grid-row:\s*2/);
   });
-  it('F5: the player kicker wraps its count to a second line instead of cutting the collection; each part stays whole', () => {
-    const k = block('.np-kicker {');
-    expect(k).toMatch(/flex-wrap:\s*wrap/);
-    expect(k).toMatch(/white-space:\s*nowrap/);
+  it('F5: the player kicker wraps instead of cutting the collection, and the count stays whole beside its last word', () => {
+    expect(block('.np-kicker {')).not.toMatch(/white-space:\s*nowrap|ellipsis/);
+    expect(rule('.np-kicker-line')).toMatch(/overflow-wrap:\s*break-word/);
+    expect(rule('.np-kicker-line')).not.toMatch(/ellipsis|nowrap/);
+    expect(rule('.np-kicker-end')).toMatch(/white-space:\s*nowrap/);
   });
   it('F5: a Bookmarks row is a size container; below 15 rem its title and meta wrap', () => {
     expect(rule('.bkm-row')).toMatch(/container:\s*bkm-row \/ inline-size/);

@@ -1156,7 +1156,7 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
     // Counted in the book, not the queue that starts at the chapter picked (pl-l2b).
     expect(document.querySelector('.np-kicker-at').textContent).toBe('2 of 3');
     expect(voiceChip().getAttribute('aria-label')).toBe('Edition, KJV · Biblical Restoration');
-    expect(toolValue(voiceChip())).toBe('KJV · Biblical Restoration');
+    expect(toolValue(voiceChip())).toBe('KJV');
     expect(voiceChip().querySelector('.np-tool-word').textContent).toBe('Edition');
     openVoice();
     // WEB ships no rows for this book in the fixture, so it is not offered —
