@@ -210,6 +210,49 @@ describe('SONGS FROM THIS LETTER', () => {
 /* The verbatim gate (Corbin 2026-09-25): "Hear it sung" and the letter's songs card offer ONLY songs that sing
    the letter's own words, never a musical interpretation. Golden: "Born Again" (Rock, hmarie777, 620080f78d26)
    sings wholly new lyrics (vb 0, vs false). */
+/* 12-22: the catalog lands after the letter is drawn, and the pill then took a row of its own and pushed the letter's
+   first line down 52 px. */
+describe('the pill never pushes the letter down', () => {
+  const had = /** @type {PropertyDescriptor} */ (Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight'));
+  const heights = (/** @type {number} */ withPill) => Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true, get() { return this.querySelector('.letter-sung-pill') ? withPill : 40; } });
+  const row = () => <LetterListenRow volKey="wtlb1" letter={WTLB} collectionLabel="Part One" />;
+  const pill = () => screen.queryByRole('button', { name: 'Hear it sung' });
+  beforeEach(() => { _resetSongCatalogForTests(); localStorage.removeItem('vot-sung-letters'); });
+  afterEach(() => { Object.defineProperty(HTMLElement.prototype, 'offsetHeight', had); localStorage.removeItem('vot-sung-letters'); vi.unstubAllGlobals(); });
+
+  it('a letter this phone knows is sung has the pill from the first drawing, and a tap waits for the catalog', async () => {
+    let answer = (/** @type {any} */ _v) => {};
+    vi.stubGlobal('fetch', vi.fn(() => new Promise((ok) => { answer = ok; })));
+    localStorage.setItem('vot-sung-letters', '["wtlb1:come-love-awaits-you"]');
+    render(row());
+    fireEvent.click(/** @type {Element} */ (pill()));
+    expect(player.playSongs).not.toHaveBeenCalled();
+    expect(/** @type {Element} */ (pill()).textContent).toBe('Loading…');
+    await act(async () => { answer(new Response(JSON.stringify(SONG_FIXTURE), { status: 200 })); await SongCatalog.load(); });
+    expect(player.playSongs).toHaveBeenCalledTimes(1);
+    expect(/** @type {any} */ (player.playSongs.mock.calls)[0][0].ids.length).toBeGreaterThan(0);
+    expect(JSON.parse(localStorage.getItem('vot-sung-letters') || '[]')).toContain('wtlb1:come-love-awaits-you');
+  });
+
+  it('a pill nobody knew of comes in only where the row has room for it, and is there the next time', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    heights(92);
+    const first = render(row());
+    act(() => { adoptSongCatalog(SONG_FIXTURE); });
+    expect(pill()).toBeNull();
+    first.unmount();
+    render(row());
+    expect(pill()).not.toBeNull();
+    cleanup();
+    _resetSongCatalogForTests();
+    heights(40);
+    render(row());
+    act(() => { adoptSongCatalog(SONG_FIXTURE); });
+    expect(pill(), 'beside Listen, in the same row').not.toBeNull();
+  });
+});
+
 describe('the verbatim gate', () => {
   const BORN_AGAIN = { id: 'born-again', title: 'Born Again' };
   const KINGDOM = { id: 'the-kingdom', title: 'The Kingdom' };

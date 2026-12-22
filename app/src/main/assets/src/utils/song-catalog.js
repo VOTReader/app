@@ -384,6 +384,31 @@ function _keepLastGood(raw) {
   try { Promise.resolve(idb.put(LAST_GOOD_STORE, LAST_GOOD_KEY, raw)).catch(() => {}); } catch (_e) { /* best-effort */ }
 }
 
+/* WHICH LETTERS ARE SUNG, KEPT ON THIS PHONE (12-22). The catalog lands after a letter is drawn (up to seconds, on a slow
+   line), and "Hear it sung" coming in then took a second row and pushed the letter's first line down 52 px, on every
+   launch. With the letters' names at hand before it lands, the letter opens with the pill in its place. */
+const SUNG_KEY = 'vot-sung-letters';
+/** @type {Set<string> | null} */
+let _sung = null;
+
+function _keepSung() {
+  const keys = new Set(songs().filter((s) => _visible(s) && isVerbatimSong(s) && s.src.k === 'letter' && _shown(s.src)).map((s) => s.src.id));
+  if (_sung && _sung.size === keys.size && [...keys].every((k) => /** @type {Set<string>} */ (_sung).has(k))) return;
+  _sung = keys;
+  try { localStorage.setItem(SUNG_KEY, JSON.stringify([...keys])); } catch (_e) { /* no storage: the pill comes with the catalog */ }
+}
+
+/** The catalog is still on its way, and the last one had a song that sings this letter. @param {string} letterKey @returns {boolean} */
+export function songsComing(letterKey) {
+  if (_catalog || _error) return false;
+  if (!_sung) {
+    let kept = [];
+    try { kept = JSON.parse(localStorage.getItem(SUNG_KEY) || '[]'); } catch (_e) { /* none kept */ }
+    _sung = new Set(Array.isArray(kept) ? kept : []);
+  }
+  return _sung.has(letterKey);
+}
+
 /** @param {unknown} v @returns {number} a publish stamp's time, NaN when there is none */
 const _stamp = (v) => (typeof v === 'string' && v ? Date.parse(v) : NaN);
 
@@ -402,6 +427,7 @@ function _adoptFresh(fresh) {
   if (!adoptSongCatalog(fresh.raw)) return false;
   _adoptedPrint = fresh.print;
   _keepLastGood(fresh.raw);
+  _keepSung();
   return true;
 }
 
@@ -1233,6 +1259,7 @@ export function _resetSongCatalogForTests() {
   _lastFailed = false;
   _adoptedPrint = '';
   _recheck = null;
+  _sung = null;
   _gen++;
   if (_unlisten) { _unlisten(); _unlisten = null; }
 }
@@ -1257,6 +1284,7 @@ export const SongCatalog = {
   versionsOf,
   featuredOf,
   songsForLetter,
+  songsComing,
   songsInSet,
   songsInVolume,
   songsForKey,

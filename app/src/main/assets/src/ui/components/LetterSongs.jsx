@@ -65,6 +65,28 @@ function useLettersSongs(want, letterKey) {
   return React.useMemo(() => lettersSongs(want, letterKey), [want, letterKey, ver]);
 }
 
+/**
+ * A pill that comes in after the letter was drawn never pushes the text down (12-22): where it would take a row of its
+ * own, it waits for the next time the letter is opened (the songs are under the letter's text all the same).
+ * @param {boolean} shown  the pill has something to play @param {string} letterKey
+ * @returns {[{ current: HTMLDivElement | null }, boolean]}
+ */
+function useNoPush(shown, letterKey) {
+  const row = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  /** The row's height without the pill, once this letter has been drawn so. */
+  const without = React.useRef({ letterKey: '', height: 0 });
+  const [heldFor, setHeldFor] = React.useState('');
+  React.useLayoutEffect(() => {
+    const height = row.current ? row.current.offsetHeight : 0, was = without.current;
+    if (!shown) without.current = { letterKey, height };
+    else if (was.letterKey === letterKey) {
+      without.current = { letterKey: '', height: 0 };
+      if (height > was.height + 1) setHeldFor(letterKey);
+    }
+  }, [shown, letterKey]);
+  return [row, heldFor === letterKey];
+}
+
 /** The songs of `volKey:id` that sing its own words, each family's `vfeat` first, or [] (setting off, catalog not in). */
 function lettersSongs(want, letterKey) {
   return want && SongCatalog.loaded ? SongCatalog.songsForLetter(letterKey, { verbatim: true }) : [];
@@ -93,7 +115,12 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
   // What Listen plays (the Letter Voice where that reader recorded it): its length on the pill, its download beside it.
   const tracks = recorded && typeof AudioPlayer.playbackTracks === 'function' ? AudioPlayer.playbackTracks(volKey, letter, collectionLabel) : [];
   const minutes = useListenMinutes(tracks);
-  if (!recorded && !songs.length) return null;
+  const coming = showSongs && SongCatalog.songsComing(letterKey);
+  const [row, held] = useNoPush(coming || songs.length > 0, letterKey);
+  const sung = (coming || songs.length > 0) && !held;
+  const [asked, setAsked] = React.useState(false);   // tapped before the catalog was in
+  const singLoads = asked && coming;
+  if (!recorded && !sung) return null;
 
   const active = playerIsActive(st);
   const songHere = !!(cur && isSongKey(cur.key) && songs.some((s) => s.id === songIdOfKey(cur.key)));
@@ -104,7 +131,13 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
   };
   const sing = () => {
     if (songHere) { AudioPlayer.toggle(); return; }
-    AudioPlayer.playSongs({ ids: songs.map((s) => s.id), startId: songs[0].id, label: letter.title || 'Songs from this letter' });
+    const play = (/** @type {any[]} */ list) => {
+      if (list.length) AudioPlayer.playSongs({ ids: list.map((s) => s.id), startId: list[0].id, label: letter.title || 'Songs from this letter' });
+    };
+    if (!coming) { play(songs); return; }
+    if (asked) return;
+    setAsked(true);
+    void SongCatalog.load().then(() => { setAsked(false); play(lettersSongs(showSongs, letterKey)); });
   };
   const listening = readingHere && active;
   const singing = songHere && active;
@@ -123,7 +156,7 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
 
   return (
     <>
-      <div className={'hero-play-row letter-listen-row' + (songs.length ? ' has-songs' : '')}>
+      <div ref={row} className={'hero-play-row letter-listen-row' + (sung ? ' has-songs' : '')}>
         {/* D4b: offline and not on the phone, the pill says so. No download beside it (Corbin 11-11: Downloads is the one place). */}
         {recorded && listenOff ? <NotOnPhonePill /> : null}
         {recorded && !listenOff ? (
@@ -131,9 +164,9 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
             {face.pause ? PAUSE : PLAY}<span>{face.text}</span>
           </button>
         ) : null}
-        {songs.length ? (
-          <button type="button" className={'hero-play-pill letter-sung-pill' + (singing ? ' is-playing' : '')} onClick={sing} disabled={singOff} aria-label={singing ? 'Pause the song' : 'Hear it sung'}>
-            {singing ? PAUSE : MUSIC_NOTE}<span>{singing ? 'Pause song' : 'Hear it sung'}</span>
+        {sung ? (
+          <button type="button" className={'hero-play-pill letter-sung-pill' + (singing ? ' is-playing' : '') + (singLoads ? ' is-loading' : '')} onClick={sing} disabled={singOff} aria-busy={singLoads || undefined} aria-label={singing ? 'Pause the song' : 'Hear it sung'}>
+            {singing ? PAUSE : MUSIC_NOTE}<span>{singLoads ? 'Loading…' : singing ? 'Pause song' : 'Hear it sung'}</span>
           </button>
         ) : null}
       </div>
