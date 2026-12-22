@@ -22,6 +22,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { copyNow } from '../../utils/copy-share.js';
 import { relativeDate } from '../../utils/dates.js';
 import { ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
+import { BarAction } from '../components/RootNav.jsx';
 import { AnsRow, LeadTitle, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
 /* Fix list 7: copy inside the tap (copyNow) and say how it went; the words wear one pair of quotes, as the list
    shows them, even when the marked text already opens on a curly quote. */
@@ -34,10 +35,10 @@ function copyWords(/** @type {string} */ text) {
 }
 
 /**
- * @param {{ entries: any[], fontScale?: any, onBack: () => void, onSearch?: any, onHistory?: any, onSettings?: any,
- *   theme?: any, onThemeChange?: any, onOpenTopic: Function }} props
+ * @param {{ entries: any[], fontScale?: any, onBack: () => void, onSearch?: any,
+ *   onOpenTopic: Function }} props
  */
-export function AnswersSaved({ entries, fontScale, onBack, onSearch, onHistory, onSettings, theme, onThemeChange, onOpenTopic }) {
+export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic }) {
   const meta = useAnswersMeta();
   const saved = useAnswersSaved(entries);
   const marked = useAnswersBookmarks(entries);   // intuit-fix #27
@@ -68,8 +69,8 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onHistory, 
   };
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, false)}
-      navChildren={LibraryNav({ onBack, backLabel: 'Answers', showHome: false, onSettings, onHistory, onSearch, theme, onThemeChange,
-        leftExtras: <h1 className="ans-bar-title is-on">Saved answers</h1> })}>
+      utility={{ title: 'Saved answers', onBack, backLabel: 'Answers',
+        actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className="ans-page ans-saved-page">
         {/* WA2 (a-saved, a-saved0): one quiet line, then a card per topic; nothing saved: how, and a door */}
         {/* intuit-fix #27: the topic page's bookmark is the obvious way to keep an answer: those topics head the page */}

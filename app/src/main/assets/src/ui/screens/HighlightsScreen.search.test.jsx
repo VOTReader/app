@@ -53,7 +53,7 @@ const show = () => render(
 
 const box = () => document.querySelector('input[type="search"]');
 const rows = () => [...document.querySelectorAll('.hlx-row .hlx-text')].map((el) => el.textContent);
-const chip = (name) => [...document.querySelectorAll('.ui-chip')].find((b) => b.textContent === name);
+const chip = (name) => [...document.querySelectorAll('.hlx-kinds button, .hlx-colors button')].find((b) => (b.getAttribute('aria-label') || b.textContent) === name);
 
 /* The UI pass (mock v2 l-high): the shared search pill, the line "N highlights · Newest first", one chip row
    for the kinds by their one name each (Highlighter, Underline, Squiggle) and one for the colours in use. */
@@ -78,8 +78,9 @@ describe('HighlightsScreen — the list parts', () => {
   it('says its sort, and names the kinds and the colours in use', () => {
     show();
     expect(document.querySelector('.lib-qline .ui-tool').getAttribute('aria-label')).toBe('Sort: Newest first');
-    const groups = [...document.querySelectorAll('.hlx-chips')].map((g) => [...g.querySelectorAll('.ui-chip')].map((c) => c.textContent));
-    expect(groups).toEqual([['All', 'Highlighter', 'Underline', 'Squiggle'], ['Any color', 'Yellow', 'Blue']]);
+    const named = (sel) => [...document.querySelectorAll(sel)].map((c) => c.getAttribute('aria-label') || c.textContent);
+    expect(named('.hlx-kinds button')).toEqual(['All', 'Highlighter', 'Underline', 'Squiggle']);
+    expect(named('.hlx-colors button')).toEqual(['Any color', 'Yellow', 'Blue']);
   });
 
   it('draws the words in their own mark', () => {
@@ -98,13 +99,17 @@ describe('HighlightsScreen — the list parts', () => {
 
 // s19.5 + s19.1 (n91, n188): the filters announce their state; an empty filtered list names the filter and offers Show all.
 describe('HighlightsScreen — filters', () => {
-  it('chips are switches (aria-checked, lw-check-7), and an empty result names the filter with Show all', () => {
+  it('each filter says it is on (aria-checked, lw-check-7), and an empty result names the filter with Show all', () => {
     show();
     expect(chip('All').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(chip('Squiggle'));
     expect(chip('Squiggle').getAttribute('aria-checked')).toBe('true');
     expect(chip('All').getAttribute('aria-checked')).toBe('false');
     expect(document.querySelector('.hlx-none-text').textContent).toBe('Nothing matches squiggles.');
+    fireEvent.click(chip('Yellow'));
+    expect(chip('Yellow').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(chip('Yellow'));   // the chosen color again: any color
+    expect(chip('Any color').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(document.querySelector('.hlx-show-all'));
     expect(rows().length).toBe(2);
     fireEvent.change(box(), { target: { value: 'zzz' } });

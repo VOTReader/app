@@ -30,12 +30,11 @@ function stores(marks, notes = {}) {
 }
 const mark = (gid, start, text, kind = 'highlight') => ({ id: gid + start, groupId: gid, kind, color: 'yellow', start, end: start + text.length, text });
 
-const GLOBALS = ['ScreenLayout', 'LibraryNav', 'SheetHandle', 'useFocusTrap', 'ReactDOM', 'ANSWERS_META', 'AnnotationStore', 'NoteStore', 'PlatformBridge', 'showToast', 'BookmarkStore'];
+const GLOBALS = ['ScreenLayout', 'SheetHandle', 'useFocusTrap', 'ReactDOM', 'ANSWERS_META', 'AnnotationStore', 'NoteStore', 'PlatformBridge', 'showToast', 'BookmarkStore'];
 beforeEach(() => {
   resetAnswersLanding();
   try { localStorage.clear(); } catch (_e) { /* */ }
-  window.ScreenLayout = ({ navChildren, children }) => <div>{navChildren}{children}</div>;
-  window.LibraryNav = (p) => <span><button type="button" data-testid="nav-back" onClick={p.onBack}>{p.backLabel}</button>{p.leftExtras || null}</span>;
+  window.ScreenLayout = ({ utility: u, children }) => <div><button type="button" data-testid="nav-back" onClick={u.onBack}>{u.backLabel}</button>{u.field || (u.title ? <h1>{u.title}</h1> : null)}{children}</div>;
   window.SheetHandle = ({ onClose, glyph }) => <button type="button" onClick={onClose} aria-label="Close">{glyph || '‹'}</button>;
   window.useFocusTrap = () => ({ current: null });
   window.ReactDOM = ReactDOM;

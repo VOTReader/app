@@ -87,9 +87,9 @@ function HeroBarTitle({ title }) {
 }
 
 /** `lead` (a worded action such as the journal editor's Done) takes Back's place; `heroTitle` is the name of a page whose
- * own heading is its hero (HeroBarTitle).
- * @param {{ title: string, heroTitle?: string, onBack?: () => void, backLabel?: string, actions?: any[], lead?: any, titleId?: string }} props */
-export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', actions = [], lead = null, titleId = undefined }) {
+ * own heading is its hero (HeroBarTitle); `field` (a search field being typed in) takes the title's.
+ * @param {{ title: string, heroTitle?: string, onBack?: () => void, backLabel?: string, actions?: any[], lead?: any, field?: any, titleId?: string }} props */
+export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', actions = [], lead = null, field = null, titleId = undefined }) {
   const list = (Array.isArray(actions) ? actions : [actions]).filter(Boolean);
   // lw-check-6: a place's name ("Genesis · Ch. 1", what Settings and History are handed) is read as "Back to" it;
   // TalkBack said only "Genesis · Ch. 1, Button".
@@ -104,7 +104,7 @@ export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', 
           <UiIcon name="back" />
         </button>
       ) : null}
-      {title ? <h1 className="bar-title" id={titleId}>{title}</h1> : heroTitle ? <HeroBarTitle title={heroTitle} /> : <span className="bar-title" aria-hidden="true" />}
+      {field ? field : title ? <h1 className="bar-title" id={titleId}>{title}</h1> : heroTitle ? <HeroBarTitle title={heroTitle} /> : <span className="bar-title" aria-hidden="true" />}
       {list.slice(0, UTILITY_MAX_ACTIONS).map((a, i) => <React.Fragment key={i}>{a}</React.Fragment>)}
     </>
   );

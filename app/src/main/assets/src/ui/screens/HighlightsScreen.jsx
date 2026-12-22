@@ -10,7 +10,7 @@ import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyReadingPlace } from '../../utils/hl-keys.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { ListSearch, ListLine } from '../components/LibraryList.jsx';
-import { Chip, EmptyState, UiButton } from '../components/UiParts.jsx';
+import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
@@ -259,7 +259,7 @@ export function HighlightsScreen(props) {
   }
   function showAll() { setQuery(''); setTypeFilter('all'); setColorFilter(null); }
 
-  var TYPES = [['all', 'All'], ['highlight', 'Highlighter'], ['underline', 'Underline'], ['squiggle', 'Squiggle']];
+  var TYPES = [{ id: 'all', label: 'All' }, { id: 'highlight', label: 'Highlighter' }, { id: 'underline', label: 'Underline' }, { id: 'squiggle', label: 'Squiggle' }];
 
   // intuit-fix #25: the row ⋯. Remove asks first and then offers Undo, as the chip in the text does (hub 03:28); a mark that holds a note
   // goes with its note (Notes), so here it says so instead of offering Remove.
@@ -295,20 +295,16 @@ export function HighlightsScreen(props) {
           <>
             <ListSearch placeholder="Search highlights" value={query} onChange={setQuery} />
             {(presentKinds.length > 1 || typeFilter !== 'all') && (
-              <div className="ui-chips hlx-chips" role="group" aria-label="Kind">
-                {TYPES.map(function(t) {
-                  return <Chip key={t[0]} on={typeFilter === t[0]} onClick={function() { setTypeFilter(t[0]); }}>{t[1]}</Chip>;
-                })}
-              </div>
+              <Segmented label="Kind" className="hlx-kinds" options={TYPES} value={typeFilter} onChange={setTypeFilter} />
             )}
             {presentColors.length > 1 && (
-              <div className="ui-chips hlx-chips" role="group" aria-label="Color">
+              <div className="hlx-colors" role="group" aria-label="Color">
                 <Chip on={colorFilter === null} onClick={function() { setColorFilter(null); }}>Any color</Chip>
                 {presentColors.map(function(c) {
+                  var name = c.charAt(0).toUpperCase() + c.slice(1);
                   return (
-                    <Chip key={c} on={colorFilter === c} onClick={function() { setColorFilter(colorFilter === c ? null : c); }}>
-                      <span className="hlx-dot" style={{ background: _hlColorHex(c) }} aria-hidden="true" />{c.charAt(0).toUpperCase() + c.slice(1)}
-                    </Chip>
+                    <button key={c} type="button" className="hlx-color" role="switch" aria-checked={colorFilter === c} aria-label={name} title={name}
+                      onClick={function() { setColorFilter(colorFilter === c ? null : c); }}><span style={{ background: _hlColorHex(c) }} /></button>
                   );
                 })}
               </div>

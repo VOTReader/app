@@ -20,14 +20,15 @@
 import { h, Fragment } from '../jsx-h.js';
 import { NBSP, SEP, pl, answersRowSub, answersShelfByKey, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
 import { ANSWERS_NOT_IN_MENU } from '../../utils/answers-site.js';
+import { ContentsHero } from '../components/UiParts.jsx';
+import { BarAction } from '../components/RootNav.jsx';
 import { AnsRow, Chev, LeadTitle, ReadMark, useAnswersMeta, answersLayoutClass } from '../components/AnswersParts.jsx';
 
 /**
  * @param {{ entries: any[], groupKey: string, isRead?: (id: string) => boolean, pathOn?: boolean, fontScale?: any,
- *   onBack: () => void, onSearch?: any, onHistory?: any, onSettings?: any, theme?: any, onThemeChange?: any,
- *   onOpenTopic: Function }} props
+ *   onBack: () => void, onSearch?: any, onOpenTopic: Function }} props
  */
-export function AnswersShelf({ entries, groupKey, isRead: isReadRaw, pathOn = true, fontScale, onBack, onSearch, onHistory, onSettings, theme, onThemeChange, onOpenTopic }) {
+export function AnswersShelf({ entries, groupKey, isRead: isReadRaw, pathOn = true, fontScale, onBack, onSearch, onOpenTopic }) {
   const meta = useAnswersMeta();
   const found = answersShelfByKey(entries, groupKey);
   const isRead = (id) => !!(pathOn && isReadRaw && isReadRaw(id));
@@ -41,12 +42,10 @@ export function AnswersShelf({ entries, groupKey, isRead: isReadRaw, pathOn = tr
   const notInMenu = new Set(shelf && shelf.notInMenu ? shelf.notInMenu.map((e) => e.id) : []);
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, false)}
-      navChildren={LibraryNav({ onBack, backLabel: 'Answers', showHome: true, onSettings, onHistory, onSearch, theme, onThemeChange })}>
+      utility={{ title: '', heroTitle: title, onBack, backLabel: 'Answers',
+        actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className="ans-page">
-        <header className="ans-hero">
-          {isGroup ? <p className="ans-label">{shelf.label}</p> : null}
-          <h1 className="ans-display">{title}</h1>
-        </header>
+        <ContentsHero label={isGroup ? shelf.label : 'Topics & Doctrines'} title={title} />
         {topics.length ? (
           <div className="ans-results-sum">
             <span className="ans-count">{pl(topics.length, 'topic') + (read ? SEP + read + NBSP + 'read' : '')}</span>

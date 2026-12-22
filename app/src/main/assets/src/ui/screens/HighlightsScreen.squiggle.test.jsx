@@ -44,7 +44,7 @@ describe('Highlights & Underlines — squiggles (v05-04)', () => {
 
   it('a Squiggle chip shows only the squiggles', () => {
     show();
-    const chip = [...document.querySelectorAll('.ui-chip')].find((b) => b.textContent === 'Squiggle');
+    const chip = [...document.querySelectorAll('.hlx-kinds button')].find((b) => b.textContent === 'Squiggle');
     expect(chip).toBeTruthy();
     fireEvent.click(chip);
     expect(rows().map((r) => r.querySelector('.hlx-text').textContent)).toEqual(['Jesus wept']);

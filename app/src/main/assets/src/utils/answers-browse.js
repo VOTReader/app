@@ -171,30 +171,6 @@ export function answersRowSub(entry, meta) {
   return [answersSizeWords(entry, meta)].concat(k).filter(Boolean).join(SEP);
 }
 
-/* ── The landing's bar title ───────────────────────────────────────── */
-
-export const ANSWERS_BAR_TITLE = 'Answers Only God Can Give';
-/** The smallest size the whole title may take in the bar before it gives way to "Answers". */
-export const ANSWERS_BAR_MIN_PX = 15;
-
-/**
- * The bar title's fit (ANS1): the whole title when it fits at its own size, or smaller down to 15 px; else
- * "Answers", itself made smaller should even that not fit. Never an ellipsis. `width` and `shortWidth` are the whole
- * title's and "Answers"' widths at `base` px, `room` the space they have.
- * @param {number} width
- * @param {number} room
- * @param {number} base
- * @param {number} [shortWidth]
- * @returns {{ full: boolean, size: number | null }}
- */
-export function answersBarTitleFit(width, room, base, shortWidth) {
-  const r = room - 2; // a hair for rounding between the canvas and the layout
-  if (!(width > 0) || !(r > 0) || !(base > 0) || width <= r) return { full: true, size: null };
-  const fitted = (w) => Math.floor((base * r / w) * 10) / 10;
-  if (fitted(width) >= ANSWERS_BAR_MIN_PX) return { full: true, size: fitted(width) };
-  return { full: false, size: shortWidth && shortWidth > r ? fitted(shortWidth) : null };
-}
-
 /* ── Places ────────────────────────────────────────────────────────── */
 
 /** A shelf's label without the colon the sidebar ends some with. */

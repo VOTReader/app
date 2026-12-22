@@ -16,6 +16,7 @@ import { answersShortTitle } from '../../utils/answers-shelves.js';
 import {
   SEP, pl, answersMediaIndex, answersMediaPlace, answersMediaTitle, answersMediaLines, answersMediaSub, answersDomain, answersCopiedOn,
 } from '../../utils/answers-browse.js';
+import { BarAction } from '../components/RootNav.jsx';
 import { AnsIcon, Chev, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { ChartViewer, AboutSheet } from '../sheets/AnswersSheets.jsx';
 
@@ -45,10 +46,10 @@ function MediaRow({ m, place }) {
 }
 
 /**
- * @param {{ entries: any[], site?: any, fontScale?: any, onBack: () => void, onSearch?: any, onHistory?: any,
- *   onSettings?: any, theme?: any, onThemeChange?: any, onOpenTopic: Function }} props
+ * @param {{ entries: any[], site?: any, fontScale?: any, onBack: () => void, onSearch?: any,
+ *   onOpenTopic: Function }} props
  */
-export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onHistory, onSettings, theme, onThemeChange, onOpenTopic }) {
+export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpenTopic }) {
   // The list comes from the sidecars: say so while they load, and if they never do (offline, first
   // visit), with a Try again.
   const [meta, failed, retry] = useAnswersMetaState();
@@ -63,8 +64,8 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onHis
   const channels = idx ? idx.lists.length - playlists : 0;
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, false)}
-      navChildren={LibraryNav({ onBack, backLabel: 'Answers', showHome: false, onSettings, onHistory, onSearch, theme, onThemeChange,
-        leftExtras: <h1 className="ans-bar-title is-on">Charts and videos</h1> })}>
+      utility={{ title: 'Charts and videos', onBack, backLabel: 'Answers',
+        actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className="ans-page ans-media-page">
         {idx ? (
           <>

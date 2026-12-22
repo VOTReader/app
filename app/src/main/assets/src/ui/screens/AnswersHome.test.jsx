@@ -24,14 +24,15 @@ runInNewContext(readFileSync(resolve(DATA, 'answers-meta.js'), 'utf8') + ';this.
 const ANSWERS = ctx.ANSWERS;
 const SITE = ctx.SITE;
 
-const GLOBALS = ['ScreenLayout', 'LibraryNav', 'SheetHandle', 'useFocusTrap', 'ReactDOM', 'ANSWERS_META'];
+const GLOBALS = ['ScreenLayout', 'SheetHandle', 'useFocusTrap', 'ReactDOM', 'ANSWERS_META'];
 let navProps, layoutClass;
+/** The bar as TopBar draws it, as far as these screens use it: Back, and the field or the title. */
+const bar = (u) => { navProps = u; return <div><button type="button" data-testid="nav-back" onClick={u.onBack}>{u.backLabel}</button>{u.field || (u.title ? <h1>{u.title}</h1> : null)}</div>; };
 beforeEach(() => {
   resetAnswersLanding();
   try { localStorage.clear(); } catch (_e) { /* */ }
   navProps = null;
-  window.ScreenLayout = ({ navChildren, children, className }) => { layoutClass = className; return <div>{navChildren}{children}</div>; };
-  window.LibraryNav = (p) => { navProps = p; return <div><button type="button" data-testid="nav-back" onClick={p.onBack}>{p.backLabel}</button>{p.leftExtras}</div>; };
+  window.ScreenLayout = ({ utility, children, className }) => { layoutClass = className; return <div>{bar(utility)}{children}</div>; };
   window.SheetHandle = ({ onClose, glyph }) => <button type="button" onClick={onClose} aria-label="Close">{glyph || '‹'}</button>;
   window.useFocusTrap = () => ({ current: null });
   window.ReactDOM = ReactDOM;
@@ -118,7 +119,7 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
   });
 
   it('the open group and the page\'s scroll come back from a topic; entering from Home starts afresh', () => {
-    window.ScreenLayout = ({ navChildren, children }) => <div className="screen-scroll">{navChildren}{children}</div>;
+    window.ScreenLayout = ({ utility, children }) => <div className="screen-scroll">{bar(utility)}{children}</div>;
     let top = 0;
     const scrollTop = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
     Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true, get: () => top, set: (v) => { top = v; } });
@@ -216,43 +217,11 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     }
   });
 
-  // ANS1: the scrolled-in bar title is never cut: whole when it fits at 15 px or more, else "Answers"
-  it('the bar title is the whole name, made smaller to fit, or "Answers"; never an ellipsis', () => {
-    const proto = HTMLCanvasElement.prototype;
-    const had = proto.getContext;
-    const cw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
-    const title = (room) => {
-      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return room; } });
-      const r = render(<AnswersHome {...base} />);
-      const inner = navProps.leftExtras && document.querySelector('.ans-bar-title > span');
-      const out = { text: inner.textContent, size: inner.style.fontSize };
-      r.unmount();
-      return out;
-    };
-    try {
-      // the title measures 250 px at the bar's 18 px (a stub canvas; jsdom has no font size, so the bar's is given)
-      proto.getContext = function getContext() { const c = { font: '', measureText: (t) => ({ width: t.length * 10 }) }; return c; };
-      const gcs = window.getComputedStyle;
-      window.getComputedStyle = (el) => { const cs = gcs(el); return new Proxy(cs, { get: (o, k) => (k === 'fontSize' ? '18px' : (typeof o[k] === 'function' ? o[k].bind(o) : o[k])) }); };
-      try {
-        expect(title(400)).toEqual({ text: 'Answers Only God Can Give', size: '' });
-        const small = title(230);
-        expect(small.text).toBe('Answers Only God Can Give');
-        expect(parseFloat(small.size)).toBeGreaterThanOrEqual(15);
-        expect(title(150)).toEqual({ text: 'Answers', size: '' });
-      } finally { window.getComputedStyle = gcs; }
-    } finally {
-      proto.getContext = had;
-      if (cw) Object.defineProperty(HTMLElement.prototype, 'clientWidth', cw); else delete HTMLElement.prototype.clientWidth;
-    }
-    expect(document.body.textContent).not.toMatch(/Answers Only God Can …/);
-  });
-
   it('while answers.js loads, the head, title, tagline, questions and tablets paint; the path, groups and A–Z wait', () => {
     window.ANSWERS_META = undefined;
     render(<AnswersHome {...base} entries={null} site={null} />);
     expect(document.querySelector('h1').textContent).toBe('Answers Only God Can Give');
-    expect(document.querySelector('.ans-lede').textContent).toBe(SITE.tagline);
+    expect(document.querySelector('.sty-hero p').textContent).toBe(SITE.tagline);
     expect(document.querySelectorAll('.ans-q').length).toBe(4);
     expect(document.querySelectorAll('.ans-tablet').length).toBe(10);
     expect(document.querySelector('.ans-start-row, .ans-group-row')).toBeNull();
@@ -466,7 +435,6 @@ describe('AnswersHome — search (f06)', () => {
     expect(window.__screenBack).toBeFalsy();
     fireEvent.click(screen.getByTestId('nav-back'));
     expect(onBack).toHaveBeenCalled();
-    expect(navProps.showHome).toBe(true);
   });
 
   it('remembers the question across a round trip to a topic, until the Home card resets it', () => {
@@ -557,7 +525,7 @@ describe('AnswersHome — A–Z (f05)', () => {
   /* The last letter is too short to reach the strip at the end of the list: the scroll reader saw V
      there and took the strip off the W just tapped. Geometry is stubbed: jsdom lays nothing out. */
   it('a tapped last letter stays current through a long travel and at the end, until the reader moves the page', async () => {
-    window.ScreenLayout = ({ navChildren, children }) => <div className="screen-scroll">{navChildren}{children}</div>;
+    window.ScreenLayout = ({ utility, children }) => <div className="screen-scroll">{bar(utility)}{children}</div>;
     const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => { cb(0); return 0; });
     const into = vi.fn();
     Element.prototype.scrollIntoView = into;
@@ -613,7 +581,7 @@ describe('AnswersShelf — a group of the site (f04, f04b)', () => {
   it('a numbered group: the site\'s label, our short name and the note, its topics in the site\'s order', () => {
     const onOpenTopic = vi.fn();
     render(<AnswersShelf {...base} groupKey="5" onOpenTopic={onOpenTopic} />);
-    expect(document.querySelector('.ans-hero .ans-label').textContent).toBe('5. Thus Says The Lord...');
+    expect(document.querySelector('.sty-hero .ui-eyebrow').textContent).toBe('5. Thus Says The Lord...');
     expect(document.querySelector('h1').textContent).toBe('Scripture & doctrine');
     expect(document.body.textContent).not.toContain('short names are ours');   // 0125 C: said once, in About
     const group = answersShelfByKey(ANSWERS, '5').topics;
@@ -630,7 +598,7 @@ describe('AnswersShelf — a group of the site (f04, f04b)', () => {
 
   it('Other Topics: no eyebrow, its 16 topics, the page outside the menu last', () => {
     render(<AnswersShelf {...base} groupKey="other" />);
-    expect(document.querySelector('.ans-hero .ans-label')).toBeNull();
+    expect(document.querySelector('.sty-hero .ui-eyebrow').textContent).toBe('Topics & Doctrines');
     expect(document.querySelector('h1').textContent).toBe('The Lord and His Word');
     const rows = document.querySelectorAll('.ans-row');
     expect(rows.length).toBe(16);

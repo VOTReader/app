@@ -1079,8 +1079,7 @@ export function buildScreenRoutes({
     setScreen('answers-entry');
   };
   const _answersNavProps = {
-    onSearch: searchDoor, onHistory: goHistory, onSettings: goSettings,
-    theme, onThemeChange: setTheme, onOpenTopic: _openAnswersTopic,
+    onSearch: searchDoor, onOpenTopic: _openAnswersTopic,
   };
   // A topic page's hand-offs (AnswersTopic.jsx): its links, eyebrow, foot rows and the Main Page's
   // "See left column" row. A topic link goes through the tap-through stack, so Back returns to the

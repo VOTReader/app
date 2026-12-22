@@ -6,8 +6,8 @@
    The Answers Only God Can Give landing (route answers-home; AOGCG final
    design f01, f02, f05, f06), top to bottom:
 
-     the head (Topics & Doctrines, the (i) About), the title and the site's
-     tagline; "Start with a question" with the search field, the question
+     the contents pages' hero (Topics & Doctrines, the title, the site's
+     tagline); "Start with a question" with the search field, the question
      chips, "More questions" and "Surprise me"; the reading path (Start here
      or Continue in the site's order, kept on this device); then Contents | A–Z.
 
@@ -36,12 +36,13 @@ import {
   NBSP, SEP, pl, answersCopiedOn, ANSWERS_QUESTIONS, ANSWERS_AZ_KEYS, ANSWERS_TAGLINE, answersSizeWords, answersBrowseShelves,
   answersPlaceOf, answersAZGroups, answersOpenablePool, answersPathState, answersMediaIndex, answersMediaSummary, answersTopSections,
   answersSearchSum, answersSearchSub, answersHitSource, answersClosest, answersDomain, answersMinWords, ANSWERS_OTHER_LABEL,
-  ANSWERS_BAR_TITLE, answersBarTitleFit,
 } from '../../utils/answers-browse.js';
 import { answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
 import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ranked.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { ContentsHero } from '../components/UiParts.jsx';
+import { BarAction } from '../components/RootNav.jsx';
 import { AnsIcon, AnsRow, Chev, LeadTitle, ReadMark, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { MoreQuestionsSheet, CommandmentSheet, AboutSheet } from '../sheets/AnswersSheets.jsx';
 import { answersSavedSum } from '../../utils/answers-extras.js';
@@ -204,45 +205,6 @@ function AZPanel({ entries, meta, isRead, onOpenTopic }) {
         </section>
       ))}
     </div>
-  );
-}
-
-/**
- * The landing's scrolled-in bar title (ANS1): "Answers Only God Can Give" whole on one line, made smaller when it must
- * be (15 px at least), else "Answers"; never cut. The outer span holds the room and the CSS size, the inner the fit.
- */
-function BarTitle() {
-  const ref = React.useRef(/** @type {HTMLSpanElement | null} */ (null));
-  const [fit, setFit] = React.useState(/** @type {{ full: boolean, size: number | null }} */ ({ full: true, size: null }));
-  React.useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || typeof getComputedStyle !== 'function') return undefined;
-    let ctx = null;
-    try { ctx = document.createElement('canvas').getContext('2d'); } catch (_e) { ctx = null; }
-    if (!ctx) return undefined;
-    const c2 = ctx;
-    let live = true;
-    const measure = () => {
-      if (!live) return;
-      const cs = getComputedStyle(el);
-      const base = parseFloat(cs.fontSize);
-      c2.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily;
-      const next = answersBarTitleFit(c2.measureText(ANSWERS_BAR_TITLE).width, el.clientWidth, base, c2.measureText('Answers').width);
-      setFit((f) => (f.full === next.full && f.size === next.size ? f : next));
-    };
-    measure();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    if (ro) ro.observe(el);
-    // a reading face arrives after first paint: measure again once it is in
-    const fonts = /** @type {any} */ (document).fonts;
-    if (fonts && fonts.addEventListener) fonts.addEventListener('loadingdone', measure);
-    if (fonts && fonts.ready) fonts.ready.then(measure, () => {});
-    return () => { live = false; if (ro) ro.disconnect(); if (fonts && fonts.removeEventListener) fonts.removeEventListener('loadingdone', measure); };
-  }, []);
-  return (
-    <span className="ans-bar-title" aria-hidden="true" ref={ref}>
-      <span style={fit.size ? { fontSize: fit.size + 'px' } : undefined}>{fit.full ? ANSWERS_BAR_TITLE : 'Answers'}</span>
-    </span>
   );
 }
 
@@ -417,11 +379,10 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
 
 /**
  * @param {{ entries: any[] | null, site?: any, isRead?: (id: string) => boolean, pathOn?: boolean, pathLast?: string | null,
- *   fontScale?: any, onBack: () => void, onSearch?: any, onHistory?: any, onSettings?: any, theme?: any,
- *   onThemeChange?: any, onOpenTopic: Function, onOpenGroup?: (key: string) => void, onOpenMedia?: () => void,
+ *   fontScale?: any, onBack: () => void, onSearch?: any, onOpenTopic: Function, onOpenGroup?: (key: string) => void, onOpenMedia?: () => void,
  *   onOpenSaved?: () => void, onSearchLibrary?: (q: string) => void, onGoToRef?: (ref: string) => void }} props
  */
-export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, pathLast = null, fontScale, onBack, onSearch, onHistory, onSettings, theme, onThemeChange,
+export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, pathLast = null, fontScale, onBack, onSearch,
   onOpenTopic, onOpenGroup: _openGroup, onOpenMedia, onOpenSaved, onSearchLibrary, onGoToRef }) {
   const meta = useAnswersMeta();
   const loaded = Array.isArray(entries) && entries.length > 0;
@@ -588,17 +549,13 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
 
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, true)}
-      navChildren={LibraryNav({ onBack: handleNavBack, backLabel: backClears ? 'Answers' : carried !== null ? 'Search' : 'Home', showHome: true, onSettings, onHistory, onSearch, theme, onThemeChange,
-        hide: asking ? ['settings', 'history', 'search', 'theme'] : undefined,
-        leftExtras: asking ? field : <BarTitle /> })}>
+      utility={{ title: '', heroTitle: 'Answers', onBack: handleNavBack, backLabel: backClears ? 'Answers' : carried !== null ? 'Search' : 'Home',
+        field: asking ? field : null,
+        actions: [onSearch && !asking ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className={'ans-page ans-landing' + (isQuery || recentMode ? ' is-query' : '') + (asking ? ' is-asking' : '')} ref={pageRef}>
         <div className="ans-landing-a">
-          {/* WA1 (a-land): the hero centred; About lives at the foot of Browse */}
-          <div className="ans-hero-c">
-            <p className="ans-label">Topics &amp; Doctrines</p>
-            <h1 className="ans-display"><span className="ans-line">Answers Only</span> <span className="ans-line">God Can Give</span></h1>
-            <p className="ans-lede">{(site && site.tagline) || ANSWERS_TAGLINE}</p>
-          </div>
+          {/* About lives at the foot of Browse */}
+          {asking ? null : <ContentsHero label="Topics & Doctrines" title="Answers Only God Can Give" line={(site && site.tagline) || ANSWERS_TAGLINE} />}
           <section className="ans-ask" aria-label="Start with a question" role="search">
             {/* intuit-fix #66: the bar's magnifier searches the whole app, this field Answers only: it says so in words */}
             {asking ? null : <label className="ans-label ans-ask-label" htmlFor="ans-q">Search Answers</label>}

@@ -8,7 +8,7 @@ import { runInNewContext } from 'node:vm';
 import {
   NBSP, SEP, pl, answersLeadSplit, isDateHead, dateOfHead, answersMinutes, answersMediaKinds, answersSizeWords,
   answersRowSub, answersPlaceOf, answersBrowseShelves, answersShelfByKey, ANSWERS_QUESTIONS, answersAZGroups,
-  answersSourceParts, answersInlinePieces, answersWordCount, answersBarTitleFit, ANSWERS_BAR_MIN_PX, answersSisterRow, answersMinWords,
+  answersSourceParts, answersInlinePieces, answersWordCount, answersSisterRow, answersMinWords,
   answersOpenablePool, answersCopiedOn, answersPathState, answersMediaIndex, ANSWERS_TAGLINE, answersDomain, answersMediaTitle, answersMediaLines,
   answersMediaSource, answersMediaSub, answersMediaSummary, answersSearchSum, answersSearchSub, answersHitSource, answersClosest,
 } from './answers-browse.js';
@@ -261,25 +261,6 @@ describe('the retired screens (answers-retired.js)', () => {
     expect(['0', '13', '1.5', '', null, 'x'].map(isAnswersGroupKey)).toEqual([false, false, false, false, false, false]);
     expect(answersRetiredPlace({ screen: 'answers-subject', letterId: 'marriage-family-and-body' })).toEqual({ screen: 'answers-group', letterId: '11' });
     expect(answersRetiredPlace({ screen: 'answers-entry', letterId: 'x' })).toEqual({ screen: 'answers-entry', letterId: 'x' });
-  });
-});
-
-// ANS1: the landing's bar title is the whole name, smaller down to 15 px, else "Answers"; never an ellipsis.
-describe('the landing bar title', () => {
-  it('fits at its own size, shrinks to no less than 15 px, else gives way to "Answers"', () => {
-    expect(answersBarTitleFit(200, 260, 18)).toEqual({ full: true, size: null });
-    const f = answersBarTitleFit(240, 222, 18);
-    expect(f.full).toBe(true);
-    expect(f.size).toBeGreaterThanOrEqual(ANSWERS_BAR_MIN_PX);
-    expect(f.size * 240 / 18).toBeLessThanOrEqual(220);
-    expect(answersBarTitleFit(300, 200, 18)).toEqual({ full: false, size: null });
-    expect(answersBarTitleFit(300, 200, 18, 90)).toEqual({ full: false, size: null });
-    // "Answers" too gets smaller rather than cut, should even it not fit
-    const s = answersBarTitleFit(600, 100, 54, 200);
-    expect(s.full).toBe(false);
-    expect(s.size * 200 / 54).toBeLessThanOrEqual(98);
-    // nothing measured yet: the whole title, as drawn
-    expect(answersBarTitleFit(0, 0, 18)).toEqual({ full: true, size: null });
   });
 });
 

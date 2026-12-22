@@ -38,15 +38,15 @@ afterEach(() => { cleanup(); GLOBALS.forEach((k) => { delete globalThis[k]; }); 
 const show = (extra = {}) => render(<HighlightsScreen onBack={() => {}} onNavigateToSource={() => {}} theme="dark" onThemeChange={() => {}} {...extra} />);
 
 describe('HighlightsScreen — filters only when they can filter (intuit-fix #25)', () => {
-  it('one kind and one colour: no chip rows at all', () => {
+  it('one kind and one color: neither filter', () => {
     show();
-    expect(document.querySelector('.hlx-chips')).toBeNull();
+    expect(document.querySelector('.hlx-kinds, .hlx-colors')).toBeNull();
   });
-  it('two kinds: the kind row comes back', () => {
+  it('two kinds: the kinds come back', () => {
     MARKS['bible:john:3:16'][0].kind = 'underline';
     show();
-    expect(document.querySelector('.hlx-chips[aria-label="Kind"]')).not.toBeNull();
-    expect(document.querySelector('.hlx-chips[aria-label="Color"]')).toBeNull();
+    expect(document.querySelector('.hlx-kinds')).not.toBeNull();
+    expect(document.querySelector('.hlx-colors')).toBeNull();
   });
 });
 

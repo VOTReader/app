@@ -688,14 +688,15 @@
       body:has(.sel-toolbar) { --dock-toast-bottom: calc(var(--sel-sheet-h, 0px) + 12px); --dock-toast-top: auto; }
 
       /* ── LIGHT THEME OVERRIDES ── Parchment, slate ink and bronze (THE LOOK, 12-22). Ratios on --bg / --bg2 (a card) /
-         --bg3 (pressed): ink 13.8 / 12.8 / 11.7, gold 5.5 / 5.1 / 4.6, dim ink 5.9 / 5.5 / 5.0. On a light ground a gold paler than
+         --bg3 (pressed): ink 13.8 / 12.8 / 11.7, gold 6.2 / 5.7 / 5.2 (and 5.2 / 4.9 / 4.5 on its own soft fill, a chip that is on),
+         dim ink 5.9 / 5.5 / 5.0. On a light ground a gold paler than
          --gold cannot clear 4.5:1, so "bright" and "dim" are both deeper here, never paler (sweep 2026-09-05, a11y-ux-2). */
       body.light {
         --bg:          #f5ecdb;
         --app-mark:    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='28.5 23 51 58.5'%3E%3CclipPath id='f'%3E%3Cpath d='M0 4H108V55.6H77.5C69 54.2 61 56.2 54 61.6 47 56.2 39 54.2 30.5 55.6H0Z'/%3E%3C/clipPath%3E%3Cpath clip-path='url(%23f)' fill='%23D68A2E' d='M54 67.91C46.49 67.91 42.97 62.63 43.68 56.76 44.14 52.85 46.49 49.53 45.55 43.08 48.6 44.84 50.25 46.99 50.71 49.33 50.95 42.88 53.77 37.8 55.41 32.91 56.35 30.17 56.11 27.43 54.7 24.5 60.57 28.41 63.86 34.28 63.62 40.14 63.5 42.29 62.92 44.25 61.98 46.01 64.09 45.03 65.26 43.66 65.97 41.9 67.61 46.99 67.38 52.46 65.97 56.96 64.32 63.41 60.1 67.91 54 67.91Z'/%3E%3Cpath clip-path='url(%23f)' fill='%23F3D07A' d='M54.23 66.93C49.59 66.93 47.27 63.71 48.04 59.83 48.81 55.96 52.17 53.6 53.2 49.51 53.72 47.57 53.46 45.64 52.69 43.92 55.78 45.42 57.85 47.57 58.88 50.37 59.78 49.08 60.17 47.79 60.04 46.39 62.75 49.51 63.27 53.6 62.24 57.04 61.46 63.06 58.62 66.93 54.23 66.93Z'/%3E%3Cpath fill='%23b08d4f' d='M53.1 63C47 57.6 39 55.6 30.5 57V70.5C39 69 47 70.6 53.1 75.5ZM54.9 63C61 57.6 69 55.6 77.5 57V70.5C69 69 61 70.6 54.9 75.5Z'/%3E%3Cpath fill='%2380683c' d='M30.5 72.3C39 70.8 47 72.4 54 77.3 61 72.4 69 70.8 77.5 72.3V74.7C69 73.2 61 74.8 54 79.7 47 74.8 39 73.2 30.5 74.7Z'/%3E%3C/svg%3E");
         --bg2:         #f0e4cd;
         --bg3:         #e8dabf;
-        --gold:        #80570f;
+        --gold:        #75500d;
         --gold-bright: #664406;   /* 7.5 / 7.0 / 6.4 */
         --gold-dim:    #7a5514;   /* 5.7 / 5.3 / 4.9 */
         --gold-faint:  rgba(128,87,15,0.09);
@@ -769,7 +770,6 @@
       /* words drawn in the tertiary ink: --text-3 is a 3:1 ink on parchment; text takes --text-2 */
       body.light :is(.ws3-about-build, .tour-never) { color: var(--text-2); }
       body.light .song-lyrics-follow.is-on { color: var(--text-1); }
-      body.light .audio-bar-mark { background: radial-gradient(circle at 30% 25%, var(--surface-1), var(--surface-3) 72%); }
             /* ── Right-cluster alignment ──────────────────────────────────────────
          Back + Home stay on the LEFT; every other nav control hugs the RIGHT,
          on every screen and in every settings combination. The push comes from
@@ -1219,7 +1219,7 @@
       .audio-bar-mark {
         flex-shrink: 0; width: 40px; height: 40px; border-radius: 8px;
         display: flex; align-items: center; justify-content: center;
-        background: radial-gradient(circle at 30% 25%, #463812, #17120a 72%); color: var(--accent);
+        background: var(--accent-soft); color: var(--accent);
       }
       .audio-bar-mark svg { width: 22px; height: 22px; }
       .audio-bar-mark.is-num { font-family: var(--font-serif); font-size: var(--ts-value); font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -4178,7 +4178,7 @@
     .srch-card-loc.is-inline { flex:1 1 auto; min-width:0; margin:0; }
     .srch-card-snippet { margin-top:8px; font-family:var(--font-serif); font-size:var(--ts-body); line-height:1.5; color:var(--text-2); }
     .srch-card .search-highlight { background:var(--accent-soft); color:var(--text-1); font-weight:600; border-radius:3px; padding:0 2px; }
-    .srch-card-ref .search-highlight { color:var(--accent); }
+    .srch-card-ref .search-highlight { color:var(--gold-bright); }
     .srch-card.card-direct { padding:var(--card-pad); cursor:default; }
     .card-direct .srch-card-top { margin-top:5px; }
     .card-direct .srch-card-ref { font-size:var(--ts-title); line-height:1.25; font-weight:500; }
@@ -5440,9 +5440,13 @@
     .note-row-nb { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); }
     .note-row-nb-icon { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
     /* Highlights (mock v2 l-high): the kind and colour chips, rows in one card, the words in their own mark. */
-    .hlx-chips { margin-top: var(--sp-3); }
-    .hlx-chips + .hlx-chips { margin-top: var(--sp-2); }
-    .hlx-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .hlx-kinds { margin-top: var(--sp-3); }
+    /* the colors in use: one row of dots a finger wide, narrower while ten of them share a phone's width */
+    .hlx-colors { display: flex; flex-wrap: wrap; align-items: center; margin-top: var(--sp-2); }
+    .hlx-colors > .ui-chip { margin-right: var(--sp-1); }
+    .hlx-color { position: relative; display: grid; place-items: center; flex: 0 1 var(--tap); min-width: 32px; height: var(--tap); padding: 0; border: 0; background: none; cursor: pointer; }
+    .hlx-color > span { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.18); }
+    .hlx-color[aria-checked="true"] > span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text-1); }
     .hlx-row { position: relative; display: flex; gap: 14px; width: 100%; padding: 14px 12px 14px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; transition: background-color var(--press) ease; }
     .hlx-row:active { background: var(--surface-2); }
     .hlx-row + .hlx-row::before { content: ""; position: absolute; top: 0; left: 32px; right: 0; height: 1px; background: var(--hairline); }
@@ -8869,13 +8873,8 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 
 /* ── WA1 answers (AnswersHome.jsx: a-land, a-contents, a-az; mock v2 answers.html, WA1-answers 2026-11-11) ──
    The landing as cards on the UI pass tokens; Contents | A-Z and its strip pinned under the bar while the page scrolls. */
-.ans-bar-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-family:var(--font-serif);font-weight:500;color:var(--text-1);opacity:0;transition:opacity var(--press)}
-.is-scrolled .ans-bar-title{opacity:1}
 .ans-landing{padding:0 var(--gutter) 48px} /* look-3: the page gutter; the sticky tabs and the A-Z strip bleed by the same */
-.ans-hero-c{padding-top:var(--sp-3);text-align:center}
-.ans-hero-c .ans-label,.ans-k,.ans-landing .ans-sechead .ans-h2{display:block;margin:0;font-family:var(--font-ui);font-size:var(--ts-label);line-height:var(--lh-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;color: var(--label)}
-.ans-hero-c .ans-display{margin-top:var(--sp-2);font-family:var(--font-serif);font-size:var(--ts-display);font-weight:500;color:var(--text-1)}
-.ans-hero-c .ans-lede{margin-top:var(--sp-2);font-size:var(--ts-value);font-style:italic;color:var(--text-2)}
+.ans-k,.ans-landing .ans-sechead .ans-h2{display:block;margin:0;font-family:var(--font-ui);font-size:var(--ts-label);line-height:var(--lh-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;color: var(--label)}
 .ans-landing .ans-ask{margin-top:18px}
 .ans-landing .ans-search-input{height:var(--field-h);padding:0 48px 0 46px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control)}
 .ans-landing .ans-search-input::placeholder{font-style:normal;color:var(--text-2)}
@@ -8931,7 +8930,7 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-q{position:relative;display:inline;margin:0 .45em 0 0;padding:0;border:0;background:none;color:var(--text-1);font:inherit;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--hairline);text-underline-offset:4px;cursor:pointer}
 .ans-q::before{content:"";position:absolute;inset:-10px -3px}
 .ans-q.is-more{margin:0;color:var(--accent);font-family:var(--font-ui);font-size:var(--ts-meta);font-weight:500;text-decoration:none}
-.ans-landing .ans-browse-head{margin-top:28px}
+.ans-landing .ans-browse-head{margin-top:10px}
 .ans-head-link{position:relative;min-height:var(--tap);padding:0 2px;color:var(--accent);font-family:var(--font-ui);font-size:var(--ts-meta);font-weight:500}
 .ans-head-link::before{content:"";position:absolute;inset:0 -8px} /* 0125: 'A–Z' is 28 px of words; the press is 44 */
 /* Corbin 11-28 "Get rid of the list of the number of topics": no count under the name; a lone chevron at the tile's
@@ -8958,7 +8957,6 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-part-foot{margin:28px 0 4px;padding-top:12px;border-top:1px solid var(--hairline)}
 .ans-part-at{margin:0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
 .ans-part-foot .ans-part-next{color:var(--accent)}
-.ans-landing.is-asking .ans-hero-c{display:none}
 .ans-bar-field{position:relative;flex:1;min-width:0;margin:0 var(--sp-4) 0 4px}
 .ans-bar-field .ans-search-input{display:block;width:100%;height:var(--tap);padding:0 44px 0 16px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control);outline:none;-webkit-appearance:none}
 .ans-bar-field .ans-search-btn{position:absolute;top:0;right:0;width:44px;height:var(--tap);padding:0;border:0;background:none;color:var(--text-2)}
@@ -8988,7 +8986,6 @@ nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-runhead:not(.is-hidden){z-index:101}
 .ans-runhead{font-size:var(--fsc-18)}
 .ans-runhead .ans-runhead-s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ans-bar-title{font-size:var(--fsc-18);text-overflow:clip}
 /* ans4: the head's visible name wraps instead of being cut by letters (it read 'Answer…' at 360): one line at 18 px when it
    fits, else two at 16 px (is-two), then at 14 px (is-small), past that a whole word + '…' (AnswersTopic fits it). Under two sections the page's own
    name is the visible one. */
@@ -9066,7 +9063,6 @@ nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-about-lede{margin:6px 0 14px;font-family:var(--font-ui);font-size:var(--ts-value);line-height:1.5;color:var(--text-2)}
 .ans-sheet .ans-foot-h3{font-family:var(--font-ui);font-size:var(--ts-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;font-style:normal;color: var(--label)}
 /* a-media, a-saved: the title in the bar, eyebrow heads, rows in cards */
-.ans-bar-title.is-on{opacity:1}
 :is(.ans-media-page,.ans-saved-page,.ans-foot) .ans-sechead{margin:24px 0 10px}
 :is(.ans-media-page,.ans-saved-page,.ans-foot) .ans-sechead .ans-h2,.ans-foot-k{margin:0;font-family:var(--font-ui);font-size:var(--ts-label);line-height:var(--lh-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;color: var(--label)}
 :is(.ans-media-page,.ans-saved-page,.ans-foot) .ans-count{font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
@@ -9100,7 +9096,6 @@ nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-end-step .ans-tile-btn:only-child{grid-column:1/-1}
 /* ── FA answers (FLAGS-answers-search: the bar title whole, the lead words lighter, the topic and commandment titles
    at the mock's size, the field's magnifier, a shorter card sheet, Saved's second door; mock v2 answers.html) ── */
-.top-nav .ans-bar-title{margin:0 -6px 0 -2px}
 .ans-row-title .ans-lead,.ans-h2 .ans-lead{font-weight:400}
 .ans-hero .ans-display:not(.is-long){font-size:min(31px,8vw);line-height:1.13}
 .ans-ts2 .ans-hero .ans-display:not(.is-long){font-size:min(var(--fs-36),10vw);line-height:1.1}
