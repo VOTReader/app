@@ -3310,12 +3310,13 @@
     .np-tools .np-tool.is-on { border-color: var(--accent-ring); background: var(--accent-soft); }
     .np-tools .np-tool-box, .np-tools .np-tool.is-on .np-tool-box { width: auto; height: 26px; border: 0; background: none; }
     .np-tools .np-tool-box svg { width: var(--icon); height: var(--icon); }
-    .np-tools .np-tool-word { color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+    .np-tools .np-tool-word { color: var(--text-1); font-family: var(--font-ui); font-size: min(var(--ts-meta), 19px); line-height: var(--lh-meta); }   /* a quarter of 360 px holds "Up next" to 19 px */
     /* lw-ui-19: the value breaks at its spaces and hyphens onto three centred lines at most ("Text-to-" / "speech"; in a
        360 px tile at 180 % "Text-" / "to-" / "spee...", "speech" alone being wider than the tile; Up next is three lines there too); one line cut with an ellipsis read "Text-to-spe..." at 130 % on a 1024 px tablet and 180 % on a 600 px one. */
-    .np-tool-value { max-width: 100%; overflow: hidden; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); line-height: var(--lh-label); text-align: center; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+    .np-tool-value { max-width: 100%; overflow: hidden; color: var(--text-2); font-family: var(--font-ui); font-size: min(var(--ts-label), 17px); line-height: var(--lh-label); text-align: center; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
     .np-live { display: block; width: 100%; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); text-align: left; }
-    .np-live-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .np-live-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; margin-bottom: 8px; }
+    .np-live-head > * { flex: 0 0 auto; max-width: 100%; }   /* no room for both: each keeps its line, one under the other */
     .np-live .np-live-kicker { margin: 0; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
     .np-live .np-live-cue { margin: 0 0 0 auto; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); }
     /* A short window (a PC browser at 125-150 % display scaling is ~600 px tall): the Reading now card gave way to two

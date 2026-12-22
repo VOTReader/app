@@ -764,19 +764,6 @@ describe('TourController — tests-9 item 3: guards, bare hosts, and the waits',
     expect(TourController.getState().step.id).toBe('letters');
   });
 
-  it('peek() names the stop ahead, or null past the end', () => {
-    TourController.attachNav(nav()); TourController.start('prompt');
-    const pDefault = TourController.peek(/** @type {any} */ (undefined));
-    expect(pDefault && pDefault.id).toBe('letters');
-    const pZero = TourController.peek(0);
-    expect(pZero && pZero.id).toBe('letters');
-    const pTwo = TourController.peek(2);
-    expect(pTwo && pTwo.id).toBe('listen');
-    toDone();
-    expect(TourController.peek(/** @type {any} */ (undefined))).toBeNull();
-    expect(TourController.peek(5)).toBeNull();
-  });
-
   it('shouldPrompt() stays silent once the done flag is set, even with About seen and no snooze', () => {
     AboutSeenFlagStore.set();
     TourDoneFlagStore.set();

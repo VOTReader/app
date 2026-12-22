@@ -169,7 +169,7 @@ describe('tour-steps — shape', () => {
     expect(st.enter).toBe(backup.enter);
     expect(st.settingsGroup).toBe('reading');
     expect(st.target.selector).toContain('[data-settings-group="reading"]');
-    expect(st.target.text).toBe('Surprise Me');
+    expect(st.target.text).toBe('Surprise me button');
     expect(st.act).toBeNull();
     expect(st.primary).toBe('Next');
   });
@@ -179,17 +179,16 @@ describe('tour-steps — shape', () => {
     expect(st.title).toBe('Make it yours');
     expect(st.text).toMatch(/switched on or off/);
     expect(st.text).toContain('Settings');
-    for (const name of ['Surprise Me', 'Reading Position Marker', 'Auto-Scroll']) expect(st.text, name).toContain(name);
+    for (const name of ['Surprise me button', 'Reading position marker', 'Auto-scroll', 'Tabs']) expect(st.text, name).toContain(name);
   });
 
   /* Corbin, 2026-09-11: the stop should also say the reader can "control many UI features (like
      disabling search, history, other icons, etc) in settings". Named by the words Settings shows:
-     the Search and History rows (Search, Tabs & History) and the icons of the top bar
-     (Top-Nav Buttons — "Icons in the reading bar"). "UI" itself is on the banned list. */
-  it('the settings stop also names Search, History and the top-bar icons as things that can be switched off', () => {
+     the Search and History rows, and the one icon left to choose in the top bar, the Bookmark button. "UI" itself is on the banned list. */
+  it('the settings stop also names Search, History and the bookmark button as things that can be switched off', () => {
     const st = TOUR_STEPS.find((s) => s.id === 'settings');
     for (const name of ['Search', 'History']) expect(st.text, name).toMatch(new RegExp('(^|[^A-Za-z])' + name + '([^A-Za-z]|$)'));
-    expect(st.text).toMatch(/icons/i);
+    expect(st.text).toMatch(/bookmark button/);
     expect(bannedWord(st.text)).toBeNull();
     expect(st.text.split(/\s+/).length).toBeLessThan(60);
   });

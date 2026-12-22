@@ -497,10 +497,7 @@ export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
   ] : [{ left: 0, top: 0, width: vw, height: vh }];
   const px = (n) => Math.round(n) + 'px';
   const first = st.index === 0;
-  // WS5 tour (tr-after): once the reader has done the stop's thing, Next names the stop that follows.
-  const nextStep = typeof ctl.peek === 'function' ? ctl.peek(1) : null;
-  const primary = (step.primary || 'Next') === 'Next' && st.pressed && nextStep && nextStep.title
-    ? 'Next: ' + nextStep.title.charAt(0).toLowerCase() + nextStep.title.slice(1) : (step.primary || 'Next');
+  const primary = step.primary || 'Next';
   // WS5 tour (tr-stop): "2 of 13 · Listen" draws a bar of 13 under the eyebrow, 2 of them lit.
   const of = /^(\d+) of (\d+)/.exec(String(step.eyebrow || ''));
   // After the tour (or the reader) pressed the ringed control, the card says what to look for.

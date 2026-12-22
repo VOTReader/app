@@ -462,13 +462,13 @@ export function AudioManagerSheet({ open, state, onClose }) {
               <div className="np-byrow">
                 {byline ? <p className="np-byline">{byline}</p> : null}
               </div>
-              <LiveLine track={current} time={state.time} title={heading || ''} onOpen={canRead ? openReading : null} />
               {state.failed ? (
                 <p className="np-status" role="status">
                   {sheetFailLine(state.failed)}
                   {' '}<button type="button" className="np-sheet-link" onClick={() => AudioPlayer.toggle()}>Retry</button>
                 </p>
               ) : null}
+              <LiveLine track={current} time={state.time} title={heading || ''} onOpen={canRead ? openReading : null} />
             </>
           )}
         </div>

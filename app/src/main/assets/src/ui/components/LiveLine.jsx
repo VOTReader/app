@@ -404,7 +404,7 @@ export function LiveLine({ track, time, title, onOpen }) {
     let room = box.clientHeight;
     if (lineH > 0) {
       const spare = spareFor(box);
-      // lw-ui-19: a failure note under the card (No signal ... Retry) outranks the floor: the words give way to none
+      // lw-ui-19: a failure note above the card (No signal ... Retry) outranks the floor: the words give way to none
       // before the note is scrolled out of the body (360 px / 180 %, where the tile row grew a line).
       const fewest = box.closest('.np-body')?.querySelector(':scope > [role=status]') ? 0 : FEWEST_LINES;
       const lines = spare === Infinity ? MOST_LINES : Math.max(fewest, Math.floor(spare / lineH));

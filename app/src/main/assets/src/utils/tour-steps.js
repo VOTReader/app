@@ -201,7 +201,7 @@ const STOPS = [
     target: { selector: '.pl-pick' }, act: null,
     label: 'Reading plans',
     title: 'Read a little each day',
-    text: 'Reading plans are in the Library. Choose what to read and how much a day. Each day\'s reading then waits for you on Home.',
+    text: 'Reading plans are in the Library. Choose what to read and how much a day. Each day\'s reading then waits for you there.',
     primary: 'Next',
   },
   {
@@ -220,14 +220,14 @@ const STOPS = [
      what the card says. */
   {
     id: 'settings', screen: 'settings', enter: 'openSettingsData', settingsGroup: 'reading',
-    target: { selector: '[data-settings-group="reading"] .settings-row', text: 'Surprise Me' }, act: null,
+    target: { selector: '[data-settings-group="reading"] .settings-row', text: 'Surprise me button' }, act: null,
     label: 'Settings',
     title: 'Make it yours',
     /* Corbin, 2026-09-11: say too that whole features go quiet here — "control many UI
        features (like disabling search, history, other icons, etc)". Search and History are the
-       rows' own names; "the icons in the top bar" was the Top-Nav Buttons group's subtitle (the Top bar group since 2026-11-10). */
+       rows' own names; "the icons in the top bar" are one now, the Bookmark button. */
     /* n119 (A08.9): two short sentences, not one of fifty words; the names are the rows' own. */
-    text: 'Most of what you have seen can be switched on or off here in Settings: Surprise Me, the Reading Position Marker, Auto-Scroll, Search, History and the icons in the top bar. Turn off what you do not use.',
+    text: 'Most of what you have seen can be switched on or off here in Settings: the Surprise me button, the Reading position marker, Auto-scroll, Search, Tabs, History and the bookmark button. Turn off what you do not use.',
     primary: 'Next',
   },
   /* THE TOUR ENDS ON THE BIBLE (Corbin, 2026-09-12, and the Tour Reviewer's reorder, accepted
