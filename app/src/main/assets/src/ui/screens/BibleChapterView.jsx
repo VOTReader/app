@@ -88,16 +88,20 @@ export function BibleChapterView(props) {
   // leaves it to the hero line; a swipe peek never speaks.
   const textShownBefore = React.useRef(recordingTextShown);
   React.useEffect(() => {
-    if (textShownBefore.current === recordingTextShown) return;
+    if (textShownBefore.current === recordingTextShown) return undefined;
     textShownBefore.current = recordingTextShown;
-    if (inert) return;
-    showToast({
+    if (inert) return undefined;
+    const say = () => showToast({
       id: AUDIO_TOAST_ID, className: 'vot-toast', ariaLive: 'polite',
       text: recordingTextShown
         ? 'Showing the ' + translationLabel(translation) + ' text, to match the recording.'
         : 'Back to the ' + translationLabel(shownTranslation) + ' text.',
     });
-  }, [recordingTextShown, inert, translation, shownTranslation]);
+    // The voice went on to the next book: the page is turning to it, in the recording's words still. Only one that stays says so.
+    if (recordingTextShown || recording || AudioPlayer.getState().status === 'idle') { say(); return undefined; }
+    const t = setTimeout(say, 1500);
+    return () => clearTimeout(t);
+  }, [recordingTextShown, recording, inert, translation, shownTranslation]);
   // ...and the visit's, the same way (idea A)
   const visitShown = !!visitEdition && isTranslationLoaded(visitEdition);
   /** Where the landed verse stood when the reader asked for their own edition: it stays there (idea A). */

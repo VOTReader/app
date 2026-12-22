@@ -150,6 +150,35 @@ describe('BibleChapterView — the edition switch is announced (RC.12)', () => {
     expect(toast()).toBeNull();
   });
 
+  it('the voice going on to the next book says nothing on the page that turns away, and does on one that stays', async () => {
+    const { AudioPlayer } = await import('../../utils/audio-player.js');
+    const page = (active) => (
+      <OnStrip active={active}><BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark"
+        markAsReadEnabled={false} /></OnStrip>
+    );
+    const goOn = async () => {                          // John's recording has ended and Acts has begun
+      const r = render(page(true));
+      await landKjv();
+      document.getElementById('vot-toast-audio').classList.remove('show');
+      vi.spyOn(AudioPlayer, 'getState').mockReturnValue({ ...AudioPlayer.getState(), status: 'playing' });
+      recording = '';
+      r.rerender(page(true));
+      expect(toast()).toBeNull();
+      return r;
+    };
+    vi.useFakeTimers();
+    try {
+      const turned = await goOn();
+      turned.rerender(page(false));                     // the turn: Acts 1 is read now, in the KJV as well
+      act(() => { vi.advanceTimersByTime(5000); });
+      expect(toast()).toBeNull();
+      cleanup(); recording = 'kjv'; vi.restoreAllMocks();
+      await goOn();                                     // "Turn the Page with the Audio" is off
+      act(() => { vi.advanceTimersByTime(1600); });
+      expect(toast()).toBe('Back to the NKJV text.');
+    } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
+  });
+
   it('a page beside the one being read never speaks', async () => {
     render(
       <OnStrip active={false}><BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark"
