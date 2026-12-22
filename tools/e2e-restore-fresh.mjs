@@ -519,7 +519,7 @@ try {
   await click(E.page, 'Replace');
   need(await E.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace what is here'), { timeout: 15000 }).then(() => true, () => false), 'E: no Replace what is here');
   const confirmWords = await E.page.evaluate(() => (document.querySelector('#settings-import-confirm') || document.body).innerText.replace(/\s+/g, ' '));
-  if (!/You can undo it for a day/.test(confirmWords)) fail('E: the Replace confirm does not say it can be undone');
+  if (!/you can still undo it/i.test(confirmWords)) fail('E: the Replace confirm does not say it can be undone');
   const replacedNav = E.page.waitForNavigation({ waitUntil: 'load', timeout: 60000 });
   await click(E.page, 'Replace what is here');
   await replacedNav;

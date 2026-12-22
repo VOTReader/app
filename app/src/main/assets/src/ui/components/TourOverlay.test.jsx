@@ -138,7 +138,7 @@ describe('TourOverlay — ring and target', () => {
     expect(screen.getByText(/isn’t on this screen/i)).toBeTruthy();
   });
 
-  // Sweep mw12: the hint says 'Tap Next to go on', and Next did not: it stayed and showed 'Hear it?'.
+  // Sweep mw12: the hint says 'Tap Next to continue', and Next did not: it stayed and showed 'Hear it?'.
   it('with the hint up, Next goes on to the next stop, with no after-words over nothing', async () => {
     startAt('listen');
     render(<TourOverlay waitMs={0} />);

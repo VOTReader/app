@@ -340,7 +340,7 @@ describe("the follow carries the reader's way back to the new reading", () => {
         setScreen: set('screen'), setBookId: set('bookId'), setChapterNum: set('chapterNum'), setLetterId: set('letterId'),
         setStudyId: set('studyId'), setStudyChapterId: set('studyChapterId'), setJournalEntryId: set('journalEntryId'),
       };
-      const tabField = (key) => { if (key === 'searchOrigin' || key === 'navOrigin') return [null, () => {}]; if (key !== 'fromLetterStack') throw new Error('unexpected tabField: ' + key); return [stack, setStack]; };
+      const tabField = (key) => { if (key === 'searchOrigin' || key === 'navOrigin' || key === 'surpriseAnchor') return [null, () => {}]; if (key !== 'fromLetterStack') throw new Error('unexpected tabField: ' + key); return [stack, setStack]; };
       const fls = useFromLetterStack({ tabField, ...nav, ...setters });
       setReadingHost({ tab: () => ({ ...nav, fromLetterStack: stack }), patch: (p) => { const { fromLetterStack, ...to } = p({ ...nav, fromLetterStack: stack }); setNav((n) => ({ ...n, ...to })); if (fromLetterStack) setStack(fromLetterStack); } });
       useAudioFollow({ enabled: true, ...nav });
