@@ -144,7 +144,8 @@ function searcherOver(ms, docs) {
     size: docs.length,
     /**
      * @param {string} query
-     * @param {{useStopWords?: boolean, corpus?: string, scope?: {bookId?: string, volumeId?: string}|null, limit?: number}} [options]
+     * @param {{useStopWords?: boolean, corpus?: string, scope?: {bookId?: string, volumeId?: string}|null, limit?: number, isWord?: (w: string) => boolean}} [options]
+     *   `isWord`: a real word, no slip of another: "police" is no heading's "place"
      * @returns {Array<{score: number, doc: any, terms: string[]}>}
      */
     search(query, options) {
@@ -161,7 +162,7 @@ function searcherOver(ms, docs) {
       const keep = (d) => (!corpus || d.corpus === corpus) &&
         (!scope || !scope.bookId || d.bookId === scope.bookId) && (!scope || !scope.volumeId || d.volumeId === scope.volumeId);
       const run = (/** @type {boolean} */ fuzzy) => ms.search(words.join(' '), {
-        combineWith: 'AND', prefix: prefixOf, fuzzy: fuzzy ? fuzzyOf : false, boost: { text: 1, title: 1 },
+        combineWith: 'AND', prefix: prefixOf, fuzzy: fuzzy ? (/** @type {string} */ t) => (o.isWord && o.isWord(t) ? 0 : fuzzyOf(t)) : false, boost: { text: 1, title: 1 },
         filter: (/** @type {any} */ r) => keep(byId.get(r.id)),
       });
       let hits = run(false);

@@ -146,6 +146,11 @@ describe('notesSearcher', () => {
     expect(S.search('the of')).toEqual([]);
     expect(S.search('beatitudse')[0].doc.text).toBe('The Beatitudes');
   });
+
+  it('a real word is no slip of a heading\'s: "gambling" is not searched as humbling (2026-12-22)', () => {
+    expect(S.search('beatitudse', { isWord: (/** @type {string} */ w) => w === 'beatitudse' })).toEqual([]);
+    expect(S.search('beatitudse', { isWord: () => false }).length).toBeGreaterThan(0);
+  });
 });
 
 describe('buildNoteDocs (junk corpora) + notesSearcherAsync + search edges (votreader-tests-7 item 9)', () => {

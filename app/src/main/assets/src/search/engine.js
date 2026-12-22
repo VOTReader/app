@@ -2968,7 +2968,7 @@ async function searchNotes(query, options) {
     built.searcher.then(() => { built.buildMs = Math.round(now() - t0); }, () => { if (NOTES === built) NOTES = null; });
     NOTES = built;
   }
-  return (await NOTES.searcher).search(q, options);
+  return (await NOTES.searcher).search(q, { ...options, isWord: (/** @type {string} */ w) => realWord(REAL_WORDS, w) !== null });
 }
 
 /** The notes index's size and build time (-1 while it builds), once asked for (benchmarks, the console). */
