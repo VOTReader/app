@@ -1,19 +1,6 @@
-/* SettingsRow tests — the compact (Option B) layout.
-   ──────────────────────────────────────────────────
-   What we lock down about the redesigned row:
-     A) The description is HIDDEN by default and revealed only when the ⓘ
-        button is tapped (the whole point of the compaction — the long
-        descriptions no longer inflate every row).
-     B) A second tap collapses it again (the aria-label flips Show↔Hide).
-     C) No ⓘ button renders when there is no description.
-     D) The toggle still fires onToggle, and a disabled row neither fires
-        onToggle nor swallows its disabledReason hint.
-     E) P1-9 (Wave 0): the toggle is a NAMED switch. The text label is a
-        sibling span of the <label> that wraps the input, so without an
-        explicit accessible name TalkBack announced "checkbox, checked"
-        with no name on every one of the ~19 settings toggles. The input
-        now carries role="switch" + aria-checked + aria-label={label}.
-*/
+/* SettingsRow tests: the line is always shown under the name, the toggle fires onToggle, and it is a NAMED switch
+   (P1-9, Wave 0): the text label is a sibling span of the <label> that wraps the input, so without an explicit
+   accessible name TalkBack announced "checkbox, checked" with no name on every settings toggle. */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
@@ -42,19 +29,6 @@ describe('SettingsRow (compact + ⓘ reveal)', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it('when disabled: does not fire onToggle and shows the disabled hint', () => {
-    const onToggle = vi.fn();
-    render(
-      <SettingsRow
-        label="X" desc="d" checked={false}
-        disabled disabledReason="Turn on Search first."
-        onToggle={onToggle}
-      />
-    );
-    fireEvent.click(screen.getByRole('switch'));
-    expect(onToggle).not.toHaveBeenCalled();
-    expect(screen.getByText('Turn on Search first.')).toBeTruthy();
-  });
 });
 
 describe('SettingsRow — P1-9 named switch (TalkBack)', () => {

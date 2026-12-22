@@ -24,12 +24,12 @@ export function SetRowText({ place = null, label, labelId = undefined, desc = nu
    always shown (no "i" button to open it) and describes the switch.
    WS2 settings (st-find): while the Settings find holds words, a row whose name, line and `find` words do not
    match draws nothing, and one that does draws its place ("Reading · The page") above its name. */
-export function SettingsRow({ label, desc = null, checked, onToggle, disabled = false, disabledReason = null, find = '' }) {
+export function SettingsRow({ label, desc = null, checked, onToggle, find = '' }) {
   const descId = `settings-desc-${React.useId()}`;
   const f = useSettingsFind(label + ' ' + (typeof desc === 'string' ? desc : '') + ' ' + find);
   if (!f.show) return null;
   return (
-    <div className={`settings-row${disabled ? " settings-row-disabled" : ""}`} data-found={f.place ? '' : undefined}>
+    <div className="settings-row" data-found={f.place ? '' : undefined}>
       <div className="settings-row-head">
         <SetRowText place={f.place} label={label} desc={desc} descId={descId} />
         <label className="settings-toggle">
@@ -48,16 +48,12 @@ export function SettingsRow({ label, desc = null, checked, onToggle, disabled = 
             aria-checked={!!checked}
             aria-label={label}
             aria-describedby={desc ? descId : undefined}
-            disabled={!!disabled}
-            onChange={disabled ? undefined : onToggle}
+            onChange={onToggle}
           />
           <div className="settings-toggle-track" />
           <div className="settings-toggle-thumb" />
         </label>
       </div>
-      {disabled && disabledReason && (
-        <div className="settings-row-disabled-hint">{disabledReason}</div>
-      )}
     </div>
   );
 }

@@ -58,11 +58,11 @@ export function useSettingsFind(text) {
 }
 
 /** A section of a settings screen: its label, then a card of rows. While finding, the label hides and the rows
- * inside say "Group · Section" as their place. @param {{ label: string, children: any, className?: string }} props */
-export function SettingsSection({ label, children, className = '' }) {
+ * inside say "Group · Section" as their place. @param {{ label: string, children: any }} props */
+export function SettingsSection({ label, children }) {
   const Ctx = settingsFindContext();
   const find = React.useContext(Ctx);
-  const card = <div className={'settings-card' + (className ? ' ' + className : '')}>{children}</div>;
+  const card = <div className="settings-card">{children}</div>;
   if (find) return <Ctx.Provider value={{ ...find, place: find.group + ' · ' + label }}>{card}</Ctx.Provider>;
   return <><SectionLabel>{label}</SectionLabel>{card}</>;
 }

@@ -97,9 +97,9 @@ export function DownVoteNote({ anchor, onClose }) {
 
 /**
  * The pair. `size` 'large' is the song page's (32 px glyphs).
- * @param {{ song: any, title?: string, size?: 'row' | 'large', className?: string }} props
+ * @param {{ song: any, title?: string, size?: 'row' | 'large' }} props
  */
-export function SongVotePair({ song, title = '', size = 'row', className = '' }) {
+export function SongVotePair({ song, title = '', size = 'row' }) {
   const id = song && song.id ? String(song.id) : '';
   const vote = useSongVote(id);
   const downRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
@@ -116,7 +116,7 @@ export function SongVotePair({ song, title = '', size = 'row', className = '' })
     if (now === -1 && !SongVotes.downNoteSeen()) { SongVotes.markDownNoteSeen(); setNote(true); }
   };
   return (
-    <span className={'song-vote-pair' + (size === 'large' ? ' is-large' : '') + (className ? ' ' + className : '')} role="group" aria-label={'Your vote on ' + name}>
+    <span className={'song-vote-pair' + (size === 'large' ? ' is-large' : '')} role="group" aria-label={'Your vote on ' + name}>
       <button type="button" className={'song-vote song-vote-up' + (vote === 1 ? ' is-on' : '')} role="switch" aria-checked={vote === 1} aria-label={'Like ' + name} onClick={up}>
         <ThumbUpIcon filled={vote === 1} />
       </button>

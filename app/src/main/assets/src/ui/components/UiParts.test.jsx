@@ -75,13 +75,12 @@ describe('the list row (rule 12)', () => {
     expect(container.querySelector('.ui-row-mark.is-tick').getAttribute('aria-label')).toBe('Read');
   });
 
-  it('"None yet" greys; a row without a lead says so for the hairline; a play lead is the one other button', () => {
+  it('a row without a lead says so for the hairline; a play lead is the one other button', () => {
     const play = vi.fn(); const open = vi.fn();
     const { container } = render(<>
-      <ListRow noLead title="Journal" value="None yet" valueNone />
+      <ListRow noLead title="Journal" value="None yet" />
       <ListRow lead={<RowPlay label="Play Chosen by God" onClick={play} />} title="Chosen by God" onClick={open} chevron={false} />
     </>);
-    expect(container.querySelector('.ui-row-value.is-none').textContent).toBe('None yet');
     expect(container.querySelector('.ui-row.no-lead')).not.toBeNull();
     fireEvent.click(container.querySelector('.ui-row-lead.is-play'));
     expect(play).toHaveBeenCalled(); expect(open).not.toHaveBeenCalled();
@@ -168,7 +167,7 @@ describe('the empty state (rule 15) and the notice', () => {
     const back = vi.fn(); const x = vi.fn();
     const { container } = render(<>
       <Notice tone="danger" title="Your last change wasn’t saved" text="Storage is full." actions={[{ label: 'Back up now', onClick: back }]} />
-      <Notice title="Offline library incomplete" text="3 files did not download." inline actions={[{ label: 'Try again', onClick: () => {} }]} onDismiss={x} dismissLabel="Hide" />
+      <Notice title="Offline library incomplete" text="3 files did not download." inline actions={[{ label: 'Try again', onClick: () => {} }]} onDismiss={x} />
     </>);
     const [danger, info] = container.querySelectorAll('.ui-notice');
     expect(danger.getAttribute('role')).toBe('alert');

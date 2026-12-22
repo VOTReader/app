@@ -48,12 +48,12 @@ export function voiceOptions({ readers = null, first = null } = {}) {
  * recording, or its Bible editions); everything else is SelectSheet's (title, value, onChange then onClose, note,
  * portal, the modal registry and the focus trap).
  * @param {{ open: boolean, onClose: () => void, title: string, value: string, onChange: (id: string) => void,
- *   readers?: string[] | null, first?: { id: string, label: string, desc?: string } | null, options?: any[] | null,
+ *   first?: { id: string, label: string, desc?: string } | null, options?: any[] | null,
  *   id?: string, eyebrow?: string, note?: string, portal?: boolean, sub?: any, top?: any, children?: any, className?: string }} props
  */
-export function VoicePickSheet({ readers = null, first = null, options = null, className = '', ...rest }) {
+export function VoicePickSheet({ first = null, options = null, className = '', ...rest }) {
   return (
-    <SelectSheet {...rest} options={options || voiceOptions({ readers, first })}
+    <SelectSheet {...rest} options={options || voiceOptions({ first })}
       className={'voice-pick-sheet' + (className ? ' ' + className : '')} />
   );
 }

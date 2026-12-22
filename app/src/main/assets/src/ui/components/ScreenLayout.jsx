@@ -25,7 +25,7 @@ function selectionText() {
 }
 
 /**
- * @param {{ navChildren?: any, children?: any, hideTabsBtn?: boolean, trackScroll?: boolean, placeKey?: string, landmarks?: boolean,
+ * @param {{ navChildren?: any, children?: any, hideTabsBtn?: boolean, placeKey?: string,
  *   className?: string, root?: boolean, navEnd?: any,
  *   utility?: { title: string, heroTitle?: string, onBack?: () => void, backLabel?: string, actions?: any[], menu?: any, lead?: any, field?: any, titleId?: string } }} props
  *   className: more classes on .screen-layout (the Answers screens' ans-wide / ans-ts2).
@@ -36,7 +36,7 @@ function selectionText() {
  *   screen's own ⋯ (`menu`) only when it has one. No resume dot, no gear slot, no app-wide ⋯ menu. `navChildren` is
  *   ignored in this mode.
  */
-export function ScreenLayout({ navChildren, children, hideTabsBtn, trackScroll = true, placeKey = '', landmarks = true, className = '', root = false, navEnd = null, utility = null }) {
+export function ScreenLayout({ navChildren, children, hideTabsBtn, placeKey = '', className = '', root = false, navEnd = null, utility = null }) {
   const page = React.useContext(PageContext);
   const bgDraw = React.useContext(BgDrawContext);
   /** Not what the reader is looking at: a page beside the one being read, or a tab being drawn for its picture. */
@@ -45,18 +45,17 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, trackScroll =
   const navRef = React.useRef(/** @type {any} */ (null));
 
   // __scrollEl is a mutable `let` GLOBAL declared in index.html, read by use-scroll-memory: the column of
-  // the screen on show. It is a lexical global, NOT a window property, so it must be assigned by bare name. trackScroll
-  // gates it: an OVERLAY that reuses ScreenLayout while a real screen is still mounted underneath passes
-  // false, or it would take __scrollEl on open and null it as it closes. A layout effect, not the ref: on a page turn the same
+  // the screen on show. It is a lexical global, NOT a window property, so it must be assigned by bare name. A layout
+  // effect, not the ref: on a page turn the same
   // column becomes the one being read, and App's scroll memory (a parent's layout effect) must find it already named.
   React.useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (!trackScroll || idle || !el) return undefined;
+    if (idle || !el) return undefined;
     // @ts-expect-error -- generated-globals const-vs-let mismatch
     __scrollEl = el;
     // @ts-expect-error -- the same binding
     return () => { if (__scrollEl === el) __scrollEl = null; };
-  }, [trackScroll, idle]);
+  }, [idle]);
 
   // A tab drawn for its picture stands at the tab's saved place, by the rule the live restore uses (utils/scroll-place.js).
   const restore = bgDraw ? bgDraw.restore : null;
@@ -266,13 +265,11 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, trackScroll =
   }
 
   // THE ONE LANDMARK. This `.screen-scroll` is the document's single <main>: it wraps every screen's content, so no screen
-  // has to remember one. `landmarks={false}`: a layout drawn OVER the live screen inside a dialog keeps
-  // the same boxes and classes but no <nav>/<main>: the live screen's are the document's.
-  const Main = landmarks ? 'main' : 'div';
-  const col = <Main className="screen-scroll" ref={scrollRef}>{children}</Main>;
+  // has to remember one.
+  const col = <main className="screen-scroll" ref={scrollRef}>{children}</main>;
   return (
     <div className={className ? 'screen-layout ' + className : 'screen-layout'}>
-      <TopBar {...bar} landmarks={landmarks} navRef={navRef} />
+      <TopBar {...bar} navRef={navRef} />
       {col}
       <div className="scroll-notch-marker" ref={notchRef} />
     </div>

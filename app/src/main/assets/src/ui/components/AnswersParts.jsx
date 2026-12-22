@@ -42,12 +42,12 @@ export const ANS_ICONS = Object.freeze({
 
 /**
  * One inline icon, aria-hidden.
- * @param {{ name: keyof typeof ANS_ICONS, className?: string, width?: number | string }} props
+ * @param {{ name: keyof typeof ANS_ICONS, className?: string }} props
  */
-export function AnsIcon({ name, className = 'ans-ico', width }) {
+export function AnsIcon({ name, className = 'ans-ico' }) {
   const sw = className.startsWith('ans-chev') ? '1.6' : className === 'ans-tick' ? '2' : className === 'ans-ext' ? '1.6' : className ? '1.5' : '1.8';
   return (
-    <svg className={className || undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width || sw}
+    <svg className={className || undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={ANS_ICONS[name]} />
     </svg>
@@ -67,17 +67,15 @@ export function LeadTitle({ title }) {
 }
 
 /**
- * A row (§5 "Row"): an optional numeral or icon, the title and its sub, then a chevron, or ↗ for a
+ * A row (§5 "Row"): an optional icon, the title and its sub, then a chevron, or ↗ for a
  * link that leaves the app (href; it opens outside, as every external link in the app does).
- * @param {{ title: any, sub?: any, onClick?: (e: any) => void, href?: string, num?: any, icon?: keyof typeof ANS_ICONS,
- *   one?: boolean, label?: string, haspopup?: boolean, className?: string, onPointerDown?: (e: any) => void,
- *   rowRef?: any, dataKey?: string }} props
+ * @param {{ title: any, sub?: any, onClick?: (e: any) => void, href?: string, icon?: keyof typeof ANS_ICONS,
+ *   one?: boolean, label?: string, className?: string }} props
  */
-export function AnsRow({ title, sub, onClick, href, num, icon, one, label, haspopup, className, onPointerDown, rowRef, dataKey }) {
+export function AnsRow({ title, sub, onClick, href, icon, one, label, className }) {
   const cls = 'ans-row' + (one ? '' : ' is-2') + (className ? ' ' + className : '');
   const body = (
     <>
-      {num != null ? <span className="ans-num">{num}</span> : null}
       {icon ? <AnsIcon name={icon} /> : null}
       <span className="ans-row-body">
         <span className="ans-row-title">{title}</span>
@@ -87,13 +85,10 @@ export function AnsRow({ title, sub, onClick, href, num, icon, one, label, haspo
     </>
   );
   if (href) {
-    return <a className={cls} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} ref={rowRef}>{body}</a>;
+    return <a className={cls} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>{body}</a>;
   }
   return (
-    <button type="button" className={cls} onClick={onClick} aria-label={label} aria-haspopup={haspopup ? 'dialog' : undefined}
-      onPointerDown={onPointerDown} ref={rowRef} data-ans-key={dataKey}>
-      {body}
-    </button>
+    <button type="button" className={cls} onClick={onClick} aria-label={label}>{body}</button>
   );
 }
 

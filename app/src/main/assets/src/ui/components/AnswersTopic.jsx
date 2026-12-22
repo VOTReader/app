@@ -834,17 +834,17 @@ function NoteSheet({ entry, meta, state, onTap, onClose, onBack, onShow }) {
 
 /* ── Foot (f09) ─────────────────────────────────────────────────────── */
 
-/** A navigation row with a kicker over its title ("Next in 6. Thus Says The Lord...", "‹ Previous"). */
-/** @param {{ kicker?: any, title: any, sub?: any, onClick?: () => void, prev?: boolean, href?: string }} props */
-function KRow({ kicker, title, sub, onClick, prev, href }) {
+/** A navigation row with a kicker over its title ("Next in 6. Thus Says The Lord...").
+ *  @param {{ kicker?: any, title: any, sub?: any, onClick?: () => void, href?: string }} props */
+function KRow({ kicker, title, sub, onClick, href }) {
   const body = (
     <>
       <span className="ans-row-body">
-        <span className="ans-row-sub">{prev ? <><AnsIcon name="left" className="ans-chev ans-kick" />Previous</> : kicker}</span>
+        <span className="ans-row-sub">{kicker}</span>
         <span className="ans-row-title">{title}</span>
         {sub ? <span className="ans-row-sub">{sub}</span> : null}
       </span>
-      {prev ? null : href ? <AnsIcon name="ext" /> : <Chev />}
+      {href ? <AnsIcon name="ext" /> : <Chev />}
     </>
   );
   if (href) return <a className="ans-row is-2" href={href} target="_blank" rel="noopener noreferrer">{body}</a>;

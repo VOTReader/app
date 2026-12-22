@@ -17,7 +17,6 @@ import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import axe from 'axe-core';
 import { MoreMenuBtn, NavMenuContext } from './MoreMenu.jsx';
-import { ScreenLayout } from './ScreenLayout.jsx';
 
 const LAYOUT_BLIND = { 'color-contrast': { enabled: false }, 'target-size': { enabled: false } };
 
@@ -55,25 +54,3 @@ describe('axe — the More menu', () => {
   });
 });
 
-describe('axe — a layout drawn in a dialog over the live screen (the Tabs overview)', () => {
-  const page = (landmarks) => render(
-    <>
-      <ScreenLayout hideTabsBtn navChildren={null}><h1>Genesis 1</h1></ScreenLayout>
-      <div role="dialog" aria-modal="true" aria-label="Open tabs">
-        <ScreenLayout hideTabsBtn trackScroll={false} landmarks={landmarks} navChildren={null}><h2>Tabs</h2></ScreenLayout>
-      </div>
-    </>,
-  );
-
-  it('CONTROL: with landmarks the overlay is the duplicate main axe reports', async () => {
-    page(true);
-    const v = await violations();
-    expect(v.some((s) => s.startsWith('landmark-no-duplicate-main'))).toBe(true);
-  });
-
-  it('with landmarks={false} the document has one main and no landmark findings', async () => {
-    page(false);
-    expect(document.querySelectorAll('main').length).toBe(1);
-    expect(await violations()).toEqual([]);
-  });
-});

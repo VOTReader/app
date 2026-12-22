@@ -138,13 +138,13 @@ export function SongEq({ on = false }) {
 /**
  * The round ▶ at the right of a song row: 44 px, outlined, FILLED gold while
  * its song plays (then it pauses).
- * @param {{ playing: boolean, label: string, onClick: () => void, className?: string, disabled?: boolean }} props
+ * @param {{ playing: boolean, label: string, onClick: () => void, disabled?: boolean }} props
  */
-export function SongPlayButton({ playing, label, onClick, className = '', disabled = false }) {
+export function SongPlayButton({ playing, label, onClick, disabled = false }) {
   return (
     <button
       type="button"
-      className={'song-play' + (playing ? ' is-playing' : '') + (className ? ' ' + className : '')}
+      className={'song-play' + (playing ? ' is-playing' : '')}
       disabled={disabled}
       onClick={(event) => { event.stopPropagation(); onClick(); }}
       aria-label={(playing ? 'Pause ' : 'Play ') + label}

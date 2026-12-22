@@ -16,9 +16,9 @@ function leftOf(run, now) {
   return { items, days: Math.max(1, st.total - st.day) };
 }
 
-/** @param {{ run: import('../../data/plan-engine.js').PlanRun, now: Date, onContents: () => void, onDone: () => void, onStopped: () => void, audio: boolean }} props
+/** @param {{ run: import('../../data/plan-engine.js').PlanRun, now: Date, onContents: () => void, onDone: () => void, onStopped: () => void }} props
  *   onStopped: to the plan's own page, which says so and goes on from there */
-export function PlanChange({ run, now, onContents, onDone, onStopped, audio }) {
+export function PlanChange({ run, now, onContents, onDone, onStopped }) {
   // The slider runs over what was left when the page opened: moving it must not move its own ends.
   const left = React.useMemo(() => leftOf(run, now), [run.id, JSON.stringify(run.tracks.map((t) => t.items.length)), Object.keys(run.ticks).length]);   // eslint-disable-line react-hooks/exhaustive-deps -- its content, by what changes it
   const begin = React.useRef({ pace: { mode: /** @type {'days'} */ ('days'), n: left.days }, days: left.days });
@@ -42,7 +42,7 @@ export function PlanChange({ run, now, onContents, onDone, onStopped, audio }) {
       <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
       <ListGroup className="pl-rows">
         <ListRow noLead title="What you read" meta={picksName(picksOfRun(run))} onClick={onContents} chevron />
-        {audio ? <ListRow noLead title="Download the next week’s audio" meta="On Wi-Fi only" switchOn={run.autoAudio !== false} onClick={() => saveRun({ ...run, autoAudio: run.autoAudio === false, updated: Date.now() })} /> : null}
+        <ListRow noLead title="Download the next week’s audio" meta="On Wi-Fi only" switchOn={run.autoAudio !== false} onClick={() => saveRun({ ...run, autoAudio: run.autoAudio === false, updated: Date.now() })} />
         {run.remind && canRemind() ? <ListRow noLead title={'Daily reminder at ' + run.remind} meta="Once you turn it off, you can’t turn it on again" switchOn onClick={() => { const { remind: _off, ...rest } = run; saveRun({ ...rest, updated: Date.now() }); }} /> : null}
       </ListGroup>
       <ListGroup className="pl-rows">

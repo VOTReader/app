@@ -41,11 +41,11 @@ export const whole = (text) => (typeof text !== 'string' || !/\d-\d/.test(text) 
  * @param {{ label: any, name: any, facts?: any, aside?: any, pct?: number | null, progress?: any,
  *   action: { label: any, onClick: () => void, ariaLabel?: string, busy?: boolean, icon?: string },
  *   second?: { label: any, icon: string, onClick: () => void, ariaLabel?: string } | null, open?: { onClick: () => void, ariaLabel: string } | null,
- *   className?: string, id?: string, told?: boolean }} props  `told`: a screen reader hears the card as the eye takes it,
+ *   id?: string, told?: boolean }} props  `told`: a screen reader hears the card as the eye takes it,
  *   the label as its heading and one button that says the rest ("Continue: Grafted In, Volume Three, Letter 27, 4 min
  *   left"), not each line on its own and then all of them again. Its words are strings, then.
  */
-export function LeadCard({ label, name, facts, aside, pct = null, progress = null, action, second = null, open = null, className = '', id, told = false }) {
+export function LeadCard({ label, name, facts, aside, pct = null, progress = null, action, second = null, open = null, id, told = false }) {
   const uid = React.useId();
   const nameId = (id || uid) + '-name';
   const Label = told ? 'h2' : 'span', Name = told ? 'p' : 'h2';
@@ -58,7 +58,7 @@ export function LeadCard({ label, name, facts, aside, pct = null, progress = nul
   );
   const says = told ? action.label + ': ' + [name, facts, aside || (pct != null ? Math.round(pct) + '% read' : '')].filter(Boolean).join(', ').split(' · ').join(', ') : action.ariaLabel;
   return (
-    <section className={cx('ui-card', 'is-lead', 'ui-lead', open && 'is-open', className)} aria-labelledby={told ? undefined : nameId}>
+    <section className={cx('ui-card', 'is-lead', 'ui-lead', open && 'is-open')} aria-labelledby={told ? undefined : nameId}>
       {words}
       {open ? <button type="button" className="ui-lead-open" onClick={open.onClick} aria-label={open.ariaLabel}><UiIcon name="chev" /></button> : null}
       {progress}
@@ -130,7 +130,7 @@ export function ListGroup({ label, aside, onAside, asideLabel, inset = false, ch
 /**
  * A list row: leading thing, title, one meta line, at most one state mark, one menu.
  *   icon     a UiIcon name, a thin gold line icon; or `lead` (any node: a cover, a play button) in its place
- *   value    a short value at the right ("2", "NKJV"); `valueNone` greys it ("None yet")
+ *   value    a short value at the right ("2", "NKJV")
  *   mark     ONE state: { label, icon? } ("On this phone"), or { tick: true, label } (a round tick, named by label)
  *   menu     ONE menu: { label, onClick }; with a menu the row's own tap is a separate button beside it
  *   onClick  the row opens something: it is a button, with a chevron unless `chevron={false}` or it has a menu
@@ -141,13 +141,13 @@ export function ListGroup({ label, aside, onAside, asideLabel, inset = false, ch
  *   over     a small line above the title ("From the letter" over the letter's name, au-song)
  *   num      its place in a contents list, in gold down the left edge ('' holds the column for a row without one); numLabel
  *            says what is counted to a screen reader ("Letter"). Its ListGroup takes `numbers`, the highest one.
- * @param {{ icon?: string, lead?: any, over?: any, title: any, meta?: any, value?: any, valueNone?: boolean,
+ * @param {{ icon?: string, lead?: any, over?: any, title: any, meta?: any, value?: any,
  *   mark?: { label: string, icon?: string, tick?: boolean } | null, menu?: { label: string, onClick: () => void } | null,
  *   star?: { on: boolean, label: string, onClick: () => void } | null, remove?: { label: string, onClick: () => void } | null, switchOn?: boolean,
  *   onClick?: () => void, chevron?: boolean, one?: boolean, noLead?: boolean, ariaLabel?: string, className?: string,
  *   current?: boolean, expanded?: boolean, num?: any, numLabel?: string }} props  (expanded: the row shows or hides a list under it, aria-expanded)
  */
-export function ListRow({ icon, lead, over, title, meta, value, valueNone = false, mark = null, menu = null, star = null, remove = null, switchOn, onClick, chevron,
+export function ListRow({ icon, lead, over, title, meta, value, mark = null, menu = null, star = null, remove = null, switchOn, onClick, chevron,
   one = false, noLead = false, ariaLabel, className = '', current = false, expanded = undefined, num, numLabel = '' }) {
   const leading = noLead ? null : (lead || (icon ? <span className="ui-row-lead" aria-hidden="true"><UiIcon name={icon} /></span> : null));
   const showChev = chevron === undefined ? !!onClick && !menu && !remove : chevron;
@@ -162,7 +162,7 @@ export function ListRow({ icon, lead, over, title, meta, value, valueNone = fals
         <span className="ui-row-title">{title}</span>
         {meta ? <span className="ui-row-meta">{meta}</span> : null}
       </span>
-      {value != null && value !== '' ? <span className={cx('ui-row-value', valueNone && 'is-none', /^\d{1,3}$/.test(String(value)) && 'is-count')}>{value}</span> : null}
+      {value != null && value !== '' ? <span className={cx('ui-row-value', /^\d{1,3}$/.test(String(value)) && 'is-count')}>{value}</span> : null}
       {mark ? (
         mark.tick
           ? <span className="ui-row-mark is-tick" role="img" aria-label={mark.label}><UiIcon name="check" size="sm" /></span>
@@ -224,9 +224,9 @@ export function ListRow({ icon, lead, over, title, meta, value, valueNone = fals
 /**
  * A row that goes somewhere, its name wrapping rather than cut: in the app (`onClick`, a chevron) or out to a web page
  * (`href`, the out arrow, opened in the browser). Which one follows the real target, never the label.
- * @param {{ icon?: string, title: any, meta?: any, href?: string, onClick?: () => void, className?: string }} props
+ * @param {{ icon?: string, title: any, href?: string, onClick?: () => void, className?: string }} props
  */
-export function ListLink({ icon, title, meta, href, onClick, className = '' }) {
+export function ListLink({ icon, title, href, onClick, className = '' }) {
   const out = !onClick;
   const cls = cx('ui-row', 'ui-row-press', 'is-link', !icon && 'no-lead', className);
   const body = (
@@ -234,7 +234,6 @@ export function ListLink({ icon, title, meta, href, onClick, className = '' }) {
       {icon ? <span className="ui-row-lead" aria-hidden="true"><UiIcon name={icon} /></span> : null}
       <span className="ui-row-text">
         <span className="ui-row-title">{title}</span>
-        {meta ? <span className="ui-row-meta">{meta}</span> : null}
       </span>
       <UiIcon name={out ? 'out' : 'chev'} className="ui-row-chev" />
     </>
@@ -272,11 +271,11 @@ export function UiButton({ kind = 'secondary', small = false, danger = false, wi
 
 /** A chip: a 38 px outline; `on` is the selected (soft gold) state, announced as a switch's On or Off (lw-check-7: TalkBack
  *  says an aria-pressed button's state on no focus, "Green, Switch" either way).
- * @param {{ on?: boolean, icon?: string, label?: string, children: any, onClick: () => void }} props */
-export function Chip({ on = false, icon, label, children, onClick }) {
+ * @param {{ on?: boolean, label?: string, children: any, onClick: () => void }} props */
+export function Chip({ on = false, label, children, onClick }) {
   return (
     <button type="button" className="ui-chip" role="switch" aria-checked={on} aria-label={label} onClick={onClick}>
-      {icon ? <UiIcon name={icon} size="sm" /> : null}{children}
+      {children}
     </button>
   );
 }
@@ -341,9 +340,9 @@ export function EmptyState({ icon = 'info', title, text, action = null }) {
  * of a one-line notice ("Retry").
  * @param {{ tone?: 'info' | 'warn' | 'danger', icon?: string, title: any, text?: any,
  *   actions?: Array<{ label: string, onClick: () => void, kind?: 'primary' | 'secondary' | 'text', className?: string }>,
- *   onDismiss?: () => void, dismissLabel?: string, inline?: boolean, className?: string }} props
+ *   onDismiss?: () => void, inline?: boolean, className?: string }} props
  */
-export function Notice({ tone = 'info', icon, title, text, actions = [], onDismiss, dismissLabel = 'Dismiss', inline = false, className = '' }) {
+export function Notice({ tone = 'info', icon, title, text, actions = [], onDismiss, inline = false, className = '' }) {
   const glyph = icon || (tone === 'info' ? 'info' : 'data');
   const acts = (actions || []).filter(Boolean);
   const buttons = acts.map((a, i) => (
@@ -359,7 +358,7 @@ export function Notice({ tone = 'info', icon, title, text, actions = [], onDismi
       </div>
       {inline && buttons.length ? buttons : null}
       {onDismiss ? (
-        <button type="button" className="ui-notice-x" onClick={onDismiss} aria-label={dismissLabel} title={dismissLabel}>
+        <button type="button" className="ui-notice-x" onClick={onDismiss} aria-label="Dismiss" title="Dismiss">
           <UiIcon name="x" size="sm" />
         </button>
       ) : null}

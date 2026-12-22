@@ -156,28 +156,24 @@ describe('ConfirmStrip focus (n185)', () => {
 /* The kit's one confirm: the Downloads boxes (Cancel downloads, the Download ask, Remove all songs from this phone) use it as a card
    with lines. */
 describe('ConfirmStrip as the one confirm', () => {
-  it('draws Cancel as a text button and the act as danger, or primary for a go', () => {
-    const { container, rerender } = render(<ConfirmStrip question="Q?" onCancel={() => {}} onConfirm={() => {}} />);
+  it('draws Cancel as a text button and the act as danger', () => {
+    const { container } = render(<ConfirmStrip question="Q?" onCancel={() => {}} onConfirm={() => {}} />);
     const [cancel, yes] = Array.from(container.querySelectorAll('button'));
     expect(cancel.className).toBe('ui-btn is-small is-outline ui-confirm-cancel');
     expect(yes.className).toBe('ui-btn is-small ui-confirm-yes is-danger');
-    rerender(<ConfirmStrip question="Q?" act="go" onCancel={() => {}} onConfirm={() => {}} />);
-    expect(container.querySelectorAll('button')[1].className).toBe('ui-btn is-small ui-confirm-yes is-primary');
   });
 
-  it('card, label, lines (a warn line marked), cancelLabel and disabled', () => {
-    const onConfirm = vi.fn();
-    render(<ConfirmStrip card label="Download Volume Two" question="Download Volume Two?" act="go" disabled
+  it('card, label, lines (a warn line marked) and cancelLabel', () => {
+    render(<ConfirmStrip card label="Download Volume Two" question="Download Volume Two?"
       lines={['12 recordings · 80 MB', null, { text: 'Not enough room: free some space on the phone first.', warn: true }]}
-      cancelLabel="Keep downloading" yesLabel="Download 80 MB" onCancel={() => {}} onConfirm={onConfirm} />);
+      cancelLabel="Keep downloading" yesLabel="Download 80 MB" onCancel={() => {}} onConfirm={() => {}} />);
     const group = screen.getByRole('group', { name: 'Download Volume Two' });
     expect(group.className).toBe('ui-confirm is-card');
     const lines = Array.from(group.querySelectorAll('.ui-confirm-line'));
     expect(lines.map((l) => l.textContent)).toEqual(['12 recordings · 80 MB', 'Not enough room: free some space on the phone first.']);
     expect(lines.map((l) => l.className)).toEqual(['ui-confirm-line', 'ui-confirm-line is-warn']);
     expect(screen.getByRole('button', { name: 'Keep downloading' })).toBeTruthy();
-    const go = /** @type {HTMLButtonElement} */ (screen.getByRole('button', { name: 'Download 80 MB' }));
-    expect(go.disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Download 80 MB' })).toBeTruthy();
   });
 
   it('no label: no group role', () => {

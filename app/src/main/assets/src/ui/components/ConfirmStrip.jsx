@@ -19,8 +19,6 @@
      onCancel    Required. Fires when Cancel is tapped.
      onConfirm   Required. Fires when the Yes button is tapped.
      cancelLabel Optional. Defaults to "Cancel".
-     act         Optional. 'danger' (default) or 'go' (primary: nothing is lost).
-     disabled    Optional. Disables the act button.
      lines       Optional. Lines under the question: strings, or { text, warn }.
      card        Optional. Its own surface card.
      label       Optional. Names the strip as a group for screen readers.
@@ -44,11 +42,11 @@
 import { spotOf, pageHeading, focusHeading } from '../../utils/focus-return.js';
 
 /**
- * @param {{ question: any, yesLabel?: any, cancelLabel?: any, act?: 'danger' | 'go', disabled?: boolean,
+ * @param {{ question: any, yesLabel?: any, cancelLabel?: any,
  *   lines?: Array<any>, card?: boolean, label?: string,
  *   onCancel: any, onConfirm: any, className?: any, style?: any }} props
  */
-export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', act = 'danger', disabled = false, lines = [],
+export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', lines = [],
   card = false, label, onCancel, onConfirm, className, style }) {
   const cls = 'ui-confirm' + (card ? ' is-card' : '') + (className ? ' ' + className : '');
   // W1.5(a.2) — per-instance UNIQUE registry ID via React.useId(): two strips on screen at once (a list's row and its
@@ -88,8 +86,7 @@ export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', act =
       <div className="ui-confirm-actions">
         {/* focus comes here first, past the question: the question is said with it */}
         <button ref={cancelRef} type="button" aria-describedby={_id + 'q'} className="ui-btn is-small is-outline ui-confirm-cancel" onClick={onCancel}>{cancelLabel}</button>
-        <button type="button" disabled={disabled} onClick={onConfirm}
-          className={'ui-btn is-small ui-confirm-yes ' + (act === 'go' ? 'is-primary' : 'is-danger')}>{yesLabel || 'Yes, delete'}</button>
+        <button type="button" onClick={onConfirm} className="ui-btn is-small ui-confirm-yes is-danger">{yesLabel || 'Yes, delete'}</button>
       </div>
     </div>
   );

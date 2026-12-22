@@ -69,7 +69,7 @@ export function markSpans(spans) {
 
 /** `start` (a placed hit's placeStart): the snippet opens there, where the tap lands (sweep W33).
  *  `typed`: the words the reader typed, apart from the engine's forms in `terms` (search200 B7). */
-export function SrchSnippet({ text, terms, maxLen = 180, start = undefined, typed = undefined }) {
+export function SrchSnippet({ text, terms, start = undefined, typed = undefined }) {
   const ref = React.useRef(null);
 
   /* THE FIRST MARK IN VIEW, IN WHOLE LINES (search200 UX D5). The box scrolled to put
@@ -114,7 +114,7 @@ export function SrchSnippet({ text, terms, maxLen = 180, start = undefined, type
   });
 
   if (!text) return null;
-  const snippet = snippetText(window.VotSearchMini, text, terms, start, maxLen);
+  const snippet = snippetText(window.VotSearchMini, text, terms, start, 180);
   const spans = window.VotSearchMini.highlightSpans(snippet, terms || [], typed);
   return (
     <div ref={ref} className="srch-snippet-scroll">

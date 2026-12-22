@@ -327,13 +327,12 @@ export function NotOnPhonePill() {
 /**
  * Offline, and the Listen's recording is not on the phone (pictures 15, 21): the pill itself says "Not on this phone"
  * and the line says why. No download here (Corbin 11-11): Downloads is the one place to download.
- * @param {{ tracks?: any[], name?: string, line?: string }} props
  */
-export function NotOnPhone({ line = deviceCopy('You’re offline. This isn’t on this phone.') }) {
+export function NotOnPhone() {
   return (
     <>
       <div className="hero-play-row is-off"><NotOnPhonePill /></div>
-      <p className="hero-offline-line" role="status">{line}</p>
+      <p className="hero-offline-line" role="status">{deviceCopy('You’re offline. This isn’t on this phone.')}</p>
     </>
   );
 }

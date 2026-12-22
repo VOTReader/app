@@ -332,7 +332,7 @@ describe('axe — the hub components on their own', () => {
     put('SelectField', SelectField);
     const { getByRole } = render(<main>
       <SettingsRow label="Mark as read" desc="Ticks a chapter when you finish it." checked onToggle={noop} />
-      <SettingsRow label="Keep screen on" checked={false} onToggle={noop} disabled disabledReason="Only in the app." />
+      <SettingsRow label="Keep screen on" checked={false} onToggle={noop} />
       <SelectField label="Bible Translation" desc="The default edition." value="nkjv" options={[{ id: 'nkjv', label: 'NKJV', desc: 'New King James' }, { id: 'kjv', label: 'KJV' }]} onChange={noop} />
       <FontPickerRow value="classic" onSelect={noop} />
     </main>);

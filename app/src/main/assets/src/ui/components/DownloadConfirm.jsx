@@ -76,12 +76,12 @@ export function heldForWifi() {
  * @param {{ open: boolean, onClose: () => void, title: string, add?: ConfirmRow[], remove?: ConfirmRow[], split?: string,
  *   addBytes?: number | null, addKnown?: number, removeBytes?: number, free?: number, disabled?: boolean, warn?: string,
  *   note?: string, voice?: { value: string, options: Array<{ id: string, label: string }>, onPick: (id: string) => void } | null,
- *   link?: { label: string, onClick: () => void } | null, onApply: (now: boolean) => void, className?: string }} props
+ *   link?: { label: string, onClick: () => void } | null, onApply: (now: boolean) => void }} props
  *   addBytes = the bytes to fetch (null while a size is unknown; addKnown is then what is known); free = free bytes
  *   (negative when the phone cannot tell); onApply(true) fetches now, onApply(false) holds it for Wi-Fi.
  */
 export function DownloadConfirmSheet({ open, onClose, title, add = [], remove = [], split = '', addBytes = null, addKnown = 0,
-  removeBytes = 0, free = -1, disabled = false, warn = '', note = '', voice = null, link = null, onApply, className = '' }) {
+  removeBytes = 0, free = -1, disabled = false, warn = '', note = '', voice = null, link = null, onApply }) {
   const [picking, setPicking] = React.useState(false);
   if (!open) return null;
   if (picking && voice) {
@@ -121,7 +121,7 @@ export function DownloadConfirmSheet({ open, onClose, title, add = [], remove = 
     </div>
   );
   return (
-    <ActionSheet open onClose={onClose} title={title} className={'dl-sheet listen-dl-sheet dl-confirm-sheet' + (className ? ' ' + className : '')}
+    <ActionSheet open onClose={onClose} title={title} className="dl-sheet listen-dl-sheet dl-confirm-sheet"
       confirm={wifi
         ? { label: 'Wait for Wi-Fi', disabled, onConfirm: () => onApply(false), stacked: true,
           alt: { label: spend ? 'Download now · ' + spend : 'Download now', onClick: () => onApply(true) } }

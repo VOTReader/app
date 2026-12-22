@@ -40,10 +40,9 @@ function PlansList({ running, earlier, now }) {
 }
 
 /**
- * @param {{ onBack: () => void, backLabel?: string, isRead: (bid: string, cid: any) => boolean, audio?: boolean }} props
- *   audio: this device can keep recordings for the coming week
+ * @param {{ onBack: () => void, backLabel?: string, isRead: (bid: string, cid: any) => boolean }} props
  */
-export function PlansScreen({ onBack, backLabel = 'Library', isRead, audio = true }) {
+export function PlansScreen({ onBack, backLabel = 'Library', isRead }) {
   React.useState(() => { planNavMounted(); return 0; });   // before the first paint: at the pages this tab kept, or the bottom one
   React.useLayoutEffect(() => planNavGone, []);   // a layout effect: before use-page-turns.js looks whether the pages are still wanted
   const stack = usePlanNav(), now = useNow(), { running, earlier } = usePlans();
@@ -106,7 +105,7 @@ export function PlansScreen({ onBack, backLabel = 'Library', isRead, audio = tru
     }} />;
   } else if (view.v === 'change' && run) {
     title = 'Change plan';
-    body = <PlanChange run={run} now={now} audio={audio} onContents={() => { setPicks(null); pushPlanView({ v: 'contents', id: run.id }); }} onDone={popPlanView} onStopped={() => started(run.id)} />;
+    body = <PlanChange run={run} now={now} onContents={() => { setPicks(null); pushPlanView({ v: 'contents', id: run.id }); }} onDone={popPlanView} onStopped={() => started(run.id)} />;
   } else if (view.v === 'plan' && run) {
     if (run.status === 'running' || run.status === 'paused') actions.push(<BarTextAction label="Change plan" onClick={() => pushPlanView({ v: 'change', id: run.id })} />);
     body = <PlanPage run={run} now={now} onAll={() => pushPlanView({ v: 'list' })} onStarted={started} />;

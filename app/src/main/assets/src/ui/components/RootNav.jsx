@@ -119,18 +119,18 @@ export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', 
 }
 
 /** An icon action in a bar: 44 px, the primary text colour, named by `label`.
- * @param {{ icon: string, label: string, onClick: () => void, disabled?: boolean }} props */
-export function BarAction({ icon, label, onClick, disabled = false }) {
+ * @param {{ icon: string, label: string, onClick: () => void }} props */
+export function BarAction({ icon, label, onClick }) {
   return (
-    <button type="button" className="bar-action" onClick={onClick} title={label} aria-label={label} disabled={disabled}>
+    <button type="button" className="bar-action" onClick={onClick} title={label} aria-label={label}>
       <UiIcon name={icon} />
     </button>
   );
 }
 
-/** A worded bar action ("Done", "Save"): gold text, no box. @param {{ label: string, onClick: () => void, disabled?: boolean }} props */
-export function BarTextAction({ label, onClick, disabled = false }) {
-  return <button type="button" className="bar-text-action" onClick={onClick} disabled={disabled}>{label}</button>;
+/** A worded bar action ("Done", "Save"): gold text, no box. @param {{ label: string, onClick: () => void }} props */
+export function BarTextAction({ label, onClick }) {
+  return <button type="button" className="bar-text-action" onClick={onClick}>{label}</button>;
 }
 
 /** The screen's own ⋯ menu, last in the bar. Only where it holds something (rule 11).

@@ -225,7 +225,7 @@ export function HeroListen({ onClick, canPlay, resume, here, tracks, name = '', 
   // The recording already sounding here can always pause, offline or not.
   const off = !isHere && !canPlay();
   const other = off && alt ? alt() : null;
-  if (off && !other) return <NotOnPhone tracks={list} name={name} />;
+  if (off && !other) return <NotOnPhone />;
   // In a plan day, Listen plays the day from this page to its end, and no further (utils/plan-mode.js).
   const start = () => { if (!listenInPlan()) onClick(); };
   const pickUp = off || playing || loading ? null : isHere ? pausedHere(st) : resume ? resume() : null;

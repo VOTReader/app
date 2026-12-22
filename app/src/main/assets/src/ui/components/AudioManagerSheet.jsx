@@ -222,9 +222,9 @@ function sleepNoun(track, isSong) {
 
 /**
  * The bottom row's one button: an icon (or the speed) in a box, its word under it.
- * @param {{ label: string, word: string, value?: string, onClick: () => void, children: any, badge?: number, on?: boolean, disabled?: boolean, haspopup?: boolean, className?: string }} props
+ * @param {{ label: string, word: string, value?: string, onClick: () => void, children: any, on?: boolean, disabled?: boolean, haspopup?: boolean, className?: string }} props
  */
-function Tool({ label, word, value = '', onClick, children, badge = 0, on = false, disabled = false, haspopup = true, className = '' }) {
+function Tool({ label, word, value = '', onClick, children, on = false, disabled = false, haspopup = true, className = '' }) {
   return (
     <button
       type="button"
@@ -234,10 +234,7 @@ function Tool({ label, word, value = '', onClick, children, badge = 0, on = fals
       disabled={disabled}
       onClick={onClick}
     >
-      <span className="np-tool-box">
-        {children}
-        {badge > 0 ? <span className="np-tool-badge" aria-hidden="true">{badge > 99 ? '99+' : badge}</span> : null}
-      </span>
+      <span className="np-tool-box">{children}</span>
       <span className="np-tool-word" aria-hidden="true">{word}</span>
       {value ? <span className="np-tool-value" aria-hidden="true">{value}</span> : null}
     </button>
