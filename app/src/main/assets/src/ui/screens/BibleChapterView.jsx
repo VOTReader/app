@@ -135,9 +135,11 @@ export function BibleChapterView(props) {
   // stable; a fresh arrow per render would tear the frame loop down on every
   // whole-second clock tick.
   const bibleKeyFn = React.useCallback(
-    (bookId, verseNum) => bibleHlKey(bookId, chapter.num, verseNum),
-    [chapter.num],
+    (_bookId, verseNum) => bibleHlKey(book.id, chapter.num, verseNum),
+    [book.id, chapter.num],
   );
+  // The book as its recordings name it: they have one Matthew (utils/audio-track.js recordedBookId).
+  const heard = bibleAudio && bibleAudio.bookId && bibleAudio.bookId !== book.id ? { ...book, id: bibleAudio.bookId } : book;
   const [highlightedVerses, setHighlightedVerses] = React.useState([]);
   // Restored-Name chrome lookup. When settings.restoredNames is on and
   // books-restored.js has an entry for this chapter, swap the chrome.
@@ -270,9 +272,9 @@ export function BibleChapterView(props) {
                   letter hero pill; inert peeks keep it (same
                   pointer-events:none contract). */}
               {/* Corbin 11-16: "just the listen button and music one" (a chapter has no song pill; a letter's has both). */}
-              {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, book.id) && (
+              {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, heard.id) && (
                 <div className="rd-hero-row">
-                  <HeroListen {...bibleHero(bibleAudio, book, chapter.num)} />
+                  <HeroListen {...bibleHero(bibleAudio, heard, chapter.num)} />
                 </div>
               )}
               {/* A02.2: plain Matthew and the Matthew Study Bible did not know about each other. The plain chapter
@@ -376,10 +378,10 @@ export function BibleChapterView(props) {
       {!inert && bibleAudio && (
         <ReadAlongHighlight
           volKey={bibleAudio.volKey}
-          letterId={book.id}
+          letterId={heard.id}
           chapter={chapter.num}
           mainRef={bodyRef}
-          onListen={AudioPlayer.hasAudio(bibleAudio.volKey, book.id) ? () => AudioPlayer.playBibleBook({ volKey: bibleAudio.volKey, bookId: book.id, label: bibleAudio.label, chapterNum: chapter.num }) : null}
+          onListen={AudioPlayer.hasAudio(bibleAudio.volKey, heard.id) ? () => AudioPlayer.playBibleBook({ volKey: bibleAudio.volKey, bookId: heard.id, label: bibleAudio.label, chapterNum: chapter.num }) : null}
           hlKeyFn={bibleKeyFn}
           readAlongOn={readAlongOn}
           readAlongFollow={readAlongFollow}

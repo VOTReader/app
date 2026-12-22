@@ -103,6 +103,11 @@ describe('useReadProgress — audio listen bridge: Bible chapters', () => {
     }));
     act(() => window.__votAudioListened('bible-wop-nkjv', 'matthew', 5));
     expect(result.current.readItems['v1:matthew:5']).toBe(3);
+    // One recording, two pages: the Bible's Matthew counts it too. The Scriptures of Truth is the Study Bible's alone.
+    expect(result.current.readItems['v1:matthew-plain:5']).toBe(1);
+    act(() => window.__votAudioListened('bible-tsot-matthew', 'matthew', 6));
+    expect(result.current.readItems).toMatchObject({ 'v1:matthew:6': 1 });
+    expect(result.current.readItems['v1:matthew-plain:6']).toBeUndefined();
   });
 
   it('claims nothing when no chapter is named (a whole-book recording)', () => {

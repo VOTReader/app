@@ -1048,7 +1048,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     if (!nearRows || nearAt < 0 || typeof document === 'undefined') return undefined;
     const H = /** @type {any} */ (globalThis).Highlight;
     const reg = typeof CSS !== 'undefined' ? /** @type {any} */ (CSS).highlights : null;
-    const el = document.querySelector('.pager-page:not(.is-active) [data-hl-key="bible:' + letterId + ':' + nearCh + ':' + nearRows[nearAt][1] + '"]');
+    const el = document.querySelector('.pager-page:not(.is-active) [data-hl-key="bible:' + hlKeyFn(letterId, 1).split(':')[1] + ':' + nearCh + ':' + nearRows[nearAt][1] + '"]');
     if (!el || typeof H !== 'function' || !reg) return undefined;
     const r = document.createRange();
     try { r.selectNodeContents(el); } catch (_e) { return undefined; }
@@ -1056,7 +1056,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     if (!readAlongFollow || _standAtVoice(el, r)) return undefined;
     const t = setTimeout(() => _standAtVoice(el, r), 600);   // once the slide is over (paused, no tick comes to ask again)
     return () => clearTimeout(t);
-  }, [nearRows, nearAt, nearCh, letterId, st.time, readAlongFollow]);
+  }, [nearRows, nearAt, nearCh, letterId, hlKeyFn, st.time, readAlongFollow]);
   // TABS5: the same for a letter. While the letter next to this one plays (same collection; a page with no offset map,
   // so its clause offsets are the row's own), its clause is washed on that letter's page too, from the frame clock the live
   // pane paints by. Only the letters beside this one (`nearIds`) have a page to wash: any other letter of the volume ran

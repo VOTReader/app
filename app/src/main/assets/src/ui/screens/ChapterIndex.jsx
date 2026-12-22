@@ -101,7 +101,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
         <ContentsHero label={eyebrow || 'The Holy Bible'} title={book.title} line={(book.subtitle ? book.subtitle + ' · ' : '') + countOf(chapters.length, 'chapter')}>
           {/* The recorded edition (null = Settings 'Off'): the book from its first chapter, auto-advance carrying
               on; a book the edition's manifest does not carry hides it. */}
-          {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, book.id) ? <HeroListen {...bibleHero(bibleAudio, book)} /> : null}
+          {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, bibleAudio.bookId || book.id) ? <HeroListen {...bibleHero(bibleAudio, { ...book, id: bibleAudio.bookId || book.id })} /> : null}
         </ContentsHero>
         {next ? (
           <NextCard step={step.k} title={titleOf(next) || 'Chapter ' + next.num}

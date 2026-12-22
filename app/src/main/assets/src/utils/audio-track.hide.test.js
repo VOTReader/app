@@ -107,6 +107,14 @@ describe('resolveBibleAudio — the Listen pill offers the edition the reader ch
     expect(resolveBibleAudio({ settings: { bibleAudio: 'off' }, bookId: 'matthew' }).offer).toBeNull();
   });
 
+  it("the Bible's own Matthew is offered the Bible's recordings of it, and the default for a reader who chose the Study Bible's", () => {
+    globalThis.BIBLE_AUDIO_MANIFEST = MANIFEST;
+    const offered = (/** @type {string} */ bibleAudio) => resolveBibleAudio({ settings: { bibleAudio }, bookId: 'matthew-plain' }).offer;
+    expect(offered('wop-nkjv')).toBe(BIBLE_AUDIO_EDITIONS['wop-nkjv']);
+    expect(offered('tsot-matthew')).toBe(BIBLE_AUDIO_EDITIONS['brm-kjv']);
+    expect(offered('off')).toBeNull();
+  });
+
   it('and the per-book rule runs on the CHOSEN edition: where only tsot carries Matthew, a tsot reader is offered tsot', () => {
     // A manifest where the default carries no Matthew. Under the hide this
     // read null (the stand-in became the default, then failed its own

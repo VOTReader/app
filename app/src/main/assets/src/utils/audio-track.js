@@ -483,6 +483,13 @@ function _assetIdOfTrack(track) {
 }
 
 /**
+ * The book id the Bible recordings go by. They have one Matthew, 'matthew'; the app has two pages of it, the Bible's
+ * ('matthew-plain') and the Study Bible's ('matthew').
+ * @param {string} bookId
+ */
+export const recordedBookId = (bookId) => (bookId === 'matthew-plain' ? 'matthew' : bookId);
+
+/**
  * The two different questions a Bible surface asks about editions, answered
  * from DIFFERENT inputs and never confused for one another.
  *
@@ -509,8 +516,10 @@ export function resolveBibleAudio(opts) {
   const o = opts || {};
   const selected = bibleAudioEdition(o.settings && o.settings.bibleAudio);
   const manifest = /** @type {any} */ (globalThis).BIBLE_AUDIO_MANIFEST || null;
+  // The Study Bible's own recording (The Scriptures of Truth) reads another text than the Bible's Matthew.
   const carries = (ed) => !!(ed && manifest && o.bookId
-    && manifest[ed.volKey + ':' + o.bookId]);
+    && manifest[ed.volKey + ':' + recordedBookId(o.bookId)]
+    && !(o.bookId === 'matthew-plain' && ed.translation === 'vot-matthew'));
   // A selection whose assets are not on the release stands in as the default
   // — not as 'off', which would blank every book for a reader who chose it,
   // and not as itself, which is a 404 on every chapter. The persisted choice is

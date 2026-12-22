@@ -135,8 +135,17 @@ function paneShows(pane, unit) {
     return !!col && pane.screen === col.letterScreen && pane.letterId === unit.id;
   }
   if (unit.kind === 'study') return pane.screen === 'bible-study-chapter' && pane.studyChapterId === unit.id;
-  return pane.screen === bibleScreenFor(unit.bookId) && pane.bookId === unit.bookId && Number(pane.chapterNum) === unit.chapter;
+  const book = bookOn(unit, pane);
+  return pane.screen === bibleScreenFor(book) && pane.bookId === book && Number(pane.chapterNum) === unit.chapter;
 }
+
+/**
+ * The book a unit reads on the page: the recordings have one Matthew, 'matthew', and the app two pages of it. The Bible's
+ * ('matthew-plain') is the one a Bible page goes on to, and a Bible page of it shows it; The Scriptures of Truth is read on
+ * the Study Bible's, and so is any edition once the reader is there.
+ * @param {any} unit @param {any} pane
+ */
+const bookOn = (unit, pane) => (unit.bookId === 'matthew' && unit.volKey !== 'bible-tsot-matthew' && pane.screen === 'bible-ch' ? 'matthew-plain' : unit.bookId);
 
 /**
  * The screen a Bible book reads on. Matthew (The Scriptures of Truth) has its
@@ -154,10 +163,10 @@ function bibleScreenFor(bookId) {
 
 /**
  * The nav fields of a unit's reading page, or null when it has none.
- * @param {Unit} unit
+ * @param {Unit} unit @param {any} pane
  * @returns {{ screen: string, letterId?: string, bookId?: string, chapterNum?: number, studyId?: string, studyChapterId?: string } | null}
  */
-function navOfUnit(unit) {
+function navOfUnit(unit, pane) {
   if (unit.kind === 'letter') {
     const col = colOf(unit.volKey);
     return col && col.letterScreen ? { screen: col.letterScreen, letterId: unit.id } : null;
@@ -166,9 +175,10 @@ function navOfUnit(unit) {
     const sid = studyIdOf(unit.id);
     return sid ? { screen: 'bible-study-chapter', studyId: sid, studyChapterId: unit.id } : null;
   }
-  // Matthew's corpus is its own lazy bundle (navigateToLink kicks it the same way).
-  if (unit.bookId === 'matthew' && typeof /** @type {any} */ (globalThis).__loadMatthewCorpus === 'function') /** @type {any} */ (globalThis).__loadMatthewCorpus();
-  return { screen: bibleScreenFor(unit.bookId), bookId: unit.bookId, chapterNum: unit.chapter };
+  const book = bookOn(unit, pane);
+  // The Study Bible's Matthew is its own lazy bundle (navigateToLink kicks it the same way).
+  if (book === 'matthew' && typeof /** @type {any} */ (globalThis).__loadMatthewCorpus === 'function') /** @type {any} */ (globalThis).__loadMatthewCorpus();
+  return { screen: bibleScreenFor(book), bookId: book, chapterNum: unit.chapter };
 }
 
 /** @returns {boolean} a sheet other than the listening desk is open */
@@ -201,7 +211,7 @@ export function useAudioFollow(p) {
       if (pane.enabled === false) return;      // the row is off: the audio goes on, the screen stays
       if (!from || !paneShows(pane, from)) return;   // the live-pane rule
       if (heldByOverlay()) { held = from; return; }
-      const nav = navOfUnit(cur);
+      const nav = navOfUnit(cur, pane);
       // The page turns as a swipe turns it (the next page) or opens in place (any other), and the reader's way back
       // comes along (utils/page-turn.js openInPlace; sweep v041: it was pruned as "navigated away").
       suppressNextHistoryPush();

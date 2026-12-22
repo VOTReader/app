@@ -95,6 +95,21 @@ describe('the follower moves the live pane with the audio — and nothing else',
     expect(m2.open.mock.calls).toEqual([[{ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 6 }]]);
   });
 
+  it("a Bible edition's Matthew is read on the Bible's page of it, and on the Study Bible's once the reader is there", () => {
+    const MATT = (n) => ({ ...CHAPTER('matthew', n) });
+    for (const [pane, to] of [
+      [{ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 9 }, { screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 10 }],
+      [{ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 9 }, { screen: 'matthew-ch', bookId: 'matthew', chapterNum: 10 }],
+    ]) {
+      const player = fakePlayer([MATT(9), MATT(10)]), m = mount(player, { letterId: null, ...pane });
+      act(() => player.advance());
+      expect(m.open.mock.calls).toEqual([[to]]);
+    }
+    const player = fakePlayer([CHAPTER('malachi', 4), MATT(1)]), m = mount(player, { screen: 'bible-ch', letterId: null, bookId: 'malachi', chapterNum: 4 });
+    act(() => player.advance());
+    expect(m.open.mock.calls).toEqual([[{ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 1 }]]);
+  });
+
   it('a Bible chapter boundary inside a book follows too (today the wash goes dark there), and a book boundary lands on chapter 1', () => {
     const player = fakePlayer([CHAPTER('jonah', 4), CHAPTER('micah', 1)]);
     const m = mount(player, { screen: 'bible-ch', letterId: null, bookId: 'jonah', chapterNum: 4 });

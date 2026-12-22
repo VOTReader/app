@@ -271,7 +271,11 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
           const chapter = Math.floor(Number(chapterNum) || 0);
           if (chapter > 0) {
             notePlans(itemId, chapter, true);
-            if (enabledRef.current !== false) credit(getReadKey(itemId, chapter));
+            if (enabledRef.current !== false) {
+              credit(getReadKey(itemId, chapter));
+              // The recordings have one Matthew and the app two pages of it; the Bible's is read to any but The Scriptures of Truth.
+              if (itemId === 'matthew' && volKey !== 'bible-tsot-matthew') credit(getReadKey('matthew-plain', chapter));
+            }
           }
           return;
         }

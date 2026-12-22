@@ -52,7 +52,7 @@ import { removeHistoryRow } from '../utils/history-undo.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
 import { setAutoDownloads } from '../utils/auto-download.js';
-import { bibleAudioEdition, bibleAudioOffered, resolveBibleAudio } from '../utils/audio-track.js';
+import { bibleAudioEdition, bibleAudioOffered, recordedBookId, resolveBibleAudio } from '../utils/audio-track.js';
 import { textKeyOf } from './components/AudioShelf.jsx';
 import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop } from '../utils/songs-route.js';
 import { MATTHEW_NOTE_RATIO } from '../utils/matthew-note-weight.js';
@@ -332,7 +332,7 @@ export function buildScreenRoutes({
   // selects which timings file the wash reads.
   const bibleAudioFor = (bookIdForAudio) => {
     const ed = resolveBibleAudio({ settings, bookId: bookIdForAudio }).offer;
-    return ed ? { volKey: ed.volKey, label: ed.label } : null;
+    return ed ? { volKey: ed.volKey, label: ed.label, bookId: recordedBookId(bookIdForAudio) } : null;
   };
   // rp1: the Today card's Read and Listen take the first chapter or letter of
   // today's portion not read yet ({ bid, cid } as the read record keys it: a
@@ -416,11 +416,10 @@ export function buildScreenRoutes({
         const item = [...(pref ? [pref] : []), ...colLetterArr(col)].find((e) => e && e.id === ref.cid);
         if (item) items.push({ volKey: col.volKey, item, collectionLabel: col.label });
       } else {
-        const bookId = ref.bid === 'matthew' ? 'matthew-plain' : ref.bid;
-        const audio = bibleAudioFor(bookId);
+        const audio = bibleAudioFor(ref.bid);
         // The book's title rides the item (the hub, 2026-11-10): without it a per-chapter edition titled the
         // recording by its chapter alone, and the mini player, Continue listening and Recently played read "1 · Chapter 1".
-        if (audio) items.push({ volKey: audio.volKey, item: { id: bookId, title: bookTitle(bookId) }, collectionLabel: audio.label, chapterNum: Number(ref.cid) });
+        if (audio) items.push({ volKey: audio.volKey, item: { id: audio.bookId, title: bookTitle(ref.bid) }, collectionLabel: audio.label, chapterNum: Number(ref.cid) });
       }
     }
     return items;
@@ -637,8 +636,11 @@ export function buildScreenRoutes({
       // navigateToLink raises the standard "‹ Back to …" pill and kicks the
       // lazy bible corpus — same door the {{nav:book:ch}} chips use.
       const m = typeof track.partLabel === 'string' ? track.partLabel.match(/^Chapter (\d+)$/) : null;
+      // A Bible edition's Matthew opens the Bible's Matthew; The Scriptures of Truth, or any while the Study Bible's page of
+      // it is on screen, the Study Bible's.
+      const plain = id === 'matthew' && volKey !== 'bible-tsot-matthew' && screen !== 'matthew-ch';
       navigateToLink(
-        { type: 'bible', bookId: id, chapter: m ? Number(m[1]) : 1 },
+        { type: 'bible', bookId: plain ? 'matthew-plain' : id, chapter: m ? Number(m[1]) : 1 },
         linkMeta
       );
       return;

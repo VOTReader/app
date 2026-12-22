@@ -412,7 +412,7 @@ describe('screen-routes — the Listening Library returns to its actual origin',
     const { routes, props } = makeRoutes();
     routes['audio-library']().props.onOpenTrack({ key: 'bible-wop-nkjv:matthew', partLabel: null });
     expect(props.navigateToLink).toHaveBeenCalledWith(
-      { type: 'bible', bookId: 'matthew', chapter: 1 },
+      { type: 'bible', bookId: 'matthew-plain', chapter: 1 },
       { sourceLetterTitle: 'Listen', silent: true }
     );
   });
