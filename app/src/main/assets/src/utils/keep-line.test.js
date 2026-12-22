@@ -1,5 +1,5 @@
 /* keep-line (U10.1): a text size change keeps the reader's line on screen. */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { keepReadersLine } from './keep-line.js';
 
 /** A scroller whose blocks move down by `grow` px each after the change (the text got bigger above them). */
@@ -18,6 +18,73 @@ function page() {
   }
   return { scroller, grow: (s) => { scale = s; } };
 }
+
+/**
+ * A column of real text: lines of 40 characters, 20 px each, at size 1; bigger text has fewer on a line and taller lines.
+ * @param {string[]} blocks  the text of each; '#' first: not a block of the letter (the footnotes, Mark as read)
+ */
+function lines(blocks, before = '') {
+  document.body.innerHTML = before + '<div class="screen-scroll" id="read">' + blocks.map((t, i) => (t[0] === '#' ? '<button>' + t.slice(1) + '</button>' : '<p data-hl-key="k' + i + '">' + t + '</p>')).join('') + '</div>';
+  const col = /** @type {HTMLElement} */ (document.getElementById('read'));
+  let size = 1;
+  const wide = () => Math.floor(40 / size), tall = () => 20 * size;
+  const rows = (/** @type {Element} */ el) => Math.ceil((el.textContent || '').length / wide());
+  const topOf = (/** @type {Element} */ el) => { let y = 100 - col.scrollTop; for (const c of col.children) { if (c === el) break; y += rows(c) * tall(); } return y; };
+  col.getBoundingClientRect = () => /** @type {any} */ ({ top: 100, bottom: 900, height: 800 });
+  for (const el of col.children) el.getBoundingClientRect = () => /** @type {any} */ ({ top: topOf(el), bottom: topOf(el) + rows(el) * tall(), height: rows(el) * tall() });
+  Range.prototype.getClientRects = /** @this {Range} */ function () {   // jsdom has none
+    const from = Math.floor(this.startOffset / wide()), to = Math.max(from, Math.ceil(this.endOffset / wide()) - 1), top = topOf(/** @type {Element} */ (this.startContainer.parentElement));
+    return /** @type {any} */ (Array.from({ length: to - from + 1 }, (_, i) => ({ top: top + (from + i) * tall(), bottom: top + (from + i + 1) * tall(), height: tall() })));
+  };
+  return {
+    col, resize: (/** @type {number} */ s) => { size = s; },
+    /** Where the line with this character of a block's text stands, from the column's top. */
+    at: (/** @type {number} */ block, /** @type {number} */ ch) => topOf(col.children[block]) + Math.floor(ch / wide()) * tall() - 100,
+  };
+}
+
+describe('the line, not the block', () => {
+  afterEach(() => { delete /** @type {any} */ (Range.prototype).getClientRects; });
+  const long = 'word '.repeat(400);                 // 50 lines of 40
+
+  it('deep in a long paragraph the first line on screen stays', () => {
+    const p = lines([long, long]);
+    p.col.scrollTop = 600;                          // line 30 of the first: character 1200
+    keepReadersLine(() => p.resize(1.25));
+    expect(p.at(0, 1200)).toBeLessThan(25);
+    expect(p.at(0, 1200)).toBeGreaterThan(-25);
+  });
+
+  it('past the letter\'s last paragraph too: what stands there stays', () => {
+    const p = lines([long, '#Mark as read', '#A footnote']);
+    p.col.scrollTop = 1000;                         // the button is the first thing on screen
+    keepReadersLine(() => p.resize(1.5));
+    expect(p.at(1, 0)).toBe(0);
+  });
+
+  it('a step up and a step down end where they began', () => {
+    const p = lines([long, long]);
+    p.col.scrollTop = 610;
+    for (const s of [1.1, 1.2, 1.35, 1.2, 1.1, 1]) keepReadersLine(() => p.resize(s));
+    expect(p.col.scrollTop).toBe(610);
+  });
+
+  it('with the page before it on the strip, which comes first in the document', () => {
+    const p = lines([long, long], '<div class="screen-scroll"><p data-hl-key="z">The page before</p></div>');
+    p.col.scrollTop = 1000;                         // the second paragraph's first line
+    keepReadersLine(() => p.resize(1.25));
+    expect(p.at(1, 0)).toBe(0);
+  });
+
+  it('the line under the title band stays, not the one behind it', () => {
+    const p = lines([long, long]);
+    p.col.insertAdjacentHTML('beforeend', '<div class="mini-title"></div>');
+    p.col.lastElementChild.getBoundingClientRect = () => /** @type {any} */ ({ top: 100, bottom: 150, height: 50 });
+    p.col.scrollTop = 600;
+    keepReadersLine(() => p.resize(1.25));
+    expect(p.at(0, 1280)).toBe(40);                 // line 32, the first one clear of the band, was 40 px down
+  });
+});
 
 describe('keepReadersLine', () => {
   it('the block the reader is in keeps its place on screen after the text grows', () => {
