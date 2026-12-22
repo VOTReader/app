@@ -204,13 +204,21 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
   });
 
   // A new strip (or a new count) stands at 0 in the frame it is drawn.
-  const strips = React.useRef({ open: w.pages.length ? w.open : '', count: w.count });
+  const strips = React.useRef(w);
   React.useLayoutEffect(() => {
     now.current = { w, tab, deps, live };
-    if (strips.current.open !== w.open) { strips.current = { open: w.open, count: w.count }; engine.reset(); } else if (strips.current.count !== w.count) { strips.current.count = w.count; engine.recount(); }
+    const was = strips.current; strips.current = w;
+    if (was.open !== w.open) engine.reset(); else if (was.count !== w.count) engine.recount();
     seen.add(key);
     engine.refocus();
   });
+  // What a render sets of its own state is forgotten once a transition that waited through it (a neighbour's mount) is drawn: that
+  // starts from the state before. So the page the app went to is said again here, in the queue; with nothing waiting this is a no-op.
+  const went = React.useRef(w);
+  React.useLayoutEffect(() => {
+    const was = went.current; went.current = w;
+    if (was.open !== w.open) setWin(w); else if (was.nav !== w.nav) setWin((x) => (x.open !== w.open || x.nav === key ? x : follow(x, page, key, epoch)));
+  }, [w, page, key, epoch]);
 
   React.useLayoutEffect(() => {
     const v = view.current; const o = { passive: true };

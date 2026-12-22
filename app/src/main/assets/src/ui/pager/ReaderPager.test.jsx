@@ -3,6 +3,7 @@
    strip that stays on the old page after a link, a plan's bar that goes missing, or a keyboard left on a page that is gone. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, render, cleanup } from '@testing-library/react';
+import ReactDOM from 'react-dom';
 import { registerReadingList, setReadingHost } from '../../utils/reading-list.js';
 import { turnPage } from '../../utils/page-turn.js';
 import { placeOfKey, nextPlace, prevPlace } from '../../utils/reading-order.js';
@@ -21,8 +22,13 @@ const kept = {};
 const stub = (name, value) => { kept[name] = G[name]; G[name] = value; };
 const TAB = { screen: 'bible-ch', bookId: 'genesis', chapterNum: 5, scrollPositions: {}, fromLetterStack: [] };
 
+/** A page React cannot finish drawing until the function this gives back is called. */
+let slow = null;
+const slowly = (key) => { let done; const p = new Promise((r) => { done = r; }); slow = { key, p }; return () => { slow = null; done(); }; };
+
 /** One chapter, as a reading view draws it. */
 function Page({ place }) {
+  if (slow && slow.key === place.bookId + ':' + place.chapter) throw slow.p;
   const { frame } = React.useContext(PageContext);
   React.useLayoutEffect(() => { frame({ className: 'chapter' }); }, [frame]);
   return <div className="screen-scroll"><h1>{place.bookId + ' ' + place.chapter}</h1><button>Next card</button></div>;
@@ -40,17 +46,21 @@ function App() {
 const quiet = async () => { for (let i = 0; i < 4; i++) await act(async () => { await new Promise((r) => setTimeout(r, 15)); }); };
 const page = (key) => document.querySelector('.pager-page[data-page$="' + key + '"]');
 const live = () => document.querySelector('.pager-page.is-active');
+/** The page the strip stands on: the one the reader sees. */
+const across = (el) => Number(/translate3d\((-?[\d.]+)%/.exec(el.style.transform)[1]);
+const onGlass = () => [...document.querySelectorAll('.pager-page')].find((p) => across(p) === -across(document.querySelector('.pager-strip')));
 const open = async (t = TAB) => { tab = t; render(<App />); await quiet(); };
 
 beforeEach(() => {
   stub('ErrorBoundary', ({ children }) => children);
+  stub('ReactDOM', ReactDOM);
   stub('StickyChapterNav', () => null);
   stub('COL_BY_LETTER_SC', new Map());
   stub('suppressNextHistoryPush', () => {});
   window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });   // no slide: jsdom draws none
   setReadingHost({ tab: () => tab, patch: (p) => draw((t) => ({ ...t, ...(typeof p === 'function' ? p(t) : p) })) });
 });
-afterEach(() => { cleanup(); setReadingHost(null); registerReadingList('trial', () => null); for (const k of Object.keys(kept)) { if (kept[k] === undefined) delete G[k]; else G[k] = kept[k]; delete kept[k]; } });
+afterEach(() => { cleanup(); slow = null; delete Element.prototype.animate; vi.restoreAllMocks(); setReadingHost(null); registerReadingList('trial', () => null); for (const k of Object.keys(kept)) { if (kept[k] === undefined) delete G[k]; else G[k] = kept[k]; delete kept[k]; } });
 
 describe('ReaderPager', () => {
   it('lands on the very nodes that waited beside the page', async () => {
@@ -68,6 +78,29 @@ describe('ReaderPager', () => {
     act(() => { draw((t) => ({ ...t, bookId: 'psalms', chapterNum: 100 })); }); await quiet();
     expect(live().querySelector('h1').textContent).toBe('psalms 100'); expect(old.isConnected).toBe(false);
     expect([...document.querySelectorAll('.pager-page h1')].map((h) => h.textContent).sort()).toEqual(['psalms 100', 'psalms 101', 'psalms 99']);
+  });
+
+  /* A neighbour is drawn in a transition, which a slow phone takes a while over: the app can go elsewhere meanwhile. */
+  it('a link keeps the page it opened while a neighbour is still being drawn', async () => {
+    const drawn = slowly('genesis:6'); await open();
+    let opened = null;
+    await act(async () => { ReactDOM.flushSync(() => draw((t) => ({ ...t, bookId: 'psalms', chapterNum: 100 }))); opened = live(); });
+    expect(opened.querySelector('h1').textContent).toBe('psalms 100');
+    drawn(); await quiet();
+    expect(live()).toBe(opened); expect(page('psalms:101')).toBeTruthy();
+  });
+
+  it('Back while the strip still slides shows the page it went back to, with a neighbour still being drawn', async () => {
+    const slides = [];
+    window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+    Element.prototype.animate = () => { const a = { currentTime: 0, onfinish: null, cancel() {} }; slides.push(a); return a; };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 400 });
+    const drawn = slowly('genesis:4'); await open();
+    act(() => { turnPage('next'); }); await quiet();
+    expect(slides).toHaveLength(1); expect(tab.chapterNum).toBe(6);
+    act(() => { draw((t) => ({ ...t, chapterNum: 5 })); }); await quiet();
+    act(() => { for (const a of slides) if (a.onfinish) a.onfinish(); }); drawn(); await quiet();
+    expect(live().querySelector('h1').textContent).toBe('genesis 5'); expect(onGlass()).toBe(live());
   });
 
   it('gives the new page\'s heading the focus when the page left behind held it', async () => {
