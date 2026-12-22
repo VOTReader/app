@@ -28,12 +28,12 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** How far the page moves down before the band steps aside, and back up before it returns: past a resting finger's drift. */
-const READ_DOWN = 12;
-const LOOK_BACK = 24;
+export const READ_DOWN = 12;
+export const LOOK_BACK = 24;
 /** A landing's scroll is over when the column has stood still this long. */
-const LANDED = 200;
+export const LANDED = 200;
 /** The reader's own hand on the page. */
-const HAND = /** @type {const} */ (['touchstart', 'pointerdown', 'wheel', 'keydown']);
+export const HAND = /** @type {const} */ (['touchstart', 'pointerdown', 'wheel', 'keydown']);
 
 /**
  * @param {{ heroRef: { current: Element | null }, eyebrow?: string, title?: string, pageKey?: string }} props

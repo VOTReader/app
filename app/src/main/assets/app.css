@@ -8616,9 +8616,11 @@ a[target="_blank"]:has(svg.ans-ico,svg.ans-ext)::after,:is(.ans-linkrow,.ans-als
 
 /* T1 (build, Topic stage). An external bare-link glyph is the SVG; main's text ↗ (app.css:2965) stands down for it too */
 .ans-bare[target="_blank"]::after{content:none}
-/* T2. The running head steps aside while auto-scroll or find runs; while it shows, a toast that drops in under the nav
+/* T2. The running head steps aside while auto-scroll runs (not for find: its bar is at the foot now, and a search hit
+   opens it, so a landing would name no topic); while it shows, a toast that drops in under the nav
    sits under it instead (the dock lane, cz1); a sheet keeps its own height */
-:is(body.autoscroll-on,body:has(.find-pill)) .ans-runhead{visibility:hidden}
+body.autoscroll-on .ans-runhead{visibility:hidden}
+@media (max-width:1023px){body:has(.ans-runhead:not(.is-hidden)):not(:has(.ans-sheet)){--dock-under-nav:calc(var(--dock-nav-bottom) + var(--offline-strip-h,0px) + 56px)}}
 
 /* A search landing in a Format B entry (WtlbEntryView landedPara): the matched
    paragraph glows twice in the letters' highlight gold and fades back out

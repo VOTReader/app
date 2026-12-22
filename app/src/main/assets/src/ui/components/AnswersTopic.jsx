@@ -31,6 +31,7 @@ import { SEP, NBSP, pl, answersCopiedOn, isDateHead, answersRowSub, answersPlace
 import { ANSWERS_MAIN_PAGE_ID, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
 import { usePageEnds } from './EndNav.jsx';
+import { READ_DOWN, LOOK_BACK, LANDED, HAND } from './MiniTitleBand.jsx';
 import {
   answersEyebrow, answersLongTitle, answersHeroMeta, answersTocRows, answersTocRowAt,
   answersRunTitle, answersFootOrder, answersRelated, answersFootMedia, answersMediaKindSub, answersMediaLabel,
@@ -60,8 +61,6 @@ export function answersHlDomChanged() {
 
 /** Between the bar's buttons (px): with less, the running head hangs under the bar. */
 const HEAD_ROOM = 200;
-/** How far the page moves down before it steps aside there, and back up before it returns (MiniTitleBand's own). */
-const READ_DOWN = 12, LOOK_BACK = 24;
 
 /** How much of the page's top the running head covers: its own height where it hangs under the bar (a phone), none in the bar. */
 export function answersHeadCover() {
@@ -360,6 +359,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const barRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const railBarRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const pinRef = React.useRef(0);
+  const landRef = React.useRef(0);   // until when the page is on the app's own way to a landing (`vot:landing`), as MiniTitleBand has it
   // The two-frame wait landAfterClose takes: cancelled if the topic unmounts first, so no
   // jump or state update lands after it (leak hunt 2026-11-01).
   const landFrameRef = React.useRef(0);
@@ -436,6 +436,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     let at = sc.scrollTop, tall = sc.scrollHeight, run = 0, reading = false;   // run: how far the page has moved one way, down above zero
     const head = () => setShown(!heroVis && !(reading && underRef.current));
     const placed = () => { at = sc.scrollTop; tall = sc.scrollHeight; run = 0; reading = false; };
+    const land = () => { landRef.current = Date.now() + 900; placed(); };
+    const hand = () => { landRef.current = 0; };
     const IO = typeof IntersectionObserver !== 'undefined' ? IntersectionObserver : null;
     const io1 = IO && heroRef.current ? new IO((es) => {
       for (const e of es) heroVis = e.isIntersecting;
@@ -472,6 +474,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         if (railBarRef.current) railBarRef.current.style.width = pct;
         section(st);
         if (sheetRef.current || pinRef.current > Date.now()) { placed(); return; }   // a jump is not reading
+        if (landRef.current > Date.now()) { landRef.current = Date.now() + LANDED; placed(); head(); return; }   // nor is a landing
         const by = st - at, grew = sc.scrollHeight !== tall;
         at = st; tall = sc.scrollHeight;
         if (by && !grew) {
@@ -484,9 +487,13 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     };
     sc.addEventListener('scroll', onScroll, { passive: true });
     sc.addEventListener('vot:placed', placed);
+    sc.addEventListener('vot:landing', land);
+    HAND.forEach((t) => sc.addEventListener(t, hand, { passive: true }));
     return () => {
       sc.removeEventListener('scroll', onScroll);
       sc.removeEventListener('vot:placed', placed);
+      sc.removeEventListener('vot:landing', land);
+      HAND.forEach((t) => sc.removeEventListener(t, hand));
       if (raf) cancelAnimationFrame(raf);
       if (io1) io1.disconnect();
       if (ro) ro.disconnect();

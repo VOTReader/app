@@ -249,6 +249,17 @@ describe('AnswersTopic — the running head has room for its words', () => {
     expect(rh.classList.contains('is-hidden')).toBe(false);
     expect(rh.classList.contains('is-under')).toBe(true);
   });
+  it('names the topic when the app itself brings the page to a search hit, until the reader reads on', () => {
+    const rh = open(360);
+    const sc = document.querySelector('.screen-scroll');
+    act(() => { sc.dispatchEvent(new Event('vot:landing')); });
+    scrollTo(300);
+    scrollTo(900);
+    expect(rh.classList.contains('is-hidden')).toBe(false);
+    act(() => { sc.dispatchEvent(new Event('touchstart')); });
+    scrollTo(1000);
+    expect(rh.classList.contains('is-hidden')).toBe(true);
+  });
   it('sits in a wide bar, and stays while the page is read', () => {
     const rh = open(820);
     expect(rh.classList.contains('is-under')).toBe(false);
