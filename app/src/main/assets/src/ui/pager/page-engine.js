@@ -9,11 +9,11 @@
        the slide is on the compositor, so the app's own work never holds the first frame.
      - A finger takes the page where it is, mid-slide too, and lets it go at its own speed (page-motion.js).
      - Asked again during a slide, the strip goes on from where it is: Next, Next, Next is one movement.
-     - Reading comes first: a move that is not clearly sideways belongs to the scroll, and once Chrome scrolls (the move cannot
-       be cancelled) the finger is never taken back.
+     - Reading comes first: a move that is not clearly sideways belongs to the scroll, and the finger is never taken back.
 
    ANDROID CHROME, what it sends. The first touchmove comes only past the touch slop, so the direction is decided on that one
-   move, and the page starts under the finger from there instead of hopping by the slop. The system's Back swipe starts at the
+   move, and the page starts under the finger from there instead of hopping by the slop. While a page still glides from a scroll
+   Chrome lets no move be cancelled; a sideways one is a page turn all the same (it stops the glide and scrolls nothing). The system's Back swipe starts at the
    screen's edges: there the page waits for twice the slop, and the touchcancel that follows finds it still. A stream can die
    without an end (a WebView failure of 2026-07): the finger missing from a later event, a new touch, or 15 s of silence ends it.
 
@@ -79,8 +79,9 @@ export function createPageEngine(io) {
     if (!strip || !plan.ms || io.instant() || typeof strip.animate !== 'function') { rested(); return; }
     if (io.moving) io.moving(true);
     const anim = strip.animate(keyframes(plan), { duration: plan.ms, easing: 'linear', fill: 'both' });
-    // From this frame's own time, not from the first one drawn: the page goes on under a lifting finger with no pause.
-    try { anim.startTime = document.timeline.currentTime; } catch (_e) { /* it starts a frame later */ }
+    // What is already moving goes on from this moment, not from the first frame drawn: no pause under a lifting finger. A tap on a
+    // page at rest waits for that frame, or a reader would miss the start (on the S22 it came 75 ms late, half a page in).
+    if (run || !tap) try { anim.startTime = document.timeline.currentTime; } catch (_e) { /* it starts a frame later */ }
     letGo(); held = null;
     const mine = { anim, plan, end: /** @type {any} */ (0) };
     const done = () => { if (run === mine) rested(); };
@@ -112,7 +113,7 @@ export function createPageEngine(io) {
     if (!touch.on) {
       if (!touch.side) {
         if (Math.hypot(dx, dy) < SLOP) return;
-        if (Math.abs(dx) <= Math.abs(dy) * 1.3 || e.cancelable === false || (io.yields && io.yields(touch.target, dx))) { touch = null; listen(); return; }
+        if (Math.abs(dx) <= Math.abs(dy) * 1.3 || (io.yields && io.yields(touch.target, dx))) { touch = null; listen(); return; }
         touch.side = true;
       }
       if (e.cancelable !== false) e.preventDefault();

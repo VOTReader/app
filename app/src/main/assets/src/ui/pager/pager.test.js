@@ -61,7 +61,7 @@ describe('page-engine', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] }); clock = 0;
     strip = document.createElement('div'); strip.anims = [];
-    strip.animate = (/** @type {any[]} */ k, /** @type {any} */ o) => { const px = k.map((f) => +/\((-?[\d.e-]+)px/.exec(f.transform)[1]); const a = { at: clock, ms: o.duration, gone: false, onfinish: null, startTime: 0, get currentTime() { return clock - a.at; }, x: () => { const p = Math.min(1, (clock - a.at) / a.ms) * (px.length - 1); const i = Math.floor(p); return px[i] + ((px[i + 1] ?? px[i]) - px[i]) * (p - i); }, cancel() { a.gone = true; } }; strip.anims.push(a); return a; };
+    strip.animate = (/** @type {any[]} */ k, /** @type {any} */ o) => { const px = k.map((f) => +/\((-?[\d.e-]+)px/.exec(f.transform)[1]); const a = { at: clock, ms: o.duration, gone: false, onfinish: null, startTime: null, get currentTime() { return clock - a.at; }, x: () => { const p = Math.min(1, (clock - a.at) / a.ms) * (px.length - 1); const i = Math.floor(p); return px[i] + ((px[i + 1] ?? px[i]) - px[i]) * (p - i); }, cancel() { a.gone = true; } }; strip.anims.push(a); return a; };
     io = { strip: () => strip, width: () => W, mount: vi.fn((s) => s >= 0 && s <= last), turned: vi.fn(), rested: vi.fn(), instant: () => false, selecting: () => false };
     eng = createPageEngine(io);
   });
@@ -87,9 +87,21 @@ describe('page-engine', () => {
     for (const x of [270, 230, 190]) { pass(8); eng.move(ev(x, 300)); } eng.end(ev(190, 300)); pass(400); expect(seen()).toBe(-2);
     eng.turn('next'); pass(60); swipe(100, 260, 60); pass(400); expect(seen()).toBe(-2); expect(io.turned).toHaveBeenLastCalledWith(2, false);
   });
-  it('reading comes first: a slanted move, or one Chrome is already scrolling, is never taken', () => {
+  it('reading comes first: a slanted move is never taken, whatever the finger does after', () => {
     eng.start(ev(300, 300)); eng.move(ev(290, 292)); eng.move(ev(150, 280)); expect(strip.style.transform).toBe('');
-    eng.start(ev(300, 300, {})); const e = ev(280, 300, { cancelable: false }); eng.move(e); expect(strip.style.transform).toBe(''); expect(e.preventDefault).not.toHaveBeenCalled();
+  });
+  it('a swipe while the page still glides turns it, though Chrome lets none of its moves be cancelled', () => {
+    const fixed = { cancelable: false }; eng.start(ev(320, 300, fixed)); let e;
+    for (const x of [300, 260, 210, 160]) { pass(8); e = ev(x, 300, fixed); eng.move(e); expect(e.preventDefault).not.toHaveBeenCalled(); }
+    eng.end(ev(160, 300, fixed)); pass(400); expect(seen()).toBe(-1); expect(io.turned).toHaveBeenCalledTimes(1);
+  });
+  it('a tap on a page at rest slides from its first frame; what already moves goes on without a pause', () => {
+    Object.defineProperty(document, 'timeline', { value: { currentTime: 77 }, configurable: true });
+    try {
+      eng.turn('next'); expect(strip.anims[0].startTime).toBeNull(); pass(60);
+      eng.turn('next'); expect(strip.anims[1].startTime).toBe(77); pass(400);
+      swipe(320, 150, 90); expect(strip.anims[2].startTime).toBe(77);
+    } finally { delete /** @type {any} */ (document).timeline; }
   });
   it('at the screen\'s edge the page waits, and the system\'s Back finds it still', () => {
     eng.start(ev(6, 300)); const e = ev(18, 300); eng.move(e); expect(e.preventDefault).toHaveBeenCalled(); expect(strip.style.transform).toBe(''); eng.cancel(ev(18, 300)); expect(strip.anims).toHaveLength(0);
