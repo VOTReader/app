@@ -135,15 +135,15 @@ describe('TourOverlay — ring and target', () => {
     render(<TourOverlay waitMs={0} />);
     expect(document.querySelector('.tour-ring')).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(80); });
-    expect(screen.getByText(/could not find/i)).toBeTruthy();
+    expect(screen.getByText(/isn’t on this screen/i)).toBeTruthy();
   });
 
-  // Sweep mw12: the hint says 'Press Next to go on', and Next did not: it stayed and showed 'Hear it?'.
+  // Sweep mw12: the hint says 'Tap Next to go on', and Next did not: it stayed and showed 'Hear it?'.
   it('with the hint up, Next goes on to the next stop, with no after-words over nothing', async () => {
     startAt('listen');
     render(<TourOverlay waitMs={0} />);
     await act(async () => { await vi.advanceTimersByTimeAsync(80); });
-    expect(screen.getByText(/could not find/i)).toBeTruthy();
+    expect(screen.getByText(/isn’t on this screen/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Next/ }));
     expect(TourController.getState().step.id).toBe('highlight');
     expect(screen.queryByText(/Hear it\?/)).toBeNull();
@@ -156,7 +156,7 @@ describe('TourOverlay — ring and target', () => {
     startAt('listen');
     render(<TourOverlay waitMs={0} />);
     await act(async () => { await vi.advanceTimersByTimeAsync(80); });
-    expect(screen.getByText(/could not find/i)).toBeTruthy();
+    expect(screen.getByText(/isn’t on this screen/i)).toBeTruthy();
     const pill = document.createElement('button');
     pill.className = 'hero-play-pill';
     pill.textContent = 'Listen';
@@ -164,7 +164,7 @@ describe('TourOverlay — ring and target', () => {
     document.body.appendChild(pill);
     await act(async () => { await vi.advanceTimersByTimeAsync(80); });
     expect(document.querySelector('.tour-ring'), 'the late target is ringed').toBeTruthy();
-    expect(screen.queryByText(/could not find/i), 'and the card stops saying it is missing').toBeNull();
+    expect(screen.queryByText(/isn’t on this screen/i), 'and the card stops saying it is missing').toBeNull();
   });
 
   it('shows the card at once: the overlay ships in bundle-d, nothing to wait for (lz1)', () => {
@@ -295,7 +295,7 @@ describe('TourOverlay — the card never leaves the screen; the ring is kept on 
     fireEvent.click(screen.getByRole('button', { name: /^Next/ }));
     expect(TourController.getState().step.id).toBe('listen');
     expect(screen.getByText(/light up/i)).toBeTruthy();
-    expect(screen.queryByText(/press Next and I will do it/i)).toBeNull();
+    expect(screen.queryByText(/tap Next and I will do it/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Next/ }));
     expect(TourController.getState().step.id).toBe('highlight');
   });
@@ -632,7 +632,7 @@ describe('TourOverlay — the highlight stop paints a demonstration and never sa
     // The pager's off-screen copy is not the paragraph the reader is looking at.
     expect(off.classList.contains('hl-mark')).toBe(false);
     expect(screen.getByText(/See the color/i)).toBeTruthy();
-    expect(screen.queryByText(/press Next and I will show you/i)).toBeNull();
+    expect(screen.queryByText(/tap Next and I will show you/i)).toBeNull();
     expect(annCount()).toBe(before);
   });
 
@@ -807,7 +807,7 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
   const bibleScreen = ({ bar = true, sheet = false } = {}) => {
     document.body.innerHTML = '<div id="app"><div class="screen-scroll" style="overflow-y:auto"><main class="bible-body"><button class="hero-play-pill">Listen</button><p>In the beginning…</p></main></div>'
       + (bar ? '<div class="audio-bar"><button class="audio-bar-summary">John 3</button></div>' : '')
-      + (sheet ? '<div class="audio-manager-sheet" style="overflow-y:auto"><button class="sheet-handle-back">‹</button><button class="np-tool-voice">Edition</button><div class="audio-manager-transport">−15</div></div>' : '') + '</div>';
+      + (sheet ? '<div class="audio-manager-sheet" style="overflow-y:auto"><button class="sheet-handle-back">‹</button><button class="np-tool-voice">Voice</button><div class="audio-manager-transport">−15</div></div>' : '') + '</div>';
     const scroller = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
     scroller.getBoundingClientRect = rect(0, 56, 360, vh() - 56);
     Object.defineProperty(scroller, 'scrollHeight', { value: 4000 });
@@ -825,7 +825,7 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
     }
   };
   const openSheet = () => {
-    document.querySelector('#app').insertAdjacentHTML('beforeend', '<div class="audio-manager-sheet" style="overflow-y:auto"><button class="sheet-handle-back">‹</button><button class="np-tool-voice">Edition</button><div class="audio-manager-transport">−15</div></div>');
+    document.querySelector('#app').insertAdjacentHTML('beforeend', '<div class="audio-manager-sheet" style="overflow-y:auto"><button class="sheet-handle-back">‹</button><button class="np-tool-voice">Voice</button><div class="audio-manager-transport">−15</div></div>');
     /** @type {HTMLElement} */ (document.querySelector('.audio-manager-sheet')).getBoundingClientRect = rect(0, 60, 360, vh() - 60);
     /** @type {HTMLElement} */ (document.querySelector('.sheet-handle-back')).getBoundingClientRect = rect(8, 64, 44, 44);
     /** @type {HTMLElement} */ (document.querySelector('.np-tool-voice')).getBoundingClientRect = rect(16, 140, 328, 90);

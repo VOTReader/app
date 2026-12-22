@@ -72,7 +72,7 @@ describe('announceUpdateIfAny — one toast per new build, on any screen', () =>
     expect(await announceUpdateIfAny()).toBe('shown');
     expect(showToast).toHaveBeenCalledTimes(1);
     const opts = vi.mocked(showToast).mock.calls[0][0];
-    expect(opts.text).toBe("Updated · What's new");
+    expect(opts.text).toBe('Updated · See what’s new');
     expect(opts.durationMs).toBeGreaterThanOrEqual(3000);
     expect(opts.durationMs).toBeLessThanOrEqual(8000);
     expect(localStorage.getItem(LAST_SEEN_BUILD_KEY)).toBe(NEW);
@@ -93,7 +93,7 @@ describe('announceUpdateIfAny — one toast per new build, on any screen', () =>
     localStorage.setItem(LAST_SEEN_BUILD_KEY, OLD);
     expect(await announceUpdateIfAny()).toBe('shown');
     const el = document.getElementById(UPDATED_TOAST_ID);
-    expect(el.textContent).toBe("Updated · What's new");
+    expect(el.textContent).toBe('Updated · See what’s new');
     expect(el.getAttribute('role')).toBe('button');
     el.click();
     expect(openWhatsNew).toHaveBeenCalledWith([{ t: 2, text: 'A change a reader would notice.' }]);

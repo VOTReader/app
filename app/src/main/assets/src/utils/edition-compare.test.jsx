@@ -126,7 +126,7 @@ describe('EditionCompare', () => {
     expect(document.querySelector('.sc-compare-note')).toBeNull();
   });
 
-  it("reads Matthew from each edition's plain Matthew, not the study book id (Corbin 10-24: every edition 'Not in this edition' on Matthew 19:14)", async () => {
+  it("reads Matthew from each edition's plain Matthew, not the study book id (Corbin 10-24: every edition 'Not in this translation' on Matthew 19:14)", async () => {
     render(<EditionCompare cite="Matthew 19:14" />);
     await waitFor(() => expect(screen.getByText('WEB Matthew 19:14')).toBeTruthy());
     expect(screen.getByText('NKJV Matthew 19:14')).toBeTruthy(); // NKJV-R, silent here, reads the NKJV

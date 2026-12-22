@@ -145,7 +145,7 @@ try {
   await click('Back'); await libRow('Journal');
   await stop('journal');
   await tab('Read'); await click('Quick settings'); await click('Settings'); await sleep(300);
-  await page.evaluate(() => { for (const h of document.querySelectorAll('.settings-group-head')) if (/Appearance|Your Data/.test(h.textContent)) h.click(); }); await sleep(500);
+  await page.evaluate(() => { for (const h of document.querySelectorAll('.settings-group-head')) if (/Appearance|Your data/i.test(h.textContent)) h.click(); }); await sleep(500);
   await stop('settings');
   await tab('Read'); await click('Search'); await stop('search');
   if (errors.length) { failed = true; console.log(`FAIL page errors: ${errors.slice(0, 3).join(' | ')}`); }

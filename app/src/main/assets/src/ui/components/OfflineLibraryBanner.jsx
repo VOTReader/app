@@ -54,7 +54,7 @@ function count(n, one, many) { return n === 1 ? '1 ' + one : n + ' ' + many; }
  * @param {string} phase @param {number} missing @returns {string}
  */
 export function offlineLibraryWords(phase, missing) {
-  if (phase === 'complete' || phase === 'fixed') return 'Ready. Everything opens offline.';
+  if (phase === 'complete' || phase === 'fixed') return 'Ready. Everything there is to read opens offline.';
   if (phase === 'retrying') return 'Downloading ' + count(missing, 'missing file', 'missing files') + '…';
   if (phase === 'incomplete' || phase === 'still' || phase === 'dismissed') return 'Not ready. ' + count(missing, 'file is', 'files are') + ' missing.';
   // intuit-fix #6: the worker has not answered yet (still saving on a first visit, or none here): say why and what follows
@@ -69,7 +69,7 @@ export function OfflineLibraryStatus() {
   const retry = phase === 'incomplete' || phase === 'still' || phase === 'dismissed';
   return (
     <span className="offline-library-status">
-      {phase === 'complete' || phase === 'fixed' ? 'Everything opens offline.' : offlineLibraryWords(phase, missing)}
+      {phase === 'complete' || phase === 'fixed' ? 'Everything there is to read opens offline.' : offlineLibraryWords(phase, missing)}
       {retry ? <>{' '}<button type="button" className="settings-clear-btn" onClick={() => { OfflineLibrary.retry(); }}>Try again</button></> : null}
     </span>
   );
@@ -90,15 +90,15 @@ export function OfflineLibraryBanner() {
   /** @type {{ lead: string, detail: string, retry: boolean, close: boolean } | null} */
   let view = null;
   if (phase === 'incomplete') {
-    view = { lead: 'Not everything opens offline yet.', detail: count(missing, 'file didn’t download.', 'files didn’t download.'), retry: true, close: true };
+    view = { lead: 'Some of the reading doesn’t open offline yet.', detail: count(missing, 'file didn’t download.', 'files didn’t download.'), retry: true, close: true };
   } else if (phase === 'retrying') {
     view = { lead: 'Downloading ' + count(missing, 'missing file', 'missing files') + '…', detail: '', retry: false, close: true };
   } else if (phase === 'fixed') {
-    view = { lead: 'Everything opens offline now.', detail: '', retry: false, close: false };
+    view = { lead: 'Everything there is to read opens offline now.', detail: '', retry: false, close: false };
   } else if (phase === 'still') {
     view = {
-      lead: 'Not everything opens offline yet.',
-      detail: count(missing, 'file is still missing.', 'files are still missing.') + ' Check your connection, then try again.',
+      lead: 'Some of the reading doesn’t open offline yet.',
+      detail: count(missing, 'file is still missing.', 'files are still missing.') + ' Go online, then try again.',
       retry: true,
       close: true,
     };

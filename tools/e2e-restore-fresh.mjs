@@ -356,7 +356,7 @@ try {
   if (shotsDir) await B.page.screenshot({ path: join(shotsDir, 'b2-B-confirm.png') });
   const reloaded = B.page.waitForNavigation({ waitUntil: 'load', timeout: 30000 });
   await click(B.page, 'Replace what is here');
-  const doneToast = await waitToast(B.page, /Backup restored|not all of it|did not finish|couldn.t/i, 30000);
+  const doneToast = await waitToast(B.page, /Backup restored|not all of it|didn.t finish|couldn.t/i, 30000);
   note(`B import toast: ${JSON.stringify(doneToast)}`);
   if (!/^Backup restored\. Reloading/.test(doneToast || '')) fail(`B: the import did not report a clean restore: ${JSON.stringify(doneToast)}`);
   await reloaded;
@@ -407,7 +407,7 @@ try {
   let cToast;
   if (confirmShown) {
     await click(C.page, 'Replace what is here');
-    cToast = await waitToast(C.page, /Backup restored|not all of it|did not finish|couldn.t|damaged|cut short|isn.t a/i, 20000);
+    cToast = await waitToast(C.page, /Backup restored|not all of it|didn.t finish|couldn.t|damaged|cut short|isn.t a/i, 20000);
   } else {
     cToast = await toastText(C.page);
   }

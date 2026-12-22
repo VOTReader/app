@@ -679,7 +679,7 @@ describe('registerServiceWorker — INSTALL_REFUSED diagnostic + toast (service-
     expect(entry.msg).toContain('abc123def456');
     const toastEl = document.getElementById('vot-toast-sw-refused');
     expect(toastEl, 'expected an INSTALL_REFUSED toast element').toBeTruthy();
-    expect(toastEl.textContent).toContain('./dist/bundle-a.js');
+    expect(toastEl.textContent).toContain('An update didn’t install.');
   });
 
   it('ignores an unrelated message type (no toast, no DiagnosticLog entry)', () => {
@@ -807,7 +807,7 @@ describe('registerServiceWorker — message fallbacks (BUSY / precache / refused
     expect(entry).toBeTruthy();
     expect(entry.msg).toContain('integrity check failed for ./dist/bundle-b.js');
     expect(entry.msg).not.toContain('expected');
-    expect(document.getElementById('vot-toast-sw-refused').textContent).toContain('./dist/bundle-b.js');
+    expect(document.getElementById('vot-toast-sw-refused').textContent).toContain('An update didn’t install.');
   });
 
   it('INSTALL_REFUSED with nothing at all still toasts, naming no asset', () => {
@@ -815,7 +815,7 @@ describe('registerServiceWorker — message fallbacks (BUSY / precache / refused
     messageHandler({ data: { type: 'INSTALL_REFUSED' } });
     const entry = DiagnosticLog.entries().find((e) => e.msg.includes('install refused'));
     expect(entry).toBeTruthy();
-    expect(document.getElementById('vot-toast-sw-refused').textContent).toContain('unknown asset');
+    expect(document.getElementById('vot-toast-sw-refused').textContent).toContain('An update didn’t install.');
   });
 });
 

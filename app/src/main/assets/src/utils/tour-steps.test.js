@@ -149,7 +149,7 @@ describe('tour-steps — shape', () => {
   it("the scripture-web stop says the trailer slide's three sentences and names both halves", () => {
     const sw = TOUR_STEPS.find((s) => s.id === 'scripture-web');
     expect(sw.title).toBe('See the Scriptures as a web');
-    expect(sw.text).toBe('Every place one verse points to another is drawn as a thread. Scripture Web shows the whole Bible\'s threads. My Web holds the links you make yourself.');
+    expect(sw.text).toBe('Where one verse points to another, a thread is drawn. Scripture Web shows the threads of the whole Bible. My Web shows the links you make yourself.');
     expect(sw.tip).toBe('Tap a thread to read both ends.');
     expect(TOUR_WORDS).toContain('Scripture Web');
     expect(TOUR_WORDS).toContain('My Web');
@@ -236,8 +236,8 @@ describe('tour-steps — words', () => {
 
   it("uses the trailer's phrases verbatim", () => {
     const all = TOUR_STEPS.map((s) => s.title + ' ' + s.text).join(' ');
-    for (const w of ['Press Listen', 'The words light up as they are read', 'verse by verse', 'Journal', 'a backup', 'Back up now']) expect(all, w).toContain(w);
-    expect(TOUR_WORDS).toContain('Press Listen');
+    for (const w of ['Tap Listen', 'The words light up as they are read', 'verse by verse', 'Journal', 'a backup', 'Back up now']) expect(all, w).toContain(w);
+    expect(TOUR_WORDS).toContain('Tap Listen');
   });
 });
 
@@ -341,10 +341,10 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
     const p = at('player');
     expect(p.title).toBe('Whatever is playing lives here');
     expect(p.text).toBe('The bar at the bottom shows what is being read. Tap it to open the player.');
-    expect(p.tip).toBe('Tap it now, or press Next and I will open it for you.');
+    expect(p.tip).toBe('Tap it now, or tap Next and I will open it for you.');
     // Leads with the teaching (the Tour Reviewer's D6, 2026-09-13): where a card is cut, the cut line
     // was Corbin's sentence — "Pause, skip or slow the reading here. Under" and nothing more at 1.8.
-    expect(p.after).toBe('Voice changes who reads: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Press Next when you are ready.');
+    expect(p.after).toBe('Voice changes who reads: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Tap Next when you are ready.');
     // It names the tile it rings by the tile's own word.
     expect(p.after).toMatch(/^Voice /);
   });
@@ -378,8 +378,8 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
     const b = at('back-to-words');
     expect(b.title).toBe('Close the player, keep listening');
     expect(b.text).toBe('Tap the arrow at the top of the player to put it away. The reading goes on.');
-    expect(b.tip).toBe('Tap it now, or press Next and I will do it for you.');
-    expect(b.after).toBe('You are back with the words, and they keep lighting up as they are read. Press Next when you are ready.');
+    expect(b.tip).toBe('Tap it now, or tap Next and I will do it for you.');
+    expect(b.after).toBe('You are back with the words, and they keep lighting up as they are read. Tap Next when you are ready.');
     expect(b.text).not.toContain('anywhere above it');     // the dim panes cover that region during the stop
   });
 

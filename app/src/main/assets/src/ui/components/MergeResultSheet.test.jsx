@@ -33,15 +33,15 @@ describe('mergeResultWords', () => {
     const base = { added: { notes: 2 }, already: 1, twins: 0, newer: 0 };
     const plain = mergeResultWords({ counts: base }).lines;
     const w = mergeResultWords({ counts: { ...base, full: { recordings: 12, songs: 0, playlists: 1, places: 0 } } }).lines;
-    expect(w).toEqual(plain.concat(['12 saved recordings and 1 playlist from the backup did not fit: those lists were full, so this phone’s own were kept.']));
+    expect(w).toEqual(plain.concat(['12 saved recordings and 1 playlist from the backup didn’t fit: those lists were full, so this phone’s own were kept.']));
     expect(mergeResultWords({ counts: { ...base, full: { recordings: 1, songs: 0, playlists: 0, places: 0 } } }).lines.slice(-1)[0])
-      .toBe('1 saved recording from the backup did not fit: that list was full, so this phone’s own were kept.');
+      .toBe('1 saved recording from the backup didn’t fit: that list was full, so this phone’s own were kept.');
     expect(mergeResultWords({ counts: { ...base, full: { recordings: 0, songs: 0, playlists: 0, places: 0 } } }).lines).toEqual(plain);
   });
   it('lw-data-21: with nothing else new, the sheet does not claim everything was already here when some did not fit', () => {
     const w = mergeResultWords({ counts: { added: {}, already: 5, twins: 0, newer: 0, full: { recordings: 0, songs: 0, playlists: 0, places: 40 } } }).lines;
     expect(w[0]).not.toMatch(/everything in the backup was already/);
-    expect(w).toContain('40 places in recordings from the backup did not fit: that list was full, so this phone’s own were kept.');
+    expect(w).toContain('40 places in recordings from the backup didn’t fit: that list was full, so this phone’s own were kept.');
   });
 });
 
@@ -81,7 +81,7 @@ describe('a Replace\'s result', () => {
       'Before the restore it had 212 notes and 1 bookmark.']);
     expect(mergeResultWords({ ...R, was: [], now: [], date: null }).lines).toEqual(['This phone now has the backup.', 'Before the restore it had nothing to replace.']);
     expect(mergeResultWords({ ...R, problems: ['1 error'] }).lines[2]).toBe('Also: 1 error.');
-    expect(mergeResultWords({ kind: 'replace', failed: true }).title).toBe('The restore did not finish');
+    expect(mergeResultWords({ kind: 'replace', failed: true }).title).toBe('The restore didn’t finish');
   });
   it('Done (gold) and Undo; Undo writes the copy back, its localStorage keys too, and the next boot says "Restore undone"', async () => {
     await saveMergeUndo({ token: 'r1', at: Date.now(), names: ['vot-notes'], pre: { 'vot-notes': { n1: {} } }, mediaBefore: ['m1'], votes: null, kind: 'replace', ls: { 'vot-note-draft': 'half', 'vot.journalRekey': null } });
@@ -121,7 +121,7 @@ describe('a Replace\'s result', () => {
     localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind: 'replace', token: 'r1', at: Date.now(), failed: true }));
     render(<MergeResultSheet />);
     expect(screen.queryByText('This can no longer be undone.')).toBeNull();
-    await screen.findByText('The restore did not finish');
+    await screen.findByText('The restore didn’t finish');
     expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
     expect(screen.queryByText('This can no longer be undone.')).toBeNull();
   });

@@ -105,7 +105,7 @@ function takeUpdateReload() {
   } catch (_e) { return false; }
 }
 export const UPDATED_TOAST_ID = 'vot-toast-updated';
-export const UPDATED_TOAST_TEXT = "Updated · What's new";
+export const UPDATED_TOAST_TEXT = 'Updated · See what’s new';
 export const UPDATED_TOAST_LISTEN_TEXT = 'Updated · Tap to continue listening';
 const UPDATED_TOAST_MS = 6000;
 /** The tap-toast stays longer: it carries an action, and the bar's Play button

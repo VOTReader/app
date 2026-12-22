@@ -475,7 +475,7 @@ describe('StorageHealthBanner — shares the strip with the offline library (B5)
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY });
     const strip = container.querySelector('.offline-library-banner');
     expect(strip).not.toBeNull();
-    expect(strip && strip.textContent).toContain('Not everything opens offline yet');
+    expect(strip && strip.textContent).toContain('Some of the reading doesn’t open offline yet');
   });
 
   it('a storage scenario takes the strip even when the offline library is incomplete', async () => {

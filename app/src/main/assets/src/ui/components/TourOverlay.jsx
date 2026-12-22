@@ -502,7 +502,7 @@ export function TourOverlay({ waitMs = TARGET_WAIT_MS } = {}) {
   const of = /^(\d+) of (\d+)/.exec(String(step.eyebrow || ''));
   // After the tour (or the reader) pressed the ringed control, the card says what to look for.
   const text = st.pressed && step.after ? step.after : step.text;
-  const hint = missing ? 'I could not find it on this screen. Press Next to go on.' : (st.pressed ? null : (step.tip || null));
+  const hint = missing ? 'It isn’t on this screen. Tap Next to go on.' : (st.pressed ? null : (step.tip || null));
   return (
     <>
       {dims.map((d, i) => (

@@ -125,7 +125,7 @@ describe('openSharedPassage', () => {
     let release;
     const corpus = new Promise((r) => { release = r; });
     openSharedPassage(fakeWin('?p=bible%3Ajohn%3A3%3A16', { __loadBibleCorpus: () => corpus, showToast }).win, nav);
-    expect(toasts).toEqual(['Opening the shared passage…']);
+    expect(toasts).toEqual(['Opening the shared words…']);
     release();
     await flush();
     expect(nav).toHaveBeenCalledTimes(1);
@@ -134,7 +134,7 @@ describe('openSharedPassage', () => {
     toasts.length = 0;
     openSharedPassage(fakeWin('?p=bible%3Ajohn%3A30%3A1', { __loadBibleCorpus: () => Promise.resolve(), showToast }).win, vi.fn());
     await flush();
-    expect(toasts).toEqual(['Opening the shared passage…', 'That shared passage could not be found.']);
+    expect(toasts).toEqual(['Opening the shared words…', 'Couldn’t find the words this link points to.']);
   });
 
   it('opens nothing for a letter the corpus does not know', async () => {

@@ -259,11 +259,11 @@ describe('Choose: voices and readings', () => {
     off.st.saved.set(U('mt-1'), {});
     off.st.saved.set(U('mt-2'), {});
     const { container } = render(<DownloadChooser off={off} bibleAudio="kjv" />);
-    expect(box(container, 'Whole edition').getAttribute('aria-checked')).toBe('false');   // the KJV is shown: none of it here
+    expect(box(container, 'The whole recording').getAttribute('aria-checked')).toBe('false');   // the KJV is shown: none of it here
     const chip = within(container).getByRole('switch', { name: 'Matthew · TSOT · Benjamin' });
     fireEvent.click(chip);
     expect(chip.getAttribute('aria-checked')).toBe('true');
-    expect(box(container, 'Whole edition').getAttribute('aria-checked')).toBe('true');
+    expect(box(container, 'The whole recording').getAttribute('aria-checked')).toBe('true');
   });
 });
 

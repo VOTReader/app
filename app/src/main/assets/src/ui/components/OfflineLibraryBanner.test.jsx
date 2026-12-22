@@ -39,7 +39,7 @@ describe('OfflineLibraryBanner (B5)', () => {
     const b = container.querySelector('.offline-library-banner');
     expect(b).not.toBeNull();
     expect(b && b.querySelector('.ui-notice').getAttribute('role')).toBe('status');  // WS6: the Notice inside the strip
-    expect(b && b.textContent).toContain('Not everything opens offline yet');
+    expect(b && b.textContent).toContain('Some of the reading doesn’t open offline yet');
     expect(b && b.textContent).toContain('3 files didn’t download.');
     expect(getByText('Try again')).toBeTruthy();
   });
@@ -51,7 +51,7 @@ describe('OfflineLibraryBanner (B5)', () => {
     expect(container.textContent).toContain('1 file didn’t download.');
     fireEvent.click(getByText('Try again'));
     await settle();
-    expect(container.textContent).toContain('Everything opens offline now');
+    expect(container.textContent).toContain('Everything there is to read opens offline now');
   });
 
   it('a repair that fails says what is still missing and how to fix it', async () => {
@@ -61,7 +61,7 @@ describe('OfflineLibraryBanner (B5)', () => {
     fireEvent.click(getByText('Try again'));
     await settle();
     expect(container.textContent).toContain('2 files are still missing.');
-    expect(container.textContent).toContain('Check your connection, then try again.');
+    expect(container.textContent).toContain('Go online, then try again.');
     expect(getByText('Try again')).toBeTruthy();
   });
 
@@ -81,7 +81,7 @@ describe('OfflineLibraryBanner (B5)', () => {
     fireEvent.click(getByLabelText('Dismiss'));
     expect(container.querySelector('.offline-library-banner')).toBeNull();
     await act(async () => { release(status([])); for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-    expect(container.textContent).toContain('Everything opens offline now');
+    expect(container.textContent).toContain('Everything there is to read opens offline now');
   });
 
   it('dismiss hides it for this session', async () => {
@@ -117,7 +117,7 @@ describe('OfflineLibraryBanner (B5)', () => {
 /* U09.5 (UX wave 3): Settings > Your Data says, standing, whether the offline library is ready. */
 describe('OfflineLibraryStatus (the Settings line)', () => {
   it('words for every phase', () => {
-    expect(offlineLibraryWords('complete', 0)).toBe('Ready. Everything opens offline.');
+    expect(offlineLibraryWords('complete', 0)).toBe('Ready. Everything there is to read opens offline.');
     expect(offlineLibraryWords('incomplete', 3)).toBe('Not ready. 3 files are missing.');
     expect(offlineLibraryWords('dismissed', 1)).toBe('Not ready. 1 file is missing.');
     expect(offlineLibraryWords('retrying', 2)).toBe('Downloading 2 missing files…');

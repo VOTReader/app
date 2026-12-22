@@ -110,7 +110,7 @@ describe('InstallPopup: it comes up by itself', () => {
     act(() => { vi.advanceTimersByTime(1600); });
     expect(ask().getAttribute('role')).toBe('dialog');
     expect(ask().querySelector('.install-steps-title').textContent).toBe('Install VOTReader');
-    expect(ask().querySelector('.install-steps-intro').textContent).toBe('Keep it on your home screen. It opens full screen, like an app.');
+    expect(ask().querySelector('.install-steps-intro').textContent).toBe('Put it on your home screen. It opens full screen, like any app.');
     expect(ask().querySelector('img.install-ask-icon').getAttribute('src')).toBe('icons/icon-192.png');
     expect([...ask().querySelectorAll('button, a')].map((b) => b.textContent)).toEqual(['Install', 'Not now']);
     expect(ask().querySelectorAll('.install-step').length).toBe(0);   // no walkthrough
@@ -296,7 +296,7 @@ describe('InstallPopup: it comes up by itself', () => {
     render(<InstallPopup screen="home" />);
     act(() => { vi.advanceTimersByTime(1600); });
     expect(ask().querySelector('.install-steps-title').textContent).toBe('Install VOTReader');
-    expect(ask().querySelector('.install-steps-intro').textContent).toBe('Keep it on your home screen. It opens full screen, like an app.');
+    expect(ask().querySelector('.install-steps-intro').textContent).toBe('Put it on your home screen. It opens full screen, like any app.');
     expect(ask().querySelector('.install-ask-how').textContent).toBe('In Safari, tap Share (it may be under •••), then Add to Home Screen.');
     expect(ask().querySelector('.install-ask-go')).toBeNull();
     expect([...ask().querySelectorAll('button, a')].map((b) => b.textContent)).toEqual(['Got it', 'I already have it']);
@@ -364,7 +364,7 @@ describe('InstallPopup: it comes up by itself', () => {
     ua = UA.messengerAndroid;
     render(<InstallPopup screen="home" />);
     act(() => { vi.advanceTimersByTime(1600); });
-    expect(ask().querySelector('.install-steps-intro').textContent).toMatch(/inside another app, such as Messenger\. It cannot install apps\. Open VOTReader in Chrome/);
+    expect(ask().querySelector('.install-steps-intro').textContent).toMatch(/inside another app, such as Messenger\. It can’t install apps\. Open VOTReader in Chrome/);
     const go = ask().querySelector('a.install-ask-go');
     expect(go.textContent).toBe('Open in Chrome');
     expect(go.getAttribute('href')).toBe(ownBrowserUrl('in-app-android', location.href));
@@ -660,7 +660,7 @@ describe('InstallRow: Settings > Help > Install VOTReader', () => {
     act(() => { fireEvent.click(getByRole('button', { name: /Install VOTReader/ })); });
     const sheet = document.querySelector('.install-steps');
     expect(sheet.querySelector('.install-steps-title').textContent).toBe('Open in Chrome first');
-    expect(sheet.querySelector('.install-steps-intro').textContent).toMatch(/Messenger or Facebook.*cannot add VOTReader/);
+    expect(sheet.querySelector('.install-steps-intro').textContent).toMatch(/Messenger or Facebook.*can’t add VOTReader/);
     expect([...sheet.querySelectorAll('.install-step-title')].map((t) => t.textContent))
       .toEqual(['Tap the menu', 'Tap Open in Chrome', 'Come back here in Chrome']);
     expect(sheet.querySelectorAll('.install-step img').length).toBe(0);

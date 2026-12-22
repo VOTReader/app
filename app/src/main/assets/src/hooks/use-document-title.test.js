@@ -16,8 +16,8 @@ afterEach(() => {
 });
 
 describe('useDocumentTitle', () => {
-  it('uses just the app name on Home (no prefix)', () => {
-    window.describeTab = vi.fn(() => ({ title: 'Home', subtitle: '' }));
+  it('uses just the app name on the first page (no prefix)', () => {
+    window.describeTab = vi.fn(() => ({ title: 'Read', subtitle: '' }));
     renderHook(() => useDocumentTitle({ activeTab: { screen: 'home' } }));
     expect(document.title).toBe('VOTReader');
   });
@@ -35,7 +35,7 @@ describe('useDocumentTitle', () => {
   });
 
   it('defaults a missing activeTab to home', () => {
-    window.describeTab = vi.fn((t) => ({ title: t.screen === 'home' ? 'Home' : 'X' }));
+    window.describeTab = vi.fn((t) => ({ title: t.screen === 'home' ? 'Read' : 'X' }));
     renderHook(() => useDocumentTitle({ activeTab: undefined }));
     expect(window.describeTab).toHaveBeenCalledWith({ screen: 'home' });
     expect(document.title).toBe('VOTReader');

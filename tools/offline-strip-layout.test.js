@@ -89,7 +89,7 @@ describe("the offline-library strip's controls are the kit's (b5c, banner trim)"
 });
 
 /* banner trim (2026-11-17): at text 2.0 on 360 px the inline notice kept Retry and the x on the title's row and
-   squeezed 'Not everything opens offline yet' to a column Retry covered (title spilled 72 px). At large text its buttons wrap
+   squeezed 'Some of the reading doesn’t open offline yet' to a column Retry covered (title spilled 72 px). At large text its buttons wrap
    to their own row under the text; the x stays beside the title. */
 describe('an inline notice at large text puts its buttons on their own row', () => {
   it('wraps, keeps the x on the first row and moves the buttons after it', () => {

@@ -146,7 +146,7 @@ const upcomingTitles = () => Array.from(upNext().querySelectorAll('.np-upnext-li
 const playedTitles = () => Array.from(upNext().querySelectorAll('.np-upnext-played .audio-manager-queue-main strong')).map((n) => n.textContent);
 
 /** The Voice tool (Edition for a Bible chapter): the bottom row's, its value the voice playing. */
-const voiceChip = () => Array.from(document.querySelectorAll('.np-tools button')).find((b) => /^(Voice|Edition)[,:]/.test(b.getAttribute('aria-label') || '')) || null;
+const voiceChip = () => Array.from(document.querySelectorAll('.np-tools button')).find((b) => /^Voice[,:]/.test(b.getAttribute('aria-label') || '')) || null;
 const toolValue = (button) => { const v = button.querySelector('.np-tool-value'); return v ? v.textContent : null; };
 const voiceRadios = () => Array.from(subSheet('np-voice-sheet').querySelectorAll('[role="radio"]'));
 const voiceNames = () => voiceRadios().map((r) => r.querySelector('.select-sheet-option-label').textContent);
@@ -1234,7 +1234,7 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
     expect(inPlayer().getByRole('button', { name: 'Pause' }).getAttribute('aria-busy')).toBe('false');
   });
 
-  it('offers no Edition choice for a book only one edition has recorded', () => {
+  it('offers no Voice choice for a book only one edition has recorded', () => {
     drive(() => AudioPlayer.playBibleBook({ volKey: 'bible-brm-kjv', bookId: 'exodus', label: 'KJV · Biblical Restoration Ministries' }));
     openSheet();
     expect(voiceChip().disabled).toBe(true);

@@ -896,7 +896,7 @@ export function createBackupFlow(ctx) {
       // IDB data. Do NOT reload; keep the page up and ask the user to retry.
       if (writeFailures > 0) {
         _leaveResult(true);
-        _showToast('The restore did not finish: some of the backup couldn’t be saved. Keep the app open and restore the same file again.');
+        _showToast('The restore didn’t finish: some of the backup couldn’t be saved. Keep the app open and restore the same file again.');
         return;
       }
 

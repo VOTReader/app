@@ -65,7 +65,7 @@ export function versionWords(b) {
   if (!b || b.state === 'loading') return { title: 'Version', line: 'Checking…', build: '' };
   if (b.state === 'no-sw' || !b.running) {
     return { title: 'Version', build: '',
-      line: isAndroid ? 'Installed app build. New versions arrive by installing an update.' : 'Not yet kept offline on this device.' };
+      line: isAndroid ? 'New versions come as an update you install.' : 'It doesn’t open offline yet.' };
   }
   const m = /^v([\d.]+)-([0-9a-f]+)$/.exec(String(b.running.cacheVersion || ''));
   const title = 'Version ' + (m ? m[1] : String(b.running.cacheVersion || 'unknown'));
@@ -74,11 +74,11 @@ export function versionWords(b) {
   // 'Up to date' only when the server answered this time (fetchServerBuildVersion: no-store, null on any failure).
   const fresh = b.checkedAt ? ' · checked just now' : '';
   // Android: the installed build answers for itself, so nothing was checked; the line never says it was (hub 11-15).
-  if (b.state === 'installed') line = 'Installed on this phone. New versions arrive by installing an update.';
-  else if (b.waiting) line = 'An update is ready. Reopen the app to apply it.';
-  else if (!b.server) line = 'Could not reach the server to compare' + (b.checkedAt ? ' · tried just now' : '');
-  else if (b.server.cacheVersion === b.running.cacheVersion) line = 'Up to date with the published version' + fresh;
-  else line = 'An update is available. Reopen the app to apply it.';
+  if (b.state === 'installed') line = 'Installed on this phone. New versions come as an update you install.';
+  else if (b.waiting) line = 'An update is ready. Close the app and open it again to get it.';
+  else if (!b.server) line = 'Couldn’t check for an update' + (b.checkedAt ? ' · tried just now' : '');
+  else if (b.server.cacheVersion === b.running.cacheVersion) line = 'You have the newest version' + fresh;
+  else line = 'There is an update. Close the app and open it again to get it.';
   return { title, line, build };
 }
 

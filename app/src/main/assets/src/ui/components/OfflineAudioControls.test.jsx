@@ -454,7 +454,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     expect(getByRole('tab', { name: 'Choose' }).getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('.dl-store').textContent).toBe('Nothing yet5 GB freeOn this phone');
     fireEvent.click(getByRole('tab', { name: 'On this phone' }));
-    expect(container.textContent).toMatch(/Nothing is on this phone yetIn Choose, tick what you want, then tap Download\. It then plays offline too\./);
+    expect(container.textContent).toMatch(/Nothing is on this phone yetIn Choose, tap what you want, then tap Download\. It then plays offline too\./);
     fireEvent.click(getByRole('button', { name: 'Choose downloads' }));
     expect(getByRole('tab', { name: 'Choose' }).getAttribute('aria-selected')).toBe('true');
   });

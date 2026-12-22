@@ -44,8 +44,8 @@ export function WhatsNewSheet() {
         {!days.length && (
           <div className="ws3-new-empty">
             {failed
-              ? <EmptyState icon="spark" title="Could not load the notes." text="Check your connection, then open What’s new again." />
-              : <EmptyState icon="spark" title="Nothing new to tell yet." text="When an update changes something you will notice, it is listed here, newest first." />}
+              ? <EmptyState icon="spark" title="Couldn’t load the list" text="Go online, then open What’s new again." />
+              : <EmptyState icon="spark" title="Nothing new yet" text="What each update changes is listed here, newest first." />}
             <div className="ui-group is-inset">
               {typeof TourController !== 'undefined' ? (
                 <ListRow icon="help" title="Show me around" meta={tourLength()} onClick={() => { close(); TourController.start('settings'); }} />

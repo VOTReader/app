@@ -130,10 +130,10 @@ describe('speed controls', () => {
     expect(/** @type {any} */ (screen.getByLabelText('Slower')).disabled).toBe(true);
   });
 
-  it('shows the speed in lines/min while paused — the unit that survives text resizing', () => {
+  it('shows the speed in lines a minute while paused — the unit that survives text resizing', () => {
     // No laid-out text on this page, so no measured rate to add (below).
     mount(makeCfg({ speedLpm: 22 }));
-    expect(screen.getByRole('status').textContent).toBe('22 lines/min');
+    expect(screen.getByRole('status').textContent).toBe('22 lines a minute');
   });
 });
 
@@ -175,23 +175,23 @@ describe('measured reading rate', () => {
 
   it('[27] leads with wpm on the pill once the page has been measured — the user tunes to a wpm target', async () => {
     // 8 words over 2 lines = 4 words/line; at 20 lines/min that is 80 wpm.
-    // wpm FIRST: pace is something people know in words/min; lines/min stays
-    // as the stored unit (it survives text resizing) and the secondary label.
+    // Pace is something people know in words a minute; lines/min stays the
+    // stored unit (it survives text resizing) and shows only until then.
     mount(makeCfg({ speedLpm: 20 }), { spans: [['a b c d e f g h', 2]] });
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toBe('~80 wpm · 20 lines/min');
+      expect(screen.getByRole('status').textContent).toBe('About 80 words a minute');
     });
   });
 
   it('re-derives it from the same measurement when the speed changes', async () => {
     const { rerender, scrollRef } = mount(makeCfg({ speedLpm: 20 }), { spans: [['a b c d e f g h', 2]] });
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('~80 wpm'));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('About 80 words'));
     rerender(
       <AutoScrollContext.Provider value={makeCfg({ speedLpm: 30 })}>
         <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-23" />
       </AutoScrollContext.Provider>
     );
-    expect(screen.getByRole('status').textContent).toBe('~120 wpm · 30 lines/min');
+    expect(screen.getByRole('status').textContent).toBe('About 120 words a minute');
   });
 });
 
@@ -281,7 +281,7 @@ describe('dwell control during the countdown', () => {
     const cfg = makeCfg({ autoNext: true, endDwellMs: 2500 });
     mount(cfg, { pager: NEXT_PAGER });
     fireEvent.click(screen.getByLabelText('Start auto-scroll'));
-    await waitFor(() => expect(screen.getByLabelText('Cancel auto-advance')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('Stay on this page')).toBeTruthy());
     fireEvent.click(screen.getByLabelText('Longer pause before the next page'));
     expect(cfg.onDwellChange).toHaveBeenCalledWith(3000);
     fireEvent.click(screen.getByLabelText('Shorter pause before the next page'));
@@ -299,7 +299,7 @@ describe('auto-next across a book or volume edge', () => {
     const pager = { peek: () => BOUNDARY, onNext: vi.fn(), onPrev: vi.fn() };
     mount(makeCfg({ autoNext: true, endDwellMs: 2500 }), { canTurn: !!pager.peek() });
     fireEvent.click(screen.getByLabelText('Start auto-scroll'));
-    await waitFor(() => expect(screen.getByLabelText('Cancel auto-advance')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('Stay on this page')).toBeTruthy());
   });
 
 });

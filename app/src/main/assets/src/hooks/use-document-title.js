@@ -33,8 +33,8 @@ export function useDocumentTitle({ activeTab }) {
     // [7] a user-set custom tab name outranks the automatic label.
     const label = (activeTab && activeTab.customTitle)
       || ((d && !d.resolved && activeTab && activeTab.title) ? activeTab.title : (d && d.title));
-    // describeTab's Home/default label → just the app name; otherwise prefix it.
-    if (label && label !== 'Home') title = `${label} — ${APP_NAME}`;
+    // describeTab's Read (default) label → just the app name; otherwise prefix it.
+    if (label && label !== 'Read') title = `${label} — ${APP_NAME}`;
   } catch (_e) { /* describeTab reads lazy corpus globals; fall back to app name */ }
 
   // Effect keyed on the resolved string, so it only writes when the title

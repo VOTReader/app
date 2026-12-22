@@ -35,7 +35,7 @@ function CompareVerses({ text }) {
                   {v.text}
                 </React.Fragment>
               ))
-              : <span className="sc-compare-none">Not in this edition</span>}
+              : <span className="sc-compare-none">Not in this translation</span>}
           </p>
         );
       })}
@@ -52,7 +52,7 @@ const NOTHING = { cite: null, phase: 'loading', shown: [], missing: [], rows: {}
 function CompareMissing({ missing, alone }) {
   const { phase, done, total } = OfflineEditions.getState();
   if (phase === 'downloading') return <p className="sc-compare-note" role="status">{'Downloading ' + Math.min(done + 1, total) + ' of ' + total + '…'}</p>;
-  if (!missing.length) return alone ? <p className="sc-compare-note">No other editions on this device yet.</p> : null;
+  if (!missing.length) return alone ? <p className="sc-compare-note">No other translations on this phone yet.</p> : null;
   return (
     <p className="sc-compare-note">
       {'Not downloaded: ' + missing.map(translationLabel).join(', ') + (phase === 'stopped' ? '. The download stopped: check the connection. ' : '. ')}
@@ -95,16 +95,16 @@ export function EditionCompare({ cite }) {
 
   if (!cite) return null;
   return (
-    <div className="sc-compare" role="group" aria-label="Other editions" aria-busy={state.phase !== 'ready' || state.shown.some((c) => state.rows[c] === undefined)}>
+    <div className="sc-compare" role="group" aria-label="Other translations" aria-busy={state.phase !== 'ready' || state.shown.some((c) => state.rows[c] === undefined)}>
       {state.phase === 'loading' ? <p className="sc-compare-note">Loading…</p> : null}
-      {state.none ? <p className="sc-compare-note">This reference can’t be compared.</p> : null}
+      {state.none ? <p className="sc-compare-note">This verse can’t be compared.</p> : null}
       {state.shown.map((code) => {
         const text = state.rows[code];
         return (
           <div key={code} className="sc-compare-row">
             <span className="sc-compare-ed">{translationLabel(code)}<span className="sr-only">{', ' + translationName(code)}</span></span>
             {text === undefined ? <p className="sc-compare-text sc-compare-wait">Reading…</p>
-              : text === null ? <p className="sc-compare-text sc-compare-none">Could not be read</p>
+              : text === null ? <p className="sc-compare-text sc-compare-none">Couldn’t open this one</p>
                 : <div className="sc-compare-body" lang={translationLang(code)}><CompareVerses text={text} /></div>}
           </div>
         );

@@ -320,7 +320,7 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
         <button type="button" className={'dl-range' + (ranging ? ' is-on' : '')} role="switch" aria-checked={ranging}
           onClick={() => { setRanging(!ranging); setFrom(null); }}>Range</button>
         <span className="dl-chapters-hint" aria-live="polite">
-          {ranging ? (from ? 'Now tap the last chapter' : 'Tap the first and last chapter') : 'Tap a chapter to tick it'}
+          {ranging ? (from ? 'Now tap the last chapter' : 'Tap the first and last chapter') : 'Tap a chapter to choose it'}
         </span>
         <button type="button" className="dl-link" onClick={() => setWanted(toggleNode(book, wanted))}>
           {all ? 'Untick all ' + n : 'Select all ' + n}
@@ -635,16 +635,16 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
         <section className="dl-part" aria-label="The Bible">
           <SectionLabel>The Bible</SectionLabel>
           {bibles.length > 1 ? (
-            <div className="ui-chips dl-editions" role="group" aria-label="Bible edition">
+            <div className="ui-chips dl-editions" role="group" aria-label="Bible voice">
               {bibles.map((b) => <Chip key={b.id} on={b.id === shownBible.id} onClick={() => setEditionId(b.id)}>{chipName(b)}</Chip>)}
             </div>
           ) : null}
           <div className="ui-group dl-tree" data-node={shownBible.edition.volKey}>
             <div className="dl-group dl-level-1">
               <div className="dl-row">
-                <Box state={bibleWhole} label="Whole edition" onClick={() => setWanted(toggleNode(shownBible.tree, wanted))} />
+                <Box state={bibleWhole} label="The whole recording" onClick={() => setWanted(toggleNode(shownBible.tree, wanted))} />
                 <button type="button" className="dl-row-main" onClick={() => setWanted(toggleNode(shownBible.tree, wanted))} tabIndex={-1} aria-hidden="true">
-                  <span className="dl-row-copy"><strong>Whole edition</strong>
+                  <span className="dl-row-copy"><strong>The whole recording</strong>
                     <small>{countOf((shownBible.tree.children || []).reduce((n, tm) => n + (tm.children || []).length, 0), 'book')}</small></span>
                 </button>
               </div>

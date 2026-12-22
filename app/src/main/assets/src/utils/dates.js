@@ -46,7 +46,7 @@ export function relativeDate(ts) {
   // Whole words (UX sweep U07.8): "1m ago" in a spaced-capital label read as "1 MONTH ago".
   if (min < 60) return min + ' min ago';
   const hr = Math.floor(min / 60);
-  if (hr < 24) return hr + ' hr ago';
+  if (hr < 24) return hr + (hr === 1 ? ' hour ago' : ' hours ago');
   // A day or more: counted in calendar days, as the reader's own dates are.
   const d = Math.max(1, calendarDaysAgo(ts, now));
   if (d < 7) return d + (d === 1 ? ' day ago' : ' days ago');
@@ -77,7 +77,7 @@ export function timeAgo(ts) {
   // Whole words, as relativeDate (U07.8).
   if (mins < 60) return `${mins} min ago`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} hr ago`;
+  if (hrs < 24) return hrs === 1 ? '1 hour ago' : `${hrs} hours ago`;
   // In calendar days, as relativeDate: History shows this under the day's own header.
   const days = Math.max(1, calendarDaysAgo(ts, now));
   if (days < 7) return days === 1 ? '1 day ago' : `${days} days ago`;

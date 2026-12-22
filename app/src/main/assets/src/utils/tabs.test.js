@@ -131,12 +131,12 @@ describe('tabHasProgressBar', () => {
 describe('describeTab', () => {
   it('names the simple meta screens', () => {
     expect(describeTab({ screen: 'scriptures-home' })).toEqual({ title: 'The Bible', subtitle: 'Genesis to Revelation', resolved: true });
-    expect(describeTab({ screen: 'settings' })).toEqual({ title: 'Settings', subtitle: 'App configuration', resolved: true });
-    expect(describeTab({ screen: 'history' })).toEqual({ title: 'History', subtitle: 'Recently visited', resolved: true });
+    expect(describeTab({ screen: 'settings' })).toEqual({ title: 'Settings', subtitle: 'How the app looks and works', resolved: true });
+    expect(describeTab({ screen: 'history' })).toEqual({ title: 'History', subtitle: 'What you opened last', resolved: true });
   });
   it('search shows the query in quotes, or a generic label when empty', () => {
-    expect(describeTab({ screen: 'search', searchQuery: 'grace' })).toEqual({ title: '"grace"', subtitle: 'Full-text search', resolved: true });
-    expect(describeTab({ screen: 'search' })).toEqual({ title: 'Search', subtitle: 'Full-text search', resolved: true });
+    expect(describeTab({ screen: 'search', searchQuery: 'grace' })).toEqual({ title: '"grace"', subtitle: 'Every word of the library', resolved: true });
+    expect(describeTab({ screen: 'search' })).toEqual({ title: 'Search', subtitle: 'Every word of the library', resolved: true });
   });
   it('garden shows the page number (default 1)', () => {
     expect(describeTab({ screen: 'garden-view', gardenPage: 4 }).title).toBe('The Garden · Page 4');
@@ -183,7 +183,7 @@ describe('describeTab', () => {
     delete (/** @type {any} */ (globalThis)).OT_BOOK_IDS;
   });
   it('falls back to Home for an unknown screen', () => {
-    expect(describeTab({ screen: 'totally-unknown' })).toEqual({ title: 'Home', subtitle: 'Read', resolved: true });
+    expect(describeTab({ screen: 'totally-unknown' })).toEqual({ title: 'Read', subtitle: 'The Letters and the Bible', resolved: true });
   });
 
   // P1-8: every personal-content screen used to fall THROUGH to the Home
@@ -192,26 +192,26 @@ describe('describeTab', () => {
   // overview labeled every journal/notes/library tab "Home" forever.
   describe('personal-content screens (P1-8: no more mislabeled "Home")', () => {
     it('labels every personal screen honestly (titles match the screen H1s)', () => {
-      expect(describeTab({ screen: 'journal-home' })).toEqual({ title: 'Journal', subtitle: 'Journal entries', resolved: true });
-      expect(describeTab({ screen: 'journal-viewer' })).toEqual({ title: 'Journal Entry', subtitle: 'Journal', resolved: true });
-      expect(describeTab({ screen: 'journal-editor' })).toEqual({ title: 'Journal Entry', subtitle: 'Editing · Journal', resolved: true });
-      expect(describeTab({ screen: 'notes-index' })).toEqual({ title: 'Notes', subtitle: 'Personal notes', resolved: true });
-      expect(describeTab({ screen: 'links-index' })).toEqual({ title: 'Links', subtitle: 'Saved links', resolved: true });
-      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: 'Saved places', resolved: true });
-      expect(describeTab({ screen: 'highlights-index' })).toEqual({ title: 'Highlights & Underlines', subtitle: 'Marked passages', resolved: true });
-      expect(describeTab({ screen: 'library' })).toEqual({ title: 'Library', subtitle: 'Your saved content', resolved: true });
-      expect(describeTab({ screen: 'my-progress' })).toEqual({ title: 'Progress', subtitle: 'Reading progress', resolved: true });
+      expect(describeTab({ screen: 'journal-home' })).toEqual({ title: 'Journal', subtitle: 'Your entries', resolved: true });
+      expect(describeTab({ screen: 'journal-viewer' })).toEqual({ title: 'Journal entry', subtitle: 'Journal', resolved: true });
+      expect(describeTab({ screen: 'journal-editor' })).toEqual({ title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true });
+      expect(describeTab({ screen: 'notes-index' })).toEqual({ title: 'Notes', subtitle: 'What you wrote as you read', resolved: true });
+      expect(describeTab({ screen: 'links-index' })).toEqual({ title: 'Links', subtitle: 'Passages you joined', resolved: true });
+      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: 'Places you marked', resolved: true });
+      expect(describeTab({ screen: 'highlights-index' })).toEqual({ title: 'Highlights', subtitle: 'The words you marked', resolved: true });
+      expect(describeTab({ screen: 'library' })).toEqual({ title: 'Library', subtitle: 'What you wrote and marked', resolved: true });
+      expect(describeTab({ screen: 'my-progress' })).toEqual({ title: 'Progress', subtitle: 'How far you are', resolved: true });
       expect(describeTab({ screen: 'about' })).toEqual({ title: 'About', subtitle: 'VOTReader', resolved: true });
-      expect(describeTab({ screen: 'audio-library' })).toEqual({ title: 'Listen', subtitle: 'Saved & recent recordings', resolved: true });
-      expect(describeTab({ screen: 'audio-library-offline' })).toEqual({ title: 'Listen', subtitle: 'On this phone', resolved: true });
+      expect(describeTab({ screen: 'audio-library' })).toEqual({ title: 'Listen', subtitle: 'What you saved and played last', resolved: true });
+      expect(describeTab({ screen: 'audio-library-offline' })).toEqual({ title: 'Listen', subtitle: 'Downloads', resolved: true });
     });
 
     it('names a Scripture genre by its label, not its id (the 2026-09-25 walk)', () => {
       const g = /** @type {any} */ (globalThis);   // a bare runtime global, not typed on globalThis
       g.SCRIPTURE_GENRES = { ot: [{ id: 'history', label: 'History' }], nt: [{ id: 'gospels', label: 'Gospels' }] };
       try {
-        expect(describeTab({ screen: 'scripture-genre', genreId: 'gospels' })).toEqual({ title: 'Gospels', subtitle: 'Browse by genre', resolved: true });
-        expect(describeTab({ screen: 'scripture-genre', genreId: 'gone' })).toEqual({ title: 'The Bible', subtitle: 'Browse by genre', resolved: false });
+        expect(describeTab({ screen: 'scripture-genre', genreId: 'gospels' })).toEqual({ title: 'Gospels', subtitle: 'All the books', resolved: true });
+        expect(describeTab({ screen: 'scripture-genre', genreId: 'gone' })).toEqual({ title: 'The Bible', subtitle: 'All the books', resolved: false });
       } finally { delete g.SCRIPTURE_GENRES; }
     });
 
@@ -243,7 +243,7 @@ describe('describeTab', () => {
       for (const screen of corpusIndependent) {
         const d = describeTab({ screen });
         expect(d.resolved).toBe(true);
-        if (screen !== 'home') expect(d.title).not.toBe('Home');
+        if (screen !== 'home') expect(d.title).not.toBe('Read');
       }
     });
   });
@@ -251,8 +251,8 @@ describe('describeTab', () => {
 
 /* n177: Back names where it goes. */
 describe('navOriginLabel', () => {
-  it('no origin is Home; a corpus-free screen is named as its tab would be', () => {
-    expect(navOriginLabel(null)).toBe('Home');
+  it('no origin is Read; a corpus-free screen is named as its tab would be', () => {
+    expect(navOriginLabel(null)).toBe('Read');
     expect(navOriginLabel({ screen: 'reading-plans' })).toBe('Reading plans');
     expect(navOriginLabel({ screen: 'volumes-home' })).toBe('Volumes');
   });
@@ -268,7 +268,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
   });
 
   it('a tab with no screen at all is Home', () => {
-    expect(describeTab({})).toEqual({ title: 'Home', subtitle: 'Read', resolved: true });
+    expect(describeTab({})).toEqual({ title: 'Read', subtitle: 'The Letters and the Bible', resolved: true });
   });
 
   it('a BOOKS chapter names the book, its testament, and a missing chapter as ?', () => {
@@ -303,7 +303,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
 
   it('a genre tab before the genre table loads is unresolved, and a one-sided table still names its genres', () => {
     expect(describeTab({ screen: 'scripture-genre', genreId: 'law' }))
-      .toEqual({ title: 'The Bible', subtitle: 'Browse by genre', resolved: false });
+      .toEqual({ title: 'The Bible', subtitle: 'All the books', resolved: false });
     g.SCRIPTURE_GENRES = { ot: [{ id: 'law', label: 'The Law' }] };
     expect(describeTab({ screen: 'scripture-genre', genreId: 'law' }).title).toBe('The Law');
     g.SCRIPTURE_GENRES = { nt: [{ id: 'gospels', label: 'Gospels' }] };
@@ -318,18 +318,18 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
       ['vot-index', { kind: 'letter', label: 'Volume Two' }],
       ['blessed-index', { kind: 'blessed', label: 'The Blessed' }],
     ]);
-    expect(describeTab({ screen: 'vot-index' })).toEqual({ title: 'Volume Two', subtitle: 'Letter index', resolved: true });
-    expect(describeTab({ screen: 'blessed-index' })).toEqual({ title: 'The Blessed', subtitle: 'Entry index', resolved: true });
+    expect(describeTab({ screen: 'vot-index' })).toEqual({ title: 'Volume Two', subtitle: 'The letters', resolved: true });
+    expect(describeTab({ screen: 'blessed-index' })).toEqual({ title: 'The Blessed', subtitle: 'The entries', resolved: true });
   });
 
   it('names the remaining Listen shelves and the Scripture Web', () => {
     expect(describeTab({ screen: 'audio-library-volumes' }).subtitle).toBe('The Volumes of Truth');
-    expect(describeTab({ screen: 'audio-library-collection' }).subtitle).toBe('Recordings in one source');
+    expect(describeTab({ screen: 'audio-library-collection' }).subtitle).toBe('The recordings');
     expect(describeTab({ screen: 'audio-library-saved' }).subtitle).toBe('Saved recordings');
     expect(describeTab({ screen: 'audio-library-bible' }).subtitle).toBe('The Bible');
     expect(describeTab({ screen: 'audio-library-studies' }).subtitle).toBe('Bible/Letter Studies');
     expect(describeTab({ screen: 'audio-library-songs' })).toEqual({ title: 'Songs of the Letters', subtitle: 'Sung by the flock', resolved: true });
-    expect(describeTab({ screen: 'scripture-web' })).toEqual({ title: 'The Scripture Web', subtitle: 'Cross-reference atlas', resolved: true });
+    expect(describeTab({ screen: 'scripture-web' })).toEqual({ title: 'The Scripture Web', subtitle: 'How the verses connect', resolved: true });
     expect(describeTab({ screen: 'studies-home' }).title).toBe('Studies');
   });
 
@@ -345,11 +345,11 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     expect(describeTab({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'ch1' }))
       .toEqual({ title: 'Chapter One', subtitle: 'Purity', resolved: true });
     expect(describeTab({ screen: 'bible-study-chapter', studyId: 'purity', studyChapterId: 'gone' }))
-      .toEqual({ title: 'Study Chapter', subtitle: 'Purity', resolved: false });
+      .toEqual({ title: 'Study chapter', subtitle: 'Purity', resolved: false });
     expect(describeTab({ screen: 'bible-study-chapter', studyId: 'bare', studyChapterId: 'ch1' }))
-      .toEqual({ title: 'Study Chapter', subtitle: 'Bare Study', resolved: false });
+      .toEqual({ title: 'Study chapter', subtitle: 'Bare Study', resolved: false });
     expect(describeTab({ screen: 'bible-study-chapter', studyId: 'gone' }))
-      .toEqual({ title: 'Study Chapter', subtitle: 'Bible Letter Study', resolved: false });
+      .toEqual({ title: 'Study chapter', subtitle: 'Bible Letter Study', resolved: false });
   });
 });
 
@@ -394,14 +394,14 @@ describe('tabContentKey / scrollKeyForTab fallbacks (tests-7 item 8)', () => {
     expect(scrollKeyForTab({ screen: 'answers-group' })).toBe('answers-group-');
   });
 
-  it('navOriginLabel is Home for an empty screen, a nameless title, and a describe that throws', () => {
+  it('navOriginLabel is Read for an empty screen, a nameless title, and a describe that throws', () => {
     const g = /** @type {any} */ (globalThis);
-    expect(navOriginLabel({ screen: '' })).toBe('Home');
+    expect(navOriginLabel({ screen: '' })).toBe('Read');
     g.COL_BY_INDEX_SC = new Map([['x-index', { kind: 'letter', label: '' }]]);
-    expect(navOriginLabel({ screen: 'x-index' })).toBe('Home');
+    expect(navOriginLabel({ screen: 'x-index' })).toBe('Read');
     // colLetterArr is not stubbed here: describing a letter tab throws, and
     // Back must still speak a name.
-    expect(navOriginLabel({ screen: 'vot-letter', letterId: 'x' })).toBe('Home');
+    expect(navOriginLabel({ screen: 'vot-letter', letterId: 'x' })).toBe('Read');
   });
 });
 

@@ -36,9 +36,9 @@ describe('relativeDate', () => {
     expect(relativeDate(NOW - 59 * MIN)).toBe('59 min ago');
   });
 
-  it('"N hr ago" for 1..23 hours', () => {
-    expect(relativeDate(NOW - 1 * HR)).toBe('1 hr ago');
-    expect(relativeDate(NOW - 23 * HR)).toBe('23 hr ago');
+  it('"N hours ago" for 1..23 hours', () => {
+    expect(relativeDate(NOW - 1 * HR)).toBe('1 hour ago');
+    expect(relativeDate(NOW - 23 * HR)).toBe('23 hours ago');
   });
 
   it('"N days ago" for 1..6 days', () => {
@@ -92,8 +92,8 @@ describe('timeAgo', () => {
     expect(timeAgo(NOW - 5 * MIN)).toBe('5 min ago');
   });
 
-  it('"N hr ago" for 1..23 hours', () => {
-    expect(timeAgo(NOW - 3 * HR)).toBe('3 hr ago');
+  it('"N hours ago" for 1..23 hours', () => {
+    expect(timeAgo(NOW - 3 * HR)).toBe('3 hours ago');
   });
 
   it('"N days ago" for 1..6 days', () => {
@@ -125,7 +125,7 @@ describe('a day or more ago counts calendar days, not 24-hour blocks', () => {
     vi.setSystemTime(at(2026, 10, 4, 8, 0));          // Wednesday 08:00
     both(at(2026, 10, 2, 23, 0), '2 days ago');         // Monday 23:00, 33 hours
     both(at(2026, 10, 3, 7, 0), '1 day ago');           // Tuesday 07:00, 25 hours
-    both(at(2026, 10, 3, 23, 0), '9 hr ago');
+    both(at(2026, 10, 3, 23, 0), '9 hours ago');
   });
 
   it('the day DST ended, 2026-11-01: 00:30, 01:30 and 23:30', () => {
@@ -167,6 +167,6 @@ describe('a day or more ago counts calendar days, not 24-hour blocks', () => {
     both(at(2026, 10, 29, 23, 0), '2 days ago');
     vi.setSystemTime(at(2026, 10, 4, 18, 30));
     both(at(2026, 10, 2, 19, 0), '2 days ago');         // 47 h 30 min
-    both(at(2026, 10, 3, 23, 50), '18 hr ago');
+    both(at(2026, 10, 3, 23, 50), '18 hours ago');
   });
 });

@@ -187,8 +187,7 @@ export function registerServiceWorker() {
       showToast({
         id: 'vot-toast-sw-refused',
         className: 'vot-toast',
-        text: 'A new version failed to install (' + (d.url || 'unknown asset')
-          + '). Still running the current version.',
+        text: 'An update didn’t install. The app goes on as it is and will try again.',
         ariaLive: 'assertive',
         durationMs: 6000,
       });

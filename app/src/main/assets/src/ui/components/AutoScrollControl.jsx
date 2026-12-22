@@ -233,7 +233,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
           {countdown > 0 ? 'Next in ' + countdown : 'Next…'}
         </span>
         {dwellBtn(DWELL_STEP_MS, 'Longer pause before the next page')}
-        <button type="button" className="ascroll-btn ascroll-cancel" onClick={stop} aria-label="Cancel auto-advance">
+        <button type="button" className="ascroll-btn ascroll-cancel" onClick={stop} aria-label="Stay on this page">
           Cancel
         </button>
       </React.Fragment>
@@ -286,12 +286,11 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
         {/* The running countdown ('~N min left') changes every minute, then every 5 s: it stays out of
             the live region, which announces the pace and 'End of text'. */}
         <span className="ascroll-readout" role="status" aria-live={running && !atEnd ? 'off' : 'polite'}>
-          {/* [27] wpm leads once measured: pace is a number people know in
-              words/min, so ± effectively SETS a wpm target. lines/min stays
-              the stored unit (it survives text resizing) and trails. */}
+          {/* [27] words a minute once measured: a number people know. lines/min stays
+              the stored unit (it survives text resizing) and shows only until then. */}
           {atEnd ? 'End of text'
             : running ? (fmtRemaining(remainingMs) || 'Reading')
-              : (wpm > 0 ? '~' + wpm + ' wpm · ' + speed + ' lines/min' : speed + ' lines/min')}
+              : (wpm > 0 ? 'About ' + wpm + ' words a minute' : speed + ' lines a minute')}
         </span>
       </React.Fragment>
     );

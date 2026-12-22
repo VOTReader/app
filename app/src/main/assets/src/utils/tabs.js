@@ -93,7 +93,7 @@ export function describeTab(tab) {
     const _genres = (typeof SCRIPTURE_GENRES !== 'undefined' && SCRIPTURE_GENRES)
       ? [...(SCRIPTURE_GENRES.ot || []), ...(SCRIPTURE_GENRES.nt || [])] : [];
     const _genre = _genres.find((g) => g.id === tab.genreId);
-    return { title: _genre ? _genre.label : 'The Bible', subtitle: 'Browse by genre', resolved: !!_genre };
+    return { title: _genre ? _genre.label : 'The Bible', subtitle: 'All the books', resolved: !!_genre };
   }
 
   // Answers Only God Can Give — its landing is also the collection's
@@ -123,18 +123,18 @@ export function describeTab(tab) {
     return { title: l?.title || (_ltrCol.kind === 'letter' ? 'Letter' : 'Entry'), subtitle: _ltrCol.label, resolved: !!l };
   }
   const _idxCol = COL_BY_INDEX_SC.get(s);
-  if (_idxCol) return { title: _idxCol.label, subtitle: _idxCol.kind === 'letter' ? 'Letter index' : 'Entry index', resolved: true };
+  if (_idxCol) return { title: _idxCol.label, subtitle: _idxCol.kind === 'letter' ? 'The letters' : 'The entries', resolved: true };
   if (s === 'volumes-home') return { title: 'Volumes', subtitle: 'The Volumes of Truth', resolved: true };
-  if (s === 'audio-library') return { title: 'Listen', subtitle: 'Saved & recent recordings', resolved: true };   // the Listen tab's root (listen.html au-listen)
+  if (s === 'audio-library') return { title: 'Listen', subtitle: 'What you saved and played last', resolved: true };   // the Listen tab's root (listen.html au-listen)
   if (s === 'audio-library-volumes') return { title: 'Listen', subtitle: 'The Volumes of Truth', resolved: true };
-  if (s === 'audio-library-collection') return { title: 'Listen', subtitle: 'Recordings in one source', resolved: true };
+  if (s === 'audio-library-collection') return { title: 'Listen', subtitle: 'The recordings', resolved: true };
   if (s === 'audio-library-saved') return { title: 'Listen', subtitle: 'Saved recordings', resolved: true };
   if (s === 'audio-library-bible') return { title: 'Listen', subtitle: 'The Bible', resolved: true };
   if (s === 'audio-library-studies') return { title: 'Listen', subtitle: 'Bible/Letter Studies', resolved: true };
-  if (s === 'audio-library-offline') return { title: 'Listen', subtitle: 'On this phone', resolved: true };
+  if (s === 'audio-library-offline') return { title: 'Listen', subtitle: 'Downloads', resolved: true };
   if (s === 'audio-library-songs') return { title: 'Songs of the Letters', subtitle: 'Sung by the flock', resolved: true };
   if (s === 'reading-plans') return { title: 'Reading plans', subtitle: 'Your plans', resolved: true };
-  if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: 'Cross-reference atlas', resolved: true };
+  if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: 'How the verses connect', resolved: true };
 
   // Studies
   if (s === 'studies-home') return { title: 'Studies', subtitle: 'Letter Studies · Matthew Study Bible', resolved: true };
@@ -145,15 +145,15 @@ export function describeTab(tab) {
   if (s === 'bible-study-chapter') {
     const _study = _studies().find(st => st.slug === tab.studyId);
     const _ch = _study && _study.chapters && _study.chapters.find(c => c.id === tab.studyChapterId);
-    return { title: _ch?.title || 'Study Chapter', subtitle: _study?.title || 'Bible Letter Study', resolved: !!_ch };
+    return { title: _ch?.title || 'Study chapter', subtitle: _study?.title || 'Bible Letter Study', resolved: !!_ch };
   }
 
   // Meta
   if (s === 'garden-door') return { title: 'A Return to The Garden', subtitle: 'The Garden', resolved: true };
   if (s === 'garden-view') return { title: `The Garden · Page ${tab.gardenPage ?? 1}`, subtitle: 'A Return to The Garden', resolved: true };
-  if (s === 'search') return { title: tab.searchQuery ? `"${tab.searchQuery}"` : 'Search', subtitle: 'Full-text search', resolved: true };
-  if (s === 'history') return { title: 'History', subtitle: 'Recently visited', resolved: true };
-  if (s === 'settings') return { title: 'Settings', subtitle: 'App configuration', resolved: true };
+  if (s === 'search') return { title: tab.searchQuery ? `"${tab.searchQuery}"` : 'Search', subtitle: 'Every word of the library', resolved: true };
+  if (s === 'history') return { title: 'History', subtitle: 'What you opened last', resolved: true };
+  if (s === 'settings') return { title: 'Settings', subtitle: 'How the app looks and works', resolved: true };
 
   // Personal content (P1-8). These used to fall through to the Home default —
   // AND because that default is resolved:true, useTabTitleMemo trusted the
@@ -164,19 +164,19 @@ export function describeTab(tab) {
   // header's words since 2026-09-25, which dropped the "My"). All are
   // corpus-independent → resolved:true (viewer/editor keep the generic
   // 'Journal Entry'; a reload reopens them on the Journal hub anyway).
-  if (s === 'journal-home') return { title: 'Journal', subtitle: 'Journal entries', resolved: true };
-  if (s === 'journal-viewer') return { title: 'Journal Entry', subtitle: 'Journal', resolved: true };
-  if (s === 'journal-editor') return { title: 'Journal Entry', subtitle: 'Editing · Journal', resolved: true };
-  if (s === 'notes-index') return { title: 'Notes', subtitle: 'Personal notes', resolved: true };
-  if (s === 'links-index') return { title: 'Links', subtitle: 'Saved links', resolved: true };
-  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: 'Saved places', resolved: true };
-  if (s === 'highlights-index') return { title: 'Highlights & Underlines', subtitle: 'Marked passages', resolved: true };
-  if (s === 'library') return { title: 'Library', subtitle: 'Your saved content', resolved: true };
-  if (s === 'my-progress') return { title: 'Progress', subtitle: 'Reading progress', resolved: true };
+  if (s === 'journal-home') return { title: 'Journal', subtitle: 'Your entries', resolved: true };
+  if (s === 'journal-viewer') return { title: 'Journal entry', subtitle: 'Journal', resolved: true };
+  if (s === 'journal-editor') return { title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true };
+  if (s === 'notes-index') return { title: 'Notes', subtitle: 'What you wrote as you read', resolved: true };
+  if (s === 'links-index') return { title: 'Links', subtitle: 'Passages you joined', resolved: true };
+  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: 'Places you marked', resolved: true };
+  if (s === 'highlights-index') return { title: 'Highlights', subtitle: 'The words you marked', resolved: true };
+  if (s === 'library') return { title: 'Library', subtitle: 'What you wrote and marked', resolved: true };
+  if (s === 'my-progress') return { title: 'Progress', subtitle: 'How far you are', resolved: true };
   if (s === 'about') return { title: 'About', subtitle: 'VOTReader', resolved: true };
 
   // Default → Home
-  return { title: 'Home', subtitle: 'Read', resolved: true };
+  return { title: 'Read', subtitle: 'The Letters and the Bible', resolved: true };
 }
 
 /**
@@ -254,8 +254,8 @@ export function scrollKeyForTab(/** @type {TabState} */ tab) { const under = pla
  * @returns {string}
  */
 export function navOriginLabel(origin) {
-  if (!origin || !origin.screen) return 'Home';
-  try { return describeTab(origin).title || 'Home'; } catch (_e) { return 'Home'; }
+  if (!origin || !origin.screen) return 'Read';
+  try { return describeTab(origin).title || 'Read'; } catch (_e) { return 'Read'; }
 }
 
 /**
@@ -268,7 +268,7 @@ export function navOriginLabel(origin) {
 export function tabLabel(tab) {
   const d = describeTab(tab);
   return {
-    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || d.title)) || 'Home'),
+    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || d.title)) || 'Read'),
     subtitle: String((d.resolved ? d.subtitle : (tab.subtitle || d.subtitle)) || ''),
   };
 }

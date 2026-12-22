@@ -23,12 +23,12 @@ it('opens with the changes by day, and an empty list says so', () => {
   expect([...document.querySelectorAll('.whats-new-day')].map((h) => h.textContent)).toEqual(['October 23', 'October 22']);
   expect(screen.getByText('Build your own reading plan.')).toBeTruthy();
   act(() => { window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { items: [] } })); });
-  expect(screen.getByText('Nothing new to tell yet.')).toBeTruthy();
+  expect(screen.getByText('Nothing new yet')).toBeTruthy();
 });
 
 it('a notes file that could not be read says so, not "Nothing new" (fix list #21)', () => {
   render(<WhatsNewSheet />);
   act(() => { window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { items: [], failed: true } })); });
-  expect(screen.queryByText('Nothing new to tell yet.')).toBeNull();
-  expect(screen.getByText('Could not load the notes.')).toBeTruthy();
+  expect(screen.queryByText('Nothing new yet')).toBeNull();
+  expect(screen.getByText('Couldn’t load the list')).toBeTruthy();
 });

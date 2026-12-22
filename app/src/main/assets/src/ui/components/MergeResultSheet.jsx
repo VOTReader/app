@@ -69,7 +69,7 @@ export function mergeResultWords(r) {
   if (kinds.length && here) lines.push(n(here) + (here === 1 ? ' was' : ' were') + ' already here.');
   const newer = (r.counts && r.counts.newer) || 0;
   if (newer) lines.push(n(newer) + (newer === 1 ? ' was' : ' were') + ' changed later in the backup, so the backup’s version is kept.');
-  if (over.length) lines.push(deviceCopy(list(over) + ' from the backup did not fit: ' + (over.length === 1 ? 'that list was' : 'those lists were') + ' full, so this phone’s own were kept.'));
+  if (over.length) lines.push(deviceCopy(list(over) + ' from the backup didn’t fit: ' + (over.length === 1 ? 'that list was' : 'those lists were') + ' full, so this phone’s own were kept.'));
   if (r.missingMedia) lines.push(count(r.missingMedia, 'photo or voice note', 'photos or voice notes') + ' from the backup’s journal ' + (r.missingMedia === 1 ? 'was' : 'were') + ' not in the file.');
   for (const p of r.problems || []) lines.push('Also: ' + p + '.');
   return { title: 'Backup added', lines };
@@ -86,7 +86,7 @@ const day = (iso) => {
  */
 export function replaceResultWords(r) {
   if (r.failed) {
-    return { title: 'The restore did not finish', lines: [deviceCopy('Some of it may be here now. Undo puts this phone back as it was before.')] };
+    return { title: 'The restore didn’t finish', lines: [deviceCopy('Some of it may be here now. Undo puts this phone back as it was before.')] };
   }
   const now = Array.isArray(r.now) ? r.now : [];
   const was = Array.isArray(r.was) ? r.was : [];
@@ -159,7 +159,7 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   if (typeof g.showToast === 'function') {
     const what = copy && copy.kind === 'replace' ? 'restore' : 'backup';
     const text = moved ? 'Nothing was undone: another ' + what + ' ran after it. Close the app and open it again to see how things stand.'
-      : partialWrite ? 'Undo did not finish. The app reloads now; then try again.'
+      : partialWrite ? 'Undo didn’t finish. The app opens again now. Then try once more.'
       : ran ? 'Couldn’t undo it just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try again in a moment.');
     g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 6000 });
   }

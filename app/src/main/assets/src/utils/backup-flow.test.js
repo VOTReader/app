@@ -562,7 +562,7 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile());
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toContain('The restore did not finish');
+    expect(lastToast()).toContain('The restore didn’t finish');
     expect(localStorage.getItem('vot-restore-inflight')).not.toBeNull();
     expect(ctx.reloadPendingRef.current).toBe(false);
     expect(globalThis.__freezePersistState).toHaveBeenLastCalledWith(false);

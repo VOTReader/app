@@ -64,7 +64,7 @@ function _flow() {
 const _ua = () => (typeof navigator !== 'undefined' && navigator.userAgent) || '';
 const _isAndroid = () => /Android/.test(_ua());
 
-const IN_APP_INTRO = deviceCopy('This is the browser inside another app, such as Messenger or Facebook. It cannot add VOTReader to your phone.');
+const IN_APP_INTRO = deviceCopy('This is the browser inside another app, such as Messenger or Facebook. It can’t add VOTReader to your phone.');
 
 /** The steps per flow: [picture or null, title, note?]. */
 const STEPS = {
@@ -210,7 +210,7 @@ export function InstallRow({ Row = null }) {
   };
   if (!flow || (installed && !_isAndroid())) return null;
   const computer = flow === 'desktop' || (flow === 'prompt' && !/Android|iPhone|iPad/.test(_ua()));
-  const meta = /^in-app/.test(flow) ? 'Open in your browser first' : computer ? 'Keep it on this computer' : 'Keep it on your home screen';
+  const meta = /^in-app/.test(flow) ? 'Open in your browser first' : computer ? 'Put it on this computer' : 'Put it on your home screen';
   return (
     <>
       {Row ? (
@@ -425,9 +425,9 @@ function InstallAsk({ kind, onInstall, onLater, onHave }) {
   const how = ASK_HOW[/** @type {keyof typeof ASK_HOW} */ (kind)] || null;
   const haveNote = how ? ASK_HAVE[/** @type {keyof typeof ASK_HAVE} */ (kind)] || null : null;
   const computer = !inApp && (kind === 'desktop' || kind === 'mac-safari' || (kind === 'prompt' && !/Android|iPhone|iPad/.test(_ua())));
-  const line = inApp ? 'This is the browser inside another app, such as Messenger. It cannot install apps. Open VOTReader in ' + browser + ' and install it there.'
-    : computer ? 'Keep it on this computer. It opens in its own window, like an app.'
-      : 'Keep it on your home screen. It opens full screen, like an app.';
+  const line = inApp ? 'This is the browser inside another app, such as Messenger. It can’t install apps. Open VOTReader in ' + browser + ' and install it there.'
+    : computer ? 'Put it on this computer. It opens in its own window, like any app.'
+      : 'Put it on your home screen. It opens full screen, like any app.';
   return ReactDOM.createPortal(
     <div className="install-steps-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onLater(); }}>
       <div className="install-steps install-ask" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={'install-ask-title-' + id} data-focus-self="">
