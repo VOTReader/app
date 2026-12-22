@@ -99,7 +99,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
-import { hasBox, placeTarget, announcePlaced, PLACES, placeKey } from '../utils/scroll-place.js';
+import { hasBox, placeTarget, announcePlaced, PLACES, placeKey, onlyPlace } from '../utils/scroll-place.js';
 import { lineToKeep } from '../utils/page-line.js';
 import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
@@ -163,8 +163,8 @@ function mergeScrollPosition(map, key, record) {
 // at the top, and any residual error is bounded by that ONE element instead of
 // the whole page above it. y/pct stay as the fallback (screens with no
 // data-hl-key, pre-anchor saved positions, or an element that no longer exists).
-// A list whose rows change height between visits (Search) names them itself, with
-// data-place (12-22).
+// A list names its rows too (data-place, 12-22: UiParts' ListRow by its title, Search
+// by its cards), for rows above change height and number between visits as well.
 
 // The topmost reading-content element at/under the viewport top → { anchorKey,
 // anchorOff }. anchorOff = px the viewport top sits below that element's top
@@ -204,6 +204,14 @@ function captureAnchor(el) {
     if (hasBox(last)) { found = k; foundRect = last; }
   }
   if (!foundRect) return { anchorKey: null, anchorOff: 0 };
+  // Two rows of a list may share a name (two songs of one title), and a name two rows have finds the wrong one: the next.
+  for (var own = found; !past && own < n && own < found + 9; own++) {
+    var r2 = list[own].getBoundingClientRect();
+    if (!hasBox(r2) || !onlyPlace(el, list[own])) continue;
+    found = own; foundRect = r2;
+    break;
+  }
+  if (!onlyPlace(el, list[found])) return { anchorKey: null, anchorOff: 0 };
   var at = { anchorKey: placeKey(list[found]), anchorOff: Math.round(cRect.top - foundRect.top), anchorH: Math.round(foundRect.height) };
   return past ? { ...at, anchorTail: Math.round(el.scrollHeight - el.scrollTop + cRect.top - foundRect.bottom) } : at;
 }
@@ -253,6 +261,8 @@ function recordOf({ key: _key, ...rec }) { return rec; }
 // render in. The effect runs once (deps are the nav keys), so we re-attempt
 // across animation frames until the anchor element appears (or, for the pixel
 // fallback, the container is tall enough), or a bounded deadline passes.
+var HOLD_MS = 6000;
+var HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
 function startRestore(saved) {
   var legacyY = (saved == null) ? 0
     : (typeof saved === 'number' ? saved : (typeof saved.y === 'number' ? saved.y : 0));
@@ -266,6 +276,7 @@ function startRestore(saved) {
   document.body.classList.add('scroll-restoring');
   var raf = 0, raf2 = 0, tries = 0;
   var MAX_TRIES = 90; // ~1.5s @ 60fps — covers cold-boot corpus load + paint
+  var ROW_TRIES = 15; // a list draws its rows together
 
   // Best target available THIS frame: the content anchor if its element is in
   // the DOM (precise), else the saved pixel y.
@@ -274,7 +285,37 @@ function startRestore(saved) {
     raf = requestAnimationFrame(function () {
       if (__scrollEl) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
       raf2 = requestAnimationFrame(function () { document.body.classList.remove('scroll-restoring'); });
+      hold();
     });
+  }
+  // Something above him is drawn later still (a card that waits for its numbers, chips laid out in a second pass): until
+  // his hand is on the page the place is held, in the frame that would have moved it. The browser's own scroll anchoring
+  // keeps the wrong thing (the page is not where it belongs yet, or stops short of it). Anyone else's scroll ends it.
+  /** @type {ResizeObserver | null} */ var late = null;
+  /** @type {any} */ var lateTimer = null;
+  function release() {
+    if (!late) return;
+    late.disconnect(); late = null;
+    clearTimeout(lateTimer);
+    HANDS.forEach(function (t) { document.removeEventListener(t, release, true); });
+  }
+  function hold() {
+    var el = __scrollEl;
+    if (!el || late || typeof ResizeObserver !== 'function') return;
+    var at = el.scrollTop, height = el.scrollHeight;
+    late = new ResizeObserver(function () {
+      if (__scrollEl !== el) { release(); return; }
+      var now = el.scrollTop, grew = el.scrollHeight - height, y = best().y;
+      var ours = Math.abs(now - at) <= 1 || Math.abs(now - at - grew) <= 1 || (now < at && now >= el.scrollHeight - el.clientHeight - 1);
+      if (Math.abs(now - y) > 1) {
+        if (!ours) { release(); return; }
+        el.scrollTop = y; announcePlaced(el);
+      }
+      at = el.scrollTop; height = el.scrollHeight;
+    });
+    for (var i = 0; i < el.children.length; i++) late.observe(el.children[i]);
+    HANDS.forEach(function (t) { document.addEventListener(t, release, { capture: true, passive: true }); });
+    lateTimer = setTimeout(release, HOLD_MS);
   }
   var land = function () {
     tries += 1;
@@ -288,7 +329,9 @@ function startRestore(saved) {
       // the container is tall enough for the pixel fallback. While an anchor IS
       // wanted but its element hasn't rendered yet (cold boot), keep retrying.
       var tallEnough = (__scrollEl.scrollHeight - __scrollEl.clientHeight) >= t.y - 2;
-      if (t.anchored || (!anchorKey && tallEnough) || deadline) { settle(); return; }
+      // A list that has been drawn a while without the row he left at: the row is gone (a note deleted, a bookmark moved).
+      var rowGone = tries > ROW_TRIES && !!__scrollEl.querySelector('[data-place]');
+      if (t.anchored || ((!anchorKey || rowGone) && tallEnough) || deadline) { settle(); return; }
     } else if (deadline) {
       document.body.classList.remove('scroll-restoring');
       return;
@@ -297,6 +340,7 @@ function startRestore(saved) {
   };
   land();
   return function () {
+    release();
     cancelAnimationFrame(raf);
     if (raf2) cancelAnimationFrame(raf2);
     document.body.classList.remove('scroll-restoring');

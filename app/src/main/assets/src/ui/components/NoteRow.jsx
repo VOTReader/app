@@ -51,6 +51,7 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
   return (
     <div
       className="note-row"
+      data-place={note.groupId}
       style={rowStyle}
       onClick={() => onTap(note)}
     >

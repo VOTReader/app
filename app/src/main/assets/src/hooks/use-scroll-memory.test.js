@@ -671,6 +671,87 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 912, anchorKey: 'v7|3', anchorOff: 12 });
   });
 
+  it('goes by the next row when the one at the top shares its name with another (two songs of one title)', () => {
+    stubContainerRect(0);
+    for (const [name, y] of /** @type {[string, number][]} */ ([['Duty', 0], ['Mercy', 100], ['Duty', 900], ['Sabbath Peace', 960]])) {
+      const row = addAnchor('x', y);
+      row.removeAttribute('data-hl-key');
+      row.setAttribute('data-place', name);
+    }
+    renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    act(() => { scrollTo(912); vi.advanceTimersByTime(150); hidePage(); });
+    expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 912, anchorKey: 'Sabbath Peace', anchorOff: -48 });
+  });
+
+  /* What a screen draws late (Progress counts the letters read, a list lays its chips out twice) moved the place: he came
+     back to Progress at 304 instead of 893, and to Words To Live By 84 px further on at every reload (12-22). */
+  describe('the place is held while the page is still being drawn', () => {
+    /** @type {any} */ let resized, watched;
+    beforeEach(() => {
+      watched = 0;
+      globalThis.ResizeObserver = /** @type {any} */ (class { constructor(cb) { resized = () => { if (watched) cb(); }; } observe() { watched++; } disconnect() { watched = 0; } });
+    });
+    afterEach(() => { delete (/** @type {any} */ (globalThis)).ResizeObserver; });
+    /** A list whose row sits at `y` now, on a page `height` high. */
+    const draw = (row, y, height) => {
+      row.at = y;
+      Object.defineProperty(el, 'scrollHeight', { value: height, configurable: true });
+    };
+    const land = () => {
+      stubContainerRect(0);
+      const row = /** @type {any} */ (addAnchor('x', 0));
+      row.removeAttribute('data-hl-key'); row.setAttribute('data-place', '25|Mature Faith');
+      row.getBoundingClientRect = () => ({ top: row.at - el.scrollTop, left: 0, width: 400, height: 40, bottom: row.at - el.scrollTop + 40, right: 400 });
+      draw(row, 916, 2000);
+      tab.scrollPositions['letter-beta'] = { y: 1000, pct: 0.5, anchorKey: '25|Mature Faith', anchorOff: 0, anchorH: 40 };
+      const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      rerender(baseProps({ letterId: 'beta' }));
+      settleRestoreRaf(); settleRestoreRaf();
+      expect(el.scrollTop).toBe(916);
+      return row;
+    };
+
+    it('what comes in above him does not move his row', () => {
+      const row = land();
+      draw(row, 1000, 2084);
+      resized();
+      expect(el.scrollTop).toBe(1000);
+    });
+
+    it('his hand on the page ends it', () => {
+      const row = land();
+      document.dispatchEvent(new Event('touchstart'));
+      draw(row, 1000, 2084);
+      resized();
+      expect(el.scrollTop).toBe(916);
+    });
+
+    it('so does a landing that took the page elsewhere', () => {
+      const row = land();
+      el.scrollTop = 300;
+      draw(row, 1000, 2084);
+      resized();
+      expect(el.scrollTop).toBe(300);
+    });
+  });
+
+  it('a list drawn without the row he left at (it was deleted) goes to the pixel, and lets go of the page', () => {
+    stubContainerRect(0);
+    const row = addAnchor('x', 300);
+    row.removeAttribute('data-hl-key'); row.setAttribute('data-place', 'Prayer');
+    tab.scrollPositions['letter-beta'] = { y: 700, pct: 0.5, anchorKey: 'Steadfast', anchorOff: 0, anchorH: 40 };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    rerender(baseProps({ letterId: 'beta' }));
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(el.scrollTop).toBe(700);
+    el.scrollTop = 900;
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(el.scrollTop).toBe(900);
+  });
+
   /* s04.4: the anchor query ran on every scroll event. It runs on a screen's first scroll and when a scroll settles;
      between, the carried anchor moves with the scroll, so a nav mid-scroll still commits the exact place. */
   it('measures the anchor once per scroll, not per event, and a nav mid-scroll still commits the exact place', () => {

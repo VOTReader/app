@@ -253,6 +253,7 @@ export function JournalHubScreen(props) {
     return (
       <div
         key={entry.id}
+        data-place={entry.id}
         className={'jrn-card' + (entry.pinned ? ' pinned' : '')}
         onClick={function(e) {
           const t = /** @type {Element} */ (e.target);

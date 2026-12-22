@@ -187,7 +187,7 @@ export function SongListRow({ song, title, mark = false, line = '', versions = 0
   const openPage = onVersions || (song && song.f && typeof window !== 'undefined' && typeof window.__openSongs === 'function'
     ? () => window.__openSongs([{ k: 'song', v: song.f }], '') : undefined);
   return (
-    <div className={'ui-row songs-row' + (current ? ' is-current' : '') + (off ? ' is-unavailable' : '')}
+    <div data-place={id || undefined} className={'ui-row songs-row' + (current ? ' is-current' : '') + (off ? ' is-unavailable' : '')}
       onContextMenu={id ? (event) => { event.preventDefault(); setMenuOpen(true); } : undefined}>
       <button type="button" className="ui-row-main" onClick={onPlay} disabled={off} aria-current={current ? 'true' : undefined}
         aria-label={(playing ? 'Pause ' : 'Play ') + title}>

@@ -29,11 +29,14 @@ export const PLACES = '[data-hl-key], [data-place]';
 /** @param {Element} el @returns {string | null} */
 export function placeKey(el) { return el.getAttribute('data-hl-key') || el.getAttribute('data-place'); }
 
+/** @param {string | null} key */
+const named = (key) => { const is = '="' + String(key).replace(/["\\]/g, '\\$&') + '"]'; return '[data-hl-key' + is + ', [data-place' + is; };
+
 /** @param {any} el @param {string | null} key @returns {Element} */
-function blockOf(el, key) {
-  const is = '="' + String(key).replace(/"/g, '\\"') + '"]';
-  return el.querySelector('[data-hl-key' + is + ', [data-place' + is);
-}
+function blockOf(el, key) { return el.querySelector(named(key)); }
+
+/** Is a row of a list the only one of its name? A verse or paragraph has its own key. @param {Element} el @param {Element} row */
+export function onlyPlace(el, row) { return !row.hasAttribute('data-place') || el.querySelectorAll(named(placeKey(row))).length === 1; }
 
 /**
  * Content-coordinate y of an anchor element's top, or null when it is not in the column or has no box now.

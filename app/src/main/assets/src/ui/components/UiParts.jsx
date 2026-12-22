@@ -141,14 +141,16 @@ export function ListGroup({ label, aside, onAside, asideLabel, inset = false, ch
  *   over     a small line above the title ("From the letter" over the letter's name, au-song)
  *   num      its place in a contents list, in gold down the left edge ('' holds the column for a row without one); numLabel
  *            says what is counted to a screen reader ("Letter"). Its ListGroup takes `numbers`, the highest one.
+ *   place    what the reader's place in the list is kept by (utils/scroll-place.js PLACES), or null for none: the title
+ *            and its number, unless the title is not plain words or the list puts what he opens at its top
  * @param {{ icon?: string, lead?: any, over?: any, title: any, meta?: any, value?: any,
  *   mark?: { label: string, icon?: string, tick?: boolean } | null, menu?: { label: string, onClick: () => void } | null,
  *   star?: { on: boolean, label: string, onClick: () => void } | null, remove?: { label: string, onClick: () => void } | null, switchOn?: boolean,
  *   onClick?: () => void, chevron?: boolean, one?: boolean, noLead?: boolean, ariaLabel?: string, className?: string,
- *   current?: boolean, expanded?: boolean, num?: any, numLabel?: string }} props  (expanded: the row shows or hides a list under it, aria-expanded)
+ *   current?: boolean, expanded?: boolean, num?: any, numLabel?: string, place?: string | null }} props  (expanded: the row shows or hides a list under it, aria-expanded)
  */
 export function ListRow({ icon, lead, over, title, meta, value, mark = null, menu = null, star = null, remove = null, switchOn, onClick, chevron,
-  one = false, noLead = false, ariaLabel, className = '', current = false, expanded = undefined, num, numLabel = '' }) {
+  one = false, noLead = false, ariaLabel, className = '', current = false, expanded = undefined, num, numLabel = '', place = typeof title === 'string' ? (num ? num + '|' : '') + title : null }) {
   const leading = noLead ? null : (lead || (icon ? <span className="ui-row-lead" aria-hidden="true"><UiIcon name={icon} /></span> : null));
   const showChev = chevron === undefined ? !!onClick && !menu && !remove : chevron;
   // Fix list 28: a Play lead is a button of its own, so with a tappable row it sits beside the row's button, never in it.
@@ -173,10 +175,10 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
     </>
   );
   const rowCls = cx('ui-row', one && 'is-one', (noLead || !leading) && 'no-lead', split && 'is-split', className);
-  const aria = current ? 'true' : undefined;
+  const aria = current ? 'true' : undefined, spot = place || undefined;
   if (menu || star || remove) {
     return (
-      <div className={rowCls}>
+      <div className={rowCls} data-place={spot}>
         {split ? leading : null}
         {onClick
           ? <button type="button" className="ui-row-main" onClick={onClick} aria-label={ariaLabel} aria-current={aria}>{body}</button>
@@ -200,7 +202,7 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
   }
   if (onClick && switchOn !== undefined) {
     return (
-      <button type="button" role="switch" aria-checked={!!switchOn} className={cx(rowCls, 'ui-row-press', 'is-switch')} onClick={onClick} aria-label={ariaLabel}>
+      <button type="button" role="switch" aria-checked={!!switchOn} data-place={spot} className={cx(rowCls, 'ui-row-press', 'is-switch')} onClick={onClick} aria-label={ariaLabel}>
         {leading}
         <span className="ui-row-text"><span className="ui-row-title">{title}</span>{meta ? <span className="ui-row-meta">{meta}</span> : null}</span>
         <span className={cx('ui-switch', switchOn && 'is-on')} aria-hidden="true" />
@@ -209,16 +211,16 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
   }
   if (split) {
     return (
-      <div className={rowCls}>
+      <div className={rowCls} data-place={spot}>
         {leading}
         <button type="button" className="ui-row-main" onClick={onClick} aria-label={ariaLabel} aria-current={aria} aria-expanded={expanded}>{body}</button>
       </div>
     );
   }
   if (onClick) {
-    return <button type="button" className={cx(rowCls, 'ui-row-press')} onClick={onClick} aria-label={ariaLabel} aria-current={aria} aria-expanded={expanded}>{body}</button>;
+    return <button type="button" data-place={spot} className={cx(rowCls, 'ui-row-press')} onClick={onClick} aria-label={ariaLabel} aria-current={aria} aria-expanded={expanded}>{body}</button>;
   }
-  return <div className={rowCls} aria-current={aria}>{body}</div>;
+  return <div className={rowCls} data-place={spot} aria-current={aria}>{body}</div>;
 }
 
 /**

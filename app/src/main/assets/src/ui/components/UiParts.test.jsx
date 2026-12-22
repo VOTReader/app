@@ -41,6 +41,17 @@ describe('the card that plays and the doors (12-22)', () => {
 });
 
 describe('the list row (rule 12)', () => {
+  it('names itself for the place in the list (utils/scroll-place.js PLACES): its number and title, or what it is told', () => {
+    const { container } = render(<>
+      <ListRow num={25} title="Mature Faith" onClick={() => {}} />
+      <ListRow title="Notes" value="2" />
+      <ListRow title="Duty" onClick={() => {}} menu={{ label: 'More', onClick: () => {} }} />
+      <ListRow title={<b>Duty</b>} />
+      <ListRow title="John 3" place={null} />
+    </>);
+    expect([...container.querySelectorAll('.ui-row')].map((x) => x.getAttribute('data-place'))).toEqual(['25|Mature Faith', 'Notes', 'Duty', null, null]);
+  });
+
   it('a row that opens something is one button: icon chip, title, meta, value, chevron', () => {
     const go = vi.fn();
     const { container } = render(<ListGroup label="Yours"><ListRow icon="note" title="Notes" meta="2 notes" value="2" onClick={go} /></ListGroup>);

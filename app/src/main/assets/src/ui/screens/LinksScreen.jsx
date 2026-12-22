@@ -132,7 +132,7 @@ export function LinkRow({ lnk, onNavigateSource, onNavigateTarget, onMenu }) {
     );
   };
   return (
-    <div className="link-row" onContextMenu={function(e) { e.preventDefault(); if (onMenu) onMenu(lnk); }}>
+    <div className="link-row" data-place={lnk.id} onContextMenu={function(e) { e.preventDefault(); if (onMenu) onMenu(lnk); }}>
       {half(src, 'From', onNavigateSource)}
       <div className="link-join" aria-hidden="true"><span><UiIcon name="link" size="sm" /></span></div>
       {half(tgt, 'To', onNavigateTarget)}
