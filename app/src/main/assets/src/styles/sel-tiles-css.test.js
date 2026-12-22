@@ -31,8 +31,14 @@ describe('the hold menu tiles leave no hole in their last row', () => {
     has('.vot-large-text .sel-toolbar-actions > .rd-tile:last-child:nth-child(odd)', 'grid-column: span 2');
     expect(reset).toBeGreaterThan(base);
   });
-  it('at large text the pair row leaves no hole either: Repeat, alone on its row, grows to fill it', () => {
-    has('.vot-large-text .rd-pair-btn.sel-repeat-btn', 'flex-grow: 1');
+  it('where the sheet is wide enough, all of them in one row, each the same width; large text takes the two columns back', () => {
+    const row = css.indexOf('@container sel-sheet (min-width: 18.2rem)');
+    expect(row).toBeGreaterThan(-1);
+    expect(css.slice(row, row + 420)).toContain('.rd-tiles.sel-toolbar-actions > .rd-tile.sel-action-btn:nth-child(n) { grid-column: auto; }');
+    expect(has('.vot-large-text .rd-tiles.sel-toolbar-actions', 'grid-auto-flow: row')).toBeGreaterThan(row);
+  });
+  it('the pair row leaves no hole either: Listen from here and Repeat share a row or fill one each', () => {
+    has('.rd-pair-btn:is(.sel-listen-btn, .sel-repeat-btn)', 'flex: 1 1 auto');
   });
 });
 

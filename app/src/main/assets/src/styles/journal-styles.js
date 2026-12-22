@@ -176,7 +176,7 @@
   R('.jrn-aud-waveform { height: 28px; display: flex; align-items: center; gap: 2px; overflow: hidden; }');
   R('.jrn-aud-waveform .bar { width: 2px; background: var(--gold-dim); border-radius: 1px; flex-shrink: 0; transition: background 0.1s; }');
   R('.jrn-aud-waveform .bar.is-played { background: var(--gold); }');
-  R('.jrn-aud-meta { font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); display: flex; justify-content: space-between; gap: 8px; }');
+  R('.jrn-aud-meta { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); display: flex; justify-content: space-between; gap: 8px; }');
   R('.jrn-aud-delete { position: relative; background: none; border: none; color: var(--gold-dim); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.12s, color 0.12s; }');
   // 44px effective tap target (WL4 pattern) without growing the 32px visual.
   R('.jrn-aud-delete::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }');

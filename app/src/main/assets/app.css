@@ -1203,6 +1203,8 @@
       }
       .audio-bar.is-dragging { transition: none; }
       body.light .audio-bar { box-shadow: 0 -6px 22px rgba(0,0,0,0.18); }
+      /* the 6px between the mini player and the tab bar are the page's color, not a slice of the row scrolling under it */
+      body.tabbar-on .audio-bar::after { content: ''; position: absolute; top: calc(100% + 1px); left: 0; right: 0; height: 6px; background: var(--bg); }
       /* The top edge is the progress (brief 3a: no seek on the bar; seeking lives in the controls it opens). */
       .audio-bar-line { position: absolute; top: 0; left: 14px; right: 14px; height: 3px; overflow: hidden; border-radius: 0 0 2px 2px; background: var(--gold-border); pointer-events: none; }
       .audio-bar-line > span { display: block; height: 100%; background: var(--gold); }
@@ -2987,7 +2989,7 @@
        the app for the browser — a quiet trailing ↗ says so before the tap.
        In-app links never carry target, so they stay unmarked. */
     a[target="_blank"]::after { content:" \2197"; font-size:0.8em; opacity:0.65; }
-    a.ui-row[target="_blank"]::after { content:none; }   /* a row draws the kit's out arrow */
+    a:is(.ui-row, .ui-row-main)[target="_blank"]::after { content:none; }   /* a row draws the kit's out arrow */
     /* large-text-n2: rem gutters grow with Text Size (62 px a side at 300%: "All books" met the edge, the translation
        name was cut); at large text the Bible index and the Listen screens take the page gutter in px. */
     .vot-large-text .audio-library-screen { padding-left:var(--gutter); padding-right:var(--gutter); }
@@ -3928,7 +3930,7 @@
     .srch-loose-label, .srch-loose-more { border-top:2px solid var(--gold-border); margin-top:0.3rem; }
     /* ── WA3 search (v2 search.html, sheets v2-search-1..3): the box a pill, the tabs a segmented control, rows and
        cards on the surfaces, labels in sentence case but the 12px section label. Tokens carry the light theme. ── */
-    .srch-input-row { display:flex; align-items:center; flex:1; min-width:0; height:44px; margin-right:var(--gutter); position:relative; background:var(--surface-1); border: 1px solid var(--line); border-radius:var(--r-pill); }
+    .srch-input-row { display:flex; align-items:center; flex:1; min-width:0; height:44px; margin-right:calc(var(--gutter) - 6px); position:relative; background:var(--surface-1); border: 1px solid var(--line); border-radius:var(--r-pill); }
     .srch-input-row:focus-within { border-color:var(--accent); }
     .srch-input-row:has(.search-input:focus-visible) { border-color:transparent; }
     /* FA2 (a-query, s-slash): the field is the whole pill, the magnifier and the clear laid over its ends, so the field's
@@ -4093,7 +4095,7 @@
     .srch-groups.is-lone > .srch-group:not(.collapsed) > .srch-group-h { display:none; }
     /* ── end WA3 search ── */
     /* ── FA search: the order as one "Relevance ⌄" control (mock search.html s-results) ── */
-    .srch-sort-btn.srch-sort-pick { display:inline-flex; align-items:center; gap:4px; color:var(--accent); font-weight:500; }
+    .srch-sort-btn.srch-sort-pick { display:inline-flex; align-items:center; gap:4px; margin-right:-18px; color:var(--accent); font-weight:500; }
     /* ── end FA search ── */
     .nav-search-btn { background:none; border:none; cursor:pointer; color:var(--gold); display:flex; align-items:center; justify-content:center; border-radius:var(--radius); transition:color 0.2s; min-width:44px; min-height:44px; flex-shrink:0; }
     .top-nav :is(.nav-search-btn,.settings-gear-btn,.nav-theme-btn):active { background:var(--gold-faint); }
@@ -4637,7 +4639,7 @@
     .sel-toolbar.rd-sheet { container: sel-sheet / inline-size; }
     @container sel-sheet (min-width: 18.2rem) {
       .rd-tiles.sel-toolbar-actions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-      .sel-toolbar-actions > .rd-tile:nth-child(n) { grid-column: auto; }
+      .rd-tiles.sel-toolbar-actions > .rd-tile.sel-action-btn:nth-child(n) { grid-column: auto; }
     }
     .vot-large-text .rd-tiles.sel-toolbar-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; }
     .vot-large-text .sel-toolbar-actions > .rd-tile:nth-child(n) { grid-column: auto; }
@@ -4650,10 +4652,9 @@
     .rd-tile { flex-direction: column; gap: 5px; min-height: 58px; padding: 6px 4px; font-size: var(--ts-meta); }
     .rd-pair { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
     .rd-pair-btn, .sel-link-choice-btn { flex: 1 1 40%; gap: 7px; min-height: var(--tap); padding: 0 12px; font-size: var(--ts-value); white-space: nowrap; }
-    .rd-pair-btn.sel-repeat-btn { flex: 0 1 auto; }
-    /* feat-audit 1: at large text Repeat wraps onto a row of its own; it fills that row, no hole beside it. */
-    .vot-large-text .rd-pair-btn.sel-repeat-btn { flex-grow: 1; }
+    .rd-pair-btn:is(.sel-listen-btn, .sel-repeat-btn) { flex: 1 1 auto; }   /* side by side, or a full row each: no hole beside either */
     .rd-tile svg, .rd-pair-btn svg { flex-shrink: 0; color: var(--accent); }
+    .rd-pair-btn svg { width: 18px; height: 18px; }
     .rd-tile:active, .rd-pair-btn:active, .sel-link-choice-btn:active { background: var(--surface-3); }
     :is(.rd-tile, .rd-pair-btn).is-danger, :is(.rd-tile, .rd-pair-btn).is-danger svg { color: var(--tone-danger); }
     :is(.rd-tile, .rd-pair-btn, .sel-link-choice-btn, .sel-link-choice-cancel):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -5710,10 +5711,11 @@
     .rd-menu-group > * + * { border-top: 1px solid var(--hairline); }
     .rd-menu-sheet .more-menu-item:active { background: var(--surface-3); }
     .rd-menu-sheet .more-menu-item-text { flex: 1; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
-    .rd-menu-sheet .more-menu-item-sub { font-size: var(--ts-meta); text-align: right; }
+    .rd-menu-sheet .more-menu-item-sub { font-size: var(--ts-meta); }
     /* visual2-7 (11-26): a value that does not fit beside its name (the site under Copy website link, from 170%) wraps
        under it and breaks only where it must, never past the sheet's edge; the hint's "Got it" never breaks. */
-    .rd-menu-sheet .more-menu-item:not(.more-menu-hint) .more-menu-item-text { flex-wrap: wrap; }
+    .rd-menu-sheet .more-menu-item:not(.more-menu-hint) .more-menu-item-text { flex-wrap: wrap; gap: 0 12px; }
+    .rd-menu-sheet .more-menu-page-item + .more-menu-item:not(.more-menu-page-item) { border-top: 0; padding-top: 6px; padding-bottom: 6px; }
     .rd-menu-sheet .more-menu-item-sub { max-width: 100%; overflow-wrap: anywhere; }
     .rd-menu-sheet .more-menu-hint .more-menu-item-sub { flex: none; white-space: nowrap; }
     .rd-menu-sheet .more-menu-hint { padding-top: 10px; padding-bottom: 10px; line-height: var(--lh-meta); }
