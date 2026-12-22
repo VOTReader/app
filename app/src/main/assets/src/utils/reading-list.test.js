@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { defaultList, registerReadingList, readingListOf, readingOf, listIsOver, stepFrom, turnPatch, openPatch, returnPatch, pageKey, placeOfTab, tabNavOf, setReadingHost, openReadingList, returnToReadingList } from './reading-list.js';
+import { defaultList, registerReadingList, readingListOf, readingOf, listIsOver, stepFrom, turnPatch, WAY_KEPT, openPatch, returnPatch, pageKey, placeOfTab, tabNavOf, setReadingHost, openReadingList, returnToReadingList } from './reading-list.js';
 import { turnPage, setPageEngine } from './page-turn.js';
 import { placeKey, placeOfKey } from './reading-order.js';
 
@@ -29,8 +29,21 @@ describe('no list: the reading order', () => {
     expect(stepFrom({ place: P('genesis:1'), list: null }, 'prev')).toBe(null);
   });
   it('a screen that is not a page has no neighbours', () => { expect(readingOf(tab({ screen: 'home' })).page).toBe(null); expect(stepFrom(null, 'next')).toBe(null); });
-  it('a turned page leaves the link that opened the last one behind', () => {
-    const t = tab({ screen: 'bible-ch', bookId: 'john', chapterNum: 3, fromLetterStack: [{ sourceScreen: 'vot-letter', sourceLetterId: 'x', destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3 } }] });
+  it('after a link and two turned pages, the way back is still the letter he came from', () => {
+    let t = tab({ screen: 'bible-ch', bookId: 'john', chapterNum: 3, fromLetterStack: [{ sourceScreen: 'home' }, { sourceScreen: 'vot-letter', sourceLetterId: 'x', sourceFootnote: '4', destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3 } }] });
+    const turn = (/** @type {any} */ way) => { t = { ...t, ...turnPatch(t, stepFrom(readingOf(t).page, way)) }; return t.fromLetterStack[1]; };
+    expect(turn('next')).toMatchObject({ sourceLetterId: 'x', sourceFootnote: '4', turned: 1, destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 4 } });
+    expect(turn('next')).toMatchObject({ sourceLetterId: 'x', turned: 2, destSnapshot: { chapterNum: 5 } });
+    turn('prev'); expect(turn('prev'), 'on the page the link opened again').toMatchObject({ turned: 0, destSnapshot: { chapterNum: 3 } });
+    expect(t.fromLetterStack[0]).toEqual({ sourceScreen: 'home' });
+  });
+  it('reading on for good leaves it behind, but not where the audio turns the pages', () => {
+    const on = (/** @type {boolean} */ keep) => { let t = tab({ screen: 'bible-ch', bookId: 'psalms', chapterNum: 1, fromLetterStack: [{ sourceScreen: 'vot-letter', destSnapshot: { screen: 'bible-ch', bookId: 'psalms', chapterNum: 1 } }] });
+      let n = 0; for (; n < WAY_KEPT + 5; n++) { const p = turnPatch(t, stepFrom(readingOf(t).page, 'next'), keep); if (!p.fromLetterStack) break; t = { ...t, ...p }; } return n; };
+    expect(on(false)).toBe(WAY_KEPT); expect(on(true)).toBe(WAY_KEPT + 5);
+  });
+  it('an entry for another page than this one is not carried', () => {
+    const t = tab({ screen: 'bible-ch', bookId: 'john', chapterNum: 3, fromLetterStack: [{ sourceScreen: 'vot-letter', destSnapshot: { screen: 'bible-ch', bookId: 'mark', chapterNum: 1 } }] });
     expect(turnPatch(t, stepFrom(readingOf(t).page, 'next')).fromLetterStack).toBe(undefined);
   });
   it('an id whose list is gone, or of a kind nobody gives, is no list', () => {

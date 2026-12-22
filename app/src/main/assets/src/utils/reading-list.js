@@ -146,20 +146,37 @@ export function stepFrom(page, way) {
   return r.place ? { place: r.place, list: r.list === undefined ? page.list : r.list || null } : null;
 }
 
+/** How many pages past the one a link opened the way back comes along in ordinary reading. Further on the reader is reading
+    here, and Back is this book's own again. */
+export const WAY_KEPT = 20;
+
 /**
- * What a turn onto `page` changes in the tab: one patch, so the app draws the new page once. In a list and on a side trip
- * the way back comes along (the top entry of the tap-through stack is moved to the new page), so the one Back still goes
- * where the reader came from; in ordinary reading a turned page leaves the link that opened the last one behind.
- * @param {any} tab @param {Page} page @param {boolean} [keepWay] carry it whatever the reading (the audio moved the page, not the reader)
+ * The way back as a turn onto `page` hands it on: the top entry of the tap-through stack, moved to the new page, so Back still
+ * goes where the reader came from. Null when there is none, or when it stays behind.
+ *   landed  the page the link opened;  turned  how many turns from it (0: on it again). A turned page says its way back at its
+ *   head and does not pin it (BackHintPill): "Back to My Notes" pinned over every chapter read after it was too much.
+ * Leaving by any other door (an index, Home, another link's Back) still drops it: use-from-letter-stack.js prunes.
+ * @param {any} tab @param {Page} page @param {boolean} [keepWay] carry it however far (the audio moved the page, not the reader)
+ */
+export function wayAfterTurn(tab, page, keepWay = false) {
+  const stack = Array.isArray(tab.fromLetterStack) ? tab.fromLetterStack : [];
+  const top = stack[stack.length - 1];
+  const from = readingOf(tab), here = placeKey(from.place);
+  if (!top || !top.destSnapshot || placeKey(placeOfTab(top.destSnapshot)) !== here) return null;
+  const landed = top.landed || here;
+  const turned = placeKey(page.place) === landed ? 0 : (top.turned || 0) + 1;
+  if (turned > WAY_KEPT && !(keepWay || from.inList || from.sideTrip)) return null;
+  const { screen, bookId, chapterNum, letterId, studyId, studyChapterId } = tabNavOf(page.place);
+  return { ...top, landed, turned, destSnapshot: { screen, bookId, chapterNum, letterId, studyId, studyChapterId } };
+}
+
+/**
+ * What a turn onto `page` changes in the tab: one patch, so the app draws the new page once. The way back comes along (wayAfterTurn).
+ * @param {any} tab @param {Page} page @param {boolean} [keepWay] see wayAfterTurn
  */
 export function turnPatch(tab, page, keepWay = false) {
   const nav = tabNavOf(page.place);
-  const from = readingOf(tab);
-  const stack = Array.isArray(tab.fromLetterStack) ? tab.fromLetterStack : [];
-  const top = stack[stack.length - 1];
-  const here = placeKey(from.place);
-  const live = top && top.destSnapshot && placeKey(placeOfTab(top.destSnapshot)) === here;
-  const carry = (keepWay || from.inList || from.sideTrip) && live;
+  const way = wayAfterTurn(tab, page, keepWay);
   return {
     ...nav, surpriseAnchor: null, searchLanding: null,
     // The way up from the Matthew Study Bible is Studies when a page turn led into it, the Bible when its book did; a letter
@@ -167,7 +184,7 @@ export function turnPatch(tab, page, keepWay = false) {
     ...(nav.screen !== tab.screen ? { fromStudies: page.place.kind === 'study' && page.place.studyId === MATTHEW_STUDY } : null),
     ...(tab.screen === 'garden-view' && tab.navOrigin && tab.navOrigin.garden ? { navOrigin: tab.navOrigin.returnOrigin || null } : null),
     ...(page.list ? { listId: page.list, listAt: placeKey(page.place) } : null),
-    ...(carry ? { fromLetterStack: [...stack.slice(0, -1), { ...top, destSnapshot: { screen: nav.screen, bookId: nav.bookId, chapterNum: nav.chapterNum, letterId: nav.letterId, studyId: nav.studyId, studyChapterId: nav.studyChapterId } }] } : null),
+    ...(way ? { fromLetterStack: [...tab.fromLetterStack.slice(0, -1), way] } : null),
   };
 }
 

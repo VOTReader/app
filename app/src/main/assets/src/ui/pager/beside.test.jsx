@@ -49,6 +49,13 @@ describe('besideDeps', () => {
     // and back on the page the link opened, its row is there again
     expect(besideDeps(deps(), { ...TAB, letterId: 'the-seventh-day' }, { place: placeOfKey('volume-two:the-wide-path'), list: null }).backHint).toEqual({ title: 'A note' });
   });
+  it('the page beside one a link opened already has the way back it will have, at its head', () => {
+    const entry = { sourceScreen: 'matthew-ch', sourceLetterTitle: 'Matthew 5', destSnapshot: { screen: 'vot-letter', letterId: 'the-wide-path' } };
+    const asked = vi.fn(() => ({ backHint: { title: 'Matthew 5', turned: true }, backActive: true }));
+    const at = besideDeps(deps({ backAt: asked }), { ...TAB, fromLetterStack: [entry] }, { place: placeOfKey('volume-two:the-seventh-day'), list: null });
+    expect(asked).toHaveBeenCalledWith(expect.objectContaining({ letterId: 'the-seventh-day' }), expect.objectContaining({ sourceLetterTitle: 'Matthew 5', turned: 1, destSnapshot: expect.objectContaining({ letterId: 'the-seventh-day' }) }));
+    expect(at.backHint).toEqual({ title: 'Matthew 5', turned: true });
+  });
   it('nothing on it acts', () => {
     const d = deps(); const at = besideDeps(d, TAB, { place: placeOfKey('genesis:2'), list: null });
     at.markRead('genesis', 2); at.setScreen('home');

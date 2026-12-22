@@ -10,6 +10,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { BackHintPill } from './BackHintPill.jsx';
+import { stickyCover } from './MiniTitleBand.jsx';
 
 afterEach(() => { cleanup(); });
 
@@ -34,6 +35,17 @@ describe('BackHintPill', () => {
     expect(pill.getAttribute('aria-label')).toBe('Back to Volume Two · The Last Trump');
     expect(pill.querySelector('.back-hint-lead').textContent).toBe('Back to');
     expect(pill.querySelector('.back-hint-title').textContent).toBe('Volume Two · The Last Trump');
+  });
+
+  it('on a page turned to since the link, it stands at the head and goes up with the page; the title band keeps its own anchor', () => {
+    const { container } = render(<BackHintPill backHint={{ title: 'Matthew 5', turned: true }} onClick={() => {}}><i className="band" /></BackHintPill>);
+    const row = container.querySelector('.back-hint-row');
+    expect(row.className).toBe('back-hint-row at-head');
+    expect(row.querySelector('.back-hint-pill').getAttribute('aria-label')).toBe('Back to Matthew 5');
+    expect(container.querySelector('.band').parentElement.className).toBe('mini-title-anchor');
+    // a jump to a paragraph leaves room for what is pinned, and this row is not
+    row.getBoundingClientRect = () => /** @type {any} */ ({ height: 45 });
+    expect(stickyCover(container)).toBe(0);
   });
 
   it('no hint, no pill', () => {

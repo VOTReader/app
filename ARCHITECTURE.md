@@ -519,6 +519,8 @@ Two consumers:
 1. **`backHint` computation** — when the top stack entry has a `destSnapshot`, the pill renders ONLY if every snapshot field matches the current state.
 2. **Prune effect** — a useEffect that pops the entry if `destSnapshot` doesn't match the current state. Keeps the stack clean.
 
+**A page turn carries it (12-22).** Following a link and turning two pages lost the way back, so the turn now moves the top entry to the new page itself (`wayAfterTurn` in `utils/reading-list.js`; the swipe neighbour is drawn with it, `ui/pager/beside.js`). What the feedback above asked for still holds: on a turned page the row stands at the head and goes up with the page (`turned`, `.back-hint-row.at-head`), pinned only on the page the link opened; more than `WAY_KEPT` (20) turns on, it stays behind; and any other way out (an index, Home, a picked chapter) prunes it as before.
+
 Legacy push paths (like `openInAppLetter` used by letter→letter footnote tap-throughs) don't set `destSnapshot`, so they keep the existing multi-level back behavior — only paths that opt in get single-shot semantics.
 
 **Two corrections landed 07-30, both worth knowing before touching `_destMatches`:**

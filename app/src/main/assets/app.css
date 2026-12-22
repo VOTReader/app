@@ -2801,6 +2801,7 @@
       pointer-events: none;
     }
     .back-hint-row .back-hint-pill { pointer-events: auto; }
+    .back-hint-row.at-head { position: relative; }   /* a page turned to since the link: it goes up with the page (BackHintPill) */
     /* A verse found in its KJV wording, opened in the KJV for this visit (BibleChapterView, search200 idea A,
        PICKS.md A): one row under the pill, in the band, so the band's hairline is the one line below it and none
        sits between. The note on the left, the way back on the right; at a large Text Size it wraps to two lines. */

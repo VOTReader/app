@@ -144,5 +144,5 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' 
 export function stickyCover(el) {
   const col = (el && el.closest('.screen-scroll')) || document;
   const h = (/** @type {string} */ sel) => { const n = col.querySelector(sel); return n ? n.getBoundingClientRect().height : 0; };
-  return h('.back-hint-row') + h('.mini-title');
+  return h('.back-hint-row:not(.at-head)') + h('.mini-title');
 }

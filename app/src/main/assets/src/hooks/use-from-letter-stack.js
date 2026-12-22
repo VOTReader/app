@@ -138,7 +138,7 @@ export function reopenFootnoteOf(entry) {
  *   fromLetterRef: { current: any[] },
  *   backHint: any,
  *   backActive: boolean,
- *   backAt: (place: any) => { backHint: any, backActive: boolean }
+ *   backAt: (place: any, top?: any) => { backHint: any, backActive: boolean }
  * }}
  */
 export function useFromLetterStack({
@@ -226,10 +226,11 @@ export function useFromLetterStack({
   };
 
   // (See JSDoc above the export for hook contract.)
-  // Prune stale tap-through entries. When the user navigates away from a
-  // recorded destination (next chapter, different book, etc.), pop the entry
-  // so the pill doesn't reappear if they happen to land back on the dest
-  // later, and so Android-back doesn't trigger a confusing jump.
+  // Prune stale tap-through entries. When the user leaves a recorded
+  // destination by another door (an index, Home, a chapter picked from the
+  // grid), pop the entry so the pill doesn't reappear if they happen to land
+  // back on the dest later, and so Android-back doesn't trigger a confusing
+  // jump. A page turn is no such door: it moves the entry itself.
   React.useEffect(() => {
     if (fromLetterStack.length === 0) return;
     const top = fromLetterStack[fromLetterStack.length - 1];
@@ -244,7 +245,7 @@ export function useFromLetterStack({
   // so the user knows where Android back will return.
   // If the entry has a destSnapshot (recorded at push time), the pill is
   // suppressed when the current state has diverged from that destination —
-  // the pill is single-shot, not persistent. Legacy entries without a
+  // the pill goes with the reader's page turns and nowhere else. Legacy entries without a
   // destSnapshot show the pill unconditionally (preserves the existing
   // letter→letter tap-through multi-level back behavior).
   const _liveTop = fromLetterStack.length > 0 ?
@@ -258,22 +259,17 @@ export function useFromLetterStack({
   // links tapped there) is still a live back target: back must return to
   // History. So the PILL is suppressed here while backActive stays true, and
   // hardware back keys off backActive.
-  const backHint = (_liveTop && !_liveTop.silent) ? {
-    title: _liveTop.sourceLetterTitle || "previous",
-    volumeLabel: _liveTop.sourceVolumeLabel || null
-  } : null;
+  /** What the pill says for a live entry (turned: on a page turned to since, utils/reading-list.js wayAfterTurn). @param {any} e */
+  const _hintOf = (e) => (e && !e.silent ? { title: e.sourceLetterTitle || "previous", volumeLabel: e.sourceVolumeLabel || null, ...(e.turned ? { turned: true } : null) } : null);
+  const backHint = _hintOf(_liveTop);
   const backActive = !!_liveTop;
-  // TABS3: the same two for ANOTHER place of this tab (a swipe neighbour, drawn as it will be): the pill is the
-  // destination's own, so a page turn off a tap-through destination drops it and the turn back brings it again.
-  /** @param {any} place @returns {{ backHint: any, backActive: boolean }} */
-  const backAt = (place) => {
-    const top = fromLetterStack.length > 0 ? fromLetterStack[fromLetterStack.length - 1] : null;
+  // TABS3: the same two for ANOTHER place of this tab (a swipe neighbour, drawn as it will be): top is the entry as
+  // the turn there would hand it on.
+  /** @param {any} place @param {any} [top] @returns {{ backHint: any, backActive: boolean }} */
+  const backAt = (place, top = fromLetterStack[fromLetterStack.length - 1] || null) => {
     const here = { screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, ...place };
     const live = top && (!top.destSnapshot || _matchesAt(top.destSnapshot, here)) ? top : null;
-    return {
-      backHint: live && !live.silent ? { title: live.sourceLetterTitle || "previous", volumeLabel: live.sourceVolumeLabel || null } : null,
-      backActive: !!live,
-    };
+    return { backHint: _hintOf(live), backActive: !!live };
   };
 
   return {

@@ -362,7 +362,7 @@ describe("the follow carries the reader's way back to the new reading", () => {
     act(() => player.advance());
     expect(result.current.nav).toMatchObject({ screen: 'vot-letter', letterId: 'letter-6' });
     expect(result.current.fls.fromLetterStack, 'the prune effect must not evict the entry the follow carried').toHaveLength(1);
-    expect(result.current.fls.backHint, 'the "Back to My Notes" pill is still there').toEqual({ title: 'Notes', volumeLabel: null });
+    expect(result.current.fls.backHint, 'the "Back to My Notes" pill is still there').toMatchObject({ title: 'Notes', volumeLabel: null });
     expect(result.current.fls.backActive).toBe(true);
     act(() => result.current.fls.tapThroughBack());
     expect(result.current.nav.screen, 'one Back from the followed reading goes where one Back from the original would have').toBe('notes-index');

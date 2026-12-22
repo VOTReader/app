@@ -490,8 +490,10 @@ describe('useFromLetterStack — backAt: the pill for another place (TABS3, item
         destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null, studyId: null, studyChapterId: null },
       }));
     });
-    // The swipe neighbour one chapter over does not carry the pill…
+    // Another chapter is not where it is live, unless the turn there hands it on (reading-list.js wayAfterTurn)…
     expect(result.current.backAt({ chapterNum: 4 })).toEqual({ backHint: null, backActive: false });
+    const carried = entry({ turned: 1, destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 4 } });
+    expect(result.current.backAt({ chapterNum: 4 }, carried)).toEqual({ backHint: { title: 'Notes', volumeLabel: null, turned: true }, backActive: true });
     // …and turning back to the destination brings it again.
     const here = result.current.backAt({});
     expect(here.backHint).toEqual({ title: 'Notes', volumeLabel: null });

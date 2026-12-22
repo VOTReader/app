@@ -4,15 +4,15 @@
    reader can see is the one it will have as the page being read, and every action is a no-op until it is (TabStage's
    bgRouteDeps, which draws other tabs the same way). */
 import { bgRouteDeps } from '../components/TabStage.jsx';
-import { tabNavOf, readingOf } from '../../utils/reading-list.js';
+import { tabNavOf, wayAfterTurn } from '../../utils/reading-list.js';
 import { textOfPlace } from '../../utils/reading-order.js';
 
 /** @param {any} deps the app's route deps @param {any} tab the tab on screen @param {import('../../utils/reading-list.js').Page} page */
 export function besideDeps(deps, tab, page) {
   const nav = tabNavOf(page.place);
   const out = bgRouteDeps(deps, { ...tab, ...nav, surpriseAnchor: null, searchLanding: null });
-  // The "Back to" row is the page's own: a turn leaves it behind, and brings it back; on a side trip from a list it comes along.
-  const b = readingOf(tab).sideTrip || !deps.backAt ? deps : deps.backAt(nav);
+  // The "Back to" row is the one the page will have once it is turned to, so nothing comes in after it lands.
+  const b = deps.backAt ? deps.backAt(nav, wayAfterTurn(tab, page) || undefined) : deps;
   out.backHint = b.backHint; out.backActive = b.backActive;
   out.backAt = deps.backAt;
   return out;
