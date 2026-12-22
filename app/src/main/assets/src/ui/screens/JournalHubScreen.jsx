@@ -8,6 +8,7 @@ import { findInList } from '../../utils/list-find.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { Segmented, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
+import { LongList } from '../components/LongList.jsx';
 import { copyNow, shareText, canShareText } from '../../utils/copy-share.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
@@ -369,7 +370,8 @@ export function JournalHubScreen(props) {
               action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
           )
         ) : (
-          <div className="jrn-list">{filtered.map(renderCard)}</div>
+          <LongList name="journal-hub" items={filtered} keyOf={function(entry) { return entry.id; }} row={renderCard}
+            list={function(rows) { return <div className="jrn-list">{rows}</div>; }} />
         )}
       </>
     );

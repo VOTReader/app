@@ -13,6 +13,7 @@ import { EmptyState, Notice, UiButton } from '../components/UiParts.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
+import { LongList } from '../components/LongList.jsx';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 
@@ -311,12 +312,12 @@ export function LinksScreen(props) {
             {displayLinks.length === 0
               ? <p className="lib-none">No links match “{searchQuery.trim()}”.</p>
               : (
-                <div className="notes-index-list">
-                  {displayLinks.map(function(lnk) {
+                <LongList name="links-index" items={displayLinks} keyOf={function(lnk) { return lnk.id; }}
+                  list={function(rows) { return <div className="notes-index-list">{rows}</div>; }}
+                  row={function(lnk) {
                     return <LinkRow key={lnk.id} lnk={lnk} onNavigateSource={onNavigateSource} onNavigateTarget={onNavigateTarget}
                       onMenu={setActionTarget} />;
-                  })}
-                </div>
+                  }} />
               )}
           </>
         )}

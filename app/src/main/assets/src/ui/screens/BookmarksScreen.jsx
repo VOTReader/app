@@ -20,6 +20,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
+import { LongList } from '../components/LongList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { opensAtLine } from '../components/bookmark-place.js';
 import { dotLine } from '../../utils/dot-line.js';
@@ -195,11 +196,9 @@ export function BookmarksScreen(props) {
             {displayBookmarks.length === 0
               ? <p className="lib-none">No bookmarks match “{searchQuery.trim()}”.</p>
               : (
-                <div className="ui-group bkm-list" role="group" aria-label="Bookmarks">
-                  {displayBookmarks.map(function(bkm) {
-                    return <BookmarkRow key={bkm.id} bkm={bkm} source={sourceOf.get(bkm).text} onNavigate={navigateToBookmark} onMenu={setActionTarget} />;
-                  })}
-                </div>
+                <LongList name="bookmarks-index" items={displayBookmarks} keyOf={function(bkm) { return bkm.id; }}
+                  list={function(rows) { return <div className="ui-group bkm-list" role="group" aria-label="Bookmarks">{rows}</div>; }}
+                  row={function(bkm) { return <BookmarkRow key={bkm.id} bkm={bkm} source={sourceOf.get(bkm).text} onNavigate={navigateToBookmark} onMenu={setActionTarget} />; }} />
               )}
           </>
         )}

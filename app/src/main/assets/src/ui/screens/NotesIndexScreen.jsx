@@ -19,6 +19,7 @@ import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListGroup, ListRow, Segmented, UiButton, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
+import { LongList } from '../components/LongList.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 
 /** The notebook every unfiled note is in, said one way everywhere (data/notebook-label.js). */
@@ -336,9 +337,9 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
   );
   const noMatch = <p className="lib-none">No notes match “{searchQuery.trim()}”.</p>;
   const cards = (/** @type {any[]} */ list, /** @type {any} */ hide) => (
-    <div className="notes-index-list">
-      {list.map((note) => <NoteRow key={note.groupId} note={note} onTap={onRowTap} onTapSegment={navToSource} hideNotebookId={hide} menu={rowMenu(note)} />)}
-    </div>
+    <LongList name="notes-index" items={list} keyOf={(note) => note.groupId}
+      list={(rows) => <div className="notes-index-list">{rows}</div>}
+      row={(note) => <NoteRow key={note.groupId} note={note} onTap={onRowTap} onTapSegment={navToSource} hideNotebookId={hide} menu={rowMenu(note)} />} />
   );
 
   return (

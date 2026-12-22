@@ -12,6 +12,7 @@ import { dotLine } from '../../utils/dot-line.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
+import { LongList } from '../components/LongList.jsx';
 import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
@@ -309,11 +310,9 @@ export function HighlightsScreen(props) {
                 <UiButton kind="text" small className="hlx-show-all" onClick={showAll}>Show all</UiButton>
               </div>
             ) : (
-              <div className="hlx-list ui-group">
-                {sorted.map(function(m) {
-                  return <HighlightRow key={m.groupId} mark={m} source={sourceOf.get(m).text} onNavigate={navigate} onMenu={setMenuMark} />;
-                })}
-              </div>
+              <LongList name="highlights-index" items={sorted} keyOf={function(m) { return m.groupId; }}
+                list={function(rows) { return <div className="hlx-list ui-group">{rows}</div>; }}
+                row={function(m) { return <HighlightRow key={m.groupId} mark={m} source={sourceOf.get(m).text} onNavigate={navigate} onMenu={setMenuMark} />; }} />
             )}
           </>
         )}

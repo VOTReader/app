@@ -50,6 +50,19 @@ describe('HighlightsScreen — filters only when they can filter (intuit-fix #25
   });
 });
 
+describe('HighlightsScreen — thousands of highlights', () => {
+  it('4,000 highlights: the count says all, the page holds the first ones only, and a search finds the last', () => {
+    MARKS = Object.fromEntries(Array.from({ length: 4000 }, (_, i) => ['bible:psalms:' + (1 + i % 150) + ':' + i,
+      [{ id: 'a' + i, groupId: 'g' + i, kind: 'highlight', color: 'yellow', text: 'words number ' + i, created: 5000 - i, updated: 5000 - i }]]));
+    show();
+    expect(document.body.textContent).toContain('4,000 highlights');
+    expect(document.querySelectorAll('.hlx-row').length).toBeLessThan(60);
+    expect(document.querySelector('.hlx-row').textContent).toContain('words number 0');
+    fireEvent.change(document.querySelector('input'), { target: { value: 'number 3999' } });
+    expect(document.querySelectorAll('.hlx-row')).toHaveLength(1);
+  });
+});
+
 describe('HighlightsScreen — a ⋯ on every row (intuit-fix #25)', () => {
   it('each row has Highlight options with Open, Copy the words and Remove', () => {
     show();

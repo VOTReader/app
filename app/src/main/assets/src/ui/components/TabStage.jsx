@@ -43,7 +43,7 @@ import { resolveActiveContent } from '../../utils/active-content.js';
 import { barShown, litTab, sectionOf } from '../../utils/app-sections.js';
 import { onIdle } from '../../utils/on-idle.js';
 import { openPage, readyPictures, stylesName, takePicture } from '../../utils/page-picture.js';
-import { placeTarget } from '../../utils/scroll-place.js';
+import { announcePlaced, placeTarget } from '../../utils/scroll-place.js';
 import { fits, keepPicture, loadPictures, pictureOf, picturesVersion, savePictures, subscribePictures, sweepPictures } from '../../utils/tab-pictures.js';
 import { useTabsOpen } from '../../utils/tab-switcher-state.js';
 import { scrollKeyForTab, tabContentKey } from '../../utils/tabs.js';
@@ -212,6 +212,7 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
           host.appendChild(root); paintAnnotations(); body.appendChild(root);
           // The tab's saved place, by the live restore's rule, now that the page's real heights are in.
           scroller.scrollTop = placeTarget(scroller, latest.current.saved).y;
+          announcePlaced(scroller);   // a long list draws the rows of that place (LongList.jsx)
           for (const e of root.querySelectorAll('.top-nav, .page-edge')) e.classList.toggle('is-scrolled', scroller.scrollTop > 2);
           picture = takePicture({ root, classes: body.classList, box: { x: 0, y: 0, w, h } });
         } catch (e) { try { console.warn('[tabs] a page could not be drawn', e); } catch (_e) { /* ignore */ } }
