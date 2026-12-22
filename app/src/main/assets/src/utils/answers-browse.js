@@ -173,12 +173,6 @@ export function answersRowSub(entry, meta) {
 
 /* ── Places ────────────────────────────────────────────────────────── */
 
-/** A shelf's label without the colon the sidebar ends some with. */
-export function shelfLabel(shelf) {
-  const l = String((shelf && shelf.label) || '');
-  return l.endsWith(':') ? l.slice(0, -1) : l;
-}
-
 /** The short names the browse screens give the index and the unnumbered shelf, and the numbered groups' shared head. */
 export const ANSWERS_FD_INDEX_SHORT = 'False Doctrines index';
 export { ANSWERS_OTHER_LABEL };
