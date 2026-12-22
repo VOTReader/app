@@ -453,7 +453,7 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Consumers:** `src/ui/screens/AudioCollectionScreen.jsx`, `src/ui/screens/SettingsScreen.jsx`
 
 ### `__votOpenYourData`
-- **Setter:** `src/utils/your-data-link.js` — a flag: show Settings with Your Data open on the next Settings mount
+- **Setter:** `src/utils/your-data-link.js` — a flag: show Settings with Your Data open on the next Settings mount; the value `'move'` opens "Move to a new phone" there too (the welcome page's "I have used VOTReader before")
 - **Consumers:** `src/utils/your-data-link.js` (`takeYourDataAsk`, read by SettingsScreen)
 
 ### `__votAudioArbiter`

@@ -22,7 +22,7 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 - **recording**: the sound of one chapter or letter. Not track, audio, reading. **song**: a song.
 - **Up next**: what plays after this. Not queue.
 - **Saved**: what a reader starred. **Download / Downloads / On this phone**: what plays offline, songs too. Not keep. **MP3 files**: a song handed over as a file.
-- **backup**: the file. **Back up now**; **Restore from a backup**, by **Add what is missing** or **Replace**. Not export, import, merge. **automatic copies**: not snapshots.
+- **backup**: the file. **Back up now**; **Restore from a backup**, by **Add what is missing** or **Replace** (on a phone with nothing on it, just **Restore**). **Move to a new phone**. Not export, import, merge. **automatic copies**: not snapshots.
 - **check mark** (not tick): what is read. **gold mark**: a verse the Volumes cite, in the Scripture Web.
 - **voice note** (not memo), **photo**, **journal entry**, **notebook**, **footnote**, **study notes**.
 - **offline / online / connection**. Not signal. The app knows it is offline: "You’re offline. Go online to …". A load failed and it cannot know why: "Check your connection, then try again."
