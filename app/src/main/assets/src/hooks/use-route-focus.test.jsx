@@ -168,12 +168,28 @@ describe('a screen opened by the keyboard gives focus to its heading', () => {
     for (const call of focusSpy.mock.calls) expect(call[0]).toEqual({ preventScroll: true });
   });
 
+  it('a heading the page draws a moment later is waited for; the Back button is not taken in its place', async () => {
+    const Late = () => {
+      const [on, setOn] = React.useState(false);
+      React.useEffect(() => { const id = setTimeout(() => setOn(true), 120); return () => clearTimeout(id); }, []);
+      return <Layout nav={utilityNav({ title: '', onBack: () => api.go('home') })}>{on ? <h1>The Bible</h1> : null}</Layout>;
+    };
+    ROUTES.late = () => <Late />;
+    await boot();
+    press(named(/^Settings$/)[0]);
+    await frames();
+    act(() => api.go('late'));
+    await frames(300);
+    expect(desc(active())).toBe('H1:The Bible');
+    delete ROUTES.late;
+  });
+
   it('a screen whose bar has no title gives focus to its Back button', async () => {
     ROUTES.untitled = () => <Layout nav={utilityNav({ title: '', onBack: () => api.go('home') })}><p>x</p></Layout>;
     await boot();
     fireEvent.keyDown(document.body, { key: 'Enter' });
     act(() => api.go('untitled'));
-    await frames();
+    await frames(600); // a heading may still be drawn: it is waited for
     expect(desc(active())).toBe('BUTTON:Back');
     delete ROUTES.untitled;
   });

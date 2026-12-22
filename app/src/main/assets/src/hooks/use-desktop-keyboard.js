@@ -16,6 +16,10 @@
      /  or  Ctrl/Cmd+F   → open the app's full-text search (window.__goSearch)
      ArrowLeft/Right     → previous/next chapter
 
+   Everywhere, the phone app too (a keyboard or a switch may be on it): the arrows,
+   Home and End move focus among the choices of a radiogroup, wherever a group does
+   not do it itself (Segmented and SelectSheet do); Enter or Space picks.
+
    The arrow keys turn the page as a swipe does: window.__turnPage
    (utils/page-turn.js). No-op off the reader. Decoupled from App() entirely.
 
@@ -29,8 +33,26 @@ import { modalRegistry } from './use-modal-registry.js';
 const _OWNS_ALL_KEYS = '[role="dialog"], [role="alertdialog"], [role="menu"]';
 const _OWNS_ARROWS = '[role="menubar"], [role="radiogroup"], [role="tablist"], [role="listbox"]';
 
+/** The arrows inside a group of radio buttons. @param {KeyboardEvent} e */
+export function moveInRadios(e) {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  const at = e.target instanceof Element ? e.target.closest('[role="radio"]') : null;
+  const group = at && at.closest('[role="radiogroup"]');
+  if (!group) return;
+  const all = /** @type {HTMLElement[]} */ (Array.from(group.querySelectorAll('[role="radio"]:not([disabled])')));
+  const i = all.indexOf(/** @type {HTMLElement} */ (at));
+  const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[/** @type {'Home'} */ (e.key)];
+  if (to === undefined || i < 0) return;
+  e.preventDefault();
+  all[(to + all.length) % all.length].focus();
+}
+
 /** @returns {void} */
 export function useDesktopKeyboard() {
+  React.useEffect(() => {
+    document.addEventListener('keydown', moveInRadios);
+    return () => document.removeEventListener('keydown', moveInRadios);
+  }, []);
   React.useEffect(() => {
     if (PlatformBridge.isAndroid) return; // mobile uses gestures, not a keyboard
 

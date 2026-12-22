@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useDesktopKeyboard } from './use-desktop-keyboard.js';
+import { useDesktopKeyboard, moveInRadios } from './use-desktop-keyboard.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { modalRegistry } from './use-modal-registry.js';
 
@@ -34,6 +34,32 @@ afterEach(() => {
   window.__goSearch = _origGoSearch;
   PlatformBridge.isAndroid = _origIsAndroid;
   document.body.innerHTML = '';
+});
+
+/* 2026-12-22: a reading plan's choices, a theme, a notebook's color: each choice was a Tab stop and the arrows did nothing. */
+describe('the arrows inside a group of radio buttons', () => {
+  const group = () => {
+    document.body.innerHTML = '<div role="radiogroup"><button role="radio" id="a">A</button><button role="radio" id="b" disabled>B</button><button role="radio" id="c"><span id="in">C</span></button></div>';
+    document.getElementById('a').focus();
+  };
+  const go = (key, opts) => { press(key, { target: document.activeElement, ...opts }); return document.activeElement.id; };
+
+  it('move among the choices and round, Home and End to the ends; on a phone too', () => {
+    PlatformBridge.isAndroid = true;
+    mount(); group();
+    expect(go('ArrowDown')).toBe('c');
+    expect(go('ArrowRight')).toBe('a');
+    expect(go('ArrowUp')).toBe('c');
+    expect(go('Home')).toBe('a');
+    expect(go('End')).toBe('c');
+    expect(go('ArrowDown', { altKey: true })).toBe('c');
+  });
+
+  it('a group that moves its own is left to it', () => {
+    mount(); group();
+    document.querySelector('[role="radiogroup"]').addEventListener('keydown', (e) => e.preventDefault());
+    expect(go('ArrowDown')).toBe('a');
+  });
 });
 
 describe('useDesktopKeyboard — search', () => {
@@ -139,12 +165,11 @@ describe('useDesktopKeyboard — chapter arrows', () => {
 });
 
 describe('useDesktopKeyboard — Android gate', () => {
-  it('registers no keydown listener on Android', () => {
+  it('registers no shortcuts on Android, only the arrows inside radio buttons', () => {
     PlatformBridge.isAndroid = true;
     const addSpy = vi.spyOn(document, 'addEventListener');
     mount();
-    const keydownAdded = addSpy.mock.calls.some((c) => c[0] === 'keydown');
-    expect(keydownAdded).toBe(false);
+    expect(addSpy.mock.calls.filter((c) => c[0] === 'keydown').map((c) => c[1])).toEqual([moveInRadios]);
     addSpy.mockRestore();
   });
 });

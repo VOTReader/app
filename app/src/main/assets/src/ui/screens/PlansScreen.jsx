@@ -16,6 +16,7 @@ import { planNow } from '../../utils/plan-now.js';
 import { changeContents } from '../../utils/plan-edit.js';
 import { usePlans, useNow, saveRun } from '../../utils/plan-runs.js';
 import { planStore } from '../../utils/plan-mode.js';
+import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { usePlanNav, planNavMounted, pushPlanView, popPlanView, resetPlanViews, keptHere } from '../../utils/plan-nav.js';
 import { announcePlaced } from '../../utils/scroll-place.js';
 import { picksOfRun, picksName, picksTracks, picksWhole } from '../../data/plan-builder.js';
@@ -64,6 +65,7 @@ export function PlansScreen({ onBack, backLabel = 'Library', isRead, audio = tru
     return () => { if (window.__screenBack === fn) window.__screenBack = null; };
   }, [inner]);
   const at = view.v + ':' + (view.id || ''), kept = keptHere(at);
+  useRouteSubpage(at);   // each page is a page to the reader's focus: its heading as it opens (a plan just started), its row again on Back
   // Each page's own place (utils/plan-nav.js), set before the first paint: the app's one place for the screen is not for these.
   React.useLayoutEffect(() => {
     const el = /** @type {any} */ (typeof __scrollEl === 'undefined' ? null : __scrollEl);

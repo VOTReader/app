@@ -1,0 +1,63 @@
+// @ts-nocheck
+/* Reading plans is one screen holding pages of its own (utils/plan-nav.js). 2026-12-22, by keyboard and by ear: Start
+   dropped the focus to <body>, and nothing said that a plan had begun. */
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import * as ReactDOM from 'react-dom';
+import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
+import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx';
+import { RouteFocusScope } from '../../hooks/use-route-focus.js';
+import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
+import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
+import { PlansScreen } from './PlansScreen.jsx';
+
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+const press = async (el) => { fireEvent.keyDown(el, { key: 'Enter' }); el.focus(); fireEvent.click(el); await settle(); };
+const button = (name) => screen.getByRole('button', { name });
+const heading = () => { const h = document.activeElement; return h && h.tagName === 'H1' ? h.textContent : h && h.outerHTML.slice(0, 90); };
+
+function App() {
+  const [at, go] = React.useState('library');
+  return (
+    <RouteFocusScope screen={at} tab="0">
+      {at === 'library' ? (
+        <div className="screen-layout"><nav className="top-nav"><h1>Library</h1></nav>
+          <button type="button">Notes</button><button type="button" onClick={() => go('reading-plans')}>Reading plans</button></div>
+      ) : <PlansScreen isRead={() => false} onBack={() => go('library')} />}
+    </RouteFocusScope>
+  );
+}
+
+beforeEach(() => {
+  globalThis.ReactDOM = ReactDOM;
+  globalThis.__scrollEl = null;
+  globalThis.ScreenLayout = (p) => <RealScreenLayout hideTabsBtn {...p} />;
+  ReadingPlanStore._resetForTests({ forceLoaded: true });
+  globalThis.ReadingPlanStore = ReadingPlanStore;
+  _resetPlanNavForTests();
+});
+afterEach(() => { cleanup(); for (const k of ['ScreenLayout', '__scrollEl', 'ReadingPlanStore']) delete globalThis[k]; });
+
+describe('focus follows the reader through Reading plans', () => {
+  it('Start lands on the plan it began; a page opened from it, on its heading; Back, on the button that opened it', async () => {
+    render(<App />);
+    await settle();
+    await press(button('Reading plans'));
+    expect(heading()).toBe('A reading plan');
+    await press(button(/^Start/));
+    expect(heading()).toBe('The Bible');
+    await press(button('Change plan'));
+    expect(heading()).toBe('Change plan');
+    await press(button('Back'));
+    expect(document.activeElement).toBe(button('Change plan'));
+    // out of the screen: the start page was between, and is gone; the row that opened Reading plans has it again
+    await press(button(/^Back to Library|^Library/));
+    expect(document.activeElement).toBe(button('Reading plans'));
+  });
+
+  it('how much a day is a slider with a name, and its value is said once', async () => {
+    render(<App />);
+    await press(button('Reading plans'));
+    const s = screen.getByRole('slider', { name: 'How much a day' });
+    expect(s.getAttribute('aria-valuetext')).toMatch(/minutes a day, .*finishes /);
+  });
+});

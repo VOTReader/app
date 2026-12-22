@@ -122,13 +122,12 @@ export function PaceCard({ items, run, start, pace, own = null, now, onChange })
   const at = nearestStop(stops, days), byDate = pace.mode === 'by';
   const minutes = minutesFor(itemsWords(items) / days), each = perDay(items, days);
   const finish = byDate && pace.date ? pace.date : finishOf(run, start, days);
-  const id = React.useId();
   const amount = count(minutes, 'minute');
   return (
     <div className="ui-card pl-pace">
-      <p className="pl-pace-head" id={id}><span className="pl-pace-amount"><b>{amount}</b> a day</span>{each ? <span className="pl-pace-each">{each}</span> : null}</p>
+      <p className="pl-pace-head"><span className="pl-pace-amount"><b>{amount}</b> a day</span>{each ? <span className="pl-pace-each">{each}</span> : null}</p>
       {stops.length > 1 ? (
-        <input type="range" className="pl-range" min={0} max={stops.length - 1} step={1} value={at} aria-labelledby={id}
+        <input type="range" className="pl-range" min={0} max={stops.length - 1} step={1} value={at} aria-label="How much a day"
           aria-valuetext={amount + ' a day' + (each ? ', ' + each : '') + ', finishes ' + longDate(finish, now)}
           style={/** @type {any} */ ({ '--at': stops.length > 1 ? at / (stops.length - 1) : 0 })}
           onChange={(e) => onChange(stops[Number(e.target.value)].pace)} />

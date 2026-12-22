@@ -883,11 +883,11 @@
       button:focus:not(:focus-visible), a:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible),
       [role="tab"]:focus:not(:focus-visible), [role="switch"]:focus:not(:focus-visible),
       [role="radio"]:focus:not(:focus-visible), [role="slider"]:focus:not(:focus-visible),
-      [role="combobox"]:focus:not(:focus-visible), h1[tabindex="-1"]:focus:not(:focus-visible), .ui-sheet-title:focus:not(:focus-visible), h1[data-turned]:focus { outline: none; }
+      [role="combobox"]:focus:not(:focus-visible), .ui-sheet-title:focus:not(:focus-visible), h1[tabindex="-1"]:focus:not(:focus-visible), h1[data-turned]:focus { outline: none; }
       button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
       [role="tab"]:focus-visible, [role="switch"]:focus-visible,
       [role="radio"]:focus-visible, [role="slider"]:focus-visible,
-      [role="combobox"]:focus-visible, h1[tabindex="-1"]:not([data-turned]):focus-visible, .ui-sheet-title:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+      [role="combobox"]:focus-visible, .ui-sheet-title:focus-visible, h1[tabindex="-1"]:not([data-turned]):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
       /* Native text selection in the app's own gold, everywhere (the picker used to paint Chrome's
          blue, the reader whatever the engine chose). Text over the band is forced to the theme's body
          ink so the gold description text keeps AA: computed on the blended band, dark #4a3d1a white

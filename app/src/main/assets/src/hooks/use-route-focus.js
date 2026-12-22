@@ -49,6 +49,8 @@ const HOLD_MS = 1200;
 
 /** A page key without its reading: the screen and its own page. @param {string | null} k */
 const bareKey = (k) => String(k || '').split('#')[0];
+/** The screen alone. @param {string | null} k */
+const screenOf = (k) => bareKey(k).split('/')[0];
 
 /* lw-check-fix-8 (review 12-03, MED 1): a screen opened afresh is not a return, wherever it sits on the stack.
    Search reopened from a result's bar (goSearch) found [home, search, chapter] and was taken for Back to the
@@ -217,7 +219,10 @@ export function createRouteFocus(doc, opts = {}) {
       const root = liveRouteRoot(doc);
       const found = opener ? findOpener(opener, root) : null;
       const last = now() >= until;
-      const target = found || ((!opener || last) ? routeHeading(root) : null);
+      // Its Back button stands in for a heading only once the page has had its time to draw: a plan's page names itself
+      // in its body, a moment after its bar.
+      const head = !opener || last ? routeHeading(root) : null;
+      const target = found || (head && (last || head.tagName === 'H1') ? head : null);
       if (target) { focusQuietly(target); return; }
       if (!last) raf(attempt);
     };
@@ -256,7 +261,11 @@ export function createRouteFocus(doc, opts = {}) {
     // run leaves a letter there, and Home > Volumes > that letter is not a Back to it.
     const opened = isFresh(bareKey(key));
     if (opened) fresh.screen = ''; // taken once
-    const at = !opened && stack.length >= 2 && stack[stack.length - 2].key === key ? stack.length - 2 : -1;
+    // A screen's own pages may lie between (Library > Start a plan > the plan it started): left from any of them, the
+    // page the screen was opened from is still the one just before it.
+    let under = stack.length - 2;
+    while (under > 0 && screenOf(stack[under].key) === screenOf(lastKey) && stack[under].key !== key) under--;
+    const at = !opened && under >= 0 && stack[under].key === key ? under : -1;
     /** @type {{ sig: string, n: number } | null} */ let opener = null;
     if (at >= 0) { stack.length = at + 1; opener = stack[at].opener; } // a return: Back by any road
     else stack.push({ key, opener: null });
