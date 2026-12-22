@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-f23775924c';
+const CACHE_VERSION = 'v1.0.2-116e7a51fd';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'cf7371f9e883';
+const WORKER_FINGERPRINT = '32b872f9fe0b';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -345,7 +345,7 @@ const ASSET_INTEGRITY = {
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',
-  './search-lexicon.json': 'd90a0dd5747383a0ff2d1c9561d97da32f25ec806854a9c176b2e1f09af63c55',
+  './search-lexicon.json': '10bd2b8adeb9a7c721b471b26ef5b595eb794562625f7f4b2619208c9d9c5c9d',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 

@@ -72,6 +72,6 @@ describe('the shipped lexicon (search-lexicon.json)', () => {
   it('names the held word a listed one is most often a slip of, and none for a word meant as typed', () => {
     const slips = { dessert: 'desert', prosecution: 'persecution', whine: 'wine', hoarse: 'horse', crater: 'creator', warship: 'worship', prefect: 'perfect', fiend: 'friend', capitol: 'capital', holly: 'holy', mediation: 'meditation' };
     for (const [w, to] of Object.entries(slips)) expect(realWord(J.words, w), w).toBe(to);
-    for (const w of ['york', 'pork', 'police', 'policing', 'president', 'gambling', 'virus', 'steak', 'marital', 'hello', 'jazz', 'vaccine']) expect(realWord(J.words, w), w).toBe('');
+    for (const w of ['york', 'pork', 'police', 'policing', 'president', 'gambling', 'virus', 'steak', 'marital', 'scene', 'hello', 'jazz', 'vaccine']) expect(realWord(J.words, w), w).toBe('');
   });
 });

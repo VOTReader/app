@@ -241,9 +241,11 @@ const searchedAs = (w) => {
    (prosecution, persecution; marital is no mortal); a consonant dropped, an r or l after another first (fiend, friend),
    or added, a letter too many less often than one left out. The longer the words, the less likely they are near by
    chance. A consonant for a consonant (pirate, Pilate) is no evidence by itself: the engine reads that by the words
-   typed beside it. SLIP_FLOOR was chosen by eye over the whole list: under it most pairs are chance. */
+   typed beside it. SLIP_FLOOR was chosen by eye over the whole list: under it most pairs are chance.
+   A word among the MEANT most used is meant as typed ("the scene of the crime"). */
 const SLIP_FLOOR = 3.3;
 const SOUND_FLOOR = 2.6;
+const MEANT = 3500;
 /** @type {Map<string, Set<string>>} */ const sounds = new Map();
 for (const line of fs.readFileSync(path.join(DICT, 'cmudict.dict'), 'utf8').split('\n')) {
   const m = /^([a-z]+)(?:\(\d\))? ([^#]+)/.exec(line);
@@ -279,6 +281,7 @@ const against = (w, h) => {
   return least >= 6 && consonants(w) === consonants(h) && consonants(w).length >= 4 && surplus(w, h) <= 1 && surplus(h, w) <= 1 ? [0.6, SLIP_FLOOR] : null;
 };
 const slipFor = (/** @type {string} */ w) => {
+  if ((use.get(w) || MEANT) < MEANT) return '';
   let best = '';
   let bestScore = 0;
   for (const h of around(w)) {
