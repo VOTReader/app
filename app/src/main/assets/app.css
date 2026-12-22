@@ -2686,6 +2686,7 @@
     .vot-large-text .note-acts:has(> :nth-child(4)) { display:grid; grid-template-columns:auto auto; }
     .vot-large-text .note-acts:has(> :nth-child(4)) .note-act { flex-direction:row; justify-content:flex-start; gap:8px; min-height:48px; padding:6px 10px; text-align:left; }
     .vot-large-text .footnote-list { --fold:5; }
+    .vot-large-text .footnote-list-item { grid-template-columns:1.6em minmax(0, 1fr) 24px; }
     .vot-large-text .footnote-list-item > .footnote-list-words { grid-area:2 / 1 / auto / -1; margin-top:4px; }
     @media print {
       .footnote-list-words, .footnote-list-words[data-long] { max-height:none; -webkit-mask:none; mask:none; }
