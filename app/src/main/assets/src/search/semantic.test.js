@@ -248,3 +248,91 @@ describe('the shipped model', () => {
     expect(r[0].id).toBe('bible/joel:2:27');
   }, 30000);
 });
+
+describe('one query at a time', () => {
+  it('overlapping queries run in turn, and every one is answered', async () => {
+    resetSemantic();
+    let active = 0;
+    let maxActive = 0;
+    /** @type {string[]} */ const ran = [];
+    let releaseFirst = () => {};
+    const firstGate = new Promise((res) => { releaseFirst = /** @type {() => void} */ (res); });
+    const units = 2; const dim = 4;
+    const raw = new ArrayBuffer(units * dim + units * 12);
+    new Int8Array(raw, 0, units * dim).fill(1);
+    new Float32Array(raw, units * dim, units).fill(1);
+    const manJson = JSON.stringify({ model: 'm.onnx', units: 'u.bin', ort: 'o/', count: units, dim, queryPrefix: '', keys: ['v1/a', 'v2/b'] });
+    const files = {
+      'semantic/manifest.json': new TextEncoder().encode(manJson).buffer,
+      'semantic/vocab.txt': new TextEncoder().encode('[UNK]\n[CLS]\n[SEP]\nfirst\nsecond\nthird\n').buffer,
+      'semantic/u.bin': raw,
+      'semantic/m.onnx': new ArrayBuffer(4),
+      'semantic/o/ort-wasm-simd-threaded.wasm': new ArrayBuffer(4),
+      'semantic/o/ort-wasm-simd-threaded.mjs': new ArrayBuffer(4),
+    };
+    configureSemantic({
+      url: (p) => 'https://app.test/' + p,
+      load: async (p) => files[/** @type {keyof typeof files} */ (p)].slice(0),
+      worker: () => null,
+      importModule: async () => ({
+        env: { wasm: {} },
+        Tensor: class { constructor(/** @type {any} */ t, /** @type {any} */ d, /** @type {any} */ s) { this.type = t; this.data = d; this.dims = s; } },
+        InferenceSession: {
+          create: async () => ({
+            inputNames: ['input_ids', 'attention_mask'],
+            outputNames: ['out'],
+            run: async (/** @type {any} */ feeds) => {
+              active++;
+              maxActive = Math.max(maxActive, active);
+              try {
+                const tok = Number(feeds.input_ids.data[1]);
+                ran.push(tok === 3 ? 'first' : tok === 4 ? 'second' : 'third');
+                if (tok === 3) await firstGate;
+                return { out: { data: new Float32Array([1, 0, 0, 0]) } };
+              } finally {
+                active--;
+              }
+            },
+          }),
+        },
+      }),
+    });
+    try {
+      expect(await startSemantic()).toBe(true);
+      const p1 = semanticDocs('first', (k) => k);
+      await new Promise((r) => setTimeout(r, 0));
+      const p2 = semanticDocs('second', (k) => k);
+      const p3 = semanticDocs('third', (k) => k);
+      releaseFirst();
+      const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
+      expect(maxActive).toBe(1);
+      expect(ran).toEqual(['first', 'second', 'third']);
+      expect(r1).toHaveLength(2);
+      expect(r2).toHaveLength(2);
+      expect(r3).toHaveLength(2);
+    } finally {
+      resetSemantic();
+      configureSemantic({ worker: () => searchWorker() });
+    }
+  });
+
+  it('a model that crashed in the worker ("Aborted(OOM)") gives the worker up, so the page can load it', async () => {
+    resetSemantic();
+    const close = vi.fn();
+    const w = {
+      request: async (/** @type {string} */ op) => (op === 'meaning-start'
+        ? { ok: true, units: 3 }
+        : Promise.reject(new Error('Aborted(OOM). Build with -sASSERTIONS for more info.'))),
+      close,
+    };
+    configureSemantic({ worker: () => w });
+    try {
+      expect(await startSemantic()).toBe(true);
+      expect(await semanticDocs('q', (k) => k)).toBeNull();
+      expect(close).toHaveBeenCalledTimes(1);
+    } finally {
+      resetSemantic();
+      configureSemantic({ worker: () => searchWorker() });
+    }
+  });
+});

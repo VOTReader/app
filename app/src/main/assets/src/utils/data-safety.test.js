@@ -1220,6 +1220,15 @@ describe('mergeForRestore: the stores no restore test reached yet (votreader-tes
     expect(lib).toMatchObject({ plays: 9, completions: 4 });
   });
 
+  it('audio library: preserves songKept and string-keyed songSaved/songRecent entries', () => {
+    const lib = mergeForRestore('vot-audio-library',
+      { songKept: ['s1'], songSaved: ['a'], songRecent: ['r1'] },
+      { songKept: ['s1', 's2'], songSaved: ['a', 'b'], songRecent: ['r1', 'r2'] });
+    expect(lib.songKept).toEqual(['s1', 's2']);
+    expect(lib.songSaved).toEqual(['a', 'b']);
+    expect(lib.songRecent).toEqual(['r1', 'r2']);
+  });
+
   it('audio library: kept playlists (songSets) union by key, this phone\'s choice first', () => {
     const lib = mergeForRestore('vot-audio-library',
       { songSets: [{ k: 'words', all: false, grow: false, at: 2 }] },

@@ -126,6 +126,22 @@ describe('song-keep on the web — the offline-songs store', () => {
     expect(SongKeep.progressOf([A1, A2])).toMatchObject({ total: 2, kept: 1, busy: 0, bytes: 2000, needBytes: 1000 });
   });
 
+  it('skips silent navigator.storage.persist() on Safari and Firefox per StorageHealth policy', async () => {
+    for (const p of ['safari-tab', 'firefox']) {
+      persist.mockClear();
+      globalThis.StorageHealth = { getPlatform: () => p };
+      try {
+        await SongKeep.keep([A1]);
+        await settled();
+        expect(SongKeep.isKept(A1)).toBe(true);
+        expect(persist).not.toHaveBeenCalled();
+        await SongKeep.remove([A1]);
+      } finally {
+        delete globalThis.StorageHealth;
+      }
+    }
+  });
+
   it('a download that is not the catalog size is thrown away and fetched once more', async () => {
     let n = 0;
     fetchMock.mockImplementation(async () => ({ ok: true, arrayBuffer: async () => bytes(n++ === 0 ? 999 : 1000).buffer }));

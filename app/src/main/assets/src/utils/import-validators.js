@@ -48,7 +48,7 @@ const DANGEROUS_KEYS = ['__proto__', 'constructor', 'prototype'];
  * @param {string} [path]
  * @returns {string|null}
  */
-function findUnsafeKey(value, path = '') {
+export function findUnsafeKey(value, path = '') {
   if (value === null || typeof value !== 'object') return null;
   for (const k of Object.getOwnPropertyNames(value)) {
     const here = path ? path + '.' + k : k;

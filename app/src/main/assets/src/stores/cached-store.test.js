@@ -2375,6 +2375,21 @@ describe('CachedStore W70 — a burst of edits is one write; the cold start stil
     expect(mine[mine.length - 1][2]).toEqual({ list: ['restored'] });
   });
 
+  it('an Import & Overwrite whose write fails is still exact when it is tried again: the old library is not merged back in', async () => {
+    vi.spyOn(IDBAdapter, 'get').mockResolvedValue({ list: ['on-disk'] });
+    let failNext = true;
+    const put = vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (failNext) { failNext = false; throw new Error('disk busy'); } });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const s = mergeStore('vot-test-exact-retry');
+    s._resetForTests({ forceLoaded: true });
+    s.replaceExact('replaceAll', { list: ['restored'] });
+    expect(await s.whenSaved()).toBe(false);
+    s.add('after');
+    expect(await s.whenSaved()).toBe(true);
+    const mine = putsOf(put, 'vot-test-exact-retry');
+    expect(mine[mine.length - 1][2]).toEqual({ list: ['restored', 'after'] });
+  });
+
   /* Refuter r3: a cold start that wrote nothing back left a store that was never written with
      no IndexedDB record, so a backup left it out, and Import & Overwrite of that backup kept
      the other phone's data in it instead of the blank. The cold-start write stays. */

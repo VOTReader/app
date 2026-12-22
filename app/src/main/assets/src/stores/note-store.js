@@ -132,7 +132,7 @@ export const NoteStore = extendStore(
       this._save();
       // Its draft goes too, by every route a note is deleted (lw-data-24b): a draft whose save failed (`lost`) put the
       // deleted note back at the next start.
-      clearNoteDraft(groupId);
+      if (!this._applyingPending) clearNoteDraft(groupId);
       this._bumpKeys(note);
     },
 

@@ -1047,6 +1047,7 @@ interface Window {
   _collectMarks: any;
   _endpointResolves: any;
   _epSearchText: any;
+  _exactNextSave: any;
   _extends: any;
   _fnTextRedundantWithLink: any;
   _hlColorHex: any;

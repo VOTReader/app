@@ -283,7 +283,15 @@ export async function warmMeaningFiles() {
       // stored already: the worker answers it from there, and reading it through re-read ~55 MB every boot
       if (store && await store.match(String(url)).catch(() => undefined)) continue;
       const res = await fetch(url);
-      if (res.ok) await res.blob(); // read through: the worker stores what passes
+      if (res.ok) {
+        // Stream through without holding ~34 MB ONNX blobs in page RAM; fall back when body stream is unavailable (e.g. test stubs).
+        if (res.body && typeof res.body.getReader === 'function') {
+          const rdr = res.body.getReader();
+          try { while (!(await rdr.read()).done) { /* drain through SW cache */ } } finally { if (typeof rdr.releaseLock === 'function') rdr.releaseLock(); }
+        } else {
+          await res.blob();
+        }
+      }
     }
   } catch (_e) { /* offline or refused: Search fetches them when it first needs them */ }
 }

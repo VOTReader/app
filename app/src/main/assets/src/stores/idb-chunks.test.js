@@ -275,4 +275,25 @@ describe('writeQueue', () => {
     expect(seen).toEqual(['a', 'b', 'c']);
     expect(maxActive).toBe(1);
   });
+
+  it('cleans up written chunk pieces when a multi-tx write fails before commit', async () => {
+    const realTx = db.transaction.bind(db);
+    let txNum = 0;
+    vi.spyOn(db, 'transaction').mockImplementation((stores, mode) => {
+      txNum++;
+      const tx = realTx(stores, mode);
+      if (txNum === 2) {
+        const origPut = tx.objectStore.bind(tx);
+        tx.objectStore = (name) => {
+          const os = origPut(name);
+          os.put = () => { throw new DOMException('Simulated write failure', 'AbortError'); };
+          return os;
+        };
+      }
+      return tx;
+    });
+    await expect(writeValue(db, 's', 'v', history(4000))).rejects.toThrow();
+    vi.restoreAllMocks();
+    expect(await rows()).toEqual([]);
+  });
 });

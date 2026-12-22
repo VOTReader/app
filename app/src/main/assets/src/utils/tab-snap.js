@@ -64,7 +64,13 @@ export function scrubEl(el) {
     if (n.startsWith('on')
       || n === 'tabindex' || n === 'autofocus' || n === 'contenteditable' || n === 'accesskey'
       || (n === 'id' && el.namespaceURI === XHTML)
-      || ((n === 'href' || n === 'src' || n === 'xlink:href' || n === 'action' || n === 'formaction') && /^\s*javascript:/i.test(a.value))) {
+      || ((n === 'href' || n === 'src' || n === 'xlink:href' || n === 'action' || n === 'formaction') && (() => {
+        // Strip ASCII control chars + spaces (which HTML URL parsers ignore) before scheme check.
+        // eslint-disable-next-line no-control-regex
+        const norm = a.value.replace(/[\u0000-\u0020]+/g, '');
+        if (/^(?:javascript|vbscript):/i.test(norm)) return true;
+        return n !== 'src' && /^data:/i.test(norm);
+      })())) {
       el.removeAttribute(a.name);
     } else if (n.startsWith('data-hl-')) {
       el.removeAttribute(a.name);

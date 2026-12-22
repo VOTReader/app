@@ -22,7 +22,7 @@
    about exactly what it depends on.
 */
 
-import { validateV3MediaMetadata } from './import-validators.js';
+import { validateV3MediaMetadata, findUnsafeKey } from './import-validators.js';
 import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
 import { backupWarn } from './backup-warn.js';
 import { BACKUP_LOCK, backupLockBusy, canQueryBackupLock } from './backup-lock.js';
@@ -786,6 +786,12 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
       if (typeof raw !== 'string') continue;
       let obj;
       try { obj = JSON.parse(raw); } catch (e) { importFailures += 1; unparsed.push(name); backupWarn('V1 import parse failed for', name, e); continue; }
+      const unsafe = findUnsafeKey(obj);
+      if (unsafe) {
+        invalid.push(name);
+        backupWarn('skipping V1 store with unsafe key:', name, unsafe);
+        continue;
+      }
       const violations = validateStorePayload(name, obj);
       if (violations.length) {
         invalid.push(name);

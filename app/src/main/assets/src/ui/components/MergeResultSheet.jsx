@@ -18,6 +18,8 @@ import { RESTORE_INFLIGHT_KEY, newRestoreMarker, bootRestoreMarker } from '../..
 
 /** How long Undo waits for the backup lock (merge-2): the media sweep's hold is a moment; past this, a real one. */
 export const UNDO_WAIT_MS = 10000;
+/** How long a part-way undo's toast shows before the page reloads. */
+export const PARTIAL_RELOAD_MS = 2500;
 /** lw-data-26: how long the sheet waits for its Undo check before it shows anyway (a stuck IndexedDB read). */
 export const SHEET_CHECK_MS = 3000;
 
@@ -111,6 +113,7 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   const g = /** @type {any} */ (globalThis);
   let ok = false;
   let moved = false;
+  let partialWrite = false;
   const ran = await withBackupLockWithin(async () => {
     // lw-data-16: under the lock, the copy must still be the newest record and the same try the sheet showed.
     const recs = await readUndoRecords();
@@ -121,10 +124,11 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
     if (typeof g.__freezePersistState === 'function') g.__freezePersistState(true);
     if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(true, { storesOnly: true });
     const op = typeof g.announceLibraryChange === 'function' ? g.announceLibraryChange('changing') : null;
+    let wrote = false;
     try {
       await Promise.all(STORE_GLOBALS.map((k) => (g[k] && typeof g[k].whenSaved === 'function' ? g[k].whenSaved() : true)));
       try { localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('undo')); } catch (_e) { /* no marker */ }
-      await applyMergeUndo(copy, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore });
+      await applyMergeUndo(copy, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore, onWrite: () => { wrote = true; } });
       await dropRestoreUndo(copy.token);
       // The record under it, a try that did not finish, gets its own sheet after the reload.
       const next = topUndo(recs.filter((r) => r.id !== copy.token));
@@ -138,10 +142,16 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
       if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('changed', op);
       ok = true;
     } catch (e) {
-      // Nothing reloads: the page keeps saving, and the marker stays if a write landed part way.
-      if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(false);
-      if (typeof g.__freezePersistState === 'function') g.__freezePersistState(false);
-      if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('unchanged', op);
+      // Part of it landed: the stores stay fenced (what this page holds in memory must not go over the parts put back)
+      // and the page reloads below; the copy and the marker stay, so the next boot offers Undo again.
+      if (!wrote) {
+        if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(false);
+        if (typeof g.__freezePersistState === 'function') g.__freezePersistState(false);
+        if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('unchanged', op);
+      } else {
+        if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('changed', op);
+      }
+      partialWrite = wrote;
       console.warn('[merge] undo failed', e);
     }
   }, waitMs);
@@ -149,9 +159,12 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   if (typeof g.showToast === 'function') {
     const what = copy && copy.kind === 'replace' ? 'restore' : 'merge';
     const text = moved ? 'Nothing was undone: the ' + what + ' ran again since. Reopen the app to see where it stands.'
+      : partialWrite ? 'Undo did not finish. Reloading, so you can try it again.'
       : ran ? 'Could not undo the ' + what + ' just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try Undo again in a moment.');
     g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 6000 });
   }
+  // Fenced, this page would keep nothing written from here on: it reloads once the toast has been read.
+  if (partialWrite) setTimeout(() => (g.location || window.location).reload(), PARTIAL_RELOAD_MS);
   return false;
 }
 

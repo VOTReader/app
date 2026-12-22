@@ -21,7 +21,7 @@ import { useRestoreGuard } from '../hooks/use-restore-guard.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { MergeResultSheet } from '../ui/components/MergeResultSheet.jsx';
+import { MergeResultSheet, PARTIAL_RELOAD_MS } from '../ui/components/MergeResultSheet.jsx';
 
 const G = globalThis;
 G.React = React; G.ReactDOM = ReactDOM;
@@ -389,5 +389,38 @@ describe.each(BUILDS)('lw-data-17: a phone updated mid-restore from old build %s
     const n = await new Promise((res) => { const q = db.transaction('v', 'readonly').objectStore('v').count(); q.onsuccess = () => res(q.result); });
     db.close();
     expect(n).toBe(0);
+  });
+});
+
+describe('an Undo that fails', () => {
+  it('part way: the stores stay fenced, the other tabs hear it changed, and the page reloads to offer Undo again', async () => {
+    await seedState(BUILDS[BUILDS.length - 1], 'landed');
+    G.JournalMediaStore.allIds = async () => { throw new Error('disk i/o'); };
+    G.announceLibraryChange = vi.fn();
+    await boot();
+    await tap('Undo');
+    expect(G.setStoreWriteFence).toHaveBeenCalledWith(true, { storesOnly: true });
+    expect(G.setStoreWriteFence).not.toHaveBeenCalledWith(false);
+    expect(G.announceLibraryChange).toHaveBeenLastCalledWith('changed', undefined);
+    expect(G.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/Undo did not finish/) }));
+    await vi.waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1), { timeout: PARTIAL_RELOAD_MS + 2000 });
+    G.JournalMediaStore.allIds = async () => [];
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+  it('before anything is written: the stores save again and nothing reloads', async () => {
+    await seedState(BUILDS[BUILDS.length - 1], 'landed');
+    const was = clone(LIB);
+    G.IDBAdapter.put = async () => { throw new Error('quota'); };
+    G.IDBAdapter.delete = async () => { throw new Error('quota'); };
+    G.announceLibraryChange = vi.fn();
+    await boot();
+    await tap('Undo');
+    expect(G.setStoreWriteFence).toHaveBeenLastCalledWith(false);
+    expect(G.announceLibraryChange).toHaveBeenLastCalledWith('unchanged', undefined);
+    expect(G.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/^Could not undo/) }));
+    expect(LIB).toEqual(was);
+    await new Promise((r) => setTimeout(r, PARTIAL_RELOAD_MS + 100));
+    expect(window.location.reload).not.toHaveBeenCalled();
   });
 });

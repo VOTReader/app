@@ -814,7 +814,11 @@ export function createBackupFlow(ctx) {
       let undoToken = '';
       /** @type {string[]} */ let wasKinds = [];
       try {
-        await Promise.all(Object.values(storesMap).map(({ store }) => (typeof store.whenSaved === 'function' ? store.whenSaved() : true)));
+        const waits = Object.values(storesMap).map(({ store }) => store)
+          .concat(Object.values(flagMap))
+          .map((s) => (typeof s.whenSaved === 'function' ? s.whenSaved() : true));
+        const settled = await Promise.all(waits);
+        if (settled.some((r) => r === false)) throw new Error('store write failed before replace');
       } catch (e) {
         backupWarn('replace: undo copy failed', e);
         hideToast(_TOAST_ID);
@@ -997,7 +1001,11 @@ export function createBackupFlow(ctx) {
       /** @type {Record<string, any>} */ const phone = {};
       /** @type {string[]} */ let phoneMedia = [];
       try {
-        await Promise.all(Object.values(storesMap).map(({ store }) => (typeof store.whenSaved === 'function' ? store.whenSaved() : true)));
+        const waits = Object.values(storesMap).map(({ store }) => store)
+          .concat(Object.values(flagMap))
+          .map((s) => (typeof s.whenSaved === 'function' ? s.whenSaved() : true));
+        const settled = await Promise.all(waits);
+        if (settled.some((r) => r === false)) throw new Error('store write failed before merge');
         for (const name of Object.keys(storesMap)) {
           const v = await IDBAdapter.get(name, 'v');
           if (v !== undefined) phone[name] = v;
@@ -1126,7 +1134,7 @@ export function createBackupFlow(ctx) {
         merge: m ? m.merge : null,
         keepPhoneMedia: !!(m && m.keepPhoneMedia),   // lw-data-1: a Replace that can be undone prunes nothing
         lockHeld: !!(m && m.lockHeld),   // lw-data-16: _underImportLock holds the import lock
-      }));
+      }), () => read.integrity);
     };
 
     const _doImport = async (jsonText) => {

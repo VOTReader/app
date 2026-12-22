@@ -4,6 +4,8 @@ import { cleanVotesMap, mergeVotesMaps, readBackupMeta, applyBackupMeta } from '
 describe('song-votes-backup (data-rest-n1)', () => {
   it('keeps only well-formed votes', () => {
     expect(cleanVotesMap({ a: { v: 1, at: 3 }, b: { v: 0, at: 1 }, c: null, d: { v: -1 } })).toEqual({ a: { v: 1, at: 3 }, d: { v: -1, at: 0 } });
+    const withProto = JSON.parse('{"__proto__":{"v":1,"at":1},"constructor":{"v":1,"at":1},"prototype":{"v":1,"at":1},"' + 'x'.repeat(65) + '":{"v":1,"at":1},"a":{"v":1,"at":2}}');
+    expect(cleanVotesMap(withProto)).toEqual({ a: { v: 1, at: 2 } });
     expect(cleanVotesMap([1])).toEqual({});
     expect(cleanVotesMap(null)).toEqual({});
   });

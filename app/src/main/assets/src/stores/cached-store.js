@@ -745,7 +745,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
       // replaceExact, not in the lock callback that runs later.
       const exact = this._exactNextSave;
       this._exactNextSave = false;
-      if (_fenced()) { _fencedDirty.add(this); return; }
+      if (_fenced()) { if (exact) this._exactNextSave = true; _fencedDirty.add(this); return; }
       // W70 (sweep 2026-10-13): an ordinary save of this store already waiting
       // for the lock has not read `_cache` yet; it reads it when its turn comes,
       // so it carries this edit too. N edits in one tick (a highlight across N
@@ -833,18 +833,19 @@ export function CachedStore(storageKey, defaultVal, opts) {
       this._lastWrite = p;
       p.then(function (r) {
         begun();   // a request the lock settled without running its callback must not keep absorbing edits
-        if (r === _NOT_WRITTEN) return;   // the fence stopped it: saved again when the fence comes down
+        if (r === _NOT_WRITTEN) { if (exact && self._lastWrite === p) self._exactNextSave = true; return; }   // the fence stopped it: saved again when the fence comes down
         self._clearWriteRetry();   // STORE-4: merged write durable — cancel any pending retry
         self._lastWriteFailed = false;
         if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteSuccess(storageKey);   // W11: this store's only
         _saveFailedAgain(self);   // lw-engine-16, see _save
       }, function (err) {
         begun();   // W70: e.g. an aborted lock request - the edits it absorbed are saved by the retry below
-        if (err && err.name === 'WriteFenced') { _fencedDirty.add(self); return; }   // see _save
+        if (err && err.name === 'WriteFenced') { if (exact && self._lastWrite === p) self._exactNextSave = true; _fencedDirty.add(self); return; }   // see _save
         if (_isNewerDatabase(err)) { _reportNewerDatabase(storageKey); return; }        // W8, see _save
         console.error('IDB merged write failed for', name, err);
         if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('store', 'IDB merged write failed: ' + name + ' — ' + ((err && err.name) || err));
         if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err, storageKey);
+        if (exact && self._lastWrite === p) self._exactNextSave = true;
         self._lastWriteFailed = true;   // W70
         _listenForReturn();             // lw-engine-16
         self._scheduleWriteRetry();   // STORE-4: bounded re-flush on a transient failure

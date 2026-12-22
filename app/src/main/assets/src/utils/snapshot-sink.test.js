@@ -348,4 +348,17 @@ describe('data-2: the pre-import copy (web)', () => {
     const old = snapshotName(now - PRE_KEEP_MS - DAY);
     expect(prunePreImportNames([old, old.replace('snap-', 'pre-'), 'pre-x.json'], now)).toEqual([old.replace('snap-', 'pre-')]);
   });
+
+  it('avoids overwriting a snapshot saved in the same second', async () => {
+    const sink = snapshotSink();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const t0 = Date.UTC(2026, 10, 23, 10, 0, 0);
+    vi.setSystemTime(t0);
+    expect(await sink.save('{"first":1}')).toBe(true);
+    expect(await sink.save('{"second":2}')).toBe(true);
+    const list = await sink.list();
+    expect(list).toHaveLength(1);
+    expect(list[0].name).toBe(snapshotName(t0 + 1000));
+    expect(await sink.read(list[0].name)).toBe('{"second":2}');
+  });
 });

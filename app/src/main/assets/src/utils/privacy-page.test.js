@@ -28,3 +28,17 @@ describe('privacy.html: the delete button', () => {
     expect(html).toMatch(/Delete all my data deletes those copies/);
   });
 });
+
+describe('privacy.html: song votes and Android Auto Backup disclosures', () => {
+  it('discloses thumbs-up votes to votes.votreader.workers.dev and keeps thumbs-down local', () => {
+    expect(html).toMatch(/votes\.votreader\.workers\.dev/);
+    expect(html).toMatch(/30 days/);
+    expect(html).toMatch(/👎 vote never leaves your device/);
+  });
+
+  it('discloses Android Google Auto Backup scope and exclusions', () => {
+    expect(html).toMatch(/Google Auto Backup/);
+    expect(html).toMatch(/end-to-end encrypted/);
+    expect(html).toMatch(/photos, voice memos and downloaded audio are excluded/);
+  });
+});

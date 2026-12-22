@@ -436,7 +436,7 @@ export async function dropMergeUndo() {
  * the automatic snapshot's restore does).
  * @param {MergeUndoCopy} copy
  * @param {{ idb: { get: (s: string, k: string) => Promise<any>, put: (s: string, k: string, v: any) => Promise<any>, delete: (s: string, k: string) => Promise<any> },
- *   mediaStore: { allIds: () => Promise<string[]>, delete: (id: string) => Promise<any> } }} env
+ *   mediaStore: { allIds: () => Promise<string[]>, delete: (id: string) => Promise<any> }, onWrite?: () => void }} env
  * @returns {Promise<void>}
  */
 export async function applyMergeUndo(copy, env) {
@@ -444,11 +444,13 @@ export async function applyMergeUndo(copy, env) {
     const v = copy.pre[name];
     if (v === null || v === undefined) await env.idb.delete(name, 'v');
     else await env.idb.put(name, 'v', v);
+    if (env.onWrite) env.onWrite();   // after it: a refused write (a full disk) changed nothing
   }
   const before = new Set(copy.mediaBefore);
-  for (const id of await env.mediaStore.allIds()) if (!before.has(id)) await env.mediaStore.delete(id);
+  for (const id of await env.mediaStore.allIds()) if (!before.has(id)) { await env.mediaStore.delete(id); if (env.onWrite) env.onWrite(); }
   if (copy.votes === null || copy.votes === undefined) await env.idb.delete('meta', VOTES_META);
   else await env.idb.put('meta', VOTES_META, copy.votes);
+  if (env.onWrite) env.onWrite();
   if (copy.ls && typeof copy.ls === 'object') writeLsKeys(copy.ls);
 }
 

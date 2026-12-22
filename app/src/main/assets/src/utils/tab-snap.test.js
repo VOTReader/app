@@ -355,3 +355,22 @@ describe('snapLiveTab: elements that act on the whole page are not copied (lw-da
     expect(t.content.querySelector('svg rect')).not.toBeNull();
   });
 });
+
+describe('scrubEl protocol hardening', () => {
+  it('strips control-char obfuscated javascript:/vbscript: and data: links while keeping <img src="data:image/...">', () => {
+    const t = document.createElement('template');
+    t.innerHTML = '<div class="screen-layout"><a href="java&#x0a;script:alert(1)">a</a><form action="  \x01javascript:bad()"><input formaction="data:text/html,<script>1</script>"></form><img src="data:image/png;base64,iVBOR"></div>';
+    const root = /** @type {Element} */ (t.content.firstElementChild);
+    const all = root.querySelectorAll('*');
+    for (const el of all) {
+      el.removeAttribute('id');
+    }
+    const r = /** @type {any} */ (readSnap({ v: SNAP_VERSION, html: t.innerHTML, w: 412, h: 800, top: 0, st: 0 }));
+    const out = document.createElement('template');
+    out.innerHTML = r.html;
+    expect(out.content.querySelector('a')?.hasAttribute('href')).toBe(false);
+    expect(out.content.querySelector('form')?.hasAttribute('action')).toBe(false);
+    expect(out.content.querySelector('input')?.hasAttribute('formaction')).toBe(false);
+    expect(out.content.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,iVBOR');
+  });
+});

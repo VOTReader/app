@@ -41,6 +41,7 @@ import { songById, songAssetUrl, SongCatalog, songsForKey, joinedSince } from '.
 import { isSongId, isSongUrl } from './audio-track.js';
 import { OfflineAudio } from './offline-audio.js';
 import { downloadsWait, onGateChange } from './download-gate.js';
+import { askToKeepStorage } from './keep-storage.js';
 
 /** Permanent Rule 5's guard: a song is 2-7 MB; nothing larger is ever read into memory to be kept. */
 const MAX_SONG_BYTES = 40e6;
@@ -389,10 +390,8 @@ async function keep(ids, key = '') {
     OfflineAudio.download(todo.map(_nativeItem));
     return _say(key, '');
   }
-  // The first keep asks the browser not to evict this origin's storage under pressure (installed apps usually get it).
-  if (!_kept.size) {
-    try { const st = navigator.storage; if (st && typeof st.persist === 'function') void st.persist().catch(() => {}); } catch (_e) { /* best-effort */ }
-  }
+  // The first keep asks the browser not to clear this app's storage when space runs low.
+  if (!_kept.size) void askToKeepStorage();
   for (const s of todo) {
     if (key) _askedBy.set(s.id, key);
     if (_queue.indexOf(s.id) < 0 && _active !== s.id) _queue.push(s.id);
@@ -607,10 +606,12 @@ async function _storeChecked(id, key, url, expected, st, stop) {
     const sha = await _sha256(buf);
     if (_halted) await stop(false);
     const keptAt = Date.now();
+    const blob = new Blob([buf], { type: 'audio/mpeg' });
+    buf = null;   // free the ~10 MB ArrayBuffer before IDB put + read-back verification
     /** @param {string} k */
     const putAt = async (k) => {
       try {
-        await st.put({ id: k, blob: new Blob([buf], { type: 'audio/mpeg' }), bytes: expected, sha256: sha, keptAt });
+        await st.put({ id: k, blob, bytes: expected, sha256: sha, keptAt });
       } catch (e) {
         if (_halted) await stop(false);
         const quota = !!(e && /** @type {any} */ (e).name === 'QuotaExceededError');
@@ -632,7 +633,12 @@ async function _storeChecked(id, key, url, expected, st, stop) {
       await putAt(id);
       if (_halted) { try { await st.delete(id); } catch (_e) { /* gone already */ } await stop(false); }
       const at = await st.get(id);
-      if (at && at.blob.size === expected) back = at;
+      const atGood = !!at && at.blob.size === expected && (await _sha256(await at.blob.arrayBuffer())) === sha;
+      if (!atGood) {
+        if (attempt) throw new Error('check');
+        continue;
+      }
+      back = at;
     }
     const again = _kept.has(id);   // a new copy of a kept song (lw-data-24.9): already on the backup's list
     _kept.set(id, { blob: /** @type {any} */ (back).blob, bytes: expected, keptAt });

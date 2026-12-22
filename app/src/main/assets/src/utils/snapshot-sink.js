@@ -129,7 +129,11 @@ function opfsSink() {
     save: async (/** @type {string} */ json) => {
       try {
         const d = await dir();
-        const h = await d.getFileHandle(snapshotName(Date.now()), { create: true });
+        const existing = new Set(await names());
+        let ms = Date.now();
+        let name = snapshotName(ms);
+        while (existing.has(name)) { ms += 1000; name = snapshotName(ms); }
+        const h = await d.getFileHandle(name, { create: true });
         const w = await h.createWritable();
         await w.write(json);
         await w.close();

@@ -27,7 +27,7 @@ export function cleanVotesMap(raw) {
   /** @type {VotesMap} */ const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   for (const [id, e] of Object.entries(/** @type {Record<string, any>} */ (raw))) {
-    if (!id || id === '__proto__' || !e || (e.v !== 1 && e.v !== -1)) continue;
+    if (!id || id === '__proto__' || id === 'constructor' || id === 'prototype' || id.length > 64 || !e || (e.v !== 1 && e.v !== -1)) continue;
     out[id] = { v: e.v, at: Number(e.at) || 0 };
   }
   return out;

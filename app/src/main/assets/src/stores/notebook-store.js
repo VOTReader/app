@@ -145,7 +145,7 @@ export const NotebookStore = extendStore(
       this._save();
       this._bump();
       // Cascade: strip the deleted notebook from every note that referenced it
-      NoteStore.pruneNotebook(id);
+      if (!this._applyingPending) NoteStore.pruneNotebook(id);
     },
 
     /**

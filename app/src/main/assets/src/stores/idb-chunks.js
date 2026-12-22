@@ -257,38 +257,43 @@ export async function writeValue(db, storeName, key, value, opts) {
   const n = Math.ceil(text.length / CHUNK_CHARS);
   const piece = (/** @type {number} */ i) => text.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS);
   let i = 0;
-  while (n - i > PIECES_PER_TX) {
-    const from = i;
-    i += PIECES_PER_TX;
-    await runTx(db, [storeName], (tx) => {
-      const os = tx.objectStore(storeName);
-      for (let j = from; j < from + PIECES_PER_TX; j++) os.put(piece(j), chunkKey(k, gen, j));
-    });
-  }
-  const last = i;
-  /** This generation's last pieces, the other generations gone, the key pointed at it. @param {IDBObjectStore} os @param {IDBTransaction} tx */
-  const finish = (os, tx) => {
-    for (let j = last; j < n; j++) os.put(piece(j), chunkKey(k, gen, j));
-    os.delete(IDBKeyRange.bound(k + SEP, k + SEP + gen + ':', false, true));
-    os.delete(IDBKeyRange.bound(k + SEP + gen + ':￿', k + SEP + '￿', true, false));
-    os.put({ [MARK]: 1, gen, n, len: text.length }, k);
-    inFinal(tx);
-  };
-  await runTx(db, stores, (tx) => {
-    const os = tx.objectStore(storeName);
-    if (last === 0) { finish(os, tx); return false; }   // every piece is in this transaction
-    // Earlier transactions wrote the rest: point the key at this generation only if
-    // they are all still there (another tab's write of this key would have swept them).
-    // The check runs FIRST and every write follows it in one go, then the commit: no
-    // write of this transaction waits on a callback a stalled page may never run.
-    const count = os.count(genPieces(k, gen));
-    count.onsuccess = () => {
-      if (count.result !== last) { try { tx.abort(); } catch (_e) { /* settling */ } return; }
-      finish(os, tx);
-      commitNow(tx);
+  try {
+    while (n - i > PIECES_PER_TX) {
+      const from = i;
+      i += PIECES_PER_TX;
+      await runTx(db, [storeName], (tx) => {
+        const os = tx.objectStore(storeName);
+        for (let j = from; j < from + PIECES_PER_TX; j++) os.put(piece(j), chunkKey(k, gen, j));
+      });
+    }
+    const last = i;
+    /** This generation's last pieces, the other generations gone, the key pointed at it. @param {IDBObjectStore} os @param {IDBTransaction} tx */
+    const finish = (os, tx) => {
+      for (let j = last; j < n; j++) os.put(piece(j), chunkKey(k, gen, j));
+      os.delete(IDBKeyRange.bound(k + SEP, k + SEP + gen + ':', false, true));
+      os.delete(IDBKeyRange.bound(k + SEP + gen + ':￿', k + SEP + '￿', true, false));
+      os.put({ [MARK]: 1, gen, n, len: text.length }, k);
+      inFinal(tx);
     };
-    return true;
-  });
+    await runTx(db, stores, (tx) => {
+      const os = tx.objectStore(storeName);
+      if (last === 0) { finish(os, tx); return false; }   // every piece is in this transaction
+      // Earlier transactions wrote the rest: point the key at this generation only if
+      // they are all still there (another tab's write of this key would have swept them).
+      // The check runs FIRST and every write follows it in one go, then the commit: no
+      // write of this transaction waits on a callback a stalled page may never run.
+      const count = os.count(genPieces(k, gen));
+      count.onsuccess = () => {
+        if (count.result !== last) { try { tx.abort(); } catch (_e) { /* settling */ } return; }
+        finish(os, tx);
+        commitNow(tx);
+      };
+      return true;
+    });
+  } catch (err) {
+    if (i > 0) await runTx(db, [storeName], (tx) => { tx.objectStore(storeName).delete(genPieces(k, gen)); }).catch(() => {});
+    throw err;
+  }
 }
 
 /**

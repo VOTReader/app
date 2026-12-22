@@ -58,8 +58,7 @@ const MAX_AGE_MS = 89 * 24 * 3600 * 1000;
 
 /** @typedef {1 | -1 | 0} VoteValue */
 /** @typedef {{ v: 1 | -1, at: number }} VoteEntry */
-/** @typedef {{ w: number, h: number, dpr: number, tz: string }} VoteTraits */
-/** @typedef {{ install: string, song: string, v: 1 | 0, at: number, traits?: VoteTraits }} VoteBody */
+/** @typedef {{ install: string, song: string, v: 1 | 0, at: number }} VoteBody */
 /** @typedef {{ min: number, songs: Record<string, [number, number]>, popular: string[], loved: string[] }} VoteTally */
 
 /** IDBAdapter is bundle-b, reached at call time (song-catalog's rule). */
@@ -92,6 +91,8 @@ let _loaded = false;
 /** A vote was cast before the load: the load writes the votes / the outbox once it has joined them. */
 let _votesHeld = false;
 let _outboxHeld = false;
+/** Song ids explicitly cleared (`v: 0`) before `loadSongVotes()` finished so the stored copy does not resurrect them. */
+const _preLoadCleared = new Set();
 /** @type {Promise<void> | null} */
 let _flushing = null;
 /** @type {Promise<void> | null} */
@@ -193,8 +194,10 @@ export function loadSongVotes() {
     // Not read (lw-data-24.5): what is stored is not known, so nothing may be written over it. The votes cast meanwhile
     // stay in memory, held; the next vote or open loads again.
     if (votes === UNREAD || outbox === UNREAD || install === UNREAD) { _loadPromise = null; return; }
-    // A vote cast before the load finished stands over the stored one.
+    // A vote cast (or cleared) before the load finished stands over the stored one.
     const stored = _cleanVotes(votes);
+    for (const id of _preLoadCleared) stored.delete(id);
+    _preLoadCleared.clear();
     for (const [id, e] of _votes) stored.set(id, e);
     _votes = stored;
     _outbox = Object.assign(_cleanOutbox(outbox), _outbox);
@@ -234,19 +237,6 @@ export function voteOf(id) {
   return e ? e.v : 0;
 }
 
-/** The coarse traits a sent vote carries (the Worker's soft same-device dedupe), nothing else. @returns {VoteTraits} */
-export function voteTraits() {
-  const s = typeof screen !== 'undefined' ? screen : null;
-  let tz = '';
-  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_e) { /* none */ }
-  return {
-    w: s ? Number(s.width) || 0 : 0,
-    h: s ? Number(s.height) || 0 : 0,
-    dpr: typeof devicePixelRatio === 'number' ? Math.round(devicePixelRatio * 100) / 100 : 1,
-    tz: tz.slice(0, 40),
-  };
-}
-
 /**
  * What a change of vote sends: a 👍 sends 1; leaving a 👍 (cleared, or turned
  * into 👎) sends 0; anything else about 👎 sends nothing (it never leaves).
@@ -269,11 +259,15 @@ export function setSongVote(id, v, now) {
   if (from === v) return v;
   const at = Math.max(Number(now) || Date.now(), 1);
   if (v) _votes.set(id, { v, at }); else _votes.delete(id);
+  if (!_loaded) {
+    if (v === 0) _preLoadCleared.add(id);
+    else _preLoadCleared.delete(id);
+  }
   if (_loaded) void _put(SONG_VOTE_KEYS.votes, Object.fromEntries(_votes)); else _votesHeld = true;
   const send = voteToSend(from, v);
   if (send !== null) {
     if (!_install) _install = _bridgeInstall() || _randomId();
-    _outbox[id] = { install: _install, song: id, v: send, at, traits: voteTraits() };
+    _outbox[id] = { install: _install, song: id, v: send, at };
     // The id is stored by the load (which reads the stored one first); a vote before it carries a stand-in, which the
     // load replaces before anything is sent.
     if (_loaded) void _put(SONG_VOTE_KEYS.outbox, _outbox); else _outboxHeld = true;
@@ -506,6 +500,7 @@ export function _resetSongVotesForTests() {
   _loaded = false;
   _votesHeld = false;
   _outboxHeld = false;
+  _preLoadCleared.clear();
   _flushing = null;
   _tallyLoading = null;
   _gen++;

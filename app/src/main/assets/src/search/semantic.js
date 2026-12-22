@@ -108,6 +108,8 @@ let pageOnly = false;
 let workerUnits = 0;
 /** The worker that holds the model; a worker started after it failed (worker-client.js) does not. @type {any} */
 let onWorker = null;
+/** The model runs one query at a time (nearest): the queue's tail. */
+let inferChain = Promise.resolve();
 
 export function semanticStatus() { return { status, failure, units: man ? man.count : workerUnits, where }; }
 
@@ -338,36 +340,45 @@ async function embed(/** @type {string} */ query) {
 }
 
 /** The `limit` documents (key indexes) whose passages mean most nearly the query, best first, with every passage's score. */
-async function nearest(/** @type {string} */ query, /** @type {number} */ limit) {
-  const q = await embed(query);
-  const vec = /** @type {Int8Array} */ (V);
-  const scale = /** @type {Float32Array} */ (SCALE);
-  const keyOf = /** @type {Uint32Array} */ (KEY);
-  const n = man.count;
-  const d = man.dim;
-  const nk = man.keys.length;
-  const best = new Float32Array(nk).fill(-2);
-  const bestUnit = new Int32Array(nk).fill(-1);
-  const scores = new Float32Array(n);
-  for (let u = 0, b = 0; u < n; u++, b += d) {
-    let s = 0;
-    for (let k = 0; k < d; k++) s += vec[b + k] * q[k];
-    s *= scale[u];
-    scores[u] = s;
-    const key = keyOf[u];
-    if (s > best[key]) { best[key] = s; bestUnit[key] = u; }
-  }
-  // the `limit` best documents: a bounded insertion list (limit << documents)
-  /** @type {number[]} */ const top = [];
-  for (let k = 0; k < nk; k++) {
-    const s = best[k];
-    if (top.length === limit && s <= best[top[limit - 1]]) continue;
-    let i = top.length < limit ? top.length : limit - 1;
-    if (top.length < limit) top.push(k);
-    while (i > 0 && best[top[i - 1]] < s) { top[i] = top[i - 1]; i--; }
-    top[i] = k;
-  }
-  return { top, best, bestUnit, scores };
+function nearest(/** @type {string} */ query, /** @type {number} */ limit) {
+  // One session, one run at a time. Every query asked for is answered: two parts of a screen ask at once (an empty
+  // search's shorter query and its nearest texts), and a search the reader typed past stops before it gets here.
+  const run = async () => {
+    if (!loadedHere()) return null;
+    const q = await embed(query);
+    if (!loadedHere()) return null;
+    const vec = /** @type {Int8Array} */ (V);
+    const scale = /** @type {Float32Array} */ (SCALE);
+    const keyOf = /** @type {Uint32Array} */ (KEY);
+    const n = man.count;
+    const d = man.dim;
+    const nk = man.keys.length;
+    const best = new Float32Array(nk).fill(-2);
+    const bestUnit = new Int32Array(nk).fill(-1);
+    const scores = new Float32Array(n);
+    for (let u = 0, b = 0; u < n; u++, b += d) {
+      let s = 0;
+      for (let k = 0; k < d; k++) s += vec[b + k] * q[k];
+      s *= scale[u];
+      scores[u] = s;
+      const key = keyOf[u];
+      if (s > best[key]) { best[key] = s; bestUnit[key] = u; }
+    }
+    // the `limit` best documents: a bounded insertion list (limit << documents)
+    /** @type {number[]} */ const top = [];
+    for (let k = 0; k < nk; k++) {
+      const s = best[k];
+      if (top.length === limit && s <= best[top[limit - 1]]) continue;
+      let i = top.length < limit ? top.length : limit - 1;
+      if (top.length < limit) top.push(k);
+      while (i > 0 && best[top[i - 1]] < s) { top[i] = top[i - 1]; i--; }
+      top[i] = k;
+    }
+    return { top, best, bestUnit, scores };
+  };
+  const next = inferChain.then(run, run);
+  inferChain = next.then(() => {}, () => {});
+  return next;
 }
 
 /** The model is loaded here, on this thread. */
@@ -405,6 +416,7 @@ export async function semanticDocs(/** @type {string} */ query, /** @type {(key:
   if (!loadedHere()) return null;
   /** @type {Awaited<ReturnType<typeof nearest>>} */ let r;
   try { r = await nearest(query, limit); } catch { return null; }
+  if (!r) return null;
   const { top, best, bestUnit, scores } = r;
   const n = man.count;
   const keyOf = /** @type {Uint32Array} */ (KEY);
@@ -432,7 +444,9 @@ export async function semanticDocs(/** @type {string} */ query, /** @type {(key:
 export async function semanticKeys(/** @type {string} */ query, limit = 60) {
   if (status === 'failed' && Date.now() >= retryAt) void startSemantic();
   if (!loadedHere()) return null;
-  const { top, best, bestUnit, scores } = await nearest(query, limit);
+  const r = await nearest(query, limit);
+  if (!r) return null;
+  const { top, best, bestUnit, scores } = r;
   const n = man.count;
   const keyOf = /** @type {Uint32Array} */ (KEY);
   const startOf = /** @type {Int32Array} */ (START);
@@ -460,4 +474,5 @@ export function resetSemantic() {
   status = 'off'; starting = null; session = null; ort = null; vocab = null; man = null;
   V = null; SCALE = null; KEY = null; START = null; failure = null; retryMs = 0; retryAt = 0;
   where = 'page'; pageOnly = false; workerUnits = 0; onWorker = null; readyWaits = [];
+  inferChain = Promise.resolve();
 }

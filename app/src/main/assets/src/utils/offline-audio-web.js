@@ -49,6 +49,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { downloadsWait, networkType, onGateChange } from './download-gate.js';
+import { askToKeepStorage } from './keep-storage.js';
 
 export const RELAY = 'https://audio.votreader.workers.dev/';
 export const OFFLINE_AUDIO_CACHE = 'vot-offline-audio-v1';
@@ -800,13 +801,9 @@ async function _run(it) {
     }
     if (!_persistAsked) {
       _persistAsked = true;
-      // The answer was ignored, so downloads the browser may clear carried no word of it (brief section 7 item 3).
-      // Not awaited: the others starting beside this one keep their order.
-      try {
-        if (navigator.storage && navigator.storage.persist) {
-          Promise.resolve(navigator.storage.persist()).then((ok) => { _persisted = ok === true; }, () => {});
-        }
-      } catch (_e) { /* best effort */ }
+      // The answer says whether the Downloads screen warns that the browser may clear them. Not awaited: the others
+      // starting beside this one keep their order.
+      void askToKeepStorage().then((ok) => { if (ok !== null) _persisted = ok; });
     }
     const from = relayUrl(it.url);
     if (!from) throw new Failed('network');

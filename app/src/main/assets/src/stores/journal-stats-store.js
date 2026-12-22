@@ -134,6 +134,7 @@ export var JournalStatsStore = extendStore(
         data.longestStreak = data.currentStreak;
       }
       this._save();
+      this._bump();
     },
 
     /**
@@ -173,6 +174,7 @@ export var JournalStatsStore = extendStore(
       // boundary is the cheap, correct fix. longestStreak is history — kept.
       if (data.totalEntries === 0) data.currentStreak = 0;
       this._save();
+      this._bump();
     },
 
     /**

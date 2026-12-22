@@ -1321,4 +1321,16 @@ describe('offline-audio-web: a recording uploaded again', () => {
     await vi.waitFor(() => expect(OfflineAudio.items()).toHaveLength(1));
     expect(OfflineAudio.items()[0].stale).toBe(false);
   });
+
+  it('skips silent navigator.storage.persist() on Safari and Firefox per StorageHealth policy', async () => {
+    /** @type {any} */ (globalThis).StorageHealth = { getPlatform: () => 'safari-tab' };
+    try {
+      await ready();
+      OfflineAudio.download([{ url: URL_OF('saf'), key: 'k:saf', title: 'S' }]);
+      await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('saf'))).toBe(true));
+      expect(navigator.storage.persist).not.toHaveBeenCalled();
+    } finally {
+      delete /** @type {any} */ (globalThis).StorageHealth;
+    }
+  });
 });

@@ -2001,6 +2001,37 @@ describe('PlatformBridge — tests-6 item 12 branch gaps', () => {
     await expect(p).resolves.toBeNull();
   });
 
+  it('pickImportFile fallback resolves null via focus timeout when cancel never fires (Chrome 108-112)', async () => {
+    vi.useFakeTimers();
+    try {
+      const listeners = {};
+      const inputEl = /** @type {any} */ ({
+        type: '', accept: '', onchange: null, files: [], click: vi.fn(),
+        addEventListener: (/** @type {string} */ t, /** @type {Function} */ cb) => { listeners[t] = cb; },
+      });
+      const realCreate = document.createElement.bind(document);
+      vi.spyOn(document, 'createElement').mockImplementation((tag) => (tag === 'input' ? inputEl : realCreate(tag)));
+      delete W().showOpenFilePicker;
+      await loadWeb();
+      const ua = vi.spyOn(window.navigator, 'userAgent', 'get');
+      ua.mockReturnValue('Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Mobile Safari/537.36');
+      const p = bridge.pickImportFile();
+      window.dispatchEvent(new Event('focus'));
+      await vi.advanceTimersByTimeAsync(1600);
+      await expect(p).resolves.toBeNull();
+      // A browser with 'cancel': a file that comes long after the focus (iCloud, Drive) is still taken.
+      ua.mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1');
+      const slow = bridge.pickImportFile();
+      window.dispatchEvent(new Event('focus'));
+      await vi.advanceTimersByTimeAsync(20000);
+      const file = { name: 'b.votbak' };
+      inputEl.onchange({ target: { files: [file] } });
+      await expect(slow).resolves.toBe(file);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // ── recording (MediaRecorder + AnalyserNode) ──
 
   /**

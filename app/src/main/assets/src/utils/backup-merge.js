@@ -449,6 +449,18 @@ export function mergeBackup(phone, file, opts) {
  * @param {any} parsed @param {readonly string[]} [names]
  * @returns {Record<string, any>}
  */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+/** @param {any} v */
+function hasUnsafeKey(v) {
+  if (!v || typeof v !== 'object') return false;
+  for (const k of Object.getOwnPropertyNames(v)) {
+    if (UNSAFE_KEYS.has(k)) return true;
+    if (!Array.isArray(v) && hasUnsafeKey(v[k])) return true;
+  }
+  if (Array.isArray(v)) for (let i = 0; i < v.length; i++) if (hasUnsafeKey(v[i])) return true;
+  return false;
+}
+
 export function backupStoresOf(parsed, names) {
   // backup.js readsStoresBlock's test, kept here so this module imports nothing (an absent stamp is v1)
   const version = parsed && parsed.exportVersion !== undefined ? parsed.exportVersion : 1;
@@ -457,7 +469,10 @@ export function backupStoresOf(parsed, names) {
   const data = obj(parsed && parsed.data);
   for (const name of names || []) {
     if (typeof data[name] !== 'string') continue;
-    try { out[name] = JSON.parse(data[name]); } catch (_e) { /* unreadable: left out */ }
+    try {
+      const val = JSON.parse(data[name]);
+      if (!hasUnsafeKey(val)) out[name] = val;
+    } catch (_e) { /* unreadable: left out */ }
   }
   return out;
 }

@@ -219,7 +219,7 @@ export var JournalStore = extendStore(
       data.list.push(entry);
       this._save();
       this._bump();
-      this._reindex(entry);
+      if (!this._applyingPending) this._reindex(entry);
       return entry;
     },
 
@@ -258,7 +258,7 @@ export var JournalStore = extendStore(
       list[idx] = Object.assign({}, cur, patch, { updated: stamp });
       this._save();
       this._bump();
-      if (patch.blocks) this._reindex(list[idx]);
+      if (patch.blocks && !this._applyingPending) this._reindex(list[idx]);
       return list[idx];
     },
 
@@ -808,7 +808,7 @@ export var JournalStore = extendStore(
       this._cache = { list: [] };
       this._save();
       this._bump();
-      if (typeof JournalIndexStore !== 'undefined') JournalIndexStore.clear();
+      if (!this._applyingPending && typeof JournalIndexStore !== 'undefined') JournalIndexStore.clear();
     },
 
     /**
@@ -902,7 +902,7 @@ export var JournalNotebookStore = extendStore(
       data.list = (data.list || []).filter(function(n) { return n.id !== id; });
       this._save();
       this._bump();
-      if (typeof JournalStore !== 'undefined') JournalStore.pruneNotebook(id);
+      if (!this._applyingPending && typeof JournalStore !== 'undefined') JournalStore.pruneNotebook(id);
     },
 
     /**

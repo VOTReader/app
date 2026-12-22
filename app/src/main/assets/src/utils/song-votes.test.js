@@ -7,7 +7,7 @@ import {
   SONG_VOTE_URL, SONG_TALLY_URL, SONG_VOTE_KEYS,
   loadSongVotes, voteOf, setSongVote, tapSongVote, voteToSend, downVotedIds, downNoteSeen, markDownNoteSeen,
   flushSongVotes, pendingSongVotes, postSongVote, normalizeSongTally, loadSongTally, lovedSongIds,
-  voteTraits, likedSongIds, SongVotes, _resetSongVotesForTests,
+  likedSongIds, SongVotes, _resetSongVotesForTests,
 } from './song-votes.js';
 
 const A = 'aaaaaaaaaaaa';
@@ -165,10 +165,15 @@ describe('the install id and the traits', () => {
     expect(pendingSongVotes()[0].install).toBe('storedrandomid_0000');
   });
 
-  it('carries only screen size, pixel ratio and timezone', () => {
-    const t = voteTraits();
-    expect(Object.keys(t).sort()).toEqual(['dpr', 'h', 'tz', 'w']);
-    expect(typeof t.tz).toBe('string');
+  it('clearing a vote before loadSongVotes finishes does not resurrect the stored vote', async () => {
+    globalThis.fetch = fakeFetch('net');
+    const idb = fakeIdb({ [SONG_VOTE_KEYS.votes]: { [A]: { v: 1, at: 100 } }, [SONG_VOTE_KEYS.outbox]: {} });
+    globalThis.IDBAdapter = idb;
+    setSongVote(A, 1, 200);
+    setSongVote(A, 0, 201);
+    await loadSongVotes();
+    expect(voteOf(A)).toBe(0);
+    expect(pendingSongVotes()[0]).toMatchObject({ song: A, v: 0, at: 201 });
   });
 });
 
@@ -184,7 +189,7 @@ describe('the outbox', () => {
     expect(init.method).toBe('POST');
     const body = JSON.parse(init.body);
     expect(body).toMatchObject({ song: A, v: 1 });
-    expect(Object.keys(body).sort()).toEqual(['at', 'install', 'song', 'traits', 'v']);
+    expect(Object.keys(body).sort()).toEqual(['at', 'install', 'song', 'v']);
     expect(pendingSongVotes()).toEqual([]);
     expect(idb.data.get(SONG_VOTE_KEYS.outbox)).toEqual({});
   });

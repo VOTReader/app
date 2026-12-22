@@ -324,7 +324,7 @@ describe('mergeBackup: the laws (generated libraries)', () => {
 describe('backupStoresOf', () => {
   it('reads a v2/v3 stores block, and an old v1 file\'s JSON strings', () => {
     expect(backupStoresOf({ exportVersion: 2, stores: { 'vot-notes': { a: 1 } } })).toEqual({ 'vot-notes': { a: 1 } });
-    expect(backupStoresOf({ data: { 'vot-notes': '{"a":1}', 'vot-bookmarks': 'not json', other: '[]' } }, ['vot-notes', 'vot-bookmarks'])).toEqual({ 'vot-notes': { a: 1 } });
+    expect(backupStoresOf({ data: { 'vot-notes': '{"a":1}', 'vot-bookmarks': 'not json', other: '[]', 'vot-links': '{"__proto__":{"polluted":1}}' } }, ['vot-notes', 'vot-bookmarks', 'vot-links'])).toEqual({ 'vot-notes': { a: 1 } });
   });
 });
 

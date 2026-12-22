@@ -4,6 +4,7 @@
 // semantics: a non-ok response rejects, and addAll is all-or-nothing), capture
 // the registered handlers, and drive 'install'.
 import { describe, it, expect, vi } from 'vitest';
+import { IDBFactory, IDBKeyRange as FakeIDBKeyRange } from 'fake-indexeddb';
 // Node's Blob: jsdom's replaces the global one, and Node's Response cannot read a jsdom Blob (cf1's range tests).
 import { Blob as NodeBlob, Buffer } from 'buffer';
 import { readFileSync } from 'fs';
@@ -1946,5 +1947,142 @@ describe('service-worker — this build\'s code and timings only (W27)', () => {
     await work;
     expect(reply.complete).toBe(false);
     expect(reply.missing).toEqual([answers]);
+  });
+});
+
+describe('service-worker song-votes sync and metered thumb warm', () => {
+  it('closes votreader IDB before network fetch, reassembles chunked outbox, passes AbortSignal, and cleans stale chunks', async () => {
+    const idbFactory = new IDBFactory();
+    const prevIdb = globalThis.indexedDB;
+    const prevRange = globalThis.IDBKeyRange;
+    globalThis.indexedDB = idbFactory;
+    globalThis.IDBKeyRange = FakeIDBKeyRange;
+    try {
+      const db = await new Promise((resolve, reject) => {
+        const req = idbFactory.open('votreader', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('meta');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const outbox = {
+        aaaaaaaaaaaa: { install: 'i'.repeat(16), song: 'aaaaaaaaaaaa', v: 1, at: Date.now() },
+        bbbbbbbbbbbb: { install: 'i'.repeat(16), song: 'bbbbbbbbbbbb', v: 0, at: Date.now() + 1 },
+      };
+      const json = JSON.stringify(outbox);
+      const mid = Math.ceil(json.length / 2);
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('meta', 'readwrite');
+        const st = tx.objectStore('meta');
+        st.put(json.slice(0, mid), 'song-votes-outbox#chunk:g1:00000');
+        st.put(json.slice(mid), 'song-votes-outbox#chunk:g1:00001');
+        st.put({ __votChunks: 1, gen: 'g1', n: 2, len: json.length }, 'song-votes-outbox');
+        tx.oncomplete = () => resolve(undefined);
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+
+      let closedBeforeFetch = false;
+      const origOpen = idbFactory.open.bind(idbFactory);
+      let openCount = 0;
+      let closeCount = 0;
+      idbFactory.open = (...args) => {
+        const req = origOpen(...args);
+        const origSuccess = req.onsuccess;
+        Object.defineProperty(req, 'onsuccess', {
+          configurable: true,
+          set(fn) {
+            const wrapped = (ev) => {
+              const opened = req.result;
+              openCount++;
+              const origClose = opened.close.bind(opened);
+              opened.close = () => { closeCount++; return origClose(); };
+              fn(ev);
+            };
+            Object.defineProperty(req, '_onsuc', { value: wrapped, configurable: true });
+            origSuccess;
+          },
+          get() { return req._onsuc; },
+        });
+        return req;
+      };
+      const origOpenSimple = origOpen;
+      idbFactory.open = (...args) => {
+        const req = origOpenSimple(...args);
+        openCount++;
+        req.addEventListener('success', () => {
+          const opened = req.result;
+          const origClose = opened.close.bind(opened);
+          opened.close = () => { closeCount++; return origClose(); };
+        });
+        return req;
+      };
+
+      const fetchSignals = [];
+      const sw = bootSW({
+        fetchImpl: async (url, _inst, init) => {
+          if (String(url).includes('/v1/vote')) {
+            closedBeforeFetch = closeCount >= openCount;
+            fetchSignals.push(Boolean(init && init.signal));
+            return { ok: true, status: 204 };
+          }
+          return { ok: true, status: 200 };
+        },
+      });
+      let work;
+      sw.handlers.sync({ tag: 'song-votes', waitUntil: (p) => { work = p; } });
+      await work;
+      expect(closedBeforeFetch).toBe(true);
+      expect(fetchSignals).toEqual([true, true]);
+
+      const checkDb = await new Promise((resolve) => {
+        const r = origOpenSimple('votreader', 1);
+        r.onsuccess = () => resolve(r.result);
+      });
+      const keys = await new Promise((resolve) => {
+        const tx = checkDb.transaction('meta', 'readonly');
+        const kr = tx.objectStore('meta').getAllKeys();
+        kr.onsuccess = () => resolve(kr.result);
+      });
+      const remaining = await new Promise((resolve) => {
+        const tx = checkDb.transaction('meta', 'readonly');
+        const gr = tx.objectStore('meta').get('song-votes-outbox');
+        gr.onsuccess = () => resolve(gr.result);
+      });
+      checkDb.close();
+      expect(remaining).toEqual({});
+      expect(keys.filter((k) => String(k).includes('#chunk:'))).toEqual([]);
+    } finally {
+      globalThis.indexedDB = prevIdb;
+      globalThis.IDBKeyRange = prevRange;
+    }
+  });
+
+  it('runSongThumbWarm stops fetching when connection switches to metered mid-loop', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const CAT = 'https://app.test/songs/catalog.json';
+      const ids = Array.from({ length: 12 }, (_, i) => String(i).padStart(12, 'a'));
+      const connection = { type: 'wifi', saveData: false };
+      const fetched = [];
+      const sw = bootSW({
+        connection,
+        fetchImpl: async (r) => {
+          const u = typeof r === 'string' ? r : r.url;
+          if (u === CAT) return { ok: true, redirected: false, clone: () => ({ json: async () => ({ songs: ids.map((id) => ({ id })) }) }) };
+          fetched.push(u);
+          if (fetched.length >= 2) connection.saveData = true;
+          return { ok: true, redirected: false, body: u };
+        },
+      });
+      const waited = [];
+      let p;
+      sw.handlers.fetch({ request: getReq(CAT), respondWith: (x) => { p = x; }, waitUntil: (w) => { waited.push(w); } });
+      await p;
+      await vi.advanceTimersByTimeAsync(20000);
+      for (let n = -1; n !== waited.length;) { n = waited.length; await Promise.all(waited); }
+      expect(fetched.length).toBeLessThan(ids.length);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

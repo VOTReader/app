@@ -578,20 +578,49 @@ function webPickImportFile() {
   }
   // Fallback: a DOM file input; input.click() runs synchronously in the gesture.
   return new Promise((resolve, reject) => {
+    let settled = false;
+    let focusTimer = 0;
+    /** @type {HTMLInputElement | null} */ let input = null;
+    /** @type {() => void} */
+    const cleanup = () => {
+      if (focusTimer) { clearTimeout(focusTimer); focusTimer = 0; }
+      window.removeEventListener('focus', onFocus);
+    };
+    /** @param {File | null} val */
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(val);
+    };
+    const onFocus = () => {
+      if (settled || focusTimer) return;
+      focusTimer = /** @type {any} */ (setTimeout(() => {
+        focusTimer = 0;
+        if (!settled && (!input || !input.files || !input.files.length)) done(null);
+      }, 1500));
+    };
     try {
-      const input = document.createElement('input');
+      input = document.createElement('input');
       input.type = 'file';
       input.accept = '.votbak,application/octet-stream,application/json,.json';
       input.onchange = (/** @type {any} */ ev) => {
-        const file = ev.target.files && ev.target.files[0];
-        resolve(file || null);
+        const file = ev.target && ev.target.files && ev.target.files[0];
+        done(file || null);
       };
       // A dismissed picker fires no change event; without this the await in
       // SettingsScreen's backup mutex never settles and Import stays busy.
       // 'cancel' on <input type=file>: Chromium 113+, Firefox 91+, Safari 16.4+.
-      input.addEventListener('cancel', () => resolve(null));
+      input.addEventListener('cancel', () => done(null));
+      // Chromium 108-112 has no 'cancel': there, focus back with no file means it was dismissed. Nowhere else: a file
+      // still coming from iCloud or Drive arrives well after the focus does, and would be taken for a dismissal.
+      const chromium = /Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent || '');
+      if (chromium && Number(chromium[1]) < 113) window.addEventListener('focus', onFocus);
       input.click();
-    } catch (e) { reject(e); }
+    } catch (e) {
+      cleanup();
+      reject(e);
+    }
   });
 }
 
