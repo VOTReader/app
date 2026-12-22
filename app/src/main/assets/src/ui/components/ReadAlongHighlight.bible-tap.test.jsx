@@ -148,6 +148,22 @@ describe('tap-to-seek on the dramatized NKJV — the c52 table, three chapters',
     expect(errors).toEqual([]);
   });
 
+  it('the voice takes the tap while it reads; paused, a tap on a verse is left to the verse\u2019s sheet (12-22, verse-tap.js)', () => {
+    const verses = [1, 2, 3];
+    mount('genesis', 1, verses); playChapter('genesis', 1); clockTo(1);
+    const verse = document.querySelectorAll('[data-hl-key]')[1];
+    const tapVerse = () => { fireEvent.pointerDown(verse, { clientX: 10, clientY: 10 }); return fireEvent.click(verse, { clientX: 10, clientY: 10 }); };
+    caretInVerse(2, verses);
+    expect(tapVerse()).toBe(false);                                 // taken: prevented, so no sheet as well
+    expect(AudioPlayer.getState().time).toBe(WOP.genesis[1][1] / 100);
+    act(() => { FakeAudio.last.dispatchEvent(new Event('playing')); AudioPlayer.toggle(); });
+    expect(AudioPlayer.getState().status).toBe('paused');
+    clockTo(1);
+    expect(tapVerse()).toBe(true);
+    expect(AudioPlayer.getState().time).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
   it('joshua 1: the recording plays, no timings ship, a tap moves nothing', () => {
     const verses = [1, 2, 3];
     delete globalThis.BIBLE_SYNC_WOP_NKJV.joshua;                   // the book untimed, deliberately (c52's world)

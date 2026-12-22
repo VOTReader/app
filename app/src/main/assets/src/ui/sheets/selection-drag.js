@@ -147,7 +147,7 @@ export function selectionDragging(doc = document) {
 
 /** The caret at a point of the screen ({ node, offset }), or null.
     @param {Document} doc @param {number} x @param {number} y */
-function caretAt(doc, x, y) {
+export function caretAt(doc, x, y) {
   const d = /** @type {any} */ (doc);
   try {
     if (typeof d.caretPositionFromPoint === 'function') {

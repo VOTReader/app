@@ -10,7 +10,7 @@
    it does for these too.
 
    Used by the door over the reading pages (ui/components/PassageDoor.jsx) and by ui/sheets/SelectionToolbar.jsx, which
-   hands over the function that raises it.
+   hands over the function that raises it, and for a finger's tap on a verse (tapPassage).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { readingBlocksIn, readingRange } from './reading-range.js';
@@ -93,6 +93,25 @@ export function choosePassage(own = null) {
   const el = own && blocks.includes(own) ? own : last && b && b.bottom > col.getBoundingClientRect().top && b.top < window.innerHeight ? last : firstOnGlass(blocks, col);
   return choose(el, el);
 }
+
+/** A tap on the verse `own` (ui/sheets/verse-tap.js): chosen whole. With verses already chosen by a tap (`info`, the
+ *  toolbar's selInfo) it is taken in with them, and all between: a passage without handles to drag. A tap on a chosen
+ *  verse lets it go, and what follows it; the first of several goes alone.
+ *  @param {Element} own @param {any} [info] @returns {boolean} false: no verse is chosen any more */
+export function tapPassage(own, info = null) {
+  const all = blocksOf(own.closest('.screen-scroll')), keys = keysOf(info);
+  const index = (/** @type {string} */ key) => all.findIndex((el) => el.getAttribute('data-hl-key') === key);
+  const at = all.indexOf(own), from = index(keys[0]), to = index(keys[keys.length - 1]);
+  if (at < 0) return false;
+  if (from < 0 || to < 0) return choose(own, own);
+  if (at < from) return choose(own, all[to]);
+  if (at > to) return choose(all[from], own);
+  if (from === to) return false;
+  return at === from ? choose(all[from + 1], all[to]) : choose(all[from], all[at - 1]);
+}
+
+/** The verses of a mark that covers them whole, chosen together. @param {Element[]} verses */
+export function choosePassages(verses) { return choose(verses[0], verses[verses.length - 1]); }
 
 /** All of the block(s) the selection is in, the one after or before instead, or the next one too.
  *  @param {'whole' | 'next' | 'prev' | 'more'} step @param {any} info @returns {boolean} */

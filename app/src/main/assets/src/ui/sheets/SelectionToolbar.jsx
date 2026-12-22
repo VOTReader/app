@@ -10,7 +10,7 @@ import { AnswersCardSheet } from './AnswersCardSheet.jsx';
 import { answersIsTopicKey, answersCardFor, answersCardWords } from '../../utils/answers-extras.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
-import { passageCopy, passageLabel, passageSourceFor } from '../../utils/passage-copy.js';
+import { isVerseKey, passageCopy, passageLabel, passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom, repeatTarget, startRepeat, REPEAT_TIMES } from '../../utils/listen-from.js';
@@ -20,7 +20,10 @@ import { hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
-import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords } from '../../utils/passage-pick.js';
+import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
+import { verseAt, versesOfMark } from './verse-tap.js';
+import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
+import { scrollBehavior } from '../../utils/reduced-motion.js';
 
 /** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
  *  Link sheet opens; the sheet's focus trap gives focus back here, not to <body> (TalkBack said only "Webview").
@@ -105,6 +108,18 @@ function datedSource(selInfo) {
   return card && card.date && card.cite.includes(src.title) ? { ...src, citation: src.citation + ' · ' + card.date } : src;
 }
 
+/** The verses a selection is in: "John 3:16", "John 3:16-18"; `whole`: every word of them. Null off Scripture.
+    @param {any} selInfo @returns {{ label: string, first: string, last: string, whole: boolean } | null} */
+function versesOf(selInfo) {
+  const spans = !selInfo ? [] : selInfo.hlKey ? [{ key: selInfo.hlKey, start: selInfo.start, end: selInfo.end }] : selInfo.multiSpans || [];
+  const verses = spans.filter((/** @type {any} */ s) => isVerseKey(s.key));
+  if (!verses.length) return null;
+  const a = verses[0], b = verses[verses.length - 1];
+  const box = b.container || document.querySelector('[data-hl-key="' + CSS.escape(b.key) + '"]');
+  const whole = verses.length === spans.length && a.start === 0 && !!box && !(box.textContent || '').slice(b.end).trim();
+  return { label: passageLabel(a.key, b.key), first: a.key, last: b.key, whole };
+}
+
 /** The Scripture Web's door for a selection (the navigation stream, w3; the digest's A2): a Bible
     verse opens the web on the selection's first verse ("Show in Scripture Web"), a letter, entry
     or study chapter opens its scriptures ("See this letter's scriptures", letter mode). The routes
@@ -179,6 +194,8 @@ export function selectionClearance({ selTop, selBottom, sheetTop, viewportH, lin
 /** A raised toolbar steps aside while its selection is being changed (a
     handle drag, Shift+arrows) and comes back this long after it settles. */
 const SETTLE_MS = 350;
+/** The computer's player stands beside the page (use-audio-follow.js DESK_ID): open, it is in nobody's way. */
+const BESIDE_ID = 'audio-manager-sheet';
 /** After a lift, the toolbar waits for the page to be this still (no scroll
     for this long) before it rises: a finger scroll ends in a fling. */
 const STILL_MS = 100;
@@ -392,6 +409,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     return () => { ro.disconnect(); document.body.style.removeProperty('--sel-sheet-h'); };
   });
   const suppressRef = React.useRef(false);
+  // What a tap chose (verse-tap.js): its first verse, its words, and when. While that sheet is up a tap on another verse takes it in, and
+  // the page scrolls under the sheet. Any other selection ends it (computeAndShow). `back`: the page's place before it
+  // made room for the sheet, for a double tap that meant full screen.
+  const pickRef = React.useRef(/** @type {{ first: Node, words: string, at: number, back: { col: HTMLElement, top: number } | null } | null} */ (null));
+  const selInfoRef = React.useRef(/** @type {any} */ (null));
+  selInfoRef.current = selInfo;
 
   /**
    * Characters before `node` in the container's text, walking the same
@@ -523,10 +546,22 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         p.extra += pad;
         col.style.paddingBottom = (p.base + p.extra) + 'px';
       }
-      col.scrollTop += scroll;
+      const pick = pickRef.current;
+      if (pick && !pick.back) pick.back = { col, top: col.scrollTop };
+      if (pick && col.scrollTo) col.scrollTo({ top: col.scrollTop + scroll, behavior: scrollBehavior() });
+      else col.scrollTop += scroll;
     } catch (_e) { /* the selection went mid-frame: nothing to clear */ }
   }, [visible, selInfo, findHlContainer, unpad]);
   React.useEffect(() => unpad, [unpad]);
+  // The second tap of a double tap (full screen) must reach the page, not the sheet the first one raised under it.
+  React.useLayoutEffect(() => {
+    const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
+    const left = visible && el && pickRef.current && handRef.current !== 'mouse' ? DOUBLE_TAP_MS - (performance.now() - pickRef.current.at) : 0;
+    if (!el || left <= 0) return undefined;
+    el.style.pointerEvents = 'none';
+    const t = setTimeout(() => { el.style.pointerEvents = ''; }, left);
+    return () => { clearTimeout(t); el.style.pointerEvents = ''; };
+  }, [visible]);
   // In a window with room the sheet stands by the words instead, and goes with them as the page scrolls (near.js).
   useNearWords(toolbarRef, visible, () => {
     const sel = window.getSelection();
@@ -552,6 +587,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         return;
       }
       let live = sel.getRangeAt(0);
+      const picked = pickRef.current;   // by its words, not its boundary points: Chrome settles those into the text nodes
+      if (picked && (String(sel) !== picked.words || !picked.first.contains(live.startContainer))) pickRef.current = null;
       // Half-baked 14: a selection with no letter or digit in it (a comma) grows to the nearest word first, so a
       // colour tap always marks something.
       try {
@@ -677,6 +714,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         const end = computeOffset(container, endNode, endOff);
         if (start >= end) { setVisible(false); return; }
         const existing = HighlightStore.get(hlKey).find(h => h.start <= start && h.end >= end);
+        if (existing && pickRef.current && !visibleRef.current) setActiveStyle(existing.kind || 'highlight');   // the mark's own style is the one lit
         const repeat = listen ? repeatTarget([hlKey]) : null;
         setSelInfo({ hlKey, start, end, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: existing || null, multiVerse: false, listen, repeat });
       }
@@ -752,7 +790,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         // rs1: a handle still held (selection-drag.js) waits for the lift, whose contextmenu raises the toolbar,
         // as Android's own menu does. Raised mid-drag, its placement scrolled the page under the finger.
         const raise = () => {
-          if (selectionDragging()) { selChangeTimerRef.current = setTimeout(raise, SETTLE_MS); return; }
+          if (selectionDragging() || mouseHeld) { selChangeTimerRef.current = setTimeout(raise, SETTLE_MS); return; }
           selChangeTimerRef.current = null;
           computeAndShow();
         };
@@ -799,6 +837,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         if (overlapGids.size > 1 && window.__showMultiNote) { window.__showMultiNote([...overlapGids], x, y); return true; }
         if (window.__openNote) { window.__openNote(groupId); return true; }
       }
+      // A mark on whole verses is chosen as its verses are (onVerseTap, below).
+      if (versesOfMark(groupId)) return false;
       // Chip opens at its default position (the tap / long-press point). A tap
       // creates no native selection handles, and the long-press path collapses
       // the selection before this fires, so no downward offset is needed.
@@ -819,11 +859,58 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       e.stopImmediatePropagation();
     };
 
+    // A TAP ON A VERSE (verse-tap.js) chooses it whole. `mayChoose`: settled as the finger lands. A tap that puts
+    // something away (a menu, a hold's selection) chooses nothing.
+    let mayChoose = true;
+    let mouseHeld = false;   // a mouse dragging over words while the sheet stays up: it comes back once let go
+    let lastClick = -Infinity;
+    let nativeTimer = /** @type {any} */ (null);
+    /** The second click of a double tap that went full screen. */
+    let spentTap = /** @type {{ until: number, x: number, y: number } | null} */ (null);
+    const choosing = () => visibleRef.current && !!pickRef.current;
+    const putAway = () => {
+      pickRef.current = null;
+      setVisible(false);
+      try { const s = window.getSelection(); if (s) s.removeAllRanges(); } catch (_e) { /* nothing chosen */ }
+    };
+    const otherSheetOpen = () => typeof modalRegistry !== 'undefined' && !!modalRegistry && modalRegistry.openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID);
+    const onVerseTap = (/** @type {EventTarget | null} */ target, /** @type {number} */ x, /** @type {number} */ y) => {
+      const up = choosing();
+      if (window.__scrollLiftPending || !(up || mayChoose)) return;
+      const verse = verseAt(target, x, y);
+      const mark = verse && !up && target instanceof Element ? target.closest('mark.hl-mark') : null;
+      const marked = mark ? versesOfMark(mark.getAttribute('data-group-id') || '') : null;
+      if (marked) choosePassages(marked);
+      else if (!verse || !tapPassage(verse, up ? selInfoRef.current : null)) { if (up) putAway(); return; }
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return;
+      pickRef.current = { first: sel.getRangeAt(0).startContainer, words: String(sel), at: performance.now(), back: null };
+      if (!up && handRef.current !== 'mouse') takeFocusRef.current = 'sheet';
+      if (stillTimer) { clearTimeout(stillTimer); stillTimer = null; }
+      if (up) computeAndShow();
+      else stillTimer = setTimeout(() => showWhenStill(STILL_WAITS), 150);
+    };
+    // The tap was the first of two: full screen, and nothing is chosen.
+    const onFullscreenGesture = (/** @type {any} */ e) => {
+      const p = pickRef.current;
+      if (!p || performance.now() - p.at > DOUBLE_TAP_MS + 80) return;
+      const d = e.detail || {};
+      spentTap = { until: performance.now() + DOUBLE_TAP_MS, x: Number(d.x) || 0, y: Number(d.y) || 0 };
+      if (p.back) p.back.col.scrollTop = p.back.top;
+      putAway();
+    };
+
     // Pointer/touch lifecycle: track drag state and commit on release
     let pointerDownTime = 0;
     const onPointerDown = (e) => {
       if (toolbarRef.current && toolbarRef.current.contains(e.target)) return;
       handRef.current = e.pointerType || '';
+      // While verses are being chosen the sheet stays: this is the next verse, or the page being scrolled to it.
+      mouseHeld = handRef.current === 'mouse';
+      mayChoose = choosing();
+      if (mayChoose) return;
+      const held = window.getSelection();
+      mayChoose = !visibleRef.current && !(held && !held.isCollapsed) && !otherSheetOpen();
       tapTargetRef.current = e.target;
       tapPosRef.current = { x: e.clientX || 0, y: e.clientY || 0 };
       pointerDownTime = performance.now();
@@ -834,6 +921,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       setVisible(false);
     };
     const onPointerUp = (e) => {
+      mouseHeld = false;
       if (!dragRef.current) return;
       dragRef.current = false;
       const sel = window.getSelection();
@@ -866,9 +954,19 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     //     non-selectable, so they fire `click` on Android too and self-route —
     //     the native hit-test skips them so they don't double-fire.
     const onClick = (e) => {
-      const sel = window.getSelection();
-      if (sel && !sel.isCollapsed) return;  // mid-selection -> leave it to the toolbar
-      routeAnnotationTap(e.target, e.clientX || 0, e.clientY || 0);
+      lastClick = performance.now();
+      const x = e.clientX || 0, y = e.clientY || 0;
+      if (toolbarRef.current && toolbarRef.current.contains(e.target)) return;
+      const spent = spentTap;
+      spentTap = null;
+      if (spent && lastClick <= spent.until && Math.hypot(x - spent.x, y - spent.y) <= MAX_TAP_DISTANCE_PX) return;
+      if (!choosing()) {
+        const sel = window.getSelection();
+        if (sel && !sel.isCollapsed) return;  // mid-selection -> leave it to the toolbar
+        if (routeAnnotationTap(e.target, x, y)) return;
+      }
+      if (e.defaultPrevented || (e.detail > 1 && handRef.current === 'mouse')) return;   // the voice jumped there; a double click takes a word
+      onVerseTap(e.target, x, y);
     };
 
     // Long-press (Android) / right-click (desktop). This is RAISE-ONLY: it
@@ -902,7 +1000,10 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         if (!el || !el.closest) return;
         if (el.closest('.hl-note-icon')) return;  // icon → its own click handler routes it
         const markEl = el.closest('mark.hl-mark');
-        if (markEl) routeAnnotationTap(markEl, x, y);
+        if (!choosing() && markEl && routeAnnotationTap(markEl, x, y)) return;
+        // A verse: its own click chooses it; where the WebView sends none, this does.
+        if (nativeTimer) clearTimeout(nativeTimer);
+        nativeTimer = setTimeout(() => { nativeTimer = null; if (performance.now() - lastClick > 400) onVerseTap(el, x, y); }, 120);
       } catch (_e) { /* hit-test best-effort; DOM may be mid-update */ }
     };
 
@@ -936,6 +1037,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     window.addEventListener('click', onSpentClick, true);   // first of all: before any sheet's own listener
     document.addEventListener('contextmenu', onContextMenu);
     document.addEventListener('copy', onCopy);
+    document.addEventListener(FULLSCREEN_GESTURE_EVENT, onFullscreenGesture);
     document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
 
     return () => {
@@ -947,6 +1049,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       window.removeEventListener('click', onSpentClick, true);
       document.removeEventListener('contextmenu', onContextMenu);
       document.removeEventListener('copy', onCopy);
+      document.removeEventListener(FULLSCREEN_GESTURE_EVENT, onFullscreenGesture);
+      if (nativeTimer) clearTimeout(nativeTimer);
       document.removeEventListener('scroll', onAnyScroll, true);
       if (stillTimer) clearTimeout(stillTimer);
       // The settle debounce (and the drag's re-arm of it) outlives the toolbar otherwise (leak hunt 2026-11-01).
@@ -1407,6 +1511,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       />
     );
   };
+  const verses = versesOf(selInfo);
+  const closeSheet = () => { window.getSelection().removeAllRanges(); setVisible(false); };
   const hasPair = selInfo.listen || webDoor || cardKey || selInfo.existingHl || mvHasExisting;
   return (
     <div
@@ -1460,6 +1566,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       ) : (
       <>
       <PassageSteps info={selInfo} said={said} onStep={takeStep} />
+      {verses && (
+        <div className="sel-head">
+          <span className="sel-head-ref">{verses.label}</span>
+          <button type="button" className="sel-head-x" onClick={closeSheet} aria-label="Close"><UiIcon name="x" /></button>
+        </div>
+      )}
       {/* Every control carries an accessible name (P1-11a); aria-checked tracks the
           active style and the current colour; swatches announce "<colour> <style>". */}
       {showColors && (
@@ -1508,8 +1620,9 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
           onContextMenu={onShareMenu}
           title={canHoldShare ? 'Share (press and hold for more choices)' : 'Share'}
         ><UiIcon name="share" /><span>Share</span></button>
-        {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile */}
-        {window.__searchOff !== true ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
+        {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile. A whole verse is not
+            searched for: its own words would find it. */}
+        {window.__searchOff !== true && !(verses && verses.whole) ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
       </div>
       {/* The pair row: Listen from here (only on text with a recording) and its Repeat, the
           Scripture Web's door, an Answers card, and Remove when the words already carry a mark. */}

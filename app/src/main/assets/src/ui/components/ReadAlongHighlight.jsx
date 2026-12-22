@@ -102,6 +102,7 @@ import { showToast } from '../../utils/toast.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { canHighlight } from '../../utils/css-highlight.js';
+import { verseAt } from '../sheets/verse-tap.js';
 
 const HL_NAME = 'vot-reading';
 /** How long a deliberate user scroll suspends follow-scroll. */
@@ -1276,8 +1277,11 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       // listener. `mark.hl-mark` is the selector that router matches.
       if (e.target && e.target.closest
           && e.target.closest('a, button, [role="button"], [role="link"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .verse-link-icon, .inline-bookmark-icon, .hl-note-icon, mark.hl-mark')) return;
+      // Paused, the voice reads nothing: a tap on a verse chooses it (verse-tap.js), and Listen from here is on its sheet.
+      if (AudioPlayer.getState().status === 'paused' && verseAt(e.target, e.clientX, e.clientY)) return;
       const i = fragmentAtPoint(frags, el, letterId, hlKeyFn, e.clientX, e.clientY, offsetMapFn);
       if (i < 0) return;                                          // untimed text — stay silent
+      e.preventDefault();                                         // the tap is taken: it chooses no verse as well
       if (jump && now - jump.last <= DOUBLE_TAP_MS) jump.last = now;
       else {
         const st = AudioPlayer.getState();

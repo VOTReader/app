@@ -4633,6 +4633,11 @@
     /* cp1 sweep: while the selection is being changed (a handle drag, Shift+arrows) the sheet steps aside
        and fades back where the selection settles (SelectionToolbar SETTLE_MS). */
     .sel-toolbar.rd-sheet { transition: opacity 0.12s ease; }
+    /* The verses the sheet is for (12-22): their name, and a way out beside it. */
+    .sel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px -10px 6px 2px; }
+    .sel-head-ref { min-width: 0; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    .sel-head-x { display: flex; flex: none; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-2); cursor: pointer; }
+    .sel-head-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     /* Choosing words without a finger (12-22, utils/passage-pick.js): the door over a reading page and the toolbar's
        first row are there for the voice, and drawn only while the keyboard is on them. */
     .passage-door { position: absolute; z-index: 60; top: calc(var(--dock-nav-bottom) + 18px); left: 50%; width: max-content; max-width: calc(100% - 24px); white-space: normal; transform: translateX(-50%); background: var(--sheet); box-shadow: var(--shadow-float); }
