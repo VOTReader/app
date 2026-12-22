@@ -19,13 +19,13 @@ export const QUEUE_PAGE = 50;
 
 /** Why a download did not finish yet, in the listener's words (the stores' failure reasons). */
 const FAILED_WORDS = /** @type {Record<string, string>} */ ({
-  network: 'No connection when it tried',
-  stalled: 'The connection stalled',
+  network: 'You were offline when it tried',
+  stalled: 'The connection stopped',
   server: 'The server didn’t answer',
   space: deviceCopy('Not enough room on this phone'),
   short: 'The download was cut short',
-  size: deviceCopy('Too big to keep on this phone'),
-  nosize: 'The server gave no size',
+  size: deviceCopy('Too big for this phone'),
+  nosize: 'The server didn’t answer as it should',
   disk: deviceCopy('Couldn’t save it on this phone'),
 });
 
@@ -35,9 +35,9 @@ const FAILED_WORDS = /** @type {Record<string, string>} */ ({
  */
 export function failedWords(reason, status) {
   if (reason === 'server' && status) {
-    if (status === 404) return 'The server answered 404 (not found)';
+    if (status === 404) return 'The file isn’t on the server (404)';
     if (status >= 500) return 'The server had a problem (' + status + ')';
-    return 'The server answered ' + status;
+    return 'The server didn’t answer as it should (' + status + ')';
   }
   return FAILED_WORDS[reason || 'network'] || FAILED_WORDS.network;
 }
@@ -91,9 +91,9 @@ export function DownloadQueue({ off, only = 'all' }) {
     <section className={'dl-queue' + (only === 'failed' ? ' is-failed-only' : '')} aria-labelledby={'dl-queue-title-' + only}>
       {unsent.length ? (
         <div className="dl-unsent" role="alert">
-          <p>{countOf(unsent.length, 'recording') + ' were not added to the downloads.'}</p>
+          <p>{countOf(unsent.length, 'recording') + ' couldn’t be added to your downloads.'}</p>
           <button type="button" className="dl-link" onClick={() => off.download(unsent)}>Try again</button>
-          <button type="button" className="dl-link" onClick={() => off.clearUnsent()}>Dismiss</button>
+          <button type="button" className="dl-link" onClick={() => off.clearUnsent()}>Close</button>
         </div>
       ) : null}
       {queue.length ? (
@@ -128,7 +128,7 @@ export function DownloadQueue({ off, only = 'all' }) {
                   <strong>{nameOf(t)}</strong>
                   <small>{'Waiting · ' + ordinal(i + 1) + ' in line'}</small>
                 </span>
-                <button type="button" className="dl-icon-btn" onClick={() => off.cancel([t.url])} aria-label={'Take ' + nameOf(t) + ' off the queue'}><CloseGlyph /></button>
+                <button type="button" className="dl-icon-btn" onClick={() => off.cancel([t.url])} aria-label={'Take ' + nameOf(t) + ' off the list'}><CloseGlyph /></button>
               </li>
             ))}
             {waiting.length > page.length ? (
@@ -162,7 +162,7 @@ export function DownloadQueue({ off, only = 'all' }) {
                     <strong>{nameOf(t)}</strong>
                     <small>{why + (l ? (l.stopped ? ' · stopped trying' : ' · tries again ' + nextTryWords(l.at, now)) : '')}</small>
                   </span>
-                  <button type="button" className="dl-link" onClick={() => retry([t])} aria-label={'Retry ' + nameOf(t)}>Retry</button>
+                  <button type="button" className="dl-link" onClick={() => retry([t])} aria-label={'Try again: ' + nameOf(t)}>Try again</button>
                   <button type="button" className="dl-icon-btn" onClick={() => off.cancel([t.url])} aria-label={'Take ' + nameOf(t) + ' off the list'}><CloseGlyph /></button>
                 </li>
               );
@@ -175,7 +175,7 @@ export function DownloadQueue({ off, only = 'all' }) {
           </ul>
           <button type="button" className="dl-link dl-queue-retry-all"
             onClick={() => (typeof off.retryAll === 'function' ? off.retryAll() : retry(failed))}>
-            {failed.length > 1 ? 'Retry all ' + failed.length.toLocaleString('en-US') + ' now' : 'Retry now'}
+            {failed.length > 1 ? 'Try all ' + failed.length.toLocaleString('en-US') + ' again' : 'Try again now'}
           </button>
         </>
       ) : null}

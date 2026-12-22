@@ -1,4 +1,4 @@
-/* lw-data-18 (siblings of lw-engine-19): the hub's "saved but never attached" recordings offer Discard, which deletes
+/* lw-data-18 (siblings of lw-engine-19): the hub's "saved but not in any entry" recordings offer Delete, which deletes
    the bytes. The list was "marker set AND not referenced by the entries IN MEMORY": while the journal had not loaded
    (pending, timed out, or its record unreadable) memory is the empty default, so a memo an entry holds (its marker
    left set by a save that failed) was offered for Discard; and a sibling tab's newer entries were never asked. It now
@@ -31,7 +31,7 @@ function setupGlobals() {
   window.JournalHelpers = JournalHelpers;
   window.ConfirmStrip = ({ yesLabel, onConfirm }) => (<button type="button" onClick={onConfirm}>{yesLabel}</button>);
 }
-const banner = () => /never attached to an entry/.test(document.body.textContent || '');
+const banner = () => /not in any entry/.test(document.body.textContent || '');
 async function show() {
   render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
   await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
@@ -78,7 +78,7 @@ describe('lw-data-18: the hub never offers a memo an entry holds for Discard', (
     expect(banner()).toBe(true);
     onDisk = async () => ['m9'];   // the other tab saved an entry holding it
     const { fireEvent, screen } = await import('@testing-library/react');
-    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }));
     const yes = await screen.findByRole('button', { name: /Yes, delete/ });
     await act(async () => { fireEvent.click(yes); await new Promise((r) => setTimeout(r, 30)); });
     expect(window.JournalMediaStore.delete).not.toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe('lw-data-18: the hub never offers a memo an entry holds for Discard', (
   it('Discard of a memo no entry holds deletes it', async () => {
     await show();
     const { fireEvent, screen } = await import('@testing-library/react');
-    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }));
     const yes = await screen.findByRole('button', { name: /Yes, delete/ });
     await act(async () => { fireEvent.click(yes); await new Promise((r) => setTimeout(r, 30)); });
     expect(window.JournalMediaStore.delete).toHaveBeenCalledWith('m9');
@@ -96,7 +96,7 @@ it('lw-data-22: Discard whose disk check fails deletes nothing and the row stays
     await show();
     onDisk = async () => { throw new Error('read failed'); };
     const { fireEvent, screen } = await import('@testing-library/react');
-    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }));
     const yes = await screen.findByRole('button', { name: /Yes, delete/ });
     await act(async () => { fireEvent.click(yes); await new Promise((r) => setTimeout(r, 30)); });
     expect(window.JournalMediaStore.delete).not.toHaveBeenCalled();
@@ -107,11 +107,11 @@ it('lw-data-22: Discard whose disk check fails deletes nothing and the row stays
     await show();
     window.JournalMediaStore.delete = vi.fn(() => Promise.reject(new Error('no room')));
     const { fireEvent, screen } = await import('@testing-library/react');
-    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }));
     await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /Yes, delete/ })); await new Promise((r) => setTimeout(r, 30)); });
     expect(banner()).toBe(true);
     window.JournalMediaStore.delete = vi.fn(() => Promise.resolve(true));
-    fireEvent.click(screen.getByRole('button', { name: /Discard/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete$/ }));
     await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /Yes, delete/ })); await new Promise((r) => setTimeout(r, 30)); });
     expect(window.JournalMediaStore.delete).toHaveBeenCalledWith('m9');
     expect(banner()).toBe(false);

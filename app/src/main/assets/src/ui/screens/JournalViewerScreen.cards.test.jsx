@@ -1,5 +1,5 @@
 /* id-datasafe 127: a linked-entry card whose entry was deleted still looked like a link,
-   and a tap opened 'Entry Not Found'. It is now inert and says the entry was deleted;
+   and a tap opened 'This entry is gone'. It is now inert and says the entry was deleted;
    before the journal store has loaded it stays a link (the entry may only be on its way). */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';

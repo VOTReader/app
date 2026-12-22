@@ -82,7 +82,7 @@ export function useSyncedSections(sections) {
  */
 export function resumePillText(resume) {
   const left = Number(resume && resume.left) || 0;
-  return left > 0 ? 'Resume · ' + Math.max(1, Math.round(left / 60)) + ' min left' : 'Resume';
+  return left > 0 ? 'Continue · ' + Math.max(1, Math.round(left / 60)) + ' min left' : 'Continue';
 }
 
 /** About this long into a load a Listen pill owns up to it: "Still loading · Cancel" (U10.2, UX sweep 2026-10-22). */
@@ -182,8 +182,8 @@ export function AudioPlayButton({ variant = 'listen', label, onClick, className,
         </svg>
       )}
       {/* RC.8: at large text "· N min left" drops (app.css .vot-large-text .pill-left), so Resume fits the phone. */}
-      {text.startsWith('Resume · ')
-        ? <span>Resume<span className="pill-left">{text.slice('Resume'.length)}</span></span>
+      {text.startsWith('Continue · ')
+        ? <span>Continue<span className="pill-left">{text.slice('Continue'.length)}</span></span>
         : <span>{text}</span>}
     </button>
   );

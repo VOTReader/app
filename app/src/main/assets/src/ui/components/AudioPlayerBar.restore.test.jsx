@@ -97,7 +97,7 @@ describe('AudioPlayerBar — a boot-restored bar is not a queue of one (sweep v0
     expect(AudioPlayer.getState().restoring).toBe(true);
     expect(AudioPlayer.getState().queue).toHaveLength(1);    // the placeholder
     // The real queue's length is unknown until the rebuild, so the bar names no place in it.
-    expect(line2()).toBe('Resume · 2:03');
+    expect(line2()).toBe('Continue · 2:03');
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
   });
 

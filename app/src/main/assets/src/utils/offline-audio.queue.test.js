@@ -55,7 +55,7 @@ describe('offline-audio, a whole edition in one Download (dl-d2)', () => {
     const b = fakeBridge({ offlineAudioSave: vi.fn(() => { if (++n === 2) throw new Error('bridge'); }) });
     OfflineAudio.download(list(900));
     expect(OfflineAudio.unsent().map((t) => t.url)).toEqual(list(900).slice(400).map((t) => t.url));
-    expect(OfflineAudio.news().text).toBe('500 of 900 were not added to the downloads. Try again.');
+    expect(OfflineAudio.news().text).toBe('500 of 900 couldn’t be added to your downloads. Try again.');
     b.offlineAudioSave.mockImplementation(() => {});
     OfflineAudio.download(OfflineAudio.unsent());
     expect(OfflineAudio.unsent()).toEqual([]);

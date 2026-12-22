@@ -87,9 +87,9 @@ vi.mock('./core.js', () => ({
   SKIP_DEFAULT_SEC: 10,
   SKIP_MIN_SEC: 5,
   SKIP_MAX_SEC: 60,
-  NEXT_OFFLINE_MSG: 'No connection. The next recording isn’t on this phone.',
-  PREV_OFFLINE_MSG: 'No connection. The previous recording isn’t on this phone.',
-  OFFLINE_MSG: 'Not on this phone. Connect to listen.',
+  NEXT_OFFLINE_MSG: 'You’re offline, and the next recording isn’t on this phone.',
+  PREV_OFFLINE_MSG: 'You’re offline, and the one before isn’t on this phone.',
+  OFFLINE_MSG: 'You’re offline, and this isn’t on your phone. Go online to listen.',
 }));
 
 vi.mock('./credit.js', () => ({
@@ -321,7 +321,7 @@ describe('audio-player transport', () => {
     T.next();
     expect(h.state.qi).toBe(0);
     expect(h.start).not.toHaveBeenCalled();
-    expect(h.toast).toHaveBeenCalledWith('No connection. The next recording isn’t on this phone.');
+    expect(h.toast).toHaveBeenCalledWith('You’re offline, and the next recording isn’t on this phone.');
   });
 
   it('at a seam the offline refusal does not apply', () => {
@@ -401,7 +401,7 @@ describe('audio-player transport', () => {
     T.prev();
     expect(h.state.qi).toBe(1);
     expect(h.start).not.toHaveBeenCalled();
-    expect(h.toast).toHaveBeenCalledWith('No connection. The previous recording isn’t on this phone.');
+    expect(h.toast).toHaveBeenCalledWith('You’re offline, and the one before isn’t on this phone.');
   });
 
   it('with no element and nothing to restore, a seek is a no-op', () => {
@@ -661,7 +661,7 @@ describe('audio-player transport', () => {
     T.next();
     h.offlineRefuses = true;
     expect(T.replayFinished()).toBe(false);
-    expect(h.toast).toHaveBeenCalledWith('Not on this phone. Connect to listen.');
+    expect(h.toast).toHaveBeenCalledWith('You’re offline, and this isn’t on your phone. Go online to listen.');
   });
 
   it('pauseIfPlaying pauses only when playing', () => {

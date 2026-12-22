@@ -270,7 +270,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     <div className="rd-colors note-sheet-colors">
       {curStyle === 'highlight' && (
         <button type="button" className={'sel-color-btn' + (color === 'blank' ? ' active' : '')} data-color="blank"
-          onClick={() => recolor('blank')} title="No color (icon only)" aria-label="No color (icon only)" aria-pressed={color === 'blank'} />
+          onClick={() => recolor('blank')} title="No color, only a small note sign" aria-label="No color, only a small note sign" aria-pressed={color === 'blank'} />
       )}
       {HL_COLORS.map(c => (
         <button key={c} type="button" className={'sel-color-btn sel-color-' + curStyle + (color === c ? ' active' : '')} data-color={c}
@@ -348,7 +348,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             <div className="rd-quote note-sheet-anchor">{truncatedAnchor}</div>
             {note.body
               ? <div className="note-sheet-body">{note.body}</div>
-              : <button type="button" className="ui-btn is-text note-sheet-empty-btn" onClick={() => setMode('edit')}><UiIcon name="pen" size="sm" />Add note text</button>}
+              : <button type="button" className="ui-btn is-text note-sheet-empty-btn" onClick={() => setMode('edit')}><UiIcon name="pen" size="sm" />Write a note</button>}
             <div className="note-sheet-date">{[when, where].filter(Boolean).join(' · ')}</div>
             {confirmDelete ? (
               <div className="note-sheet-menu">

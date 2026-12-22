@@ -37,7 +37,7 @@ const SCRUB_STEP_SECONDS = 5;
 import { createMemoDraft } from '../../utils/memo-draft.js';
 import { claimServedMemo, recoverNativeMemos } from '../../utils/native-memo-recovery.js';
 
-const NOTHING_RECORDED = 'Nothing was recorded. Close this and record again, speaking after the timer starts.';
+const NOTHING_RECORDED = 'Nothing was recorded. Record again, and speak once the timer starts.';
 
 /**
  * Max-pool a raw amplitude array down to `buckets` bars (JRNL-3). Peaks survive
@@ -66,8 +66,8 @@ export function downsampleWave(arr, buckets) {
 /** What a denied microphone says: where to allow it, then Try again (id-datasafe 123). */
 function _micDeniedText() {
   return PlatformBridge.isAndroid
-    ? 'Microphone access is off for VOTReader. Turn it on in Android Settings > Apps > VOTReader > Permissions > Microphone, then tap Try again.'
-    : "Microphone access is blocked. Allow it in this site's browser settings, then tap Try again.";
+    ? 'VOTReader isn’t allowed to use the microphone. In your phone’s settings, open Apps, VOTReader, then Permissions, and allow Microphone. Then tap Try again.'
+    : "This site isn’t allowed to use the microphone. Allow it in your browser’s settings for this site, then tap Try again.";
 }
 
 /**
@@ -422,13 +422,13 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           // Storage-full now surfaces HERE rather than at save time, which is
           // better: the user learns before composing an entry around it.
           if (typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
-          setError('Failed to save recording.');
+          setError('Couldn’t save the voice note. Try again.');
           setStage('error');
         });
       }
       function fail(e) {
         console.warn('recording decode failed', e);
-        setError('Could not read the recording from the device.');
+        setError('Couldn’t read the voice note. Try again.');
         setStage('error');
       }
       /* Does the device POSITIVELY report this served file as existing and holding
@@ -547,7 +547,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
                   if (servedIsEmpty(servedName)) {
                     console.warn('recording recovered as an empty file', servedName);
                     retryFetchRef.current = null;
-                    setError('That recording is empty — nothing was captured. Close this and record again, speaking after the timer starts.');
+                    setError('Nothing was recorded. Record again, and speak once the timer starts.');
                     setStage('error');
                     return;
                   }
@@ -577,7 +577,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       if (typeof StorageHealth !== 'undefined') {
         var check = StorageHealth.checkBeforeWrite(300 * 1024);
         if (!check.ok) {
-          setError('Storage is full. Free up space before recording.');
+          setError('Storage is full. Free some space, then record.');
           setStage('error');
           return;
         }
@@ -602,12 +602,12 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         PlatformBridge.endAudioSession();
         setError(
           res === 'error:unsupported-codec'
-            ? 'Recording is not supported in this browser.'
+            ? 'This browser can’t record. Try another browser.'
             : res === 'error:no-stream'
-              ? 'Microphone access was not granted.'
+              ? 'The microphone wasn’t allowed. Allow it, then try again.'
               : res === 'error:permission'
                 ? _micDeniedText()
-                : 'Could not start the recorder. Please try again.'
+                : 'Couldn’t start recording. Try again.'
         );
         micDeniedRef.current = res === 'error:permission' || res === 'error:no-stream';
         setStage('error');
@@ -658,7 +658,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       if (permDecided || cancelled) return;
       permDecided = true;
       try { delete window.__onMicPermissionResult; } catch (_e) { window.__onMicPermissionResult = undefined; }
-      setError('Microphone request timed out. If a permission prompt appeared, please try again.');
+      setError('No answer about the microphone. Try again, and tap Allow if you are asked.');
       setStage('error');
     }, 20000);
 
@@ -667,7 +667,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     } catch (_e) {
       permDecided = true;
       if (permTimer) { clearTimeout(permTimer); permTimer = 0; }
-      setError('Could not request microphone access.');
+      setError('Couldn’t ask for the microphone. Try again.');
       setStage('error');
     }
 
@@ -834,7 +834,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     // journal-3 (a): the bytes were committed at finalize(). This links them.
     var id = committedIdRef.current;
     if (!id) {
-      setError('Failed to save recording.');
+      setError('Couldn’t save the voice note. Try again.');
       setStage('error');
       return;
     }
@@ -954,7 +954,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         onKeyDown={onScrubKey}
         role="slider"
         tabIndex={0}
-        aria-label="Scrub recording"
+        aria-label="Place in the recording"
         aria-valuemin={0}
         aria-valuemax={dur}
         aria-valuenow={nowS}
@@ -975,7 +975,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       // re-record.
       return (
         <div>
-          <div className="jrn-rec-error">{error || 'Recording failed.'}</div>
+          <div className="jrn-rec-error">{error || 'The recording didn’t work. Try again.'}</div>
           <div className="jrn-rec-actions">
             <button type="button" className="ui-btn jrn-rec-cancel" onClick={discard}>Close</button>
             {micDeniedRef.current && (
@@ -1008,7 +1008,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     if (stage === 'requesting') {
       return (
         <div className="jrn-rec-content">
-          <div className="jrn-rec-requesting" role="status">Requesting microphone access…</div>
+          <div className="jrn-rec-requesting" role="status">Asking to use the microphone…</div>
           <div className="jrn-rec-actions">
             <button type="button" className="ui-btn jrn-rec-cancel" onClick={discard}>Cancel</button>
           </div>
@@ -1026,7 +1026,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           {confirmingDiscard ? (
             <ConfirmStrip
               className="jrn-rec-discard-confirm"
-              question="Discard this recording?"
+              question="Discard this voice note?"
               yesLabel="Yes, discard"
               onCancel={function() { setConfirmingDiscard(false); }}
               onConfirm={confirmDiscard}
@@ -1068,7 +1068,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         {confirmingDiscard ? (
           <ConfirmStrip
             className="jrn-rec-discard-confirm"
-            question="Discard this recording?"
+            question="Discard this voice note?"
             yesLabel="Yes, discard"
             onCancel={function() { setConfirmingDiscard(false); }}
             onConfirm={confirmDiscard}

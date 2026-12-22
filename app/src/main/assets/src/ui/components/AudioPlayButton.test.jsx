@@ -1,5 +1,5 @@
 // @ts-nocheck -- a fake player: HeroListen only subscribes to it.
-/* HeroListen, the Bible screens' ▶ Listen (ra4, Corbin 2026-10-14): "Resume · N min left" when the screen's
+/* HeroListen, the Bible screens' ▶ Listen (ra4, Corbin 2026-10-14): "Continue · N min left" when the screen's
    resume question says a Listen tap would pick the chapter up part-way; the tap itself is unchanged. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -25,8 +25,8 @@ describe('HeroListen: RESUME · N MIN LEFT (ra4)', () => {
   it('a chapter with a saved place says how long is left, and the tap is the same Listen', () => {
     const onClick = vi.fn();
     render(<HeroListen onClick={onClick} canPlay={() => true} resume={() => ({ at: 85, left: 155 })} />);
-    const pill = screen.getByRole('button', { name: 'Resume · 3 min left' });
-    expect(pill.textContent).toBe('Resume · 3 min left');
+    const pill = screen.getByRole('button', { name: 'Continue · 3 min left' });
+    expect(pill.textContent).toBe('Continue · 3 min left');
     fireEvent.click(pill);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -68,16 +68,16 @@ describe('HeroListen: RESUME · N MIN LEFT (ra4)', () => {
 
   it('listenFace: Listen · 12 min once the length is known, Resume outranks it', () => {
     expect(listenFace({ playing: false, loading: false, late: false, resume: null, minutes: 12 }).text).toBe('Listen · 12 min');
-    expect(listenFace({ playing: false, loading: false, late: false, resume: { at: 60, left: 600 }, minutes: 12 }).text).toBe('Resume · 10 min left');
+    expect(listenFace({ playing: false, loading: false, late: false, resume: { at: 60, left: 600 }, minutes: 12 }).text).toBe('Continue · 10 min left');
     expect(listenFace({ playing: false, loading: false, late: false, resume: null }).text).toBe('Listen');
   });
 
   it('resumePillText: the nearest whole minute (3:11 left is 3, as the approved mock shows), never 0; no length is Resume alone', () => {
-    expect(resumePillText({ at: 184, left: 191 })).toBe('Resume · 3 min left');
-    expect(resumePillText({ at: 10, left: 150 })).toBe('Resume · 3 min left');
-    expect(resumePillText({ at: 10, left: 89 })).toBe('Resume · 1 min left');
-    expect(resumePillText({ at: 10, left: 5 })).toBe('Resume · 1 min left');
-    expect(resumePillText({ at: 10, left: 0 })).toBe('Resume');
+    expect(resumePillText({ at: 184, left: 191 })).toBe('Continue · 3 min left');
+    expect(resumePillText({ at: 10, left: 150 })).toBe('Continue · 3 min left');
+    expect(resumePillText({ at: 10, left: 89 })).toBe('Continue · 1 min left');
+    expect(resumePillText({ at: 10, left: 5 })).toBe('Continue · 1 min left');
+    expect(resumePillText({ at: 10, left: 0 })).toBe('Continue');
   });
 });
 
@@ -110,7 +110,7 @@ describe('HeroListen: says what the audio is doing (U04.5, U10.2)', () => {
     setPlayerState({ queue: [JONAH_2], qi: 0, status: 'paused', time: 60, duration: 240 });
     const onClick = vi.fn();
     render(<HeroListen onClick={onClick} canPlay={() => true} resume={() => null} here={() => true} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Resume · 3 min left' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue · 3 min left' }));
     expect(player.toggle).toHaveBeenCalledTimes(1);
     expect(onClick).not.toHaveBeenCalled();
   });
@@ -118,9 +118,9 @@ describe('HeroListen: says what the audio is doing (U04.5, U10.2)', () => {
   it('the minutes ride their own span, so large text can drop them and keep Resume whole (RC.8)', () => {
     setPlayerState({ queue: [JONAH_2], qi: 0, status: 'paused', time: 60, duration: 240 });
     render(<HeroListen onClick={vi.fn()} canPlay={() => true} resume={() => null} here={() => true} />);
-    const pill = screen.getByRole('button', { name: 'Resume · 3 min left' });
+    const pill = screen.getByRole('button', { name: 'Continue · 3 min left' });
     expect(pill.querySelector('.pill-left').textContent).toBe(' · 3 min left');
-    expect(pill.textContent).toBe('Resume · 3 min left');
+    expect(pill.textContent).toBe('Continue · 3 min left');
   });
 
   it('offline, its chapter playing can still be paused', () => {

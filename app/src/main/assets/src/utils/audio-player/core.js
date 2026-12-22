@@ -22,13 +22,13 @@ import {
 export const AUDIO_TOAST_ID = 'vot-toast-audio';
 
 /** Offline, and nothing asked for is on the phone: says what to do (downloads brief 2026-10-23, section 7 item 4). */
-export const OFFLINE_MSG = 'Not on this phone. Connect to listen.';
-export const LOAD_FAIL_MSG = 'Couldn’t load this track.';
+export const OFFLINE_MSG = 'You’re offline, and this isn’t on your phone. Go online to listen.';
+export const LOAD_FAIL_MSG = 'Couldn’t play this recording. Try again.';
 /** A streamed recording that died at the network (MediaError 2) with the phone still online: a dead zone (U04.2). */
-export const NO_SIGNAL_MSG = 'No signal. This recording isn’t on your phone.';
+export const NO_SIGNAL_MSG = 'You’re offline, and this recording isn’t on your phone.';
 /** Offline, a Next or Previous with nothing that way on the phone: refused, so the one playing plays on (RC.1). */
-export const NEXT_OFFLINE_MSG = 'No connection. The next recording isn’t on this phone.';
-export const PREV_OFFLINE_MSG = 'No connection. The previous recording isn’t on this phone.';
+export const NEXT_OFFLINE_MSG = 'You’re offline, and the next recording isn’t on this phone.';
+export const PREV_OFFLINE_MSG = 'You’re offline, and the one before isn’t on this phone.';
 
 /**
  * Stream URL for a track. The manifest stores Google Drive file ids, but the

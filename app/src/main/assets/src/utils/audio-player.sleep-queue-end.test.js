@@ -62,7 +62,7 @@ describe('sleep at the end of the queue', () => {
     expect(AudioPlayer.getState().status).toBe('paused');
     expect(AudioPlayer.getState().sleepAtQueueEnd).toBe(false);
     expect(AudioPlayer.getState().qi).toBe(1);
-    expect(toastText()).toContain('Sleep timer ended');
+    expect(toastText()).toContain('The sleep timer stopped the sound');
   });
 
   it('a run left unarmed goes on into the next collection as before', () => {
@@ -131,14 +131,14 @@ describe('sleep at the end of the queue', () => {
   });
 });
 
-describe('Keep listening +15 min', () => {
+describe('Play 15 more minutes', () => {
   it('the countdown ending offers it; the tap plays on with a 15-minute timer', () => {
     playRun();
     AudioPlayer.setSleepTimer(30);
     vi.advanceTimersByTime(30 * 60000);
     expect(AudioPlayer.getState().status).toBe('paused');
     const btn = document.querySelector('#vot-toast-audio button');
-    expect(btn && btn.textContent).toBe('Keep listening +15 min');
+    expect(btn && btn.textContent).toBe('Play 15 more minutes');
     btn.click();
     const s = AudioPlayer.getState();
     expect(s.status).not.toBe('paused');

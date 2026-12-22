@@ -192,7 +192,7 @@ export function VoiceSheet({ voices, noun = 'letter', needsConfirm, single, onCl
   const chips = edition ? voices.chips : voices.chips.slice().sort((a, b) => voiceRank(a.id) - voiceRank(b.id));
   const options = chips.map((c) => ({
     id: c.id, label: c.label,
-    desc: c.active ? 'Playing now' : edition ? 'Recorded edition' : voiceKind(c.id),
+    desc: c.active ? 'Playing now' : edition ? 'Another recording' : voiceKind(c.id),
   }));
   /** @param {string} id */
   const pick = (id) => {
@@ -214,19 +214,19 @@ export function VoiceSheet({ voices, noun = 'letter', needsConfirm, single, onCl
   const askChip = asking ? voices.chips.find((c) => c.id === asking && !c.active) : null;
   if (askChip) {
     return (
-      <ActionSheet open portal className="audio-manager-voice-confirm" title={'Switch to ' + askChip.label + '?'}
-        sub={single ? 'Switching voice rebuilds this into a full queue.' : 'Switching voice rebuilds this queue and drops your changes to it.'}
+      <ActionSheet open portal className="audio-manager-voice-confirm" title={'Change to ' + askChip.label + '?'}
+        sub={single ? 'Up next is filled again in the new voice.' : 'Up next is filled again in the new voice. What you moved or took out is lost.'}
         onClose={() => setAsking('')}
-        confirm={{ label: 'Yes, switch', onConfirm: () => { askChip.select(); onClose(); return false; } }} />
+        confirm={{ label: 'Yes, change', onConfirm: () => { askChip.select(); onClose(); return false; } }} />
     );
   }
   return (
     // listen.html au-voice: "Voice for this letter" says what it is for; the letter's name is on the player behind it.
-    <VoicePickSheet open portal id="np-voice" className="np-voice-sheet" title={edition ? 'Edition for this chapter' : 'Voice for this ' + noun}
+    <VoicePickSheet open portal id="np-voice" className="np-voice-sheet" title={'Voice for this ' + (edition ? 'chapter' : noun)}
       value={active ? active.id : ''} options={options} onChange={pick} onClose={close}
       note={edition
-        ? 'Starts this chapter again in the edition you pick. Your Up next stays.'
-        : 'Starts this recording again in the voice you pick. Your Up next stays.'} />
+        ? 'The chapter starts again in the voice you pick. Up next stays as it is.'
+        : 'This recording starts again in the voice you pick. Up next stays as it is.'} />
   );
 }
 
@@ -420,7 +420,7 @@ export function UpNextSheet({ state, onClose }) {
   // Time left in the queue: the playing one's rest and every upcoming row's length, when all of them are known.
   let left = Math.max(0, (Number(state.duration) || secondsOf(current.url) || 0) - (Number(state.time) || 0));
   for (let i = state.qi + 1; i < queue.length && left >= 0; i++) { const s = secondsOf(queue[i].url); left = s ? left + s : -1; }
-  const sub = restoring ? 'Resuming…'
+  const sub = restoring ? 'Loading…'
     : [upcoming > 0 ? upNextWord(queue, state.qi) : 'Nothing after this one', upcoming > 0 && left > 0 ? queueTime(left) : ''].filter(Boolean).join(' · ');
   const curLeft = Math.max(0, (Number(state.duration) || 0) - (Number(state.time) || 0));
   const windowed = queue.length > QUEUE_WINDOW_MIN;
@@ -451,7 +451,7 @@ export function UpNextSheet({ state, onClose }) {
         <button type="button" className="audio-manager-round np-upnext-play" onClick={() => AudioPlayer.toggle()} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? <PauseIcon /> : <PlayIcon />}
         </button>
-        <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={!restoring && upcoming < 1} aria-label="Next track">
+        <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={!restoring && upcoming < 1} aria-label="Next recording">
           <NextIcon />
         </button>
       </div>
@@ -479,12 +479,12 @@ export function UpNextSheet({ state, onClose }) {
           setNote('Showing ' + (Math.min(queue.length, to + QUEUE_PAGE) - state.qi - 1) + ' of ' + upcoming + ' upcoming recordings.');
         }}>{'Show ' + Math.min(QUEUE_PAGE, queue.length - to) + ' later'}</button>
       ) : null}
-      {upcoming > 0 && !restoring ? <p className="np-sheet-note np-upnext-note">Drag the handle to reorder. Tap × to take one out.</p> : null}
+      {upcoming > 0 && !restoring ? <p className="np-sheet-note np-upnext-note">Drag a handle to change the order. Tap × to take one out.</p> : null}
       {/* At the foot, under what it clears, a thumb's width from nothing (walk #53: it sat beside the sheet's ×). */}
       {upcoming > 0 && !restoring ? (
-        <div className="np-upnext-foot"><button type="button" className="np-sheet-link" onClick={clear}>Clear upcoming</button></div>
+        <div className="np-upnext-foot"><button type="button" className="np-sheet-link" onClick={clear}>Clear Up next</button></div>
       ) : null}
-      {upcoming > 0 ? null : <p className="audio-manager-empty">Play a collection to line up more recordings, or choose Play next or Add to queue on any recording.</p>}
+      {upcoming > 0 ? null : <p className="audio-manager-empty">To add more, open the menu of any recording and tap Play next or Add to Up next.</p>}
       {undo ? (
         <div className="np-undo" role="status">
           <span>{undo.text}</span>

@@ -57,7 +57,7 @@ export function downloadedAudioSummary() {
  */
 export function downloadedAudioWords(s) {
   if (!s || !(s.recordings + s.songs)) return null;
-  const noun = s.recordings && s.songs ? 'Downloaded audio and kept songs' : s.songs ? 'Kept songs' : 'Downloaded audio';
+  const noun = s.recordings && s.songs ? 'Downloaded recordings and songs' : s.songs ? 'Downloaded songs' : 'Downloaded recordings';
   const many = !!s.songs;
   const size = _size(s.recordingBytes + s.songBytes);
   return {

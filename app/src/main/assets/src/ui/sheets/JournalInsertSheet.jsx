@@ -102,7 +102,7 @@ export function JournalInsertSheet(props) {
   function renderMenu() {
     return (
       <div className="jrn-ins-groups">
-        <div className="jrn-ins-label">From the library</div>
+        <div className="jrn-ins-label">From what you read</div>
         <div className="jrn-ins-tiles">
           {tile('note', 'Letter or chapter', openCardPicker)}
           {tile('quote', 'Excerpt', openExcerptPicker)}
@@ -114,7 +114,7 @@ export function JournalInsertSheet(props) {
           {tile('journal', 'Journal entry', pickJournal)}
           {tile('list', 'Notebook', pickNotebook)}
         </div>
-        <div className="jrn-ins-label">Capture</div>
+        <div className="jrn-ins-label">Photo and voice</div>
         <div className="jrn-ins-tiles">
           {tile('img', 'Photo', pickImage)}
           {tile('mic', 'Voice note', pickAudio)}
@@ -174,7 +174,7 @@ export function JournalInsertSheet(props) {
         {searchPill()}
         <div className="jrn-picker-results">
           {filtered.length === 0
-            ? <div className="jrn-picker-empty">{bms.length === 0 ? 'No bookmarks yet. Tap the bookmark at the top of any letter or chapter and your place is kept here.' : 'No matches.'}</div>
+            ? <div className="jrn-picker-empty">{bms.length === 0 ? 'No bookmarks yet. Tap the bookmark at the top of any letter or chapter to make one.' : 'No matches.'}</div>
             : filtered.map(function(b) {
                 return (
                   <button key={b.id} type="button" className="jrn-picker-item" onClick={function() { chooseBookmark(b); }}>
@@ -213,7 +213,7 @@ export function JournalInsertSheet(props) {
         {searchPill()}
         <div className="jrn-picker-results">
           {filtered.length === 0
-            ? <div className="jrn-picker-empty">{notes.length === 0 ? 'No notes yet. Select text in any chapter or letter and tap Note.' : 'No matches.'}</div>
+            ? <div className="jrn-picker-empty">{notes.length === 0 ? 'No notes yet. Select some words while you read, then tap Note.' : 'No matches.'}</div>
             : filtered.slice(0, NOTE_PICKER_CAP).map(function(n) {
                 var anchor = normalizeExcerptDisplay(n.fullText).substring(0, 80);
                 var label = (n.body || '').substring(0, 60) || anchor || 'Note';
@@ -305,15 +305,15 @@ export function JournalInsertSheet(props) {
           >
             <span className="jrn-picker-spine" aria-hidden="true">JR</span>
             <span className="jrn-picker-text">
-              <span className="jrn-picker-label">Link the Whole Entry</span>
-              <span className="jrn-picker-cat">Inserts a card that opens this entry</span>
+              <span className="jrn-picker-label">The whole entry</span>
+              <span className="jrn-picker-cat">Adds a card that opens it</span>
             </span>
           </button>
         </div>
-        <div className="jrn-blockpick-divider">or pick a specific block</div>
+        <div className="jrn-blockpick-divider">or one part of it</div>
         <div className="jrn-picker-results">
           {blocks.length === 0
-            ? <div className="jrn-picker-empty">This entry has no embeddable blocks yet.</div>
+            ? <div className="jrn-picker-empty">This entry has nothing in it yet.</div>
             : blocks.map(function(b) {
                 var spine = b.type === 'image' ? 'IMG'
                   : b.type === 'audio' ? 'REC'
@@ -331,7 +331,7 @@ export function JournalInsertSheet(props) {
                     <span className="jrn-picker-spine">{spine}</span>
                     <span className="jrn-picker-text">
                       <span className="jrn-picker-label">
-                        {b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : 'Text Excerpt'}
+                        {b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : 'Words'}
                       </span>
                       <span className="jrn-picker-cat">{desc}</span>
                     </span>
@@ -389,11 +389,11 @@ export function JournalInsertSheet(props) {
   }
 
   function titleStr() {
-    if (mode === 'pick-bookmark') return 'Pick Bookmark';
-    if (mode === 'pick-note') return 'Pick Note';
-    if (mode === 'pick-journal') return 'Link a Journal Entry';
-    if (mode === 'pick-journal-block') return 'Pick from Entry';
-    if (mode === 'pick-notebook') return 'Link a Notebook';
+    if (mode === 'pick-bookmark') return 'Choose a bookmark';
+    if (mode === 'pick-note') return 'Choose a note';
+    if (mode === 'pick-journal') return 'Choose a journal entry';
+    if (mode === 'pick-journal-block') return 'Choose what to add';
+    if (mode === 'pick-notebook') return 'Choose a notebook';
     return 'Insert';
   }
 

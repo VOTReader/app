@@ -354,15 +354,15 @@ describe("the follow carries the reader's way back to the new reading", () => {
     const fromNotes = {
       sourceScreen: 'notes-index', sourceBookId: null, sourceChapterNum: null, sourceLetterId: null,
       sourceStudyId: null, sourceStudyChapterId: null, sourceJournalEntryId: null,
-      sourceLetterTitle: 'My Notes', sourceVolumeLabel: null, silent: false,
+      sourceLetterTitle: 'Notes', sourceVolumeLabel: null, silent: false,
       destSnapshot: { screen: 'vot-letter', bookId: null, chapterNum: null, letterId: 'letter-5', studyId: null, studyChapterId: null },
     };
     const { result } = mountApp(player, { screen: 'vot-letter', letterId: 'letter-5' }, [fromNotes]);
-    expect(result.current.fls.backHint).toEqual({ title: 'My Notes', volumeLabel: null });
+    expect(result.current.fls.backHint).toEqual({ title: 'Notes', volumeLabel: null });
     act(() => player.advance());
     expect(result.current.nav).toMatchObject({ screen: 'vot-letter', letterId: 'letter-6' });
     expect(result.current.fls.fromLetterStack, 'the prune effect must not evict the entry the follow carried').toHaveLength(1);
-    expect(result.current.fls.backHint, 'the "Back to My Notes" pill is still there').toEqual({ title: 'My Notes', volumeLabel: null });
+    expect(result.current.fls.backHint, 'the "Back to My Notes" pill is still there').toEqual({ title: 'Notes', volumeLabel: null });
     expect(result.current.fls.backActive).toBe(true);
     act(() => result.current.fls.tapThroughBack());
     expect(result.current.nav.screen, 'one Back from the followed reading goes where one Back from the original would have').toBe('notes-index');

@@ -498,12 +498,12 @@ describe('screen-routes — link-outs never overwrite the captured navOrigin (na
 
   /** @type {Array<[string, string, string]>} screen, link-out prop, default pill title */
   const LINK_OUTS = [
-    ['highlights-index', 'onNavigateToSource', 'My Highlights'],
-    ['notes-index', 'onNavigateToSource', 'My Notes'],
-    ['links-index', 'onNavigateToSource', 'My Links'],
-    ['links-index', 'onNavigateToTarget', 'My Links'],
-    ['bookmarks-index', 'onNavigateToSource', 'My Bookmarks'],
-    ['journal-viewer', 'onNavigateToLink', 'My Journal'],
+    ['highlights-index', 'onNavigateToSource', 'Highlights'],
+    ['notes-index', 'onNavigateToSource', 'Notes'],
+    ['links-index', 'onNavigateToSource', 'Links'],
+    ['links-index', 'onNavigateToTarget', 'Links'],
+    ['bookmarks-index', 'onNavigateToSource', 'Bookmarks'],
+    ['journal-viewer', 'onNavigateToLink', 'Journal'],
     ['scripture-web', 'navigateToLink', 'The Scripture Web'],
   ];
 

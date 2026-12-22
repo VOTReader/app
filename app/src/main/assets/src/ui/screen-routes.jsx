@@ -1370,7 +1370,7 @@ export function buildScreenRoutes({
         onHome={goHome}
         onNavigateToSource={(endpoint, meta) => {
           if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'My Highlights' });
+            _listOpen(endpoint, meta || { sourceLetterTitle: 'Highlights' });
           }
         }}
         onStartReading={() => _openFirstLetter('Highlights')}
@@ -1410,7 +1410,7 @@ export function buildScreenRoutes({
         tapThroughBack={tapThroughBack}
         onNavigateToLink={(endpoint, meta) => {
           if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'My Journal' });
+            _listOpen(endpoint, meta || { sourceLetterTitle: 'Journal' });
           }
         }}
         onOpenJournalEntry={(eid) => goJournalViewer(eid)}
@@ -1458,7 +1458,7 @@ export function buildScreenRoutes({
         onStartReading={() => _openFirstLetter('Notes')}
         onNavigateToSource={(endpoint, meta) => {
           if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'My Notes' });
+            _listOpen(endpoint, meta || { sourceLetterTitle: 'Notes' });
           }
         }}
         onSearch={searchDoor}
@@ -1474,12 +1474,12 @@ export function buildScreenRoutes({
         onHome={goHome}
         onNavigateToSource={(endpoint, meta) => {
           if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'My Links' });
+            _listOpen(endpoint, meta || { sourceLetterTitle: 'Links' });
           }
         }}
         onNavigateToTarget={(endpoint, meta) => {
           if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'My Links' });
+            _listOpen(endpoint, meta || { sourceLetterTitle: 'Links' });
           }
         }}
         onStartReading={() => _openFirstLetter('Links')}
@@ -1504,7 +1504,7 @@ export function buildScreenRoutes({
         onStartReading={() => _openFirstLetter('Bookmarks')}
         onNavigateToSource={(endpoint, meta) => {
           if (endpoint) {
-            _listOpen(endpoint, meta || { sourceLetterTitle: 'My Bookmarks' });
+            _listOpen(endpoint, meta || { sourceLetterTitle: 'Bookmarks' });
           }
         }}
         onSearch={searchDoor}

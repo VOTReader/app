@@ -70,7 +70,7 @@ describe('JournalAudioBlock — the bytes are gone', () => {
     // The missing state reaches the accessibility tree as TEXT. A visual-only
     // difference tells a screen-reader user a memo exists and gives them no
     // way to learn it does not.
-    expect(screen.getByText(/recording missing/i)).toBeTruthy();
+    expect(screen.getByText(/recording is missing/i)).toBeTruthy();
 
     // No play button — a control that does nothing is the defect. A disabled
     // one whose accessible name says why would also pass; a live one must not.
@@ -92,7 +92,7 @@ describe('JournalAudioBlock — the bytes are gone', () => {
     setupGlobals('blob:ok');
     await renderSettled(<JournalAudioBlock mediaId="m_ok" duration={72} caption="Morning walk" />);
 
-    expect(screen.queryByText(/recording missing/i)).toBeNull();
+    expect(screen.queryByText(/recording is missing/i)).toBeNull();
     expect(screen.getByRole('button', { name: /play/i })).toBeTruthy();
     expect(screen.getByRole('slider')).toBeTruthy();
   });
@@ -121,7 +121,7 @@ describe('JournalAudioBlock — the bytes are gone', () => {
   it('says nothing while the lookup is still in flight', () => {
     setupGlobals(null);
     render(<JournalAudioBlock mediaId="m_slow" duration={72} caption="Morning walk" />);
-    expect(screen.queryByText(/recording missing/i)).toBeNull();
+    expect(screen.queryByText(/recording is missing/i)).toBeNull();
   });
 });
 
@@ -131,7 +131,7 @@ describe('JournalAudioBlock — the bytes are gone', () => {
    `objectUrl` returns null for three different facts, and deriving `missing`
    from the url alone collapses them. The third — `URL.createObjectURL` threw
    on an intact blob, which the store catches and turns into null — would then
-   paint "Recording missing" over bytes that are entirely fine. Beside it is
+   paint "This recording is missing" over bytes that are entirely fine. Beside it is
    the block's delete control, which we deliberately kept, and which now reads
    as a prompt to finish the job: the user removes the block, the record goes
    unreferenced and unmarked, and the boot sweep prunes it. Real audio
@@ -150,7 +150,7 @@ describe('JournalAudioBlock — null is not always missing', () => {
     setupGlobals(null, { id: 'm_ok', type: 'audio', blob: new Blob(['x']) });
     await renderSettled(<JournalAudioBlock mediaId="m_ok" duration={72} caption="Morning walk" />);
 
-    expect(screen.queryByText(/recording missing/i)).toBeNull();
+    expect(screen.queryByText(/recording is missing/i)).toBeNull();
   });
 
   it('an IndexedDB failure is not evidence about the user data either', async () => {
@@ -162,7 +162,7 @@ describe('JournalAudioBlock — null is not always missing', () => {
     window.ConfirmStrip = () => null;
     await renderSettled(<JournalAudioBlock mediaId="m_idb" duration={72} caption="Morning walk" />);
 
-    expect(screen.queryByText(/recording missing/i)).toBeNull();
+    expect(screen.queryByText(/recording is missing/i)).toBeNull();
   });
 });
 
@@ -171,7 +171,7 @@ describe('JournalImageBlock — the bytes are gone', () => {
     setupGlobals(null);
     await renderSettled(<JournalImageBlock mediaId="i_gone" caption="The old gate" />);
 
-    expect(screen.getByText(/image missing/i)).toBeTruthy();
+    expect(screen.getByText(/photo is missing/i)).toBeTruthy();
     expect(screen.getByText('The old gate')).toBeTruthy();
   });
 });
@@ -231,9 +231,9 @@ describe('JournalHubScreen — unclaimed recordings are offered back', () => {
     });
     await act(async () => { render(<JournalHubScreen />); });
 
-    expect(screen.getByText(/saved but never attached/i)).toBeTruthy();
+    expect(screen.getByText(/not in any entry/i)).toBeTruthy();
 
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /recover/i })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /put it in an entry/i })); });
 
     expect(added.length).toBe(1);
     const blocks = added[0].blocks;
@@ -250,7 +250,7 @@ describe('JournalHubScreen — unclaimed recordings are offered back', () => {
     window.JournalStatsStore = { recordNewEntry: vi.fn() };
     try {
       await act(async () => { render(<JournalHubScreen />); });
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: /recover/i })); });
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: /put it in an entry/i })); });
       expect(window.JournalStatsStore.recordNewEntry).toHaveBeenCalledTimes(1);
     } finally { delete window.JournalStatsStore; }
   });
@@ -258,14 +258,14 @@ describe('JournalHubScreen — unclaimed recordings are offered back', () => {
   it('renders nothing when there is nothing unclaimed', async () => {
     setupHub({ unclaimed: [] });
     await act(async () => { render(<JournalHubScreen />); });
-    expect(screen.queryByText(/saved but never attached/i)).toBeNull();
+    expect(screen.queryByText(/not in any entry/i)).toBeNull();
   });
 
   it('Discard is confirm-gated and deletes the record', async () => {
     setupHub({ unclaimed: [{ id: 'm_lost', type: 'audio', duration: 8, created: 1757000000000, unlinked: true }] });
     await act(async () => { render(<JournalHubScreen />); });
 
-    fireEvent.click(screen.getByRole('button', { name: /discard/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
     expect(window.JournalMediaStore.delete).not.toHaveBeenCalled();   // gated, not immediate
 
     await act(async () => { fireEvent.click(screen.getByText('Yes, delete')); });

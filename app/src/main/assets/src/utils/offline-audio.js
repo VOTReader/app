@@ -299,7 +299,7 @@ function _onEvent(json) {
       refresh();
       return;
     case 'waiting':   // dl-d2: the head of the queue holds (space, retrying, offline); the state says why
-      if (e.reason === 'space' && _reason !== 'space' && !_roomSaid) { _roomSaid = true; _say(deviceCopy('Not enough room on this phone. Downloads wait until there is.')); }
+      if (e.reason === 'space' && _reason !== 'space' && !_roomSaid) { _roomSaid = true; _say(deviceCopy('Not enough room on this phone. Free some, and the downloads go on.')); }
       refresh();
       return;
     case 'done':
@@ -336,7 +336,7 @@ function _onEvent(json) {
       _later.set(url, { ...t, reason, status: Number(e.status) || 0, tries: 0, at: 0, ...(e.stopped === true ? { stopped: true } : {}) });
       if (reason === 'space' && _roomSaid) break;
       if (reason === 'space') _roomSaid = true;
-      _say(reason === 'space' ? deviceCopy('Not downloaded yet: not enough room on this phone') : e.stopped === true ? 'Not downloaded. It stopped trying by itself.' : 'Not downloaded yet. It will try again by itself.');
+      _say(reason === 'space' ? deviceCopy('It didn’t download: not enough room on this phone') : e.stopped === true ? 'It didn’t download. You can try again in Downloads.' : 'It didn’t download yet. It will try again by itself.');
       break;
     }
     case 'cancelled':
@@ -583,7 +583,7 @@ export const OfflineAudio = {
     const sent = _save(b, items);
     // A hand-over that stopped midway says so: what was not queued is kept for a Try again (dl-rework E).
     _unsent = items.slice(sent).map((t) => ({ url: t.url, key: t.key, title: t.title }));
-    if (_unsent.length) _say(_unsent.length + ' of ' + items.length + ' were not added to the downloads. Try again.');
+    if (_unsent.length) _say(_unsent.length + ' of ' + items.length + ' couldn’t be added to your downloads. Try again.');
     if (!sent) { _notify(); return false; }
     for (const t of items.slice(0, sent)) {
       _queued.add(t.url); _failed.delete(t.url); _later.delete(t.url); _asked.set(t.url, { url: t.url, key: t.key, title: t.title });

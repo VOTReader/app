@@ -490,7 +490,7 @@ describe('Listening group', () => {
       renderSettings();
       const labels = groupRowLabels('Listening');
       expect(labels).not.toContain('Download only on Wi-Fi');
-      expect(labels).not.toContain('Keep the next 3 ready');
+      expect(labels).not.toContain('Download the next 3');
       cleanup();
       renderSettings({}, {}, { expandGroups: false });
       findSettings('ready');

@@ -115,7 +115,7 @@ export function LinkRow({ lnk, onNavigateSource, onNavigateTarget, onMenu }) {
   var tgt = lnk.target;
   var date = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
   var half = function(ep, word, open) {
-    var label = ep && ep.label ? ep.label : '(unknown)';
+    var label = ep && ep.label ? ep.label : '(no longer here)';
     var cat = _linkEndpointCategory(ep);
     var preview = (ep && (ep.text || ep.preview)) || '';
     return (
@@ -147,8 +147,8 @@ export function LinkRow({ lnk, onNavigateSource, onNavigateTarget, onMenu }) {
 /** @param {{ lnk: any, onClose: () => void, onNavigateSource: any, onNavigateTarget: any, onMyWeb?: any, onDelete: any }} props */
 export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateTarget, onMyWeb, onDelete }) {
   if (!lnk) return null;
-  var from = lnk.source && lnk.source.label ? lnk.source.label : '(unknown)';
-  var to = lnk.target && lnk.target.label ? lnk.target.label : '(unknown)';
+  var from = lnk.source && lnk.source.label ? lnk.source.label : '(no longer here)';
+  var to = lnk.target && lnk.target.label ? lnk.target.label : '(no longer here)';
   var when = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
   /** @type {any[]} */
   var actions = [
@@ -270,20 +270,20 @@ export function LinksScreen(props) {
   var navigateToEndpoint = function(endpoint, label) {
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
-      onNavigateToSource(endpoint, { sourceLetterTitle: label || 'My Links' });
+      onNavigateToSource(endpoint, { sourceLetterTitle: label || 'Links' });
     }
   };
 
   var onNavigateSource = function(lnk) {
-    navigateToEndpoint(lnk.source, 'My Links');
+    navigateToEndpoint(lnk.source, 'Links');
   };
 
   var onNavigateTarget = function(lnk) {
     if (!lnk.target) { sayPlaceGone(); return; }
     if (typeof onNavigateToTarget === 'function') {
-      onNavigateToTarget(lnk.target, { sourceLetterTitle: 'My Links' });
+      onNavigateToTarget(lnk.target, { sourceLetterTitle: 'Links' });
     } else {
-      navigateToEndpoint(lnk.target, 'My Links');
+      navigateToEndpoint(lnk.target, 'Links');
     }
   };
 
@@ -300,7 +300,7 @@ export function LinksScreen(props) {
         {allLinks.length === 0 ? (
           <>
             <EmptyState icon="link" title="No links yet"
-              text="Select some words while you read, tap Link, and choose the passage they belong with. Your links also draw My Web."
+              text="Select some words while you read, tap Link, then choose the passage that belongs with them. Your links also draw My Web."
               action={props.onHome ? { label: 'Start reading', onClick: function() { (props.onStartReading || props.onHome)(); } } : null} />
             {onMyWeb ? <div className="links-empty-web"><UiButton kind="text" icon="web" onClick={onMyWeb}>Open My Web</UiButton></div> : null}
           </>
@@ -310,10 +310,10 @@ export function LinksScreen(props) {
             {/* Broken links: the one notice style (W1 Notice). */}
             {brokenLinks.length > 0 && !searchQuery && (
               <Notice tone="warn" icon="link" className="links-broken"
-                title={brokenLinks.length === 1 ? '1 link leads nowhere' : brokenLinks.length + ' links lead nowhere'}
+                title={brokenLinks.length === 1 ? '1 link no longer works' : brokenLinks.length + ' links no longer work'}
                 text={(brokenLinks.length === 1
-                  ? 'Its source or target was deleted.'
-                  : 'A source or target was deleted.') + ' Remove one with its menu.'} />
+                  ? 'What it joined was deleted.'
+                  : 'What they joined was deleted.') + ' You can delete it in its menu.'} />
             )}
             <ListLine count={displayLinks.length} of={allLinks.length} noun="link" sort={sortMode} onSort={setSortMode} options={LINK_SORTS} />
             {displayLinks.length === 0
@@ -333,7 +333,7 @@ export function LinksScreen(props) {
           onNavigateTarget={onNavigateTarget} onMyWeb={onMyWeb} onDelete={setDeleting} />
         <ActionSheet open={!!deleting} onClose={closeDelete} title="Delete this link?" portal
           confirm={{ label: 'Delete', danger: true, onConfirm: function() { if (deleting) removeLinkWithUndo(deleting.id); } }}>
-          Both passages stay; only the link between them goes.
+          Both passages stay. Only the link between them goes.
         </ActionSheet>
       </div>
     </ScreenLayout>

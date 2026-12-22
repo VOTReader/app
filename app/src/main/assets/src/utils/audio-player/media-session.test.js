@@ -269,7 +269,7 @@ describe('audio-player media-session', () => {
       M._onVisible();
       expect(h.toast).toHaveBeenCalledTimes(1);
       expect(h.toast).toHaveBeenCalledWith(
-        'Paused while the screen was off: the phone would have played it silently. Press play to go on.'
+        'Your phone stopped the sound while the screen was off. Tap play to go on.'
       );
       M._onVisible();
       expect(h.toast).toHaveBeenCalledTimes(1);

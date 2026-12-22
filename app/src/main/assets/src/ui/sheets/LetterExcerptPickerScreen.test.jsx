@@ -75,7 +75,7 @@ describe('LetterExcerptPickerScreen breadcrumb + footer', () => {
   it('journal (return-target) mode labels the footer "Insert the whole letter"', () => {
     stubGlobals();
     const { container } = render(<LetterExcerptPickerScreen {...baseProps} returnTargetInsteadOfLink={true} />);
-    expect(container.querySelector('.picker-footer-btn').textContent).toBe('Insert the whole letter');
+    expect(container.querySelector('.picker-footer-btn').textContent).toBe('Add the whole letter');
     // Sweep low (mw9): the empty-selection hint said "link" beside an Insert button.
     const hint = container.querySelector('.picker-selection-hint-empty').textContent;
     expect(hint).toContain('insert the whole letter');
@@ -126,7 +126,7 @@ describe('LetterExcerptPickerScreen breadcrumb + footer', () => {
       // ONLY selectionchange — no mouseup, no touchend.
       act(() => { document.dispatchEvent(new Event('selectionchange')); });
       act(() => { vi.advanceTimersByTime(200); }); // past the 150ms debounce
-      expect(container.querySelector('.picker-footer-btn').textContent).toBe('Link this excerpt');
+      expect(container.querySelector('.picker-footer-btn').textContent).toBe('Link these words');
       expect(container.querySelector('.picker-selection-hint').textContent).toContain('of the earth');
     } finally {
       window.getSelection = getSelectionOrig;
@@ -244,7 +244,7 @@ describe('LetterExcerptPickerScreen draws the reader\'s own text', () => {
   });
 });
 
-/* W50: once text was selected the footer said "Link this excerpt" for good:
+/* W50: once text was selected the footer said "Link these words" for good:
    clearing the selection (a tap in the letter) never gave "Link the whole
    letter" back, and the stale excerpt was what got linked. A selection the
    reader collapses in the letter now clears it, except while the footer is
@@ -278,7 +278,7 @@ describe('LetterExcerptPickerScreen: back to the whole letter (W50)', () => {
     const textNode = container.querySelector('[data-block-key]').firstChild;
     const sel = liveSelection(textNode);
     settle();
-    expect(footer(container).textContent).toBe('Link this excerpt');
+    expect(footer(container).textContent).toBe('Link these words');
     sel.collapsed = true;                       // the reader taps the letter
     settle();
     expect(footer(container).textContent).toBe('Link the whole letter');
@@ -297,7 +297,7 @@ describe('LetterExcerptPickerScreen: back to the whole letter (W50)', () => {
     fireEvent.pointerDown(footer(container));
     sel.collapsed = true;                       // the WebView ends the selection on the tap
     settle();
-    expect(footer(container).textContent).toBe('Link this excerpt');
+    expect(footer(container).textContent).toBe('Link these words');
     fireEvent.pointerUp(footer(container));
     fireEvent.click(footer(container));
     const target = window.persistLink.mock.calls[0][1];
@@ -313,6 +313,6 @@ describe('LetterExcerptPickerScreen: back to the whole letter (W50)', () => {
     sel.collapsed = true;
     sel.anchor = container.querySelector('.picker-find-bar');
     settle();
-    expect(footer(container).textContent).toBe('Link this excerpt');
+    expect(footer(container).textContent).toBe('Link these words');
   });
 });

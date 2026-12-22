@@ -360,8 +360,8 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       if (!rows.length) {
         return (
           <div className="navpick-empty">
-            <div className="navpick-empty-title">Loading the library…</div>
-            <div className="navpick-empty-hint">The books and letters are still loading — this list fills in automatically.</div>
+            <div className="navpick-empty-title">Loading…</div>
+            <div className="navpick-empty-hint">The books and letters are still loading. The list fills in by itself.</div>
           </div>
         );
       }
@@ -404,8 +404,8 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     if (!recentLinks.length) {
       return (
         <div className="navpick-empty">
-          <div className="navpick-empty-title">No links yet</div>
-          <div className="navpick-empty-hint">Links you create will appear here, so you can link to the same places again in one tap.</div>
+          <div className="navpick-empty-title">Nothing here yet</div>
+          <div className="navpick-empty-hint">Places you link to are listed here, so you can link to them again.</div>
         </div>
       );
     }
@@ -436,7 +436,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     { id: 'browse', label: 'Browse' },
     { id: 'recent', label: 'Recent' },
   ];
-  const dialogTitle = mode === 'card' ? 'Embed a Card' : mode === 'excerpt' ? 'Embed an Excerpt' : 'Link to…';
+  const dialogTitle = mode === 'card' ? 'Add a letter or chapter' : mode === 'excerpt' ? 'Add an excerpt' : 'Link to…';
   // r-link3 (the UI pass, mock v2 readers): once a link is made the sheet says so in one card,
   // "Linked to John 15:5", with Undo, Link another and Done in words.
   const showDone = !mode && !!lastCreatedLink;
@@ -453,7 +453,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               <h2 className="ui-sheet-title" id="link-picker-title">Linked to {linkedTo}</h2>
             </div>
             <p className="rd-note navpick-success-text">
-              {(shortSource ? 'From “' + shortSource + '”' : 'From these words') + (sourceLabel ? ' in ' + sourceLabel : '') + '. A link mark now sits beside those words.'}
+              {(shortSource ? 'From “' + shortSource + '”' : 'From these words') + (sourceLabel ? ' in ' + sourceLabel : '') + '. A small link sign now stands beside those words.'}
             </p>
             <div className="rd-link-done-foot">
               <button type="button" className="ui-btn is-text navpick-undo" onClick={undoLastLink} aria-label="Undo this link">Undo</button>
@@ -477,7 +477,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
             ) : null}
           </div>
         )}
-        <div className="ui-seg rd-seg navpick-tabs" role="tablist" aria-label="How to pick a target">
+        <div className="ui-seg rd-seg navpick-tabs" role="tablist" aria-label="How to find it">
           {VIEW_TABS.map((t) => (
             <button
               key={t.id}
@@ -516,7 +516,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               )}
             </div>
             {/* Scope: the titles index vs the full text, kept apart (owner-requested) so each stays predictable. */}
-            <div className="ui-chips navpick-scope" role="radiogroup" aria-label="Search scope">
+            <div className="ui-chips navpick-scope" role="radiogroup" aria-label="What to search">
               <button type="button" role="radio" aria-checked={searchScope === 'titles'}
                 className={'ui-chip navpick-scope-btn' + (searchScope === 'titles' ? ' is-on' : '')} onClick={() => setSearchScope('titles')}>Titles and references</button>
               <button type="button" role="radio" aria-checked={searchScope === 'text'}
@@ -524,7 +524,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
             </div>
             {/* Corpus chips — SearchScreen's All / Scriptures / Volumes control, only in the full-text scope. */}
             {searchScope === 'text' && (
-              <div className="ui-chips navpick-corpus" role="radiogroup" aria-label="Search corpus">
+              <div className="ui-chips navpick-corpus" role="radiogroup" aria-label="Where to search">
                 {NAVPICK_CORPUS_SCOPES.map((c) => (
                   <button
                     key={c.id}
@@ -557,7 +557,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
             ) : (
               <div className="navpick-empty">
                 <div className="navpick-empty-title">Search to link</div>
-                <div className="navpick-empty-hint">Try a title or a reference like &quot;Eph 6:5&quot; — or choose Inside the text to search any phrase inside the verses and letters.</div>
+                <div className="navpick-empty-hint">Type a title or a reference like “Eph 6:5”. To find words in the verses and letters, choose Inside the text.</div>
               </div>
             )
           ) : searchScope === 'titles' ? (
@@ -570,14 +570,14 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
             ) : (
               <div className="navpick-empty">
                 <div className="navpick-empty-title">No titles match</div>
-                <div className="navpick-empty-hint">Try &quot;Genesis 1&quot;, &quot;Eph 6:5&quot;, &quot;The Wide Path&quot; — or search inside the text itself.</div>
-                <button type="button" className="navpick-scope-jump" onClick={() => setSearchScope('text')}>Search the full text instead</button>
+                <div className="navpick-empty-hint">Try “Genesis 1”, “Eph 6:5” or “The Wide Path”, or search inside the text.</div>
+                <button type="button" className="navpick-scope-jump" onClick={() => setSearchScope('text')}>Search inside the text</button>
               </div>
             )
           ) : (
             <>
               {contentHits === 'building' && (
-                <div className="navpick-hintline">Preparing text search — the first run can take a few seconds…</div>
+                <div className="navpick-hintline">Getting the search ready…</div>
               )}
               {contentHits === null && (
                 <div className="navpick-hintline">Type at least three letters to search the text.</div>
@@ -595,9 +595,9 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
                   <div className="navpick-empty-title">
                     {corpusScope === 'all' ? 'Nothing in the text matches' : 'Nothing in ' + corpusScopeLabel + ' matches'}
                   </div>
-                  <div className="navpick-empty-hint">Inside the text finds phrases inside verses and letters. For references like &quot;Eph 6:5&quot; or titles, choose Titles and references.</div>
+                  <div className="navpick-empty-hint">For a title or a reference like “Eph 6:5”, choose Titles and references.</div>
                   {corpusScope !== 'all' && (
-                    <button type="button" className="navpick-scope-jump" onClick={() => setCorpusScope('all')}>Search every corpus instead</button>
+                    <button type="button" className="navpick-scope-jump" onClick={() => setCorpusScope('all')}>Search everywhere</button>
                   )}
                 </div>
               )}

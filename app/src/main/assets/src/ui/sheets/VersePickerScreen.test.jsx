@@ -3,7 +3,7 @@
    Pins: (1) the step breadcrumb ("Linking from …"); (2) the header no longer
    carries the ambiguous ✓ (which silently cancelled when nothing was
    selected — the old dead-end); (3) the footer primary is DISABLED until a
-   selection exists, then enables to "Link this selection" and confirms.
+   selection exists, then enables to "Link these verses" and confirms.
    Reads bare globals, so we stub them. */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -55,7 +55,7 @@ describe('VersePickerScreen breadcrumb + footer', () => {
     const btn = /** @type {HTMLButtonElement} */ (container.querySelector('.picker-footer-btn'));
     expect(btn).toBeTruthy();
     expect(btn.disabled).toBe(true);
-    expect(btn.textContent).toBe('Select a verse to continue');
+    expect(btn.textContent).toBe('Tap a verse first');
   });
 
   // Sweep low (mw10): the verse number (the hint's 'tap a verse number to grab the whole verse') took
@@ -85,7 +85,7 @@ describe('VersePickerScreen breadcrumb + footer', () => {
     expect(onClose).toHaveBeenCalledWith({ id: 'lnk1' });
   });
 
-  it('journal (return-target) mode labels the footer "Insert this selection"', () => {
+  it('journal (return-target) mode labels the footer "Add these verses"', () => {
     stubGlobals();
     const onClose = vi.fn();
     const { container } = render(<VersePickerScreen {...baseProps} returnTargetInsteadOfLink={true} onClose={onClose} />);
@@ -188,7 +188,7 @@ describe('VersePickerScreen marks a whole verse taken by its number', () => {
 /* sweep v6: Chrome's triple-click (and a drag released just past a line end)
    ends the Range at offset 0 of the NEXT <p data-verse>. That boundary names a
    verse the reader took no character of, yet the picker linked it: triple-
-   click verse 1, "Link this selection", and the link read "Genesis 1:1-2",
+   click verse 1, "Link these verses", and the link read "Genesis 1:1-2",
    partial, keyed '…:1-2:0-0'. SelectionToolbar fixed the same shape
    (annotation-selection-8); the picker did not. These run the REAL word
    snapper: it trims a verse's closing '.', which must not make a whole verse

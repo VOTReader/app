@@ -289,14 +289,14 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
         {history.length > 0 && q && (
           <div className="lib-qline history-search-count" aria-live="polite">
             {matches.length === 0
-              ? 'No visits match'
+              ? 'Nothing matches'
               : `${matches.length} ${matches.length === 1 ? 'visit' : 'visits'} match` + (capped ? ` \xB7 newest ${SEARCH_DRAW_CAP} shown` : '')}
           </div>
         )}
         {history.length === 0 ? (
           /* n118 / rule 15: one sentence, one button; it opens the first letter when the route offers that. */
-          <EmptyState icon="clock" title="The scroll is blank."
-            text={'Every chapter, letter and study you visit lands here.' + (inPlans ? ' What you read in a plan is kept on the plan’s own page.' : '')}
+          <EmptyState icon="clock" title="No history yet"
+            text={'Every chapter, letter and study you open is listed here.' + (inPlans ? ' What you read in a plan is on the plan’s own page.' : '')}
             action={onStartReading ? { label: 'Start with Volume One, Letter 1', onClick: onStartReading }
               : onHome ? { label: 'Start reading', onClick: () => onHome() } : undefined} />
         ) : (
@@ -359,14 +359,14 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
                 {`Show all ${matches.length} matches`}
               </button>
             )}
-            <p className="lib-foot">{deviceCopy("Every letter, chapter and study you open is kept here, on this phone only. Clear it from the menu at the top.")}</p>
+            <p className="lib-foot">{deviceCopy("Every letter, chapter and study you open is listed here, on this phone only. You can clear it in the menu at the top.")}</p>
           </>
         )}
       </div>
       <ActionSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="History" actions={menuActions} portal />
       <ActionSheet open={clearing} onClose={() => setClearing(false)} title="Clear history?" portal
         confirm={{ label: 'Clear history', danger: true, onConfirm: () => { setClearing(false); onClearHistory(); } }}>
-        {deviceCopy("Every visit is removed from this phone. Your notes, highlights and read marks stay.")}
+        {deviceCopy("The whole list goes. Your notes, highlights and read marks stay.")}
       </ActionSheet>
     </ScreenLayout>
   );

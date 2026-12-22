@@ -28,5 +28,5 @@ export function playerFailLine(st) {
   if (!failed) return null;
   const queue = Array.isArray(st.queue) ? st.queue : [];
   if (failed === 'offline') return (st.qi || 0) < queue.length - 1 ? deviceCopy('Nothing ahead is on this phone') : deviceCopy('Not on this phone');
-  return failed === 'signal' ? 'No signal. Your place is kept.' : 'Couldn’t load';
+  return failed === 'signal' ? 'You’re offline. Your place is kept.' : 'Couldn’t load';
 }

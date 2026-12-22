@@ -66,7 +66,7 @@ function NoteContent({ cur, fn, lookup, drag, onClose, onInAppLink, onGoToRef })
   }, [note.panel]);
   const title = note.count ? note.count + ' passages' : note.title;
   const acts = cur.from === 'list' && !inner
-    ? [...note.acts, <NoteAct key="back" icon="to-foot" label="Back to list" onClick={() => { onClose(); bringToMiddle(rowOfNote(cur.num)); }} />] : note.acts;
+    ? [...note.acts, <NoteAct key="back" icon="to-foot" label="Back to the list" onClick={() => { onClose(); bringToMiddle(rowOfNote(cur.num)); }} />] : note.acts;
 
   return (
     <>

@@ -674,8 +674,8 @@ export function JournalEditorScreen(props) {
           _maybeRecordNewEntryStats(eid, titleRef.current, back);
         }
       };
-      var label = removed.type === 'audio' ? 'Voice note removed.'
-        : removed.type === 'image' ? 'Photo removed.' : 'Block deleted.';
+      var label = removed.type === 'audio' ? 'Voice note deleted.'
+        : removed.type === 'image' ? 'Photo deleted.' : 'Deleted.';
       showToast({
         // ds5 L2.7: its own id. A tab close's Undo (use-tab-actions) shares the look, not the toast:
         // one id let either replace the other's button mid-window.
@@ -1140,7 +1140,7 @@ export function JournalEditorScreen(props) {
       if (quota && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
       // Wave-0: was showToast('…') — a bare string; showToast requires opts.id
       // and the call silently no-oped, so the user saw nothing at all.
-      showToast({ id: 'vot-toast-journal-image-save', className: 'vot-toast', text: 'Could not save that image.', ariaLive: 'assertive' });
+      showToast({ id: 'vot-toast-journal-image-save', className: 'vot-toast', text: 'Couldn’t save that photo. Try again.', ariaLive: 'assertive' });
     });
   }
 
@@ -1218,7 +1218,7 @@ export function JournalEditorScreen(props) {
     var out = JournalHelpers.formatSelection(text, sel.start, sel.end, kind);
     var adding = !!out && out.text.length > text.length;
     if (kind === 'ref' && (!out || (adding && !(typeof parseRefStr === 'function' && parseRefStr(out.text.slice(out.start, out.end)))))) {
-      showToast({ id: 'vot-toast-journal-fmt', className: 'vot-toast', text: 'Select a reference such as John 3:16 to mark it as Scripture.', ariaLive: 'polite' });
+      showToast({ id: 'vot-toast-journal-fmt', className: 'vot-toast', text: 'Select a reference first, like John 3:16.', ariaLive: 'polite' });
       return;
     }
     if (!out) return;
@@ -1259,7 +1259,7 @@ export function JournalEditorScreen(props) {
     try {
       if (b && b.id && eid && typeof JournalStore !== 'undefined' && JournalStore.associatedDataSummary) said = JournalStore.associatedDataSummary(eid, b.id);
     } catch (_e) { /* the plain question still asks */ }
-    return said ? 'Delete this block and its ' + said + '?' : 'Delete this block?';
+    return said ? 'Delete this and its ' + said + '?' : 'Delete this?';
   }
   function blockDeleteUI(idx) {
     if (confirmDelIdx === idx) {
@@ -1276,8 +1276,8 @@ export function JournalEditorScreen(props) {
       <button
         className="jrn-block-del-btn"
         onClick={function(e) { e.stopPropagation(); setConfirmDelIdx(idx); }}
-        title="Delete block"
-        aria-label="Delete block"
+        title="Delete this part"
+        aria-label="Delete this part"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <line x1="18" y1="6" x2="6" y2="18" />
@@ -1553,11 +1553,11 @@ export function JournalEditorScreen(props) {
               var len = JournalHelpers.formatDuration ? JournalHelpers.formatDuration(rec.duration || 0) : '';
               return (
                 <div className="jrn-unclaimed-row" key={rec.id}>
-                  <span className="jrn-unclaimed-when">{'A recording you were making was kept' + (len ? ' (' + len + ').' : '.')}</span>
+                  <span className="jrn-unclaimed-when">{'The voice note you were recording is still here' + (len ? ' (' + len + ').' : '.')}</span>
                   {keptConfirm === rec.id ? (
                     <ConfirmStrip
                       className="jrn-unclaimed-confirm"
-                      question="Delete this recording?"
+                      question="Delete this voice note?"
                       yesLabel="Yes, delete"
                       onCancel={function() { setKeptConfirm(null); }}
                       onConfirm={function() { discardKeptMemo(rec); }}
@@ -1565,7 +1565,7 @@ export function JournalEditorScreen(props) {
                   ) : (
                     <span className="jrn-unclaimed-actions">
                       <button type="button" className="ui-btn is-primary is-small" onClick={function() { addKeptMemo(rec); }}>Add it</button>
-                      <button type="button" className="ui-btn is-small" onClick={function() { setKeptConfirm(rec.id); }}>Discard</button>
+                      <button type="button" className="ui-btn is-small" onClick={function() { setKeptConfirm(rec.id); }}>Delete</button>
                     </span>
                   )}
                 </div>

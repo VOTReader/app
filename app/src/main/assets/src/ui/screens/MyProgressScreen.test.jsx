@@ -367,7 +367,7 @@ describe('MyProgressScreen — reading section', () => {
     expect(labels).toEqual(['New Testament']);
   });
 
-  // Sweep low (mw9): a failed corpus load left "Loading your library…" up for good, with no retry.
+  // Sweep low (mw9): a failed corpus load left "Loading…" up for good, with no retry.
   it('a failed corpus load says so and offers Try again, which re-runs only the failed loader', () => {
     setupGlobals();
     const corpus = (error) => ({ error, loaded: false, subscribe: () => () => {}, getVersion: () => 1 });
@@ -376,8 +376,8 @@ describe('MyProgressScreen — reading section', () => {
     Object.assign(window, { __votCorpus: corpus(true), __bibleCorpus: corpus(false), __loadVotCorpus: loadVot, __loadBibleCorpus: loadBible });
     try {
       const { container, getByRole } = renderScreen({ historyCount: 1 });
-      expect(container.textContent).not.toContain('Loading your library…');
-      expect(container.textContent).toContain('Couldn’t load your library.');
+      expect(container.textContent).not.toContain('Loading…');
+      expect(container.textContent).toContain('Couldn’t load the books and letters.');
       const votBefore = loadVot.mock.calls.length, bibleBefore = loadBible.mock.calls.length;
       fireEvent.click(getByRole('button', { name: 'Try again' }));
       expect(loadVot.mock.calls.length).toBe(votBefore + 1);

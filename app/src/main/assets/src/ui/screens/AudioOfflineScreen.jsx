@@ -241,7 +241,7 @@ function StorageCard({ used, songs, free }) {
         <strong className="dl-store-big">{used ? formatBytes(used) : 'Nothing yet'}</strong>
         {free >= 0 ? <span className="dl-store-free">{formatBytes(free) + ' free'}</span> : null}
       </div>
-      <p className="dl-store-line">{used ? [deviceCopy('On this phone · plays with no signal'), songs ? 'songs ' + formatBytes(songs) : ''].filter(Boolean).join(' · ') : deviceCopy('On this phone')}</p>
+      <p className="dl-store-line">{used ? [deviceCopy('On this phone · plays offline'), songs ? 'songs ' + formatBytes(songs) : ''].filter(Boolean).join(' · ') : deviceCopy('On this phone')}</p>
       <div className="ui-progress dl-store-bar" aria-hidden="true">
         {used && all > 0 ? <span style={{ width: Math.max(1.5, (used / all) * 100) + '%' }} /> : null}
       </div>
@@ -354,10 +354,10 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   // where the phone can tell Wi-Fi from mobile data. Both tabs draw them: Choose after the tree, On this phone after the shelf.
   const byThemselves = onToggleSetting && canTell() ? (
     <>
-      <ListGroup label="By themselves" className="dl-auto">
-        <ListRow noLead title={deviceCopy("Keep what I star on this phone")} meta="Saved recordings download by themselves, on Wi-Fi"
+      <ListGroup label="Automatic downloads" className="dl-auto">
+        <ListRow noLead title={deviceCopy("Download what I star")} meta="What you add to Saved downloads by itself, on Wi-Fi"
           switchOn={keepStarred} onClick={() => onToggleSetting('keepStarred')} />
-        <ListRow noLead title="Keep the next 3 ready" meta="While you listen, the next three download ahead"
+        <ListRow noLead title="Download the next 3" meta="As you listen, the next three download by themselves"
           switchOn={keepNextReady} onClick={() => onToggleSetting('keepNextReady')} />
         <ListRow noLead title="Download only on Wi-Fi" meta="On mobile data a download waits for Wi-Fi"
           switchOn={wifiOnly} onClick={() => onToggleSetting('downloadWifiOnly')} />
@@ -454,7 +454,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
           {off ? <DownloadQueue off={off} /> : null}
           {/* The browser refused persistent storage (brief section 7 item 3): say plainly what that can mean. */}
           {items.length && off.evictable && off.evictable() ? (
-            <p className="listen-dl-note audio-offline-evictable">{deviceCopy("This browser may clear downloads when the phone runs low on space. Adding VOTReader to the Home Screen helps keep them.")}</p>
+            <p className="listen-dl-note audio-offline-evictable">{deviceCopy("This browser may clear downloads when the phone runs low on space. Add VOTReader to your Home Screen to help keep them.")}</p>
           ) : null}
           {stale.length > 1 ? (
             <p className="listen-dl-note dl-updates">
@@ -483,7 +483,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
             </>
           ) : (
             <EmptyState icon="phone" title={deviceCopy("Nothing is on this phone yet")}
-              text="In Choose, tick what you want and tap Download. It then plays with no signal."
+              text="In Choose, tick what you want, then tap Download. It then plays offline too."
               action={off ? { label: 'Choose downloads', onClick: () => setTab('choose') } : null} />
           )}
           {/* hub 09:56: Settings' Downloads row and the screen itself open here, so the switches are here too. */}
@@ -495,7 +495,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
         cancelLabel="Keep" confirm={{ label: 'Remove', danger: true, onConfirm: doRemove }}>
         {asked ? countOf(asked.n, asked.noun) + (asked.n === 1 ? ' comes' : ' come') + deviceCopy(' off this phone')
           + (asked.bytes ? (asked.n === 1 ? ' and frees ' : ' and free ') + formatBytes(asked.bytes) : '') + (asked.n === 1 ? '. It still plays' : '. They still play')
-          + ' whenever you have a signal.' : ''}
+          + ' whenever you’re online.' : ''}
       </ActionSheet>
     </ScreenLayout>
   );

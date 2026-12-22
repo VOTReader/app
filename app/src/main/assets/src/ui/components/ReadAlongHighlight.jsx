@@ -845,10 +845,10 @@ function listenPartTarget(rows, hlKey, offset, letterId, hlKeyFn, offsetMapFn, m
   return null;
 }
 
-const LISTEN_PART_MSG = 'Could not start the recording at this place.';
+const LISTEN_PART_MSG = 'Couldn’t start the recording here.';
 const REPEAT_TOAST_ID = 'vot-repeat-toast';
-const REPEAT_FAIL_MSG = 'This passage has no timings to repeat by.';
-const REPEAT_PART_MSG = 'Repeat works within one part of the recording. Select inside the part that is playing.';
+const REPEAT_FAIL_MSG = 'These words can’t be repeated: this recording doesn’t follow them.';
+const REPEAT_PART_MSG = 'Select words in the part that is playing now, then tap Repeat.';
 /** How long a Repeat or a Listen from here waits for the unit it started (and its timings) before it is dropped. */
 const REPEAT_WAIT_MS = 20000;
 

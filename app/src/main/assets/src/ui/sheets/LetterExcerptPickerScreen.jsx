@@ -204,9 +204,9 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
       <div className="picker-screen" ref={trapRef}>
         <div className="picker-header rd-vpick-bar">
           <button type="button" className="bar-action picker-back" onClick={() => onClose(null)} aria-label="Back"><UiIcon name="back" /></button>
-          <span className="bar-title picker-title">Select text to link</span>
+          <span className="bar-title picker-title">Choose words to link</span>
         </div>
-        <div className="picker-empty">Letter not found.</div>
+        <div className="picker-empty">This letter isn’t here.</div>
       </div>
     );
   }
@@ -220,14 +220,14 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   const entryNoun = target.type === 'study-letter' ? 'chapter'
     : target.type === 'letter' ? 'letter' : 'entry';
   const contextLine = returnTargetInsteadOfLink
-    ? 'Choose text to insert'
-    : (sourceLabel ? 'Linking from ' + sourceLabel : 'Choose text to link');
+    ? 'Choose words to add'
+    : (sourceLabel ? 'Linking from ' + sourceLabel : 'Choose words to link');
   // Footer primary — a selection links the excerpt; no selection links the
   // whole letter/entry (an explicit, honest label instead of the old hidden
   // "tap ✓ with nothing selected" behaviour).
   const primaryLabel = hasSelection
-    ? (returnTargetInsteadOfLink ? 'Insert this excerpt' : 'Link this excerpt')
-    : (returnTargetInsteadOfLink ? 'Insert the whole ' + entryNoun : 'Link the whole ' + entryNoun);
+    ? (returnTargetInsteadOfLink ? 'Add these words' : 'Link these words')
+    : (returnTargetInsteadOfLink ? 'Add the whole ' + entryNoun : 'Link the whole ' + entryNoun);
 
   return (
     <div className="picker-screen" ref={trapRef} role="dialog" aria-modal="true" aria-label="Select letter text">

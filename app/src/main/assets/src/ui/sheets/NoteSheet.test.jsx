@@ -83,13 +83,13 @@ describe('NoteSheet empty-note action', () => {
   it('read mode on an EMPTY note renders the "Add note text" button', () => {
     setupStores({ body: '' });
     render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    expect(screen.getByText('Add note text')).toBeTruthy();
+    expect(screen.getByText('Write a note')).toBeTruthy();
   });
 
   it('tapping the button enters edit mode (textarea appears, button gone)', () => {
     setupStores({ body: '' });
     const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    fireEvent.click(screen.getByText('Add note text'));
+    fireEvent.click(screen.getByText('Write a note'));
     expect(container.querySelector('.note-sheet-textarea')).toBeTruthy();
     expect(container.querySelector('.note-sheet-empty-btn')).toBeNull();
   });
@@ -97,7 +97,7 @@ describe('NoteSheet empty-note action', () => {
   it("the note box says the note is optional (Corbin 11-26: 'Text should also say optional')", () => {
     setupStores({ body: '' });
     const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    fireEvent.click(screen.getByText('Add note text'));
+    fireEvent.click(screen.getByText('Write a note'));
     expect(container.querySelector('.note-sheet-textarea').getAttribute('placeholder')).toBe('Write your note (optional)');
   });
 

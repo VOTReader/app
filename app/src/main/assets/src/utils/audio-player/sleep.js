@@ -164,7 +164,7 @@ export function _sleepOnPlay() {
 /** The offer itself. @returns {void} */
 function _showSleepEnded() {
   _offerShownAt = Date.now();
-  _toastAction('Sleep timer ended. Playback paused.', 'Keep listening +15 min', () => {
+  _toastAction('The sleep timer stopped the sound.', 'Play 15 more minutes', () => {
     // Play only if still paused: the toast stays up 8 s, and a listener who already pressed Play (the bar, a headset)
     // must not be paused by a tap that says "keep listening".
     if (_state.status === 'paused') late.toggle();

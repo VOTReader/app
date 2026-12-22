@@ -130,7 +130,7 @@ describe('Saved answers (O5)', () => {
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
     fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[0]);
     await act(async () => { fireEvent.click(screen.getByText('Copy the words')); });
-    expect(window.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Could not copy' }));
+    expect(window.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Couldn’t copy' }));
     delete navigator.clipboard;
   });
 

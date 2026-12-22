@@ -17,7 +17,7 @@ import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 function sayCopyShare(r) {
   var show = /** @type {any} */ (globalThis).showToast;
   var text = r === 'copied' ? 'Copied' : r === 'copied-instead' ? 'Copied. Paste it where you want to share it.'
-    : r === 'failed' ? 'Could not copy' : r === 'share-failed' ? 'Could not share' : '';
+    : r === 'failed' ? 'Couldn’t copy' : r === 'share-failed' ? 'Couldn’t share' : '';
   if (text && typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: text });
 }
 
@@ -28,9 +28,9 @@ function entryText(entry) {
 
 const DELETE_STEPS = [
   null,
-  { ask: 'Delete this entry?', go: 'Continue' },
-  { ask: 'Are you sure? This cannot be undone.', go: 'I am sure' },
-  { ask: 'Last step: permanently remove this entry?', go: 'Delete forever' },
+  { ask: 'This deletes the whole entry.', go: 'Continue' },
+  { ask: 'You can’t get it back.', go: 'Continue' },
+  { ask: 'Delete it now?', go: 'Delete entry' },
 ];
 
 export function JournalCardMenu(props) {
@@ -71,7 +71,7 @@ export function JournalCardMenu(props) {
         <div className="ui-row no-lead"><span className="ui-row-text"><span className="ui-row-title">{title}</span><span className="ui-row-meta">{when}</span></span></div>
       </div>
       <p className="jrn-tripledel-question">
-        {'Step ' + step + ' of 3. ' + st.ask + (summary ? ' ' + summary.charAt(0).toUpperCase() + summary.slice(1) + ' inside the entry are deleted with it.' : '')}
+        {'Step ' + step + ' of 3. ' + st.ask + (summary ? ' ' + summary.charAt(0).toUpperCase() + summary.slice(1) + ' in it are deleted too.' : '')}
       </p>
     </ActionSheet>
   );
@@ -189,8 +189,8 @@ export function JournalHubScreen(props) {
       <div className="jrn-unclaimed">
         <div className="jrn-unclaimed-head">
           {n === 1
-            ? '1 recording was saved but never attached to an entry.'
-            : n + ' recordings were saved but never attached to an entry.'}
+            ? '1 voice note was saved but is not in any entry.'
+            : n + ' voice notes were saved but are not in any entry.'}
         </div>
         {unclaimed.map(function(rec) {
           var when = (typeof JournalHelpers !== 'undefined' && JournalHelpers.longDate)
@@ -203,15 +203,15 @@ export function JournalHubScreen(props) {
               {discarding === rec.id ? (
                 <ConfirmStrip
                   className="jrn-unclaimed-confirm"
-                  question="Delete this recording?"
+                  question="Delete this voice note?"
                   yesLabel="Yes, delete"
                   onCancel={function() { setDiscarding(null); }}
                   onConfirm={function() { discardUnclaimed(rec); }}
                 />
               ) : (
                 <span className="jrn-unclaimed-actions">
-                  <button className="jrn-unclaimed-recover" onClick={function() { recoverUnclaimed(rec); }}>Recover</button>
-                  <button className="jrn-unclaimed-discard" onClick={function() { setDiscarding(rec.id); }}>Discard</button>
+                  <button className="jrn-unclaimed-recover" onClick={function() { recoverUnclaimed(rec); }}>Put it in an entry</button>
+                  <button className="jrn-unclaimed-discard" onClick={function() { setDiscarding(rec.id); }}>Delete</button>
                 </span>
               )}
             </div>
@@ -362,13 +362,13 @@ export function JournalHubScreen(props) {
         )}
         {filtered.length === 0 ? (
           list.length > 0 ? (
-            <EmptyState icon="search" title="No matches" text="Try a different search term." />
+            <EmptyState icon="search" title="No matches" text="Try another word." />
           ) : isPinnedTab ? (
-            <EmptyState icon="pin" title="No pinned entries" text="Pin an entry from its menu and it waits here, at hand."
+            <EmptyState icon="pin" title="No pinned entries" text="To keep an entry here, open its menu and tap Pin to the top."
               action={{ label: 'All entries', onClick: function() { setTab('all'); } }} />
           ) : (
             <EmptyState icon="journal" title="No entries yet"
-              text="Write what you are learning; an entry can hold letters, bookmarks, photos and voice notes."
+              text="Write what you are learning. An entry can hold letters, bookmarks, photos and voice notes."
               action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
           )
         ) : (

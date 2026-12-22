@@ -75,7 +75,7 @@ describe('DownloadStrip', () => {
     const { container, getByRole, queryByRole } = render(<DownloadStrip off={off} />);
     expect(said(container)).toBe('Paused · 2 of 30 recordings');
     expect(queryByRole('button', { name: 'Pause' })).toBeNull();
-    fireEvent.click(getByRole('button', { name: 'Resume' }));
+    fireEvent.click(getByRole('button', { name: 'Continue' }));
     expect(off.resume).toHaveBeenCalledTimes(1);
   });
 
@@ -84,7 +84,7 @@ describe('DownloadStrip', () => {
     const onMakeRoom = vi.fn();
     const base = { left: () => ({ count: 27, bytes: 191e6 }), batch: () => ({ done: 3, total: 30, failed: 0 }) };
     const { container, getByRole } = render(<DownloadStrip off={queue({ ...base, reason: () => 'space', need: () => 34e6 })} onMakeRoom={onMakeRoom} />);
-    expect(container.textContent).toMatch(/Waiting for storage space27 leftNeeds 34 MB more room/);
+    expect(container.textContent).toMatch(/Waiting for room27 leftNeeds 34 MB more room/);
     fireEvent.click(getByRole('button', { name: 'Make room' }));
     expect(onMakeRoom).toHaveBeenCalledTimes(1);
     cleanup();
@@ -96,14 +96,14 @@ describe('DownloadStrip', () => {
   it('with no signal: No connection, and it starts again when online', () => {
     setOnline(false);
     const { container } = render(<DownloadStrip off={store({ pending: () => ({ busy: 4, failed: [] }) })} />);
-    expect(container.textContent).toMatch(/No connection4 leftStarts again when you’re online/);
+    expect(container.textContent).toMatch(/You’re offline4 leftStarts again when you’re online/);
   });
 
   // dl-rework E (defect 25): offline turned "space" and "retrying" into "No connection".
   it('with no signal a wait for space or a retry keeps its own words', () => {
     setOnline(false);
     const space = render(<DownloadStrip off={queue({ reason: () => 'space', need: () => 5e6 })} />);
-    expect(said(space.container)).toMatch(/^Waiting for storage space/);
+    expect(said(space.container)).toMatch(/^Waiting for room/);
     cleanup();
     const retry = render(<DownloadStrip off={queue({ reason: () => 'retrying' })} />);
     expect(said(retry.container)).toMatch(/^Trying again/);
@@ -123,7 +123,7 @@ describe('DownloadStrip', () => {
     const { container, getByRole, queryByRole } = render(<DownloadStrip off={off} />);
     expect(said(container)).toBe('Didn’t download yet · 2 recordings');
     expect(queryByRole('button', { name: 'Pause' })).toBeNull();
-    fireEvent.click(getByRole('button', { name: 'Retry now' }));
+    fireEvent.click(getByRole('button', { name: 'Try again now' }));
     expect(off.retryAll).toHaveBeenCalledTimes(1);
   });
 

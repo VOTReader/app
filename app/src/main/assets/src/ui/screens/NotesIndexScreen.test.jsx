@@ -199,7 +199,7 @@ describe('NotesIndexScreen bar and notebooks', () => {
     const { container, getByText } = render(<NotesIndexScreen {...props} />);
     fireEvent.click(rowNamed(container, 'Not in a notebook'));
     expect(container.querySelector('.t-bar-title').textContent).toBe('Not in a notebook');
-    expect(getByText(/Notes you have not filed stay here/)).toBeTruthy();
+    expect(getByText(/These notes are in no notebook yet/)).toBeTruthy();
   });
 
   it('New notebook: a name and a colour in one sheet, Create disabled until named', () => {
@@ -230,7 +230,7 @@ describe('NotesIndexScreen bar and notebooks', () => {
     fireEvent.change(getByRole('textbox', { name: 'Notebook name' }), { target: { value: 'Hope' } });
     fireEvent.click(getByRole('button', { name: 'Save' }));
     expect(rename).toHaveBeenCalledWith('nb1', 'Hope');
-    expect(getByText('Another notebook is already called Hope.')).toBeTruthy();
+    expect(getByText('You already have a notebook called Hope.')).toBeTruthy();
   });
 });
 
@@ -437,7 +437,7 @@ describe('NotesIndexScreen empty states', () => {
     const onStartReading = vi.fn();
     const { container, getByRole } = render(<NotesIndexScreen {...props} onStartReading={onStartReading} />);
     expect(container.querySelector('.ui-empty-title').textContent).toBe('No notes yet');
-    expect(container.querySelector('.ui-empty-text').textContent).toBe('Select some words while you read and tap Note. Every note you write collects here.');
+    expect(container.querySelector('.ui-empty-text').textContent).toBe('Select some words while you read, then tap Note. Everything you write is listed here.');
     expect(container.querySelector('input[type="search"]')).toBeNull();
     fireEvent.click(getByRole('button', { name: 'Start reading' }));
     expect(onStartReading).toHaveBeenCalledTimes(1);

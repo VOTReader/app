@@ -345,7 +345,7 @@ describe('Listen from here in a multi-part letter lands in the part that holds t
     expect(spy).toHaveBeenCalledTimes(1);
     expect(playing()).toMatch(/idLong2/);
     expect(AudioPlayer.getState().time, 'not part 2\'s next block (3.0)').not.toBe(3);
-    expect(document.getElementById('vot-repeat-toast')?.textContent).toBe('Could not start the recording at this place.');
+    expect(document.getElementById('vot-repeat-toast')?.textContent).toBe('Couldn’t start the recording here.');
   });
 
   it('a Repeat whose timings never arrive says so once its wait runs out (W62, low)', () => {
@@ -358,7 +358,7 @@ describe('Listen from here in a multi-part letter lands in the part that holds t
       expect(ok).toBe(true);
       expect(document.getElementById('vot-repeat-toast')?.textContent || '').toBe('');
       act(() => { vi.advanceTimersByTime(20_001); });
-      expect(document.getElementById('vot-repeat-toast')?.textContent).toBe('This passage has no timings to repeat by.');
+      expect(document.getElementById('vot-repeat-toast')?.textContent).toBe('These words can’t be repeated: this recording doesn’t follow them.');
     } finally {
       vi.useRealTimers();
     }

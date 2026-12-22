@@ -721,7 +721,7 @@ describe('JournalMediaStore — compressImage() (journal-5: decode-time downscal
     // old host silently ignoring it, or a format headerPixelSize cannot read.
     //
     // journal-5 REJECTED this, with `terminal` set so nothing fell back — the
-    // attach was dropped and the reader saw "Could not save that image." A
+    // attach was dropped and the reader saw "Couldn’t save that photo. Try again." A
     // post-decode ceiling cannot prevent the allocation it names, because the
     // bitmap already exists when it fires; all it can do is refuse an image
     // the app is holding. Pre-journal-5 main accepted anything decodable and

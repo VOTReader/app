@@ -189,19 +189,19 @@ describe('the card and the page', () => {
     expect(card()).not.toBeNull();
     delete window.__scrollLiftPending;
   });
-  it('"In the text", from the list, brings the number into view with its note, and "Back to list" returns', () => {
+  it('"In the text", from the list, brings the number into view with its note, and "Back to the list" returns', () => {
     render(<Page />);
     const page = $('.screen-scroll');
     page.scrollBy = vi.fn();
     fireEvent.click($('.footnote-list-item button'));
     expect(num(1).hasAttribute('data-note-open')).toBe(true);
     expect(page.scrollBy).toHaveBeenCalledTimes(1);
-    press('Back to list');
+    press('Back to the list');
     expect(card()).toBeNull();
     expect(page.scrollBy).toHaveBeenCalledTimes(2);
     cleanup();
     open(1);
-    expect(acts()).not.toContain('Back to list');
+    expect(acts()).not.toContain('Back to the list');
   });
   it('its words stay on it while it slides away, then it is out of the page', () => {
     vi.useFakeTimers();

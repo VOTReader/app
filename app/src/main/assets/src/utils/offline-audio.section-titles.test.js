@@ -91,7 +91,7 @@ describe('a compilation downloaded before its timings land', () => {
     installFactory();
     const phone = fakePhone();
     OfflineAudio.refresh();
-    // What playSection queues (and Keep the next 3 ready hands over) while the timings are on their way.
+    // What playSection queues (and Download the next 3 hands over) while the timings are on their way.
     const track = sectionTracks('wtlb2', LABEL)[1];
     expect(track.title).toBe('Section 2');
     expect(OfflineAudio.download([{ url: track.url, key: '', title: track.title }])).toBe(true);

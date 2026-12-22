@@ -158,7 +158,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
       const nb = NotebookStore.get(drilledNbId);
       if (nb && nb.name) return nb.name;
     }
-    return 'My Notes';
+    return 'Notes';
   };
 
   // ONE navigation path for both the whole-row tap and a per-segment tap on the
@@ -295,7 +295,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
   const barActions = [];
   if (shownList.length > 0) {
     barActions.push({ id: 'share', icon: 'share', label: notesShareLabel(!!drilledNbId, searchQuery),
-      onSelect: () => exportNotes(drilledNbId ? drilledTitle : 'My Notes', shownList) });
+      onSelect: () => exportNotes(drilledNbId ? drilledTitle : 'Notes', shownList) });
   }
   if (drilledNb) {
     barActions.push(
@@ -329,7 +329,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
 
   const emptyAll = (
     <EmptyState icon="note" title="No notes yet"
-      text="Select some words while you read and tap Note. Every note you write collects here."
+      text="Select some words while you read, then tap Note. Everything you write is listed here."
       action={onStartReading ? { label: 'Start reading', onClick: onStartReading } : null} />
   );
   const noMatch = <p className="lib-none">No notes match “{searchQuery.trim()}”.</p>;
@@ -372,11 +372,11 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
             {drilledNotes.length > 0 && <ListLine count={drilledNotesShown.length} of={drilledNotes.length} noun="note" sort={drilledSort} onSort={setDrilledSort} />}
             {drilledNotes.length === 0
               ? <EmptyState icon="journal" title="Nothing here yet"
-                  text={drilledNbId === 'uncategorized' ? 'Notes that are not in a notebook collect here.' : 'Put a note here with Move to a notebook, in its menu.'}
+                  text={drilledNbId === 'uncategorized' ? 'Notes that are in no notebook are listed here.' : 'To put a note here, open its menu and tap Move to a notebook.'}
                   action={{ label: 'All notes', onClick: () => { popDrill(); setTab('all-notes'); } }} />
               : drilledNotesShown.length === 0 ? noMatch : cards(drilledNotesShown, drilledNbId)}
             {drilledNbId === 'uncategorized' && drilledNotes.length > 0 && (
-              <p className="lib-foot">Notes you have not filed stay here. Move one with its menu. A notebook you make can be renamed, recolored, shared as text or deleted from the menu at the top.</p>
+              <p className="lib-foot">These notes are in no notebook yet. Each note’s menu can move it to one.</p>
             )}
           </>
         )}
@@ -426,7 +426,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
           <input type="text" autoFocus value={nbName} placeholder="Notebook name" aria-label="Notebook name" maxLength={60}
             onChange={(e) => { setNbName(e.target.value); setNameTaken(''); }} />
         </label>
-        {nameTaken ? <p className="lib-taken" role="alert">Another notebook is already called {nameTaken}.</p> : null}
+        {nameTaken ? <p className="lib-taken" role="alert">You already have a notebook called {nameTaken}.</p> : null}
         {nbSheet === 'new' ? (<><div className="lib-colour-label">Color</div><ColourDots value={nbColour} onPick={setNbColour} /></>) : null}
       </ActionSheet>
       <ActionSheet open={nbSheet === 'colour'} onClose={closeNbSheet} title="Color" sub={drilledTitle} portal>

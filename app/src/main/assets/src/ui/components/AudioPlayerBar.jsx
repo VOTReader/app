@@ -425,12 +425,12 @@ export function AudioPlayerBar({ hidden = false } = {}) {
     line2 = failLine;
     lineClass = ' is-failed';
   } else if (starting) {
-    line2 = restoring ? 'Resuming…' : lateStart ? 'Still loading' : 'Loading…';
+    line2 = restoring ? 'Loading…' : lateStart ? 'Still loading' : 'Loading…';
   } else if (songOffline) {
     line2 = deviceCopy('Not on this phone');
     lineClass = ' is-offline';
   } else if (restoring) {
-    line2 = 'Resume · ' + fmt(st.time) + (dur ? ' of ' + fmt(dur) : '');
+    line2 = 'Continue · ' + fmt(st.time) + (dur ? ' of ' + fmt(dur) : '');
   } else if (songId) {
     line2 = [track.partLabel || 'Songs of the Letters', sleepChip || speedChip ? null : left].filter(Boolean).join(' · ');
   } else {
@@ -525,7 +525,7 @@ export function AudioPlayerBar({ hidden = false } = {}) {
         aria-label={retry ? undefined : active ? 'Pause' : 'Play'}
         aria-busy={st.status === 'loading'}
       >
-        {retry ? 'Retry' : st.status === 'loading' ? <SpinnerIcon /> : active ? <PauseIcon /> : <PlayIcon />}
+        {retry ? 'Try again' : st.status === 'loading' ? <SpinnerIcon /> : active ? <PauseIcon /> : <PlayIcon />}
       </button>
       {songId && !single ? (
         <button type="button" className="audio-bar-next" onClick={() => AudioPlayer.next()} disabled={!restoring && st.qi + 1 >= queue.length && st.repeat !== 'all'} aria-label="Next song"><NextIcon /></button>

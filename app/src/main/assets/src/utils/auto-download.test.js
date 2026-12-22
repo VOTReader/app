@@ -210,7 +210,7 @@ describe('auto-download - a pass (dl-d5)', () => {
   });
 });
 
-/* W3-listen (Downloads > By themselves): "Keep what I star on this phone" wants every saved recording; songs keep
+/* W3-listen (Downloads > By themselves): "Download what I star" wants every saved recording; songs keep
    their own shelf, so they are left to it. */
 describe('starredTracks', () => {
   it('is the saved shelf’s recordings, songs and broken entries left out, nothing without a store', () => {

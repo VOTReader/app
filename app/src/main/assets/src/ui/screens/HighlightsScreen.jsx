@@ -157,7 +157,7 @@ export function HighlightRow(props) {
 function copyMarkWords(text) {
   var show = /** @type {any} */ (globalThis).showToast;
   copyNow('\u201c' + String(text || '').replace(/^\u201c|\u201d$/g, '') + '\u201d').then(function(r) {
-    if (typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: r === 'copied' ? 'Copied' : 'Could not copy' });
+    if (typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: r === 'copied' ? 'Copied' : 'Couldn’t copy' });
   });
 }
 
@@ -245,7 +245,7 @@ export function HighlightsScreen(props) {
 
   function navigate(m) {
     var ep = (typeof _bookmarkSourceEndpoint === 'function') ? _bookmarkSourceEndpoint(m.hlKey) : null;
-    if (ep && onNavigateToSource) onNavigateToSource(ep, { sourceLetterTitle: 'My Highlights' });
+    if (ep && onNavigateToSource) onNavigateToSource(ep, { sourceLetterTitle: 'Highlights' });
   }
 
   // s19.5: an empty filtered list names what filtered it and offers the way back.
@@ -289,7 +289,7 @@ export function HighlightsScreen(props) {
       <div className="hlx-screen lib-screen">
         {marks.length === 0 ? (
           <EmptyState icon="marker" title="No highlights yet"
-            text="Select some words while you read and tap a color; every mark you make collects here."
+            text="Select some words while you read, then tap a color. Everything you highlight is listed here."
             action={props.onStartReading ? { label: 'Start reading', onClick: props.onStartReading } : null} />
         ) : (
           <>

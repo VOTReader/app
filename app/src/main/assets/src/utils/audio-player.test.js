@@ -1193,9 +1193,9 @@ describe('audio-player — sleep at end of track', () => {
     expect(AudioPlayer.getState().queue).toHaveLength(4);   // pause, never stop
     expect(AudioPlayer.getState().sleepAtTrackEnd).toBe(false);
     expect(el().paused).toBe(true);
-    // The words, then the one action every sleep end offers (pl-l2): 'Keep listening +15 min'.
-    expect(document.getElementById(AUDIO_TOAST_ID).firstChild.textContent).toBe('Sleep timer ended. Playback paused.');
-    expect(document.querySelector('#' + AUDIO_TOAST_ID + ' button').textContent).toBe('Keep listening +15 min');
+    // The words, then the one action every sleep end offers (pl-l2): 'Play 15 more minutes'.
+    expect(document.getElementById(AUDIO_TOAST_ID).firstChild.textContent).toBe('The sleep timer stopped the sound.');
+    expect(document.querySelector('#' + AUDIO_TOAST_ID + ' button').textContent).toBe('Play 15 more minutes');
 
     // One-shot: the next boundary advances normally.
     AudioPlayer.toggle();
@@ -1966,7 +1966,7 @@ describe('audio-player — offline', () => {
     expect(AudioPlayer.getState().queue).toHaveLength(0);
     const toast = document.getElementById(AUDIO_TOAST_ID);
     expect(toast).toBeTruthy();
-    expect(toast.textContent).toBe('Not on this phone. Connect to listen.');
+    expect(toast.textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
     expect(toast.getAttribute('aria-live'), 'a notice, not an interruption (s31.6)').toBe('polite');
     expect(toast.classList.contains('vot-toast')).toBe(true);
   });
@@ -2109,7 +2109,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
     const s = AudioPlayer.getState();
     expect(s.status).toBe('paused');
     expect(s.queue[s.qi].url).toBe(URL_OF('idA2'));
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('Not on this phone. Connect to listen.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
     // Back online, Play loads the recording the bar names (not the one that ended).
     setOnline(true);
     AudioPlayer.toggle();
@@ -2121,7 +2121,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     setOnline(false);
     el().dispatchEvent(new Event('error'));
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('Couldn’t load this track.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('Couldn’t play this recording. Try again.');
   });
 
   it('a restored bar whose recording is on the phone resumes with no signal', async () => {
@@ -2262,7 +2262,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
     AudioPlayer.stop();
     AudioPlayer.playTrack({ key: 'vol1:letter-a', title: 'Letter A', url: URL_OF('idA1') });
     expect(AudioPlayer.getState().status).toBe('idle');
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('Not on this phone. Connect to listen.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
   });
 
   // SHOULD 5: a letter the listener CHOSE is refused when it is not on the phone, even if a later one is.
@@ -2275,7 +2275,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
       setOnline(false);
       AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' }, collectionLabel: 'Volume One' });
       expect(AudioPlayer.getState().status).toBe('idle');
-      expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('Not on this phone. Connect to listen.');
+      expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
       AudioPlayer.playCollection({ volKey: 'vol1', items: ITEMS, collectionLabel: 'Volume One', startId: 'letter-a' });
       expect(AudioPlayer.getState().status).toBe('idle');
       // Play all (no chosen start) still plays what is on the phone.
@@ -2292,7 +2292,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     expect(AudioPlayer.getState().status).toBe('idle');
     expect(AudioPlayer.getState().queue).toHaveLength(0);
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('Not on this phone. Connect to listen.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
   });
 });
 
@@ -2306,21 +2306,21 @@ describe('audio-player — load errors', () => {
     expect(s.queue).toHaveLength(2);
     expect(s.qi).toBe(0);
     // A streamed recording that failed at the network, with the phone online: a dead zone (U04.2's wording).
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('No signal. This recording isn’t on your phone.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this recording isn’t on your phone.');
   });
 
   it('a failure that is not the network keeps the plain load-failure line', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     el().error = { code: 3 };   // MEDIA_ERR_DECODE
     el().dispatchEvent(new Event('error'));
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('Couldn’t load this track.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('Couldn’t play this recording. Try again.');
   });
 
   it('reports the offline cause when the connection is the reason', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     setOnline(false);
     el().dispatchEvent(new Event('error'));
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('Not on this phone. Connect to listen.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
   });
 
   it('stop() teardown does not fire a spurious failure toast', () => {
@@ -4847,7 +4847,7 @@ describe('audio-player — screen-off playback: the seam, the re-arm, the honest
     AudioPlayer.setSleepAtTrackEnd(true);
     endOfRecording();
     expect(AudioPlayer.getState().status).toBe('paused');
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/Sleep timer ended/);
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/The sleep timer stopped the sound/);
     AudioPlayer.toggle();
     el().dispatchEvent(new Event('playing'));
     endOfRecording();
@@ -4872,7 +4872,7 @@ describe('audio-player — screen-off playback: the seam, the re-arm, the honest
     expect(document.getElementById(AUDIO_TOAST_ID)).toBe(null);
     bridge.setAudioActive.mockReturnValue(true);
     setVisibility('visible');
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/Paused while the screen was off/);
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/stopped the sound while the screen was off/);
   });
 
   it('a refusal with the app on screen changes nothing (A4)', async () => {
@@ -4898,7 +4898,7 @@ describe('audio-player — screen-off playback: the seam, the re-arm, the honest
     window.__votMediaCommand('refused', 0);   // paused already: it stays paused
     expect(AudioPlayer.getState().status).toBe('paused');
     setVisibility('visible');
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/Paused while the screen was off/);
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/stopped the sound while the screen was off/);
   });
 
   it('coming back on screen while playing raises the keep-alive again (A3)', () => {
@@ -4935,7 +4935,7 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     expect(AudioPlayer.getState().status).toBe('playing');
     expect(el().src).toBe(URL_OF('idPreface'));
     expect(el().paused).toBe(false);
-    expect(toast()).toBe('No connection. The next recording isn’t on this phone.');
+    expect(toast()).toBe('You’re offline, and the next recording isn’t on this phone.');
   });
 
   it('offline, Next still reaches a recording further on that IS on the phone', async () => {
@@ -4970,7 +4970,7 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     AudioPlayer.prev();
     expect(here()).toBe(URL_OF('idA1'));
     expect(AudioPlayer.getState().status).toBe('playing');
-    expect(toast()).toBe('No connection. The previous recording isn’t on this phone.');
+    expect(toast()).toBe('You’re offline, and the one before isn’t on this phone.');
   });
 
   it('a dead zone: a new queue that dies at the network before it sounds puts back what was playing (U04.2)', () => {
@@ -4985,7 +4985,7 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     expect(s.queue).toHaveLength(1);
     expect(s.time).toBe(109);
     expect(s.status).toBe('paused');
-    expect(toast()).toBe('No signal. This recording isn’t on your phone.');
+    expect(toast()).toBe('You’re offline, and this recording isn’t on your phone.');
     // One tap resumes it where it was.
     el().error = null;
     AudioPlayer.toggle();
@@ -5015,7 +5015,7 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     el().dispatchEvent(new Event('error'));
     expect(here()).toBe(URL_OF('idA2'));
     expect(AudioPlayer.getState().status).toBe('paused');
-    expect(toast()).toBe('No signal. This recording isn’t on your phone.');
+    expect(toast()).toBe('You’re offline, and this recording isn’t on your phone.');
   });
 
   /* A fetch that fails outright reports MediaError 4, not 2: before any metadata the HTML spec says "the media data
@@ -5029,7 +5029,7 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     el().dispatchEvent(new Event('error'));
     expect(here()).toBe(URL_OF('idC'));
     expect(AudioPlayer.getState().time).toBe(30);
-    expect(toast()).toBe('No signal. This recording isn’t on your phone.');
+    expect(toast()).toBe('You’re offline, and this recording isn’t on your phone.');
   });
 
   it('a second try at the same recording with nothing played between lands on it, so it can be stepped past', () => {
@@ -5056,7 +5056,7 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     el().error = { code: 3 };   // MEDIA_ERR_DECODE
     el().dispatchEvent(new Event('error'));
     expect(here()).toBe(URL_OF('idSolo'));
-    expect(toast()).toBe('Couldn’t load this track.');
+    expect(toast()).toBe('Couldn’t play this recording. Try again.');
   });
 
   it('a stopped session has nothing to go back to', () => {

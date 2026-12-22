@@ -148,7 +148,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
               if (e.key === 'Enter') { e.preventDefault(); if (canSave) commit(); }
               else if (e.key === 'Escape') { e.preventDefault(); onCancel(); }
             }}
-            placeholder="A short name for this bookmark…"
+            placeholder="A short name for this place"
             aria-label="Bookmark name"
             maxLength={200}
           />
@@ -157,7 +157,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
                 onClick={function() { setLabel(''); if (labelRef.current) labelRef.current.focus(); }}><UiIcon name="x" size="sm" /></button>
             )}
           </div>
-          {!isEditMode && <p className="rd-note">Give it a name you will know it by. It is kept in Library, under Bookmarks.</p>}
+          {!isEditMode && <p className="rd-note">You find it in the Library, under Bookmarks.</p>}
 
           {/* Edit-mode actions: Open Source + Delete (tap-confirm). Only
               rendered when we're editing an existing bookmark.
@@ -181,7 +181,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
                     <polyline points="15 3 21 3 21 9" />
                     <line x1="10" y1="14" x2="21" y2="3" />
                   </svg>
-                  <span>Open Source</span>
+                  <span>Open</span>
                 </button>
               )}
               {!confirmingDelete && (
@@ -202,7 +202,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
               {confirmingDelete && (
                 <ConfirmStrip
                   className="bkm-create-edit-confirm"
-                  question="Delete bookmark?"
+                  question="Delete this bookmark?"
                   onCancel={function() { setConfirmingDelete(false); }}
                   onConfirm={handleDelete}
                 />
@@ -218,7 +218,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete, on
             onClick={canSave ? commit : undefined}
             disabled={!canSave}
             aria-label={saveTitle}
-            title={canSave ? saveTitle : (isEditMode ? 'No changes to save' : 'Add a label')}
+            title={canSave ? saveTitle : (isEditMode ? 'No changes to save' : 'Add a name')}
           >Save</button>
         </div>
       </div>

@@ -112,7 +112,7 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
             const part = here && !all ? here + (total ? ' of ' + total : '') + deviceCopy(' on this phone') : '';
             const meta = !votReady ? 'Loading recordings…' : !available ? 'No recordings yet'
               : online ? [sizeLine(collection) || (recorded(collection) ? recorded(collection) + ' recordings' : 'Recordings available'), part].filter(Boolean).join(' · ')
-                : all ? 'All ' + total + deviceCopy(' on this phone') : here ? part + ' · the rest need a connection' : 'Needs a connection';
+                : all ? 'All ' + total + deviceCopy(' on this phone') : here ? part + ' · go online for the rest' : 'Go online to listen';
             return (
               <ListRow key={collection.volKey} noLead title={collection.label} meta={meta}
                 mark={all && online ? { label: deviceCopy('On this phone'), icon: 'check' } : null}

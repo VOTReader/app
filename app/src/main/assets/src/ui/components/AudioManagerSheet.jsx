@@ -117,7 +117,7 @@ function voiceChoices(current) {
     const chapterNum = chapterOfTrack(current);
     return {
       kind: 'edition',
-      activeLabel: active ? (active[1].short || active[1].label) : 'This edition',
+      activeLabel: active ? (active[1].short || active[1].label) : 'This voice',
       chips: editions.map(([id, edition]) => ({
         id,
         label: edition.short || edition.label,
@@ -152,10 +152,10 @@ function voiceChoices(current) {
   const activeRendition = renditions.find((rendition) => rendition.reader === current.readerCode);
   return {
     kind: 'reader',
-    activeLabel: (activeRendition && AudioPlayer.readerLabel(activeRendition.reader)) || 'This reading',
+    activeLabel: (activeRendition && AudioPlayer.readerLabel(activeRendition.reader)) || 'This voice',
     chips: renditions.map((rendition) => ({
       id: rendition.reader || 'primary',
-      label: AudioPlayer.readerLabel(rendition.reader) || 'This reading',
+      label: AudioPlayer.readerLabel(rendition.reader) || 'This voice',
       active: rendition.reader === current.readerCode,
       select: () => {
         // The s4 album machinery: the chosen letter restarts in the chosen
@@ -283,7 +283,7 @@ export function voiceTileWord(label) {
 
 export function sheetFailLine(failed) {
   if (failed === 'load') return 'Couldn’t load this recording.';
-  if (failed === 'signal') return 'No signal. Your place is kept.';
+  if (failed === 'signal') return 'You’re offline. Your place is kept.';
   return deviceCopy('This recording isn’t on this phone.');
 }
 
@@ -363,7 +363,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const needsVoiceConfirm = state.sourceMode === 'custom';
   const sleepOn = !!(state.sleepEndsAt || state.sleepAtTrackEnd || state.sleepAtQueueEnd);
   const sleepLeft = AudioPlayer.getSleepRemainingSeconds();
-  const sleepWord = state.sleepAtTrackEnd ? 'End of ' + sleepNoun(current, !!songId) : state.sleepAtQueueEnd ? 'End of queue'
+  const sleepWord = state.sleepAtTrackEnd ? 'End of ' + sleepNoun(current, !!songId) : state.sleepAtQueueEnd ? 'End of Up next'
     : sleepLeft > 0 ? Math.max(1, Math.ceil(sleepLeft / 60)) + ' min' : 'Sleep';
 
   // A song's versions and its keep.
@@ -470,7 +470,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
               {state.failed ? (
                 <p className="np-status" role="status">
                   {sheetFailLine(state.failed)}
-                  {' '}<button type="button" className="np-sheet-link" onClick={() => AudioPlayer.toggle()}>Retry</button>
+                  {' '}<button type="button" className="np-sheet-link" onClick={() => AudioPlayer.toggle()}>Try again</button>
                 </p>
               ) : null}
               <LiveLine track={current} time={state.time} title={heading || ''} onOpen={canRead ? openReading : null} />
@@ -487,17 +487,17 @@ export function AudioManagerSheet({ open, state, onClose }) {
               {play}
               <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={!restoring && upcoming < 1 && repeat !== 'all'} aria-label="Next song"><NextIcon /></button>
               <button type="button" className={'np-flat' + (repeat !== 'off' ? ' is-on' : '')}
-                aria-label={repeat === 'one' ? 'Repeat: this song' : repeat === 'all' ? 'Repeat: the queue' : 'Repeat: off'}
+                aria-label={repeat === 'one' ? 'Repeat: this song' : repeat === 'all' ? 'Repeat: all songs' : 'Repeat: off'}
                 onClick={() => AudioPlayer.setRepeat(nextRepeat)}><RepeatIcon one={repeat === 'one'} /></button>
             </div>
           ) : (
             <div className="audio-manager-transport np-transport" aria-label="Playback controls">
-              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label={single ? 'Restart' : 'Previous track'}><PrevItemIcon /></button>
+              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label={single ? 'Start again' : 'Previous recording'}><PrevItemIcon /></button>
               <button type="button" className="audio-manager-round np-skip" onClick={() => AudioPlayer.skip(-skipSec)} aria-label={'Back ' + skipSec + ' seconds'}><SkipIcon dir={-1} sec={skipSec} /></button>
               {play}
               <button type="button" className="audio-manager-round np-skip" onClick={() => AudioPlayer.skip(skipSec)} aria-label={'Forward ' + skipSec + ' seconds'}><SkipIcon dir={1} sec={skipSec} /></button>
               {/* Live while restoring: the placeholder's length says nothing about the queue the tap rebuilds (sweep v021). */}
-              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={!restoring && upcoming < 1} aria-label="Next track"><NextItemIcon /></button>
+              <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={!restoring && upcoming < 1} aria-label="Next recording"><NextItemIcon /></button>
             </div>
           )}
           <div className="np-tools">
@@ -510,7 +510,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
             )}
             <Tool label={sleepOn ? 'Sleep timer: ' + sleepWord : 'Sleep timer, off'} word="Sleep" value={sleepOn ? sleepWord : 'Off'} on={sleepOn} onClick={() => setSheet('sleep')}><MoonIcon /></Tool>
             {songId ? null : (
-              <Tool label={voices ? (voices.kind === 'edition' ? 'Edition, ' : 'Voice, ') + voices.activeLabel :'Voice: ' + (reader || 'this recording has one')} word={voices && voices.kind === 'edition' ? 'Edition' : 'Voice'}
+              <Tool label={voices ? 'Voice, ' + voices.activeLabel :'Voice: ' + (reader || 'this recording has one')} word="Voice"
                 value={voiceTileWord(voices ? voices.activeLabel : reader)} disabled={!voices} className="np-tool-voice" onClick={() => setSheet('voice')}><UiIcon name="mic" /></Tool>
             )}
             <Tool label={'Up next' + (upcoming ? ', ' + upNextWord(queue, state.qi) : '')} word="Up next" value={upWord} onClick={() => setSheet('upnext')}><ListIcon /></Tool>

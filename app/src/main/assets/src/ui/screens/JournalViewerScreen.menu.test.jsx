@@ -124,9 +124,9 @@ describe('JournalViewerScreen — decongested nav + ⋯ entry menu', () => {
     fireEvent.click(screen.getByText('Delete entry'));
     expect(screen.getByText('Delete this entry?')).toBeTruthy();
     fireEvent.click(screen.getByText('Continue'));
-    fireEvent.click(screen.getByText('I am sure'));
+    fireEvent.click(screen.getByText('Continue'));
     expect(container.querySelector('.jrn-tripledel-input')).toBeNull();
-    const finalBtn = /** @type {HTMLButtonElement} */ (screen.getByText('Delete forever'));
+    const finalBtn = /** @type {HTMLButtonElement} */ (screen.getByText('Delete entry'));
     expect(finalBtn.disabled).toBe(false);
     fireEvent.click(finalBtn);
     expect(window.JournalStore.remove).toHaveBeenCalledWith('e1');

@@ -30,9 +30,9 @@ describe('downloadedAudioSummary / downloadedAudioWords', () => {
   it('the phone app: recordings and kept songs both live in its own store, with their real size', () => {
     spyOff({ native: true, items: [{ url: 'a' }, { url: 'b' }], total: 1.0e9, songs: [{ url: 's1', bytes: 1.5e8 }, { url: 's2', bytes: 5e7 }] });
     const w = downloadedAudioWords(downloadedAudioSummary());
-    expect(w.label).toBe('Downloaded audio and kept songs · 1.2 GB');
-    expect(w.goes).toBe('Downloaded audio and kept songs go too.');
-    expect(w.stays).toBe('Downloaded audio and kept songs stay and keep playing.');
+    expect(w.label).toBe('Downloaded recordings and songs · 1.2 GB');
+    expect(w.goes).toBe('Downloaded recordings and songs go too.');
+    expect(w.stays).toBe('Downloaded recordings and songs stay and keep playing.');
   });
 
   it('the web: the switch covers the recordings; kept songs sit in the library database and go with it', () => {
@@ -40,12 +40,12 @@ describe('downloadedAudioSummary / downloadedAudioWords', () => {
     G.SongKeep = { keptIds: () => ['song-1', 'song-2'] };
     const s = downloadedAudioSummary();
     expect(s.webSongs).toBe(2);
-    expect(downloadedAudioWords(s).label).toBe('Downloaded audio · 48 MB');
+    expect(downloadedAudioWords(s).label).toBe('Downloaded recordings · 48 MB');
   });
 
   it('kept songs alone (phone app)', () => {
     spyOff({ native: true, songs: [{ url: 's1', bytes: 6e6 }] });
-    expect(downloadedAudioWords(downloadedAudioSummary()).label).toBe('Kept songs · 6 MB');
+    expect(downloadedAudioWords(downloadedAudioSummary()).label).toBe('Downloaded songs · 6 MB');
   });
 
   it('a browser with no downloads (an iPhone tab) has nothing to offer', () => {

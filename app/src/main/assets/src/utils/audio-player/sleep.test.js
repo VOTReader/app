@@ -108,7 +108,7 @@ describe('audio-player sleep', () => {
     expect(h.late._markPaused).toHaveBeenCalledTimes(1);
     expect(h.el.volume).toBe(1);
     expect(h.toastAction).toHaveBeenCalledWith(
-      'Sleep timer ended. Playback paused.', 'Keep listening +15 min', expect.any(Function),
+      'The sleep timer stopped the sound.', 'Play 15 more minutes', expect.any(Function),
     );
     expect(h.notify).not.toHaveBeenCalled();
   });
@@ -347,7 +347,7 @@ describe('after a sleep end', () => {
     hidden(false);
     S._sleepOnVisible();
     expect(h.toastAction).toHaveBeenCalledTimes(1);
-    expect(h.toastAction.mock.calls[0][1]).toBe('Keep listening +15 min');
+    expect(h.toastAction.mock.calls[0][1]).toBe('Play 15 more minutes');
     S._sleepOnVisible();
     expect(h.toastAction).toHaveBeenCalledTimes(1);   // once
   });

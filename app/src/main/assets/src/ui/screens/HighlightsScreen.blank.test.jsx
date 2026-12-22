@@ -1,5 +1,5 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-g screen contract)
-/* A06.4 (idea sweep 2026-10-22): a note made with "No color (icon only)" marks no text. Its mark is a 'blank'
+/* A06.4 (idea sweep 2026-10-22): a note made with "No color, only a small note sign" marks no text. Its mark is a 'blank'
    highlight that shows only the note icon, yet Highlights & Underlines listed it as a yellow "Highlight" (the
    swatch's yellow fallback) and counted it. It is a note (Notes lists it), not a mark the text shows, so the
    list leaves it out and the count matches the text. */

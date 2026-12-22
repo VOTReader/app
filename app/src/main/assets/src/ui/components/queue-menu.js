@@ -20,6 +20,6 @@ export function queueMenuItems({ tracks, name }) {
   const say = (/** @type {string} */ text) => showToast({ id: AUDIO_TOAST_ID, className: 'vot-toast', text, ariaLive: 'polite' });
   return [
     { id: 'next', text: 'Play next', icon: 'next', onSelect: () => { if (AudioPlayer.playNext(list)) say('Playing next: ' + name); } },
-    { id: 'queue', text: 'Add to queue', icon: 'queue', onSelect: () => { if (AudioPlayer.addToQueue(list)) say('Added to Up next: ' + name); } },
+    { id: 'queue', text: 'Add to Up next', icon: 'queue', onSelect: () => { if (AudioPlayer.addToQueue(list)) say('Added to Up next: ' + name); } },
   ];
 }

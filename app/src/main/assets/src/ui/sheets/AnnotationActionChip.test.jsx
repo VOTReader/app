@@ -173,7 +173,7 @@ describe('AnnotationActionChip: Copy and Share say how it went', () => {
 
   it('Copy refused: "Could not copy"', async () => {
     const show = await tap('Copy', { clipboard: { writeText: vi.fn(() => Promise.reject(new Error('denied'))) } });
-    expect(show).toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(String), text: 'Could not copy' }));
+    expect(show).toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(String), text: 'Couldn’t copy' }));
   });
 
   it('Share with no share sheet copies instead and says "Copied"', async () => {

@@ -314,9 +314,9 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       <div className="picker-screen" ref={trapRef}>
         <div className="picker-header">
           <button className="picker-back" onClick={() => onClose(null)} aria-label="Back">←</button>
-          <span className="picker-title">Select Verse</span>
+          <span className="picker-title">Choose a verse</span>
         </div>
-        <div className="picker-empty">Chapter not found.</div>
+        <div className="picker-empty">This chapter isn’t here.</div>
       </div>
     );
   }
@@ -328,8 +328,8 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   // in link mode, WHAT they are linking from. (Journal-insert mode has no
   // source passage.)
   const contextLine = returnTargetInsteadOfLink
-    ? 'Choose scripture to insert'
-    : (sourceLabel ? 'Linking from ' + sourceLabel + '. Tap a verse number for the whole verse, or select the words you want.' : 'Choose scripture to link');
+    ? 'Choose verses to add'
+    : (sourceLabel ? 'Linking from ' + sourceLabel + '. Tap a verse number for the whole verse, or select the words you want.' : 'Choose verses to link');
   // Footer primary — a scripture link always targets a specific verse/passage,
   // so it stays disabled until the user selects one (removes the old silent
   // dead-end where an empty header ✓ just cancelled).
@@ -337,8 +337,8 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   const vs = selInfo && selInfo.verseStart;
   const selRef = vs ? titleText + ':' + vs + (selInfo.verseEnd && selInfo.verseEnd !== vs ? '-' + selInfo.verseEnd : '') : '';
   const primaryLabel = hasSelection
-    ? (returnTargetInsteadOfLink ? (selRef ? 'Insert ' + selRef : 'Insert this selection') : (selRef ? 'Link to ' + selRef : 'Link this selection'))
-    : 'Select a verse to continue';
+    ? (returnTargetInsteadOfLink ? (selRef ? 'Insert ' + selRef : 'Add these verses') : (selRef ? 'Link to ' + selRef : 'Link these verses'))
+    : 'Tap a verse first';
 
   return (
     <div className="picker-screen" ref={trapRef} role="dialog" aria-modal="true" aria-label="Select scripture text">
@@ -361,7 +361,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
             placeholder="Find a verse by its words"
             value={verseFilter}
             onChange={e => setVerseFilter(e.target.value)}
-            aria-label="Filter verses by text"
+            aria-label="Find a verse by its words"
           />
           {filterQ && (
             <span className="picker-find-count" role="status" aria-live="polite">{shownVerses.length} of {verses.length}</span>

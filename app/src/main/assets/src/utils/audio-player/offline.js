@@ -118,7 +118,7 @@ export function _offlineNotice(track) {
   if (!_isSong(/** @type {any} */ (track))) { _toast(OFFLINE_MSG); return; }
   showToast({
     id: SONG_OFFLINE_TOAST_ID, className: 'vot-toast vot-toast-action', durationMs: 6000, ariaLive: 'polite',
-    html: 'This song isn’t on this phone. Songs you keep play without internet. <button type="button" class="vot-escape-btn">Kept songs ›</button>',
+    html: 'You’re offline, and this song isn’t on your phone. <button type="button" class="vot-escape-btn">Downloaded songs ›</button>',
   });
   const el = typeof document !== 'undefined' ? document.getElementById(SONG_OFFLINE_TOAST_ID) : null;
   const btn = el && el.querySelector('button');

@@ -222,7 +222,7 @@ describe('offline-audio — in the phone app', () => {
     expect(OfflineAudio.news().text).toBe('Downloading 2 recordings');
     send({ type: 'progress', url: U1, bytes: 1, total: 10 });
     send({ type: 'failed', url: U1, reason: 'space' });
-    expect(OfflineAudio.news().text).toBe('Not downloaded yet: not enough room on this phone');
+    expect(OfflineAudio.news().text).toBe('It didn’t download: not enough room on this phone');
     const seq = OfflineAudio.news().seq;
     send({ type: 'progress', url: U2, bytes: 1, total: 10 });
     expect(OfflineAudio.news().seq).toBe(seq);   // not per percent

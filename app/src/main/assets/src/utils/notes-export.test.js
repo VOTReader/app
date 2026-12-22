@@ -69,29 +69,29 @@ describe('composeNotesExport', () => {
     );
   });
 
-  it('uses the singular "1 note" and defaults the title to My Notes', () => {
+  it('uses the singular "1 note" and defaults the title to Notes', () => {
     const one = [{ _label: 'X', body: 'b', updated: NOTE_TS }];
     const doc = composeNotesExport({ title: '', notes: one, resolveLabel: label, now: EXPORT_TS });
-    expect(doc).toContain('# My Notes\n');
+    expect(doc).toContain('# Notes\n');
     expect(doc).toContain('1 note · Exported July 3, 2026 · VOTReader');
   });
 
   it('omits the quote for a note without an anchor and the body when blank', () => {
     const notes = [{ _label: 'Journal · Morning', fullText: '', body: '  ', updated: NOTE_TS }];
-    const doc = composeNotesExport({ title: 'My Notes', notes, resolveLabel: label, now: EXPORT_TS });
+    const doc = composeNotesExport({ title: 'Notes', notes, resolveLabel: label, now: EXPORT_TS });
     expect(doc).not.toContain('>');
     expect(doc).toContain('## Journal · Morning\n\n— June 12, 2026\n');
   });
 
   it('blockquotes every line of a multi-line anchor', () => {
     const notes = [{ _label: 'Psalm 23', fullText: 'The Lord is my shepherd;\nI shall not want.', updated: NOTE_TS }];
-    const doc = composeNotesExport({ title: 'My Notes', notes, resolveLabel: label, now: EXPORT_TS });
+    const doc = composeNotesExport({ title: 'Notes', notes, resolveLabel: label, now: EXPORT_TS });
     expect(doc).toContain('> “The Lord is my shepherd;\n> I shall not want.”');
   });
 
   it('normalizes collapsed poetry anchors like the rows do (excerpt-display)', () => {
     const notes = [{ _label: 'L', fullText: 'gird up your loins,And become', updated: NOTE_TS }];
-    const doc = composeNotesExport({ title: 'My Notes', notes, resolveLabel: label, now: EXPORT_TS });
+    const doc = composeNotesExport({ title: 'Notes', notes, resolveLabel: label, now: EXPORT_TS });
     expect(doc).toContain('> “gird up your loins, And become”');
   });
 
@@ -101,13 +101,13 @@ describe('composeNotesExport', () => {
       { keys: ['letter:the-last-trump:3'], body: 'a', updated: NOTE_TS },
       { keys: [], body: 'b', updated: NOTE_TS },
     ];
-    const doc = composeNotesExport({ title: 'My Notes', notes, resolveLabel: throwing, now: EXPORT_TS });
+    const doc = composeNotesExport({ title: 'Notes', notes, resolveLabel: throwing, now: EXPORT_TS });
     expect(doc).toContain('## letter:the-last-trump:3');
     expect(doc).toContain('## Note');
   });
 
   it('falls back to the raw key when no resolver is passed', () => {
-    const doc = composeNotesExport({ title: 'My Notes', notes: [{ keys: ['bible:genesis:1:1'], body: 'x', updated: NOTE_TS }], now: EXPORT_TS });
+    const doc = composeNotesExport({ title: 'Notes', notes: [{ keys: ['bible:genesis:1:1'], body: 'x', updated: NOTE_TS }], now: EXPORT_TS });
     expect(doc).toContain('## bible:genesis:1:1');
   });
 });
@@ -118,7 +118,7 @@ describe('notesExportFilename', () => {
   });
 
   it('skips " notes" when the title already says it', () => {
-    expect(notesExportFilename('My Notes', EXPORT_TS)).toBe('My Notes 2026-07-03.md');
+    expect(notesExportFilename('Notes', EXPORT_TS)).toBe('Notes 2026-07-03.md');
   });
 
   it('strips filesystem-reserved characters and defaults an empty title', () => {

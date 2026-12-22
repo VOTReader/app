@@ -86,14 +86,14 @@ describe('NotesIndexScreen Share as text', () => {
     expect(arg.text).toContain('thought one');
   });
 
-  it('All notes: the bar menu offers "Share all as text" and exports every note as My Notes', () => {
+  it('All notes: the bar menu offers "Share all as text" and exports every note as Notes', () => {
     const utils = renderScreen();
     fireEvent.click(utils.getByRole('radio', { name: 'All notes' }));
     fromMenu(utils, 'Notes options', 'Share all as text');
     expect(shareNotesExport).toHaveBeenCalledTimes(1);
     const arg = vi.mocked(shareNotesExport).mock.calls[0][0];
-    expect(arg.title).toBe('My Notes');
-    expect(arg.filename).toMatch(/^My Notes \d{4}-\d{2}-\d{2}\.md$/);
+    expect(arg.title).toBe('Notes');
+    expect(arg.filename).toMatch(/^Notes \d{4}-\d{2}-\d{2}\.md$/);
     expect(arg.text).toContain('## bible:genesis:1:1');
   });
 

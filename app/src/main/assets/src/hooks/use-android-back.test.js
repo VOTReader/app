@@ -181,7 +181,7 @@ describe('useAndroidBack — "Back to …" pill parity on chapter tap-throughs',
   // The gate is `backActive`, not `backHint` — a History-pushed entry is
   // `silent` (no pill) but is still a live back target, and back from a
   // History-entered chapter must still return to History.
-  const pillStack = [{ sourceScreen: 'notes-index', sourceLetterTitle: 'My Notes' }];
+  const pillStack = [{ sourceScreen: 'notes-index', sourceLetterTitle: 'Notes' }];
 
   it('bible-ch with the pill showing pops the tap-through stack (not bible-idx)', () => {
     const props = baseProps({

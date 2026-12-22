@@ -217,7 +217,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     const { container, getByRole } = render(<AudioOfflineScreen onBack={() => {}} />);
     expect(container.querySelector('h1').textContent).toBe('Downloads');
     expect(getByRole('tab', { name: 'On this phone' }).getAttribute('aria-selected')).toBe('true');
-    expect(container.querySelector('.dl-store').textContent).toBe('30 MB5 GB freeOn this phone · plays with no signal');
+    expect(container.querySelector('.dl-store').textContent).toBe('30 MB5 GB freeOn this phone · plays offline');
     expect(container.querySelector('.dl-phone').previousElementSibling.textContent).toBe('The Volumes of Truth');
     expect(container.querySelector('.dl-kept').textContent).toBe('Volume One2 recordings · 30 MB');
     expect(container.querySelectorAll('.dl-shelf-title')).toHaveLength(0);
@@ -229,7 +229,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     expect(s.removeAll).not.toHaveBeenCalled();
     const sheet = getByRole('dialog');
     expect(sheet.textContent).toMatch(/Remove everything\?/);
-    expect(sheet.textContent).toMatch(/2 recordings come off this phone and free 30 MB\. They still play whenever you have a signal\./);
+    expect(sheet.textContent).toMatch(/2 recordings come off this phone and free 30 MB\. They still play whenever you’re online\./);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Remove' }));
     expect(s.removeAll).toHaveBeenCalledTimes(1);
   });
@@ -344,12 +344,12 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     s.failureOf = () => 'network';
     const { container, getByRole } = render(<AudioOfflineScreen onBack={() => {}} />);
     expect(container.querySelector('.dl-strip').textContent).toMatch(/^Downloading12 recordings to go/);
-    expect(container.textContent).toMatch(/Letter cNo connection when it tried/);
+    expect(container.textContent).toMatch(/Letter cYou were offline when it tried/);
     fireEvent.click(getByRole('button', { name: /^cancel all/i }));
     expect(s.cancelAll).not.toHaveBeenCalled();   // it asks first (dl-rework E, defect 30)
     fireEvent.click(getByRole('button', { name: 'Cancel downloads' }));
     expect(s.cancelAll).toHaveBeenCalledTimes(1);
-    fireEvent.click(getByRole('button', { name: 'Retry Letter c' }));
+    fireEvent.click(getByRole('button', { name: 'Try again: Letter c' }));
     expect(s.download).toHaveBeenCalledWith(failed, { priority: 'tap' });
     // PL-LISTEN (REVIEW-listen 4): one that will never download can be dropped by itself, not only by Cancel all.
     fireEvent.click(getByRole('button', { name: 'Take Letter c off the list' }));
@@ -391,7 +391,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     const { container, getByRole } = render(<AudioOfflineScreen onBack={() => {}} />);
     const rows = [...container.querySelectorAll('.dl-queue-row')].map((r) => r.textContent);
     expect(rows).toEqual(['W12 of 8 MB', 'W2Waiting · 1st in line']);
-    fireEvent.click(getByRole('button', { name: 'Take W2 off the queue' }));
+    fireEvent.click(getByRole('button', { name: 'Take W2 off the list' }));
     expect(s.cancel).toHaveBeenCalledWith([U('w2')]);
     fireEvent.click(getByRole('tab', { name: 'Choose' }));
     expect(container.querySelector('.dl-queue-row')).toBeNull();   // Choose keeps to what did not download
@@ -409,7 +409,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     // PL-LISTEN 4: one the store stopped trying by itself says so, not a time.
     s.later = () => [{ url: U('c'), key: 'one:c', title: 'Letter c', reason: 'server', status: 404, tries: 6, at: 0, stopped: true }];
     act(() => s.bump());
-    expect(container.textContent).toMatch(/Letter cThe server answered 404 \(not found\) · stopped trying/);
+    expect(container.textContent).toMatch(/Letter cThe file isn’t on the server \(404\) · stopped trying/);
   });
 
   // W3b (au-dlrun): while a set downloads, its card takes the storage card's place and its row says how much is here.
@@ -454,7 +454,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     expect(getByRole('tab', { name: 'Choose' }).getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('.dl-store').textContent).toBe('Nothing yet5 GB freeOn this phone');
     fireEvent.click(getByRole('tab', { name: 'On this phone' }));
-    expect(container.textContent).toMatch(/Nothing is on this phone yetIn Choose, tick what you want and tap Download\. It then plays with no signal\./);
+    expect(container.textContent).toMatch(/Nothing is on this phone yetIn Choose, tick what you want, then tap Download\. It then plays offline too\./);
     fireEvent.click(getByRole('button', { name: 'Choose downloads' }));
     expect(getByRole('tab', { name: 'Choose' }).getAttribute('aria-selected')).toBe('true');
   });
@@ -469,11 +469,11 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     Object.defineProperty(window.navigator, 'connection', { configurable: true, value: { type: 'wifi', addEventListener: vi.fn(), removeEventListener: vi.fn() } });
     try {
       const { getByRole } = render(<AudioOfflineScreen onBack={() => {}} onToggleSetting={onToggle} keepStarred wifiOnly={false} />);
-      const star = getByRole('switch', { name: /^Keep what I star on this phone/ });
+      const star = getByRole('switch', { name: /^Download what I star/ });
       expect(star.getAttribute('aria-checked')).toBe('true');
       expect(getByRole('switch', { name: /^Download only on Wi-Fi/ }).getAttribute('aria-checked')).toBe('false');
       fireEvent.click(star);
-      fireEvent.click(getByRole('switch', { name: /^Keep the next 3 ready/ }));
+      fireEvent.click(getByRole('switch', { name: /^Download the next 3/ }));
       fireEvent.click(getByRole('switch', { name: /^Download only on Wi-Fi/ }));
       expect(onToggle.mock.calls.map((c) => c[0])).toEqual(['keepStarred', 'keepNextReady', 'downloadWifiOnly']);
     } finally {
@@ -497,7 +497,7 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
       const shelf = panel.querySelector('.dl-phone');
       expect(shelf.compareDocumentPosition(auto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(getByRole('switch', { name: /^Download only on Wi-Fi/ }).getAttribute('aria-checked')).toBe('true');
-      fireEvent.click(getByRole('switch', { name: /^Keep the next 3 ready/ }));
+      fireEvent.click(getByRole('switch', { name: /^Download the next 3/ }));
       expect(onToggle).toHaveBeenCalledWith('keepNextReady');
       cleanup();
       s.st.saved.clear();

@@ -215,7 +215,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
     return (
       <ScreenLayout utility={utility}>
         <div className="audio-library-screen listen-screen">
-          <EmptyState icon="music" title="No recordings to show" text="This source has no recordings yet; choose another in Listen."
+          <EmptyState icon="music" title="No recordings here yet" text="Listen has others."
             action={{ label: 'Back to Listen', onClick: onBack }} />
         </div>
       </ScreenLayout>
@@ -249,7 +249,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   if (online && !bible) {
     for (const item of playable) { const s = tracksSeconds(ownTracks(item)); if (!s) { totalSec = 0; break; } totalSec += s; }
   }
-  const heroLine = noneHere ? deviceCopy('On this phone: 0 of ') + playable.length + ' · needs a connection'
+  const heroLine = noneHere ? deviceCopy('On this phone: 0 of ') + playable.length + ' · go online to listen'
     : (edition ? editionReading(edition) + ' · ' : '') + countLine + (totalSec > 0 ? ' · ' + queueTime(totalSec) : '');
   // The testament switch shows only for an edition with books in both halves.
   const halves = bible ? { ot: playable.filter((item) => bookHalf(item.id) === 'ot').length, nt: playable.filter((item) => bookHalf(item.id) === 'nt').length } : null;
@@ -303,7 +303,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
         {playable.length ? (
           <div className="ui-btn-row listen-coll-actions">
             {saveFirst ? (
-              <UiButton kind="primary" icon="dl" onClick={() => openDownloads('choose')}>Save recordings to play offline</UiButton>
+              <UiButton kind="primary" icon="dl" onClick={() => openDownloads('choose')}>Choose what to download</UiButton>
             ) : (
               <UiButton kind="primary" icon="play" onClick={() => AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label })}>{playAllLabel}</UiButton>
             )}
@@ -363,7 +363,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const held = offline ? rowOnPhone(offline, own) : null;
               const heldLine = held && held.state === 'part' ? held.saved + ' of ' + held.count + deviceCopy(' on this phone') : '';
               // RC.5: the one playing from its buffer says so, not 'Not on this phone'.
-              const line = unavailable ? (rowPlaying ? 'Playing from the buffer' : deviceCopy('Not on this phone')) : [meta, heldLine, remaining].filter(Boolean).join(' · ');
+              const line = unavailable ? (rowPlaying ? 'Playing now' : deviceCopy('Not on this phone')) : [meta, heldLine, remaining].filter(Boolean).join(' · ');
               const opensText = canOpenText && hasTextDestination({ key });
               const openText = () => onOpenText(current && current.key === key ? current : { key });
               const starTrack = plays[0] || (primary && primary.tracks[0]) || null;
@@ -383,11 +383,11 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                   ...(offline && !bible && !(held && held.state === 'saved') && typeof window.__openDownloads === 'function'
                     ? [{ id: 'download', icon: 'dl', label: 'Download this ' + noun + '…',
                       onSelect: () => window.__openDownloads({ tab: 'choose', focus: volKey, pick: volKey + ':' + item.id }, label) }] : []),
-                  ...queued.map((q) => ({ id: q.id, icon: q.id === 'next' ? 'next' : 'plus', label: q.id === 'queue' ? 'Add to the end of Up next' : q.text, onSelect: q.onSelect })),
+                  ...queued.map((q) => ({ id: q.id, icon: q.id === 'next' ? 'next' : 'plus', label: q.id === 'queue' ? 'Add to Up next' : q.text, onSelect: q.onSelect })),
                   // A row with its star saves from the star; only a row with none (a Bible book) says Save here (listen item 3).
                   ...(starTrack && bible ? [{ id: 'save', icon: 'star', label: starred ? 'Remove from Saved' : 'Save', onSelect: toggleStar }] : []),
                   ...renditions.filter((/** @type {any} */ r) => r !== reading).map((/** @type {any} */ r) => ({
-                    id: 'voice-' + (r.reader || ''), icon: 'mic', label: 'Play in another voice: ' + (AudioPlayer.readerLabel(r.reader) || 'this reading'),
+                    id: 'voice-' + (r.reader || ''), icon: 'mic', label: 'Play in another voice: ' + (AudioPlayer.readerLabel(r.reader) || 'this voice'),
                     onSelect: () => AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label, startId: item.id, startReader: r.reader }),
                   })),
                   ...(chapters ? [{ id: 'chapters', icon: 'list', label: chaptersOpen ? 'Hide the chapters' : 'Show the ' + chapters.length + ' chapters',
@@ -436,7 +436,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
         ) : (
           <EmptyState icon="music" title="No recordings here yet" text="They arrive as each reading is finished." />
         )}
-        {missing > 0 ? <p className="listen-coll-note">{missing} {itemNoun(col, missing)} {missing === 1 ? 'awaits' : 'await'} recording.</p> : null}
+        {missing > 0 ? <p className="listen-coll-note">{missing} {itemNoun(col, missing)} {missing === 1 ? 'is' : 'are'} not recorded yet.</p> : null}
       </div>
       {menuFor && sheets[menuFor] ? (
         <ActionSheet open onClose={() => setMenuFor(null)} title={sheets[menuFor].title} sub={sheets[menuFor].sub} actions={sheets[menuFor].actions} />

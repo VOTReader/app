@@ -125,7 +125,7 @@ export function AudioSpeedControl({ rate }) {
 
   return (
     <div className="audio-speed">
-      <div className="np-chips audio-speed-presets" role="radiogroup" aria-label="Playback speed presets">
+      <div className="np-chips audio-speed-presets" role="radiogroup" aria-label="Common speeds">
         {AUDIO_PLAYBACK_RATES.map((preset) => {
           const on = Math.abs(rate - preset) < 0.005;
           return (
@@ -142,7 +142,7 @@ export function AudioSpeedControl({ rate }) {
       </div>
       {/* listen.html au-speed: the label leads the row, the value sits between \u2212 and + */}
       <div className="audio-speed-row">
-        <span className="audio-speed-fine">Fine-tune by {'1\u00a0%'}</span>
+        <span className="audio-speed-fine">Small steps: {'1\u00a0%'}</span>
         <span className="ui-stepper">
           {stepButton(-1)}
           <span className="ui-stepper-value" aria-hidden="true">{(pct / 100).toFixed(2) + '\u00d7'}</span>

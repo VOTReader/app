@@ -83,9 +83,9 @@ object DownloadJob {
         val title = when (s.reason) {
             "paused" -> "Downloads paused"
             "wifi" -> "Waiting for Wi-Fi"
-            "space" -> "Waiting for storage space"
-            "offline" -> "No connection"
-            "retrying" -> "Server didn't answer · trying again"
+            "space" -> "Waiting for room"
+            "offline" -> "You're offline"
+            "retrying" -> "The server didn't answer · trying again"
             "later" -> "Some downloads will try again later"
             else -> if (s.total > 1) "Downloading $n of ${s.total}" else "Downloading"
         }

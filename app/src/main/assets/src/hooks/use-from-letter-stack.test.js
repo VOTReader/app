@@ -94,7 +94,7 @@ function setup(nav = {}) {
 const entry = (over = {}) => ({
   sourceScreen: 'notes-index', sourceBookId: null, sourceChapterNum: null,
   sourceLetterId: null, sourceStudyId: null, sourceStudyChapterId: null,
-  sourceJournalEntryId: null, sourceLetterTitle: 'My Notes',
+  sourceJournalEntryId: null, sourceLetterTitle: 'Notes',
   sourceVolumeLabel: null, destSnapshot: null, ...over,
 });
 
@@ -218,7 +218,7 @@ describe('useFromLetterStack — prune effect', () => {
     act(() => { result.current.pushFromLetter(entry({ destSnapshot: bibleDest })); });
     rerender({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 });
     expect(result.current.fromLetterStack).toHaveLength(1);
-    expect(result.current.backHint).toEqual({ title: 'My Notes', volumeLabel: null });
+    expect(result.current.backHint).toEqual({ title: 'Notes', volumeLabel: null });
   });
 
   it('pops the entry once the user navigates off the recorded destination', () => {
@@ -461,7 +461,7 @@ describe('useFromLetterStack — backAt: the pill for another place (TABS3, item
     const { result } = setup({ screen: 'home' });
     act(() => { result.current.pushFromLetter(entry({ destSnapshot: null })); });
     const at = result.current.backAt({ screen: 'bible-ch', bookId: 'john', chapterNum: 3 });
-    expect(at.backHint).toEqual({ title: 'My Notes', volumeLabel: null });
+    expect(at.backHint).toEqual({ title: 'Notes', volumeLabel: null });
     expect(at.backActive).toBe(true);
   });
 
@@ -476,7 +476,7 @@ describe('useFromLetterStack — backAt: the pill for another place (TABS3, item
     expect(result.current.backAt({ chapterNum: 4 })).toEqual({ backHint: null, backActive: false });
     // …and turning back to the destination brings it again.
     const here = result.current.backAt({});
-    expect(here.backHint).toEqual({ title: 'My Notes', volumeLabel: null });
+    expect(here.backHint).toEqual({ title: 'Notes', volumeLabel: null });
     expect(here.backActive).toBe(true);
   });
 

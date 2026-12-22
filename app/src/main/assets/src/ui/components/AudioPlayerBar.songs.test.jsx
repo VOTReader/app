@@ -281,7 +281,7 @@ describe('the full player in song mode (pictures 08-09, pl-l2)', () => {
     expect(names).toEqual(['Shuffle', 'Previous song', 'Pause', 'Next song', 'Repeat: off']);
     fireEvent.click(within(desk).getByRole('button', { name: 'Repeat: off' }));
     expect(AudioPlayer.getState().repeat).toBe('all');
-    fireEvent.click(within(desk).getByRole('button', { name: 'Repeat: the queue' }));
+    fireEvent.click(within(desk).getByRole('button', { name: 'Repeat: all songs' }));
     expect(AudioPlayer.getState().repeat).toBe('one');
     // TalkBack says an aria-pressed button's state on no focus (lw-check-7 #9): Shuffle is a switch; Repeat's label says its mode
     expect(within(desk).getByRole('switch', { name: 'Shuffle' }).getAttribute('aria-checked')).toBe('false');
@@ -432,7 +432,7 @@ describe('a song row\'s ⋯: Play next / Add to queue (pl-l2 L3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More for Lead Me To That Place' }));
     // W3d: the row's menu is the song sheet (listen.html au-songmenu).
     const sheet = screen.getByRole('dialog', { name: 'Lead Me To That Place' });
-    expect(within(sheet).getByRole('button', { name: 'Add to the end of Up next' })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Add to Up next' })).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Play next' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     const st = AudioPlayer.getState();
@@ -454,7 +454,7 @@ describe('a song row\'s menu with no signal', () => {
       fireEvent.click(screen.getByRole('button', { name: 'More for Lead Me To That Place' }));
       const sheet = screen.getByRole('dialog', { name: 'Lead Me To That Place' });
       expect(within(sheet).queryByRole('button', { name: 'Play next' })).toBeNull();
-      expect(within(sheet).queryByRole('button', { name: 'Add to the end of Up next' })).toBeNull();
+      expect(within(sheet).queryByRole('button', { name: 'Add to Up next' })).toBeNull();
       expect(within(sheet).getByRole('group', { name: 'Your vote on Lead Me To That Place' })).toBeTruthy();
     } finally { NetStatus._reset(); }
   });

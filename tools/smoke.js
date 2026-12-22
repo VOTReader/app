@@ -644,8 +644,8 @@
     });
     // A row's textContent runs its title into its second line ("NotesLong-press
     // text..."), so a title ends where a lowercase letter does not follow.
-    await step('Library → Notes', async function () { return lib(/My Notes|^\s*Notes(?![a-z])/, /My Notes/); });
-    await step('Library → Bookmarks', async function () { return lib(/My Bookmarks|^\s*Bookmarks(?![a-z])/, /My Bookmarks/); });
+    await step('Library → Notes', async function () { return lib(/My Notes|^\s*Notes(?![a-z])/, /Notes/); });
+    await step('Library → Bookmarks', async function () { return lib(/My Bookmarks|^\s*Bookmarks(?![a-z])/, /Bookmarks/); });
     await step('Library → Highlights', async function () { return lib(/My Marks|Highlights/, /Highlight|Underline/); });
     await step('Library → Links', async function () { return lib(/My Links|^\s*Links(?![a-z])/, /Link/); });
     await step('Library → Journal', async function () { return lib(/My Journal|^\s*Journal(?![a-z])/, /Journal/); });

@@ -167,7 +167,7 @@ describe('JournalRecordingSheet discard confirm', () => {
     renderRecording(onClose);
     fireEvent.click(screen.getByText('Cancel'));
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByText('Discard this recording?')).toBeTruthy();
+    expect(screen.getByText('Discard this voice note?')).toBeTruthy();
     fireEvent.click(screen.getByText('Yes, discard'));
     expect(onClose).toHaveBeenCalled();
   });
@@ -178,7 +178,7 @@ describe('JournalRecordingSheet discard confirm', () => {
     fireEvent.click(screen.getByText('Cancel'));
   // The action row is REPLACED by the strip, so this is the strip's Cancel.
     fireEvent.click(screen.getByText('Cancel'));
-    expect(screen.queryByText('Discard this recording?')).toBeNull();
+    expect(screen.queryByText('Discard this voice note?')).toBeNull();
     expect(screen.getByText('Recording')).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -188,7 +188,7 @@ describe('JournalRecordingSheet discard confirm', () => {
     const { container } = renderRecording(onClose);
     fireEvent.click(container.querySelector('.note-sheet-overlay'));
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByText('Discard this recording?')).toBeTruthy();
+    expect(screen.getByText('Discard this voice note?')).toBeTruthy();
   });
 
   it('the empty requesting stage still closes instantly (nothing at risk)', () => {
@@ -197,7 +197,7 @@ describe('JournalRecordingSheet discard confirm', () => {
   // Do NOT advance timers — permission unresolved, stage stays 'requesting'
     fireEvent.click(screen.getByText('Cancel'));
     expect(onClose).toHaveBeenCalled();
-    expect(screen.queryByText('Discard this recording?')).toBeNull();
+    expect(screen.queryByText('Discard this voice note?')).toBeNull();
   });
 });
 
@@ -384,7 +384,7 @@ describe('JournalRecordingSheet audio-session lifecycle', () => {
     render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
     act(() => { vi.advanceTimersByTime(10); });
 
-    expect(screen.getByText(/Microphone access is (off|blocked)/)).toBeTruthy();
+    expect(screen.getByText(/isn’t allowed to use the microphone/)).toBeTruthy();
     expect(MockBridge.endAudioSession).toHaveBeenCalledTimes(1);
   });
 
@@ -394,7 +394,7 @@ describe('JournalRecordingSheet audio-session lifecycle', () => {
     MockBridge.nativeRecordStart.mockReturnValueOnce('error:permission');
     render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
     act(() => { vi.advanceTimersByTime(10); });
-    expect(screen.getByText(/Android Settings > Apps > VOTReader > Permissions > Microphone/)).toBeTruthy();
+    expect(screen.getByText(/In your phone’s settings, open Apps, VOTReader, then Permissions/)).toBeTruthy();
     const ask = vi.spyOn(MockBridge, 'requestMicPermission');
     fireEvent.click(screen.getByText('Try again'));
     act(() => { vi.advanceTimersByTime(10); });
@@ -430,7 +430,7 @@ describe('JournalRecordingSheet — registry dismiss routes through requestDisca
 
   // The bug: the sheet was already gone here, take destroyed, no confirm.
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByText('Discard this recording?')).toBeTruthy();
+    expect(screen.getByText('Discard this voice note?')).toBeTruthy();
 
     fireEvent.click(screen.getByText('Yes, discard'));
     expect(onClose).toHaveBeenCalled();
@@ -442,7 +442,7 @@ describe('JournalRecordingSheet — registry dismiss routes through requestDisca
   // Do NOT advance timers — permission unresolved, stage stays 'requesting'.
     act(() => { modalRegistry.peek().dismiss(); });
     expect(onClose).toHaveBeenCalled();
-    expect(screen.queryByText('Discard this recording?')).toBeNull();
+    expect(screen.queryByText('Discard this voice note?')).toBeNull();
   });
 });
 
@@ -514,7 +514,7 @@ describe('JournalRecordingSheet Android fetch-bridge retry (journal-3)', () => {
   // journal-3 reworded this: "Could not process the recording. Please try
   // again." read as an instruction to RECORD IT AGAIN, which is the one
   // thing the user must not do while the finished take is still on disk.
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy(); // surfaced, not swallowed
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy(); // surfaced, not swallowed
 
   // ...and the error stage now offers the real second chance.
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
@@ -650,7 +650,7 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
     expect(rec.blob.size).toBe(2);                                  // the recovered bytes
     expect(rec.sourceName).toBe(SERVED_NAME);
   // Recovered, therefore not lost: the error stage is gone.
-    expect(screen.queryByText(/could not read the recording from the device/i)).toBeNull();
+    expect(screen.queryByText(/couldn’t read the voice note/i)).toBeNull();
   });
 
   /* journal-3 2b — THE ZERO-BYTE CASE, ported from the parked RED fbf5e325 with
@@ -693,8 +693,8 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
   // Nothing empty is ever committed as a memo.
     expect(window.JournalMediaStore.put).not.toHaveBeenCalled();
   // And the reason given is the true one.
-    expect(screen.queryByText(/could not read the recording from the device/i)).toBeNull();
-    expect(screen.getByText(/empty/i)).toBeTruthy();
+    expect(screen.queryByText(/couldn’t read the voice note/i)).toBeNull();
+    expect(screen.getByText(/nothing was recorded/i)).toBeTruthy();
   });
 
   /* THREE CONTROLS, because "says empty" is satisfied by a sheet that says empty
@@ -708,7 +708,7 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
   MockBridge.nativeListRecordings.mockReturnValue(listing([]));    // looked, nothing there
     await drive();
     expect(window.JournalMediaStore.put).not.toHaveBeenCalled();
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy();
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy();
   });
 
   it('CONTROL: error:list_failed is NOT an empty file — could-not-enumerate is not nothing-to-recover', async () => {
@@ -716,7 +716,7 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
   MockBridge.nativeListRecordings.mockReturnValue('error:list_failed');
     await drive();
     expect(window.JournalMediaStore.put).not.toHaveBeenCalled();
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy();
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy();
   });
 
   it('CONTROL: a listed file WITH bytes that still reads null is a failure, not an empty memo', async () => {
@@ -725,7 +725,7 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
       listing([{ name: SERVED_NAME, size: 91234, mtime: 1788000000000 }]));
     await drive();
     expect(window.JournalMediaStore.put).not.toHaveBeenCalled();
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy();
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy();
   });
 
   /* FOUR MORE CONTROLS, each added because a bite on the line it covers left the
@@ -740,7 +740,7 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
   MockBridge.nativeListRecordings.mockReturnValue('null');
     await drive();
     expect(window.JournalMediaStore.put).not.toHaveBeenCalled();
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy();
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy();
   });
 
   it('CONTROL: a row whose size is not the NUMBER 0 is not an empty file', async () => {
@@ -750,13 +750,13 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
   MockBridge.nativeListRecordings.mockReturnValue(
       listing([{ name: SERVED_NAME, mtime: 1788000000000 }]));
     await drive();
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy();
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy();
 
     cleanup();
   MockBridge.nativeListRecordings.mockReturnValue(
       listing([{ name: SERVED_NAME, size: '0', mtime: 1788000000000 }]));
     await drive();
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy();
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy();
     expect(window.JournalMediaStore.put).not.toHaveBeenCalled();
   });
 
@@ -772,7 +772,7 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
     ]));
     await drive();
     expect(window.JournalMediaStore.put).not.toHaveBeenCalled();
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy();
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy();
   });
 
   it('CONTROL: a listing verb that THROWS is not evidence of an empty file', async () => {
@@ -784,7 +784,7 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
     });
     await drive();
     expect(window.JournalMediaStore.put).not.toHaveBeenCalled();
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy();
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy();
   });
 
   it('does NOT reach for the expensive read before the reader has taken Try again', async () => {
@@ -819,7 +819,7 @@ describe('JournalRecordingSheet native re-read + delete handshake (journal-3 2a-
 
   expect(MockBridge.nativeReadRecording).toHaveBeenCalledTimes(1);
     expect(window.JournalMediaStore.put).not.toHaveBeenCalled();
-    expect(screen.getByText(/could not read the recording from the device/i)).toBeTruthy();
+    expect(screen.getByText(/couldn’t read the voice note/i)).toBeTruthy();
   // And native still holds the file: nothing committed, so nothing released.
   expect(MockBridge.nativeDeleteRecording).not.toHaveBeenCalled();
   });
@@ -1070,7 +1070,7 @@ describe('JournalRecordingSheet W15: honest stages, copy and scrubber', () => {
       window.__onNativeRecordingComplete(null, 65000, 'audio/webm', new Blob(['take'], { type: 'audio/webm' }));
       await vi.advanceTimersByTimeAsync(10);
     });
-    const slider = screen.getByRole('slider', { name: 'Scrub recording' });
+    const slider = screen.getByRole('slider', { name: 'Place in the recording' });
     expect(slider.getAttribute('tabindex')).toBe('0');
     expect(slider.getAttribute('aria-valuemin')).toBe('0');
     expect(slider.getAttribute('aria-valuemax')).toBe('65');

@@ -55,7 +55,7 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     rows = [{ id: 'm7', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j1' }];
     render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
     await flush();
-    expect(screen.getByText('A recording you were making was kept (0:04).')).toBeTruthy();
+    expect(screen.getByText('The voice note you were recording is still here (0:04).')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add it' }));
     await flush();
     expect(screen.queryByText(/was kept/)).toBeNull();
@@ -65,12 +65,12 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     expect(audio[0].duration).toBe(4);
   });
 
-  it('Discard asks first, then deletes the audio', async () => {
+  it('Delete asks first, then deletes the audio', async () => {
     JournalStore.replaceAll({ list: [entry('j1')] });
     rows = [{ id: 'm7', type: 'audio', duration: 4, created: 5, unlinked: true, draftFor: 'j1' }];
     render(<JournalEditorScreen entryId="j1" onBack={() => {}} />);
     await flush();
-    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Yes, delete'));
     expect(globalThis.JournalMediaStore.delete).toHaveBeenCalledWith('m7');

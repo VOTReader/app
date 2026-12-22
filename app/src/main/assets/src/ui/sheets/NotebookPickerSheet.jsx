@@ -173,7 +173,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
           </div>
           <button type="button" className="ui-btn nb-picker-new-btn" onClick={createNotebook} disabled={!newName.trim()}>Create</button>
         </div>
-        {notebooks.length === 0 && <p className="rd-note">No notebooks yet. Name one here to make your first.</p>}
+        {notebooks.length === 0 && <p className="rd-note">No notebooks yet. Type a name to make your first.</p>}
         {/* The HONEST Save: nothing above commits until it. A dismissal with unsaved changes swaps the foot
             for a discard ConfirmStrip. Save is off while there is nothing to save. */}
         {confirmingDiscard ? (

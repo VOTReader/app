@@ -225,7 +225,7 @@ describe('AudioPlayerBar — visibility + the reading-surface body class', () =>
     expect(screen.queryByRole('button', { name: 'Back 10 seconds' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
     el().played = false;
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(el().played).toBe(true);
     el().error = null;
     emit('playing');

@@ -462,12 +462,12 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     const { result } = renderHook(() => useNavigateToLink(p));
     act(() => {
       result.current.navigateToLink({ type: 'journal', entryId: 'e1' },
-        { sourceLetterTitle: 'My Notes', sourceVolumeLabel: 'Vol 2', silent: 1 });
+        { sourceLetterTitle: 'Notes', sourceVolumeLabel: 'Vol 2', silent: 1 });
     });
     expect(p.pushFromLetter.mock.calls[0][0]).toMatchObject({
       sourceScreen: 'bible-study-chapter', sourceLetterId: 'l', sourceBookId: 'b',
       sourceChapterNum: 4, sourceStudyId: 's', sourceStudyChapterId: 'sc',
-      sourceJournalEntryId: 'j', sourceLetterTitle: 'My Notes',
+      sourceJournalEntryId: 'j', sourceLetterTitle: 'Notes',
       sourceVolumeLabel: 'Vol 2', silent: true,
     });
   });

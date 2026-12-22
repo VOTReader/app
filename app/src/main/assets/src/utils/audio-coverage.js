@@ -41,15 +41,15 @@ export const COVERAGE_NONE = /** @type {const} */ ('no-recording');
 const COVERAGE_COPY = Object.freeze({
   [COVERAGE_READ_ALONG]: Object.freeze({
     label: 'Read-along',
-    title: 'Recorded and timed — the words light as they are read.',
+    title: 'The words light up as they are read.',
   }),
   [COVERAGE_LISTENING_ONLY]: Object.freeze({
     label: 'Listening only',
-    title: 'Recorded, but the words are not timed, so nothing lights as it plays.',
+    title: 'You can listen, but the words don’t light up.',
   }),
   [COVERAGE_NONE]: Object.freeze({
     label: 'No recording',
-    title: 'No recording exists for this yet — it can still be read.',
+    title: 'Not recorded yet. You can still read it.',
   }),
 });
 

@@ -128,7 +128,7 @@ const byline = () => { const node = document.querySelector('.np-body .np-byline'
 const timeSpans = () => Array.from(document.querySelectorAll('.audio-manager-time span')).map((s) => s.textContent);
 const tool = (prefix) => document.querySelector('.np-tools button[aria-label^="' + prefix + '"]');
 const speedLabel = () => tool('Speed, ').getAttribute('aria-label');
-const nextTrack = () => inPlayer().getByRole('button', { name: 'Next track' });
+const nextTrack = () => inPlayer().getByRole('button', { name: 'Next recording' });
 
 /* ── the small sheets ── */
 const subSheet = (cls) => document.querySelector('.' + cls);
@@ -350,9 +350,9 @@ describe('AudioManagerSheet — transport', () => {
   it('turns prev into a live Restart for a queue of one, and disables next at the end', () => {
     startSingle();
     openSheet();
-    const restart = screen.getByRole('button', { name: 'Restart' });
+    const restart = screen.getByRole('button', { name: 'Start again' });
     expect(restart.disabled).toBe(false);
-    expect(screen.queryByRole('button', { name: 'Previous track' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Previous recording' })).toBeNull();
     expect(nextTrack().disabled).toBe(true);
 
     setDuration(300);
@@ -362,14 +362,14 @@ describe('AudioManagerSheet — transport', () => {
     expect(AudioPlayer.getState().qi).toBe(0);
 
     drive(startCollection);
-    expect(screen.queryByRole('button', { name: 'Restart' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Previous track' }).disabled).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Previous recording' }).disabled).toBe(false);
     expect(nextTrack().disabled).toBe(false);
 
     for (let i = 0; i < 3; i++) fireEvent.click(nextTrack());
     expect(AudioPlayer.getState().qi).toBe(3);
     expect(nextTrack().disabled).toBe(true);
-    expect(screen.getByRole('button', { name: 'Previous track' }).disabled).toBe(false);
+    expect(screen.getByRole('button', { name: 'Previous recording' }).disabled).toBe(false);
   });
 
   it('binds the scrubber to the player in both directions, and hides the clock until the length is known', () => {
@@ -739,7 +739,7 @@ describe('AudioManagerSheet — Up next sheet', () => {
     fireEvent.click(within(now).getByRole('button', { name: 'Play' }));
     expect(el().played).toBe(true);
 
-    fireEvent.click(within(now).getByRole('button', { name: 'Next track' }));
+    fireEvent.click(within(now).getByRole('button', { name: 'Next recording' }));
     expect(AudioPlayer.getState().qi).toBe(2);
     // removeUpcoming's protection is still the store-level guarantee.
     expect(AudioPlayer.removeUpcoming(AudioPlayer.getState().qi)).toBe(false);
@@ -777,11 +777,11 @@ describe('AudioManagerSheet — Up next sheet', () => {
     expect(upNextSub()).toBe('1 left');
     expect(tool('Up next').getAttribute('aria-label')).toBe('Up next, 1 left');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear upcoming' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Up next' }));
     expect(upcomingTitles()).toEqual([]);
     expect(upNextSub()).toBe('Nothing after this one');
     expect(tool('Up next').getAttribute('aria-label')).toBe('Up next');
-    expect(screen.queryByRole('button', { name: 'Clear upcoming' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear Up next' })).toBeNull();
     expect(upNext().querySelector('.audio-manager-empty')).toBeTruthy();
     // Played + current still stand: clearing the queue clears what is AHEAD.
     fireEvent.click(within(upNext()).getByRole('button', { name: /^Earlier \(1\)/ }));
@@ -829,7 +829,7 @@ describe('AudioManagerSheet — Up next editing (L3)', () => {
     openSheet();
     fireEvent.click(nextTrack());                         // playing: The Wide Path
     openUpNext();
-    expect(upNext().querySelector('.np-upnext-note').textContent).toBe('Drag the handle to reorder. Tap × to take one out.');
+    expect(upNext().querySelector('.np-upnext-note').textContent).toBe('Drag a handle to change the order. Tap × to take one out.');
     const xs = Array.from(upNext().querySelectorAll('.np-upnext-list .ui-row-menu'));
     expect(xs.map((b) => b.getAttribute('aria-label'))).toEqual(['Remove The Seventh Day from Up next', 'Remove Grafted In from Up next']);
     expect(xs.every((b) => !b.classList.contains('sr-only') && b.querySelector('svg'))).toBe(true);   // drawn, not screen-reader only
@@ -879,7 +879,7 @@ describe('AudioManagerSheet — Up next editing (L3)', () => {
     startCollection();
     openSheet();
     openUpNext();
-    fireEvent.click(within(upNext()).getByRole('button', { name: 'Clear upcoming' }));
+    fireEvent.click(within(upNext()).getByRole('button', { name: 'Clear Up next' }));
     expect(upcomingTitles()).toEqual([]);
     expect(undoBar().textContent).toContain('Cleared 3 from Up next');
     fireEvent.click(within(undoBar()).getByRole('button', { name: 'Undo' }));
@@ -890,11 +890,11 @@ describe('AudioManagerSheet — Up next editing (L3)', () => {
     startCollection();
     openSheet();
     openUpNext();
-    const clear = within(upNext()).getByRole('button', { name: 'Clear upcoming' });
+    const clear = within(upNext()).getByRole('button', { name: 'Clear Up next' });
     expect(clear.closest('.np-sheet-head')).toBeNull();
     const list = upNext().querySelector('.np-upnext-list');
     expect(list.compareDocumentPosition(clear) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(clear.textContent).toBe('Clear upcoming');
+    expect(clear.textContent).toBe('Clear Up next');
   });
 
   it('the Undo goes after 5 seconds', () => {
@@ -1025,7 +1025,7 @@ describe('AudioManagerSheet — Voice: letter readers', () => {
     expect(voiceNames()).toEqual(['Read by Benjamin', 'Text-to-speech']);
     expect(voiceChecked()).toEqual(['true', 'false']);
     expect(subSheet('np-voice-sheet').querySelector('.select-sheet-note').textContent)
-      .toBe('Starts this recording again in the voice you pick. Your Up next stays.');
+      .toBe('This recording starts again in the voice you pick. Up next stays as it is.');
 
     setDuration(300);
     drive(() => AudioPlayer.seek(120));
@@ -1155,16 +1155,16 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
 
     // Counted in the book, not the queue that starts at the chapter picked (pl-l2b).
     expect(document.querySelector('.np-kicker-at').textContent).toBe('2 of 3');
-    expect(voiceChip().getAttribute('aria-label')).toBe('Edition, KJV · Biblical Restoration');
+    expect(voiceChip().getAttribute('aria-label')).toBe('Voice, KJV · Biblical Restoration');
     expect(toolValue(voiceChip())).toBe('KJV');
-    expect(voiceChip().querySelector('.np-tool-word').textContent).toBe('Edition');
+    expect(voiceChip().querySelector('.np-tool-word').textContent).toBe('Voice');
     openVoice();
     // WEB ships no rows for this book in the fixture, so it is not offered —
     // a row that taps through to silence is worse than no row.
     expect(voiceNames()).toEqual(['KJV · Biblical Restoration', 'NKJV · Dramatized']);
     expect(voiceChecked()).toEqual(['true', 'false']);
     expect(subSheet('np-voice-sheet').querySelector('.select-sheet-note').textContent)
-      .toBe('Starts this chapter again in the edition you pick. Your Up next stays.');
+      .toBe('The chapter starts again in the voice you pick. Up next stays as it is.');
 
     pickVoice(/^NKJV · Dramatized$/);
     const state = AudioPlayer.getState();
@@ -1173,7 +1173,7 @@ describe('AudioManagerSheet — Voice: Bible editions', () => {
     expect(el().currentTime).toBe(0);
     // Every Listen pill elsewhere reads settings.bibleAudio, so the choice moves it.
     expect(setEdition).toHaveBeenCalledWith('wop-nkjv');
-    expect(voiceChip().getAttribute('aria-label')).toBe('Edition, NKJV · Dramatized');
+    expect(voiceChip().getAttribute('aria-label')).toBe('Voice, NKJV · Dramatized');
   });
 
   it("a plan's portion switches edition in place: it stays the portion, a book the edition lacks keeps its own (player brief s7)", () => {
@@ -1387,14 +1387,14 @@ describe('AudioManagerSheet — a restored bar describes nothing it does not kno
     restoring: true, sourceMode: 'collection', ...over,
   });
 
-  it('says "Resuming…" rather than "1 of 1", and never relabels prev as Restart', () => {
+  it('says "Loading…" rather than "1 of 1", and never relabels prev as Restart', () => {
     render(<AudioManagerSheet open state={restoredState()} onClose={() => {}} />);
-    expect(screen.queryByRole('button', { name: 'Restart' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Previous track' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Previous recording' })).toBeTruthy();
     // …and no "1 of 1", which would be a claim about a queue nobody has built.
     expect(kicker()).toBe('Volume One');
     openUpNext();
-    expect(upNextSub()).toBe('Resuming…');
+    expect(upNextSub()).toBe('Loading…');
     expect(nowRow().querySelector('small').textContent).toBe('Volume One');
   });
 
@@ -1405,7 +1405,7 @@ describe('AudioManagerSheet — a restored bar describes nothing it does not kno
     const { unmount } = render(<AudioManagerSheet open state={restoredState()} onClose={() => {}} />);
     expect(nextTrack().disabled).toBe(false);
     openUpNext();
-    expect(within(nowRow()).getByRole('button', { name: 'Next track' }).disabled).toBe(false);
+    expect(within(nowRow()).getByRole('button', { name: 'Next recording' }).disabled).toBe(false);
     unmount();
     // CONTROL: a genuine queue of one still has nowhere to go.
     render(<AudioManagerSheet open state={restoredState({ restoring: false, sourceMode: 'custom' })} onClose={() => {}} />);
@@ -1423,7 +1423,7 @@ describe('AudioManagerSheet — a restored bar describes nothing it does not kno
 
   it('calls a genuine queue of one what it is', () => {
     render(<AudioManagerSheet open state={restoredState({ restoring: false, sourceMode: 'custom' })} onClose={() => {}} />);
-    expect(screen.getByRole('button', { name: 'Restart' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start again' })).toBeTruthy();
     expect(kicker()).toBe('Volume One');
     openUpNext();
     expect(upNextSub()).toBe('Nothing after this one');
@@ -1533,7 +1533,7 @@ describe('AudioManagerSheet — switching voice keeps a queue the listener made'
       pickVoice(/Text-to-speech/);
       const strip = confirmStrip();
       expect(strip).toBeTruthy();
-      expect(strip.textContent).toContain('drops your changes');
+      expect(strip.textContent).toContain('What you moved or took out is lost');
       expect(urls()).toEqual(before);
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
       expect(confirmStrip()).toBeNull();
@@ -1565,7 +1565,7 @@ describe('AudioManagerSheet — switching voice keeps a queue the listener made'
       drive(() => AudioPlayer.removeUpcoming(3));
       openVoice();
       pickVoice(/Text-to-speech/);
-      fireEvent.click(screen.getByRole('button', { name: 'Yes, switch' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, change' }));
       expect(confirmStrip()).toBeNull();
       expect(subSheet('np-voice-sheet')).toBeNull();
       expect(AudioPlayer.getState().queue[0].url).toBe(URL_OF('idAv'));
@@ -1624,7 +1624,7 @@ describe('AudioManagerSheet — Bible rows name their chapter (A4)', () => {
 describe('the full player says why a recording did not start (h1104-19)', () => {
   it('lost signal is not "not on this phone"', async () => {
     const { sheetFailLine } = await import('./AudioManagerSheet.jsx');
-    expect(sheetFailLine('signal')).toBe('No signal. Your place is kept.');
+    expect(sheetFailLine('signal')).toBe('You’re offline. Your place is kept.');
     expect(sheetFailLine('offline')).toBe('This recording isn’t on this phone.');
     expect(sheetFailLine('load')).toBe('Couldn’t load this recording.');
   });
@@ -1652,7 +1652,7 @@ describe('AudioManagerSheet — Up next counts recordings, as the head does (fix
     expect(toolValue(tool('Up next'))).toBe('1 part left');
     openUpNext();
     expect(upNextSub()).toBe('1 part left');
-    expect(within(upNext()).getByRole('button', { name: 'Next track' }).disabled).toBe(false);
+    expect(within(upNext()).getByRole('button', { name: 'Next recording' }).disabled).toBe(false);
   });
 });
 

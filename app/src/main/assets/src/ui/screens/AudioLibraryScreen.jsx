@@ -61,7 +61,7 @@ export function lengthText(state) {
   const track = Array.isArray(state.queue) ? state.queue[state.qi] : null;
   const baked = track ? secondsOf(track.url) : null;
   if (baked) return clock(baked);
-  return typeof navigator !== 'undefined' && navigator.onLine === false ? 'Needs a connection' : '–:––';
+  return typeof navigator !== 'undefined' && navigator.onLine === false ? 'Go online to listen' : '–:––';
 }
 
 /** Clear history, with a 5 s Undo (s18.8: it emptied the list at one tap with no way back). @param {any} library */

@@ -90,7 +90,7 @@ export function composeNotesExport({ title, notes, resolveLabel, now }) {
   const list = notes || [];
   const ts = now == null ? Date.now() : now;
   const lines = [];
-  lines.push('# ' + (title || 'My Notes'));
+  lines.push('# ' + (title || 'Notes'));
   lines.push('');
   lines.push(
     list.length + (list.length === 1 ? ' note' : ' notes') +

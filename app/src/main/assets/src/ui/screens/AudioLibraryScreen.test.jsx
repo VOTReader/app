@@ -203,8 +203,8 @@ describe('AudioLibraryScreen -- the Listen root', () => {
       cleanup();
       setPlayerState({ queue: [savedTrack], qi: 0, status: 'paused', failed: 'signal', time: 48, duration: 120 });
       renderScreen();
-      expect(screen.getByText('No signal. Your place is kept.')).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Open the player: The Wide Path · Part 1. No signal. Your place is kept' })).toBeTruthy();
+      expect(screen.getByText('You’re offline. Your place is kept.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Open the player: The Wide Path · Part 1. You’re offline. Your place is kept' })).toBeTruthy();
     } finally { off(); }
   });
 
@@ -256,7 +256,7 @@ describe('AudioLibraryScreen -- the now-playing length', () => {
     delete globalThis.AUDIO_LENGTHS;
     globalThis.AUDIO_LENGTHS = {};
     setOnline(false);
-    expect(lengthText({ duration: 0, queue: [{ url: URL }], qi: 0 })).toBe('Needs a connection');
+    expect(lengthText({ duration: 0, queue: [{ url: URL }], qi: 0 })).toBe('Go online to listen');
     setOnline(true);
     expect(lengthText({ duration: 0, queue: [{ url: URL }], qi: 0 })).not.toBe('Streaming');
   });

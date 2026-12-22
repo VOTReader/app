@@ -590,7 +590,7 @@ try {
         else {
           note(`9 a take recording ${secs9} s when the ask reloaded the page: kept, one record, decodes to ${mine[0].decoded} s (${mine[0].size} bytes), shows ${mine[0].duration} s`);
           const off = await offeredBack(memo, line9);
-          if (!/was kept/.test(off.got)) fail(`9 the entry's editor (${off.how}) does not offer the take back: ${JSON.stringify(off.got)}`);
+          if (!/is still here/.test(off.got)) fail(`9 the entry's editor (${off.how}) does not offer the take back: ${JSON.stringify(off.got)}`);
           else {
             await tapWait(memo, /^Add it$/, '.jrn-kept-memo button');
             await sleep(3000);   // the immediate save, then markLinked
@@ -631,9 +631,9 @@ try {
         if (kept.length !== 1 || typeof kept[0].decoded !== 'number' || kept[0].decoded < shown10 - 1.5) fail(`10 a finished take at its preview when the ask reloaded the page: ${JSON.stringify(kept)} (want one, decoding to about ${shown10} s or more)`);
         else {
           const off = await offeredBack(fin, line10);
-          if (!/was kept/.test(off.got)) fail(`10 the entry's editor (${off.how}) does not offer the finished take back: ${JSON.stringify(off.got)}`);
+          if (!/is still here/.test(off.got)) fail(`10 the entry's editor (${off.how}) does not offer the finished take back: ${JSON.stringify(off.got)}`);
           else note(`10 a finished take at its preview when the ask reloaded the page: kept (decodes to ${kept[0].decoded} s), offered back by ${off.how}`);
-          if (await tapWait(fin, /^Discard$/, '.jrn-kept-memo button') && await tapWait(fin, /^Yes, delete$/, 'button')) {
+          if (await tapWait(fin, /^Delete$/, '.jrn-kept-memo button') && await tapWait(fin, /^Yes, delete$/, 'button')) {
             await sleep(800);
             const gone = await fin.evaluate((m) => /** @type {any} */ (window).JournalMediaStore.get(m).then((r) => !r), kept[0].id);
             if (!gone) fail('10 Discard (confirmed) left the audio in the store');

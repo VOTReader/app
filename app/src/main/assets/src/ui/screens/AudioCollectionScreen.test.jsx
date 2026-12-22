@@ -117,7 +117,7 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
     expect(screen.getByText('Letter A')).toBeTruthy();
     expect(screen.getByText('Letter C')).toBeTruthy();
     expect(screen.queryByText('Letter B (no audio)')).toBeNull();
-    expect(screen.getByText('1 letter awaits recording.')).toBeTruthy();
+    expect(screen.getByText('1 letter is not recorded yet.')).toBeTruthy();
     expect(screen.queryByText(/Listening Library/)).toBeNull();
   });
 
@@ -151,7 +151,7 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
     expect(screen.getByRole('dialog', { name: 'Letter C' })).toBeTruthy();
     expect(document.querySelector('.ui-sheet-sub').textContent).toBe('Volume One · Letter 3 · Read by Timothy');
     expect(document.querySelector('.listen-rec .ui-row-star'), 'PRECONDITION: the row has its star').toBeTruthy();
-    expect(sheetRows()).toEqual(['Open the letter', 'Play next', 'Add to the end of Up next', 'Play in another voice: Text-to-speech']);
+    expect(sheetRows()).toEqual(['Open the letter', 'Play next', 'Add to Up next', 'Play in another voice: Text-to-speech']);
     pick('Play in another voice');
     expect(queueUrls()).toEqual([URL_OF('idC1v'), URL_OF('idC2v')]);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -314,7 +314,7 @@ describe('AudioCollectionScreen -- defensive states', () => {
   it('an unknown volKey renders a way back instead of a blank screen', () => {
     const onBack = vi.fn();
     renderScreen('nine', { onBack });
-    expect(screen.getByText('No recordings to show')).toBeTruthy();
+    expect(screen.getByText('No recordings here yet')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back to Listen' }));
     expect(onBack).toHaveBeenCalled();
   });

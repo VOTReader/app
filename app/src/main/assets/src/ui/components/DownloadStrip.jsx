@@ -65,7 +65,7 @@ export function stripModel(off, online) {
   let cls = '';
   if (reason === 'later') {
     line1 = 'Didn’t download yet · ' + countOf(later, 'recording');
-    line2 = 'It tries again by itself, and when the signal comes back';
+    line2 = 'It tries again by itself, and when you’re back online';
     cls = 'is-waiting';
   } else if (reason === 'paused') {
     line1 = 'Paused' + (counts ? ' · ' + counts : ' · ' + countOf(count, 'recording') + ' left');
@@ -76,12 +76,12 @@ export function stripModel(off, online) {
     line2 = (leftBytes ? leftBytes + ' · ' : '') + 'starts on Wi-Fi';
     cls = 'is-waiting';
   } else if (reason === 'space') {
-    line1 = 'Waiting for storage space · ' + count + ' left';
+    line1 = 'Waiting for room · ' + count + ' left';
     // The real shortfall (defect 24: it said the bytes left, not the room missing).
     line2 = need > 0 ? 'Needs ' + formatBytes(need) + ' more room' : 'Remove some downloads to go on';
     cls = 'is-waiting';
   } else if (reason === 'offline') {
-    line1 = 'No connection · ' + count + ' left';
+    line1 = 'You’re offline · ' + count + ' left';
     line2 = 'Starts again when you’re online';
     cls = 'is-waiting';
   } else if (reason === 'tab') {
@@ -135,8 +135,8 @@ export function DownloadStrip({ off, name = '', onMakeRoom }) {
       ) : null}
       <div className="dl-strip-actions">
         {reason === 'space' && onMakeRoom ? <UiButton small onClick={onMakeRoom}>Make room</UiButton> : null}
-        {reason === 'later' && typeof off.retryAll === 'function' ? <UiButton small onClick={() => off.retryAll()}>Retry now</UiButton> : null}
-        {canPause && reason === 'paused' ? <UiButton small icon="play" onClick={() => off.resume()}>Resume</UiButton> : null}
+        {reason === 'later' && typeof off.retryAll === 'function' ? <UiButton small onClick={() => off.retryAll()}>Try again now</UiButton> : null}
+        {canPause && reason === 'paused' ? <UiButton small icon="play" onClick={() => off.resume()}>Continue</UiButton> : null}
         {canPause && count && reason !== 'paused' && reason !== 'space' ? <UiButton small icon="pause" onClick={() => off.pause()}>Pause</UiButton> : null}
         <button type="button" className="ui-btn is-small" onClick={() => setAsking(true)} aria-expanded={asking}>{canPause ? 'Cancel' : 'Cancel all'}</button>
       </div>

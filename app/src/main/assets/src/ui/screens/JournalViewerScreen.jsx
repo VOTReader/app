@@ -98,7 +98,7 @@ export function jrnRenderInline(text, callbacks) {
         if (b) label = b.label || 'Bookmark';
       } else if (kind === 'journal') {
         var je = (typeof JournalStore !== 'undefined') ? JournalStore.get(data) : null;
-        if (je) label = JournalHelpers.entryDisplayTitle(je) || 'Journal Entry';
+        if (je) label = JournalHelpers.entryDisplayTitle(je) || 'Journal entry';
       }
       nodes.push(
         <span
@@ -204,7 +204,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
         <div className="jrn-emb-cite">{isExcerpt ? vb.cite + ' · Excerpt' : vb.cite}</div>
         {verseText
           ? <JrnExpandable text={verseText} threshold={240} className={'jrn-emb-text' + (isExcerpt ? ' jrn-emb-excerpt' : '')} />
-          : <div className="jrn-emb-text"><em style={{ color: 'var(--gold-dim)' }}>Verse text not available offline.</em></div>}
+          : <div className="jrn-emb-text"><em style={{ color: 'var(--gold-dim)' }}>These verses open once you are online.</em></div>}
         {b.bookId != null && <UiIcon name="chev" size="sm" className="jrn-emb-arrow" />}
       </div>
     );
@@ -234,20 +234,20 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   if (b.type === 'journal-card') {
     var je = (typeof JournalStore !== 'undefined') ? JournalStore.get(b.entryId) : null;
     var jcPreview = je ? JournalHelpers.previewText(je, 180) : '';
-    // id-datasafe 127: a deleted entry's card is inert and says so (a tap opened 'Entry Not Found').
+    // id-datasafe 127: a deleted entry's card is inert and says so (a tap opened 'This entry is gone').
     // Not before the store has loaded: then the entry may only be on its way.
     var jcGone = !je && typeof JournalStore !== 'undefined' && !(typeof JournalStore.isReady === 'function' && !JournalStore.isReady());
     if (jcGone) {
       return (
         <div className="jrn-embed-journal is-deleted" aria-disabled="true">
-          <div className="jrn-emb-eyebrow">Linked Entry</div>
+          <div className="jrn-emb-eyebrow">Linked entry</div>
           <h4 className="jrn-emb-title">This entry was deleted</h4>
         </div>
       );
     }
     return (
       <div className="jrn-embed-journal" {...jrnInteractiveProps(function() { callbacks.onJournalCard && callbacks.onJournalCard(b.entryId); })}>
-        <div className="jrn-emb-eyebrow">Linked Entry</div>
+        <div className="jrn-emb-eyebrow">Linked entry</div>
         <h4 className="jrn-emb-title">{je ? (JournalHelpers.entryDisplayTitle(je) || 'Untitled') : 'Loading…'}</h4>
         {/* A link card shows a 2-line teaser (CSS-clamped), not an expandable
             body — tapping the card opens the full entry. No "Show more". */}
@@ -368,7 +368,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
  *   3. URL.createObjectURL THREW on an intact blob     → NOT missing
  *      (journal-media-store.js catches it and returns null)
  *
- * Collapsing them would paint "Recording missing" over bytes that are
+ * Collapsing them would paint "This recording is missing" over bytes that are
  * perfectly fine — and the block's delete control sits right beside that
  * text, so it reads as a prompt to finish the job. The user removes the
  * block, the record goes unreferenced and unmarked, and the boot sweep
@@ -440,7 +440,7 @@ export function JournalImageBlock({ mediaId, caption }) {
     <div className="jrn-embed-image">
       {media.url
         ? <img src={media.url} alt={caption || ''} />
-        : <div className={media.missing ? 'jrn-img-missing' : 'jrn-img-loading'} style={{ width: '100%', height: '180px', background: 'var(--bg3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold-dim)', fontStyle: 'italic', fontFamily: 'var(--font-body)' }}>{media.missing ? 'Image missing' : ''}</div>}
+        : <div className={media.missing ? 'jrn-img-missing' : 'jrn-img-loading'} style={{ width: '100%', height: '180px', background: 'var(--bg3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--gold-dim)', fontStyle: 'italic', fontFamily: 'var(--font-body)' }}>{media.missing ? 'This photo is missing' : ''}</div>}
       {caption && <div className="jrn-img-caption" style={{ padding: '8px 14px' }}>{caption}</div>}
     </div>
   );
@@ -480,7 +480,7 @@ export function JournalAudioBlock(props) {
         if (err && err.name === 'AbortError') return;
         console.warn('journal memo: play failed', mediaId, err);
         if (typeof showToast === 'function') {
-          showToast({ id: 'vot-toast-memo-play', className: 'vot-toast', text: 'This voice note can’t be played on this device.', ariaLive: 'assertive' });
+          showToast({ id: 'vot-toast-memo-play', className: 'vot-toast', text: 'This voice note can’t be played here.', ariaLive: 'assertive' });
         }
       });
     }
@@ -587,7 +587,7 @@ export function JournalAudioBlock(props) {
   // claim about bytes that are gone; no waveform, and with it no role="slider"
   // or tabIndex, because a slider over nothing is worse than no slider. The
   // caption stays — the user's own words about the memo are still theirs — and
-  // "Recording missing" is TEXT, not a visual difference, so a screen-reader
+  // "This recording is missing" is TEXT, not a visual difference, so a screen-reader
   // user is not told a memo exists with no way to learn it does not.
   //
   // No recovery or discard affordance here either. Recovery lives in the
@@ -602,8 +602,8 @@ export function JournalAudioBlock(props) {
         {editable && confirming ? (
           <ConfirmStrip
             className="jrn-aud-confirm"
-            question="Remove this voice note?"
-            yesLabel="Yes, remove"
+            question="Delete this voice note?"
+            yesLabel="Yes, delete"
             onCancel={props.onCancelDelete}
             onConfirm={props.onConfirmDelete}
           />
@@ -613,7 +613,7 @@ export function JournalAudioBlock(props) {
               <div className="jrn-aud-meta">
                 <span>{caption || 'Voice note'}</span>
               </div>
-              <div className="jrn-aud-missing">Recording missing</div>
+              <div className="jrn-aud-missing">This recording is missing</div>
             </div>
             {deleteUI}
           </>
@@ -632,8 +632,8 @@ export function JournalAudioBlock(props) {
       {editable && confirming ? (
         <ConfirmStrip
           className="jrn-aud-confirm"
-          question="Remove this voice note?"
-          yesLabel="Yes, remove"
+          question="Delete this voice note?"
+          yesLabel="Yes, delete"
           onCancel={props.onCancelDelete}
           onConfirm={props.onConfirmDelete}
         />
@@ -774,14 +774,14 @@ export function JournalViewerScreen(props) {
     return (
       <ScreenLayout utility={utilityBar(false)}>
         <div className="jrn-empty">
-          <div className="jrn-empty-title">Entry Not Found</div>
-          <div className="jrn-empty-hint">This journal entry may have been deleted.</div>
+          <div className="jrn-empty-title">This entry is gone</div>
+          <div className="jrn-empty-hint">It may have been deleted. Your other entries are in the Journal.</div>
         </div>
       </ScreenLayout>
     );
   }
 
-  var sourceMeta = { sourceLetterTitle: 'My Journal · ' + (JournalHelpers.entryDisplayTitle(entry) || 'Entry') };
+  var sourceMeta = { sourceLetterTitle: 'Journal · ' + (JournalHelpers.entryDisplayTitle(entry) || 'Entry') };
 
   var callbacks = {
     onLetterCard: function(volKey, letterId) {

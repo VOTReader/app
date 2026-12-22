@@ -307,7 +307,7 @@ describe('axe — VersePickerScreen', () => {
     render(<VersePickerScreen refineRequest={req} {...pickerProps} />);
     expectModal('Select scripture text');
     expect(await seriousViolations(document)).toEqual([]);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Filter verses by text' }), { target: { value: 'earth' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find a verse by its words' }), { target: { value: 'earth' } });
     expect(document.querySelector('.picker-find-count').getAttribute('role')).toBe('status');
     expect(await seriousViolations(document)).toEqual([]);
   });

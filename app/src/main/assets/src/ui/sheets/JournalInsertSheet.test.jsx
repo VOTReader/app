@@ -52,7 +52,7 @@ describe('menu → direct block emission', () => {
 
   it('renders all four sections', () => {
     mountSheet();
-    for (const h of ['From the library', 'From your notes and marks', 'Capture', 'Text']) {
+    for (const h of ['From what you read', 'From your notes and marks', 'Photo and voice', 'Text']) {
       expect(screen.getByText(h)).toBeTruthy();
     }
   });
@@ -92,8 +92,8 @@ describe('bookmark drill', () => {
     window.BookmarkStore = { all: () => [] };
     mountSheet();
     fireEvent.click(screen.getByText('Bookmark'));
-    // feat-audit 3: the same words as the Bookmarks list's empty state (a bookmark is a place, made from the top bar)
-    expect(screen.getByText(/^No bookmarks yet\. Tap the bookmark at the top of any letter or chapter and your place is kept here\.$/)).toBeTruthy();
+    // feat-audit 3: a bookmark is a place, made from the top bar
+    expect(screen.getByText(/^No bookmarks yet\. Tap the bookmark at the top of any letter or chapter to make one\.$/)).toBeTruthy();
   });
 
   it('choosing a bookmark emits a bookmark-card with its id', () => {
@@ -157,7 +157,7 @@ describe('note drill', () => {
     window.NoteStore = { list: () => [] };
     mountSheet();
     fireEvent.click(screen.getByText('Note'));
-    expect(screen.getByText(/No notes yet\. Select text in any chapter or letter and tap Note\./)).toBeTruthy();
+    expect(screen.getByText(/No notes yet\. Select some words while you read, then tap Note\./)).toBeTruthy();
     cleanup();
     window.NoteStore = { list: () => Array.from({ length: 230 }, (_, i) => ({ groupId: 'g' + i, body: 'note ' + i, updated: i })) };
     mountSheet();
@@ -198,7 +198,7 @@ describe('journal drill — entry → block picker', () => {
     const { onInsertBlock } = mountSheet();
     fireEvent.click(screen.getByText('Journal entry'));
     fireEvent.click(screen.getByText('Morning Entry'));
-    fireEvent.click(screen.getByText('Link the Whole Entry'));
+    fireEvent.click(screen.getByText('The whole entry'));
     const block = onInsertBlock.mock.calls[0][0];
     expect(block.type).toBe('journal-card');
     expect(block.entryId).toBe('je1');
@@ -247,9 +247,9 @@ describe('journal drill — entry → block picker', () => {
     mountSheet();
     fireEvent.click(screen.getByText('Journal entry'));
     fireEvent.click(screen.getByText('Morning Entry'));
-    expect(screen.getByText('Pick from Entry')).toBeTruthy();
+    expect(screen.getByText('Choose what to add')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Back'));
-    expect(screen.getByText('Link a Journal Entry')).toBeTruthy();
+    expect(screen.getByText('Choose a journal entry')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Back'));
     expect(screen.getByText('Insert')).toBeTruthy();
   });

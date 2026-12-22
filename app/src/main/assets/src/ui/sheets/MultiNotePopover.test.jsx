@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 describe('MultiNotePopover rendering', () => {
-  // Sweep low (mw9): a 'No color (icon only)' note showed a yellow swatch, like a yellow note.
+  // Sweep low (mw9): a 'No color, only a small note sign' note showed a yellow swatch, like a yellow note.
   it('a blank-colour note shows an empty ring, not the yellow swatch', () => {
     seed(2);
     notesById.g2.color = 'blank';

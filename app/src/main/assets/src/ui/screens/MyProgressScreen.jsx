@@ -169,7 +169,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
   const groups = buildProgressGroups();
   /* The groups need the Bible and VOT corpora (progressCorporaReady). A failed load sets the corpus's
      error and bumps its version (both are subscribed above), so say so and offer the retry every other
-     corpus-gated screen has, instead of "Loading your library…" for good. Re-calling a loader clears
+     corpus-gated screen has, instead of "Loading…" for good. Re-calling a loader clears
      its error and loads again. */
   const failedLoads = [[window.__bibleCorpus, window.__loadBibleCorpus], [window.__votCorpus, window.__loadVotCorpus]]
     .filter(([corpus, load]) => corpus && corpus.error && typeof load === 'function')
@@ -405,11 +405,11 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
           {!markAsReadOn ? offNote : groups.length === 0 ? (
             corpusFailed ? (
               <div className="prg-note" role="alert">
-                Couldn’t load your library.{' '}
+                Couldn’t load the books and letters.{' '}
                 <button type="button" className="prg-retry" onClick={retryCorpora}>Try again</button>
               </div>
             ) : (
-              <div className="prg-note">Loading your library…</div>
+              <div className="prg-note">Loading…</div>
             )
           ) : (
             groups.map((grp) => {
@@ -443,7 +443,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
         {section('prg-h-library', 'Notes and marks', facts(libraryFacts))}
 
         {section('prg-h-annotated', 'Most marked', topSources.length === 0 ? (
-          <div className="prg-note">Nothing marked yet — press and hold any text while reading to highlight it.</div>
+          <div className="prg-note">Nothing marked yet. Press and hold any words as you read, then tap a color.</div>
         ) : (
           topSources.map((s) => {
             const ep = onOpenSource && typeof _bookmarkSourceEndpoint === 'function' ? _bookmarkSourceEndpoint(s.hlKey) : null;

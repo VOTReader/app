@@ -166,7 +166,7 @@ describe('AudioSavedScreen (listen.html au-saved, au-saved0)', () => {
       globalThis.SongCatalog.error = true;   // no signal, and no copy kept
       renderScreen();
       expect(screen.queryByText('Nothing saved yet')).toBeNull();
-      expect(screen.getByText('Your saved songs need a signal')).toBeTruthy();
+      expect(screen.getByText('You’re offline')).toBeTruthy();
       expect(screen.getByText(/2 songs are saved/)).toBeTruthy();
     } finally { delete globalThis.SongCatalog; }
   });

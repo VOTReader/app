@@ -344,9 +344,9 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
     expect(p.tip).toBe('Tap it now, or press Next and I will open it for you.');
     // Leads with the teaching (the Tour Reviewer's D6, 2026-09-13): where a card is cut, the cut line
     // was Corbin's sentence — "Pause, skip or slow the reading here. Under" and nothing more at 1.8.
-    expect(p.after).toBe('Edition changes the voice: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Press Next when you are ready.');
+    expect(p.after).toBe('Voice changes who reads: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Press Next when you are ready.');
     // It names the tile it rings by the tile's own word.
-    expect(p.after).toMatch(/^Edition /);
+    expect(p.after).toMatch(/^Voice /);
   });
 
   it('the back-to-words stop: the sheet\'s ‹, pressed; no sheet on the page counts as pressed; nothing ringed after', () => {
@@ -379,7 +379,7 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
     expect(b.title).toBe('Close the player, keep listening');
     expect(b.text).toBe('Tap the arrow at the top of the player to put it away. The reading goes on.');
     expect(b.tip).toBe('Tap it now, or press Next and I will do it for you.');
-    expect(b.after).toBe('You are back with the words, and they keep lighting up as they are read. A letter\'s player has Voice where this one has Edition. Press Next when you are ready.');
+    expect(b.after).toBe('You are back with the words, and they keep lighting up as they are read. Press Next when you are ready.');
     expect(b.text).not.toContain('anywhere above it');     // the dim panes cover that region during the stop
   });
 

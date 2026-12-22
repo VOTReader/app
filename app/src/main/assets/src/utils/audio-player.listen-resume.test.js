@@ -1,5 +1,5 @@
 // @ts-nocheck — drives a fake media element in jsdom
-/* listenResume (ra4, Corbin 2026-10-14: the Listen button becomes "Resume · N min left" when there is a saved
+/* listenResume (ra4, Corbin 2026-10-14: the Listen button becomes "Continue · N min left" when there is a saved
    position). The pill asks the player what a Listen tap would pick up, so the question must read the SAME
    first track playLetter / playBibleBook queue and the same _resumeAt they start with: a pill that promised a
    resume the tap does not make would be worse than no promise. Each leg below plays the tap afterwards and

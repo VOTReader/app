@@ -213,7 +213,7 @@ describe('LinkPicker Recent mode — the link network', () => {
     stubGlobals();
     render(<LinkPicker {...baseProps} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Recent' }));
-    expect(screen.getByText('No links yet')).toBeTruthy();
+    expect(screen.getByText('Nothing here yet')).toBeTruthy();
   });
 });
 
@@ -262,7 +262,7 @@ describe('LinkPicker search scope toggle (Titles & refs / Full text)', () => {
     try {
       fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
       expect(screen.getByText('No titles match')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Search the full text instead' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Search inside the text' }));
       expect([...container.querySelectorAll('.navpick-scope-btn')][1].getAttribute('aria-checked')).toBe('true');
       await act(async () => { vi.advanceTimersByTime(300); });
       await act(async () => { await Promise.resolve(); });
@@ -457,7 +457,7 @@ describe('LinkPicker corpus scope (All / Scriptures / Volumes)', () => {
       fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
       await settle();
       expect(screen.getByText('Nothing in Scriptures matches')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Search every corpus instead' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Search everywhere' }));
       await settle();
       expect([...container.querySelectorAll('.navpick-corpus-btn')][0].getAttribute('aria-checked')).toBe('true');
       expect([...container.querySelectorAll('.navpick-row-label')].map((e) => e.textContent)).toEqual(['The Wide Path']);

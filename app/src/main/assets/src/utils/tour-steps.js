@@ -256,7 +256,7 @@ const STOPS = [
     tip: 'Tap it now, or press Next and I will open it for you.',
     // Five lines of a docked card on a phone: 162 characters (tour-steps.test.js, measured 2026-09-13).
     // Leads with the teaching (the Tour Reviewer's D6): where a card is cut, the cut line must not be this one.
-    after: 'Edition changes the voice: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Press Next when you are ready.',
+    after: 'Voice changes who reads: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Press Next when you are ready.',
     primary: 'Next',
   },
   /* BACK TO THE WORDS. The player's ⌄ (a real 48 px button, class sheet-handle-back) is the ring; the press
@@ -273,7 +273,7 @@ const STOPS = [
     text: 'Tap the arrow at the top of the player to put it away. The reading goes on.',
     tip: 'Tap it now, or press Next and I will do it for you.',
     // The letters' half of Corbin's ask lives here: the same row switches a letter's reader.
-    after: 'You are back with the words, and they keep lighting up as they are read. A letter\'s player has Voice where this one has Edition. Press Next when you are ready.',
+    after: 'You are back with the words, and they keep lighting up as they are read. Press Next when you are ready.',
     primary: 'Next',
   },
   /* The closing card docks over John 3 with the verses still being read: Done leaves the

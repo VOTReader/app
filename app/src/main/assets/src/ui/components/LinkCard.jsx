@@ -59,8 +59,8 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
       {/* Tap-confirm strip in place of the buttons while Remove asks: nothing here navigates meanwhile. */}
       {confirmRemove ? (
         <ConfirmStrip
-          question="Remove this link?"
-          yesLabel="Yes, remove"
+          question="Delete this link?"
+          yesLabel="Yes, delete"
           onCancel={() => setConfirmRemove(false)}
           onConfirm={doRemove}
         />
@@ -74,7 +74,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
             </button>
           )}
           <button type="button" className="ui-btn is-small link-card-remove" onClick={() => setConfirmRemove(true)}
-            aria-label="Remove link">Remove</button>
+            aria-label="Delete link">Delete</button>
         </div>
       )}
     </div>

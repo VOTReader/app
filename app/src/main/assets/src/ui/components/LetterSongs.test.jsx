@@ -326,7 +326,7 @@ describe('the hero row offline', () => {
   });
 });
 
-/* ra4 (Corbin 2026-10-14): Listen becomes "Resume · N min left" when a Listen tap would pick the reading up
+/* ra4 (Corbin 2026-10-14): Listen becomes "Continue · N min left" when a Listen tap would pick the reading up
    part-way. The player answers what the tap would resume (listenResume); a reading already loaded and paused
    here resumes from the bar's own clock. */
 describe('the hero row: RESUME · N MIN LEFT (ra4)', () => {
@@ -334,8 +334,8 @@ describe('the hero row: RESUME · N MIN LEFT (ra4)', () => {
     player.listenResume.mockReturnValue({ at: 595, left: 1205 });
     render(<LetterListenRow volKey="one" letter={ONE} collectionLabel="Volume One" />);
     expect(player.listenResume).toHaveBeenCalledWith({ volKey: 'one', letter: ONE, collectionLabel: 'Volume One' });
-    const pill = screen.getByRole('button', { name: 'Resume · 20 min left' });
-    expect(pill.textContent).toBe('Resume · 20 min left');
+    const pill = screen.getByRole('button', { name: 'Continue · 20 min left' });
+    expect(pill.textContent).toBe('Continue · 20 min left');
     expect(pill.className).toContain('letter-listen-pill');
     fireEvent.click(pill);
     expect(player.playLetter).toHaveBeenCalledWith({ volKey: 'one', letter: ONE, collectionLabel: 'Volume One' });
@@ -344,11 +344,11 @@ describe('the hero row: RESUME · N MIN LEFT (ra4)', () => {
   it('under a minute left still says 1 min; a length never learned says Resume alone', () => {
     player.listenResume.mockReturnValue({ at: 100, left: 20 });
     render(<LetterListenRow volKey="one" letter={ONE} collectionLabel="Volume One" />);
-    expect(screen.getByRole('button', { name: 'Resume · 1 min left' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue · 1 min left' })).toBeTruthy();
     cleanup();
     player.listenResume.mockReturnValue({ at: 100, left: 0 });
     render(<LetterListenRow volKey="one" letter={ONE} collectionLabel="Volume One" />);
-    expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   });
 
   it('no saved place keeps the plain LISTEN', () => {
@@ -360,7 +360,7 @@ describe('the hero row: RESUME · N MIN LEFT (ra4)', () => {
   it('this reading loaded and paused part-way resumes from the bar\'s clock, and the tap un-pauses it', () => {
     setPlayerState({ queue: [{ key: 'one:the-letter' }], qi: 0, status: 'paused', time: 300, duration: 900 });
     render(<LetterListenRow volKey="one" letter={ONE} collectionLabel="Volume One" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Resume · 10 min left' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue · 10 min left' }));
     expect(player.toggle).toHaveBeenCalledTimes(1);
     expect(player.playLetter).not.toHaveBeenCalled();
   });

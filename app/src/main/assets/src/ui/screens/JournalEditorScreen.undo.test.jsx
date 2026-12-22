@@ -171,7 +171,7 @@ describe('JournalEditorScreen - a deleted block takes its marks (n4-06)', () => 
     const entry = openEntry([first, JournalHelpers.newBlock('p', { text: 'second' })]);
     fireEvent.click(document.querySelectorAll('.jrn-block-del-btn')[0]);
     expect(sum).toHaveBeenCalledWith(entry.id, first.id);
-    expect(document.querySelector('[data-testid="confirm-del"]').getAttribute('data-q')).toBe('Delete this block and its 2 highlights and 1 note?');
+    expect(document.querySelector('[data-testid="confirm-del"]').getAttribute('data-q')).toBe('Delete this and its 2 highlights and 1 note?');
   });
 
   it('purges them after the Undo window, against the editor\'s live blocks', () => {

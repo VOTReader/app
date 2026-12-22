@@ -153,11 +153,11 @@ describe('HistoryScreen — search', () => {
     expect(box.getAttribute('placeholder')).toBe('Search history');
   });
 
-  it('has no search box at all while the scroll is blank', () => {
+  it('has no search box at all while there is no history', () => {
     setupGlobals();
     renderScreen([]);
     expect(searchBox()).toBeNull();
-    expect(document.body.textContent).toContain('The scroll is blank');
+    expect(document.body.textContent).toContain('No history yet');
   });
 
   it('a blank scroll tells who reads in a plan where that reading is', () => {
@@ -167,7 +167,7 @@ describe('HistoryScreen — search', () => {
     cleanup();
     globalThis.ReadingPlanStore = { get: () => null, all: () => [{ id: 'r1', status: 'running', ticks: {}, tracks: [] }], subscribe: () => () => {} };
     renderScreen([]);
-    expect(document.body.textContent).toContain('What you read in a plan is kept on the plan’s own page.');
+    expect(document.body.textContent).toContain('What you read in a plan is on the plan’s own page.');
     delete globalThis.ReadingPlanStore;
   });
 
@@ -239,10 +239,10 @@ describe('HistoryScreen — search', () => {
     renderScreen(HISTORY);
     type('habakkuk');
     expect(cardTitles()).toEqual([]);
-    expect(document.querySelector('.history-search-count').textContent).toBe('No visits match');
+    expect(document.querySelector('.history-search-count').textContent).toBe('Nothing matches');
     // The scroll-is-blank empty state belongs to an EMPTY history, not a
     // filtered one — the reader's trail is still there.
-    expect(document.body.textContent).not.toContain('The scroll is blank');
+    expect(document.body.textContent).not.toContain('No history yet');
   });
 
   it('restores every row when the query is cleared', () => {
