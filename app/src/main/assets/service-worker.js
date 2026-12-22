@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-0b57f4db0c';
+const CACHE_VERSION = 'v1.0.2-6e0ad78de6';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'f2aff01d3cfa';
+const WORKER_FINGERPRINT = '08428e6c6b0b';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -328,9 +328,9 @@ const ASSET_INTEGRITY = {
   './': '21ded4ca575c1d2e19eb51e163a54f7afdc7eb80918d1a1cf48dd408d58ea8b5',
   './dist/app.min.css': '3813c0ea316d3cf55a0cd1fc20db3a21c23d4cf7ccbf7f6d55f33936f1f11a99',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'd0f2e599055a9a779b752621e0c43babeca0617089eb57f5df97305a413b0e53',
+  './dist/bundle-b.js': '1761933defd095ed563c8e0c2106dfa4791c131d92e87645c66ea6bb747e85d5',
   './dist/bundle-c.js': 'e63250fee907cc3756d0903514b8da0992dd1c836169399087df0408d8570d36',
-  './dist/bundle-d.js': '5537e85e52385954d333ee791fbc6a33fe594aa6d69c0d827417332603ea2b0d',
+  './dist/bundle-d.js': '02fb1bee128d1053b9cb4080d91c2cc8c3eb53beea752f16e6c1c564b8baa8e4',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

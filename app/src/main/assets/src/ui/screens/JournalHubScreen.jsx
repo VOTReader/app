@@ -230,7 +230,7 @@ export function JournalHubScreen(props) {
     if (preview && title && !(entry.title && entry.title.trim())) {
       // A title that shows the whole text (a short note, even one ending in its own "…") leaves nothing to preview.
       var whole = title === JournalHelpers.previewText(entry, 1e9);
-      var head = title.slice(-1) === '…' ? title.slice(0, -1) : title;
+      var head = title.slice(-1) === '…' ? title.slice(0, -1) : title;   // whole when the title is the reader's first line
       var full = JournalHelpers.previewText(entry, head.length + 160);
       if (whole) preview = '';
       else if (full.indexOf(head) === 0) {
@@ -239,7 +239,7 @@ export function JournalHubScreen(props) {
         var sp = full.lastIndexOf(' ', cut);
         if (/\S/.test(full.charAt(cut)) && /\S/.test(full.charAt(cut - 1)) && sp > 0) cut = sp + 1;
         var rest = full.slice(cut).trim();
-        preview = rest ? '…' + rest : '';
+        preview = rest ? (head === title ? '' : '…') + rest : '';
       }
     }
     // id-datasafe 121: in a search the card shows the words around the hit, marked.

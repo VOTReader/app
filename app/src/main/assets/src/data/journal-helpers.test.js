@@ -183,5 +183,7 @@ describe('entryAsText', () => {
     const entry = { id: 'e2', title: '', created: new Date(2026, 0, 3).getTime(), blocks: [{ id: 'b', type: 'p', text: 'Just a line.' }] };
     expect(JournalHelpers.entryAsText(entry)).toBe('January 3, 2026\n\nJust a line.');
     expect(JournalHelpers.entryAsText(null)).toBe('');
+    const list = { title: '', created: entry.created, blocks: [{ type: 'p', text: 'Praying for\n**Mom**\n the new  house' }] };
+    expect(JournalHelpers.entryAsText(list)).toBe('January 3, 2026\n\nPraying for\nMom\nthe new house');   // written as lines, copied as lines
   });
 });

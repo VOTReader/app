@@ -140,6 +140,8 @@
 
   // Quote body in the viewer — italic + matching size, used both for short
   // quotes and the JrnExpandable wrapper of long ones.
+  // A line the reader began with Enter is a line of its own when read, as it was when written.
+  R('.jrn-viewer-blocks .jrn-p, .jrn-viewer-blocks .jrn-h2, .jrn-block-quote-body { white-space: pre-line; }');
   R('.jrn-block-quote-body { font-style: italic; color: var(--cream); font-family: var(--font-body); font-size: var(--fs-16); line-height: 1.6; }');
 
   // Collapse/expand toggle — appears at the end of long quote bodies +
@@ -373,7 +375,6 @@
   // ── W2c (mock v2 l-jview, l-jedit, l-jins, l-jrec) ─────────────────────────────
   // The entry's head: the title in the reader's face, the date as a plain meta line.
   R('.jrn-viewer-title, .jrn-editor-title { font-family: var(--font-serif); font-size: var(--ts-display); line-height: 1.2; font-weight: 500; color: var(--text-1); margin: 0; }');
-  R('.jrn-viewer-title.untitled { font-style: italic; color: var(--text-2); font-weight: 400; }');
   R('.jrn-editor-title { width: 100%; background: none; border: none; outline: none; padding: 0; }');
   R('.jrn-editor-title::placeholder { color: var(--text-3); font-style: italic; font-weight: 400; }');
   R('.vot-large-text .jrn-editor-title { font-size: min(var(--ts-display), 9vw); }');   // intuit-fix-180: an input cannot wrap; at 180% the placeholder read 'Title (optio...'

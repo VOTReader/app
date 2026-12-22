@@ -26,6 +26,8 @@ const ENTRIES = [
     blocks: [{ id: 'p4', type: 'p', text: 'Wait for it…' }] },
   { id: 'emoji', title: '', created: 1720000500000, updated: 1720000500000, tags: [],
     blocks: [{ id: 'p5', type: 'p', text: EMOJI }] },
+  { id: 'lines', title: '', created: 1720000600000, updated: 1720000600000, tags: [],
+    blocks: [{ id: 'p6', type: 'p', text: 'Praying for\nMom’s knee\nthe new house' }] },
 ];
 
 beforeEach(() => {
@@ -64,7 +66,7 @@ describe('a journal card says its words once', () => {
   });
   it('a long untitled note (over 50 characters): the title is its first words, the preview goes on from there', () => {
     const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
-    const title = 'Grace for today, and strength for the road ahead o…';
+    const title = 'Grace for today, and strength for the road ahead…';   // never "ahead o…"
     expect(JournalHelpers.entryDisplayTitle(ENTRIES[3])).toBe(title);
     const c = card(container, title);
     expect(c).toBeTruthy();
@@ -78,11 +80,15 @@ describe('a journal card says its words once', () => {
     expect(c).toBeTruthy();
     expect(c.querySelector('.jrn-card-preview')).toBeNull();
   });
+  it('a note written in lines: its first line is the title, the other lines are the preview', () => {
+    const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
+    expect(card(container, 'Praying for').querySelector('.jrn-card-preview').textContent).toBe('Mom’s knee the new house');
+  });
   it('a cut never splits an emoji: no half of one in the title or the preview', () => {
     expect(EMOJI.codePointAt(49)).toBe(0x1F64F);
     const title = JournalHelpers.entryDisplayTitle(ENTRIES[5]);
     expect(LONE.test(title)).toBe(false);
-    expect(title).toBe(EMOJI.slice(0, 49).trim() + '…');
+    expect(title).toBe('Thanks for every small mercy in this long week…');   // the word the emoji stands in goes with it
     const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
     const preview = card(container, title).querySelector('.jrn-card-preview').textContent;
     expect(LONE.test(preview)).toBe(false);

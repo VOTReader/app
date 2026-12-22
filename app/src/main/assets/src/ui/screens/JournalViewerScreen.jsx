@@ -876,7 +876,8 @@ export function JournalViewerScreen(props) {
     onBack && onBack();
   }
 
-  var displayTitle = JournalHelpers.entryDisplayTitle(entry);
+  // An entry the reader gave no title goes by its date here: its first words, which name it in the list, stand right below.
+  var ownTitle = String(entry.title || '').trim();
 
   return (
     <ScreenLayout utility={utilityBar(true)}>
@@ -901,17 +902,17 @@ export function JournalViewerScreen(props) {
           </div>
         ) : null}
         <div className="jrn-viewer-meta">
-          <h1 className={'jrn-viewer-title' + (displayTitle ? '' : ' untitled')}>{displayTitle || 'Untitled'}</h1>
+          <h1 className="jrn-viewer-title">{ownTitle || JournalHelpers.longDate(entry.created)}</h1>
           <div className="jrn-viewer-date">
-            {JournalHelpers.longDate(entry.created)}
+            {ownTitle ? JournalHelpers.longDate(entry.created) + ' · ' : ''}
             {/* s20.8: an entry edited more than a minute after it was written says
                 when, with the edit's date too when that is another day. */}
             {entry.updated && entry.created && entry.updated - entry.created > 60000 ? (
-              <span className="jrn-card-time">{' · Written ' + JournalHelpers.shortTime(entry.created) + ' · edited '
+              <span className="jrn-card-time">{'Written ' + JournalHelpers.shortTime(entry.created) + ' · edited '
                 + (JournalHelpers.longDate(entry.updated) !== JournalHelpers.longDate(entry.created) ? JournalHelpers.longDate(entry.updated) + ' · ' : '')
                 + JournalHelpers.shortTime(entry.updated)}</span>
             ) : (
-              <span className="jrn-card-time">{' · ' + JournalHelpers.shortTime(entry.created)}</span>
+              <span className="jrn-card-time">{JournalHelpers.shortTime(entry.created)}</span>
             )}
             {entry.pinned && ' · Pinned'}
           </div>

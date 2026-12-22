@@ -134,6 +134,22 @@ export var JournalHelpers = (function() {
       .trim();
   }
 
+  /* The same, line by line: the lines the reader began with Enter stay lines (copied and shared text). */
+  function plainLines(text) {
+    return String(text || '').split('\n').map(plainInline).join('\n').trim();
+  }
+
+  /* `t` cut to at most `max` characters with "…", after a whole word where one ends in its last third. */
+  function cutAtWord(t, max) {
+    if (t.length <= max) return t;
+    // Never between the two halves of an emoji (a surrogate pair): the cut steps back a code unit instead.
+    var end = max, c = t.charCodeAt(end - 1);
+    if (c >= 0xD800 && c <= 0xDBFF) end--;
+    var sp = /\s/.test(t.charAt(end)) ? end : t.lastIndexOf(' ', end);
+    if (sp > max * 2 / 3) end = sp;
+    return t.substring(0, end).trim() + '…';
+  }
+
   /* Plain-text preview of an entry — for card previews in the hub.
      Picks the first paragraph or quote block, returns up to ~180 chars
      with markdown stripped. Falls back to the first embed's title. */
@@ -146,10 +162,7 @@ export var JournalHelpers = (function() {
         if (b.text && b.text.trim()) {
           var t = plainInline(b.text);
           if (t.length > maxLen) {
-            // Never between the two halves of an emoji (a surrogate pair): the cut steps back a code unit instead.
-            var end = maxLen, c = t.charCodeAt(end - 1);
-            if (c >= 0xD800 && c <= 0xDBFF) end--;
-            t = t.substring(0, end).trim() + '…';
+            t = cutAtWord(t, maxLen);
           }
           return t;
         }
@@ -441,10 +454,10 @@ export var JournalHelpers = (function() {
       switch (b.type) {
         case 'p':
         case 'h2':
-          t = plainInline(b.text);
+          t = plainLines(b.text);
           break;
         case 'quote':
-          t = plainInline(b.text);
+          t = plainLines(b.text);
           if (t) t = '\u201c' + t + '\u201d' + (b.cite ? ' \u2014 ' + plainInline(b.cite) : '');
           break;
         case 'divider':
@@ -590,10 +603,13 @@ export var JournalHelpers = (function() {
     return null;
   }
 
-  /* Title of an entry for display — uses entry.title or auto-generates from
-     date + first prose chunk if blank. */
+  /* Title of an entry for display — uses entry.title; blank, the first line the reader wrote (its first words when
+     that is long), which is how he will know it again. */
   function entryDisplayTitle(entry, dateFn) {
     if (entry.title && entry.title.trim()) return entry.title;
+    var first = (entry.blocks || []).find(function(b) { return (b.type === 'p' || b.type === 'quote' || b.type === 'h2') && b.text && b.text.trim(); });
+    var line = first ? plainInline(first.text.trim().split('\n')[0]) : '';
+    if (line.length > 5) return cutAtWord(line, 50);
     var preview = previewText(entry, 50);
     if (preview && preview.length > 5) return preview;
     return '';

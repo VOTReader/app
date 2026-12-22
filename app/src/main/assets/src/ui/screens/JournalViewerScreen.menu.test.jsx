@@ -85,6 +85,19 @@ describe('JournalViewerScreen — decongested nav + ⋯ entry menu', () => {
     expect(container.querySelector('.test-nav .bar-text-action').textContent).toBe('Edit');
   });
 
+  it('an entry without a title is headed by its date, not by the words that stand right below', () => {
+    setupGlobals({ entries: [{ ...ENTRY, title: '', pinned: false }] });
+    window.JournalHelpers.entryDisplayTitle = () => 'The water was still.';
+    const { container } = render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />);
+    expect(container.querySelector('h1').textContent).toBe('July 12, 2026');
+    expect(container.querySelector('.jrn-viewer-date').textContent).toBe('3:04 PM');
+    cleanup();
+    setupGlobals();
+    const titled = render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />).container;
+    expect(titled.querySelector('h1').textContent).toBe('Morning Reflection');
+    expect(titled.querySelector('.jrn-viewer-date').textContent).toBe('July 12, 2026 · 3:04 PM · Pinned');
+  });
+
   it('⋯ opens Edit/Pin/Delete — the pen FAB is gone (Edit now lives in the menu); Open stays hidden', () => {
     setupGlobals();
     const { container } = render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />);

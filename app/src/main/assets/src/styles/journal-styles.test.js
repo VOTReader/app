@@ -122,6 +122,12 @@ describe('journal-styles — injection', () => {
 });
 
 describe('journal-styles — the injected sheet parses', () => {
+  it('a line begun with Enter stays a line of its own when the entry is read', () => {
+    const rule = rules.find((r) => r.selector.startsWith('.jrn-viewer-blocks .jrn-p,'));
+    expect(rule.selector).toContain('.jrn-block-quote-body');
+    expect(rule.body).toContain('white-space: pre-line');
+  });
+
   it('parses into 266 top-level rules, each with at least one declaration', () => {
     expect(rules).toHaveLength(266);
     for (const r of rules) {
