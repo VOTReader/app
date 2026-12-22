@@ -7,6 +7,8 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
+import { createPageEngine } from '../pager/page-engine.js';
+import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 
 /** The − and + buttons (WS6, mock g-page): one step of zoom about the picture's centre. */
 const ZOOM_STEP = 1.5;
@@ -16,18 +18,55 @@ export const GARDEN_CRAWL_DELAY = 500;
 const MAX_ZOOM = 5;
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_ZOOM = 2.5;
-// UX4 — horizontal swipe flips the page (only when not zoomed). A real page
-// flip needs a clear horizontal intent; the dy gate keeps a vertical drag or a
-// diagonal pan from triggering it.
-const SWIPE_MIN_DX = 60;
-const SWIPE_MAX_DY = 45;
-// Returns +1 (next), -1 (prev), or 0 (not a horizontal swipe). Exported for
-// unit tests; the full GardenView render needs ~10 free globals, so the swipe
-// decision is the unit worth pinning directly.
-export function gardenSwipeDir(dx, dy) {
-  if (Math.abs(dx) > SWIPE_MIN_DX && Math.abs(dy) < SWIPE_MAX_DY) return dx < 0 ? 1 : -1;
-  return 0;
-}
+
+/** One picture on the strip: itself, "Loading page N…" until it is there, and a way to ask again when it did not come.
+ *  @param {{ page: number, slot: number, tier: string, on: boolean, imgRef: any, onFailed: (failed: boolean) => void }} props
+ *    on: the picture being looked at; the others stand beside it, out of view and out of a screen reader's way */
+const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, slot, tier, on, imgRef, onFailed }) {
+  const [state, setState] = React.useState(() => (gardenIsCached(page, tier) ? 'shown' : 'loading'));
+  // UX: retry counter on the <img> key, so a retry REMOUNTS the img and the browser issues a fresh request for the same URL.
+  const [tick, setTick] = React.useState(0);
+  // UX: Garden is the app's ONE network feature — a failed page must not dead-end. The retry first evicts the stale FAILED
+  // preload entry (gardenPreload no-ops while it lingers, so neither the crawl nor the look-ahead would ever fetch it again).
+  const retry = () => {
+    delete gardenImageCache[gardenCacheKey(page, tier)];
+    setState('loading');
+    setTick((t) => t + 1);
+  };
+  // One that failed while it stood beside is asked for again when the reader comes to it.
+  const was = React.useRef(on);
+  React.useEffect(() => {
+    if (on && !was.current && state === 'failed') retry();
+    was.current = on;
+  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps -- arriving is what asks again, not failing
+  React.useEffect(() => { if (on) onFailed(state === 'failed'); }, [on, state, onFailed]);
+  return (
+    <div className={'garden-slide' + (on ? ' is-on' : '')} style={{ left: slot * 100 + '%' }} aria-hidden={on ? undefined : true}>
+      {state === 'shown' ? null : (
+        <div className="garden-loading">
+          {on && state === 'failed' ? (
+            // WS6 (mock g-fail): the one failed-page state, an empty state with Try again; the bars stay.
+            <EmptyState icon="img" title={`Page ${page} didn’t load`}
+              text={PlatformBridge.isAndroid ? deviceCopy("Check your connection, then try again. The pages you have seen stay on this phone.") : 'Check your connection, then try again.'}
+              action={{ label: "Try again", onClick: retry }} />
+          ) : (
+            <div className="garden-loading-text">{`Loading page ${page}…`}</div>
+          )}
+        </div>
+      )}
+      <img
+        ref={on ? imgRef : null}
+        key={tick}
+        src={gardenUrl(page, tier)}
+        alt={`Garden page ${page}`}
+        className="garden-page-img"
+        style={{ opacity: state === 'shown' ? 1 : 0, transition: "opacity 0.3s" }}
+        onLoad={() => setState('shown')}
+        onError={() => setState('failed')}
+      />
+    </div>
+  );
+});
 
 /**
  * @param {{ page: number, onPageChange: (page: number) => void, onBack: () => void, theme?: any, onThemeChange?: any, tier: string,
@@ -37,11 +76,7 @@ export function gardenSwipeDir(dx, dy) {
 export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeChange: _onThemeChange, tier, after = null }) {
   // No audio in the Garden (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
-  const [loading, setLoading] = React.useState(false);
-  const [error, setError] = React.useState(false);
-  // UX: retry counter, suffixed onto the <img> key so a retry REMOUNTS the
-  // img and the browser issues a fresh request for the same URL.
-  const [retryTick, setRetryTick] = React.useState(0);
+  const [failed, setFailed] = React.useState(false);   // the picture being looked at did not load: nothing to zoom
   const [jumpMode, setJumpMode] = React.useState(false);
   const [jumpInput, setJumpInput] = React.useState("");
   const jumpRef = React.useRef(null);
@@ -59,15 +94,69 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
   const imgAreaRef = React.useRef(null);
   const imgElRef = React.useRef(null);
   const zoomState = React.useRef({ scale: 1, tx: 0, ty: 0 });
+
+  /* ── The page turn: the reading pages' own engine (ui/pager/page-engine.js) ──
+     The pictures stand side by side on a strip, picture `base` at its start; the finger, the arrows and the keys all end
+     in the engine, which slides the strip and then says where the reader is (turned). A page the app itself goes to
+     ("Go to a page", the remembered page) starts the strip anew at that picture. After the last picture stands the name of
+     what the reading order goes on to. */
+  const stripRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [strip, setStrip] = React.useState({ base: page });
+  const [headed, setHeaded] = React.useState(page);   // where a quick run of turns has got to, ahead of `page`
+  const last = GARDEN_TOTAL + (after ? 1 : 0);
+  const lo = Math.max(1, Math.min(page, headed) - 1);
+  const hi = Math.min(last, Math.max(page, headed) + 1);
+  const now = React.useRef({ base: strip.base, lo, hi, last });
+  now.current = { base: strip.base, lo, hi, last };
+  const sent = React.useRef(/** @type {number[]} */ ([]));   // the pages the engine has told the app of
+  const [engine] = React.useState(() => createPageEngine({
+    strip: () => stripRef.current,
+    width: () => (stripRef.current ? stripRef.current.getBoundingClientRect().width : window.innerWidth),
+    instant: prefersReducedMotion,
+    selecting: () => false,
+    mount(slot) {
+      const p = now.current.base + slot;
+      if (p < 1 || p > now.current.last) return false;
+      if (p < now.current.lo || p > now.current.hi) ReactDOM.flushSync(() => setHeaded(p));
+      return true;
+    },
+    turned(slot) {
+      const p = now.current.base + slot;
+      if (p > GARDEN_TOTAL) { if (afterRef.current) afterRef.current.onClick(); return; }
+      sent.current.push(p);
+      onPageChangeRef.current(p);
+    },
+    rested(slot) {
+      setHeaded(now.current.base + slot);
+      // A picture left while it was zoomed goes back to its whole self once it is out of view.
+      if (stripRef.current) for (const el of /** @type {NodeListOf<HTMLElement>} */ (stripRef.current.querySelectorAll('.garden-slide:not(.is-on) .garden-page-img'))) { el.style.transform = ''; el.style.willChange = ''; }
+    },
+    moving(on) { if (stripRef.current) stripRef.current.classList.toggle('is-moving', on); },
+  }));
+  const shownRef = React.useRef(page);
+  React.useLayoutEffect(() => {
+    if (shownRef.current === page) return;
+    shownRef.current = page;
+    const i = sent.current.indexOf(page);
+    if (i >= 0) { sent.current.splice(0, i + 1); return; }
+    sent.current = [];
+    setStrip({ base: page });
+    setHeaded(page);
+  }, [page]);
+  React.useLayoutEffect(() => { engine.reset(); }, [engine, strip]);
+  React.useEffect(() => {
+    const resized = () => engine.resized();
+    window.addEventListener('resize', resized);
+    return () => { window.removeEventListener('resize', resized); engine.dispose(); };
+  }, [engine]);
   const gestureState = React.useRef({
     active: false, type: null,
     // gap-garden-viewer-and-image-cache-5: true from the moment a 2nd finger
     // lands until the LAST finger lifts. tapStartX/Y is only ever written by
     // the single-finger touchstart branch, so once a pinch begins it goes
     // stale; without this flag, lifting the fingers one at a time (instead of
-    // together) fell through to the swipe test with a real page still
-    // registered as 'pinch', which then compared the last finger's lift
-    // position against the FIRST finger's original touch-down point.
+    // together) read as a tap at the FIRST finger's touch-down point. (The
+    // page turn never sees a pinch: the engine is let go when a 2nd finger lands.)
     wasMultiTouch: false,
     startDist: 0, startScale: 1, startTx: 0, startTy: 0,
     midX: 0, midY: 0,
@@ -145,10 +234,8 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
     return () => { if (unsub) unsub(); };
   }, []);
 
-  // Reset error + zoom on page/tier change
+  // Reset zoom on page/tier change
   React.useEffect(() => {
-    setError(false);
-    setLoading(!gardenIsCached(page, tier));
     const z = zoomState.current;
     z.scale = 1; z.tx = 0; z.ty = 0;
     gestureState.current.active = false;
@@ -214,20 +301,18 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
     if (jumpMode && jumpRef.current) jumpRef.current.focus();
   }, [jumpMode]);
 
-  const goNext = () => {if (page < GARDEN_TOTAL) onPageChange(page + 1); else if (after) after.onClick();};
-  const goPrev = () => {if (page > 1) onPageChange(page - 1);};
-
-  // UX: Garden is the app's ONE network feature — a failed page must not
-  // dead-end on "Failed to load". The retry first evicts the stale FAILED
-  // preload entry (gardenPreload no-ops while it lingers, so neither the
-  // crawl nor the look-ahead would ever re-fetch this page), then remounts
-  // the <img> via retryTick on its key to force a fresh request.
-  const retryImage = () => {
-    delete gardenImageCache[gardenCacheKey(page, tier)];
-    setError(false);
-    setLoading(true);
-    setRetryTick((t) => t + 1);
-  };
+  const goNext = () => { engine.turn('next'); };
+  const goPrev = () => { engine.turn('prev'); };
+  // The arrow keys turn the page here too (the reading pages' are hooks/use-desktop-keyboard.js), but not under an open sheet.
+  React.useEffect(() => {
+    if (jumpMode) return undefined;
+    const onKey = (/** @type {KeyboardEvent} */ e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') engine.turn(e.key === 'ArrowRight' ? 'next' : 'prev');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [engine, jumpMode]);
 
   // WS6 (mock g-jump): "Go to a page" is a labelled sheet; it opens on this page and closes by Go, its x, Back or the scrim.
   const openJump = () => { setJumpInput(String(page)); setJumpMode(true); };
@@ -255,7 +340,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
       // gesture (cleared only once every finger has lifted, in onTouchEnd)
       // so a pinch that degrades finger-by-finger can never be mistaken for
       // a plain tap/swipe on its final lift.
-      if (e.touches.length >= 2) g.wasMultiTouch = true;
+      if (e.touches.length >= 2) { g.wasMultiTouch = true; engine.cancel(null); }
       if (e.touches.length === 2) {
         e.preventDefault();
         const [a, b] = e.touches;
@@ -279,13 +364,13 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
           g.panStartY = e.touches[0].clientY;
           g.startTx = zoomState.current.tx;
           g.startTy = zoomState.current.ty;
-        }
+        } else engine.start(e);
       }
     };
 
     const onTouchMove = (e) => {
       const g = gestureState.current;
-      if (!g.active) return;
+      if (!g.active) { engine.move(e); return; }
       const z = zoomState.current;
       if (g.type === 'pinch' && e.touches.length >= 2) {
         e.preventDefault();
@@ -312,6 +397,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
     const onTouchEnd = (e) => {
       const g = gestureState.current;
       const z = zoomState.current;
+      engine.end(e);
 
       if (g.type === 'pinch' && z.scale < 1.05) {
         z.scale = 1; z.tx = 0; z.ty = 0;
@@ -319,8 +405,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
       }
 
       if (e.touches.length === 0) {
-        // Read before clearing — this IS the "was this gesture ever a pinch"
-        // check the swipe branch below gates on.
+        // Read before clearing: a pinch whose fingers lift one at a time is not a tap.
         const wasMultiTouch = g.wasMultiTouch;
         g.active = false;
         g.type = null;
@@ -329,7 +414,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
         if (e.changedTouches.length === 1) {
           const t = e.changedTouches[0];
           const moved = Math.hypot(t.clientX - g.tapStartX, t.clientY - g.tapStartY) > 10;
-          if (!moved) {
+          if (!moved && !wasMultiTouch) {
             const now = Date.now();
             if (now - g.lastTapTime < DOUBLE_TAP_MS && Math.hypot(t.clientX - g.lastTapX, t.clientY - g.lastTapY) < 30) {
               if (z.scale > 1) {
@@ -352,21 +437,6 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
             }
           } else {
             g.lastTapTime = 0;
-            // UX4: a horizontal drag at scale 1 flips the page. Read pageRef +
-            // the onPageChange ref (this effect attached once with a stale
-            // closure). Clamp to [1, GARDEN_TOTAL] like the arrow buttons do.
-            // gap-garden-viewer-and-image-cache-5: never a swipe candidate if
-            // a second finger was ever involved (wasMultiTouch) — a pinch
-            // whose fingers lift one at a time is not a swipe, however far
-            // the last finger ended up from the stale tapStartX/Y.
-            if (!wasMultiTouch && z.scale === 1) {
-              const dir = gardenSwipeDir(t.clientX - g.tapStartX, t.clientY - g.tapStartY);
-              if (dir) {
-                const nx = pageRef.current + dir;
-                if (nx >= 1 && nx <= GARDEN_TOTAL) onPageChangeRef.current(nx);
-                else if (nx > GARDEN_TOTAL && afterRef.current) afterRef.current.onClick();
-              }
-            }
           }
         }
       } else if (e.touches.length === 1) {
@@ -392,7 +462,8 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
     // one (gap-garden-viewer-and-image-cache-5; touchend used to double as
     // the touchcancel handler and would run the full swipe/double-tap check
     // against whatever gesture data happened to be in flight).
-    const onTouchCancel = () => {
+    const onTouchCancel = (e) => {
+      engine.cancel(e);
       const g = gestureState.current;
       g.active = false;
       g.type = null;
@@ -430,7 +501,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
       area.removeEventListener('touchcancel', onTouchCancel);
       area.removeEventListener('wheel', onWheel);
     };
-  }, [applyZoom, clampZoom]);
+  }, [applyZoom, clampZoom, engine]);
 
   // The − and + buttons: the pinch's own zoom, about the centre, in steps.
   const zoomBy = (/** @type {number} */ f) => {
@@ -441,7 +512,6 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
     clampZoom();
     applyZoom();
   };
-  const failed = loading && error;
   const scrubValue = jumpInput === "" ? page : Math.min(GARDEN_TOTAL, Math.max(1, parseInt(jumpInput, 10) || page));
 
   return (
@@ -465,32 +535,19 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
       ) : null}
 
       <div className="garden-image-area" ref={imgAreaRef}>
-        {loading && (
-          <div className="garden-loading">
-            {error ? (
-              // WS6 (mock g-fail): the one failed-page state, an empty state with Try again; the bars stay.
-              <EmptyState icon="img" title={`Page ${page} didn’t load`}
-                text={PlatformBridge.isAndroid ? deviceCopy("Check your connection, then try again. The pages you have seen stay on this phone.") : 'Check your connection, then try again.'}
-                action={{ label: "Try again", onClick: retryImage }} />
-            ) : (
-              <div className="garden-loading-text">{`Loading page ${page}…`}</div>
-            )}
-          </div>
-        )}
-        <img
-          ref={imgElRef}
-          key={`${tier}-${page}-${retryTick}`}
-          src={gardenUrl(page, tier)}
-          alt={`Garden page ${page}`}
-          className="garden-page-img"
-          style={{ opacity: loading ? 0 : 1, transition: "opacity 0.3s" }}
-          onLoad={() => setLoading(false)}
-          onError={() => {setLoading(true);setError(true);}}
-        />
+        <div className="garden-strip" ref={stripRef}>
+          {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((p) => (p > GARDEN_TOTAL ? (
+            <div key="after" className="garden-slide garden-slide-after" style={{ left: (p - strip.base) * 100 + '%' }} aria-hidden="true">
+              {after ? <p><span>{after.label}</span>{after.title}</p> : null}
+            </div>
+          ) : (
+            <GardenSlide key={tier + '-' + p} page={p} slot={p - strip.base} tier={tier} on={p === page} imgRef={imgElRef} onFailed={setFailed} />
+          )))}
+        </div>
       </div>
 
       <div className="garden-bottom-bar">
-        {after ? <button type="button" className="garden-after" onClick={after.onClick}><span>{after.label}</span>{after.title}<UiIcon name="chev" size="sm" /></button> : null}
+        {after ? <button type="button" className="garden-after" onClick={after.onClick}><span className="garden-after-words"><small>{after.label}</small>{after.title}</span><UiIcon name="chev" size="sm" /></button> : null}
         <div className="garden-ctl">
           <button className="garden-arrow-btn" onClick={goPrev} disabled={page <= 1} title="Previous page" aria-label="Previous page">
             <UiIcon name="back" />

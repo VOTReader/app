@@ -1,8 +1,8 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d screen contract)
-/* GardenView tests — UX4 swipe decision + the durable page memory.
+/* GardenView tests — the page turn + the durable page memory.
    ──────────────────────────────────────
-   The swipe DECISION is pinned directly (threshold + direction). The
-   GardenPosStore heal/record wiring is pinned at the component level
+   The turn itself is the reading pages' engine (ui/pager/pager.test.js); here it is
+   pinned that the Garden's strip hands it the right pictures. The GardenPosStore heal/record wiring is pinned at the component level
    with the ~8 free globals stubbed — that's the behavior that closes
    the owner's "lost my place overnight" report, so it gets real
    render coverage, not just a unit.
@@ -11,7 +11,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent, screen } from '@testing-library/react';
 import { computeAccessibleName } from 'dom-accessibility-api';
-import { gardenSwipeDir, GardenView } from './GardenView.jsx';
+import { GardenView } from './GardenView.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 
 const GLOBALS = [
@@ -61,29 +61,97 @@ const renderGarden = (props = {}) => render(
   <GardenView page={1} onPageChange={() => {}} onBack={() => {}} theme="dark" onThemeChange={() => {}} tier="std" {...props} />,
 );
 
-describe('gardenSwipeDir — UX4 horizontal swipe', () => {
-  it('flips forward (+1) on a clear leftward drag', () => {
-    expect(gardenSwipeDir(-80, 5)).toBe(1);
+/** One finger from x to x, in steps, as a browser sends it. */
+function drag(target, from, to, { y = 0, ms = 400 } = {}) {
+  const t = (x, dy) => ({ identifier: 1, clientX: x, clientY: 200 + dy });
+  const send = (type, touches, changed, at) => { const ev = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(ev, 'touches', { value: touches }); Object.defineProperty(ev, 'changedTouches', { value: changed }); Object.defineProperty(ev, 'timeStamp', { value: at }); act(() => { target.dispatchEvent(ev); }); };
+  send('touchstart', [t(from, 0)], [t(from, 0)], 1000);
+  for (let i = 1; i <= 8; i++) send('touchmove', [t(from + (to - from) * i / 8, y * i / 8)], [t(from + (to - from) * i / 8, y * i / 8)], 1000 + ms * i / 8);
+  send('touchend', [], [t(to, y)], 1000 + ms);
+}
+const strip = () => document.querySelector('.garden-strip');
+const pagesOn = () => [...document.querySelectorAll('.garden-slide')].map((s) => (s.classList.contains('garden-slide-after') ? 'after' : s.querySelector('img').alt.replace('Garden page ', '') + (s.classList.contains('is-on') ? '*' : '')));
+
+describe('GardenView — the page turns under the finger', () => {
+  const wide = () => { Element.prototype.getBoundingClientRect = function () { return { width: 400, height: 800, left: 0, top: 0, right: 400, bottom: 800, x: 0, y: 0 }; }; };
+  const real = Element.prototype.getBoundingClientRect;
+  afterEach(() => { Element.prototype.getBoundingClientRect = real; });
+  /** The Garden as the app holds it: the page it is told comes back as its page. */
+  function Host({ at = 5, told = () => {}, after = null }) {
+    const [page, setPage] = React.useState(at);
+    globalThis.goTo = setPage;
+    return <GardenView page={page} onPageChange={(p) => { told(p); setPage(p); }} onBack={() => {}} tier="std" after={after} />;
+  }
+
+  it('the pictures before and after stand beside the one being looked at, out of a screen reader\'s way', () => {
+    setupGardenGlobals(mkPos());
+    render(<Host />);
+    expect(pagesOn()).toEqual(['4', '5*', '6']);
+    expect(screen.getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual(['Garden page 5']);
   });
-  it('flips back (-1) on a clear rightward drag', () => {
-    expect(gardenSwipeDir(80, -5)).toBe(-1);
+
+  it('a drag past half, or a flick, turns the page; the picture that comes is the one that stood beside', () => {
+    setupGardenGlobals(mkPos()); wide();
+    const told = vi.fn();
+    render(<Host told={told} />);
+    const six = document.querySelector('[alt="Garden page 6"]');
+    drag(document.querySelector('.garden-image-area'), 350, 100, { ms: 900 });
+    expect(told).toHaveBeenLastCalledWith(6);
+    expect(pagesOn()).toEqual(['5', '6*', '7']);
+    expect(document.querySelector('.is-on img')).toBe(six);
+    drag(document.querySelector('.garden-image-area'), 100, 180, { ms: 80 });
+    expect(told).toHaveBeenLastCalledWith(5);
+    expect(told).toHaveBeenCalledTimes(2);
   });
-  it('ignores a tap (no movement)', () => {
-    expect(gardenSwipeDir(0, 0)).toBe(0);
+
+  it('a short slow drag, one that goes up or down, and the first page back turn nothing', () => {
+    setupGardenGlobals(mkPos()); wide();
+    const told = vi.fn();
+    render(<Host told={told} at={1} />);
+    drag(document.querySelector('.garden-image-area'), 350, 270, { ms: 900 });
+    drag(document.querySelector('.garden-image-area'), 350, 250, { y: 200, ms: 100 });
+    drag(document.querySelector('.garden-image-area'), 50, 350);
+    expect(told).not.toHaveBeenCalled();
+    expect(strip().style.transform).toBe('translate3d(0%,0,0)');
   });
-  it('ignores a short horizontal nudge below the threshold', () => {
-    expect(gardenSwipeDir(40, 0)).toBe(0);
+
+  it('Next, Next, Previous and the arrow keys go one page each; "Go to a page" starts the strip there', () => {
+    setupGardenGlobals(mkPos());
+    const told = vi.fn();
+    render(<Host told={told} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(told.mock.calls.map((c) => c[0])).toEqual([6, 7, 6, 7, 6]);
+    expect(strip().style.transform).toBe('translate3d(-100%,0,0)');
+    act(() => globalThis.goTo(150));
+    expect(pagesOn()).toEqual(['149', '150*', '151']);
+    expect(strip().style.transform).toBe('translate3d(0%,0,0)');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+    expect(told).toHaveBeenLastCalledWith(149);
   });
-  it('ignores a mostly-vertical drag (scroll, not a page flip)', () => {
-    expect(gardenSwipeDir(-80, 70)).toBe(0);
+
+  it('after the last picture stands what the reading order goes on to, and a turn goes there', () => {
+    setupGardenGlobals(mkPos()); wide();
+    const onClick = vi.fn(), told = vi.fn();
+    render(<Host at={209} told={told} after={{ label: 'Next', title: 'Genesis 1', onClick }} />);
+    expect(pagesOn()).toEqual(['208', '209*', 'after']);
+    drag(document.querySelector('.garden-image-area'), 350, 100);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(told).not.toHaveBeenCalled();
   });
-  it('honors the boundary: 60px exactly is not enough (strict >)', () => {
-    expect(gardenSwipeDir(-60, 0)).toBe(0);
-    expect(gardenSwipeDir(-61, 0)).toBe(1);
-  });
-  it('honors the dy ceiling: 45px exactly is too much (strict <)', () => {
-    expect(gardenSwipeDir(80, 45)).toBe(0);
-    expect(gardenSwipeDir(80, 44)).toBe(-1);
+
+  it('a picture that failed while it stood beside is asked for again when the reader comes to it', () => {
+    setupGardenGlobals(mkPos());
+    render(<Host />);
+    const six = document.querySelector('[alt="Garden page 6"]');
+    fireEvent.error(six);
+    expect(screen.queryByText(/didn’t load/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(screen.queryByText(/didn’t load/)).toBeNull();
+    expect(document.querySelector('.is-on img')).not.toBe(six);
   });
 });
 
@@ -151,7 +219,7 @@ describe('GardenView — image failure retry (Wave 0)', () => {
   // dead-end on "Failed to load" with no way back short of leaving the
   // screen. The error surface must offer a retry, mirroring the StudiesHome
   // "Try again" pill convention.
-  const failCurrentPage = () => fireEvent.error(document.querySelector('.garden-page-img'));
+  const failCurrentPage = () => fireEvent.error(document.querySelector('.is-on .garden-page-img'));
 
   it('a failed page surfaces "Try again" instead of dead-ending', () => {
     setupGardenGlobals(mkPos());
@@ -168,10 +236,10 @@ describe('GardenView — image failure retry (Wave 0)', () => {
     globalThis.gardenImageCache['std:5'] = { complete: false, naturalWidth: 0 };
     renderGarden({ page: 5 });
     failCurrentPage();
-    const before = document.querySelector('.garden-page-img');
+    const before = document.querySelector('.is-on .garden-page-img');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(globalThis.gardenImageCache['std:5']).toBeUndefined();
-    const after = document.querySelector('.garden-page-img');
+    const after = document.querySelector('.is-on .garden-page-img');
     expect(after).not.toBe(before); // remounted via key → fresh request for the same URL
     expect(screen.queryByText(/didn’t load/)).toBeNull();
     expect(screen.getByText('Loading page 5…')).toBeTruthy();
@@ -313,11 +381,13 @@ describe('GardenView — pinch must not leak into the swipe test (gap-garden-vie
     fireTouch(area(), 'touchend', [], [{ clientX: 100, clientY: 200 }, { clientX: 300, clientY: 200 }]);
 
     // A separate, later single-finger swipe must still flip the page.
+    Object.defineProperty(document.querySelector('.garden-strip'), 'getBoundingClientRect', { value: () => ({ width: 150 }) });
     fireTouch(area(), 'touchstart', [{ clientX: 300, clientY: 200 }]);
+    fireTouch(area(), 'touchmove', [{ clientX: 290, clientY: 200 }]);
+    fireTouch(area(), 'touchmove', [{ clientX: 200, clientY: 200 }]);
     fireTouch(area(), 'touchend', [], [{ clientX: 200, clientY: 200 }]);
 
-    expect(onPageChange).toHaveBeenCalledWith(6); // dx = 200-300 = -100 -> gardenSwipeDir(-100,0) = 1
-
+    expect(onPageChange).toHaveBeenCalledWith(6);
   });
 
   it('touchcancel only resets gesture state — it never evaluates a swipe or double-tap', () => {

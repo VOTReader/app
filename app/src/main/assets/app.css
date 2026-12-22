@@ -3721,6 +3721,12 @@
       --sheet:#000000; --surface-1:#1b1b1b; --surface-2:#282828; --pressed:#333; --surface-3:#333; --hairline:rgba(255,255,255,0.08);
       --line:rgba(214,179,95,0.27); --btn:#000; --btn-ink:var(--ink-gold); --btn-press:#171717; --btn-edge:rgba(214,179,95,0.9); --btn-line:rgba(214,179,95,0.5); --btn-text:var(--ink-gold); }
     .garden-image-area { flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; touch-action:none; }
+    /* The strip the pictures turn on (page-engine.js): each slide is the screen, and 16 px of black parts it from the next. */
+    .garden-strip { position:absolute; top:0; bottom:0; left:0; width:calc(100% + 16px); }
+    .garden-strip.is-moving { will-change:transform; }
+    .garden-slide { position:absolute; top:0; bottom:0; width:calc(100% - 16px); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .garden-slide-after p { margin:0; padding:0 var(--gutter); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); text-align:center; }
+    .garden-slide-after span { display:block; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); }
     .garden-page-img { display:block; max-width:100%; max-height:100%; object-fit:contain; }
     .garden-loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
     .garden-loading .ui-empty { padding-top:0; margin-top:-21vh; }
@@ -3733,16 +3739,18 @@
     .garden-title { flex:1; min-width:0; margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     /* lw-ui-8: 'A Return to T…' at text 1.8; the title takes two lines there (the bar floats over the page's top margin) */
     .vot-large-text .garden-title { white-space: normal; text-overflow: clip; line-height: 1.2; text-wrap: balance; }
-    .garden-bottom-bar { position:absolute; bottom:0; left:0; right:0; z-index:10; padding:var(--sp-2) var(--sp-3) max(var(--sp-3), var(--dock-sys)); background:linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0)); }
-    .garden-ctl { display:flex; align-items:center; gap:var(--sp-1); min-height:56px; padding:0 var(--sp-2); border-radius:var(--r-pill); background:rgba(28,27,24,0.92); }
+    .garden-bottom-bar { position:absolute; bottom:0; left:0; right:0; z-index:10; padding:var(--sp-6) var(--sp-2) max(var(--sp-1), var(--dock-sys)); background:linear-gradient(to top, rgba(0,0,0,0.8) 40%, rgba(0,0,0,0)); pointer-events:none; }
+    /* Bare controls on the dark, like the bar above; between them the picture itself takes the finger. */
+    .garden-bottom-bar button { pointer-events:auto; }
+    .garden-ctl { display:flex; align-items:center; min-height:56px; }
     .garden-ctl-gap { flex:1; }
     /* intuit-fix-180: at large text the page pill pushed the zoom pair off the screen; the bar wraps, zoom centred under */
-    .vot-large-text .garden-ctl { flex-wrap:wrap; justify-content:center; row-gap:0; padding-block:4px; border-radius:28px; }
+    .vot-large-text .garden-ctl { flex-wrap:wrap; justify-content:center; row-gap:0; padding-block:4px; }
     .vot-large-text .garden-ctl-gap { flex:0 0 100%; height:0; }
     .garden-arrow-btn { flex:none; width:var(--tap); height:var(--tap); display:flex; align-items:center; justify-content:center; background:none; border:0; border-radius:var(--r-pill); color:var(--text-1); cursor:pointer; }
-    .garden-arrow-btn:active, .garden-back-btn:active { background:var(--pressed); }
+    .garden-arrow-btn:active, .garden-back-btn:active, .garden-page-counter:active { background:var(--surface-2); }
     .garden-arrow-btn:disabled { opacity:0.35; pointer-events:none; }
-    .garden-page-counter { display:inline-flex; align-items:center; gap:var(--sp-1); min-height:var(--tap); padding:0 var(--sp-3); border:0; border-radius:var(--r-pill); background:var(--surface-2); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; cursor:pointer; white-space:nowrap; }
+    .garden-page-counter { display:inline-flex; align-items:center; gap:var(--sp-1); min-height:var(--tap); padding:0 var(--sp-2); border:0; border-radius:var(--r-chip); background:none; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; cursor:pointer; white-space:nowrap; }
     .vot-large-text .garden-page-counter { font-size:min(var(--ts-value), 5.6vw); padding:0 var(--sp-2); }   /* intuit-fix-180: at 200% the next arrow wrapped alone */
     .garden-page-chevron { flex:none; opacity:0.75; }
     .garden-fullscreen.is-bare .garden-top-bar, .garden-fullscreen.is-bare .garden-bottom-bar { display:none; }
@@ -3773,9 +3781,10 @@
     .garden-door > .ui-btn { width:min(100%, 300px); }
     .garden-door-note { margin:calc(-1 * var(--sp-2)) 0 var(--sp-2); color:var(--text-2); font-family:var(--font-serif); font-style:italic; font-size:var(--ts-control); text-align:center; }
     .garden-door > .bottom-nav { width:100%; }
-    .garden-after { display:flex; align-items:center; gap:var(--sp-2); width:100%; min-height:var(--tap); margin-bottom:var(--sp-2); padding:0 var(--sp-4); border:0; border-radius:var(--r-pill); background:rgba(20,20,20,0.92); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); text-align:left; cursor:pointer; }
-    .garden-after span { flex:none; color:var(--text-2); }
-    .garden-after svg { margin-left:auto; flex:none; }
+    .garden-after { display:flex; align-items:center; gap:var(--sp-2); width:calc(100% - var(--sp-4)); max-width:26rem; min-height:var(--tap); margin:0 auto var(--sp-2); padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4); border:1px solid var(--line); border-radius:var(--r-card); background:rgba(0,0,0,0.6); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); text-align:left; cursor:pointer; }
+    .garden-after-words { flex:1; min-width:0; }
+    .garden-after small { display:block; font-size:var(--ts-meta); color:var(--text-2); }
+    .garden-after svg { flex:none; }
     /* ═══ end READING ORDER ═══ */
     /* ── SETTINGS SCREEN ── */
     .settings-screen { min-height:100%; width:100%; box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch; padding:clamp(1.25rem,3vw,2rem) clamp(1rem,4vw,3rem) 5rem; }

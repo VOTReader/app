@@ -171,7 +171,8 @@ try {
   if (await on('.garden-gate')) await press('^Open the Garden$');
   await until('the pictures', () => on('.garden-fullscreen'));
   const counter = () => page.evaluate(() => (document.querySelector('.garden-page-counter') || { textContent: '' }).textContent.trim());
-  for (let n = 1; n < GARDEN_TOTAL; n++) { if (!(await counter()).startsWith(`Page ${n} of`)) throw new WalkFailure(`the Garden: picture ${n} shows as "${await counter()}"`, { fix: 'GardenView turns by one picture: see its goNext' }); await press('^Next page$'); }
+  // The page is told two frames into its slide (ui/pager/page-engine.js), so each picture is waited for.
+  for (let n = 1; n < GARDEN_TOTAL; n++) { await until(`picture ${n}`, async () => (await counter()).startsWith(`Page ${n} of`)); await press('^Next page$'); }
   await until('the last picture', async () => (await counter()).startsWith(`Page ${GARDEN_TOTAL} of`));
   await press('^Next page$');
   await until('the page after the last picture', async () => !(await page.evaluate((w) => /** @type {any} */ (window).__chain.settle(w, 100), want[door + 1])).bad);
