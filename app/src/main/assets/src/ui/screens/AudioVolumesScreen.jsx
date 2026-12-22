@@ -12,6 +12,8 @@ import { useOfflineAudio, useOnline } from '../components/OfflineAudioControls.j
 import { queueTime } from '../components/PlayerSheets.jsx';
 import { lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
 import { itemNoun, tracksSeconds } from './AudioCollectionScreen.jsx';
+import { letterVoiceValue } from './AudioLibraryScreen.jsx';
+import { VoicePickSheet, AUTOMATIC_VOICE, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
 import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -45,6 +47,8 @@ export function sizeWords(col, n, totalSec) {
  *   onBack: () => void,
  *   backLabel?: string,
  *   onOpenCollection: (volKey: string) => void,
+ *   letterReader?: string,
+ *   onSetLetterReader?: (code: string) => void,
  *   onSearch: () => void,
  *   onHistory: () => void,
  *   onSettings: () => void,
@@ -52,7 +56,8 @@ export function sizeWords(col, n, totalSec) {
  *   onThemeChange: (theme: any) => void,
  * }} props
  */
-export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpenCollection }) {
+export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpenCollection, letterReader, onSetLetterReader }) {
+  const [voiceOpen, setVoiceOpen] = React.useState(false);
   // Not the 1 Hz clock: nothing here draws it (s18.3).
   React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
   const online = useOnline();
@@ -115,7 +120,18 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
             );
           })}
         </ListGroup>
+        {/* Whose voice reads them: said here, where it applies (it stood on the Listen tab until 12-22), and in Settings. */}
+        {onSetLetterReader ? (
+          <ListGroup label="Who reads them">
+            <ListRow icon="mic" title="Letter voice" value={letterVoiceValue(letterReader)} onClick={() => setVoiceOpen(true)}
+              meta={!letterReader || letterReader === 'auto' ? 'Each recording’s own reader' : 'Used wherever that reading exists'} />
+          </ListGroup>
+        ) : null}
       </div>
+      {onSetLetterReader ? (
+        <VoicePickSheet open={voiceOpen} onClose={() => setVoiceOpen(false)} title="Letter voice"
+          value={letterReader || 'auto'} first={AUTOMATIC_VOICE} onChange={onSetLetterReader} portal note={LETTER_VOICE_NOTE} />
+      ) : null}
     </ScreenLayout>
   );
 }

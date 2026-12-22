@@ -1,0 +1,51 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   latest-made — the newest thing in each of the reader's own lists. Cluster D
+   ═══════════════════════════════════════════════════════════════════════
+   The Library's rows say it ("Newest: John 3:16 · today"), so what a reader
+   just made is seen to be there and is one tap away: each list opens newest
+   first. The words are the place's own name, as the lists themselves say it.
+   A letter's title comes from the lazy letter files; until they land the
+   resolvers hand back the bare id, and a row then says nothing.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { _bookmarkSourceLabel } from './bookmark-source.js';
+import { noteSourceLabel } from './note-source.js';
+import { isCountedMark } from './mark-kinds.js';
+
+/** The label, or '' where it is only the key's own id (its title has not loaded). @param {any} label @param {any} key */
+const named = (label, key) => {
+  const text = String(label || '').trim();
+  return !text || text === String(key || '').split(':')[1] || /^[a-z-]+:/.test(text) ? '' : text;
+};
+/** @param {any} x */
+const stamp = (x) => (x ? x.updated || x.created || 0 : 0);
+/** @param {any[]} list */
+const newest = (list) => list.reduce((best, x) => (stamp(x) > stamp(best) ? x : best), null);
+
+/**
+ * @returns {Record<'notes' | 'highlights' | 'bookmarks' | 'journal' | 'links', { name: string, ts: number } | null>}
+ */
+export function latestMade() {
+  const g = /** @type {any} */ (globalThis);
+  /** @param {string} name @param {any} ts */
+  const said = (name, ts) => (name ? { name, ts } : null);
+  const all = (/** @type {string} */ store) => (g[store] && typeof g[store].all === 'function' ? g[store].all() || {} : {});
+  /** The newest in a store, whether it keeps a list or a map. @param {string} store */
+  const newestIn = (store) => newest(Object.values(all(store)));
+
+  const note = newestIn('NoteStore');
+  let mark = null, markKey = '';
+  const marks = all('AnnotationStore');
+  for (const key of Object.keys(marks)) for (const a of marks[key] || []) if (isCountedMark(a) && stamp(a) > stamp(mark)) { mark = a; markKey = key; }
+  const bkm = newestIn('BookmarkStore'), entry = newestIn('JournalStore'), link = newestIn('LinkStore');
+  const ends = link ? [link.source, link.target].map((e) => String((e && e.label) || '').trim()) : [];
+  const entryTitle = entry && g.JournalHelpers && typeof g.JournalHelpers.entryDisplayTitle === 'function' ? g.JournalHelpers.entryDisplayTitle(entry) : entry && entry.title;
+
+  return {
+    notes: note ? said(named(noteSourceLabel(note), (note.keys || [])[0]), stamp(note)) : null,
+    highlights: mark ? said(named(_bookmarkSourceLabel(markKey), markKey), stamp(mark)) : null,
+    bookmarks: bkm ? said(String(bkm.label || '').trim() || named(_bookmarkSourceLabel(bkm.hlKey), bkm.hlKey), stamp(bkm)) : null,
+    journal: entry ? said(entryTitle || 'Untitled', stamp(entry)) : null,
+    links: link && ends[0] && ends[1] ? said(ends.join(' and '), stamp(link)) : null,
+  };
+}

@@ -1,12 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════════
    LibraryScreen — the LIBRARY tab's root (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   The UI pass (W2, 2026-11-11, mock v2 library.html l-root): one card with
-   Reading plans and Progress (its line live: read count, days in a row);
-   "Yours": Notes, Highlights, Bookmarks, Journal and Links as one list of
-   rows with the live count at the right ("None yet" while empty); "History":
-   the three newest places, one row each, and See all (gone with History
-   switched off). Scripture Web is in Read > Explore; Settings is the gear.
+   Built as Home and Listen are (THE LOOK, 12-22), top to bottom:
+     two doors    Reading plans (the plan that runs and its day) and Progress
+                  (what is read, days in a row)
+     Yours        Notes, Highlights, Bookmarks, Journal, Links: how many, and
+                  the newest one by name, so what was just made is seen to be
+                  there; an empty one says what it holds
+     History      the three newest places, and See all (gone with History
+                  switched off)
+   Scripture Web is on Home; Settings is the gear.
 
    The rows do not drag to reorder: the old grid's long-press gesture
    and LibraryOrderStore order belonged to one list of eight, and the page
@@ -17,7 +20,8 @@ import { planNow } from '../../utils/plan-now.js';
 import { countMarks } from '../../utils/mark-kinds.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
-import { ListGroup, ListRow } from '../components/UiParts.jsx';
+import { DoorCard, ListGroup, ListRow } from '../components/UiParts.jsx';
+import { latestMade } from '../../utils/latest-made.js';
 import { countOf } from '../../utils/download-tree.js';
 import { readWords } from '../../utils/read-kind.js';
 import { continueLabel, continueWhere } from './HomeScreen.jsx';
@@ -28,7 +32,6 @@ const LIBRARY_COUNT_STORES = Object.freeze(['NoteStore', 'LinkStore', 'BookmarkS
 
 /** How many History rows the page shows. */
 export const RECENT_ROWS = 3;
-
 
 /**
  * When a History row was read, in a word: "today", "yesterday", or the date.
@@ -134,6 +137,14 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
     [annVer],
   );
 
+  // The newest of each, walked once per change to any store (the letter files landing names a letter's title).
+  const votVer = useStoreVersionByName('__votCorpus');
+  const madeKey = storeVersions.join('|') + '|' + votVer;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the stores' versions
+  const latest = React.useMemo(() => latestMade(), [madeKey]);
+  /** @param {{ name: string, ts: number } | null} it */
+  const newestWords = (it) => (it ? 'Newest: ' + it.name + ' · ' + readWhen(it.ts, now) : null);
+
   // "Yours" (mock v2 l-root): five rows, the live count at the right. intuit-fix #59: an empty one says what the list
   // holds (a reader new to the app met five "None yet"s and no word of what a Link or the Journal is); Highlights
   // wears a marker, since the pen is Edit everywhere else.
@@ -141,7 +152,7 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
     { id: 'notes', icon: 'note', title: 'Notes', n: noteCount, hint: 'Your thoughts on a passage', onClick: onOpenNotes },
     { id: 'highlights', icon: 'marker', title: 'Highlights', n: highlightCount, hint: 'Words you mark as you read', onClick: onOpenHighlights },
     { id: 'bookmarks', icon: 'mark', title: 'Bookmarks', n: bookmarkCount, hint: 'Places to come back to', onClick: onOpenBookmarks },
-    { id: 'journal', icon: 'journal', title: 'Journal', n: journalCount, hint: 'Entries you write, with photos and voice notes', onClick: onOpenJournal },
+    { id: 'journal', icon: 'journal', title: 'Journal', n: journalCount, hint: 'Your own pages, photos and voice notes', onClick: onOpenJournal },
     { id: 'links', icon: 'link', title: 'Links', n: linkCount, hint: 'Two passages you join together', onClick: onOpenLinks },
   ];
 
@@ -150,15 +161,15 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   return (
     <ScreenLayout root navChildren={rootNavStart({ title: 'Library', onSearch })} navEnd={<RootGear onSettings={onSettings} />}>
       <div className="root-screen library-root">
-        <ListGroup ariaLabel="Plans and progress">
-          <ListRow icon="cal" title="Reading plans" meta={plansLine(runningPlans, now)} onClick={onOpenPlans} />
-          <ListRow icon="chart" title="Progress" meta={progressLine(totalReadCount, streak, readKind)} onClick={onOpenProgress} />
-        </ListGroup>
+        <div className="ui-doors">
+          <DoorCard icon="plan-day" name="Reading plans" line={plansLine(runningPlans, now)} onClick={onOpenPlans} />
+          <DoorCard icon="progress" name="Progress" line={progressLine(totalReadCount, streak, readKind)} onClick={onOpenProgress} />
+        </div>
 
         <ListGroup label="Yours" className="lib-yours">
           {ROWS.map((r) => (
             r.n > 0
-              ? <ListRow key={r.id} one icon={r.icon} title={r.title} className="lib-row" value={r.n.toLocaleString('en-US')} onClick={r.onClick} />
+              ? <ListRow key={r.id} icon={r.icon} title={r.title} className="lib-row" meta={newestWords(/** @type {any} */ (latest)[r.id])} value={r.n.toLocaleString('en-US')} onClick={r.onClick} />
               : <ListRow key={r.id} icon={r.icon} title={r.title} className="lib-row is-empty" meta={r.hint} onClick={r.onClick} />
           ))}
         </ListGroup>

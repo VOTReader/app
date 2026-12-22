@@ -3213,6 +3213,7 @@
     .root-screen > .root-section:first-child { margin-top: var(--sp-3); }
     .root-section-row, .ui-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin: var(--label-above) 2px var(--label-below); }
     .root-section-row .root-section, .ui-label-row .ui-label { flex: 1; margin: 0; }
+    :is(.root-section-row, .ui-label-row):has(> button) { margin-bottom: 0; }   /* a link is 32 px tall: its own room is the space under the words */
     .ui-label-aside { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
     .root-link, .ui-link { position: relative; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; text-decoration: none; cursor: pointer; }
     .root-link::after, .ui-link::after { content: ''; position: absolute; inset: -6px -4px; }
@@ -3231,13 +3232,15 @@
     .vot-large-text :is(.root-row, .ui-row):has(> :is(.ui-row-value, .root-row-count)) > :is(.root-row-text, .ui-row-text) { grid-area: text; }
     .vot-large-text :is(.root-row, .ui-row) > :is(.ui-row-value, .root-row-count) { grid-area: val; justify-self: start; text-align: left; }
     .vot-large-text :is(.root-row, .ui-row) > :is(.ui-row-chev, .root-row-chev) { grid-area: chev; }
+    /* a count of up to three digits keeps its place at the right: alone under the words, "2" says nothing */
+    .vot-large-text .ui-row:has(> .ui-row-value.is-count) { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "lead text val chev"; }
+    .vot-large-text .ui-row > .ui-row-value.is-count { justify-self: end; }
     .vot-large-text .ui-seg { display: flex; flex-wrap: wrap; }
     .vot-large-text .ui-seg-item { flex: 1 1 auto; padding: 0 10px; }
     .vot-large-text .rd-tiles, .vot-large-text .rd-tiles.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* Fix list 43: the Speed sheet's 'Fine-tune by 1 %' row stacks its label above the stepper as Your own does. */
     .vot-large-text :is(.np-custom, .audio-speed-row) { flex-wrap: wrap; }
     .vot-large-text :is(.np-custom-label, .audio-speed-fine) { flex-basis: 100%; }
-    .vot-large-text .listen-continue-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
     .vot-large-text input { text-overflow: ellipsis; }
     .vot-large-text .note-row-source-line { flex-wrap: wrap; row-gap: 2px; }
     .vot-large-text .note-row-source { white-space: normal; flex: 1 1 calc(100% - 24px); }
@@ -3326,9 +3329,9 @@
     .root-sublist .root-row { padding-left: 26px; }
     .root-sublist .root-row-title { font-size: var(--fs-16); white-space: normal; }
     /* a card on the page; the lead card is the one warm one (Continue), at most one a screen */
-    .listen-continue, .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
+    .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-card { padding: var(--card-pad); }
-    .ui-card.is-lead, .listen-continue { background: var(--lead-fill); }
+    .ui-card.is-lead { background: var(--lead-fill); }
     /* THE LEAD CARD (LeadCard, UiParts.jsx): the label, the name large, one line of facts, how far, and the screen's one
        filled button. */
     .ui-lead { display: block; width: 100%; padding: 14px var(--card-pad) var(--card-pad); text-align: left; box-sizing: border-box; }
@@ -3336,7 +3339,15 @@
     .ui-lead-name { display: block; margin: 5px 0 0; color: var(--text-1); font-size: var(--fs-28); font-weight: 500; line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
     .ui-lead-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--sp-3); margin: 3px 0 0; color: var(--text-2); font-size: var(--fs-15); line-height: 1.3; }
     .ui-lead > .ui-progress { display: block; margin: 9px 0 0; }
-    .ui-lead > .ui-btn { margin-top: 13px; }
+    .ui-lead-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 13px; }
+    .ui-lead-acts > .ui-btn { flex: 1 1 auto; font-size: var(--fs-18); }
+    .ui-lead-acts > .is-primary { flex: 999 1 9rem; }
+    /* the words that open something of their own (the player on Listen): one press over all of them, a door's chevron */
+    .ui-lead.is-open { position: relative; }
+    .ui-lead-open { position: absolute; inset: 0; display: flex; justify-content: flex-end; padding: 16px 10px 0 0; border: 0; border-radius: var(--r-card); background: none; color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .ui-lead-open > .ui-i { width: 20px; height: 20px; stroke-width: 1.8; }
+    .ui-lead.is-open > .ui-lead-name { padding-right: 24px; }
+    .ui-lead.is-open > .ui-lead-acts { position: relative; }
     /* A DOOR (DoorCard): a card that opens a place. Icon, label, name, one italic line; slim has the name alone. */
     .ui-doors { display: flex; flex-direction: column; gap: 10px; }
     .ui-door { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 54px; margin: 0; padding: 10px 10px 11px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: inherit; font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -3377,22 +3388,9 @@
     .home-surprise > span { color: var(--home-words); }
     .home-surprise:active { color: var(--gold-bright); }
     .home-surprise:disabled { opacity: 0.6; cursor: default; }
-    .listen-continue-main { display: flex; align-items: center; gap: var(--sp-3); padding: 14px 12px 14px var(--card-pad); }
-    .listen-art { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; }
-    .listen-art:disabled { cursor: default; }
-    .listen-art svg { width: 32px; height: 32px; }
-    .listen-continue-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-    button.listen-continue-text { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .listen-continue-meta.is-failed { color: var(--accent); }
-    .listen-continue-title { margin: 2px 0 0; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-sheet); font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .listen-continue-meta { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .listen-play { flex: none; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: var(--r-round); background: var(--btn); color: var(--btn-ink); cursor: pointer; }
-    .listen-play:active { background: var(--btn-press); }
-    .listen-play svg { width: 18px; height: 18px; }
-    .listen-progress, .ui-progress { height: 3px; margin: 0 var(--card-pad) 14px; border-radius: 2px; background: var(--track); overflow: hidden; }
-    .ui-progress { margin: var(--sp-3) 0 0; }
-    .listen-progress > span, .ui-progress > span { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
-    .listen-recent { margin-top: 4px; }
+    .ui-progress { height: 3px; margin: var(--sp-3) 0 0; border-radius: 2px; background: var(--track); overflow: hidden; }
+    .ui-progress > span { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+    .listen-failed { color: var(--accent); }
     /* -- W3c listen: Recently played on the root, Saved, the Letter voice sheet (listen.html au-root, au-saved,
        au-saved0, au-voicepref, 2026-11-11) */
     .listen-recent-more { display: block; margin: var(--sp-3) auto 0; }
@@ -3460,7 +3458,7 @@
     .ui-btn.is-small::after { content: ''; position: absolute; inset: -3px 0; }
     .ui-btn.is-small svg { width: var(--icon-sm); height: var(--icon-sm); }
     /* the big one, on a lead card: its words at the left, its arrow at the right (Home's Continue) */
-    .ui-btn.is-go { justify-content: space-between; width: 100%; font-size: var(--fs-18); }
+    .ui-btn.is-go { justify-content: space-between; }
     .ui-btn.is-danger { border-color: currentColor; color: var(--tone-danger); }
     .ui-btn.is-danger.is-text { border-color: transparent; }
     .ui-btn.is-wide { width: 100%; }
@@ -3531,9 +3529,9 @@
     .library-root .ui-row-value { white-space: normal; text-align: right; }
     /* Fix list 20 (Listen's share): Saved's and Letter voice's subtitles and Downloads' 'Voice to download' were cut
        beside their value; the words wrap and the value gives room, as on the Library root. */
-    .listen-root :is(.root-row-title, .root-row-sub), .dl-voice-group .ui-row-title { white-space: normal; }
-    .listen-root .root-row-text, .dl-voice-group .ui-row-text { min-width: 50%; }
-    .listen-root .root-row-count, .dl-voice-group .ui-row-value { white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }
+    .listen-root :is(.ui-row-title, .ui-row-meta), .dl-voice-group .ui-row-title { white-space: normal; }
+    .vot-large-text .listen-root .ui-row-text, .dl-voice-group .ui-row-text { min-width: 50%; }
+    .listen-root .ui-row-value, .dl-voice-group .ui-row-value { white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }
     .ui-empty-icon { display: grid; place-items: center; margin-bottom: 14px; color: var(--accent); }
     .ui-empty-icon svg { width: 44px; height: 44px; }
     .ui-empty-title { margin: 0; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-title); font-weight: 500; line-height: 1.25; }

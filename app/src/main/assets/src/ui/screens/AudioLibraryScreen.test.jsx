@@ -99,9 +99,7 @@ afterEach(() => {
   localStorage.removeItem('vot-audio-recent-open');
 });
 
-/* The LISTEN tab's root (the layout pass, 2026-11-10, mock listen.png): Continue listening; Listen to (the Volumes,
-   the Bible with its editions in place, Studies, Songs); On this phone (Downloads, Saved recordings, Letter voice);
-   then Recently played, as before. Every destination the hub had is one tap away still. */
+/* The LISTEN tab's root (THE LOOK, 12-22): the card, the four doors, Yours, Recently played. */
 
 describe('AudioLibraryScreen -- the Listen root', () => {
   it('is a root titled Listen; Continue listening plays the newest recording; the saved row opens the shelf', () => {
@@ -110,13 +108,14 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Listen' })).toBeTruthy();
     expect(screen.getByText('Continue listening')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'The Narrow Path' })).toBeTruthy();   // no part label: the title alone
-    fireEvent.click(screen.getByRole('button', { name: 'Continue listening: The Narrow Path' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play: The Narrow Path' }));
     expect(player.playTrack).toHaveBeenCalledWith(recentTrack);
-    expect([...document.querySelectorAll('.root-section')].map((h) => h.textContent)).toEqual(['Listen to', 'Your listening', 'Recently played']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['The Narrow Path', 'Listen to', 'Yours']);   // the card's recording is not listed again under it
+    expect([...document.querySelectorAll('.ui-door-name')].map((n) => n.textContent)).toEqual(['The Volumes of Truth', 'The Bible']);
     // The saved shelf is a doorway, with its count.
     expect(screen.queryByText('The Wide Path')).toBeNull();
     const saved = screen.getByRole('button', { name: /^Saved/ });
-    expect(saved.querySelector('.root-row-count').textContent).toBe('1');
+    expect(saved.querySelector('.ui-row-value').textContent).toBe('1');
     fireEvent.click(saved);
     expect(onOpenSaved).toHaveBeenCalledTimes(1);
   });
@@ -125,22 +124,34 @@ describe('AudioLibraryScreen -- the Listen root', () => {
   it('the Saved row counts starred songs too', () => {
     globalThis.AudioLibraryStore.songSaved = () => ['s1', 's2', 's3'];
     renderScreen();
-    expect(screen.getByRole('button', { name: /^Saved/ }).querySelector('.root-row-count').textContent).toBe('4');
+    expect(screen.getByRole('button', { name: /^Saved/ }).querySelector('.ui-row-value').textContent).toBe('4');
   });
 
-  it('with nothing played yet there is no Continue card and no Recently played', () => {
-    installGlobals({ recent: [] });
-    renderScreen();
+  it('with nothing played yet the card says where to start, and there is no Recently played', () => {
+    installGlobals({ recent: [], saved: [] });
+    const onPlay = vi.fn();
+    renderScreen({ startHere: { name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay } });
     expect(screen.queryByText('Continue listening')).toBeNull();
     expect(screen.queryByText('Recently played')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Play: Chosen by God, Volume One · Letter 1' }));
+    expect(onPlay).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('SavedWhat you star is kept here');
+  });
+
+  it('a tap on a recent row plays it, as its play button does', () => {
+    installGlobals({ recent: manyRecent(3) });
+    renderScreen();
+    fireEvent.click(screen.getByText('Recent 2'));
+    fireEvent.click(screen.getByRole('button', { name: 'Play Recent 3' }));
+    expect(player.playTrack.mock.calls.map(([t]) => t.title)).toEqual(['Recent 2', 'Recent 3']);
   });
 
   it('recently played is always open (no disclosure, listen.html au-root) and folds long trails behind Show all', () => {
     installGlobals({ recent: manyRecent(11) });
     renderScreen();
     expect(screen.getAllByText('Recent 1').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Recent 11')).toBeNull();           // beyond the 8-row preview
-    fireEvent.click(screen.getByRole('button', { name: 'Show all 11' }));
+    expect(screen.queryByText('Recent 11')).toBeNull();           // beyond the preview
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 10' }));   // the newest is the card
     expect(screen.getByText('Recent 11')).toBeTruthy();
 
     expect(screen.queryByRole('button', { name: 'Collapse recently played' })).toBeNull();
@@ -154,29 +165,28 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     renderScreen({ onOpenBible, onOpenVolumes });
     expect(screen.queryByRole('button', { name: /^Volume One/ })).toBeNull();
     const volumesRow = screen.getByRole('button', { name: /The Volumes of Truth/ });
-    expect(volumesRow.textContent).toContain('1 collection · the Letters read aloud');
+    expect(volumesRow.textContent).toContain('The letters, read aloud');
     fireEvent.click(volumesRow);
     expect(onOpenVolumes).toHaveBeenCalledTimes(1);
     expect(onOpenBible).not.toHaveBeenCalled();
 
     const bible = screen.getByRole('button', { name: /^The Bible/ });
-    expect(bible.querySelector('.root-row-sub').textContent).toMatch(/^KJV · NKJV · WEB/);
-    expect(document.querySelector('.root-sublist')).toBeNull();
+    expect(bible.querySelector('.ui-door-line').textContent).toMatch(/^KJV · NKJV · WEB/);
     fireEvent.click(bible);
     expect(onOpenBible).toHaveBeenCalledTimes(1);
   });
 
-  it('the active recording: Now playing, its progress, pause, and its text from the art', () => {
+  it('the active recording: its progress, pause, and its text from Read', () => {
     setPlayerState({ queue: [savedTrack], qi: 0, status: 'playing', time: 48, duration: 120 });
     const openTrack = vi.fn();
     renderScreen({ onOpenTrack: openTrack });
     expect(screen.getByText('Continue listening'), 'au-root: always Continue listening').toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open the player: The Wide Path · Part 1' })).toBeTruthy();
-    expect(screen.getByText('Volume One · 1 min left')).toBeTruthy();
+    expect(document.querySelector('.ui-lead-facts').textContent).toBe('Volume One1 min left');
     expect(screen.getByRole('progressbar', { name: 'Playback position' }).getAttribute('aria-valuenow')).toBe('40');
-    fireEvent.click(screen.getByRole('button', { name: 'Pause current recording' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause: The Wide Path · Part 1' }));
     expect(player.toggle).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Open the text of The Wide Path' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Read: The Wide Path' }));
     expect(openTrack).toHaveBeenCalledWith(savedTrack);
   });
 
@@ -193,7 +203,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
       cleanup();
       setPlayerState({ queue: [savedTrack], qi: 0, status: 'paused', failed: 'signal', time: 48, duration: 120 });
       renderScreen();
-      expect(screen.getByText('Volume One · No signal. Your place is kept.')).toBeTruthy();
+      expect(screen.getByText('No signal. Your place is kept.')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Open the player: The Wide Path · Part 1. No signal. Your place is kept' })).toBeTruthy();
     } finally { off(); }
   });
@@ -203,34 +213,6 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(screen.queryByRole('button', { name: /^Open the player/ })).toBeNull();
   });
 
-  it('Letter voice states the current choice and opens the voice picker in place; a pick sets it', () => {
-    const onSetLetterReader = vi.fn();
-    globalThis.useModalRegistry = () => {};
-    globalThis.useFocusTrap = () => ({ current: null });
-    globalThis.SheetHandle = () => null;
-    const hadDom = 'ReactDOM' in globalThis;
-    if (!hadDom) globalThis.ReactDOM = { createPortal: (node) => node };
-    try {
-      renderScreen({ onSetLetterReader, letterReader: 'auto' });
-      const row = screen.getByRole('button', { name: /Letter voice/ });
-      expect(row.textContent).toContain('Each recording’s own reader');
-      expect(row.querySelector('.root-row-count').textContent).toBe('Automatic');
-      fireEvent.click(row);
-      // listen item 1: the one voice sheet (Settings' Letter voice opens the same), Automatic then the readers.
-      const sheet = document.querySelector('.voice-pick-sheet');
-      expect(Array.from(sheet.querySelectorAll('[role="radio"] .select-sheet-option-label')).map((n) => n.textContent))
-        .toEqual(['Automatic', 'Read by Benjamin', 'Read by Timothy', 'Text-to-speech', 'Read with music']);
-      fireEvent.click(screen.getByRole('radio', { name: /Read by Timothy/ }));
-      expect(onSetLetterReader).toHaveBeenCalledWith('T');
-      cleanup();
-      renderScreen({ onSetLetterReader, letterReader: 'T' });
-      expect(screen.getByRole('button', { name: /Letter voice/ }).textContent).toContain('Read by Timothy');
-    } finally {
-      delete globalThis.useModalRegistry; delete globalThis.useFocusTrap; delete globalThis.SheetHandle;
-      if (!hadDom) delete globalThis.ReactDOM;
-    }
-  });
-
   it('the Continue title says a Bible chapter once ("Genesis 1"), and a letter’s part', () => {
     expect(continueTitle({ title: 'Genesis 1', partLabel: 'Chapter 1' })).toBe('Genesis 1');
     expect(continueTitle({ title: 'The Wide Path', partLabel: 'Part 2' })).toBe('The Wide Path · Part 2');
@@ -238,9 +220,10 @@ describe('AudioLibraryScreen -- the Listen root', () => {
   });
 
   it('drops one recent row without clearing the whole trail', () => {
+    installGlobals({ recent: [recentTrack, savedTrack] });
     renderScreen();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove The Narrow Path from recently played' }));
-    expect(globalThis.AudioLibraryStore.removeRecent).toHaveBeenCalledWith(recentTrack.url);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove The Wide Path from recently played' }));
+    expect(globalThis.AudioLibraryStore.removeRecent).toHaveBeenCalledWith(savedTrack.url);
     expect(globalThis.AudioLibraryStore.clearRecent).not.toHaveBeenCalled();
   });
 });
@@ -248,8 +231,8 @@ describe('AudioLibraryScreen -- the Listen root', () => {
 // s18.8 (n101): Clear history emptied the list at one tap; now a 5 s Undo puts it back.
 describe('AudioLibraryScreen -- Clear history has an Undo', () => {
   it('Clear history offers Undo, and Undo restores the cleared rows', () => {
-    installGlobals();
-    const gone = [recentTrack];
+    installGlobals({ recent: [recentTrack, savedTrack] });
+    const gone = [recentTrack, savedTrack];
     globalThis.AudioLibraryStore.clearRecent = vi.fn(() => gone);
     globalThis.AudioLibraryStore.restoreRecent = vi.fn();
     renderScreen();

@@ -144,4 +144,32 @@ describe('AudioVolumesScreen', () => {
     renderScreen();
     expect(screen.getByRole('button', { name: /Volume One/ }).textContent).toContain('Loading recordings…');
   });
+
+  it('Letter voice (here since 12-22, from the Listen tab) states the current choice and opens the voice picker in place; a pick sets it', () => {
+    const onSetLetterReader = vi.fn();
+    globalThis.useModalRegistry = () => {};
+    globalThis.useFocusTrap = () => ({ current: null });
+    globalThis.SheetHandle = () => null;
+    const hadDom = 'ReactDOM' in globalThis;
+    if (!hadDom) globalThis.ReactDOM = { createPortal: (node) => node };
+    try {
+      renderScreen({ onSetLetterReader, letterReader: 'auto' });
+      const row = screen.getByRole('button', { name: /Letter voice/ });
+      expect(row.textContent).toContain('Each recording’s own reader');
+      expect(row.querySelector('.ui-row-value').textContent).toBe('Automatic');
+      fireEvent.click(row);
+      // listen item 1: the one voice sheet (Settings' Letter voice opens the same), Automatic then the readers.
+      const sheet = document.querySelector('.voice-pick-sheet');
+      expect(Array.from(sheet.querySelectorAll('[role="radio"] .select-sheet-option-label')).map((n) => n.textContent))
+        .toEqual(['Automatic', 'Read by Benjamin', 'Read by Timothy', 'Text-to-speech', 'Read with music']);
+      fireEvent.click(screen.getByRole('radio', { name: /Read by Timothy/ }));
+      expect(onSetLetterReader).toHaveBeenCalledWith('T');
+      cleanup();
+      renderScreen({ onSetLetterReader, letterReader: 'T' });
+      expect(screen.getByRole('button', { name: /Letter voice/ }).textContent).toContain('Read by Timothy');
+    } finally {
+      delete globalThis.useModalRegistry; delete globalThis.useFocusTrap; delete globalThis.SheetHandle;
+      if (!hadDom) delete globalThis.ReactDOM;
+    }
+  });
 });

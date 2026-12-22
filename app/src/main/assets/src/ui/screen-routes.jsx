@@ -355,6 +355,13 @@ export function buildScreenRoutes({
     setActiveReadKey('vol:' + first.volKey, () => setLastReadForVol(first.volKey, first.id));
     _listOpen({ screen: first.screen, letterId: first.id }, { sourceLetterTitle: from, silent: true });
   };
+  // The Listen tab's "Start here": the letter Home begins with, read aloud, then the rest of its volume.
+  const _playFirstLetter = async () => {
+    const first = TourController.firstLetter();
+    if (typeof window.__loadVotCorpus === 'function') await window.__loadVotCorpus();
+    const col = COL_BY_KEY.get(first.volKey);
+    AudioPlayer.playCollection({ volKey: first.volKey, items: colLetterArr(col), collectionLabel: col.label, startId: first.id });
+  };
   // What a reading plan asks of the app (utils/plan-mode.js): the read record, the plans pages, the way out, and Listen,
   // which plays the readings it is given as one queue that stops with the last of them, each in its own recording (one with
   // none is passed over). A build for an off-screen draw (bgDraw) hands over nothing: it is not the screen the reader is on.
@@ -1592,8 +1599,7 @@ export function buildScreenRoutes({
         onOpenOffline={() => _enterAudioSub('audio-library-offline')}
         onOpenSongs={() => { setAudioColKey(encodeSongsRoute([{ k: 'hub' }])); _enterAudioSub(SONGS_SCREEN); }}
         onOpenTrack={(track) => _openAudioText(track, 'audio-library')}
-        letterReader={settings.letterReader}
-        onSetLetterReader={(/** @type {string} */ v) => updateSetting('letterReader', v)}
+        startHere={{ name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay: _playFirstLetter }}
         onSearch={searchDoor}
         onSettings={goSettings}
       />
@@ -1602,6 +1608,8 @@ export function buildScreenRoutes({
       <AudioVolumesScreen
         onBack={goNavOrigin}
         backLabel="Back to Listen"
+        letterReader={settings.letterReader}
+        onSetLetterReader={(/** @type {string} */ v) => updateSetting('letterReader', v)}
         onOpenCollection={(vk) => {
           setAudioColKey(vk);
           setNavOrigin({ screen: 'audio-library-volumes', returnOrigin: navOrigin || null });

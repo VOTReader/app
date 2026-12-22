@@ -46,12 +46,12 @@ describe('fix list 43: the Speed sheet\'s fine-tune row puts its label above the
 
 describe('fix list 20: Listen rows wrap their words instead of cutting them beside a value', () => {
   it('Listen root and the Downloads voice row let title and subtitle wrap, and the value give room', () => {
-    const words = ruleBlock(CSS, '.listen-root :is(.root-row-title, .root-row-sub), .dl-voice-group .ui-row-title {');
+    const words = ruleBlock(CSS, '.listen-root :is(.ui-row-title, .ui-row-meta), .dl-voice-group .ui-row-title {');
     expect(words).not.toBeNull();
     expect(words).toMatch(/white-space:\s*normal/);
-    const text = ruleBlock(CSS, '.listen-root .root-row-text, .dl-voice-group .ui-row-text {');
+    const text = ruleBlock(CSS, '.vot-large-text .listen-root .ui-row-text, .dl-voice-group .ui-row-text {');
     expect(text).toMatch(/min-width:\s*50%/);
-    const value = ruleBlock(CSS, '.listen-root .root-row-count, .dl-voice-group .ui-row-value {');
+    const value = ruleBlock(CSS, '.listen-root .ui-row-value, .dl-voice-group .ui-row-value {');
     expect(value).toMatch(/white-space:\s*normal/);
     expect(value).toMatch(/flex-shrink:\s*1/);
   });

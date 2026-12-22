@@ -1,12 +1,16 @@
 /*
-   AudioLibraryScreen -- the Listening Library hub: the LISTEN tab's root since the layout pass (2026-11-10,
-   mock listen.png).
+   AudioLibraryScreen -- the LISTEN tab's root.
 
-   The surface owns discovery and lightweight actions only: what is playing
-   now, the two personal shelves (saved -> its own screen, recent -> in
-   place), and the way in to every source that has recordings. The
-   AudioPlayer remains the single source of truth for transport and queues;
-   screen-routes remains the source of truth for text destinations.
+   Built as Home is (THE LOOK, 12-22), top to bottom:
+     one card     Continue listening: what is in the player, else the newest recording played, else "Start here"; the
+                  screen's one filled button plays or pauses it. The card IS the player on this root (no mini player
+                  here), so its words open the full player, and "Read" beside Play opens the recording's text
+     four doors   the Volumes, the Bible, Studies, Songs of the Letters, with the pictures those places wear on Home
+     Yours        Saved, and Downloads with its live line
+     Recently     played: a tap on a row plays it, as in every list of recordings; the one in the card is not repeated
+   The Letter voice left this page: it is said where it applies, on the Volumes' own listening page (and in Settings).
+
+   The AudioPlayer remains the single source of truth for transport and queues; screen-routes for text destinations.
 */
 
 /* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13); it
@@ -23,18 +27,17 @@ import { stripModel } from '../components/DownloadStrip.jsx';
 import { showUndoToast } from '../../utils/toast.js';
 import { secondsOf } from '../../utils/audio-lengths.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
-import { VoicePickSheet, voiceOptions, AUTOMATIC_VOICE, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
-import { ListRow as UiRow, RowPlay } from '../components/UiParts.jsx';
+import { voiceOptions, AUTOMATIC_VOICE } from '../components/VoicePicker.jsx';
+import { DoorCard, LeadCard, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
-import { remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
+import { audioPositionsStore, remainingLabel, relativePlayedAt } from '../components/AudioShelf.jsx';
 import { requestFullPlayer, playerFailLine } from '../components/player-open.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
-import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /** Rows shown before "Show all" — enough to recognize the trail, short enough
  *  that Browse stays reachable without a long scroll. */
-const RECENT_PREVIEW = 8;
+const RECENT_PREVIEW = 5;
 
 /**
  * The offline line counts what is on the phone (RC.2, UX re-check 2026-10-22): "Recordings on this phone still
@@ -103,7 +106,7 @@ function downloadsLine(/** @type {any} */ offline, /** @type {any} */ queueLine,
   return (downloads.length === 1 ? '1 recording' : downloads.length + ' recordings') + ' · ' + formatBytes(offline.totalBytes());
 }
 
-/** The Letter Voice choices, one list for Settings > Listening and the Listen tab's row (listen item 1, the one voice
+/** The Letter Voice choices, one list for Settings > Listening and the Volumes' listening page (listen item 1, the one voice
  *  sheet): Automatic, then every reader in the registry's rank (VoicePicker voiceOptions). */
 export function letterVoiceOptions() {
   return voiceOptions({ first: AUTOMATIC_VOICE });
@@ -128,52 +131,31 @@ export function continueTitle(track) {
   return name + ' · ' + part;
 }
 
-/** "12 min left", from the player's clock, or '' while the length is unknown. @param {any} state */
-function minutesLeft(state) {
-  if (!state || !state.duration) return '';
-  const left = Math.max(0, Math.round((state.duration - (state.time || 0)) / 60));
+/** "12 min left" of a recording at `t` of `d` seconds, or '' while its length is unknown. @param {any} t @param {any} d */
+function minutesLeft(t, d) {
+  if (!d) return '';
+  const left = Math.max(0, Math.round((d - (t || 0)) / 60));
   return left < 1 ? 'under a minute left' : left + ' min left';
 }
 
-/** The Continue listening card's progress line: the one part that moves every second, so the one that re-renders. */
+/** How far a recording is, as the card's line. @param {{ t: any, d: any }} props */
+function PlayedLine({ t, d }) {
+  const pct = d ? Math.min(100, Math.max(0, (t / d) * 100)) : 0;
+  return (
+    <span className="ui-progress" role="progressbar" aria-label="Playback position" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+      <span style={{ width: pct + '%' }} />
+    </span>
+  );
+}
+
+/** The player's own line: the one part that moves every second, so the one that re-renders. */
 function ContinueProgress() {
   useStoreVersion(AudioPlayer);
   const state = AudioPlayer.getState();
-  const pct = state.duration ? Math.min(100, Math.max(0, (state.time / state.duration) * 100)) : 0;
-  return (
-    <div className="listen-progress" role="progressbar" aria-label="Playback position" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
-      <span style={{ width: pct + '%' }} />
-    </div>
-  );
+  return <PlayedLine t={state.time} d={state.duration} />;
 }
-
-/** @param {{ icon: any, title: string, sub: string, count?: any, onClick: () => void, expanded?: boolean, className?: string, badge?: any }} props */
-function ListRow({ icon, title, sub, count = null, onClick, expanded, className = '', badge = null }) {
-  return (
-    <button type="button" className={'root-row' + (className ? ' ' + className : '')} onClick={onClick} aria-expanded={expanded}>
-      <span className="root-row-icon" aria-hidden="true">{icon}</span>
-      <span className="root-row-text"><span className="root-row-title">{title}</span><span className="root-row-sub">{sub}</span>{badge}</span>
-      {count != null ? <span className="root-row-count">{count}</span> : null}
-      <UiIcon name="chev" size="sm" className={'root-row-chev' + (expanded ? ' is-open' : '')} />
-    </button>
-  );
-}
-
-const ICON = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: /** @type {const} */ ('round'), strokeLinejoin: /** @type {const} */ ('round') };
-const LETTERS_ICON = <svg {...ICON}><path d="M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4" /></svg>;
-const BIBLE_ICON = <svg {...ICON}><path d="M12 6c-2-1.6-4.6-2-8-2v14c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V4c-3.4 0-6 .4-8 2zM12 6v14" /></svg>;
-const STUDIES_ICON = <svg {...ICON}><path d="M4 19V6l8-3 8 3v13M9 19v-6h6v6" /></svg>;
-const SONGS_ICON = <svg {...ICON}><path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></svg>;
-const DOWNLOAD_ICON = <svg {...ICON}><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>;
-const SAVED_ICON = <svg {...ICON}><path d="M12 3.7l2.55 5.17 5.71.83-4.13 4.03.98 5.69L12 16.74l-5.11 2.68.98-5.69-4.13-4.03 5.71-.83L12 3.7z" /></svg>;
-const VOICE_ICON = <svg {...ICON}><path d="M12 15a3 3 0 003-3V6a3 3 0 00-6 0v6a3 3 0 003 3zM6 11v1a6 6 0 0012 0v-1M12 18v3" /></svg>;
-const HEADPHONES_ICON = <svg {...ICON}><path d="M4 16v-4a8 8 0 0116 0v4M4 16a2 2 0 012-2h1v6H6a2 2 0 01-2-2zM20 16a2 2 0 00-2-2h-1v6h1a2 2 0 002-2z" /></svg>;
 
 /**
- * The LISTEN tab's root (the layout pass, 2026-11-10, mock listen.png): Continue listening; "Listen to": the
- * Volumes, the Bible (its editions open in place), Studies and Songs; "Your listening": Downloads with a live line,
- * Saved recordings with their count and the Letter voice setting with its value; then Recently played, as before.
- * Every destination the hub had is still one tap away; only the arrangement changed.
  * @param {{
  *   onOpenBible?: () => void,
  *   onOpenVolumes: () => void,
@@ -182,13 +164,12 @@ const HEADPHONES_ICON = <svg {...ICON}><path d="M4 16v-4a8 8 0 0116 0v4M4 16a2 2
  *   onOpenOffline?: () => void,
  *   onOpenSongs?: () => void,
  *   onOpenTrack: (track: any) => void,
- *   onSetLetterReader?: (code: string) => void,
- *   letterReader?: string,
+ *   startHere?: { name: string, facts: string, onPlay: () => void } | null,
  *   onSearch: () => void,
  *   onSettings: () => void,
  * }} props
  */
-export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, onOpenBible, onOpenOffline, onOpenSongs, onOpenTrack, onSetLetterReader, letterReader, onSearch, onSettings }) {
+export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, onOpenBible, onOpenOffline, onOpenSongs, onOpenTrack, startHere = null, onSearch, onSettings }) {
   const library = audioLibraryStore();
   React.useSyncExternalStore(
     React.useCallback((callback) => library && typeof library.subscribe === 'function' ? library.subscribe(callback) : () => {}, [library]),
@@ -214,7 +195,6 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   }, []);
 
   const [recentAll, setRecentAll] = React.useState(false);
-  const [voiceOpen, setVoiceOpen] = React.useState(false);
 
   const state = AudioPlayer.getState();
   const queue = Array.isArray(state.queue) ? state.queue : [];
@@ -223,7 +203,6 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   // The Saved shelf holds starred songs too (its row says so): they count.
   const savedSongs = library && typeof library.songSaved === 'function' ? library.songSaved().length : 0;
   const recent = library && typeof library.recent === 'function' ? library.recent() : [];
-  const collections = typeof COLLECTIONS !== 'undefined' ? COLLECTIONS.filter((collection) => collection.cardId) : [];
   // Every edition the registry OFFERS — one whose assets are not on the release is a row that opens onto 404s.
   const editions = Object.values(BIBLE_AUDIO_EDITIONS).filter(bibleAudioOffered);
   // One doorway for the Bible/Letter Studies, shown once a study has a recording: a row that opens onto nothing to
@@ -246,119 +225,78 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   const isPlaying = state.status === 'playing';
   const isLoading = state.status === 'loading';
   const active = isPlaying || isLoading;
-  const shownRecent = recentAll ? recent : recent.slice(0, RECENT_PREVIEW);
   // Continue listening: what is in the player, else the newest recording played.
   const resume = current || recent[0] || null;
-  const left = current ? minutesLeft(state) : '';
+  const kept = !current && resume && audioPositionsStore() ? audioPositionsStore().getPosition(resume) : null;
+  const left = current ? minutesLeft(state.time, state.duration) : kept ? minutesLeft(kept.t, kept.d) : '';
   const failLine = current ? playerFailLine(state) : null;
+  // The card already holds the newest one: the trail under it starts with what came before.
+  const trail = resume ? recent.filter((track) => track.url !== resume.url) : recent;
+  const shownRecent = recentAll ? trail : trail.slice(0, RECENT_PREVIEW);
+  const savedCount = saved.length + savedSongs;
+
+  let lead = null;
+  if (resume) {
+    const title = continueTitle(resume);
+    lead = (
+      <LeadCard id="listen-now" label="Continue listening" name={title}
+        facts={failLine ? <span className="listen-failed">{failLine}</span> : resume.sub || trackMeta(resume)} aside={failLine ? null : left}
+        progress={current ? <ContinueProgress /> : kept ? <PlayedLine t={kept.t} d={kept.d} /> : null}
+        open={current ? { onClick: () => requestFullPlayer(), ariaLabel: 'Open the player: ' + title + (failLine ? '. ' + failLine.replace(/\.$/, '') : '') } : null}
+        action={{ icon: active ? 'pause' : 'play', label: active ? 'Pause' : 'Play', busy: isLoading, ariaLabel: (active ? 'Pause: ' : 'Play: ') + title,
+          onClick: () => (current ? AudioPlayer.toggle() : AudioPlayer.playTrack(resume)) }}
+        second={hasTextDestination(resume) ? { icon: 'book', label: 'Read', ariaLabel: 'Read: ' + trackName(resume), onClick: () => onOpenTrack(resume) } : null} />
+    );
+  } else if (startHere) {
+    lead = (
+      <LeadCard id="listen-now" label="Start here" name={startHere.name} facts={startHere.facts}
+        action={{ icon: 'play', label: 'Play', ariaLabel: 'Play: ' + startHere.name + ', ' + startHere.facts, onClick: startHere.onPlay }} />
+    );
+  }
 
   return (
     <ScreenLayout root navChildren={rootNavStart({ title: 'Listen', onSearch })} navEnd={<RootGear onSettings={onSettings} />}>
       <div className="root-screen listen-root">
         <OfflineNote text={offlineShelfLine(offline)} />
 
-        {resume ? (
-          <section className={'listen-continue' + (active ? ' is-active' : '')} aria-labelledby="listen-continue-title">
-            <div className="listen-continue-main">
-              <button type="button" className="listen-art" disabled={!hasTextDestination(resume)} onClick={() => onOpenTrack(resume)}
-                aria-label={'Open the text of ' + trackName(resume)} title="Open text">{HEADPHONES_ICON}</button>
-              {/* The card is the player on this root (no mini bar here): while something is in the player, its words
-                  open the full player, as the bar's do everywhere else; a failed start says why, as the bar's line 2. */}
-              {current ? (
-                <button type="button" className="listen-continue-text" onClick={() => requestFullPlayer()}
-                  aria-label={'Open the player: ' + continueTitle(resume) + (failLine ? '. ' + failLine.replace(/\.$/, '') : '')}>
-                  <span className="root-eyebrow">Continue listening</span>
-                  <span id="listen-continue-title" className="listen-continue-title">{continueTitle(resume)}</span>
-                  <span className={'listen-continue-meta' + (failLine ? ' is-failed' : '')}>{[resume.sub || trackMeta(resume), failLine || left].filter(Boolean).join(' · ')}</span>
-                </button>
-              ) : (
-                <div className="listen-continue-text">
-                  <span className="root-eyebrow">Continue listening</span>
-                  <h2 id="listen-continue-title" className="listen-continue-title">{continueTitle(resume)}</h2>
-                  <span className="listen-continue-meta">{[resume.sub || trackMeta(resume), left].filter(Boolean).join(' · ')}</span>
-                </div>
-              )}
-              <button type="button" className="listen-play" aria-busy={isLoading}
-                aria-label={current ? (active ? 'Pause current recording' : 'Resume current recording') : 'Continue listening: ' + trackName(resume)}
-                onClick={() => (current ? AudioPlayer.toggle() : AudioPlayer.playTrack(resume))}>
-                {current && active ? <PauseIcon /> : <PlayIcon />}
-              </button>
-            </div>
-            {current ? <ContinueProgress /> : null}
-          </section>
-        ) : null}
-
-        <h2 className="root-section">Listen to</h2>
-        <div className="root-list">
-          <ListRow icon={LETTERS_ICON} title="The Volumes of Truth" onClick={() => onOpenVolumes()}
-            sub={collections.length ? collections.length + (collections.length === 1 ? ' collection' : ' collections') + ' · the Letters read aloud' : 'The Letters read aloud'} />
-          {editions.length ? (
-            <ListRow icon={BIBLE_ICON} title="The Bible" onClick={() => { if (onOpenBible) onOpenBible(); }}
-              sub={editions.map(editionShort).join(' · ')} />
-          ) : null}
+        <div className="ui-doors">
+          {lead}
+          <h2 className="sr-only">Listen to</h2>
+          <DoorCard icon="letters" name="The Volumes of Truth" line="The letters, read aloud" onClick={onOpenVolumes} />
+          {editions.length ? <DoorCard icon="bible" name="The Bible" line={editions.map(editionShort).join(' · ')} onClick={() => { if (onOpenBible) onOpenBible(); }} /> : null}
           {studies.recorded > 0 ? (
-            <ListRow icon={STUDIES_ICON} title="Studies" onClick={() => { if (onOpenStudies) onOpenStudies(); }}
-              sub={studies.count + (studies.count === 1 ? ' study' : ' studies') + ' · ' + studies.recorded + ' with audio'} />
+            <DoorCard icon="studies" name="Studies" line={(studies.recorded < studies.count ? studies.recorded + ' of ' : '') + studies.count + ' read aloud'} onClick={() => { if (onOpenStudies) onOpenStudies(); }} />
           ) : null}
-          {onOpenSongs ? (
-            <ListRow icon={SONGS_ICON} title="Songs of the Letters" onClick={() => onOpenSongs()}
-              sub={songTotal ? songCountLabel(songTotal) + ' · sung by the flock' : 'Sung by the flock'} />
-          ) : null}
+          {onOpenSongs ? <DoorCard icon="songs" name="Songs of the Letters" line={songTotal ? songCountLabel(songTotal) + ' · sung by the flock' : 'Sung by the flock'} onClick={() => onOpenSongs()} /> : null}
         </div>
 
-        {/* Downloads, Saved and the Letter voice: the listener's own things (walk #50: "On this phone" is kept for
-            files on the phone; it named this group, a Downloads tab and a storage line). */}
-        <h2 className="root-section">Your listening</h2>
-        <div className="root-list">
+        {/* walk #50: "On this phone" is kept for files on the phone, so it does not name this group. */}
+        <ListGroup label="Yours">
+          <ListRow icon="star" title="Saved" meta={savedCount ? 'Recordings and songs you starred' : 'What you star is kept here'} value={savedCount ? savedCount.toLocaleString('en-US') : null} onClick={onOpenSaved} />
           {offline ? (
-            <ListRow icon={DOWNLOAD_ICON} title="Downloads" className="listen-downloads" onClick={() => { if (onOpenOffline) onOpenOffline(); }}
-              sub={downloadsLine(offline, queueLine, busy, downloads)} />
+            <ListRow icon="dl" title="Downloads" className="listen-downloads" meta={downloadsLine(offline, queueLine, busy, downloads)} onClick={() => { if (onOpenOffline) onOpenOffline(); }} />
           ) : null}
-          <ListRow icon={SAVED_ICON} title="Saved" count={saved.length + savedSongs} onClick={() => onOpenSaved()}
-            sub="Recordings and songs you starred" />
-          {onSetLetterReader ? (
-            <ListRow icon={VOICE_ICON} title="Letter voice" onClick={() => setVoiceOpen(true)}
-              count={letterVoiceValue(letterReader)} className="is-valued"
-              sub={!letterReader || letterReader === 'auto' ? 'Each recording’s own reader' : 'Prefer this reading wherever it exists'} />
-          ) : null}
-        </div>
+        </ListGroup>
 
-        {recent.length ? (
-        <section className="listen-recent" aria-labelledby="audio-library-recent">
-          <div className="root-section-row">
-            <h2 className="root-section" id="audio-library-recent">Recently played</h2>
-            {recent.length ? <button type="button" className="root-link" onClick={() => clearHistory(library)} aria-label="Clear recently played">Clear</button> : null}
-          </div>
-          {/* listen.html au-root: round play, title, "Volume Two · Just now", star, a visible × (owner 2026-08-09). */}
-          <div className="ui-group" role="group" aria-labelledby="audio-library-recent">
+        {trail.length ? (
+          <ListGroup label="Recently played" aside="Clear" asideLabel="Clear recently played" onAside={() => clearHistory(library)} className="listen-recent">
             {shownRecent.map((track) => {
               const name = trackName(track);
-              const isCur = !!(current && current.url === track.url);
-              const playing = isCur && active;
               const starred = !!(library && typeof library.isSaved === 'function' && library.isSaved(track));
-              const opens = hasTextDestination(track);
               return (
-                <UiRow key={track.url} current={isCur}
-                  lead={<RowPlay label={(playing ? 'Pause ' : 'Play ') + name} playing={playing}
-                    onClick={() => (isCur ? AudioPlayer.toggle() : AudioPlayer.playTrack(track))} />}
+                <ListRow key={track.url} lead={<RowPlay label={'Play ' + name} onClick={() => AudioPlayer.playTrack(track)} />}
                   title={name} meta={[track.sub || trackMeta(track), remainingLabel(track) || relativePlayedAt(track.playedAt)].filter(Boolean).join(' · ')}
-                  onClick={opens ? () => onOpenTrack(track) : undefined} ariaLabel={opens ? 'Open text for ' + name : undefined}
+                  onClick={() => AudioPlayer.playTrack(track)} chevron={false}
                   star={{ on: starred, label: starred ? 'Remove ' + name + ' from Saved' : 'Save ' + name, onClick: () => toggleSavedRecording(library, track) }}
                   remove={{ label: 'Remove ' + name + ' from recently played', onClick: () => { if (library) library.removeRecent(track.url); } }} />
               );
             })}
-          </div>
-          {recent.length > shownRecent.length ? (
-            <button type="button" className="ui-link listen-recent-more" onClick={() => setRecentAll(true)}>Show all {recent.length}</button>
-          ) : null}
-        </section>
+          </ListGroup>
+        ) : null}
+        {trail.length > shownRecent.length ? (
+          <button type="button" className="ui-link listen-recent-more" onClick={() => setRecentAll(true)}>Show all {trail.length}</button>
         ) : null}
       </div>
-      {/* The same choice as Settings > Listening > Letter Voice, picked here (the hub, 2026-11-10), in the one voice sheet. */}
-      {onSetLetterReader ? (
-        <VoicePickSheet open={voiceOpen} onClose={() => setVoiceOpen(false)} title="Letter voice"
-          value={letterReader || 'auto'} first={AUTOMATIC_VOICE} onChange={onSetLetterReader} portal note={LETTER_VOICE_NOTE} />
-      ) : null}
     </ScreenLayout>
   );
 }

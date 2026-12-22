@@ -33,22 +33,36 @@ const whole = (text) => (typeof text !== 'string' || !/\d-\d/.test(text) ? text
 
 /**
  * The lead card: the screen's one warm card and its one filled button ("Continue reading"). `facts` is one line under
- * the name, `aside` its right end ("4 min left"); `pct` 0-100 draws how far.
- * @param {{ label: any, name: any, facts?: any, aside?: any, pct?: number | null, action: { label: any, onClick: () => void, ariaLabel?: string, busy?: boolean },
+ * the name, `aside` its right end ("4 min left"); `pct` 0-100 draws how far (`progress`, a node, draws it instead: Listen's
+ * moves by the second). `action.icon` leads the words (Play) where the arrow would end them. `open`: the words above the
+ * button open something of their own (the player), with a chevron. `second`: one outlined button beside the filled one.
+ * @param {{ label: any, name: any, facts?: any, aside?: any, pct?: number | null, progress?: any,
+ *   action: { label: any, onClick: () => void, ariaLabel?: string, busy?: boolean, icon?: string },
+ *   second?: { label: any, icon: string, onClick: () => void, ariaLabel?: string } | null, open?: { onClick: () => void, ariaLabel: string } | null,
  *   className?: string, id?: string }} props
  */
-export function LeadCard({ label, name, facts, aside, pct = null, action, className = '', id }) {
+export function LeadCard({ label, name, facts, aside, pct = null, progress = null, action, second = null, open = null, className = '', id }) {
   const uid = React.useId();
   const nameId = (id || uid) + '-name';
-  return (
-    <section className={cx('ui-card', 'is-lead', 'ui-lead', className)} aria-labelledby={nameId}>
+  const words = (
+    <>
       <span className="ui-eyebrow">{label}</span>
       <h2 className="ui-lead-name" id={nameId}>{name}</h2>
       {facts || aside ? <p className="ui-lead-facts">{facts ? <span>{whole(facts)}</span> : null}{aside ? <span>{aside}</span> : null}</p> : null}
+    </>
+  );
+  return (
+    <section className={cx('ui-card', 'is-lead', 'ui-lead', open && 'is-open', className)} aria-labelledby={nameId}>
+      {words}
+      {open ? <button type="button" className="ui-lead-open" onClick={open.onClick} aria-label={open.ariaLabel}><UiIcon name="chev" /></button> : null}
+      {progress}
       {pct != null ? <span className="ui-progress" role="img" aria-label={Math.round(pct) + '% read'}><span style={{ width: Math.max(0, Math.min(100, pct)) + '%' }} /></span> : null}
-      <button type="button" className="ui-btn is-primary is-go" onClick={action.onClick} aria-label={action.ariaLabel} aria-busy={action.busy || undefined}>
-        {action.label}<UiIcon name="go" />
-      </button>
+      <div className="ui-lead-acts">
+        <button type="button" className={cx('ui-btn', 'is-primary', !action.icon && 'is-go')} onClick={action.onClick} aria-label={action.ariaLabel} aria-busy={action.busy || undefined}>
+          {action.icon ? <UiIcon name={action.icon} filled /> : null}{action.label}{action.icon ? null : <UiIcon name="go" />}
+        </button>
+        {second ? <button type="button" className="ui-btn" onClick={second.onClick} aria-label={second.ariaLabel}><UiIcon name={second.icon} />{second.label}</button> : null}
+      </div>
     </section>
   );
 }
@@ -111,12 +125,12 @@ export function SectionLabel({ children, aside, onAside, asideLabel, asideLive =
 }
 
 /** One surface card holding rows, with its section label above. `inset`: a group inside a card or sheet.
- * @param {{ label?: any, aside?: any, onAside?: () => void, inset?: boolean, children: any, className?: string, ariaLabel?: string }} props */
-export function ListGroup({ label, aside, onAside, inset = false, children, className = '', ariaLabel }) {
+ * @param {{ label?: any, aside?: any, onAside?: () => void, asideLabel?: string, inset?: boolean, children: any, className?: string, ariaLabel?: string }} props */
+export function ListGroup({ label, aside, onAside, asideLabel, inset = false, children, className = '', ariaLabel }) {
   const labelId = React.useId();
   return (
     <>
-      {label ? <SectionLabel aside={aside} onAside={onAside} id={labelId}>{label}</SectionLabel> : null}
+      {label ? <SectionLabel aside={aside} onAside={onAside} asideLabel={asideLabel} id={labelId}>{label}</SectionLabel> : null}
       <div className={cx('ui-group', inset && 'is-inset', className)} role="group"
         aria-labelledby={label ? labelId : undefined} aria-label={label ? undefined : ariaLabel}>{children}</div>
     </>
@@ -155,7 +169,7 @@ export function ListRow({ icon, lead, over, title, meta, value, valueNone = fals
         <span className="ui-row-title">{title}</span>
         {meta ? <span className="ui-row-meta">{meta}</span> : null}
       </span>
-      {value != null && value !== '' ? <span className={cx('ui-row-value', valueNone && 'is-none')}>{value}</span> : null}
+      {value != null && value !== '' ? <span className={cx('ui-row-value', valueNone && 'is-none', /^\d{1,3}$/.test(String(value)) && 'is-count')}>{value}</span> : null}
       {mark ? (
         mark.tick
           ? <span className="ui-row-mark is-tick" role="img" aria-label={mark.label}><UiIcon name="check" size="sm" /></span>

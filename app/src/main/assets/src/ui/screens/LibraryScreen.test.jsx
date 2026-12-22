@@ -105,7 +105,7 @@ describe('LibraryScreen — the Library root', () => {
     expect(hint('Notes')).toBe('Your thoughts on a passage');
     expect(hint('Highlights')).toBe('Words you mark as you read');
     expect(hint('Bookmarks')).toBe('Places to come back to');
-    expect(hint('Journal')).toBe('Entries you write, with photos and voice notes');
+    expect(hint('Journal')).toBe('Your own pages, photos and voice notes');
     expect(hint('Links')).toBe('Two passages you join together');
     const ic = tile('Highlights').querySelector('svg[data-icon]');
     expect(ic.getAttribute('data-icon')).toBe('marker');
