@@ -22,6 +22,7 @@ import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { opensAtLine } from '../components/bookmark-place.js';
+import { dotLine } from '../../utils/dot-line.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
@@ -66,10 +67,7 @@ export function BookmarkRow({ bkm, source = '', onNavigate, onMenu }) {
   var date = (typeof relativeDate === 'function') ? relativeDate(bkm.updated || bkm.created) : '';
   // feat-audit 2: a bookmark below a page's top says where it opens, on its own line above the place and date.
   var opens = opensAtLine(bkm);
-  var rest = date && words.where
-    // Fix list #20: the place is cut, the date stays whole (it read "2 …").
-    ? <><span className="ui-meta-cut">{words.where}</span><span className="ui-meta-keep">{' · ' + date}</span></>
-    : (words.where || date);
+  var rest = dotLine([words.where], date);   // wraps whole (.bkm-row in app.css): neither the place nor the date is cut
   return (
     <ListRow icon="mark" className="bkm-row" title={words.name}
       meta={opens ? <><span className="bkm-row-opens">{opens}</span>{rest}</> : rest}

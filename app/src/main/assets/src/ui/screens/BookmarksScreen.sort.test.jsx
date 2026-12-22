@@ -63,7 +63,7 @@ const show = () => render(
 const sortBtn = () => document.querySelector('.lib-qline .ui-tool');
 const rowsOf = () => [...document.querySelectorAll('.bkm-row')];
 const labels = () => rowsOf().map((r) => r.querySelector('.ui-row-title').textContent);
-const sources = () => rowsOf().map((r) => r.querySelector('.ui-row-meta').textContent.split(' · ')[0]);
+const sources = () => rowsOf().map((r) => r.querySelector('.ui-row-meta').textContent.replace(/\u00a0/g, ' ').split(' · ')[0]);
 const pick = (name) => {
   fireEvent.click(sortBtn());
   fireEvent.click([...document.querySelectorAll('[role="radio"]')].find((b) => b.textContent.includes(name)));
@@ -123,7 +123,7 @@ describe('BookmarkRow — the name once, then where it is', () => {
     show();
     expect(labels()).toEqual(['Alpha 1', 'Mu 1', 'My place']);
     expect(rowsOf()[0].querySelector('.ui-row-meta')).toBeNull();
-    expect(rowsOf()[2].querySelector('.ui-row-meta').textContent).toMatch(/^Zeta 1/);
+    expect(rowsOf()[2].querySelector('.ui-row-meta').textContent).toMatch(/^Zeta\u00a01/);
   });
 });
 

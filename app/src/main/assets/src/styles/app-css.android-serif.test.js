@@ -93,12 +93,8 @@ describe('lw-ui-14d: what a Pixel draws at 320 px below the large-text class (lw
     expect(rule('.np-kicker-line')).not.toMatch(/ellipsis|nowrap/);
     expect(rule('.np-kicker-end')).toMatch(/white-space:\s*nowrap/);
   });
-  it('F5: a Bookmarks row is a size container; below 15 rem its title and meta wrap', () => {
-    expect(rule('.bkm-row')).toMatch(/container:\s*bkm-row \/ inline-size/);
-    const q = RAW.match(/@container bkm-row \(max-width:\s*15rem\)\s*\{([\s\S]*?)\n\s*\}\s*\n/);
-    expect(q).toBeTruthy();
-    expect(q[1]).toMatch(/\.ui-row-title, \.ui-row-meta\s*\{[^}]*white-space:\s*normal/);
-    expect(q[1]).toMatch(/\.ui-row-meta:has\(> \.ui-meta-cut\)\s*\{[^}]*display:\s*block/);
+  it('F5: a Bookmarks row wraps its title and meta (at every width since 12-22: app-css.bkm-opens-at.test.js)', () => {
+    expect(rule('.bkm-row .ui-row-title, .bkm-row .ui-row-meta')).toMatch(/white-space:\s*normal/);
   });
 });
 

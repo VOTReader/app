@@ -8,6 +8,7 @@
    mark-kinds.js is the exception: pure, stateless, a few lines (v05-04). */
 import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyReadingPlace } from '../../utils/hl-keys.js';
+import { dotLine } from '../../utils/dot-line.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
@@ -139,7 +140,7 @@ export function HighlightRow(props) {
       <span className="hlx-swatch" style={{ background: line }} aria-hidden="true" />
       <span className="hlx-body">
         {m.text && <span className="hlx-text"><span className="hlx-mark" style={markStyle}>{m.text}</span></span>}
-        <span className="hlx-meta">{[sourceLabel, date].filter(Boolean).join(' · ')}</span>
+        <span className="hlx-meta">{dotLine([sourceLabel], date)}</span>
       </span>
     </button>
   );

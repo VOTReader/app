@@ -23,7 +23,6 @@ describe("a bookmark row's Opens at line", () => {
     const r = rule('.bkm-row-opens');
     expect(r).not.toBeNull();
     expect(r).toMatch(/display:\s*block/);
-    expect(r).toMatch(/flex:\s*0 0 100%/);
     expect(r).toMatch(/min-width:\s*0/);
     expect(r).toMatch(/white-space:\s*normal/);
     expect(r).toMatch(/overflow-wrap:\s*break-word/);
@@ -36,8 +35,15 @@ describe("a bookmark row's Opens at line", () => {
     expect(rule('.vot-large-text .bkm-row-opens')).toBeNull();
   });
 
-  it('keeps the row meta flex-wrapping so the place and date stay below the Opens at line', () => {
-    const meta = rule('.bkm-row .ui-row-meta:has(> .bkm-row-opens)');
-    expect(meta).toMatch(/flex-wrap:\s*wrap/);
+  it('the name, the place and the date wrap whole, never cut ("The Parable of The Great L…", "Letters from Timothy · Le…")', () => {
+    const r = rule('.bkm-row .ui-row-title, .bkm-row .ui-row-meta');
+    expect(r).toMatch(/white-space:\s*normal/);
+    expect(r).toMatch(/overflow-wrap:\s*break-word/);
+  });
+
+  it('a note row says its place whole', () => {
+    const all = [...CSS.matchAll(/(?:^|[}\s])\.note-row-source\s*\{([^}]*)\}/g)].map((m) => m[1]).join(';');
+    expect(all).toMatch(/overflow-wrap:\s*break-word/);
+    expect(all).not.toMatch(/nowrap|ellipsis|hidden/);
   });
 });

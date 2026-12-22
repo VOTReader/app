@@ -22,6 +22,7 @@ import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
 import { DoorCard, ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useOpenList } from '../components/LibraryList.jsx';
+import { dotLine } from '../../utils/dot-line.js';
 import { latestMade } from '../../utils/latest-made.js';
 import { countOf } from '../../utils/download-tree.js';
 import { readWords } from '../../utils/read-kind.js';
@@ -144,7 +145,7 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the stores' versions
   const latest = React.useMemo(() => latestMade(), [madeKey]);
   /** @param {{ name: string, ts: number } | null} it */
-  const newestWords = (it) => (it ? 'Newest: ' + it.name + ' · ' + readWhen(it.ts, now) : null);
+  const newestWords = (it) => (it ? dotLine(['Newest: ' + it.name], readWhen(it.ts, now)) : null);
 
   const openList = useOpenList();
   // "Yours" (mock v2 l-root): five rows, the live count at the right. intuit-fix #59: an empty one says what the list

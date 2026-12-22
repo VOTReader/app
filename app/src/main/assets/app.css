@@ -5286,17 +5286,19 @@
     .note-row-open { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--r-card); background: transparent; cursor: pointer; }
     .note-row-source-seg, .note-row-preview-expandable, .note-row-anchor-expandable, .note-row-menu { position: relative; }
     .note-row-body { display: flex; flex-direction: column; min-width: 0; }
-    .note-row-source-line { display: flex; align-items: center; gap: 9px; min-height: 20px; }
+    /* the place is said whole, over more lines when it is long; the color, the date and the menu keep to its first */
+    .note-row-source-line { display: flex; align-items: flex-start; gap: 9px; min-height: 20px; line-height: calc(1.35 * var(--ts-value)); }
+    .note-row-source-line > .note-row-swatch { margin-top: calc(0.36 * var(--ts-value)); }
     .note-row-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
     .note-row-anchor.is-marked { border-left-color: var(--note-mark, var(--surface-3)); border-left-width: 3px; }   /* intuit-fix #72 */
     .note-row-swatch.is-blank { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-3); }   /* a note saved with No color (half-baked 17) */
-    .note-row-source { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; }
-    .note-row-source-seg { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+    .note-row-source { flex: 1; min-width: 0; overflow-wrap: break-word; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; }
+    .note-row-source-seg { font: inherit; line-height: inherit; text-align: left; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
     .note-row-date { flex: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
     .note-row-menu { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: -12px -8px -12px -6px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-3); cursor: pointer; }
     /* No CSS clamp: only text past JrnExpandable's 160-character threshold collapses behind "Show more". */
-    .note-row-preview { display: block; margin-top: var(--sp-2); color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); line-height: 26px; overflow-wrap: break-word; }
-    .note-row-anchor { display: block; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--surface-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 23px; overflow-wrap: break-word; }
+    .note-row-preview { display: block; margin-top: var(--sp-2); color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); line-height: 1.45; overflow-wrap: break-word; }
+    .note-row-anchor { display: block; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--surface-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; overflow-wrap: break-word; }
     .note-row-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .note-row-nb { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); }
     .note-row-nb-icon { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
@@ -5320,12 +5322,12 @@
     .hlx-sheet-note { margin: 0 0 var(--sp-3); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .hlx-swatch { flex: none; align-self: stretch; width: 4px; border-radius: 2px; }
     .hlx-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .hlx-text { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); line-height: 27px; overflow-wrap: break-word; }
+    .hlx-text { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); line-height: 1.5; overflow-wrap: break-word; }
     .hlx-mark { padding: 1px 3px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; text-decoration-thickness: 2px; text-underline-offset: 4px; }
     .hlx-meta { margin-top: 6px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .hlx-none-text { margin: 0 0 var(--sp-2); }
     /* Bookmarks (mock v2 l-book): rows are ListRows; the reader's thought is read in the bookmark's sheet. */
-    .bkm-thought { margin: 0 2px var(--sp-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 23px; }
+    .bkm-thought { margin: 0 2px var(--sp-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; }
     /* Links (mock v2 l-links): one card per link, From and To halves (each opens its end) on a hairline with the
        link mark, a foot with when, See in My Web and the menu. */
     .link-row { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
@@ -5334,7 +5336,7 @@
     .link-half-word { margin-bottom: 3px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; }
     .link-half-title { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: var(--lh-headline); }
     .link-half-cat { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-    .link-half-quote { margin-top: var(--sp-2); padding-left: 12px; border-left: 2px solid var(--surface-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 23px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .link-half-quote { margin-top: var(--sp-2); padding-left: 12px; border-left: 2px solid var(--surface-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); font-style: italic; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .link-join { position: relative; height: 1px; margin: 0 var(--card-pad); background: var(--hairline); }
     .link-join span { position: absolute; left: 50%; top: -14px; display: grid; place-items: center; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: var(--surface-2); color: var(--accent); }
     .link-foot { display: flex; align-items: center; gap: var(--sp-3); padding: 2px 4px 2px var(--card-pad); border-top: 1px solid var(--hairline); }
@@ -6163,18 +6165,12 @@
       padding: 0 12px 4px; line-height: 1.35; overflow-wrap: break-word;
     }
     .bkm-create-opens { overflow-wrap: break-word; }
-    .bkm-row .ui-row-meta:has(> .bkm-row-opens) { flex-wrap: wrap; }
-    /* lw-ui-14d (lw-engine-13 F5): a row narrower than 15 rem (320 px from 130 %, 360 px from 165 %; no phone at 100 %) wraps its
-       title and meta whole: 'The Seventh Day' lost 34-44 px and 'Volume Two · Letter 2' 9-12 px in a Pixel's serif. */
-    .bkm-row { container: bkm-row / inline-size; }   /* named: an unnamed query would match any row title's nearest container */
-    @container bkm-row (max-width: 15rem) {
-      .ui-row-title, .ui-row-meta { white-space: normal; overflow-wrap: normal; }
-      .ui-row-meta:has(> .ui-meta-cut) { display: block; }
-      .ui-meta-keep { white-space: normal; }
-    }
+    /* 12-22: a bookmark says its whole name and place at every size ('The Parable of The Great L…', 'Letters from Timothy · Le…'):
+       a list of what a reader kept is read to find one of them. */
+    .bkm-row .ui-row-title, .bkm-row .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
 
     /* Wrap the "Opens at" preview at every text size so it stays whole on phone widths instead of clipping below large text. */
-    .bkm-row-opens { display: block; flex: 0 0 100%; min-width: 0; white-space: normal; overflow-wrap: break-word; }
+    .bkm-row-opens { display: block; min-width: 0; white-space: normal; overflow-wrap: break-word; }
     /* Relative date below the bookmark label, subtle Cinzel caps. */
     .bkm-popover-date {
       font-family: var(--font-ui); font-size: var(--ts-label);
