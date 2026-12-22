@@ -1253,7 +1253,7 @@
       .vot-large-text .audio-bar-seg, .audio-bar-line2.is-failed .audio-bar-seg { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
       .audio-bar-line2.is-loop { color: var(--gold); }
       .audio-bar-line2.is-offline { color: var(--cream-dim); }
-      .audio-bar-line2.is-failed .audio-bar-seg { white-space: normal; }
+      .audio-bar-line2.is-failed .audio-bar-seg { white-space: normal; text-wrap: balance; }   /* "You're offline. / Your place is kept.": a line for each sentence */
       .audio-bar-line2.is-failed .audio-bar-seg::before {
         content: '!'; display: inline-flex; align-items: center; justify-content: center;
         width: 1.2em; height: 1.2em; margin-right: 0.4em; box-sizing: border-box;
