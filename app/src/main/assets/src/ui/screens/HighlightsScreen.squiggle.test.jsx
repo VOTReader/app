@@ -42,7 +42,7 @@ describe('Highlights & Underlines — squiggles (v05-04)', () => {
     expect(row.querySelector('.hlx-mark').style.textDecorationStyle).toBe('wavy');
   });
 
-  it('a Wavy chip shows only the squiggles', () => {
+  it('the Wavy chip shows only the squiggles', () => {
     show();
     const chip = [...document.querySelectorAll('.hlx-kinds button')].find((b) => b.textContent === 'Wavy');
     expect(chip).toBeTruthy();

@@ -48,6 +48,7 @@ function setupStores({ body = '' } = {}) {
 }
 
 beforeEach(() => {
+  _resetToasts();
   modalRegistry._reset();
   localStorage.clear();   // dl4: a sheet unmounted mid-edit leaves a note draft (utils/note-draft.js)
 });
@@ -181,6 +182,8 @@ describe('NoteSheet honest-Save close semantics (2026-07-12)', () => {
     expect(window.NoteStore.update).toHaveBeenCalledWith('g1', { body: 'a finished thought' });
     expect(window.AnnotationStore.removeGroup).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+    // the sheet is gone and a small sign is all the text shows: the app says it is kept, and where
+    expect(document.getElementById('vot-toast-note-saved').textContent).toBe('Note saved. In Library, under Notes.');
   });
 
   it('the Escape/Android-back dispatcher routes through the SAME cancel semantics (registry-owned dismissal)', () => {
@@ -208,6 +211,7 @@ describe('NoteSheet honest-Save close semantics (2026-07-12)', () => {
     expect(window.NoteStore.update).toHaveBeenCalledWith('g1', { body: 'changed words' });
     expect(onClose).not.toHaveBeenCalled();
     expect(container.querySelector('.note-sheet-textarea')).toBeNull();
+    expect(document.getElementById('vot-toast-note-saved')).toBeNull();   // it is still on screen: nothing to say
   });
 
   it('Cancel on an EXISTING note with edits gates, then reverts to read mode without writing', () => {

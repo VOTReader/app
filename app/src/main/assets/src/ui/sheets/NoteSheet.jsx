@@ -4,7 +4,7 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
-import { noteCanKeepHighlight, deleteNoteWithUndo } from '../../utils/annotation-undo.js';
+import { noteCanKeepHighlight, deleteNoteWithUndo, sayNoteSaved } from '../../utils/annotation-undo.js';
 import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from '../../utils/copy-share.js';
@@ -140,7 +140,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     NoteStore.update(groupId, { body });
     // lw-data-24.12: a write that fails keeps the note and its marks in the draft, to be put back at the next start.
     clearNoteDraftWhenSaved(NoteStore, groupId, body, AnnotationStore);
-    if (edited) setMode('read'); else onClose();
+    if (edited) setMode('read'); else { onClose(); sayNoteSaved(); }
   };
 
   /** @param {'cancel' | 'close'} intent */

@@ -1,7 +1,8 @@
 // @ts-check
 /* annotation-undo — a 5 s Undo after a mark or a link is removed (ideas audit A06.6, U06.2).
    The stores are bundle-d window globals, read at call time. */
-import { showUndoToast } from './toast.js';
+import { showToast, showUndoToast } from './toast.js';
+import { countMarks } from './mark-kinds.js';
 
 /** @returns {any} */
 const _ann = () => /** @type {any} */ (globalThis).AnnotationStore;
@@ -79,9 +80,17 @@ export function deleteNoteWithUndo(groupId, keep) {
   offerUndoRemoved(snaps, visible ? 'Note and highlight deleted' : 'Note deleted');
 }
 
-/** "Highlighted · Undo" after a new mark: Undo takes it off again. @param {string} groupId @param {string} [text] */
+/** "Highlighted · Undo" after a new mark: Undo takes it off again. The reader's first one says where they are all found.
+ * @param {string} groupId @param {string} [text] */
 export function offerUndoAdded(groupId, text) {
-  showUndoToast('vot-toast-mark-added', text || 'Highlighted', () => _ann().removeGroup(groupId));
+  const ann = _ann();
+  const first = !!ann && typeof ann.all === 'function' && countMarks(ann.all()) === 1;
+  showUndoToast('vot-toast-mark-added', (text || 'Highlighted') + (first ? '. In Library, under Highlights.' : ''), () => _ann().removeGroup(groupId));
+}
+
+/** A new note is saved, and where it is found again: its sheet closes, and in the text only a small sign is left. */
+export function sayNoteSaved() {
+  showToast({ id: 'vot-toast-note-saved', className: 'vot-toast', text: 'Note saved. In Library, under Notes.' });
 }
 
 /** Delete a bookmark and offer "Bookmark deleted · Undo": the same record back at its old place (0610).

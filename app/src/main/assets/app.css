@@ -91,11 +91,12 @@
       /* UX7 — tab-close undo toast. Reuses .vot-toast's look but is CLICKABLE
          (base .vot-toast is pointer-events:none), so the Undo control works; it
          already sits at z-index 9998, above the tabs overview (z-index 400). */
-      .vot-toast-undo { pointer-events:auto; }
+      /* the words at the left, Undo at the right on their middle line: it stood alone on a line of its own under a longer sentence */
+      .vot-toast-undo { pointer-events:auto; display:flex; align-items:center; justify-content:space-between; gap:0.4em; padding-top:4px; padding-bottom:4px; padding-right:8px; }
       /* n4-06: hideToast only drops .show, so a faded Undo stayed tappable; a late tap
          restored a block whose marks were already gone. */
       .vot-toast-undo:not(.show) { pointer-events:none; }
-      .vot-toast-undo .vot-undo-btn { margin-left:0.4em; background:none; border:none; padding:0 0.3em; min-height:44px; display:inline-flex; align-items:center; vertical-align:middle; color:var(--accent); font:inherit; font-weight:500; cursor:pointer; }
+      .vot-toast-undo .vot-undo-btn { flex:none; background:none; border:none; padding:0 10px; min-height:44px; display:inline-flex; align-items:center; vertical-align:middle; color:var(--accent); font:inherit; font-weight:500; cursor:pointer; }
 
       /* export-escape — the "Save the usual way" offer shown when the save
          picker never settles. Base .vot-toast is pointer-events:none, so an

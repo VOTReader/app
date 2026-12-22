@@ -116,7 +116,7 @@ function _tint(hex, alpha) {
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
 }
 
-/** The three kinds by their one name each (X-hidden-decisions: Highlighter, Underline, Squiggle). */
+/** The three kinds by their one name each (X-hidden-decisions: Highlighter, Underline, Wavy). */
 export var KIND_NAME = { highlight: 'Highlighter', underline: 'Underline', squiggle: 'Wavy underline' };
 
 /* One row (mock v2 l-high): a colour bar, the words drawn in their own mark (a highlighter behind them, an

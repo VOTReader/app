@@ -43,6 +43,16 @@ describe('annotation undo', () => {
     expect(G.AnnotationStore.removeGroup).toHaveBeenCalledWith('g');
   });
 
+  it('the first mark ever says where they are found; the next ones do not say it again', () => {
+    const hl = (id) => ({ id, groupId: id, kind: 'highlight', color: 'yellow' });
+    G.AnnotationStore.all = () => ({ 'bible:john:3:16': [hl('g')] });
+    offerUndoAdded('g');
+    expect(document.getElementById('vot-toast-mark-added').textContent).toBe('Highlighted. In Library, under Highlights.Undo');
+    G.AnnotationStore.all = () => ({ 'bible:john:3:16': [hl('g'), hl('g2')] });
+    offerUndoAdded('g2');
+    expect(document.getElementById('vot-toast-mark-added').textContent).toBe('HighlightedUndo');
+  });
+
   it('Undo after a link removal adds the same link back', () => {
     G.LinkStore = { add: vi.fn() };
     const link = { id: 'l1', source: {}, target: {} };

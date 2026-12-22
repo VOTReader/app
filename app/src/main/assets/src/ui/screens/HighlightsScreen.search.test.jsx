@@ -56,7 +56,7 @@ const rows = () => [...document.querySelectorAll('.hlx-row .hlx-text')].map((el)
 const chip = (name) => [...document.querySelectorAll('.hlx-kinds button, .hlx-colors button')].find((b) => (b.getAttribute('aria-label') || b.textContent) === name);
 
 /* The UI pass (mock v2 l-high): the shared search pill, the line "N highlights · Newest first", one chip row
-   for the kinds by their one name each (Highlighter, Underline, Squiggle) and one for the colours in use. */
+   for the kinds by their one name each (Highlighter, Underline, Wavy) and one for the colours in use. */
 describe('HighlightsScreen — the list parts', () => {
   it('has the shared search pill, a real search field named by its words', () => {
     show();
