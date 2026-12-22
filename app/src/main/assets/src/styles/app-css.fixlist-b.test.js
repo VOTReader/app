@@ -54,6 +54,10 @@ describe('#35 Scripture Web filter choices read as buttons', () => {
     expect(b).toMatch(/box-shadow:\s*inset 0 0 0 1px/);
     expect(rule('.sw-root :is(.sw-filter-seg, .sw-list-tabs)')).toMatch(/gap:\s*2px/);
   });
+  it('a choice is never narrower than its words: on a short screen (an iPhone in Safari) the last goes to a second row', () => {
+    expect(rule('.sw-root :is(.sw-filter-seg, .sw-list-tabs) .sw-seg-btn')).toMatch(/min-width:\s*max-content/);
+    expect(rule('.sw-root :is(.sw-filter-seg, .sw-list-tabs)')).toMatch(/flex-wrap:\s*wrap/);
+  });
 });
 
 describe("#53 'Couldn't copy' is drawn with the app's sheet parts", () => {
