@@ -8951,8 +8951,15 @@ body.light .install-ask-go { color: #fff; }
       .rd-menu-sheet::before, .rd-sheet::before, .rd-form-sheet::before { content: none; }
       .fn-sheet:not(.rail) { top: 0; bottom: 0; height: fit-content; max-height: min(80vh, 48rem); max-width: 36rem; margin: auto; border: 1px solid var(--line); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); transform: translateY(6px); opacity: 0; visibility: hidden; transition: transform 0.14s ease-out, opacity 0.14s ease-out, visibility 0.14s; }
       .fn-sheet.open:not(.rail) { transform: none; opacity: 1; visibility: visible; }
-      :is(.select-sheet, .rd-nb-sheet, .link-sidebar, .fn-sheet) .sheet-handle-grab { visibility: hidden; }
+      :is(.select-sheet, .note-sheet, .rd-nb-sheet, .link-sidebar, .fn-sheet) .sheet-handle-grab, .jrn-rec-sheet::before { visibility: hidden; }
     }
+    /* The journal's page (journal-styles.js, which loads later: hence the body): the words start under their title, the grip stands
+       in the margin, and Insert, Photo and Voice stand under the page instead of at the window's far left. A mouse's scroll bar keeps 10 px at each side. */
+    @media (min-width: 900px) and (min-height: 500px) {
+      body .jrn-editor .jrn-blocks { padding-left: 8px; }
+      body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 22px); }
+    }
+    @media (min-width: 900px) and (min-height: 500px) and (hover: hover) { body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 32px); } }
     /* Where the player is a panel at the right (900 px up), its Speed, Sleep and Up next rise in the panel, over the buttons that open them. */
     @media (min-width: 900px) and (min-height: 500px) { .np-sheet { left: auto; right: 0; width: 440px; transform: none; animation: roomIn 0.14s ease-out; } }
     @keyframes roomIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
