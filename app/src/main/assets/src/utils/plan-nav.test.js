@@ -44,6 +44,14 @@ describe('plan-nav', () => {
     planNavMounted();
     expect(keptHere('plan:r1').top).toBe(0);
   });
+  it('read from the bottom page, the plan is named: it comes back to the plan it finished, where the page stood', () => {
+    keptHere('plan:r1').top = 300;   // the one plan running is the bottom page
+    keepPlanNav('r1'); planNavMounted();
+    expect(planNavStack()).toEqual([HOME, PLAN]);
+    expect(keptHere('plan:r1').top).toBe(300);
+    keepPlanNav('r1');   // and again: no second page of the same plan
+    expect(planNavStack()).toEqual([HOME, PLAN]);
+  });
   it('the bottom page turned into another page (its plan was stopped): that one starts at its top', () => {
     keptHere('plan:r1').top = 300;
     expect(keptHere('start').top).toBe(0);

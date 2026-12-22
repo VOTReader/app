@@ -23,7 +23,7 @@
 
 import { UiIcon } from './UiIcon.jsx';
 import { ActionSheet } from './SelectField.jsx';
-import { Ornament, ReadingRow } from './PlanParts.jsx';
+import { DayReadings, Ornament } from './PlanParts.jsx';
 import { MoreMenuBtn } from './MoreMenu.jsx';
 import { useChapterBookmark } from './ChapterBookmarkBtn.jsx';
 import { planNow, dayOf, finishedFacts, planDaysView, count } from '../../utils/plan-now.js';
@@ -58,6 +58,9 @@ function leavePlan() {
   if (!planNavKept()) openPlanNav(views);   // the app was closed meanwhile: Reading plans no longer knows which page it showed
   if (!host.leave()) host.openPlans(views);
 }
+
+/** Up to this many readings the day's line is a piece for each; past it the pieces are too small to see, and it is one line filling up. */
+const MANY = 24;
 
 /**
  * The plan's bar (the reading list's Bar, mounted by the page-turn engine in the reader bar's place).
@@ -105,15 +108,14 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
         <MoreMenuBtn />
       </nav>
       <div className="pm-parts" role="img" aria-label={count(parts.readings.length - left.length, 'reading') + ' of ' + parts.readings.length + ' read'}>
-        {parts.readings.map((r) => <i key={r.k} data-state={r.done ? 'done' : !sideTrip && r.k === here ? 'here' : undefined} />)}
+        {parts.readings.length <= MANY ? parts.readings.map((r) => <i key={r.k} data-state={r.done ? 'done' : !sideTrip && r.k === here ? 'here' : undefined} />)
+          : [parts.readings.length - left.length, left.length].map((n, i) => (n ? <i key={i} data-state={i ? undefined : 'done'} style={{ flexGrow: n }} /> : null))}
       </div>
       <ActionSheet id="plan-day" portal open={open} onClose={() => setOpen(false)} title={'Day ' + (day + 1).toLocaleString('en-US') + ' of ' + totalDays(run).toLocaleString('en-US')}
         sub={left.length ? minutesFor(words) + ' min left' : 'All read'} className="pm-sheet"
         confirm={{ alt: { label: 'Open the plan', onClick: () => { const h = planHost(); if (h) h.openPlans([{ v: 'home' }, { v: 'plan', id: run.id }]); } }, label: 'Close', onConfirm: () => true }}>
-        <ul className="pl-reads">{parts.readings.map((r) => (
-          <ReadingRow key={r.k} r={r} now={now} here={r.k === here} onToggle={() => toggleCheck(run.id, r.k)}
-            onOpen={() => { setOpen(false); if (r.k !== here) openReading(run.id, day, r.k); }} />
-        ))}</ul>
+        <DayReadings key={day + here} readings={parts.readings} now={now} here={here} onToggle={(r) => toggleCheck(run.id, r.k)}
+          onOpen={(r) => { setOpen(false); if (r.k !== here) openReading(run.id, day, r.k); }} />
       </ActionSheet>
     </>
   );
@@ -134,7 +136,7 @@ export function PlanDayPage({ place, active }) {
   const left = d.readings.filter((r) => !r.done), last = finished && place.day >= totalDays(run) - 1;
   const v = planNow(run, now), next = last ? null : nextDay(run, place.day, now);
   const list = (
-    <ul className="pl-reads">{d.readings.map((r) => <ReadingRow key={r.k} r={r} now={now} onOpen={() => openReading(run.id, place.day, r.k)} onToggle={() => toggleCheck(run.id, r.k)} />)}</ul>
+    <DayReadings key={place.day} readings={d.readings} now={now} onOpen={(r) => openReading(run.id, place.day, r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} />
   );
   const facts = last ? finishedFacts(run, now) : null;
   return (

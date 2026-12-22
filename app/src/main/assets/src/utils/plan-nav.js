@@ -38,8 +38,18 @@ export const planNavStack = () => _stack;
 
 /** Open Reading plans at these pages on the next mount. @param {PlanView[]} views */
 export function openPlanNav(views) { _keep = true; _set(views.length ? views.slice() : [{ v: 'home' }]); }
-/** Keep the stack for the next mount (the reader is leaving to read and comes back). */
-export function keepPlanNav() { _keep = true; }
+/**
+ * Keep the stack for the next mount (the reader is leaving to read and comes back). The bottom page is whatever helps
+ * most, and with the plan's last reading that is another page: so the plan he reads from is named, and he comes back to
+ * it finished, not to the start of another. Nothing on screen changes now. @param {string} [id] the plan read from
+ */
+export function keepPlanNav(id) {
+  _keep = true;
+  const i = _stack.length - 1;
+  if (!id || _stack[i].v !== 'home') return;
+  _stack = [..._stack, { v: 'plan', id }];
+  if (_kept[i]) _kept[i + 1] = _kept[i];
+}
 /** Will the next mount find these pages again? */
 export const planNavKept = () => _keep;
 /**

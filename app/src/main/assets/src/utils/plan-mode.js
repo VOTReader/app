@@ -214,7 +214,7 @@ export function openReading(runId, day, k) {
   if (!place || !host || !run) return;
   const id = planListId(runId, day);
   if (planOnScreen()) { host.patch((/** @type {any} */ t) => turnPatch(t, { place, list: id })); return; }
-  if (host.tab().screen === 'reading-plans') keepPlanNav();
+  if (host.tab().screen === 'reading-plans') keepPlanNav(runId);
   openReadingList(id, place, runName(run));
 }
 

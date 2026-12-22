@@ -53,6 +53,24 @@ export function ReadingRow({ r, now, onOpen, onToggle, here = false }) {
   );
 }
 
+/** A day this long is folded to the readings from the next one on; short entries make days of twenty. */
+const LONG_DAY = 8, FOLDED = 6;
+
+/**
+ * A plan day's readings. A long day shows a few, from the one the reader is on or the first not read, and opens to all.
+ * @param {{ readings: Reading[], now: Date, onOpen: (r: Reading) => void, onToggle: (r: Reading) => void, here?: string }} props here: the reading on the page
+ */
+export function DayReadings({ readings, now, onOpen, onToggle, here = '' }) {
+  const n = readings.length, [all, setAll] = React.useState(n <= LONG_DAY);
+  // Where it starts is settled when it opens: a reading checked off here stays under the finger.
+  const [at] = React.useState(() => Math.max(0, readings.findIndex((r) => (here ? r.k === here : !r.done))));
+  const from = Math.max(0, Math.min(at, n - FOLDED)), shown = all ? readings : readings.slice(from, from + FOLDED);
+  return (<>
+    <ul className="pl-reads">{shown.map((r) => <ReadingRow key={r.k} r={r} now={now} here={r.k === here} onOpen={() => onOpen(r)} onToggle={() => onToggle(r)} />)}</ul>
+    {shown.length < n ? <button type="button" className="pl-more" onClick={() => setAll(true)}>{'All ' + n.toLocaleString('en-US') + ' readings'}<UiIcon name="down" size="sm" className="pl-chev" /></button> : null}
+  </>);
+}
+
 /** One choice of several, with a radio circle: a name, a quiet line, and a chevron when choosing it opens a page.
  * @param {{ on: boolean, name: string, line?: any, opens?: boolean, onClick: () => void }} props */
 export function PickRow({ on, name, line, opens = false, onClick }) {

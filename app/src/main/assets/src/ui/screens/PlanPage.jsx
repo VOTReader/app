@@ -11,7 +11,7 @@
 import { UiIcon } from '../components/UiIcon.jsx';
 import { UiButton } from '../components/UiParts.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { PlanHead, ReadingRow, WhatCounts } from '../components/PlanParts.jsx';
+import { DayReadings, PlanHead, WhatCounts } from '../components/PlanParts.jsx';
 import { planNow, planDaysView, dayOf, finishedFacts } from '../../utils/plan-now.js';
 import { saveRun, goOn, startAgain } from '../../utils/plan-runs.js';
 import { toggleCheck, openReading } from '../../utils/plan-mode.js';
@@ -21,8 +21,8 @@ import { useKept } from '../../utils/plan-nav.js';
 
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 
-/** A button's words for a reading: its name while that is short enough to be read as one. @param {string} verb @param {{ name: string } | null} r */
-const goText = (verb, r) => (r && r.name.length <= 26 ? verb + ' ' + r.name : verb === 'Go on with' ? 'Go on' : 'Start reading');
+/** A button's words for a reading: its name while that is short enough to be read as one. @param {string} verb @param {{ name: string } | null} r @param {boolean} [begun] the day is read in part */
+const goText = (verb, r, begun = false) => (r && r.name.length <= 26 ? verb + ' ' + r.name : verb === 'Go on with' ? 'Go on' : begun ? 'Keep reading' : 'Start reading');
 
 /** Change what counts, from now on. @param {PlanRun} run @param {boolean} anywhere */
 export function setCounts(run, anywhere) {
@@ -49,7 +49,7 @@ function DayRow({ run, day, when, label, done, now }) {
       <button type="button" className="pl-day-row" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="pl-day-when">{when}</span><span className="pl-day-what">{label}</span>{done ? <UiIcon name="check" size="sm" className="pl-day-ok" /> : null}
       </button>
-      {d ? <ul className="pl-reads">{d.readings.map((r) => <ReadingRow key={r.k} r={r} now={now} onOpen={() => openReading(run.id, day, r.k)} onToggle={() => toggleCheck(run.id, r.k)} />)}</ul> : null}
+      {d ? <DayReadings readings={d.readings} now={now} onOpen={(r) => openReading(run.id, day, r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} /> : null}
     </li>
   );
 }
@@ -85,9 +85,9 @@ export function PlanPage({ run, now, onAll, onStarted }) {
         <p className="pl-today-head"><span className="ui-eyebrow">{v.label}</span>{v.right && list ? <span className="pl-today-right">{v.right}</span> : null}</p>
         {v.missed ? <p className="pl-missed">{v.missed.text}</p> : null}
         {facts ? <><p className="pl-big">{facts.amount}</p><p className="pl-today-facts"><span>{facts.dates}</span></p></> : null}
-        {list ? <ul className="pl-reads">{v.readings.map((r) => <ReadingRow key={r.k} r={r} now={now} onOpen={() => open(r.k)} onToggle={() => toggleCheck(run.id, r.k)} />)}</ul>
+        {list ? <DayReadings key={v.day} readings={v.readings} now={now} onOpen={(r) => open(r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} />
           : !facts && v.title ? <><p className="pl-big">{v.title}</p><p className="pl-today-facts"><span>{v.when}</span><span>{v.right}</span></p></> : null}
-        {v.state === 'today' && v.next ? <button type="button" className="ui-btn is-primary is-go" onClick={() => open(/** @type {any} */ (v.next).k)}>{goText('Read', v.next)}<UiIcon name="go" /></button> : null}
+        {v.state === 'today' && v.next ? <button type="button" className="ui-btn is-primary is-go" onClick={() => open(/** @type {any} */ (v.next).k)}>{goText('Read', v.next, v.readings.some((r) => r.done))}<UiIcon name="go" /></button> : null}
         {waits ? <button type="button" className="ui-btn is-primary is-go" onClick={() => go(goOn(run, new Date()))}>{goText('Go on with', v.next)}<UiIcon name="go" /></button> : null}
         {(v.state === 'done' || v.state === 'rest') && v.next ? <UiButton wide onClick={() => open(/** @type {any} */ (v.next).k)}>{v.state === 'done' ? 'Keep reading' : 'Read it now'}</UiButton> : null}
         {v.state === 'soon' ? <UiButton kind="primary" wide onClick={() => saveRun(startToday(run, new Date()))}>Start today</UiButton> : null}

@@ -3548,6 +3548,7 @@
     .pl-check[aria-checked="true"] > span { border-color: var(--accent); background: var(--accent); }
     body.light .pl-check { color: var(--bg); }
     .pl-read-open { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .pl-more { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--fs-16); text-align: left; cursor: pointer; }
     .pl-read-text { flex: 1; min-width: 0; }
     .pl-read-text > span { display: block; overflow-wrap: break-word; }
     .pl-read-name { color: var(--text-1); font-size: var(--fs-19); font-weight: 500; line-height: 1.2; }
@@ -3574,7 +3575,7 @@
     .pl-chapter[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
     body.light .pl-chapter[aria-pressed="true"] { color: var(--bg); }
     :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-read-open):active { background: var(--surface-2); }
-    :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-box-open, .pl-read-open, .pl-check, .pl-chapter, .pl-weekday, .pm-day, .pm-back):focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: var(--r-chip); }
+    :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-box-open, .pl-read-open, .pl-more, .pl-check, .pl-chapter, .pl-weekday, .pm-day, .pm-back):focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: var(--r-chip); }
     /* large text: the words get the line; what stood beside them goes under */
     .vot-large-text .pl-day-row, .vot-large-text .pl-gap { flex-wrap: wrap; gap: 0 10px; }
     .vot-large-text .pl-day-when { width: 100%; }

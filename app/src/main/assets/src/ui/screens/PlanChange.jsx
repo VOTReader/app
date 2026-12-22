@@ -16,8 +16,9 @@ function leftOf(run, now) {
   return { items, days: Math.max(1, st.total - st.day) };
 }
 
-/** @param {{ run: import('../../data/plan-engine.js').PlanRun, now: Date, onContents: () => void, onDone: () => void, audio: boolean }} props */
-export function PlanChange({ run, now, onContents, onDone, audio }) {
+/** @param {{ run: import('../../data/plan-engine.js').PlanRun, now: Date, onContents: () => void, onDone: () => void, onStopped: () => void, audio: boolean }} props
+ *   onStopped: to the plan's own page, which says so and goes on from there */
+export function PlanChange({ run, now, onContents, onDone, onStopped, audio }) {
   // The slider runs over what was left when the page opened: moving it must not move its own ends.
   const left = React.useMemo(() => leftOf(run, now), [run.id, JSON.stringify(run.tracks.map((t) => t.items.length)), Object.keys(run.ticks).length]);   // eslint-disable-line react-hooks/exhaustive-deps -- its content, by what changes it
   const begin = React.useRef({ pace: { mode: /** @type {'days'} */ ('days'), n: left.days }, days: left.days });
@@ -47,7 +48,7 @@ export function PlanChange({ run, now, onContents, onDone, audio }) {
       <ListGroup className="pl-rows">
         <ListRow noLead title={paused ? 'Go on' : 'Pause'} chevron={false} meta={paused ? 'The days away do not count as missed' : 'For a trip or a full week. No day counts as missed.'}
           onClick={() => { saveRun(paused ? resumeRun(run, new Date()) : pauseRun(run, new Date())); onDone(); }} />
-        <ListRow noLead chevron={false} title="Stop this plan" meta="It stays with your earlier plans, and can go on from there" onClick={() => { saveRun(stopped(run, new Date())); onDone(); }} />
+        <ListRow noLead chevron={false} title="Stop this plan" meta="It stays with your earlier plans, and can go on from there" onClick={() => { saveRun(stopped(run, new Date())); onStopped(); }} />
       </ListGroup>
     </div>
   );
