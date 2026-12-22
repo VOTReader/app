@@ -523,8 +523,8 @@ async function runTheme(theme) {
   // songs, a song page, the song player and its lyrics; Downloads and its pickers
   await step('songs', async () => {
     await tab('Listen'); await tap('^songs of the letters');
-    await page.waitForFunction(() => !!document.querySelector('.songs-chips'), { timeout: 30000 }); await sleep(2000); await top(); await stop('songs');
-    await must(click('.ui-chip', '^worship'), 'Worship chip'); await sleep(1200); await top();
+    await page.waitForFunction(() => !!document.querySelector('.songs-word'), { timeout: 30000 }); await sleep(2000); await top(); await stop('songs');
+    await must(click('.songs-sound-name', '^rock'), 'Rock tile'); await sleep(1200); await top(); await stop('songs-sound');
     await must(click('.songs-row .ui-row-menu', null, 2), 'song menu'); await stop('song-menu');
     await click('.ui-sheet-action', '^(save|keep)'); await sleep(700);
     await must(click('.songs-row .ui-row-menu', null, 2), 'song menu'); await must(click('.ui-sheet-action', '^song page'), 'song page action'); await sleep(1200); await top(); await stop('song-page');

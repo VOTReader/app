@@ -2004,7 +2004,7 @@
       /* the sounds: two columns of small doors, each with a cover of its own */
       .songs-sounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .songs-sound { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 60px; padding: 7px 10px 7px 7px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      @media (max-width: 379.98px) { .songs-sound { gap: 9px; padding-right: 6px; } .songs-sound .song-cover.song-cover { width: 40px; height: 40px; } .songs-word .ui-lead-name { font-size: var(--fs-26); } .songs-word-rows .ui-row-title { font-size: var(--ts-body); } }
+      @media (max-width: 379.98px) { .songs-sound { gap: 9px; padding-right: 6px; } .songs-sound .song-cover.song-cover { width: 40px; height: 40px; } .songs-word .ui-lead-name { font-size: var(--fs-26); } .songs-word-rows .ui-row-title { font-size: var(--ts-body); } .songs-word-rows .ui-row-value { margin: 0 -5px; } }
       .songs-word .ui-lead-facts, .songs-made { text-wrap: balance; }
       .songs-sound .song-cover { width: 46px; height: 46px; border: 0; border-radius: 9px; }
       .songs-sound-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -2084,6 +2084,7 @@
       .songs-list-head { display: flex; align-items: center; gap: 16px; }
       .songs-list-art { flex: none; width: 112px; height: 112px; border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
       body.light .songs-list-art { box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16); }   /* a wide shadow greys the facts beside it */
+      body.light .song-page-cover { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }   /* the same: the gold line under it read 3.49:1 */
       .songs-list-facts { flex: 1; min-width: 0; }
       .songs-list-eyebrow { margin: 0 0 4px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; line-height: var(--lh-label); }
       .songs-list-facts .songs-set-what { margin: 0 0 6px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.35; text-wrap: pretty; }
