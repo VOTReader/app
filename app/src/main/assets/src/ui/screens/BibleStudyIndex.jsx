@@ -42,9 +42,9 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
   const read = (ch) => !!(markAsReadEnabled && ch && isRead(ch.id));
   const next = studyNextStep(order, currentChapter, read);
 
-  // "~N min" in a row's meta line (the one shared chip). A chapter holding prophecy cards says how many and its time
+  // "N min" in a row's meta line (the one shared chip). A chapter holding prophecy cards says how many and its time
   // with them (study-length.js): the shared count leaves the cards out by rule (ProphecyCard's reading contract), so
-  // Section One, most of it cards, read "~1 min", and how far in the reader is cannot be told from it.
+  // Section One, most of it cards, read "1 min", and how far in the reader is cannot be told from it.
   const _wpm = readingChipWpm();
   const minChip = (ch) => {
     const cards = cardChapterLength(ch, _wpm);

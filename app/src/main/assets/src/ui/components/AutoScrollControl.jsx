@@ -46,7 +46,7 @@ const DWELL_STEP_MS = 500;
 function fmtRemaining(ms) {
   if (!ms || ms < 0) return '';
   const mins = Math.round(ms / 60000);
-  if (mins >= 1) return '~' + mins + ' min left';
+  if (mins >= 1) return mins + ' min left';
   const secs = Math.max(5, Math.round(ms / 5000) * 5);
   return '~' + secs + 's left';
 }
@@ -282,7 +282,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
             </svg>
           </button>
         ) : null}
-        {/* The running countdown ('~N min left') changes every minute, then every 5 s: it stays out of
+        {/* The running countdown ('N min left') changes every minute, then every 5 s: it stays out of
             the live region, which announces the pace and 'End of text'. */}
         <span className="ascroll-readout" role="status" aria-live={running && !atEnd ? 'off' : 'polite'}>
           {/* [27] words a minute once measured: a number people know. lines/min stays

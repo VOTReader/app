@@ -5,11 +5,10 @@
 
    Built from the UI pass's parts as a volume's contents page is (vot-ui,
    2026-11-15): the contents hero with the book's Listen, the card that says
-   where the reader is, then the chapters. A row is the chapter's number in gold
-   down the left edge, its heading, and one line of facts ("~5 min"). One way to a
-   chapter, its row (Corbin 12-22, on the grid of numbers that stood above them:
-   "I'm not sure I like doubling up on the chapter selector, I think we should just
-   leave it to the cards themselves"), and nothing says what has been read. */
+   where the reader is, every chapter's number at once for a longer book (12-22;
+   it was a strip to push sideways, 150 circles for Psalms), then the
+   chapters by name. A row is the chapter's number in gold down the left edge, its
+   heading, and one line of facts ("5 min"); the one mark says it has been read. */
 
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
@@ -50,7 +49,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
   };
   // Wave 0: Back names its real destination ("Gospels", "Studies", ...); "Books" is the legacy fallback.
   const backDest = backLabel || 'Books';
-  // "~N min", or "N% read · ~M min left" for a chapter part read (the one shared chip, keyed as the tracker records).
+  // "N min", or "N% read · M min left" for a chapter part read (the one shared chip, keyed as the tracker records).
   const _wpm = readingChipWpm();
   const minChip = (ch) => readingMinChip(ch, progressKeyFor ? progressKeyFor(ch.num) : null, _wpm);
   // Half-baked 8 (main aac60f2b9): on the Matthew study the fact is a plain count ("12 notes"), from the chapter's
@@ -73,7 +72,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     ? <span className="sty-bm"><UiIcon name="mark" size="sm" filled /><span className="sr-only">Bookmarked</span></span>
     : null);
 
-  /** A row's facts: the bookmark mark, then "~5 min · 12 notes" (null when there are none). Its number is in the gutter. */
+  /** A row's facts: the bookmark mark, then "5 min · 12 notes" (null when there are none). Its number is in the gutter. */
   const rowFacts = (ch) => {
     const bm = bookmark(ch), f = facts([minChip(ch), noteChip(ch)]);
     return bm || f ? <>{bm}{f}</> : null;

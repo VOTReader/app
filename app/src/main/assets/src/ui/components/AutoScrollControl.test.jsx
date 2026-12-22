@@ -321,7 +321,7 @@ describe('accessibility', () => {
     expect(screen.getByRole('status').getAttribute('aria-live')).toBe('polite');
   });
 
-  // Sweep low (mw10): while running, the readout is the '~N min left' countdown, which the polite region
+  // Sweep low (mw10): while running, the readout is the 'N min left' countdown, which the polite region
   // re-announced each minute and every 5 s in the last minute.
   it('the running countdown is not announced; the pace is', () => {
     mount(makeCfg());

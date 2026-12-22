@@ -20,7 +20,7 @@ function ruleBlock(css, selector) {
 }
 
 describe('Chapter list: a note count never splits from its word', () => {
-  // Matthew's study list at 1.8 / 360 px: 'Chapter 1 · ~2 min · 4' then 'notes' alone on the next line.
+  // Matthew's study list at 1.8 / 360 px: 'Chapter 1 · 2 min · 4' then 'notes' alone on the next line.
   it('the kit\'s keep-together span works anywhere, not only in a sheet foot', () => {
     // a rule of its own, not the sheet foot's descendant rule (whose text also holds '.ui-nowrap {')
     expect(CSS).toMatch(/^\s*\.ui-nowrap \{ white-space: nowrap; \}/m);

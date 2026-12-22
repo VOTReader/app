@@ -11,7 +11,7 @@
        open.
 
    (2) BACKLOG [26]'s named remainder: a chapter row carries the same
-       "N% · ~M min left" chip its index card shows. Real countItemWords /
+       "N% · M min left" chip its index card shows. Real countItemWords /
        readingMinutes / bookItemsFor are wired in — a stub would let the
        row and the card drift apart, which is the whole point of the
        shared chip helper. */

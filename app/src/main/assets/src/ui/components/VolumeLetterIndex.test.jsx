@@ -1,5 +1,5 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d component contract)
-/* VolumeLetterIndex — the "~N min" reading-time chip on letter rows.
+/* VolumeLetterIndex — the "N min" reading-time chip on letter rows.
    ──────────────────────────────────────────────────────────────────
    The chip estimates from the row's OWN letter object (Format A blocks
    or Format B paragraphs) via the shared word-count module, at the
@@ -49,24 +49,24 @@ const renderIndex = (props = {}) => render(
   />
 );
 
-describe('VolumeLetterIndex — "~N min" reading-time chip', () => {
+describe('VolumeLetterIndex — "N min" reading-time chip', () => {
   it('renders the chip from the letter word count at the default pace', () => {
     setupCounters();
     renderIndex();
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('~2 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('2 min');
   });
 
   it('counts Format B paragraph entries through the same shared counter', () => {
     setupCounters();
     renderIndex({ letters: [ENTRY_B] });
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('~1 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('1 min');
   });
 
   it('uses the measured pace when ReadingStatsStore has one', () => {
     setupCounters();
     globalThis.ReadingStatsStore = { measuredWpm: () => 100 };
     renderIndex();
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('~5 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('5 min');
   });
 
   it('renders no chip when the word counters are absent (guard path)', () => {
@@ -82,7 +82,7 @@ describe('VolumeLetterIndex — "~N min" reading-time chip', () => {
     expect(row.querySelector('.ui-row-num').textContent).toBe('Entry 11');
     // no dates in this list: the time stands at the row's end, and the row is one line
     expect(row.querySelector('.ui-row-meta')).toBeNull();
-    expect(row.querySelector('.ui-row-value').textContent).toBe('~1 min');
+    expect(row.querySelector('.ui-row-value').textContent).toBe('1 min');
   });
 });
 
@@ -157,10 +157,10 @@ describe('VolumeLetterIndex — smart-resume progress chip ([26])', () => {
     };
     setupCounters();
     const { container } = renderIndex({ progressKeyFor: (id) => 'v1:vol:' + id });
-    expect(container.querySelector('.idx-min-chip').textContent).toBe('10% read · ~4 min left');
+    expect(container.querySelector('.idx-min-chip').textContent).toBe('10% read · 4 min left');
   });
 
-  it('an in-progress letter shows "N% read · ~M min left" instead of the cold total', () => {
+  it('an in-progress letter shows "N% read · M min left" instead of the cold total', () => {
     /** @type {any} */ (globalThis).ReadingStatsStore = {
       measuredWpm: () => null,
       getProgress: (key) => key === 'v1:vol:the-wide-path' ? { b: 10, c: [0, 1, 2, 3, 4, 5], t: 1 } : null,
@@ -170,11 +170,11 @@ describe('VolumeLetterIndex — smart-resume progress chip ([26])', () => {
       const { container } = renderIndex({ progressKeyFor: (id) => 'v1:vol:' + id });
       const chip = container.querySelector('.idx-min-chip');
       expect(chip.classList.contains('in-progress')).toBe(true);
-      expect(chip.textContent).toMatch(/^60% read · ~\d+ min left$/);
+      expect(chip.textContent).toMatch(/^60% read · \d+ min left$/);
     } finally { delete /** @type {any} */ (globalThis).ReadingStatsStore; }
   });
 
-  it('no frontier (or a complete one) falls back to the cold "~N min" chip', () => {
+  it('no frontier (or a complete one) falls back to the cold "N min" chip', () => {
     /** @type {any} */ (globalThis).ReadingStatsStore = {
       measuredWpm: () => null,
       getProgress: () => ({ b: 5, c: [0, 1, 2, 3, 4], t: 1 }),   // fully credited
@@ -184,7 +184,7 @@ describe('VolumeLetterIndex — smart-resume progress chip ([26])', () => {
       const { container } = renderIndex({ progressKeyFor: (id) => 'k:' + id });
       const chip = container.querySelector('.idx-min-chip');
       expect(chip.classList.contains('in-progress')).toBe(false);
-      expect(chip.textContent).toMatch(/^~\d+ min$/);
+      expect(chip.textContent).toMatch(/^\d+ min$/);
     } finally { delete /** @type {any} */ (globalThis).ReadingStatsStore; }
   });
 });

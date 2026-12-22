@@ -11,7 +11,7 @@
    readingMinutes in bundle-d, ReadingStatsStore in bundle-b), and the
    contract on all of them is the same: a missing or throwing counter HIDES
    the chip rather than rendering a wrong number. A reading estimate is a
-   promise about someone's evening — "~4 min" on a chapter that takes
+   promise about someone's evening — "4 min" on a chapter that takes
    twenty is worse than no chip. */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -54,12 +54,12 @@ describe('readingChipWpm — resolved once per screen, not once per row', () => 
 });
 
 describe('readingMinChip — the COLD chip', () => {
-  it('reads "~N min" at the reader\'s own measured pace', () => {
-    expect(chipOf(ITEM, null, 300).text).toBe('~3 min');   // 900 / 300
+  it('reads "N min" at the reader\'s own measured pace', () => {
+    expect(chipOf(ITEM, null, 300).text).toBe('3 min');   // 900 / 300
   });
 
   it('uses the counter\'s default pace when no wpm is handed in', () => {
-    expect(chipOf(ITEM).text).toBe('~4 min');              // 900 / 230, rounded
+    expect(chipOf(ITEM).text).toBe('4 min');              // 900 / 230, rounded
   });
 
   it('carries the plain chip class — no in-progress modifier', () => {
@@ -70,9 +70,9 @@ describe('readingMinChip — the COLD chip', () => {
 describe('readingMinChip — the IN-PROGRESS chip', () => {
   const withProgress = (p) => { globalThis.ReadingStatsStore.getProgress = () => p; };
 
-  it('reads "N% read · ~M min left" from a frontier the tracker left inside', () => {
+  it('reads "N% read · M min left" from a frontier the tracker left inside', () => {
     withProgress({ b: 10, c: [1, 2, 3, 4, 5, 6], tw: 0, w: 0 });
-    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('60% read · ~1 min left');
+    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('60% read · 1 min left');
   });
 
   it('prefers the WORD-weighted fraction over the block count when both are present', () => {
@@ -80,7 +80,7 @@ describe('readingMinChip — the IN-PROGRESS chip', () => {
     // block count would promise the reader far less remaining than there is.
     withProgress({ b: 10, c: [1, 2, 3, 4, 5, 6], tw: 900, w: 200 });
     const chip = chipOf(ITEM, 'v1:genesis:1', 300);
-    expect(chip.text).toBe('22% read · ~2 min left');
+    expect(chip.text).toBe('22% read · 2 min left');
   });
 
   it('caps at 99% — a finished item is not this chip\'s job to claim', () => {
@@ -95,19 +95,19 @@ describe('readingMinChip — the IN-PROGRESS chip', () => {
 
   it('falls back to the COLD chip when the frontier says untouched or complete', () => {
     withProgress({ b: 10, c: [], tw: 0, w: 0 });                       // nothing read yet
-    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('~3 min');
+    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('3 min');
     withProgress({ b: 10, c: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], tw: 0, w: 0 });  // all read
-    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('~3 min');
+    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('3 min');
   });
 
   it('ignores the progress lookup entirely when no key is handed in', () => {
     withProgress({ b: 10, c: [1, 2, 3], tw: 0, w: 0 });
-    expect(chipOf(ITEM, null, 300).text).toBe('~3 min');
+    expect(chipOf(ITEM, null, 300).text).toBe('3 min');
   });
 
   it('degrades to the cold chip when the stats store THROWS', () => {
     globalThis.ReadingStatsStore.getProgress = () => { throw new Error('degraded'); };
-    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('~3 min');
+    expect(chipOf(ITEM, 'v1:genesis:1', 300).text).toBe('3 min');
   });
 });
 
@@ -127,7 +127,7 @@ describe('readingMinChip — when it shows NOTHING', () => {
     expect(chipOf(ITEM, null, 300).node).toBeNull();
   });
 
-  it('hides when the estimate rounds to zero minutes rather than printing "~0 min"', () => {
+  it('hides when the estimate rounds to zero minutes rather than printing "0 min"', () => {
     globalThis.countItemWords = () => 12;
     expect(chipOf(ITEM, null, 300).node).toBeNull();
   });

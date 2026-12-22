@@ -193,7 +193,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
 
   /* Resume chips on history rows — BACKLOG [26]'s named remainder, closed by
      C2-C [C6]. A history row now carries the SAME chip its index card shows —
-     "62% · ~3 min left" — because History is where a reader goes to pick up
+     "62% read · 3 min left" — because History is where a reader goes to pick up
      what they left, and a row that says only "2h ago" cannot tell them which
      one is unfinished.
 

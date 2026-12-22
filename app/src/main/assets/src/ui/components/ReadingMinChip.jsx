@@ -3,8 +3,8 @@
    ═══════════════════════════════════════════════════════════════════════
    THE index-card reading chip, in one place. Two states:
 
-     "~7 min"              a cold item, at the reader's own measured pace
-     "62% read · ~3 min left"   an item the read tracker left a frontier inside
+     "7 min"               a cold item, at the reader's own measured pace
+     "62% read · 3 min left"    an item the read tracker left a frontier inside
                            ("read" since n359: a bare 62% read like a score)
 
    It shipped twice — ChapterIndex and VolumeLetterIndex each carried a
@@ -63,17 +63,14 @@ export function readingProgress(progressKey, wpm = null, words = 0) {
  * @param {string | null} [progressKey]  the tracker's `v1:<bookId>:<cid>` key;
  *                          omit (or pass null) for the cold chip only
  * @param {number | null} [wpm]  from {@link readingChipWpm}
- * @param {{ plain?: boolean, about?: boolean }} [opts]  plain: "4 min" with no ~ (a book's chapter list);
- *   about: "about 4 min" in words, as the mock's History meta line says it
  * @returns {any} a JSX <span> or null
  */
-export function readingMinChip(item, progressKey = null, wpm = null, opts = {}) {
+export function readingMinChip(item, progressKey = null, wpm = null) {
   if (typeof countItemWords !== 'function' || typeof readingMinutes !== 'function') return null;
   const words = countItemWords(item);
   if (words <= 0) return null;
   const at = readingProgress(progressKey, wpm, words);
-  if (at && !at.done) return <span className="idx-min-chip in-progress">{at.pct}% read · ~{at.left} min left</span>;
+  if (at && !at.done) return <span className="idx-min-chip in-progress">{at.pct}% read · {at.left} min left</span>;
   const m = readingMinutes(words, wpm);
-  // a book's chapter list prints the plain minutes, as mock r-book does (opts.plain)
-  return m > 0 ? <span className="idx-min-chip">{opts && opts.plain ? '' : opts && opts.about ? 'about ' : '~'}{m} min</span> : null;
+  return m > 0 ? <span className="idx-min-chip">{m} min</span> : null;
 }

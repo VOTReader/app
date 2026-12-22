@@ -4,7 +4,7 @@
    From a search hit, the reader's ‹ went to the parent index: a letter could
    never get back to its results by the arrows, and a Bible chapter took two taps
    (chapter, then the book index's back). The brief look was also logged as
-   reading progress (the frontier "12% · ~4 min left", a completion at the end).
+   reading progress (the frontier "12% · 4 min left", a completion at the end).
    The system back already returned to the results.
 
    For a visit the system back would end at the results (searchBackActive), the

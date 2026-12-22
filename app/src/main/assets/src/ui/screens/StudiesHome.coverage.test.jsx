@@ -87,7 +87,7 @@ describe('StudiesHome -- the read-along badge', () => {
       { id: 'matthew-study', slug: 'matthew-study', title: 'Matthew Study Bible', isMatthewStudy: true, chapters: [{ id: 'mt-1' }, { id: 'mt-2' }] },
     ];
     render(<StudiesHome studies={studies} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop} onSearch={noop} />);
-    expect(rowOf('Grace').querySelector('.ui-row-meta').textContent).toBe('2 parts \u00b7 ~4\u00a0min \u00b7 Text only');
+    expect(rowOf('Grace').querySelector('.ui-row-meta').textContent).toBe('2 parts \u00b7 4\u00a0min \u00b7 Text only');
     expect(rowOf('Matthew').querySelector('.ui-row-meta').textContent).toBe('2 chapters \u00b7 Study notes \u00b7 Text only');
   });
 

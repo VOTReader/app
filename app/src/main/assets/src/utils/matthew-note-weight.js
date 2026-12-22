@@ -9,7 +9,7 @@
    excerpts outweigh the verse text 2.14x across the book and swing from
    NOTHING (chapter 2) to 8.43x (chapter 24) — a reader opening chapter 24
    from the index has no way to know it carries 8,640 words of commentary
-   over 1,025 words of verse, and the "~N min" chip cannot tell them.
+   over 1,025 words of verse, and the "N min" chip cannot tell them.
 
    THE CONTRACT THAT FORCED A SEPARATE SIGNAL: study panels are excluded from
    countItemWords BY DESIGN (word-count.js, "Matthew study chapters count

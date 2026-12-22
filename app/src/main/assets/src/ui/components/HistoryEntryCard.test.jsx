@@ -170,9 +170,9 @@ describe('HistoryEntryCard — row mechanics', () => {
     const picked = [];
     const entry = { ...LETTER, volumeScreen: 'vot-five-index' };
     render(
-      <HistoryEntryCard entry={entry} onSelect={(e) => picked.push(e)} chip={<span className="idx-min-chip">~3 min</span>} />,
+      <HistoryEntryCard entry={entry} onSelect={(e) => picked.push(e)} chip={<span className="idx-min-chip">3 min</span>} />,
     );
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('~3 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('3 min');
     fireEvent.click(document.querySelector('.ui-row'));
     expect(picked).toEqual([entry]);
   });

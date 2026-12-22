@@ -25,6 +25,7 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 - **backup**: the file. **Back up now**; **Restore from a backup**, by **Add what is missing** or **Replace** (on a phone with nothing on it, just **Restore**). **Move to a new phone**. Not export, import, merge. **automatic copies**: not snapshots.
 - **check mark** (not tick): what is read. **gold mark**: a verse the Volumes cite, in the Scripture Web.
 - **voice note** (not memo), **photo**, **journal entry**, **notebook**, **footnote**, **study notes**.
+- **a length**: "4 min", "1 h 49 min", "3 min left", for reading and for listening. No "~", no "about".
 - **offline / online / connection**. Not signal. The app knows it is offline: "You’re offline. Go online to …". A load failed and it cannot know why: "Check your connection, then try again."
 - **this phone**, through deviceCopy() so a tablet or computer is named right. Not device.
 

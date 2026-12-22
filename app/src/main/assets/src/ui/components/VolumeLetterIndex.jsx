@@ -35,7 +35,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
   // The letter the reader is in is on the screen on the way in.
   React.useEffect(() => { showReadersRow(pageRef.current, 'instant'); }, []);
 
-  // "~N min" in a row's facts, or "N% · ~M min left" for one the reader is part way through
+  // "N min" in a row's facts, or "N% read · M min left" for one the reader is part way through
   // (the one shared chip, components/ReadingMinChip.jsx, keyed as the tracker records).
   const _wpm = readingChipWpm();
   const minChip = (item) => readingMinChip(item, progressKeyFor ? progressKeyFor(item.id) : null, _wpm);

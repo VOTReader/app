@@ -147,7 +147,7 @@ describe('ChapterIndex — current-chapter marker', () => {
   });
 });
 
-describe('ChapterIndex — "~N min" reading-time chip', () => {
+describe('ChapterIndex — "N min" reading-time chip', () => {
   // 460 words at the 230-wpm default → 2 min; at a measured 100 wpm → 5 min.
   const words = (n) => Array.from({ length: n }, () => 'w').join(' ');
   const WORDY_BOOK = {
@@ -160,7 +160,7 @@ describe('ChapterIndex — "~N min" reading-time chip', () => {
     globalThis.countItemWords = countItemWords;
     globalThis.readingMinutes = readingMinutes;
     renderIndex({ book: WORDY_BOOK });
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('~2 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('2 min');
   });
 
   it('uses the measured pace when ReadingStatsStore has one', () => {
@@ -169,7 +169,7 @@ describe('ChapterIndex — "~N min" reading-time chip', () => {
     globalThis.readingMinutes = readingMinutes;
     globalThis.ReadingStatsStore = { measuredWpm: () => 100 };
     renderIndex({ book: WORDY_BOOK });
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('~5 min');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('5 min');
   });
 
   it('renders no chip when the word counters are absent (guard path)', () => {
@@ -187,7 +187,7 @@ describe('ChapterIndex — "~N min" reading-time chip', () => {
       getProgress: () => ({ b: 4, c: [0, 1], w: 100, tw: 1000, t: 1 }),
     };
     renderIndex({ book: WORDY_BOOK, progressKeyFor: () => 'v1:psalms:1' });
-    expect(document.querySelector('.idx-min-chip').textContent).toBe('10% read · ~4 min left');
+    expect(document.querySelector('.idx-min-chip').textContent).toBe('10% read · 4 min left');
   });
 });
 
@@ -231,7 +231,7 @@ describe('ChapterIndex — commentary-weight chip', () => {
     const WORDY = { ...BOOK, chapters: [{ num: 1, title: 'One', votNotes: [{}, {}, {}], sections: [{ verses: [{ n: 1, text: Array.from({ length: 460 }, () => 'w').join(' ') }] }] }] };
     renderIndex({ book: WORDY, noteWeights: { 1: 3.58 } });
     const card = document.querySelector('.ui-group .sty-row');
-    expect(card.querySelector('.idx-min-chip').textContent).toBe('~2 min');
+    expect(card.querySelector('.idx-min-chip').textContent).toBe('2 min');
     expect(card.querySelector('.idx-note-chip').textContent).toBe('3 notes');
   });
 
@@ -242,7 +242,7 @@ describe('ChapterIndex — commentary-weight chip', () => {
     const WORDY = { ...BOOK, chapters: [{ num: 1, title: 'One', votNotes: [{}, {}, {}], sections: [{ verses: [{ n: 1, text: Array.from({ length: 460 }, () => 'w').join(' ') }] }] }] };
     renderIndex({ book: WORDY, noteWeights: { 1: 3.58 } });
     const card = document.querySelector('.ui-group .sty-row');
-    expect(card.textContent).toContain('~2 min\u00a0· 3 notes');
+    expect(card.textContent).toContain('2 min\u00a0· 3 notes');
     expect(card.textContent).not.toMatch(/ · /);
   });
 });
