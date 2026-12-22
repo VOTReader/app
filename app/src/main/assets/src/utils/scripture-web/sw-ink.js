@@ -8,6 +8,9 @@
    $SWARM/lanes/sweb/out/w2/mockups/README.md §4). The spec's numbers win
    over the mockup pictures; this table is those numbers.
 
+   12-22 (the look): the chrome, the labels and the ruler left the spec's slate for the app's own dark
+   tokens (app.css THE LOOK): black, warm greys and the one gold. The threads keep their colours.
+
    What is NOT here:
    - the ordinary threads: palette.js DISTANCE_RAMP, by span only, unchanged
      (C7; spec §4.2 "Ordinary threads");
@@ -32,14 +35,14 @@ import { glslFloat } from './geometry.js';
 const TABLE = {
   // ── the canvas and the ruler (§4.2) ─────────────────────────────────────
   canvas: { hex: '#000000', alpha: 1 },                          // Q4: always night
-  baseline: { hex: '#6B7577', alpha: 1, width: 1 },
-  chapterBar: { hex: '#6B7577', alpha: 0.8 },                    // chapter-length bars, +12..+42 / +9..+25
-  bookLabel: { hex: '#B7BFC1', alpha: 1 },                       // 13 / 11.5 px caps, tracked .10em
-  bookLabelMajor: { hex: '#E0E6E7', alpha: 1 },                  // GEN, PSALMS, ISAIAH, MATT, JOHN, REV, the bigger books
-  labelRule: { hex: '#2C3537', alpha: 1, width: 1 },             // label cell separators, 14 px tall
+  baseline: { hex: '#7A7264', alpha: 1, width: 1 },
+  chapterBar: { hex: '#7A7264', alpha: 0.8 },                    // chapter-length bars, +12..+42 / +9..+25
+  bookLabel: { hex: '#B9B1A1', alpha: 1 },                       // 13 / 11.5 px caps, tracked .10em
+  bookLabelMajor: { hex: '#E4DDD0', alpha: 1 },                  // GEN, PSALMS, ISAIAH, MATT, JOHN, REV, the bigger books
+  labelRule: { hex: '#3A301A', alpha: 1, width: 1 },             // label cell separators, 14 px tall
 
   // ── the Volumes in the flagship view (Q1 a: always on) ──────────────────
-  cited: { hex: '#C4A469', alpha: 0.70 },                        // cited-in-the-Volumes ticks: 1 DEVICE px wide (min), 5 / 4 px tall, baseline +4..+9
+  cited: { hex: '#D6B35F', alpha: 0.70 },                        // cited-in-the-Volumes ticks: 1 DEVICE px wide (min), 5 / 4 px tall, baseline +4..+9
   // the prophecy class: every pair in one pale-gold encoding over the web (r2-01a's gold). The spec's
   // .80 / 1.25 px / .12 glow were set for 51 pairs; the asset carries 131 distinct, clustered on a few
   // feet (Matthew 1:1 x5, Isaiah 7:14 x4), and at those numbers Psalms/Isaiah to the Gospels became a
@@ -87,29 +90,29 @@ const TABLE = {
   pathKey: { hex: '#000000', alpha: 0.50, width: 4, widthCompact: 3 },
 
   // ── deep zoom wayfinding (§4.3) ─────────────────────────────────────────
-  chapterNumeral: { hex: '#B7BFC1', alpha: 1 },                  // 28 / 20 px
-  chapterTick: { hex: '#5A6567', alpha: 1, width: 1 },           // 40 / 24 px tall
-  verseTick: { hex: '#6B7577', alpha: 1, width: 1 },             // 6 px tall, every 5th 12 px
-  verseNumeral: { hex: '#959DA0', alpha: 1 },                    // 13 / 11 px
-  citedDot: { hex: '#C4A469', alpha: 1, width: 4 },              // the dot's diameter, under a cited verse's tick
-  stickyBook: { hex: '#B7BFC1', alpha: 1 },                      // "‹ ISAIAH", 16 / 13 px caps, tracked .12em
-  chipText: { hex: '#E0E6E7', alpha: 1 },                        // label chips at thread feet, 14 / 12.5 px
-  chipFill: { hex: '#1C2527', alpha: 0.92 },
-  chipBorder: { hex: '#3A4547', alpha: 1, width: 1 },
-  pillText: { hex: '#B7BFC1', alpha: 1 },                        // "+n" pills, 12 / 11 px
-  pillFill: { hex: '#1C2527', alpha: 1 },
-  pillBorder: { hex: '#3A4547', alpha: 1, width: 1 },
+  chapterNumeral: { hex: '#B9B1A1', alpha: 1 },                  // 28 / 20 px
+  chapterTick: { hex: '#6A6255', alpha: 1, width: 1 },           // 40 / 24 px tall
+  verseTick: { hex: '#7A7264', alpha: 1, width: 1 },             // 6 px tall, every 5th 12 px
+  verseNumeral: { hex: '#A29A8A', alpha: 1 },                    // 13 / 11 px
+  citedDot: { hex: '#D6B35F', alpha: 1, width: 4 },              // the dot's diameter, under a cited verse's tick
+  stickyBook: { hex: '#B9B1A1', alpha: 1 },                      // "‹ ISAIAH", 16 / 13 px caps, tracked .12em
+  chipText: { hex: '#E4DDD0', alpha: 1 },                        // label chips at thread feet, 14 / 12.5 px
+  chipFill: { hex: '#18120A', alpha: 0.92 },
+  chipBorder: { hex: '#3A301A', alpha: 1, width: 1 },
+  pillText: { hex: '#B9B1A1', alpha: 1 },                        // "+n" pills, 12 / 11 px
+  pillFill: { hex: '#18120A', alpha: 1 },
+  pillBorder: { hex: '#3A301A', alpha: 1, width: 1 },
 
   // ── the centre chapter (§4.4, Q2: emphasis, nothing dims) ───────────────
-  centreWash: { hex: '#C4A469', alpha: 0.10 },                   // baseline to ruler bottom, no hard sides
-  centreEdge: { hex: '#C4A469', alpha: 0.60, width: 1 },         // the wash's top edge
-  centreNumeral: { hex: '#C4A469', alpha: 1 },
+  centreWash: { hex: '#D6B35F', alpha: 0.10 },                   // baseline to ruler bottom, no hard sides
+  centreEdge: { hex: '#D6B35F', alpha: 0.60, width: 1 },         // the wash's top edge
+  centreNumeral: { hex: '#D6B35F', alpha: 1 },
 
   // ── roots (Q1 b, opt-in, waits on Corbin's look) and the Volumes rail ───
-  roots: { hex: '#C4A469', alpha: 0.25 },                        // additive S-curves, vertical tangents both ends
-  volumesRail: { hex: '#5A6567', alpha: 1, width: 1 },
-  volumesTick: { hex: '#6B7577', alpha: 1 },                     // letter ticks, 4 px
-  volumesLabel: { hex: '#B7BFC1', alpha: 1 },                    // 13 / 11 px caps
+  roots: { hex: '#D6B35F', alpha: 0.25 },                        // additive S-curves, vertical tangents both ends
+  volumesRail: { hex: '#6A6255', alpha: 1, width: 1 },
+  volumesTick: { hex: '#7A7264', alpha: 1 },                     // letter ticks, 4 px
+  volumesLabel: { hex: '#B9B1A1', alpha: 1 },                    // 13 / 11 px caps
   volumesOverline: { hex: '#A9A188', alpha: 1 },                 // "THE VOLUMES OF TRUTH", 14 / 12 px tracked .15em
 
   // ── My Web (Q8; C13 two families, C14 the .30 plateau) ──────────────────
@@ -120,25 +123,25 @@ const TABLE = {
   myWebReader: { hex: '#E0B25A', alpha: 0.95, width: 1.5 },      // the reader's links: warm gold, >= 4.5:1 on the canvas
 
   // ── chrome (§4.1), go-to (§4.5), the panel (§4.6) ───────────────────────
-  gold: { hex: '#C4A469', alpha: 1 },                            // the one gold: active text, verse refs, text links, Open
-  title: { hex: '#F5F5F3', alpha: 1 },                           // titles, the go-to input, excerpt letter titles
-  text: { hex: '#E9EEEF', alpha: 1 },                            // control text and icons, group headers, Follow
-  textBody: { hex: '#E0E6E7', alpha: 1 },                        // verse text, row refs, quotes
-  textMeta: { hex: '#B7BFC1', alpha: 1 },                        // meta lines, previews in the go-to rows
-  textMuted: { hex: '#959DA0', alpha: 1 },                       // counts, legend, credit, row previews, sources
+  gold: { hex: '#D6B35F', alpha: 1 },                            // the one gold: active text, verse refs, text links, Open
+  title: { hex: '#F6F1E7', alpha: 1 },                           // titles, the go-to input, excerpt letter titles
+  text: { hex: '#ECE6DB', alpha: 1 },                            // control text and icons, group headers, Follow
+  textBody: { hex: '#E4DDD0', alpha: 1 },                        // verse text, row refs, quotes
+  textMeta: { hex: '#B9B1A1', alpha: 1 },                        // meta lines, previews in the go-to rows
+  textMuted: { hex: '#A29A8A', alpha: 1 },                       // counts, legend, credit, row previews, sources
   overline: { hex: '#A9A188', alpha: 1 },                        // tracked caps overlines
-  controlFill: { hex: '#1C2527', alpha: 0.88 },                  // controls, round buttons, Back
-  controlBorder: { hex: '#3A4547', alpha: 1, width: 1 },
-  controlBorderHover: { hex: '#4A5658', alpha: 1, width: 1 },
-  activeFill: { hex: '#242D2F', alpha: 1 },                      // the active segment
-  activeBorder: { hex: '#C4A469', alpha: 0.70, width: 1 },       // the active segment; the go-to result chip
+  controlFill: { hex: '#18120A', alpha: 0.88 },                  // controls, round buttons, Back
+  controlBorder: { hex: '#3A301A', alpha: 1, width: 1 },
+  controlBorderHover: { hex: '#6B5A30', alpha: 1, width: 1 },
+  activeFill: { hex: '#281F12', alpha: 1 },                      // the active segment
+  activeBorder: { hex: '#D6B35F', alpha: 0.70, width: 1 },       // the active segment; the go-to result chip
   scrim: { hex: '#000000', alpha: 0.65 },                        // the top scrim's dark end (#000000A6), to transparent
-  gotoFill: { hex: '#242D2F', alpha: 0.96 },
-  gotoRow: { hex: '#2C3537', alpha: 1 },                         // the keyboard-selected suggestion
-  panel: { hex: '#131312', alpha: 1 },                           // opaque, pinned under .sw-root: never cream (#18); WEB3: the app's sheet fill (--surface-1 dark), as the other families' sheets
-  panelEdge: { hex: '#3A4547', alpha: 1, width: 1 },
-  hairline: { hex: '#2C3537', alpha: 1, width: 1 },              // section rules in the panel
-  citeRule: { hex: '#C4A469', alpha: 0.60, width: 2 },           // CITED IN THE VOLUMES left rule
+  gotoFill: { hex: '#18120A', alpha: 0.96 },
+  gotoRow: { hex: '#281F12', alpha: 1 },                         // the keyboard-selected suggestion
+  panel: { hex: '#0E0A06', alpha: 1 },                           // opaque, pinned under .sw-root: never cream (#18); WEB3: the app's sheet fill (--surface-1 dark), as the other families' sheets
+  panelEdge: { hex: '#3A301A', alpha: 1, width: 1 },
+  hairline: { hex: '#241E10', alpha: 1, width: 1 },              // section rules in the panel
+  citeRule: { hex: '#D6B35F', alpha: 0.60, width: 2 },           // CITED IN THE VOLUMES left rule
 };
 
 for (const k of Object.keys(TABLE)) Object.freeze(TABLE[k]);

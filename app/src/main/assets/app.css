@@ -3289,7 +3289,7 @@
     .listen-chapters-all { display: block; padding: var(--sp-3) var(--card-pad); }
     /* Studies pass 3 (hub, 2026-11-18): a study's row is its name with the rest of its title under it (.sty-sub), whole. */
     .listen-studies .ui-row-title { white-space: normal; overflow-wrap: break-word; }
-    .listen-studies .ui-row-meta { white-space: normal; }
+    :is(.listen-studies, .song-page-about) .ui-row-meta { white-space: normal; }
     .listen-recs .ui-row-meta { white-space: normal; }   /* lw-ui-14c (lw-engine-13 F4): "Text-to-speech · 2:10" lost 17-20 px at 320 / 100 % in a Pixel's serif; the length takes the next line instead */
     /* -- end W3c listen */
     /* -- W3d listen: Songs (listen.html au-styles, au-songmenu, au-songs2) */
@@ -4620,7 +4620,7 @@
     }
     .rd-seg { background: var(--surface-2); }
     .rd-seg .sel-style-btn { width: auto; height: auto; min-height: var(--seg-h); border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; }
-    .rd-seg .sel-style-btn.active { border: 0; background: var(--surface-3); color: var(--text-1); box-shadow: inset 0 0 0 1px var(--accent-ring); }
+    .rd-seg .sel-style-btn.active { border: 0; background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-ring); }
     .rd-colors { display: flex; justify-content: space-between; margin: 14px 1px; }
     .rd-colors .sel-color-btn { position: relative; width: 28px; height: 28px; padding: 0; }
     .rd-colors .sel-color-btn:not(.sel-color-underline):not(.sel-color-squiggle) { border: 0; }
@@ -6569,14 +6569,14 @@
        graph fails, so it reads the same tokens (spec 4.1, item 24). */
     .sw-fallback, .sw-root {
       --sw-canvas: #000000;
-      --sw-gold: #C4A469; --sw-title: #F5F5F3; --sw-text: #E9EEEF; --sw-text-body: #E0E6E7;
-      --sw-text-meta: #B7BFC1; --sw-text-muted: #959DA0; --sw-overline: #A9A188;
-      --sw-control-fill: rgba(28, 37, 39, 0.88); --sw-control-border: #3A4547;
-      --sw-control-border-hover: #4A5658; --sw-active-fill: #242D2F;
-      --sw-active-border: rgba(196, 164, 105, 0.7);
-      --sw-panel: #131312; --sw-panel-edge: #3A4547; --sw-hairline: #2C3537;
-      --sw-cite-rule: rgba(196, 164, 105, 0.6);
-      --sw-cited: rgba(196, 164, 105, 0.7); --sw-prophecy: rgba(239, 209, 138, 0.9);
+      --sw-gold: #D6B35F; --sw-title: #F6F1E7; --sw-text: #ECE6DB; --sw-text-body: #E4DDD0;
+      --sw-text-meta: #B9B1A1; --sw-text-muted: #A29A8A; --sw-overline: #A9A188;
+      --sw-control-fill: rgba(24, 18, 10, 0.88); --sw-control-border: #3A301A;
+      --sw-control-border-hover: #6B5A30; --sw-active-fill: #281F12;
+      --sw-active-border: rgba(214, 179, 95, 0.7);
+      --sw-panel: #0E0A06; --sw-panel-edge: #3A301A; --sw-hairline: #241E10;
+      --sw-cite-rule: rgba(214, 179, 95, 0.6);
+      --sw-cited: rgba(214, 179, 95, 0.7); --sw-prophecy: rgba(239, 209, 138, 0.9);
       --sw-font: 'SW Garamond', 'EB Garamond', Georgia, serif;
     }
     /* THE GLASS'S INSETS, BY THE FRAME'S OWN EDGES. The web's chrome reads its safe-area
@@ -6849,7 +6849,7 @@
     .sw-goto-input:focus-visible { outline: none; }
     /* ...and its field's gold edge is the ring while it has the keyboard (search200 audit 201; the one ring: the box
        wore a second round it). */
-    .sw-goto:focus-within { border-color: rgba(196, 164, 105, 0.55); }
+    .sw-goto:focus-within { border-color: var(--sw-cite-rule); }
     .sw-goto.is-compact .sw-goto-input { font-size: var(--fsc-18); }
     .sw-goto-list { list-style: none; margin: 0; padding: 4px 10px 0; }
     /* compact: the rows and the hint scroll as one under the field (WEB3: a keyboard scrolls the hint away) */
@@ -7031,7 +7031,7 @@
     /* The panel takes focus itself on open (web-panel.jsx): no ring on the panel; its controls
        keep theirs for the keyboard. */
     .sw-panel:focus, .sw-sheet:focus, .sw-choice:focus, .sw-list:focus { outline: none; }
-    /* the scroll: everything but the pinned credit; a 3 px #3A4547 indicator. Its scroll padding
+    /* the scroll: everything but the pinned credit; a 3 px indicator (--sw-control-border). Its scroll padding
        is the band's height, so a control the keyboard reaches scrolls clear of the band (WCAG
        2.4.11; w4 review round 2) */
     .sw-panel-body {
@@ -7545,7 +7545,7 @@
       background: var(--sw-panel); border: 1px solid var(--sw-panel-edge);
       font-family: var(--sw-font); color: var(--sw-text-body);
     }
-    .sw-guide-title { font-size: var(--fs-20); color: var(--sw-title); margin-bottom: 8px; }
+    .sw-guide-title { font-family: var(--font-ui); font-size: var(--fs-20); color: var(--sw-title); margin-bottom: 8px; }
     /* Got it is the web's own control (the panel is dark in both themes, so the light theme's
        grey-blob problem it once had cannot arise), right-aligned. */
     /* a narrow root parks the controls bottom-left and keeps the right 76 px
@@ -7787,7 +7787,7 @@
     .sw-guide-ic svg { width: 17px; height: 17px; }
     .sw-guide-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
     .sw-guide-again { font-family: var(--font-ui); font-size: var(--fsc-13); color: var(--sw-text-muted); }
-    .sw-root .sw-guide .sw-guide-close { margin: 0; min-height: 40px; padding: 0 22px; border: 0; border-radius: 20px; background: var(--sw-gold); color: #1a1608; font-family: var(--font-ui); font-size: var(--fsc-15); font-weight: 600; }
+    .sw-root .sw-guide .sw-guide-close { margin: 0; min-height: 40px; padding: 0 22px; border: 0; border-radius: var(--r-pill); background: var(--sw-gold); color: #1a1608; font-family: var(--font-ui); font-size: var(--fsc-15); font-weight: 600; }
     /* ── end WA4 web ── */
     /* ── WA5 web: the Scripture Web's sheets to the v2 pictures (mock web.html w-goto, w-focus, w-pick, w-conn).
        The chrome only, dark in both themes as the web's always is; the drawing is untouched. ── */
@@ -7947,14 +7947,14 @@
     .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background-color: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 var(--fsc-14) var(--font-ui); }
     /* My Web with no links yet: a card with its link mark, the title, the two sentences and the gold Start reading; the
        x inside it at the right. Still inert but for its two buttons, so a drag across it moves the web */
-    .sw-root .sw-empty { box-sizing: border-box; width: min(452px, calc(100% - 48px)); padding: 16px 16px 14px 18px; border-radius: 16px; background: rgba(19, 19, 18, 0.96); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); text-align: left; text-shadow: none; }
+    .sw-root .sw-empty { box-sizing: border-box; width: min(452px, calc(100% - 48px)); padding: 16px 16px 14px 18px; border-radius: var(--r-sheet); background: var(--sw-panel); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); text-align: left; text-shadow: none; }
     .sw-empty-in { display: flex; align-items: flex-start; gap: 14px; }
     .sw-empty-mark { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: rgba(255, 255, 255, 0.07); color: var(--sw-gold); }
     .sw-root .sw-empty-title { margin: 2px 30px 4px 0; font-family: var(--sw-font); font-size: var(--fsc-20); font-weight: 700; line-height: 1.2; color: var(--sw-title); }
     .sw-root .sw-empty-body { font-family: var(--font-ui); font-size: var(--fsc-14); line-height: 1.45; color: var(--sw-text-meta); }
     .sw-root .sw-empty-close { top: 4px; right: 4px; border: 0; background: none; color: var(--sw-text-meta); }
     .sw-empty-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
-    .sw-empty-go { pointer-events: auto; position: relative; min-height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: var(--sw-gold); color: #1a1608; font: 600 var(--fsc-15) var(--font-ui); cursor: pointer; }
+    .sw-empty-go { pointer-events: auto; position: relative; min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--sw-gold); color: #1a1608; font: 600 var(--fsc-15) var(--font-ui); cursor: pointer; }
     .sw-empty-go::after { content: ''; position: absolute; left: 0; right: 0; top: -2px; bottom: -2px; }
     .sw-empty-go:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 3px; }
     /* A short landscape screen (a phone on its side, 360 px tall): the card took 0.79 of the web's rows
@@ -8665,7 +8665,8 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-box .ans-tablet:nth-child(-n+5){border-right:1px solid var(--hairline)}
 .ans-box .ans-tablet:nth-child(5n){border-bottom:0}
 .ans-box .ans-tablet .ans-num{font-family:var(--font-ui);font-size:var(--ts-label);font-weight:500;letter-spacing:.08em;color:var(--accent)}
-.ans-box .ans-tablet .ans-row-title{font-size:var(--ts-body);font-weight:var(--fw-name)}
+.ans-box .ans-row-title{font-weight:var(--fw-name)}
+.ans-box .ans-tablet .ans-row-title{font-size:var(--ts-body)}
 /* 0125 (Answers made plain): three questions as plain links in one running line (inline text, no flex box around it:
    10-21 phone rules), then More questions; Browse with A-Z at its right; the tablet says what it opens; the thirteen
    groups open in place to their topics' plain names. */
@@ -8993,7 +8994,6 @@ body.light .install-ask-go { color: #fff; }
     .select-sheet.dl-confirm-sheet .sheet-handle-back { display: flex; }
     .dl-confirm-sheet>.sheet-handle-row+.ui-sheet-head { padding-right: 34px; }
     .dl-tabs.ui-seg { margin: var(--sp-3) 0; }
-    .dl-tab.ui-seg-item.is-on { background: var(--surface-3); color: var(--text-1); box-shadow: inset 0 0 0 1px var(--accent-ring); }
     .ui-row.is-switch { width: 100%; text-align: left; }
     .ui-switch { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--track); transition: background var(--press); }
     .ui-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text-2); transition: transform var(--press); }

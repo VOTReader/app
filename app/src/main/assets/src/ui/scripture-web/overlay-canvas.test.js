@@ -162,7 +162,7 @@ describe('the cited strip marks exactly the verses the panel lists citations for
      stand out. */
   it("at the overview a column's ink follows how much of it is cited: one verse in nineteen is faint, the New Testament is not a solid rule", () => {
     const { pre } = citedVerses(g);
-    const full = css('cited').match(/rgba\(196,164,105,([\d.]+)\)/);
+    const full = css('cited').match(/rgba\(214,179,95,([\d.]+)\)/);
     const inkA = Number(full[1]);
     for (const name of ['pc', 'phone']) {
       const { rec, fs } = paint(name, 1, g.total / 2);
@@ -175,7 +175,7 @@ describe('the cited strip marks exactly the verses the panel lists citations for
         if (c.op === 'beginPath') pending = [];
         else if (c.op === 'rect' && Math.abs(c.a[1] - top) < 1e-6) pending.push(c.a);
         else if (c.op === 'fill' && pending.length) {
-          const m = String(c.fill).match(/^rgba\(196,164,105,([\d.]+)\)$/);
+          const m = String(c.fill).match(/^rgba\(214,179,95,([\d.]+)\)$/);
           if (m) for (const [x, , w] of pending) for (let k = Math.round(x); k < Math.round(x + w); k++) colA[k] = Number(m[1]) / inkA;
           pending = [];
         }
@@ -661,7 +661,7 @@ describe('the band under the baseline (w4: r2-01a, r2-06, r3-03)', () => {
     const barTop = Math.min(...bars.map((b) => b.y0)), barFoot = Math.max(...bars.map((b) => b.y1));
     const feet = bars.map((b) => b.y1).sort((p, q) => p - q);
     const q = (t) => feet[Math.min(feet.length - 1, Math.floor(t * feet.length))];
-    const cited = inked(rec, (f) => /^rgba\(196,164,105,/.test(String(f)));
+    const cited = inked(rec, (f) => /^rgba\(214,179,95,/.test(String(f)));
     const citedFoot = Math.max(...cited.map((b) => b.y1));
     expect(barTop - citedFoot, 'the bars start just under the cited strip').toBeGreaterThanOrEqual(4);
     expect(capTop - q(0.5), 'half the bars end near the names (r2-01a: 38; it was 62)').toBeLessThanOrEqual(42);
@@ -690,7 +690,7 @@ describe('the band under the baseline (w4: r2-01a, r2-06, r3-03)', () => {
       const s = fs.v.DPR;
       const gold = rec.texts().filter((c) => c.fill === css('chosenLabel'));
       expect(gold.map((c) => c.t).sort(), name + ' at ' + zoom.toFixed(1) + 'x').toEqual(['Isa 7:14', 'Matt 1:23']);
-      const marks = inked(rec, (f) => BAR_FILLS.has(f) || /^rgba\(196,164,105,/.test(String(f)));
+      const marks = inked(rec, (f) => BAR_FILLS.has(f) || /^rgba\(214,179,95,/.test(String(f)));
       const names = bookTexts(rec);
       expect(names.length).toBeGreaterThan(3);
       const nameTop = Math.min(...names.map((c) => textRect(c).y0));
@@ -727,7 +727,7 @@ describe('the band under the baseline (w4: r2-01a, r2-06, r3-03)', () => {
     const { canvas, zones } = chromeRoot('phone', { whole: true }); // WA4: zoomed in, "Whole web" shows
     const { rec, fs } = paint('phone', 207, ISA53_6, { canvas });
     const s = fs.v.DPR;
-    const marks = inked(rec, (f) => [css('verseTick'), css('chapterTick'), css('citedDot')].includes(f) || /^rgba\(196,164,105,/.test(String(f)));
+    const marks = inked(rec, (f) => [css('verseTick'), css('chapterTick'), css('citedDot')].includes(f) || /^rgba\(214,179,95,/.test(String(f)));
     expect(marks.length).toBeGreaterThan(50);
     for (const m of marks) for (const z of zones) expect(meet(m, z), 'a tick, rule or dot under a corner button at ' + Math.round(m.x0 / s)).toBe(false);
     for (const c of rec.texts()) for (const z of zones) expect(meet(textRect(c), z), '"' + c.t + '" under a corner button').toBe(false);
@@ -798,7 +798,7 @@ describe('the deep band (r3-03): chapter numerals, verse ticks and numerals, the
     const n53 = t.filter((c) => c.t === '53');
     expect(n53.length, 'chapter 53 is numbered').toBe(1);
     expect(fontPxOf(n53[0].font), 'at the spec size').toBe(28);
-    expect(n53[0].fill, 'the centre chapter in gold').toBe('rgb(196,164,105)');
+    expect(n53[0].fill, 'the centre chapter in gold').toBe('rgb(214,179,95)');
     const others = t.filter((c) => isNum(c) && c.t !== '53' && fontPxOf(c.font) === 28);
     expect(others.length, 'other chapters numbered').toBeGreaterThan(2);
     for (const c of others) expect(c.fill, c.t + ' plain').toBe(css('chapterNumeral'));

@@ -113,13 +113,13 @@ describe('the Scripture Web chrome reads on its black canvas in the light theme 
   });
 
   // The calmer dark (2026-09-25) moved --ink-cream-dim from #f2ede5 (18.02:1) to #e0d9cc; spec 4.1
-  // (w3 panel step 2) moved the controls onto the web's own control ink, sw-ink.js `text` #E9EEEF,
+  // (w3 panel step 2) moved the controls onto the web's own control ink, sw-ink.js `text`, #ECE6DB since 12-22 (the look's --text-1),
   // the --sw-text token panel-css.test.js holds to its row. The calibration follows the value.
-  it('calibration: in the dark theme a pill resolves to the web’s control ink (17.94:1)', () => {
+  it('calibration: in the dark theme a pill resolves to the web’s control ink (16.93:1)', () => {
     const root = mountChrome();
     const ink = inkOf(root.querySelector(SITES['pill .sw-btn']));
-    expect(ink).toEqual([0xe9, 0xee, 0xef]);
-    expect(onBlack(ink)).toBeCloseTo(17.94, 1);
+    expect(ink).toEqual([0xec, 0xe6, 0xdb]);
+    expect(onBlack(ink)).toBeCloseTo(16.93, 1);
   });
 
   /* The chrome rule and :root's dark set spelled the same seven literals twice (chrome-light,

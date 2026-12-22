@@ -380,10 +380,12 @@ async function runTheme(theme) {
       await page.mouse.click(170, 330); await sleep(1200); await stop('web-chooser');
       if (await ev(() => { const r = document.querySelector('.sw-choice-list button, .sw-choice-list [role="button"], .sw-choice-list > *'); if (r) r.click(); return !!r; })) { await sleep(1200); await stop('web-card'); }
     }
-    await esc(2);
-    if (await swClick('^filter')) { await sleep(900); await stop('web-filters'); await esc(); }
-    if (await swClick('^list')) { await sleep(900); await stop('web-list'); await esc(); }
-    if (await swClick('^(more|menu|options|web menu|⋮)')) { await sleep(900); await stop('web-menu'); await esc(); }
+    // Escape with nothing left to close leaves the web, so each sheet is opened from a web that is surely there
+    for (const [name, re] of [['web-filters', '^filter'], ['web-list', '^list$'], ['web-menu', '^(more|menu|options|web menu|⋮)']]) {
+      if (!(await ev(() => !!document.querySelector('.sw-root')))) { await ev(() => window.__openScriptureWeb({ book: 'genesis' })); await sleep(2500); }
+      if (!(await swClick(re))) throw new Error('no button for ' + name);
+      await sleep(900); await stop(name); await esc(2);
+    }
     await esc(2);
     await ev(() => window.__screenBack && window.__screenBack()); await sleep(800);
   });
