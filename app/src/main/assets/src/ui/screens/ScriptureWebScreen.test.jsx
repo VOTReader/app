@@ -1780,7 +1780,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
   // w4 quality hunt: My Web's ? opened the canon's card (votes, gold ticks); it opens My Web's own
   it('the ? card in My Web speaks of My Web: its rails and their Reset buttons, no votes', async () => {
     const { container } = await openMyWeb();
-    fireEvent.click(screen.getByRole('button', { name: /how to read this web/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^how to read this web/i }));
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     const text = container.querySelector('.sw-guide').textContent;
     expect(text).toMatch(/Reset Volumes/);
@@ -1836,30 +1836,31 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     expect(legend.textContent).not.toMatch(/Genesis|Revelation|across the canon|nearby|chapter length/);
   });
 
-  it('offers a Dismiss control on the notice', async () => {
+  const MY_WEB_LINE = 'Select words anywhere in the app and tap Link. The thread shows here in gold.';
+  it('says how a link is made in one line, with its close, and no card over the web', async () => {
     await openMyWeb();
-    expect(screen.getByText('Your web is still being woven')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
+    expect(screen.getByText(MY_WEB_LINE)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Close this line' })).toBeTruthy();
   });
 
   it('hides the notice and records the dismissal so it survives a cold boot', async () => {
     const updateSetting = vi.fn();
     await openMyWeb({ updateSetting });
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-    expect(screen.queryByText('Your web is still being woven')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close this line' }));
+    expect(screen.queryByText(MY_WEB_LINE)).toBeNull();
     expect(updateSetting).toHaveBeenCalledWith('swEmptyDismissed', true);
   });
 
   it('does not pitch the notice again once the dismissal is stored', async () => {
     await openMyWeb({ settings: { swEmptyDismissed: true } });
-    expect(screen.queryByText('Your web is still being woven')).toBeNull();
+    expect(screen.queryByText(MY_WEB_LINE)).toBeNull();
   });
 
   it('closes on Escape while focus is inside the notice', async () => {
     const updateSetting = vi.fn();
     await openMyWeb({ updateSetting });
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Dismiss' }), { key: 'Escape' });
-    expect(screen.queryByText('Your web is still being woven')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close this line' }), { key: 'Escape' });
+    expect(screen.queryByText(MY_WEB_LINE)).toBeNull();
     expect(updateSetting).toHaveBeenCalledWith('swEmptyDismissed', true);
   });
 
@@ -1871,8 +1872,8 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     // else it did, which is why a green suite shipped it.
     const onBack = vi.fn();
     await openMyWeb({ onBack });
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Dismiss' }), { key: 'Escape' });
-    expect(screen.queryByText('Your web is still being woven')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close this line' }), { key: 'Escape' });
+    expect(screen.queryByText(MY_WEB_LINE)).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
   });
 
@@ -1895,7 +1896,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     const onBack = vi.fn();
     await openMyWeb({ onBack });
     fireEvent.keyDown(document.querySelector('.sw-root'), { key: 'Escape' });
-    expect(screen.queryByText('Your web is still being woven')).toBeNull();
+    expect(screen.queryByText(MY_WEB_LINE)).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
   });
 
@@ -1905,12 +1906,12 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     const updateSetting = vi.fn();
     await openMyWeb({ updateSetting });
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    expect(screen.queryByText('Your web is still being woven'), 'PRECONDITION: the list hides the card').toBeNull();
+    expect(screen.queryByText(MY_WEB_LINE), 'PRECONDITION: the list hides the card').toBeNull();
     expect(document.querySelector('.sw-panel'), 'PRECONDITION: the list is open').toBeTruthy();
     act(() => { modalRegistry.peek().dismiss('back'); });
     expect(document.querySelector('.sw-panel'), 'Back closes what is seen: the list').toBeNull();
     expect(updateSetting).not.toHaveBeenCalledWith('swEmptyDismissed', true);
-    expect(screen.getByText('Your web is still being woven')).toBeTruthy();
+    expect(screen.getByText(MY_WEB_LINE)).toBeTruthy();
   });
 
   it('returns focus to the My Web segment button, not to the body', async () => {
@@ -1918,7 +1919,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     // Tab starts from the top of the document and a keyboard reader is
     // dropped out of the control they were using.
     await openMyWeb();
-    const close = screen.getByRole('button', { name: 'Dismiss' });
+    const close = screen.getByRole('button', { name: 'Close this line' });
     close.focus();
     fireEvent.click(close);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'My Web' }));

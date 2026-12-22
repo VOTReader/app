@@ -68,7 +68,7 @@ import { focusState, litKeyOf } from '../../utils/scripture-web/focus-state.js';
 /** @typedef {import('../../utils/scripture-web/decode.js').Density} Density */
 import { attachWebGestures } from '../scripture-web/gestures.js';
 import { WebFallbackList } from '../scripture-web/WebFallbackList.jsx';
-import { TipChip, FirstLine, HowToReadGuide, EmptyWebNotice, loadErrorPanel, legendFor } from '../scripture-web/panels.jsx';
+import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '../scripture-web/panels.jsx';
 import { useWebFilters, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
 import { graphStats, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
@@ -580,9 +580,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // Your paths, open over the panel (web-panel.jsx): kept here so Escape and Back put it away first
   const [pathsOpen, setPathsOpen] = React.useState(false);
   const closePaths = React.useCallback(() => setPathsOpen(false), []);
-  // the empty-web card as seen: the list takes its place while open, so Back and Escape then close
-  // the list, not a card nobody can see (which was dismissed for good)
-  const emptyUp = emptyShown && !listOpen;
+  // My Web's line as seen: a panel, the turn-your-phone line, the guide and hidden controls all put it
+  // away, so Back and Escape then close what is on screen, not a line nobody can see (dismissed for good)
+  const emptyUp = emptyShown && !sideOpen && !turnLine && !guideShown && !chromeHidden;
   const { onKeyDown } = useWebKeys({
     filtersOpen: web.canon && web.sheetOpen, closeFilters, returnShown: !!returnTo, returnBack, trailBack,
     pathsShown: pathsOpen && !!(detail || choices || listOpen), closePaths,
@@ -803,7 +803,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       ) : null}
       {/* the pill names what is on; with the sheet open the sheet's own count does */}
       {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} /> : null}
-      {emptyUp && <EmptyWebNotice onDismiss={dismissEmpty} onStart={onBack} />}
+      {emptyUp ? <FirstLine mine onMore={() => setGuideOpen(true)} onClose={dismissEmpty} /> : null}
       {tip && <TipChip info={tip} viewport={viewRef.current} />}
       {/* THE BOTTOM BAR (WA4, w-main): Go to, Filters (a count when any is on), List (was Nearby); the key
           with the count and the OpenBible.info credit (Q5) on its second line; Whole web while zoomed in;

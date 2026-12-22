@@ -21,7 +21,7 @@
  *   R2   a user link is unmistakable: 5 links, same frame, overview — the
  *        links-only ink (context toggled OFF, the control arm) has p95 >=
  *        LINK_CORE and the context-only ink (0 links) has p50 <= CONTEXT_P50
- *   R3   the empty panel leaves the web visible: at 800x360 the `.sw-empty`
+ *   R3   the empty panel leaves the web visible: at 800x360 the `.sw-mine-line`
  *        rect covers no more than PANEL_COVER of the band's rows (main: the
  *        panel spans the band)
  *   R5   frame time (rAF intervals over a 1.5 s pan, two runs, min-of-two
@@ -214,7 +214,7 @@ async function toMyWeb(page) {
   if (await page.$('.sw-fallback')) return false;
   await page.waitForFunction(() => !document.querySelector('.sw-loading'), { timeout: NAV_MS });
   // the first-run guide ("How to read this web") opens on a fresh context and covers the band; its
-  // button is "Got it" ('Dismiss' is the empty notice's x)
+  // button is "Got it" ('Close this line' is the x of the line a web with no links shows)
   await clickIfPresent(page, 'Got it'); await sleep(300);
   await control(page, 'My Web', true);
   await sleep(600);
@@ -276,7 +276,7 @@ const MEASURE = () => {
     if (v >= 3) { ink++; if (v > max) max = v; }
   }
   const pct = (p) => { let acc = 0; const target = ink * p; for (let v = 3; v < 256; v++) { acc += hist[v]; if (acc >= target) return v; } return 0; };
-  const panel = document.querySelector('.sw-empty');
+  const panel = document.querySelector('.sw-mine-line');
   const pr = panel ? panel.getBoundingClientRect() : null;
   const dpr = window.devicePixelRatio || 1;
   const bandCss = [y0 / dpr, y1 / dpr];
@@ -472,7 +472,7 @@ async function walk(page, url, fname) {
   }
   if (GLOW) {
     // the G arm alone: timing before any pixel read, as R5 does
-    await clickIfPresent(page, 'Dismiss'); await sleep(300);
+    await clickIfPresent(page, 'Close this line'); await sleep(300);
     await glowArm(page, tag);
     return;
   }
@@ -491,7 +491,7 @@ async function walk(page, url, fname) {
   const structure = zero.ctx.p50 ? zero.ctx.p95 / zero.ctx.p50 : 0;
   if (structure < STRUCTURE) fails.push(`${tag} R1a the context has no structure: p95/p50 = ${zero.ctx.p95}/${zero.ctx.p50} = ${structure.toFixed(2)} < ${STRUCTURE} (a flat stain)`);
   if (fname === 'phoneLand' && zero.on.panelCover > PANEL_COVER) fails.push(`${tag} R3 the empty panel covers ${zero.on.panelCover} of the band's rows > ${PANEL_COVER}: the invitation hides the web it invites the reader into`);
-  await clickIfPresent(page, 'Dismiss'); await sleep(300);
+  await clickIfPresent(page, 'Close this line'); await sleep(300);
   const z3 = await zoom3(page, tag);
   await shot(page, `${fname}-0links-zoom3`);
   const zeroZoom = await readBoth(page);

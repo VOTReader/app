@@ -20,7 +20,7 @@ import { myWebSourceIndex } from './palette.js';
 
 /**
  * @typedef {{ total:number, span?:number, index:Map<string, number>,
- *   segments:Array<{volKey:string, label:string, short?:string, tiny?:string, group?:string,
+ *   segments:Array<{volKey:string, label:string, short?:string, less?:string[], badge?:string, group?:string, join?:string,
  *     start:number, count:number, u0?:number, uw?:number}>,
  *   nodes:Array<{volKey:string, id:string, title:string}>,
  *   labels?:Map<string, string> }} VotRail
@@ -87,7 +87,7 @@ export function baseKey(key) {
 /**
  * Build the top rail from the live VOT corpus.
  *
- * @param {Array<{volKey:string, label:string, short?:string, tiny?:string, group?:string,
+ * @param {Array<{volKey:string, label:string, short?:string, less?:string[], badge?:string, group?:string, join?:string,
  *   items:Array<{id:string, title:string}>}>} collections
  *   in READING_CHAIN order
  * @param {'count'|'sqrt'|'equal'} [law] how the collections share the rail (RAIL_SLOTS)
@@ -107,9 +107,12 @@ export function buildVotRail(collections, law = RAIL_SLOTS) {
       volKey: col.volKey, label: col.label, short: col.short || col.label,
       start: cursor, count: items.length,
     };
-    // the rail's tiny form and the family that steps down to it together (w4 review)
-    if (col.tiny) seg.tiny = col.tiny;
+    // the rail's shorter forms, the badge it takes last, the family that steps down together and
+    // the one name a family may take over all its bands (personal-build.js LESS)
+    if (col.less) seg.less = col.less;
+    if (col.badge) seg.badge = col.badge;
     if (col.group) seg.group = col.group;
+    if (col.join) seg.join = col.join;
     segments.push(seg);
     for (const item of items) {
       if (!item || !item.id) continue;

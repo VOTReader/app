@@ -207,7 +207,6 @@ describe('the chrome\'s CSS (spec 4.1; items 21, 24, 47, 48)', () => {
       expect(h + over, face).toBeGreaterThanOrEqual(44);
     }
     expect(px(rule('.sw-rail-reset'), 'min-height')).toBeGreaterThanOrEqual(44);
-    expect(px(rule('.sw-empty-close'), 'min-height')).toBeGreaterThanOrEqual(44);
   });
 
   /* The phone's round rule (0,4,0: .sw-root.sw-compact :is(.sw-topbar .sw-btn-icon, ...)) held the

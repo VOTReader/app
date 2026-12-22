@@ -456,15 +456,15 @@ describe('tests-9 item 1: rail edges, scope fallbacks, and key lookups', () => {
     expect(r.segments).toEqual([{ volKey: 'x', label: 'X', short: 'X', start: 0, count: 0, u0: 0, uw: 0 }]);
   });
 
-  it('buildVotRail keeps the first writer for a repeated label, and carries tiny/group', () => {
+  it('buildVotRail keeps the first writer for a repeated label, and carries what the rail names it by', () => {
     const r = buildVotRail([
-      { volKey: 'one', label: 'Volume One', tiny: 'V1', group: 'volumes', items: [{ id: 'a', title: 'A' }] },
+      { volKey: 'one', label: 'Volume One', less: ['I'], group: 'volumes', items: [{ id: 'a', title: 'A' }] },
       { volKey: 'two', label: 'Volume One', items: [{ id: 'b', title: 'B' }] },
     ]);
     expect(r.labels.get('Volume One')).toBe('one');
-    expect(r.segments[0].tiny).toBe('V1');
+    expect(r.segments[0].less).toEqual(['I']);
     expect(r.segments[0].group).toBe('volumes');
-    expect(r.segments[1].tiny).toBeUndefined();
+    expect(r.segments[1].less).toBeUndefined();
     expect(r.segments[1].group).toBeUndefined();
   });
 

@@ -20,8 +20,8 @@
    dialog's padding) scrolls or selects natively instead of the wheel
    zooming the canon out from under it. A selector missing an entry here
    IS the scripture-web-2/8 defect, not a symptom of something else.
-   `.sw-empty`/`.sw-legend`/`.sw-credit` are deliberately NOT listed: all
-   three are `pointer-events: none` in app.css, so they can never be
+   `.sw-legend`/`.sw-credit` are deliberately NOT listed: both
+   are `pointer-events: none` in app.css, so they can never be
    `e.target` in the first place — adding them here would be dead code
    (the legend's filter chips are buttons, listed as every button is).
    ═══════════════════════════════════════════════════════════════════════ */

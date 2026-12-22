@@ -46,9 +46,8 @@ function mountChrome() {
     <button class="sw-btn sw-btn-icon sw-hide-all">Hide</button>
     <button class="sw-btn sw-btn-icon sw-guide-btn">?</button>
     <div class="sw-legend"><span class="sw-key">your links</span><span class="sw-credit">Cross-reference data</span></div>
-    <div class="sw-empty"><div class="sw-empty-title">Your web is still being woven.</div>
-      <div class="sw-empty-body">Select text anywhere in the app, tap <strong>Link</strong>.</div>
-      <button class="sw-empty-close">x</button></div>`;
+    <div class="sw-first-line sw-mine-line"><span class="sw-first-words">Select words anywhere in the app and tap Link.</span>
+      <button class="sw-first-more">More</button><button class="sw-first-close">x</button></div>`;
   document.body.appendChild(root);
   return root;
 }
@@ -66,12 +65,10 @@ const SITES = {
   'guide ?': '.sw-guide-btn',
   'legend': '.sw-legend',
   'legend credit': '.sw-legend .sw-credit',
-  // My Web's empty notice sits on the canvas with no box: --cream-muted turned it dark-on-black
-  // in the light theme (digest item 18)
-  'empty title': '.sw-empty-title',
-  'empty body': '.sw-empty-body',
-  'empty body strong': '.sw-empty-body strong',
-  'empty close': '.sw-empty-close',
+  // a newcomer's line over the web (panels.jsx FirstLine)
+  'first line words': '.sw-first-words',
+  'first line more': '.sw-first-more',
+  'first line close': '.sw-first-close',
 };
 
 /** Resolve `color` through the cascade: var(--x) -> the property's computed value, following a

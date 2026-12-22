@@ -61,9 +61,8 @@ describe('buildPersonal', () => {
     expect(built.graph.bPos[0]).toBe(3);
   });
 
-  it('w4 review: each collection carries a tiny form for a narrow rail (the nav badges; the studies\' own) and Volumes I-VII, and the WTLB parts, a family', () => {
-    // the rail's names step down short -> tiny when the short ones do not fit (rail-renderer
-    // drawRails); a family steps down together so "VOL I" never stands by "V2"
+  it('each collection carries the words it steps down to on a narrow rail: a family its numerals or one name over all, one on its own its nav badge', () => {
+    // rail-renderer.js placeRailNames: words first, the badges only where no number of rows holds the words
     g._NAV_ICONS = _NAV_ICONS;
     g.READING_CHAIN = ['one', 'seven', 'rebuke', 'wtlb1', 'wtlb2', 'holydays'];
     g.COLLECTIONS = g.READING_CHAIN.map((volKey) => ({ volKey, label: volKey }));
@@ -75,13 +74,13 @@ describe('buildPersonal', () => {
       { id: 'purity', title: 'Purity', chapters: [{ id: 'p1' }] },
     ];
     const segs = buildPersonal(GRAPH).votRail.segments;
-    expect(segs.map((x) => [x.short, x.tiny, x.group])).toEqual([
-      ['Vol I', 'V1', 'vol'], ['Vol VII', 'V7', 'vol'], ['Rebuke', 'LR', 'rebuke'],
-      ['WTLB I', 'W1', 'wtlb'], ['WTLB II', 'W2', 'wtlb'], ['Holy Days', 'HD', 'holydays'],
-      ['MTaM', 'MTaM', 'study-more-than-a-man'], ['Trinity', 'Trin', 'study-trinity-exposed'], ['Purity', 'Pur', 'study-purity'],
+    expect(segs.map((x) => [x.short, (x.less || []).join(' / '), x.badge, x.group, x.join])).toEqual([
+      ['Vol I', 'I', undefined, 'vol', undefined], ['Vol VII', 'VII', undefined, 'vol', undefined], ['Rebuke', '', _NAV_ICONS.rebuke, 'rebuke', undefined],
+      ['Words to Live By I', 'Words I / I', 'W1', 'wtlb', undefined], ['Words to Live By II', 'Words II / II', 'W2', 'wtlb', undefined],
+      ['Holy Days', '', _NAV_ICONS.holydays, 'holydays', undefined],
+      ['More Than a Man', '', undefined, 'studies', 'Bible Studies'], ['Trinity Exposed', '', undefined, 'studies', 'Bible Studies'],
+      ['Purity', '', undefined, 'studies', 'Bible Studies'],
     ]);
-    // the Volumes' tiny forms ARE the nav badges, so the rail and the nav never disagree
-    for (const x of segs.slice(0, 6)) expect(x.tiny).toBe(_NAV_ICONS[x.volKey]);
   });
 
   it('is null before LinkStore exists, and never throws on a corpus with no studies', () => {

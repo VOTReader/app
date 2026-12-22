@@ -2,7 +2,7 @@
    scripture-web/panels — Cluster F (bundle-d)
 
    The small DOM pieces the Scripture Web lays over its canvases: the hover
-   chip (TipChip), the how-to-read guide, the empty-web notice, the
+   chip (TipChip), a newcomer's one line (FirstLine), the how-to-read guide, the
    load-error panel and the colour key (legendFor). Moved out of
    ScriptureWebScreen (F0, 2026-10-18). The chooser, the Nearby list and
    the detail sheet that lived here became the one docked panel
@@ -82,14 +82,17 @@ export function TipChip({ info, viewport }) {
 }
 
 /**
- * The first visit's one line over the web: what a thread is, and what to do. More opens the
- * how-to-read card.
- * @param {{ onMore: () => void, onClose: () => void }} p
+ * One line over the web for a reader new to it, and nothing else in the way (a card covered the middle
+ * of My Web until 12-22). On the first visit: what a thread is, and what to do. On a My Web with no
+ * links yet (`mine`): how one is made; its close is remembered (the screen's dismissEmpty). More opens
+ * the how-to-read card.
+ * @param {{ onMore: () => void, onClose: () => void, mine?: boolean }} p
  */
-export function FirstLine({ onMore, onClose }) {
+export function FirstLine({ onMore, onClose, mine = false }) {
   return (
-    <div className="sw-first-line" role="status">
-      <span className="sw-first-words">Each thread joins two verses. Tap one to read them.</span>
+    <div className={'sw-first-line' + (mine ? ' sw-mine-line' : '')} role="status">
+      <span className="sw-first-words">{mine ? 'Select words anywhere in the app and tap Link. The thread shows here in gold.'
+        : 'Each thread joins two verses. Tap one to read them.'}</span>
       <button type="button" className="sw-first-more" onClick={onMore} aria-label="More on how to read this web">More</button>
       <button type="button" className="sw-first-close" onClick={onClose} aria-label="Close this line">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -139,7 +142,7 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
         ) : mode === 'personal' ? (
           <ul className="sw-guide-list">
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>The Volumes</b> run along the top, the Bible along the bottom. Drag or pinch either one.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span>The lines are {words.yours} and {words.timothy}; the key tells them apart.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Gold is {words.yours}</b>: select words anywhere in the app and tap Link. The rest are {words.timothy}.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Tap a line</b> to read both ends.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="reset" /></span><span><b>Reset Volumes</b> and <b>Reset Bible</b> bring a rail back.</span></li>
           </ul>
@@ -208,37 +211,6 @@ export function legendFor(mode, credit, chips) {
     <span className="sw-key" key="prophecy"><i className="sw-key-arc" aria-hidden="true" />prophecy fulfilled</span>,
     <span className="sw-credit" key="credit">{credit || WEB_CREDIT}</span>,
   ];
-}
-
-/** The empty-web notice on a My Web with no links yet: what to do, a close the screen's dismissEmpty
- * remembers, and (WA6, w-mine0) Start reading, which leaves the web for the reading it came from. */
-export function EmptyWebNotice({ onDismiss, onStart }) {
-  return (
-    <div className="sw-empty">
-      <div className="sw-empty-in">
-        <span className="sw-empty-mark" aria-hidden="true"><UiIcon name="link" /></span>
-        <div>
-          <div className="sw-empty-title">Your web is still being woven</div>
-          {/* the faint threads behind the card are Timothy's notes: it stays small and inert but for its buttons */}
-          <div className="sw-empty-body">
-            Select text anywhere in the app, tap Link, and pick where it goes. It shows here as a gold thread.
-            {/* a short landscape screen leaves this second sentence out (app.css, landscape and max-height 480px) */}
-            <span className="sw-empty-more"> The faint threads are Timothy&rsquo;s notes, the Volumes&rsquo; own citations.</span>
-          </div>
-        </div>
-      </div>
-      {onStart ? (
-        <div className="sw-empty-foot">
-          <button type="button" className="sw-empty-go" onClick={onStart}>Start reading</button>
-        </div>
-      ) : null}
-      <button type="button" className="sw-empty-close" aria-label="Dismiss" onClick={onDismiss}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
-    </div>
-  );
 }
 
 /**

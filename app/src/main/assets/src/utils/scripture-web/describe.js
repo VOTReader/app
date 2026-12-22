@@ -219,6 +219,7 @@ export function describeFound(found, { g, personal, cam, v, viewFor, density }) 
     // the card's third line names the Volume the passage sits in (what the
     // reader zoomed the top rail to), never the edge's storage kind
     const seg = p.votRail.segments.find((s) => s.volKey === node.volKey);
+    const volume = (seg && (seg.join ? seg.short : seg.label)) || '';
     return {
       kind: 'underlay', index: found.index, source, target,
       // what the thread is, so a rebuild finds it again (personal-graph's underlayKey)
@@ -229,9 +230,9 @@ export function describeFound(found, { g, personal, cam, v, viewFor, density }) 
       // rail's own unit, the Volumes camera's x (w4, the slots; through w3 a
       // letter was one unit and this was the letter's index)
       verse: underlay.versePos[found.index], vot: railUnit(p.votRail, underlay.votPos[found.index] + 0.5),
-      joins: (seg && (seg.short || seg.label)) || edge.kind || 'curated connection',
-      // the Volume's whole name, for My Web's list (WA6, w-list: "Volume One")
-      volume: (seg && seg.label) || '',
+      // its whole name ("Volume One"), a study by its short one: a study's title is a sentence
+      joins: volume || edge.kind || 'curated connection',
+      volume,
       // the family in words (design-myweb-colour.md, 5): the source the thread's
       // colour encodes, then the Volume
       sourceName: MY_WEB_SOURCES[underlay.source ? underlay.source[found.index] : MY_WEB_SOURCES.length - 1].name,

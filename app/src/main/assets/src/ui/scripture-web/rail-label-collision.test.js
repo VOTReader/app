@@ -28,25 +28,32 @@ if (typeof globalThis.Path2D === 'undefined') {
 }
 
 // READING_CHAIN order, then BIBLE_STUDIES order; counts as the corpus ships them (2026-09-11).
-// w4 review: each collection also has its tiny form (the nav badges, _NAV_ICONS; the studies'
-// own), and Volumes I-VII and the two WTLB parts each go to theirs together (personal-build.js)
-/** @type {[string, string, number, string, string][]} */
+// Each as personal-build.js gives it to the rail: its short name, the shorter forms its family steps
+// down through, its nav badge, the family, and the one name a family may take over all its bands
+/** @type {Array<{volKey:string, short:string, n:number, less?:string[], badge?:string, group:string, join?:string}>} */
 const CHAIN = [
-  ['one', 'Vol I', 30, 'V1', 'vol'], ['two', 'Vol II', 29, 'V2', 'vol'], ['three', 'Vol III', 30, 'V3', 'vol'],
-  ['four', 'Vol IV', 29, 'V4', 'vol'], ['five', 'Vol V', 29, 'V5', 'vol'], ['six', 'Vol VI', 31, 'V6', 'vol'],
-  ['seven', 'Vol VII', 67, 'V7', 'vol'], ['rebuke', 'Rebuke', 31, 'LR', 'rebuke'],
-  ['wtlb1', 'WTLB I', 150, 'W1', 'wtlb'], ['wtlb2', 'WTLB II', 203, 'W2', 'wtlb'], ['blessed', 'Blessed', 9, 'TB', 'blessed'],
-  ['flock', 'Flock', 62, 'LF', 'flock'], ['timothy', 'Timothy', 15, 'LT', 'timothy'], ['holydays', 'Holy Days', 16, 'HD', 'holydays'],
-  ['study-more-than-a-man', 'MTaM', 31, 'MTaM', 'mtam'], ['study-odds-chart', 'Odds', 1, 'Odds', 'odds'],
-  ['study-lamb-of-god', 'Lamb', 16, 'Lamb', 'lamb'], ['study-state-of-the-dead', 'SotD', 5, 'SotD', 'sotd'],
-  ['study-grace-and-the-law', 'Grace', 7, 'Grace', 'grace'], ['study-trinity-exposed', 'Trinity', 6, 'Trin', 'trinity'],
-  ['study-purity', 'Purity', 6, 'Pur', 'purity'],
+  ...[['one', 'I', 30], ['two', 'II', 29], ['three', 'III', 30], ['four', 'IV', 29], ['five', 'V', 29], ['six', 'VI', 31], ['seven', 'VII', 67]]
+    .map(([volKey, r, n]) => ({ volKey: String(volKey), short: 'Vol ' + r, n: +n, less: [String(r)], group: 'vol' })),
+  { volKey: 'rebuke', short: 'Rebuke', n: 31, badge: 'LR', group: 'rebuke' },
+  { volKey: 'wtlb1', short: 'Words to Live By I', n: 150, less: ['Words I', 'I'], badge: 'W1', group: 'wtlb' },
+  { volKey: 'wtlb2', short: 'Words to Live By II', n: 203, less: ['Words II', 'II'], badge: 'W2', group: 'wtlb' },
+  { volKey: 'blessed', short: 'Blessed', n: 9, badge: 'TB', group: 'blessed' },
+  { volKey: 'flock', short: 'Flock', n: 62, badge: 'LF', group: 'flock' },
+  { volKey: 'timothy', short: 'Timothy', n: 15, badge: 'LT', group: 'timothy' },
+  { volKey: 'holydays', short: 'Holy Days', n: 16, badge: 'HD', group: 'holydays' },
+  ...[['more-than-a-man', 'More Than a Man', 31], ['odds-chart', 'Odds Chart', 1], ['lamb-of-god', 'Lamb of God', 16], ['state-of-the-dead', 'State of the Dead', 5],
+    ['grace-and-the-law', 'Grace and the Law', 7], ['trinity-exposed', 'Trinity Exposed', 6], ['purity', 'Purity', 6]]
+    .map(([id, short, n]) => ({ volKey: 'study-' + id, short: String(short), n: +n, group: 'studies', join: 'Bible Studies' })),
 ];
-const rail = buildVotRail(CHAIN.map(([volKey, short, n, tiny, group]) => ({
-  volKey, label: short, short, tiny, group, items: Array.from({ length: n }, (_, i) => ({ id: volKey + '-' + i, title: short + ' ' + i })),
-})));
+const rail = buildVotRail(CHAIN.map(({ n, ...c }) => Object.assign({ label: c.short, items: Array.from({ length: n }, (_, i) => ({ id: c.volKey + '-' + i, title: c.short + ' ' + i })) }, c)));
+const STUDIES = 'BIBLE STUDIES', FIRST_STUDY = 14;
 /** The forms a collection may be named by on the rail, longest first. */
-const formsOf = (i) => [CHAIN[i][1].toUpperCase(), CHAIN[i][3].toUpperCase()];
+const formsOf = (i) => [CHAIN[i].short, ...(CHAIN[i].less || []), ...(CHAIN[i].badge ? [CHAIN[i].badge] : [])].map((t) => t.toUpperCase());
+/** The names a drawn rail puts in order, one per collection: a joined name stands for each of the studies. */
+const readAll = (names) => {
+  const t = names.map((l) => l.text), at = t.indexOf(STUDIES);
+  return at < 0 ? t : t.slice(0, at).concat(CHAIN.slice(FIRST_STUDY).map(() => STUDIES), t.slice(at + 1));
+};
 expect(rail.total).toBe(803);
 
 // The web's face (EB Garamond 500, sw-ink FONT) at 11 px with no tracking, measureText().width in
@@ -54,10 +61,12 @@ expect(rail.total).toBe(803);
 // glyph, as Chrome's letterSpacing does (VOL I 28.1 + 5 x 1.1 = 33.6, measured with it).
 const WIDTH_11 = {
   'VOL I': 28.1, 'VOL II': 31.92, 'VOL III': 35.75, 'VOL IV': 35.62, 'VOL V': 31.79, 'VOL VI': 35.62, 'VOL VII': 39.45,
-  'REBUKE': 43.09, 'WTLB I': 37.17, 'WTLB II': 41, 'BLESSED': 44.33, 'FLOCK': 36.28, 'TIMOTHY': 52.44, 'HOLY DAYS': 59.09,
-  'MTAM': 34.21, 'ODDS': 30.28, 'LAMB': 30.74, 'SOTD': 29.19, 'GRACE': 37.81, 'TRINITY': 46.1, 'PURITY': 40.45,
-  'V1': 12.99, 'V2': 12.99, 'V3': 12.99, 'V4': 12.99, 'V5': 12.99, 'V6': 12.99, 'V7': 12.99,
-  'LR': 14.46, 'W1': 15.95, 'W2': 15.95, 'TB': 14.08, 'LF': 12.2, 'LT': 12.62, 'HD': 17.21, 'TRIN': 28.1, 'PUR': 22.45,
+  'I': 3.83, 'II': 7.66, 'III': 11.48, 'IV': 11.35, 'V': 7.52, 'VI': 11.35, 'VII': 15.18,
+  'REBUKE': 43.09, 'BLESSED': 44.33, 'FLOCK': 36.28, 'TIMOTHY': 52.44, 'HOLY DAYS': 59.09,
+  'WORDS TO LIVE BY I': 105.92, 'WORDS TO LIVE BY II': 109.75, 'WORDS I': 46.21, 'WORDS II': 50.04,
+  'MORE THAN A MAN': 106.62, 'ODDS CHART': 71.39, 'LAMB OF GOD': 74.28, 'STATE OF THE DEAD': 106.52, 'GRACE AND THE LAW': 115.39,
+  'TRINITY EXPOSED': 97.11, 'PURITY': 40.45, 'BIBLE STUDIES': 76.55,
+  'LR': 14.46, 'TB': 14.08, 'LF': 12.2, 'LT': 12.62, 'HD': 17.21,
 };
 const VERSES = 31102;
 
@@ -136,19 +145,24 @@ describe('the Volumes rail keeps its names apart (one placement law for both rai
       const names = topRailLabels(ctx, f);
       // the precondition: the rail is populated the way the app populates it, so an empty
       // rail cannot pass the distance law for free
-      expect(names.length, 'names drawn: ' + names.map((l) => l.text).join(',')).toBe(CHAIN.length);
+      const all = readAll(names);
+      expect(all.length, 'names drawn: ' + names.map((l) => l.text).join(',')).toBe(CHAIN.length);
       const gaps = sameRowGaps(names);
       const size = names[0].size;
       expect(gaps[0].gap, `closest pair ${gaps[0].a}|${gaps[0].b} at y${gaps[0].y}`).toBeGreaterThanOrEqual(GAP_EM * size - 1e-6);
-      // each by one of its own forms, in rail order, inside the screen
-      names.forEach((l, i) => {
-        expect(formsOf(i), `${i}: ${l.text}`).toContain(l.text);
+      // each by one of its own forms (or the studies' one name), in rail order, inside the screen
+      all.forEach((t, i) => { if (t !== STUDIES || i < FIRST_STUDY) expect(formsOf(i), `${i}: ${t}`).toContain(t); });
+      for (const l of names) {
         expect(l.left, l.text).toBeGreaterThanOrEqual(0);
         expect(l.right, l.text).toBeLessThanOrEqual(f.W);
-      });
-      // Volumes I-VII read as one family: all by the short form or all by the tiny one
-      expect(new Set(names.slice(0, 7).map((l) => (l.text.startsWith('VOL ') ? 'short' : 'tiny'))).size, names.slice(0, 7).map((l) => l.text).join(',')).toBe(1);
-      expect(new Set(names.slice(8, 10).map((l) => (l.text.startsWith('WTLB') ? 'short' : 'tiny'))).size).toBe(1);
+      }
+      // a numbered family reads as one: each with its word, or the first with it and the rest numerals
+      const vols = all.slice(0, 7), words = all.slice(8, 10);
+      expect(vols[0]).toBe('VOL I');
+      expect(new Set(vols.slice(1).map((t) => t.startsWith('VOL '))).size, vols.join(',')).toBe(1);
+      expect(words.join(' '), 'never a bare numeral first').toMatch(/^(WORDS .*I (WORDS .*)?II|W1 W2)$/);
+      // 12-22: no badge (LT, HD) where the frame has rows for the words, a phone on its side included
+      if (wCss >= 900 || (wCss >= 732 && hCss <= 600)) expect(all.filter((t) => t.length === 2 && !/^[IV]+$/.test(t)), all.join(' ')).toEqual([]);
     });
   }
 
@@ -158,7 +172,7 @@ describe('the Volumes rail keeps its names apart (one placement law for both rai
       const ctx = recordingCtx();
       drawPersonalWeb(ctx, null, null, f.opts);
       const names = topRailLabels(ctx, f);
-      expect(names.length).toBe(CHAIN.length);
+      expect(readAll(names).length).toBe(CHAIN.length);
       for (const l of names) expect(l.size, l.text).toBeCloseTo(11 * dpr, 6);
       const rails = railFrame({ H: f.H, DPR: f.DPR }, f.opts.base);
       const ys = [...new Set(names.map((l) => l.y))].sort((p, q) => q - p);
@@ -179,38 +193,41 @@ describe('the Volumes rail keeps its names apart (one placement law for both rai
     expect(new Set(names.map((l) => l.y)).size).toBe(1);
   });
 
-  /* w4 readdown item 3: HOLY DAYS stood raised on a second row over TIMOTHY and MTAM, where r2-05
-     names the rail on one row. One row, every collection by its short name: HOLY DAYS and its
-     neighbours slide over their own slots, either way, to make room. */
-  it('1600 x 900 @1 (s10): one row, every collection by its short name; HOLY DAYS and its neighbours slide over their own slots between TIMOTHY and MTAM', () => {
-    const f = frame(1600, 1, 900);
-    const ctx = recordingCtx();
-    drawPersonalWeb(ctx, null, null, f.opts);
-    const names = topRailLabels(ctx, f);
-    const slot = f.W / CHAIN.length;
-    CHAIN.forEach(([, short], i) => {
-      const t = names.find((l) => l.text === short.toUpperCase());
-      expect(t, short).toBeTruthy();
-      // over its own slot: its centre at most half of it from the slot's
-      expect(Math.abs(t.x - (i + 0.5) * slot), short).toBeLessThanOrEqual(slot / 2 + 1e-6);
-    });
-    expect(new Set(names.map((l) => l.y)).size, 'one row').toBe(1);
-    const x = (s) => names.find((l) => l.text === s).x;
-    expect(x('TIMOTHY')).toBeLessThan(x('HOLY DAYS'));
-    expect(x('HOLY DAYS')).toBeLessThan(x('MTAM'));
-  });
-
-  it('w5: the PC and the landscape phone name every collection on one row, abbreviated only as far as one row needs', () => {
-    for (const [wCss, hCss, dpr] of /** @type {Array<[number, number, number]>} */ ([[1920, 1080, 1], [1600, 900, 1], [891, 411, 2.6]])) {
-      const f = frame(wCss, dpr, hCss);
+  /* w4 readdown item 3: HOLY DAYS stood raised on a second row over its neighbours, where r2-05
+     names the rail on one row. A PC: one row, every collection by its short name over its own slot,
+     the seven studies by the one name they share until a zoom gives each its own room. */
+  it('a PC names every collection on one row, in words, each over its own slot', () => {
+    for (const [wCss, hCss] of [[1920, 1080], [1600, 900]]) {
+      const f = frame(wCss, 1, hCss);
       const ctx = recordingCtx();
       drawPersonalWeb(ctx, null, null, f.opts);
-      const names = topRailLabels(ctx, f);
-      const tag = wCss + ' x ' + hCss + ': ' + names.map((l) => l.text).join(' ');
-      expect(names.length, tag).toBe(CHAIN.length);
+      const names = topRailLabels(ctx, f), all = readAll(names);
+      const tag = wCss + ': ' + names.map((l) => l.text).join(' ');
+      expect(all.length, tag).toBe(CHAIN.length);
       expect(new Set(names.map((l) => l.y)).size, tag).toBe(1);
-      // a PC needs no abbreviation at all
-      if (wCss >= 1600) names.forEach((l, i) => expect(l.text, tag).toBe(CHAIN[i][1].toUpperCase()));
+      const slot = f.W / CHAIN.length;
+      CHAIN.slice(0, FIRST_STUDY).forEach((c, i) => {
+        if (c.group !== 'wtlb') expect(names[i].text, tag).toBe(c.short.toUpperCase());
+        expect(Math.abs(names[i].x - (i + 0.5) * slot), names[i].text).toBeLessThanOrEqual(slot / 2 + 1e-6);
+      });
+    }
+  });
+
+  it('12-22: a phone on its side names them in words, on two rows where one has no room, the studies by one name until a zoom', () => {
+    for (const [wCss, hCss, dpr] of [[915, 412, 2.625], [891, 411, 2.6], [780, 360, 3]]) {
+      const f = frame(wCss, dpr, hCss);
+      const at = (k) => {
+        const ctx = recordingCtx(), span = rail.span || rail.total;
+        // from the right end: the studies are in the view
+        drawPersonalWeb(ctx, null, null, Object.assign({}, f.opts, { votX: (u) => f.W - (span - u) / span * f.W * k }));
+        return topRailLabels(ctx, f);
+      };
+      const fit = at(1).map((l) => l.text);
+      expect(fit, wCss + ': ' + fit.join(' ')).toEqual(expect.arrayContaining(['VOL I', 'REBUKE', 'BLESSED', 'FLOCK', 'TIMOTHY', 'HOLY DAYS', STUDIES]));
+      expect(new Set(at(1).map((l) => l.y)).size).toBeLessThanOrEqual(2);
+      const near = at(4).map((l) => l.text);
+      expect(near, wCss + ' zoomed: ' + near.join(' ')).toEqual(expect.arrayContaining(['LAMB OF GOD', 'STATE OF THE DEAD', 'GRACE AND THE LAW', 'TRINITY EXPOSED', 'PURITY']));
+      expect(near).not.toContain(STUDIES);
     }
   });
 
@@ -225,15 +242,15 @@ describe('the Volumes rail keeps its names apart (one placement law for both rai
       expect(names.length).toBeGreaterThan(5);
       for (const l of names) expect(l.right, `${wCss}: ${l.text}`).toBeLessThanOrEqual(f.W + 1e-6);
       // the bands wholly past the edge go unnamed; every band wholly in view is named. The band the
-      // edge cuts is named by its family's own form or not at all (w4 fix round 2: it stepped down to
+      // edge cuts is named by a form of its own or not at all (w4 fix round 2: it stepped down to
       // its badge, "LT" or "HD", where no sibling wore one)
       const slot = (f.W * k) / CHAIN.length;
       const all = names.map((l) => l.text).join(',');
       const at = (i) => names.find((l) => formsOf(i).includes(l.text));
       CHAIN.forEach((_, i) => {
-        if (i * slot >= f.W) expect(at(i), `${all}: ${CHAIN[i][1]} is past the edge`).toBeUndefined();
-        else if ((i + 1) * slot <= f.W) expect(at(i), `${all}: ${CHAIN[i][1]} is whole`).toBeTruthy();
-        else if (at(i)) expect(at(i).text, all).toBe(formsOf(i)[0]);
+        if (i * slot >= f.W) expect(at(i), `${all}: ${CHAIN[i].short} is past the edge`).toBeUndefined();
+        else if ((i + 1) * slot <= f.W && i < FIRST_STUDY) expect(at(i), `${all}: ${CHAIN[i].short} is whole`).toBeTruthy();
+        else if (at(i)) expect(at(i).text, all).not.toBe(CHAIN[i].badge);
       });
     }
   });
@@ -246,7 +263,6 @@ describe('the Volumes rail keeps its names apart (one placement law for both rai
      comes on screen. */
   const ZOOM = 5, STEPS = 40;
   const formAt = new Map();
-  // a collection whose badge is its name (MTAM, LAMB) has the one form, 0
   CHAIN.forEach((_, i) => formsOf(i).forEach((t, k) => { if (!formAt.has(t)) formAt.set(t, { i, k }); }));
   /** The names of one frame, keyed to their collection and form (0 the name, 1 the badge). */
   const read = (f, extra) => {
@@ -274,10 +290,10 @@ describe('the Volumes rail keeps its names apart (one placement law for both rai
         // every band wholly in view is named
         CHAIN.forEach((_, i) => {
           const x0 = i * slot - off, x1 = (i + 1) * slot - off;
-          if (x0 >= 0 && x1 <= f.W) expect(names.some((n) => n.i === i), `${where}: ${CHAIN[i][1]} is whole and unnamed`).toBe(true);
+          if (x0 >= 0 && x1 <= f.W) expect(names.some((n) => n.i === i), `${where}: ${CHAIN[i].short} is whole and unnamed`).toBe(true);
         });
         // a family keeps its form from one step to the next
-        const fam = new Map(names.map((n) => [CHAIN[n.i][4], n.k]));
+        const fam = new Map(names.map((n) => [CHAIN[n.i].group, n.k]));
         if (prev) for (const [g, k] of fam) if (prev.has(g)) expect(k, `${where}: ${g} changed form`).toBe(prev.get(g));
         prev = fam;
       }

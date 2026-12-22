@@ -84,12 +84,12 @@ describe('P1 the rails sit where the spec puts them', () => {
   });
   it('the Volumes rail clears the top chrome whatever its height: its names never print under the header', () => {
     // a phone header that ends at 60 CSS px (the spec's ends at 50): the names' two rows
-    // need 28 px over the rail (w4; one row needed 12, and the first w4 rows 24)
+    // need 32 px over the rail (28 through 12-22, when the upper row's caps touched the header)
     const dpr = 2.6;
     const tall = railFrame({ H: 411 * dpr, DPR: dpr, inset: 60 * dpr }, 319 * dpr);
-    expect(tall.topY).toBeCloseTo(88 * dpr, 6);
-    // the spec's own header (to 50) leaves the spec's place (78 with the second row)
-    expect(railFrame({ H: 411 * dpr, DPR: dpr, inset: 50 * dpr }, 319 * dpr).topY).toBeCloseTo(78 * dpr, 6);
+    expect(tall.topY).toBeCloseTo(92 * dpr, 6);
+    // a header to 46 leaves the spec's place (78 with the second row)
+    expect(railFrame({ H: 411 * dpr, DPR: dpr, inset: 46 * dpr }, 319 * dpr).topY).toBeCloseTo(78 * dpr, 6);
     // on a PC the overline and both rows need 58 px: a header to 75 leaves 150
     expect(railFrame({ H: 900, DPR: 1, inset: 75 }, 508).topY).toBe(150);
     expect(railFrame({ H: 900, DPR: 1, inset: 110 }, 508).topY).toBe(168);

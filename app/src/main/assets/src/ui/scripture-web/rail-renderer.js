@@ -41,7 +41,7 @@ const TOP_RAIL_PC = 150;
 const TOP_RAIL_COMPACT = 78;
 /** The band the Volumes rail's names (and the PC's overline) need above the rail, CSS px. */
 const NAME_BAND_PC = 58;
-const NAME_BAND_COMPACT = 28;
+const NAME_BAND_COMPACT = 32;
 /** The rows' baselines over the Volumes rail, CSS px: the PC's two, and the phone's two (w4),
  * the lower one 8 px up so a reader's pin (its 5.5 px ring and 1 px stroke) stays under it. */
 const NAME_ROWS_PC = [14, 30];
@@ -161,14 +161,16 @@ function nameFrame(opts) {
   return { size: 13, rows: NAME_ROWS_PC, overline: true, low: false };
 }
 
-/** A band's names, longest first: its short name, then its tiny one (w4 review), upper-cased. */
-function railForms(seg) {
-  const out = [];
-  for (const f of [seg.short || seg.label, seg.tiny]) {
-    const t = f ? String(f).toUpperCase() : '';
-    if (t && !out.includes(t)) out.push(t);
-  }
-  return out;
+/** A band as the names' placement sees it: its forms longest first, its nav badge, the family it steps
+ * with, and the one name that family may take over all its bands (personal-build.js LESS), upper-cased.
+ * @typedef {{x0:number, x1:number, labelX:number, room:number}} BandSpan
+ * @typedef {{span:BandSpan, forms:string[], badge:string, group:string, join:string, family:boolean, at:number, joined?:boolean}} RailBand */
+function railBand(seg, span, at) {
+  const up = (t) => (t ? String(t).toUpperCase() : '');
+  return /** @type {RailBand} */ ({
+    span, at, forms: [seg.short || seg.label, ...(seg.less || [])].map(up).filter(Boolean), badge: up(seg.badge),
+    group: seg.group || seg.volKey, join: up(seg.join), family: !!seg.group && seg.group !== seg.volKey,
+  });
 }
 
 /**
@@ -178,7 +180,8 @@ function railForms(seg) {
  * can take, steps its family down to the next form and the rail is placed
  * again (w4 review: "HOLY DAYS" was dropped at 732 x 360 and 19 of 21 names on
  * a portrait phone; never drop, abbreviate). A family steps down together
- * (Volumes I-VII, WTLB I-II), so one rail never mixes "VOL I" and "V2".
+ * (Volumes I-VII, Words to Live By I-II, the studies), to its numerals or to one name over all its bands.
+ * At the numerals the first of them keeps the word: "VOL I, II, III".
  *
  * Only a band wholly in the view decides its family's form (w4 fix round 2:
  * a band cut to a sliver by the view's edge on a zoom failed the room test and stepped its whole family down, so a
@@ -191,11 +194,12 @@ function railForms(seg) {
  * One row first (w4 readdown item 3: on a PC HOLY DAYS stood raised on a
  * second row over TIMOTHY and MTAM, where r2-05 names the rail on one row):
  * the rail takes the fewest rows, up to the frame's, on which every whole
- * band is named, abbreviating only as far as that row count needs. A PC and
- * a landscape phone name all 21 collections on one row; a portrait phone,
- * which gives each 17-20 px, still stacks them.
+ * band is named, abbreviating only as far as that row count needs. Words
+ * before badges (12-22: one row of V1, W2, LT, HD on a phone said nothing to a
+ * new reader): the nav badges (LR, TB, HD) come only where no number of rows
+ * holds the words, a frame narrower than a phone on its side.
  * @param {CanvasRenderingContext2D} ctx  its font and tracking set
- * @param {Array<{span:{x0:number, x1:number, labelX:number, room:number}, forms:string[], group:string}>} bands
+ * @param {RailBand[]} bands
  * @param {{width:number, pad:number, inset:number, rows:number}} o
  * @returns {Array<{label:string, x:number, row:number}>}
  */
@@ -203,18 +207,25 @@ function placeRailNames(ctx, bands, o) {
   const most = Math.max(1, o.rows | 0);
   let got = { out: /** @type {Array<{label:string, x:number, row:number}>} */ ([]), named: false };
   for (let rows = 1; rows <= most; rows++) {
-    got = placeRailNamesOn(ctx, bands, Object.assign({}, o, { rows }));
-    if (got.named) break;
+    got = placeRailNamesOn(ctx, bands, Object.assign({}, o, { rows, badges: false }));
+    if (got.named) return got.out;
   }
-  return got.out;
+  return bands.some((b) => b.badge) ? placeRailNamesOn(ctx, bands, Object.assign({}, o, { rows: most, badges: true })).out : got.out;
+}
+
+/** A family's bands as the one its joined name stands over: all of them the view holds. */
+function joinedBand(family) {
+  const x0 = family[0].span.x0, x1 = family[family.length - 1].span.x1;
+  const l = Math.min(...family.map((b) => b.span.labelX - b.span.room / 2)), r = Math.max(...family.map((b) => b.span.labelX + b.span.room / 2));
+  return /** @type {RailBand} */ (Object.assign({}, family[0], { span: { x0, x1, labelX: (l + r) / 2, room: r - l }, forms: [family[0].join], join: '', joined: true }));
 }
 
 /**
  * placeRailNames on a given number of rows: the names, and whether every
  * whole band is named.
  * @param {CanvasRenderingContext2D} ctx
- * @param {Array<{span:{x0:number, x1:number, labelX:number, room:number}, forms:string[], group:string}>} bands
- * @param {{width:number, pad:number, inset:number, rows:number}} o
+ * @param {RailBand[]} bands
+ * @param {{width:number, pad:number, inset:number, rows:number, badges:boolean}} o  badges: a collection on its own may go to its nav badge
  * @returns {{out: Array<{label:string, x:number, row:number}>, named: boolean}}
  */
 function placeRailNamesOn(ctx, bands, o) {
@@ -225,11 +236,15 @@ function placeRailNamesOn(ctx, bands, o) {
     if (w == null) { w = ctx.measureText(t).width; widths.set(t, w); }
     return w;
   };
-  /** The band's name at its family's form: null when the band has no room for it. */
-  const nameOf = (b, at) => {
-    const t = Math.min(step.get(b.group) || 0, b.forms.length - 1);
-    const label = b.forms[t], w = measure(label);
-    const last = t === b.forms.length - 1;
+  const formsOf = (b) => (o.badges && b.badge ? b.forms.concat(b.badge) : b.forms);
+  /** A family at its numerals, the last of its own words: its first band keeps the form before. */
+  const atNumerals = (b) => b.family && b.forms.length > 1 && (step.get(b.group) || 0) === b.forms.length - 1;
+  /** The band's name at its family's form, `lead` for the numerals' first; its `fits` is false when the band has no room for it. */
+  const nameOf = (b, lead) => {
+    const forms = formsOf(b), at = b.at;
+    const t = Math.min(step.get(b.group) || 0, forms.length - 1);
+    const label = lead && atNumerals(b) ? forms[t - 1] : forms[t], w = measure(label);
+    const last = t === forms.length - 1 && !b.join;
     // on one row a name may run past its band by sliding right over it (half of it), and its
     // neighbours over theirs: the room test is the two rows' test, and the placement decides
     if (w > b.span.room * Math.max(2, o.rows)) return { fits: false, last };
@@ -244,17 +259,30 @@ function placeRailNamesOn(ctx, bands, o) {
   // name slides right only, to the row needing least (w4)
   const place = (list) => (o.rows === 1 ? placeRailLabelsRow(list, o.pad) : placeRailLabelsSliding(list, o.pad, o.rows));
   // half a device px of slack: a fit camera's ends land on 0 and the width, give or take rounding
-  const isWhole = (b) => b.span.x0 >= -0.5 && b.span.x1 <= o.width + 0.5;
-  const named = [];
-  bands.forEach((b, at) => { if (b.forms.length) named.push({ b, at }); });
-  const wholes = named.filter((n) => isWhole(n.b)), cuts = named.filter((n) => !isWhole(n.b));
+  // a family's one name is whole where the view holds enough of its bands to stand under it
+  const isWhole = (b) => (b.joined ? b.span.room >= measure(b.forms[0]) : b.span.x0 >= -0.5 && b.span.x1 <= o.width + 0.5);
+  const named = bands.filter((b) => b.forms.length);
+  /** The bands as this pass names them: a family past its own forms is one band under its joined name. */
+  const asNamed = () => {
+    const out = [], done = new Set();
+    for (const b of named) {
+      if (!b.join || (step.get(b.group) || 0) < formsOf(b).length) { out.push(b); continue; }
+      if (!done.has(b.group)) { done.add(b.group); out.push(joinedBand(named.filter((x) => x.group === b.group))); }
+    }
+    return out;
+  };
   // 1. the bands wholly in the view settle their families' forms
-  let list = [], at = [];
+  let list = [], at = [], wholes = [], cuts = [];
+  /** The first band of each family in the view: at the numerals it keeps the word. */
+  let leads = new Set();
   for (let pass = 0; ; pass++) {
     list = [];
-    const down = new Set();
-    for (const { b, at: k } of wholes) {
-      const n = nameOf(b, k);
+    const down = new Set(), all = asNamed();
+    wholes = all.filter(isWhole); cuts = all.filter((b) => !isWhole(b));
+    const met = new Set();
+    leads = new Set(wholes.filter((b) => b.family && !b.joined && !met.has(b.group) && met.add(b.group)));
+    for (const b of wholes) {
+      const n = nameOf(b, leads.has(b));
       if (!n.fits) { if (!n.last) down.add(b.group); continue; }
       list.push(Object.assign(n.item, { last: n.last }));
     }
@@ -270,13 +298,18 @@ function placeRailNamesOn(ctx, bands, o) {
         if (j != null) { down.add(list[j].b.group); return; }
       }
     });
-    if (!down.size || pass >= 8) break;
+    if (!down.size || pass >= 12) break;
     for (const g of down) step.set(g, (step.get(g) || 0) + 1);
   }
   // 2. a cut band (at most one at each end) joins at its family's form, and gives
   // way, one end then both, wherever its name would cost a whole band its row
   const extra = [];
-  for (const { b, at: k } of cuts) { const n = nameOf(b, k); if (n.fits) extra.push(n.item); }
+  for (const b of cuts) {
+    const n = nameOf(b, false);
+    // at the numerals a band cut at the left stands before the word its family leads with: no name
+    const before = atNumerals(b) && [...leads].some((x) => x.group === b.group && x.at > b.at);
+    if (n.fits && !before) extra.push(n.item);
+  }
   const wholePlaced = at.filter((p) => p.row >= 0).length;
   const allNamed = list.length === wholes.length && wholePlaced === wholes.length;
   const tries = [extra];
@@ -1029,12 +1062,12 @@ function drawRails(ctx, opts, rails) {
   setTracking(ctx, 0.10 * size);
   // Measure before drawing: collection names are long ("Words To Live By:
   // Part One"), and a name wider than its band times the rows steps down to
-  // its tiny form (placeRailNames, w4 review), never dropped for that alone.
+  // a shorter form (placeRailNames, w4 review), never dropped for that alone.
   // The rows are then given by the placement law both rails share
   // (rail-labels.js): a name stands centred over its band on the first row
   // with room for it there, a gap of NAME_GAP_EM from its neighbours (a word
   // space is 0.4 em), slides on the row needing least only when none has,
-  // and steps down to its tiny form when no row has room. Every
+  // and steps down to a shorter form when no row has room. Every
   // band keeps its tick either way. A name is kept inside the screen (a band
   // cut by the edge printed its name past it: "VOL I" at x = 0 on the phone,
   // fix-review #3) and may slide right, over its own band (half of it), to
@@ -1051,7 +1084,7 @@ function drawRails(ctx, opts, rails) {
     ctx.beginPath();
     ctx.moveTo(span.x0, rails.topY - bandTick[0] * DPR); ctx.lineTo(span.x0, rails.topY + bandTick[1] * DPR);
     ctx.stroke();
-    if (span.room > 0) bands.push({ span, forms: railForms(seg), group: seg.group || seg.volKey });
+    if (span.room > 0) bands.push(railBand(seg, span, bands.length));
   }
   // up to two rows on a PC (136 and 120, names 116-136) and a landscape phone
   // (w4: 8 and 20 px over the rail), three on a narrow frame (8, 20, 32), so all

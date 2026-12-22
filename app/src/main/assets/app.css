@@ -7491,6 +7491,9 @@
       position: relative; flex: none; display: inline-flex; align-items: center; min-height: 40px;
       background: transparent; border: 0; font: inherit; cursor: pointer;
     }
+    /* My Web's (no links yet): in the web's gap, under the Volumes rail and its names (rail-renderer.js: 80 a phone, 150 a PC) */
+    .sw-root .sw-first-line.sw-mine-line { top: calc(var(--sw-chrome-top, 10px) + 158px); }
+    .sw-root.sw-compact .sw-first-line.sw-mine-line { top: calc(var(--sw-chrome-top, 10px) + 92px); }
     .sw-first-words { align-self: center; padding: 6px 4px 6px 18px; }
     .sw-first-more { padding: 0 8px; color: var(--sw-gold); font-weight: 600; }
     .sw-first-close { padding: 0 14px 0 8px; color: var(--sw-text-meta); }
@@ -7561,81 +7564,13 @@
     /* a narrow root parks the controls bottom-left and keeps the right 76 px
        column free: the ? stacks above hide-all there instead */
 
-    /* My Web — the empty state, shown until the reader's first link lands. */
-    .sw-empty {
-      position: absolute; z-index: 5; left: 50%; top: 42%;
-      transform: translate(-50%, -50%);
-      width: min(460px, calc(100% - 48px)); text-align: center;
-      pointer-events: none;
-      /* the web's own ink in both themes (item 18): it sits on the black canvas, and the theme's
-         --cream-muted and --bg turned it dark-on-black in the light theme */
-      font-family: var(--sw-font); color: var(--sw-text-body);
-      /* Text on the canvas, no box: the corpus's silk runs behind it, and a
-         2 px ground shadow is what keeps the words legible over it. */
-      text-shadow: 0 0 2px var(--sw-canvas), 0 0 8px var(--sw-canvas);
-    }
-    .sw-empty-title { font-size: var(--fs-20); color: var(--sw-gold); margin-bottom: 10px; }
-    .sw-empty-body { font-size: var(--fs-15); line-height: 1.65; }
-    .sw-empty-body strong { color: var(--sw-gold); font-weight: 600; }
-    /* A phone reader is in LANDSCAPE here — ScriptureWebScreen locks it on a
-       coarse pointer — so the frame is about 360 CSS px tall and .sw-narrow is
-       absent. 42 % of that is 151, which put the panel's top edge at 85 while
-       .sw-controls runs to 117: the notice covered the strip and its Dismiss
-       button sat on the zoom group. Measured by design-perf at 800x360.
-       58 % centres it at 209 on that frame, 26 px below the controls and well
-       above the credit at 341.
-       THE FLOOR IS 200, NOT 190, AND THE DIFFERENCE IS A SHIPPING DEVICE.
-       568x320 is iPhone SE / iPhone 8 landscape - EIGHT px above the .sw-narrow
-       breakpoint (clientWidth <= 560), so this wide rule fires. At 320 tall the
-       58 % is 185.6 and the floor decides. Measured by the Verifier at 190px:
-       the Dismiss button's top edge lands at 116 against .sw-controls running
-       to 117, a 44x1 overlap. Centre - half the ~132 px panel - the close
-       button's own -8px offset must clear 117, so the floor has to be at least
-       191; 200 clears it by nine. Dropping the floor entirely is worse, not
-       neutral: top:58% alone overlaps by 44x5 on that frame.
-       WHICH HALF IS LOAD-BEARING CHANGED WHEN THE FLOOR WENT TO 200, and an
-       earlier wording here said the opposite. At 200 the floor clears the strip
-       on every frame MEASURED - 568x320, 800x360, 800x420, 800x500 - and no
-       frame was found where the percentage is what keeps the notice off the
-       strip. (Not found is not proven absent; that is the claim as measured,
-       Verifier 2026-09-05.) The percentage still has a job: at 360 tall it wins
-       by 8.8 px (208.8 against 200), so it PLACES the notice. It simply is not
-       what avoids the overlap any more.
-       So do not read the app-css.test.js case named "moves it DOWN, past the
-       strip" as geometric protection for the percentage. It asserts a NUMBER in
-       this text; the case named "the px floor clears the strip on the 320 px-tall
-       landscape frame" is the one that reads the floor, and the 568x320 probe
-       arm is what measures the geometry. Text guards the value, pixels guard
-       the layout, and neither substitutes for the other.
-       Portrait (.sw-narrow) keeps 42 %, which was measured clear.
-       FA2 (w-mine0): centred in the frame as the mock, 51 % (was 58 %); the 200 px floor stays, and 51 % still
-       clears the 360 px case. It stays HERE, ahead of the short-landscape band's rules for the same selector
-       (app-css.test.js reads the first one). */
-    .sw-root:not(.sw-narrow) .sw-empty { top: max(51%, 200px); }
-    .sw-empty-close {
-      /* The panel is pointer-events:none so it never swallows a drag on the
-         web beneath it — a real <button> inside an inert panel, and it works
-         for the same reason: this is a real <button> with its own onClick,
-         nothing is delegated to the inert parent. */
-      pointer-events: auto;
-      position: absolute; top: -8px; right: -8px;
-      width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-      display: flex; align-items: center; justify-content: center;
-      background: var(--sw-panel); border: 1px solid var(--sw-panel-edge);
-      border-radius: 50%; cursor: pointer;
-      color: var(--sw-gold); font-size: var(--fs-18); line-height: 1;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .sw-empty-close:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
-    .sw-empty-close:active { background: var(--bg2); }
-
     .sw-root.sw-narrow .sw-controls { bottom: calc(10px + var(--sw-safe-bottom)); }
 
     /* A rotated phone still has a landscape-sized root, but the physical
        viewport is tight enough that the last control otherwise falls onto a
        second row. Keep every action in one compact, thumb-friendly bar. */
     .sw-root.sw-rotated .sw-controls {
-      max-width: min(62%, calc(100% - 330px)); gap: 5px; padding: 5px;
+      max-width: min(62%, calc(100% - 330px)); gap: 5px;
     }
     .sw-root.sw-rotated .sw-btn { padding-left: 10px; padding-right: 10px; }
     .sw-root.sw-rotated .sw-seg-btn { padding-left: 10px; padding-right: 10px; }
@@ -7955,30 +7890,6 @@
     .sw-filter-and { flex: none; color: var(--sw-text-muted); font-size: var(--fsc-13); }
     .sw-filter-book { flex: 1 1 0; min-width: 0; }
     .sw-filter-book .sw-select { width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background-color: rgba(255, 255, 255, 0.06); color: var(--sw-title); font: 500 var(--fsc-14) var(--font-ui); }
-    /* My Web with no links yet: a card with its link mark, the title, the two sentences and the gold Start reading; the
-       x inside it at the right. Still inert but for its two buttons, so a drag across it moves the web */
-    .sw-root .sw-empty { box-sizing: border-box; width: min(452px, calc(100% - 48px)); padding: 16px 16px 14px 18px; border-radius: var(--r-sheet); background: var(--sw-panel); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); text-align: left; text-shadow: none; }
-    .sw-empty-in { display: flex; align-items: flex-start; gap: 14px; }
-    .sw-empty-mark { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: rgba(255, 255, 255, 0.07); color: var(--sw-gold); }
-    .sw-root .sw-empty-title { margin: 2px 30px 4px 0; font-family: var(--sw-font); font-size: var(--fsc-20); font-weight: 700; line-height: 1.2; color: var(--sw-title); }
-    .sw-root .sw-empty-body { font-family: var(--font-ui); font-size: var(--fsc-14); line-height: 1.45; color: var(--sw-text-meta); }
-    .sw-root .sw-empty-close { top: 4px; right: 4px; border: 0; background: none; color: var(--sw-text-meta); }
-    .sw-empty-foot { display: flex; justify-content: flex-end; margin-top: 10px; }
-    .sw-empty-go { pointer-events: auto; position: relative; min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--sw-gold); color: #1a1608; font: 600 var(--fsc-15) var(--font-ui); cursor: pointer; }
-    .sw-empty-go::after { content: ''; position: absolute; left: 0; right: 0; top: -2px; bottom: -2px; }
-    .sw-empty-go:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 3px; }
-    /* A short landscape screen (a phone on its side, 360 px tall): the card took 0.79 of the web's rows
-       (e2e-myweb R3, limit 0.45). There it is one band: no mark, the first sentence only, Start reading at its right. */
-    @media (orientation: landscape) and (max-height: 480px) {
-      /* centred in the web's gap, not on the 200 px floor (WEB2: at 800x360 its foot sat on the lower rule, at
-         568x320 38 px past it): the rails stand at 80 and H - 120, so the gap's middle is 50% - 20px */
-      .sw-root:not(.sw-narrow) .sw-empty { top: calc(50% - 20px); display: flex; align-items: center; gap: 14px; width: min(640px, calc(100% - 48px)); padding: 10px 44px 10px 16px; }
-      .sw-root:not(.sw-narrow) .sw-empty-in { flex: 1 1 auto; min-width: 0; }
-      .sw-root:not(.sw-narrow) .sw-empty-mark, .sw-root:not(.sw-narrow) .sw-empty-more { display: none; }
-      .sw-root:not(.sw-narrow) .sw-empty-title { margin: 0 0 2px; font-size: var(--fsc-16); }
-      .sw-root:not(.sw-narrow) .sw-empty-body { font-size: var(--fsc-13); line-height: 1.35; }
-      .sw-root:not(.sw-narrow) .sw-empty-foot { flex: none; margin-top: 0; }
-    }
     /* My Web's list: "Links" and its line, Yours | Timothy's notes, then one card of rows */
     .sw-root .sw-list-tabs { margin-top: 12px; }
     .sw-list-tabs + .sw-choice-list { margin-top: 10px; }
