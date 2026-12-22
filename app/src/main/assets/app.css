@@ -403,11 +403,9 @@
         --cream:       #ece6db;   /* was #ffffff: warm off-white, 16.8:1 on #000 (the calmer dark, above) */
         --cream-dim:   var(--ink-cream-dim);
         --cream-muted: var(--ink-cream-muted);
-        --study-note:  rgba(214,179,95,0.10);
-        --study-border: rgba(214,179,95,0.24);
-        --reading-wash: transparent;   /* read along: the words being read turn gold (::highlight(vot-reading)); in light a wash */
-        --find-wash:    transparent;   /* a searched word on the page is gold and underlined; in light a wash */
-        --find-now:     #d6b35f;       /* the place being looked at: ::highlight(vot-find-current), black on gold */
+        --reading-wash: rgba(214,179,95,0.20);   /* the read-along wash: ::highlight(vot-reading) and a song's current lyric line */
+        --find-wash:    rgba(200,164,86,0.24);   /* a searched word on the page: ::highlight(vot-find), the result cards' mark */
+        --find-now:     rgba(214,179,95,0.52);   /* the place being looked at: ::highlight(vot-find-current) */
         --radius:      6px;
         --transition:  0.2s ease;
 
@@ -499,11 +497,8 @@
         /* ── Semantic accent tokens ── */
         --danger:           #ef9a9a;   /* destructive action text/icon color */
         --ok:               #4caf50;   /* n181: confirm / success green (nav picker); light override below */
-        --ok-soft:          #81c784;   /* the study-chapter row icon */
-        --alert:            #e85555;   /* the nav picker's undo-close red */
         --settings-warning: #d18f2e;   /* warning amber (Clear Progress) */
         --input-text:       var(--cream);  /* light mode override below */
-        --white:            #ffffff;       /* pure white (theme-agnostic) */
       }
       /* ══ THE LOOK (12-22; D:/VOTReader-designs/2026-12-21-home/1b-lamplight-column, picked by Corbin) ══
          Black and the app's own golds in dark; parchment, slate ink and bronze in light; one serif for everything around
@@ -725,8 +720,6 @@
         --cream:       #152325;
         --cream-dim:   #2a383a;
         --cream-muted: #525c56;
-        --study-note:  rgba(128,87,15,0.07);
-        --study-border: rgba(134,96,31,0.28);
         --reading-wash: rgba(128,87,15,0.17);
         --find-wash:    rgba(128,87,15,0.19);
         --find-now:     rgba(128,87,15,0.38);
@@ -734,8 +727,6 @@
         --tap-ref-sub:    var(--gold-border);
         --tap-ref-active: var(--gold);
         --ok:          #23682a;   /* n181: 4.9:1 on --bg3, the dark theme's #4caf50 read 2.5:1 */
-        --ok-soft:     #23682a;
-        --alert:       #a02622;   /* as --danger */
         --danger:      #a02622;   /* a11y-ux-1: :root's #ef9a9a is the dark theme's; here 6.4 / 6.0 / 5.4 */
         --accent-pink: #c2185b;
         --input-text:  #152325;
@@ -2428,7 +2419,6 @@
       .verses-inline { display: flex; flex-direction: column; }
       .verse-row { margin-bottom: 0.15rem; }
       .verse-line { display: inline; }
-      .verse-text { color: var(--cream); }
 
       /* ── Scroll-to-verse flash (verse-surprise) ─────────────────────────
          The transient anchor highlight BibleChapterView/ChapterView apply on
@@ -3136,13 +3126,13 @@
        instead of squeezing. All under .vot-large-text (1.8 and up), so standard size is untouched. */
     /* lw-ui-13: a word longer than the line (Deuteronomy at 360 px / 300 %) breaks inside itself rather than being cut to "Deute…". */
     .vot-large-text :is(.ui-row-title, .ui-row-meta) { white-space: normal; overflow-wrap: break-word; }
-    .vot-large-text :is(.root-row, .ui-row):has(> .ui-row-value) {
+    .vot-large-text .ui-row:has(> .ui-row-value) {
       display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lead text chev" "lead val chev"; column-gap: 14px; row-gap: 2px;
     }
-    .vot-large-text :is(.root-row, .ui-row) > .ui-row-lead { grid-area: lead; }
-    .vot-large-text :is(.root-row, .ui-row):has(> .ui-row-value) > .ui-row-text { grid-area: text; }
-    .vot-large-text :is(.root-row, .ui-row) > .ui-row-value { grid-area: val; justify-self: start; text-align: left; }
-    .vot-large-text :is(.root-row, .ui-row) > .ui-row-chev { grid-area: chev; }
+    .vot-large-text .ui-row > .ui-row-lead { grid-area: lead; }
+    .vot-large-text .ui-row:has(> .ui-row-value) > .ui-row-text { grid-area: text; }
+    .vot-large-text .ui-row > .ui-row-value { grid-area: val; justify-self: start; text-align: left; }
+    .vot-large-text .ui-row > .ui-row-chev { grid-area: chev; }
     /* a count of up to three digits keeps its place at the right: alone under the words, "2" says nothing */
     .vot-large-text .ui-row:has(> .ui-row-value.is-count) { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "lead text val chev"; }
     .vot-large-text .ui-row > .ui-row-value.is-count { justify-self: end; }
@@ -3162,10 +3152,10 @@
     .vot-large-text .note-row-anchor { line-height: 1.35; }
     .vot-large-text .ans-media-page .ans-gallery { grid-template-columns: minmax(0, 1fr); }
     /* pressed: the surface goes one step up for --press; hover (a mouse) does the same */
-    :is(.root-row, .ui-row-press, .ui-btn, .ui-chip, .ui-tool, .bottom-nav-card, .ui-door):active, .ui-group > .ui-row-press.ui-row-press:active { background: var(--pressed); }
+    :is(.ui-row-press, .ui-btn, .ui-chip, .ui-tool, .bottom-nav-card, .ui-door):active { background: var(--surface-2); }
     .ui-btn.is-primary:active { background: var(--btn-press); }
     .ui-btn.is-text:active { background: transparent; color: var(--text-1); }
-    @media (hover:hover) { :is(.root-row, .ui-row-press, .ui-door):hover, .ui-group > .ui-row-press.ui-row-press:hover { background: var(--pressed); } }
+    @media (hover:hover) { :is(.ui-row-press, .ui-door):hover { background: var(--surface-2); } }
     /* Fix list #12: two equal columns cut 'Scripture Web' onto two lines at text 1; each pill now takes its words' width
        and grows, and when both no longer fit (large text) each takes a full row. */
     /* Explore's two buttons are the secondary button: surface fill, primary text, gold icon */
@@ -3173,20 +3163,15 @@
     /* the grouped list: one card per group; a row is a thin gold icon, the name and one line under it, an optional value, at
        most one state mark, a menu or a chevron */
     .ui-group { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
-    /* THINGS STAND APART (Corbin 12-22: "clearer delineation and spaces between various UI elements", and of the first pictures:
-       "this is how I want all lists to look, icons where applicable, and space between"): each row of a list is a card of its own,
-       --apart from the next, on a page and in a sheet, as Home's cards are. One box ruled into rows is only for what is one
-       thing: a table of counts, a page's points (.is-whole). A song's versions keep their own look. */
-    .ui-group:not(.is-whole, .song-versions) { display: grid; gap: var(--apart); border: 0; border-radius: 0; background: none; overflow: visible; }
-    .ui-group:not(.is-whole, .song-versions) > * { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
-    .root-row, .ui-row { position: relative; display: flex; align-items: center; gap: calc(6px + var(--tight)); width: 100%; min-height: var(--row-h); margin: 0; padding: 10px calc(4px + var(--tight)) 10px calc(6px + var(--tight)); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; box-sizing: border-box; transition: background-color var(--press) ease; }
-    .root-row, .ui-row-press { cursor: pointer; }
-    :is(.root-row, .ui-row, .root-sublist) + :is(.root-row, .ui-row, .root-sublist)::before {
+    .ui-group.is-inset { border-color: var(--hairline); background: none; }
+    .ui-row { position: relative; display: flex; align-items: center; gap: calc(6px + var(--tight)); width: 100%; min-height: var(--row-h); margin: 0; padding: 10px calc(4px + var(--tight)) 10px calc(6px + var(--tight)); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; box-sizing: border-box; transition: background-color var(--press) ease; }
+    .ui-row-press { cursor: pointer; }
+    :is(.ui-row, .root-sublist) + :is(.ui-row, .root-sublist)::before {
       content: ''; position: absolute; top: 0; left: calc(12px + var(--icon-chip) + 2 * var(--tight)); right: 0; height: 1px; background: var(--hairline); pointer-events: none; }   /* 66 px: under the text */
     .ui-group:not(.is-whole, .song-versions) > *::before { content: none; }
     .root-sublist { position: relative; }
     .ui-row.no-lead { padding-left: var(--card-pad); }
-    :is(.root-row, .ui-row) + :is(.ui-row.no-lead)::before, :is(.ui-row.no-lead) + :is(.root-row, .ui-row)::before { left: var(--card-pad); }
+    .ui-row + :is(.ui-row.no-lead)::before, :is(.ui-row.no-lead) + .ui-row::before { left: var(--card-pad); }
     .ui-row.is-one { min-height: var(--row-h-1); }
     .ui-row-lead { flex: none; display: flex; align-items: center; justify-content: center; width: var(--icon-chip); height: var(--icon-chip); color: var(--accent); }
     .ui-row-lead svg { width: 26px; height: 26px; }
@@ -3205,9 +3190,16 @@
     .ui-row-text.has-num > * { grid-column: 2; }
     .ui-row-text.has-num > .ui-row-num { grid-column: 1; grid-row: 1; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); font-variant-numeric: tabular-nums; text-align: right; }
     .ui-row-text.has-num:has(> .ui-row-over) > .ui-row-num { grid-row: 2; }
-    .ui-row-title { color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); overflow: hidden; overflow-wrap: break-word; text-wrap: pretty; }   /* whole, over more lines when long: never cut */
-    .ui-row-meta { margin-top: 1px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); overflow: hidden; overflow-wrap: break-word; }
-    .ui-meta-keep { white-space: pre; } .vot-large-text .ui-meta-keep { white-space: normal; }   /* a date's words stay together */
+    .ui-row-title { color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ui-row-meta { margin-top: 1px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Fix list #20: a value beside a row (a notebook's name, a count) left the words no room and cut them ('Move to a notebo…');
+       the words wrap instead, as they already do at large text. */
+    .ui-row:has(.ui-row-value) :is(.ui-row-title, .ui-row-meta) { white-space: normal; }
+    .ui-row-meta:has(> .ui-meta-cut) { display: flex; }
+    /* large text wraps every meta line: a cut/keep line flows as plain text there, or the cut part becomes a one-word
+       column ('P... 2... O...' in Bookmarks at text 2) */
+    .vot-large-text .ui-row-meta:has(> .ui-meta-cut) { display: block; }
+    .vot-large-text .ui-meta-keep { white-space: normal; } .ui-meta-cut { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ui-meta-keep { flex: none; white-space: pre; }
     .ui-row-value { flex: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); }
     /* A short title beside a long value lost its letters ("V…" beside "The one Listen plays", Collection Download's
        Voice row from 155 % on a 360 px phone): the value never shrank and the words had min-width 0. Below large text
@@ -3228,7 +3220,7 @@
     /* look-4: the kit's chevron where a typed › was. These classes sized a glyph by font-size and padded it; on the
        icon (border-box, sized by .ui-i-sm) padding would shrink the stroke, so the room moves to margin. */
     svg.history-chevron { padding: 0; min-width: 0; margin: 0 0.2rem; }
-    svg.settings-select-chev, svg.jrn-emb-arrow, svg.jrn-emb-notebook-arrow { flex: none; color: var(--accent); }
+    svg.jrn-emb-arrow, svg.jrn-emb-notebook-arrow { flex: none; color: var(--accent); }
     .ui-inline-chev { display: inline-block; vertical-align: -0.2em; margin-left: 0.15em; }
     .ui-row-chev.is-open, [aria-expanded="true"] > .ui-row-chev { transform: rotate(90deg); }
     /* intuit-fix #64: an expander is drawn ⌄ already, so open turns it up, not a quarter */
@@ -3439,7 +3431,7 @@
     .ui-tool.is-link .ui-tool-value { color: var(--accent); font-size: var(--ts-meta); font-weight: 500; }
     .ui-tool.is-link svg { width: 16px; height: 16px; order: 2; }
     /* keyboard focus on every component: a 2 px gold ring, 2 px out */
-    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .root-row, .ui-door, .home-half, .home-surprise, .ui-switch-btn, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .ui-door, .home-surprise, .ui-switch-btn, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* the empty state: a thin gold icon, the title, one sentence on how it fills, one button that goes there */
     .ui-empty { display: flex; flex-direction: column; align-items: center; padding: 64px var(--gutter) 0; text-align: center; } #dl-tabpanel > .ui-empty { padding-top: 44px; }
     .ui-empty .ui-btn { max-width: 100%; height: auto; min-height: var(--btn-h); white-space: normal; }
@@ -4240,9 +4232,9 @@
       :is(.ui-row, .ui-row-main) > span.ui-row-lead[aria-hidden="true"] { display: none; }
       .ui-row-chev:not(.is-expander) { display: none; }
       .ui-row:has(> span.ui-row-lead[aria-hidden="true"], > .ui-row-main > span.ui-row-lead[aria-hidden="true"]) { padding-left: var(--card-pad); }
-      :is(.root-row, .ui-row) + .ui-row::before { left: var(--card-pad); }
+      .ui-row + .ui-row::before { left: var(--card-pad); }
       /* a large-text grid row (lead | text | chev over its value) keeps no gutters for the parts that stepped aside */
-      .vot-large-text :is(.root-row, .ui-row):has(> .ui-row-value) { column-gap: 0; }
+      .vot-large-text .ui-row:has(> .ui-row-value) { column-gap: 0; }
       .vot-large-text .ui-row > .ui-row-chev.is-expander { margin-left: 14px; }
     }
     .sty-bm { margin-right: 6px; color: var(--accent); vertical-align: -2px; }   /* a chapter holding a bookmark (ChapterIndex) */
@@ -4559,7 +4551,6 @@
        an invisible tap target. Sits on an .hl-blank mark, so there is no
        background to fight and no !important needed. */
     .hl-approx { text-decoration: underline dotted var(--gold-dim); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-    .verse-text { position: relative; }
 
     /* ══════════════════════════════════════════════════════════════
        NOTE MARKER — .hl-note flags that a mark's group has an attached
@@ -5266,32 +5257,6 @@
     /* Edit-mode style + color picker (mirrors the selection toolbar): the 3
        style buttons + a divider + the horizontally-scrolling color row. */
     /* Notebook row in edit mode — tappable, shows current assignment */
-
-    /* ══════════════════════════════════════════════════════════════
-       LIBRARY SCREEN — the reader's own things, one row each (the
-       redesign, 2026-09-25, Codex mockup r4 take 1): icon, name, one
-       line (what it holds, or how to start it while it is empty), the
-       count at the right, a chevron. Same language as the Answers topic
-       rows. The header classes are shared with My Progress.
-       ════════════════════════════════════════════════════════════ */
-    .library-screen {
-      max-width: 40rem; margin: 0 auto;
-      padding: 1.25rem 1.2rem 4rem;
-      width: 100%;
-    }
-    /* ══ THE PERSONAL-STUDY PAGE HEADER (the redesign, 2026-09-25) ══
-       Library, Progress, Journal, Notes, Bookmarks, Links, Highlights &
-       Underlines and Milestones (removed 2026-10-05) had six header styles between them: centred
-       under an eyebrow, spaced gold capitals, letter-spaced gold, an eyebrow
-       over capitals. Now one, the Settings header's: the name at the left in
-       the Library row's words, the count at the right on its baseline, at
-       most one dim line under it (Codex mockups r5). */
-    /* Journal and Highlights pad their rows, not their screen. Every screen in
-       the family starts its header 1.25rem down, so the title holds still as
-       the reader moves between them. */
-    /* margin-left:auto: when a long title pushes the count to its own line, it
-       stays at the right edge rather than dropping under the title's start. */
-    /* (The old Library list, .library-grid / .library-tile*, was removed with the UI pass (W1): LibraryScreen draws .root-*.) */
 
     /* ── W2b PROGRESS (mock v2 l-prog, l-prog2): three tiles, the 14-day chart card, then cards of rows. ── */
     .prg-section { margin: 0; }
@@ -6275,7 +6240,6 @@
        source becomes single-backslash plus 2060 in the CSS, which the
        browser parses as Unicode U+2060 WORD JOINER. */
     [data-no-break-after]::after { content: "\2060"; }
-    [data-no-break-before]::before { content: "\2060"; }
 
     /* Stacked note icon — when 2+ note groups end at the same boundary,
        a single icon renders with a count badge. */
@@ -8662,7 +8626,7 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 :is(.ans-landing,.ans-hero) .ans-az-key[aria-current=true]{color:var(--accent)}
 :is(.ans-landing,.ans-hero) .ans-az-key[aria-current=true]::before{background:var(--accent-soft)}
 .ans-landing .ans-az-head{position:static;padding:20px 0 var(--sp-2);border:0;background:none}
-.ans-landing :is([data-az],[data-jump]){scroll-margin-top:52px}
+.ans-landing [data-az]{scroll-margin-top:52px}
 .ans-landing .ans-sechead{margin:22px 0 var(--sp-2)}
 .ans-landing :is(.ans-count,.ans-note){font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
 .ans-landing .ans-note{margin:10px 0 var(--sp-2)}

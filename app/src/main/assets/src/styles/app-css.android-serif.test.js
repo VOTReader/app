@@ -48,7 +48,7 @@ describe('Scriptures in Android\'s serif (lw-ui-14)', () => {
     expect(RAW).toMatch(/--tight:\s*clamp\(0px,\s*100vw - 12\.6rem,\s*8px\)/);
     expect(RAW).toMatch(/--gutter:\s*calc\(12px \+ var\(--tight\)\)/);   // 20 px
     expect(RAW).toMatch(/--card-pad:\s*calc\(8px \+ var\(--tight\)\)/);   // 16 px
-    const row = rule('.root-row, .ui-row');
+    const row = rule('.ui-row');
     expect(row).toMatch(/gap:\s*calc\(6px \+ var\(--tight\)\)/);   // 14 px
     expect(row).toMatch(/padding:\s*10px calc\(4px \+ var\(--tight\)\) 10px calc\(6px \+ var\(--tight\)\)/);   // 12 / 14 px
     // the hairline between rows keeps starting under the text: pad + chip + gap

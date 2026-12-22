@@ -89,7 +89,7 @@ try {
   const tap = async (src, root = '') => {
     const r = await ev((src, root) => {
       const re = new RegExp(src, 'i');
-      const els = [...document.querySelectorAll(`${root} :is(button,[role="button"],a,.ui-row,.ui-row-press,.root-row,.tabbar-tab,[role="tab"])`)].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0; });
+      const els = [...document.querySelectorAll(`${root} :is(button,[role="button"],a,.ui-row,.ui-row-press,.tabbar-tab,[role="tab"])`)].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0; });
       const lab = (e) => (e.textContent || '').replace(/\s+/g, ' ').trim();
       const el = els.find((e) => re.test(lab(e))) || els.find((e) => re.test(e.getAttribute('aria-label') || ''));
       if (!el) return 'NOT FOUND ' + src;

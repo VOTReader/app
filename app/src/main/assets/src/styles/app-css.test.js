@@ -174,23 +174,6 @@ describe('app.css — a Settings group line shows its values whole', () => {
 
 /* The browse tiles (Volumes, 2026-09-25) are gone: the Volumes page is grouped rows (vot-ui, 2026-11-15). */
 
-/* THE PERSONAL-STUDY HEADER HOLDS STILL (redesign, 2026-09-25). The eight screens share .study-head
-   (src/ui/screens/study-head.test.js checks the markup); their containers padded their tops 1.1 to
-   1.65rem, so the title jumped up to 9 px moving between siblings. One top inset now: measured at
-   top 87 px on all eight at 360 px. */
-describe('app.css — the personal-study header starts at one height', () => {
-  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-  const block = (sel) => {
-    const m = new RegExp('(?:^|\\n)\\s*' + sel.replace(/[.]/g, '\\.') + ' \\{([^}]*)\\}').exec(bare);
-    return m ? m[1] : '';
-  };
-  // Notes, Bookmarks and Links left for the UI pass's .lib-screen (W2): their title is the bar's, with no page header.
-  it.each(['.library-screen'])(
-    '%s pads its top 1.25rem', (sel) => {
-      expect(block(sel)).toMatch(/padding:\s*1\.25rem\s/);
-    });
-});
-
 /* EVERY READING PAGE OPENS ON PLAIN BLACK (Corbin 2026-11-01: "get rid of blue banner on each
    letter", then the amber ones on studies and Bible chapters, "one consistent page top"). The
    navy band over letters and Words To Live By entries and the amber band over Bible, Matthew and
@@ -294,7 +277,7 @@ describe('app.css — Progress is sections of rows, not boxes', () => {
 });
 
 /* (The old Library list's rules, .library-grid / .library-tile*, were removed with the UI pass (W1, 2026-11-11);
-   LibraryScreen draws the shared .root-* rows, pinned by their own tests.) */
+   LibraryScreen draws the shared .ui-row, pinned by their own tests.) */
 
 /* REM-SCALED CHROME MUST NOT SCALE PAST THE SCREEN (design-perf, launch-day live
    read 2026-09-05, measured through the real slider with --font-scale asserted
@@ -875,7 +858,8 @@ describe('app.css — the dead classes stay deleted (arch-9)', () => {
     // 12-22, after the look: the old Home, its up-next card, the page headers, the old root rows and their labels.
     'home-screen', 'upnext', 'upnext-row', 'study-head', 'study-head-count', 'root-section', 'root-link', 'root-eyebrow', 'root-list',
     'root-row-title', 'root-row-sub', 'root-row-count', 'today-link', 'install-card', 'np-radio', 'dl-sheet-title', 'ans-lede',
-    'ans-jump-strip', 'settings-step', 'ws2-stepper', 'tour-never'
+    'ans-jump-strip', 'settings-step', 'ws2-stepper', 'tour-never',
+    'root-row', 'library-screen', 'verse-text', 'settings-select-chev', 'offline-collection', 'offline-row-link', 'audio-library-secondary-action'
   ];
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   it.each(DEAD)('.%s has no rule', (c) => {

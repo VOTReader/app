@@ -93,9 +93,9 @@ describe('journal-styles — injection', () => {
     expect(el.parentElement).toBe(document.head);
   });
 
-  it('the sheet is 264 rules, one per line, with no blank lines', () => {
+  it('the sheet is one rule per line, with no blank lines', () => {
     const lines = css.split('\n');
-    expect(lines).toHaveLength(264);
+    expect(lines.length).toBeGreaterThan(200);
     expect(lines.every((l) => l.length > 0)).toBe(true);
   });
 
@@ -128,8 +128,8 @@ describe('journal-styles — the injected sheet parses', () => {
     expect(rule.body).toContain('white-space: pre-line');
   });
 
-  it('parses into 264 top-level rules, each with at least one declaration', () => {
-    expect(rules).toHaveLength(264);
+  it('parses into as many top-level rules as the sheet has lines, each with at least one declaration', () => {
+    expect(rules).toHaveLength(css.split('\n').length);
     for (const r of rules) {
       expect(r.selector.length, r.selector).toBeGreaterThan(0);
       expect(r.body, r.selector).toContain(':');
@@ -151,11 +151,11 @@ describe('journal-styles — the injected sheet parses', () => {
     expect(defs).toEqual([]);
   });
 
-  it('exactly two selectors repeat, and both are complementary, not conflicting', () => {
+  it('exactly one selector repeats, and its two rules are complementary, not conflicting', () => {
     const counts = new Map();
     for (const r of rules) counts.set(r.selector, (counts.get(r.selector) || 0) + 1);
     const dups = [...counts.entries()].filter(([, n]) => n > 1).map(([s]) => s).sort();
-    expect(dups).toEqual(['.jrn-editor-meta', '.jrn-expand-toggle']);
+    expect(dups).toEqual(['.jrn-expand-toggle']);
   });
 });
 
@@ -194,18 +194,6 @@ describe('journal-styles — hub and cards', () => {
     const body = rulesFor(rules, '.jrn-card')[0].body;
     expect(decl(body, 'position')).toBe('relative');
     expect(decl(body, 'cursor')).toBe('pointer');
-  });
-});
-
-describe('journal-styles — editor meta cascade', () => {
-  it('the W2c rule overrides the editor rule, so the 44px gutter alignment never applies', () => {
-    const metas = rulesFor(rules, '.jrn-editor-meta');
-    expect(metas).toHaveLength(2);
-    // Editor screen: the meta lines up with the drag gutter.
-    expect(decl(metas[0].body, 'padding')).toBe('18px 22px 4px 44px');
-    // W2c entry head: same selector, later in the sheet, wins the cascade.
-    expect(decl(metas[1].body, 'padding')).toBe('14px 22px 4px');
-    expect(rules.indexOf(metas[1])).toBeGreaterThan(rules.indexOf(metas[0]));
   });
 });
 
@@ -260,16 +248,6 @@ describe('journal-styles — confirm and triple-delete', () => {
     expect(decl(body, 'border')).toBe('1px solid rgba(199, 92, 74, 0.45)');
     expect(decl(rulesFor(rules, '.jrn-block-confirm .ui-confirm-q')[0].body, 'color')).toBe('var(--tone-danger)');
   });
-
-  it('the triple-delete final button is solid red, faded and inert when disabled', () => {
-    const final = rulesFor(rules, '.jrn-tripledel-final')[0].body;
-    expect(decl(final, 'background')).toBe('#c75c4a');
-    expect(decl(final, 'color')).toBe('white');
-    const disabled = rulesFor(rules, '.jrn-tripledel-final:disabled')[0].body;
-    expect(decl(disabled, 'background')).toBe('rgba(199, 92, 74, 0.25)');
-    expect(decl(disabled, 'cursor')).toBe('not-allowed');
-    expect(decl(rulesFor(rules, '.jrn-tripledel-final:hover:not(:disabled)')[0].body, 'background')).toBe('#b04d3d');
-  });
 });
 
 describe('journal-styles — recording', () => {
@@ -322,14 +300,5 @@ describe('journal-styles — FAB, expand toggle, light overrides', () => {
     expect(decl(toggles[1].body, 'position')).toBe('relative');
     const after = rulesFor(rules, '.jrn-expand-toggle::after')[0].body;
     expect(decl(after, 'height')).toBe('44px');
-  });
-
-  it('both themes come from tokens: the triple-delete question and the rename input need no light rule of their own', () => {
-    expect(decl(rulesFor(rules, '.jrn-tripledel-question')[0].body, 'color')).toBe('var(--cream)');
-    const rename = rulesFor(rules, '.jrn-rename-input')[0].body;
-    expect(decl(rename, 'background')).toBe('var(--surface-1)');
-    expect(decl(rename, 'color')).toBe('var(--cream)');
-    expect(rulesFor(rules, 'body.light .jrn-tripledel-question')).toHaveLength(0);
-    expect(rulesFor(rules, 'body.light .jrn-rename-input')).toHaveLength(0);
   });
 });

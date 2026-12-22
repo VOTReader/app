@@ -18,9 +18,6 @@
   var rules = [];
   function R(s) { rules.push(s); }
 
-  // Library tile (Journal becomes active)
-  R('.library-tile.jrn-active { cursor: pointer; }');
-
   // Hub screen
   // W2b (mock v2 l-jrn): the hub is a .lib-screen; Segmented, ListSearch, ListLine and EmptyState draw from app.css.
   R('.jrn-hub { padding-bottom: 96px; }');
@@ -56,11 +53,9 @@
   R('.jrn-del-steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--surface-3); }');
   R('.jrn-del-steps i.is-on { background: var(--tone-danger); }');
   R('.jrn-del-sheet .jrn-tripledel-question { margin: 12px 2px 4px; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
-  R('.jrn-rename-input { width: 100%; background: var(--surface-1); border: 1px solid var(--gold); color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-16); padding: 8px 14px; border-radius: 6px; outline: none; text-transform: uppercase; letter-spacing: var(--track-label); }');
 
   // Editor screen — single body surface, title-only header, no inline + icons
   R('.jrn-editor { display: flex; flex-direction: column; flex: 1; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }');
-  R('.jrn-editor-meta { padding: 18px 22px 4px 44px; }');
   // Entry date under the editor title — same quiet eyebrow the viewer shows,
   // so the editor reads as the same document, not a different place.
   R('.jrn-blocks { padding: 6px 18px 24px; display: flex; flex-direction: column; gap: 0; }');
@@ -132,7 +127,6 @@
   R('.jrn-embed-verse[role="button"]:hover { border-color: var(--gold); }');
   R('.jrn-embed-verse .jrn-emb-cite { font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); margin-bottom: 6px; }');
   R('.jrn-embed-verse .jrn-emb-text { font-family: var(--font-body); color: var(--cream); font-size: var(--fs-16); line-height: 1.6; }');
-  R('.jrn-embed-verse .vsup { color: var(--gold); font-size: 0.65em; font-family: var(--font-ui); vertical-align: super; margin-right: 3px; }');
   // Excerpt-styled body — italicized + opening-quote ornament so picked
   // text reads visually distinct from the title/eyebrow.
   R('.jrn-emb-excerpt { font-style: italic; color: var(--cream); position: relative; padding-left: 12px; }');
@@ -167,8 +161,6 @@
   R('.jrn-embed-image .jrn-img-caption { padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); border: none; width: 100%; outline: none; }');
   // id-datasafe 126: the voice memo's caption field, under its player.
   R('.jrn-aud-caption-input { display: block; box-sizing: border-box; margin-top: 6px; padding: 8px 14px; background: var(--surface-1); font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); border: 1px solid var(--line); border-radius: var(--r-field); width: 100%; outline: none; }');
-  R('.jrn-img-delete { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.55); color: var(--cream); width: 28px; height: 28px; border-radius: 50%; border: none; cursor: pointer; z-index: 2; display: flex; align-items: center; justify-content: center; }');
-  R('.jrn-img-delete:hover { background: rgba(199, 92, 74, 0.7); }');
 
   // Audio embed — play left, scrub-waveform middle, optional delete right
   R('.jrn-embed-audio { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; display: flex; align-items: center; gap: 12px; position: relative; }');
@@ -212,22 +204,6 @@
   R('.jrn-inbound-title { font-family: var(--font-ui); font-size: var(--fs-15); color: var(--cream); font-weight: 500; }');
   R('.jrn-inbound-date { font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); margin-top: 2px; }');
   R('.jrn-inbound-preview { font-family: var(--font-ui); font-style: italic; color: var(--cream-dim); font-size: var(--fs-13); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }');
-
-  // Viewer nav buttons — pin icon flips from outlined to filled when pinned.
-  R('.jrn-pin-btn { color: var(--gold-dim); transition: color 0.15s; }');
-  R('.jrn-pin-btn:hover { color: var(--gold); }');
-  R('.jrn-pin-btn.is-pinned { color: var(--gold); }');
-  R('.jrn-pin-btn.is-pinned svg { filter: drop-shadow(0 0 4px var(--gold-glow)); }');
-  // Gap before the destructive trash button so it can't be fat-fingered
-  // from the adjacent pin (both are 44px nav targets, previously flush).
-  R('.jrn-del-btn { color: var(--gold-dim); transition: color 0.15s; margin-left: 0.5rem; }');
-  R('.jrn-del-btn:hover { color: var(--tone-danger); }');
-
-  // (Insert-sheet cosmetic grabber ::before RETIRED 2026-08-02 — a pill bar
-  // that LOOKS tappable but does nothing is the exact confusion the shared
-  // SheetHandle module was built to kill; this sheet's real header already
-  // carries ‹ back and × close buttons, so the fake bar just went away.)
-  R('.jrn-insert-list { display: flex; flex-direction: column; gap: 1px; }');
 
   // Library / Note / Journal pickers (sheet shell + LinkPicker-style search)
   R('.jrn-picker-search-row { padding: 8px 14px 6px; }');
@@ -312,22 +288,6 @@
   // banner color so the question reads as "this will delete content."
   R('.jrn-block-confirm { order: -1; align-self: stretch; padding: 8px 12px; margin: 0 0 10px; background: var(--surface-1); border: 1px solid rgba(199, 92, 74, 0.45); border-radius: var(--r-card); }');
   R('.jrn-block-confirm .ui-confirm-q { color: var(--tone-danger); }');
-
-  // Triple-confirmation banner — entry deletion in the viewer
-  R('.jrn-tripledel { margin: 0 18px 12px; padding: 14px 18px; background: var(--surface-1); border: 1px solid rgba(199, 92, 74, 0.45); border-radius: var(--r-card); }');
-  R('.jrn-tripledel-step-label { font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--tone-danger); margin-bottom: 6px; }');
-  R('.jrn-tripledel-question { font-family: var(--font-ui); font-size: var(--fs-15); line-height: 1.4; color: var(--cream); margin-bottom: 12px; }');
-  R('.jrn-tripledel-cascade { font-family: var(--font-ui); font-size: var(--fs-13); line-height: 1.45; color: var(--tone-danger); border-left: 2px solid rgba(199, 92, 74, 0.55); padding: 8px 12px; margin: -4px 0 12px; border-radius: 0 6px 6px 0; }');
-  R('.jrn-tripledel-input { width: 100%; box-sizing: border-box; background: var(--surface-1); border: 1px solid rgba(199, 92, 74, 0.55); color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-14); padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; outline: none; text-transform: uppercase; letter-spacing: var(--track-label); }');
-  R('.jrn-tripledel-input:focus { border-color: var(--tone-danger); }');
-  R('.jrn-tripledel-actions { display: flex; gap: 10px; justify-content: flex-end; }');
-  R('.jrn-tripledel-cancel { background: none; border: 1px solid var(--line); color: var(--label); padding: 6px 14px; border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); cursor: pointer; }');
-  R('.jrn-tripledel-cancel:hover { background: var(--gold-faint); }');
-  R('.jrn-tripledel-next { background: rgba(199, 92, 74, 0.15); border: 1px solid #c75c4a; color: var(--tone-danger); padding: 6px 14px; border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); cursor: pointer; }');
-  R('.jrn-tripledel-next:hover { background: rgba(199, 92, 74, 0.25); }');
-  R('.jrn-tripledel-final { background: #c75c4a; border: none; color: white; padding: 6px 16px; border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); cursor: pointer; font-weight: 500; }');
-  R('.jrn-tripledel-final:disabled { background: rgba(199, 92, 74, 0.25); color: rgba(255,255,255,0.6); cursor: not-allowed; }');
-  R('.jrn-tripledel-final:hover:not(:disabled) { background: #b04d3d; }');
 
   // Recording sheet
   R('.jrn-rec-content { padding: 0 0 4px; text-align: center; }');
