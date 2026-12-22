@@ -940,3 +940,18 @@ describe('app.css — a search field is painted by the app alone', () => {
     expect(b).toMatch(/[^-]appearance:\s*none/);
   });
 });
+
+/* safari (2026-12-22): only the APK writes --inset-bottom; an iPhone's home indicator is env(safe-area-inset-bottom), and
+   --dock-sys is whichever of the two is larger. What pads its own foot by --inset-bottom alone puts its last button in
+   the indicator's strip when VOTReader is opened from an iPhone's Home Screen (New tab, a sheet's last row). */
+describe('app.css — what stands on the bottom edge clears an iPhone home indicator', () => {
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  it('no padding counts the APK inset without the browser one', () => {
+    const bad = (bare.match(/padding(?:-bottom)?:[^;}]*/g) || [])
+      .filter((d) => d.includes('--inset-bottom') && !d.includes('safe-area-inset-bottom') && !d.includes('--keyboard-height'));
+    expect(bad).toEqual([]);
+  });
+  it.each(['.tab-switcher-foot {', '\n    .rd-sheet {', '.more-menu.rd-menu-sheet {', '.picker-footer {', '.garden-bottom-bar {'])('%s stands on --dock-sys', (sel) => {
+    expect(ruleBlock(CSS, sel)).toMatch(/padding:[^;]*var\(--dock-sys\)/);
+  });
+});
