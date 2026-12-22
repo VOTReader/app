@@ -2618,7 +2618,7 @@
     .note-act::after { content:none; }
     .note-act:active, .note-act[aria-expanded="true"] { color:var(--accent); }
     .note-acts:has(> :nth-child(3)) .note-act { flex-direction:column; justify-content:flex-start; gap:4px; min-height:56px; padding:8px 2px; }
-    @media (min-width: 600px) { .note-card:not(.rail) .note-acts:has(> :nth-child(3)) .note-act { flex-direction:row; justify-content:center; gap:8px; min-height:48px; padding:6px 4px; } }
+    @media (min-width: 600px) { :is(.note-card:not(.rail), .footnote-list-more) .note-acts:has(> :nth-child(3)) .note-act { flex-direction:row; justify-content:center; gap:8px; min-height:48px; padding:6px 4px; } }
     .note-card-picks { display:flex; flex-wrap:wrap; gap:8px; padding:12px 12px 4px; }
 
     /* a prose note's own markers [A], the lines they point at, its references and its source letter (share-fn, FootnoteNoteText.jsx) */
