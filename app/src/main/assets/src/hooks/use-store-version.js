@@ -35,3 +35,10 @@ export function useStoreVersionByName(name) {
 
 /** Re-render when what is loaded in the player, or whether it plays, changes; not on every tick of its clock. */
 export const usePlayerShape = () => React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
+
+/** Changes when a lazy corpus lands: for a memo that names places (a letter not loaded yet is named by its id).
+ *  @returns {string} */
+export function useCorporaVersion() {
+  return useStoreVersionByName('__bibleCorpus') + '.' + useStoreVersionByName('__matthewCorpus') + '.' + useStoreVersionByName('__votCorpus')
+    + '.' + useStoreVersionByName('__answersCorpus');
+}

@@ -12,7 +12,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
-import { render, cleanup, fireEvent } from '@testing-library/react';
+import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { HighlightsScreen } from './HighlightsScreen.jsx';
 
 const GLOBALS = ['ScreenLayout', 'LibraryNav', 'AnnotationStore', 'relativeDate',
@@ -54,6 +54,21 @@ const show = () => render(
 const box = () => document.querySelector('input[type="search"]');
 const rows = () => [...document.querySelectorAll('.hlx-row .hlx-text')].map((el) => el.textContent);
 const chip = (name) => [...document.querySelectorAll('.hlx-kinds button, .hlx-colors button')].find((b) => (b.getAttribute('aria-label') || b.textContent) === name);
+
+/* A reload lands here before the letters have (12-22): the rows named their places by the raw id
+   ("and-he-shall-be-called-i-am") and kept it, the letters loaded or not. */
+it('a place is named as soon as its letters are loaded', () => {
+  const on = new Set(); let version = 0;
+  window.__votCorpus = { subscribe: (cb) => { on.add(cb); return () => on.delete(cb); }, getVersion: () => version };
+  try {
+    globalThis._bookmarkSourceLabel = (hlKey) => (version ? 'Named ' : 'raw ') + hlKey;
+    show();
+    expect(document.body.textContent).toContain('raw bible:john:3:16');
+    act(() => { version = 1; on.forEach((cb) => cb()); });
+    expect(document.body.textContent).toContain('Named bible:john:3:16');
+    expect(document.body.textContent).not.toContain('raw ');
+  } finally { delete window.__votCorpus; }
+});
 
 /* The UI pass (mock v2 l-high): the shared search pill, the line "N highlights · Newest first", one chip row
    for the kinds by their one name each (Highlighter, Underline, Wavy) and one for the colours in use. */

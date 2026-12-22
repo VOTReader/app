@@ -25,6 +25,7 @@ import { LongList } from '../components/LongList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { opensAtLine } from '../components/bookmark-place.js';
 import { dotLine } from '../../utils/dot-line.js';
+import { useCorporaVersion } from '../../hooks/use-store-version.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
@@ -141,11 +142,13 @@ export function BookmarksScreen(props) {
      label again (a corpus or journal lookup). */
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live array
   var allBookmarks = useMemo(function() { return BookmarkStore.all().slice(); }, [bkmVer]);
+  var corpora = useCorporaVersion();
   var sourceOf = useMemo(function() {
     var m = new Map();
     allBookmarks.forEach(function(bkm) { var t = srcLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
     return m;
-  }, [allBookmarks]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
+  }, [allBookmarks, corpora]);
 
   var displayBookmarks = useMemo(function() {
     var filtered = findInList(allBookmarks, searchQuery, function(bkm) { return sourceOf.get(bkm).find; }).slice();

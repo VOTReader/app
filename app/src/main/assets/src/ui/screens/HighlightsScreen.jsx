@@ -10,6 +10,7 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyReadingPlace } from '../../utils/hl-keys.js';
 import { dotLine } from '../../utils/dot-line.js';
+import { useCorporaVersion } from '../../hooks/use-store-version.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
@@ -145,7 +146,7 @@ export function HighlightRow(props) {
   // intuit-fix #25: the row's ⋯, as on Notes, Bookmarks, Links and Journal rows (only where the list hands one in)
   if (!props.onMenu) return row;
   return (
-    <div className="hlx-row-wrap">
+    <div className="hlx-row-wrap" data-place={m.groupId}>
       {row}
       <button type="button" className="hlx-row-menu" aria-haspopup="dialog" aria-label={'Highlight options: ' + sourceLabel}
         onClick={function() { props.onMenu(m); }}><UiIcon name="more" /></button>
@@ -183,6 +184,7 @@ export function HighlightsScreen(props) {
   /* One walk of the store and one source label per mark per store version (sweep W69): a fresh
      _collectMarks() per render kept both memos below from ever holding, and the search and every
      row resolved each label again (a corpus or journal lookup). */
+  var corpora = useCorporaVersion();
   var marks = useMemo(_collectMarks, [annVer]);
   var sourceOf = useMemo(function() {
     var m = new Map();
@@ -191,7 +193,8 @@ export function HighlightsScreen(props) {
       m.set(mk, { text: t, lower: foldLower(t + ' ' + (mk.text || '')) });
     });
     return m;
-  }, [marks]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
+  }, [marks, corpora]);
 
   // Distinct colors present, in palette order — drives the filter dots.
   // intuit-fix #25: the kind row shows only when the marks hold more than one kind (the colour row already did this)

@@ -14,7 +14,7 @@
 */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, fireEvent } from '@testing-library/react';
+import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { BookmarksScreen } from './BookmarksScreen.jsx';
 /* The screen reads the source label as a free global now that it is lazy and
@@ -69,6 +69,19 @@ const pick = (name) => {
   fireEvent.click([...document.querySelectorAll('[role="radio"]')].find((b) => b.textContent.includes(name)));
 };
 const box = () => document.querySelector('input[type="search"]');
+
+/* A reload lands here before the letters have (12-22): the rows kept the raw id for a name, the letters loaded or not. */
+it('a place is named as soon as its letters are loaded', () => {
+  const on = new Set(); let version = 0;
+  window.__votCorpus = { subscribe: (cb) => { on.add(cb); return () => on.delete(cb); }, getVersion: () => version };
+  try {
+    globalThis._bookmarkSourceLabel = (hlKey) => (version ? 'Named ' : 'raw ') + hlKey;
+    show();
+    expect(sources()[0]).toContain('raw bible:alpha:1');
+    act(() => { version = 1; on.forEach((cb) => cb()); });
+    expect(sources()[0]).toContain('Named bible:alpha:1');
+  } finally { delete window.__votCorpus; }
+});
 
 describe('BookmarksScreen — the sort sheet reaches every implemented order', () => {
   it('starts newest-first and says so', () => {
