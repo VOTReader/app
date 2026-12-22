@@ -1690,6 +1690,37 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
     expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\n' + SITE]);
   });
 
+  /* Timothy 12-17: a post needs the source, a direct link and the letter's date. */
+  it('"With title and date" sends the citation over the website link, whatever the Sharing settings are', async () => {
+    g.findEntryContext = () => ({ kind: 'letter', screen: 'vot-letter', collection: 'Volume Two', title: 'The Wide Path', entry: { num: 1, date: '3/28/05' } });
+    const full = '"' + WORDS + '"\n\nVolume Two, Letter 1: The Wide Path · 3/28/05\n' + SITE;
+    for (const settings of [{}, { shareLink: 'app' }, { shareLetters: 'none' }]) {
+      sent.length = 0;
+      g.StateStore = { get: () => ({ settings }) };
+      raise('letter:the-wide-path:1', WORDS);
+      await hold();
+      expect(!!choice('App link'), JSON.stringify(settings)).toBe(settings.shareLetters !== 'none');
+      act(() => { fire(choice('With title and date'), 'click'); });
+      await settle();
+      expect(sent.map((d) => d.text), JSON.stringify(settings)).toEqual([full]);
+      cleanup(); document.body.innerHTML = '';
+    }
+  });
+
+  it('a writing with no date offers "With title"; when the setting already adds the citation there is no third choice', async () => {
+    raise('letter:the-wide-path:1', WORDS);
+    await hold();
+    act(() => { fire(choice('With title'), 'click'); });
+    await settle();
+    expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\nThe Wide Path (Volume Two)\n' + SITE]);
+    cleanup(); document.body.innerHTML = '';
+    g.StateStore = { get: () => ({ settings: { shareLetters: 'citation' } }) };
+    raise('letter:the-wide-path:1', WORDS);
+    await hold();
+    expect(choice('Website link')).toBeTruthy();
+    expect(document.querySelectorAll('.sel-link-choice-btn').length).toBe(2);
+  });
+
   it('✕ closes the choice; a passage the website does not have (the Bible) offers none', async () => {
     raise('letter:the-wide-path:1', WORDS);
     await hold();
@@ -1919,6 +1950,30 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
     expect(sheet.querySelector('canvas').getAttribute('aria-label')).toBe('For I am a Great King! “The Alarm of War” · Volume 7');
     act(() => { /** @type {HTMLElement} */ (sheet.querySelector('[aria-label="Close"]')).click(); });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('hold Share: "With title and date" takes the date from the passage\'s own header (Timothy 12-17)', async () => {
+    const w = /** @type {any} */ (window);
+    w.ANSWERS = [{ id: 'there-is-no-other', title: 'THERE IS NO OTHER', siteUrl: 'https://answersonlygodcangive.com/There_Is_No_Other', paragraphs: [
+      { text: '_4/8/10_ From YahuShua HaMashiach, Our Lord and Savior' }, { text: 'For I am a Great King! Says The Lord.' }, { text: '~ [From “The Alarm of War” ~ Volume 7]' }] }];
+    w.findEntryContext = () => ({ kind: 'wtlb', screen: 'answers-entry', collection: 'Answers Only God Can Give', title: 'THERE IS NO OTHER', entry: w.ANSWERS[0] });
+    const sent = [];
+    const was = Object.getOwnPropertyDescriptor(navigator, 'share');
+    Object.defineProperty(navigator, 'share', { value: (d) => { sent.push(d.text); return Promise.resolve(); }, configurable: true });
+    try {
+      const c = readingContainer('wtlb:there-is-no-other:1', 'For I am a Great King! Says The Lord.');
+      mount();
+      const tb = await raise(c, 0, 37);
+      const share = [...tb.querySelectorAll('.sel-action-btn')].find((b) => b.textContent === 'Share');
+      act(() => { fire(share, 'contextmenu', { button: 2 }); });
+      const cite = [...document.querySelectorAll('.sel-link-choice-btn')].find((b) => /^With title/.test(b.textContent));
+      expect(cite.textContent).toBe('With title and date');
+      await act(async () => { fire(cite, 'click'); await vi.advanceTimersByTimeAsync(0); });
+      expect(sent).toEqual(['"For I am a Great King! Says The Lord."\n\nThe Alarm of War (Volume Seven) · 4/8/10\nhttps://www.thevolumesoftruth.com/The_Alarm_of_War']);
+    } finally {
+      delete w.findEntryContext;
+      if (was) Object.defineProperty(navigator, 'share', was); else delete (/** @type {any} */ (navigator)).share;
+    }
   });
 
   it('the web\'s door on an Answers topic names a topic, not a letter (seam walk 10-22 F6)', async () => {

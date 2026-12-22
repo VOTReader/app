@@ -11,7 +11,7 @@ import { answersIsTopicKey, answersCardFor, answersCardWords } from '../../utils
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 import { passageCopy, passageLabel, passageSourceFor } from '../../utils/passage-copy.js';
-import { sharedText, canSwapLink } from '../../utils/share-ending.js';
+import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom, repeatTarget, startRepeat, REPEAT_TIMES } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
@@ -80,6 +80,27 @@ function answersCardKey(selInfo) {
   if (!selInfo || typeof ANSWERS === 'undefined') return null;
   const key = selInfo.hlKey || (selInfo.multiSpans && selInfo.multiSpans[0] ? selInfo.multiSpans[0].key : '');
   return answersIsTopicKey(ANSWERS, key);
+}
+
+/** The Answers card for a selection: its words with the citation and date of the passage they are from, or null off
+    Answers. @param {any} selInfo @param {string} words */
+function answersCardOf(selInfo, words) {
+  const k = answersCardKey(selInfo);
+  if (!k) return null;
+  const entry = ANSWERS.find((/** @type {any} */ e) => e.id === k.id);
+  const item = answersIndexOf(ANSWERS).find((t) => t.entry === entry);
+  const meta = typeof ANSWERS_META !== 'undefined' && ANSWERS_META ? ANSWERS_META[k.id] : null;
+  return answersCardFor(entry, item, k.index, words, meta && meta.sections);
+}
+
+/** Where a held Share's "With title and date" says the words are from: the selection's source, with the date an Answers
+    passage's header gives (a letter's own is in its citation already). @param {any} selInfo */
+function datedSource(selInfo) {
+  const src = selInfo && selInfo.share ? selInfo.share.source : null;
+  if (!src || src.citation !== src.place) return src;
+  const card = answersCardOf(selInfo, '');
+  // the card names the passage the selection starts in: its date is this source's only when both name the same letter
+  return card && card.date && card.cite.includes(src.title) ? { ...src, citation: src.citation + ' · ' + card.date } : src;
 }
 
 /** The Scripture Web's door for a selection (the navigation stream, w3; the digest's A2): a Bible
@@ -165,18 +186,18 @@ const STILL_WAITS = 15;
     sooner than Android's own long-press (about 500 ms). */
 const SHARE_HOLD_MS = 450;
 
-/** Share's second link (cp2): shown above the actions once the reader holds
-    Share, for a passage the website has. A tap on Share sends the app's link
-    (Corbin: "share just links to the app"); this offers the website's too, for
-    someone without the app. Escape and Android Back close it (the registry).
-    @param {{ onApp: () => void, onSite: () => void, onCancel: () => void }} props */
-function ShareLinkChoice({ onApp, onSite, onCancel }) {
+/** What a held Share offers, above the actions: the app's link, the website's (cp2), and the letter's title and date
+    over the website's link. Each is null when this passage has no such choice. Escape and Android Back close it (the
+    registry).
+    @param {{ onApp: (() => void) | null, onSite: (() => void) | null, onCite: (() => void) | null, citeLabel: string, onCancel: () => void }} props */
+function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
   const id = React.useId();
   useModalRegistry({ id: 'share-link-choice:' + id, dismiss: onCancel });
   return (
-    <div className="sel-toolbar-row sel-link-choice" role="group" aria-label="Share with which link">
-      <button type="button" className="sel-link-choice-btn" onClick={onApp}>App link</button>
-      <button type="button" className="sel-link-choice-btn" onClick={onSite}>Website link</button>
+    <div className="sel-toolbar-row sel-link-choice" role="group" aria-label="What to share with">
+      {onApp ? <button type="button" className="sel-link-choice-btn" onClick={onApp}>App link</button> : null}
+      {onSite ? <button type="button" className="sel-link-choice-btn" onClick={onSite}>Website link</button> : null}
+      {onCite ? <button type="button" className="sel-link-choice-btn" onClick={onCite}>{citeLabel}</button> : null}
       <button type="button" className="sel-link-choice-cancel" onClick={onCancel} aria-label="Cancel">Cancel</button>
     </div>
   );
@@ -1120,7 +1141,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     onNoteRequest && onNoteRequest(groupId, /*startInEditMode=*/true, /*freshGroup=*/createdGroup);
   }, [selInfo, onNoteRequest]);
 
-  const handleShare = React.useCallback((/** @type {'app' | 'site'} */ which, /** @type {boolean} */ offerOther = false) => {
+  const handleShare = React.useCallback((/** @type {'app' | 'site'} */ which, /** @type {boolean} */ offerOther = false, /** @type {any} */ cited = null) => {
     if (!selInfo) return;
     // A8: the quote travels with a link that opens the passage
     // (utils/passage-link.js; since 2026-11-11 the link alone, no reference
@@ -1139,7 +1160,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     const source = share && share.source ? share.source
       : key ? passageSourceFor(many && many.length > 1 ? [key, many[many.length - 1].dataset.hlKey] : [key]) : null;
     const words = share && share.body ? share.body : selInfo.shareText || selInfo.text;
-    const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(words, source, { action: 'share', target: w });
+    // cited (held, "With title and date"): its citation over the link, whatever the setting adds.
+    const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(words, cited || source, { action: 'share', target: w, ...(cited ? { choice: 'citation' } : {}) });
     const text = textFor(which);
     // FEAT1 (st-share, "Use the other link"): a plain tap on Share, for a passage with both links, is
     // followed by a note naming the link it sent and offering the other one for this share, so the
@@ -1170,7 +1192,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   // both, in a row above the actions (the finger stays on Share, so lifting it
   // never lands on a choice), when the passage has a page there. The click that
   // ends a hold is not a share; the next press forgets the hold.
-  const canChooseLink = !!(selInfo && selInfo.share && canSwapLink(selInfo.share.source, 'share'));
+  // The third choice, "With title and date" (Timothy 2026-12-17: AI posts made for trumpeting need the source, a direct
+  // link and the date of the letter): Settings › Sharing's full citation for this one share, with the website's link.
+  const shareSource = selInfo && selInfo.share ? selInfo.share.source : null;
+  const canChooseLink = canSwapLink(shareSource, 'share');
+  const canChooseCite = canCite(shareSource, 'share');
+  const canHoldShare = canChooseLink || canChooseCite;
   const onShareTap = () => {
     if (shareHeldRef.current) { shareHeldRef.current = false; return; }
     handleShare(shareLinkSetting(), true);
@@ -1179,7 +1206,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   const onSharePress = () => {
     shareHeldRef.current = false;
     onShareRelease();
-    if (!canChooseLink) return;
+    if (!canHoldShare) return;
     shareHoldRef.current = setTimeout(() => { shareHoldRef.current = null; shareHeldRef.current = true; setChoosingLink(true); }, SHARE_HOLD_MS);
   };
   const onShareMenu = (/** @type {any} */ e) => {
@@ -1187,7 +1214,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     e.preventDefault();
     e.stopPropagation();
     onShareRelease();
-    if (canChooseLink) setChoosingLink(true);
+    if (canHoldShare) setChoosingLink(true);
   };
   React.useEffect(() => () => onShareRelease(), []);
 
@@ -1206,15 +1233,11 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   // Not on a selection with no words in it (only marks or a cite's brackets): a card would have nothing to show.
   const cardKey = answersCardKey(selInfo) && answersCardWords((selInfo.share && selInfo.share.body) || selInfo.text) > 0;
   const handleCard = React.useCallback(() => {
-    const k = answersCardKey(selInfo);
-    if (!k || !selInfo) return;
-    const entry = ANSWERS.find((/** @type {any} */ e) => e.id === k.id);
-    const item = answersIndexOf(ANSWERS).find((t) => t.entry === entry);
-    const meta = typeof ANSWERS_META !== 'undefined' && ANSWERS_META ? ANSWERS_META[k.id] : null;
-    const words = (selInfo.share && selInfo.share.body) || selInfo.text;
+    const made = selInfo ? answersCardOf(selInfo, (selInfo.share && selInfo.share.body) || selInfo.text) : null;
+    if (!made) return;
     window.getSelection().removeAllRanges();
     setVisible(false);
-    setCard(answersCardFor(entry, item, k.index, words, meta && meta.sections));
+    setCard(made);
   }, [selInfo]);
 
   const handleSearch = React.useCallback(() => {
@@ -1291,6 +1314,18 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       aria-pressed={activeStyle === id}
     >{word}</button>
   );
+  const shareChoices = () => {
+    const cited = canChooseCite ? datedSource(selInfo) : null;
+    return (
+      <ShareLinkChoice
+        onApp={canChooseLink ? () => handleShare('app') : null}
+        onSite={canChooseLink ? () => handleShare('site') : null}
+        onCite={cited ? () => handleShare('site', false, cited) : null}
+        citeLabel={cited && cited.citation !== cited.place ? 'With title and date' : 'With title'}
+        onCancel={() => setChoosingLink(false)}
+      />
+    );
+  };
   const hasPair = selInfo.listen || webDoor || cardKey || selInfo.existingHl || mvHasExisting;
   return (
     <div
@@ -1363,9 +1398,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
           </div>
         </>
       )}
-      {choosingLink && canChooseLink && (
-        <ShareLinkChoice onApp={() => handleShare('app')} onSite={() => handleShare('site')} onCancel={() => setChoosingLink(false)} />
-      )}
+      {choosingLink && canHoldShare && shareChoices()}
       {/* Note works for multi-verse / multi-paragraph selections too (handleNote's multiVerse branch). */}
       <div className="rd-tiles sel-toolbar-actions">
         <button className="rd-tile sel-action-btn" onClick={handleNote} title="Note" aria-haspopup="dialog"><UiIcon name="note" /><span>Note</span></button>
@@ -1381,7 +1414,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
           onPointerLeave={onShareRelease}
           onPointerCancel={onShareRelease}
           onContextMenu={onShareMenu}
-          title={canChooseLink ? 'Share (hold or right-click to choose the link)' : 'Share'}
+          title={canHoldShare ? 'Share (hold or right-click for more choices)' : 'Share'}
         ><UiIcon name="share" /><span>Share</span></button>
         {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile */}
         {window.__searchOff !== true ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
