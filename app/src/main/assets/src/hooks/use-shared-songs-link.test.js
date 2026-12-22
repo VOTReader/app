@@ -62,6 +62,7 @@ describe('?songs=', () => {
       }
       await vi.waitFor(() => { expect(o.el).toBeNull(); });
       expect(win.history.replaceState).toHaveBeenCalledTimes(1);
+      expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', undefined);   // the address stays, marked as opened
     }
   });
 

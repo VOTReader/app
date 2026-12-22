@@ -174,7 +174,7 @@ describe('openSharedPassage', () => {
     document.dispatchEvent(new Event('vot:landing'));
     await new Promise((r) => setTimeout(r, 80));
     expect(o.el).toBeNull();
-    expect(replaced).toEqual([{ st: { s: 1 }, url: '/app/#top' }]);
+    expect(replaced, 'and after: marked as opened, not taken off').toEqual([{ st: { s: 1 }, url: undefined }]);
   });
 
   it('under the opening page: a link that names nothing, or was cut short, says so there and opens the app on a tap', async () => {

@@ -6,13 +6,12 @@
    …/app/?songs=<key> (Share on a playlist: a sorted set, a maker, a volume or its
    chip; utils/songs-route.js songsFrameOfKey) opens Songs of the Letters on that
    playlist once, at boot, over whatever route the app restored, the hub beneath
-   it so Back goes there. The parameter leaves the address so a reload does not
-   open it again. The songs screen's opener (window.__openSongs) is set when the
+   it so Back goes there. A reload does not open it again (settleAddress). The songs screen's opener (window.__openSongs) is set when the
    routes first draw; until then this waits a little, then gives up quietly.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { songsFrameOfKey } from '../utils/songs-route.js';
-import { openingUp, whenOpened, closeOpening, failOpening } from '../utils/opening.js';
+import { openingUp, settleAddress, closeOpening, failOpening } from '../utils/opening.js';
 
 const WAIT_MS = 250;
 const TRIES = 40;
@@ -32,13 +31,7 @@ export function sharedSongsKey(search) {
 export function openSharedSongs(win) {
   const key = sharedSongsKey(win.location && win.location.search);
   if (!key && !openingUp(win, 'songs')) return '';
-  whenOpened(() => {
-    try {
-      const u = new URL(win.location.href);
-      u.searchParams.delete('songs');
-      win.history.replaceState(win.history.state, '', u.pathname + u.search + u.hash);
-    } catch (_e) { /* an address we cannot rewrite still opens the playlist */ }
-  }, win);
+  settleAddress(win);
   const opened = () => {   // the page over the app goes once the songs are drawn (utils/opening.js)
     if (openingUp(win)) win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
   };

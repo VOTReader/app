@@ -5,11 +5,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openingUp, whenOpened, landOpening, failOpening, closeOpening } from './opening.js';
+import { openingUp, whenOpened, landOpening, failOpening, closeOpening, settleAddress, plainAddress } from './opening.js';
 import { scrollBehavior } from './reduced-motion.js';
 
 const HTML = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../index.html'), 'utf8');
 const SCRIPT = HTML.split('<script>').slice(1).map((s) => s.split('</script>')[0]).find((s) => s.includes('window.__votOpening = {'));
+const HEAD = HTML.split('<script>').slice(1).map((s) => s.split('</script>')[0]).find((s) => s.includes('window.__votFirst = {'));
 const ROOT = HTML.slice(HTML.indexOf('<div id="root"'), HTML.indexOf('</div></div></div>', HTML.indexOf('<div id="root"')) + 18);
 const frames = (n) => { let p = Promise.resolve(); for (let i = 0; i < n; i++) p = p.then(() => new Promise((r) => requestAnimationFrame(() => r()))); return p; };
 const real = window.location.pathname;
@@ -72,6 +73,25 @@ describe('utils/opening.js: the app\'s side', () => {
     await frames(4);
     expect(openingUp()).toBe(false);
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('the address keeps naming the words while he is on their page, marked as opened; a reload then goes where he was', () => {
+    open('?p=bible%3Ajohn%3A3%3A16&x=1');
+    settleAddress();
+    expect(history.state, 'not opened yet: a reload asks for the words again').toBeNull();
+    closeOpening();
+    expect(window.location.search).toBe('?p=bible%3Ajohn%3A3%3A16&x=1');   // "Open in Chrome" from a chat's own browser hands this on
+    expect(history.state).toEqual({});
+    expect(plainAddress()).toBe('/app/?x=1');
+    new Function(HEAD)();
+    expect(window.location.search).toBe('?x=1');
+    expect(window.__votFirst).toBeUndefined();
+  });
+
+  it('with no page over the app the address is plain at once', () => {
+    window.history.replaceState(null, '', '/app/?songs=words#a');
+    settleAddress();
+    expect(window.location.search + window.location.hash).toBe('#a');
   });
 
   it('says what went wrong in its place, with one button; trying again puts the splash back', () => {

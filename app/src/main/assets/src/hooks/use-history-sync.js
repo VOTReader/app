@@ -76,7 +76,7 @@
 
 import { disarm as _disarmRootExit } from '../utils/root-exit-toast.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
-import { openingUp } from '../utils/opening.js';
+import { openingUp, plainAddress } from '../utils/opening.js';
 
 // Module-level suppress flag — set by suppressNextHistoryPush(), consumed
 // by the next effect run. Persists across renders intentionally; the
@@ -150,7 +150,8 @@ export function isHistoryPushSuppressed() {
  */
 export function pushHistoryEntry() {
   try {
-    history.pushState({}, '', '');
+    // The entry a link opened keeps the link's address (settleAddress); every later one has the app's plain one.
+    history.pushState({}, '', /[?&](p|songs)=/.test(location.search) ? plainAddress() : '');
   } catch (_e) {
     return false;
   }

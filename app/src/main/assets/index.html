@@ -65,7 +65,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-h/P9NCyYM9GgdlsXJCUUw2gzV34FiCGJei9EhFdO2YM=' 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-b4DrG/oH4G/4EN0quqqdPSPRaNl1a0bcywofPsK7X2U=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mlj2tqml/SE+X2PfaX3EuiaLfxqt3HPdZcGELcaxkCI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-NoOXlCfn/01sxImnOjDbKjmvfX4AmlCAaDYYC9HsYRU=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-3uMXGGmRc5IaCYwoJyuUdDWkQmyPTmBmXCUasxqn9cg=' 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-b4DrG/oH4G/4EN0quqqdPSPRaNl1a0bcywofPsK7X2U=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mlj2tqml/SE+X2PfaX3EuiaLfxqt3HPdZcGELcaxkCI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-NoOXlCfn/01sxImnOjDbKjmvfX4AmlCAaDYYC9HsYRU=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -122,6 +122,10 @@
        may have picked another translation. No such file: the splash waits for the app, as before. -->
   <script>
 (function () {
+  /* a reload of a link that has opened (its history entry carries a state): back to where he was reading, not to the link's words again */
+  try {
+    if (history.state && /[?&](p|songs)=/.test(location.search)) { var u = new URL(location.href); u.searchParams['delete']('p'); u.searchParams['delete']('songs'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+  } catch (e) { /* no URL, or a page that may not rewrite its address */ }
   var m = /[?&]p=([^&#]+)/.exec(location.search), k = [];
   try { k = decodeURIComponent(m[1]).split(':'); } catch (e) { return; }
   var bible = k[0] === 'bible', key = k.slice(0, bible ? 4 : 3).join(':');

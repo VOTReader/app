@@ -5,24 +5,23 @@
    right after useNavigateToLink.
 
    A shared link is PUBLIC_APP_URL?p=<public key> (utils/passage-link.js).
-   On the first render: read ?p=, take it off the address (a reload or Back
-   must not replay it), load the corpus that can resolve the key, and hand
+   On the first render: read ?p=, see that a reload or Back does not replay it
+   (settleAddress), load the corpus that can resolve the key, and hand
    navigateToLink a silent jump. Letters need the VOT corpus (and the Bible
    studies, whose chapters share as letter keys) before their screen is known
    (findEntryContext); a Bible key is checked against BOOKS
    so a link to a book or chapter that does not exist opens nothing. A key
    that resolves to nothing leaves the reader where the app restored them.
    Opened by a link, the app lies under one page until it stands on the words
-   (utils/opening.js, 12-22): that page says it when they cannot be had, and
-   ?p= stays on the address until they are there, so a reload half way through
-   a slow load asks for them again. The toasts are for a key handed to an app
+   (utils/opening.js, 12-22): that page says it when they cannot be had, and a
+   reload half way through a slow load asks for them again. The toasts are for a key handed to an app
    that is already open.
    =================================================================== */
 
 import { sharedPassageKey, publicPassageKey } from '../utils/passage-link.js';
 import { buildSourceEndpoint } from '../utils/nav-index.js';
 import { showToast } from '../utils/toast.js';
-import { openingUp, whenOpened, landOpening, failOpening, closeOpening } from '../utils/opening.js';
+import { openingUp, settleAddress, landOpening, failOpening, closeOpening } from '../utils/opening.js';
 import { appWillBeReplaced } from '../components/HydrationGate.jsx';
 
 /** @returns {any} */
@@ -56,22 +55,13 @@ export function openSharedPassage(win, navigateToLink, final = true) {
     // W41: a mount after one that was replaced: the key it parked.
     const parked = _parkedSharedKey;
     if (parked) openKey(win, parked, navigateToLink, final);
-    else if (openingUp(win, 'p')) { whenOpened(() => takeOffAddress(win), win); notFound(win); }   // a link cut short on its way
+    else if (openingUp(win, 'p')) { settleAddress(win); notFound(win); }   // a link cut short on its way
     return parked;
   }
-  whenOpened(() => takeOffAddress(win), win);
+  settleAddress(win);
   _parkedSharedKey = key;
   openKey(win, key, navigateToLink, final);
   return key;
-}
-
-/** @param {any} win */
-function takeOffAddress(win) {
-  try {
-    const u = new URL(win.location.href);
-    u.searchParams.delete('p');
-    win.history.replaceState(win.history.state, '', u.pathname + u.search + u.hash);
-  } catch (_e) { /* an address we cannot rewrite still opens the passage */ }
 }
 
 /** The opening page says the link names nothing here. @param {any} win @returns {boolean} false: there is no such page */

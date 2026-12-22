@@ -15,6 +15,7 @@
                       and take the page away
      failOpening      it says what went wrong, with one button: in its place, or under the words where they show
      closeOpening     take it away now
+     settleAddress    what the address says once it has gone
 
    Without the page (an ordinary open, the installed app handed a link while it runs) every one of them does nothing
    or runs at once. One object on the window, because each bundle has its own copy of this module.
@@ -49,6 +50,28 @@ export function closeOpening(win = _win()) {
 export function whenOpened(fn, win = _win()) {
   const o = cover(win);
   if (o) o.after.push(fn); else fn();
+}
+
+/** The address without the part that names a link's words. @param {any} [win] */
+export function plainAddress(win = _win()) {
+  const u = new URL(win.location.href);
+  u.searchParams.delete('p');
+  u.searchParams.delete('songs');
+  return u.pathname + u.search + u.hash;
+}
+
+/**
+ * The address of a link that opened keeps naming the words while he is on their page: "Open in Chrome" in the browser
+ * inside a chat app (it cannot install or keep anything itself), a bookmark and the browser's own Share all hand on the
+ * address, and a plain one opened the Welcome page in their place. It is marked as opened, so a reload goes back to
+ * where he was reading (index.html's head takes it off first), and his next page has the plain address
+ * (use-history-sync.js). With no page over the app the address is plain at once. @param {any} [win]
+ */
+export function settleAddress(win = _win()) {
+  const up = openingUp(win);
+  whenOpened(() => {
+    try { win.history.replaceState(win.history.state || {}, '', up ? undefined : plainAddress(win)); } catch (_e) { /* an address we cannot rewrite still opens the words */ }
+  }, win);
 }
 
 /** The page being read, over the app's own copy of it: put the app's at the same line. @param {any} o @param {any} doc */

@@ -68,6 +68,19 @@ function nav(overrides) {
   };
 }
 
+describe('the page a link opened (newcomer, 12-22)', () => {
+  it('keeps the link\'s address; the next page has the app\'s plain one, and Back finds the link\'s again', () => {
+    const real = location.pathname + location.search;
+    history.replaceState({}, '', '/app/?p=letter%3Athe-wide-path%3A3');
+    const { rerender } = renderHook((k) => useHistorySync(k), { initialProps: nav({ letterId: 'the-wide-path' }) });
+    expect(location.search).toBe('?p=letter%3Athe-wide-path%3A3');
+    rerender(nav({ letterId: 'the-seventh-day' }));
+    expect(location.pathname + location.search).toBe('/app/');
+    expect(_pushCalls).toHaveLength(1);
+    history.replaceState(null, '', real);
+  });
+});
+
 describe('useHistorySync — initial mount', () => {
   it('does NOT push on first mount (bootstrap state is already the current entry)', () => {
     renderHook(() => useHistorySync(nav({ screen: 'home' })));
