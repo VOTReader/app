@@ -47,16 +47,15 @@ describe('the "Delete all your data?" dialog stays above the keyboard', () => {
   });
 });
 
-/* REVIEW-css 2 and 3: the redesign draws the Settings − / + steppers and the reading-progress Clear pills 36 px tall,
-   under the 44 px the rest holds to. They keep the drawn size and tap at 44 through an expander. */
-describe('Settings controls drawn at 36 px still take a 44 px tap', () => {
+/* REVIEW-css 2 and 3: the Settings steppers are drawn at the tap size; the reading-progress Clear pills are drawn 36 px
+   tall and tap at 44 through an expander. */
+describe('Settings controls take a 44 px tap', () => {
   const px = (v) => parseFloat(String(v).replace('-', '')) || 0;
-  it('the steppers: 36 drawn, 4 px of expander on every side', () => {
-    expect(decl(blocks('.ws1-settings .settings-step-btn')[0], 'height')).toBe('36px');
-    expect(blocks('.ws1-settings .settings-step-btn').some((b) => decl(b, 'position') === 'relative')).toBe(true);
-    const [after] = blocks('.ws1-settings .settings-step-btn::after');
-    expect(decl(after, 'inset')).toBe('-4px');
-    expect(36 + 2 * px(decl(after, 'inset'))).toBeGreaterThanOrEqual(44);
+  it('the − and + at a slider\'s ends are drawn at the tap size; the stepper\'s are, with its outline', () => {
+    expect(decl(blocks('.settings-step-btn')[0], 'height')).toBe('var(--tap)');
+    expect(decl(blocks('.settings-step-btn')[0], 'width')).toBe('var(--tap)');
+    expect(decl(blocks('.ui-stepper > button')[0], 'width')).toBe('var(--tap)');
+    expect(px(decl(blocks('.ui-stepper > button')[0], 'height')) + 2).toBeGreaterThanOrEqual(44);
   });
   it('the Clear pills: 36 drawn, 4 px above and below', () => {
     const sel = '.ws3-prog .ws3-clear.settings-clear-btn';

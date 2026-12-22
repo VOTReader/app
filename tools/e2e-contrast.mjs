@@ -21,7 +21,7 @@
  *   literal      light theme only: an element whose text colour or fill does not change when body.light is
  *                taken off and put back, and that is drawn in dark-theme colours (light ink, a near-black
  *                fill). That is a colour written as a literal instead of a theme token.
- *   meta         the theme-color meta matches the page in both themes.
+ *   meta         the theme-color meta matches the top edge of the page in both themes (a plan's frame while a plan is read).
  * Text under a scrim, covered, clipped or disabled (WCAG 1.4.3 exempts inactive controls) is skipped.
  * A stop that could not be reached FAILS: a walk that never reached a screen has measured nothing there.
  * EXCEPTIONS below are the sites left on purpose, each with its reason; they print, they do not fail.
@@ -176,7 +176,9 @@ function measureInPage(isLight) {
     });
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  const page = parse(getComputedStyle(document.body).backgroundColor);
+  // what the screen itself paints along its top edge: the page's color, or a plan's frame while a plan is read
+  const edge = document.elementsFromPoint(W / 2, 2).find((n) => { const q = parse(getComputedStyle(n).backgroundColor); return n.closest('.screen-layout') && q && q.a > 0.99; });
+  const page = parse(getComputedStyle(edge || document.body).backgroundColor);
   const probe = document.createElement('i'); probe.style.color = meta ? meta.content : ''; document.body.appendChild(probe);
   const mc = parse(getComputedStyle(probe).color); probe.remove();
   const metaOk = !!(mc && page && Math.abs(lum(mc) - lum(page)) < 0.08);
@@ -486,13 +488,8 @@ async function runTheme(theme) {
       await tab('Library'); await tap(re); await sleep(900); await top(); await stop(`lib-${id}`);
       if (id === 'progress') { await scrollTo('end'); await stop('lib-progress-2'); return; }
       if (await click('.screen-scroll .ui-row-menu, .screen-scroll [aria-label$="options"], .screen-scroll [aria-label^="More"]')) { await sleep(900); await stop(`lib-${id}-menu`); await esc(); }
-      // CI 46197307522 + 46198183177: the row menus (#25) run first now, and after them this step read the audio bar's
-      // number over a highlight's fill (2.31 and 1.54:1) on the runner only; here it passes. Colour has been a row of
-      // chips on the page since the filter redesign (a role=group), so the click opened nothing: it centred the group and
-      // measured the list again. The step now needs a Colour control that opens something; the shot keeps the state
-      // after a row menu closes, so the runner's picture can be looked at (ci.yml uploads the shots).
+      // the list as it stands after a row's menu has closed (ci.yml uploads the shots)
       if (id === 'highlights' && SHOTS) await page.screenshot({ path: resolve(SHOTS, `${theme}-lib-highlights-after-menu.png`) });
-      if (id === 'highlights' && await click('button[aria-label="Colour"], [aria-haspopup][aria-label="Colour"]')) { await sleep(900); await stop('lib-highlights-colour'); await esc(); }
       if (id === 'notes') {   // with a notebook, Notes opens on Notebooks: a notebook, then All notes
         if (await click('.screen-scroll .ui-row-press, .screen-scroll .ui-row-main, .screen-scroll .ui-row', 'steadfast')) { await sleep(900); await top(); await stop('lib-notebook'); await esc(); await sleep(400); }
         if (await click('button, [role="tab"]', '^all notes')) { await sleep(900); await top(); await stop('lib-notes-all'); }

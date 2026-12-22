@@ -8,6 +8,7 @@
    for a pick above the floor (srch-topic.js pickTopic). */
 
 import { cardTerms } from './SrchCard.jsx';
+import { UiIcon } from './UiIcon.jsx';
 
 /** Where a quoted text is from: a verse by its reference, a named text by its collection and name
  *  ("Letters from Timothy · Tithing"). @param {any} doc */
@@ -56,7 +57,7 @@ export function SrchTopicCard({ topic, terms, stopTyped = undefined, onSelect })
       ) : null}
       {/* The topic opens at its start (placeStart 0: use-search's landing at the top). */}
       <button type="button" className="srch-topic-open" onClick={() => onSelect({ ...topic.entry, placeStart: 0 })}>
-        Open topic <span aria-hidden="true">{'›'}</span>
+        Open topic <UiIcon name="chev" size="sm" />
       </button>
     </section>
   );

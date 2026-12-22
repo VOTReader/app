@@ -15,7 +15,7 @@ function rule(sel) {
   return m ? m[2] : null;
 }
 
-const WORDS = ':where(:root:not(.vot-large-text) :has(> :is(.ui-row-value, .root-row-count))) > :is(.ui-row-text, .root-row-text)';
+const WORDS = ':where(:root:not(.vot-large-text) :has(> .ui-row-value)) > .ui-row-text';
 
 describe('a row beside a long value keeps its words whole', () => {
   it('below large text the words\' floor is the lesser of their longest word and half the row (width 50% + min-width auto)', () => {
@@ -29,7 +29,7 @@ describe('a row beside a long value keeps its words whole', () => {
     expect(b).not.toMatch(/em\b|flex|calc-size|min-content/);
   });
   it('below large text the value may shrink, wrapping at its spaces, right-aligned', () => {
-    const b = rule(':where(:root:not(.vot-large-text)) :is(.ui-row-value, .root-row-count)');
+    const b = rule(':where(:root:not(.vot-large-text)) .ui-row-value');
     expect(b).toMatch(/flex:\s*0 1 auto/);
     expect(b).toMatch(/text-align:\s*right/);
     expect(b).not.toMatch(/min-width:\s*0/);   // its own longest word stays its floor, so it never spills into the words

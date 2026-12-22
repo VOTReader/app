@@ -302,7 +302,7 @@
   // Dragged original stays as a dimmed ghost holding its slot; the flying
   // clone follows the finger as a framed card (mirrors the tab-card drag).
   R('.jrn-block.dragging { opacity: 0.25; }');
-  R('.jrn-block.drag-flying { position: fixed; z-index: 9999; pointer-events: none; margin: 0; box-sizing: border-box; background: var(--surface-1); border: 1px solid var(--gold); border-radius: var(--r-card); box-shadow: 0 18px 40px rgba(0,0,0,0.6), 0 0 26px rgba(200,164,86,0.28); overflow: hidden; }');
+  R('.jrn-block.drag-flying { position: fixed; z-index: 9999; pointer-events: none; margin: 0; box-sizing: border-box; background: var(--surface-1); border: 1px solid var(--gold); border-radius: var(--r-card); box-shadow: 0 18px 40px rgba(0,0,0,0.6); overflow: hidden; }');
   // The standardized ConfirmStrip (.ui-confirm base) is rendered
   // with className="jrn-block-confirm" so it flips to the TOP of the
   // block (order:-1) as a warm-red banner and pushes the block's own
@@ -354,7 +354,7 @@
 
   // Floating Action Buttons
   //   .jrn-fab            — base FAB (gold filled, bottom-right by default)
-  R('.jrn-fab { position: fixed; bottom: calc(16px + max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); right: calc(22px + env(safe-area-inset-right)); width: 56px; height: 56px; border-radius: 50%; background: var(--gold); color: var(--bg); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(212, 183, 114, 0.4); z-index: 35; transition: transform 0.15s, background 0.15s, box-shadow 0.15s; padding: 0; }');
+  R('.jrn-fab { position: fixed; bottom: calc(16px + max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); right: calc(22px + env(safe-area-inset-right)); width: 56px; height: 56px; border-radius: 50%; background: var(--btn); color: var(--btn-ink); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-float); z-index: 35; transition: transform 0.15s, background 0.15s, box-shadow 0.15s; padding: 0; }');
   R('.jrn-fab:hover { transform: scale(1.05); }');
   R('.jrn-fab:active { transform: scale(0.96); }');
   R('.jrn-fab svg { width: 24px; height: 24px; display: block; }');
@@ -364,7 +364,7 @@
   // FAB so the label reads clearly; the "+" insert FAB lives only in the
   // editor now.
   // "New entry" (mock v2 l-jrn): a gold pill at the right, above the tab bar (it sat under it: the bug U 8.4 names).
-  R('.jrn-fab-newentry { width: auto; min-width: 56px; height: var(--btn-h); border-radius: var(--r-pill); padding: 0 20px 0 16px; gap: 8px; font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; color: var(--accent-ink); }');
+  R('.jrn-fab-newentry { width: auto; min-width: 56px; height: var(--btn-h); border-radius: var(--r-pill); padding: 0 20px 0 16px; gap: 8px; font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; }');
   R('.jrn-fab-newentry svg { width: 19px; height: 19px; }');
   R('.jrn-fab-newentry-label { white-space: nowrap; }');
   R('.vot-large-text .jrn-fab-newentry { width: 56px; height: 56px; padding: 0; border-radius: 50%; }');   // intuit-fix-180: at 180% the pill covered a card's words; the round pen button (aria-label New entry) takes less

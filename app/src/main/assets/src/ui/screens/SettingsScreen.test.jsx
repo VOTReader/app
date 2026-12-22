@@ -234,7 +234,7 @@ describe('auto-scroll settings (every row always shown)', () => {
   // Text Size announced 1.5 where the row shows 150%. The pause is a stepper now, showing seconds.
   it('the pause stepper and the text-size slider show what they hold', () => {
     const { container } = renderSettings({ autoScrollEndMs: '3000', fontScale: '1.5' });
-    expect(row('Wait before going on').querySelector('.ws2-step-value').textContent).toBe('3 s');
+    expect(row('Wait before going on').querySelector('.ui-stepper-value').textContent).toBe('3 s');
     expect(container.querySelector('input[aria-label="Text size"]').getAttribute('aria-valuetext')).toBe('150 percent');
   });
 
@@ -683,7 +683,7 @@ describe('auto-scroll controls', () => {
   });
 
   // WS2 settings (st-auto): the wait is a "− 2.5 s +" stepper, half a second a step, 0 to 15 s.
-  const waitValue = () => row('Wait before going on').querySelector('.ws2-step-value').textContent;
+  const waitValue = () => row('Wait before going on').querySelector('.ui-stepper-value').textContent;
   const waitBtn = (name) => within(row('Wait before going on')).getByRole('button', { name });
 
   it('the wait stepper spans no wait to a long sit, in half seconds', () => {

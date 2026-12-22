@@ -175,7 +175,7 @@ export function answersParaSource(item, index, sections) {
 
 /** The card's three themes: ground, words and gold (the D3 table; Night is the app's own black). */
 export const ANSWERS_CARD_THEMES = Object.freeze([
-  { id: 'parchment', label: 'Parchment', bg: '#f7f2e8', text: '#000000', gold: '#7a5c10' },
+  { id: 'parchment', label: 'Parchment', bg: '#f5ecdb', text: '#152325', gold: '#75500d' },
   { id: 'ink', label: 'Ink', bg: '#ffffff', text: '#000000', gold: '#705c26' },
   { id: 'night', label: 'Night', bg: '#000000', text: '#ece6db', gold: '#d6b35f' },
 ]);

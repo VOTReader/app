@@ -89,10 +89,10 @@ export function SettingsStepRow({ label, desc = null, value, onLess, onMore, les
     <div className="settings-row" data-found={f.place ? '' : undefined}>
       <div className="settings-row-head">
         <SetRowText place={f.place} label={label} desc={desc} />
-        <span className="ws2-stepper">
-          <button type="button" className="settings-step-btn" aria-label={lessLabel} disabled={lessDisabled} onClick={onLess}>{"−"}</button>
-          {children || <span className="ws2-step-value" aria-live="polite">{value}</span>}
-          <button type="button" className="settings-step-btn" aria-label={moreLabel} disabled={moreDisabled} onClick={onMore}>+</button>
+        <span className="ui-stepper">
+          <button type="button" aria-label={lessLabel} disabled={lessDisabled} onClick={onLess}><UiIcon name="minus" size="sm" /></button>
+          {children || <span className="ui-stepper-value" aria-live="polite">{value}</span>}
+          <button type="button" aria-label={moreLabel} disabled={moreDisabled} onClick={onMore}><UiIcon name="plus" size="sm" /></button>
         </span>
       </div>
     </div>

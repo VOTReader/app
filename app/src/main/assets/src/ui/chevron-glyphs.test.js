@@ -2,15 +2,14 @@
 /* look-4 (audit 11-23): chevrons typed as text (›, ▸) drew at a font's size and weight beside the kit's stroked
    chevron icon, so two rows in one card (Home's Continue and a plan offer) carried two kinds of arrow. Every row and
    link chevron is the kit's <UiIcon name="chev">. This census reads each screen and component source.
-   Left on purpose: the search screen's cards (SrchCard, SrchTopicCard; the search chat owns them this week) and the
-   Scripture Web's fallback pager (‹ › as a pair of page buttons, not a row chevron). */
+   Left on purpose: the Scripture Web's fallback pager (‹ › as a pair of page buttons, not a row chevron). */
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
 
 const UI = dirname(fileURLToPath(import.meta.url));
-const LEFT = new Set(['components/SrchCard.jsx', 'components/SrchTopicCard.jsx', 'scripture-web/WebFallbackList.jsx']);
+const LEFT = new Set(['scripture-web/WebFallbackList.jsx']);
 
 /** @param {string} dir @returns {string[]} */
 function jsxFiles(dir) {

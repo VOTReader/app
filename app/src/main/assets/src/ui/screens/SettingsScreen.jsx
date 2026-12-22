@@ -133,12 +133,12 @@ function AutoScrollSpeedRow({ value, onChange }) {
           {v !== 16 ? <button type="button" className="txtsize-reset" onClick={() => onChange('16')}>Reset</button> : null}
         </div>
         <div className="txtsize-controls">
-          <button type="button" className="settings-step-btn" aria-label="Slower" disabled={v <= 4} onClick={() => set(v - 1)}>{'−'}</button>
+          <button type="button" className="settings-step-btn" aria-label="Slower" disabled={v <= 4} onClick={() => set(v - 1)}><UiIcon name="minus" size="sm" /></button>
           <input type="range" className="txtsize-slider" min="4" max="40" step="1" value={v}
             onChange={(e) => set(Number(e.target.value))}
             aria-label="Auto-scroll speed in lines per minute"
             aria-valuetext={v + (v === 1 ? ' line' : ' lines') + ' per minute'} />
-          <button type="button" className="settings-step-btn" aria-label="Faster" disabled={v >= 40} onClick={() => set(v + 1)}>+</button>
+          <button type="button" className="settings-step-btn" aria-label="Faster" disabled={v >= 40} onClick={() => set(v + 1)}><UiIcon name="plus" size="sm" /></button>
         </div>
       </div>
     </Findable>
@@ -351,9 +351,9 @@ function SkipStepRow({ value, onChange }) {
     <div className="settings-row" data-found={f.place ? '' : undefined}>
       <div className="settings-row-head">
         <SetRowText place={f.place} label="Skip length" labelId="settings-skip-label" desc="Player, lock screen and headphones" />
-        <span className="settings-step" role="group" aria-labelledby="settings-skip-label">
-          <button type="button" className="settings-step-btn" aria-label="Shorter skip" disabled={sec <= lo}
-            onClick={() => set(Math.ceil(sec / SKIP_STEP_BY) * SKIP_STEP_BY - SKIP_STEP_BY)}>{'−'}</button>
+        <span className="ui-stepper" role="group" aria-labelledby="settings-skip-label">
+          <button type="button" aria-label="Shorter skip" disabled={sec <= lo}
+            onClick={() => set(Math.ceil(sec / SKIP_STEP_BY) * SKIP_STEP_BY - SKIP_STEP_BY)}><UiIcon name="minus" size="sm" /></button>
           <input type="number" inputMode="numeric" className="settings-step-input" aria-label="Skip seconds"
             min={lo} max={hi} step={1} value={typed === null ? String(sec) : typed}
             onFocus={() => setTyped('')} placeholder={String(sec)}
@@ -363,8 +363,8 @@ function SkipStepRow({ value, onChange }) {
               else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setTyped(null); }
             }} />
           <span className="settings-step-unit" aria-hidden="true">s</span>
-          <button type="button" className="settings-step-btn" aria-label="Longer skip" disabled={sec >= hi}
-            onClick={() => set(Math.floor(sec / SKIP_STEP_BY) * SKIP_STEP_BY + SKIP_STEP_BY)}>{'+'}</button>
+          <button type="button" aria-label="Longer skip" disabled={sec >= hi}
+            onClick={() => set(Math.floor(sec / SKIP_STEP_BY) * SKIP_STEP_BY + SKIP_STEP_BY)}><UiIcon name="plus" size="sm" /></button>
         </span>
       </div>
     </div>

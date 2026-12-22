@@ -382,7 +382,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
       {reprints.length ? (
         <button type="button" className="srch-also-toggle" aria-expanded={alsoOpen} onClick={toggleAlso}>
           <span>{alsoInLabel(reprints)}</span>
-          <span className={"srch-places-chevron" + (alsoOpen ? " open" : "")} aria-hidden="true">▸</span>
+          <span className={"srch-places-chevron" + (alsoOpen ? " open" : "")} aria-hidden="true"><UiIcon name="down" size="sm" /></span>
         </button>
       ) : null}
       {reprints.length && alsoOpen ? (
@@ -408,7 +408,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
         onClick={togglePlaces}
       >
         <span>{n} more {n === 1 ? 'passage' : 'passages'} in this {unit}</span>
-        <span className={"srch-places-chevron" + (placesOpen ? " open" : "")} aria-hidden="true">▸</span>
+        <span className={"srch-places-chevron" + (placesOpen ? " open" : "")} aria-hidden="true"><UiIcon name="down" size="sm" /></span>
       </button> : null}
       {n && placesOpen ? (
         <ul className="srch-places">
@@ -416,7 +416,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
             <li key={p.start}>
               <button type="button" className="srch-place" onClick={() => onSelect({ ...entry, placeStart: p.start })}>
                 <span className="srch-place-text">{markSpans(sm.highlightSpans(p.clip, hlTerms || [], terms))}</span>
-                <span className="srch-place-go" aria-hidden="true">›</span>
+                <span className="srch-place-go" aria-hidden="true"><UiIcon name="chev" size="sm" /></span>
               </button>
             </li>
           ))}

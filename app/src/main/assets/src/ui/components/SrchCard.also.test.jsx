@@ -32,7 +32,7 @@ describe('SrchCard — also in N places (B10 item 2)', () => {
   it('names the collections the passage is also in, closed until asked', () => {
     const one = render(<SrchCard entry={letter} also={[obedience]} terms={['etched']} onSelect={() => {}} isDirect={false} />);
     const toggle = one.container.querySelector('.srch-also-toggle');
-    expect(toggle.textContent).toBe('Also in Answers Only God Can Give▸');
+    expect(toggle.textContent).toBe('Also in Answers Only God Can Give');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(one.container.querySelector('.srch-also')).toBeNull();
     one.unmount();

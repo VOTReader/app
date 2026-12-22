@@ -39,13 +39,13 @@ describe('300 % leftovers (lw-ui-13)', () => {
   });
 
   it('a row title at large text breaks a word longer than its line instead of cutting it', () => {
-    const r = rule('.vot-large-text :is(.root-row-title, .ui-row-title, .root-row-sub, .ui-row-meta)');
+    const r = rule('.vot-large-text :is(.ui-row-title, .ui-row-meta)');
     expect(r).toMatch(/white-space:\s*normal/);
     expect(r).toMatch(/overflow-wrap:\s*break-word/);
   });
 
   it('below standard size nothing changes: no row-title rule outside large text gains a word break from this', () => {
-    expect(rule('.root-row-title, .ui-row-title')).not.toMatch(/overflow-wrap/);
+    expect(rule('.ui-row-title')).not.toMatch(/overflow-wrap/);
   });
 
   it('History: where the screen is narrow, the month label is capped to the header\'s width so SEPTEMBER fits whole', () => {

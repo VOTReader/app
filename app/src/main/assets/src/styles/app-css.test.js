@@ -189,9 +189,6 @@ describe('app.css — the personal-study header starts at one height', () => {
     '%s pads its top 1.25rem', (sel) => {
       expect(block(sel)).toMatch(/padding:\s*1\.25rem\s/);
     });
-  it('the inset header (Journal, Highlights) pads the same 1.25rem itself', () => {
-    expect(block('.study-head.inset')).toMatch(/padding:\s*1\.25rem\s/);
-  });
 });
 
 /* EVERY READING PAGE OPENS ON PLAIN BLACK (Corbin 2026-11-01: "get rid of blue banner on each
@@ -227,9 +224,6 @@ describe('app.css — the redesign walk\'s large-type fixes hold', () => {
   };
   it('Progress headings wrap, their figures to the right', () => {
     expect(block('.prg-days-head')).toMatch(/flex-wrap:\s*wrap/);
-  });
-  it('a wrapped header count stays at the right', () => {
-    expect(block('.study-head-count')).toMatch(/margin-left:\s*auto/);
   });
   it('Settings keeps its icon, chevron and gaps in px', () => {
     expect(ruleBlock(CSS, '.settings-group-chevron {')).toMatch(/width:\s*24px/);
@@ -344,7 +338,6 @@ describe('app.css — large-type caps on rem-scaled chrome', () => {
     expect(bare).toMatch(capped('\\.tour-text', 'fs-18'));
     expect(bare).toMatch(capped('\\.tour-tip', 'fs-16'));
     expect(bare).toMatch(capped('\\.tour-card \\.tour-btn', 'fs-14'));
-    expect(bare).toMatch(capped('\\.tour-never', 'fs-16'));
     // CONTROL: the matcher sees a cap that is there and not one that is not.
     expect(bare).toMatch(capped('\\.tour-inline \\.tour-btn', 'fs-14'));
     expect(bare).not.toMatch(capped('\\.tour-wait', 'fs-16'));
@@ -444,7 +437,7 @@ describe('app.css — ::selection is gold in both themes, app-wide', () => {
   it('one app-wide rule per theme, in the gold family', () => {
     // The dark gold is the calmer #d6b35f (214,179,95) since 2026-09-25; the selection tint follows it.
     expect(bare).toMatch(/\n\s*::selection\s*\{[^}]*rgba\(214,\s*179,\s*95,/);
-    expect(bare).toMatch(/body\.light ::selection\s*\{[^}]*rgba\(122,\s*92,\s*16,/);
+    expect(bare).toMatch(/body\.light ::selection\s*\{[^}]*rgba\(128,\s*87,\s*15,/);
   });
   it('the picker no longer carries its own blue ::selection (the link-blue chips beside it are a different family and stay)', () => {
     const selectionBlocks = [...bare.matchAll(/[^{}]*::selection[^{]*\{([^}]*)\}/g)].map((m) => m[1]);
@@ -658,7 +651,7 @@ describe('app.css — labels in spaced capitals are 12 px or more', () => {
     '.coverage-badge', '.coverage-badge-detail',
     '.hero-play-pill',
     // The kit's label over a name (contents-page heroes, the lead card, the Next card).
-    '.root-eyebrow, .ui-eyebrow',
+    '.ui-eyebrow',
   ];
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   const blocksOf = (sel) => {
@@ -683,7 +676,7 @@ describe('app.css — labels in spaced capitals are 12 px or more', () => {
     }
   });
   it('.ui-eyebrow resolves to 12 px or more and 0.13em', () => {
-    const b = blocksOf('.root-eyebrow, .ui-eyebrow')[0];
+    const b = blocksOf('.ui-eyebrow')[0];
     expect(through(/font-size:\s*([^;]+)/.exec(b)[1])).toBe('var(--fs-12)');
     expect(through(/letter-spacing:\s*([^;]+)/.exec(b)[1])).toBe('0.13em');
   });
@@ -933,7 +926,11 @@ describe('app.css — the dead classes stay deleted (arch-9)', () => {
     'plan-late', 'progress-divider', 'progress-table', 'root-row-plain', 'select-field', 'songs-shuffle',
     'studies-empty', 'surprise-fab', 'sw-fallback-row', 'sw-key-dot', 'sw-key-pin', 'tabs-nav-btn-glyph',
     'today-actions', 'today-btn', 'today-check', 'today-eyebrow', 'today-percent', 'today-progress',
-    'ui-play', 'ui-tile', 'ui-tile-title', 'ui-tiles', 'volumes-landing', 'whats-new-none'
+    'ui-play', 'ui-tile', 'ui-tile-title', 'ui-tiles', 'volumes-landing', 'whats-new-none',
+    // 12-22, after the look: the old Home, its up-next card, the page headers, the old root rows and their labels.
+    'home-screen', 'upnext', 'upnext-row', 'study-head', 'study-head-count', 'root-section', 'root-link', 'root-eyebrow', 'root-list',
+    'root-row-title', 'root-row-sub', 'root-row-count', 'today-link', 'install-card', 'np-radio', 'dl-sheet-title', 'ans-lede',
+    'ans-jump-strip', 'settings-step', 'ws2-stepper', 'tour-never'
   ];
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   it.each(DEAD)('.%s has no rule', (c) => {
@@ -942,7 +939,7 @@ describe('app.css — the dead classes stay deleted (arch-9)', () => {
   it('only the dead member left a shared list: the live ones keep their rules', () => {
     expect(bare).toMatch(/body\.light :is\(\.coverage-badge-no-recording, \.idx-min-chip\) \{ opacity: 1; \}/);
     expect(bare).toMatch(/\.ui-btn\.is-primary:active \{ background: var\(--btn-press\); \}/);
-    expect(bare).toMatch(/\.ans-az-strip:not\(\.ans-jump-strip\) \.ans-az-key\{padding:0\}/);
+    expect(bare).toMatch(/\.ans-az-strip \.ans-az-key\s*\{padding:0\}/);
   });
 });
 

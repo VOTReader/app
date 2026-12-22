@@ -50,7 +50,7 @@ export const BUDGETS = [
   { file: 'bundle-b.js', measured: 406771, max: 411600 },   // stores/hooks/journal machinery/bridge
   { file: 'bundle-c.js', measured: 22103, max: 22766 },   // renderer
   { file: 'bundle-d.js', measured: 2126839, max: 2190644 },   // every screen/sheet/util (bundles e-h folded in by lz1)
-  { file: 'app.min.css', measured: 527453, max: 543277 },   // render-blocking <link> in index.html
+  { file: 'app.min.css', measured: 498764, max: 513727 },   // render-blocking <link> in index.html
   { file: 'cold-boot total', parts: ['bundle-a.js', 'bundle-b.js', 'bundle-c.js', 'bundle-d.js', 'app.min.css'], measured: 3238570, max: 3335727 },
   // ── fetched on first use ──
   { file: 'bundle-w.js', measured: 41390, max: 42632 },   // the search worker
