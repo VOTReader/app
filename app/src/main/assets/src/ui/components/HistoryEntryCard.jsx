@@ -15,6 +15,7 @@ import { placeName } from '../../utils/reading-order.js';
  * (continueLabel), so the three say the same words (visual2-8). A letter's number takes its collection's own noun:
  * "Entry 31" in Words To Live By, and no number for an Answers topic, whose number is only its place in the file
  * (reader-behaviour-n3, audit 11-23).
+ * A Bible chapter is "John 3" there and here, with its heading in the line under it.
  * @param {any} entry
  * @returns {{ title: string | null, label: string, num: string | null, fallback: string }}
  *   title: the place's own title (null when it has none); label: its collection, book or study ('' when unknown);
@@ -24,6 +25,8 @@ export function historyEntryWords(entry) {
   const isLetter = entry.type === 'letter';
   const isStudy = entry.type === 'study-chapter';
   const n = isLetter ? entry.letterNum : entry.chapterNum;
+  // A Bible chapter is named as readers name it, "John 3", its heading in the line under it.
+  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: entry.bookTitle + ' ' + n, label: entry.chapterTitle || '', num: null, fallback: '' };
   const col = isLetter && entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
   // A letter goes by the name and number it has now: a new letter before it moves its number, and the author may rename it.
   const now = col ? placeName({ kind: 'letter', col: col.volKey, id: entry.letterId }) : null;
@@ -40,9 +43,7 @@ export function historyEntryWords(entry) {
     ? (typeof studyAbbrev === 'function' ? studyAbbrev(entry.studySlug, entry.studyTitle) : entry.studyTitle)
     : isLetter ? (col ? col.label : legacyVol) : entry.bookTitle) || '';
   const num = isLetter ? (now && now.title ? now.sub || null : itemNumber(col, n)) : n != null && n !== '' ? (isStudy ? 'Part ' : 'Chapter ') + n : null;
-  // A Bible chapter without a title is named as readers name it, "John 3" (12-22; it was "Chapter 3" with "John" small under it).
-  const place = !isLetter && !isStudy && label && num ? label + ' ' + n : null;
-  return { title, label, num, fallback: place || num || label || (isLetter ? 'Letter' : isStudy ? 'Part' : 'Chapter') };
+  return { title, label, num, fallback: num || label || (isLetter ? 'Letter' : isStudy ? 'Part' : 'Chapter') };
 }
 
 /**

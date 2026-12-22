@@ -94,10 +94,10 @@ describe('HistoryEntryCard — letter rows', () => {
 });
 
 describe('HistoryEntryCard — chapter and study rows', () => {
-  it('names a chapter row by its book', () => {
+  it('names a chapter row as Home and the Library do, its heading under it', () => {
     show({ type: 'chapter', key: 'ch', bookId: 'psalms', bookTitle: 'Psalms', chapterNum: 23, chapterTitle: 'The Lord Is My Shepherd', ts: Date.now() });
-    expect(label()).toBe('Psalms');
-    expect(title()).toBe('The Lord Is My Shepherd');
+    expect(title()).toBe('Psalms 23');
+    expect(label()).toBe('The Lord Is My Shepherd');
   });
 
   it('a chapter with no title of its own is "John 3", once, on one line', () => {

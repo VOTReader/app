@@ -185,7 +185,7 @@ describe('HistoryScreen — search', () => {
     renderScreen(HISTORY);
     expect(cardTitles()).toHaveLength(3);
     type('shepherd');
-    expect(cardTitles()).toEqual(['The Lord Is My Shepherd']);
+    expect(cardTitles()).toEqual(['Psalms 23']);
     expect(document.querySelector('.history-search-count').textContent).toBe('1 visit match');
   });
 
@@ -193,7 +193,7 @@ describe('HistoryScreen — search', () => {
     setupGlobals();
     renderScreen(HISTORY);
     type('psalms 23');
-    expect(cardTitles()).toEqual(['The Lord Is My Shepherd']);
+    expect(cardTitles()).toEqual(['Psalms 23']);
   });
 
   it('matches letters by their collection label too', () => {
@@ -231,7 +231,7 @@ describe('HistoryScreen — search', () => {
     setupGlobals();
     renderScreen(HISTORY);
     type('   ShEpHeRd  ');
-    expect(cardTitles()).toEqual(['The Lord Is My Shepherd']);
+    expect(cardTitles()).toEqual(['Psalms 23']);
   });
 
   it('says so plainly when nothing matches, instead of rendering a blank screen', () => {
@@ -267,14 +267,14 @@ describe('HistoryScreen — search reaches inside collapsed groups', () => {
   it('leaves the old match hidden while no query is active', () => {
     setupGlobals();
     renderScreen(HISTORY);
-    expect(cardTitles()).not.toContain('The Lord Is My Shepherd');
+    expect(cardTitles()).not.toContain('Psalms 23');
   });
 
   it('auto-expands the groups holding matches while the query is active', () => {
     setupGlobals();
     renderScreen(HISTORY);
     type('shepherd');
-    expect(cardTitles()).toEqual(['The Lord Is My Shepherd']);
+    expect(cardTitles()).toEqual(['Psalms 23']);
     // Every ancestor group is open, not merely mounted.
     for (const head of document.querySelectorAll('.history-year-header, .history-month-header, .history-week-header, .history-day-header')) {
       expect(head.getAttribute('aria-expanded')).toBe('true');
@@ -293,9 +293,9 @@ describe('HistoryScreen — search reaches inside collapsed groups', () => {
     setupGlobals();
     renderScreen(HISTORY);
     type('shepherd');
-    expect(cardTitles()).toContain('The Lord Is My Shepherd');
+    expect(cardTitles()).toContain('Psalms 23');
     type('');
-    expect(cardTitles()).not.toContain('The Lord Is My Shepherd');
+    expect(cardTitles()).not.toContain('Psalms 23');
   });
 
   it('still lets a group be collapsed by hand during a search', () => {
@@ -306,7 +306,7 @@ describe('HistoryScreen — search reaches inside collapsed groups', () => {
     expect(cardTitles()).toEqual([]);
     // …and that collapse belongs to THIS query only.
     type('psalm');
-    expect(cardTitles()).toContain('The Lord Is My Shepherd');
+    expect(cardTitles()).toContain('Psalms 23');
   });
 });
 
@@ -513,8 +513,8 @@ describe('HistoryScreen — repeats collapse into one row per reading per day', 
   it('one row per reading per day, at the newest visit, with no visit count; another book at the same number is its own row', () => {
     setupGlobals();
     renderScreen(REPEATS);
-    expect(cardTitles()).toEqual(['The Lord Is My Shepherd', 'Psalms 1', 'Genesis 1']);
-    expect(cardLabels()).toEqual(['Psalms']);
+    expect(cardTitles()).toEqual(['Psalms 23', 'Psalms 1', 'Genesis 1']);
+    expect(cardLabels()).toEqual(['The Lord Is My Shepherd']);
     expect(rowVisits()).toEqual(['', '', '']);   // half-baked 23: no visit count on a row
     // The day header counts places, then visits (mock v2 l-hist: "1 place · 2 visits").
     expect(document.querySelector('.history-day-count').textContent).toBe('3 places \xB7 5 visits');
@@ -670,7 +670,7 @@ describe('HistoryScreen — remove one row (0610)', () => {
     const onRemoveVisit = vi.fn();
     renderScreen(HISTORY, { onRemoveVisit });
     const btns = [...document.querySelectorAll('button[aria-label^="Remove "][aria-label$=" from history"]')];
-    expect(btns.map((b) => b.getAttribute('aria-label'))).toEqual(['Remove The Lord Is My Shepherd from history', 'Remove The Wide Path from history']);
+    expect(btns.map((b) => b.getAttribute('aria-label'))).toEqual(['Remove Psalms 23 from history', 'Remove The Wide Path from history']);
     fireEvent.click(btns[0]);
     expect(document.querySelector('[role="dialog"]')).toBeNull();      // hub 11-17: five rows out is not five sheets
     expect(onRemoveVisit).toHaveBeenCalledTimes(1);
