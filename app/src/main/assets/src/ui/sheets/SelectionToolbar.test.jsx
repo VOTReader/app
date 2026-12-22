@@ -1743,12 +1743,12 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
     const note = () => /** @type {any} */ (document.getElementById('vot-toast-share-link'));
     const other = () => /** @type {any} */ (note() && note().querySelector('button'));
 
-    it('a tap sends the website link, then "Use the other link" sends the app link', async () => {
+    it('a tap sends the website link, then "Use the app link" sends that one', async () => {
       raise('letter:the-wide-path:1', WORDS);
       act(() => { fire(shareBtn(), 'click'); });
       await settle();
       expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\n' + SITE]);
-      expect(note().textContent).toBe('Shared with the website link. Use the other link');
+      expect(note().textContent).toBe('Shared with the website link. Use the app link');
       act(() => { fire(other(), 'click'); });
       await settle();
       expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\n' + SITE, '"' + WORDS + '"\n\n' + APP]);
@@ -1761,7 +1761,7 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
       raise('letter:the-wide-path:1', WORDS);
       act(() => { fire(shareBtn(), 'click'); });
       await settle();
-      expect(note().textContent).toBe('Not shared. Share sends the app link. Use the other link');
+      expect(note().textContent).toBe('Not shared. Share sends the app link. Use the website link');
       act(() => { fire(other(), 'click'); });
       await settle();
       expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\n' + APP, '"' + WORDS + '"\n\n' + SITE]);
@@ -1777,7 +1777,7 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
         act(() => { fire(shareBtn(), 'click'); });
         await settle();
         expect(copied).toEqual(['"' + WORDS + '"\n\n' + SITE]);
-        expect(note().textContent).toBe('Copied with the website link. Paste it where you want to share it. Use the other link');
+        expect(note().textContent).toBe('Copied with the website link. Paste it where you want to share it. Use the app link');
         act(() => { fire(other(), 'click'); });
         await settle();
         expect(copied).toEqual(['"' + WORDS + '"\n\n' + SITE, '"' + WORDS + '"\n\n' + APP]);

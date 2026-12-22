@@ -306,29 +306,39 @@ describe('read-along settings disclosure', () => {
    copied words is "an option, not the default". */
 describe('Copy & Share group', () => {
   // WS2 settings (st-share): the link choice is an on-screen radiogroup, "Links I share point to", website first.
-  const linkGroup = () => screen.getByRole('radiogroup', { name: 'Shared links open' });
+  const linkGroup = () => screen.getByRole('radiogroup', { name: 'Links open' });
 
   it('holds Links I share point to (the website link by default, share-fn 2026-10-25) and Highlight the passage (off by default)', () => {
     renderSettings();
     const labels = groupRowLabels('Sharing');
-    expect(labels).toEqual(expect.arrayContaining(['The website', 'The app', 'Open at the words you shared']));
+    expect(labels).toEqual(expect.arrayContaining(['The website', 'VOTReader', 'Open at the words you shared']));
     const radios = within(linkGroup()).getAllByRole('radio');
-    expect(radios.map((r) => r.querySelector('.settings-row-label').textContent)).toEqual(['The website', 'The app']);
+    expect(radios.map((r) => r.querySelector('.settings-row-label').textContent)).toEqual(['The website', 'VOTReader']);
     expect(within(linkGroup()).getByRole('radio', { name: /^The website/ }).getAttribute('aria-checked')).toBe('true');
-    expect(within(linkGroup()).getByRole('radio', { name: /^The app/ }).getAttribute('aria-checked')).toBe('false');
+    expect(within(linkGroup()).getByRole('radio', { name: /^VOTReader/ }).getAttribute('aria-checked')).toBe('false');
     expect(within(row('Open at the words you shared')).getByRole('switch').getAttribute('aria-checked')).toBe('false');
-    expect(groupHead('Sharing').textContent).toContain('Links open the website · At the words you shared off');
+    expect(groupHead('Sharing').textContent).toMatch(/Links open the website$/);
   });
 
   it('writes through the keys Copy and Share read', () => {
     const onToggle = vi.fn();
     const onSetting = vi.fn();
     renderSettings({ shareLink: 'site', linkHighlight: true }, { onToggle, onSetting });
-    expect(groupHead('Sharing').textContent).toContain('Links open the website · At the words you shared on');
+    expect(groupHead('Sharing').textContent).toContain('Links open the website, at the words you shared');
     fireEvent.click(within(row('Open at the words you shared')).getByRole('switch'));
     expect(onToggle).toHaveBeenCalledWith('linkHighlight');
-    fireEvent.click(within(linkGroup()).getByRole('radio', { name: /^The app/ }));
+    fireEvent.click(within(linkGroup()).getByRole('radio', { name: /^VOTReader/ }));
     expect(onSetting).toHaveBeenCalledWith('shareLink', 'app');
+  });
+
+  // 2026-12-22: "Shared links open" needed a paragraph (the Bible has no page on the website; three ways to send the
+  // other link once). The choice itself says where a Bible passage opens and what a friend without the app gets.
+  it('the choice of link needs no paragraph under it', () => {
+    renderSettings();
+    const group = document.querySelector('[data-settings-group="share"]');
+    expect(group.querySelector('.ws1-note')).toBeNull();
+    expect(within(linkGroup()).getByRole('radio', { name: /^The website/ }).textContent).toContain('a Bible passage in VOTReader');
+    expect(within(linkGroup()).getByRole('radio', { name: /^VOTReader/ }).textContent).toContain('A friend without the app reads it in the browser');
   });
 
   // SHARE1 (Corbin 2026-11-12, "make it controllable"): When I copy and When I share each have From the
@@ -360,7 +370,7 @@ describe('Copy & Share group', () => {
       const cards = Array.from(container.querySelectorAll('.ws2-share-preview'));
       expect(cards.length).toBe(2);
       cards.forEach((card, i) => {
-        const action = i === 0 ? 'copy' : 'share';
+        const action = i === 0 ? 'share' : 'copy';
         const samples = Array.from(card.querySelectorAll('.ws2-share-sample')).map((el) =>
           Array.from(el.querySelectorAll('p')).map((p) => Array.from(p.childNodes).map((n) => n.textContent).join('\n')).join('\n\n'));
         expect(samples).toEqual([sharePreviewText(action, 'scripture', settings), sharePreviewText(action, 'letter', settings)]);
@@ -373,12 +383,12 @@ describe('Copy & Share group', () => {
     renderSettings({}, { onSetting });
     // lw-check-a11y: each row is heard with its section (When I copy / When I share), so the two are told apart.
     const field = (/** @type {string} */ name) => screen.getAllByRole('button', { name: new RegExp('^When I (copy|share), ' + name + ': ') });
-    expect(field('from the Bible').map((b) => b.getAttribute('aria-label'))).toEqual(['When I copy, from the Bible: Reference', 'When I share, from the Bible: Reference']);
-    expect(field('from the letters').map((b) => b.getAttribute('aria-label'))).toEqual(['When I copy, from the letters: Link', 'When I share, from the letters: Link']);
-    fireEvent.click(field('from the Bible')[1]);
+    expect(field('from the Bible').map((b) => b.getAttribute('aria-label'))).toEqual(['When I share, from the Bible: Reference', 'When I copy, from the Bible: Reference']);
+    expect(field('from the letters').map((b) => b.getAttribute('aria-label'))).toEqual(['When I share, from the letters: Link', 'When I copy, from the letters: Link']);
+    fireEvent.click(field('from the Bible')[0]);
     fireEvent.click(screen.getByRole('radio', { name: /^Reference and translation/ }));
     expect(onSetting).toHaveBeenCalledWith('shareScripture', 'translation');
-    fireEvent.click(field('from the letters')[0]);
+    fireEvent.click(field('from the letters')[1]);
     fireEvent.click(screen.getByRole('radio', { name: /^Full citation and link/ }));
     expect(onSetting).toHaveBeenCalledWith('copyLetters', 'citation');
   });

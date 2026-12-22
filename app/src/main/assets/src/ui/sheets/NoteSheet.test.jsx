@@ -342,7 +342,7 @@ describe('NoteSheet Share outcome (A15)', () => {
       render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
       fireEvent.click(screen.getByText('Share'));
       await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-      expect(g.showToast.mock.calls[0][0].html).toMatch(/^Shared with the website link\. .*Use the other link/);
+      expect(g.showToast.mock.calls[0][0].html).toMatch(/^Shared with the website link\. .*Use the app link/);
       const btn = /** @type {HTMLElement} */ (document.querySelector('#vot-toast-share-link button'));
       btn.click();
       await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });

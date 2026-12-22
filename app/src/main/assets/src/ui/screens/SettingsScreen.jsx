@@ -738,10 +738,11 @@ function _platformLabel(platform) {
 
 // Search groups by the reader's vocabulary, including controls hidden behind
 // dependencies. A match opens its group; dependent rows still obey their toggles.
-/** Settings › Sharing › Links I share point to (cp3): the link a tap on Share sends. WS2 settings (st-share): website first. */
+/** Settings › Sharing › Links open (cp3): the link Copy and Share add. WS2 settings (st-share): website first. The Bible
+    has no page there, so its line says where that link goes (it was a paragraph under the choice). */
 const SHARE_LINK_OPTIONS = [
-  { id: 'site', label: 'The website', desc: 'Opens the letter on thevolumesoftruth.com. Works for anyone who is online' },
-  { id: 'app', label: 'The app', desc: 'Opens the passage in VOTReader, offline too' },
+  { id: 'site', label: 'The website', desc: 'A letter opens on thevolumesoftruth.com, a Bible passage in VOTReader' },
+  { id: 'app', label: 'VOTReader', desc: 'At the passage. A friend without the app reads it in the browser' },
 ];
 /** The link the preview shows under its words: the one Share would send for The Wide Path's first paragraph,
     from passage-link (the app) or site-link (the website, the words as a text fragment when Highlight is on).
@@ -802,7 +803,7 @@ function ShareEndingSection({ action, settings, onSetting, preview }) {
   const verb = action === 'copy' ? 'copy copied clipboard paste' : 'share shared send friend message email whatsapp facebook';
   return (
     <SettingsSection label={heading}>
-      <SelectField eyebrow={heading} label="From the Bible" heard={heading + ', from the Bible'} desc="A Bible passage"
+      <SelectField eyebrow={heading} label="From the Bible" heard={heading + ', from the Bible'} desc="What goes under the verses"
         find={verb + ' scripture bible verse reference range translation version link'}
         value={endingChoice(settings, action, 'scripture')} options={SCRIPTURE_CHOICES}
         onChange={(v) => onSetting(endingKey(action, 'scripture'), v)} />
@@ -1699,22 +1700,20 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
         {/* Sharing (cp3, Corbin 2026-09-27). A copy of a letter ends with its link on thevolumesoftruth.com
             (utils/site-link.js); so does Share, unless the reader picks the app's. WS2 settings (st-share): the choice
-            as two rows on the screen, Open at the words you shared (intuit-fix #43: "highlight" is kept for the reader's own marks), then what a shared passage looks like. */}
+            as two rows on the screen, and Open at the words you shared (intuit-fix #43: "highlight" is kept for the
+            reader's own marks). To send the other link once: the note after a share, or holding Share. */}
         <SettingsGroup sub={glance.share} {...groupProps('share')}>
           {/* SHARE1 (Corbin 2026-11-12, "For links, make it controllable ... Share should be a different thing"): what
               Copy and Share add after the words, each set on its own, with what it sends under each. */}
-          <ShareEndingSection action="copy" settings={settings} onSetting={onSetting} preview={mode === 'screen'} />
           <ShareEndingSection action="share" settings={settings} onSetting={onSetting} preview={mode === 'screen'} />
-          <SettingsSection label="Shared links open">
-            <RadioRows label="Shared links open" find="links I share point to share link copy website app"
+          <ShareEndingSection action="copy" settings={settings} onSetting={onSetting} preview={mode === 'screen'} />
+          <SettingsSection label="Links open">
+            <RadioRows label="Links open" find="links I share point to shared link copy website app"
               value={settings.shareLink === 'app' ? 'app' : 'site'} options={SHARE_LINK_OPTIONS}
               onChange={(v) => onSetting("shareLink", v)} />
-          </SettingsSection>
-          <p className="ws1-note">A Bible passage has no page on the website, so its link always opens the app. To send the other link once, press and hold Share (right-click it on a computer), or tap “Use the other link” after you share.</p>
-          <SettingsSection label="Website links">
             <SettingsRow
               label="Open at the words you shared"
-              desc="The link goes straight to the words you shared and marks them. When this is off, it opens the top of the letter."
+              desc="The website goes straight to them and marks them"
               find="share link words highlight"
               checked={!!settings.linkHighlight}
               onToggle={() => onToggle("linkHighlight")}
