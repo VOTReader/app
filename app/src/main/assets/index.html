@@ -65,7 +65,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-3uMXGGmRc5IaCYwoJyuUdDWkQmyPTmBmXCUasxqn9cg=' 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-b4DrG/oH4G/4EN0quqqdPSPRaNl1a0bcywofPsK7X2U=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mlj2tqml/SE+X2PfaX3EuiaLfxqt3HPdZcGELcaxkCI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-NoOXlCfn/01sxImnOjDbKjmvfX4AmlCAaDYYC9HsYRU=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-ccrDPgpyV2F+AUk/XznsSyb+NrjzlnSSrdbua/vQOJk=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-b4DrG/oH4G/4EN0quqqdPSPRaNl1a0bcywofPsK7X2U=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mlj2tqml/SE+X2PfaX3EuiaLfxqt3HPdZcGELcaxkCI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-NoOXlCfn/01sxImnOjDbKjmvfX4AmlCAaDYYC9HsYRU=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -121,6 +121,12 @@
        still loading. Not where the app is here already (its worker, the phone app), nor for a Bible chapter where a reader
        may have picked another translation. No such file: the splash waits for the app, as before. -->
   <script>
+    /* The worker serving THIS document, captured before any bundle runs.
+       sw-register compares it with the controller at registration: a
+       different worker means a takeover already happened while these
+       scripts were parsing, and the page reloads onto it (the early claim,
+       w-toast-reload-flag 2026-09-11). Identity, not URL: A and B share one. */
+    try { window.__votController0 = (navigator.serviceWorker && navigator.serviceWorker.controller) || null; } catch (e) { window.__votController0 = null; }
 (function () {
   /* a reload of a link that has opened (its history entry carries a state): back to where he was reading, not to the link's words again */
   try {
@@ -143,12 +149,6 @@
        early load failures too. Zero overhead in production: just one
        event listener that pushes onto an array. */
     window.__votResourceErrs = [];
-    /* The worker serving THIS document, captured before any bundle runs.
-       sw-register compares it with the controller at registration: a
-       different worker means a takeover already happened while these
-       scripts were parsing, and the page reloads onto it (the early claim,
-       w-toast-reload-flag 2026-09-11). Identity, not URL: A and B share one. */
-    try { window.__votController0 = (navigator.serviceWorker && navigator.serviceWorker.controller) || null; } catch (e) { window.__votController0 = null; }
     window.addEventListener('error', function(e){
       try {
         if (e.target && e.target !== window && (e.target.src || e.target.href)) {
