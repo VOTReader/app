@@ -9,7 +9,8 @@ import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopped } from './plan-runs.js';
 import { planNow } from './plan-now.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
-import { missedDates, runStatus, tickItem, todayKey } from '../data/plan-engine.js';
+import { missedDates, pauseRun, runStatus, tickItem, todayKey } from '../data/plan-engine.js';
+import { mergePlanStore } from '../stores/store-merge.js';
 
 const NOW = new Date(FIX.now);
 const R = Object.fromEntries(FIX.runs.map((r) => [r.id.slice(3), r]));
@@ -42,6 +43,17 @@ describe('usePlanKeeper', () => {
     expect(runStatus(run, NOW).projected).toBe(R.byDateMissed.pace.date);
     expect(run.ticks).toEqual(R.byDateMissed.ticks);
     expect(planNow(run, NOW).missed.text).toMatch(/^You missed 4 days\. To finish by January 11 it is \d+ minutes a day now\.$/);
+  });
+
+  it('in a window left open since before, gives way to what the reader did to the plan in the other one', () => {
+    const was = clone(R.byDateMissed), evening = new Date(NOW.getTime() - 12 * 3600e3);
+    ReadingPlanStore.replaceAll([clone(was)]);
+    renderHook(() => usePlanKeeper({ legacy: [], onLegacyMoved: vi.fn() }));
+    const kept = clone(ReadingPlanStore.all());
+    expect(kept[0].segs).not.toEqual(was.segs);
+    expect(mergePlanStore([was], kept, [was])[0].segs).toEqual(kept[0].segs);
+    expect(mergePlanStore([was], kept, [stopped(was, evening)])[0].status).toBe('stopped');
+    expect(mergePlanStore([was], kept, [pauseRun(was, evening)])[0].status).toBe('paused');
   });
 
   it('moves rp1\'s settings plans in once, with what was read, and lets the settings go only when they are saved', async () => {

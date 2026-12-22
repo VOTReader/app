@@ -138,7 +138,9 @@ export function usePlanKeeper({ legacy, onLegacyMoved }) {
     for (const run of store.all()) {
       let next = run;
       try { next = settle(withNewLetters(run, at), at); } catch (e) { console.warn('plan kept as it was', e); }
-      if (next !== run) store.put(next);
+      // The app's own doing, not the reader's: it keeps the run's stamp, so in a window left open since before it never
+      // wins over a plan he paused, stopped or changed in another (mergePlanStore takes the newer copy whole).
+      if (next !== run) store.put({ ...next, updated: run.updated });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version and the day are the triggers; the rest is read when it runs
   }, [store, version, day, Array.isArray(legacy) ? legacy.length : 0]);
