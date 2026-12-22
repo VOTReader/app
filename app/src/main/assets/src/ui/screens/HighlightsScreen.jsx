@@ -149,7 +149,7 @@ export function HighlightRow(props) {
   return (
     <div className="hlx-row-wrap">
       {row}
-      <button type="button" className="hlx-row-menu" aria-haspopup="dialog" aria-label="Highlight options"
+      <button type="button" className="hlx-row-menu" aria-haspopup="dialog" aria-label={'Highlight options: ' + sourceLabel}
         onClick={function() { props.onMenu(m); }}><UiIcon name="more" /></button>
     </div>
   );

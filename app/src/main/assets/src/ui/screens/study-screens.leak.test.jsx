@@ -155,7 +155,7 @@ describe('leaks — Bookmarks, Highlights, Links', () => {
     put('_bookmarkSourceLabel', _bookmarkSourceLabel);
     put('BookmarkStore', mkStore({ all: () => BKS.slice(), remove: noop, update: noop, get: (id) => BKS.find((b) => b.id === id) }));
     await leakFree('BookmarksScreen', () => render(<BookmarksScreen {...navProps} onHome={noop} onNavigateToSource={noop} />),
-      () => { fireEvent.click(screen.getAllByRole('button', { name: 'Bookmark options' })[0]); });
+      () => { fireEvent.click(screen.getAllByRole('button', { name: /^Bookmark options/ })[0]); });
   });
   it('Highlights', async () => {
     put('normalizeExcerptDisplay', normalizeExcerptDisplay);
@@ -170,7 +170,7 @@ describe('leaks — Bookmarks, Highlights, Links', () => {
     put('_allBooks', () => ({}));
     put('_matthew', () => null);
     await leakFree('LinksScreen', () => render(<LinksScreen {...navProps} onHome={noop} onNavigateToSource={noop} />),
-      () => { fireEvent.click(screen.getAllByRole('button', { name: 'Link options' })[0]); });
+      () => { fireEvent.click(screen.getAllByRole('button', { name: /^Link options/ })[0]); });
   });
 });
 
@@ -247,12 +247,12 @@ describe('leaks — Journal', () => {
     journalGlobals();
     put('JournalMediaStore', { unclaimed: () => Promise.resolve([]), delete: noop });
     await leakFree('JournalHubScreen', () => render(<JournalHubScreen {...navProps} onOpenEntry={noop} onCreateEntry={noop} />),
-      () => { fireEvent.click(screen.getAllByRole('button', { name: 'Entry options' })[0]); });
+      () => { fireEvent.click(screen.getAllByRole('button', { name: /^Entry options/ })[0]); });
   });
   it('the viewer, its options menu open', async () => {
     journalGlobals();
     await leakFree('JournalViewerScreen', () => render(<JournalViewerScreen {...navProps} entryId="e1" onEdit={noop} onNavigateToLink={noop} onOpenJournalEntry={noop} onOpenNotebook={noop} />),
-      () => { fireEvent.click(screen.getByRole('button', { name: 'Entry options' })); });
+      () => { fireEvent.click(screen.getByRole('button', { name: /^Entry options/ })); });
   });
   it('the editor, typed into (its save debounce pending at the unmount)', async () => {
     RealJournalStore._resetForTests({ forceLoaded: true });

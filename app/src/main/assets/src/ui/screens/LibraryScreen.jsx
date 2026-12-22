@@ -172,13 +172,14 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
         <ListGroup label="Yours" className="lib-yours">
           {ROWS.map((r) => (
             r.n > 0
-              ? <ListRow key={r.id} icon={r.icon} title={r.title} className="lib-row" meta={newestWords(/** @type {any} */ (latest)[r.id])} value={r.n.toLocaleString('en-US')} onClick={r.onClick} />
+              ? <ListRow key={r.id} icon={r.icon} title={r.title} className="lib-row" meta={newestWords(/** @type {any} */ (latest)[r.id])} value={r.n.toLocaleString('en-US')} onClick={r.onClick}
+                  ariaLabel={[r.title, r.n.toLocaleString('en-US'), newestWords(/** @type {any} */ (latest)[r.id])].filter(Boolean).join(', ').split(' · ').join(', ')} />
               : <ListRow key={r.id} icon={r.icon} title={r.title} className="lib-row is-empty" meta={r.hint} onClick={r.onClick} />
           ))}
         </ListGroup>
 
         {recent.length ? (
-          <ListGroup label="History" aside={onOpenHistory ? 'See all' : undefined} onAside={openList('history', onOpenHistory)} className="lib-recent">
+          <ListGroup label="History" aside={onOpenHistory ? 'See all' : undefined} asideLabel="See all history" onAside={openList('history', onOpenHistory)} className="lib-recent">
             {recent.map(({ entry, lab }, i) => (
               <ListRow key={(entry.key || entry.ts || 0) + ':' + i} noLead title={lab.title} meta={recentLine(entry, lab, now)}
                 onClick={() => { if (onOpenHistoryEntry) onOpenHistoryEntry(entry); }} />

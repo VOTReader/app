@@ -34,6 +34,7 @@ import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { songsFrameOfKey } from '../../utils/songs-route.js';
 import { SongFiles } from '../../utils/song-files.js';
 import { isGenre } from '../../utils/song-sort.js';
+import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 
 /** Sounds shown on the hub before "All N sounds". */
 const SOUNDS_SHOWN = 8;
@@ -327,7 +328,7 @@ function ChipLine({ label, picked, children }) {
     const chip = /** @type {HTMLElement | null} */ (line && line.querySelector('[aria-checked="true"]'));
     if (line && chip) line.scrollLeft = Math.max(0, chip.offsetLeft - (line.clientWidth - chip.offsetWidth) / 2);
   }, [picked]);
-  return <div className="ui-chips songs-chips songs-chip-line" role="group" aria-label={label} ref={ref}>{children}</div>;
+  return <div className="ui-chips songs-chips songs-chip-line" role="radiogroup" aria-label={label} ref={ref}>{children}</div>;
 }
 
 /**
@@ -668,6 +669,9 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
 
   const frames = Array.isArray(route) && route.length ? route : [{ k: 'hub' }];
   const top = frames[frames.length - 1];
+  // A list, a sound and a song's page are pages to the reader's focus: the heading as one opens, its row again on Back.
+  // What a frame remembers of itself (the words in Find, the split) is no page of its own.
+  useRouteSubpage(top.k === 'hub' ? top.st || null : top.k + ':' + (top.v || ''));
   const backLabel = 'Back to ' + (frames.length > 1 ? songsFrameTitle(frames[frames.length - 2], library) : rootBackLabel);
   const state = AudioPlayer.getState();
   const playingId = currentSongId(state);
@@ -1286,9 +1290,9 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
             grow switch); "Keep the other N" once some are here, "All N on this phone" once all are. Share sends its link. */}
         {pl && ids.length && !sound ? <PlaylistTools pkey={pl.key} title={keyTitle(pl.key)} one={ids} every={every} library={library} /> : null}
         {chips.length ? (
-          <div className="ui-chips songs-chips songs-set-chips" role="group" aria-label="Which songs">
+          <div className="ui-chips songs-chips songs-set-chips" role="radiogroup" aria-label="Which songs">
             {chips.map((x) => (
-              <button key={x.sp || 'all'} type="button" className="ui-chip" role="switch" aria-checked={x.sp === split}
+              <button key={x.sp || 'all'} type="button" className="ui-chip" role="radio" aria-checked={x.sp === split}
                 onClick={() => { if (x.sp !== split && onReplaceTop) onReplaceTop(x.sp ? { k: 'list', v: frame.v, sp: x.sp } : { k: 'list', v: frame.v }); }}>
                 {x.label}{x.sp ? <span className="songs-chip-n">{x.n}</span> : null}
               </button>
@@ -1298,7 +1302,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
         {sounds.length ? (
           <ChipLine label="Sounds" picked={sound}>
             {[{ k: '', label: 'All', n: 0 }].concat(sounds).map((x) => (
-              <button key={x.k || 'all'} type="button" className="ui-chip" role="switch" aria-checked={x.k === sound}
+              <button key={x.k || 'all'} type="button" className="ui-chip" role="radio" aria-checked={x.k === sound}
                 onClick={() => { if (x.k !== sound && onReplaceTop) onReplaceTop(x.k ? { k: 'list', v: frame.v, st: x.k } : { k: 'list', v: frame.v }); }}>
                 {x.label}{x.n ? <span className="songs-chip-n">{x.n}</span> : null}
               </button>

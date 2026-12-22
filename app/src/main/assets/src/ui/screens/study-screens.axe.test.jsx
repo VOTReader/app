@@ -167,7 +167,7 @@ describe('axe — Notes', () => {
     fireEvent.click(tab('All notes'));
     expect(container.querySelectorAll('.note-row').length).toBe(3);
     expect(await seriousViolations(container)).toEqual([]);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Note options' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Note options/ })[0]);
     expect(await seriousViolations(document.body)).toEqual([]);
   });
 
@@ -245,7 +245,7 @@ describe('axe — Bookmarks', () => {
     const { container } = show();
     expect(container.querySelectorAll('.bkm-row').length).toBe(2);
     expect(await seriousViolations(container)).toEqual([]);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Bookmark options' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Bookmark options/ })[0]);
     expect(screen.getByRole('dialog', { name: 'Born again' })).toBeTruthy();
     expect(await seriousViolations(document.body)).toEqual([]);
   });
@@ -310,7 +310,7 @@ describe('axe — Links', () => {
     const { container } = show();
     expect(container.querySelectorAll('.link-row').length).toBe(2);
     expect(await seriousViolations(container)).toEqual([]);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Link options' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Link options/ })[0]);
     expect(await seriousViolations(document.body)).toEqual([]);
   });
 
@@ -476,7 +476,7 @@ describe('axe — Journal hub', () => {
     await act(async () => {});
     expect(container.querySelector('.jrn-unclaimed')).not.toBeNull();
     expect(await seriousViolations(container)).toEqual([]);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Entry options' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Entry options/ })[0]);
     expect(await seriousViolations(document.body)).toEqual([]);
     fireEvent.click(screen.getByText('Delete entry'));
     expect(await seriousViolations(document.body)).toEqual([]);
@@ -510,7 +510,7 @@ describe('axe — Journal viewer', () => {
     const { container } = render(<JournalViewerScreen {...navProps} entryId="e1" onEdit={noop} onNavigateToLink={noop} onOpenJournalEntry={noop} onOpenNotebook={noop} />);
     expect(container.querySelector('.jrn-viewer-blocks').children.length).toBeGreaterThan(5);
     expect(await seriousViolations(container)).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Entry options' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Entry options/ }));
     expect(await seriousViolations(document.body)).toEqual([]);
   });
 

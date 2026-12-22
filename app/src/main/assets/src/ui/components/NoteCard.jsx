@@ -26,6 +26,7 @@
 
 import { inertAttr } from '../../utils/inert-attr.js';
 import { useNotePlace, bringToMiddle, rowOfNote } from '../../hooks/use-note-place.js';
+import { FOCUSABLE_SELECTOR, isShown } from '../../utils/focus-return.js';
 import { useDragToClose } from './SheetHandle.jsx';
 import { useNoteParts, NoteAct, NoteCompare } from './NoteParts.jsx';
 import { RefName } from './RefName.jsx';
@@ -104,12 +105,30 @@ export function NoteCard({ id, item, footnotes = null, lookup, onClose, onInAppL
   const cardRef = useFocusTrap(open, { modal: false });   // the page stays live: focus only comes back from it
   useModalRegistry({ id, dismiss: onClose, active: open });
   useNotePlace({ item, cardRef, rail, onClose });
+  /** What had focus when the card opened: the number. The card stands after the page, at the end of the document, so Tab
+   *  past its last button left the app and Shift+Tab before its first went to the page's end; both go to the number. */
+  const fromRef = React.useRef(/** @type {HTMLElement | null} */ (null));
+  const onTab = (/** @type {any} */ e) => {
+    const card = cardRef.current;
+    const from = fromRef.current;
+    if (e.key !== 'Tab' || !card || !from || !from.isConnected) return;
+    const stops = [...card.querySelectorAll(FOCUSABLE_SELECTOR)].filter((el) => isShown(/** @type {HTMLElement} */ (el), card));
+    const on = document.activeElement;
+    if (e.shiftKey ? on !== stops[0] && on !== card : on !== stops[stops.length - 1]) return;
+    if (e.shiftKey) e.preventDefault();   // back on the number itself; Tab goes on from it, to what follows it in the text
+    from.focus({ preventScroll: !e.shiftKey });
+  };
   const [shown, setShown] = React.useState(item);
   const seq = React.useRef(0);
   if (item && item !== shown) { seq.current += 1; setShown(item); }
   React.useEffect(() => {
     // beside the page the reader's keys stay with the page; the card is announced (aria-live), not entered
-    if (item) { if (cardRef.current && !rail) cardRef.current.focus({ preventScroll: true }); return undefined; }
+    if (item) {
+      const on = document.activeElement;
+      if (on instanceof HTMLElement && on !== document.body && !(cardRef.current && cardRef.current.contains(on))) fromRef.current = on;
+      if (cardRef.current && !rail) cardRef.current.focus({ preventScroll: true });
+      return undefined;
+    }
     const t = setTimeout(() => setShown(null), LEAVE_MS);
     return () => clearTimeout(t);
   }, [item, rail, cardRef]);
@@ -131,7 +150,7 @@ export function NoteCard({ id, item, footnotes = null, lookup, onClose, onInAppL
   const words = cur && (fn || cur.ref) ? cur : null;
   if (!words && !rail) return null;   // the rail's box stays: a live region has to be there before its words are
   return ReactDOM.createPortal(
-    <div className={`note-card${open ? ' open' : ''}${rail ? ' rail' : ''}`} ref={cardRef} tabIndex={-1} role={rail ? 'complementary' : 'dialog'} aria-live={rail ? 'polite' : undefined}
+    <div className={`note-card${open ? ' open' : ''}${rail ? ' rail' : ''}`} ref={cardRef} tabIndex={-1} onKeyDown={onTab} role={rail ? 'complementary' : 'dialog'} aria-live={rail ? 'polite' : undefined}
       aria-hidden={!open} {...inertAttr(!open)} aria-label={!words ? 'Footnote' : words.num != null ? 'Footnote ' + words.num : words.ref}>
       {words ? <NoteContent key={seq.current} cur={words} fn={fn} lookup={lookup} drag={drag} onClose={onClose} onInAppLink={onInAppLink} onGoToRef={onGoToRef} /> : null}
     </div>,

@@ -105,7 +105,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
                         {/* ODDS1 (a-saved): the source, then when it was marked */}
                         {src || it.created ? <span className="ans-hit-src">{[src, relativeDate(it.created)].filter(Boolean).join(' · ')}</span> : null}
                       </button>
-                      <button type="button" className="ans-saved-menu" aria-haspopup="dialog" aria-label="Highlight options"
+                      <button type="button" className="ans-saved-menu" aria-haspopup="dialog" aria-label={'Highlight options: ' + it.text.replace(/^“|”$/g, '').slice(0, 60)}
                         onClick={() => setMenu({ id, it, title: t.entry.title })}><UiIcon name="more" /></button>
                     </div>
                   );

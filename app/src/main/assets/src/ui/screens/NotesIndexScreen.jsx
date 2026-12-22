@@ -325,7 +325,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
     return acts;
   };
   /** @param {any} note */
-  const rowMenu = (note) => ({ label: 'Note options', onClick: () => setNoteMenu(note) });
+  const rowMenu = (note) => ({ label: 'Note options: ' + noteSourceLabel(note), onClick: () => setNoteMenu(note) });
   /** @param {any} note */
   const noteHead = (note) => (note.body || normalizeExcerptDisplay(note.fullText) || noteSourceLabel(note)).slice(0, 120);
 

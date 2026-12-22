@@ -169,7 +169,8 @@ describe('LibraryScreen — History', () => {
     expect(list[2].textContent).toContain('John 3');
     fireEvent.click(list[1]);
     expect(onOpenHistoryEntry).toHaveBeenCalledWith(rows[1]);
-    fireEvent.click(screen.getByRole('button', { name: 'See all' }));
+    expect(screen.getByRole('button', { name: 'See all history' }).textContent).toBe('See all');
+    fireEvent.click(screen.getByRole('button', { name: 'See all history' }));
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
   });
 

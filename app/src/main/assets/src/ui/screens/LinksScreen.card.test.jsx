@@ -21,7 +21,7 @@ describe('LinkRow (intuit-fix #26)', () => {
     const { container } = render(<LinkRow lnk={LNK} onNavigateSource={vi.fn()} onNavigateTarget={vi.fn()} onMenu={vi.fn()} />);
     expect([...container.querySelectorAll('.link-half-quote')].map((q) => q.textContent)).toEqual(['For God so loved the world', 'while we were still sinners']);
     expect(container.textContent).not.toMatch(/My Web/);
-    expect(container.querySelector('[aria-label="Link options"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label^="Link options: "]')).not.toBeNull();
   });
 });
 

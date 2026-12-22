@@ -294,13 +294,13 @@ describe('NotesIndexScreen — a note’s menu', () => {
     const onEditNote = vi.fn(), onMoveNote = vi.fn(), onNavigateToSource = vi.fn();
     window.navHandoff = { peek: () => null, set: () => {}, clear: () => {} };
     const { getAllByRole } = render(<NotesIndexScreen {...props} onEditNote={onEditNote} onMoveNote={onMoveNote} onNavigateToSource={onNavigateToSource} />);
-    fireEvent.click(getAllByRole('button', { name: 'Note options' })[0]);
+    fireEvent.click(getAllByRole('button', { name: /^Note options/ })[0]);
     const labels = [...document.querySelectorAll('.ui-sheet .ui-row-title')].map((t) => t.textContent);
     expect(labels).toEqual(['Open in the letter', 'Edit note', 'Move to a notebook', 'Share', 'Delete note']);
     expect(rowNamed(document.body, 'Move to a notebook').querySelector('.ui-row-value').textContent).toBe('Faith');
     fireEvent.click(rowNamed(document.body, 'Edit note'));
     expect(onEditNote).toHaveBeenCalledWith('g1');
-    fireEvent.click(getAllByRole('button', { name: 'Note options' })[1]);
+    fireEvent.click(getAllByRole('button', { name: /^Note options/ })[1]);
     expect(rowNamed(document.body, 'Move to a notebook').querySelector('.ui-row-value').textContent).toBe('Not in one');
     fireEvent.click(rowNamed(document.body, 'Move to a notebook'));
     expect(onMoveNote).toHaveBeenCalledWith('g2');
@@ -313,7 +313,7 @@ describe('NotesIndexScreen — a note’s menu', () => {
     window.NoteStore.remove = remove;
     window.AnnotationStore = { removeGroup, getByGroup: () => [] };
     const { getAllByRole, getByRole } = render(<NotesIndexScreen {...props} />);
-    fireEvent.click(getAllByRole('button', { name: 'Note options' })[0]);
+    fireEvent.click(getAllByRole('button', { name: /^Note options/ })[0]);
     fireEvent.click(rowNamed(document.body, 'Delete note'));
     expect(remove).not.toHaveBeenCalled();
     // held4 #32: with no visible highlight there is nothing to keep, so the one answer is Delete note
@@ -338,7 +338,7 @@ describe('NotesIndexScreen — a note’s menu', () => {
     window.NoteStore.restore = set;
     try {
       const { getAllByRole, getByRole } = render(<NotesIndexScreen {...props} />);
-      fireEvent.click(getAllByRole('button', { name: 'Note options' })[0]);
+      fireEvent.click(getAllByRole('button', { name: /^Note options/ })[0]);
       fireEvent.click(rowNamed(document.body, 'Delete note'));
       // held4 #32: the confirm offers the note alone (gold) or the note and its highlight
       expect(document.body.textContent).toContain('The highlight can stay in the text.');
@@ -369,7 +369,7 @@ describe('NotesIndexScreen — a note’s menu', () => {
     window.NoteStore.restore = set;
     try {
       const { getAllByRole, getByRole } = render(<NotesIndexScreen {...props} />);
-      fireEvent.click(getAllByRole('button', { name: 'Note options' })[0]);
+      fireEvent.click(getAllByRole('button', { name: /^Note options/ })[0]);
       fireEvent.click(rowNamed(document.body, 'Delete note'));
       fireEvent.click(getByRole('button', { name: 'Delete note' }));
       expect(marks.get('g1')).toEqual([seg]);

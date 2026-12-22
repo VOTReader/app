@@ -980,7 +980,7 @@
         scrollbar-width: thin; scrollbar-color: var(--gold-border) transparent;
       }
       /* What the keyboard goes to stops above the player and the tabs, not under them (WCAG 2.4.11). */
-      .screen-scroll :focus-visible:not([tabindex="-1"]) { scroll-margin: 12px 0 calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + 12px); }
+      .screen-scroll :focus-visible:not([tabindex="-1"]) { scroll-margin: 64px 0 calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + 12px); }
       .screen-scroll::-webkit-scrollbar { width: 4px; height: 0; }
       .screen-scroll::-webkit-scrollbar:horizontal { display: none; height: 0; }
       .screen-scroll::-webkit-scrollbar-track { background: transparent; }

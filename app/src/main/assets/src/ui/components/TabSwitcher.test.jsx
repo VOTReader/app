@@ -8,7 +8,7 @@ import { setTabsOpen } from '../../utils/tab-switcher-state.js';
 import { _resetToasts } from '../../utils/toast.js';
 
 // The switcher reads its tabs' names from utils/tabs.js, whose real one needs the app's collections.
-vi.mock('../../utils/tabs.js', async (real) => ({ .../** @type {any} */ (await real()), tabContentKey: (/** @type {any} */ t) => t.id, tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + t.id, subtitle: '' }) }));
+vi.mock('../../utils/tabs.js', async (real) => ({ .../** @type {any} */ (await real()), tabContentKey: (/** @type {any} */ t) => t.id, tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + t.id.toLowerCase(), subtitle: '' }) }));
 
 /** What is moving, ended by hand. @type {Array<{ el: Element, ms: number, end: () => void }>} */
 let moving = [];
@@ -36,7 +36,7 @@ const goes = (/** @type {any} */ m) => m.el.matches('.tab-tile') && !m.over;
 beforeEach(() => {
   vi.stubGlobal('ReactDOM', ReactDOM);
   vi.stubGlobal('TabsContext', React.createContext({ enabled: true, count: 3, onOpen: () => {} }));
-  vi.stubGlobal('tabLabel', (/** @type {any} */ t) => ({ title: 'Page ' + t.id, subtitle: '' }));
+  vi.stubGlobal('tabLabel', (/** @type {any} */ t) => ({ title: 'Page ' + t.id.toLowerCase(), subtitle: '' }));
   vi.stubGlobal('tabContentKey', (/** @type {any} */ t) => t.id);
   vi.stubGlobal('requestAnimationFrame', (/** @type {any} */ f) => frames.push(f));
   /** @type {any} */ (Element.prototype).animate = function animate() {
@@ -50,6 +50,12 @@ afterEach(() => {
   act(() => setTabsOpen(false)); cleanup(); _resetToasts();
   delete (/** @type {any} */ (Element.prototype).animate);
   moving = []; frames = []; app = null; vi.unstubAllGlobals();
+});
+
+it('two tabs on the same page: their buttons say which', async () => {
+  render(<Tabs ids="aAb" />); act(() => setTabsOpen(true)); await settled();
+  expect(screen.getAllByRole('button', { name: /^Close Page/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Close Page a, tab 1', 'Close Page a, tab 2', 'Close Page b']);
+  expect(screen.getByRole('button', { name: 'Move, pin or name Page a, tab 2' })).toBeTruthy();
 });
 
 describe('quicker than the app draws', () => {

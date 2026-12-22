@@ -72,7 +72,7 @@ export function BookmarkRow({ bkm, source = '', onNavigate, onMenu }) {
     <ListRow noLead className="bkm-row" title={words.name}
       meta={opens ? <><span className="bkm-row-opens">{opens}</span>{rest}</> : rest}
       onClick={function() { if (onNavigate) onNavigate(bkm); }}
-      menu={{ label: 'Bookmark options', onClick: function() { if (onMenu) onMenu(bkm); } }} />
+      menu={{ label: 'Bookmark options: ' + words.name, onClick: function() { if (onMenu) onMenu(bkm); } }} />
   );
 }
 

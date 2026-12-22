@@ -307,7 +307,7 @@ export function JournalHubScreen(props) {
         <button
           className="jrn-card-menu-btn"
           onClick={function(e) { e.stopPropagation(); setMenuEntry(entry); }}
-          aria-label="Entry options"
+          aria-label={'Entry options: ' + (title || 'Untitled')}
           aria-haspopup="dialog"
           aria-expanded={!!(menuEntry && menuEntry.id === entry.id)}
           title="Options"

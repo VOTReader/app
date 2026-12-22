@@ -111,15 +111,15 @@ async function main() {
 
     const cases = [
       { name: 'bookmarks', field: 'bookmarks', toast: 'vot-toast-bookmark-removed', gone: (j) => !j.includes('bkm_e2e_2'),
-        open: async () => { await library(); await clickText(/^Bookmarks/, '.ui-row-main, .ui-row, button'); await page.waitForSelector('button[aria-label="Bookmark options"]'); },
+        open: async () => { await library(); await clickText(/^Bookmarks/, '.ui-row-main, .ui-row, button'); await page.waitForSelector('button[aria-label^="Bookmark options"]'); },
         del: async () => {
-          await page.evaluate(() => { const row = [...document.querySelectorAll('.ui-row')].find((r) => /Undo walk two/.test(r.textContent)); const b = row && row.querySelector('button[aria-label="Bookmark options"]'); if (b) b.click(); });
+          await page.evaluate(() => { const row = [...document.querySelectorAll('.ui-row')].find((r) => /Undo walk two/.test(r.textContent)); const b = row && row.querySelector('button[aria-label^="Bookmark options"]'); if (b) b.click(); });
           await sleep(700); await clickText(/^Delete bookmark$/); await clickText(/^Delete$/, '[role="dialog"] button');
         } },
       { name: 'links', field: 'links', toast: 'vot-toast-link-removed', gone: (j) => !j.includes('lnk_e2e_2'),
-        open: async () => { await library(); await clickText(/^Links/, '.ui-row-main, .ui-row, button'); await page.waitForSelector('button[aria-label="Link options"]'); },
+        open: async () => { await library(); await clickText(/^Links/, '.ui-row-main, .ui-row, button'); await page.waitForSelector('button[aria-label^="Link options"]'); },
         del: async () => {
-          await page.evaluate(() => { const card = [...document.querySelectorAll('.link-row')].find((c) => /Genesis 1:1/.test(c.textContent)); const b = card && card.querySelector('button[aria-label="Link options"]'); if (b) b.click(); });
+          await page.evaluate(() => { const card = [...document.querySelectorAll('.link-row')].find((c) => /Genesis 1:1/.test(c.textContent)); const b = card && card.querySelector('button[aria-label^="Link options"]'); if (b) b.click(); });
           await sleep(700); await clickText(/^Delete link$/); await clickText(/^Delete$/, '[role="dialog"] button');
         } },
       { name: 'history', field: 'history', toast: 'vot-toast-history-removed', gone: (j) => !JSON.parse(j).some((e) => e.bookId === 'john'),

@@ -20,6 +20,7 @@ const { player, setPlayerState } = vi.hoisted(() => {
 vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player, AUDIO_TOAST_ID: 'vot-toast-audio' }));   // the song menu's Save toasts
 
 import { AudioSongsScreen } from './AudioSongsScreen.jsx';
+import { RouteFocusContext } from '../../hooks/use-route-focus.js';
 import * as Shelf from '../components/AudioShelf.jsx';
 import * as Parts from '../components/SongParts.jsx';
 import * as KeepParts from '../components/SongKeepParts.jsx';
@@ -90,6 +91,19 @@ afterEach(() => {
   cleanup();
   for (const key of ['ScreenLayout', 'LibraryNav', 'useModalRegistry', 'useFocusTrap', 'AudioPlayer', 'SongCatalog', 'COL_BY_KEY', 'colLetterArr', 'AudioLibraryStore']) delete globalThis[key];
   _resetSongCatalogForTests();
+});
+
+describe('AudioSongsScreen -- pages to the reader’s focus', () => {
+  it('names a list, a sound and a song as pages of their own; the hub, and what a frame remembers of itself, are not', () => {
+    const mgr = { setSub: vi.fn() };
+    const at = (/** @type {any[]} */ route) => { const r = render(<RouteFocusContext.Provider value={/** @type {any} */ (mgr)}><AudioSongsScreen route={route} onPush={vi.fn()} onReplaceTop={vi.fn()} onBack={vi.fn()} /></RouteFocusContext.Provider>); const page = mgr.setSub.mock.lastCall[0]; r.unmount(); return page; };
+    const hub = { k: 'hub' };
+    expect(at([hub])).toBe(null);
+    expect(at([{ k: 'hub', q: 'love' }])).toBe(null);
+    expect(at([hub, { k: 'hub', st: 'worship' }])).toBe('worship');
+    expect(at([hub, { k: 'list', v: 'one' }])).toBe('list:one');
+    expect(at([hub, { k: 'list', v: 'one', sp: 'about' }])).toBe('list:one');
+  });
 });
 
 describe('AudioSongsScreen -- the hub', () => {

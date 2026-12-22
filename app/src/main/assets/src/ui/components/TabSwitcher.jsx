@@ -437,6 +437,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
           {tabs.map((t, i) => {
             const { title, subtitle } = tabLabel(t);
             const on = t === active;
+            const which = tabs.some((o) => o !== t && tabLabel(o).title === title) ? `, tab ${i + 1}` : '';   // two on Home are both "Read"
             return (
               <li key={t.id} data-tab={t.id} className={'tab-tile' + (on ? ' is-on' : '') + (lifted === t.id ? ' is-lifted' : '')}
                 onPointerDown={(ev) => onDown(ev, i, t.id)}
@@ -454,9 +455,9 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
                     <span className="tab-tile-title">{t.pinned ? <UiIcon name="pin" size="sm" /> : null}{title}</span>
                     {subtitle ? <span className="tab-tile-sub">{subtitle}</span> : null}
                   </span>
-                  <button type="button" className="tab-tile-more" aria-haspopup="dialog" onClick={() => setSheet({ kind: 'tab', id: t.id })}>{'Move, pin or name ' + title}</button>
+                  <button type="button" className="tab-tile-more" aria-haspopup="dialog" onClick={() => setSheet({ kind: 'tab', id: t.id })}>{'Move, pin or name ' + title + which}</button>
                   {blank ? null : (
-                    <button type="button" className="tab-tile-x" title="Close tab" aria-label={'Close ' + title} onPointerDown={(ev) => ev.stopPropagation()} onClick={() => close(t.id)}>
+                    <button type="button" className="tab-tile-x" title="Close tab" aria-label={'Close ' + title + which} onPointerDown={(ev) => ev.stopPropagation()} onClick={() => close(t.id)}>
                       <UiIcon name="x" size="sm" /></button>
                   )}
                 </span>

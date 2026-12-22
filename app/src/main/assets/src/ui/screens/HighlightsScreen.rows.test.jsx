@@ -53,7 +53,8 @@ describe('HighlightsScreen — filters only when they can filter (intuit-fix #25
 describe('HighlightsScreen — a ⋯ on every row (intuit-fix #25)', () => {
   it('each row has Highlight options with Open, Copy the words and Remove', () => {
     show();
-    const menus = screen.getAllByRole('button', { name: 'Highlight options' });
+    const menus = screen.getAllByRole('button', { name: /^Highlight options/ });
+    expect(new Set(menus.map((b) => b.getAttribute('aria-label'))).size, 'each says which highlight').toBe(menus.length);
     expect(menus).toHaveLength(2);
     fireEvent.click(menus[1]);   // oldest last: Psalm 23, no note
     const labels = [...document.querySelectorAll('.action-sheet-item, [role="dialog"] button')].map((b) => b.textContent.trim());
@@ -61,7 +62,7 @@ describe('HighlightsScreen — a ⋯ on every row (intuit-fix #25)', () => {
   });
   it('Remove asks first, as the chip in the text does (hub 03:28), then takes the mark away and offers Undo', () => {
     show();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[1]);
     fireEvent.click(screen.getByText('Remove highlight'));
     expect(removed).toEqual([]);
     expect(screen.getByText('Remove this highlight?')).toBeTruthy();
@@ -73,7 +74,7 @@ describe('HighlightsScreen — a ⋯ on every row (intuit-fix #25)', () => {
   });
   it('a highlight that holds a note sends its removal to the note, not here', () => {
     show();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[0]);   // newest: John 3:16, has a note
+    fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[0]);   // newest: John 3:16, has a note
     expect(screen.queryByText('Remove highlight')).toBeNull();
     // held4 #32: it says where its note is and how to remove either (the note's delete offers both)
     expect(document.body.textContent).toContain('Its note is in Notes. Delete the note there to keep this highlight or remove both.');
@@ -84,7 +85,7 @@ describe('HighlightsScreen — a ⋯ on every row (intuit-fix #25)', () => {
     globalThis.NotebookStore = { get: (id) => (id === 'nb1' ? { id: 'nb1', name: 'Prayer' } : null) };
     try {
       show();
-      fireEvent.click(screen.getAllByRole('button', { name: 'Highlight options' })[0]);
+      fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[0]);
       expect(document.body.textContent).toContain('Its note is in Notes, in the notebook Prayer.');
     } finally { delete globalThis.NotebookStore; }
   });

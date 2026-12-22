@@ -150,6 +150,20 @@ describe('the card and the page', () => {
     expect($('[data-note-open]')).toBeNull();
     expect(document.activeElement).toBe(num(1));
   });
+
+  it('Tab past its last button, and Shift+Tab before its first, go to the number: the card stands after the whole page', () => {
+    render(<Page />);
+    num(1).focus();
+    fireEvent.click(num(1));
+    const stops = [...card().querySelectorAll('button')];
+    stops[0].focus();
+    expect(fireEvent.keyDown(stops[0], { key: 'Tab', shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(num(1));
+    stops[stops.length - 1].focus();
+    expect(fireEvent.keyDown(stops[stops.length - 1], { key: 'Tab' })).toBe(true);   // the browser goes on from the number to what follows it
+    expect(document.activeElement).toBe(num(1));
+    expect(card()).toBeTruthy();
+  });
   it('opened again without a tap (Back from a letter), it lights the number by its name', () => {
     render(<Page start={{ num: '2' }} />);
     expect(num(2).hasAttribute('data-note-open')).toBe(true);

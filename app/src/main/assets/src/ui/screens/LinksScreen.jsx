@@ -137,7 +137,7 @@ export function LinkRow({ lnk, onNavigateSource, onNavigateTarget, onMenu }) {
       <div className="link-foot">
         <span className="link-foot-date">{date}</span>
         {/* intuit-fix #26: the gold "See in My Web" that sat here was the loudest thing on the card; it is in the ⋯ */}
-        <button type="button" className="ui-row-menu" onClick={function() { if (onMenu) onMenu(lnk); }} aria-label="Link options" title="Link options" aria-haspopup="dialog">
+        <button type="button" className="ui-row-menu" onClick={function() { if (onMenu) onMenu(lnk); }} aria-label={'Link options: ' + [src, tgt].map(function(ep) { return ep && ep.label ? ep.label : '(no longer here)'; }).join(' and ')} title="Link options" aria-haspopup="dialog">
           <UiIcon name="more" />
         </button>
       </div>

@@ -171,7 +171,7 @@ describe('a study in the recordings screen', () => {
     expect(onOpenText).toHaveBeenCalledWith(expect.objectContaining({ key: 'study:lamb-of-god-ch0' }));
     // Each row: the chapter's number badge, then its title (the letters' shape).
     const rows = [...document.querySelectorAll('.listen-rec .ui-row-title')];
-    expect(rows.map((n) => n.querySelector('.listen-rec-num').textContent)).toEqual(['1', '2']);
+    expect(rows.map((n) => n.querySelector('.listen-rec-num').textContent)).toEqual(['Chapter 1, ', 'Chapter 2, ']);   // the word and the comma are for a voice: "1Chosen by God"
     expect(rows.map((n) => n.lastChild.textContent)).toEqual(['I Am The Passover', 'Anointing']);
     fireEvent.click(screen.getByText('Play all').closest('button'));
     expect(player.playCollection).toHaveBeenCalledWith(expect.objectContaining({ volKey: 'study', items: STUDIES[1].chapters, collectionLabel: STUDIES[1].title }));
