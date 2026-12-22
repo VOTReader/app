@@ -70,6 +70,38 @@ export function settleLine(r) {
     : `NOT still: ${r.y} at +${Math.round(r.waitedMs)} ms, last move ${Math.round(r.stillMs)} ms ago${path}`;
 }
 
+/* ── A control by the name a reader hears (2026-12-22) ─────────────────────────────────────────────────────────────
+   A walk that read a button's textContent broke on how its parts run together ("Entry 1Introduction1 min" once a
+   length was "1 min" and no longer "~1 min"), though a screen reader hears "Entry 1 Introduction 1 min" either way.
+   Chrome's own accessibility tree gives that name. */
+
+/** A list row's "…" menu: its name says which row it is ("Highlight options: John 3:16"). */
+export const ROW_MENU = '.screen-scroll .ui-row-menu, .screen-scroll [aria-label*=" options"], .screen-scroll [aria-label^="More"]';
+
+/**
+ * Press the first control whose heard name matches, or say what is there to hear.
+ * @param {any} page  puppeteer's @param {RegExp} name @param {{ role?: string, waitMs?: number }} [opts]
+ * @returns {Promise<{ pressed: string | null, heard: string[] }>}
+ */
+export async function pressHeard(page, name, { role = 'button', waitMs = 5000 } = {}) {
+  const cdp = await page.createCDPSession();
+  try {
+    for (const until = Date.now() + waitMs; ;) {
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const { nodes } = await cdp.send('Accessibility.queryAXTree', { backendNodeId: root.backendNodeId, role });
+      const named = nodes.filter((n) => !n.ignored).map((n) => ({ id: n.backendDOMNodeId, name: String((n.name && n.name.value) || '').replace(/\s+/g, ' ').trim() }));
+      const hit = named.find((n) => name.test(n.name));
+      if (hit) {
+        const { object } = await cdp.send('DOM.resolveNode', { backendNodeId: hit.id });
+        await cdp.send('Runtime.callFunctionOn', { objectId: object.objectId, functionDeclaration: 'function () { this.click(); }' });
+        return { pressed: hit.name, heard: named.map((n) => n.name) };
+      }
+      if (Date.now() >= until) return { pressed: null, heard: named.map((n) => n.name) };
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  } finally { await cdp.detach().catch(() => {}); }
+}
+
 /* ── Failures that name their fix (hub 11-20; Corbin: "make the gate failures name the fix") ────────────────────
    A failing check prints where it stopped and ONE line holding FIX_TOKEN: what to change. The gate's summary
    (run-gates.sh), CI and a local run all show that line, so the fix lives in the check. The token is built here, once:

@@ -34,7 +34,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { serveOwnTree } from './e2e-read-serve.mjs';
 import { throughFirstRun, declineTourOffer } from './first-run.mjs';
-import { waitForFades, stopUnreached, fixLine, walkSite, installFailureReport } from './e2e-walk-lib.mjs';
+import { waitForFades, stopUnreached, fixLine, walkSite, installFailureReport, ROW_MENU } from './e2e-walk-lib.mjs';
 import { contrastFixes } from './e2e-contrast-lib.mjs';
 
 installFailureReport('e2e-contrast');
@@ -508,7 +508,8 @@ async function runTheme(theme) {
     await step(`lib-${id}`, async () => {
       await tab('Library'); await tap(re); await sleep(900); await top(); await stop(`lib-${id}`);
       if (id === 'progress') { await scrollTo('end'); await stop('lib-progress-2'); return; }
-      if (await click('.screen-scroll .ui-row-menu, .screen-scroll [aria-label$="options"], .screen-scroll [aria-label^="More"]')) { await sleep(900); await stop(`lib-${id}-menu`); await esc(); }
+      if (await click(ROW_MENU)) { await sleep(900); await stop(`lib-${id}-menu`); await esc(); }
+      else if (/^(highlights|bookmarks|links|journal)$/.test(id)) throw new Error(`no row menu in ${id}`);   // it passed over the sheet in silence once its name said which row
       // the list as it stands after a row's menu has closed (ci.yml uploads the shots)
       if (id === 'highlights' && SHOTS) await page.screenshot({ path: resolve(SHOTS, `${theme}-lib-highlights-after-menu.png`) });
       if (id === 'notes') {   // Notes opens on All notes: a notebook, then All notes again

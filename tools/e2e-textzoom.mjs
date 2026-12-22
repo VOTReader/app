@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
-import { installFailureReport } from './e2e-walk-lib.mjs';
+import { installFailureReport, ROW_MENU } from './e2e-walk-lib.mjs';
 import { faceArgs, serveAndroidFaces, connectAndroid, phoneViewport, textCuts, unreachable } from './e2e-faces.mjs';
 
 installFailureReport('e2e-textzoom');
@@ -459,7 +459,7 @@ async function walkMore(page, { scale, setScale, stop, key }) {
   for (const [id, re] of [['highlights', '^highlights'], ['bookmarks', '^bookmarks']]) {
     await step(`lib-${id}`, async () => {
       await tab('Library'); await tap(re); await top(); await stop(`lib-${id}`);
-      if (!(await clickSel('.screen-scroll .ui-row-menu, .screen-scroll [aria-label$="options"], .screen-scroll [aria-label^="More"]'))) throw new Error(`no row More menu in ${id}`);
+      if (!(await clickSel(ROW_MENU))) throw new Error(`no row More menu in ${id}`);
       await settle(); await stop(`lib-${id}-menu`); await esc();
     });
   }

@@ -36,7 +36,7 @@ import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, dirname, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fixLine, failureReport } from './e2e-walk-lib.mjs';
+import { fixLine, failureReport, pressHeard } from './e2e-walk-lib.mjs';
 import { FLOOR_CHROME, NEWER_THAN_FLOOR, applyFloorShim } from './floor-shim.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,22 +74,10 @@ function startServer() {
 
 async function auditCompactReadingNav(page) {
   await page.setViewport({ width: 360, height: 800 });
-  const clickButton = async (pattern) => {
-    let clicked = false;
-    for (let i = 0; i < 25 && !clicked; i++) {   // a contents page may still be arriving
-      if (i) await new Promise((r) => setTimeout(r, 200));
-      clicked = await page.evaluate((source) => {
-        const re = new RegExp(source, 'i');
-        const button = Array.from(document.querySelectorAll('button')).find((el) => re.test((el.textContent || '').trim()));
-        if (!button) return false;
-        button.click();
-        return true;
-      }, pattern.source);
-    }
-    if (!clicked) {
-      const there = await page.evaluate(() => Array.from(document.querySelectorAll('.screen-layout button')).slice(0, 12).map((b) => (b.textContent || '').trim().slice(0, 40)));
-      throw new Error(`compact-nav route button not found: ${pattern}; the page has ${JSON.stringify(there)}`);
-    }
+  // by the name a reader hears; a contents page may still be arriving, so it is waited for
+  const clickButton = async (/** @type {RegExp} */ name) => {
+    const { pressed, heard } = await pressHeard(page, name);
+    if (pressed == null) throw new Error(`compact-nav route button not found: ${name}; the page has ${JSON.stringify(heard.slice(0, 12).map((n) => n.slice(0, 60)))}`);
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 550));
   };
 
@@ -104,11 +92,9 @@ async function auditCompactReadingNav(page) {
     if (!clickedHome) throw new Error('compact-nav Home button not found');
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 550));
   }
-  await clickButton(/Prophetic Letters/);
-  await clickButton(/^Words To Live By:\s*Part One/);   // the row: a "Continue" card names the collection too, and opens the entry
-  // The first entry's row: its number in the left column ("Entry" is there for a screen reader), its name, then
-  // its time with nothing between ("Introduction1 min"), so no \b after the name.
-  await clickButton(/^Entry\s*1\s*Introduction/);
+  await clickButton(/Prophetic Letters/i);
+  await clickButton(/^Words To Live By: Part One/);   // the row: a "Continue" card names the collection too, and opens the entry
+  await clickButton(/^Entry 1,? Introduction\b/);
 
   return page.evaluate(() => {
     const nav = document.querySelector('.top-nav');
