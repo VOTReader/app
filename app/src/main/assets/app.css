@@ -5870,9 +5870,10 @@
     .ws3-nav:disabled { opacity:.5; }
     .ws3-nav .ws2-opt-lead { margin-right:0; }
     .ws3-meter .ui-progress { display:block; }
-    .ws3-data-row .settings-row-head { align-items:center; gap:var(--sp-3); }
-    .ws3-data-row .settings-row-text { flex:1; min-width:0; }
-    .ws3-data-row .settings-row-value { flex:none; max-width:40%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    /* the name keeps 9 rem (the reader's text size is in it); a value or pill that does not fit beside that goes under the words */
+    .ws3-data-row .settings-row-head { flex-wrap:wrap; align-items:center; gap:var(--sp-3); row-gap:6px; }
+    .ws3-data-row .settings-row-text { flex:1 1 9rem; min-width:0; }
+    .ws3-data-row .settings-row-value { flex:none; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .ws3-pill.is-ready { background:var(--accent-soft); color:var(--accent); }
     .ws3-pill { flex:none; padding:2px var(--sp-2); border-radius:var(--r-pill); background:var(--surface-2); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); white-space:nowrap; }
     .ws3-meter { padding:var(--card-pad); }
@@ -6492,7 +6493,6 @@
     .vot-large-text .txtsize-controls .txtsize-slider { flex: 1 1 100%; }
     .vot-large-text .ws1-txtsize .txtsize-controls { flex-wrap: nowrap; }
     .vot-large-text .ws1-txtsize .txtsize-controls .txtsize-slider { flex: 1 1 auto; }
-    .vot-large-text .txtsize-preview { margin-left: 12px; margin-right: 12px; }
     /* lw-ui-13: at 320 px / 300 % "300%" and Reset (which does not shrink) did not fit one line and Reset ran past the card:
        the row wraps, and Reset keeps the right edge on its own line. */
     .vot-large-text .ws1-txtsize-foot { flex-wrap: wrap; }

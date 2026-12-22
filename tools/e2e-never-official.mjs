@@ -12,7 +12,7 @@
  * manifest.json and the Android strings the same way.
  *
  * Stops: the three roots, Settings and its About, Volumes and Volume One, a letter, the Bible and Genesis 1,
- * Studies, Search; then Answers: the landing, A–Z, About this collection, Charts & videos (every list open),
+ * Studies, Search; then Answers: the landing, A–Z, About this collection, Charts and videos (every list open),
  * Saved, an Answers search, the introduction with its Contents sheet and share card, and then every topic, by the
  * site's own "Next" chain from the introduction and, for any the chain does not reach, from A–Z. A topic the walk
  * could not open FAILS: a page never opened was never read.
@@ -195,14 +195,14 @@ try {
   });
   await step('answers-media', async () => {
     await toAnswers();
-    if (!(await click('.ans-icon-row, .ans-tile-btn', 'chart'))) throw new Error('no Charts & videos');
+    if (!(await click('.ans-row', '^charts and videos'))) throw new Error('no Charts and videos');
     await sleep(900);
     for (const t of ['^All \\d', '^Playlists', '^Audio & PDF']) { await click('button, [role="button"]', t); await sleep(500); }
     await check('answers-media');
   });
   await step('answers-saved', async () => {
     await toAnswers();
-    if (!(await click('.ans-icon-row, .ans-tile-btn', 'saved'))) throw new Error('no Saved');
+    if (!(await click('.ans-row', '^saved answers'))) throw new Error('no Saved answers');
     await sleep(900); await check('answers-saved');
   });
   await step('answers-search', async () => {

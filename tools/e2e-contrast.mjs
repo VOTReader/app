@@ -552,8 +552,8 @@ async function runTheme(theme) {
     await must(click('.ans-head-link', '^A–Z$'), 'A–Z'); await sleep(900); await stop('ans-az');
     await must(click('.ans-head-link', '^By group$'), 'By group'); await sleep(600);
     // Charts and videos, Saved answers: rows on the landing since 0125 (were tiles)
-    if (await click('.ans-icon-row, .ans-tile-btn', 'chart')) { await sleep(900); await stop('ans-media'); await click('[aria-label="Back to Answers"]'); await sleep(900); }
-    if (await click('.ans-icon-row, .ans-tile-btn', 'saved')) { await sleep(900); await stop('ans-saved'); await click('[aria-label="Back to Answers"]'); await sleep(900); }
+    await must(click('.ans-row', '^charts and videos'), 'Charts and videos'); await stop('ans-media'); await must(click('[aria-label="Back to Answers"]'), 'way back to Answers');
+    await must(click('.ans-row', '^saved answers'), 'Saved answers'); await stop('ans-saved'); await must(click('[aria-label="Back to Answers"]'), 'way back to Answers');
     await ev(() => { const h = document.querySelector('.ans-hero-c'); if (h) h.closest('.screen-scroll').scrollTop = 0; });
     await tap('the sabbath.$'); await sleep(1200); await stop('ans-topic');
     // the landing has no card door since Answer of the day went (492955f64): a topic's ⋯ menu opens it
