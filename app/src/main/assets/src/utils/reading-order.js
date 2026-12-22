@@ -45,7 +45,6 @@ import { READING_INDEX } from '../data/reading-index.js';
 import { COL_BY_KEY, COL_BY_LETTER_SC, COL_BY_READ_KEY, READING_CHAIN, _boundaryShort } from '../data/scripture-resolution.js';
 import { GARDEN_TOTAL } from './garden.js';
 import { itemNoun, itemNumber } from './item-noun.js';
-import { scrollKeyForTabWith } from './scroll-key.js';
 import { chapterTitleParts, studyTitleParts } from './study-titles.js';
 import { titleSlug } from './title-slug.js';
 
@@ -241,7 +240,7 @@ export function readRefOf(place) {
  * A page's one name as a string: "genesis:17", "volume-one:chosen-by-god", "bible-study-purity:purity-ch1", "matthew:5"
  * (the study), "garden-door", "garden:12". For a page that can be read it is the read record's own key (without its "v1:") and a plan
  * item's `k`, so the three never need translating. It is NOT the key a scroll place is saved under: that one goes by
- * names of its own (scrollKeyOfPlace).
+ * names of its own (utils/scroll-key.js).
  * @param {Place | null} place @returns {string | null}
  */
 export function placeKey(place) {
@@ -267,12 +266,6 @@ export function placeOfKey(key) {
   if (bid.startsWith(STUDY_READ)) return { kind: 'study', studyId: bid.slice(STUDY_READ.length), chapterId: cid };
   const c = COL_BY_READ_KEY.get(bid);
   return c ? { kind: 'letter', col: c.volKey, id: cid } : null;
-}
-
-/** Are these the same page? @param {Place | null} a @param {Place | null} b */
-export function samePlace(a, b) {
-  const k = placeKey(a);
-  return k !== null && k === placeKey(b);
 }
 
 /**
@@ -307,12 +300,6 @@ export function navOfPlace(place) {
       : { ...none, screen: 'bible-study-chapter', studyId: place.studyId, studyChapterId: String(place.chapterId) };
   }
   return null;   // a plan's own page has no screen here: its owner opens it
-}
-
-/** The key this page's reading place is saved under (utils/scroll-key.js, the one the reader restores from). @param {Place | null} place */
-export function scrollKeyOfPlace(place) {
-  const nav = navOfPlace(place);
-  return nav ? scrollKeyForTabWith(nav, COL_BY_LETTER_SC) : null;
 }
 
 /**

@@ -46,7 +46,6 @@ const STUBS = {
     backHint: null,
     backAt: null,
     backActive: false,
-    retargetTop: noop,
     fromLetterRef: { current: [] },
     journalEntryId: null,
     setJournalEntryId: noop,

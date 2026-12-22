@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { defaultList, registerReadingList, readingListOf, readingOf, listIsOver, stepFrom, turnPatch, openPatch, returnPatch, pageKey, placeOfTab, tabNavOf, setReadingHost, setReadingList, openReadingList, returnToReadingList, activeReadingList } from './reading-list.js';
+import { defaultList, registerReadingList, readingListOf, readingOf, listIsOver, stepFrom, turnPatch, openPatch, returnPatch, pageKey, placeOfTab, tabNavOf, setReadingHost, openReadingList, returnToReadingList } from './reading-list.js';
 import { turnPage, setPageEngine } from './page-turn.js';
 import { placeKey, placeOfKey } from './reading-order.js';
 
@@ -78,16 +78,14 @@ describe('a plan day', () => {
 });
 
 describe('the calls, on the tab on screen', () => {
-  it('open, turn, side trip and leave change the tab, one patch each', () => {
+  it('open, turn and side trip change the tab, one patch each', () => {
     let t = tab({ screen: 'reading-plans' }); let n = 0;
     setReadingHost({ tab: () => t, patch: (p) => { n++; t = { ...t, ...(typeof p === 'function' ? p(t) : p) }; } });
-    expect(activeReadingList()).toBe(defaultList); expect(turnPage('next')).toBe(false);
-    openReadingList('plan:r1:6', P('genesis:16')); expect(activeReadingList().id).toBe('plan:r1:6');
+    const id = () => readingOf(t).list.id; expect(id()).toBe(''); expect(turnPage('next')).toBe(false);
+    openReadingList('plan:r1:6', P('genesis:16')); expect(id()).toBe('plan:r1:6');
     expect(turnPage('next')).toBe(true); expect(t.chapterNum).toBe(17); expect(turnPage('prev')).toBe(true); expect(turnPage('prev')).toBe(false);
     t = { ...t, screen: 'bible-ch', bookId: 'john', chapterNum: 3, fromLetterStack: [...t.fromLetterStack, { sourceScreen: 'bible-ch', sourceBookId: 'genesis', sourceChapterNum: 16, destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3 } }] };
-    returnToReadingList(); expect(t).toMatchObject({ bookId: 'genesis', chapterNum: 16 });
-    setReadingList(null); expect(activeReadingList()).toBe(defaultList); expect(n).toBe(5);
-    setReadingList('plan:r1:6'); expect(readingOf(t).inList).toBe(true);
+    returnToReadingList(); expect(t).toMatchObject({ bookId: 'genesis', chapterNum: 16 }); expect(n).toBe(4);
   });
   it('the engine, once up, does the turning', () => { const turn = vi.fn(() => true); setPageEngine({ turn }); expect(turnPage('prev')).toBe(true); expect(turn).toHaveBeenCalledWith('prev'); });
 });

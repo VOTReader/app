@@ -199,13 +199,5 @@ export function readingHost() { return _host; }
 /** Read `place` in the list `id`: it opens there, and Back returns to this screen. @param {string} id @param {Place} place @param {string} [title] */
 export function openReadingList(id, place, title) { if (_host) _host.patch((/** @type {any} */ t) => openPatch(t, id, place, title)); }
 
-/** From here on this tab reads the page on screen (or `place`, without opening it) in the list `id`; null: in the ordinary order again. @param {string | null} id @param {Place} [place] */
-export function setReadingList(id, place) {
-  if (_host) _host.patch((/** @type {any} */ t) => (id ? { listId: id, listAt: placeKey(place || placeOfTab(t)) } : { listId: null, listAt: null }));
-}
-
 /** Back from a side trip to the list's page. */
 export function returnToReadingList() { if (_host) _host.patch(returnPatch); }
-
-/** The list the page on screen is read in; defaultList when none. @returns {ReadingList} */
-export function activeReadingList() { return _host ? readingOf(_host.tab()).list : defaultList; }

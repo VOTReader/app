@@ -10,7 +10,7 @@ import { useReadingPositionNav } from './use-reading-position-nav.js';
 import { useReadingDwell } from './use-reading-dwell.js';
 import { useScrollMemory } from './use-scroll-memory.js';
 import { DEFAULT_TAB } from './use-tabs.js';
-import { registerReadingList, openPatch, openReadingList, activeReadingList } from '../utils/reading-list.js';
+import { registerReadingList, openPatch, openReadingList } from '../utils/reading-list.js';
 import { scrollKeyForTab, tabContentKey } from '../utils/tabs.js';
 import { placeOfKey } from '../utils/reading-order.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
@@ -27,7 +27,7 @@ describe('usePageTurns', () => {
   it('opens a page in a list, and ends the list when the reader reads on elsewhere', () => {
     const h = run({ ...DEFAULT_TAB, screen: 'reading-plans' });
     act(() => openReadingList('plan:r1:6', P('genesis:16')));
-    expect(h.result.current.at.inList).toBe(true); expect(activeReadingList().id).toBe('plan:r1:6');
+    expect(h.result.current.at.inList).toBe(true); expect(h.result.current.at.list.id).toBe('plan:r1:6');
     act(() => h.result.current.setTab((/** @type {any} */ t) => ({ ...t, screen: 'home', fromLetterStack: [] })));
     expect(h.result.current.tab.listId).toBe(null); expect(h.result.current.tab.listAt).toBe(null);
   });

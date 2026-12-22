@@ -9,8 +9,8 @@
    Hidden Manna is the one exception, by name: NOT_IN_READING_ORDER. */
 import { describe, it, expect } from 'vitest';
 import {
-  readingOrder, readingSections, orderFrom, nextPlace, prevPlace, indexOfPlace, sectionOf, placeKey, placeOfKey, samePlace,
-  placeOfNav, navOfPlace, placeName, readRefOf, scrollKeyOfPlace, textOfPlace, endName, MATTHEW_STUDY, GARDEN_DOOR,
+  readingOrder, readingSections, orderFrom, nextPlace, prevPlace, indexOfPlace, sectionOf, placeKey, placeOfKey,
+  placeOfNav, navOfPlace, placeName, readRefOf, textOfPlace, endName, MATTHEW_STUDY, GARDEN_DOOR,
 } from './reading-order.js';
 import { COLLECTIONS, COL_BY_LETTER_SC, READING_CHAIN, NOT_IN_READING_ORDER } from '../data/scripture-resolution.js';
 import { READING_INDEX } from '../data/reading-index.js';
@@ -68,7 +68,7 @@ describe('the gate: nothing in the app is outside the order', () => {
     const seen = [];
     let p = { kind: 'garden', page: 1 };   // what the door opens
     expect(prevPlace(p)).toBe(GARDEN_DOOR);
-    for (; p.kind === 'garden'; p = nextPlace(p)) { seen.push(p.page); expect(samePlace(prevPlace(nextPlace(p)), p) || p.page === GARDEN_TOTAL).toBe(true); }
+    for (; p.kind === 'garden'; p = nextPlace(p)) { seen.push(p.page); expect(placeKey(prevPlace(nextPlace(p))) === placeKey(p) || p.page === GARDEN_TOTAL).toBe(true); }
     expect(seen).toEqual(Array.from({ length: GARDEN_TOTAL }, (_, i) => i + 1));
     expect(p).toBe(nextPlace(GARDEN_DOOR));   // the last picture leads where the door does
     expect(sectionOf({ kind: 'garden', page: 7 }).id).toBe('garden');
@@ -197,16 +197,11 @@ describe('a page and its other names', () => {
     expect(readRefOf({ kind: 'garden', page: 3 })).toBe(null);
   });
 
-  it('the scroll key is the one the reader restores from', () => {
-    const wrong = order.filter((p) => { const n = navOfPlace(p); return scrollKeyOfPlace(p) !== getScrollKey(n.screen, n.bookId, n.chapterNum, n.letterId, n.studyId, n.studyChapterId, null, '', COL_BY_LETTER_SC); });
-    expect(wrong.map(placeKey)).toEqual([]);
-  });
-
   /* Words To Live By opens both its parts with a page called Introduction, and both were saved as wtlb-introduction: Part
      Two's opened where Part One's had been left. Part One keeps the name, so a place saved before this still opens there. */
   it('every page has a scroll place of its own, and a place saved under the old name is still Part One\'s', () => {
     const seen = new Map();
-    for (const p of order) { const k = scrollKeyOfPlace(p); seen.set(k, (seen.get(k) || []).concat(placeKey(p))); }
+    for (const p of order) { const n = navOfPlace(p); const k = getScrollKey(n.screen, n.bookId, n.chapterNum, n.letterId, n.studyId, n.studyChapterId, null, '', COL_BY_LETTER_SC); seen.set(k, (seen.get(k) || []).concat(placeKey(p))); }
     expect([...seen].filter(([, pages]) => pages.length > 1)).toEqual([]);
     expect(seen.get('wtlb-introduction')).toEqual(['wtlb-one:introduction']);
   });
@@ -215,12 +210,6 @@ describe('a page and its other names', () => {
     const end = { kind: 'plan-end', runId: 'rp1_bible-year_2026-11-01', day: 6 };
     expect(placeOfKey(placeKey(end))).toEqual(end);
     expect([nextPlace(end), prevPlace(end), navOfPlace(end), readRefOf(end), textOfPlace(end)]).toEqual([null, null, null, null, null]);
-  });
-
-  it('samePlace compares pages, not objects', () => {
-    expect(samePlace({ kind: 'bible', bookId: 'genesis', chapter: 17 }, placeOfKey('genesis:17'))).toBe(true);
-    expect(samePlace({ kind: 'letter', col: 'wtlb1', id: 'introduction' }, { kind: 'letter', col: 'wtlb2', id: 'introduction' })).toBe(false);
-    expect(samePlace(null, null)).toBe(false);
   });
 
   it('a key that names nothing is null', () => {
