@@ -683,14 +683,22 @@ describe('a study citation whose Bible Studies fail to load', () => {
 });
 
 describe('group mode: a chapter', () => {
-  it('its threads by the book they go to, tagged by where they start, then "Zoom to <chapter>"', () => {
+  it('its strongest threads across the books, tagged by where they start, every one by book under them, then "Zoom to <chapter>"', () => {
     const ci = g.chapterOfVerse[ISA_7_14];
     const { panel, byText, props } = mount({ detail: found({ kind: 'chapter', chapterIndex: ci }) });
     expect(panel.getAttribute('data-mode')).toBe('group');
     expect(panel.querySelector('.sw-panel-over').textContent).toBe('Chapter');
     expect(panel.querySelector('.sw-panel-title').textContent).toBe('Isaiah 7');
-    // WA5 (w-focus): "Connections by book" with "Strongest first" at its right; each row its votes too
-    expect(panel.querySelector('.sw-sec-more .sw-sec-title').textContent).toBe('Connections by bookStrongest first');
+    // it opened on the chapter's first book, Genesis, whatever its threads were worth
+    const tags = [...panel.querySelectorAll('.sw-go-list .sw-row-tag')].map((x) => x.textContent);
+    expect(tags).toHaveLength(GO_ON_SHOWN);
+    for (const t of tags) expect(t).toMatch(/^from Isa 7:\d+ · [\d,]+ votes?$/);
+    const votes = tags.map((t) => Number(t.replace(/.* · /, '').replace(/\D/g, '')));
+    expect(votes).toEqual([...votes].sort((a, b) => b - a));
+    expect(panel.querySelector('.sw-go-list .sw-row-ref').textContent).toBe('Matthew 1:23');
+    // every thread is still there by the book it goes to
+    expect(panel.querySelector('.sw-group')).toBeNull();
+    fireEvent.click([...panel.querySelectorAll('.sw-sec-all button')][0]);
     expect(panel.querySelector('.sw-group .sw-row-tag').textContent).toMatch(/^from Isa 7:\d+ · \d+ votes?$/);
     expect(panel.querySelector('.sw-open-gold').textContent).toBe('Open Isaiah 7');
     const zoom = byText(/^Zoom to Isaiah 7$/);

@@ -13,7 +13,7 @@
      connection  a thread: both verses in full in the reader's translation,
                  the Volumes' citations of either, MORE FROM each end
      verse       one verse: its text, its citations, its threads by book
-     group       a chapter or a bundle: its threads by book, then the zoom row
+     group       a chapter or a bundle: its strongest threads, all of them by book, then the zoom row
      letter      a letter of the Volumes: the verses it cites
      exits       a chip of a "+n" pill's fan (exits.js): the lines it counts,
                  lit, by the book they go to, each with Open and Follow
@@ -232,7 +232,7 @@ const BOOK_PATH = (
 function BookIcon() {
   return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{BOOK_PATH}</svg>;
 }
-/** A section head with a quiet note at its right (WA5: "Strongest first", "7 places"). */
+/** A section head with a quiet note at its right (WA5: "12 of 266", "7 places"). */
 function SplitTitle({ words, note }) {
   return <span className="sw-sec-split"><span>{words}</span><span className="sw-sec-note">{note}</span></span>;
 }
@@ -802,7 +802,7 @@ export function WebPanel(props) {
   // lights only the ways on it lists first (2026-11-03): the web then shows the path in, the path
   // behind, and the few ways the panel offers, not every thread of the verse over the chain
   const goShown = compact ? GO_ON_SHOWN_COMPACT : GO_ON_SHOWN;
-  const ways = React.useMemo(() => (mode === 'verse' && model && model.threads ? waysOn(model.threads) : null), [mode, model]);
+  const ways = React.useMemo(() => ((mode === 'verse' || mode === 'group') && model && model.threads ? waysOn(model.threads) : null), [mode, model]);
   const firstWays = React.useMemo(() => (via >= 0 && ways ? ways.slice(0, goShown).map((r) => r.index) : null), [via, ways, goShown]);
   // the List and the chooser light every thread they list: what is written beside the web is what
   // is gold on it (a tap at the whole web answered with eight names and a picture that did nothing)
@@ -853,6 +853,29 @@ export function WebPanel(props) {
   const fromTag = (/** @type {any} */ r) => 'from ' + shortRef(g, r.hereVerse);
   const fromVotesTag = (/** @type {any} */ r) => fromTag(r) + ' · ' + votesTag(r);
   const sortNote = <p className="sw-sort-note">Strongest first in each book.</p>;
+  /** A verse's or a chapter's ways on: the strongest across the books, one tap each, then every one by book. */
+  const goOn = (/** @type {number} */ n, /** @type {(r: any) => string} */ tagOf, /** @type {string} */ empty) => {
+    const shown = (ways || []).slice(0, goShown);
+    return (
+      <Section title={goOnTitle(n)} className="sw-sec-go">
+        {n ? (
+          <React.Fragment>
+            <ul className="sw-rows sw-go-list">
+              {shown.map((r) => (
+                <ConnectionRow key={r.index} title={r.other.label} tag={tagOf(r)} text={verseText(r.other, translation)} {...rowProps(r)} />
+              ))}
+            </ul>
+            {n > shown.length ? (
+              <Section key={'all:' + key} title={allByBookLabel(n)} collapsible startOpen={false} className="sw-sec-all">
+                {sortNote}
+                <ThreadGroups groups={model.threads.groups} tagOf={tagOf} translation={translation} rowProps={rowProps} light={light} />
+              </Section>
+            ) : null}
+          </React.Fragment>
+        ) : <p className="sw-panel-empty">{empty}</p>}
+      </Section>
+    );
+  };
 
   // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit
   // A10.6): the end away from the chapter the list was opened at, else the later one
@@ -1012,7 +1035,6 @@ export function WebPanel(props) {
     // from, quiet, as the way back; then the ways on, strongest first, one tap each; every thread by
     // book under them; then the Volumes' citations
     const n = model.threads.total;
-    const shown = (ways || []).slice(0, goShown);
     const from = atHere && here.via ? cameFrom(g, detail.verse, here.via, translation) : null;
     const total = n + (via >= 0 ? 1 : 0);
     // on the phone the way in is one quiet link beside "Open in reader", so the ways on stay above
@@ -1030,23 +1052,7 @@ export function WebPanel(props) {
           meta={plural(total, 'connection', 'connections') + (cited.length ? ' · cited in the Volumes ' + timesWord(cited.length) : '')} />
         <div className="sw-sec sw-verses"><VerseBlock block={model} heading={false} onOpen={onOpen} extra={fromLink} /></div>
         {from && !compact ? <CameFrom from={from} onBack={() => journey.back()} /> : null}
-        <Section title={goOnTitle(n)} className="sw-sec-go">
-          {n ? (
-            <React.Fragment>
-              <ul className="sw-rows sw-go-list">
-                {shown.map((r) => (
-                  <ConnectionRow key={r.index} title={r.other.label} tag={votesTag(r)} text={verseText(r.other, translation)} {...rowProps(r)} />
-                ))}
-              </ul>
-              {n > shown.length ? (
-                <Section key={'all:' + key} title={allByBookLabel(n)} collapsible startOpen={false} className="sw-sec-all">
-                  {sortNote}
-                  <ThreadGroups groups={model.threads.groups} tagOf={votesTag} translation={translation} rowProps={rowProps} light={light} />
-                </Section>
-              ) : null}
-            </React.Fragment>
-          ) : <p className="sw-panel-empty">{from ? 'No other threads at this density.' : 'No threads at this density.'}</p>}
-        </Section>
+        {goOn(n, votesTag, from ? 'No other threads at this density.' : 'No threads at this density.')}
         <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== model.ref.label} startOpen={!compact}
           onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
       </React.Fragment>
@@ -1068,12 +1074,7 @@ export function WebPanel(props) {
             <button type="button" className="sw-open-gold" onClick={() => onOpen(endpoint)}
               aria-label={openInReaderLabel(endpoint.label || title)}><BookIcon />{chapter ? 'Open ' + title : 'Open in reader'}</button>
           ) : null} />
-        <Section title={n ? <SplitTitle words="Connections by book" note="Strongest first" /> : 'Connections by book'}
-          label="Connections by book" className="sw-sec-more sw-sec-books">
-          {n ? (
-            <ThreadGroups groups={model.threads.groups} tagOf={fromVotesTag} translation={translation} rowProps={rowProps} light={light} />
-          ) : <p className="sw-panel-empty">No threads at this density.</p>}
-        </Section>
+        {goOn(n, fromVotesTag, 'No threads at this density.')}
         {webMode !== 'personal' ? <ZoomRow g={g} chapterIndex={model.zoom} zoomTo={zoomTo} /> : null}
       </React.Fragment>
     );
