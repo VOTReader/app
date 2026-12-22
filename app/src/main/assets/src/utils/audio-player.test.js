@@ -1371,6 +1371,22 @@ describe('audio-player — honest play counting', () => {
     expect(library.recordPlayed).not.toHaveBeenCalled();
   });
 
+  it('closed in its third recording, a run is on the shelf there, and what was put on is under it', () => {
+    /** @type {string[]} */
+    let shelf = [];
+    const put = (/** @type {any} */ t, /** @type {any} */ gone) => { shelf = [t.url, ...shelf.filter((u) => u !== t.url && u !== gone)]; };
+    globalThis.AudioLibraryStore = { countPlay: vi.fn(), recordPlayed: put, recordPlace: put };
+    AudioPlayer.playCollection({ volKey: 'vol1', items: ITEMS, collectionLabel: 'Volume One' });
+    el().dispatchEvent(new Event('playing'));
+    el().dispatchEvent(new Event('ended'));
+    el().dispatchEvent(new Event('playing'));
+    el().dispatchEvent(new Event('ended'));
+    el().dispatchEvent(new Event('playing'));
+    const at = AudioPlayer.getState().queue[AudioPlayer.getState().qi].url;
+    AudioPlayer.stop();
+    expect(shelf).toEqual([at, URL_OF('idPreface')]);
+  });
+
   it('neither counter fires for next / prev / playAt — only for a decision', () => {
     const library = fakeLibrary();
     globalThis.AudioLibraryStore = library;

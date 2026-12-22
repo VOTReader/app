@@ -32,7 +32,7 @@ import {
   _state,
   _toast,
 } from './core.js';
-import { _notifyListened, _recordSongStart } from './credit.js';
+import { _notifyListened, _recordPlace, _recordSongStart } from './credit.js';
 import { _clearLoop, _loopEnded, _loopTick, _loopToNative } from './loop.js';
 import {
   _cardAlbum,
@@ -178,6 +178,7 @@ function _ensureEl() {
     _setStatus('playing');
     _noteGood();
     _recordSongStart();
+    _recordPlace();
     // A streamed recording playing is the network answering (NetStatus: the app's own requests are the probe).
     if (_streamed(_state.queue[_state.qi])) NetStatus.reportOk();
   });

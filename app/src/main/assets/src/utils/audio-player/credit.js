@@ -2,13 +2,14 @@
 /* audio-player/credit — what listening earns: a recording heard to its end (read credit, the Listening
    Library's counters) and a listening decision (a play, the recent and songs shelves). */
 
-import { songIdOfKey } from '../audio-track.js';
+import { AUDIO_RESUME_END_FRACTION, AUDIO_RESUME_MIN_SEC, songIdOfKey } from '../audio-track.js';
 import { _chapterOfTrack } from './catalog.js';
 import {
   _g,
   _isBibleVol,
   _isSong,
   _library,
+  _positions,
   _state,
 } from './core.js';
 import { _unreachable } from './offline.js';
@@ -21,7 +22,11 @@ let _songRecordPending = false;
  *  recent shelf (and counts as a play) is decided by what really starts, on 'playing'. */
 let _letterRecordPending = false;
 /** Write from another module of the player (the binding is read-only outside this one). @param {typeof _songRecordPending} v */
-export function _setSongRecordPending(v) { _songRecordPending = v; _letterRecordPending = v; }
+export function _setSongRecordPending(v) { _songRecordPending = v; _letterRecordPending = v; if (!v) _placeUrl = _placeMoves = null; }
+/** The recent-shelf row of the recording this run has come to (its release URL), and the same URL again once that row
+ *  is one the run made for itself, so it may move on. What the listener put on keeps its own row (_recordPlace). */
+let _placeUrl = /** @type {string | null} */ (null);
+let _placeMoves = /** @type {string | null} */ (null);
 /**
  * A recording finished playing to its end (owner directive 2026-08-09: a full
  * listen counts like a full read — the item's read count increments). Fired
@@ -124,12 +129,41 @@ export function _countPlay() {
 
 /** The recent shelf and the lifetime plays, each on its own: neither failure costs the other. */
 function _recordLetter(/** @type {any} */ library, /** @type {any} */ track) {
+  _placeUrl = (track && track.url) || null;
+  _placeMoves = null;
   try {
     if (track && typeof library.recordPlayed === 'function') library.recordPlayed(track);
   } catch (_e) { /* recent-history failures must not interfere with listening */ }
   try {
     if (typeof library.countPlay === 'function') library.countPlay();
   } catch (_e) { /* the plays counter must never stand between a tap and audio */ }
+}
+
+/** Is there a place in this recording worth coming back to (the resume rule, persist.js _resumeAt)? @param {string} url */
+function _hasPlace(url) {
+  const store = _positions();
+  const at = store && typeof store.getPosition === 'function' ? store.getPosition(url) : null;
+  return !!at && at.t >= AUDIO_RESUME_MIN_SEC && !(at.d > 0 && at.t >= at.d * AUDIO_RESUME_END_FRACTION);
+}
+
+/**
+ * A reading sounds that is not the one the shelf names for this run: it went on by itself, or by Next, or a restored
+ * bar plays again. The shelf used to keep only what the listener PUT ON, so a run stopped with the bar's ✕ in its
+ * tenth letter was offered again as its first one, heard to the end hours before, and nothing said where it had come
+ * to (12-22). Now the run has a second row, the recording it is in. That row moves with it, and stays behind only for
+ * a recording left part-way, which is a place to come back to.
+ * @returns {void}
+ */
+export function _recordPlace() {
+  try {
+    const track = _state.queue[_state.qi];
+    if (!track || _isSong(track) || !track.url || track.url === _placeUrl) return;
+    const library = _library();
+    if (!library || typeof library.recordPlace !== 'function') return;
+    const leaving = _placeMoves && !_hasPlace(_placeMoves) ? _placeMoves : null;
+    _placeUrl = _placeMoves = track.url;
+    library.recordPlace(track, leaving);
+  } catch (_e) { /* the shelf must never stand between a letter and its sound */ }
 }
 
 /**

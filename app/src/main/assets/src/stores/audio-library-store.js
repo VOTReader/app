@@ -399,6 +399,28 @@ export const AudioLibraryStore = extendStore(
     },
 
     /**
+     * Where a run of recordings has come to: one row that moves along with it, beside the row of what the listener
+     * put on. `leaving` is the row it moves from, taken off the shelf (absent = nothing to take off), so an evening
+     * of Genesis is two rows, not fifty.
+     *
+     * @param {unknown} track
+     * @param {string | null} [leaving] the release URL of the row this one replaces
+     * @returns {void}
+     */
+    recordPlace(track, leaving) {
+      const normalized = normalizeAudioTrack(track);
+      if (!normalized || songIdOfKey(normalized.key)) return;
+      if (this._shouldDefer('recordPlace', normalized, leaving || null)) return;
+      const data = _writeableData(this);
+      data.recent = data.recent.filter((item) => item.url !== normalized.url && item.url !== leaving);
+      data.recent.unshift({ ...normalized, savedAt: 0, playedAt: Date.now() });
+      data.recent = data.recent.slice(0, MAX_RECENT_AUDIO_TRACKS);
+      this._cache = data;
+      this._save();
+      this._bump();
+    },
+
+    /**
      * Count one user-initiated play. Deliberately separate from recordPlayed:
      * the player starts a track on every auto-advance, prev/next and resume
      * rebuild, so counting starts would credit a whole queue's worth of

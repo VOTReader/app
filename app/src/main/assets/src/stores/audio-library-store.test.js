@@ -43,6 +43,16 @@ describe('AudioLibraryStore — normalized metadata', () => {
     expect(AudioLibraryStore.get()).toEqual({ v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [] });
   });
 
+  it('recordPlace puts where a run has come to on top, in place of the row it leaves', () => {
+    AudioLibraryStore.recordPlayed(track(1));
+    AudioLibraryStore.recordPlace(track(2), null);
+    AudioLibraryStore.recordPlace(track(3), track(2).url);
+    expect(AudioLibraryStore.recent().map((t) => t.url)).toEqual([track(3).url, track(1).url]);
+    expect(AudioLibraryStore.getPlays()).toBe(0);   // a place reached is no play
+    AudioLibraryStore.recordPlace({ url: 'https://example.test/x.mp3' }, track(3).url);
+    expect(AudioLibraryStore.recent()).toHaveLength(2);
+  });
+
   it('recordPlayed keeps the recent shelf without crediting a lifetime play', () => {
     AudioLibraryStore.recordPlayed(track(1));
     AudioLibraryStore.recordPlayed(track(1));
