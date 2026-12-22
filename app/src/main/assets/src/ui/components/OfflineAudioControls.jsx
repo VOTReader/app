@@ -1,12 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════════
    OfflineAudioControls — Cluster H (bundle-d since lz1): downloads to the phone
    ═══════════════════════════════════════════════════════════════════════
-   Listening item 8 (Corbin 2026-09-22 "yes after reset"), built to Codex's
-   mockup round 1, option 1 (lanes/readalong/out/mockups/offline/r1-1.png):
-   a plain line under each recording row says what the phone holds and
-   offers the next step, and "Download all" beside Play all asks first with
-   the size and the phone's free space. Words: "Download" and "On this
-   phone" - never "Save", which already means the listener's favourites.
+   What every screen that says something about a download shares: the store
+   and the signal as hooks, sizes in words, the marks for what is on this
+   phone, and a Remove that can be taken back. Choosing and confirming a
+   download is DownloadChooser.jsx and DownloadConfirm.jsx. Words:
+   "Download" and "On this phone" - never "Save", which already means the
+   listener's favorites.
 
    In the Android app and, since cf1 (2026-09-26), in a browser that keeps
    recordings (the PWA; an iPhone only from its Home Screen): OfflineAudio
@@ -16,13 +16,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { hideToast, showToast } from '../../utils/toast.js';
-import { ConfirmStrip } from './ConfirmStrip.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
-
-const _noSubscribe = () => () => {};
-const _noShape = () => '';
-
 
 /** The phone keeps this much free beyond a download (OfflineAudioStore's SPACE_MARGIN). */
 export const SPACE_MARGIN = 200 * 1024 * 1024;
@@ -72,44 +67,6 @@ function _announce(off) {
   if (n.seq === _heardSeq) return;
   _heardSeq = n.seq;
   _liveEl.textContent = n.text;
-}
-
-/**
- * Keep keyboard and screen-reader focus on a control that swaps its element as its state moves on (Download ->
- * Cancel -> On this phone): when the focused element went with the old state, focus lands on the new one's button
- * (or the new line itself) instead of the page's top (n2-06). Never takes focus from anywhere else.
- * @param {string} state what decides which element renders
- */
-function useKeepFocus(state) {
-  const ref = React.useRef(/** @type {any} */ (null));
-  const owned = React.useRef(false);
-  React.useLayoutEffect(() => {
-    if (!owned.current || typeof document === 'undefined') return;
-    const a = document.activeElement;
-    if (a && a !== document.body && a.isConnected) { owned.current = !!(ref.current && ref.current.contains(a)); return; }
-    const root = ref.current;
-    if (!root) return;
-    const target = root.tagName === 'BUTTON' ? root : root.querySelector('button:not([disabled])') || root;
-    if (target === root && root.tagName !== 'BUTTON' && !root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1');
-    try { target.focus({ preventScroll: true }); } catch (_e) { /* an old engine */ }
-  }, [state]);
-  return {
-    ref,
-    onFocus: () => { owned.current = true; },
-    // A blur with nowhere to go is either the focused element leaving with its state (still ours to put back) or
-    // the reader tapping page text that cannot take focus (theirs again: sweep v105). Tell them apart after the
-    // commit: the layout effect above runs inside it, so an element that left is put back first, and one still in
-    // the page lets go unless focus is still on this control (the window only lost focus: switching apps).
-    onBlur: (/** @type {any} */ e) => {
-      if (e.relatedTarget) { owned.current = false; return; }
-      const el = e.target;
-      queueMicrotask(() => {
-        if (!el || !el.isConnected) return;
-        const a = document.activeElement;
-        if (!(a && ref.current && ref.current.contains(a))) owned.current = false;
-      });
-    },
-  };
 }
 
 /**
@@ -179,28 +136,6 @@ export function unitState(off, urls) {
     bytes: known ? total : null,
     remaining: known ? total - savedBytes : null,
   };
-}
-
-/**
- * Where a set of recordings stands on the phone, counted one way for every badge, the picker and the player's
- * offline ticks (downloads brief 2026-10-23, 3h: player L4 paints with this, it does not count on its own):
- * unitState over the set plus its baked seconds (AUDIO_LENGTHS through the AudioLengths global; null while any
- * recording of the set has none). `target` is URLs or tracks. Null where downloads are not possible here.
- * @param {Array<string | { url?: string }>} target
- */
-export function useOfflineState(target) {
-  const off = useOfflineAudio();
-  const lengths = typeof AudioLengths !== 'undefined' ? AudioLengths : null;
-  useStoreVersion(lengths ? lengths.lengthsStore : null);
-  if (!off) return null;
-  const urls = (Array.isArray(target) ? target : []).map((t) => (typeof t === 'string' ? t : t && t.url)).filter((u) => typeof u === 'string');
-  let seconds = 0;
-  let timed = urls.length > 0;
-  for (const u of urls) {
-    const sec = lengths ? lengths.secondsOf(u) : null;
-    if (sec == null) timed = false; else seconds += sec;
-  }
-  return { ...unitState(off, urls), seconds: timed ? seconds : null };
 }
 
 /* What the page holds on top of the store: recordings whose Remove waits out its Undo (they count as gone at once),
@@ -274,65 +209,11 @@ export function downloadWhenOnline(off, items) {
   });
 }
 
-/** Cancel a download, held ones too. @param {any} off @param {string[]} urls */
-function _cancel(off, urls) {
-  if (_held.some((h) => urls.includes(h.url))) { _held = _held.filter((h) => !urls.includes(h.url)); _bumpPage(); }
-  off.cancel(urls);
-}
-
-/** Download only on Wi-Fi (ra6): queued on mobile data, a download waits for Wi-Fi. */
-const WAITING_WORDS = 'Waiting for Wi-Fi';
-
-/**
- * The unit's downloads are held for Wi-Fi: the store says it waits, and none of them is on its way.
- * @param {any} off the store @param {string[]} urls @returns {boolean}
- */
-function waitsForWifi(off, urls) {
-  return typeof off.waiting === 'function' && off.waiting() && !urls.some((u) => off.statusOf(u) === 'downloading');
-}
-
-/** @param {any} t a player Track @param {string} name the row's title */
-function _item(t, name) {
-  const part = t && t.partLabel ? ' · ' + t.partLabel : '';
-  return { url: t.url, key: t.key || '', title: (name || t.title || '') + part };
-}
-
 export function DownloadIcon() {
   return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="M7 10.5l5 5 5-5" /><path d="M5 19.5h14" /></svg>;
 }
-function CheckIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
-}
 export function AlertIcon() {
   return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5" /><path d="M12 16.5v.01" /></svg>;
-}
-
-/**
- * "Download <label>?" with the count, the size and the phone's free space; Download is off when it would not fit.
- * @param {{ off: any, label: string, todo: any[], count?: number, onCancel: () => void, onGo: () => void }} props
- *   count = recordings as the listener counts them (a letter in two parts is one); the parts when absent
- */
-function DownloadConfirm({ off, label, todo, count, onCancel, onGo }) {
-  const need = todo.reduce((n, t) => (n === null || !off.sizeOf(t.url) ? null : n + off.sizeOf(t.url)), /** @type {number | null} */ (0));
-  const free = off.freeBytes();
-  const noRoom = need !== null && free > 0 && need + SPACE_MARGIN > free;
-  const n = count == null ? todo.length : count;
-  const recordings = n === 1 ? '1 recording' : n + ' recordings';
-  // A size still on its way (asked again on its own, item 9) leaves the total open, not hidden: "at least".
-  const known = todo.reduce((sum, t) => sum + (off.sizeOf(t.url) || 0), 0);
-  const size = need ? formatBytes(need) : known ? 'at least ' + formatBytes(known) : '';
-  return (
-    <ConfirmStrip card label={'Download ' + label} act="go" disabled={noRoom}
-      question={'Download ' + label + '?'}
-      lines={[
-        recordings + (size ? ' · ' + size : ''),
-        free > 0 ? deviceCopy('Free space on this phone: ') + formatBytes(free) : null,
-        noRoom ? { text: deviceCopy('Not enough room: free some space on the phone first.'), warn: true } : null,
-        // Only where it is true (dl-rework E, defect 17): the phone app on Android 14+ downloads with the app closed.
-        typeof off.runsClosed === 'function' && off.runsClosed() ? 'It continues with VOTReader closed.' : 'Keep VOTReader open until it finishes.',
-      ]}
-      yesLabel={'Download' + (need ? ' ' + formatBytes(need) : '')} onCancel={onCancel} onConfirm={onGo} />
-  );
 }
 
 /** @param {any[][]} units each row's reading @returns {any[][]} the rows that have a recording */
@@ -343,63 +224,6 @@ function _rows(units) {
 /** @param {any} off @param {any[]} row */
 function _rowSaved(off, row) {
   return row.every((t) => !_leaving.has(t.url) && off.statusOf(t.url) === 'saved');
-}
-
-/** The bytes still to download for `tracks`, or null while any size is unknown. @param {any} off @param {any[]} tracks */
-function _need(off, tracks) {
-  return tracks.reduce((n, t) => (n === null || !off.sizeOf(t.url) ? null : n + off.sizeOf(t.url)), /** @type {number | null} */ (0));
-}
-
-/**
- * "Download all" beside Play all: asks first with the count, the size and the phone's free space. Part on the phone, it
- * offers "Download the other 18 · 191 MB" (pictures 10, 14); with no signal, "Download when online" (picture 17).
- * @param {{ units: any[][], label: string, action?: string, savedText?: string, note?: boolean }} props units = each
- *   row's reading (AudioPlayer.playbackTracks); action and savedText reword the button and the done line (a reading
- *   plan's week, S6); note = false where OfflineCollectionMark already says what is on the phone (a collection header)
- */
-export function OfflineCollectionAction({ units, label, action = 'Download all', savedText = deviceCopy('All on this phone'), note = true }) {
-  const off = useOfflineAudio();
-  const online = useOnline();
-  const [asking, setAsking] = React.useState(false);
-  const tracks = off ? (Array.isArray(units) ? units : []).flat().filter((t) => t && typeof t.url === 'string') : [];
-  const urls = tracks.map((t) => t.url);
-  const u = urls.length ? unitState(off, urls) : null;
-  const focus = useKeepFocus(!u ? '' : u.status === 'saved' || u.status === 'downloading' ? u.status : 'ask');
-  if (!off || !u) return null;
-  if (u.status === 'saved') {
-    return note ? <p className="offline-collection is-saved" {...focus}><CheckIcon /><span>{savedText}</span></p> : null;
-  }
-  // Counted in recordings as the rows count them, not in files: Christmas in two parts is one (brief section 7
-  // item 12, "30 recordings" beside "1 of 31").
-  const rows = _rows(units);
-  const rowsSaved = rows.filter((r) => _rowSaved(off, r)).length;
-  const onPhone = rowsSaved + ' of ' + rows.length + deviceCopy(' on this phone');
-  if (u.status === 'downloading') {
-    return (
-      <p className="offline-collection is-busy" {...focus}>
-        <DownloadIcon /><span>{(waitsForWifi(off, urls) ? WAITING_WORDS : !online ? 'Waiting for a connection' : 'Downloading') + ' · ' + onPhone}</span>
-        <button type="button" className="offline-row-link" onClick={() => _cancel(off, urls)}>Cancel</button>
-      </p>
-    );
-  }
-  const todo = tracks.filter((t) => _leaving.has(t.url) || off.statusOf(t.url) !== 'saved');
-  const need = _need(off, todo);
-  const words = !online ? 'Download when online'
-    : rowsSaved ? 'Download the other ' + (rows.length - rowsSaved) + (need ? ' · ' + formatBytes(need) : '') : action;
-  return (
-    <div className="offline-collection" {...focus}>
-      <button type="button" className="audio-library-secondary-action"
-        onClick={() => { off.refresh(); setAsking(true); }} aria-expanded={asking}>
-        <DownloadIcon /><span>{words}</span>
-      </button>
-      {/* After a Cancel (or a Remove) the part already on the phone stays said (brief section 7 item 8). */}
-      {rowsSaved && note ? <p className="offline-collection-note">{onPhone}</p> : null}
-      {asking ? (
-        <DownloadConfirm off={off} label={label} todo={todo} count={rows.length - rowsSaved} onCancel={() => setAsking(false)}
-          onGo={() => { downloadWhenOnline(off, todo.map((t) => _item(t, t.title))); setAsking(false); }} />
-      ) : null}
-    </div>
-  );
 }
 
 /** A thin ring with a gold arc for the share on the phone; a tick in it once all of it is. @param {{ share: number }} props */

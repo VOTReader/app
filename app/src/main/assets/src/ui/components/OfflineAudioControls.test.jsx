@@ -1,16 +1,13 @@
 // @ts-nocheck -- classic-global screen contract (OfflineAudio, AudioPlayer, ScreenLayout, LibraryNav are bundle globals).
 /* DOWNLOADS TO THE PHONE (listening item 8; Corbin 2026-09-22 "yes after reset"; built to Codex's mockup round 1,
    option 1: lanes/readalong/out/mockups/offline/r1-1.png).
-   A plain line under each recording row says what the phone holds and offers the next step - "Download · 18 MB",
-   "Downloading 62%" with Cancel, "On this phone · 16 MB", "Download failed · Retry" (or "Not enough room on this
-   phone") and, with no signal, "Needs a connection". Beside Play all, "Download all" asks first with the size and the
-   phone's free space. "On this phone" lists every download with its size and a Remove, and Remove all asks first.
+   "On this phone" lists every download with its size and a Remove, and Remove all asks first.
    Only in the Android app: on the web the store is unavailable and none of this renders. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { _resetToasts } from '../../utils/toast.js';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import {
-  OfflineCollectionAction, OfflineCollectionMark, TrackOnPhone, downloadWhenOnline, formatBytes, useOfflineState,
+  OfflineCollectionMark, TrackOnPhone, downloadWhenOnline, formatBytes, 
 } from './OfflineAudioControls.jsx';
 import { AudioOfflineScreen, groupShelf, openDownloadsAt } from '../screens/AudioOfflineScreen.jsx';
 
@@ -70,70 +67,6 @@ describe('formatBytes', () => {
   });
 });
 
-describe('Download all, beside Play all', () => {
-  const units = [[T('a')], [T('b'), T('b2')], [T('c')]];
-
-  it('asks first with the count, the size and the phone\'s free space, then downloads what is not there yet', () => {
-    const s = fakeStore();
-    save(s, 'a', 10_000_000);
-    s.st.sizes.set(U('b'), 60_000_000); s.st.sizes.set(U('b2'), 40_000_000); s.st.sizes.set(U('c'), 110_000_000);
-    s.st.free = 1_480_000_000;
-    const { getByRole, container } = render(<OfflineCollectionAction units={units} label="Volume One" />);
-    // One of three already on the phone: it says so, and offers the other two with their size (brief section 7 item 8,
-    // pictures 10 and 14).
-    expect(container.textContent).toMatch(/1 of 3 on this phone/);
-    fireEvent.click(getByRole('button', { name: 'Download the other 2 · 210 MB' }));
-    expect(container.textContent).toMatch(/Download Volume One\?/);
-    // Counted in recordings as the rows count them: b in two parts is one (item 12).
-    expect(container.textContent).toMatch(/2 recordings · 210 MB/);
-    expect(container.textContent).toMatch(/Free space on this phone: 1.5 GB/);
-    // Downloads run while the app is open (SHOULD 9 of the refutation: no background service yet).
-    expect(container.textContent).toMatch(/Keep VOTReader open until it finishes/);
-    fireEvent.click(getByRole('button', { name: /download 210 MB/i }));
-    expect(s.download.mock.calls[0][0].map((t) => t.url)).toEqual([U('b'), U('b2'), U('c')]);
-  });
-
-  // dl-rework E (defect 17): "Keep VOTReader open" showed where the phone app downloads with the app closed.
-  it('says Keep VOTReader open only where it is true', () => {
-    const s = fakeStore();
-    s.st.sizes.set(U('b'), 60_000_000);
-    s.runsClosed = () => true;
-    const { getByRole, container } = render(<OfflineCollectionAction units={[[T('b')], [T('c')]]} label="Volume One" />);
-    fireEvent.click(getByRole('button', { name: /^Download all/ }));
-    expect(container.textContent).not.toMatch(/Keep VOTReader open/);
-    expect(container.textContent).toMatch(/It continues with VOTReader closed\./);
-  });
-
-  it('a size not known yet leaves the total open ("at least"), not hidden (brief section 7 item 9)', () => {
-    const s = fakeStore();
-    s.st.sizes.set(U('a'), 10_000_000); s.st.sizes.set(U('b'), 60_000_000);   // b2 and c not answered yet
-    const { getByRole, container } = render(<OfflineCollectionAction units={units} label="Volume One" />);
-    fireEvent.click(getByRole('button', { name: /download all/i }));
-    expect(container.textContent).toMatch(/3 recordings · at least 70 MB/);
-  });
-
-  it('refuses a download the phone has no room for', () => {
-    const s = fakeStore();
-    s.st.sizes.set(U('a'), 300_000_000); s.st.sizes.set(U('b'), 1); s.st.sizes.set(U('b2'), 1); s.st.sizes.set(U('c'), 1);
-    s.st.free = 350_000_000;   // under the download + the 200 MB the phone keeps free
-    const { getByRole, container } = render(<OfflineCollectionAction units={units} label="Volume One" />);
-    fireEvent.click(getByRole('button', { name: /download all/i }));
-    expect(container.textContent).toMatch(/Not enough room/);
-    expect(getByRole('button', { name: /download 300 MB/i }).disabled).toBe(true);
-  });
-
-  it('says All on this phone when everything is there, and nothing on the web', () => {
-    const s = fakeStore();
-    for (const id of ['a', 'b', 'b2', 'c']) save(s, id, 1_000_000);
-    const first = render(<OfflineCollectionAction units={units} label="Volume One" />);
-    expect(first.container.textContent).toMatch(/All on this phone/);
-    first.unmount();
-    fakeStore({ available: false });
-    const web = render(<OfflineCollectionAction units={units} label="Volume One" />);
-    expect(web.container.textContent).toBe('');
-  });
-});
-
 /* D4 (downloads brief 3h, 3j; pictures 10, 14, 17): the ring + count under a collection's title, a row's ... menu, and
    "Download when online". */
 describe('on-phone marks, the row menu and Download when online (D4)', () => {
@@ -179,16 +112,6 @@ describe('on-phone marks, the row menu and Download when online (D4)', () => {
     expect(s.download).toHaveBeenCalledTimes(2);
   });
 
-  it('Download all offline reads Download when online and still asks first', () => {
-    const s = fakeStore();
-    setOnline(false);
-    s.st.sizes.set(U('a'), 1e6); s.st.sizes.set(U('b'), 1e6); s.st.sizes.set(U('b2'), 1e6); s.st.sizes.set(U('c'), 1e6);
-    const { getByRole, container } = render(<OfflineCollectionAction units={units} label="Volume One" note={false} />);
-    fireEvent.click(getByRole('button', { name: 'Download when online' }));
-    expect(container.textContent).toMatch(/Download Volume One\?/);
-    fireEvent.click(getByRole('button', { name: /download 4 MB/i }));
-    expect(s.download.mock.calls[0][0]).toHaveLength(4);
-  });
 });
 
 /* D4b (picture 15): the control beside a Listen pill, and Download when online under one that cannot play. */
@@ -511,31 +434,3 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
   });
 });
 
-/* Downloads brief 2026-10-23, 3h: one hook counts for every badge, the picker and the player's offline ticks (L4). */
-describe('useOfflineState', () => {
-  afterEach(() => { delete globalThis.AudioLengths; });
-  function Probe({ target }) {
-    const st = useOfflineState(target);
-    return <output>{JSON.stringify(st)}</output>;
-  }
-  const read = (c) => JSON.parse(c.querySelector('output').textContent);
-
-  it('counts what is on the phone, the bytes and the baked seconds of a set', () => {
-    const s = fakeStore();
-    save(s, 'a', 100);
-    s.st.sizes.set(U('b'), 300);
-    globalThis.AudioLengths = { secondsOf: (u) => ({ [U('a')]: 60, [U('b')]: 90 })[u] ?? null, lengthsStore: { subscribe: () => () => {}, getVersion: () => 0 } };
-    const { container } = render(<Probe target={[U('a'), { url: U('b') }]} />);
-    expect(read(container)).toEqual(expect.objectContaining({ status: 'none', saved: 1, count: 2, bytes: 400, remaining: 300, seconds: 150 }));
-  });
-
-  it('seconds are null while any recording of the set has none; null where downloads are not possible', () => {
-    const s = fakeStore();
-    globalThis.AudioLengths = { secondsOf: (u) => (u === U('a') ? 60 : null), lengthsStore: { subscribe: () => () => {}, getVersion: () => 0 } };
-    const { container, rerender } = render(<Probe target={[U('a'), U('b')]} />);
-    expect(read(container).seconds).toBeNull();
-    s.available = () => false;
-    rerender(<Probe target={[U('a')]} />);
-    expect(read(container)).toBeNull();
-  });
-});

@@ -1642,19 +1642,8 @@
       /* Studies (Codex critique 2 + 4, 2026-09-23): the head's listen/read split, and a partly recorded study's text-only chapters. */
       .audio-collection-text-only { position:relative; z-index:1; margin:var(--sp-2) 2px var(--sp-3); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
       .audio-collection-text-only-link { background:none; border:0; padding:.2rem 0; min-height:24px; color:var(--accent); font:inherit; text-decoration:underline; text-decoration-color:var(--gold-border); text-underline-offset:.18em; cursor:pointer; }
-      /* ── DOWNLOADS TO THE PHONE (listening item 8, 2026-09-24) — Codex mockup round 1, option 1: a plain line under each
-         recording row, Download all beside Play all with a size confirm, and the On this phone shelf. Android only. ── */
+      /* ── DOWNLOADS TO THE PHONE (listening item 8, 2026-09-24) — what is on it, and the On this phone shelf. ── */
       .offline-icon { width:14px; height:14px; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-      .offline-row-link { background:none; border:0; padding:.25rem .15rem; min-height:32px; color:var(--gold); font:inherit; text-decoration:underline; text-decoration-color:var(--gold-border); text-underline-offset:.18em; cursor:pointer; }
-      /* A compilation in the phone app: its chip, and beside it the rows' line (item 8 follow-up). Chips in one column, lines
-         in the next. The chip rules (with .audio-collection-chips, below) reach only the chip (the first child), never the line's own Download / Cancel / Retry buttons. */
-      .offline-collection { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; max-width:100%; }
-      .offline-collection:has(.ui-confirm) { flex-basis:100%; }
-      .offline-collection.is-saved, .offline-collection.is-busy { font-size:var(--fs-12); color:var(--gold); }
-      .audio-library-secondary-action { min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:.4rem; padding:.34rem .73rem; border:1px solid var(--gold); border-radius:7px; background:transparent; color:var(--gold); cursor:pointer; font-family: var(--font-ui); font-size:var(--fs-10); font-weight:500; letter-spacing:.035em; }
-      .audio-library-secondary-action:disabled { opacity:.5; cursor:default; }
-      .audio-library-secondary-action .offline-icon { width:16px; height:16px; }
-      .offline-collection-note { margin:0; font-size:var(--fs-12); color:var(--cream-dim); }
       /* D4 (downloads brief 3h, pictures 14, 17): the on-phone tick that ends a row's line, the ring + count under a
          collection's title. */
       .offline-ring { width:1.15em; height:1.15em; flex:none; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
@@ -1803,7 +1792,6 @@
       .settings-downloads-bar { grid-column:1; display:block; height:6px; border-radius:3px; background:var(--gold-faint); overflow:hidden; }
       .settings-downloads-bar > span { display:block; height:100%; background:var(--gold); }
       .offline-editions-bar { margin:0 0.95rem 0.45rem; }
-      .offline-row-link:focus-visible, .audio-library-secondary-action:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
       /* wrap: the card gained prev/next (2026-08-09), so five controls can sit
          here — at 360px they wrap onto a second line instead of overflowing. */
       .audio-library-icon-button { width:44px; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--gold-dim); cursor:pointer; }.audio-library-icon-button svg { width:18px; height:18px; }.audio-library-save-button.is-saved { color:var(--gold); background:var(--gold-faint); border-color:var(--line); }
