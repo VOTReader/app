@@ -80,7 +80,7 @@
     renderers: [
       'applyDOMHighlights', 'applyNoteIcons', 'applyActiveNoteState',
       'applyDOMLinks', 'applyDOMBookmarks', 'snapRangeToWords',
-      'findNoteIconInsertionPoint', '_fnTextRedundantWithLink',
+      'findNoteIconInsertionPoint',
       'StaticSubtree'
     ],
     helpers: [

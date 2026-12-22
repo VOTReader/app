@@ -30,8 +30,6 @@ import { noteFace, linkedPassage, inAppLinkForTitle, openInAppPage } from '../..
 import { webDoorsOf } from '../../utils/web-doors.js';
 import { useNotePlace, numberInText, rowOfNote } from '../../hooks/use-note-place.js';
 import { useGoToRef, warmBible } from '../../hooks/use-go-to-ref.js';
-import { useFocusTrap } from '../../hooks/use-focus-trap.js';
-import { useRailMode } from '../../hooks/use-rail-mode.js';
 import { useDragToClose } from './SheetHandle.jsx';
 import { EditionCompare } from './EditionCompare.jsx';
 import { FootnoteNoteText } from './FootnoteNoteText.jsx';
