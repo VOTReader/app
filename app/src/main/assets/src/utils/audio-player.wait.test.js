@@ -160,7 +160,7 @@ describe('audio-player — waiting for the connection', () => {
     expect(main().loads.length).toBe(before);
     AudioPlayer.toggle();                  // and Play goes on from the place
     sounds();
-    expect(main().currentTime).toBe(200);
+    expect(main().currentTime).toBe(195);   // a minute on, a few words back (audio-player.pickup.test.js)
   });
 
   it('a lock screen Pause, a stop and a sleep timer end it too', () => {

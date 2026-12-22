@@ -408,6 +408,7 @@ function _applySnapshot(s) {
       key: typeof s.key === 'string' ? s.key : track.key,
       url: track.url,
       time: Math.max(0, Number(s.time) || 0),
+      at: typeof s.at === 'number' ? s.at : 0,
       queue: customQueue,
       startKey: typeof s.startKey === 'string' ? s.startKey : null,
       startIndex: Number.isInteger(s.startIndex) && s.startIndex >= 0 ? s.startIndex : null,

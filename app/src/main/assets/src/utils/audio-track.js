@@ -720,6 +720,18 @@ export const AUDIO_RESUME_END_FRACTION = 0.97;
 /** Rewind on resume — a few words of context beat an exact splice. */
 export const AUDIO_RESUME_REWIND_SEC = 5;
 
+/** How far back Play steps after a sleep timer ended the listening: past its 20 s fade, and a sentence more. */
+export const SLEEP_REWIND_SEC = 30;
+
+/**
+ * How far back Play steps after a pause of `ms`: nothing after a short one, a few words after a minute, a sentence or
+ * two after an hour.
+ * @param {number} ms @returns {number} seconds
+ */
+export function rewindAfter(ms) {
+  return ms >= 3600000 ? 20 : ms >= 60000 ? AUDIO_RESUME_REWIND_SEC : 0;
+}
+
 /** Quick-chip rates the listening desk offers as SHORTCUTS. Since 2026-09-21
  *  (Corbin: "should be by 1% increments") this is no longer the domain: any
  *  1 % step in [AUDIO_RATE_MIN, AUDIO_RATE_MAX] persists. Nothing may pin the

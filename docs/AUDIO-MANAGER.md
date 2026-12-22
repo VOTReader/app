@@ -206,6 +206,10 @@ Display strings are also bounded and copied before use.
   Version 2 can preserve an edited custom queue; version 1 records remain
   readable for existing installs. It is ONE slot — the last thing that was
   playing — and it is what puts the bar back on screen at boot.
+- Play picks up a few words before the pause (12-22, `rewindAfter` in `audio-track.js`, `_stepBack` in
+  `engine.js`): nothing after a short one, 5 s after a minute, 20 s after an hour, 30 s after a sleep timer's end
+  (its last 20 s were faded out). The bar a restart left does the same. A song, a repeated passage and a place chosen
+  while paused go on exactly where they are.
 - Sleep timers are intentionally session-only. Restarting an app must not wake
   it later merely to pause a recording. That applies to BOTH modes: the minute
   countdown and the end-of-track flag. The two replace each other — one sleep

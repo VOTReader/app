@@ -2,7 +2,7 @@
 /* audio-player/restore — the restored bar's real queue, rebuilt on its first tap; and resuming across
    the update's self-reload and a close (the snapshot flushed on hide). */
 
-import { AUDIO_BIBLE_RELEASE_PREFIX, normalizeAudioTrack } from '../audio-track.js';
+import { AUDIO_BIBLE_RELEASE_PREFIX, normalizeAudioTrack, rewindAfter } from '../audio-track.js';
 import { loadSongCatalog, songQueue } from '../song-catalog.js';
 import {
   playbackTracks,
@@ -271,7 +271,8 @@ async function _rebuild() {
     // so a listener who started at part 2 was handed part 1 again every boot.
     queue = _slicePartHorizon(queue, r.startKey, r.startPartIndex);
   }
-  let resumeAt = r.time || 0;
+  // Left a while ago: a few words back (audio-track.js rewindAfter), as Play after a pause goes.
+  let resumeAt = Math.max(0, (r.time || 0) - (r.at && r.mode !== 'songs' ? rewindAfter(Date.now() - r.at) : 0));
   const fellBack = !queue.length;
   if (fellBack) {
     // Corpus/manifest unavailable (or the letter vanished) — play the

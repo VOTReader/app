@@ -41,8 +41,10 @@ import {
   _setLastTick,
   _setPrewarmKey,
   _reloadCurrent,
+  _setPausedAt,
   _start,
   _startAt,
+  _stepBack,
 } from './engine.js';
 import { _clearLoop, _clearLoopTimer, LOOP_SLACK_S } from './loop.js';
 import { _clearMediaSession, _setAudioActive, _syncMediaSessionPosition, _syncNative } from './media-session.js';
@@ -105,13 +107,14 @@ export function toggle() {
   // holding ANOTHER recording (a seam that paused offline, item 8) must load
   // the one the bar names.
   const src = _srcFor(track);
+  const back = _el.ended ? 0 : _stepBack();   // heard to its very end: Play starts it over
   if (_el.error || _el.src !== src) {
     // Re-load it and seek back to where playback died once metadata is
     // available (currentTime can't be set before then). A pause across a
     // change of signal swaps a saved recording's stream for its saved copy
     // (cf1): that carries on from where it was paused.
-    _reloadCurrent(_holdsOtherForm(track) ? _state.time : _errorTime);
-  }
+    _reloadCurrent(Math.max(0, (_holdsOtherForm(track) ? _state.time : _errorTime) - back));
+  } else if (back) seek(_state.time - back);
   const p = _el.play();
   if (p && typeof p.catch === 'function') p.catch(() => {});
 }
@@ -214,6 +217,7 @@ export function prev() {
  * @returns {void}
  */
 export function seek(seconds) {
+  _setPausedAt(0);   // the place is the listener's own now: Play starts at it (_stepBack)
   _setSecLastT(-1);   // a jump is never "heard": the compilation follower re-bases on the next tick
   _clearLoopTimer();   // the timed wrap was for the old clock; the next timeupdate re-arms it
   const lp = _state.loop;
@@ -253,6 +257,7 @@ export function seek(seconds) {
     // lit the clause before the tapped one and resumed inside it. The tick and persist marks are whole seconds.
     const at = Math.max(0, Number(seconds) || 0);
     _pendingRestore.time = at;
+    _pendingRestore.at = 0;   // chosen now: the rebuild steps back from a place left, not from this one
     _state.time = at;
     _setLastTick(Math.floor(at));
     _setLastPersistSec(Math.floor(at));

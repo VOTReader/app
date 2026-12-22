@@ -125,6 +125,9 @@ let _offerShownAt = 0;
 /** core.js _toastAction's duration. */
 const OFFER_SHOWN_MS = 8000;
 
+/** Is the pause the bar is in a sleep end's (nothing played, no timer set since)? @returns {boolean} */
+export const _sleepEnded = () => _sleepEndedAt > 0;
+
 /** @returns {boolean} true while the page is hidden (the screen off, another app in front). */
 function _pageHidden() {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden';

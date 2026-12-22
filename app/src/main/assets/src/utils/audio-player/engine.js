@@ -6,7 +6,7 @@
 
 import { SongKeep } from '../song-keep.js';
 import { NativeAudio, nativeAudioAvailable } from '../native-audio.js';
-import { isVotAudioUrl, normalizeAudioRate } from '../audio-track.js';
+import { isVotAudioUrl, normalizeAudioRate, rewindAfter, SLEEP_REWIND_SEC } from '../audio-track.js';
 import { NetStatus } from '../net-status.js';
 import { OfflineAudio } from '../offline-audio.js';
 import { _locateTrack, playbackTracks } from './catalog.js';
@@ -63,7 +63,7 @@ import {
 import { _maybePrefetchNext } from './prefetch.js';
 import { _seamStop, _seamTick } from './seam.js';
 import { _followSectionLetter, _resetSectionFollow, _setSecLastT } from './sections.js';
-import { _sleepAtTrackEndFire, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncSleepVolume } from './sleep.js';
+import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncSleepVolume } from './sleep.js';
 import { _endWait, _waitForConnection } from './wait.js';
 
 /* ── module state (singleton) ─────────────────────────────────────────── */
@@ -339,9 +339,26 @@ function _releaseEl() {
   try { _el.removeAttribute('src'); _el.load(); } catch (_e) { /* jsdom / older WebViews */ }
 }
 
+/** When the bar was last paused, epoch ms; 0 once the listener moved the place themselves. */
+let _pausedAt = 0;
+/** @param {number} v */
+export function _setPausedAt(v) { _pausedAt = v; }
+
+/**
+ * How many seconds before the pause Play picks up: what was being said when the room was left is gone by the time the
+ * listener is back, and a sleep timer's last words were too quiet to hear. A song, a repeated passage and a place the
+ * listener chose go on exactly where they are.
+ * @returns {number}
+ */
+export function _stepBack() {
+  if (!_pausedAt || _state.loop || _isSong(_state.queue[_state.qi])) return 0;
+  return Math.max(_sleepEnded() ? SLEEP_REWIND_SEC : 0, rewindAfter(Date.now() - _pausedAt));
+}
+
 /** Move a live loading/playing element into one intentional paused state. */
 export function _markPaused() {
   if (_state.status !== 'playing' && _state.status !== 'loading') return;
+  _pausedAt = Date.now();
   _clearStallWatchdog();
   _setStatus('paused');
   _persist();
