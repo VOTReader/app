@@ -141,6 +141,12 @@ export const VERSE_FILL = 0.8;
 export const VERSE_LIFT = 2.5;
 /** CSS px a verse where the lift is whole: two octaves past PPV_MAX_CSS. */
 export const VERSE_LIFT_FULL_CSS = PPV_MAX_CSS * 4;
+/** CSS px a verse over which the verse's own words ease in under the baseline (overlay-renderer.js
+ * drawPlates), and the baseline up to give them their lines (web-frame.js). */
+export const PLATE_FROM = 96;
+export const PLATE_FULL = 144;
+/** @param {number} ppvCss  CSS px a verse @returns {number} how far in the words are, 0..1 */
+export function plateShare(ppvCss) { return smoothstep(PLATE_FROM, PLATE_FULL, ppvCss); }
 
 /**
  * THE VERSE ZOOM'S WEIGHT (Corbin, 2026-10-22: "The lines maybe should feel a little heavier when
@@ -650,7 +656,7 @@ export function flyOverWidth(anchored, localize, leg) {
 }
 
 /** GLSL's smoothstep, for the two laws that must mirror the shader exactly. */
-function smoothstep(e0, e1, x) {
+export function smoothstep(e0, e1, x) {
   let t = (x - e0) / (e1 - e0);
   t = t < 0 ? 0 : t > 1 ? 1 : t;
   return t * t * (3 - 2 * t);

@@ -874,8 +874,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       <div className="sw-live" role="status" aria-live="polite">{announce}</div>
       <div id="sw-a11y-help" className="sw-sr-only">{mode === 'personal' ? MY_WEB_KEYS_HELP : WEB_KEYS_HELP}</div>
     </div>
-    {/* a panel or the go-to opened upright: the reader has chosen how to hold it */}
-    {turnLine && !sideOpen && !goTo.isOpen ? <p className="sw-turn-line" role="status">The Scripture Web is wide. Turn your phone sideways.</p> : null}
+    {turnLine ? <p className="sw-turn-line" role="status">The Scripture Web is wide. Turn your phone sideways.</p> : null}
     </>
   );
 }

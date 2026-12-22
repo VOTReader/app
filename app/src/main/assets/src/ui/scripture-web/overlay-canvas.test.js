@@ -90,7 +90,7 @@ function frameAt(name, zoom, verse, extra = {}) {
   cam.ppv = geo.fitPPV(cam, v.W) * zoom;
   cam.x = verse;
   cam.y = 0;
-  const f = webFrame(v, false);
+  const f = webFrame(v, false, cam.ppv);
   const view = webViewArgs(v, cam, f, 'famous', Object.assign({ arc: -1, range: null, hover: null, lit: null }, extra.focus || {}));
   const lens = lensRange(g, cam, v.W);
   const fs = {
@@ -1506,6 +1506,26 @@ describe('the verse zoom: one verse fills the frame, every link its own labelled
     const drawn = withText.texts().map((c) => c.t).join(' ');
     expect(drawn).toContain('loved');
     expect(rec.texts().map((c) => c.t).join(' '), 'no text source, no words').not.toContain('loved');
+  });
+
+  // 12-22: on a phone on its side the bottom buttons left the words 14 px and cut their one line in half
+  it("a phone: the verses' words stand whole above the corner buttons, and so do the numerals before them", () => {
+    const words = 'For God so loved the world that He gave His only begotten Son, that whoever believes in Him should not perish but have everlasting life.';
+    const { canvas, zones } = chromeRoot('phone', { whole: true });
+    const s = FRAMES.phone.DPR, top = Math.min(...zones.map((z) => z.y0));
+    const at = (ppvCss) => {
+      const fs = frameAt('phone', ppvCss * s / geo.fitPPV({ total: g.total }, FRAMES.phone.W), JOHN3_16 + 0.5);
+      fs.textOf = (v) => (v === JOHN3_16 ? words : '');
+      const r = recorder(canvas); r.ctx.translate = () => {}; r.ctx.rotate = () => {}; r.ctx.clip = () => {};
+      paintCanonOverlay(r.ctx, fs);
+      return r.texts().filter((c) => c.y > fs.view.base);
+    };
+    const plate = at(deep('phone') * geo.fitPPV({ total: g.total }, FRAMES.phone.W) / s);
+    expect(plate.map((c) => c.t).join(' '), 'to its last word').toContain('everlasting life.');
+    for (const c of plate) expect(c.y + 0.25 * fontPxOf(c.font), '"' + c.t + '"').toBeLessThanOrEqual(top);
+    const nums = at(24).filter((c) => /^\d+$/.test(c.t));
+    expect(nums.map((c) => c.t), 'the numerals of the verses either side').toEqual(expect.arrayContaining(['15', '16', '17']));
+    for (const c of nums) expect(c.y, 'numeral ' + c.t).toBeLessThanOrEqual(top);
   });
 
   // s25.6: the plates' layouts were keyed on the text's length, so another translation's verse of

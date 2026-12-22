@@ -13,7 +13,7 @@ import { hitOverlay } from './overlay-renderer.js';
 import { railFrame } from './rail-renderer.js';
 import { buildVotRail } from '../../utils/scripture-web/personal-graph.js';
 import { verseToX, fitPPV, END_GUTTER } from '../../utils/scripture-web/geometry.js';
-import { areaOf, COVER_MS } from '../../utils/scripture-web/web-frame.js';
+import { areaOf, webFrame, COVER_MS } from '../../utils/scripture-web/web-frame.js';
 
 const TOTAL = 31102;
 // one chapter (the whole canon, as the screen's Nearby fixture) and two threads
@@ -804,7 +804,7 @@ describe("the chooser's Zoom to, from a tap", () => {
   it('a tap down among the feet zooms to the chapter under it', () => {
     // the feet stand at the end of chapter 39; the tap is a fraction of a verse into chapter 40
     const x = (4000.3 - cam.x) * cam.ppv + 400;
-    const base = mount().get().cam.viewFor().base;
+    const base = webFrame({ W: 800, H: 360, DPR: 1 }, false, cam.ppv).base;
     const { m, y } = tapAt([[1050, 3999, 10], [1060, 3998, 9]], x, [base - 12, base - 8, base - 5]);
     expect(y, 'the tap opened the chooser').toBeGreaterThan(0);
     expect(m.get().sel.choiceChapter).toBe(40);

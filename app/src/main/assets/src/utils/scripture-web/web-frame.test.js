@@ -3,7 +3,7 @@
    numbers below are the formulas' own, worked by hand, so a change to where
    the dome sits or what the shader is told shows up here first. */
 import { describe, it, expect } from 'vitest';
-import { webFrame, webViewArgs, webYFrame, maxZoomOf, centreOf, areaOf, keepView, coverAt, RULER_H, RULER_PC, tapFadeStep, TAP_FADE_MS } from './web-frame.js';
+import { webFrame, webViewArgs, webYFrame, maxZoomOf, centreOf, areaOf, keepView, coverAt, RULER_H, RULER_PC, PLATE_RISE, tapFadeStep, TAP_FADE_MS } from './web-frame.js';
 import { MAX_STRETCH, squashFactor, localizeFactor, maxZoomFor, deepZoomFor, fitPPV } from './geometry.js';
 import { focusState, withLit } from './focus-state.js';
 
@@ -52,6 +52,19 @@ describe('webFrame', () => {
     const base = phone.H - f.ruler - 20 * 3;
     expect(f.base).toBe(base);
     expect(f.ceil).toBeCloseTo(base * 0.985, 6);
+  });
+
+  it('zoomed in the baseline rises, so what is written under it stands above the bottom buttons', () => {
+    const pc = webFrame(desktop, false);
+    expect(webFrame(desktop, false, 96), "a PC's: not before the verses' own words come in").toEqual(pc);
+    expect(webFrame(desktop, false, 144).base).toBeCloseTo(pc.base - PLATE_RISE, 6);
+    const side = { W: 2745, H: 1236, DPR: 3 };     // 915 x 412 CSS, a phone on its side
+    const rest = webFrame(side, false);
+    expect(webFrame(side, false, 2 * 3), "a phone's: from the verse ticks").toEqual(rest);
+    const deep = webFrame(side, false, 4.5 * 3);
+    expect(deep.base).toBeCloseTo(rest.base - PLATE_RISE * 3, 6);
+    expect(deep.ceil, 'the arches keep their shape').toBe(rest.ceil);
+    expect(webFrame(side, true, 4.5 * 3), 'My Web has no words under its rail').toEqual(webFrame(side, true));
   });
 
   it('a DPR of 0 is read as 1 when deciding narrow', () => {

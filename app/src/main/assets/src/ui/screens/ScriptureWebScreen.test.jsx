@@ -297,10 +297,10 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
          (off20 = 0, off10 = 1): at Essential the picker walks zero entries and the tap finds
          nothing; at Famous it finds the link. The + key zooms about the frame's centre, so
          the camera settles on verse 15551 and the feet land at (15548 - 15551) * 44 + 400 = 268
-         and 576 CSS px. On this 800x360 frame (base 260, ceil 256) arcShape gives R 100, A 90:
-         the apex is at y = 260 - 90 = 170 and runs level from x 368 to 476, so the tap goes to
-         the midpoint (422, 170) - measured distance 0.22 px at Famous, nothing at Essential,
-         and it is above the rail band pickChapter owns (y >= 258). */
+         and 576 CSS px. On this 800x360 frame (base 260 - 36 zoomed in, PLATE_RISE; ceil 256) arcShape
+         gives R 100, A 90: the apex is at y = 224 - 90 = 134 and runs level from x 368 to 476, so the
+         tap goes to the midpoint (422, 134) - measured distance 0.22 px at Famous, nothing at Essential,
+         and it is above the rail band pickChapter owns (y >= 222). */
       const linked = () => Object.assign(graph(), {
         count: 1,
         books: [{ id: 'isaiah', title: 'Isaiah', abbr: 'Isa', start: 15000 }],
@@ -313,8 +313,8 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       await toCeiling();
       expect(zoomText(container)).toBe('1711x');
       const root = container.querySelector('.sw-root');
-      const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: 422, clientY: 170 });
-      const up = new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: 422, clientY: 170 });
+      const down = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: 422, clientY: 134 });
+      const up = new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: 422, clientY: 134 });
       await act(async () => { root.dispatchEvent(down); root.dispatchEvent(up); await new Promise((r) => setTimeout(r, 40)); });
       const sheet = container.querySelector('.sw-sheet');
       expect(sheet, 'the connection card opened for the 7-vote thread').toBeTruthy();
@@ -413,7 +413,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const root = container.querySelector('.sw-root');
       const ev = (type, x, y, pointerType = 'mouse') => new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 21, pointerType, clientX: x, clientY: y });
       const hoverLine = async () => {
-        await act(async () => { root.dispatchEvent(ev('pointermove', 422, 170)); await new Promise((r) => setTimeout(r, 40)); });
+        await act(async () => { root.dispatchEvent(ev('pointermove', 422, 134)); await new Promise((r) => setTimeout(r, 40)); });
         expect(container.querySelector('.sw-tip'), 'PRECONDITION: a resting mouse on the line shows its chip').toBeTruthy();
       };
       await hoverLine();
@@ -919,7 +919,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(attr(container, 'data-cam-y')).toBe('0.0');
     });
 
-    it('risen at the ceiling, the ruler names a chapter (30 verses of span crown 422 px up; ten ArrowUps lift 312)', async () => {
+    it('risen at the ceiling, the ruler names a chapter (30 verses of span crown 422 px up; ten ArrowUps lift 269)', async () => {
       capAtTapRule();
       const { container } = await mount({}, wide);
       for (let i = 0; i < 40; i++) await pressFrame('+');
@@ -929,22 +929,22 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(Number(attr(container, 'data-cam-y'))).toBeGreaterThan(0);
       expect(attr(container, 'data-altitude').split(',')).toContain('30');
       expect(Number(attr(container, 'data-elevator'))).toBeGreaterThan(0);
-      // the live readout at the frame's middle row (130): h = 260 + 312 - 130 = 442 px,
-      // span = 2 * 442 / (44 * 0.64) = 31.4 -> "31"
-      expect(attr(container, 'data-altitude-span')).toBe('31');
+      // the baseline zoomed in: 260 - 36 = 224 (PLATE_RISE). The live readout at the frame's middle row
+      // (112): h = 224 + 269 - 112 = 381 px, span = 2 * 381 / (44 * 0.64) = 27.0 -> "27"
+      expect(attr(container, 'data-altitude-span')).toBe('27');
     });
 
     it('a tap on the elevator track sets the height: half way up the track is half the sky', async () => {
       const { container } = await mount({}, wide);
       for (let i = 0; i < 40; i++) await pressFrame('+');
       expect(attr(container, 'data-cam-y')).toBe('0.0');
-      // the track runs from 8 to base - 8 = 252 CSS px (no top chrome height in jsdom): 130 is its middle
-      await tapAt(container, FRAME_CSS - 12, 130);
+      // the track runs from 8 to base - 8 = 216 CSS px (no top chrome height in jsdom): 112 is its middle
+      await tapAt(container, FRAME_CSS - 12, 112);
       expect(Number(attr(container, 'data-cam-y'))).toBeGreaterThan(0);
       expect(Number(attr(container, 'data-elevator'))).toBeCloseTo(0.5, 1);
       expect(DRAWN[DRAWN.length - 1].camY).toBeCloseTo(Number(attr(container, 'data-cam-y')), 0);
       // a tap at the track's foot brings the camera back to the baseline
-      await tapAt(container, FRAME_CSS - 12, 252);
+      await tapAt(container, FRAME_CSS - 12, 216);
       expect(attr(container, 'data-cam-y')).toBe('0.0');
     });
 

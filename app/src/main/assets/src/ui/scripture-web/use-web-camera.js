@@ -99,8 +99,9 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
   // the reader's path on the web (use-journey.js pathArcsOf): the threads their trail came along and
   // their key, written by the screen as the trail changes, drawn in the path's ink (frame-set topSet)
   const pathRef = React.useRef(/** @type {{ ids: Int32Array | null, key: string }} */ ({ ids: null, key: '' }));
-  /** The vertical frame (web-frame.webFrame) for the current view and mode. */
-  const frame = React.useCallback(() => webFrame(viewRef.current, modeRef.current === 'personal'), [modeRef]);
+  /** The vertical frame (web-frame.webFrame) for the current view, mode and zoom. */
+  const frame = React.useCallback(
+    () => webFrame(viewRef.current, modeRef.current === 'personal', camRef.current ? camRef.current.ppv : 0), [modeRef]);
 
   /** What the web renderer is told for this frame. */
   const viewFor = React.useCallback(

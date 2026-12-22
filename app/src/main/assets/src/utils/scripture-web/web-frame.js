@@ -10,7 +10,7 @@
    arguments and return plain objects, so web-frame.test.js pins them. */
 
 import {
-  fitPPV, localizeFactor, squashFactor, MAX_STRETCH, deepZoomFor, flightCapFor, LOCALIZE_START,
+  fitPPV, localizeFactor, squashFactor, MAX_STRETCH, deepZoomFor, flightCapFor, LOCALIZE_START, plateShare, smoothstep,
 } from './geometry.js';
 import { CENTRE_BRIGHT, CENTRE_WIDTH } from './sw-ink.js';
 
@@ -35,6 +35,12 @@ export const RULER_H = 74;
     Ratified in w5: the band lane's c694842d8 set it outside its own file list (it rides with
     the OV_PC change), and the w4 integration kept it (lanes/sweb/out/w4/integration.md). */
 export const RULER_PC = 180;
+/** How far the canon's baseline rises for what is written under it, CSS px: the verses' own words stand
+    whole above the bottom buttons, two or three lines of them on a phone on its side, where the
+    buttons left 14 px and cut the one line in half. On a phone it rises sooner, as the verse ticks
+    and numerals come in (RISE_FROM to RISE_FULL, CSS px a verse), which ran under the buttons too. */
+export const PLATE_RISE = 36;
+const RISE_FROM = 2, RISE_FULL = 4.5;
 
 /**
  * The zoom ceiling, from the frame rather than from a constant: the verse zoom (geometry
@@ -121,9 +127,11 @@ export function coverAt(from, to, k) {
  * instead of pinned to the bottom edge.
  * @param {View} v
  * @param {boolean} personal  My Web: two rails and no dome
+ * @param {number} [ppv]  the canon camera's, device px a verse: zoomed in, the baseline rises
+ *   (PLATE_RISE); absent, the frame at rest
  * @returns {Frame}
  */
-export function webFrame(v, personal) {
+export function webFrame(v, personal, ppv) {
   // A narrow screen puts the controls along the BOTTOM, so the ruler needs
   // to finish above them — reserve the control strip as well as its own
   // two label rows, or book names print underneath the buttons.
@@ -144,7 +152,9 @@ export function webFrame(v, personal) {
   // the controls live at the bottom on a narrow screen, and a dome floating
   // in the middle leaves a dead band between the ruler and them.
   const base = Math.min(avail, domeH + Math.max(0, avail - domeH) * 0.72);
-  return { base, ceil: domeH * 0.985, ruler };
+  const ppvCss = ppv ? ppv / (v.DPR || 1) : 0;
+  const rise = PLATE_RISE * v.DPR * (tall ? plateShare(ppvCss) : smoothstep(RISE_FROM, RISE_FULL, ppvCss));
+  return { base: base - rise, ceil: domeH * 0.985, ruler: ruler + rise };
 }
 
 /**

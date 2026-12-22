@@ -36,7 +36,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import {
-  verseToX, xToVerse, arcShape, arcHeightAt, arcAnchored, footX, fitPPV, maxCamY, ALTITUDE_MARKS, spanAtHeight, spanT,
+  verseToX, xToVerse, arcShape, arcHeightAt, arcAnchored, footX, fitPPV, maxCamY, ALTITUDE_MARKS, spanAtHeight, spanT, plateShare,
 } from '../../utils/scripture-web/geometry.js';
 import { refOfVerse, labelFeed, eachLabelThread } from '../../utils/scripture-web/pick.js';
 import { filterSerial } from '../../utils/scripture-web/filters.js';
@@ -571,9 +571,9 @@ function layoutOf(ctx, fs) {
   const inset = fs.inset > 0 ? fs.inset : 0;
   // the verse zoom (sweb-z1): past the tap rule the band's text and the labels hand over, by CSS px a verse
   const ppvCss = cam.ppv / s;
-  const plateT = smooth(PLATE_FROM, PLATE_FULL, ppvCss), combT = smooth(COMB_FROM, COMB_FULL, ppvCss);
+  const plateT = plateShare(ppvCss), combT = smooth(COMB_FROM, COMB_FULL, ppvCss);
   return {
-    ppvCss, plateT, combT,
+    ppvCss, plateT, combT, zoneTop,
     s, W, H, base, camY: cam.y > 0 ? cam.y : 0, compact, zoom, deepT, zones, bandBottom, ov, dp,
     sz: compact ? SIZES.compact : SIZES.pc, inset, skyTop: inset + 8 * s, gutter: GUTTER * s,
     bg: (fs.chrome && fs.chrome.bg) || '#000000',
@@ -1354,9 +1354,6 @@ function paintDeepNames(ctx, L, names) {
    The laws do not move: the alpha, stroke, span-ink and density laws are flat past the tap rule
    (each clamps at or before it), and the tap rule stays their reference. */
 
-/** CSS px a verse over which the plate eases in (and the deep band's furniture out). */
-export const PLATE_FROM = 96;
-export const PLATE_FULL = 144;
 /** CSS px a verse over which the comb eases in (and the chips and leg columns out). */
 export const COMB_FROM = 72;
 export const COMB_FULL = 112;
@@ -1423,15 +1420,16 @@ const PLATES = new WeakMap();
 
 /**
  * The plates (the verse zoom): each verse on the frame wide enough gets its text in its own cell
- * under the pills, a thin divider at each cell's edge. Laid out on the whole cell and clipped to the
- * canvas area less the corner buttons, so a plate never reflows as the reader pans.
+ * under the pills, a thin divider at each cell's edge, all above the corner buttons (the baseline
+ * rises for it, web-frame.js PLATE_RISE). Laid out on the whole cell, so a plate never reflows as the
+ * reader pans.
  */
 function drawPlates(ctx, g, cam, L, fs, grid) {
   const { s, W, dp, compact } = L;
   const t = L.plateT;
   const type = compact ? PLATE_TYPE.compact : PLATE_TYPE.pc;
   const top = dp.pills.top + dp.pills.h + 6 * s;
-  const bottom = Math.min(L.bandBottom, dp.end) - 3 * s;
+  const bottom = Math.min(L.zoneTop, L.bandBottom) - 3 * s;
   if (!(bottom - top > 10 * s)) return;
   const v0 = Math.max(0, Math.floor(xToVerse(cam, W, 0)));
   const v1 = Math.min(g.total - 1, Math.ceil(xToVerse(cam, W, W)));
@@ -1440,11 +1438,9 @@ function drawPlates(ctx, g, cam, L, fs, grid) {
   if (!layouts) { layouts = new Map(); PLATES.set(g, layouts); }
   if (layouts.size > 400) layouts.clear();
   ctx.save();
-  // the canvas area less the corner buttons' zones
   ctx.beginPath();
   ctx.rect(0, top - 2 * s, W, bottom - top + 4 * s);
-  for (const z of L.zones) if (z.x0 < W) ctx.rect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
-  ctx.clip('evenodd');
+  ctx.clip();
   // the dividers, at every cell's edge
   ctx.globalAlpha = t;
   ctx.fillStyle = css('verseTick');
