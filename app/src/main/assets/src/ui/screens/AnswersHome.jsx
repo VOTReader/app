@@ -35,7 +35,7 @@ import { ANSWERS_SIDEBAR, ANSWERS_FD_INDEX_ID, ANSWERS_FD_INDEX_TEXT, answersSit
 import {
   NBSP, SEP, pl, answersCopiedOn, ANSWERS_QUESTIONS, ANSWERS_AZ_KEYS, ANSWERS_TAGLINE, answersSizeWords, answersBrowseShelves,
   answersPlaceOf, answersAZGroups, answersOpenablePool, answersPathState, answersMediaIndex, answersMediaSummary, answersTopSections,
-  answersSearchSum, answersSearchSub, answersHitSource, answersClosest, answersDomain, answersMinWords, ANSWERS_OTHER_LABEL,
+  answersSearchSum, answersSearchSub, answersHitSource, answersSourceWords, answersClosest, answersDomain, answersMinWords, ANSWERS_OTHER_LABEL,
 } from '../../utils/answers-browse.js';
 import { answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
 import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ranked.js';
@@ -59,7 +59,7 @@ export function openAnswersLandingFromSearch(q) {
   setAnswersFromSearch(q || '');
   _landing.query = answersFromSearch() || '';
 }
-/** product-3: a topic's "search the library" link with Search switched off: the landing's own finder holding those
+/** product-3: a topic's "Search everything" link with Search switched off: the landing's own finder holding those
  *  words, Back as any landing visit (not to Search, which is off). @param {string} q */
 export function openAnswersLandingWith(q) {
   resetAnswersLanding();
@@ -209,6 +209,11 @@ function AZPanel({ entries, meta, onOpenTopic }) {
 
 const GROUPS_SHOWN = 8;
 
+/** The way from the Answers box to the app's own search, with the same words. */
+const SearchAllRow = (/** @type {{ q: string, onClick: (q: string) => void }} */ { q, onClick }) => (
+  <AnsRow one icon="search" title={`Search everything for “${q}”`} onClick={() => { rememberQuery(q); onClick(q); }} />
+);
+
 /** f06: the results, one group per topic, its first hit under it; f06b when nothing answers. */
 function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibrary, onChip }) {
   const [all, setAll] = React.useState(_landing.all);
@@ -220,20 +225,28 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
   const groups = loading ? titleOnly : (results ? results.groups : []);
   if (!loading && !groups.length) {
     const close = answersClosest(entries, q, answersShortTitle);
+    const everything = onSearchLibrary ? <div className="ans-box"><SearchAllRow q={q} onClick={onSearchLibrary} /></div> : null;
     return (
       <div className="ans-results" role="status">
         <p className="ans-empty">Nothing in Answers for “{q}”.</p>
+        {/* a word spelled almost like a topic comes first; else the way on, where the letters or the Bible may speak of it */}
+        {close.length ? null : everything}
         {close.length ? (
           <>
-            <h2 className="ans-label">Closest topics</h2>
-            {close.map((e) => <AnsRow key={e.id} title={<LeadTitle title={e.title} />} sub={answersPlaceOf(entries, e.id)} onClick={() => onOpenTopic(e.id, null, 'Answers')} />)}
+            <div className="ans-sechead"><h2 className="ans-h2">Closest topics</h2></div>
+            <div className="ans-box">
+              {close.map((e) => <AnsRow key={e.id} title={<LeadTitle title={e.title} />} sub={answersPlaceOf(entries, e.id)} onClick={() => onOpenTopic(e.id, null, 'Answers')} />)}
+            </div>
+            {everything}
           </>
         ) : (
-          <div className="ans-chips">
-            {ANSWERS_QUESTIONS.slice(0, 6).map(([qq, id]) => <button key={id} type="button" className="ans-chip" onClick={() => onChip(id)}>{qq}</button>)}
-          </div>
+          <>
+            <div className="ans-sechead"><h2 className="ans-h2">What does The Lord say about…</h2></div>
+            <div className="ans-chips">
+              {ANSWERS_QUESTIONS.slice(0, 6).map(([qq, id]) => <button key={id} type="button" className="ans-chip" onClick={() => onChip(id)}>{qq}</button>)}
+            </div>
+          </>
         )}
-        {onSearchLibrary ? <button type="button" className="ans-textbtn" onClick={() => onSearchLibrary(q)}>Search the whole library for “{q}”<Chev /></button> : null}
       </div>
     );
   }
@@ -243,7 +256,7 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
   const paraText = (g) => (g.first ? g.entry.paragraphs[g.first.index].text : null);
   // a passage hit opens on its paragraph with find-in-topic preset to the query (U8): the words the hit marked
   const open = (g) => { rememberQuery(q); onOpenTopic(g.entry.id, paraText(g), 'Answers', null, words.length ? { terms: words, label: q.trim() } : null); };
-  // WA1 (a-query): "In Answers" and its count as the section head, one card per topic, the whole library last
+  // WA1 (a-query): "In Answers" and its count as the section head, one card per topic, the way to everything else last
   const sum = loading ? 'Searching…' : answersSearchSum(results);
   const HEAD = 'In Answers' + SEP;
   return (
@@ -251,7 +264,7 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
       <div className="ans-sechead"><h2 className="ans-h2">In Answers</h2><span className="ans-count" aria-live="polite">{sum.startsWith(HEAD) ? sum.slice(HEAD.length) : sum}</span></div>
       {shown.map((g) => {
         const t = paraText(g);
-        const plain = t == null ? '' : (g.prose ? answersPlainLines(t) : answersPlainText(t));
+        const plain = t == null ? '' : (answersSourceWords(t) || (g.prose ? answersPlainLines(t) : answersPlainText(t)));
         const segs = !loading && t != null ? answersSnippet(plain, words) : null;
         const src = !loading ? answersHitSource(g.entry, g.first, answersPlainText) : '';
         return (
@@ -269,7 +282,7 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
       {onSearchLibrary ? (
         <>
           <div className="ans-sechead"><h2 className="ans-h2">Everywhere else</h2></div>
-          <div className="ans-box"><AnsRow one title={`Search the whole library for “${q}”`} onClick={() => { rememberQuery(q); onSearchLibrary(q); }} /></div>
+          <div className="ans-box"><SearchAllRow q={q} onClick={onSearchLibrary} /></div>
         </>
       ) : null}
     </div>

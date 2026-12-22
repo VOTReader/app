@@ -113,6 +113,13 @@ describe('answersRankedSearch', () => {
     expect(r.matches).toBe(0);
   });
 
+  it('a long tail of topics that only come close is cut; one that holds the words is kept wherever it stands', async () => {
+    const many = Array.from({ length: 60 }, (_, i) => topic('near-' + i, 'Topic ' + i, ['"Be still."', '~ [From “Still” ~ Volume 1]']));
+    const hits = [...many, byId('regarding-pride')].map((e) => ({ doc: docOf(e), terms: [] }));
+    const r = await answersRankedSearch(engine(hits), buildAnswersIndex([...many, ...FIXTURE]), 'pride');
+    expect(r.groups.map((g) => g.entry.id)).toEqual([...many.slice(0, 20).map((e) => e.id), 'regarding-pride']);
+  });
+
   it('null when the engine cannot answer: an error, a search called off, a query too short', async () => {
     expect(await answersRankedSearch(engine([], { search: async () => ({ results: [], error: 'x' }) }), INDEX, 'pray')).toBeNull();
     expect(await answersRankedSearch(engine([], { search: async () => ({ results: [], aborted: true }) }), INDEX, 'pray')).toBeNull();

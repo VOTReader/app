@@ -259,7 +259,7 @@ export function answersMediaLabel(m) {
 
 /**
  * A link row's sub: where its link goes ("In The Holidays of Men", a topic's size, the collection,
- * "Study", "Search the library", the site's domain). Generated words: drawn from data-sub, never text.
+ * "Study", "Search everything", the site's domain). Generated words: drawn from data-sub, never text.
  * @param {any} L a links / bareLinks sidecar item
  * @param {Map<string, any>} byId
  * @param {Record<string, any> | null} metaAll ANSWERS_META
@@ -273,7 +273,7 @@ export function answersLinkSub(L, byId, metaAll) {
   if (L.kind === 'topic') { const e = byId.get(L.id); return e ? answersRowSub(e, metaAll && metaAll[L.id]) : ''; }
   if (L.kind === 'letter') return L.collection || 'Letter';
   if (L.kind === 'study') return 'Study';
-  if (L.kind === 'search') return 'Search the library';
+  if (L.kind === 'search') return 'Search everything';
   if (L.kind === 'external') return answersDomain(L.url);
   return '';
 }

@@ -530,8 +530,12 @@ export function answersMediaSummary(idx) {
 /** "In Answers · 73 matches in 22 topics": the header is the sum of the groups under it. */
 export function answersSearchSum(r) {
   const k = r.groups.length;
-  // The engine's order (answers-ranked.js) with no passage holding every word: the topics it found.
-  if (!r.matches && r.ranked) return 'In Answers' + SEP + pl(k, 'topic');
+  // The engine's order (answers-ranked.js) also brings topics that only come close. Counting the matches of the ones that
+  // hold the words over a list of them all read "2 matches in 124 topics": such a list counts its topics, and one
+  // where none holds the words says what Search says of it.
+  if (r.ranked && r.groups.some((/** @type {any} */ g) => !g.n && !g.titleHit)) {
+    return 'In Answers' + SEP + (r.groups.some((/** @type {any} */ g) => g.n || g.titleHit) ? pl(k, 'topic') : 'Closest matches');
+  }
   // Only titles hold the words ("main page"): "0 matches" would read as nothing found.
   if (!r.matches) return 'In Answers' + SEP + pl(k, 'topic') + (k === 1 ? ' by its title' : ' by their titles');
   return 'In Answers' + SEP + pl(r.matches, 'match') + ' in ' + pl(k, 'topic');
@@ -570,32 +574,47 @@ export function answersHitSource(entry, first, plain) {
   return (sp ? [sp.title, sp.collection, first.date] : [plain(p.text), first.date]).filter(Boolean).join(SEP);
 }
 
-/** Three-letter runs of a folded string, for "Closest topics". */
+/**
+ * A hit's paragraph when it is a source line, as a reader reads it: "~ [From “Christmas” ~ Volume 1]" → "From “Christmas” ·
+ * Volume 1" (the page draws it so too). '' for any other paragraph.
+ * @param {unknown} text
+ */
+export function answersSourceWords(text) {
+  const sp = answersSourceParts(text);
+  if (sp) return 'From ' + sp.title + SEP + sp.collection;
+  const t = String(text || '').trim();
+  return isAttribution(t) && t.startsWith('~ [') && t.endsWith(']') ? t.slice(3, -1) : '';
+}
+
+/** Three-letter runs of a word, for "Closest topics". */
 function trigrams(s) {
-  const t = ' ' + String(s || '').toLowerCase().split('').filter((c) => (c >= 'a' && c <= 'z') || c === ' ').join('') + ' ';
+  const t = ' ' + s + ' ';
   const out = new Set();
   for (let i = 0; i + 3 <= t.length; i++) out.add(t.slice(i, i + 3));
   return out;
 }
 
 /**
- * Up to `max` topics whose short title looks most like a query that found nothing (a typo:
- * "sabath" → The Sabbath), best first; none when nothing is close.
+ * Up to `max` topics whose short title holds a word spelled much like one of a query that found nothing (a typo:
+ * "sabath" → The Sabbath), best first; none when nothing is close. Word against word: measured on the whole title,
+ * a long one shared enough runs with anything ("depression" → "The Ascension of The Messiah").
  * @param {any[]} entries ANSWERS
  * @param {string} query
  * @param {(t: string) => string} shortTitle
  * @param {number} [max]
  */
 export function answersClosest(entries, query, shortTitle, max = 3) {
-  const q = trigrams(query);
-  if (q.size < 2) return [];
+  const words = (/** @type {string} */ s) => String(s || '').toLowerCase().split('').map((c) => (c >= 'a' && c <= 'z' ? c : ' ')).join('').split(' ').filter((w) => w.length > 3).map(trigrams);
+  const asked = words(query);
   const scored = [];
   for (const e of answersTopicEntries(entries)) {
-    const t = trigrams(shortTitle(e.title));
-    let shared = 0;
-    for (const g of q) if (t.has(g)) shared++;
-    const score = shared / q.size;
-    if (score >= 0.4) scored.push({ e, score });
+    let score = 0;
+    for (const t of words(shortTitle(e.title))) for (const q of asked) {
+      let shared = 0;
+      for (const g of q) if (t.has(g)) shared++;
+      score = Math.max(score, (2 * shared) / (q.size + t.size));
+    }
+    if (score >= 0.6) scored.push({ e, score });
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, max).map((x) => x.e);
 }

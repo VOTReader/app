@@ -25,6 +25,9 @@ import { isTrumpetSection } from './answers-shelves.js';
 
 /** What the engine is asked for: a whole collection fits (122 topics). */
 const LIMIT = 400;
+/** A question asked in words is close to nearly every topic ("am I saved": 123 of them). Past the first ones, only a
+    topic that holds the words themselves is worth a row. */
+const CLOSE_SHOWN = 20;
 
 /**
  * Can the engine answer now? Its index is built for the data loaded (isCurrent: a search would not start a
@@ -123,5 +126,6 @@ export async function answersRankedSearch(E, index, query, opts) {
       first: at >= 0 ? firstAt(t, at, o) : null, pos: Number.isFinite(pos) ? pos : 1e6,
     });
   }
-  return { words: terms, groups, matches: groups.reduce((s, g) => s + g.n, 0), ranked: true };
+  const kept = groups.filter((g, i) => i < CLOSE_SHOWN || g.n > 0 || g.titleHit);
+  return { words: terms, groups: kept, matches: kept.reduce((s, g) => s + g.n, 0), ranked: true };
 }

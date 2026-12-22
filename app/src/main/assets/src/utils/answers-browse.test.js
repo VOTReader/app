@@ -10,7 +10,7 @@ import {
   answersRowSub, answersPlaceOf, answersBrowseShelves, answersShelfByKey, ANSWERS_QUESTIONS, answersAZGroups,
   answersSourceParts, answersInlinePieces, answersWordCount, answersSisterRow, answersMinWords,
   answersOpenablePool, answersCopiedOn, answersPathState, answersMediaIndex, ANSWERS_TAGLINE, answersDomain, answersMediaTitle, answersMediaLines,
-  answersMediaSource, answersMediaSub, answersMediaSummary, answersSearchSum, answersSearchSub, answersHitSource, answersClosest,
+  answersMediaSource, answersMediaSub, answersMediaSummary, answersSearchSum, answersSearchSub, answersHitSource, answersSourceWords, answersClosest,
 } from './answers-browse.js';
 import { answersShortTitle, answersPassageCount, answersIndexLetter } from './answers-shelves.js';
 import { ANSWERS_SUBJECT_GROUP, isAnswersGroupKey, answersRetiredPlace } from './answers-retired.js';
@@ -225,8 +225,12 @@ describe('search words (f06)', () => {
   it('a topic the engine ranked (answers-ranked.js) with no passage holding every word: its place, and the topics found', () => {
     expect(show(answersSearchSub(A, { ...g, n: 0, titleHit: false }))).toBe('The Fourth Commandment');
     expect(show(answersSearchSub(A, { ...g, n: 0, titleHit: true }))).toBe('The Fourth Commandment~· Title match');
-    expect(show(answersSearchSum({ matches: 0, groups: new Array(5), ranked: true }))).toBe('In Answers~· 5~topics');
-    expect(show(answersSearchSum({ matches: 4, groups: new Array(5), ranked: true }))).toBe('In Answers~· 4~matches in 5~topics');
+  });
+  it('the header never counts matches over topics that hold none of the words ("2 matches in 124 topics")', () => {
+    const near = { n: 0, titleHit: false }, holds = { n: 2, titleHit: false }, named = { n: 0, titleHit: true };
+    expect(show(answersSearchSum({ matches: 0, groups: [near, near], ranked: true }))).toBe('In Answers~· Closest matches');
+    expect(show(answersSearchSum({ matches: 2, groups: [holds, near, near], ranked: true }))).toBe('In Answers~· 3~topics');
+    expect(show(answersSearchSum({ matches: 4, groups: [holds, holds, named], ranked: true }))).toBe('In Answers~· 4~matches in 3~topics');
   });
   it('only the False Doctrines index counts categories; other pages of prose count sections', () => {
     // Regarding the Trinity and the Mormons page have no source lines either: they are not indexes.
@@ -250,7 +254,14 @@ describe('search words (f06)', () => {
   });
   it('closest topics for a typo; none for noise', () => {
     expect(answersClosest(A, 'sabath', answersShortTitle).map((e) => e.id)).toContain('god-speaks-about-the-sabbath');
+    expect(answersClosest(A, 'forgivness', answersShortTitle).map((e) => answersShortTitle(e.title)).join('|')).toMatch(/Forgive/);
     expect(answersClosest(A, 'zzqq', answersShortTitle)).toEqual([]);
+    // Real words Answers does not hold: these brought The Ascension of The Messiah, and worse.
+    for (const q of ['depression', 'tattoos', 'alcohol', 'lonely']) expect([q, answersClosest(A, q, answersShortTitle).map((e) => e.title)]).toEqual([q, []]);
+  });
+  it('a hit on a source line reads as the page writes it, without its marks', () => {
+    expect(show(answersSourceWords('~ [From “Christmas” ~ Volume 1]'))).toBe('From “Christmas”~· Volume 1');
+    expect(answersSourceWords('The Lord came to me')).toBe('');
   });
 });
 

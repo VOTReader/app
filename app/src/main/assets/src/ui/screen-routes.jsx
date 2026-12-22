@@ -1064,7 +1064,7 @@ export function buildScreenRoutes({
       onOpenMedia={() => setScreen('answers-media')}
       onOpenSaved={() => setScreen('answers-saved')}
       /* Search switched off hides every door into Search (Settings: "Off hides the search button everywhere"),
-         the find boxes' "Search the whole library" rows too; Answers' own topic finder stays. */
+         the find boxes' "Search everything for" rows too; Answers' own topic finder stays. */
       onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : undefined}
       onGoToRef={(ref) => {
         const m = /^Exodus 20:(\d+)$/.exec(ref);

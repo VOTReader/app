@@ -8703,6 +8703,7 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-bar-field .ans-search-btn{position:absolute;top:0;right:0;width:44px;height:var(--tap);padding:0;border:0;background:none;color:var(--text-2)}
 nav:has(.ans-bar-field) .tabs-nav-btn{display:none}
 .ans-landing .ans-results .ans-sechead:first-child{margin-top:var(--sp-4)}
+.ans-landing .ans-empty+.ans-box{margin-top:var(--sp-4)}
 .ans-res{display:block;width:100%;padding:14px 16px;border: 1px solid var(--line); border-radius:var(--r-card);background:var(--surface-1);color:var(--text-1)}
 .ans-res+.ans-res{margin-top:10px}
 .ans-res :is(.ans-row-title,.ans-row-sub,.ans-hit-src){display:block}

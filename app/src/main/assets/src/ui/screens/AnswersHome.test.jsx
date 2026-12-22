@@ -449,13 +449,13 @@ describe('AnswersHome — search (f06)', () => {
     expect(field().value).toBe('');
   });
 
-  it('says so when nothing speaks of it, offers the questions and the whole library', () => {
+  it('says so when nothing speaks of it, offers the questions and a search of everything', () => {
     const onSearchLibrary = vi.fn();
     render(<AnswersHome {...base} onSearchLibrary={onSearchLibrary} />);
     fireEvent.change(field(), { target: { value: 'xyzzy' } });
     expect(screen.getByText('Nothing in Answers for “xyzzy”.')).toBeTruthy();
     expect(document.querySelectorAll('.ans-results .ans-chip').length).toBe(6);
-    fireEvent.click(screen.getByText(/Search the whole library for “xyzzy”/));
+    fireEvent.click(screen.getByText(/Search everything for “xyzzy”/));
     expect(onSearchLibrary).toHaveBeenCalledWith('xyzzy');
   });
 
@@ -464,7 +464,8 @@ describe('AnswersHome — search (f06)', () => {
     fireEvent.change(field(), { target: { value: 'sabath' } });
     expect(screen.getByText('Nothing in Answers for “sabath”.')).toBeTruthy();
     expect(screen.getByText('Closest topics')).toBeTruthy();
-    expect(texts('.ans-results .ans-row-title')).toContain('God Speaks About The Sabbath');
+    // the topic he meant stands first, a search of everything after it
+    expect(texts('.ans-results .ans-row-title')[0]).toBe('God Speaks About The Sabbath');
   });
 
   it('recent searches show on an empty focused field, kept on this device, and Clear empties them', () => {
