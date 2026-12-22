@@ -272,15 +272,21 @@ describe('what the w3 screenshots caught (PC 1600x900, phone 891x411)', () => {
     const pull = /margin-left:\s*-([\d.]+em)/.exec(dots);
     expect(pull, 'the row is pulled left by the separator’s width').toBeTruthy();
     const item = rule('.sw-dot-item');
-    expect(item).toMatch(/white-space:\s*nowrap/);
+    // an item goes to the next line whole, and only one longer than a line wraps inside itself: at 180% text
+    // "cited in the Volumes 3 times" was cut at the panel's edge
+    expect(item).toMatch(/flex:\s*0 1 auto/);
+    expect(item).toMatch(/min-width:\s*0/);
+    expect(item).not.toMatch(/nowrap/);
     expect(item).toMatch(/position:\s*relative/);
     expect((/padding-left:\s*([\d.]+em)/.exec(item) || [])[1], 'the item’s head is that wide').toBe(pull[1]);
     const sep = rule('.sw-dot-sep');
     expect(sep).toMatch(/position:\s*absolute/);
     expect(sep).toMatch(/left:\s*0/);
     expect((/(?:^|[;\s])width:\s*([\d.]+em)/.exec(sep) || [])[1], 'the dot sits in that head').toBe(pull[1]);
-    // a long item (a sentence) still wraps inside itself
-    expect(rule('.sw-dot-item.is-long')).toMatch(/white-space:\s*normal/);
+    // beside a button they stay whole, and the button takes its own line where they need the room
+    expect(rule('.sw-panel-head.has-action .sw-dot-item')).toMatch(/white-space:\s*nowrap/);
+    expect(rule('.sw-panel-head.has-action')).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule('.sw-panel-head-words')).toMatch(/min-width:\s*min-content/);
     // every line that holds one clips the strip the dots are pulled into
     expect(rule('.sw-panel-meta, .sw-cite-source, .sw-sec-title, .sw-follow-label')).toMatch(/overflow:\s*hidden/);
   });

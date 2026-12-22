@@ -253,8 +253,6 @@ function ForkIcon() {
   );
 }
 
-/** A meta item up to this long is kept whole (metaItems); a longer one is a sentence and wraps. */
-const META_WHOLE = 32;
 
 /**
  * A line of items joined by " · " that breaks only between its items and leaves no "·" hanging
@@ -263,8 +261,8 @@ const META_WHOLE = 32;
  * 5 times". So each item after the first carries its separator at its own head, in a padding the
  * row is pulled left by, and the line clips that strip (app.css, .sw-dots): whichever item starts
  * a line, its dot is in the clipped strip, and every dot left on screen has words on both sides.
- * The text reads as before (" · " between the items). A long item (Nearby's sentence) wraps
- * inside itself.
+ * The text reads as before (" · " between the items). An item longer than the line (a sentence, or
+ * large text) wraps inside itself.
  * @param {any} meta  a string, or anything else to render as it is
  */
 function metaItems(meta) {
@@ -272,7 +270,7 @@ function metaItems(meta) {
   return (
     <span className="sw-dots">
       {meta.split(' · ').map((item, i) => (
-        <span key={i} className={'sw-dot-item' + (item.length > META_WHOLE ? ' is-long' : '')}>
+        <span key={i} className="sw-dot-item">
           {i ? <span className="sw-dot-sep"> · </span> : null}{item}
         </span>
       ))}
@@ -388,12 +386,13 @@ function TrailBar({ g, journey, atHere, branches, pathsOpen, onPaths, onMove, as
     if (!el) return;
     ol.style.paddingRight = '';
     const lis = Array.from(ol.children);
-    const left = ol.getBoundingClientRect().left - ol.scrollLeft;
-    // a stop's words (its "›" before them is the li's own): where they start and end in the row
-    const words = (/** @type {Element} */ li) => (li.firstElementChild || li).getBoundingClientRect();
+    // a stop's words (its "›" before them is the li's own): where they start and end in the row, from the layout,
+    // never the glass: an upright phone's web is turned by CSS (.sw-rotated), where a row runs down the screen
+    const words = (/** @type {Element} */ li) => /** @type {HTMLElement} */ (li.firstElementChild || li);
+    const startOf = (/** @type {Element} */ li) => words(li).offsetLeft - (words(li).offsetParent === ol ? 0 : ol.offsetLeft);
     const cs = getComputedStyle(ol);
     const { scrollLeft, endRoom } = trailScroll({
-      starts: lis.map((li) => words(li).left - left), hereAt: lis.indexOf(el), hereWidth: words(el).width,
+      starts: lis.map(startOf), hereAt: lis.indexOf(el), hereWidth: words(el).offsetWidth,
       pad: parseFloat(cs.paddingLeft) || 0, width: ol.clientWidth, scrollWidth: ol.scrollWidth,
     });
     if (endRoom > 0) ol.style.paddingRight = (parseFloat(cs.paddingRight) || 0) + endRoom + 'px';

@@ -921,6 +921,36 @@ function shownText(/** @type {Element} */ el) {
   return c.textContent;
 }
 
+describe('the trail bar on a phone held upright', () => {
+  it('scrolls to the stop the reader is at though the web is turned: it reads the row\'s own layout, not the glass', () => {
+    // .sw-rotated turns the root by CSS, so along the row nothing moves in getBoundingClientRect().left
+    const of = (/** @type {any} */ el) => {
+      const li = el.closest('.sw-trail-stops li');
+      return li && el === li.firstElementChild ? [...li.parentElement.children].indexOf(li) : -1;
+    };
+    const stub = (/** @type {string} */ k, /** @type {(el: any) => number} */ get) => {
+      const had = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k);
+      Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get() { return get(this); } });
+      return () => { if (had) Object.defineProperty(HTMLElement.prototype, k, had); else delete /** @type {any} */ (HTMLElement.prototype)[k]; };
+    };
+    const row = (/** @type {any} */ el) => el.classList.contains('sw-trail-stops');
+    const undo = [
+      stub('offsetLeft', (el) => (of(el) >= 0 ? 60 + 10 + of(el) * 100 : row(el) ? 60 : 0)),
+      stub('offsetWidth', (el) => (of(el) >= 0 ? 80 : 0)),
+      stub('clientWidth', (el) => (row(el) ? 238 : 0)),
+      stub('scrollWidth', (el) => (row(el) ? 520 : 0)),
+    ];
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => /** @type {any} */ ({ left: 40, top: 0, width: 20, height: 80, right: 60, bottom: 80 }));
+    try {
+      const t = walked([ISA_7_14, 'Isaiah 7:14'], [vid('matthew-plain', 1, 23), 'Matthew 1:23', ARC], [vid('romans', 5, 8), 'Romans 5:8', 1], [vid('1john', 4, 9), '1 John 4:9', 2], [JOHN_3_16, 'John 3:16', 3]);
+      const { panel } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }), journey: journeyOf(t), compact: true });
+      const ol = panel.querySelector('.sw-trail-stops');
+      expect(ol.children).toHaveLength(5);
+      expect(ol.scrollLeft).toBeGreaterThan(200);
+    } finally { rect.mockRestore(); undo.forEach((f) => f()); }
+  });
+});
+
 describe('the trail bar row (trailScroll)', () => {
   const branch = { starts: [11, 97, 163, 242], hereAt: 3, hereWidth: 37, pad: 10, width: 185, scrollWidth: 298 };
   it('begins at a stop’s own edge when the stop where the reader is ends the row', () => {

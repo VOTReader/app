@@ -7074,11 +7074,12 @@
     /* A LINE OF ITEMS (web-panel.jsx metaItems; w4): it breaks only between items, and no "·" is
        left at a line's end or start. Each item after the first carries its dot in a 1.1em head the
        row is pulled left by, and the line clips that strip, so a dot that would start a line is
-       clipped and every dot on screen has words on both sides. A long item wraps inside itself. */
+       clipped and every dot on screen has words on both sides. An item longer than a whole line (a sentence,
+       large text) wraps inside itself; beside a head's button each stays whole and the button gives way. */
     .sw-panel-meta, .sw-cite-source, .sw-sec-title, .sw-follow-label { overflow: hidden; }
     .sw-dots { display: flex; flex-wrap: wrap; margin-left: -1.1em; }
-    .sw-dot-item { position: relative; flex: none; padding-left: 1.1em; white-space: nowrap; }
-    .sw-dot-item.is-long { flex: 0 1 auto; min-width: 0; white-space: normal; }
+    .sw-dot-item { position: relative; flex: 0 1 auto; min-width: 0; padding-left: 1.1em; }
+    .sw-panel-head.has-action .sw-dot-item { flex: none; white-space: nowrap; }
     .sw-dot-sep { position: absolute; left: 0; top: 0; width: 1.1em; text-align: center; }
     /* sections: a 1 px hairline that reads 20 px either side (16 compact): the 44 px head carries
        14 px over its words and a link 6 px under its own, so the box adds only the rest (w4: the
@@ -7783,8 +7784,9 @@
     /* every card's overline: the 12 px gold section label */
     .sw-panel .sw-panel-over { font-family: var(--font-ui); font-size: var(--fsc-12); font-weight: 600; letter-spacing: 0.12em; color: var(--sw-gold); }
     /* a chapter in focus: its one gold button beside the head */
-    .sw-panel-head.has-action { display: flex; align-items: flex-start; gap: 12px; }
-    .sw-panel-head-words { flex: 1 1 auto; min-width: 0; }
+    /* the button beside the head, or on its own line where the head's longest words need the room (large text) */
+    .sw-panel-head.has-action { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+    .sw-panel-head-words { flex: 1 1 0; min-width: min-content; }
     .sw-open-gold {
       flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; padding: 0 18px;
       border: 0; border-radius: 22px; background: var(--sw-gold); color: #1a1608; cursor: pointer;
