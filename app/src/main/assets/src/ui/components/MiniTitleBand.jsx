@@ -21,7 +21,8 @@
      band's own bottom (past the "Back to" row, which covers the hero first): it
      shows once what is left of the hero would sit behind it. It writes no scrollTop.
    - It steps aside while the page is read down (12-22: with the bar it kept 132 px of a phone covered for as long as
-     one read; before the band there was only the bar). A landing shows it, and so does a small move back up.
+     one read; before the band there was only the bar). A landing shows it, and so does a small move back up. What
+     moves the page when its content above grows (a letter's song pill comes in late) is not reading.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** How far the page moves down before the band steps aside, and back up before it returns: past a resting finger's drift. */
@@ -48,16 +49,20 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' 
     if (!band || !root) return undefined;
     let at = root.scrollTop;
     let run = 0;   // how far the column has moved one way, down above zero
+    let tall = root.scrollHeight;
     const moved = () => {
       const by = root.scrollTop - at;
-      if (!by) return;
+      const grew = root.scrollHeight !== tall;
       at = root.scrollTop;
+      tall = root.scrollHeight;
+      if (!by || grew) return;   // grown: the browser held the text still under the reader
       run = by > 0 === run > 0 ? run + by : by;
       if (run > READ_DOWN) setReading(true);
       else if (run < -LOOK_BACK) setReading(false);
     };
     const place = () => {
       at = root.scrollTop;
+      tall = root.scrollHeight;
       run = 0;
       setReading(false);
       const hero = heroRef && heroRef.current;

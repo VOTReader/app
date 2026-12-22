@@ -90,6 +90,20 @@ describe('MiniTitleBand', () => {
     expect(isShown()).toBe(true);
   });
 
+  it('stays when the page is moved by what loads in above the text, not by the reader', () => {
+    render(<Page />);
+    const col = document.querySelector('.screen-scroll');
+    let tall = 3496;
+    Object.defineProperty(col, 'scrollHeight', { configurable: true, get: () => tall });
+    const to = (y) => act(() => { col.scrollTop = y; col.dispatchEvent(new Event('scroll')); });
+    act(() => { col.scrollTop = 1542; col.dispatchEvent(new Event('vot:placed')); });
+    act(() => FakeIO.all[0].fire({ isIntersecting: false, boundingClientRect: { top: -900, bottom: -700 } }));
+    tall = 3548; to(1594);                  // the song pill came in: 52px more above, and the browser moved along
+    expect(band().classList.contains('shown')).toBe(true);
+    to(1620);                               // the reader reads on
+    expect(band().classList.contains('shown')).toBe(false);
+  });
+
   it('lets go of its observer when the page goes, and starts again for the next page', () => {
     const { rerender, unmount } = render(<Page />);
     const first = FakeIO.all[0];
