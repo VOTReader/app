@@ -336,6 +336,14 @@ describe('panel density (w4)', () => {
     expect(small).toEqual([]);
   });
 
+  it('the card\'s small lines grow with Text Size too: a group\'s count, a row\'s votes, a section\'s label', () => {
+    for (const sel of ['.sw-panel .sw-panel-over', '.sw-panel .sw-row-tag', '.sw-panel .sw-cite-source', '.sw-group-count', '.sw-sec-note', '.sw-sec-books .sw-sec-title']) {
+      const all = [...BARE.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((m) => m[1].trim() === sel && /font-size:/.test(m[2]));
+      expect(all.length, sel).toBeGreaterThan(0);
+      for (const m of all) expect(m[2], sel).toMatch(/font-size:\s*calc\([^;]*var\(--(?:font-scale|sw-ts)/);
+    }
+  });
+
   it('the title stays the largest line, on PC and compact', () => {
     const all = rules().filter((r) => px(r.body) !== null);
     const pc = all.filter((r) => !/sw-compact/.test(r.sel));

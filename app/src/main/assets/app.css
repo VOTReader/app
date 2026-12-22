@@ -7785,7 +7785,7 @@
     .is-moved > .sw-goto-row.is-sel .sw-goto-chev { color: var(--sw-gold); }
     .sw-goto-hint { margin: 6px 24px 0; padding: 12px 0 14px; font-family: var(--font-ui); font-size: var(--fsc-13); color: var(--sw-text-muted); }
     /* every card's overline: the 12 px gold section label */
-    .sw-panel .sw-panel-over { font-family: var(--font-ui); font-size: var(--fsc-12); font-weight: 600; letter-spacing: 0.12em; color: var(--sw-gold); }
+    .sw-panel .sw-panel-over { font-family: var(--font-ui); font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; letter-spacing: 0.12em; color: var(--sw-gold); }
     /* a chapter in focus: its one gold button beside the head */
     /* the button beside the head, or on its own line where the head's longest words need the room (large text) */
     .sw-panel-head.has-action { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
@@ -7800,9 +7800,9 @@
     /* a gold section label with a quiet note at its right; each book a card of rows */
     .sw-sec.sw-sec-books { border-top: 0; }
     .sw-root.sw-compact .sw-sec.sw-sec-books { margin-top: 4px; padding-top: 0; }
-    .sw-sec-books .sw-sec-title { flex: 1 1 auto; font-family: var(--font-ui); font-size: var(--fsc-12); font-weight: 600; letter-spacing: 0.12em; color: var(--sw-gold); }
+    .sw-sec-books .sw-sec-title { flex: 1 1 auto; font-family: var(--font-ui); font-size: calc(var(--fsc-12) * var(--font-scale, 1)); font-weight: 600; letter-spacing: 0.12em; color: var(--sw-gold); }
     .sw-sec-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-    .sw-sec-note { font-size: var(--fsc-13); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sw-text-meta); }
+    .sw-sec-note { font-size: calc(var(--fsc-13) * var(--font-scale, 1)); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sw-text-meta); }
     .sw-groups { display: grid; gap: 8px; }
     .sw-group { border-radius: 12px; background: rgba(255, 255, 255, 0.045); overflow: hidden; }
     .sw-group-head {
@@ -7811,13 +7811,13 @@
     }
     .sw-group .sw-group-head:focus-visible { outline-offset: -2px; border-radius: 12px; }
     .sw-group-title { flex: 1 1 auto; min-width: 0; }
-    .sw-group-count { flex: none; font-family: var(--font-ui); font-size: var(--fsc-14); color: var(--sw-text-meta); }
+    .sw-group-count { flex: none; font-family: var(--font-ui); font-size: calc(var(--fsc-14) * var(--font-scale, 1)); color: var(--sw-text-meta); }
     .sw-group .sw-chev { transform: rotate(90deg); }
     .sw-group .sw-chev.is-open { transform: rotate(-90deg); }
     .sw-group .sw-row, .sw-choice .sw-choice-list .sw-row { border-radius: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
     .sw-group .sw-row-main { padding: 7px 8px 7px 14px; }
     .sw-group > .sw-more { margin: 2px 14px 8px; }
-    .sw-panel .sw-row-tag { font-family: var(--font-ui); font-size: var(--fsc-13); }
+    .sw-panel .sw-row-tag { font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); }
     .sw-panel :is(.sw-row-text-go, .sw-row-quote) { font-style: italic; }
     /* threads where the reader tapped: one card of rows */
     .sw-choice-list { display: grid; margin-top: 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.045); overflow: hidden; }
@@ -7845,7 +7845,7 @@
     /* where the Volumes cite it: each passage a card with worded buttons */
     .sw-cites { display: grid; gap: 8px; }
     .sw-cite { padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.045); }
-    .sw-panel .sw-cite-source { font-family: var(--font-ui); font-size: var(--fsc-13); }
+    .sw-panel .sw-cite-source { font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--font-scale, 1)); }
     .sw-cite .sw-acts { align-items: center; }
     /* List (was Nearby): In view, the chapter at the centre as a card, its strongest threads as one card of rows */
     .sw-inview-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
@@ -7860,7 +7860,7 @@
     .sw-inview-mark { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: rgba(255, 255, 255, 0.07); color: var(--sw-gold); }
     .sw-inview-words { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .sw-inview-chapter .sw-row-ref { color: var(--sw-title); }
-    .sw-root .sw-inview-chapter .sw-row-text { font-family: var(--font-ui); font-size: calc(var(--fsc-12) * var(--sw-ts)); }
+    .sw-root .sw-inview-chapter .sw-row-text { font-family: var(--font-ui); font-size: calc(var(--fsc-13) * var(--sw-ts)); }
     .sw-list .sw-sec .sw-choice-list { margin-top: 0; }
     .sw-list .sw-choice-list .sw-row { border-radius: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
     .sw-list .sw-choice-list .sw-row:first-child { box-shadow: none; }
