@@ -91,21 +91,22 @@ export function GardenGate({ open, settings, updateSetting, onClose, onOpen }) {
   }, [open]);
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const total = /** @type {any} */ (globalThis).GARDEN_TOTAL || 209;
+  // Only the Android app keeps a page it has shown; a browser asks for each one again (the first answer is a redirect
+  // that is never cached), so there the words promise nothing.
+  const keeps = typeof PlatformBridge !== 'undefined' && !!PlatformBridge && !!PlatformBridge.isAndroid;
   if (offline) {
     return (
       <ActionSheet open={open} onClose={onClose} label="A Return to The Garden" title="You’re offline" className="garden-gate">
-        <p className="garden-gate-note">{PlatformBridge.isAndroid ? deviceCopy("The photographs download as you see them, then stay on this phone. Open the Garden once you are online.") : 'The photographs come from the internet. Open the Garden once you are online.'}</p>
+        <p className="garden-gate-note">{keeps ? deviceCopy("The photographs download as you see them, then stay on this phone. Open the Garden once you are online.") : 'The photographs come from the internet. Open the Garden once you are online.'}</p>
         <div className="garden-gate-foot"><UiButton wide onClick={onClose}>Go back</UiButton></div>
       </ActionSheet>
     );
   }
-  // Only the Android app keeps a page it has shown; a browser asks for each one again (the first answer is a redirect
-  // that is never cached), so there the words promise nothing.
   const pick = settings.gardenTier || 'standard';
   return (
     <ActionSheet open={open} onClose={onClose} label="A Return to The Garden" title="Before you begin" className="garden-gate"
       confirm={{ label: 'Open the Garden', onConfirm: () => { onOpen(); return false; } }} cancelLabel="Go back">
-      <p className="garden-gate-note">{total}{PlatformBridge.isAndroid ? deviceCopy(' photographs. Each page downloads as you read and stays on this phone.') : ' photographs. Each page comes from the internet as you read.'}</p>
+      <p className="garden-gate-note">{total}{keeps ? deviceCopy(' photographs. Each page downloads as you read and stays on this phone.') : ' photographs. Each page comes from the internet as you read.'}</p>
       <div className="ui-sheet-label garden-gate-label" id="garden-tier-label">Image size</div>
       <div className="ui-group is-inset garden-tier-selector" role="radiogroup" aria-labelledby="garden-tier-label">
         {GARDEN_TIERS.map((t) => (
