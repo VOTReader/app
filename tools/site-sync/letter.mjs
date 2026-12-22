@@ -164,10 +164,12 @@ export function headerOf(p, ctx) {
   return h;
 }
 
-/** A header typed in one paragraph with the body: cut at its first empty line. @param {Block} p @returns {Block[]} */
+/** A header typed in one paragraph with the body: cut at its first empty line. One line alone under it, saying who the
+ * letter is for, is still the header's. @param {Block} p @returns {Block[]} */
 function cutHeader(p) {
   const at = p.lines.findIndex((l) => l.length), end = p.lines.findIndex((l, i) => i > at && !l.length);
-  if (end < 0 || !p.lines.slice(end).some((l) => l.length)) return [p];
+  const rest = end < 0 ? [] : p.lines.slice(end).filter((l) => l.length);
+  if (!rest.length || (rest.length === 1 && /^(?:For |\()/.test(lineText(rest[0])))) return [p];
   return [{ ...p, lines: p.lines.slice(0, end) }, { ...p, lines: p.lines.slice(end) }];
 }
 

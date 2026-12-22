@@ -42,6 +42,12 @@ describe('a page becomes an entry', () => {
     expect(e.blocks[0].segments.map((s) => s.t)).toEqual(['text', 'italic', 'text', 'fn', 'text']);
     expect(e.footnotes['1']).toEqual({ type: 'note', text: 'See: "Devotion"', url: 'https://www.thevolumesoftruth.com/Devotion', link: link('Devotion') });
   });
+  it('a line under the header that says who the letter is for is the header\'s; a first line of the letter is not', () => {
+    const under = (line) => entryOf('A Letter', OLD.replace('Ears to Hear</em></span></p>', 'Ears to Hear</em><br />\n<br />\n<em>' + line + '</em></span></p>'), { link });
+    expect(under('For a sister in Messiah.')).toMatchObject({ noteLine: 'For a sister in Messiah.', blocks: e.blocks });
+    expect(under('Thus says The Lord:').noteLine).toBeUndefined();
+    expect(under('Thus says The Lord:').blocks[0].segments).toEqual([{ t: 'italic', v: 'Thus says The Lord:' }]);
+  });
   it('a tag it does not know stops it', () => {
     expect(() => entryOf('A Letter', wrap(P1('<table>x</table>')), { link })).toThrow(/a tag this tool does not know/);
     expect(() => entryOf('A Letter', wrap(P1('Words.'), '\n==Something New==\nwords'), { link })).toThrow(/a section this tool does not know/);
@@ -61,6 +67,12 @@ describe('an edit is carried, and nothing else changes', () => {
     expect(entry.num).toBe(7);
     expect(changes.length).toBeGreaterThan(0);
     expect(carry(entry, page, {}).changes).toEqual([]);         // carried twice, nothing is left
+  });
+  it('words put into a run, and words taken out of one, in Volume Two\'s own layout too', () => {
+    const read = (from, to) => carry(was, entryOf('A Letter', OLD.replace(from, to), { link }), { v2: true }).entry.blocks;
+    expect(read('This is who', 'This indeed is who')[0].segments[0].v).toBe('This indeed is who I am -');
+    expect(read('the Trumpet Call', 'the Call')[0].segments[1].v).toBe('the Call.');
+    expect(read('All of you', 'All of you, My own')[1]).toEqual({ ...was.blocks[1], lines: [was.blocks[1].lines[0], [{ t: 'italic', v: 'All of you, My own.' }]] });
   });
   it('a house choice stays', () => {
     const page = entryOf('A Letter', OLD.replace('Amen.', 'Amen!'), { link });

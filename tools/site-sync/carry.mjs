@@ -204,15 +204,23 @@ function wordsInPlace(blocks, a, b, here, first) {
   const run = (/** @type {any} */ p) => p.b + ':' + p.l + ':' + p.s;
   for (const d of [...here].reverse()) {                        // last first: the places before it do not move
     const old = a.slice(d.a0, d.a1), now = b.slice(d.b0, d.b1);
-    if (!old.length || !now.length || [...old, ...now].some((t) => t.fn !== undefined)) return null;
-    if (old.some((t, i) => i && t.brk) || now.some((t, i) => i && t.brk) || old[0].brk !== now[0].brk) return null;
+    if ([...old, ...now].some((t) => t.fn !== undefined)) return null;
+    if (old.some((t, i) => i && t.brk) || now.some((t, i) => i && t.brk) || (old[0] || { brk: 0 }).brk !== (now[0] || { brk: 0 }).brk) return null;
+    const before = a[d.a0 - 1], after = a[d.a1], next = b[d.b1];
+    if (!old.length || !now.length) {                           // words put in or taken out: between two that stay, in one run
+      if (!before || !before.ats || !after || !after.ats || after.brk || !next || next.brk) return null;
+      const from = before.ats[before.ats.length - 1], to = after.ats[0], st = /** @type {string} */ (after.st)[0];
+      if (from.link || run(from) !== run(to) || now.some((t) => /** @type {string} */ (t.st).split('').some((c) => c !== st))) return null;
+      const cell = at(from), v = cell.get();
+      cell.set(v.slice(0, from.k + 1) + now.map((t) => (t.gap ? ' ' : '') + t.w).join('') + (next.gap ? ' ' : '') + v.slice(to.k));
+      continue;
+    }
     const ats = old.flatMap((t) => /** @type {any[]} */ (t.ats));
     if (ats.some((p) => p.link || run(p) !== run(ats[0]))) return null;
     if (new Set(old.map((t) => t.st).join('')).size !== 1 || new Set(now.map((t) => t.st).join('')).size !== 1 || old[0].st?.[0] !== now[0].st?.[0]) return null;
     const cell = at(ats[0]), v = cell.get();
     let from = ats[0].k, to = ats[ats.length - 1].k + 1;
     let text = now.map((t, i) => (i && t.gap ? ' ' : '') + t.w).join('');
-    const before = a[d.a0 - 1], after = a[d.a1], next = b[d.b1];
     if (before && before.ats && run(before.ats[before.ats.length - 1]) === run(ats[0])) { from = before.ats[before.ats.length - 1].k + 1; if (now[0].gap) text = ' ' + text; } else {
       // the first words of a run: the space the file wrote there stays; one the renderer would not draw ("there[1] - darkness") is written
       if (now[0].gap) text = (/^\s/.test(v) ? v.slice(0, from) : now[0].brk || /^[\w([{"“‘]/.test(text) ? '' : ' ') + text;
