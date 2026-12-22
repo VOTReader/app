@@ -133,13 +133,14 @@ function whereIs(run, day, place) {
 function dayBeside(run, day, by) { for (let d = day + by; d >= 0 && d < totalDays(run); d += by) if (keysOf(run, d).length) return d; return -1; }
 
 /**
- * One day of a plan as the list its pages turn in, or null when the plan is gone. It reads the plan as stored at each
- * call, so a check, a new pace or a night passing is in the next answer.
+ * One day of a plan as the list its pages turn in, or null when the plan is gone (undefined while the plans are still
+ * loading). It reads the plan as stored at each call, so a check, a new pace or a night passing is in the next answer.
  * @param {string} id 'plan:<run>:<day>', or without its 'plan:'
  */
 export function planDayList(id) {
   const at = planOfList(id);
-  if (!at || !runOf(at.runId)) return null;
+  if (!at) return null;
+  if (!runOf(at.runId)) { const s = planStore(); return s && typeof s.getState === 'function' && s.getState() !== 'loaded' ? undefined : null; }
   const { runId } = at;
   const here = (/** @type {Place | null} */ place) => { const run = runOf(runId), w = run && whereIs(run, at.day, place); return run && w ? { run, ...w } : null; };
   const end = (/** @type {number} */ day) => /** @type {Place} */ ({ kind: 'plan-end', runId, day });

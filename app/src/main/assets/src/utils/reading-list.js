@@ -8,6 +8,7 @@
    A LIST  { id, next(place), prev(place), position?(place), nameOf?(place), onEnd?(place), Bar? }
      id        its name in the tab, 'plan:<runId>:<day>'. The tab keeps only this text, so after a restart the list is asked
                for again: registerReadingList('plan', (id) => list | null). Null: it is gone, and the page reads on in order.
+               Undefined: what it is made from is still loading (a slow start), so the tab keeps its name.
      next/prev a place, or { place, list } when that page belongs to another list (the plan's next day), or null at an end.
                Asked for neighbours and while a finger drags: keep them quick and without effects.
      position  { at, of } for the bar.
@@ -43,20 +44,24 @@ import { nextPlace, prevPlace, placeKey, placeOfKey, placeOfNav, navOfPlace, MAT
 /** The order everything is read in when no list says otherwise. @type {ReadingList} */
 export const defaultList = Object.freeze({ id: '', next: nextPlace, prev: prevPlace });
 
-/** @type {Map<string, (id: string) => ReadingList | null>} */
+/** @type {Map<string, (id: string) => ReadingList | null | undefined>} */
 const _kinds = new Map();
 
 /**
  * Give the lists of one kind, once, at load. @param {string} kind the word before the first ':' of their ids
- * @param {(id: string) => ReadingList | null} resolve
+ * @param {(id: string) => ReadingList | null | undefined} resolve
  */
 export function registerReadingList(kind, resolve) { _kinds.set(kind, resolve); }
 
 /** The list an id names: the reading order for none, null for one that is gone. @param {string | null | undefined} id @returns {ReadingList | null} */
 export function readingListOf(id) {
-  if (!id) return defaultList;
+  return id ? _ask(id) || null : defaultList;
+}
+
+/** @param {string} id @returns {ReadingList | null | undefined} undefined: its kind cannot say yet */
+function _ask(id) {
   const resolve = _kinds.get(String(id).split(':')[0]);
-  try { return (resolve && resolve(String(id))) || null; } catch (e) { console.warn('reading list', id, e); return null; }
+  try { return resolve ? resolve(String(id)) : null; } catch (e) { console.warn('reading list', id, e); return null; }
 }
 
 /** The page a tab's nav fields show, a list's own page included; null off the reading screens. @param {any} nav @returns {Place | null} */
@@ -124,7 +129,7 @@ export function placesUnder(tab) {
 /** Has the reader left the list for good: not on its page, and no way back to it? @param {any} tab */
 export function listIsOver(tab) {
   if (!tab || !tab.listId) return false;
-  if (!readingListOf(tab.listId)) return true;
+  if (_ask(tab.listId) === null) return true;
   return placeKey(placeOfTab(tab)) !== tab.listAt && _stackDepth(tab) < 0 && !_onDetour(tab);
 }
 
