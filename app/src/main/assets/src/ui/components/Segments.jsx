@@ -23,7 +23,7 @@ export function Segments({ segments, activeFn, onFnClick, onScripClick, onLetter
       return (
         <span
           key={i}
-          className={`fn-ref${activeFn === seg.v ? " active" : ""}`}
+          className={`fn-ref${String(seg.v).length > 1 ? " is-long" : ""}${activeFn === seg.v ? " active" : ""}`}
           data-fn-num={seg.v}
           onClick={() => onFnClick(seg.v)}
           onKeyDown={(e) => activateOnKey(e, () => onFnClick(seg.v))}

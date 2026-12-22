@@ -386,7 +386,7 @@ export function WtlbEntryView(props) {
           return (
             <span
               key={si}
-              className={`fn-ref${highlightedFn === n ? " active" : ""}`}
+              className={`fn-ref${n > 9 ? " is-long" : ""}${highlightedFn === n ? " active" : ""}`}
               data-fn-num={n}
               role="button"
               tabIndex={0}

@@ -97,7 +97,7 @@ function el(html) {
 describe('smoke-ci: every control a phone reader taps is at least 24 px', () => {
   it('flags an 18 x 18 footnote marker in running text (the 2026-09-22 measurement)', () => {
     document.body.innerHTML = '';
-    const fn = el('<span role="button" class="fn-ref" style="display:inline-flex" aria-label="Footnote 1">1</span>');
+    const fn = el('<span role="button" class="fn-ref" style="display:inline" aria-label="Footnote 1">1</span>');
     layout([{ el: fn, drawn: { x: 200, y: 300, w: 18, h: 18 } }]);
     const r = probeTapTargets(TAP_TARGET_MIN_PX);
     expect(r.probed).toBe(1);

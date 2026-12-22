@@ -13,11 +13,11 @@ import { inAppTitleForUrl } from '../../utils/footnote-note.js';
 export function FootnoteListSection({ footnotes, nkjv, onInAppLink, onGoToRef, onRef = null }) {
   const entries = Object.entries(footnotes);
   if (entries.length === 0) return null;
-  const scrollToBubble = (num) => {
-    // Find the first in-body bubble matching this footnote number and scroll
-    // it into view.
+  const scrollToBubble = (num, from) => {
+    // Find the first in-body bubble matching this footnote number and scroll it into view: on this page, as the
+    // pages before and after it are in the document too, with numbers of their own.
     try {
-      const el = document.querySelector(`.fn-ref[data-fn-num="${num}"]`);
+      const el = (from.closest('.screen-scroll') || document).querySelector(`.fn-ref[data-fn-num="${num}"]`);
       if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
   };
@@ -36,7 +36,7 @@ export function FootnoteListSection({ footnotes, nkjv, onInAppLink, onGoToRef, o
           key={num}
           id={`fn-item-${num}`}
           className="footnote-list-item"
-          onClick={() => scrollToBubble(num)}
+          onClick={(e) => scrollToBubble(num, e.currentTarget)}
           title={`Jump back to footnote ${num} in the body`}
         >
           <div
@@ -45,7 +45,7 @@ export function FootnoteListSection({ footnotes, nkjv, onInAppLink, onGoToRef, o
             tabIndex={0}
             aria-label={`Jump back to footnote ${num} in the body`}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scrollToBubble(num); }
+              if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scrollToBubble(num, e.currentTarget); }
             }}
           >{num}{"."}</div>
           {/* A scripture footnote's verse, copied, names itself (utils/passage-copy.js). */}

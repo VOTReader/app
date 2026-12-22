@@ -2581,11 +2581,15 @@
     .italic-text { font-style:italic; color:var(--cream-dim); }
     /* ── FOOTNOTE BUBBLE ── */
     /* The ring is sized in em of its own digits (sweep mw10): 1.8em is the old 18 px at standard text size, and it
-       grows with Text Size, where a fixed 18 px ring let the digits spill out (30 px type at 3x). Wider numbers
-       make it a pill (min-width + padding, radius half the height). */
-    .fn-ref { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-width:1.8em; height:1.8em; padding:0 0.25em; font-family: var(--font-ui); font-size:var(--fs-10); font-weight:600; color:var(--tap-ref); border:1px solid var(--tap-ref-sub); border-radius:0.9em; cursor:pointer; vertical-align:super; margin:0 1px; line-height:1; transition:all 0.18s ease; background:rgba(200,164,86,0.06); position:relative; top:-2px; }
+       grows with Text Size, where a fixed 18 px ring let the digits spill out (30 px type at 3x). .is-long is a number
+       of two digits: the same ring; three make it a pill. A plain inline box with a word joiner before it (drawn, so
+       never in the text that is copied or measured): a line cannot break between a word and its note, which left the
+       number alone on the next line. The padding is the ring less the face's own 1.37em x .5em digit. */
+    .fn-ref { display:inline; padding:calc(0.21em - 1px) calc(0.65em - 1px); font-variant-numeric:tabular-nums lining-nums; font-family: var(--font-ui); font-size:var(--fs-10); font-weight:600; color:var(--tap-ref); border:1px solid var(--tap-ref-sub); border-radius:0.9em; cursor:pointer; vertical-align:super; margin:0 1px; line-height:1; transition:all 0.18s ease; background:rgba(200,164,86,0.06); position:relative; top:-2px; }
     /* The marker is DRAWN 18 px (standard text size) but a finger needs 24 (WCAG 2.2 2.5.8): a transparent ring grows the
        HIT area to 30 px and changes nothing the eye sees. tools/smoke-ci.js probes what a finger lands on at 360x800 (2026-09-22). */
+    .fn-ref.is-long { padding-left:calc(0.4em - 1px); padding-right:calc(0.4em - 1px); }
+    .fn-ref::before { content:'\2060'; }
     .hl-mark .fn-ref { color:inherit; border-color:currentColor; }
     .fn-ref::after { content:''; position:absolute; inset:-6px; border-radius:50%; }
     .fn-ref.active { background:var(--gold); color:var(--bg); border-color:var(--gold); box-shadow:0 0 8px var(--gold-glow); }

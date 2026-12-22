@@ -160,3 +160,14 @@ describe('FootnoteListSection: the Scripture Web door', () => {
     expect(container.querySelector('[data-door="web"]')).toBeNull();
   });
 });
+
+describe('FootnoteListSection: beside other pages', () => {
+  it('jumps to the number on its own page, not to the same number on the page before it', () => {
+    const page = (/** @type {any} */ children) => <div className="screen-scroll"><span className="fn-ref" data-fn-num="1">1</span>{children}</div>;
+    const { container } = render(<>{page(null)}{page(<FootnoteListSection footnotes={{ 1: { text: 'A note' } }} nkjv={{}} onInAppLink={() => {}} onGoToRef={() => {}} />)}</>);
+    const [before, own] = [...container.querySelectorAll('.fn-ref')].map((el) => { const f = vi.fn(); el.scrollIntoView = f; return f; });
+    fireEvent.click(/** @type {Element} */ (container.querySelector('.footnote-list-item')));
+    expect(before).not.toHaveBeenCalled();
+    expect(own).toHaveBeenCalledTimes(1);
+  });
+});

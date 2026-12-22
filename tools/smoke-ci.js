@@ -169,7 +169,8 @@ export function probeTapTargets(minPx, rootSel) {
     var el = els[i];
     if (el.disabled || (el.closest && el.closest('[inert], [aria-hidden="true"]'))) continue;
     var s = getComputedStyle(el);
-    if (s.display === 'inline' || s.display === 'none' || s.visibility === 'hidden' || s.pointerEvents === 'none') continue;
+    /* The footnote ring is an inline box as well, but a button drawn as one: it stays measured. */
+    if ((s.display === 'inline' && !(el.classList && el.classList.contains('fn-ref'))) || s.display === 'none' || s.visibility === 'hidden' || s.pointerEvents === 'none') continue;
     var r = el.getBoundingClientRect();
     if (!(r.width > 0 && r.height > 0)) continue;
     var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
