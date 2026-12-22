@@ -596,7 +596,8 @@ function _follow(range, mainRef, userScrollAt, glideRef, hold) {
   const rect = range.getBoundingClientRect();
   const bandTop = box.top + vis * 0.25;
   const bandBot = box.top + vis * 0.6;
-  if (rect.top >= bandTop && rect.bottom <= bandBot) return false;
+  // In the band already: a glide still on its way to the sentence before would carry the page past this one.
+  if (rect.top >= bandTop && rect.bottom <= bandBot) { _cancelGlide(glideRef); return false; }
   // No manual clamp: each frame is an absolute assignment the engine clamps,
   // and the glide interpolates between two values fixed at its start, so an
   // out-of-range target can never accumulate into drift.

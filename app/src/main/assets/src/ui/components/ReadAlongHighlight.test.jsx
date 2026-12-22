@@ -501,6 +501,22 @@ describe('ReadAlongHighlight — follow-scroll obeys the scrollTop lease', () =>
     expect(scroller.scrollTop).toBe(0);
   });
 
+  it('a sentence already inside the band stops the glide still on its way to the one before (two seeks in a row)', () => {
+    mount();
+    play();
+    clockTo(6);
+    frame(0);
+    frame(130);                                      // mid-glide to the second sentence
+    Range.prototype.getBoundingClientRect = () => ({ ...RANGE_RECT, top: 300, bottom: 324, y: 300 });
+    clockTo(11);
+    frame(140);
+    const at = scroller.scrollTop;
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(EXPECTED_SCROLL);
+    frame(GLIDE_END);
+    expect(scroller.scrollTop).toBe(at);             // not carried on past the lit line
+  });
+
   it('measures the band over the room the reader can see: scroll-padding-bottom is not reading room', () => {
     // The tour's docked card (2026-09-04) covers the bottom 400 px of the 800 px scroller and says so.
     mount();
