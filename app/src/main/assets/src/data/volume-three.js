@@ -220,12 +220,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/The_Way,_The_Truth,_The_Life#The_ONLY_Way.2C_The_ONLY_Truth.2C_The_ONLY_Life"
       }
     ],
-    "num": 1,
-    "prevLetter": null,
-    "nextLetter": {
-      "id": "the-sower-has-sown-yet-the-seeds-have-fallen-among-thorns-and-stony-places",
-      "title": "The Sower Has Sown, Yet the Seeds Have Fallen Among Thorns and Stony Places"
-    }
+    "num": 1
   },
   {
     "id": "the-sower-has-sown-yet-the-seeds-have-fallen-among-thorns-and-stony-places",
@@ -353,15 +348,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_Pride"
       }
     ],
-    "num": 2,
-    "prevLetter": {
-      "id": "deceptions",
-      "title": "Deceptions"
-    },
-    "nextLetter": {
-      "id": "the-last-trump",
-      "title": "The Last Trump"
-    }
+    "num": 2
   },
   {
     "id": "the-last-trump",
@@ -717,15 +704,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/The_Way,_The_Truth,_The_Life"
       }
     ],
-    "num": 3,
-    "prevLetter": {
-      "id": "the-sower-has-sown-yet-the-seeds-have-fallen-among-thorns-and-stony-places",
-      "title": "The Sower Has Sown, Yet the Seeds Have Fallen Among Thorns and Stony Places"
-    },
-    "nextLetter": {
-      "id": "the-mountains-shall-crumble-and-fall-upon-the-desolate",
-      "title": "The Mountains Shall Crumble and Fall Upon the Desolate"
-    }
+    "num": 3
   },
   {
     "id": "the-mountains-shall-crumble-and-fall-upon-the-desolate",
@@ -942,15 +921,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"
       }
     ],
-    "num": 4,
-    "prevLetter": {
-      "id": "the-last-trump",
-      "title": "The Last Trump"
-    },
-    "nextLetter": {
-      "id": "woe-to-the-captives-of-this-world",
-      "title": "Woe to the Captives of This World"
-    }
+    "num": 4
   },
   {
     "id": "woe-to-the-captives-of-this-world",
@@ -1254,15 +1225,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord"
       }
     ],
-    "num": 5,
-    "prevLetter": {
-      "id": "the-mountains-shall-crumble-and-fall-upon-the-desolate",
-      "title": "The Mountains Shall Crumble and Fall Upon the Desolate"
-    },
-    "nextLetter": {
-      "id": "the-watchman",
-      "title": "The Watchman"
-    }
+    "num": 5
   },
   {
     "id": "the-watchman",
@@ -1453,15 +1416,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 6,
-    "prevLetter": {
-      "id": "woe-to-the-captives-of-this-world",
-      "title": "Woe to the Captives of This World"
-    },
-    "nextLetter": {
-      "id": "desolations-are-determined",
-      "title": "Desolations Are Determined"
-    }
+    "num": 6
   },
   {
     "id": "desolations-are-determined",
@@ -1612,15 +1567,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 7,
-    "prevLetter": {
-      "id": "the-watchman",
-      "title": "The Watchman"
-    },
-    "nextLetter": {
-      "id": "you-shall-not-desecrate-the-sabbath",
-      "title": "You Shall Not Desecrate the Sabbath"
-    }
+    "num": 7
   },
   {
     "id": "you-shall-not-desecrate-the-sabbath",
@@ -1895,15 +1842,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord"
       }
     ],
-    "num": 8,
-    "prevLetter": {
-      "id": "desolations-are-determined",
-      "title": "Desolations Are Determined"
-    },
-    "nextLetter": {
-      "id": "culmination",
-      "title": "Culmination"
-    }
+    "num": 8
   },
   {
     "id": "culmination",
@@ -2012,15 +1951,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 9,
-    "prevLetter": {
-      "id": "you-shall-not-desecrate-the-sabbath",
-      "title": "You Shall Not Desecrate the Sabbath"
-    },
-    "nextLetter": {
-      "id": "the-truth-absolute",
-      "title": "The Truth Absolute"
-    }
+    "num": 9
   },
   {
     "id": "the-truth-absolute",
@@ -2329,15 +2260,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/The_Volumes_of_Truth"
       }
     ],
-    "num": 10,
-    "prevLetter": {
-      "id": "culmination",
-      "title": "Culmination"
-    },
-    "nextLetter": {
-      "id": "the-vineyard",
-      "title": "The Vineyard"
-    }
+    "num": 10
   },
   {
     "id": "the-vineyard",
@@ -2488,15 +2411,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 11,
-    "prevLetter": {
-      "id": "the-truth-absolute",
-      "title": "The Truth Absolute"
-    },
-    "nextLetter": {
-      "id": "stricken",
-      "title": "Stricken"
-    }
+    "num": 11
   },
   {
     "id": "stricken",
@@ -2803,15 +2718,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Antichrist"
       }
     ],
-    "num": 12,
-    "prevLetter": {
-      "id": "the-vineyard",
-      "title": "The Vineyard"
-    },
-    "nextLetter": {
-      "id": "unleavened",
-      "title": "Unleavened"
-    }
+    "num": 12
   },
   {
     "id": "unleavened",
@@ -2954,15 +2861,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 13,
-    "prevLetter": {
-      "id": "stricken",
-      "title": "Stricken"
-    },
-    "nextLetter": {
-      "id": "i-am-risen",
-      "title": "I AM RISEN"
-    }
+    "num": 13
   },
   {
     "id": "i-am-risen",
@@ -3123,15 +3022,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 14,
-    "prevLetter": {
-      "id": "unleavened",
-      "title": "Unleavened"
-    },
-    "nextLetter": {
-      "id": "awake-all-you-churches-of-men",
-      "title": "Awake, All You Churches of Men"
-    }
+    "num": 14
   },
   {
     "id": "awake-all-you-churches-of-men",
@@ -3421,15 +3312,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 15,
-    "prevLetter": {
-      "id": "i-am-risen",
-      "title": "I AM RISEN"
-    },
-    "nextLetter": {
-      "id": "to-the-church-which-bears-the-name-jehovah",
-      "title": "To the Church Which Bears the Name, Jehovah"
-    }
+    "num": 15
   },
   {
     "id": "to-the-church-which-bears-the-name-jehovah",
@@ -3618,15 +3501,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."
       }
     ],
-    "num": 16,
-    "prevLetter": {
-      "id": "awake-all-you-churches-of-men",
-      "title": "Awake, All You Churches of Men"
-    },
-    "nextLetter": {
-      "id": "abide-in-the-doctrine-of-the-messiah",
-      "title": "Abide in the Doctrine of The Messiah"
-    }
+    "num": 16
   },
   {
     "id": "abide-in-the-doctrine-of-the-messiah",
@@ -3742,15 +3617,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       }
     ],
-    "num": 17,
-    "prevLetter": {
-      "id": "to-the-church-which-bears-the-name-jehovah",
-      "title": "To the Church Which Bears the Name, Jehovah"
-    },
-    "nextLetter": {
-      "id": "the-dust-has-been-shaken-off-the-feet-of-god-s-messengers-as-a-testament-against-you-o-churches-of-men",
-      "title": "The Dust Has Been Shaken Off the Feet of God’s Messengers as a Testament Against You, O Churches of Men"
-    }
+    "num": 17
   },
   {
     "id": "the-dust-has-been-shaken-off-the-feet-of-god-s-messengers-as-a-testament-against-you-o-churches-of-men",
@@ -4295,15 +4162,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_What_is_an_Abomination_to_The_Lord"
       }
     ],
-    "num": 18,
-    "prevLetter": {
-      "id": "abide-in-the-doctrine-of-the-messiah",
-      "title": "Abide in the Doctrine of The Messiah"
-    },
-    "nextLetter": {
-      "id": "death-and-deliverance",
-      "title": "Death and Deliverance"
-    }
+    "num": 18
   },
   {
     "id": "death-and-deliverance",
@@ -4501,15 +4360,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Second_Death"
       }
     ],
-    "num": 19,
-    "prevLetter": {
-      "id": "the-dust-has-been-shaken-off-the-feet-of-god-s-messengers-as-a-testament-against-you-o-churches-of-men",
-      "title": "The Dust Has Been Shaken Off the Feet of God’s Messengers as a Testament Against You, O Churches of Men"
-    },
-    "nextLetter": {
-      "id": "hallowed-ground",
-      "title": "Hallowed Ground"
-    }
+    "num": 19
   },
   {
     "id": "hallowed-ground",
@@ -4605,15 +4456,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"
       }
     ],
-    "num": 20,
-    "prevLetter": {
-      "id": "death-and-deliverance",
-      "title": "Death and Deliverance"
-    },
-    "nextLetter": {
-      "id": "chosen-vessels",
-      "title": "Chosen Vessels"
-    }
+    "num": 20
   },
   {
     "id": "chosen-vessels",
@@ -4743,15 +4586,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 21,
-    "prevLetter": {
-      "id": "hallowed-ground",
-      "title": "Hallowed Ground"
-    },
-    "nextLetter": {
-      "id": "blessed-are-those-who-overcome-for-my-name-s-sake",
-      "title": "Blessed Are Those Who Overcome for My Name’s Sake"
-    }
+    "num": 21
   },
   {
     "id": "blessed-are-those-who-overcome-for-my-name-s-sake",
@@ -5236,15 +5071,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One"
       }
     ],
-    "num": 22,
-    "prevLetter": {
-      "id": "chosen-vessels",
-      "title": "Chosen Vessels"
-    },
-    "nextLetter": {
-      "id": "a-rock-of-offense",
-      "title": "A Rock of Offense"
-    }
+    "num": 22
   },
   {
     "id": "a-rock-of-offense",
@@ -5547,15 +5374,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 23,
-    "prevLetter": {
-      "id": "blessed-are-those-who-overcome-for-my-name-s-sake",
-      "title": "Blessed Are Those Who Overcome for My Name’s Sake"
-    },
-    "nextLetter": {
-      "id": "follow-me",
-      "title": "Follow Me"
-    }
+    "num": 23
   },
   {
     "id": "follow-me",
@@ -5852,15 +5671,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 24,
-    "prevLetter": {
-      "id": "a-rock-of-offense",
-      "title": "A Rock of Offense"
-    },
-    "nextLetter": {
-      "id": "i-am-with-you-always",
-      "title": "I Am With You Always"
-    }
+    "num": 24
   },
   {
     "id": "i-am-with-you-always",
@@ -6091,15 +5902,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Trinity"
       }
     ],
-    "num": 25,
-    "prevLetter": {
-      "id": "follow-me",
-      "title": "Follow Me"
-    },
-    "nextLetter": {
-      "id": "rebellion-recompense-reformation",
-      "title": "Rebellion, Recompense, Reformation"
-    }
+    "num": 25
   },
   {
     "id": "rebellion-recompense-reformation",
@@ -6467,15 +6270,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 26,
-    "prevLetter": {
-      "id": "i-am-with-you-always",
-      "title": "I Am With You Always"
-    },
-    "nextLetter": {
-      "id": "grafted-in",
-      "title": "Grafted In"
-    }
+    "num": 26
   },
   {
     "id": "grafted-in",
@@ -6617,15 +6412,7 @@ var LETTERS_V3 = [
       "collection": "Volume Two",
       "letterTitle": "All Have Been Purchased... Yet Few Have Accepted, Few Are Chosen"
     },
-    "num": 27,
-    "prevLetter": {
-      "id": "rebellion-recompense-reformation",
-      "title": "Rebellion, Recompense, Reformation"
-    },
-    "nextLetter": {
-      "id": "born-again",
-      "title": "Born Again"
-    }
+    "num": 27
   },
   {
     "id": "born-again",
@@ -6944,15 +6731,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 28,
-    "prevLetter": {
-      "id": "grafted-in",
-      "title": "Grafted In"
-    },
-    "nextLetter": {
-      "id": "under-god",
-      "title": "Under God"
-    }
+    "num": 28
   },
   {
     "id": "under-god",
@@ -7324,15 +7103,7 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 29,
-    "prevLetter": {
-      "id": "born-again",
-      "title": "Born Again"
-    },
-    "nextLetter": {
-      "id": "keep-the-passover",
-      "title": "Keep The Passover"
-    }
+    "num": 29
   },
   {
     "id": "keep-the-passover",
@@ -7491,11 +7262,6 @@ var LETTERS_V3 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 30,
-    "prevLetter": {
-      "id": "under-god",
-      "title": "Under God"
-    },
-    "nextLetter": null
+    "num": 30
   }
 ];

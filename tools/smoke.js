@@ -75,7 +75,7 @@
       'normalizeForHighlight', 'splitWithHighlight', 'highlightExcerptInDom',
       'renderTextWithScripRefs', 'srchGroupKey', 'bookCategory',
       'loadTranslation', 'loadBibleStudies', 'translateVerse',
-      'linkWtlbEntries', 'linkPreface', 'resolveVotLetter', 'isHiddenManna'
+      'resolveVotLetter', 'isHiddenManna'
     ],
     renderers: [
       'applyDOMHighlights', 'applyNoteIcons', 'applyActiveNoteState',

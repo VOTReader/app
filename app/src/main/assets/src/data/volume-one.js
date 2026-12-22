@@ -220,12 +220,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       }
     ],
-    "num": 1,
-    "prevLetter": null,
-    "nextLetter": {
-      "id": "honor-not-the-day-of-the-dead-honor-god",
-      "title": "Honor Not the Day of the Dead... Honor God"
-    }
+    "num": 1
   },
   {
     "id": "honor-not-the-day-of-the-dead-honor-god",
@@ -362,15 +357,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_First_Death"
       }
     ],
-    "num": 2,
-    "prevLetter": {
-      "id": "chosen-by-god",
-      "title": "Chosen by God"
-    },
-    "nextLetter": {
-      "id": "christmas",
-      "title": "Christmas"
-    }
+    "num": 2
   },
   {
     "id": "christmas",
@@ -640,15 +627,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men#Man.27s_Holidays_vs._God.27s_Holy_Days_.28comparison.29"
       }
     ],
-    "num": 3,
-    "prevLetter": {
-      "id": "honor-not-the-day-of-the-dead-honor-god",
-      "title": "Honor Not the Day of the Dead... Honor God"
-    },
-    "nextLetter": {
-      "id": "wisdom-regarding-those-who-killed-the-messiah-who-is-called-christ",
-      "title": "Wisdom Regarding Those Who Killed The Messiah, Who Is Called Christ"
-    }
+    "num": 3
   },
   {
     "id": "wisdom-regarding-those-who-killed-the-messiah-who-is-called-christ",
@@ -794,15 +773,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 4,
-    "prevLetter": {
-      "id": "christmas",
-      "title": "Christmas"
-    },
-    "nextLetter": {
-      "id": "humility-and-the-word-of-god",
-      "title": "Humility and The Word of God"
-    }
+    "num": 4
   },
   {
     "id": "humility-and-the-word-of-god",
@@ -954,15 +925,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 5,
-    "prevLetter": {
-      "id": "wisdom-regarding-those-who-killed-the-messiah-who-is-called-christ",
-      "title": "Wisdom Regarding Those Who Killed The Messiah, Who Is Called Christ"
-    },
-    "nextLetter": {
-      "id": "god-is-the-fosterer-and-protector-of-those-tossed-away-in-bitter-ignorance",
-      "title": "God Is The Fosterer and Protector of Those Tossed Away in Bitter Ignorance"
-    }
+    "num": 5
   },
   {
     "id": "god-is-the-fosterer-and-protector-of-those-tossed-away-in-bitter-ignorance",
@@ -1145,15 +1108,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"
       }
     ],
-    "num": 6,
-    "prevLetter": {
-      "id": "humility-and-the-word-of-god",
-      "title": "Humility and The Word of God"
-    },
-    "nextLetter": {
-      "id": "belong-to-the-church-without-walls",
-      "title": "Belong to the Church Without Walls"
-    }
+    "num": 6
   },
   {
     "id": "belong-to-the-church-without-walls",
@@ -1220,15 +1175,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_True_Church"
       }
     ],
-    "num": 7,
-    "prevLetter": {
-      "id": "god-is-the-fosterer-and-protector-of-those-tossed-away-in-bitter-ignorance",
-      "title": "God Is The Fosterer and Protector of Those Tossed Away in Bitter Ignorance"
-    },
-    "nextLetter": {
-      "id": "sex",
-      "title": "Sex"
-    }
+    "num": 7
   },
   {
     "id": "sex",
@@ -1360,15 +1307,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_Homosexuality"
       }
     ],
-    "num": 8,
-    "prevLetter": {
-      "id": "belong-to-the-church-without-walls",
-      "title": "Belong to the Church Without Walls"
-    },
-    "nextLetter": {
-      "id": "what-s-in-a-name",
-      "title": "What's In a Name"
-    }
+    "num": 8
   },
   {
     "id": "what-s-in-a-name",
@@ -1532,15 +1471,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord#YAHUWAH"
       }
     ],
-    "num": 9,
-    "prevLetter": {
-      "id": "sex",
-      "title": "Sex"
-    },
-    "nextLetter": {
-      "id": "and-he-shall-be-called-i-am",
-      "title": "And He Shall Be Called I AM"
-    }
+    "num": 9
   },
   {
     "id": "and-he-shall-be-called-i-am",
@@ -1635,15 +1566,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord"
       }
     ],
-    "num": 10,
-    "prevLetter": {
-      "id": "what-s-in-a-name",
-      "title": "What's In a Name"
-    },
-    "nextLetter": {
-      "id": "death-and-awakening",
-      "title": "Death and Awakening"
-    }
+    "num": 10
   },
   {
     "id": "death-and-awakening",
@@ -1989,15 +1912,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Second_Death"
       }
     ],
-    "num": 11,
-    "prevLetter": {
-      "id": "and-he-shall-be-called-i-am",
-      "title": "And He Shall Be Called I AM"
-    },
-    "nextLetter": {
-      "id": "regarding-the-celebration-of-christmas",
-      "title": "Regarding the Celebration of Christmas"
-    }
+    "num": 11
   },
   {
     "id": "regarding-the-celebration-of-christmas",
@@ -2345,15 +2260,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men#Man.27s_Holidays_vs._God.27s_Holy_Days_.28comparison.29"
       }
     ],
-    "num": 12,
-    "prevLetter": {
-      "id": "death-and-awakening",
-      "title": "Death and Awakening"
-    },
-    "nextLetter": {
-      "id": "duty",
-      "title": "Duty"
-    }
+    "num": 12
   },
   {
     "id": "duty",
@@ -2566,15 +2473,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/The_Volumes_of_Truth"
       }
     ],
-    "num": 13,
-    "prevLetter": {
-      "id": "regarding-the-celebration-of-christmas",
-      "title": "Regarding the Celebration of Christmas"
-    },
-    "nextLetter": {
-      "id": "i-shall-correct-and-discipline-all-those-i-love",
-      "title": "I Shall Correct and Discipline All Those I Love"
-    }
+    "num": 13
   },
   {
     "id": "i-shall-correct-and-discipline-all-those-i-love",
@@ -2838,15 +2737,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 14,
-    "prevLetter": {
-      "id": "duty",
-      "title": "Duty"
-    },
-    "nextLetter": {
-      "id": "know-that-which-has-been-poured-out-the-word-of-god",
-      "title": "Know That Which Has Been Poured Out, The Word of God"
-    }
+    "num": 14
   },
   {
     "id": "know-that-which-has-been-poured-out-the-word-of-god",
@@ -3107,15 +2998,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord#YAHUSHUA-YAHUWAH"
       }
     ],
-    "num": 15,
-    "prevLetter": {
-      "id": "i-shall-correct-and-discipline-all-those-i-love",
-      "title": "I Shall Correct and Discipline All Those I Love"
-    },
-    "nextLetter": {
-      "id": "run-from-the-forest-and-loose-all-that-binds-you",
-      "title": "Run from the Forest and Loose All That Binds You"
-    }
+    "num": 15
   },
   {
     "id": "run-from-the-forest-and-loose-all-that-binds-you",
@@ -3237,15 +3120,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 16,
-    "prevLetter": {
-      "id": "know-that-which-has-been-poured-out-the-word-of-god",
-      "title": "Know That Which Has Been Poured Out, The Word of God"
-    },
-    "nextLetter": {
-      "id": "seek-the-lord-and-he-will-open-the-way",
-      "title": "Seek The Lord and He Will Open The Way"
-    }
+    "num": 16
   },
   {
     "id": "seek-the-lord-and-he-will-open-the-way",
@@ -3525,15 +3400,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord#Immanu_El"
       }
     ],
-    "num": 17,
-    "prevLetter": {
-      "id": "run-from-the-forest-and-loose-all-that-binds-you",
-      "title": "Run from the Forest and Loose All That Binds You"
-    },
-    "nextLetter": {
-      "id": "the-signs-of-the-coming-of-the-son-of-man",
-      "title": "The Signs of the Coming of The Son of Man"
-    }
+    "num": 17
   },
   {
     "id": "the-signs-of-the-coming-of-the-son-of-man",
@@ -3751,15 +3618,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One"
       }
     ],
-    "num": 18,
-    "prevLetter": {
-      "id": "seek-the-lord-and-he-will-open-the-way",
-      "title": "Seek The Lord and He Will Open The Way"
-    },
-    "nextLetter": {
-      "id": "make-way-for-the-coming-of-the-lord",
-      "title": "Make Way for the Coming of The Lord"
-    }
+    "num": 18
   },
   {
     "id": "make-way-for-the-coming-of-the-lord",
@@ -4028,15 +3887,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 19,
-    "prevLetter": {
-      "id": "the-signs-of-the-coming-of-the-son-of-man",
-      "title": "The Signs of the Coming of The Son of Man"
-    },
-    "nextLetter": {
-      "id": "to-whom-does-the-kingdom-of-heaven-belong",
-      "title": "To Whom Does The Kingdom of Heaven Belong"
-    }
+    "num": 19
   },
   {
     "id": "to-whom-does-the-kingdom-of-heaven-belong",
@@ -4295,15 +4146,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"
       }
     ],
-    "num": 20,
-    "prevLetter": {
-      "id": "make-way-for-the-coming-of-the-lord",
-      "title": "Make Way for the Coming of The Lord"
-    },
-    "nextLetter": {
-      "id": "to-he-who-has-understanding-let-him-hear-the-truth-of-the-inheritance-of-sin-and-salvation",
-      "title": "To He Who Has Understanding, Let Him Hear the Truth of the Inheritance of Sin and Salvation"
-    }
+    "num": 20
   },
   {
     "id": "to-he-who-has-understanding-let-him-hear-the-truth-of-the-inheritance-of-sin-and-salvation",
@@ -4579,15 +4422,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord#I_Am_Coming_Quickly"
       }
     ],
-    "num": 21,
-    "prevLetter": {
-      "id": "to-whom-does-the-kingdom-of-heaven-belong",
-      "title": "To Whom Does The Kingdom of Heaven Belong"
-    },
-    "nextLetter": {
-      "id": "be-baptized-in-the-living-waters-of-spirit-and-truth",
-      "title": "Be Baptized in The Living Waters of Spirit and Truth"
-    }
+    "num": 21
   },
   {
     "id": "be-baptized-in-the-living-waters-of-spirit-and-truth",
@@ -4723,15 +4558,7 @@ var LETTERS_V1 = [
       "collection": "Volume Two",
       "letterTitle": "The True Baptism"
     },
-    "num": 22,
-    "prevLetter": {
-      "id": "to-he-who-has-understanding-let-him-hear-the-truth-of-the-inheritance-of-sin-and-salvation",
-      "title": "To He Who Has Understanding, Let Him Hear the Truth of the Inheritance of Sin and Salvation"
-    },
-    "nextLetter": {
-      "id": "god-eternal",
-      "title": "God Eternal"
-    }
+    "num": 22
   },
   {
     "id": "god-eternal",
@@ -4957,15 +4784,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 23,
-    "prevLetter": {
-      "id": "be-baptized-in-the-living-waters-of-spirit-and-truth",
-      "title": "Be Baptized in The Living Waters of Spirit and Truth"
-    },
-    "nextLetter": {
-      "id": "clothed-with-the-presence-of-god",
-      "title": "Clothed with The Presence of God"
-    }
+    "num": 23
   },
   {
     "id": "clothed-with-the-presence-of-god",
@@ -5186,15 +5005,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"
       }
     ],
-    "num": 24,
-    "prevLetter": {
-      "id": "god-eternal",
-      "title": "God Eternal"
-    },
-    "nextLetter": {
-      "id": "remember-the-sabbath-and-your-god-and-he-shall-remember-you",
-      "title": "Remember The Sabbath and Your God, and He Shall Remember You"
-    }
+    "num": 24
   },
   {
     "id": "remember-the-sabbath-and-your-god-and-he-shall-remember-you",
@@ -5714,15 +5525,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 25,
-    "prevLetter": {
-      "id": "clothed-with-the-presence-of-god",
-      "title": "Clothed with The Presence of God"
-    },
-    "nextLetter": {
-      "id": "watch",
-      "title": "Watch"
-    }
+    "num": 25
   },
   {
     "id": "watch",
@@ -6064,15 +5867,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord"
       }
     ],
-    "num": 26,
-    "prevLetter": {
-      "id": "remember-the-sabbath-and-your-god-and-he-shall-remember-you",
-      "title": "Remember The Sabbath and Your God, and He Shall Remember You"
-    },
-    "nextLetter": {
-      "id": "purify-your-faith",
-      "title": "Purify Your Faith"
-    }
+    "num": 26
   },
   {
     "id": "purify-your-faith",
@@ -6265,15 +6060,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord#YahuShua"
       }
     ],
-    "num": 27,
-    "prevLetter": {
-      "id": "watch",
-      "title": "Watch"
-    },
-    "nextLetter": {
-      "id": "judge-not-others-for-that-by-which-you-judge-is-how-you-shall-be-judged",
-      "title": "Judge Not Others, For That By Which You Judge Is How You Shall Be Judged"
-    }
+    "num": 27
   },
   {
     "id": "judge-not-others-for-that-by-which-you-judge-is-how-you-shall-be-judged",
@@ -6468,15 +6255,7 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_Unforgiveness"
       }
     ],
-    "num": 28,
-    "prevLetter": {
-      "id": "purify-your-faith",
-      "title": "Purify Your Faith"
-    },
-    "nextLetter": {
-      "id": "embrace-the-cornerstone-wherein-flows-springs-of-living-water",
-      "title": "Embrace The Cornerstone, Wherein Flows Springs of Living Water"
-    }
+    "num": 28
   },
   {
     "id": "embrace-the-cornerstone-wherein-flows-springs-of-living-water",
@@ -6824,11 +6603,6 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 29,
-    "prevLetter": {
-      "id": "judge-not-others-for-that-by-which-you-judge-is-how-you-shall-be-judged",
-      "title": "Judge Not Others, For That By Which You Judge Is How You Shall Be Judged"
-    },
-    "nextLetter": null
+    "num": 29
   }
 ];

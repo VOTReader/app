@@ -143,7 +143,7 @@ A_MATTHEW = [
 # WTLB_X / HOLY_DAYS / etc. globals are undefined; consumers route
 # through colLetterArr / colPreface (which use typeof window[name]
 # guards) and render empty / loading state cleanly. __finishVotInit
-# re-runs linkWtlbEntries + linkPreface + rebuilds VOT_LETTER_REGISTRY
+# numbers the prefaces and rebuilds VOT_LETTER_REGISTRY
 # so cross-corpus tap-through works once the corpus is in.
 A_VOT = [
     'src/data/volume-one.js', 'src/data/volume-two.js', 'src/data/volume-three.js',

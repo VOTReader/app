@@ -153,12 +153,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Crucifixion"
       }
     ],
-    "num": 1,
-    "prevLetter": null,
-    "nextLetter": {
-      "id": "mistranslation-and-misinterpretation-leading-to-great-obscurity-among-many-faces",
-      "title": "Mistranslation and Misinterpretation Leading to Great Obscurity among Many Faces"
-    }
+    "num": 1
   },
   {
     "id": "mistranslation-and-misinterpretation-leading-to-great-obscurity-among-many-faces",
@@ -373,15 +368,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."
       }
     ],
-    "num": 2,
-    "prevLetter": {
-      "id": "without-spot-or-blemish",
-      "title": "Without Spot or Blemish"
-    },
-    "nextLetter": {
-      "id": "the-day-of-astonishment",
-      "title": "The Day of Astonishment"
-    }
+    "num": 2
   },
   {
     "id": "the-day-of-astonishment",
@@ -489,15 +476,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 3,
-    "prevLetter": {
-      "id": "mistranslation-and-misinterpretation-leading-to-great-obscurity-among-many-faces",
-      "title": "Mistranslation and Misinterpretation Leading to Great Obscurity among Many Faces"
-    },
-    "nextLetter": {
-      "id": "integrity-with-all-trust",
-      "title": "Integrity with All Trust"
-    }
+    "num": 3
   },
   {
     "id": "integrity-with-all-trust",
@@ -623,15 +602,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 4,
-    "prevLetter": {
-      "id": "the-day-of-astonishment",
-      "title": "The Day of Astonishment"
-    },
-    "nextLetter": {
-      "id": "who-is-first",
-      "title": "Who Is First"
-    }
+    "num": 4
   },
   {
     "id": "who-is-first",
@@ -747,15 +718,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 5,
-    "prevLetter": {
-      "id": "integrity-with-all-trust",
-      "title": "Integrity with All Trust"
-    },
-    "nextLetter": {
-      "id": "the-cups-of-the-thirsty",
-      "title": "The Cups of the Thirsty"
-    }
+    "num": 5
   },
   {
     "id": "the-cups-of-the-thirsty",
@@ -899,15 +862,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 6,
-    "prevLetter": {
-      "id": "who-is-first",
-      "title": "Who Is First"
-    },
-    "nextLetter": {
-      "id": "awaken-partake-of-the-living-bread",
-      "title": "Awaken... Partake of The Living Bread"
-    }
+    "num": 6
   },
   {
     "id": "awaken-partake-of-the-living-bread",
@@ -1008,15 +963,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 7,
-    "prevLetter": {
-      "id": "the-cups-of-the-thirsty",
-      "title": "The Cups of the Thirsty"
-    },
-    "nextLetter": {
-      "id": "from-betrayal-to-victory",
-      "title": "From Betrayal to Victory"
-    }
+    "num": 7
   },
   {
     "id": "from-betrayal-to-victory",
@@ -1209,15 +1156,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Salvation"
       }
     ],
-    "num": 8,
-    "prevLetter": {
-      "id": "awaken-partake-of-the-living-bread",
-      "title": "Awaken... Partake of The Living Bread"
-    },
-    "nextLetter": {
-      "id": "hold-fast-and-do-not-waver",
-      "title": "Hold Fast and Do Not Waver"
-    }
+    "num": 8
   },
   {
     "id": "hold-fast-and-do-not-waver",
@@ -1347,15 +1286,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 9,
-    "prevLetter": {
-      "id": "from-betrayal-to-victory",
-      "title": "From Betrayal to Victory"
-    },
-    "nextLetter": {
-      "id": "evil-blotted-out-righteousness-reigns",
-      "title": "Evil Blotted Out, Righteousness Reigns"
-    }
+    "num": 9
   },
   {
     "id": "evil-blotted-out-righteousness-reigns",
@@ -1474,15 +1405,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One"
       }
     ],
-    "num": 10,
-    "prevLetter": {
-      "id": "hold-fast-and-do-not-waver",
-      "title": "Hold Fast and Do Not Waver"
-    },
-    "nextLetter": {
-      "id": "i-search-the-hearts-and-minds",
-      "title": "I Search the Hearts and Minds"
-    }
+    "num": 10
   },
   {
     "id": "i-search-the-hearts-and-minds",
@@ -1592,15 +1515,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 11,
-    "prevLetter": {
-      "id": "evil-blotted-out-righteousness-reigns",
-      "title": "Evil Blotted Out, Righteousness Reigns"
-    },
-    "nextLetter": {
-      "id": "feed-my-sheep",
-      "title": "Feed My Sheep"
-    }
+    "num": 11
   },
   {
     "id": "feed-my-sheep",
@@ -1814,15 +1729,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Staying_Separate"
       }
     ],
-    "num": 12,
-    "prevLetter": {
-      "id": "i-search-the-hearts-and-minds",
-      "title": "I Search the Hearts and Minds"
-    },
-    "nextLetter": {
-      "id": "wholly-of-the-lord",
-      "title": "Wholly of The Lord"
-    }
+    "num": 12
   },
   {
     "id": "wholly-of-the-lord",
@@ -1941,15 +1848,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 13,
-    "prevLetter": {
-      "id": "feed-my-sheep",
-      "title": "Feed My Sheep"
-    },
-    "nextLetter": {
-      "id": "the-innocent-are-mine",
-      "title": "The Innocent Are Mine"
-    }
+    "num": 13
   },
   {
     "id": "the-innocent-are-mine",
@@ -2099,15 +1998,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Children%E2%80%99s_Inheritance_on_Earth_and_in_Heaven"
       }
     ],
-    "num": 14,
-    "prevLetter": {
-      "id": "wholly-of-the-lord",
-      "title": "Wholly of The Lord"
-    },
-    "nextLetter": {
-      "id": "come-to-me-no-more-time-to-tarry",
-      "title": "Come to Me; No More Time to Tarry"
-    }
+    "num": 14
   },
   {
     "id": "come-to-me-no-more-time-to-tarry",
@@ -2217,15 +2108,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Doubt"
       }
     ],
-    "num": 15,
-    "prevLetter": {
-      "id": "the-innocent-are-mine",
-      "title": "The Innocent Are Mine"
-    },
-    "nextLetter": {
-      "id": "i-did-not-come-to-bring-peace-but-a-sword",
-      "title": "I Did Not Come to Bring Peace, But a Sword"
-    }
+    "num": 15
   },
   {
     "id": "i-did-not-come-to-bring-peace-but-a-sword",
@@ -2361,15 +2244,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/The_Volumes_of_Truth"
       }
     ],
-    "num": 16,
-    "prevLetter": {
-      "id": "come-to-me-no-more-time-to-tarry",
-      "title": "Come to Me; No More Time to Tarry"
-    },
-    "nextLetter": {
-      "id": "discernment",
-      "title": "Discernment"
-    }
+    "num": 16
   },
   {
     "id": "discernment",
@@ -2544,15 +2419,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord#Immanu_El"
       }
     ],
-    "num": 17,
-    "prevLetter": {
-      "id": "i-did-not-come-to-bring-peace-but-a-sword",
-      "title": "I Did Not Come to Bring Peace, But a Sword"
-    },
-    "nextLetter": {
-      "id": "choose-me",
-      "title": "Choose Me"
-    }
+    "num": 17
   },
   {
     "id": "choose-me",
@@ -2648,15 +2515,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/The_Way,_The_Truth,_The_Life"
       }
     ],
-    "num": 18,
-    "prevLetter": {
-      "id": "discernment",
-      "title": "Discernment"
-    },
-    "nextLetter": {
-      "id": "obey-god",
-      "title": "Obey God"
-    }
+    "num": 18
   },
   {
     "id": "obey-god",
@@ -3209,15 +3068,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One"
       }
     ],
-    "num": 19,
-    "prevLetter": {
-      "id": "choose-me",
-      "title": "Choose Me"
-    },
-    "nextLetter": {
-      "id": "walking-in-the-footsteps-of-the-messiah-s-passion",
-      "title": "Walking in the Footsteps of The Messiah’s Passion"
-    }
+    "num": 19
   },
   {
     "id": "walking-in-the-footsteps-of-the-messiah-s-passion",
@@ -3434,15 +3285,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 20,
-    "prevLetter": {
-      "id": "obey-god",
-      "title": "Obey God"
-    },
-    "nextLetter": {
-      "id": "wisdom",
-      "title": "Wisdom"
-    }
+    "num": 20
   },
   {
     "id": "wisdom",
@@ -3685,15 +3528,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Creation"
       }
     ],
-    "num": 21,
-    "prevLetter": {
-      "id": "walking-in-the-footsteps-of-the-messiah-s-passion",
-      "title": "Walking in the Footsteps of The Messiah’s Passion"
-    },
-    "nextLetter": {
-      "id": "workers-in-the-field-of-the-lord-s-harvest",
-      "title": "Workers in the Field of The Lord’s Harvest"
-    }
+    "num": 21
   },
   {
     "id": "workers-in-the-field-of-the-lord-s-harvest",
@@ -3797,15 +3632,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 22,
-    "prevLetter": {
-      "id": "wisdom",
-      "title": "Wisdom"
-    },
-    "nextLetter": {
-      "id": "spoils-of-war",
-      "title": "Spoils of War"
-    }
+    "num": 22
   },
   {
     "id": "spoils-of-war",
@@ -4007,15 +3834,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 23,
-    "prevLetter": {
-      "id": "workers-in-the-field-of-the-lord-s-harvest",
-      "title": "Workers in the Field of The Lord’s Harvest"
-    },
-    "nextLetter": {
-      "id": "fasting",
-      "title": "Fasting"
-    }
+    "num": 23
   },
   {
     "id": "fasting",
@@ -4182,15 +4001,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       }
     ],
-    "num": 24,
-    "prevLetter": {
-      "id": "spoils-of-war",
-      "title": "Spoils of War"
-    },
-    "nextLetter": {
-      "id": "the-ill-favored-of-the-flock",
-      "title": "The Ill-Favored of the Flock"
-    }
+    "num": 24
   },
   {
     "id": "the-ill-favored-of-the-flock",
@@ -4294,15 +4105,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Prayer"
       }
     ],
-    "num": 25,
-    "prevLetter": {
-      "id": "fasting",
-      "title": "Fasting"
-    },
-    "nextLetter": {
-      "id": "that-which-is-not-of-me-is-against-me-and-comes-from-the-evil-one-says-the-lord",
-      "title": "That Which Is Not of Me Is against Me, and Comes from the Evil One, Says The Lord"
-    }
+    "num": 25
   },
   {
     "id": "that-which-is-not-of-me-is-against-me-and-comes-from-the-evil-one-says-the-lord",
@@ -4455,15 +4258,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One"
       }
     ],
-    "num": 26,
-    "prevLetter": {
-      "id": "the-ill-favored-of-the-flock",
-      "title": "The Ill-Favored of the Flock"
-    },
-    "nextLetter": {
-      "id": "be-instant-in-and-out-of-season",
-      "title": "Be Instant In and Out of Season"
-    }
+    "num": 26
   },
   {
     "id": "be-instant-in-and-out-of-season",
@@ -4587,15 +4382,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 27,
-    "prevLetter": {
-      "id": "that-which-is-not-of-me-is-against-me-and-comes-from-the-evil-one-says-the-lord",
-      "title": "That Which Is Not of Me Is against Me, and Comes from the Evil One, Says The Lord"
-    },
-    "nextLetter": {
-      "id": "a-faithful-witness",
-      "title": "A Faithful Witness"
-    }
+    "num": 27
   },
   {
     "id": "a-faithful-witness",
@@ -4714,15 +4501,7 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 28,
-    "prevLetter": {
-      "id": "be-instant-in-and-out-of-season",
-      "title": "Be Instant In and Out of Season"
-    },
-    "nextLetter": {
-      "id": "foremost",
-      "title": "Foremost"
-    }
+    "num": 28
   },
   {
     "id": "foremost",
@@ -4824,11 +4603,6 @@ var LETTERS_V4 = [
         "url": "https://answersonlygodcangive.com/Regarding_Children%E2%80%99s_Inheritance_on_Earth_and_in_Heaven"
       }
     ],
-    "num": 29,
-    "prevLetter": {
-      "id": "a-faithful-witness",
-      "title": "A Faithful Witness"
-    },
-    "nextLetter": null
+    "num": 29
   }
 ];

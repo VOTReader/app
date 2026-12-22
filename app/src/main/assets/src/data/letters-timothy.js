@@ -224,12 +224,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/Visions"
       }
     ],
-    "num": 1,
-    "prevLetter": null,
-    "nextLetter": {
-      "id": "the-shadow-of-the-almighty",
-      "title": "The Shadow of The Almighty"
-    }
+    "num": 1
   },
   {
     "id": "the-shadow-of-the-almighty",
@@ -412,15 +407,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/Visions"
       }
     ],
-    "num": 2,
-    "prevLetter": {
-      "id": "timothy-s-vision-of-yahushua-jesus-standing-upon-the-world",
-      "title": "Timothy’s Vision of YahuShua (Jesus) Standing upon the World"
-    },
-    "nextLetter": {
-      "id": "stealing-from-the-power-of-the-cross",
-      "title": "Stealing from the Power of the Cross"
-    }
+    "num": 2
   },
   {
     "id": "stealing-from-the-power-of-the-cross",
@@ -576,15 +563,7 @@ var LETTERS_TIMOTHY = [
       "collection": "Volume One",
       "letterTitle": "Be Baptized in The Living Waters of Spirit and Truth"
     },
-    "num": 3,
-    "prevLetter": {
-      "id": "the-shadow-of-the-almighty",
-      "title": "The Shadow of The Almighty"
-    },
-    "nextLetter": {
-      "id": "the-origin-of-life",
-      "title": "The Origin of Life"
-    }
+    "num": 3
   },
   {
     "id": "the-origin-of-life",
@@ -780,15 +759,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/Regarding_Science"
       }
     ],
-    "num": 4,
-    "prevLetter": {
-      "id": "stealing-from-the-power-of-the-cross",
-      "title": "Stealing from the Power of the Cross"
-    },
-    "nextLetter": {
-      "id": "yahushua-hamashiach-is-king",
-      "title": "YahuShua HaMashiach Is King"
-    }
+    "num": 4
   },
   {
     "id": "yahushua-hamashiach-is-king",
@@ -943,15 +914,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord"
       }
     ],
-    "num": 5,
-    "prevLetter": {
-      "id": "the-origin-of-life",
-      "title": "The Origin of Life"
-    },
-    "nextLetter": {
-      "id": "my-redeemer-lives",
-      "title": "My Redeemer Lives"
-    }
+    "num": 5
   },
   {
     "id": "my-redeemer-lives",
@@ -1212,15 +1175,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Voice_of_The_Lord"
       }
     ],
-    "num": 6,
-    "prevLetter": {
-      "id": "yahushua-hamashiach-is-king",
-      "title": "YahuShua HaMashiach Is King"
-    },
-    "nextLetter": {
-      "id": "tithing",
-      "title": "Tithing"
-    }
+    "num": 6
   },
   {
     "id": "tithing",
@@ -1445,15 +1400,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/Regarding_Tithing"
       }
     ],
-    "num": 7,
-    "prevLetter": {
-      "id": "my-redeemer-lives",
-      "title": "My Redeemer Lives"
-    },
-    "nextLetter": {
-      "id": "remember-the-sabbath-day-to-keep-it-holy",
-      "title": "Remember The Sabbath Day, to Keep It Holy"
-    }
+    "num": 7
   },
   {
     "id": "remember-the-sabbath-day-to-keep-it-holy",
@@ -1621,15 +1568,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/The_Volumes_of_Truth"
       }
     ],
-    "num": 8,
-    "prevLetter": {
-      "id": "tithing",
-      "title": "Tithing"
-    },
-    "nextLetter": {
-      "id": "atonement",
-      "title": "Atonement"
-    }
+    "num": 8
   },
   {
     "id": "atonement",
@@ -1693,15 +1632,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"
       }
     ],
-    "num": 9,
-    "prevLetter": {
-      "id": "remember-the-sabbath-day-to-keep-it-holy",
-      "title": "Remember The Sabbath Day, to Keep It Holy"
-    },
-    "nextLetter": {
-      "id": "humble-yourselves-in-the-sight-of-the-king",
-      "title": "Humble Yourselves in the Sight of The King"
-    }
+    "num": 9
   },
   {
     "id": "humble-yourselves-in-the-sight-of-the-king",
@@ -1760,15 +1691,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 10,
-    "prevLetter": {
-      "id": "atonement",
-      "title": "Atonement"
-    },
-    "nextLetter": {
-      "id": "fear-god-and-put-all-your-trust-in-the-holy-one",
-      "title": "Fear God, and Put All Your Trust in The Holy One"
-    }
+    "num": 10
   },
   {
     "id": "fear-god-and-put-all-your-trust-in-the-holy-one",
@@ -1954,15 +1877,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord#I_Am_Coming_Quickly"
       }
     ],
-    "num": 11,
-    "prevLetter": {
-      "id": "humble-yourselves-in-the-sight-of-the-king",
-      "title": "Humble Yourselves in the Sight of The King"
-    },
-    "nextLetter": {
-      "id": "the-unending-fountain",
-      "title": "The Unending Fountain"
-    }
+    "num": 11
   },
   {
     "id": "the-unending-fountain",
@@ -2143,15 +2058,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/Visions"
       }
     ],
-    "num": 12,
-    "prevLetter": {
-      "id": "fear-god-and-put-all-your-trust-in-the-holy-one",
-      "title": "Fear God, and Put All Your Trust in The Holy One"
-    },
-    "nextLetter": {
-      "id": "the-parable-of-the-great-landowner-and-his-beloved-sheep",
-      "title": "The Parable of The Great Landowner and His Beloved Sheep"
-    }
+    "num": 12
   },
   {
     "id": "the-parable-of-the-great-landowner-and-his-beloved-sheep",
@@ -2216,15 +2123,7 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/Parables"
       }
     ],
-    "num": 13,
-    "prevLetter": {
-      "id": "the-unending-fountain",
-      "title": "The Unending Fountain"
-    },
-    "nextLetter": {
-      "id": "one-lord-one-god-one-savior",
-      "title": "One Lord, One God, One Savior"
-    }
+    "num": 13
   },
   {
     "id": "one-lord-one-god-one-savior",
@@ -2377,11 +2276,6 @@ var LETTERS_TIMOTHY = [
       "collection": "Volume One",
       "letterTitle": "And He Shall Be Called I AM"
     },
-    "num": 14,
-    "prevLetter": {
-      "id": "the-parable-of-the-great-landowner-and-his-beloved-sheep",
-      "title": "The Parable of The Great Landowner and His Beloved Sheep"
-    },
-    "nextLetter": null
+    "num": 14
   }
 ];

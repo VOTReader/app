@@ -89,8 +89,6 @@ describe('validateFormatA', () => {
       metaAddendumUrl: 'https://example.com',
       metaAddendumInternal: 'other-letter',
       relatedTopics: [{ label: 'Topic', url: 'https://example.com' }],
-      prevLetter: null,
-      nextLetter: { id: 'next', title: 'Next Letter' },
     });
     const result = validateFormatA([letter]);
     expect(result.errors).toEqual([]);
@@ -475,128 +473,14 @@ describe('validateFormatA', () => {
     });
   });
 
-  // ── nav link validation ─────────────────────────────────────
+  // ── no neighbour written by hand ────────────────────────────
 
-  describe('nav link validation', () => {
-    it('accepts null prevLetter / nextLetter', () => {
-      const letter = validLetter({ prevLetter: null, nextLetter: null });
-      const result = validateFormatA([letter]);
-      expect(result.errors).toEqual([]);
-    });
-
-    it('accepts valid prevLetter / nextLetter', () => {
-      const letter = validLetter({
-        prevLetter: { id: 'prev', title: 'Prev' },
-        nextLetter: { id: 'next', title: 'Next' },
-      });
-      const result = validateFormatA([letter]);
-      expect(result.errors).toEqual([]);
-    });
-
-    it('detects prevLetter missing id', () => {
-      const letter = validLetter({ prevLetter: { title: 'Prev' } });
-      const result = validateFormatA([letter]);
-      expect(result.errors.length).toBeGreaterThan(0);
-      expect(result.errors[0]).toContain('prevLetter.id');
-    });
-
-    it('detects nextLetter missing title', () => {
-      const letter = validLetter({ nextLetter: { id: 'next' } });
-      const result = validateFormatA([letter]);
-      expect(result.errors.length).toBeGreaterThan(0);
-      expect(result.errors[0]).toContain('nextLetter.title');
-    });
-  });
-
-  // ── chain consistency ───────────────────────────────────────
-
-  describe('chain validation', () => {
-    it('passes for a consistent 3-letter chain', () => {
-      const letters = [
-        validLetter({
-          id: 'a', title: 'A',
-          prevLetter: null,
-          nextLetter: { id: 'b', title: 'B' },
-        }),
-        validLetter({
-          id: 'b', title: 'B',
-          prevLetter: { id: 'a', title: 'A' },
-          nextLetter: { id: 'c', title: 'C' },
-        }),
-        validLetter({
-          id: 'c', title: 'C',
-          prevLetter: { id: 'b', title: 'B' },
-          nextLetter: null,
-        }),
-      ];
-      const result = validateFormatA(letters);
-      expect(result.errors).toEqual([]);
-      expect(result.warnings).toEqual([]);
-    });
-
-    it('detects broken nextLetter chain', () => {
-      const letters = [
-        validLetter({
-          id: 'a', title: 'A',
-          prevLetter: null,
-          nextLetter: { id: 'wrong', title: 'Wrong' },
-        }),
-        validLetter({
-          id: 'b', title: 'B',
-          prevLetter: { id: 'a', title: 'A' },
-          nextLetter: null,
-        }),
-      ];
-      const result = validateFormatA(letters);
-      expect(result.errors.length).toBeGreaterThan(0);
-      expect(result.errors[0]).toContain('nextLetter.id');
-      expect(result.errors[0]).toContain('wrong');
-    });
-
-    it('detects broken prevLetter chain', () => {
-      const letters = [
-        validLetter({
-          id: 'a', title: 'A',
-          prevLetter: null,
-          nextLetter: { id: 'b', title: 'B' },
-        }),
-        validLetter({
-          id: 'b', title: 'B',
-          prevLetter: { id: 'wrong', title: 'Wrong' },
-          nextLetter: null,
-        }),
-      ];
-      const result = validateFormatA(letters);
-      expect(result.errors.length).toBeGreaterThan(0);
-      expect(result.errors[0]).toContain('prevLetter.id');
-      expect(result.errors[0]).toContain('wrong');
-    });
-
-    it('warns when first letter has non-null prevLetter', () => {
-      const letters = [
-        validLetter({
-          id: 'a', title: 'A',
-          prevLetter: { id: 'z', title: 'Z' },
-          nextLetter: null,
-        }),
-      ];
-      const result = validateFormatA(letters);
-      expect(result.warnings.length).toBeGreaterThan(0);
-      expect(result.warnings[0]).toContain('first letter');
-    });
-
-    it('warns when last letter has non-null nextLetter', () => {
-      const letters = [
-        validLetter({
-          id: 'a', title: 'A',
-          prevLetter: null,
-          nextLetter: { id: 'z', title: 'Z' },
-        }),
-      ];
-      const result = validateFormatA(letters);
-      expect(result.warnings.length).toBeGreaterThan(0);
-      expect(result.warnings[0]).toContain('last letter');
-    });
+  it.each(['prevLetter', 'nextLetter', 'prevEntry', 'nextEntry', 'nextLetterExternal'])('refuses a letter that carries %s, even null', (k) => {
+    for (const v of [{ id: 'x', title: 'X' }, null]) {
+      const { errors } = validateFormatA([validLetter({ [k]: v })]);
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain(`delete "${k}"`);
+    }
   });
 
   // ── edge cases ──────────────────────────────────────────────
@@ -842,24 +726,11 @@ describe('validateHolyDays', () => {
     expect(validateHolyDays([e]).errors[0]).toContain('invalid align');
   });
 
-  it('passes a consistent prevEntry/nextEntry chain', () => {
-    const entries = [
-      wtlbEntry({ id: 'a', title: 'A', prevEntry: null, nextEntry: { id: 'b', title: 'B' } }),
-      letterEntry({ id: 'b', title: 'B', prevEntry: { id: 'a', title: 'A' }, nextEntry: null }),
-    ];
-    const result = validateHolyDays(entries);
-    expect(result.errors).toEqual([]);
-    expect(result.warnings).toEqual([]);
-  });
-
-  it('detects a broken nextEntry chain', () => {
-    const entries = [
-      wtlbEntry({ id: 'a', title: 'A', prevEntry: null, nextEntry: { id: 'wrong', title: 'W' } }),
-      wtlbEntry({ id: 'b', title: 'B', prevEntry: { id: 'a', title: 'A' }, nextEntry: null }),
-    ];
-    const result = validateHolyDays(entries);
-    expect(result.errors[0]).toContain('nextEntry.id');
-    expect(result.errors[0]).toContain('wrong');
+  it('refuses a neighbour written by hand, in both kinds of entry', () => {
+    const nextEntry = { id: 'b', title: 'B' };
+    const { errors } = validateHolyDays([wtlbEntry({ id: 'a', nextEntry }), letterEntry({ id: 'b', nextEntry })]);
+    expect(errors).toHaveLength(2);
+    for (const e of errors) expect(e).toContain('delete "nextEntry"');
   });
 
   it('rejects non-array input', () => {

@@ -154,7 +154,7 @@ import {
   parseRefStr, splitCompoundRef, findBook, parseScriptureRef, resolveVerseText,
   findEntryContext, lookupVersesFromBooks,
 } from '../data/scripture-resolution.js';
-import { linkWtlbEntries, linkPreface, resolveVotLetter, isHiddenManna } from '../data/letter-linking.js';
+import { resolveVotLetter, isHiddenManna } from '../data/letter-linking.js';
 import { votNoteVolLabel } from '../data/vot-note-label.js';
 
 // ── Journal UI (sheets) ─────────────────────────────────────────────────
@@ -299,7 +299,7 @@ Object.assign(window, {
   LETTER_SCREEN_SET, _allBooks, _matthew, _studies,
   parseRefStr, splitCompoundRef, findBook, parseScriptureRef, resolveVerseText,
   findEntryContext, lookupVersesFromBooks,
-  linkWtlbEntries, linkPreface, resolveVotLetter, isHiddenManna,
+  resolveVotLetter, isHiddenManna,
   votNoteVolLabel,
   // Journal UI (sheets) — the shell's one; the editor's two are in bundle-d
   JournalInboundSheet,

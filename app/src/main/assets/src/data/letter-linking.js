@@ -1,46 +1,12 @@
 /* ===================================================================
-   Boot-time letter cross-linking — wires prevEntry/nextEntry/prevLetter/nextLetter + helpers
+   letter-linking: from a collection's name and a letter's title to the letter
    ===================================================================
-   Global-scope module. Concatenates with index.html via <script src>.
-   Bundled helpers (P5e):
-   - linkWtlbEntries (Answers: the site's order)
-   - linkPreface
-   - resolveVotLetter
-   - isHiddenManna
+   - resolveVotLetter: what a cross-reference (link, "from" line, Matthew note) opens
+   - isHiddenManna: the notes Hidden Manna owns, shown nowhere but in the Matthew study
+   Which page comes before or after a letter is not kept with the letters: it is worked out from
+   the order they stand in (utils/reading-order.js).
    =================================================================== */
 
-
-import { ANSWERS_MAIN_PAGE_ID } from '../utils/answers-shelves.js';
-import { answersSiteNav } from '../utils/answers-site.js';
-
-// Answers chains in the SITE's order (utils/answers-site.js, AOGCG Topic stage, U3), not the array's:
-// its Main Page is appended LAST (c72) so no topic's paragraph index moves, yet the site reads it
-// first (Main Page -> THERE IS NO OTHER), and Flat Earth hands on to the False Doctrines index.
-export function linkWtlbEntries(arr) {
-  if (arr.some((e) => e && e.id === ANSWERS_MAIN_PAGE_ID)) { linkSiteOrder(arr); return; }
-  for (let i = 0; i < arr.length; i++) {
-    arr[i].prevEntry = i > 0 ? { id: arr[i - 1].id, title: arr[i - 1].title } : null;
-    arr[i].nextEntry = i < arr.length - 1 ? { id: arr[i + 1].id, title: arr[i + 1].title } : null;
-  }
-}
-
-function linkSiteOrder(arr) {
-  const byId = new Map(arr.map((e) => [e.id, e]));
-  const ref = (id) => { const e = id ? byId.get(id) : null; return e ? { id: e.id, title: e.title } : null; };
-  for (const e of arr) {
-    const nav = answersSiteNav(arr, e.id);
-    e.prevEntry = nav ? ref(nav.prev) : null;
-    e.nextEntry = nav ? ref(nav.next || (nav.proceed && nav.proceed.id)) : null;
-  }
-}
-
-export function linkPreface(preface, letters) {
-  if (!preface || !letters || letters.length === 0) return;
-  preface.num = 0;
-  preface.isPreface = true;
-  preface.nextLetter = { id: letters[0].id, title: letters[0].title };
-  letters[0].prevLetter = { id: preface.id, title: preface.title };
-}
 
 export function resolveVotLetter(vol, letter) {
   if (!letter) return null;

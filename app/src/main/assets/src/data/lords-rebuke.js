@@ -294,12 +294,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/The_Volumes_of_Truth"
       }
     ],
-    "num": 1,
-    "prevLetter": null,
-    "nextLetter": {
-      "id": "gnashing-children",
-      "title": "Gnashing Children"
-    }
+    "num": 1
   },
   {
     "id": "gnashing-children",
@@ -529,15 +524,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"
       }
     ],
-    "num": 2,
-    "prevLetter": {
-      "id": "the-word-of-the-lord",
-      "title": "The Word of The Lord"
-    },
-    "nextLetter": {
-      "id": "you-have-entered-in",
-      "title": "You Have Entered In"
-    }
+    "num": 2
   },
   {
     "id": "you-have-entered-in",
@@ -726,15 +713,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Nature_Shall_Rise_Up_and_Fight_Against_This_Generation"
       }
     ],
-    "num": 3,
-    "prevLetter": {
-      "id": "gnashing-children",
-      "title": "Gnashing Children"
-    },
-    "nextLetter": {
-      "id": "blood-pours-down",
-      "title": "Blood Pours Down"
-    }
+    "num": 3
   },
   {
     "id": "blood-pours-down",
@@ -1091,15 +1070,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Woe_to_Those_Who..."
       }
     ],
-    "num": 4,
-    "prevLetter": {
-      "id": "you-have-entered-in",
-      "title": "You Have Entered In"
-    },
-    "nextLetter": {
-      "id": "the-glory-of-men-must-die",
-      "title": "The Glory of Men Must Die"
-    }
+    "num": 4
   },
   {
     "id": "the-glory-of-men-must-die",
@@ -1438,15 +1409,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord#YAHUSHUA-YAHUWAH"
       }
     ],
-    "num": 5,
-    "prevLetter": {
-      "id": "blood-pours-down",
-      "title": "Blood Pours Down"
-    },
-    "nextLetter": {
-      "id": "established",
-      "title": "Established"
-    }
+    "num": 5
   },
   {
     "id": "established",
@@ -1584,15 +1547,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"
       }
     ],
-    "num": 6,
-    "prevLetter": {
-      "id": "the-glory-of-men-must-die",
-      "title": "The Glory of Men Must Die"
-    },
-    "nextLetter": {
-      "id": "the-god-of-israel-has-set-his-face-to-pour-out-judgment",
-      "title": "The God of Israel Has Set His Face To Pour Out Judgment"
-    }
+    "num": 6
   },
   {
     "id": "the-god-of-israel-has-set-his-face-to-pour-out-judgment",
@@ -1794,15 +1749,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord#He_Who_Was_and_Is_and_Is_to_Come"
       }
     ],
-    "num": 7,
-    "prevLetter": {
-      "id": "established",
-      "title": "Established"
-    },
-    "nextLetter": {
-      "id": "trust-in-god-alone",
-      "title": "Trust in God Alone"
-    }
+    "num": 7
   },
   {
     "id": "trust-in-god-alone",
@@ -1969,15 +1916,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 8,
-    "prevLetter": {
-      "id": "the-god-of-israel-has-set-his-face-to-pour-out-judgment",
-      "title": "The God of Israel Has Set His Face To Pour Out Judgment"
-    },
-    "nextLetter": {
-      "id": "the-fire-is-kindled",
-      "title": "The Fire Is Kindled"
-    }
+    "num": 8
   },
   {
     "id": "the-fire-is-kindled",
@@ -2047,15 +1986,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/THERE_IS_NO_OTHER"
       }
     ],
-    "num": 9,
-    "prevLetter": {
-      "id": "trust-in-god-alone",
-      "title": "Trust in God Alone"
-    },
-    "nextLetter": {
-      "id": "the-breach",
-      "title": "The Breach"
-    }
+    "num": 9
   },
   {
     "id": "the-breach",
@@ -2213,15 +2144,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/New_Heights_in_Wickedness"
       }
     ],
-    "num": 10,
-    "prevLetter": {
-      "id": "the-fire-is-kindled",
-      "title": "The Fire Is Kindled"
-    },
-    "nextLetter": {
-      "id": "wrath-and-recompense",
-      "title": "Wrath and Recompense"
-    }
+    "num": 10
   },
   {
     "id": "wrath-and-recompense",
@@ -2345,15 +2268,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_The_True_Church"
       }
     ],
-    "num": 11,
-    "prevLetter": {
-      "id": "the-breach",
-      "title": "The Breach"
-    },
-    "nextLetter": {
-      "id": "the-generation-of-wrath",
-      "title": "The Generation of Wrath"
-    }
+    "num": 11
   },
   {
     "id": "the-generation-of-wrath",
@@ -2727,15 +2642,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Second_Death"
       }
     ],
-    "num": 12,
-    "prevLetter": {
-      "id": "wrath-and-recompense",
-      "title": "Wrath and Recompense"
-    },
-    "nextLetter": {
-      "id": "spiritual-famine",
-      "title": "Spiritual Famine"
-    }
+    "num": 12
   },
   {
     "id": "spiritual-famine",
@@ -3054,15 +2961,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 13,
-    "prevLetter": {
-      "id": "the-generation-of-wrath",
-      "title": "The Generation of Wrath"
-    },
-    "nextLetter": {
-      "id": "i-am-lord",
-      "title": "I AM LORD"
-    }
+    "num": 13
   },
   {
     "id": "i-am-lord",
@@ -3314,15 +3213,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord#YAHUWAH"
       }
     ],
-    "num": 14,
-    "prevLetter": {
-      "id": "spiritual-famine",
-      "title": "Spiritual Famine"
-    },
-    "nextLetter": {
-      "id": "the-power-and-the-majesty-of-the-lord",
-      "title": "The Power and the Majesty of The Lord"
-    }
+    "num": 14
   },
   {
     "id": "the-power-and-the-majesty-of-the-lord",
@@ -3451,15 +3342,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 15,
-    "prevLetter": {
-      "id": "i-am-lord",
-      "title": "I AM LORD"
-    },
-    "nextLetter": {
-      "id": "the-days-of-the-martyred-prophets-are-at-an-end",
-      "title": "The Days of the Martyred Prophets Are at an End"
-    }
+    "num": 15
   },
   {
     "id": "the-days-of-the-martyred-prophets-are-at-an-end",
@@ -3771,15 +3654,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 16,
-    "prevLetter": {
-      "id": "the-power-and-the-majesty-of-the-lord",
-      "title": "The Power and the Majesty of The Lord"
-    },
-    "nextLetter": {
-      "id": "revoked",
-      "title": "REVOKED"
-    }
+    "num": 16
   },
   {
     "id": "revoked",
@@ -4058,15 +3933,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"
       }
     ],
-    "num": 17,
-    "prevLetter": {
-      "id": "the-days-of-the-martyred-prophets-are-at-an-end",
-      "title": "The Days of the Martyred Prophets Are at an End"
-    },
-    "nextLetter": {
-      "id": "abasement",
-      "title": "ABASEMENT"
-    }
+    "num": 17
   },
   {
     "id": "abasement",
@@ -4688,15 +4555,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown#The_Day_and_Hour_of_God.27s_Wrath"
       }
     ],
-    "num": 18,
-    "prevLetter": {
-      "id": "revoked",
-      "title": "REVOKED"
-    },
-    "nextLetter": {
-      "id": "thus-says-the-god-of-judgment",
-      "title": "Thus Says The God of Judgment"
-    }
+    "num": 18
   },
   {
     "id": "thus-says-the-god-of-judgment",
@@ -4865,15 +4724,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 19,
-    "prevLetter": {
-      "id": "abasement",
-      "title": "ABASEMENT"
-    },
-    "nextLetter": {
-      "id": "every-idle-word",
-      "title": "EVERY IDLE WORD"
-    }
+    "num": 19
   },
   {
     "id": "every-idle-word",
@@ -5059,15 +4910,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 20,
-    "prevLetter": {
-      "id": "thus-says-the-god-of-judgment",
-      "title": "Thus Says The God of Judgment"
-    },
-    "nextLetter": {
-      "id": "the-two-lampstands",
-      "title": "The Two Lampstands"
-    }
+    "num": 20
   },
   {
     "id": "the-two-lampstands",
@@ -5213,15 +5056,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 21,
-    "prevLetter": {
-      "id": "every-idle-word",
-      "title": "EVERY IDLE WORD"
-    },
-    "nextLetter": {
-      "id": "the-hypocrite-s-portion",
-      "title": "The Hypocrite’s Portion"
-    }
+    "num": 21
   },
   {
     "id": "the-hypocrite-s-portion",
@@ -5569,15 +5404,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 22,
-    "prevLetter": {
-      "id": "the-two-lampstands",
-      "title": "The Two Lampstands"
-    },
-    "nextLetter": {
-      "id": "generation-s-end",
-      "title": "Generation’s End"
-    }
+    "num": 22
   },
   {
     "id": "generation-s-end",
@@ -6017,15 +5844,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Second_Death"
       }
     ],
-    "num": 23,
-    "prevLetter": {
-      "id": "the-hypocrite-s-portion",
-      "title": "The Hypocrite’s Portion"
-    },
-    "nextLetter": {
-      "id": "enemies-of-the-lord-come-forth",
-      "title": "Enemies of The Lord, Come Forth"
-    }
+    "num": 23
   },
   {
     "id": "enemies-of-the-lord-come-forth",
@@ -6395,15 +6214,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 24,
-    "prevLetter": {
-      "id": "generation-s-end",
-      "title": "Generation’s End"
-    },
-    "nextLetter": {
-      "id": "shiloh",
-      "title": "Shiloh"
-    }
+    "num": 24
   },
   {
     "id": "shiloh",
@@ -6857,15 +6668,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_The_True_Church"
       }
     ],
-    "num": 25,
-    "prevLetter": {
-      "id": "enemies-of-the-lord-come-forth",
-      "title": "Enemies of The Lord, Come Forth"
-    },
-    "nextLetter": {
-      "id": "the-cup-of-the-wrath-of-my-fury-is-come-to-the-full",
-      "title": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL"
-    }
+    "num": 25
   },
   {
     "id": "the-cup-of-the-wrath-of-my-fury-is-come-to-the-full",
@@ -8001,15 +7804,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/THERE_IS_NO_OTHER"
       }
     ],
-    "num": 26,
-    "prevLetter": {
-      "id": "shiloh",
-      "title": "Shiloh"
-    },
-    "nextLetter": {
-      "id": "far-removed",
-      "title": "Far Removed"
-    }
+    "num": 26
   },
   {
     "id": "far-removed",
@@ -8620,15 +8415,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_True_Repentance"
       }
     ],
-    "num": 27,
-    "prevLetter": {
-      "id": "the-cup-of-the-wrath-of-my-fury-is-come-to-the-full",
-      "title": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL"
-    },
-    "nextLetter": {
-      "id": "a-new-and-terrible-thing",
-      "title": "A New and Terrible Thing"
-    }
+    "num": 27
   },
   {
     "id": "a-new-and-terrible-thing",
@@ -8829,15 +8616,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Birth_Pangs"
       }
     ],
-    "num": 28,
-    "prevLetter": {
-      "id": "far-removed",
-      "title": "Far Removed"
-    },
-    "nextLetter": {
-      "id": "judgment-and-woe",
-      "title": "Judgment and Woe"
-    }
+    "num": 28
   },
   {
     "id": "judgment-and-woe",
@@ -8958,15 +8737,7 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 29,
-    "prevLetter": {
-      "id": "a-new-and-terrible-thing",
-      "title": "A New and Terrible Thing"
-    },
-    "nextLetter": {
-      "id": "overthrow",
-      "title": "Overthrow"
-    }
+    "num": 29
   },
   {
     "id": "overthrow",
@@ -9134,11 +8905,6 @@ var LETTERS_REBUKE = [
         "url": "https://answersonlygodcangive.com/Woe_to_Those_Who..."
       }
     ],
-    "num": 30,
-    "prevLetter": {
-      "id": "judgment-and-woe",
-      "title": "Judgment and Woe"
-    },
-    "nextLetter": null
+    "num": 30
   }
 ];

@@ -296,9 +296,7 @@ export function validateFormatA(letters, opts = {}) {
       }
     }
 
-    // prevLetter / nextLetter
-    validateNavLink(letter.prevLetter, 'prevLetter', prefix, errors);
-    validateNavLink(letter.nextLetter, 'nextLetter', prefix, errors);
+    refuseHandNeighbours(letter, prefix, errors);
 
     // ── blocks ──────────────────────────────────────────────────
     const fnRefsUsed = new Set();
@@ -448,50 +446,7 @@ export function validateFormatA(letters, opts = {}) {
     }
   }
 
-  // ── chain validation ──────────────────────────────────────────
-  validateChain(letters, fileName, errors, warnings, 'prevLetter', 'nextLetter', 'letter');
-
   return { errors, warnings };
-}
-
-/**
- * Validate prev/next chain consistency across an ordered item array.
- * Generalized so Format A (prevLetter/nextLetter, noun="letter") and the
- * Holy Days album (prevEntry/nextEntry, noun="entry") share one impl.
- * @param {object[]} items
- * @param {string} fileName
- * @param {string[]} errors
- * @param {string[]} warnings
- * @param {string} prevKey
- * @param {string} nextKey
- * @param {string} noun
- */
-function validateChain(items, fileName, errors, warnings, prevKey, nextKey, noun) {
-  for (let i = 0; i < items.length - 1; i++) {
-    const curr = items[i];
-    const next = items[i + 1];
-    if (!curr || !next) continue;
-    const prefix = `${fileName}: chain[${i}→${i + 1}]`;
-    if (curr[nextKey]) {
-      if (curr[nextKey].id !== next.id) {
-        errors.push(`${prefix}: ${noun}[${i}].${nextKey}.id is "${curr[nextKey].id}" but ${noun}[${i + 1}].id is "${next.id}"`);
-      }
-    }
-    if (next[prevKey]) {
-      if (next[prevKey].id !== curr.id) {
-        errors.push(`${prefix}: ${noun}[${i + 1}].${prevKey}.id is "${next[prevKey].id}" but ${noun}[${i}].id is "${curr.id}"`);
-      }
-    }
-  }
-  if (items.length > 0 && items[0] && items[0][prevKey] !== undefined && items[0][prevKey] !== null) {
-    warnings.push(`${fileName}: first ${noun} has non-null ${prevKey}`);
-  }
-  if (items.length > 0) {
-    const last = items[items.length - 1];
-    if (last && last[nextKey] !== undefined && last[nextKey] !== null) {
-      warnings.push(`${fileName}: last ${noun} has non-null ${nextKey}`);
-    }
-  }
 }
 
 // ── segment validation ──────────────────────────────────────────
@@ -546,19 +501,15 @@ function validateSegments(segments, pathPrefix, errors, fnRefsUsed) {
   }
 }
 
-// ── nav link validation ─────────────────────────────────────────
+// ── no neighbour written by hand ────────────────────────────────
 
-function validateNavLink(nav, fieldName, prefix, errors) {
-  if (nav === undefined || nav === null) return;
-  if (typeof nav !== 'object' || Array.isArray(nav)) {
-    errors.push(`${prefix}: "${fieldName}" must be an object or null`);
-    return;
-  }
-  if (typeof nav.id !== 'string' || nav.id.length === 0) {
-    errors.push(`${prefix}: ${fieldName}.id must be a non-empty string`);
-  }
-  if (typeof nav.title !== 'string' || nav.title.length === 0) {
-    errors.push(`${prefix}: ${fieldName}.title must be a non-empty string`);
+const HAND_NEIGHBOURS = ['prevLetter', 'nextLetter', 'prevEntry', 'nextEntry', 'nextLetterExternal'];
+
+/** Next and Previous come from the order the letters stand in (utils/reading-order.js). Written into the letters too, they
+ *  were a second list to keep, and a new letter could be in the app and out of the chain. */
+function refuseHandNeighbours(item, prefix, errors) {
+  for (const k of HAND_NEIGHBOURS) {
+    if (item[k] !== undefined) errors.push(`${prefix}: delete "${k}": Next and Previous are worked out from the order the letters stand in (utils/reading-order.js)`);
   }
 }
 
@@ -601,10 +552,11 @@ export function validateFormatB(entries, opts = {}) {
 }
 
 /**
- * Validate a single Format B entry (no chain). Shared by validateFormatB
+ * Validate a single Format B entry. Shared by validateFormatB
  * and validateHolyDays (type="wtlb").
  */
 function validateFormatBEntry(entry, prefix, errors, warnings, scriptures) {
+  refuseHandNeighbours(entry, prefix, errors);
   if (typeof entry.id !== 'string' || entry.id.length === 0) {
     errors.push(`${prefix}: missing or empty "id" (string)`);
   }
@@ -718,18 +670,13 @@ export function validateHolyDays(entries, opts = {}) {
       continue;
     }
     // Dispatch to the matching per-item validator. The single-element
-    // reuse keeps the full Format A / B rule sets without duplicating them;
-    // prevLetter/nextLetter are absent here (Holy Days uses prevEntry/
-    // nextEntry), so the reused per-item chain checks are inert.
+    // reuse keeps the full Format A / B rule sets without duplicating them.
     const sub = entry.type === 'letter'
       ? validateFormatA([entry], { fileName: label })
       : validateFormatB([entry], { fileName: label, scriptures: entry.scriptures });
     for (const e of sub.errors) errors.push(e);
     for (const w of sub.warnings) warnings.push(w);
   }
-
-  // Album chain runs on the prevEntry/nextEntry fields.
-  validateChain(entries, fileName, errors, warnings, 'prevEntry', 'nextEntry', 'entry');
 
   return { errors, warnings };
 }

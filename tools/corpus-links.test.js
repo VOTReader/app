@@ -4,7 +4,7 @@
    The walk reads every link the corpus carries (letter links, "Also read",
    Holy Days sources, Format B source lines, footnotes and inline cites with
    their translation tags, the Matthew Study Bible's notes and cites, Hidden
-   Manna's reach, verse ranges, nav-chain titles, and whether quoted words are
+   Manna's reach, verse ranges, and whether quoted words are
    in the letter a link opens) through the app's own lookups. The kinds and
    what each means are in the module's header.
 
@@ -99,12 +99,10 @@ function cleanCorpus() {
     footnotes: { 1: { type: 'scripture', ref: 'John 3:16' }, 2: { type: 'note', text: 'Also read', link: { collection: 'Volume One', letterTitle: 'Beta' } } },
     nkjv: { 'John 3:16': 'For God so loved the world' },
     metaAddendum: '"Beta"', metaAddendumLink: { collection: 'Volume One', letterTitle: 'Beta' },
-    prevLetter: null, nextLetter: { id: 'b', title: 'Beta' },
   };
   const B = {
     id: 'b', title: 'Beta', blocks: [TEXT(BETA)], footnotes: {}, nkjv: {},
     metaAddendum: '“Alpha’s Letter”', metaAddendumInternal: 'a',
-    prevLetter: { id: 'a', title: 'Alpha’s Letter' }, nextLetter: null,
   };
   return {
     hiddenMannaTitles: ['Hidden One'],
@@ -159,7 +157,6 @@ const DEFECTS = [
   ['matthew-cite', (g) => { g.MATTHEW.chapters[0].scriptures[0].cite = 'John 3:18'; }, 'John 3:18', undefined],
   ['hidden-manna', (g) => { g.LETTERS_V1[0].footnotes[2].link = { collection: 'Hidden Manna', letterTitle: 'Hidden One' }; }, 'Hidden Manna::Hidden One', undefined],
   ['verse-range', (g) => { g.WTLB_ONE[0].paragraphs[0].text = g.WTLB_ONE[0].paragraphs[0].text.replace('{{ref:John 3:17}}', '{{ref:John 3:16–17}}'); }, 'John 3:16–17', 'John 3:16-17'],
-  ['nav-chain', (g) => { g.LETTERS_V1[0].nextLetter.title = 'Betta'; }, 'b "Betta"', 'Beta'],
 ];
 
 describe('corpus-links on a small corpus: every kind catches its break', () => {
@@ -208,7 +205,7 @@ describe('corpus-links on a small corpus: every kind catches its break', () => {
 
   it('two items sharing a title in one collection are a break (the registry keeps only the last)', () => {
     const corpus = cleanCorpus();
-    corpus.globals.LETTERS_V1.push({ ...corpus.globals.LETTERS_V1[1], id: 'b2', prevLetter: null, nextLetter: null, metaAddendum: undefined });
+    corpus.globals.LETTERS_V1.push({ ...corpus.globals.LETTERS_V1[1], id: 'b2', metaAddendum: undefined });
     expect(checkCorpusLinks(corpus).breaks.map((b) => `${b.kind} → ${b.target}`)).toEqual(['letter-link → Volume One::Beta']);
   });
 });
@@ -289,11 +286,9 @@ describe('corpus-links models the app', () => {
     const colLetters = (col) => (col && g[col.globalName] !== undefined ? g[col.globalName] : null);
     const colPreface = (col) => (col && col.prefaceGlobal && g[col.prefaceGlobal] !== undefined ? g[col.prefaceGlobal] : null);
     const colLetterArr = (col) => { const arr = colLetters(col); return Array.isArray(arr) ? arr : []; };
-    // linkWtlbEntries / linkPreface are shadowed as undefined: steps (1) and (2)
-    // rewrite prev/next on the shared corpus, and the registry does not need them.
-    const run = new Function('COLLECTIONS', 'COL_BY_KEY', 'colLetters', 'colPreface', 'colLetterArr', '_studies', 'linkWtlbEntries', 'linkPreface',
+    const run = new Function('COLLECTIONS', 'COL_BY_KEY', 'colLetters', 'colPreface', 'colLetterArr', '_studies',
       `let VOT_LETTER_REGISTRY = null;\n(${fn})();\nreturn VOT_LETTER_REGISTRY;`);
-    const theirs = run(COLLECTIONS, COL_BY_KEY, colLetters, colPreface, colLetterArr, () => g.BIBLE_STUDIES || [], undefined, undefined);
+    const theirs = run(COLLECTIONS, COL_BY_KEY, colLetters, colPreface, colLetterArr, () => g.BIBLE_STUDIES || []);
     const ours = buildRegistry(g).reg;
     expect([...ours.keys()].sort()).toEqual([...theirs.keys()].sort());
     for (const [k, v] of theirs) expect([k, ours.get(k).id, ours.get(k).screen]).toEqual([k, v.id, v.screen]);
@@ -319,7 +314,7 @@ describe('every cross-reference in the corpus resolves', () => {
     const FLOORS = {
       'letter-link': 850, 'letter-id': 1150, excerpt: 2800, 'also-read': 18, attribution: 1600, 'holy-days-source': 16,
       footnote: 1350, 'inline-cite': 1900, 'bible-nav': 1, 'matthew-note': 600, 'matthew-cite': 175, 'hidden-manna': 650,
-      'verse-range': 14000, 'nav-chain': 690,
+      'verse-range': 14000,
     };
     expect(Object.keys(FLOORS).sort()).toEqual([...KINDS].sort());
     const low = KINDS.filter((k) => result.checked[k] < FLOORS[k]).map((k) => `${k}: ${result.checked[k]} < ${FLOORS[k]}`);

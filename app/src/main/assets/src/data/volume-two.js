@@ -58,8 +58,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: null,
-    nextLetter: { id: "the-seventh-day", title: "The Seventh Day" },
   },
 
   /* ── 2. The Seventh Day ─────────────────────────────────────── */
@@ -119,8 +117,6 @@ var LETTERS = [
         [{ t: "italic", v: "Peace." }],
       ]},
     ],
-    prevLetter: { id: "the-wide-path", title: "The Wide Path" },
-    nextLetter: { id: "a-day-in-the-lord", title: "A Day in The Lord" },
   },
 
   /* ── 3. A Day in The Lord ───────────────────────────────────── */
@@ -173,8 +169,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "the-seventh-day", title: "The Seventh Day" },
-    nextLetter: { id: "i-am-the-passover", title: "I Am The Passover and The Lamb, The New Covenant with Men" },
   },
 
   /* ── 4. I Am The Passover ───────────────────────────────────── */
@@ -280,8 +274,6 @@ var LETTERS = [
       ]},
       { type: "closing-fn", segments: [{ t: "italic", v: "Says He who is, and was, and is to come," }, { t: "fn", v: "12" }, { t: "italic", v: "YahuShua, The Salvation of God." }] },
     ],
-    prevLetter: { id: "a-day-in-the-lord", title: "A Day in The Lord" },
-    nextLetter: { id: "the-holy-spirit", title: "The Holy Spirit" },
   },
 
   /* ── 5. The Holy Spirit ─────────────────────────────────────── */
@@ -354,8 +346,6 @@ var LETTERS = [
         [{ t: "text", v: "For God dwells within them." }, { t: "fn", v: "5" }],
       ]},
     ],
-    prevLetter: { id: "i-am-the-passover", title: "I Am The Passover and The Lamb, The New Covenant with Men" },
-    nextLetter: { id: "bear-much-fruit", title: "Bear Much Fruit, the Harvest Is Near" },
   },
 
   /* ── 6. Bear Much Fruit ─────────────────────────────────────── */
@@ -407,8 +397,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "the-holy-spirit", title: "The Holy Spirit" },
-    nextLetter: { id: "do-this-in-remembrance", title: "Do This in Remembrance of Me" },
   },
 
   /* ── 7. Do This in Remembrance of Me ───────────────────────── */
@@ -488,8 +476,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "bear-much-fruit", title: "Bear Much Fruit, the Harvest Is Near" },
-    nextLetter: { id: "ensign", title: "Ensign" },
   },
 
   /* ── 8. Ensign ──────────────────────────────────────────────── */
@@ -555,8 +541,6 @@ var LETTERS = [
         [{ t: "italic", v: "Even so, amen." }, { t: "fn", v: "5" }],
       ]},
     ],
-    prevLetter: { id: "do-this-in-remembrance", title: "Do This in Remembrance of Me" },
-    nextLetter: { id: "it-is-time", title: "It Is Time... Prepare to Meet Your God" },
   },
 
   /* ── 9. It Is Time... Prepare to Meet Your God ──────────────── */
@@ -666,8 +650,6 @@ var LETTERS = [
         { t: "fn", v: "13" },
       ]},
     ],
-    prevLetter: { id: "ensign", title: "Ensign" },
-    nextLetter: { id: "woe-to-the-church", title: "Woe to the Church Called Roman and Catholic" },
   },
 
   /* ── 10. Woe to the Church Called Roman and Catholic ────────── */
@@ -787,8 +769,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "SAYS THE LORD." },
     ],
-    prevLetter: { id: "it-is-time", title: "It Is Time... Prepare to Meet Your God" },
-    nextLetter: { id: "hearts-changed", title: "Hearts Changed" },
   },
 
   /* ── 11. Hearts Changed ─────────────────────────────────────── */
@@ -849,8 +829,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "I AM THE LORD." },
     ],
-    prevLetter: { id: "woe-to-the-church", title: "Woe to the Church Called Roman and Catholic" },
-    nextLetter: { id: "the-lord-comes-nigh", title: "The Lord Comes Nigh; Make the Way Straight for His Return" },
   },
   /* ── 12. The Lord Comes Nigh ─────────────────────────────────── */
   {
@@ -928,8 +906,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "hearts-changed", title: "Hearts Changed" },
-    nextLetter: { id: "the-mark", title: "The Mark" },
   },
 
   /* ── 13. The Mark ────────────────────────────────────────────── */
@@ -999,8 +975,6 @@ var LETTERS = [
         { t: "italic", v: " Says The Lord." },
       ]},
     ],
-    prevLetter: { id: "the-lord-comes-nigh", title: "The Lord Comes Nigh; Make the Way Straight for His Return" },
-    nextLetter: { id: "all-shall-reap", title: "All Shall Reap That Which They Have Sown, Be It of Good or Evil" },
   },
 
   /* ── 14. All Shall Reap ──────────────────────────────────────── */
@@ -1079,8 +1053,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord YahuShua." },
     ],
-    prevLetter: { id: "the-mark", title: "The Mark" },
-    nextLetter: { id: "the-true-baptism", title: "The True Baptism" },
   },
 
   /* ── 15. The True Baptism ───────────────────────────────────── */
@@ -1141,8 +1113,6 @@ var LETTERS = [
         [{ t: "text", v: "And those of the Spirit, in glory, forever and ever!" }],
       ]},
     ],
-    prevLetter: { id: "all-shall-reap", title: "All Shall Reap That Which They Have Sown, Be It of Good or Evil" },
-    nextLetter: { id: "all-have-been-purchased", title: "All Have Been Purchased... Yet Few Have Accepted, Few Are Chosen" },
   },
 
   /* ── 16. All Have Been Purchased ───────────────────────────────── */
@@ -1250,8 +1220,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "the-true-baptism", title: "The True Baptism" },
-    nextLetter: { id: "abortion-murder", title: "Abortion: Murder of the Innocent" },
   },
 
   /* ── 17. Abortion: Murder of the Innocent ───────────────────────── */
@@ -1310,8 +1278,6 @@ var LETTERS = [
         [{ t: "caps", v: "THE GREAT AND TERRIBLE DAY OF THE LORD!" }],
       ]},
     ],
-    prevLetter: { id: "all-have-been-purchased", title: "All Have Been Purchased... Yet Few Have Accepted, Few Are Chosen" },
-    nextLetter: { id: "judgment-of-god", title: "The Judgment of God Is True and Without Question, Yet the Error of the People Is Great" },
   },
 
   /* ── 18. The Judgment of God Is True and Without Question ────────── */
@@ -1426,8 +1392,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "abortion-murder", title: "Abortion: Murder of the Innocent" },
-    nextLetter: { id: "twice-murdered", title: "Twice Murdered" },
   },
 
   /* ── 19. Twice Murdered ─────────────────────────────────────────── */
@@ -1474,8 +1438,6 @@ var LETTERS = [
         [{ t: "italic", v: "The Resurrection and The Life!" }],
       ]},
     ],
-    prevLetter: { id: "judgment-of-god", title: "The Judgment of God Is True and Without Question, Yet the Error of the People Is Great" },
-    nextLetter: { id: "one-truth-one-church", title: "One Truth, One Church, One Body... No Walls" },
   },
 
   /* ── 20. One Truth, One Church, One Body... No Walls ────── */
@@ -1523,8 +1485,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "I am The Lord." },
     ],
-    prevLetter: { id: "twice-murdered", title: "Twice Murdered" },
-    nextLetter: { id: "three-aspects", title: "As God Is Three Aspects, All as One, So Too Is the Coming of The Son of Man" },
   },
 
   /* ── 21. As God Is Three Aspects ───────────────────────── */
@@ -1561,8 +1521,6 @@ var LETTERS = [
         { t: "text", v: " I AM THE LORD." },
       ]},
     ],
-    prevLetter: { id: "one-truth-one-church", title: "One Truth, One Church, One Body... No Walls" },
-    nextLetter: { id: "take-my-people-out", title: "I Will Take My People OUT OF" },
   },
 
   /* ── 22. I Will Take My People OUT OF ──────────────────── */
@@ -1628,8 +1586,6 @@ var LETTERS = [
         [{ t: "italic", v: "For the wrath of God remains upon them." }],
       ]},
     ],
-    prevLetter: { id: "three-aspects", title: "As God Is Three Aspects, All as One, So Too Is the Coming of The Son of Man" },
-    nextLetter: { id: "do-not-be-tempted", title: "Do Not Be Tempted by the World, For Its Ways Lead Only to Blasphemy and Sin" },
   },
 
   /* ── 23. Do Not Be Tempted by the World ────────────────── */
@@ -1733,8 +1689,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "take-my-people-out", title: "I Will Take My People OUT OF" },
-    nextLetter: { id: "judgment-transgression-word", title: "Judgment, Transgression, and The Word" },
   },
 
   /* ── 24. Judgment, Transgression, and The Word ─────────── */
@@ -1833,8 +1787,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Amen." },
     ],
-    prevLetter: { id: "do-not-be-tempted", title: "Do Not Be Tempted by the World, For Its Ways Lead Only to Blasphemy and Sin" },
-    nextLetter: { id: "heed-the-call", title: "Heed the Call" },
   },
 
   /* ── 25. Heed the Call ─────────────────────────────────── */
@@ -1872,8 +1824,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "judgment-transgression-word", title: "Judgment, Transgression, and The Word" },
-    nextLetter: { id: "transgression", title: "Transgression" },
   },
 
   /* ── 26. Transgression ─────────────────────────────────── */
@@ -2005,8 +1955,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "heed-the-call", title: "Heed the Call" },
-    nextLetter: { id: "living-sacrifices", title: "Living Sacrifices" },
   },
 
   /* ── 27. Living Sacrifices ─────────────────────────────── */
@@ -2072,8 +2020,6 @@ var LETTERS = [
         [{ t: "text", v: "By which you must be saved." }],
       ]},
     ],
-    prevLetter: { id: "transgression", title: "Transgression" },
-    nextLetter: { id: "proclaim-not-hell", title: "Proclaim NOT the Hell of the Churches of Men" },
   },
 
   /* ── 28. Proclaim NOT the Hell of the Churches of Men ── */
@@ -2145,8 +2091,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
-    prevLetter: { id: "living-sacrifices", title: "Living Sacrifices" },
-    nextLetter: { id: "seven-hills", title: "To the Church Who Dwells in the Midst Of and Sits Upon Seven Hills" },
   },
 
   /* ── 29. To the Church Who Dwells in the Midst Of and Sits Upon Seven Hills ── */
@@ -2356,8 +2300,6 @@ var LETTERS = [
       ]},
       { type: "closing", text: "Says The Lord whose dominion is everlasting And whose authority is absolute, The Only Lord God of Hosts, The I AM." },
     ],
-    prevLetter: { id: "proclaim-not-hell", title: "Proclaim NOT the Hell of the Churches of Men" },
-    nextLetterExternal: { url: "https://www.thevolumesoftruth.com/Volume_Three", title: "Volume Three \u2192" },
   },
 
 ];

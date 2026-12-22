@@ -160,12 +160,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 1,
-    "prevLetter": null,
-    "nextLetter": {
-      "id": "in-spirit-and-in-truth",
-      "title": "In Spirit and in Truth"
-    }
+    "num": 1
   },
   {
     "id": "in-spirit-and-in-truth",
@@ -330,15 +325,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Main_Page#Discernment"
       }
     ],
-    "num": 2,
-    "prevLetter": {
-      "id": "a-bruised-reed-swaying-in-the-wind",
-      "title": "A Bruised Reed Swaying in the Wind"
-    },
-    "nextLetter": {
-      "id": "the-measuring-line",
-      "title": "The Measuring Line"
-    }
+    "num": 2
   },
   {
     "id": "the-measuring-line",
@@ -489,15 +476,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord#I_AM_COME"
       }
     ],
-    "num": 3,
-    "prevLetter": {
-      "id": "in-spirit-and-in-truth",
-      "title": "In Spirit and in Truth"
-    },
-    "nextLetter": {
-      "id": "breaking-through-the-lines",
-      "title": "Breaking Through the Lines"
-    }
+    "num": 3
   },
   {
     "id": "breaking-through-the-lines",
@@ -583,15 +562,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown"
       }
     ],
-    "num": 4,
-    "prevLetter": {
-      "id": "the-measuring-line",
-      "title": "The Measuring Line"
-    },
-    "nextLetter": {
-      "id": "judgment-and-mercy",
-      "title": "Judgment and Mercy"
-    }
+    "num": 4
   },
   {
     "id": "judgment-and-mercy",
@@ -729,15 +700,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Main_Page#Discernment"
       }
     ],
-    "num": 5,
-    "prevLetter": {
-      "id": "breaking-through-the-lines",
-      "title": "Breaking Through the Lines"
-    },
-    "nextLetter": {
-      "id": "those-who-are-mine-shall-never-be-cast-off",
-      "title": "Those Who Are Mine Shall Never Be Cast Off"
-    }
+    "num": 5
   },
   {
     "id": "those-who-are-mine-shall-never-be-cast-off",
@@ -887,15 +850,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_Salvation"
       }
     ],
-    "num": 6,
-    "prevLetter": {
-      "id": "judgment-and-mercy",
-      "title": "Judgment and Mercy"
-    },
-    "nextLetter": {
-      "id": "my-witnesses-in-the-day",
-      "title": "My Witnesses in the Day"
-    }
+    "num": 6
   },
   {
     "id": "my-witnesses-in-the-day",
@@ -996,15 +951,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 7,
-    "prevLetter": {
-      "id": "those-who-are-mine-shall-never-be-cast-off",
-      "title": "Those Who Are Mine Shall Never Be Cast Off"
-    },
-    "nextLetter": {
-      "id": "death-unto-life",
-      "title": "Death unto Life"
-    }
+    "num": 7
   },
   {
     "id": "death-unto-life",
@@ -1140,15 +1087,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_Being_Born_Again"
       }
     ],
-    "num": 8,
-    "prevLetter": {
-      "id": "my-witnesses-in-the-day",
-      "title": "My Witnesses in the Day"
-    },
-    "nextLetter": {
-      "id": "pure-and-undefiled-faith",
-      "title": "Pure and Undefiled Faith"
-    }
+    "num": 8
   },
   {
     "id": "pure-and-undefiled-faith",
@@ -1293,15 +1232,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out"
       }
     ],
-    "num": 9,
-    "prevLetter": {
-      "id": "death-unto-life",
-      "title": "Death unto Life"
-    },
-    "nextLetter": {
-      "id": "women-in-mourning",
-      "title": "Women in Mourning"
-    }
+    "num": 9
   },
   {
     "id": "women-in-mourning",
@@ -1432,15 +1363,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 10,
-    "prevLetter": {
-      "id": "pure-and-undefiled-faith",
-      "title": "Pure and Undefiled Faith"
-    },
-    "nextLetter": {
-      "id": "trees-of-the-field",
-      "title": "Trees of the Field"
-    }
+    "num": 10
   },
   {
     "id": "trees-of-the-field",
@@ -1579,15 +1502,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 11,
-    "prevLetter": {
-      "id": "women-in-mourning",
-      "title": "Women in Mourning"
-    },
-    "nextLetter": {
-      "id": "blessed-by-the-word-of-god",
-      "title": "Blessed by The Word of God"
-    }
+    "num": 11
   },
   {
     "id": "blessed-by-the-word-of-god",
@@ -1693,15 +1608,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 12,
-    "prevLetter": {
-      "id": "trees-of-the-field",
-      "title": "Trees of the Field"
-    },
-    "nextLetter": {
-      "id": "mindful",
-      "title": "Mindful"
-    }
+    "num": 12
   },
   {
     "id": "mindful",
@@ -1812,15 +1719,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord"
       }
     ],
-    "num": 13,
-    "prevLetter": {
-      "id": "blessed-by-the-word-of-god",
-      "title": "Blessed by The Word of God"
-    },
-    "nextLetter": {
-      "id": "do-not-look-back-escape-to-the-fathers-house",
-      "title": "Do Not Look Back; Escape to The Father’s House"
-    }
+    "num": 13
   },
   {
     "id": "do-not-look-back-escape-to-the-fathers-house",
@@ -1936,15 +1835,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 14,
-    "prevLetter": {
-      "id": "mindful",
-      "title": "Mindful"
-    },
-    "nextLetter": {
-      "id": "tear-down-every-whitewashed-wall-of-abomination",
-      "title": "Tear Down Every Whitewashed Wall of Abomination"
-    }
+    "num": 14
   },
   {
     "id": "tear-down-every-whitewashed-wall-of-abomination",
@@ -2108,15 +1999,7 @@ var LETTERS_V5 = [
       "collection": "Volume Four",
       "letterTitle": "Obey God"
     },
-    "num": 15,
-    "prevLetter": {
-      "id": "do-not-look-back-escape-to-the-fathers-house",
-      "title": "Do Not Look Back; Escape to The Father’s House"
-    },
-    "nextLetter": {
-      "id": "most-needful",
-      "title": "Most Needful"
-    }
+    "num": 15
   },
   {
     "id": "most-needful",
@@ -2248,15 +2131,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Ascension_and_The_Blessed_Hope"
       }
     ],
-    "num": 16,
-    "prevLetter": {
-      "id": "tear-down-every-whitewashed-wall-of-abomination",
-      "title": "Tear Down Every Whitewashed Wall of Abomination"
-    },
-    "nextLetter": {
-      "id": "deplorable-traditions",
-      "title": "Deplorable Traditions"
-    }
+    "num": 16
   },
   {
     "id": "deplorable-traditions",
@@ -2487,15 +2362,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men#Man.27s_Holidays_vs._God.27s_Holy_Days_.28comparison.29"
       }
     ],
-    "num": 17,
-    "prevLetter": {
-      "id": "most-needful",
-      "title": "Most Needful"
-    },
-    "nextLetter": {
-      "id": "as-it-was-in-the-days-of-noah-so-shall-the-coming-of-the-son-of-man-be",
-      "title": "As It Was in the Days of Noah, So Shall the Coming of The Son of Man Be"
-    }
+    "num": 17
   },
   {
     "id": "as-it-was-in-the-days-of-noah-so-shall-the-coming-of-the-son-of-man-be",
@@ -2640,15 +2507,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord#The_Coming_of_The_Lord"
       }
     ],
-    "num": 18,
-    "prevLetter": {
-      "id": "deplorable-traditions",
-      "title": "Deplorable Traditions"
-    },
-    "nextLetter": {
-      "id": "treasuries-of-wrath-and-mercy",
-      "title": "Treasuries of Wrath and Mercy"
-    }
+    "num": 18
   },
   {
     "id": "treasuries-of-wrath-and-mercy",
@@ -2735,15 +2594,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"
       }
     ],
-    "num": 19,
-    "prevLetter": {
-      "id": "as-it-was-in-the-days-of-noah-so-shall-the-coming-of-the-son-of-man-be",
-      "title": "As It Was in the Days of Noah, So Shall the Coming of The Son of Man Be"
-    },
-    "nextLetter": {
-      "id": "a-shout-and-a-trumpet",
-      "title": "A Shout and a Trumpet"
-    }
+    "num": 19
   },
   {
     "id": "a-shout-and-a-trumpet",
@@ -2827,15 +2678,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 20,
-    "prevLetter": {
-      "id": "treasuries-of-wrath-and-mercy",
-      "title": "Treasuries of Wrath and Mercy"
-    },
-    "nextLetter": {
-      "id": "false-miracles-and-lies-deceived-and-ignorant-people",
-      "title": "False Miracles and Lies, Deceived and Ignorant People"
-    }
+    "num": 20
   },
   {
     "id": "false-miracles-and-lies-deceived-and-ignorant-people",
@@ -3014,15 +2857,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 21,
-    "prevLetter": {
-      "id": "a-shout-and-a-trumpet",
-      "title": "A Shout and a Trumpet"
-    },
-    "nextLetter": {
-      "id": "sons-of-the-devil",
-      "title": "Sons of the Devil"
-    }
+    "num": 21
   },
   {
     "id": "sons-of-the-devil",
@@ -3065,15 +2900,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 22,
-    "prevLetter": {
-      "id": "false-miracles-and-lies-deceived-and-ignorant-people",
-      "title": "False Miracles and Lies, Deceived and Ignorant People"
-    },
-    "nextLetter": {
-      "id": "prophets-hananiah",
-      "title": "Prophets Hananiah"
-    }
+    "num": 22
   },
   {
     "id": "prophets-hananiah",
@@ -3149,15 +2976,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_Prophets_(False)"
       }
     ],
-    "num": 23,
-    "prevLetter": {
-      "id": "sons-of-the-devil",
-      "title": "Sons of the Devil"
-    },
-    "nextLetter": {
-      "id": "i-am-come",
-      "title": "I AM COME"
-    }
+    "num": 23
   },
   {
     "id": "i-am-come",
@@ -3336,15 +3155,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord"
       }
     ],
-    "num": 24,
-    "prevLetter": {
-      "id": "prophets-hananiah",
-      "title": "Prophets Hananiah"
-    },
-    "nextLetter": {
-      "id": "pride-goes-before-a-fall",
-      "title": "Pride Goes Before a Fall"
-    }
+    "num": 24
   },
   {
     "id": "pride-goes-before-a-fall",
@@ -3493,15 +3304,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 25,
-    "prevLetter": {
-      "id": "i-am-come",
-      "title": "I AM COME"
-    },
-    "nextLetter": {
-      "id": "those-who-walk-in-my-ways-walk-in-the-light-yet-those-who-forsake-the-way-of-the-lord-abide-in-darkness-already",
-      "title": "Those Who Walk in My Ways Walk in The Light, Yet Those Who Forsake The Way of The Lord Abide in Darkness Already"
-    }
+    "num": 25
   },
   {
     "id": "those-who-walk-in-my-ways-walk-in-the-light-yet-those-who-forsake-the-way-of-the-lord-abide-in-darkness-already",
@@ -3632,15 +3435,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       }
     ],
-    "num": 26,
-    "prevLetter": {
-      "id": "pride-goes-before-a-fall",
-      "title": "Pride Goes Before a Fall"
-    },
-    "nextLetter": {
-      "id": "i-am-he",
-      "title": "I AM HE"
-    }
+    "num": 26
   },
   {
     "id": "i-am-he",
@@ -3732,15 +3527,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       }
     ],
-    "num": 27,
-    "prevLetter": {
-      "id": "those-who-walk-in-my-ways-walk-in-the-light-yet-those-who-forsake-the-way-of-the-lord-abide-in-darkness-already",
-      "title": "Those Who Walk in My Ways Walk in The Light, Yet Those Who Forsake The Way of The Lord Abide in Darkness Already"
-    },
-    "nextLetter": {
-      "id": "brought-to-a-close",
-      "title": "Brought to a Close"
-    }
+    "num": 27
   },
   {
     "id": "brought-to-a-close",
@@ -3878,15 +3665,7 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_True_Repentance"
       }
     ],
-    "num": 28,
-    "prevLetter": {
-      "id": "i-am-he",
-      "title": "I AM HE"
-    },
-    "nextLetter": {
-      "id": "treason",
-      "title": "Treason"
-    }
+    "num": 28
   },
   {
     "id": "treason",
@@ -3992,11 +3771,6 @@ var LETTERS_V5 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 29,
-    "prevLetter": {
-      "id": "brought-to-a-close",
-      "title": "Brought to a Close"
-    },
-    "nextLetter": null
+    "num": 29
   }
 ];

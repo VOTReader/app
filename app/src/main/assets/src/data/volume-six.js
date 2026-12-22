@@ -60,12 +60,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 1,
-    "prevLetter": null,
-    "nextLetter": {
-      "id": "reasonable-service",
-      "title": "Reasonable Service"
-    }
+    "num": 1
   },
   {
     "id": "reasonable-service",
@@ -204,15 +199,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Churches_of_Men"
       }
     ],
-    "num": 2,
-    "prevLetter": {
-      "id": "pangs",
-      "title": "Pangs"
-    },
-    "nextLetter": {
-      "id": "deliverance",
-      "title": "Deliverance"
-    }
+    "num": 2
   },
   {
     "id": "deliverance",
@@ -342,15 +329,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 3,
-    "prevLetter": {
-      "id": "reasonable-service",
-      "title": "Reasonable Service"
-    },
-    "nextLetter": {
-      "id": "join-not-in-the-error-of-the-people",
-      "title": "Join Not in the Error of the People"
-    }
+    "num": 3
   },
   {
     "id": "join-not-in-the-error-of-the-people",
@@ -457,15 +436,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Take_No_Part"
       }
     ],
-    "num": 4,
-    "prevLetter": {
-      "id": "deliverance",
-      "title": "Deliverance"
-    },
-    "nextLetter": {
-      "id": "subject-to-no-man",
-      "title": "Subject to No Man"
-    }
+    "num": 4
   },
   {
     "id": "subject-to-no-man",
@@ -571,15 +542,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"
       }
     ],
-    "num": 5,
-    "prevLetter": {
-      "id": "join-not-in-the-error-of-the-people",
-      "title": "Join Not in the Error of the People"
-    },
-    "nextLetter": {
-      "id": "a-blemish-and-a-stain",
-      "title": "A Blemish and a Stain"
-    }
+    "num": 5
   },
   {
     "id": "a-blemish-and-a-stain",
@@ -627,15 +590,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."
       }
     ],
-    "num": 6,
-    "prevLetter": {
-      "id": "subject-to-no-man",
-      "title": "Subject to No Man"
-    },
-    "nextLetter": {
-      "id": "gathered",
-      "title": "Gathered"
-    }
+    "num": 6
   },
   {
     "id": "gathered",
@@ -743,15 +698,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 7,
-    "prevLetter": {
-      "id": "a-blemish-and-a-stain",
-      "title": "A Blemish and a Stain"
-    },
-    "nextLetter": {
-      "id": "delight-in-the-ways-of-the-lord",
-      "title": "Delight in the Ways of The Lord"
-    }
+    "num": 7
   },
   {
     "id": "delight-in-the-ways-of-the-lord",
@@ -924,15 +871,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 8,
-    "prevLetter": {
-      "id": "gathered",
-      "title": "Gathered"
-    },
-    "nextLetter": {
-      "id": "i-have-taken-to-myself-a-prophet",
-      "title": "I Have Taken to Myself a Prophet"
-    }
+    "num": 8
   },
   {
     "id": "i-have-taken-to-myself-a-prophet",
@@ -1009,15 +948,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 9,
-    "prevLetter": {
-      "id": "delight-in-the-ways-of-the-lord",
-      "title": "Delight in the Ways of The Lord"
-    },
-    "nextLetter": {
-      "id": "pentecost",
-      "title": "Pentecost"
-    }
+    "num": 9
   },
   {
     "id": "pentecost",
@@ -1156,15 +1087,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Holy_Spirit"
       }
     ],
-    "num": 10,
-    "prevLetter": {
-      "id": "i-have-taken-to-myself-a-prophet",
-      "title": "I Have Taken to Myself a Prophet"
-    },
-    "nextLetter": {
-      "id": "in-the-bosom-of-the-father",
-      "title": "In The Bosom of The Father"
-    }
+    "num": 10
   },
   {
     "id": "in-the-bosom-of-the-father",
@@ -1353,15 +1276,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 11,
-    "prevLetter": {
-      "id": "pentecost",
-      "title": "Pentecost"
-    },
-    "nextLetter": {
-      "id": "the-one-worthy-of-all-praise",
-      "title": "The One Worthy of All Praise"
-    }
+    "num": 11
   },
   {
     "id": "the-one-worthy-of-all-praise",
@@ -1582,15 +1497,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord#In_Power_and_Great_Glory"
       }
     ],
-    "num": 12,
-    "prevLetter": {
-      "id": "in-the-bosom-of-the-father",
-      "title": "In The Bosom of The Father"
-    },
-    "nextLetter": {
-      "id": "freedom-comes-by-sacrifice",
-      "title": "Freedom Comes By Sacrifice"
-    }
+    "num": 12
   },
   {
     "id": "freedom-comes-by-sacrifice",
@@ -1702,15 +1609,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_Against_His_Servants"
       }
     ],
-    "num": 13,
-    "prevLetter": {
-      "id": "the-one-worthy-of-all-praise",
-      "title": "The One Worthy of All Praise"
-    },
-    "nextLetter": {
-      "id": "god-of-the-living",
-      "title": "God of the Living"
-    }
+    "num": 13
   },
   {
     "id": "god-of-the-living",
@@ -1946,15 +1845,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_First_and_Second_Resurrection"
       }
     ],
-    "num": 14,
-    "prevLetter": {
-      "id": "freedom-comes-by-sacrifice",
-      "title": "Freedom Comes By Sacrifice"
-    },
-    "nextLetter": {
-      "id": "walking-through-the-valley",
-      "title": "Walking through the Valley"
-    }
+    "num": 14
   },
   {
     "id": "walking-through-the-valley",
@@ -2064,15 +1955,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Parables"
       }
     ],
-    "num": 15,
-    "prevLetter": {
-      "id": "god-of-the-living",
-      "title": "God of the Living"
-    },
-    "nextLetter": {
-      "id": "the-harvest-is-separated-all-bundles-set-in-their-places",
-      "title": "The Harvest Is Separated, All Bundles Set in Their Places"
-    }
+    "num": 15
   },
   {
     "id": "the-harvest-is-separated-all-bundles-set-in-their-places",
@@ -2210,15 +2093,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 16,
-    "prevLetter": {
-      "id": "walking-through-the-valley",
-      "title": "Walking through the Valley"
-    },
-    "nextLetter": {
-      "id": "a-just-god-and-a-savior",
-      "title": "A Just God and A Savior"
-    }
+    "num": 16
   },
   {
     "id": "a-just-god-and-a-savior",
@@ -2367,15 +2242,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/THERE_IS_NO_OTHER"
       }
     ],
-    "num": 17,
-    "prevLetter": {
-      "id": "the-harvest-is-separated-all-bundles-set-in-their-places",
-      "title": "The Harvest Is Separated, All Bundles Set in Their Places"
-    },
-    "nextLetter": {
-      "id": "what-is-man",
-      "title": "What Is Man"
-    }
+    "num": 17
   },
   {
     "id": "what-is-man",
@@ -2501,15 +2368,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 18,
-    "prevLetter": {
-      "id": "a-just-god-and-a-savior",
-      "title": "A Just God and A Savior"
-    },
-    "nextLetter": {
-      "id": "desperation",
-      "title": "Desperation"
-    }
+    "num": 18
   },
   {
     "id": "desperation",
@@ -2540,15 +2399,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_United_States"
       }
     ],
-    "num": 19,
-    "prevLetter": {
-      "id": "what-is-man",
-      "title": "What Is Man"
-    },
-    "nextLetter": {
-      "id": "narrow-vision",
-      "title": "Narrow Vision"
-    }
+    "num": 19
   },
   {
     "id": "narrow-vision",
@@ -2691,15 +2542,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_Prophets_(True)"
       }
     ],
-    "num": 20,
-    "prevLetter": {
-      "id": "desperation",
-      "title": "Desperation"
-    },
-    "nextLetter": {
-      "id": "full-circle",
-      "title": "Full Circle"
-    }
+    "num": 20
   },
   {
     "id": "full-circle",
@@ -2866,15 +2709,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/The_Volumes_of_Truth"
       }
     ],
-    "num": 21,
-    "prevLetter": {
-      "id": "narrow-vision",
-      "title": "Narrow Vision"
-    },
-    "nextLetter": {
-      "id": "blessed-hope",
-      "title": "Blessed Hope"
-    }
+    "num": 21
   },
   {
     "id": "blessed-hope",
@@ -2990,15 +2825,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 22,
-    "prevLetter": {
-      "id": "full-circle",
-      "title": "Full Circle"
-    },
-    "nextLetter": {
-      "id": "mouthpieces-of-the-most-high-god",
-      "title": "Mouthpieces of The Most High God"
-    }
+    "num": 22
   },
   {
     "id": "mouthpieces-of-the-most-high-god",
@@ -3157,15 +2984,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 23,
-    "prevLetter": {
-      "id": "blessed-hope",
-      "title": "Blessed Hope"
-    },
-    "nextLetter": {
-      "id": "madness",
-      "title": "Madness"
-    }
+    "num": 23
   },
   {
     "id": "madness",
@@ -3267,15 +3086,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 24,
-    "prevLetter": {
-      "id": "mouthpieces-of-the-most-high-god",
-      "title": "Mouthpieces of The Most High God"
-    },
-    "nextLetter": {
-      "id": "a-perverse-nation",
-      "title": "A Perverse Nation"
-    }
+    "num": 24
   },
   {
     "id": "a-perverse-nation",
@@ -3416,15 +3227,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 25,
-    "prevLetter": {
-      "id": "madness",
-      "title": "Madness"
-    },
-    "nextLetter": {
-      "id": "the-parable-of-the-aged-shepherd",
-      "title": "The Parable of The Aged Shepherd"
-    }
+    "num": 25
   },
   {
     "id": "the-parable-of-the-aged-shepherd",
@@ -3491,15 +3294,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Parables"
       }
     ],
-    "num": 26,
-    "prevLetter": {
-      "id": "a-perverse-nation",
-      "title": "A Perverse Nation"
-    },
-    "nextLetter": {
-      "id": "the-pomp-of-the-nations-shall-cease",
-      "title": "The Pomp of the Nations Shall Cease"
-    }
+    "num": 26
   },
   {
     "id": "the-pomp-of-the-nations-shall-cease",
@@ -3605,15 +3400,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_Pride"
       }
     ],
-    "num": 27,
-    "prevLetter": {
-      "id": "the-parable-of-the-aged-shepherd",
-      "title": "The Parable of The Aged Shepherd"
-    },
-    "nextLetter": {
-      "id": "a-heavy-stone-a-bitter-burden",
-      "title": "A Heavy Stone, a Bitter Burden"
-    }
+    "num": 27
   },
   {
     "id": "a-heavy-stone-a-bitter-burden",
@@ -3818,15 +3605,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 28,
-    "prevLetter": {
-      "id": "the-pomp-of-the-nations-shall-cease",
-      "title": "The Pomp of the Nations Shall Cease"
-    },
-    "nextLetter": {
-      "id": "without-condition",
-      "title": "Without Condition"
-    }
+    "num": 28
   },
   {
     "id": "without-condition",
@@ -3931,15 +3710,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 29,
-    "prevLetter": {
-      "id": "a-heavy-stone-a-bitter-burden",
-      "title": "A Heavy Stone, a Bitter Burden"
-    },
-    "nextLetter": {
-      "id": "fulfilled",
-      "title": "Fulfilled"
-    }
+    "num": 29
   },
   {
     "id": "fulfilled",
@@ -4068,15 +3839,7 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/The_Volumes_of_Truth"
       }
     ],
-    "num": 30,
-    "prevLetter": {
-      "id": "without-condition",
-      "title": "Without Condition"
-    },
-    "nextLetter": {
-      "id": "desolations",
-      "title": "Desolations"
-    }
+    "num": 30
   },
   {
     "id": "desolations",
@@ -4130,11 +3893,6 @@ var LETTERS_V6 = [
         "url": "https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"
       }
     ],
-    "num": 31,
-    "prevLetter": {
-      "id": "fulfilled",
-      "title": "Fulfilled"
-    },
-    "nextLetter": null
+    "num": 31
   }
 ];

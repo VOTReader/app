@@ -61,9 +61,6 @@
                      keys, Matthew anchors) parses with the app's own parser:
                      ASCII hyphen, an ascending range, and the book, chapter
                      and verses exist in the bundled Bible. Once per item.
-     nav-chain       a stored prevLetter / nextLetter / prevEntry / nextEntry
-                     names its neighbour's real title (validateChain checks the
-                     ids, not the titles the bottom cards print).
 
    NOT re-checked here (owned elsewhere, see the test's header): schema shapes
    (validate-schemas.js), footnote verse-marker rendering (audit-footnotes.js,
@@ -96,7 +93,7 @@ export const DATA_DIR = resolve(ASSETS_DIR, 'src', 'data');
 export const KINDS = Object.freeze([
   'letter-link', 'letter-id', 'excerpt', 'also-read', 'attribution', 'holy-days-source',
   'footnote', 'inline-cite', 'bible-nav', 'matthew-note', 'matthew-cite',
-  'hidden-manna', 'verse-range', 'nav-chain',
+  'hidden-manna', 'verse-range',
 ]);
 
 /** The data file that defines each COLLECTIONS global. A collection added to
@@ -252,10 +249,10 @@ const ATTR_PARA_RE = /^~ \[From ["“”](.+?)["“”]\s*~\s*(.+?)\]$/;
 const LABEL_RE = /^["“](.+?)["”](?:\s*[-–—]\s*(.+))?$/;
 const TAG_RE = /\(([A-Za-z0-9]+)\)\s*$/;
 // The keys a letter's own words live under, for the excerpt check: links,
-// dicts, neighbours and media are not the letter's text.
-const NOT_TEXT = new Set(['footnotes', 'nkjv', 'scriptures', 'prevLetter', 'nextLetter', 'prevEntry', 'nextEntry',
+// dicts and media are not the letter's text.
+const NOT_TEXT = new Set(['footnotes', 'nkjv', 'scriptures',
   'relatedTopics', 'bibleStudies', 'link', 'seeAlso', 'metaAddendumLink', 'addendumLink', 'videos', 'id', 'url',
-  'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoMusicUrl', 'metaAddendumUrl', 'addendumUrl', 'nextLetterExternal']);
+  'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoMusicUrl', 'metaAddendumUrl', 'addendumUrl']);
 // Excerpt evidence: 5-word shingles; at least 8 of them to judge; "absent" below
 // 15 % of them in the target; "present" from 60 % in one other original letter.
 // The fix is named only when it is clear: that letter has the link's own title
@@ -567,7 +564,7 @@ export function checkCorpusLinks(corpus) {
         linkTo(node, `${file} ${id} ${locusOf(path)}`, latent);
       }
       for (const k of Object.keys(node)) {
-        if (k === 'nkjv' || k === 'scriptures' || k === 'prevLetter' || k === 'nextLetter' || k === 'prevEntry' || k === 'nextEntry') continue;
+        if (k === 'nkjv' || k === 'scriptures') continue;
         walkLinks(node[k], file, id, path.concat(k), latent);
       }
     };
@@ -897,23 +894,6 @@ export function checkCorpusLinks(corpus) {
         for (const seg of splitFormatBInline(String((para && para.text) || ''))) {
           const m = seg && ATTR_SEG_RE.exec(seg);
           if (m && attrCollectionLabel(m[2]) === (hmCol && hmCol.registryLabel)) { checked['hidden-manna']++; leak(`${o.file} ${o.id}`, `${m[2]}::${m[1]}`); }
-        }
-      }
-    }
-
-    // ── nav-chain: the titles the bottom cards print ──
-    for (const col of COLLECTIONS) {
-      const items = itemsOf(g, col);
-      const byId = new Map(items.map((l) => [l.id, l]));
-      for (const l of items) {
-        for (const k of ['prevLetter', 'nextLetter', 'prevEntry', 'nextEntry']) {
-          const nb = l[k];
-          if (!nb || typeof nb !== 'object' || typeof nb.id !== 'string') continue;
-          checked['nav-chain']++;
-          const real = byId.get(nb.id);
-          const where = `${COLLECTION_FILES[col.globalName]} ${l.id} ${k}`;
-          if (!real) brk({ kind: 'nav-chain', where, target: nb.id, why: 'no item with this id in the collection' });
-          else if (real.title !== nb.title) brk({ kind: 'nav-chain', where, target: `${nb.id} "${nb.title}"`, why: `the card prints "${nb.title}"; the item is "${real.title}"`, should: real.title });
         }
       }
     }

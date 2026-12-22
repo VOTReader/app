@@ -236,12 +236,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Prophets_(True)"
       }
     ],
-    "num": 1,
-    "prevLetter": null,
-    "nextLetter": {
-      "id": "adorn-yourself-with-the-word-of-god",
-      "title": "Adorn Yourself with The Word of God"
-    }
+    "num": 1
   },
   {
     "id": "adorn-yourself-with-the-word-of-god",
@@ -361,15 +356,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Walk_in_Pretense"
       }
     ],
-    "num": 2,
-    "prevLetter": {
-      "id": "seek-the-light-only",
-      "title": "Seek The Light Only"
-    },
-    "nextLetter": {
-      "id": "all-things-were-ordained-from-the-beginning-no-other-name-is-given-by-which-you-must-be-saved",
-      "title": "All Things Were Ordained from the Beginning; No Other Name Is Given By Which You Must Be Saved"
-    }
+    "num": 2
   },
   {
     "id": "all-things-were-ordained-from-the-beginning-no-other-name-is-given-by-which-you-must-be-saved",
@@ -525,15 +512,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Dinosaurs"
       }
     ],
-    "num": 3,
-    "prevLetter": {
-      "id": "adorn-yourself-with-the-word-of-god",
-      "title": "Adorn Yourself with The Word of God"
-    },
-    "nextLetter": {
-      "id": "even-to-children-is-the-spirit-given",
-      "title": "Even to Children Is The Spirit Given"
-    }
+    "num": 3
   },
   {
     "id": "even-to-children-is-the-spirit-given",
@@ -629,15 +608,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Voice_of_The_Lord"
       }
     ],
-    "num": 4,
-    "prevLetter": {
-      "id": "all-things-were-ordained-from-the-beginning-no-other-name-is-given-by-which-you-must-be-saved",
-      "title": "All Things Were Ordained from the Beginning; No Other Name Is Given By Which You Must Be Saved"
-    },
-    "nextLetter": {
-      "id": "in-due-time",
-      "title": "In Due Time"
-    }
+    "num": 4
   },
   {
     "id": "in-due-time",
@@ -742,15 +713,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 5,
-    "prevLetter": {
-      "id": "even-to-children-is-the-spirit-given",
-      "title": "Even to Children Is The Spirit Given"
-    },
-    "nextLetter": {
-      "id": "discord",
-      "title": "Discord"
-    }
+    "num": 5
   },
   {
     "id": "discord",
@@ -794,15 +757,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Prophets_(True)"
       }
     ],
-    "num": 6,
-    "prevLetter": {
-      "id": "in-due-time",
-      "title": "In Due Time"
-    },
-    "nextLetter": {
-      "id": "all-things-fulfilled-and-restored-in-the-kingdom",
-      "title": "All Things Fulfilled and Restored in The Kingdom"
-    }
+    "num": 6
   },
   {
     "id": "all-things-fulfilled-and-restored-in-the-kingdom",
@@ -974,15 +929,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord#I_Am_Coming_Quickly"
       }
     ],
-    "num": 7,
-    "prevLetter": {
-      "id": "discord",
-      "title": "Discord"
-    },
-    "nextLetter": {
-      "id": "a-stone-of-stumbling",
-      "title": "A Stone of Stumbling"
-    }
+    "num": 7
   },
   {
     "id": "a-stone-of-stumbling",
@@ -1036,15 +983,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Sin"
       }
     ],
-    "num": 8,
-    "prevLetter": {
-      "id": "all-things-fulfilled-and-restored-in-the-kingdom",
-      "title": "All Things Fulfilled and Restored in The Kingdom"
-    },
-    "nextLetter": {
-      "id": "above-reproach",
-      "title": "Above Reproach"
-    }
+    "num": 8
   },
   {
     "id": "above-reproach",
@@ -1303,15 +1242,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 9,
-    "prevLetter": {
-      "id": "a-stone-of-stumbling",
-      "title": "A Stone of Stumbling"
-    },
-    "nextLetter": {
-      "id": "for-a-testimony-and-as-a-lamentation",
-      "title": "For a Testimony and as a Lamentation"
-    }
+    "num": 9
   },
   {
     "id": "for-a-testimony-and-as-a-lamentation",
@@ -1424,15 +1355,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"
       }
     ],
-    "num": 10,
-    "prevLetter": {
-      "id": "above-reproach",
-      "title": "Above Reproach"
-    },
-    "nextLetter": {
-      "id": "as-you-have-received-so-shall-you-give",
-      "title": "As You Have Received, So Shall You Give"
-    }
+    "num": 10
   },
   {
     "id": "as-you-have-received-so-shall-you-give",
@@ -1619,15 +1542,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 11,
-    "prevLetter": {
-      "id": "for-a-testimony-and-as-a-lamentation",
-      "title": "For a Testimony and as a Lamentation"
-    },
-    "nextLetter": {
-      "id": "obedience",
-      "title": "Obedience"
-    }
+    "num": 11
   },
   {
     "id": "obedience",
@@ -1777,15 +1692,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       }
     ],
-    "num": 12,
-    "prevLetter": {
-      "id": "as-you-have-received-so-shall-you-give",
-      "title": "As You Have Received, So Shall You Give"
-    },
-    "nextLetter": {
-      "id": "receive-of-that-which-is-seasoned-with-salt-and-flavored-with-honey",
-      "title": "Receive of That Which Is Seasoned with Salt and Flavored with Honey"
-    }
+    "num": 12
   },
   {
     "id": "receive-of-that-which-is-seasoned-with-salt-and-flavored-with-honey",
@@ -1980,15 +1887,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One"
       }
     ],
-    "num": 13,
-    "prevLetter": {
-      "id": "obedience",
-      "title": "Obedience"
-    },
-    "nextLetter": {
-      "id": "given-to-teach",
-      "title": "Given to Teach"
-    }
+    "num": 13
   },
   {
     "id": "given-to-teach",
@@ -2094,15 +1993,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"
       }
     ],
-    "num": 14,
-    "prevLetter": {
-      "id": "receive-of-that-which-is-seasoned-with-salt-and-flavored-with-honey",
-      "title": "Receive of That Which Is Seasoned with Salt and Flavored with Honey"
-    },
-    "nextLetter": {
-      "id": "the-rod-of-discipline",
-      "title": "The Rod of Discipline"
-    }
+    "num": 14
   },
   {
     "id": "the-rod-of-discipline",
@@ -2177,15 +2068,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Parenting"
       }
     ],
-    "num": 15,
-    "prevLetter": {
-      "id": "given-to-teach",
-      "title": "Given to Teach"
-    },
-    "nextLetter": {
-      "id": "let-them-eat-silence",
-      "title": "Let Them Eat Silence"
-    }
+    "num": 15
   },
   {
     "id": "let-them-eat-silence",
@@ -2338,15 +2221,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Prayer"
       }
     ],
-    "num": 16,
-    "prevLetter": {
-      "id": "the-rod-of-discipline",
-      "title": "The Rod of Discipline"
-    },
-    "nextLetter": {
-      "id": "slothful-servants",
-      "title": "Slothful Servants"
-    }
+    "num": 16
   },
   {
     "id": "slothful-servants",
@@ -2479,15 +2354,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 17,
-    "prevLetter": {
-      "id": "let-them-eat-silence",
-      "title": "Let Them Eat Silence"
-    },
-    "nextLetter": {
-      "id": "the-son-of-man-who-is-in-heaven-also-came-from-heaven-and-sits-at-the-right-hand-of-power",
-      "title": "The Son of Man Who Is in Heaven Also Came from Heaven, and Sits at the Right Hand of Power"
-    }
+    "num": 17
   },
   {
     "id": "the-son-of-man-who-is-in-heaven-also-came-from-heaven-and-sits-at-the-right-hand-of-power",
@@ -2538,15 +2405,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord#In_Power_and_Great_Glory"
       }
     ],
-    "num": 18,
-    "prevLetter": {
-      "id": "slothful-servants",
-      "title": "Slothful Servants"
-    },
-    "nextLetter": {
-      "id": "make-your-decision",
-      "title": "Make Your Decision"
-    }
+    "num": 18
   },
   {
     "id": "make-your-decision",
@@ -2670,15 +2529,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 19,
-    "prevLetter": {
-      "id": "the-son-of-man-who-is-in-heaven-also-came-from-heaven-and-sits-at-the-right-hand-of-power",
-      "title": "The Son of Man Who Is in Heaven Also Came from Heaven, and Sits at the Right Hand of Power"
-    },
-    "nextLetter": {
-      "id": "give-thanks-without-ceasing-and-be-set-apart",
-      "title": "Give Thanks Without Ceasing, and Be Set Apart"
-    }
+    "num": 19
   },
   {
     "id": "give-thanks-without-ceasing-and-be-set-apart",
@@ -2725,15 +2576,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Staying_Separate"
       }
     ],
-    "num": 20,
-    "prevLetter": {
-      "id": "make-your-decision",
-      "title": "Make Your Decision"
-    },
-    "nextLetter": {
-      "id": "devotion",
-      "title": "Devotion"
-    }
+    "num": 20
   },
   {
     "id": "devotion",
@@ -2880,15 +2723,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_The_True_Church#Section_2_-_The_True_Bride"
       }
     ],
-    "num": 21,
-    "prevLetter": {
-      "id": "give-thanks-without-ceasing-and-be-set-apart",
-      "title": "Give Thanks Without Ceasing, and Be Set Apart"
-    },
-    "nextLetter": {
-      "id": "witnesses-for-my-name-and-my-glory-trumpeters-of-my-coming",
-      "title": "Witnesses for My Name and My Glory, Trumpeters of My Coming"
-    }
+    "num": 21
   },
   {
     "id": "witnesses-for-my-name-and-my-glory-trumpeters-of-my-coming",
@@ -2951,15 +2786,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       }
     ],
-    "num": 22,
-    "prevLetter": {
-      "id": "devotion",
-      "title": "Devotion"
-    },
-    "nextLetter": {
-      "id": "hidden-treasures-in-the-fields-of-the-first-harvest",
-      "title": "Hidden Treasures in the Fields of the First Harvest"
-    }
+    "num": 22
   },
   {
     "id": "hidden-treasures-in-the-fields-of-the-first-harvest",
@@ -3104,15 +2931,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Adding_to_or_Taking_Away_From_The_Word_of_God"
       }
     ],
-    "num": 23,
-    "prevLetter": {
-      "id": "witnesses-for-my-name-and-my-glory-trumpeters-of-my-coming",
-      "title": "Witnesses for My Name and My Glory, Trumpeters of My Coming"
-    },
-    "nextLetter": {
-      "id": "a-spectacle-for-my-name-s-sake",
-      "title": "A Spectacle For My Name’s Sake"
-    }
+    "num": 23
   },
   {
     "id": "a-spectacle-for-my-name-s-sake",
@@ -3167,15 +2986,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 24,
-    "prevLetter": {
-      "id": "hidden-treasures-in-the-fields-of-the-first-harvest",
-      "title": "Hidden Treasures in the Fields of the First Harvest"
-    },
-    "nextLetter": {
-      "id": "go-out-and-trumpet",
-      "title": "Go Out and Trumpet"
-    }
+    "num": 24
   },
   {
     "id": "go-out-and-trumpet",
@@ -3257,15 +3068,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 25,
-    "prevLetter": {
-      "id": "a-spectacle-for-my-name-s-sake",
-      "title": "A Spectacle For My Name’s Sake"
-    },
-    "nextLetter": {
-      "id": "a-trying-of-your-trust-a-testing-of-your-resolve-your-faith-revealed",
-      "title": "A Trying of Your Trust, a Testing of Your Resolve... Your Faith Revealed"
-    }
+    "num": 25
   },
   {
     "id": "a-trying-of-your-trust-a-testing-of-your-resolve-your-faith-revealed",
@@ -3403,15 +3206,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"
       }
     ],
-    "num": 26,
-    "prevLetter": {
-      "id": "go-out-and-trumpet",
-      "title": "Go Out and Trumpet"
-    },
-    "nextLetter": {
-      "id": "stand-fast",
-      "title": "Stand Fast"
-    }
+    "num": 26
   },
   {
     "id": "stand-fast",
@@ -3562,15 +3357,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown"
       }
     ],
-    "num": 27,
-    "prevLetter": {
-      "id": "a-trying-of-your-trust-a-testing-of-your-resolve-your-faith-revealed",
-      "title": "A Trying of Your Trust, a Testing of Your Resolve... Your Faith Revealed"
-    },
-    "nextLetter": {
-      "id": "begin-again-in-me",
-      "title": "Begin Again in Me"
-    }
+    "num": 27
   },
   {
     "id": "begin-again-in-me",
@@ -3706,15 +3493,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 28,
-    "prevLetter": {
-      "id": "stand-fast",
-      "title": "Stand Fast"
-    },
-    "nextLetter": {
-      "id": "serve-me-as-i-have-loved-you-says-the-lord",
-      "title": "Serve Me as I Have Loved You, Says The Lord"
-    }
+    "num": 28
   },
   {
     "id": "serve-me-as-i-have-loved-you-says-the-lord",
@@ -3817,15 +3596,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 29,
-    "prevLetter": {
-      "id": "begin-again-in-me",
-      "title": "Begin Again in Me"
-    },
-    "nextLetter": {
-      "id": "offenses-must-come",
-      "title": "Offenses Must Come"
-    }
+    "num": 29
   },
   {
     "id": "offenses-must-come",
@@ -3867,15 +3638,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_Against_His_Servants"
       }
     ],
-    "num": 30,
-    "prevLetter": {
-      "id": "serve-me-as-i-have-loved-you-says-the-lord",
-      "title": "Serve Me as I Have Loved You, Says The Lord"
-    },
-    "nextLetter": {
-      "id": "the-fear-of-the-lord",
-      "title": "The Fear of The Lord"
-    }
+    "num": 30
   },
   {
     "id": "the-fear-of-the-lord",
@@ -3999,15 +3762,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/THERE_IS_NO_OTHER"
       }
     ],
-    "num": 31,
-    "prevLetter": {
-      "id": "offenses-must-come",
-      "title": "Offenses Must Come"
-    },
-    "nextLetter": {
-      "id": "to-be-set-apart",
-      "title": "To Be Set Apart"
-    }
+    "num": 31
   },
   {
     "id": "to-be-set-apart",
@@ -4046,15 +3801,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God"
       }
     ],
-    "num": 32,
-    "prevLetter": {
-      "id": "the-fear-of-the-lord",
-      "title": "The Fear of The Lord"
-    },
-    "nextLetter": {
-      "id": "a-wise-servant-and-the-line",
-      "title": "A Wise Servant and the Line"
-    }
+    "num": 32
   },
   {
     "id": "a-wise-servant-and-the-line",
@@ -4170,15 +3917,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Main_Page#Discernment"
       }
     ],
-    "num": 33,
-    "prevLetter": {
-      "id": "to-be-set-apart",
-      "title": "To Be Set Apart"
-    },
-    "nextLetter": {
-      "id": "fixed",
-      "title": "Fixed"
-    }
+    "num": 33
   },
   {
     "id": "fixed",
@@ -4315,15 +4054,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses"
       }
     ],
-    "num": 34,
-    "prevLetter": {
-      "id": "a-wise-servant-and-the-line",
-      "title": "A Wise Servant and the Line"
-    },
-    "nextLetter": {
-      "id": "keeping-the-wolves-at-bay",
-      "title": "Keeping the Wolves at Bay"
-    }
+    "num": 34
   },
   {
     "id": "keeping-the-wolves-at-bay",
@@ -4366,15 +4097,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 35,
-    "prevLetter": {
-      "id": "fixed",
-      "title": "Fixed"
-    },
-    "nextLetter": {
-      "id": "the-time-has-passed",
-      "title": "The Time Has Passed"
-    }
+    "num": 35
   },
   {
     "id": "the-time-has-passed",
@@ -4462,15 +4185,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 36,
-    "prevLetter": {
-      "id": "keeping-the-wolves-at-bay",
-      "title": "Keeping the Wolves at Bay"
-    },
-    "nextLetter": {
-      "id": "i-know-my-sheep",
-      "title": "I Know My Sheep"
-    }
+    "num": 36
   },
   {
     "id": "i-know-my-sheep",
@@ -4606,15 +4321,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 37,
-    "prevLetter": {
-      "id": "the-time-has-passed",
-      "title": "The Time Has Passed"
-    },
-    "nextLetter": {
-      "id": "watchmen",
-      "title": "Watchmen"
-    }
+    "num": 37
   },
   {
     "id": "watchmen",
@@ -4678,15 +4385,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 38,
-    "prevLetter": {
-      "id": "i-know-my-sheep",
-      "title": "I Know My Sheep"
-    },
-    "nextLetter": {
-      "id": "trust-comes-by-service-and-sacrifice",
-      "title": "Trust Comes by Service and Sacrifice"
-    }
+    "num": 38
   },
   {
     "id": "trust-comes-by-service-and-sacrifice",
@@ -4824,15 +4523,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       }
     ],
-    "num": 39,
-    "prevLetter": {
-      "id": "watchmen",
-      "title": "Watchmen"
-    },
-    "nextLetter": {
-      "id": "blessed-are-those-who-hunger-and-thirst-for-righteousness",
-      "title": "Blessed Are Those Who Hunger and Thirst for Righteousness"
-    }
+    "num": 39
   },
   {
     "id": "blessed-are-those-who-hunger-and-thirst-for-righteousness",
@@ -4894,15 +4585,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 40,
-    "prevLetter": {
-      "id": "trust-comes-by-service-and-sacrifice",
-      "title": "Trust Comes by Service and Sacrifice"
-    },
-    "nextLetter": {
-      "id": "the-heart-of-the-matter",
-      "title": "The Heart of the Matter"
-    }
+    "num": 40
   },
   {
     "id": "the-heart-of-the-matter",
@@ -5042,15 +4725,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_The_True_Church"
       }
     ],
-    "num": 41,
-    "prevLetter": {
-      "id": "blessed-are-those-who-hunger-and-thirst-for-righteousness",
-      "title": "Blessed Are Those Who Hunger and Thirst for Righteousness"
-    },
-    "nextLetter": {
-      "id": "true-repentance",
-      "title": "True Repentance"
-    }
+    "num": 41
   },
   {
     "id": "true-repentance",
@@ -5138,15 +4813,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 42,
-    "prevLetter": {
-      "id": "the-heart-of-the-matter",
-      "title": "The Heart of the Matter"
-    },
-    "nextLetter": {
-      "id": "ears-to-hear",
-      "title": "Ears to Hear"
-    }
+    "num": 42
   },
   {
     "id": "ears-to-hear",
@@ -5310,15 +4977,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"
       }
     ],
-    "num": 43,
-    "prevLetter": {
-      "id": "true-repentance",
-      "title": "True Repentance"
-    },
-    "nextLetter": {
-      "id": "kindle-the-flame-of-your-hearts-on-the-sabbath-day",
-      "title": "Kindle the Flame of Your Hearts on The Sabbath Day"
-    }
+    "num": 43
   },
   {
     "id": "kindle-the-flame-of-your-hearts-on-the-sabbath-day",
@@ -5420,15 +5079,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/God_Speaks_About_The_Sabbath"
       }
     ],
-    "num": 44,
-    "prevLetter": {
-      "id": "ears-to-hear",
-      "title": "Ears to Hear"
-    },
-    "nextLetter": {
-      "id": "consider",
-      "title": "Consider"
-    }
+    "num": 44
   },
   {
     "id": "consider",
@@ -5526,15 +5177,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/The_Volumes_of_Truth"
       }
     ],
-    "num": 45,
-    "prevLetter": {
-      "id": "kindle-the-flame-of-your-hearts-on-the-sabbath-day",
-      "title": "Kindle the Flame of Your Hearts on The Sabbath Day"
-    },
-    "nextLetter": {
-      "id": "my-words-are-pure",
-      "title": "My Words are Pure"
-    }
+    "num": 45
   },
   {
     "id": "my-words-are-pure",
@@ -5632,15 +5275,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Prophets_(True)"
       }
     ],
-    "num": 46,
-    "prevLetter": {
-      "id": "consider",
-      "title": "Consider"
-    },
-    "nextLetter": {
-      "id": "the-way-of-the-lord-is-equal",
-      "title": "The Way of The Lord Is Equal"
-    }
+    "num": 46
   },
   {
     "id": "the-way-of-the-lord-is-equal",
@@ -5759,15 +5394,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"
       }
     ],
-    "num": 47,
-    "prevLetter": {
-      "id": "my-words-are-pure",
-      "title": "My Words are Pure"
-    },
-    "nextLetter": {
-      "id": "a-rare-bundle",
-      "title": "A Rare Bundle"
-    }
+    "num": 47
   },
   {
     "id": "a-rare-bundle",
@@ -5809,15 +5436,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 48,
-    "prevLetter": {
-      "id": "the-way-of-the-lord-is-equal",
-      "title": "The Way of The Lord Is Equal"
-    },
-    "nextLetter": {
-      "id": "cut-off",
-      "title": "Cut Off"
-    }
+    "num": 48
   },
   {
     "id": "cut-off",
@@ -5872,15 +5491,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 49,
-    "prevLetter": {
-      "id": "a-rare-bundle",
-      "title": "A Rare Bundle"
-    },
-    "nextLetter": {
-      "id": "a-right-heart-bridles-the-tongue-and-a-forgiving-heart-absolves-every-hurt-bringing-peace-to-the-mind",
-      "title": "A Right Heart Bridles the Tongue; And a Forgiving Heart Absolves Every Hurt, Bringing Peace to the Mind"
-    }
+    "num": 49
   },
   {
     "id": "a-right-heart-bridles-the-tongue-and-a-forgiving-heart-absolves-every-hurt-bringing-peace-to-the-mind",
@@ -6028,15 +5639,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Staying_Separate"
       }
     ],
-    "num": 50,
-    "prevLetter": {
-      "id": "cut-off",
-      "title": "Cut Off"
-    },
-    "nextLetter": {
-      "id": "repentance",
-      "title": "Repentance"
-    }
+    "num": 50
   },
   {
     "id": "repentance",
@@ -6161,15 +5764,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Being_Born_Again"
       }
     ],
-    "num": 51,
-    "prevLetter": {
-      "id": "a-right-heart-bridles-the-tongue-and-a-forgiving-heart-absolves-every-hurt-bringing-peace-to-the-mind",
-      "title": "A Right Heart Bridles the Tongue; And a Forgiving Heart Absolves Every Hurt, Bringing Peace to the Mind"
-    },
-    "nextLetter": {
-      "id": "set-your-house-in-order",
-      "title": "Set Your House in Order"
-    }
+    "num": 51
   },
   {
     "id": "set-your-house-in-order",
@@ -6288,15 +5883,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Parenting"
       }
     ],
-    "num": 52,
-    "prevLetter": {
-      "id": "repentance",
-      "title": "Repentance"
-    },
-    "nextLetter": {
-      "id": "the-valley-of-discontent",
-      "title": "The Valley of Discontent"
-    }
+    "num": 52
   },
   {
     "id": "the-valley-of-discontent",
@@ -6421,15 +6008,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/The_Way,_The_Truth,_The_Life"
       }
     ],
-    "num": 53,
-    "prevLetter": {
-      "id": "set-your-house-in-order",
-      "title": "Set Your House in Order"
-    },
-    "nextLetter": {
-      "id": "in-one-accord",
-      "title": "In One Accord"
-    }
+    "num": 53
   },
   {
     "id": "in-one-accord",
@@ -6677,15 +6256,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Obedience"
       }
     ],
-    "num": 54,
-    "prevLetter": {
-      "id": "the-valley-of-discontent",
-      "title": "The Valley of Discontent"
-    },
-    "nextLetter": {
-      "id": "my-bride-is-chosen",
-      "title": "My Bride Is Chosen"
-    }
+    "num": 54
   },
   {
     "id": "my-bride-is-chosen",
@@ -6778,15 +6349,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_The_True_Church#The_True_Bride"
       }
     ],
-    "num": 55,
-    "prevLetter": {
-      "id": "in-one-accord",
-      "title": "In One Accord"
-    },
-    "nextLetter": {
-      "id": "offerings",
-      "title": "Offerings"
-    }
+    "num": 55
   },
   {
     "id": "offerings",
@@ -6874,15 +6437,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Tithing"
       }
     ],
-    "num": 56,
-    "prevLetter": {
-      "id": "my-bride-is-chosen",
-      "title": "My Bride Is Chosen"
-    },
-    "nextLetter": {
-      "id": "a-bitter-cup-a-heavy-burden",
-      "title": "A Bitter Cup, a Heavy Burden"
-    }
+    "num": 56
   },
   {
     "id": "a-bitter-cup-a-heavy-burden",
@@ -6956,15 +6511,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Spiritual_Gifts"
       }
     ],
-    "num": 57,
-    "prevLetter": {
-      "id": "offerings",
-      "title": "Offerings"
-    },
-    "nextLetter": {
-      "id": "the-sabbath-was-made-for-man-and-not-man-for-the-sabbath",
-      "title": "The Sabbath Was Made for Man, and Not Man for The Sabbath"
-    }
+    "num": 57
   },
   {
     "id": "the-sabbath-was-made-for-man-and-not-man-for-the-sabbath",
@@ -7106,15 +6653,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 58,
-    "prevLetter": {
-      "id": "a-bitter-cup-a-heavy-burden",
-      "title": "A Bitter Cup, a Heavy Burden"
-    },
-    "nextLetter": {
-      "id": "deplorable",
-      "title": "Deplorable"
-    }
+    "num": 58
   },
   {
     "id": "deplorable",
@@ -7248,15 +6787,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men#Man.27s_Holidays_vs._God.27s_Holy_Days_.28comparison.29"
       }
     ],
-    "num": 59,
-    "prevLetter": {
-      "id": "the-sabbath-was-made-for-man-and-not-man-for-the-sabbath",
-      "title": "The Sabbath Was Made for Man, and Not Man for The Sabbath"
-    },
-    "nextLetter": {
-      "id": "self-evident",
-      "title": "Self-Evident"
-    }
+    "num": 59
   },
   {
     "id": "self-evident",
@@ -7300,15 +6831,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Flat_Earth_Theory"
       }
     ],
-    "num": 60,
-    "prevLetter": {
-      "id": "deplorable",
-      "title": "Deplorable"
-    },
-    "nextLetter": {
-      "id": "by-order-of-magnitude",
-      "title": "By Order of Magnitude"
-    }
+    "num": 60
   },
   {
     "id": "by-order-of-magnitude",
@@ -7369,15 +6892,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Pollution_and_Mankind%27s_Exploitation_of_the_Earth"
       }
     ],
-    "num": 61,
-    "prevLetter": {
-      "id": "self-evident",
-      "title": "Self-Evident"
-    },
-    "nextLetter": {
-      "id": "together-in-one-place",
-      "title": "Together in One Place"
-    }
+    "num": 61
   },
   {
     "id": "together-in-one-place",
@@ -7473,15 +6988,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 62,
-    "prevLetter": {
-      "id": "by-order-of-magnitude",
-      "title": "By Order of Magnitude"
-    },
-    "nextLetter": {
-      "id": "intrinsically-and-intimately-intertwined",
-      "title": "Intrinsically and Intimately Intertwined"
-    }
+    "num": 62
   },
   {
     "id": "intrinsically-and-intimately-intertwined",
@@ -7626,15 +7133,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Mistranslation_and_Misinterpretation_of_the_Scriptures"
       }
     ],
-    "num": 63,
-    "prevLetter": {
-      "id": "together-in-one-place",
-      "title": "Together in One Place"
-    },
-    "nextLetter": {
-      "id": "without-compromise",
-      "title": "Without Compromise"
-    }
+    "num": 63
   },
   {
     "id": "without-compromise",
@@ -7904,15 +7403,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 64,
-    "prevLetter": {
-      "id": "intrinsically-and-intimately-intertwined",
-      "title": "Intrinsically and Intimately Intertwined"
-    },
-    "nextLetter": {
-      "id": "revelation",
-      "title": "Revelation"
-    }
+    "num": 64
   },
   {
     "id": "revelation",
@@ -8092,15 +7583,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 65,
-    "prevLetter": {
-      "id": "without-compromise",
-      "title": "Without Compromise"
-    },
-    "nextLetter": {
-      "id": "a-division-in-spirit",
-      "title": "A Division in Spirit"
-    }
+    "num": 65
   },
   {
     "id": "a-division-in-spirit",
@@ -8258,11 +7741,6 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 66,
-    "prevLetter": {
-      "id": "revelation",
-      "title": "Revelation"
-    },
-    "nextLetter": null
+    "num": 66
   }
 ];

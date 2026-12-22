@@ -53,11 +53,13 @@
     { "type": "closing-fn", "segments": [...] },   // Closing with attached footnote
     { "type": "scripture", ... },                  // Quoted scripture block
     { "type": "note", "text": "..." }              // Editorial note block
-  ],
-  "prevLetter": { "id": "the-wide-path", "title": "..." } | null,
-  "nextLetter": { "id": "the-seventh-day", "title": "..." } | null
+  ]
 }
 ```
+
+**A new letter needs its text and nothing else.** Put it in its place in the array and run `npm run build`: Next, Previous,
+the lists, the counts, listening and search all read the array (`utils/reading-order.js`). No letter carries its
+neighbours; `validate:data` refuses one that does.
 
 **Block types:** `para`, `poetry`, `closing`, `closing-fn`, `note`, `scripture`, `intro` (an opening paragraph
 with `segments`, set apart above the letter; 3 in Volume Two), `heading` (a `text` subheading; LetterView renders it)
@@ -77,9 +79,7 @@ the letter body (`LetterView.jsx`, class `section-intro-quote`). It is read-trac
     { "align": "center", "text": "The wailing of the penitent\nBrings forth healing;" },
     { "align": "justify", "text": "Plain prose with _italic_ and **bold** and {{ref:Matthew 4:4}} inline scripture refs and {{nav:esther:7}} bible-chapter nav links." }
   ],
-  "scriptures": { "Matthew 4:4": "But He answered..." },   // Optional per-entry NKJV
-  "prevEntry": { "id": "...", "title": "..." } | null,    // (used in HOLY_DAYS only)
-  "nextEntry": { "id": "...", "title": "..." } | null
+  "scriptures": { "Matthew 4:4": "But He answered..." }    // Optional per-entry NKJV
 }
 ```
 

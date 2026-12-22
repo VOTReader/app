@@ -519,12 +519,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 1,
-    "prevLetter": null,
-    "nextLetter": {
-      "id": "punishment",
-      "title": "Punishment"
-    }
+    "num": 1
   },
   {
     "id": "punishment",
@@ -683,15 +678,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_Hell_and_Eternal_Torment"
       }
     ],
-    "num": 2,
-    "prevLetter": {
-      "id": "to-the-nation-once-called-of-itself-under-god",
-      "title": "To the Nation Once Called of Itself “Under God”"
-    },
-    "nextLetter": {
-      "id": "to-all-those-who-speak-against-the-word-of-the-lord-given-to-timothy",
-      "title": "To All Those Who Speak Against the Word of The Lord Given to Timothy"
-    }
+    "num": 2
   },
   {
     "id": "to-all-those-who-speak-against-the-word-of-the-lord-given-to-timothy",
@@ -963,15 +950,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."
       }
     ],
-    "num": 3,
-    "prevLetter": {
-      "id": "punishment",
-      "title": "Punishment"
-    },
-    "nextLetter": {
-      "id": "salvation-is-given-and-must-be-received-once-received-forever-shall-it-belong-to-the-redeemed",
-      "title": "Salvation Is Given and Must Be Received; Once Received, Forever Shall It Belong to the Redeemed"
-    }
+    "num": 3
   },
   {
     "id": "salvation-is-given-and-must-be-received-once-received-forever-shall-it-belong-to-the-redeemed",
@@ -1341,15 +1320,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."
       }
     ],
-    "num": 4,
-    "prevLetter": {
-      "id": "to-all-those-who-speak-against-the-word-of-the-lord-given-to-timothy",
-      "title": "To All Those Who Speak Against the Word of The Lord Given to Timothy"
-    },
-    "nextLetter": {
-      "id": "the-lord-has-spoken-and-will-not-repent-heed-his-words-and-give-him-glory",
-      "title": "The Lord Has Spoken and Will Not Repent; Heed His Words and Give Him Glory"
-    }
+    "num": 4
   },
   {
     "id": "the-lord-has-spoken-and-will-not-repent-heed-his-words-and-give-him-glory",
@@ -1603,15 +1574,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_Prophets_(True)"
       }
     ],
-    "num": 5,
-    "prevLetter": {
-      "id": "salvation-is-given-and-must-be-received-once-received-forever-shall-it-belong-to-the-redeemed",
-      "title": "Salvation Is Given and Must Be Received; Once Received, Forever Shall It Belong to the Redeemed"
-    },
-    "nextLetter": {
-      "id": "the-prophets-are-sent-out-true-and-false-the-high-minded-abased-the-lowly-uplifted-the-great-and-terrible-day-of-the-lord-is-near-and-who-shall-stand",
-      "title": "The Prophets Are Sent Out, True and False; the High-Minded Abased, the Lowly Uplifted... The Great and Terrible Day of The Lord Is Near, and Who Shall Stand"
-    }
+    "num": 5
   },
   {
     "id": "the-prophets-are-sent-out-true-and-false-the-high-minded-abased-the-lowly-uplifted-the-great-and-terrible-day-of-the-lord-is-near-and-who-shall-stand",
@@ -1881,15 +1844,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 6,
-    "prevLetter": {
-      "id": "the-lord-has-spoken-and-will-not-repent-heed-his-words-and-give-him-glory",
-      "title": "The Lord Has Spoken and Will Not Repent; Heed His Words and Give Him Glory"
-    },
-    "nextLetter": {
-      "id": "a-day-of-thick-clouds-and-darkness-bitter-sorrows-the-day-of-deliverance-and-judgment-the-day-of-the-lord",
-      "title": "A Day of Thick Clouds and Darkness, Bitter Sorrows... The Day of Deliverance and Judgment, The Day of The Lord"
-    }
+    "num": 6
   },
   {
     "id": "a-day-of-thick-clouds-and-darkness-bitter-sorrows-the-day-of-deliverance-and-judgment-the-day-of-the-lord",
@@ -2221,15 +2176,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 7,
-    "prevLetter": {
-      "id": "the-prophets-are-sent-out-true-and-false-the-high-minded-abased-the-lowly-uplifted-the-great-and-terrible-day-of-the-lord-is-near-and-who-shall-stand",
-      "title": "The Prophets Are Sent Out, True and False; the High-Minded Abased, the Lowly Uplifted... The Great and Terrible Day of The Lord Is Near, and Who Shall Stand"
-    },
-    "nextLetter": {
-      "id": "israel-is-mine",
-      "title": "Israel Is Mine"
-    }
+    "num": 7
   },
   {
     "id": "israel-is-mine",
@@ -2336,15 +2283,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_Israel"
       }
     ],
-    "num": 8,
-    "prevLetter": {
-      "id": "a-day-of-thick-clouds-and-darkness-bitter-sorrows-the-day-of-deliverance-and-judgment-the-day-of-the-lord",
-      "title": "A Day of Thick Clouds and Darkness, Bitter Sorrows... The Day of Deliverance and Judgment, The Day of The Lord"
-    },
-    "nextLetter": {
-      "id": "recompense",
-      "title": "Recompense"
-    }
+    "num": 8
   },
   {
     "id": "recompense",
@@ -2439,15 +2378,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 9,
-    "prevLetter": {
-      "id": "israel-is-mine",
-      "title": "Israel Is Mine"
-    },
-    "nextLetter": {
-      "id": "thus-says-the-lord-to-the-united-states-and-to-all-the-churches-of-men-which-dwell-within-its-borders",
-      "title": "Thus Says The Lord to the United States, and to All the Churches of Men Which Dwell Within Its Borders"
-    }
+    "num": 9
   },
   {
     "id": "thus-says-the-lord-to-the-united-states-and-to-all-the-churches-of-men-which-dwell-within-its-borders",
@@ -2712,15 +2643,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_of_the_Churches_of_Men_-_Section_One"
       }
     ],
-    "num": 10,
-    "prevLetter": {
-      "id": "recompense",
-      "title": "Recompense"
-    },
-    "nextLetter": {
-      "id": "grace-and-the-law",
-      "title": "Grace and The Law"
-    }
+    "num": 10
   },
   {
     "id": "grace-and-the-law",
@@ -2861,15 +2784,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       }
     ],
-    "num": 11,
-    "prevLetter": {
-      "id": "thus-says-the-lord-to-the-united-states-and-to-all-the-churches-of-men-which-dwell-within-its-borders",
-      "title": "Thus Says The Lord to the United States, and to All the Churches of Men Which Dwell Within Its Borders"
-    },
-    "nextLetter": {
-      "id": "you-shall-not-use-grace-as-a-sword-by-which-you-attempt-to-slay-the-moral-law",
-      "title": "You Shall Not Use Grace as a Sword, By Which You Attempt to Slay The Moral Law"
-    }
+    "num": 11
   },
   {
     "id": "you-shall-not-use-grace-as-a-sword-by-which-you-attempt-to-slay-the-moral-law",
@@ -3000,15 +2915,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Ten_Commandments"
       }
     ],
-    "num": 12,
-    "prevLetter": {
-      "id": "grace-and-the-law",
-      "title": "Grace and The Law"
-    },
-    "nextLetter": {
-      "id": "god-s-will",
-      "title": "God’s Will"
-    }
+    "num": 12
   },
   {
     "id": "god-s-will",
@@ -3138,15 +3045,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/THERE_IS_NO_OTHER"
       }
     ],
-    "num": 13,
-    "prevLetter": {
-      "id": "you-shall-not-use-grace-as-a-sword-by-which-you-attempt-to-slay-the-moral-law",
-      "title": "You Shall Not Use Grace as a Sword, By Which You Attempt to Slay The Moral Law"
-    },
-    "nextLetter": {
-      "id": "thus-says-the-lord-by-the-spirit-of-truth-obey-the-commandments",
-      "title": "Thus Says The Lord, by The Spirit of Truth: Obey The Commandments"
-    }
+    "num": 13
   },
   {
     "id": "thus-says-the-lord-by-the-spirit-of-truth-obey-the-commandments",
@@ -3358,15 +3257,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 14,
-    "prevLetter": {
-      "id": "god-s-will",
-      "title": "God’s Will"
-    },
-    "nextLetter": {
-      "id": "the-voice-of-truth",
-      "title": "The Voice of Truth"
-    }
+    "num": 14
   },
   {
     "id": "the-voice-of-truth",
@@ -3532,15 +3423,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 15,
-    "prevLetter": {
-      "id": "thus-says-the-lord-by-the-spirit-of-truth-obey-the-commandments",
-      "title": "Thus Says The Lord, by The Spirit of Truth: Obey The Commandments"
-    },
-    "nextLetter": {
-      "id": "let-all-in-the-earth-be-brought-into-deep-and-profound-silence",
-      "title": "Let All in the Earth Be Brought into Deep and Profound Silence"
-    }
+    "num": 15
   },
   {
     "id": "let-all-in-the-earth-be-brought-into-deep-and-profound-silence",
@@ -3750,15 +3633,7 @@ var LETTERS_V7 = [
       "collection": "Letters to The Lord's Little Flock",
       "letterTitle": "Let Them Eat Silence"
     },
-    "num": 16,
-    "prevLetter": {
-      "id": "the-voice-of-truth",
-      "title": "The Voice of Truth"
-    },
-    "nextLetter": {
-      "id": "thus-says-the-lord-against-the-united-states-you-have-hastened-the-day",
-      "title": "Thus Says The Lord against the United States: You Have Hastened the Day"
-    }
+    "num": 16
   },
   {
     "id": "thus-says-the-lord-against-the-united-states-you-have-hastened-the-day",
@@ -4061,15 +3936,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord#YahuShua"
       }
     ],
-    "num": 17,
-    "prevLetter": {
-      "id": "let-all-in-the-earth-be-brought-into-deep-and-profound-silence",
-      "title": "Let All in the Earth Be Brought into Deep and Profound Silence"
-    },
-    "nextLetter": {
-      "id": "shout-his-name",
-      "title": "Shout His Name"
-    }
+    "num": 17
   },
   {
     "id": "shout-his-name",
@@ -4194,15 +4061,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 18,
-    "prevLetter": {
-      "id": "thus-says-the-lord-against-the-united-states-you-have-hastened-the-day",
-      "title": "Thus Says The Lord against the United States: You Have Hastened the Day"
-    },
-    "nextLetter": {
-      "id": "woe-to-the-megachurches-of-men",
-      "title": "Woe to the Megachurches of Men"
-    }
+    "num": 18
   },
   {
     "id": "woe-to-the-megachurches-of-men",
@@ -4513,15 +4372,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 19,
-    "prevLetter": {
-      "id": "shout-his-name",
-      "title": "Shout His Name"
-    },
-    "nextLetter": {
-      "id": "woe-to-those-who-bear-false-witness-in-the-lord-s-name-saying-hear-the-word-of-the-lord-when-the-lord-has-not-spoken-it",
-      "title": "Woe to Those Who Bear False Witness in The Lord’s Name, Saying, “Hear the Word of The Lord”, When The Lord Has Not Spoken It"
-    }
+    "num": 19
   },
   {
     "id": "woe-to-those-who-bear-false-witness-in-the-lord-s-name-saying-hear-the-word-of-the-lord-when-the-lord-has-not-spoken-it",
@@ -4610,15 +4461,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_Prophets_(False)"
       }
     ],
-    "num": 20,
-    "prevLetter": {
-      "id": "woe-to-the-megachurches-of-men",
-      "title": "Woe to the Megachurches of Men"
-    },
-    "nextLetter": {
-      "id": "repent",
-      "title": "REPENT"
-    }
+    "num": 20
   },
   {
     "id": "repent",
@@ -4877,15 +4720,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 21,
-    "prevLetter": {
-      "id": "woe-to-those-who-bear-false-witness-in-the-lord-s-name-saying-hear-the-word-of-the-lord-when-the-lord-has-not-spoken-it",
-      "title": "Woe to Those Who Bear False Witness in The Lord’s Name, Saying, “Hear the Word of The Lord”, When The Lord Has Not Spoken It"
-    },
-    "nextLetter": {
-      "id": "recompense-wrath-and-glory",
-      "title": "Recompense, Wrath and Glory"
-    }
+    "num": 21
   },
   {
     "id": "recompense-wrath-and-glory",
@@ -5183,15 +5018,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 22,
-    "prevLetter": {
-      "id": "repent",
-      "title": "REPENT"
-    },
-    "nextLetter": {
-      "id": "thus-says-the-lord-against-las-vegas",
-      "title": "Thus Says The Lord against Las Vegas"
-    }
+    "num": 22
   },
   {
     "id": "thus-says-the-lord-against-las-vegas",
@@ -5266,15 +5093,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 23,
-    "prevLetter": {
-      "id": "recompense-wrath-and-glory",
-      "title": "Recompense, Wrath and Glory"
-    },
-    "nextLetter": {
-      "id": "thus-says-the-lord-to-the-churches-of-men-and-to-all-their-self-appointed-apostles-prophets-and-preachers",
-      "title": "Thus Says The Lord to the Churches of Men, and to All Their Self-Appointed Apostles, Prophets and Preachers"
-    }
+    "num": 23
   },
   {
     "id": "thus-says-the-lord-to-the-churches-of-men-and-to-all-their-self-appointed-apostles-prophets-and-preachers",
@@ -5801,15 +5620,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_of_the_Churches_of_Men_-_Section_One"
       }
     ],
-    "num": 24,
-    "prevLetter": {
-      "id": "thus-says-the-lord-against-las-vegas",
-      "title": "Thus Says The Lord against Las Vegas"
-    },
-    "nextLetter": {
-      "id": "who-among-you-o-israel-and-among-you-o-olive-branches-has-fasted-unto-me-says-the-lord-god",
-      "title": "Who Among You, O Israel, and Among You, O Olive Branches, Has Fasted Unto Me?! Says The Lord God"
-    }
+    "num": 24
   },
   {
     "id": "who-among-you-o-israel-and-among-you-o-olive-branches-has-fasted-unto-me-says-the-lord-god",
@@ -6174,15 +5985,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 25,
-    "prevLetter": {
-      "id": "thus-says-the-lord-to-the-churches-of-men-and-to-all-their-self-appointed-apostles-prophets-and-preachers",
-      "title": "Thus Says The Lord to the Churches of Men, and to All Their Self-Appointed Apostles, Prophets and Preachers"
-    },
-    "nextLetter": {
-      "id": "sons-of-the-kingdom-witnesses-in-the-day",
-      "title": "Sons of The Kingdom, Witnesses in the Day"
-    }
+    "num": 25
   },
   {
     "id": "sons-of-the-kingdom-witnesses-in-the-day",
@@ -6312,15 +6115,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord#YAHUSHUA-YAHUWAH"
       }
     ],
-    "num": 26,
-    "prevLetter": {
-      "id": "who-among-you-o-israel-and-among-you-o-olive-branches-has-fasted-unto-me-says-the-lord-god",
-      "title": "Who Among You, O Israel, and Among You, O Olive Branches, Has Fasted Unto Me?! Says The Lord God"
-    },
-    "nextLetter": {
-      "id": "the-lord-has-purposed",
-      "title": "The Lord Has Purposed"
-    }
+    "num": 26
   },
   {
     "id": "the-lord-has-purposed",
@@ -6428,15 +6223,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
       }
     ],
-    "num": 27,
-    "prevLetter": {
-      "id": "sons-of-the-kingdom-witnesses-in-the-day",
-      "title": "Sons of The Kingdom, Witnesses in the Day"
-    },
-    "nextLetter": {
-      "id": "churches-of-men-hear-the-word-of-the-lord",
-      "title": "Churches of Men, Hear The Word of The Lord"
-    }
+    "num": 27
   },
   {
     "id": "churches-of-men-hear-the-word-of-the-lord",
@@ -7118,15 +6905,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."
       }
     ],
-    "num": 28,
-    "prevLetter": {
-      "id": "the-lord-has-purposed",
-      "title": "The Lord Has Purposed"
-    },
-    "nextLetter": {
-      "id": "roaring-lions",
-      "title": "Roaring Lions"
-    }
+    "num": 28
   },
   {
     "id": "roaring-lions",
@@ -7280,15 +7059,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 29,
-    "prevLetter": {
-      "id": "churches-of-men-hear-the-word-of-the-lord",
-      "title": "Churches of Men, Hear The Word of The Lord"
-    },
-    "nextLetter": {
-      "id": "as-i-am-so-shall-it-be-with-those-i-am-sending-the-mystery-of-god-revealed-to-the-chosen",
-      "title": "As I Am, So Shall It Be with Those I Am Sending... The Mystery of God Revealed to the Chosen"
-    }
+    "num": 29
   },
   {
     "id": "as-i-am-so-shall-it-be-with-those-i-am-sending-the-mystery-of-god-revealed-to-the-chosen",
@@ -7536,15 +7307,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 30,
-    "prevLetter": {
-      "id": "roaring-lions",
-      "title": "Roaring Lions"
-    },
-    "nextLetter": {
-      "id": "the-fatherless-widow",
-      "title": "The Fatherless Widow"
-    }
+    "num": 30
   },
   {
     "id": "the-fatherless-widow",
@@ -7666,15 +7429,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/The_Messiah"
       }
     ],
-    "num": 31,
-    "prevLetter": {
-      "id": "as-i-am-so-shall-it-be-with-those-i-am-sending-the-mystery-of-god-revealed-to-the-chosen",
-      "title": "As I Am, So Shall It Be with Those I Am Sending... The Mystery of God Revealed to the Chosen"
-    },
-    "nextLetter": {
-      "id": "the-word-of-my-mouth",
-      "title": "The Word of My Mouth"
-    }
+    "num": 31
   },
   {
     "id": "the-word-of-my-mouth",
@@ -7898,15 +7653,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 32,
-    "prevLetter": {
-      "id": "the-fatherless-widow",
-      "title": "The Fatherless Widow"
-    },
-    "nextLetter": {
-      "id": "warn-them-from-me-says-the-lord",
-      "title": "Warn Them from Me, Says The Lord"
-    }
+    "num": 32
   },
   {
     "id": "warn-them-from-me-says-the-lord",
@@ -8152,15 +7899,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 33,
-    "prevLetter": {
-      "id": "the-word-of-my-mouth",
-      "title": "The Word of My Mouth"
-    },
-    "nextLetter": {
-      "id": "i-can-wait-no-longer",
-      "title": "I Can Wait No Longer"
-    }
+    "num": 33
   },
   {
     "id": "i-can-wait-no-longer",
@@ -8528,15 +8267,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_True_Church#Section_2_-_The_True_Bride"
       }
     ],
-    "num": 34,
-    "prevLetter": {
-      "id": "warn-them-from-me-says-the-lord",
-      "title": "Warn Them from Me, Says The Lord"
-    },
-    "nextLetter": {
-      "id": "establish-my-way-before-me-says-the-lord",
-      "title": "Establish My Way Before Me, Says The Lord"
-    }
+    "num": 34
   },
   {
     "id": "establish-my-way-before-me-says-the-lord",
@@ -8718,15 +8449,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 35,
-    "prevLetter": {
-      "id": "i-can-wait-no-longer",
-      "title": "I Can Wait No Longer"
-    },
-    "nextLetter": {
-      "id": "i-am-come-out-of-my-sanctuary",
-      "title": "I Am Come Out of My Sanctuary"
-    }
+    "num": 35
   },
   {
     "id": "i-am-come-out-of-my-sanctuary",
@@ -8856,15 +8579,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 36,
-    "prevLetter": {
-      "id": "establish-my-way-before-me-says-the-lord",
-      "title": "Establish My Way Before Me, Says The Lord"
-    },
-    "nextLetter": {
-      "id": "i-am-moved-to-wrath",
-      "title": "I Am Moved to Wrath"
-    }
+    "num": 36
   },
   {
     "id": "i-am-moved-to-wrath",
@@ -9053,15 +8768,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 37,
-    "prevLetter": {
-      "id": "i-am-come-out-of-my-sanctuary",
-      "title": "I Am Come Out of My Sanctuary"
-    },
-    "nextLetter": {
-      "id": "blood",
-      "title": "BLOOD"
-    }
+    "num": 37
   },
   {
     "id": "blood",
@@ -9335,15 +9042,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 38,
-    "prevLetter": {
-      "id": "i-am-moved-to-wrath",
-      "title": "I Am Moved to Wrath"
-    },
-    "nextLetter": {
-      "id": "enemies-of-israel-come-forth",
-      "title": "Enemies of Israel, Come Forth"
-    }
+    "num": 38
   },
   {
     "id": "enemies-of-israel-come-forth",
@@ -9474,15 +9173,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 39,
-    "prevLetter": {
-      "id": "blood",
-      "title": "BLOOD"
-    },
-    "nextLetter": {
-      "id": "the-world-shall-be-shaken",
-      "title": "The World Shall Be Shaken"
-    }
+    "num": 39
   },
   {
     "id": "the-world-shall-be-shaken",
@@ -9589,15 +9280,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Birth_Pangs"
       }
     ],
-    "num": 40,
-    "prevLetter": {
-      "id": "enemies-of-israel-come-forth",
-      "title": "Enemies of Israel, Come Forth"
-    },
-    "nextLetter": {
-      "id": "i-shall-bring-my-hand-against-all-nations-who-have-forsaken-me",
-      "title": "I Shall Bring My Hand Against ALL Nations Who Have Forsaken Me"
-    }
+    "num": 40
   },
   {
     "id": "i-shall-bring-my-hand-against-all-nations-who-have-forsaken-me",
@@ -9740,15 +9423,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 41,
-    "prevLetter": {
-      "id": "the-world-shall-be-shaken",
-      "title": "The World Shall Be Shaken"
-    },
-    "nextLetter": {
-      "id": "the-voice-of-the-almighty-god",
-      "title": "The Voice of The Almighty God"
-    }
+    "num": 41
   },
   {
     "id": "the-voice-of-the-almighty-god",
@@ -9993,15 +9668,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/THERE_IS_NO_OTHER"
       }
     ],
-    "num": 42,
-    "prevLetter": {
-      "id": "i-shall-bring-my-hand-against-all-nations-who-have-forsaken-me",
-      "title": "I Shall Bring My Hand Against ALL Nations Who Have Forsaken Me"
-    },
-    "nextLetter": {
-      "id": "i-alone-sit-as-judge-says-the-lord",
-      "title": "I Alone Sit as Judge, Says The Lord"
-    }
+    "num": 42
   },
   {
     "id": "i-alone-sit-as-judge-says-the-lord",
@@ -10108,15 +9775,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/THERE_IS_NO_OTHER"
       }
     ],
-    "num": 43,
-    "prevLetter": {
-      "id": "the-voice-of-the-almighty-god",
-      "title": "The Voice of The Almighty God"
-    },
-    "nextLetter": {
-      "id": "lost-sheep",
-      "title": "Lost Sheep"
-    }
+    "num": 43
   },
   {
     "id": "lost-sheep",
@@ -10253,15 +9912,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
       }
     ],
-    "num": 44,
-    "prevLetter": {
-      "id": "i-alone-sit-as-judge-says-the-lord",
-      "title": "I Alone Sit as Judge, Says The Lord"
-    },
-    "nextLetter": {
-      "id": "my-word-has-gone-forth-yet-who-has-embraced-it-who-has-cupped-their-ears-to-listen-says-the-lord",
-      "title": "My Word Has Gone Forth, Yet Who Has Embraced It?... Who Has Cupped Their Ears to Listen?! Says The Lord"
-    }
+    "num": 44
   },
   {
     "id": "my-word-has-gone-forth-yet-who-has-embraced-it-who-has-cupped-their-ears-to-listen-says-the-lord",
@@ -10401,15 +10052,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_Scoffers"
       }
     ],
-    "num": 45,
-    "prevLetter": {
-      "id": "lost-sheep",
-      "title": "Lost Sheep"
-    },
-    "nextLetter": {
-      "id": "thus-declares-the-lord-against-the-nation-once-called-of-itself-under-god",
-      "title": "Thus Declares The Lord Against the Nation Once Called of Itself “Under God”"
-    }
+    "num": 45
   },
   {
     "id": "thus-declares-the-lord-against-the-nation-once-called-of-itself-under-god",
@@ -10481,15 +10124,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_What_is_an_Abomination_to_The_Lord"
       }
     ],
-    "num": 46,
-    "prevLetter": {
-      "id": "my-word-has-gone-forth-yet-who-has-embraced-it-who-has-cupped-their-ears-to-listen-says-the-lord",
-      "title": "My Word Has Gone Forth, Yet Who Has Embraced It?... Who Has Cupped Their Ears to Listen?! Says The Lord"
-    },
-    "nextLetter": {
-      "id": "the-one-who-stays-lets",
-      "title": "The One Who Stays, Lets"
-    }
+    "num": 46
   },
   {
     "id": "the-one-who-stays-lets",
@@ -10602,15 +10237,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/The_One_Who_Stays,_Lets"
       }
     ],
-    "num": 47,
-    "prevLetter": {
-      "id": "thus-declares-the-lord-against-the-nation-once-called-of-itself-under-god",
-      "title": "Thus Declares The Lord Against the Nation Once Called of Itself “Under God”"
-    },
-    "nextLetter": {
-      "id": "blow-the-trumpet-sound-the-alarm",
-      "title": "Blow the Trumpet, Sound the Alarm"
-    }
+    "num": 47
   },
   {
     "id": "blow-the-trumpet-sound-the-alarm",
@@ -10833,15 +10460,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 48,
-    "prevLetter": {
-      "id": "the-one-who-stays-lets",
-      "title": "The One Who Stays, Lets"
-    },
-    "nextLetter": {
-      "id": "the-holy-one-of-israel-is-coming-down",
-      "title": "The Holy One of Israel Is Coming Down"
-    }
+    "num": 48
   },
   {
     "id": "the-holy-one-of-israel-is-coming-down",
@@ -10977,15 +10596,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/The_Coming_of_The_Lord#I_Am_Coming_Quickly"
       }
     ],
-    "num": 49,
-    "prevLetter": {
-      "id": "blow-the-trumpet-sound-the-alarm",
-      "title": "Blow the Trumpet, Sound the Alarm"
-    },
-    "nextLetter": {
-      "id": "the-lord-gives-behold-the-lord-also-takes-away",
-      "title": "The Lord Gives; Behold, The Lord Also Takes Away"
-    }
+    "num": 49
   },
   {
     "id": "the-lord-gives-behold-the-lord-also-takes-away",
@@ -11326,15 +10937,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown"
       }
     ],
-    "num": 50,
-    "prevLetter": {
-      "id": "the-holy-one-of-israel-is-coming-down",
-      "title": "The Holy One of Israel Is Coming Down"
-    },
-    "nextLetter": {
-      "id": "i-shall-remove-my-hand-and-my-spirit-shall-be-withdrawn-and-that-purposed-from-the-beginning-shall-be-done-it-shall-be-accomplished-swiftly",
-      "title": "I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly"
-    }
+    "num": 50
   },
   {
     "id": "i-shall-remove-my-hand-and-my-spirit-shall-be-withdrawn-and-that-purposed-from-the-beginning-shall-be-done-it-shall-be-accomplished-swiftly",
@@ -11552,15 +11155,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/index.php?search=%225%2F19%2F10%22&title=Special%3ASearch&go=Go"
       }
     ],
-    "num": 51,
-    "prevLetter": {
-      "id": "the-lord-gives-behold-the-lord-also-takes-away",
-      "title": "The Lord Gives; Behold, The Lord Also Takes Away"
-    },
-    "nextLetter": {
-      "id": "the-sword-comes",
-      "title": "The Sword Comes"
-    }
+    "num": 51
   },
   {
     "id": "the-sword-comes",
@@ -11691,15 +11286,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_Israel"
       }
     ],
-    "num": 52,
-    "prevLetter": {
-      "id": "i-shall-remove-my-hand-and-my-spirit-shall-be-withdrawn-and-that-purposed-from-the-beginning-shall-be-done-it-shall-be-accomplished-swiftly",
-      "title": "I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly"
-    },
-    "nextLetter": {
-      "id": "a-day-of-slaughter",
-      "title": "A Day of Slaughter"
-    }
+    "num": 52
   },
   {
     "id": "a-day-of-slaughter",
@@ -11811,15 +11398,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 53,
-    "prevLetter": {
-      "id": "the-sword-comes",
-      "title": "The Sword Comes"
-    },
-    "nextLetter": {
-      "id": "i-will-defend-my-people-israel",
-      "title": "I Will Defend My People, Israel"
-    }
+    "num": 53
   },
   {
     "id": "i-will-defend-my-people-israel",
@@ -11881,15 +11460,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 54,
-    "prevLetter": {
-      "id": "a-day-of-slaughter",
-      "title": "A Day of Slaughter"
-    },
-    "nextLetter": {
-      "id": "vengeance-is-mine-i-shall-repay",
-      "title": "Vengeance Is Mine, I Shall Repay"
-    }
+    "num": 54
   },
   {
     "id": "vengeance-is-mine-i-shall-repay",
@@ -12293,15 +11864,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion"
       }
     ],
-    "num": 55,
-    "prevLetter": {
-      "id": "i-will-defend-my-people-israel",
-      "title": "I Will Defend My People, Israel"
-    },
-    "nextLetter": {
-      "id": "the-diviners-divine-false-visions-the-prophets-prophesy-lies-and-every-dreamer-shares-deceptive-dreams-brought-forth-from-their-own-imagination",
-      "title": "The Diviners Divine False Visions, the Prophets Prophesy Lies, and Every Dreamer Shares Deceptive Dreams Brought Forth from Their Own Imagination"
-    }
+    "num": 55
   },
   {
     "id": "the-diviners-divine-false-visions-the-prophets-prophesy-lies-and-every-dreamer-shares-deceptive-dreams-brought-forth-from-their-own-imagination",
@@ -12491,15 +12054,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."
       }
     ],
-    "num": 56,
-    "prevLetter": {
-      "id": "vengeance-is-mine-i-shall-repay",
-      "title": "Vengeance Is Mine, I Shall Repay"
-    },
-    "nextLetter": {
-      "id": "churches-of-men-you-have-robbed-me-says-the-lord",
-      "title": "Churches of Men, You Have Robbed Me! Says The Lord"
-    }
+    "num": 56
   },
   {
     "id": "churches-of-men-you-have-robbed-me-says-the-lord",
@@ -12626,15 +12181,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 57,
-    "prevLetter": {
-      "id": "the-diviners-divine-false-visions-the-prophets-prophesy-lies-and-every-dreamer-shares-deceptive-dreams-brought-forth-from-their-own-imagination",
-      "title": "The Diviners Divine False Visions, the Prophets Prophesy Lies, and Every Dreamer Shares Deceptive Dreams Brought Forth from Their Own Imagination"
-    },
-    "nextLetter": {
-      "id": "the-alarm-of-war",
-      "title": "The Alarm of War"
-    }
+    "num": 57
   },
   {
     "id": "the-alarm-of-war",
@@ -12889,15 +12436,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Woe_to_Those_Who..."
       }
     ],
-    "num": 58,
-    "prevLetter": {
-      "id": "churches-of-men-you-have-robbed-me-says-the-lord",
-      "title": "Churches of Men, You Have Robbed Me! Says The Lord"
-    },
-    "nextLetter": {
-      "id": "depart-from-me",
-      "title": "Depart from Me"
-    }
+    "num": 58
   },
   {
     "id": "depart-from-me",
@@ -13067,15 +12606,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/THERE_IS_NO_OTHER"
       }
     ],
-    "num": 59,
-    "prevLetter": {
-      "id": "the-alarm-of-war",
-      "title": "The Alarm of War"
-    },
-    "nextLetter": {
-      "id": "captive-children-a-lamentation",
-      "title": "Captive Children (a Lamentation)"
-    }
+    "num": 59
   },
   {
     "id": "captive-children-a-lamentation",
@@ -13274,15 +12805,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/The_One_Who_Stays,_Lets#.22My_Hand_is_Removed.22"
       }
     ],
-    "num": 60,
-    "prevLetter": {
-      "id": "depart-from-me",
-      "title": "Depart from Me"
-    },
-    "nextLetter": {
-      "id": "proclaim-the-name-of-the-lord",
-      "title": "Proclaim The Name of The Lord"
-    }
+    "num": 60
   },
   {
     "id": "proclaim-the-name-of-the-lord",
@@ -13756,15 +13279,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 61,
-    "prevLetter": {
-      "id": "captive-children-a-lamentation",
-      "title": "Captive Children (a Lamentation)"
-    },
-    "nextLetter": {
-      "id": "my-word-is-fire",
-      "title": "My Word Is Fire"
-    }
+    "num": 61
   },
   {
     "id": "my-word-is-fire",
@@ -14089,15 +13604,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
-    "num": 62,
-    "prevLetter": {
-      "id": "proclaim-the-name-of-the-lord",
-      "title": "Proclaim The Name of The Lord"
-    },
-    "nextLetter": {
-      "id": "dividing-the-spoils",
-      "title": "Dividing the Spoils"
-    }
+    "num": 62
   },
   {
     "id": "dividing-the-spoils",
@@ -14245,15 +13752,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men"
       }
     ],
-    "num": 63,
-    "prevLetter": {
-      "id": "my-word-is-fire",
-      "title": "My Word Is Fire"
-    },
-    "nextLetter": {
-      "id": "i-am-calling-you-out-part-1",
-      "title": "I Am Calling You Out! (Part 1)"
-    }
+    "num": 63
   },
   {
     "id": "i-am-calling-you-out-part-1",
@@ -14801,15 +14300,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Kingdom_and_Heaven"
       }
     ],
-    "num": 64,
-    "prevLetter": {
-      "id": "dividing-the-spoils",
-      "title": "Dividing the Spoils"
-    },
-    "nextLetter": {
-      "id": "i-am-calling-you-out-part-2-come-out-of-the-churches-of-men-and-i-will-receive-you-says-the-lord",
-      "title": "I Am Calling You Out! (Part 2)... Come Out of the Churches of Men and I Will Receive You! Says The Lord"
-    }
+    "num": 64
   },
   {
     "id": "i-am-calling-you-out-part-2-come-out-of-the-churches-of-men-and-i-will-receive-you-says-the-lord",
@@ -15494,15 +14985,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/Regarding_the_Days_of_Noah"
       }
     ],
-    "num": 65,
-    "prevLetter": {
-      "id": "i-am-calling-you-out-part-1",
-      "title": "I Am Calling You Out! (Part 1)"
-    },
-    "nextLetter": {
-      "id": "the-last-trumpet-before-the-time",
-      "title": "The Last Trumpet Before The Time"
-    }
+    "num": 65
   },
   {
     "id": "the-last-trumpet-before-the-time",
@@ -16363,15 +15846,7 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/THERE_IS_NO_OTHER"
       }
     ],
-    "num": 66,
-    "prevLetter": {
-      "id": "i-am-calling-you-out-part-2-come-out-of-the-churches-of-men-and-i-will-receive-you-says-the-lord",
-      "title": "I Am Calling You Out! (Part 2)... Come Out of the Churches of Men and I Will Receive You! Says The Lord"
-    },
-    "nextLetter": {
-      "id": "my-anger-runs-deep",
-      "title": "My Anger Runs Deep"
-    }
+    "num": 66
   },
   {
     "id": "my-anger-runs-deep",
@@ -16402,11 +15877,6 @@ var LETTERS_V7 = [
     ],
     "footnotes": {},
     "nkjv": {},
-    "num": 67,
-    "prevLetter": {
-      "id": "the-last-trumpet-before-the-time",
-      "title": "The Last Trumpet Before The Time"
-    },
-    "nextLetter": null
+    "num": 67
   }
 ];
