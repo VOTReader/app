@@ -1998,7 +1998,7 @@
       /* Download everything (download-all 11-29): ten file rows push the foot below the fold, so its buttons stay
          at the sheet's bottom edge as the list scrolls under them (the Garden's first sheet and the restore's counts
          in Settings too, on a small phone); the run's status reads as a note, in full colour. */
-      .songs-files-all-sheet>.ui-sheet-foot, .dl-confirm-sheet>.ui-sheet-foot, .garden-gate>.ui-sheet-foot, .ws3-restore>.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--dock-sys) + var(--sp-6))); z-index: 1;
+      .songs-files-all-sheet>.ui-sheet-foot, .dl-confirm-sheet>.ui-sheet-foot, .ws3-restore>.ui-sheet-foot, .garden-gate>.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--dock-sys) + var(--sp-6))); z-index: 1;
         margin: var(--sp-3) calc(-1 * var(--gutter)) calc(-1 * (var(--dock-sys) + var(--sp-6)));
         padding: 10px var(--gutter) calc(var(--dock-sys) + var(--sp-4)); background: var(--sheet); box-shadow: 0 -1px 0 var(--hairline); }
       .songs-files-all-sheet .songs-files-all-status { color: var(--text-1, var(--cream)); }
@@ -5881,7 +5881,7 @@
     .move-step + .move-step { border-top:1px solid var(--hairline); }
     .move-step-n { flex:none; display:flex; align-items:center; justify-content:center; width:2em; height:2em; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); }
     .move-step-text { flex:1; min-width:0; }
-    .move-step-text b { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:28px; font-weight:500; }
+    .move-step-text b { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-weight:500; }
     .move-step-text p, .move-note { margin:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); text-wrap:pretty; }
     .move-step-text > .ui-btn { margin-top:var(--sp-3); }
     .move-step-text > .move-step-done { display:flex; align-items:center; gap:var(--sp-1); margin-top:var(--sp-2); color:var(--accent); }
@@ -5901,6 +5901,7 @@
     .ws3-meter-used.is-text { font-family:var(--font-ui); font-size:var(--ts-value); font-weight:400; }
     .ws3-meter-of { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
     .ws3-meter .settings-row-desc { display:block; margin-top:var(--sp-3); }
+    .vot-large-text .ws3-meter .settings-row-desc { padding:0; }
     /* FIXC: centred, but over the keyboard (the APK writes it into --inset-bottom): the flat padding dropped the
        overlay's lift and left "Type DELETE" and Delete behind it. */
     .note-sheet-overlay.ws3-dialog-overlay { align-items:center; justify-content:center; padding:var(--gutter) var(--gutter) max(var(--gutter), var(--keyboard-height, 0px), var(--inset-bottom, 0px)); }
@@ -6530,7 +6531,7 @@
        already inset by the head, so it drops the 12 px meant for a full-width desc. */
     .vot-large-text .ws1-settings .settings-row-head { flex-wrap: wrap; }
     .vot-large-text .ws1-settings .settings-row-head > .settings-row-text { min-width: 55%; }
-    .vot-large-text :is(.settings-row-text, .ws3-meter) .settings-row-desc { padding-left: 0; padding-right: 0; overflow-wrap: anywhere; }
+    .vot-large-text .settings-row-text .settings-row-desc { padding-left: 0; padding-right: 0; overflow-wrap: anywhere; }
     .txtsize-preview {
       margin: 10px 0.95rem 0; padding: 10px 12px;
       border: 1px solid var(--gold-border); border-radius: 8px;
