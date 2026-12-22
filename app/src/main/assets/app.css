@@ -800,7 +800,7 @@
       .top-nav .nav-home:not(:has(~ [title="Home"])):not(:has(~ .srch-input-row)) { margin-right: auto; }
       /* Search + history can be disabled in Settings. Target by title attr to
          avoid editing every button instance. */
-      body.no-search .nav-search-btn[title="Search"] { display: none; }
+      body.no-search .nav-search-btn[title^="Search"] { display: none; }
       body.no-history .nav-search-btn[title="History"] { display: none; }
       /* Bookmark button: hidden in the top nav when "Bookmark Button in Top
          Nav" is off. Saved bookmarks stay reachable from Library; this only

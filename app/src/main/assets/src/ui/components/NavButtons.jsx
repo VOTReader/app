@@ -3,11 +3,12 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { GearMenuBtn } from './GearMenu.jsx';
+import { deviceWord } from '../../utils/device-word.js';
 
 /* `hide` drops individual icons: ['settings'|'history'|'search'|'theme'].
    Settings/About/History used to hand-copy these SVGs inline purely to omit
    one button. The title strings below are load-bearing — the Settings
-   visibility toggles select on them (`.nav-search-btn[title="Search"]`,
+   visibility toggles select on them (`.nav-search-btn[title^="Search"]`,
    `[title="History"]`, app.css ~434-447). Do NOT reword or normalise them.
 
    C2-C [C8]: each button also carries an EXPLICIT aria-label with the same
@@ -21,6 +22,9 @@ import { GearMenuBtn } from './GearMenu.jsx';
    gear (the top-bar rule, 2026-11-10) with no CSS `order`. With no provider (a test, a harness) the gear renders
    inline, first, as it always did. */
 export const NavGearHost = React.createContext(null);
+
+/** The Search button's tooltip; at a computer it names the key that does the same (use-desktop-keyboard.js). */
+export const searchTitle = () => (deviceWord() === 'computer' ? 'Search (/)' : 'Search');
 
 export function NavButtons({ onSettings, onHistory, onSearch, theme, onThemeChange, reading, chapterBookmark, hide }) {
   const off = (k) => !!(hide && hide.indexOf(k) !== -1);
@@ -40,7 +44,7 @@ export function NavButtons({ onSettings, onHistory, onSearch, theme, onThemeChan
       )}
       {/* product-3: no onSearch (Search switched off in Settings) draws no Search button, as RootNav already did */}
       {off('search') || !onSearch ? null : (
-      <button className="nav-search-btn" onClick={onSearch} title="Search" aria-label="Search">
+      <button className="nav-search-btn" onClick={onSearch} title={searchTitle()} aria-label="Search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <circle cx="11" cy="11" r="8" />
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
