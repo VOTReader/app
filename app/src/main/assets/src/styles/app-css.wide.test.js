@@ -39,3 +39,10 @@ describe('#1 the whole window scrolls', () => {
     expect(RAW).toContain('@media (min-width: 768px) and (max-width: 1023.98px) and (max-height: 499.98px) { .screen-layout { max-width: var(--col-max); margin: 0 auto; } }');
   });
 });
+
+describe('#2 a list page grows with its words', () => {
+  it('Volumes, the Bible and their books are as wide as Home from 1100 px up, in rem', () => {
+    expect(RAW).toMatch(/\.root-screen \{ width: 100%; max-width: 36rem;/);
+    expect(RAW).toMatch(/@media \(min-width: 1100px\) \{ \.sty \{ max-width: 36rem; \} \}/);
+  });
+});
