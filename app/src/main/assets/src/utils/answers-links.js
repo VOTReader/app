@@ -1,7 +1,8 @@
 /* answers-links — resolve an answersonlygodcangive.com URL (a letter's
    relatedTopics row) to the vendored Answers topic, so the row opens IN-APP
-   and offline. The URL index ships in bundle-d (answers-url-index.js, written
-   by tools/fetch-answers.py), so a row knows it has an in-app destination
+   and offline. The site's other names for a topic ship in bundle-d
+   (answers-url-index.js, written by tools/fetch-answers.py) and the titles are
+   the reading index's (utils/reading-order.js), so a row knows it has an in-app destination
    before the lazy corpus (src/data/answers.js) has been fetched; opening it
    fetches the corpus first. The key normalisation mirrors norm() in
    tools/fetch-answers.py: decode, underscores → spaces, lower-case, every
@@ -12,13 +13,16 @@
    /index.php?title=Title#Section, and answersIdForUrl hands it on as
    `anchor` (answers-sections.js turns it into a paragraph once the topic is
    on screen). */
-import { ANSWERS_URL_INDEX, ANSWERS_TITLES } from './answers-url-index.js';
+import { ANSWERS_URL_ALIASES } from './answers-url-index.js';
+import { answersTitles } from './reading-order.js';
 import { loadAnswers } from './sync-loaders.js';
 import { answersAnchorKey, answersSectionAnchor } from './answers-sections.js';
 
 export const ANSWERS_COLLECTION_LABEL = 'Answers Only God Can Give';
 
-// findEntryContext (bundle-b) names a topic from this index while the corpus
+const ANSWERS_TITLES = answersTitles();
+
+// findEntryContext (bundle-b) names a topic from these titles while the corpus
 // is still unloaded — a saved note or bookmark on a topic, in a new session.
 if (typeof window !== 'undefined') window.__answersTitles = ANSWERS_TITLES;
 
@@ -98,8 +102,8 @@ export function answersIdForUrl(url) {
   const anchor = answersUrlAnchor(url);
   const page = anchor ? FRAGMENT_PAGES[key + '#' + answersAnchorKey(anchor)] : null;
   if (page && ANSWERS_TITLES[page]) return { id: page, anchor: null };
-  const id = ANSWERS_URL_INDEX[key];
-  return id && ANSWERS_TITLES[id] ? { id, anchor } : null;
+  const id = ANSWERS_URL_ALIASES[key] || key.replace(/ /g, '-');
+  return Object.prototype.hasOwnProperty.call(ANSWERS_TITLES, id) ? { id, anchor } : null;
 }
 
 /** {collection, letterTitle} for an in-app link to the topic a site URL names, or null. */

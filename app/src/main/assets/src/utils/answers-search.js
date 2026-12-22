@@ -21,7 +21,7 @@
    prayer" found nothing: every word had to match. The query runs as typed
    first, so an exact title ("day of the lord") keeps its precision; when that
    finds no topic, it runs again without QUESTION_WORDS. A topic's title also
-   matches through the site's own alternate names (ANSWERS_URL_INDEX: "regarding
+   matches through the site's own alternate names (ANSWERS_URL_ALIASES: "regarding
    miracles" -> Healing, "regarding the anti christ" -> The Antichrist) and a
    short hand list of everyday words (TOPIC_SYNONYMS: christmas -> Holidays of
    Men, tithe -> Tithing), and a long number finds its comma form ("144000" ->
@@ -29,7 +29,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { isAttribution, isDateHead, isTrumpetSection, answersShortTitle, ANSWERS_SUBJECTS } from './answers-shelves.js';
-import { ANSWERS_URL_INDEX } from './answers-url-index.js';
+import { ANSWERS_URL_ALIASES } from './answers-url-index.js';
 
 /** What a question wraps around its subject; dropped only in the second pass. */
 export const QUESTION_WORDS = new Set([
@@ -50,17 +50,18 @@ export const TOPIC_SYNONYMS = {
   'regarding-the-ten-commandments': '10 commandments',
 };
 
-/** topic id -> the site's alternate names for it (the URL index's keys), built once. */
+/** The names a topic answers to beside its title: the site's others, its id in words ("mankinds" for "mankind's"), and
+ *  the everyday words above. */
 let _aliasesById = null;
 function aliasesFor(id) {
   if (!_aliasesById) {
     _aliasesById = new Map();
-    for (const [key, tid] of Object.entries(ANSWERS_URL_INDEX || {})) {
+    for (const [key, tid] of Object.entries(ANSWERS_URL_ALIASES)) {
       if (!_aliasesById.has(tid)) _aliasesById.set(tid, []);
       _aliasesById.get(tid).push(key);
     }
   }
-  return (_aliasesById.get(id) || []).concat(TOPIC_SYNONYMS[id] ? [TOPIC_SYNONYMS[id]] : []);
+  return [id.replace(/^answers-/, '').replace(/-/g, ' ')].concat(_aliasesById.get(id) || [], TOPIC_SYNONYMS[id] || []);
 }
 
 /* The app's nine subjects (answers-shelves.js ANSWERS_SUBJECTS) as search words

@@ -6,7 +6,8 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { answersUrlKey, answersUrlAnchor, answersIdForUrl, answersLinkForUrl, answersEndpointForUrl, openAnswersLink, ANSWERS_COLLECTION_LABEL, answersFragmentStart } from './answers-links.js';
-import { ANSWERS_URL_INDEX, ANSWERS_TITLES } from './answers-url-index.js';
+import { ANSWERS_URL_ALIASES } from './answers-url-index.js';
+import { answersTitles } from './reading-order.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const ctx = {};
@@ -28,12 +29,15 @@ describe('answersUrlKey', () => {
 
 describe('the generated link index agrees with the corpus', () => {
   it('names every topic by its real title, and nothing else', () => {
-    expect(Object.keys(ANSWERS_TITLES).length).toBe(ANSWERS.length);
-    for (const e of ANSWERS) expect(ANSWERS_TITLES[e.id], e.id).toBe(e.title);
+    expect(answersTitles()).toEqual(Object.fromEntries(ANSWERS.map((e) => [e.id, e.title])));
+    expect(window.__answersTitles).toEqual(answersTitles());
   });
   it('every URL key points at a real topic', () => {
     const ids = new Set(ANSWERS.map((e) => e.id));
-    expect(Object.values(ANSWERS_URL_INDEX).filter((id) => !ids.has(id))).toEqual([]);
+    expect(Object.values(ANSWERS_URL_ALIASES).filter((id) => !ids.has(id))).toEqual([]);
+  });
+  it('a topic opens by its own id too, and no other name takes that id\'s place', () => {
+    for (const e of ANSWERS) expect(answersIdForUrl('https://answersonlygodcangive.com/' + e.id.replace(/-/g, '_')), e.id).toEqual({ id: e.id, anchor: null });
   });
 });
 

@@ -152,6 +152,11 @@ export function orderFrom(index) {
 let _built = null;
 const built = () => _built || (_built = orderFrom(READING_INDEX));
 
+/** Every Answers topic's title by its id, before the topics themselves have loaded. @returns {Record<string, string>} */
+export function answersTitles() {
+  return Object.fromEntries(READING_INDEX.answers.map((r) => { const p = pageOf(r); return [p.id, p.title]; }));
+}
+
 /**
  * Every page in reading order, Genesis 1 to the last page of Answers. The same frozen places every time, so they can be
  * compared with === and used as they are. Do not change the array: slice it.

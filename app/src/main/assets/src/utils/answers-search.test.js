@@ -11,7 +11,7 @@ import {
   answersPlainLines, TOPIC_SYNONYMS,
 } from './answers-search.js';
 import { ANSWERS_SUBJECTS } from './answers-shelves.js';
-import { ANSWERS_URL_INDEX } from './answers-url-index.js';
+import { ANSWERS_URL_ALIASES } from './answers-url-index.js';
 import { answersSiteOrder } from './answers-site.js';
 
 const topic = (id, title, paragraphs) => ({ id, title, paragraphs: paragraphs.map((text) => ({ align: 'justify', text })) });
@@ -222,7 +222,7 @@ describe('on the real corpus', () => {
       const r = search(w);
       for (const g of r.groups.filter((x) => x.titleHit)) {
         const named = [g.entry.title, ...(TOPIC_SYNONYMS[g.entry.id] ? [TOPIC_SYNONYMS[g.entry.id]] : [])]
-          .concat(Object.keys(ANSWERS_URL_INDEX).filter((k) => ANSWERS_URL_INDEX[k] === g.entry.id));
+          .concat(g.entry.id.replace(/-/g, ' '), Object.keys(ANSWERS_URL_ALIASES).filter((k) => ANSWERS_URL_ALIASES[k] === g.entry.id));
         expect(named.some((n) => new RegExp('(^|[^a-z0-9])' + r.words[0]).test(answersFold(n))), `${w} -> ${g.entry.id}`).toBe(true);
       }
     }

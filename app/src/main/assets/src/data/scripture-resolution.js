@@ -474,7 +474,7 @@ export function findEntryContext(id, kindHint) {
   }
   // An Answers topic before its lazy corpus has landed (a fresh session's
   // My Notes / Bookmarks / Links): the always-loaded title index
-  // (utils/answers-url-index.js, published by utils/answers-links.js) still
+  // (published by utils/answers-links.js) still
   // names it and its screen, so the row labels and opens it; the answers-entry
   // route fetches the topics. `entry` stays null — callers treat that as
   // "not loaded yet".
