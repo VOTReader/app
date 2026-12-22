@@ -10,7 +10,7 @@ import {
   itemKinds, catchUp, spreadOut, totalDays, monthCells,
 } from './plan-engine.js';
 import { BIBLE_BOOKS } from './reading-plans.js';
-import { runRow } from '../utils/plan-runs-view.js';
+import { planNow } from '../utils/plan-now.js';
 import { doneToday as remindDoneToday } from '../utils/plan-reminder.js';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 
@@ -167,15 +167,14 @@ describe('days in a row and this week', () => {
     expect(days.map((d) => d.date)).toEqual(['2026-11-26', '2026-11-28', '2026-11-30', '2026-12-02']);
     expect(days.some((d) => d.today)).toBe(false);
     // The Today card: Ruth 1 done today, Ruth 2 next on Saturday (not "Tomorrow").
-    const row = runRow(read, at('2026-11-26'));
-    expect(row).toMatchObject({ done: true, day: 0, label: 'Ruth 1', tomorrow: 'Ruth 2', nextWhen: 'Sat Nov 28' });
+    expect(planNow(read, at('2026-11-26'))).toMatchObject({ state: 'done', label: 'Day 1 is done', title: 'Ruth 2', when: 'Saturday' });
     // Friday, the empty day: nothing is offered for today; Ruth 2 still waits for Saturday and the finish holds.
     const fri = runStatus(read, at('2026-11-27'));
     expect(fri.spreadOn).toBe('2026-11-28');
     expect(fri.projected).toBe('2026-12-02');
     expect(fri.late).toBe(0);
-    expect(runRow(read, at('2026-11-27'))).toMatchObject({ done: false, rest: true, label: 'Ruth 2', nextWhen: 'Sat Nov 28' });
-    expect(runRow(read, at('2026-11-28')).rest).toBe(false);
+    expect(planNow({ ...read }, at('2026-11-27'))).toMatchObject({ state: 'rest', title: 'Ruth 2', when: 'Tomorrow' });
+    expect(planNow({ ...read }, at('2026-11-28')).state).toBe('today');
     expect(remindDoneToday(read, at('2026-11-27'))).toBe(true);   // no reminder on the empty Friday
     expect(remindDoneToday(read, at('2026-11-28'))).toBe(false);  // Saturday: Ruth 2 is due
   });
@@ -191,19 +190,19 @@ describe('days in a row and this week', () => {
     const items = [900, 800, 1000, 700].map((w, i) => ({ k: 'ruth:' + (i + 1), w }));
     // Made Wednesday 25th, Ruth 1 read that day: Thursday is the plan's empty day 2, Ruth 2 falls on Friday (day 3).
     const run = readDay(newRun({ plan: 'custom', tracks: [{ kind: 'bible', by: 'words', items }], pace: { mode: 'days', n: 7 } }, at('2026-11-25')), 0, '2026-11-25');
-    const dayLine = (now) => { const r = runRow(run, now); return 'Day ' + (r.day + 1) + ' of ' + r.totalDays; };   // the Today card's words
+    const dayLine = (now) => planNow({ ...run }, now).line.split(' · ')[0];   // the words under the plan's name
     const thu = runStatus(run, at('2026-11-26'));
     expect(thu.spreadOn).toBe('2026-11-27');
     expect(dayLine(at('2026-11-26'))).toBe('Day 2 of 7');
     expect(thu.todayDay).toBe(1);   // the plan page's "Day 2 of 7"
-    expect(runRow(run, at('2026-11-26')).itemsDay).toBe(2);   // the reading ribbon on Ruth 2 (read ahead) says Day 3
+    expect(planNow({ ...run }, at('2026-11-26')).day).toBe(2);   // Ruth 2, read ahead, is day 3's
     // Friday, a reading day: its own day.
     expect(runStatus(run, at('2026-11-27')).todayDay).toBe(2);
     expect(dayLine(at('2026-11-27'))).toBe('Day 3 of 7');
     // Read on Friday: done for today, still day 3.
     const fri = readDay(run, 2, '2026-11-27');
     expect(runStatus(fri, at('2026-11-27')).todayDay).toBe(2);
-    expect(runRow(fri, at('2026-11-27')).day).toBe(2);
+    expect(planNow(fri, at('2026-11-27'))).toMatchObject({ day: 2, label: 'Day 3 is done' });
     // A plan with no empty days keeps 03d0ea090's day line: plan-engine.base-diff.test.js checks it on 120 histories.
   });
   it('a spread-out plan in the month calendar: a past empty day is never missed, as in the week strip', () => {
@@ -238,7 +237,7 @@ describe('late, in days, and never while paused', () => {
     expect(st.paused).toBe(true);
     expect(st.late).toBe(0);
     expect(st.behind).toBe(0);
-    expect(runRow(run, at('2026-12-20')).pace).not.toMatch(/later|behind|catch/i);
+    expect(planNow(run, at('2026-12-20'))).toMatchObject({ state: 'paused', missed: null });
     // Resume moves the planned finish by the pause: on time again.
     expect(lateDays(resumeRun(run, at('2026-12-20')), at('2026-12-20'))).toBe(0);
   });
@@ -249,10 +248,6 @@ describe('late, in days, and never while paused', () => {
     const kept = spreadOut(run, now);
     expect(kept.target).toBe(run.target);
     expect(lateDays(kept, now)).toBe(0);
-  });
-  it('the row speaks one phrase: "N days later than planned"', () => {
-    const row = runRow(bibleYear(at('2026-11-10')), at('2026-11-11'));
-    expect(row.pace).toMatch(/^Finishes .* · 1 day later than planned$/);
   });
 });
 
@@ -274,7 +269,7 @@ describe('lengths and counts', () => {
     expect(itemsCount([{ k: 'v:p', w: 1, t: 'P', p: 1 }, { k: 'v:a', w: 1, t: 'A' }])).toBe('1 letter and a preface');
     expect(itemKinds([{ k: 'v:p', w: 1, t: 'P', p: 1 }])).toEqual({ chapters: 0, letters: 0, prefaces: 1 });
     const one = newRun({ plan: 'x', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'philemon:1', w: 400 }] }], pace: { mode: 'days', n: 1 } }, at('2026-11-10'));
-    expect(runRow(one, at('2026-11-10')).counts).toBe('0 of 1 chapter');
+    expect(planNow(one, at('2026-11-10')).readings.length).toBe(1);
   });
   it('the session\'s "Not read yet" unticks one item and reopens a finished run', () => {
     let run = newRun({ plan: 'x', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'philemon:1', w: 400 }] }], pace: { mode: 'days', n: 1 } }, at('2026-11-10'));
@@ -313,7 +308,7 @@ describe('old stored runs load unchanged', () => {
     const now = at('2026-11-10');
     for (const r of [OLD, OLD_LETTERS]) {
       const run = /** @type {any} */ (JSON.parse(JSON.stringify(r)));
-      expect(() => { runStatus(run, now); schedule(run, now, title); sections(run, title); streak(run, now); runRow(run, now); }).not.toThrow();
+      expect(() => { runStatus(run, now); schedule(run, now, title); sections(run, title); streak(run, now); planNow(run, now); }).not.toThrow();
     }
     expect(runStatus(/** @type {any} */ (OLD), now).itemsDone).toBe(4);
     expect(runStatus(/** @type {any} */ (OLD_LETTERS), now).late).toBe(0);   // paused
@@ -328,12 +323,5 @@ describe('the store keeps the order and says what a read is', () => {
     ReadingPlanStore.put(a); ReadingPlanStore.put(b);
     ReadingPlanStore.put(markDay(ReadingPlanStore.get('a'), 0, true, at('2026-11-10')));
     expect(ReadingPlanStore.active().map((r) => r.id)).toEqual(['a', 'b']);
-  });
-  it('noteRead says whether a plan being followed holds the read (and then it is a plan tick)', () => {
-    ReadingPlanStore.put(bibleYear(at('2026-11-10'), { id: 'a' }));
-    expect(ReadingPlanStore.holds('genesis', 1)).toBe(true);
-    expect(ReadingPlanStore.noteRead('genesis', 1, at('2026-11-10'))).toBe(true);
-    expect(ReadingPlanStore.noteRead('genesis', 1, at('2026-11-10'))).toBe(true);   // already ticked: still a plan item
-    expect(ReadingPlanStore.noteRead('nowhere', 1, at('2026-11-10'))).toBe(false);
   });
 });

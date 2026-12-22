@@ -9,8 +9,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 import { bgRouteDeps } from './components/TabStage.jsx';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
-import { startCatalogPlan } from '../data/plan-catalog.js';
-import { beginPlanSession, planSession, planSessionHost, sessionKeyOf, _resetPlanSessionForTests } from '../utils/plan-session.js';
+import { planHost, setPlanHost } from '../utils/plan-mode.js';
 import { openPlanNav, planNavMounted, planNavStack, _resetPlanNavForTests } from '../utils/plan-nav.js';
 import { answersFromSearch, setAnswersFromSearch } from '../utils/answers-from-search.js';
 
@@ -28,11 +27,11 @@ beforeEach(() => {
   globalThis.COL_BY_KEY = new Map();
   globalThis.COL_BY_LETTER_SC = new Map();
   globalThis.READING_SCREENS = new Set(['bible-ch']);
-  _resetPlanSessionForTests();
+  setPlanHost(null);
   _resetPlanNavForTests();
 });
 afterEach(() => {
-  _resetPlanSessionForTests();
+  setPlanHost(null);
   _resetPlanNavForTests();
   for (const k of GLOBALS) delete globalThis[k];
   vi.useRealTimers();
@@ -73,48 +72,23 @@ function appDeps(markRead) {
 
 const HOME_TAB = { screen: 'home', bookId: null, chapterNum: null, letterId: null };
 
-/** A session on day 1 of a plan, with the reader on its first item, as App's own render leaves it. */
-function sessionOnGenesis1() {
-  const run = startCatalogPlan('bible-year', null, new Date());
-  ReadingPlanStore.put(run);
-  beginPlanSession({ runId: run.id, day: 0, name: 'Bible in a Year' });
-  const markRead = vi.fn();
-  const deps = appDeps(markRead);
-  buildScreenRoutes(deps);
-  vi.runAllTimers();
-  expect(sessionKeyOf('genesis', 1)).not.toBeNull();
-  return { deps, markRead };
-}
-
 describe('routes built for an off-screen draw', () => {
-  it('CONTROL: the app really moving to Home ends the session', () => {
-    const { deps } = sessionOnGenesis1();
-    buildScreenRoutes({ ...deps, ...HOME_TAB });
-    vi.runAllTimers();
-    expect(planSession()).toBeNull();
-  });
-
-  it('a plan session survives the Tabs screen drawing a Home tab', () => {
-    const { deps } = sessionOnGenesis1();
+  it('a plan keeps the app\'s own mark-read, not the drawing\'s do-nothing', () => {
+    const markRead = vi.fn(), deps = appDeps(markRead);
+    buildScreenRoutes(deps);
     buildScreenRoutes(bgRouteDeps(deps, HOME_TAB));
-    vi.runAllTimers();
-    expect(planSession()).not.toBeNull();
-    expect(sessionKeyOf('genesis', 1)).not.toBeNull();
-  });
-
-  it('the session keeps the app\'s own mark-read, not the drawing\'s do-nothing', () => {
-    const { deps, markRead } = sessionOnGenesis1();
-    buildScreenRoutes(bgRouteDeps(deps, HOME_TAB));
-    planSessionHost().markRead('genesis', 1);
+    planHost().markRead('genesis', 1);
     expect(markRead).toHaveBeenCalledWith('genesis', 1);
+    setPlanHost(null);
   });
 
   it('the plan pages keep their place', () => {
-    const { deps } = sessionOnGenesis1();
-    openPlanNav([{ v: 'list' }, { v: 'plan', id: 'x' }]);
+    const deps = appDeps(vi.fn());
+    buildScreenRoutes(deps);
+    openPlanNav([{ v: 'home' }, { v: 'plan', id: 'x' }]);
     buildScreenRoutes(bgRouteDeps(deps, HOME_TAB));
     planNavMounted();
-    expect(planNavStack()).toEqual([{ v: 'list' }, { v: 'plan', id: 'x' }]);
+    expect(planNavStack()).toEqual([{ v: 'home' }, { v: 'plan', id: 'x' }]);
   });
 });
 
@@ -122,7 +96,7 @@ describe('routes built for an off-screen draw', () => {
 // Scripture Web door and Android Back call, so for a moment after each drawn card they acted for the drawn tab, and it
 // cleared the web's pending start and the Answers search carry. An off-screen build now leaves all of them alone.
 describe('heart-4: an off-screen draw claims none of the window bridges', () => {
-  const BRIDGES = ['__votOpenPlanItem', '__openAudioText', '__setBibleAudioEdition', '__songsBack', '__journalEditorBack',
+  const BRIDGES = ['__openAudioText', '__setBibleAudioEdition', '__songsBack', '__journalEditorBack',
     '__openDownloads', '__openSongs', '__openScriptureWeb'];
   afterEach(() => { for (const k of BRIDGES) delete window[k]; delete window.navHandoff; setAnswersFromSearch(null); });
 

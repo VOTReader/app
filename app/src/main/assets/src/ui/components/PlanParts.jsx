@@ -1,0 +1,128 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   PlanParts — what the reading-plan pages are made of (12-22)
+   ═══════════════════════════════════════════════════════════════════════
+   Built on the app's shared parts (UiParts.jsx) and the tokens; the CSS is
+   the READING PLANS section of app.css. The words and the days come from
+   utils/plan-now.js, never from here.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { UiIcon } from './UiIcon.jsx';
+import { paceStops, nearestStop, paceDays, finishOf } from '../../utils/plan-pace.js';
+import { longDate, perDay, count, dayWord } from '../../utils/plan-now.js';
+import { itemsWords, minutesFor, dayNum } from '../../data/plan-engine.js';
+
+/** @typedef {import('../../utils/plan-now.js').Reading} Reading */
+/** @typedef {import('../../data/plan-engine.js').PlanPace} PlanPace */
+
+/** The thin line with the gold diamond under a title. */
+export const Ornament = () => <div className="pl-orn" aria-hidden="true"><span /><i /><span /></div>;
+
+/** A plan page's title: the name, one italic sentence, the ornament. @param {{ name: string, line?: any }} props */
+export function PlanHead({ name, line }) {
+  return <header className="pl-head"><h1 className="pl-name">{name}</h1>{line ? <p className="pl-line">{line}</p> : null}<Ornament /></header>;
+}
+
+/** When a reading was read outside the plan, as its row says it. @param {string} own @param {Date} now */
+export function ownText(own, now) {
+  const w = dayWord(own, now);
+  return 'You read this on your own ' + (w === 'Today' ? 'today' : 'on ' + longDate(own, now));
+}
+
+/**
+ * A reading of a plan day. Two things to press, 44 px each: the circle checks it off or takes the check back; the rest
+ * of the row opens it. `here` marks the page the reader is on.
+ * @param {{ r: Reading, now: Date, onOpen: () => void, onToggle: () => void, here?: boolean }} props
+ */
+export function ReadingRow({ r, now, onOpen, onToggle, here = false }) {
+  const own = !r.done && r.own;
+  return (
+    <li className={'pl-read' + (r.done ? ' is-done' : '')}>
+      <button type="button" role="checkbox" aria-checked={r.done} aria-label={r.name + ', read'} className="pl-check" onClick={onToggle}>
+        <span aria-hidden="true">{r.done ? <UiIcon name="check" /> : null}</span>
+      </button>
+      <button type="button" className="pl-read-open" onClick={onOpen} aria-current={here ? 'page' : undefined}>
+        <span className="pl-read-text">
+          <span className="pl-read-name">{r.name}</span>
+          {r.from ? <span className="pl-read-from">{r.from}</span> : null}
+          {own ? <span className="pl-read-own">{ownText(own, now)}</span> : null}
+        </span>
+        {here ? <span className="pl-here">you are here</span> : own ? null : <UiIcon name="chev" size="sm" className="pl-chev" />}
+      </button>
+      {own ? <button type="button" className="ui-link pl-count" onClick={onToggle}>Count it</button> : null}
+    </li>
+  );
+}
+
+/** One choice of several, with a radio circle: a name, a quiet line, and a chevron when choosing it opens a page.
+ * @param {{ on: boolean, name: string, line?: any, opens?: boolean, onClick: () => void }} props */
+export function PickRow({ on, name, line, opens = false, onClick }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} className="pl-pick" onClick={onClick}>
+      <span className="pl-radio" aria-hidden="true" />
+      <span className="pl-pick-text"><span className="pl-pick-name">{name}</span>{line ? <span className="pl-pick-line">{line}</span> : null}</span>
+      {opens ? <UiIcon name="chev" size="sm" className="pl-chev" /> : null}
+    </button>
+  );
+}
+
+/** What counts for a plan (Corbin 12-22: "an obvious, front-and-center setting"). @param {{ anywhere: boolean, onChange: (anywhere: boolean) => void }} props */
+export function WhatCounts({ anywhere, onChange }) {
+  return (
+    <div className="ui-group pl-picks" role="radiogroup" aria-label="What counts">
+      <PickRow on={!anywhere} name="Only what I read in this plan" line="My other reading stays separate" onClick={() => onChange(false)} />
+      <PickRow on={anywhere} name="Everything I read in the app" line="Read it anywhere and it is checked off here too" onClick={() => onChange(true)} />
+    </div>
+  );
+}
+
+const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** The days of the week a plan reads on; the last one on stays on. @param {{ value: boolean[], onChange: (days: boolean[]) => void }} props */
+export function WeekDays({ value, onChange }) {
+  return (
+    <div className="ui-card pl-week" role="group" aria-label="Days">
+      {LETTERS.map((l, i) => (
+        <button key={i} type="button" className="pl-weekday" aria-pressed={value[i]} aria-label={NAMES[i]}
+          onClick={() => { const next = value.map((v, j) => (j === i ? !v : v)); if (next.some(Boolean)) onChange(next); }}>{l}</button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * How much a day: one slider, and the date it finishes. Moving the slider sets the amount; picking the date sets the
+ * date. The line under them says what a missed day does, which follows from which of the two is set.
+ * @param {{ items: import('../../data/plan-engine.js').PlanItem[], run: { weekdays: boolean[] }, start: number, pace: PlanPace,
+ *   own?: { pace: PlanPace, days: number } | null, now: Date, onChange: (pace: PlanPace) => void }} props
+ *   items what there is to read; start the first day it can be read (a day number); own a pace that is a stop as it is
+ */
+export function PaceCard({ items, run, start, pace, own = null, now, onChange }) {
+  const ownKey = own ? JSON.stringify(own) : '';
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `own` by its content: a caller builds it at each render
+  const stops = React.useMemo(() => paceStops(items, own), [items, ownKey]);
+  const days = Math.min(Math.max(1, items.length), paceDays(items, pace, run, start));
+  const at = nearestStop(stops, days), byDate = pace.mode === 'by';
+  const minutes = minutesFor(itemsWords(items) / days), each = perDay(items, days);
+  const finish = byDate && pace.date ? pace.date : finishOf(run, start, days);
+  const id = React.useId();
+  const amount = count(minutes, 'minute');
+  return (
+    <div className="ui-card pl-pace">
+      <p className="pl-pace-head" id={id}><span className="pl-pace-amount"><b>{amount}</b> a day</span>{each ? <span className="pl-pace-each">{each}</span> : null}</p>
+      {stops.length > 1 ? (
+        <input type="range" className="pl-range" min={0} max={stops.length - 1} step={1} value={at} aria-labelledby={id}
+          aria-valuetext={amount + ' a day' + (each ? ', ' + each : '') + ', finishes ' + longDate(finish, now)}
+          style={/** @type {any} */ ({ '--at': stops.length > 1 ? at / (stops.length - 1) : 0 })}
+          onChange={(e) => onChange(stops[Number(e.target.value)].pace)} />
+      ) : null}
+      <label className="pl-finish">
+        <UiIcon name="cal" size="sm" />
+        <span className="pl-finish-text">{(byDate ? 'Finish by ' : 'Finishes ') + longDate(finish, now)}</span>
+        <UiIcon name="chev" size="sm" className="pl-chev" />
+        <input type="date" value={finish} min={finishOf(run, start, 1)} max={finishOf(run, start, Math.max(1, items.length))} aria-label={'Finish date, ' + longDate(finish, now)}
+          onClick={(e) => { const el = /** @type {any} */ (e.currentTarget); if (typeof el.showPicker === 'function') { try { el.showPicker(); } catch (_e) { /* the browser opened it itself */ } } }}
+          onChange={(e) => { const n = dayNum(e.target.value); if (n != null && n >= start) onChange({ mode: 'by', date: e.target.value }); }} />
+      </label>
+      <p className="pl-pace-note">{byDate ? 'Miss a day and the days left get a little longer.' : 'Miss a day and it finishes a day later.'}</p>
+    </div>
+  );
+}

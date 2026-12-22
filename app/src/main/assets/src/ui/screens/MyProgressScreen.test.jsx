@@ -549,51 +549,24 @@ describe('MyProgressScreen — both streaks are re-checked on open (ds5 s11.1)',
 describe('MyProgressScreen — reading plans', () => {
   afterEach(() => { delete globalThis.ReadingPlanStore; });
 
-  it('a line per plan with its day and counts, finished plans with their dates, coverage counted once', async () => {
+  it('a line per plan with its day and counts, finished plans with how they went, coverage counted once', async () => {
     const { ReadingPlanStore } = await import('../../stores/reading-plan-store.js');
-    const { startCatalogPlan } = await import('../../data/plan-catalog.js');
-    const { tickItem, todayKey } = await import('../../data/plan-engine.js');
+    const { startPlan, bibleItems } = await import('../../data/plan-catalog.js');
+    const { tickItem, todayKey, newRun } = await import('../../data/plan-engine.js');
     localStorage.clear();
     ReadingPlanStore._resetForTests({ forceLoaded: true });
     globalThis.ReadingPlanStore = ReadingPlanStore;
     const today = todayKey(new Date());
-    ReadingPlanStore.put(tickItem(startCatalogPlan('bible-year', null, new Date()), 'proverbs:1', today, 1));
-    ReadingPlanStore.put({ ...tickItem(startCatalogPlan('proverbs', null, new Date()), 'proverbs:1', today, 1), status: 'finished', finished: today });
+    ReadingPlanStore.put(tickItem(startPlan('bible', new Date()), 'proverbs:1', today, 1));
+    ReadingPlanStore.put({ ...tickItem(newRun({ plan: 'proverbs', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('proverbs') }], pace: { mode: 'days', n: 31 } }, new Date()), 'proverbs:1', today, 1), status: 'finished', finished: today });
     setupGlobals();
     const { container } = renderScreen({ historyEnabled: false });
     const sec = container.querySelector('[aria-labelledby="prg-h-plans"]');
-    expect(sec.textContent).toContain('Bible in a Year');
-    // 2310: the plan's one status (planStatus), not 'Day N of M'.
-    expect(sec.querySelector('.prg-row-tally').textContent).toBe('On track');
-    expect(sec.textContent).toMatch(/On track.*1 of 1,189 chapters/);
-    expect(sec.querySelector('.prg-history-row').textContent).toMatch(/Proverbs in 31 days.*Started .* · finished .* · 1 day/);
+    expect(sec.querySelector('.prg-row-label').textContent).toBe('The Bible');
+    expect(sec.querySelector('.prg-row-tally').textContent).toBe('1 of 1,189 chapters');
+    expect(sec.querySelector('.prg-words-note').textContent).toMatch(/^Day 1 of 365 · finishes /);
+    expect(sec.querySelector('.prg-history-row').textContent).toMatch(/^Proverbs in 31 days31 chapters in 1 day · /);
     // Proverbs 1-31 sit in both plans: 1,189 chapters in all, proverbs:1 read once.
     expect(sec.querySelector('.ui-label-aside').textContent).toBe('1 of 1,189 read');
-  });
-
-  it('a plan read through before its start date: started on its first read, never after it finished', async () => {
-    const { ReadingPlanStore } = await import('../../stores/reading-plan-store.js');
-    const { startCatalogPlan } = await import('../../data/plan-catalog.js');
-    const { tickItem, todayKey } = await import('../../data/plan-engine.js');
-    const { finishDate } = await import('../../utils/plan-runs-view.js');
-    const { finishedLine } = await import('./ReadingPlansScreen.jsx');
-    localStorage.clear();
-    ReadingPlanStore._resetForTests({ forceLoaded: true });
-    globalThis.ReadingPlanStore = ReadingPlanStore;
-    const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(12, 0, 0, 0); return d; };
-    // Made two days ago to start in three days; read on each of the last three days and finished today.
-    let run = startCatalogPlan('proverbs', null, day(-2), { startOn: todayKey(day(3)) });
-    expect(run.start).toBe(todayKey(day(3)));
-    [-2, -1, 0].forEach((n, i) => { run = tickItem(run, 'proverbs:' + (i + 1), todayKey(day(n)), day(n).getTime()); });
-    run = { ...run, status: 'finished', finished: todayKey(day(0)) };
-    ReadingPlanStore.put(run);
-    setupGlobals();
-    const { container } = renderScreen({ historyEnabled: false });
-    const row = container.querySelector('[aria-labelledby="prg-h-plans"] .prg-history-row').textContent;
-    const now = new Date();
-    expect(row).not.toContain('Started ' + finishDate(todayKey(day(3)), now));
-    expect(row).toContain('Started ' + finishDate(todayKey(day(-2)), now) + ' · finished ' + finishDate(todayKey(day(0)), now) + ' · 3 days');
-    // Past plans says the same length.
-    expect(finishedLine(run)).toBe('3 days · finished ' + finishDate(todayKey(day(0)), now));
   });
 });

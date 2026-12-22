@@ -36,6 +36,8 @@ export const UI_ICONS = {
   share: [["path",{"d":"M12 15V4M8 7.5L12 3.5l4 4M6 12v7.5h12V12"}]],
   shuffle: [["path",{"d":"M4 7h3.5c2 0 3 .8 4.2 2.6l1.6 2.8c1.2 1.8 2.2 2.6 4.2 2.6H20M4 17h3.5c1.4 0 2.3-.4 3.1-1.3M20 7h-2.5c-1.4 0-2.3.4-3.1 1.3M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"}]],
   list: [["path",{"d":"M8.5 7H20M8.5 12H20M8.5 17H20M4.5 7h.1M4.5 12h.1M4.5 17h.1"}]],
+  // a plan's readings: lines with checks (utils/plan-mode.js; the plan bar, Home's plan row)
+  plan: [["path",{"d":"M10 6.5h10M10 12h10M10 17.5h10"}],["path",{"d":"M4 6.3l1.2 1.2 2-2.2M4 11.8l1.2 1.2 2-2.2"}],["circle",{"cx":"5.4","cy":"17.5","r":"1.1"}]],
   info: [["circle",{"cx":"12","cy":"12","r":"8.5"}],["path",{"d":"M12 11v5M12 8v.2"}]],
   help: [["circle",{"cx":"12","cy":"12","r":"8.5"}],["path",{"d":"M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.2-1.5 2.3M12 17v.2"}]],
   play: [["path",{"d":"M8 5l11 7-11 7z"}]],

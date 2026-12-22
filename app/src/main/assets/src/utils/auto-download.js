@@ -19,7 +19,8 @@ import { AudioPlayer } from './audio-player.js';
 import { isSongUrl, isVotAudioUrl } from './audio-track.js';
 import { networkType } from './download-gate.js';
 import { OfflineAudio } from './offline-audio.js';
-import { itemRef, runRow } from './plan-runs-view.js';
+import { itemRef } from './plan-mode.js';
+import { planNow } from './plan-now.js';
 
 /** Days of a plan kept ahead, today's included. */
 export const PLAN_DAYS_AHEAD = 7;
@@ -42,7 +43,7 @@ export function planWeekRefs(runs, now) {
   for (const run of Array.isArray(runs) ? runs : []) {
     if (!run || run.status !== 'running' || run.autoAudio === false) continue;
     let from = 0;
-    try { from = Math.max(0, runRow(run, now).day); } catch (_e) { continue; }
+    try { from = Math.max(0, planNow(run, now).day); } catch (_e) { continue; }
     const end = Math.min(from + PLAN_DAYS_AHEAD, totalDays(run));
     for (let d = from; d < end; d++) for (const it of dayItems(run, d)) refs.push(itemRef(it.k));
   }
@@ -163,7 +164,7 @@ export function autoDownloadPass({ off, tracks, unmetered }) {
 
 /** A pass waits this long after a change, so a burst (download progress, a queue built) makes one. */
 const SETTLE_MS = 2000;
-/** The plan store, from the stores bundle (as plan-runs-view reads it: one store, never a second copy). */
+/** The plan store, from the stores bundle (as plan-mode reads it: one store, never a second copy). */
 const _plans = () => { const s = /** @type {any} */ (globalThis).ReadingPlanStore; return s && typeof s.all === 'function' ? s : null; };
 const EVERY_MS = 60_000;
 

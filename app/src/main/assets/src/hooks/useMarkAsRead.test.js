@@ -159,8 +159,8 @@ describe('useReadProgress — a first read claimed, then measured, is one read (
   });
 });
 
-describe('useReadProgress — reading plans tick even with Mark as read off (mw18, call 3b; plans2 one read record)', () => {
-  it('a completed read, a manual mark and a full listen each tick the running plan AND write the read record; a read outside plans stays unmarked', async () => {
+describe('useReadProgress — reading plans tick even with Mark as read off (mw18, call 3b), and the read record follows the switch alone (12-22)', () => {
+  it('a completed read, a manual mark and a full listen each tick the running plan, and mark nothing read in the app', async () => {
     const { ReadingPlanStore } = await import('../stores/reading-plan-store.js');
     const { newRun } = await import('../data/plan-engine.js');
     localStorage.clear();
@@ -175,9 +175,6 @@ describe('useReadProgress — reading plans tick even with Mark as read off (mw1
     act(() => result.current.markRead('genesis', 2));
     act(() => window.__votAudioListened('one', 'the-wide-path'));
     expect(Object.keys(ReadingPlanStore.get(run.id).ticks).sort()).toEqual(['genesis:1', 'genesis:2', 'vol-one:the-wide-path']);
-    // plans2: every plan tick writes the read record too, so Progress shows one number.
-    expect(Object.keys(result.current.readItems).sort()).toEqual(['v1:genesis:1', 'v1:genesis:2', 'v1:vol-one:the-wide-path']);
-    act(() => result.current.markRead('exodus', 1, { words: 600, activeMs: 120000 }));
-    expect(result.current.readItems['v1:exodus:1']).toBeUndefined();
+    expect(result.current.readItems).toEqual({});
   });
 });

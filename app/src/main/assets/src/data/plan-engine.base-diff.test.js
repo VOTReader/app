@@ -5,8 +5,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { dayNum, dateOf, todayKey, dayItems, newRun, tickItem, streak, monthCells, runStatus, isReadingDay, hasEmptyDays, totalDays, creditRead, catchUp, spreadOut, changePace, changeWeekdays, startToday, pauseRun, resumeRun } from './plan-engine.js';
-import { planStateLine, stoppedLine } from '../ui/screens/ReadingPlansScreen.jsx';
-import { continueRun } from '../utils/plan-runs-view.js';
+import { planNow } from '../utils/plan-now.js';
+import { goOn } from '../utils/plan-runs.js';
 import * as base from './__fixtures__/plan-engine-03d0ea090.js';
 
 const at = (s, h = 9) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h); };
@@ -40,7 +40,7 @@ function expectSameAsBase(run, now) {
   const a = streak(run, now), b = base.streak(run, now);
   expect(a).toEqual(b);
   const st = runStatus(run, now);
-  // "Day N of M" (runRow's day): 03d0ea090 said the day just read once today's was done, else the portion's.
+  // "Day N of M" (the plan's line): 03d0ea090 said the day just read once today's was done, else the portion's.
   const was = base.runStatus(run, now);
   expect(st.todayDay).toBe(was.doneToday ? was.day - 1 : was.day);
   expect(st.doneToday).toBe(was.doneToday);
@@ -91,8 +91,8 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
     ['2026-11-24', '2026-11-25', '2026-11-26'].forEach((date, d) => { run = readDay(run, d, date); });
     const eve = at('2026-11-26', 21);
     run = pauseRun(run, eve);
-    expect(planStateLine(run, eve)).toMatchObject({ lead: 'Paused', rest: 'Day 4 of 7' });
-    expect(stoppedLine({ ...run, paused: undefined, status: 'stopped', stopped: '2026-11-26' }, eve)).toMatch(/ · day 4 of 7$/);
+    expect(planNow(run, eve).line).toMatch(/^Paused .*, at day 4 of 7$/);
+    expect(planNow({ ...run, paused: undefined, status: 'stopped', stopped: '2026-11-26' }, eve).line).toMatch(/, at day 4 of 7$/);
     expectSameAsBase(run, eve);
   });
 
@@ -163,7 +163,7 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
         if (!hasEmptyDays(fresh)) {
           fresh = pauseRun({ ...fresh }, now);
           const was = base.runStatus(fresh, now);
-          expect(planStateLine(fresh, now)).toMatchObject({ lead: 'Paused', rest: 'Day ' + (was.day + 1) + ' of ' + was.total });
+          expect(planNow(fresh, now).line).toMatch(new RegExp('^Paused .*, at day ' + (was.day + 1) + ' of ' + was.total + '$'));
           expectSameAsBase(fresh, now);
           early++;
           // Start today instead; or resume after the start (the pause made before it counts from the start).
@@ -179,16 +179,16 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
       } else if (q < 0.25) {
         run = pauseRun(run, at(dateOf(heldOn), 21));
         const was = base.runStatus(run, now);
-        if (!was.finished) { expect(planStateLine(run, now)).toMatchObject({ lead: 'Paused', rest: 'Day ' + (was.day + 1) + ' of ' + was.total }); held++; }
+        if (!was.finished) { expect(planNow(run, now).line).toMatch(new RegExp('^Paused .*, at day ' + (was.day + 1) + ' of ' + was.total + '$')); held++; }
       } else if (q < 0.45) {
         run = { ...run, status: /** @type {'stopped'} */ ('stopped'), stopped: dateOf(heldOn) };
         const was = base.runStatus(run, now);
-        expect(stoppedLine(run, now).split(' · ').pop()).toBe('day ' + Math.min(was.total, was.day + 1) + ' of ' + was.total.toLocaleString('en-US'));
+        expect(planNow(run, now).line.split(', at ').pop()).toBe('day ' + Math.min(was.total, was.day + 1) + ' of ' + was.total.toLocaleString('en-US'));
         held++;
         if (r() < 0.5) {
           // Continue where I stopped, a few days later: the stopped days become a pause.
           const later = at(dateOf(nowN + 1 + Math.floor(r() * 4)));
-          run = continueRun(run, later);
+          run = goOn(run, later);
           expectSameAsBase(run, later);
           continued++;
         }

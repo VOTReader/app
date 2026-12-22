@@ -618,7 +618,8 @@ describe('screen-routes — a plan portion queues its Bible chapters by book', (
   it('hands the track builder the book title with the chapter', async () => {
     const G = /** @type {any} */ (globalThis);
     const { AudioPlayer } = await import('../utils/audio-player.js');
-    const spy = vi.spyOn(AudioPlayer, 'portionTracks').mockReturnValue([]);
+    const spy = vi.spyOn(AudioPlayer, 'playPortion').mockReturnValue(true);
+    const { planHost } = await import('../utils/plan-mode.js');
     const hadCols = 'COLLECTIONS' in G;
     if (!hadCols) G.COLLECTIONS = [];   // no collection is called 'genesis': the Bible branch
     const prevManifest = G.BIBLE_AUDIO_MANIFEST;
@@ -626,9 +627,9 @@ describe('screen-routes — a plan portion queues its Bible chapters by book', (
     const hadHub = 'PlansHub' in G;
     if (!hadHub) G.PlansHub = () => null;
     try {
-      const { routes } = makeRoutes({ settings: { bibleAudio: 'brm-kjv' } });
-      routes['reading-plans']().props.planTracks([{ bid: 'genesis', cid: 1 }]);
-      const items = spy.mock.calls[0][0];
+      makeRoutes({ settings: { bibleAudio: 'brm-kjv' } });
+      expect(planHost().listen([{ bid: 'genesis', cid: 1 }], 'Day 1', 'r1')).toBe(true);
+      const { items } = spy.mock.calls[0][0];
       expect(items).toHaveLength(1);
       expect(items[0].item).toEqual({ id: 'genesis', title: 'Genesis' });
       expect(items[0].chapterNum).toBe(1);

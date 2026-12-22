@@ -262,8 +262,8 @@ import { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSear
 import { ScriptureWebScreen, ensureScriptureWebData } from './screens/ScriptureWebScreen.jsx';
 import { MyProgressScreen } from './screens/MyProgressScreen.jsx';
 import { BookmarkRow, BookmarkRowActionSheet, BookmarksScreen } from './screens/BookmarksScreen.jsx';
-import { ReadingPlansScreen } from './screens/ReadingPlansScreen.jsx';
-import { PlansHub } from './screens/PlansHub.jsx';
+import { PlansScreen } from './screens/PlansScreen.jsx';
+import './components/PlanMode.jsx';   // registers a plan day as a reading list, and its last page (utils/reading-list.js)
 import { HistoryScreen } from './screens/HistoryScreen.jsx';
 import { NotesIndexScreen } from './screens/NotesIndexScreen.jsx';
 import {
@@ -412,8 +412,7 @@ Object.assign(window, {
   MyProgressScreen,
   BookmarkRow, BookmarkRowActionSheet, BookmarksScreen,
   HistoryScreen,
-  ReadingPlansScreen,
-  PlansHub,
+  PlansScreen,
   NotesIndexScreen,
   _linkEndpointCategory, _endpointResolves, _epSearchText,
   LinkRow, LinkRowActionSheet, LinksScreen,

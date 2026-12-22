@@ -21,6 +21,7 @@
    is doing, Pause or Loading…, and its tap toggles that (U04.5, U10.2).
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { listenInPlan } from '../../utils/plan-mode.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { AUDIO_RESUME_END_FRACTION, AUDIO_RESUME_MIN_SEC } from '../../utils/audio-track.js';
 import { useAudioPositions } from './AudioShelf.jsx';
@@ -222,6 +223,8 @@ export function HeroListen({ onClick, canPlay, resume, here, tracks, name = '', 
   const off = !isHere && !canPlay();
   const other = off && alt ? alt() : null;
   if (off && !other) return <NotOnPhone tracks={list} name={name} />;
+  // In a plan day, Listen plays the day from this page to its end, and no further (utils/plan-mode.js).
+  const start = () => { if (!listenInPlan()) onClick(); };
   const pickUp = off || playing || loading ? null : isHere ? pausedHere(st) : resume ? resume() : null;
   const face = isHere ? listenFace({ playing, loading, late, resume: pickUp, minutes }) : null;
   return (
@@ -229,7 +232,7 @@ export function HeroListen({ onClick, canPlay, resume, here, tracks, name = '', 
       <div className="hero-play-row">
         {/* lw-check-a11y: a plain "Listen" beside the tab bar's Listen tab was two buttons of one name; it is heard as
             Listen to <name> (the words shown stay Listen). Resume, Pause and Listen · N min keep their own. */}
-        <AudioPlayButton onClick={isHere ? () => AudioPlayer.toggle() : other ? other.onClick : onClick} resume={pickUp} face={face} minutes={minutes}
+        <AudioPlayButton onClick={isHere ? () => AudioPlayer.toggle() : other ? other.onClick : start} resume={pickUp} face={face} minutes={minutes}
           label={!face && !pickUp && !minutes && name ? 'Listen to ' + name : undefined} />
       </div>
       {other ? <p className="hero-alt-line">{'Playing ' + other.short + deviceCopy(', the copy on this phone')}</p> : null}

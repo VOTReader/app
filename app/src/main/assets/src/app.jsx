@@ -635,7 +635,7 @@ function App() {
     searchQuery, setSearchQuery, searchScope, setSearchScope, searchContext,
     journalEntryId, createAndEditJournal,
     openInAppLetter, openLinkSidebar, navigateToLink, pushFromLetter,
-    backHint, backAt, tapThroughBack, goToLetterFromMatthew, retargetTop,
+    backHint, backAt, tapThroughBack, goToLetterFromMatthew,
     setNavOrigin, setNoteSheetTarget, setNotebookPickerTarget,
     prophecyCardStatesRef, saveProphecyCardStates,
     fromMatthewChRef, setFromMatthewCh,

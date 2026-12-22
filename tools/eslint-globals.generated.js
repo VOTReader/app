@@ -6,10 +6,9 @@
 // _entry.js (renderer), index.html top-level decls + window.X = …,
 // src/data/*.js top-level UPPER_CASE_DECL, plus a hand-maintained
 // VENDOR list inside the generator script.
-// Total: 636 distinct identifiers.
+// Total: 634 distinct identifiers.
 
 export const projectGlobals = {
-  ALL_WEEK: "readonly",
   ANSWERS: "readonly",
   ANSWERS_META: "readonly",
   ANSWERS_SITE_META: "readonly",
@@ -225,11 +224,12 @@ export const projectGlobals = {
   NotebookPickerSheet: "readonly",
   NotebookStore: "readonly",
   NotesIndexScreen: "readonly",
+  OLD_PLANS: "readonly",
   OT_BOOK_IDS: "readonly",
   OfflineAudio: "readonly",
   OfflineSongsStore: "readonly",
   PauseIcon: "readonly",
-  PlansHub: "readonly",
+  PlansScreen: "readonly",
   PlatformBridge: "readonly",
   PlayIcon: "readonly",
   PrevIcon: "readonly",
@@ -247,7 +247,6 @@ export const projectGlobals = {
   ReadingChromeProvider: "readonly",
   ReadingDotContext: "readonly",
   ReadingPlanStore: "readonly",
-  ReadingPlansScreen: "readonly",
   ReadingStatsStore: "readonly",
   ReadingStreakStore: "readonly",
   RecentIcon: "readonly",
@@ -326,7 +325,6 @@ export const projectGlobals = {
   VolumesHome: "readonly",
   VotSearchData: "readonly",
   VotSearchMini: "readonly",
-  WEEKDAYS: "readonly",
   WEEKDAY_NAMES: "readonly",
   WTLB_ONE: "readonly",
   WTLB_SCRIPTURES: "readonly",

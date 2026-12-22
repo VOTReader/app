@@ -20,7 +20,7 @@
 
 import { resetAnswersLanding } from './AnswersHome.jsx';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
-import { usePlanLine } from '../components/home-plan-line.js';
+import { usePlanLine } from '../../utils/plan-runs.js';
 import { useHoldToMove } from '../components/use-hold-to-move.js';
 import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editions.js';
 import { altArrowReorder } from '../../utils/keyboard-reorder.js';
@@ -67,13 +67,12 @@ export function readTileOrder(stored) {
 /**
  * @param {{ onSelect: (id: string) => void, onSurprise: () => void, showSurprise?: boolean, onSettings: () => void,
  *   onSearch: () => void, onScriptureWeb?: () => void, onGarden?: () => void, historyEnabled?: boolean, searchEnabled?: boolean, history?: any[],
- *   onContinue?: (entry: any) => void, onStartHere?: () => void, translation?: string, readingPlans?: any, isRead?: any,
- *   onOpenPlan?: (planId: string) => void, onPlansMoved?: (left: any[]) => void }} props
+ *   onContinue?: (entry: any) => void, onStartHere?: () => void, translation?: string }} props
  */
-export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onSearch, onScriptureWeb, onGarden, historyEnabled, searchEnabled, history, onContinue, onStartHere, translation, readingPlans, isRead, onOpenPlan, onPlansMoved }) {
+export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onSearch, onScriptureWeb, onGarden, historyEnabled, searchEnabled, history, onContinue, onStartHere, translation }) {
   // U09.2: the Bible's door names the edition the Bible shows ("WEB · NKJV until it downloads").
   useOfflineEditions(translation);
-  const plan = usePlanLine({ readingPlans, isRead, onPlansMoved, onOpenPlan });
+  const plan = usePlanLine();
   const newest = Array.isArray(history) ? history[0] || null : null;
   // With History switched off the app keeps no newest place: no Continue, and no "Start here" that would never go away.
   const place = historyEnabled !== false && onContinue && newest ? continueLabel(newest) : null;
@@ -170,7 +169,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
         <div className="ui-doors">
           {lead}
           {plan && !planLeads ? (
-            <DoorCard className="home-plan" icon={plan.done ? 'plan-done' : 'plan-day'} name={plan.title} line={plan.sub} onClick={plan.open} />
+            <DoorCard className="home-plan" icon={plan.done ? 'plan-done' : 'plan-day'} label={plan.label} name={plan.title} line={plan.sub} onClick={plan.open} />
           ) : null}
           <h2 className="sr-only">Read</h2>
           {shown.map((id, i) => (

@@ -22,11 +22,11 @@ import { ScripturesHome } from './ScripturesHome.jsx';
 import { ScriptureGenre } from './ScriptureGenre.jsx';
 import { StudiesHome } from './StudiesHome.jsx';
 import { AboutScreen } from './AboutScreen.jsx';
-import { PlansHub as ReadingPlansScreen } from './PlansHub.jsx';
+import { PlansScreen } from './PlansScreen.jsx';
 import { GardenView } from './GardenView.jsx';
 import { setupSettingsGlobals, teardownSettingsGlobals, renderSettings } from './settings-harness.jsx';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
-import { startCatalogPlan } from '../../data/plan-catalog.js';
+import { startPlan } from '../../data/plan-catalog.js';
 import { tickItem, todayKey } from '../../data/plan-engine.js';
 import { studyCoverage, studyCoverageDetail } from '../../utils/audio-coverage.js';
 import { CoverageBadge } from '../components/CoverageBadge.jsx';
@@ -65,7 +65,7 @@ afterEach(() => {
   cleanup();
   for (const k of INSTALLED) delete globalThis[k];
   INSTALLED.clear();
-  ['__loadVotCorpus', '__loadBibleCorpus', '__loadMatthewCorpus', '__votCorpus', '__bibleCorpus', '__votOpenPlanItem', '__homeAnimShown'].forEach((k) => { delete window[k]; });
+  ['__loadVotCorpus', '__loadBibleCorpus', '__loadMatthewCorpus', '__votCorpus', '__bibleCorpus', '__homeAnimShown'].forEach((k) => { delete window[k]; });
   localStorage.clear();
 });
 
@@ -86,7 +86,7 @@ describe('leaks — Home', () => {
   it('first run', async () => { globals(); await leakFree('HomeScreen', () => home()); });
   it('with a plan running and a place to continue', async () => {
     globals();
-    ReadingPlanStore.put(startCatalogPlan('bible-year', null, new Date()));
+    ReadingPlanStore.put(startPlan('bible', new Date()));
     await leakFree('HomeScreen (plan)', () => home({ history: [{ type: 'chapter', bookTitle: 'Genesis', chapterNum: 3 }] }));
   });
 });
@@ -164,25 +164,26 @@ describe('leaks — Reading plans', () => {
     put('colLetterArr', () => LETTERS);
     put('colPreface', () => null);
   };
-  const screenOf = () => render(<ReadingPlansScreen readingPlans={[]} isRead={() => false} onPlansMoved={noop} onStartSession={noop} onBack={noop} />);
+  const screenOf = () => render(<PlansScreen isRead={() => false} onBack={noop} />);
   it('a plan running, its details open', async () => {
     // Pinned to a Sunday: daysAgo(4) is week-boundary arithmetic on the real clock,
     // so this test's shape changed with the weekday (tests-4 clock sweep).
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-22T12:00:00') });
     try {
       plans();
-      let run = startCatalogPlan('bible-year', null, daysAgo(4));
+      let run = startPlan('bible', daysAgo(4));
       for (const it of run.tracks[0].items.slice(0, 3)) run = tickItem(run, it.k, todayKey(daysAgo(4)), 1);
-      ReadingPlanStore.put(run);
-      await leakFree('ReadingPlansScreen', screenOf, (r) => {
-        fireEvent.click(r.getAllByRole('button', { name: /^Bible in a Year: [0-9]+ days? behind/ })[0]);
-        fireEvent.click(r.getAllByRole('button', { name: 'Manage plan' })[0]);
+      ReadingPlanStore.replaceAll([run]);
+      await leakFree('PlansScreen', screenOf, (r) => {
+        const row = r.queryAllByRole('button', { name: /Day 2 of 365/ })[0];   // the list, when the plan of the shared setup runs too
+        if (row) fireEvent.click(row);
+        fireEvent.click(r.getAllByRole('button', { name: 'Change what counts' })[0]);
       });
     } finally { vi.useRealTimers(); }
   });
-  it('the plan builder open', async () => {
+  it('choosing what to read', async () => {
     plans();
-    await leakFree('PlanBuilder', screenOf, (r) => { fireEvent.click(r.getByRole('button', { name: /Build your own plan/ })); });
+    await leakFree('PlanChoose', screenOf, (r) => { fireEvent.click(r.getByRole('radio', { name: /Choose for yourself/ })); });
   });
 });
 

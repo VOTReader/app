@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+// @ts-nocheck
+/* plan-runs — what the app keeps in order by itself: missed days, new letters, rp1's plans; and Home's plan row. */
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import FIX from '../stores/plan-runs-31a76523e.fixture.json';
+import { ReadingPlanStore } from '../stores/reading-plan-store.js';
+import { usePlanKeeper, usePlanLine, planLine, goOn, startAgain, stopped } from './plan-runs.js';
+import { planNow } from './plan-now.js';
+import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
+import { missedDates, runStatus, tickItem, todayKey } from '../data/plan-engine.js';
+
+const NOW = new Date(FIX.now);
+const R = Object.fromEntries(FIX.runs.map((r) => [r.id.slice(3), r]));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const openPlans = vi.fn();
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+  localStorage.clear(); openPlans.mockClear();
+  ReadingPlanStore._resetForTests({ forceLoaded: true });
+  globalThis.ReadingPlanStore = ReadingPlanStore;
+  setPlanHost({ isRead: (b, c) => b === 'genesis' && c <= 3, openPlans });
+});
+afterEach(() => { vi.useRealTimers(); _resetPlanModeForTests(); delete globalThis.ReadingPlanStore; });
+
+describe('usePlanKeeper', () => {
+  it('leaves alone every plan nothing has to move in: no save, no new version', () => {
+    const same = FIX.runs.filter((r) => !['st-byDateMissed', 'st-byDatePassed', 'st-neverRead'].includes(r.id));
+    ReadingPlanStore.replaceAll(clone(same));
+    const v = ReadingPlanStore.getVersion();
+    renderHook(() => usePlanKeeper({ legacy: [], onLegacyMoved: vi.fn() }));
+    expect(ReadingPlanStore.getVersion()).toBe(v);
+    expect(clone(ReadingPlanStore.all())).toEqual(same);
+  });
+
+  it('lets a missed finish date give way once, and keeps every check', () => {
+    ReadingPlanStore.replaceAll([clone(R.byDateMissed)]);
+    renderHook(() => usePlanKeeper({ legacy: [], onLegacyMoved: vi.fn() }));
+    const run = ReadingPlanStore.get('st-byDateMissed');
+    expect(runStatus(run, NOW).projected).toBe(R.byDateMissed.pace.date);
+    expect(run.ticks).toEqual(R.byDateMissed.ticks);
+    expect(planNow(run, NOW).missed.text).toMatch(/^You missed 4 days\. To finish by January 11 it is \d+ minutes a day now\.$/);
+  });
+
+  it('moves rp1\'s settings plans in once, with what was read, and lets the settings go only when they are saved', async () => {
+    const moved = vi.fn();
+    ReadingPlanStore.whenSaved = () => Promise.resolve(true);
+    renderHook(() => usePlanKeeper({ legacy: [{ id: 'bible-year', start: '2026-12-01' }, { id: 'volumes', start: '2026-12-10', pace: 2 }], onLegacyMoved: moved }));
+    await act(async () => { await Promise.resolve(); });
+    expect(ReadingPlanStore.all().map((r) => [r.id, Object.keys(r.ticks)])).toEqual([['rp1_bible-year_2026-12-01', ['genesis:1', 'genesis:2', 'genesis:3']], ['rp1_volumes_2026-12-10', []]]);
+    expect(moved).toHaveBeenCalledWith([]);
+    delete ReadingPlanStore.whenSaved;
+  });
+});
+
+describe('planLine: Home\'s own row for the plan', () => {
+  const line = (...ids) => planLine(ids.map((id) => clone(R[id])), NOW);
+  it('says what waits, what is left, or that today is done', () => {
+    expect(line('ontrack')).toEqual({ id: 'st-ontrack', label: 'Reading plan · Day 6', title: 'Genesis 17-20', sub: 'Bible in a Year · 15 min', done: false });
+    expect(line('partway')).toMatchObject({ title: 'Matthew 10', sub: 'The Gospels · 4 min left' });
+    expect(line('donetoday')).toEqual({ id: 'st-donetoday', label: 'Reading plan', title: 'Day 7 is done', sub: 'Psalms · tomorrow Psalms 36-40', done: true });
+    expect(line('paused')).toMatchObject({ label: 'Reading plan · Paused', title: 'Matthew 9', sub: 'New Testament' });
+    expect(line('spread')).toMatchObject({ title: 'Ruth 3', sub: 'Ruth in two weeks · Saturday', done: false });
+    expect(planLine([], NOW)).toBe(null);
+  });
+  it('of several, the one whose reading waits', () => {
+    expect(line('donetoday', 'paused', 'ontrack').id).toBe('st-ontrack');
+    expect(line('paused', 'donetoday').id).toBe('st-donetoday');
+  });
+  it('opens the plan\'s own page', () => {
+    ReadingPlanStore.replaceAll([clone(R.ontrack)]);
+    const { result } = renderHook(() => usePlanLine());
+    act(() => result.current.open());
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'st-ontrack' }]);
+    act(() => ReadingPlanStore.remove('st-ontrack'));
+    expect(result.current).toBe(null);
+  });
+});
+
+describe('a plan that waits goes on', () => {
+  it('stopped, or paused, or both: from the same day, and none of the days away was missed', () => {
+    for (const id of ['stopped', 'stoppedPaused', 'paused']) {
+      const run = goOn(clone(R[id]), NOW), day = planNow(R[id], NOW).day;
+      expect([run.status, planNow(run, NOW).day, planNow(run, NOW).missed]).toEqual(['running', day, null]);
+      expect(run.ticks).toEqual(R[id].ticks);
+      const from = R[id].paused || R[id].stopped;
+      expect(missedDates(run, NOW).filter((d) => d >= from)).toEqual([]);
+    }
+  });
+  it('stopped keeps what was read; starting again is a new plan of the same readings', () => {
+    const off = stopped(clone(R.ontrack), NOW);
+    expect([off.status, off.stopped, off.ticks]).toEqual(['stopped', '2026-12-22', R.ontrack.ticks]);
+    const next = startAgain(off, NOW);
+    expect(next.id).not.toBe(off.id);
+    expect([next.name, next.start, next.ticks, next.countAnywhere]).toEqual(['Bible in a Year', '2026-12-22', {}, false]);
+    expect(startAgain({ ...off, countAnywhere: true }, NOW)).toMatchObject({ countAnywhere: true, countFrom: '2026-12-22' });
+    expect(tickItem(next, 'genesis:1', todayKey(NOW), 1).ticks).toEqual({ 'genesis:1': '2026-12-22' });
+  });
+});

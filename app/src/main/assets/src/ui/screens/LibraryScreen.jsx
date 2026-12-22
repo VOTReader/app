@@ -13,8 +13,7 @@
    is now three short sections (LibraryOrderStore keeps what it holds).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { runName } from '../../data/plan-catalog.js';
-import { runRow, finishDate } from '../../utils/plan-runs-view.js';
+import { planNow } from '../../utils/plan-now.js';
 import { countMarks } from '../../utils/mark-kinds.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
@@ -22,7 +21,7 @@ import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { readWords } from '../../utils/read-kind.js';
 import { continueLabel, continueWhere } from './HomeScreen.jsx';
-import { useNow } from '../components/TodayCard.jsx';
+import { useNow } from '../../utils/plan-runs.js';
 
 // The stores behind the Notes, Links, Bookmarks, Journal, Highlights and plan lines.
 const LIBRARY_COUNT_STORES = Object.freeze(['NoteStore', 'LinkStore', 'BookmarkStore', 'JournalStore', 'AnnotationStore', 'ReadingPlanStore', 'ReadingStreakStore']);
@@ -49,18 +48,10 @@ function recentLine(entry, lab, now = new Date()) {
   return [continueWhere(entry, lab), readWhen(entry.ts, now)].filter(Boolean).join(' · ');   // "Volume One · Letter 1 · today"
 }
 
-/** The Reading plans row's line: the plan that runs and its day, or what plans there are. @param {any[]} runs @param {Date} [now] */
+/** The Reading plans row's line: the plan that runs and where it stands, or what a plan is. @param {any[]} runs @param {Date} [now] */
 export function plansLine(runs, now = new Date()) {
-  if (!runs.length) return 'The Bible, the letters, short starts';
-  let first = runName(runs[0], null);
-  try {
-    const row = runRow(runs[0], now);
-    // plans2: one phrase per state, the same as the plan's own page (paused, a later start, the day).
-    if (row.paused) first += ' · paused';
-    else if (row.notStarted) first += ' · starts ' + finishDate(row.start, new Date());
-    else if (row.status && row.status.key === 'behind') first += ' · ' + row.status.text;   // 2235: the status's own words
-    else if (!row.finished) first += ' · day ' + (row.day + 1) + ' of ' + row.totalDays;
-  } catch (_e) { /* a Volumes plan before the letters load: its name alone */ }
+  if (!runs.length) return 'A little each day, in order';
+  const v = planNow(runs[0], now), first = v.name + ' · ' + (v.state === 'paused' ? 'paused' : v.state === 'soon' ? 'starts ' + v.when : 'day ' + v.of + ' of ' + v.total);
   return runs.length > 1 ? first + ' · and ' + (runs.length - 1) + ' more' : first;
 }
 

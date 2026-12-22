@@ -185,7 +185,7 @@ describe('app.css — the personal-study header starts at one height', () => {
     return m ? m[1] : '';
   };
   // Notes, Bookmarks and Links left for the UI pass's .lib-screen (W2): their title is the bar's, with no page header.
-  it.each(['.library-screen', '.plans-screen'])(
+  it.each(['.library-screen'])(
     '%s pads its top 1.25rem', (sel) => {
       expect(block(sel)).toMatch(/padding:\s*1\.25rem\s/);
     });
@@ -757,7 +757,7 @@ describe('bottom dock stack (cz1)', () => {
      While a bottom sheet is open the toast takes the top lane, over the dimmed page; full-screen layers keep the bottom
      lane, and the tour and selection-bar lanes (written after this rule) still win. */
   it('a toast waits above an open sheet, never over its action row', () => {
-    const sel = 'body:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen, .plan-daydone))) {';
+    const sel = 'body:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen))) {';
     expect(decl(sel, '--dock-toast-bottom')).toBe('auto');
     expect(decl(sel, '--dock-toast-top')).toBe('calc(var(--inset-top, 0px) + 8px)');
     const at = bare.indexOf(sel);
@@ -872,49 +872,6 @@ describe('app.css — the mini player title wraps before it cuts', () => {
   });
 });
 
-/* THE PLAN CARD'S TEXT HAS THE ROW AT LARGE TEXT (hub, 2026-11-18). At text 2.0 on 360 px the 92 px ring
-   beside it left "Day 1 of 30 / 0 of 150 chapters read" a few words wide, one or two words a line. At large
-   text the ring takes a row of its own above the words, and Today's head lets "5 min left" go under its eyebrow. */
-describe('app.css — the plan card gives its words the row at large text', () => {
-  it('the ring stacks above the text', () => {
-    expect(ruleBlock(CSS, '.vot-large-text .plan-progress {')).toMatch(/flex-direction:\s*column/);
-  });
-  it("Today's head wraps", () => {
-    expect(ruleBlock(CSS, '.vot-large-text .plan-today-head {')).toMatch(/flex-wrap:\s*wrap/);
-  });
-});
-
-/* CATCH UP KEEPS ITS DATES (app map, 2026-11-18). The sheet's choice lines took the row kit's one-line ellipsis and
-   lost the year ('still finishes Nov 12, …'); they wrap like the plan list's rows, and a fact between ' · ' moves
-   to the next line whole (.plan-part), so 'finishes Nov 12, 2027' never breaks off its date. */
-describe('app.css — Catch up lines wrap and keep each fact whole', () => {
-  it('the choice lines wrap', () => {
-    expect(CSS).toMatch(/:is\(\.plan-list, \.plan-choices\) :is\(\.root-row-title, \.root-row-sub\) \{ white-space: normal; \}/);
-  });
-  it('a fact is an inline-block no wider than the line', () => {
-    const b = ruleBlock(CSS, '.plan-part {');
-    expect(b).toMatch(/display:\s*inline-block/);
-    expect(b).toMatch(/max-width:\s*100%/);
-  });
-});
-
-/* MANAGE PLAN READS DOWN THE SHEET (app map, 2026-11-18). Length's label sat centred against a four-line stack and
-   lined up with none of it, while Days had its label above; the foot's row wrapped Stop plan alone to the right. */
-describe('app.css — Manage plan: labels over stacks, one grid at the foot', () => {
-  it('a row of days or a row that always stacks puts its label above; a row whose note comes and goes does not', () => {
-    expect(CSS).toMatch(/\.plan-opt:has\(\.plan-days, \.plan-chips \+ \.plan-opt-line, \.plan-own-only-text\) \{ flex-direction: column;/);
-    expect(CSS).not.toMatch(/\.plan-opt:has\([^)]*\.plan-opt-note/);
-  });
-  it('the actions are a two-column grid, one column at large text, and Stop is not pushed right', () => {
-    expect(ruleBlock(CSS, '\n    .plan-sheet-actions {')).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
-    expect(ruleBlock(CSS, '.vot-large-text .plan-sheet-actions {')).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/);
-    // intuit-fix C2: 'Start again from day 1' (#62) filled its half of the row edge to edge at 360 px; a narrower phone or a long label wraps inside the button
-    expect(ruleBlock(CSS, '.plan-sheet-actions > .ui-btn {')).toMatch(/white-space:\s*normal/);
-    expect(CSS).not.toMatch(/\.plan-stop-btn \{ margin-left: auto/);
-    expect(CSS).not.toMatch(/\.plan-danger/);
-  });
-});
-
 /* THE HANDLE ROW LETS TAPS THROUGH (vot-ui walk, 2026-11-18). The grabber's row is position: relative, so it paints
    over the head under it; POL4 raised Up next's Clear level with the title, and the row's empty, handler-less area
    covered Clear's top 23 px and its centre (a tap on the word grabbed nothing and cleared nothing). The row passes
@@ -946,18 +903,6 @@ describe('app.css — a kept song row wraps its actions under the name', () => {
   });
 });
 
-/* A PLAN ROW'S LABEL SITS ON ITS FIRST CHIPS LINE (vot-ui walk, 2026-11-18). The preview's Start chips run to two lines at 360
-   (Today, Tomorrow / Pick a day) and the label sat centred between them. The row tops its items, the label's line is a chip
-   tall, and 13 px over keeps a one-line row where centring put it. Not at large text (label over choices) nor the stacking rows. */
-describe('app.css — a plan row label sits on its first chips line', () => {
-  const SEL = 'html:not(.vot-large-text) .plan-opt:has(> .plan-opt-body > .plan-chips:first-child):not(:has(.plan-days, .plan-chips + .plan-opt-line, .plan-own-only-text))';
-  it('the chips row tops its items with 13 px over, the label a chip tall', () => {
-    expect(ruleBlock(CSS, SEL + ' {')).toMatch(/align-items:\s*flex-start/);
-    expect(ruleBlock(CSS, SEL + ' {')).toMatch(/padding-top:\s*13px/);
-    expect(ruleBlock(CSS, SEL + ' > .plan-opt-label {')).toMatch(/line-height:\s*var\(--chip-h\)/);
-  });
-});
-
 /* A SETTINGS GROUP'S PILL GOES UNDER ITS LINE AT LARGE TEXT (vot-ui walk, 2026-11-18). At Text 2.0 the home row "Your data"
    kept its Back up pill beside the title, and the title and "Last backup: never" broke a word per line. At large text the
    row is a grid: icon, words, chevron; the pill takes its own line under the words. */
@@ -968,35 +913,6 @@ describe('app.css — a settings group pill sits under its words at large text',
     expect(ruleBlock(CSS, SEL + ' > .ws1-tag {')).toMatch(/grid-row:\s*2/);
     expect(ruleBlock(CSS, SEL + ' > .ws1-tag {')).toMatch(/grid-column:\s*2/);
     expect(ruleBlock(CSS, SEL + ' > .ui-row-chev {')).toMatch(/grid-row:\s*1 \/ span 2/);
-  });
-});
-
-/* THE PLAN'S NEXT BUTTON KEEPS ITS LABEL INSIDE (Corbin's phone, 2026-11-21: "Fix the text overflow in this screenshot").
-   At a reading's end the plan card's gold button names the next reading: "Next · Volume One: Honor Not the Day of the
-   Dead... →". A shared button is one line (white-space: nowrap) and centred, so a long letter title ran out of the
-   button on both sides. The card's wide button wraps its label and grows instead. */
-describe('app.css — the plan end card\'s button wraps a long reading name', () => {
-  const SEL = '.plan-end > .ui-btn.is-wide {';
-  it('the label wraps, centred, and the button grows with it', () => {
-    const block = ruleBlock(CSS, SEL);
-    expect(block).not.toBeNull();
-    expect(block).toMatch(/white-space:\s*normal/);
-    expect(block).toMatch(/text-align:\s*center/);
-    expect(block).toMatch(/height:\s*auto/);
-    expect(block).not.toMatch(/overflow:\s*hidden/);   // nothing of the name is cut
-    expect(block).toMatch(/border-radius:\s*28px/);     // a tall button is a rounded box: a full pill's curve crowds the words
-  });
-  /* intuit-fix C2 pictures: at 180% the stopped page's "Continue where I stopped" ran past both pill edges ("ontinue
-     where I stoppe"); a finished or stopped plan page's wide buttons wrap the same way. */
-  it('the wide buttons of a finished or stopped plan page wrap too', () => {
-    const block = ruleBlock(CSS, '.plan-finished > .ui-btn.is-wide {');
-    expect(block).not.toBeNull();
-    expect(block).toMatch(/white-space:\s*normal/);
-    expect(block).toMatch(/height:\s*auto/);
-    expect(block).not.toMatch(/overflow:\s*hidden/);
-  });
-  it('the shared button stays one line everywhere else', () => {
-    expect(ruleBlock(CSS, '\n    .ui-btn {')).toMatch(/white-space:\s*nowrap/);
   });
 });
 

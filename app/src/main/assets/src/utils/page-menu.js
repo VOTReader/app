@@ -14,10 +14,11 @@
    mounted, and the menu shows them all.
 
    The lists live on globalThis: MoreMenu is in bundle-d and the screens in
-   other bundles, and each bundle carries its own copy of this file. */
+   other bundles, and each bundle carries its own copy of this file. *   icon: 'find', or a UiIcon name
+ */
 
 /**
- * @typedef {{ key: string, label: string, icon?: 'find' | 'share', danger?: boolean, onSelect: () => void }} PageMenuItem
+ * @typedef {{ key: string, label: string, icon?: string, danger?: boolean, onSelect: () => void }} PageMenuItem
  */
 
 /** The items the screen on view offers, or null. @returns {PageMenuItem[] | null} */

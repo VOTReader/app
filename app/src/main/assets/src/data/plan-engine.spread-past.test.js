@@ -4,8 +4,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { dayNum, dateOf, todayKey, dayItems, newRun, tickItem, streak, monthCells, runStatus, hasEmptyDays, creditRead, pauseRun } from './plan-engine.js';
-import { runRow } from '../utils/plan-runs-view.js';
-import { planStateLine } from '../ui/screens/ReadingPlansScreen.jsx';
+import { planNow } from '../utils/plan-now.js';
 
 const at = (s, h = 9) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h); };
 const ruth = () => newRun({ plan: 'custom', tracks: [{ kind: 'bible', by: 'count', items: [1, 2, 3, 4].map((c) => ({ k: 'ruth:' + c, w: 600 })) }], pace: { mode: 'days', n: 7 } }, at('2026-11-26'));
@@ -76,7 +75,7 @@ describe('a spread-out plan\'s past follows what the reader was told', () => {
 });
 
 describe('"Day N of M" on a spread-out plan', () => {
-  const dayLine = (run, now) => 'Day ' + (runRow(run, now).day + 1);   // the Today card's words
+  const dayLine = (run, now) => planNow({ ...run }, now).line.split(' of ')[0];   // the words under the plan's name
   it('Ruth 1 credited (read before the start): the start day is Day 1 with nothing to read, Ruth 2 on day 3', () => {
     const run = creditRead(ruth(), (bid, cid) => bid === 'ruth' && Number(cid) === 1);
     expect(run.ticks['ruth:1']).toBe('');
@@ -95,7 +94,7 @@ describe('"Day N of M" on a spread-out plan', () => {
     expect(dayLine(run, at('2026-11-27'))).toBe('Day 2');
     const paused = pauseRun(run, at('2026-11-27'));
     expect(runStatus(paused, at('2026-11-27')).todayDay).toBe(1);
-    expect(planStateLine(paused, at('2026-11-27'))).toMatchObject({ lead: 'Paused', rest: 'Day 2 of 7' });
+    expect(planNow(paused, at('2026-11-27')).line).toMatch(/^Paused .*, at day 2 of 7$/);
   });
 
   it('weekdays only, Ruth 1 read on a Friday: the weekend says Day 2 (Monday\'s empty day), never Day 1', () => {

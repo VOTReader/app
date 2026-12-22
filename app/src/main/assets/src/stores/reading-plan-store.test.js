@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { ReadingPlanStore } from './reading-plan-store.js';
 import { mergePlanStore } from './store-merge.js';
 import { newRun, runStatus, tickItem, catchUp, spreadOut, untickItem, monthCells, markDay, markOn, changePace, changeWeekdays } from '../data/plan-engine.js';
-import { startOverRun } from '../utils/plan-runs-view.js';
+import { stopped, startAgain } from '../utils/plan-runs.js';
 
 const at = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 9); };
 const run = (items, plan = 'x') => newRun({ plan, tracks: [{ kind: 'bible', by: 'count', items: items.map((k) => ({ k, w: 600 })) }], pace: { mode: 'days', n: items.length } }, at('2026-10-22'));
@@ -49,16 +49,16 @@ describe('ReadingPlanStore', () => {
   it('a paused run is not ticked and does not hold the read (P2 3.8: counts nothing while paused)', () => {
     const a = { ...run(['genesis:1', 'genesis:2']), status: /** @type {'paused'} */ ('paused'), paused: '2026-10-22' };
     ReadingPlanStore.put(a);
-    expect(ReadingPlanStore.noteRead('genesis', 1, at('2026-10-23'))).toBe(false);
+    ReadingPlanStore.noteRead('genesis', 1, at('2026-10-23'));
     expect(ReadingPlanStore.get(a.id).ticks).toEqual({});
   });
 
   it('a run whose start is still ahead is not ticked by a read and does not hold it; from its start day it is (C6)', () => {
     const a = { ...run(['genesis:1', 'genesis:2']), start: '2026-10-25' };
     ReadingPlanStore.put(a);
-    expect(ReadingPlanStore.noteRead('genesis', 1, at('2026-10-23'))).toBe(false);
+    ReadingPlanStore.noteRead('genesis', 1, at('2026-10-23'));
     expect(ReadingPlanStore.get(a.id).ticks).toEqual({});
-    expect(ReadingPlanStore.noteRead('genesis', 1, at('2026-10-25'))).toBe(true);
+    ReadingPlanStore.noteRead('genesis', 1, at('2026-10-25'));
     expect(ReadingPlanStore.get(a.id).ticks).toEqual({ 'genesis:1': '2026-10-25' });
     const later = { ...run(['exodus:1'], 'y'), start: '2999-01-01' };
     ReadingPlanStore.put(later);
@@ -178,7 +178,7 @@ describe('a run\'s pinned rest days (rested) survive the store, backups and merg
 
   it('(f) a Stop or a Start over keeps the stopped run\'s pins, and the new run never gets them', () => {
     const r = catchUp(ruth('2026-12-03'), at('2026-12-10'));
-    const [old, fresh] = startOverRun(r, at('2026-12-11'));
+    const old = stopped(r, at('2026-12-11')), fresh = startAgain(r, at('2026-12-11'));
     expect(old.status).toBe('stopped');
     expect(old.rested).toEqual(r.rested);
     for (const out of [mergePlanStore([r], [old, fresh], [r]), mergePlanStore([r], [r], [old, fresh]), mergePlanStore(null, [old, fresh], [r])]) {

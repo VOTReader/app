@@ -1632,7 +1632,6 @@ export const LS_SKIP_LIST = Object.freeze([
   // deleted them; ls-skip-list.gate.test.js now finds each live key in the source and fails here.
   'vot-notes-tab',                // NotesIndexScreen: the Notes tab the reader last chose
   'vot-answers-fold',             // AnswersTopic: the sections the reader folded
-  'vot-plan-quiet-asked',         // PlanPage: the plans already asked about going quiet
   'vot-install-offer',            // InstallCard: the reader's answer to the install offer
   'vot-ios-pwa-welcomed',         // SafariFlows: the Home Screen app's welcome, shown once
   'vot-safari-7day',              // utils/storage-health.js: the reader's answer to "Before you start saving"
@@ -1642,7 +1641,6 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-sw-spot',                  // ScriptureWebScreen: where the web was left (the Scripture Web lane's key)
   'vot-auto-downloads',           // utils/auto-download.js (the offline downloads lane's keys)
   'vot-auto-gone',
-  'vot-plan-session',             // utils/plan-session.js PLAN_SESSION_KEY: today's paused plan sitting (same-day, not backed up)
   // data-rest-n3 (audit 2026-11-23): the website's analytics opt-out, set by index.html's beacon script
   // (?nostats=1). Swept, a marked browser started counting as a visitor again.
   'vot-no-stats',

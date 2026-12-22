@@ -333,40 +333,40 @@ describe('HomeScreen — the one card, and the plan beside it', () => {
     expect(document.querySelector('.ui-lead')).toBeNull();
   });
 
+  const openPlans = vi.fn();
   const withPlan = async () => {
     setupGlobals();
     const { ReadingPlanStore } = await import('../../stores/reading-plan-store.js');
-    localStorage.clear();
+    const { startPlan } = await import('../../data/plan-catalog.js');
+    const { setPlanHost } = await import('../../utils/plan-mode.js');
+    localStorage.clear(); openPlans.mockClear();
     ReadingPlanStore._resetForTests({ forceLoaded: true });
     window.ReadingPlanStore = ReadingPlanStore;
     window.__loadVotCorpus = vi.fn(() => Promise.resolve());
-    const t = new Date();
-    return [{ id: 'bible-year', start: t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0') }];
+    setPlanHost(/** @type {any} */ ({ openPlans }));
+    ReadingPlanStore.put({ .../** @type {any} */ (startPlan('bible', new Date())), id: 'r1' });
   };
-
   it('a running plan is its own card under Continue, and opens the plan; a Bible plan never wakes the Volumes', async () => {
-    const readingPlans = await withPlan();
-    const onOpenPlan = vi.fn();
-    const { container } = renderHome({ readingPlans, isRead: () => false, onPlansMoved: vi.fn(), onOpenPlan, history: [LETTER], onContinue: vi.fn() });
+    await withPlan();
+    const { container } = renderHome({ history: [LETTER], onContinue: vi.fn() });
     expect(container.querySelector('.ui-lead-name').textContent).toBe('Chosen by God');
     expect(container.querySelector('.ui-lead').textContent).not.toMatch(/Bible in a Year|Genesis/);
     const plan = container.querySelector('.home-plan');
-    expect(plan.textContent).toBe('Bible in a YearDay 1 · Genesis 1-3');
+    expect(plan.textContent).toMatch(/^Reading plan · Day 1Genesis 1-3The Bible · \d+ min$/);
     expect(container.querySelector('.ui-lead').compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(plan);
-    expect(onOpenPlan).toHaveBeenCalledTimes(1);
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'r1' }]);
     expect(window.__loadVotCorpus).not.toHaveBeenCalled();
   });
 
   it('with nothing else read the plan stands first, alone: no Start here beside it and no second plan card', async () => {
-    const readingPlans = await withPlan();
-    const onOpenPlan = vi.fn();
-    const { container } = renderHome({ readingPlans, isRead: () => false, onPlansMoved: vi.fn(), onOpenPlan, history: [], onStartHere: vi.fn() });
-    expect(container.querySelector('.ui-lead').textContent).toBe('Your reading planBible in a YearDay 1 · Genesis 1-3Read');
+    await withPlan();
+    const { container } = renderHome({ history: [], onStartHere: vi.fn() });
+    expect(container.querySelector('.ui-lead').textContent).toMatch(/^Your reading planGenesis 1-3The Bible · \d+ minRead$/);
     expect(container.querySelector('.home-plan')).toBeNull();
     expect(container.textContent).not.toContain('Start here');
     fireEvent.click(container.querySelector('.ui-lead button'));
-    expect(onOpenPlan).toHaveBeenCalledTimes(1);
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'r1' }]);
   });
 
   it('a Bible chapter continues as book and chapter', () => {

@@ -12,7 +12,8 @@ import { placeInView } from './bookmark-place.js';
    (the sheet is the rename sheet now, from Edit). A page holding any bookmark, at its own key or below it (old line
    bookmarks too), lights the ribbon; the tap then opens the popover with them and the place in view, for Move here.
    The top bar never adds a second bookmark to a page that has one. */
-export function ChapterBookmarkBtn({ chapterBookmark }) {
+/** Whether the page is bookmarked, and what a press does: adds one, or opens the one there. @param {{ hlKey: string, label: string } | null} chapterBookmark */
+export function useChapterBookmark(chapterBookmark) {
   // Subscribe to BookmarkStore mutations. Guard with typeof check —
   // BookmarkStore is a cross-bundle global that may not be defined yet
   // in some bundle init orderings (defensive carryover from the legacy
@@ -58,6 +59,11 @@ export function ChapterBookmarkBtn({ chapterBookmark }) {
     showUndoToast('vot-toast-bookmark-added', 'Bookmarked this place. In Library, under Bookmarks.', () => BookmarkStore.remove(rec.id));
   };
 
+  return { isBookmarked, onClick };
+}
+
+export function ChapterBookmarkBtn({ chapterBookmark }) {
+  const { isBookmarked, onClick } = useChapterBookmark(chapterBookmark);
   return (
     <button
       className={"nav-bookmark-btn" + (isBookmarked ? " nav-bookmark-btn-active" : "")}

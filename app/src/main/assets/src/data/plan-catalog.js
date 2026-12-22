@@ -1,45 +1,48 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   plan-catalog — the plans a reader can start, and the old plans moved in
+   plan-catalog — what a reading plan can hold, and the plans there are
    ═══════════════════════════════════════════════════════════════════════
-   Corbin's call 1A (10-22): keep Bible in a Year and the Volumes plan, add
-   the Seven Volumes, Letters in a Year (balanced by words), one collection
-   at a time, short starters (The Blessed, Timothy, Holy Days, the Matthew
-   Study Bible) and Bible slices (New Testament, Psalms, Proverbs in 31 days,
-   the Gospels). Call 1b A: letter plans are cut by words, and "The Volumes
-   in Order" is now "Every letter, in order" (it holds 14 collections).
-   plans2 (2026-11-10): groups Start here, The Scriptures, The Letters and
-   Together (Volumes and Scriptures in a year, side by side); each plan has
-   two sentences for its preview, and its minutes a day and days are
-   computed from its items (catalogFacts), never typed.
+   A plan reads pages of the app: chapters of the Bible, letters, study
+   chapters, Answers pages. This file turns them into plan items ({ k, w },
+   plan-engine.js PlanItem) and knows the ready-made plans.
 
-   Every plan here is the plan engine (plan-engine.js) with a preset choice
-   of items; the custom builder makes the same specs from the reader's picks.
-   Items are frozen when a run starts: Bible words come from the generated
-   plan-bible-words.js (no corpus needed), letters from the loaded Volumes.
+   Everything here comes from the tables the build writes (reading-index.js
+   through utils/reading-order.js, reading-words.js, plan-bible-words.js), so
+   a plan starts, and takes in a new letter, before any text file has loaded.
 
-   Pure: the Volumes arrive through `src` (the loaded corpus), never globals.
+   PLAN_KINDS is the start page's list (12-22: six things, no shop). The
+   plans offered before (Bible in a Year, The Gospels, Letters by date ...)
+   are not offered any more, but people are reading them: OLD_PLANS keeps
+   their names and says which letters each one reads whole, so a new letter
+   still joins them (utils/plan-edit.js).
+
+   Pure: no state, no storage.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { BIBLE_BOOKS } from './reading-plans.js';
+import { BIBLE_BOOKS } from './canon-books.js';
 import { BIBLE_CHAPTER_WORDS } from './plan-bible-words.js';
-import { newRun, runStatus, todayKey, resumeAt, startFrom, totalDays, itemsWords, itemsCount, minutesFor } from './plan-engine.js';
+import { READING_WORDS } from './reading-words.js';
+import { COL_BY_KEY, READING_CHAIN } from './scripture-resolution.js';
+import { readingOrder, readingSections, placeKey, placeName, MATTHEW_STUDY } from '../utils/reading-order.js';
+import { newRun, runStatus, todayKey, startFrom } from './plan-engine.js';
 
 /** @typedef {import('./plan-engine.js').PlanItem} PlanItem */
 /** @typedef {import('./plan-engine.js').PlanTrack} PlanTrack */
 /** @typedef {import('./plan-engine.js').PlanPace} PlanPace */
 /** @typedef {import('./plan-engine.js').PlanRun} PlanRun */
-/**
- * The loaded Volumes, as the caller has them (COL_BY_KEY, colLetterArr, colPreface, countItemWords).
- * @typedef {{ colByKey: Map<string, any>, letters: (col: any) => any[], preface: (col: any) => any, words: (item: any) => number }} LetterSource
- */
 
-const BOOK_INDEX = new Map(BIBLE_BOOKS.map((b, i) => [b[0], i]));
+const BOOK_INDEX = new Map(BIBLE_BOOKS.map((b, i) => [String(b[0]), i]));
 
 /** A Bible book's title ("Genesis"); '' for an unknown id. 'matthew' (the study) is Matthew too. @param {string} bid */
 export function bookTitle(bid) {
   const i = BOOK_INDEX.get(bid === 'matthew' ? 'matthew-plain' : bid);
   return i == null ? '' : String(BIBLE_BOOKS[i][1]);
 }
+
+/** A book's chapter count; 0 for an unknown id. @param {string} bid */
+export const chapterCount = (bid) => { const i = BOOK_INDEX.get(bid === 'matthew' ? 'matthew-plain' : bid); return i == null ? 0 : Number(BIBLE_BOOKS[i][2]); };
+
+/** Where a book stands in the Bible, from 0; -1 for an unknown id. @param {string} bid */
+export const bookAt = (bid) => BOOK_INDEX.get(bid === 'matthew' ? 'matthew-plain' : bid) ?? -1;
 
 /**
  * Chapters as plan items, in canonical order, from book `a` chapter `ac` through book `z` chapter `zc`
@@ -52,229 +55,138 @@ export function bibleItems(a, ac = 1, z = a, zc = 0) {
   if (i0 == null || i1 == null || i1 < i0) return [];
   const out = [];
   for (let i = i0; i <= i1; i++) {
-    const [bid, , n] = BIBLE_BOOKS[i];
+    const bid = String(BIBLE_BOOKS[i][0]), n = Number(BIBLE_BOOKS[i][2]);
     const words = BIBLE_CHAPTER_WORDS[bid] || [];
     const first = i === i0 ? Math.max(1, ac) : 1;
-    const last = i === i1 && zc > 0 ? Math.min(Number(n), zc) : Number(n);
+    const last = i === i1 && zc > 0 ? Math.min(n, zc) : n;
     for (let c = first; c <= last; c++) out.push({ k: bid + ':' + c, w: words[c - 1] || 650 });
   }
   return out;
 }
 
-/**
- * A collection's preface and letters as plan items, frozen with their titles and words. [] when the Volumes
- * are not loaded or the collection has no letter screen.
- * @param {string} volKey @param {LetterSource | null} src
- * @returns {PlanItem[]}
- */
-export function collectionItems(volKey, src) {
-  if (!src || !src.colByKey) return [];
-  const col = src.colByKey.get(volKey);
-  if (!col || !col.letterScreen || !col.readKey) return [];
-  const pref = src.preface(col);
-  const list = (pref ? [pref] : []).concat(src.letters(col) || []);
-  const short = col.short || col.label || '';
-  // plans2: the preface is marked (p: 1), so a collection's letter count is the same on every screen and the preface
-  // is named apart ("29 letters and a preface").
-  return list.filter((e) => e && e.id).map((e) => {
-    /** @type {PlanItem} */ const it = { k: col.readKey + ':' + e.id, w: Math.max(1, Number(src.words(e)) || 1), t: e.title || e.id, s: short };
-    if (pref && e === pref) it.p = 1;
+/** The items of one section of the reading order, with their words. @param {string} id @param {number[]} words @param {string} [short] @returns {PlanItem[]} */
+function sectionItems(id, words, short) {
+  const s = readingSections().find((x) => x.id === id);
+  if (!s) return [];
+  return readingOrder().slice(s.at, s.at + s.count).map((place, i) => {
+    const name = placeName(place);
+    /** @type {PlanItem} */ const it = { k: /** @type {string} */ (placeKey(place)), w: Math.max(1, words[i] || 1), t: name.title, s: short || name.collection };
+    if (name.sub === 'Preface') it.p = 1;
     return it;
   });
 }
 
-const ALL_WEEK = [true, true, true, true, true, true, true];
-const WEEKDAYS = [false, true, true, true, true, true, false];
-const SEVEN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
-/** The Volumes in site order (data/scripture-resolution.js READING_CHAIN). */
-export const LETTER_CHAIN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'rebuke', 'wtlb1', 'wtlb2', 'blessed', 'flock', 'timothy', 'holydays'];
-
-/** A letter's date ("3/28/07") as a sortable number (20070328), or null when it has none. @param {any} e */
-function letterDate(e) {
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(String((e && e.date) || '').trim());
-  if (!m) return null;
-  const y = m[3].length === 4 ? Number(m[3]) : 2000 + Number(m[3]);
-  return y * 10000 + Number(m[1]) * 100 + Number(m[2]);
+/** A collection's preface and letters (or Answers' pages), in order; [] for one that is in no reading order. @param {string} volKey @returns {PlanItem[]} */
+export function collectionItems(volKey) {
+  const col = COL_BY_KEY.get(volKey);
+  if (!col) return [];
+  return sectionItems(volKey, volKey === 'answers' ? READING_WORDS.answers : READING_WORDS.letters[volKey] || [], col.short || col.label);
 }
 
-/**
- * S3: every letter in the order it was given, by its date: Volume Seven falls inside the Volume Four and Five years,
- * the Flock and Timothy interleave. A preface goes just before its collection's first letter; the undated (Words
- * To Live By, The Blessed) come at the end, in site order.
- * @param {LetterSource | null} src @returns {PlanItem[]}
- */
-export function chronoItems(src) {
-  if (!src || !src.colByKey) return [];
-  const rows = [];
-  LETTER_CHAIN.forEach((volKey, c) => {
-    const col = src.colByKey.get(volKey);
-    const items = collectionItems(volKey, src);
-    if (!col || !items.length) return;
-    const pref = src.preface(col);
-    const letters = src.letters(col) || [];
-    const byId = new Map(letters.filter((e) => e && e.id).map((e) => [String(e.id), e]));
-    const dates = letters.map(letterDate).filter((d) => d != null);
-    const first = dates.length ? Math.min(...dates) : null;
-    items.forEach((it, i) => {
-      const id = it.k.slice(it.k.indexOf(':') + 1);
-      const isPref = !!pref && String(pref.id) === id;
-      const d = isPref ? first : letterDate(byId.get(id));
-      rows.push({ it, d: d == null ? Infinity : d, pre: isPref ? 0 : 1, c, i });
-    });
-  });
-  rows.sort((a, b) => a.d - b.d || a.pre - b.pre || a.c - b.c || a.i - b.i);
-  return rows.map((r) => r.it);
+/** A study's chapters; the Matthew Study Bible's are items of the book 'matthew'. @param {string} id @returns {PlanItem[]} */
+export function studyItems(id) {
+  if (id === MATTHEW_STUDY) return bibleItems('matthew-plain').map((it) => ({ ...it, k: 'matthew:' + it.k.slice(it.k.indexOf(':') + 1) }));
+  return sectionItems(id, READING_WORDS.studies[id] || []);
 }
 
-/** @param {string[]} keys @param {LetterSource | null} src @returns {PlanTrack} */
-const lettersTrack = (keys, src) => ({ kind: 'letters', by: 'words', items: keys.flatMap((k) => collectionItems(k, src)) });
+/** The fourteen collections of the Volumes, in the site's order. */
+export const LETTER_CHAIN = READING_CHAIN;
+/** The studies a plan can read, in the reading order's order: [id, name]. @returns {{ id: string, name: string }[]} */
+export const planStudies = () => readingSections().filter((s) => s.part === 'studies').map((s) => ({ id: s.id, name: s.label }));
+
+/** @param {string[]} keys @returns {PlanTrack} */
+const letters = (keys) => ({ kind: 'letters', by: 'words', items: keys.flatMap(collectionItems) });
 /** @param {PlanItem[]} items @returns {PlanTrack} */
-const bibleTrack = (items) => ({ kind: 'bible', by: 'count', items });
+const bible = (items) => ({ kind: 'bible', by: 'words', items });
 
 /**
- * @typedef {{ id: string, group: 'starter' | 'bible' | 'letters' | 'together', name: string, sub: string, about: string,
- *   letters?: boolean, tracks: (src: LetterSource | null, opt?: any) => PlanTrack[], pace: PlanPace, weekdays?: boolean[],
- *   paces?: PlanPace[], share?: 'side' | 'serial' }} PlanDef
- *   sub: one line of what it is (no typed lengths: minutes and days are computed from the items, catalogFacts);
- *   about: the preview's two sentences, prefaces included or not said there
+ * The start page's plans. `pace` is where its slider begins; `line` the quiet line under the name.
+ * @type {{ id: string, name: string, line: string, pace: PlanPace, tracks: () => PlanTrack[], letters?: boolean }[]}
  */
-
-/** The groups of Find a plan, in order (plans2: Start here, The Scriptures, The Letters, Together). */
-export const PLAN_GROUPS = Object.freeze([['starter', 'Start here'], ['bible', 'The Scriptures'], ['letters', 'The Letters'], ['together', 'Together']]);
-
-/** The plans there are (call 1A, plans2), in the order Find a plan lists them within each group. @type {PlanDef[]} */
-export const PLAN_CATALOG = [
-  { id: 'bible-year', group: 'bible', name: 'Bible in a Year', sub: 'Genesis to Revelation',
-    about: 'Genesis to Revelation, straight through. About three chapters a day, read or listened to.',
-    tracks: () => [bibleTrack(bibleItems('genesis', 1, 'revelation'))], pace: { mode: 'days', n: 365 },
-    paces: [{ mode: 'days', n: 90 }, { mode: 'days', n: 365 }, { mode: 'days', n: 730 }] },
-  { id: 'new-testament', group: 'bible', name: 'New Testament', sub: 'A chapter each weekday',
-    about: 'Matthew to Revelation, one chapter each weekday. Weekends are free.',
-    tracks: () => [bibleTrack(bibleItems('matthew-plain', 1, 'revelation'))], pace: { mode: 'days', n: 260 }, weekdays: WEEKDAYS },
-  { id: 'psalms', group: 'bible', name: 'Psalms', sub: 'Five psalms a day',
-    about: 'All 150 psalms in a month. Five a day, read or listened to.',
-    tracks: () => [bibleTrack(bibleItems('psalms'))], pace: { mode: 'days', n: 30 } },
-  { id: 'proverbs', group: 'bible', name: 'Proverbs in 31 days', sub: 'A chapter a day',
-    about: 'One chapter of Proverbs for each day of a month. Short enough for any morning.',
-    tracks: () => [bibleTrack(bibleItems('proverbs'))], pace: { mode: 'days', n: 31 } },
-  { id: 'gospels', group: 'bible', name: 'The Gospels', sub: 'Matthew to John',
-    about: 'Matthew, Mark, Luke and John, in order. About two chapters a day.',
-    tracks: () => [bibleTrack(bibleItems('matthew-plain', 1, 'john'))], pace: { mode: 'days', n: 45 } },
-  { id: 'seven-volumes', group: 'letters', name: 'The Seven Volumes', sub: 'Volumes One to Seven', letters: true,
-    about: 'Every letter of Volumes One to Seven, in order. Each volume begins with its preface.',
-    tracks: (src) => [lettersTrack(SEVEN, src)], pace: { mode: 'minutes', n: 5 } },
-  { id: 'letters-year', group: 'letters', name: 'Letters in a Year', sub: 'Every collection, balanced by words', letters: true,
-    about: 'All fourteen collections in a year, prefaces included. Each day is about the same length.',
-    tracks: (src) => [lettersTrack(LETTER_CHAIN, src)], pace: { mode: 'days', n: 365 } },
-  { id: 'volumes', group: 'letters', name: 'Every letter, in order', sub: 'All 14 collections', letters: true,
-    about: 'Every letter of all fourteen collections, in the order they stand, prefaces included. A few minutes a day.',
-    tracks: (src) => [lettersTrack(LETTER_CHAIN, src)], pace: { mode: 'minutes', n: 5 } },
-  { id: 'letters-chrono', group: 'letters', name: 'Letters by date', sub: 'Every letter in the order it was given', letters: true,
-    about: 'Every letter in the order it was given. Prefaces come before their collection, and the undated letters come last.',
-    tracks: (src) => [{ kind: 'letters', by: 'words', items: chronoItems(src) }], pace: { mode: 'minutes', n: 5 } },
-  { id: 'collection', group: 'letters', name: 'One collection', sub: 'Any collection, at your pace', letters: true,
-    about: 'One collection of your choice, start to finish, its preface included.',
-    tracks: (src, opt) => [lettersTrack([String(opt && opt.volKey || 'one')], src)], pace: { mode: 'minutes', n: 5 } },
-  { id: 'blessed', group: 'starter', name: 'The Blessed', sub: 'Eight short readings to begin with', letters: true,
-    about: 'The Blessed, one reading a day, its introduction first. A gentle way to begin.',
-    tracks: (src) => [{ ...lettersTrack(['blessed'], src), by: 'count' }], pace: { mode: 'items', n: 1 } },
-  { id: 'timothy', group: 'starter', name: 'Timothy', sub: 'The letters from Timothy', letters: true,
-    about: 'The letters from Timothy, one a day, with the preface first.',
-    tracks: (src) => [{ ...lettersTrack(['timothy'], src), by: 'count' }], pace: { mode: 'items', n: 1 } },
-  { id: 'holy-days', group: 'starter', name: 'Holy Days', sub: 'One reading a day', letters: true,
-    about: 'The Holy Days readings, one a day.',
-    tracks: (src) => [{ ...lettersTrack(['holydays'], src), by: 'count' }], pace: { mode: 'items', n: 1 } },
-  { id: 'matthew-study', group: 'starter', name: 'Matthew Study Bible', sub: 'A chapter a day with the study',
-    about: 'The Gospel of Matthew with the study, one chapter a day.',
-    tracks: () => [bibleTrack(bibleItems('matthew-plain').map((it) => ({ ...it, k: 'matthew:' + it.k.split(':')[1] })))], pace: { mode: 'days', n: 28 } },
-  // plans2: the first Together plan: the letters in a year and the Bible in a year, side by side on the same days.
-  { id: 'together-year', group: 'together', name: 'Volumes and Scriptures in a year', sub: 'The letters and the Bible, side by side', letters: true,
-    about: 'Every letter and the whole Bible in a year, side by side: some of each every day. Prefaces included.',
-    tracks: (src) => { const l = lettersTrack(LETTER_CHAIN, src); return l.items.length ? [l, bibleTrack(bibleItems('genesis', 1, 'revelation'))] : []; },
-    pace: { mode: 'days', n: 365 }, share: 'side',
-    paces: [{ mode: 'days', n: 365 }, { mode: 'days', n: 730 }] },
+export const PLAN_KINDS = [
+  { id: 'bible', name: 'The Bible', line: 'Genesis to Revelation', pace: { mode: 'days', n: 365 }, tracks: () => [bible(bibleItems('genesis', 1, 'revelation'))] },
+  { id: 'new-testament', name: 'New Testament', line: 'Matthew to Revelation', pace: { mode: 'days', n: 90 }, tracks: () => [bible(bibleItems('matthew-plain', 1, 'revelation'))] },
+  { id: 'psalms', name: 'Psalms', line: '150 psalms', pace: { mode: 'days', n: 30 }, tracks: () => [bible(bibleItems('psalms'))] },
+  { id: 'volumes', name: 'The Volumes of Truth', line: 'Every letter, in order', pace: { mode: 'minutes', n: 10 }, letters: true, tracks: () => [letters(LETTER_CHAIN)] },
+  { id: 'everything', name: 'Everything', line: 'Genesis to the last letter', pace: { mode: 'days', n: 365 },
+    tracks: () => [{ kind: 'mixed', by: 'words', items: [...bibleItems('genesis', 1, 'revelation'), ...letters(LETTER_CHAIN).items] }] },
 ];
 
-/** @param {string} id @returns {PlanDef | null} */
-export const planDef = (id) => PLAN_CATALOG.find((p) => p.id === id) || null;
+/** @param {string} id */
+export const planKind = (id) => PLAN_KINDS.find((p) => p.id === id) || null;
 
-/** A run's name: the catalog's, the reader's own for a custom plan, or the collection's for One collection. */
-export function runName(run, src) {
-  if (run.name) return run.name;
-  const def = planDef(run.plan);
-  return def ? def.name : 'Reading plan';
+const SEVEN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+/**
+ * Plans people started before 12-22, by id: their name (a run of them has none of its own) and the collections they
+ * read whole ('own' = the one its items come from). @type {Record<string, { name: string, whole?: string[] | 'own' }>}
+ */
+const OLD_PLANS = {
+  'bible-year': { name: 'Bible in a Year' }, 'new-testament': { name: 'New Testament' }, 'psalms': { name: 'Psalms' },
+  'proverbs': { name: 'Proverbs in 31 days' }, 'gospels': { name: 'The Gospels' }, 'matthew-study': { name: 'Matthew Study Bible' },
+  'seven-volumes': { name: 'The Seven Volumes', whole: SEVEN }, 'letters-year': { name: 'Letters in a Year', whole: LETTER_CHAIN },
+  'volumes': { name: 'Every letter, in order', whole: LETTER_CHAIN }, 'letters-chrono': { name: 'Letters by date', whole: LETTER_CHAIN },
+  'collection': { name: 'One collection', whole: 'own' }, 'blessed': { name: 'The Blessed', whole: ['blessed'] },
+  'timothy': { name: 'Timothy', whole: ['timothy'] }, 'holy-days': { name: 'Holy Days', whole: ['holydays'] },
+  'together-year': { name: 'Volumes and Scriptures in a year', whole: LETTER_CHAIN }, 'everything': { name: 'Everything', whole: LETTER_CHAIN },
+};
+
+/** A run's name: its own, else its plan's. @param {any} run */
+export function runName(run) {
+  if (run.name) return String(run.name);
+  const old = OLD_PLANS[run.plan];
+  return old ? old.name : 'Reading plan';
 }
 
 /**
- * Start a catalog plan. Null when it needs the Volumes and they are not loaded.
- * @param {string} id @param {LetterSource | null} src @param {Date} now
- * @param {{ pace?: PlanPace, weekdays?: boolean[], volKey?: string, name?: string, from?: string, startOn?: string }} [opt]
- *   from: start at this letter (n354b's Start where I am), the plan's letters before it left out; startOn: a later
- *   start date (plans2). A new plan starts at zero: what was read before it never counts (Corbin 11-17, 0245).
- * @returns {PlanRun | null}
+ * The collections a run reads whole, so a letter added to one of them belongs in it: a ready-made plan's, or the whole
+ * picks of a plan the reader chose himself (`run.whole`, kept since 12-22; an older custom plan stays as it was made).
+ * @param {any} run @returns {string[]}
  */
-export function startCatalogPlan(id, src, now, opt = {}) {
-  const def = planDef(id);
-  if (!def) return null;
-  const tracks = opt.from ? startFrom(def.tracks(src, opt), opt.from) : def.tracks(src, opt);
-  if (!tracks.some((t) => t.items.length)) return null;
-  let run = newRun({ plan: id, tracks, share: def.share, pace: opt.pace || def.pace, weekdays: opt.weekdays || def.weekdays || ALL_WEEK, startOn: opt.startOn }, now);
-  if (id === 'collection') {
-    const col = src && src.colByKey.get(String(opt.volKey || 'one'));
-    run.name = (col && (col.label || col.short)) || 'One collection';
-  } else if (opt.name) run.name = opt.name;
-  return run;
+export function wholeCollections(run) {
+  if (Array.isArray(run.whole)) return run.whole.filter((/** @type {any} */ v) => COL_BY_KEY.has(v));
+  const old = OLD_PLANS[run.plan];
+  if (!old || !old.whole) return [];
+  if (old.whole !== 'own') return old.whole;
+  const item = run.tracks.flatMap((/** @type {PlanTrack} */ t) => t.items)[0];
+  const bid = item ? item.k.slice(0, item.k.lastIndexOf(':')) : '';
+  return LETTER_CHAIN.filter((v) => COL_BY_KEY.get(v).readKey === bid);
 }
 
 /**
- * What a catalog plan asks, computed from its real items (plans2: no typed lengths): minutes a day (the average day),
- * days, and the items counted ("1,189 chapters", "29 letters and a preface"). Null when its items are not loaded.
- * @param {string} id @param {LetterSource | null} src @param {Date} now @param {any} [opt]
- * @returns {{ minutes: number, days: number, count: string, items: number } | null}
+ * Start a ready-made plan. `from` starts it at that letter, the ones before it left out. It counts only what is read in
+ * it (Corbin 11-26 and 12-22) unless `anywhere` says otherwise.
+ * @param {string} id @param {Date} now @param {{ pace?: PlanPace, from?: string, anywhere?: boolean }} [opt] @returns {PlanRun | null}
  */
-export function catalogFacts(id, src, now, opt) {
-  const def = planDef(id);
-  if (!def) return null;
-  const tracks = def.tracks(src, opt);
-  if (!tracks.some((t) => t.items.length)) return null;
-  return runFacts(newRun({ plan: id, tracks, share: def.share, pace: (opt && opt.pace) || def.pace, weekdays: def.weekdays || ALL_WEEK }, now));
+export function startPlan(id, now, opt = {}) {
+  const kind = planKind(id);
+  if (!kind) return null;
+  const tracks = opt.from ? startFrom(kind.tracks(), opt.from) : kind.tracks();
+  return { ...newRun({ plan: id, name: kind.name, tracks, pace: opt.pace || kind.pace }, now), ...countChoice(!!opt.anywhere, now) };
 }
 
-/** The same facts for any run. @param {PlanRun} run */
-export function runFacts(run) {
-  const items = run.tracks.flatMap((t) => t.items);
-  const days = Math.max(1, totalDays(run));
-  return { minutes: minutesFor(itemsWords(items) / days), days, count: itemsCount(items), items: items.length };
-}
+/** A new plan's choice of what counts, as the run stores it. @param {boolean} anywhere @param {Date} now */
+export const countChoice = (anywhere, now) => (anywhere ? { countAnywhere: true, countFrom: todayKey(now) } : { countAnywhere: false });
 
-/**
- * n354b: where a catalog plan could start for this reader (its first unread letter, in its own order), or null.
- * @param {string} id @param {LetterSource | null} src @param {(bid: string, cid: string) => boolean} isRead
- * @param {{ volKey?: string }} [opt]
- */
-export function catalogResume(id, src, isRead, opt = {}) {
-  const def = planDef(id);
-  return def && def.letters && src ? resumeAt(def.tracks(src, opt), isRead) : null;
-}
+/** Whether a stored run is rp1's plan `p` moved: by its fixed id (its start may have moved on since), or the same plan started that day. @param {any} r @param {{ id: string, start: string }} p */
+export const isMovedRp1 = (r, p) => r.id === 'rp1_' + p.id + '_' + p.start || (r.plan === p.id && r.start === p.start);
 
 /**
  * rp1's plans (settings.readingPlans: [{ id: 'bible-year' | 'volumes', start, pace? }]) as runs. A day keeps its
  * portion (Bible by chapter count over 365 days; the Volumes at rp1's letters a day), what was already read
  * becomes ticks with no date (rp1 counted anything ever read, so the plan looks as it did), and the planned finish
  * is the old one. Plans the store already holds (same plan, same start) are skipped, so this can run twice.
- * @param {any[]} old @param {(bid: string, cid: any) => boolean} isRead @param {LetterSource | null} src
+ * @param {any[]} old @param {(bid: string, cid: any) => boolean} isRead
  * @param {PlanRun[]} existing @param {Date} now
  * @returns {PlanRun[]} the new runs
  */
-export function migrateRp1(old, isRead, src, existing, now) {
+export function migrateRp1(old, isRead, existing, now) {
   const out = [];
   for (const p of Array.isArray(old) ? old : []) {
     if (!p || typeof p.start !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(p.start)) continue;
     if (p.id !== 'bible-year' && p.id !== 'volumes') continue;
-    if (existing.some((r) => r.plan === p.id && r.start === p.start) || out.some((r) => r.plan === p.id)) continue;
-    const tracks = p.id === 'bible-year' ? [bibleTrack(bibleItems('genesis', 1, 'revelation'))]
-      : [{ ...lettersTrack(LETTER_CHAIN, src), by: /** @type {'count'} */ ('count') }];
-    if (!tracks[0].items.length) continue;   // the Volumes are not loaded yet: try again when they are
+    if (existing.some((r) => isMovedRp1(r, p)) || out.some((r) => r.plan === p.id)) continue;
+    /** @type {PlanTrack[]} */
+    const tracks = [{ ...(p.id === 'bible-year' ? bible(bibleItems('genesis', 1, 'revelation')) : letters(LETTER_CHAIN)), by: 'count' }];
     const [y, m, d] = p.start.split('-').map(Number);
     const startDate = new Date(y, m - 1, d, 12);
     const pace = p.id === 'bible-year' ? { mode: 'days', n: 365 } : { mode: 'items', n: Math.max(1, Math.floor(Number(p.pace) || 1)) };

@@ -511,16 +511,14 @@ async function runTheme(theme) {
     await tap('^done$'); await esc(2);
   });
 
-  // a reading plan: preview, started, its schedule, a finished day
+  // a reading plan: the start page, choosing, the plan's page, what counts, Change plan, reading in it
   await step('plan', async () => {
-    await tab('Library'); await tap('^reading plans'); await tap('^bible in a year'); await sleep(900); await top(); await stop('plan-preview');
-    await tap('^(start|begin)'); await sleep(1200); await top(); await stop('plan-page');
-    await scrollTo('end'); await stop('plan-page-2'); await top();
-    await tap('^whole schedule$'); await sleep(900); await top(); await stop('plan-schedule'); await esc();
-    await tap('^(continue|start) reading'); await sleep(1800); await stop('plan-session');
-    for (let i = 0; i < 5 && !(await ev(() => [...document.querySelectorAll('button')].some((b) => /^finish day/i.test(b.textContent.trim())))); i++) { await tap('^next'); await sleep(1500); }
-    await ev(() => { const e = document.querySelector('.plan-end'); if (e) e.scrollIntoView({ block: 'start' }); }); await sleep(800);
-    await tap('^finish day'); await sleep(1200); await stop('plan-daydone'); await tap('^done$');
+    await tab('Library'); await tap('^reading plans'); await sleep(900); await top(); await stop('plan-start');
+    await scrollTo('end'); await stop('plan-start-2');
+    await tap('^start$'); await sleep(1200); await top(); await stop('plan-page');
+    await tap('^change$'); await sleep(900); await stop('plan-counts'); await tap('^done$');
+    await tap('^change plan$'); await sleep(900); await top(); await stop('plan-change'); await esc();
+    await tap('^read genesis'); await sleep(1800); await stop('plan-mode');
   });
 
   // songs, a song page, the song player and its lyrics; Downloads and its pickers

@@ -16,7 +16,7 @@ import { ReadingDotContext } from './ResumeReadingNavBtn.jsx';
 import { AutoScrollContext } from './AutoScrollControl.jsx';
 import { NavMenuContext } from './MoreMenu.jsx';
 import { clampLpm, clampEndDwell } from '../../hooks/use-autoscroll.js';
-import { usePlanReminders, usePlanCountOffer } from '../../utils/plan-runs-view.js';
+import { usePlanReminders, usePlanKeeper } from '../../utils/plan-runs.js';
 
 // The dwell clamp moved next to clampLpm in the transport module (the pill's
 // own stepper needs it, and importing this file from there would be a cycle).
@@ -44,10 +44,10 @@ export function ReadingChromeProvider({ screen, dotEnabled, onGo, dotPlace = nul
   // compact-bar and history switches, and the text size it steps. Un-memoized
   // for the same reason as dotValue: `nav` is a fresh object each App render.
   const n = nav || {};
-  // rp-s1: the daily reading-plan reminder follows the runs; a tapped one opens its plan. Here, not in App, because
-  // this provider is App's always-mounted chrome and already holds the way to the plans.
+  // The stored reading plans are kept as they should be today, and an Android reminder still on follows them. Here, not
+  // in App, because this provider is App's always-mounted chrome and already holds the way to the plans.
+  usePlanKeeper({ legacy: s.readingPlans, onLegacyMoved: (left) => { if (updateSetting) updateSetting('readingPlans', left); } });
   usePlanReminders(() => { if (screen !== 'reading-plans' && n.onPlans) n.onPlans(); });
-  usePlanCountOffer();
   const menuValue = {
     enabled: true,   // the compact bar is the only bar since the three tabs (2026-11-10)
     screen,          // GEAR1: the Quick settings block leaves out a door back to this screen

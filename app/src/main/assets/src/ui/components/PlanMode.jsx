@@ -1,0 +1,157 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   PlanMode — reading inside a plan: its bar, today's list, the day's page
+   ═══════════════════════════════════════════════════════════════════════
+   Corbin 12-22: "a self-contained container while they are reading. It's
+   kind of obvious that you're in a special mode ... and it doesn't get mixed
+   up with other stuff." While the page on screen belongs to a plan day:
+
+   - the plan's bar stands in the reader bar's place, at its height: X
+     leaves, the plan and the day in the middle, today's list, the reading
+     tools (the reader's own … menu). No tabs, no search: those are the rest
+     of the app. Under it one part of a line for each reading of the day.
+   - the frame (app.css, .screen-layout[data-list="plan"]) is the plan's
+     warm tint, and the page is a panel inside it; the pages turn in there.
+   - a link tapped in the text is a side trip: the frame stays and the bar
+     says "Back to Genesis 17".
+   - after the last reading comes the day's own page (PlanDayPage), an
+     ordinary page of the pager: what was read, what tomorrow holds, Done.
+
+   utils/reading-list.js mounts all this; utils/plan-mode.js is the day as a
+   list, and what counts.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { UiIcon } from './UiIcon.jsx';
+import { ActionSheet } from './SelectField.jsx';
+import { Ornament, ReadingRow } from './PlanParts.jsx';
+import { MoreMenuBtn } from './MoreMenu.jsx';
+import { useChapterBookmark } from './ChapterBookmarkBtn.jsx';
+import { planNow, dayOf, finishedFacts, planDaysView, count } from '../../utils/plan-now.js';
+import { planHost, planStore, planOnScreen, planListId, planDayList, toggleCheck, openReading, checkOff, listenInPlan } from '../../utils/plan-mode.js';
+import { useNow, usePlanVersion, saveRun } from '../../utils/plan-runs.js';
+import { usePageMenu } from '../../utils/page-menu.js';
+import { registerReadingList, readingHost } from '../../utils/reading-list.js';
+import { registerPageKind } from '../../utils/page-turn.js';
+import { placeKey, placeOfKey, placeName, MATTHEW_STUDY } from '../../utils/reading-order.js';
+import { COL_BY_KEY } from '../../data/scripture-resolution.js';
+import { runName } from '../../data/plan-catalog.js';
+import { minutesFor, itemsWords, dayItems, totalDays } from '../../data/plan-engine.js';
+
+/** @typedef {import('../../utils/reading-order.js').Place} Place */
+
+/** What the bookmark of a page is kept under, the reader views' own keys. @param {Place} place */
+function bookmarkOf(place) {
+  const name = placeName(place), title = name.title || name.collection;
+  if (place.kind === 'bible') return { hlKey: 'bible:' + place.bookId + ':' + place.chapter, label: title };
+  if (place.kind === 'study') return place.studyId === MATTHEW_STUDY ? { hlKey: 'study:matthew-' + place.chapterId, label: title + ' (Study)' } : { hlKey: 'letter:' + place.chapterId, label: title };
+  if (place.kind !== 'letter') return null;
+  const col = COL_BY_KEY.get(place.col);
+  return { hlKey: (col && (col.kind === 'wtlb' || col.kind === 'blessed') ? 'wtlb:' : 'letter:') + place.id, label: title };
+}
+
+/** Leave the plan: back where the reader came from; a plan with no way back (opened by a restart) shows its own page. */
+function leavePlan() {
+  const host = planHost(), at = planOnScreen(), tab = /** @type {any} */ (readingHost())?.tab();
+  if (!host) return;
+  if (at && !(tab && Array.isArray(tab.fromLetterStack) && tab.fromLetterStack.length)) host.openPlans([{ v: 'home' }, { v: 'plan', id: at.runId }]);
+  else host.leave();
+}
+
+/**
+ * The plan's bar (the reading list's Bar, mounted by the page-turn engine in the reader bar's place).
+ * @param {{ place: Place, sideTrip?: boolean, onReturn?: () => void }} props
+ */
+export function PlanBar({ place, sideTrip = false, onReturn }) {
+  usePlanVersion();
+  const now = useNow(), [open, setOpen] = React.useState(false);
+  const at = planOnScreen(), store = planStore(), run = at && store ? store.get(at.runId) : null;
+  const list = at ? planDayList(planListId(at.runId, at.day)) : null, pos = list && !sideTrip ? list.position(place) : null;
+  const day = pos ? pos.day : at ? at.day : 0, parts = run ? dayOf(run, day) : null;
+  const mark = useChapterBookmark(place ? bookmarkOf(place) : null);
+  const host = planHost(), reading = !sideTrip && !!pos && !!place && place.kind !== 'plan-end';
+  const press = React.useRef(mark.onClick); press.current = mark.onClick;
+  usePageMenu(React.useMemo(() => /** @type {any[]} */ ([
+    place && place.kind !== 'plan-end' ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark this place', icon: 'mark', onSelect: () => press.current() } : null,
+    reading ? { key: 'plan-listen', label: 'Listen from here to the end of the day', icon: 'head', onSelect: () => { listenInPlan(); } } : null,
+    host && host.search ? { key: 'plan-search', label: 'Search', icon: 'search', onSelect: () => { const h = planHost(); if (h && h.search) h.search(); } } : null,
+  ].filter(Boolean)), [place && placeKey(place), mark.isBookmarked, reading, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
+  if (!run || !parts) return null;
+  const here = placeKey(place), home = sideTrip ? placeOfKey(/** @type {any} */ (readingHost()).tab().listAt) : null, homeName = home ? placeName(home).title : '';
+  const left = parts.readings.filter((r) => !r.done), words = itemsWords(dayItems(run, day).filter((it) => left.some((r) => r.k === it.k)));
+  return (
+    <>
+      <nav className="top-nav pm-bar" aria-label="Reading plan">
+        {sideTrip ? (
+          <button type="button" className="pm-back" onClick={onReturn}><UiIcon name="back" /><span>{homeName ? 'Back to ' + homeName : 'Back to the plan'}</span></button>
+        ) : (<>
+          <button type="button" className="bar-action" aria-label="Leave the plan" onClick={leavePlan}><UiIcon name="x" /></button>
+          <button type="button" className="pm-day" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={runName(run) + ', ' + (pos ? pos.label : '') + '. The day’s readings'}>
+            <span className="pm-mid"><span className="pm-name">{runName(run)}</span><span className="pm-where">{pos && pos.done ? <UiIcon name="check" size="sm" /> : null}{pos ? pos.label : ''}</span></span>
+            <UiIcon name="plan" />
+          </button>
+        </>)}
+        <MoreMenuBtn />
+      </nav>
+      <div className="pm-parts" role="img" aria-label={count(parts.readings.length - left.length, 'reading') + ' of ' + parts.readings.length + ' read'}>
+        {parts.readings.map((r) => <i key={r.k} data-state={r.done ? 'done' : !sideTrip && r.k === here ? 'here' : undefined} />)}
+      </div>
+      <ActionSheet id="plan-day" portal open={open} onClose={() => setOpen(false)} title={'Day ' + (day + 1).toLocaleString('en-US') + ' of ' + totalDays(run).toLocaleString('en-US')}
+        sub={left.length ? minutesFor(words) + ' min left' : 'All read'} className="pm-sheet"
+        confirm={{ alt: { label: 'Open the plan', onClick: () => { const h = planHost(); if (h) h.openPlans([{ v: 'home' }, { v: 'plan', id: run.id }]); } }, label: 'Close', onConfirm: () => true }}>
+        <ul className="pl-reads">{parts.readings.map((r) => (
+          <ReadingRow key={r.k} r={r} now={now} here={r.k === here} onToggle={() => toggleCheck(run.id, r.k)}
+            onOpen={() => { setOpen(false); if (r.k !== here) openReading(run.id, day, r.k); }} />
+        ))}</ul>
+      </ActionSheet>
+    </>
+  );
+}
+
+/**
+ * The page after a day's last reading. It tells the truth: a day with a reading left is "The end of day 6", names it and
+ * opens it. `active` is false while the page is only the next one in the pager.
+ * @param {{ place: { runId: string, day: number }, active: boolean }} props
+ */
+export function PlanDayPage({ place, active }) {
+  usePlanVersion();
+  const now = useNow(), store = planStore(), run = store ? store.get(place.runId) : null;
+  const finished = !!run && run.status === 'finished';
+  React.useEffect(() => { if (active && run && finished && run.seen === false) saveRun({ ...run, seen: true }); }, [active, finished, run]);
+  if (!run) return null;
+  const host = planHost(), d = dayOf(run, place.day), day = 'day ' + (place.day + 1).toLocaleString('en-US');
+  const left = d.readings.filter((r) => !r.done), last = finished && place.day >= totalDays(run) - 1;
+  const v = planNow(run, now), next = last ? null : nextDay(run, place.day, now);
+  const list = (
+    <ul className="pl-reads">{d.readings.map((r) => <ReadingRow key={r.k} r={r} now={now} onOpen={() => openReading(run.id, place.day, r.k)} onToggle={() => toggleCheck(run.id, r.k)} />)}</ul>
+  );
+  const facts = last ? finishedFacts(run, now) : null;
+  return (
+    <div className="pm-page">
+      <div className="pm-page-in">
+        <h1 className="pm-title">{last ? 'You finished it' : d.done ? 'Day ' + (place.day + 1).toLocaleString('en-US') + ' is done' : 'The end of ' + day}</h1>
+        <Ornament />
+        {facts ? <p className="pm-facts">{facts.amount}<br />{facts.dates}</p> : list}
+        {!facts && !left.length && next ? <p className="pm-next"><span>{next.when}</span><b>{next.label}</b></p> : null}
+        {left.length ? (<>
+          <p className="pm-facts">{left.length === 1 ? left[0].name + ' is not read yet.' : left.length + ' of these are not read yet.'}</p>
+          <button type="button" className="ui-btn is-primary is-go" onClick={() => openReading(run.id, place.day, left[0].k)}>{left[0].name.length <= 26 ? 'Read ' + left[0].name : 'Read it'}<UiIcon name="go" /></button>
+          <button type="button" className="ui-link pm-under" onClick={() => left.forEach((r) => checkOff(run.id, r.k))}>{left.length === 1 ? 'I have read it' : 'I have read them'}</button>
+        </>) : (<>
+          <button type="button" className="ui-btn is-primary is-wide" onClick={leavePlan}>Done</button>
+          {last ? <button type="button" className="ui-link pm-under" onClick={() => { if (host) host.openPlans([{ v: 'home' }, { v: 'start' }]); }}>Start another plan</button>
+            : v.state !== 'finished' && next ? <p className="pm-quiet">or turn the page and keep reading</p> : null}
+        </>)}
+      </div>
+    </div>
+  );
+}
+
+/** The first day after `day` with something left to read: when it is due, and its readings. @param {any} run @param {number} day @param {Date} now */
+function nextDay(run, day, now) {
+  const v = planNow(run, now);
+  if ((v.state === 'done' || v.state === 'rest') && v.title) return { when: v.when, label: v.title };
+  const row = planDaysView(run, now).ahead.find((d) => d.day > day && !d.done);
+  return row ? { when: row.when, label: row.label } : null;
+}
+
+registerReadingList('plan', (id) => { const list = planDayList(id); return list && /** @type {any} */ ({ ...list, Bar: PlanBar }); });
+registerPageKind('plan-end', (place, { active }) => <PlanDayPage place={place} active={active} />);

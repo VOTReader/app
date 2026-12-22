@@ -1,0 +1,54 @@
+/* PlanChange — "Change plan": how much a day, which days, what it reads, what counts, pause, stop (12-22). Every change
+   is made as it is touched; there is nothing to save. What has been read stays as it was in every case. */
+
+import { SectionLabel, ListGroup, ListRow } from '../components/UiParts.jsx';
+import { PaceCard, WeekDays, WhatCounts } from '../components/PlanParts.jsx';
+import { setCounts } from './PlanPage.jsx';
+import { changePace, changeWeekdays, pauseRun, resumeRun, countsAnywhere, runStatus, dayItems, dayNum, firstRecutDate } from '../../data/plan-engine.js';
+import { picksName, picksOfRun } from '../../data/plan-builder.js';
+import { saveRun, stopped } from '../../utils/plan-runs.js';
+import { supported as canRemind } from '../../utils/plan-reminder.js';
+
+/** What the plan has left to read, and over how many days. @param {import('../../data/plan-engine.js').PlanRun} run @param {Date} now */
+function leftOf(run, now) {
+  const st = runStatus(run, now), items = [];
+  for (let d = st.day; d < st.total; d++) items.push(...dayItems(run, d));
+  return { items, days: Math.max(1, st.total - st.day) };
+}
+
+/** @param {{ run: import('../../data/plan-engine.js').PlanRun, now: Date, onContents: () => void, onDone: () => void, audio: boolean }} props */
+export function PlanChange({ run, now, onContents, onDone, audio }) {
+  // The slider runs over what was left when the page opened: moving it must not move its own ends.
+  const left = React.useMemo(() => leftOf(run, now), [run.id, JSON.stringify(run.tracks.map((t) => t.items.length)), Object.keys(run.ticks).length]);   // eslint-disable-line react-hooks/exhaustive-deps -- its content, by what changes it
+  const begin = React.useRef({ pace: { mode: /** @type {'days'} */ ('days'), n: left.days }, days: left.days });
+  const days = Array.isArray(run.weekdays) && run.weekdays.length === 7 && run.weekdays.some(Boolean) ? run.weekdays : [true, true, true, true, true, true, true];
+  const paused = run.status === 'paused' || !!run.paused;
+  const start = /** @type {number} */ (dayNum(firstRecutDate(run, now)));
+  const pace = run.pace && run.pace.mode === 'by' && run.pace.date ? run.pace : { mode: /** @type {'days'} */ ('days'), n: leftOf(run, now).days };
+  const setPace = (/** @type {import('../../data/plan-engine.js').PlanPace} */ p) => {
+    // A number of days here is days left; the engine's own 'days' is the whole plan's.
+    if (p.mode === 'by') { saveRun(changePace(run, { mode: 'by', date: p.date }, new Date())); return; }
+    const n = p.mode === 'days' ? Number(p.n) : 0;
+    saveRun(changePace(run, p, new Date(), n || undefined));
+  };
+  return (
+    <div className="root-screen pl-page">
+      <SectionLabel>How much a day</SectionLabel>
+      <PaceCard items={left.items} run={/** @type {any} */ ({ ...run, weekdays: days, paused: undefined })} start={start} pace={pace} own={begin.current} now={now} onChange={setPace} />
+      <SectionLabel>Days</SectionLabel>
+      <WeekDays value={days} onChange={(next) => saveRun(changeWeekdays(run, next, new Date()))} />
+      <SectionLabel>What counts</SectionLabel>
+      <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
+      <ListGroup className="pl-rows">
+        <ListRow noLead title="What you read" meta={picksName(picksOfRun(run))} onClick={onContents} chevron />
+        {audio ? <ListRow noLead title="Keep the next week’s audio" meta="Downloads on Wi-Fi" switchOn={run.autoAudio !== false} onClick={() => saveRun({ ...run, autoAudio: run.autoAudio === false, updated: Date.now() })} /> : null}
+        {run.remind && canRemind() ? <ListRow noLead title={'Daily reminder at ' + run.remind} meta="Once off, it stays off" switchOn onClick={() => { const { remind: _off, ...rest } = run; saveRun({ ...rest, updated: Date.now() }); }} /> : null}
+      </ListGroup>
+      <ListGroup className="pl-rows">
+        <ListRow noLead title={paused ? 'Go on' : 'Pause'} chevron={false} meta={paused ? 'The days away do not count as missed' : 'For a trip or a full week. No day counts as missed.'}
+          onClick={() => { saveRun(paused ? resumeRun(run, new Date()) : pauseRun(run, new Date())); onDone(); }} />
+        <ListRow noLead chevron={false} title="Stop this plan" meta="It stays with your earlier plans, and can go on from there" onClick={() => { saveRun(stopped(run, new Date())); onDone(); }} />
+      </ListGroup>
+    </div>
+  );
+}

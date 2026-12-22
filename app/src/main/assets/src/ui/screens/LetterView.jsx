@@ -17,7 +17,6 @@ import { FindInUnit } from '../components/FindInUnit.jsx';
 import { letterHlKey, letterHlPrefix, blockId } from '../../utils/hl-keys.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { EndNav } from '../components/EndNav.jsx';
-import { PlanRibbon, PlanSessionStrip, usePlanSessionNav } from '../components/PlanRibbon.jsx';
 import { highlightExcerptInDom } from '../../utils/highlight.jsx';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
@@ -146,14 +145,11 @@ export function LetterView(props) {
   /* The title is what the reader says before the body's first timed row
      (ReadAlongHighlight's lead-in, 2026-09-22). */
 
-  // Inside a plan sitting the ways back and forward go between the day's readings only (Corbin 11-19).
-  const _planCol = !studyMode && typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(volKey) : null;
-  const planNav = usePlanSessionNav(_planCol ? _planCol.readKey : '', letter.id, inert);
   const { prev: prevEnd, next: nextEnd } = ends;
-  const goPrev = planNav ? planNav.goPrev : () => { if (prevEnd) prevEnd.go(); };
-  const goNext = planNav ? planNav.goNext : () => { if (nextEnd) nextEnd.go(); };
-  const prevOff = planNav ? !planNav.prev : !prevEnd;
-  const nextOff = planNav ? false : !nextEnd;
+  const goPrev = () => { if (prevEnd) prevEnd.go(); };
+  const goNext = () => { if (nextEnd) nextEnd.go(); };
+  const prevOff = !prevEnd;
+  const nextOff = !nextEnd;
 
   // Visible finger-follow page swipe (ScreenLayout `pager`). The page that drags in is the REAL LetterView rendered
   // inert (ScreenLayout `inert` + PagerPeek kind:'screen'): the component the arrows commit to, so its width, wrapping,
@@ -184,7 +180,7 @@ export function LetterView(props) {
   const pager = {
     onPrev: goPrev,
     onNext: goNext,
-    peek: planNav ? (side) => planNav.peek(side) : (side) => _peek(side === 'next' ? nextEnd : prevEnd),
+    peek: (side) => _peek(side === 'next' ? nextEnd : prevEnd),
   };
   /** A neighbour of this volume (or study), by id: the read-along warms its timings. */
   const _nearId = (/** @type {import('../../utils/reading-order.js').PageEnd | null} */ end) => {
@@ -397,7 +393,6 @@ export function LetterView(props) {
       <BackHintPill backHint={backHint} onClick={onBack}>{miniTitle}</BackHintPill>
       {!backHint && miniTitle ? <div className="mini-title-anchor">{miniTitle}</div> : null}
 
-      {!studyMode && typeof COL_BY_KEY !== 'undefined' && COL_BY_KEY.get(volKey) ? <PlanSessionStrip bid={COL_BY_KEY.get(volKey).readKey} cid={letter.id} inert={inert} /> : null}
       {/* Plain black, no banner (Corbin 2026-11-01: blue on letters, amber on studies). */}
       <header className="hero" ref={heroRef}>
         <div className="hero-content">
@@ -610,9 +605,6 @@ export function LetterView(props) {
               <MarkReadRow read={isRead(letter.id)} onMark={() => onMarkRead()} onUndo={onUnmark} />
             ) : null}
             {!studyMode && markAsReadEnabled && isRead ? <ReadingTip unitKey={letter.id} finished={!!isRead(letter.id)} inert={inert} /> : null}
-            {!studyMode && typeof COL_BY_KEY !== 'undefined' && COL_BY_KEY.get(volKey) ? (
-              <PlanRibbon bid={COL_BY_KEY.get(volKey).readKey} cid={letter.id} inert={inert} />
-            ) : null}
 
             {hasFn && <FootnoteListSection footnotes={letter.footnotes} nkjv={letter.nkjv} onInAppLink={wrappedInAppLink} onGoToRef={goToScriptureRef} onRef={handleScripClick} />}
 
@@ -674,7 +666,7 @@ export function LetterView(props) {
 
             {/* U01.3: the letter ends on Next letter. Related, songs, audio and videos sit above it, and the install
                 offer is one line under it. */}
-            {planNav ? null : <EndNav prev={prevEnd} next={nextEnd} />}
+            <EndNav prev={prevEnd} next={nextEnd} />
           </div>
         </div>
       </div>

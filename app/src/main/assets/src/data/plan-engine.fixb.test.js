@@ -7,7 +7,6 @@ import { dayNum, dateOf, dayItems, newRun, runStatus, tickItem, finishUnseen, ma
   againPace, firstRecutDate } from './plan-engine.js';
 import { BIBLE_BOOKS } from './reading-plans.js';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
-import { useTodayRows } from '../ui/components/TodayCard.jsx';
 
 const at = (s, h = 9) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h); };
 const bibleItems = () => BIBLE_BOOKS.flatMap(([bid, , n]) => Array.from({ length: Number(n) }, (_, i) => ({ k: bid + ':' + (i + 1), w: 600 })));
@@ -21,7 +20,7 @@ const leftOf = (run, now) => { const st = runStatus(run, now); return { days: st
 
 afterEach(cleanup);
 
-describe('1. a plan finished before the update stays put away (TodayCard.jsx:47)', () => {
+describe('1. a plan finished before the update stays put away (finishUnseen)', () => {
   // A finished run exactly as main stored it: no `seen` field (main had none).
   const MAIN_FINISHED = {
     id: 'run_psalms_main', plan: 'psalms', created: 1, updated: 2, start: '2026-09-01', status: 'finished', finished: '2026-09-30',
@@ -42,20 +41,6 @@ describe('1. a plan finished before the update stays put away (TodayCard.jsx:47)
     expect(finishUnseen({ ...run, seen: true })).toBe(false);
   });
 
-  it('the Read tab shows "You finished" for the new finish only, and the old run is stored unchanged', () => {
-    const json = JSON.stringify(MAIN_FINISHED);
-    let fresh = newRun({ plan: 'gospels', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'john:1', w: 200 }] }], pace: { mode: 'days', n: 1 } }, at('2026-11-10'));
-    fresh = markDay(fresh, 0, true, at('2026-11-10'));
-    ReadingPlanStore.replaceAll(JSON.parse(JSON.stringify([MAIN_FINISHED, fresh])));
-    const g = /** @type {any} */ (globalThis);
-    const had = g.ReadingPlanStore;
-    g.ReadingPlanStore = ReadingPlanStore;
-    try {
-      const { result } = renderHook(() => useTodayRows(undefined, () => false));
-      expect(result.current.filter((r) => r.finished).map((r) => r.id)).toEqual([fresh.id]);
-    } finally { g.ReadingPlanStore = had; }
-    expect(JSON.stringify(ReadingPlanStore.get(MAIN_FINISHED.id))).toBe(json);
-  });
 });
 
 describe('2. a shorter Length or a Finish-by date never crams the rest into one day (plan-engine.js:590, :488)', () => {

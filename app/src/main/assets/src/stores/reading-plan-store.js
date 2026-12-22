@@ -16,13 +16,13 @@
    'matthew' while the Bible plans hold 'matthew-plain' (bug 2), so a
    'matthew' read ticks both.
 
-   plan-own (Corbin 11-26 18:20): a run with countAnywhere false counts a
-   read only when it was opened from that plan: the open plan sitting
-   (utils/plan-session.js, bundle-d) tells this store which run and which
-   readings it holds (setSitting), since bundle-b cannot import it. A read
-   from anywhere else ticks nothing in such a run and is offered instead
-   (onOffer: the "In Bible in a Year · Count it" line); countRead is that
-   line's Count it.
+   plan-own (Corbin 11-26, 12-22: "I want my plan to be independent"): a run
+   with countAnywhere false counts a read only when it was opened from that
+   plan: the plan page on screen (setSitting) or the plan's own Listen
+   (setListening), told by utils/plan-mode.js, since bundle-b cannot import
+   it. A read from anywhere else ticks nothing in such a run; the run keeps
+   its date (own), and the plan's page says "You read this on your own
+   today" and offers to count it.
 
    Registered like every user-data store: idb-adapter STORE_NAMES (+ DB
    version), _entry-b window map, import-validators, backup-flow export,
@@ -52,15 +52,11 @@ const _keysFor = (/** @type {string} */ bid, /** @type {any} */ cid) =>
 const _begun = (/** @type {any} */ r, /** @type {string} */ key) => !(typeof r.start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.start) && r.start > key);
 
 /** @typedef {{ runId: string, keys: string[] }} PlanSitting the plan sitting open now: its run and the readings of its day(s) */
-/** @typedef {{ bid: string, cid: string | number, runIds: string[], at: number }} PlanOffer a plan item finished from elsewhere, not counted
-    (at: when it was read, so Count it dates the tick by the read, r7) */
 /** @type {PlanSitting | null} */
 let _sitting = null;
 /** The portion a plan's own Listen is playing (its run, the readings left to finish, and the day it began): a full listen
     of one of them is "opened from the plan" too. @type {{ runId: string, keys: string[], on: string } | null} */
 let _listening = null;
-/** @type {Set<(o: PlanOffer) => void>} */
-const _offerSubs = new Set();
 
 /** The keys of (bid, cid) this run counts now: all of them when it counts reading from anywhere, else the ones its open
     sitting holds, and, for a full listen (listen), the ones its own Listen is playing today. A READ of a Listen portion's
@@ -119,58 +115,46 @@ export const ReadingPlanStore = extendStore(
     },
 
     /**
-     * A chapter or letter was read (or listened to the end, or marked): tick it in
-     * every running run that holds it (a paused one counts nothing). Dated by the reader's local date.
+     * A chapter or letter was read (or listened to the end, or marked): tick it in every running run that holds it and
+     * counts it (a paused one counts nothing), and note its date in one that counts only its own reading. Dated by the
+     * reader's local date.
      * @param {string} bid @param {string | number} cid @param {Date} [now]
      * @param {{ listen?: boolean }} [opts] listen: a full listen the player reported (a plan's own Listen counts only these)
-     * @returns {boolean} whether a plan being followed holds it (plans2: such a read is a plan tick, and every plan
-     *   tick writes the read record too, Mark as read on or off)
      */
     noteRead(bid, cid, now, opts) {
-      if (!bid || cid == null || cid === '') return false;
+      if (!bid || cid == null || cid === '') return;
       const keys = _keysFor(String(bid), cid);
-      // P2 3.8: a paused plan counts nothing while paused, so only a running run ticks, or holds the read.
       const when = now || new Date();
       const key = todayKey(when);
-      const live = this.all().filter((r) => r.status === 'running' && _begun(r, key));
-      const hasIt = (/** @type {any} */ r) => r.tracks.some((/** @type {any} */ t) => t.items.some((/** @type {any} */ it) => keys.includes(it.k)));
-      const ticked = (/** @type {any} */ r) => keys.some((k) => r.ticks && k in r.ticks);
-      // plan-own: a run that counts only its own reading holds this read when it counts it (its sitting) or already
-      // has it ticked; one it does not count is offered instead, and does not stand in for Mark as read.
       const listen = !!(opts && opts.listen);
-      const countable = (/** @type {any} */ r) => _countable(r, keys, listen, key);
-      const held = live.some((r) => hasIt(r) && (countable(r).length > 0 || ticked(r)));
-      const offer = live.filter((r) => hasIt(r) && !countsAnywhere(r) && !countable(r).length && !ticked(r)).map((r) => r.id);
-      if (this._shouldDefer('noteRead', bid, cid, now, opts)) return held;
+      if (this._shouldDefer('noteRead', bid, cid, when, opts)) return;
+      const holds = (/** @type {any} */ r, /** @type {string} */ k) => r.tracks.some((/** @type {any} */ t) => t.items.some((/** @type {any} */ it) => it.k === k));
       let changed = false;
       const next = this._load().map((r) => {
         if (!_valid(r) || r.status !== 'running' || !_begun(r, key)) return r;
+        const count = _countable(r, keys, listen, key);
         let out = r;
-        for (const k of countable(r)) out = tickItem(out, k, key, when.getTime());
+        for (const k of count) out = tickItem(out, k, key, when.getTime());
+        if (!count.length) for (const k of keys) {
+          if (!(k in (r.ticks || {})) && (r.own || {})[k] !== key && holds(r, k)) out = { ...out, own: { ...(out.own || {}), [k]: key }, updated: when.getTime() };
+        }
         if (out !== r) changed = true;
         return out;
       });
       // A reading of the plan's Listen counted once is done with: a later read of it elsewhere is elsewhere.
-      if (listen && _listening && !(/** @type {any} */ (this))._replaying) {
+      if (listen && _listening) {
         const l = _listening;
-        _listening = { ...l, keys: l.keys.filter((k) => !keys.includes(k) || !live.some((r) => r.id === l.runId && hasIt(r))) };
+        _listening = { ...l, keys: l.keys.filter((k) => !keys.includes(k)) };
         if (!_listening.keys.length) _listening = null;
       }
-      if (changed) {
-        this._cache = next;
-        this._save();
-        this._bump();
-      }
-      // Once per read: a call queued before the store loaded is applied at once (to the pending copy) and replayed later.
-      if (offer.length && !(/** @type {any} */ (this))._replaying) {
-        const o = { bid: String(bid), cid, runIds: offer, at: when.getTime() };
-        for (const f of [..._offerSubs]) { try { f(o); } catch (e) { console.warn('plan offer failed', e); } }
-      }
-      return held;
+      if (!changed) return;
+      this._cache = next;
+      this._save();
+      this._bump();
     },
 
     /**
-     * The plan sitting open now (utils/plan-session.js sets it on every change; null when none, or paused): an OFF
+     * The plan sitting open now (utils/plan-mode.js notePlanPage: the page on screen is read in a plan day; null when it is not): an OFF
      * run counts the readings it holds.
      * @param {PlanSitting | null} s
      */
@@ -186,39 +170,6 @@ export const ReadingPlanStore = extendStore(
     setListening(l) {
       _listening = l && typeof l.runId === 'string' && Array.isArray(l.keys) && l.keys.length
         ? { runId: l.runId, keys: l.keys.slice(), on: todayKey(new Date()) } : null;
-    },
-
-    /**
-     * Hear each plan item finished from elsewhere that a plan counting only its own reading did not count.
-     * @param {(o: PlanOffer) => void} fn @returns {() => void} stop listening
-     */
-    onOffer(fn) {
-      _offerSubs.add(fn);
-      return () => { _offerSubs.delete(fn); };
-    },
-
-    /**
-     * Count it: tick (bid, cid) in these runs (running ones), dated today, as the reader asked.
-     * @param {string[]} runIds @param {string} bid @param {string | number} cid @param {Date} [now]
-     */
-    countRead(runIds, bid, cid, now) {
-      if (!Array.isArray(runIds) || !runIds.length || !bid || cid == null || cid === '') return;
-      if (this._shouldDefer('countRead', runIds, bid, cid, now)) return;
-      const keys = _keysFor(String(bid), cid);
-      const when = now || new Date();
-      const key = todayKey(when);
-      let changed = false;
-      const next = this._load().map((r) => {
-        if (!_valid(r) || r.status !== 'running' || !runIds.includes(r.id)) return r;
-        let out = r;
-        for (const k of keys) out = tickItem(out, k, key, when.getTime());
-        if (out !== r) changed = true;
-        return out;
-      });
-      if (!changed) return;
-      this._cache = next;
-      this._save();
-      this._bump();
     },
 
     /**

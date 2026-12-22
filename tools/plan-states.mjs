@@ -31,12 +31,15 @@ export const STATES = ['ontrack', 'donetoday', 'missed1', 'missed3', 'paused', '
 export async function planStates(now) {
   const E = await imp('data/plan-engine.js');
   const C = await imp('data/plan-catalog.js');
-  const B = await imp('data/plan-builder.js');
   const at = (n) => { const d = new Date(now.getTime()); d.setDate(d.getDate() + n); d.setHours(12, 0, 0, 0); return d; };
   const key = (n) => E.todayKey(at(n));
   /** Day d of the run read on date offset `when` (relative to now). */
   const read = (run, d, when) => { for (const it of E.dayItems(run, d)) run = E.tickItem(run, it.k, key(when), at(when).getTime()); return run; };
-  const bibleYear = (startAgo, id) => ({ ...C.startCatalogPlan('bible-year', null, at(-startAgo)), id });
+  const ALL = [true, true, true, true, true, true, true];
+  // Bible in a Year as people started it before 12-22: by chapter count, with no name of its own.
+  const year = (from, startOn) => E.newRun({ plan: 'bible-year', tracks: [{ kind: 'bible', by: 'count', items: C.bibleItems('genesis', 1, 'revelation') }], pace: { mode: 'days', n: 365 }, startOn }, from);
+  const custom = (books, pace, name, from) => E.newRun({ plan: 'custom', name, tracks: [{ kind: 'bible', by: 'words', items: books.flatMap((id) => C.bibleItems(id)) }], pace, weekdays: ALL }, from);
+  const bibleYear = (startAgo, id) => ({ ...year(at(-startAgo)), id });
   /** Days 0..n-1 read, each on its own date from the start. */
   const readDays = (run, startAgo, n) => { for (let d = 0; d < n; d++) run = read(run, d, -startAgo + d); return run; };
 
@@ -46,16 +49,12 @@ export async function planStates(now) {
   out.missed1 = readDays(bibleYear(5, 'st-missed1'), 5, 4);
   out.missed3 = readDays(bibleYear(8, 'st-missed3'), 8, 5);
   out.paused = E.pauseRun(readDays(bibleYear(10, 'st-paused'), 10, 7), at(-3));
-  out.notstarted = { ...C.startCatalogPlan('bible-year', null, at(0), { startOn: key(4) }), id: 'st-notstarted' };
-  // Ruth as the builder makes it (node has no letters for a collection plan)
-  const ruth = { ...E.newRun(B.builderSpec({ picks: [{ t: 'b', bid: 'ruth' }], order: 'picked', share: 'serial', goal: { mode: 'days', n: 4 },
-    weekdays: [true, true, true, true, true, true, true], name: 'Ruth in four days' }, null), at(-3)), id: 'st-finished' };
+  out.notstarted = { ...year(at(0), key(4)), id: 'st-notstarted' };
+  const ruth = { ...custom(['ruth'], { mode: 'days', n: 4 }, 'Ruth in four days', at(-3)), id: 'st-finished' };
   out.finished = readDays(ruth, 3, 4);
-  // as plan-runs-view stopRun writes it
+  // as utils/plan-runs.js stopped() writes it
   out.stopped = { ...readDays(bibleYear(20, 'st-stopped'), 20, 10), status: 'stopped', updated: at(-6).getTime(), stopped: key(-6) };
-  const spec = B.builderSpec({ picks: [{ t: 'b', bid: 'ruth' }, { t: 'b', bid: 'jonah' }, { t: 'b', bid: 'esther' }], order: 'picked', share: 'serial',
-    goal: { mode: 'minutes', n: 5 }, weekdays: [true, true, true, true, true, true, true], name: 'Three short books' }, null);
-  out.custom = readDays({ ...E.newRun(spec, at(-4)), id: 'st-custom' }, 4, 4);
+  out.custom = readDays({ ...custom(['ruth', 'jonah', 'esther'], { mode: 'minutes', n: 5 }, 'Three short books', at(-4)), id: 'st-custom' }, 4, 4);
   let cr = E.creditRead(bibleYear(10, 'st-credited'), (b, c) => b === 'genesis' && +c <= 30);
   for (let w = -10; w < 0; w++) { const st = E.runStatus(cr, at(w)); for (const it of st.todayItems) cr = E.tickItem(cr, it.k, key(w), at(w).getTime()); }
   out.credited = cr;

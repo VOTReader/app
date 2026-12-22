@@ -24,16 +24,15 @@ import { ScripturesHome } from './ScripturesHome.jsx';
 import { ScriptureGenre } from './ScriptureGenre.jsx';
 import { StudiesHome } from './StudiesHome.jsx';
 import { AboutScreen } from './AboutScreen.jsx';
-import { PlansHub as ReadingPlansScreen } from './PlansHub.jsx';
+import { PlansScreen } from './PlansScreen.jsx';
 import { GardenView } from './GardenView.jsx';
 import { setupSettingsGlobals, teardownSettingsGlobals, renderSettings } from './settings-harness.jsx';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
-import { startCatalogPlan } from '../../data/plan-catalog.js';
+import { startPlan } from '../../data/plan-catalog.js';
 import { tickItem, todayKey } from '../../data/plan-engine.js';
 import { studyCoverage, studyCoverageDetail } from '../../utils/audio-coverage.js';
 import { CoverageBadge } from '../components/CoverageBadge.jsx';
 import { ModeToggle } from '../components/ModeToggle.jsx';
-import { PlanRibbon } from '../components/PlanRibbon.jsx';
 import { InstallRow, _resetInstallCardSession } from '../components/InstallCard.jsx';
 import { WhatsNewSheet } from '../components/WhatsNewSheet.jsx';
 import { SettingsRow } from '../components/SettingsRow.jsx';
@@ -71,7 +70,7 @@ afterEach(() => {
   cleanup();
   for (const k of INSTALLED) delete globalThis[k];
   INSTALLED.clear();
-  ['__loadVotCorpus', '__loadBibleCorpus', '__loadMatthewCorpus', '__votCorpus', '__bibleCorpus', '__votOpenPlanItem', '__homeAnimShown'].forEach((k) => { delete window[k]; });
+  ['__loadVotCorpus', '__loadBibleCorpus', '__loadMatthewCorpus', '__votCorpus', '__bibleCorpus', '__homeAnimShown'].forEach((k) => { delete window[k]; });
   localStorage.clear();
 });
 
@@ -90,7 +89,7 @@ describe('axe — Home', () => {
   };
 
   it('with a plan running and a place to continue', async () => {
-    ReadingPlanStore.put(startCatalogPlan('bible-year', null, new Date()));
+    ReadingPlanStore.put(startPlan('bible', new Date()));
     home({ history: [{ type: 'chapter', bookTitle: 'Genesis', chapterNum: 3 }] });
     await check();
   });
@@ -206,7 +205,7 @@ describe('axe — Reading plans and the plan builder', () => {
     put('colLetterArr', () => LETTERS);
     put('colPreface', () => null);
   };
-  const screenOf = () => render(<ReadingPlansScreen readingPlans={[]} isRead={() => false} onPlansMoved={noop} onStartSession={noop} onBack={noop} />);
+  const screenOf = () => render(<PlansScreen isRead={() => false} onBack={noop} />);
 
   it('no plan yet', async () => {
     plans();
@@ -214,51 +213,25 @@ describe('axe — Reading plans and the plan builder', () => {
     await check();
   });
 
-  it('a plan running late: the list (Catch up beside it), its page, Manage plan, Catch up, the schedule and a day sheet', async () => {
-    // Pinned to a Sunday: daysAgo(4) is week-boundary arithmetic on the real clock,
-    // so this test's shape changed with the weekday (tests-4 clock sweep).
+  it('a plan that missed days: its page, a past day open, what counts, Change plan and what it reads', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-22T12:00:00') });
     try {
       plans();
-      let run = startCatalogPlan('bible-year', null, daysAgo(4));
+      let run = startPlan('bible', daysAgo(4));
       for (const it of run.tracks[0].items.slice(0, 3)) run = tickItem(run, it.k, todayKey(daysAgo(4)), 1);
       ReadingPlanStore.put(run);
-      const { getByRole, getAllByRole } = screenOf();
+      const { getByRole } = screenOf();
       await check();
-      fireEvent.click(getByRole('button', { name: /^Bible in a Year: [0-9]+ days? behind/ }));   // the plan's own page
+      fireEvent.click(getByRole('button', { name: /^Day 1/ }));
       await check();
-      fireEvent.click(getByRole('button', { name: 'Manage plan' }));
+      fireEvent.click(getByRole('button', { name: 'Change what counts' }));
       await check();
-      fireEvent.click(getByRole('button', { name: 'Close' }));   // #11: the plan sheets close by their x
-      fireEvent.click(getByRole('button', { name: 'Catch up' }));
+      fireEvent.click(getByRole('button', { name: 'Done' }));
+      fireEvent.click(getByRole('button', { name: 'Change plan' }));
       await check();
-      fireEvent.click(getByRole('button', { name: 'Close' }));
-      fireEvent.click(getAllByRole('button', { name: 'Whole schedule' })[0]);
-      await check();
-      fireEvent.click(getByRole('tab', { name: 'What I’ve read' }));
-      await check();
-      fireEvent.click(getAllByRole('button', { name: /^Day 1,/ })[0]);   // the day sheet
+      fireEvent.click(getByRole('button', { name: /^What you read/ }));
       await check();
     } finally { vi.useRealTimers(); }
-  });
-
-  it('a plan before it starts (the preview)', async () => {
-    plans();
-    const { getByRole } = screenOf();
-    fireEvent.click(getByRole('button', { name: /^Bible in a Year:/ }));
-    await check();
-  });
-
-  it('the builder, each step', async () => {
-    plans();
-    const { getByRole } = screenOf();
-    fireEvent.click(getByRole('button', { name: /Build your own plan/ }));
-    await check();
-    fireEvent.click(getByRole('button', { name: 'Pick chapters of Genesis' }));
-    for (const c of [1, 2, 3, 4]) fireEvent.click(getByRole('checkbox', { name: 'Genesis ' + c }));
-    await check();
-    fireEvent.click(getByRole('button', { name: 'Next' }));
-    await check();
   });
 });
 
@@ -331,16 +304,12 @@ describe('axe — Settings', () => {
 });
 
 describe('axe — the hub components on their own', () => {
-  it('ModeToggle, PlanRibbon, CoverageBadge', async () => {
-    ReadingPlanStore.put(tickItem(startCatalogPlan('bible-year', null, new Date()), 'genesis:1', todayKey(new Date()), 1));
-    window.__votOpenPlanItem = noop;
+  it('ModeToggle, CoverageBadge', async () => {
     render(<main>
       <ModeToggle mode="pdf" onChange={noop} showStudy onShowStudyChange={noop} />
-      <PlanRibbon bid="genesis" cid={1} />
       <CoverageBadge state="read-along" detail="1 of 2 parts" />
       <CoverageBadge state="no-recording" />
     </main>);
-    expect(document.querySelector('.plan-ribbon')).not.toBeNull();
     await check();
   });
 

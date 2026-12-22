@@ -44,11 +44,11 @@
 import { h } from './jsx-h.js';
 import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
-import { bookTitle, runName } from '../data/plan-catalog.js';
-import { beginPlanSession, setPlanSessionHost, refOf, notePlanSessionPlace, sessionOpenKey } from '../utils/plan-session.js';
-import { openPlanNav, keepPlanNav, planNavOnScreen } from '../utils/plan-nav.js';
+import { bookTitle } from '../data/plan-catalog.js';
+import { setPlanHost, notePlanPage, planStore } from '../utils/plan-mode.js';
+import { openPlanNav, planNavOnScreen } from '../utils/plan-nav.js';
+import { readingHost, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
-import { writePlanNote } from './screens/PlansHub.jsx';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
 import { setAutoDownloads } from '../utils/auto-download.js';
@@ -201,7 +201,6 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {*} backHint
  * @property {*} [backAt]
  * @property {() => void} tapThroughBack
- * @property {(dest: any) => void} [retargetTop]
  * @property {(vol: any, letter: any, excerpt: any) => void} goToLetterFromMatthew
  * @property {import('../hooks/use-tabs.js').TabSetter<'navOrigin'>} setNavOrigin
  * @property {*} setNoteSheetTarget
@@ -296,7 +295,7 @@ export function buildScreenRoutes({
   journalEntryId, createAndEditJournal,
   // ── Tap through / linking / overlays ──
   openInAppLetter, openLinkSidebar, navigateToLink, pushFromLetter,
-  backHint, backAt, tapThroughBack, goToLetterFromMatthew, retargetTop,
+  backHint, backAt, tapThroughBack, goToLetterFromMatthew,
   setNavOrigin, setNoteSheetTarget, setNotebookPickerTarget,
   // ── Reading position ──
   prophecyCardStatesRef, saveProphecyCardStates,
@@ -349,18 +348,6 @@ export function buildScreenRoutes({
   // anchor first; an endpoint that carries a landing (a verse, a section) sets its own.
   const _listOpen = (endpoint, meta) => { setSurpriseAnchor(null); navigateToLink(endpoint, meta); };
   const _planCol = (bid) => COLLECTIONS.find((c) => c.readKey === bid) || null;
-  const openPlanItem = (next) => {
-    if (!next) return;
-    const col = _planCol(next.bid);
-    setGenreId(null);
-    if (col) {
-      setActiveReadKey('vol:' + col.volKey, () => setLastReadForVol(col.volKey, next.cid));
-      _listOpen({ screen: col.letterScreen, letterId: next.cid }, { sourceLetterTitle: 'Today', silent: true });
-    } else {
-      setActiveReadKey(next.bid, () => setLastReadChapters((prev) => ({ ...prev, [next.bid]: next.cid })));
-      _listOpen({ type: 'bible', bookId: next.bid, chapter: next.cid }, { sourceLetterTitle: 'Today', silent: true });
-    }
-  };
   /** Volume One, Letter 1 from an empty Home, Progress or History ("Start here"; n117, n131/n352): Back returns there. */
   const _openFirstLetter = (/** @type {string} */ from) => {
     const first = TourController.firstLetter();
@@ -368,86 +355,26 @@ export function buildScreenRoutes({
     setActiveReadKey('vol:' + first.volKey, () => setLastReadForVol(first.volKey, first.id));
     _listOpen({ screen: first.screen, letterId: first.id }, { sourceLetterTitle: from, silent: true });
   };
-  // mw18 S8: the reader's plan line (PlanRibbon) opens a plan's next item the way the Today card's Read does.
-  // heart-4: a build for an off-screen draw (bgDraw) claims none of the window bridges below; they belong to the
-  // screen on show, and the drawn tab's closures would send the next tap to the wrong place until App renders again.
-  if (!bgDraw) /** @type {any} */ (window).__votOpenPlanItem = openPlanItem;
-  // mw18 C5: Listen plays today's portion only (the refs from its first item not read yet), as one queue that
-  // stops when the portion ends: each Bible chapter in the reader's audio edition, each letter in its
-  // collection's recording. Items with no recording are passed over; with none, Read opens the first.
-  // plan-own: runId names the plan whose Listen this is, so a plan that counts only its own reading counts these listens.
-  const listenPlanItem = (refs, label, runId) => {
-    const list = (Array.isArray(refs) ? refs : refs ? [refs] : []).filter(Boolean);
-    if (!list.length) return;
-    const items = planPortion(list);
-    const started = items.length > 0 && AudioPlayer.playPortion({ items, label: typeof label === 'string' ? label : 'Today' }) !== false;
-    const ps = _planStore();
-    if (started && typeof runId === 'string' && ps && typeof ps.setListening === 'function') ps.setListening({ runId, keys: list.map((r) => r.bid + ':' + r.cid) });
-    if (!started) openPlanItem(list[0]);
-  };
-  // plans2 3.5: a reading session, one sitting of one plan day (utils/plan-session.js). It opens the item tapped, else
-  // the first not read yet, with a silent way back to where it began (a plan page keeps its place: keepPlanNav).
-  const _planStore = () => (typeof ReadingPlanStore !== 'undefined' && ReadingPlanStore && typeof ReadingPlanStore.get === 'function' ? ReadingPlanStore : null);
-  const startPlanSession = (/** @type {string} */ runId, /** @type {number} */ day, /** @type {string} */ k, span = 1) => {
-    const store = _planStore();
-    const run = store ? store.get(runId) : null;
-    const s = run ? beginPlanSession({ runId, day, name: runName(run, null), days: span }) : null;
-    if (!s) return;
-    const first = sessionOpenKey(k);
-    if (screen === 'reading-plans') keepPlanNav();
-    if (first) openPlanItem(refOf(first));
-  };
-  // Next inside a session moves the reader in place and carries the way back along (retargetTop, as the audio follow
-  // does), so Back still returns to where the session began. Matthew's study chapters open the ordinary way.
-  const _movePlanItem = (/** @type {{ bid: string, cid: any }} */ ref) => {
-    const col = _planCol(ref.bid);
-    if (!col && ref.bid === 'matthew') { openPlanItem(ref); return; }
-    // arch-1: bundle-b's own instance (the window global), the one useHistorySync reads. An import here bundled a
-    // second copy of use-history-sync into bundle-d whose flag nothing read, so every in-sitting move pushed a history
-    // entry (tools/check-bundle-state.js now refuses a stateful module in two bundles).
-    if (typeof suppressNextHistoryPush === 'function') suppressNextHistoryPush();
-    setSurpriseAnchor(null);
-    let dest;
-    if (col) {
-      setActiveReadKey('vol:' + col.volKey, () => setLastReadForVol(col.volKey, ref.cid));
-      setLetterId(ref.cid);
-      setScreen(col.letterScreen);
-      dest = { screen: col.letterScreen, bookId: null, chapterNum: null, letterId: ref.cid, studyId: null, studyChapterId: null };
-    } else {
-      setActiveReadKey(ref.bid, () => setLastReadChapters((prev) => ({ ...prev, [ref.bid]: ref.cid })));
-      setBookId(ref.bid);
-      setChapterNum(ref.cid);
-      setScreen('bible-ch');
-      dest = { screen: 'bible-ch', bookId: ref.bid, chapterNum: ref.cid, letterId: null, studyId: null, studyChapterId: null };
-    }
-    if (typeof retargetTop === 'function') retargetTop(dest);
-  };
+  // What a reading plan asks of the app (utils/plan-mode.js): the read record, the plans pages, the way out, and Listen,
+  // which plays the readings it is given as one queue that stops with the last of them, each in its own recording (one with
+  // none is passed over). A build for an off-screen draw (bgDraw) hands over nothing: it is not the screen the reader is on.
   const _openPlansAt = (/** @type {any[]} */ views) => { openPlanNav(views); setNavOrigin({ screen: 'library', returnOrigin: null }); setScreen('reading-plans'); };
-  // A build for an off-screen draw (bgDraw) tells the plan session and the plan pages nothing: it is not the
-  // screen the reader is on (a drawn Home tab ended a running session), and its actions are no-ops.
-  if (!bgDraw) setPlanSessionHost({
-    move: _movePlanItem,
-    // Resume from a page outside the sitting opens the reading as a new page, so Back returns to that page.
-    open: openPlanItem,
-    back: () => { if (typeof window.handleAndroidBack === 'function') window.handleAndroidBack(); else goNavOrigin(); },
-    markRead: (bid, cid) => markRead(bid, cid),
-    unmarkRead: (bid, cid) => unmarkRead(bid, cid),
-    isRead,
-    openPlans: _openPlansAt,
-    openNote: (runId, day) => {
-      const store = _planStore();
-      openPlanNav([{ v: 'list' }, { v: 'plan', id: runId }]);
-      writePlanNote(store ? store.get(runId) : null, day, goJournalEditor);
-    },
-  });
-  // FIXB: the session hears what the screen shows, and ends once it shows none of the day's items (plan-session.js).
-  const _placeCol = screen === 'bible-ch' || screen === 'matthew-ch' || typeof COLLECTIONS === 'undefined' ? null
-    : COLLECTIONS.find((c) => c.letterScreen === screen) || null;
-  if (bgDraw) { /* not the screen on show */ } else if (screen === 'bible-ch' || screen === 'matthew-ch') notePlanSessionPlace(screen === 'matthew-ch' ? 'matthew' : bookId, chapterNum);
-  else notePlanSessionPlace(_placeCol ? _placeCol.readKey : null, letterId);
-  if (!bgDraw) planNavOnScreen(screen === 'reading-plans' || screen === 'bible-ch' || screen === 'matthew-ch' || !!_placeCol);
-  // 2235: Home's "N days behind" opens the plan page on Catch up.
-  const openPlanPage = (/** @type {string} */ planId, /** @type {{ catchUp?: boolean, manage?: boolean } | undefined} */ o) => { openPlanNav([{ v: 'list' }, { v: 'plan', id: planId, ...(o && o.catchUp ? { catchUp: true } : {}), ...(o && o.manage ? { manage: true } : {}) }]); goReadingPlans(); };
+  const _back = () => { if (typeof window.handleAndroidBack === 'function') window.handleAndroidBack(); else goNavOrigin(); };
+  if (!bgDraw) {
+    const host = readingHost(), at = host ? readingOf(host.tab()) : null, inPlan = !!at && at.inList && at.list.id.startsWith('plan:');
+    setPlanHost({
+      markRead, unmarkRead, isRead, openPlans: _openPlansAt, leave: _back, search: searchDoor,
+      listen: (refs, label, runId) => {
+        const items = planPortion(refs), store = planStore();
+        if (!items.length || AudioPlayer.playPortion({ items, label }) === false) return false;
+        // So that a plan that counts only its own reading counts these listens (reading-plan-store.js).
+        if (store) store.setListening({ runId, keys: refs.map((r) => r.bid + ':' + r.cid) });
+        return true;
+      },
+    });
+    notePlanPage(inPlan && at ? at.list.id : null);
+    planNavOnScreen(screen === 'reading-plans' || (!!at && (at.inList || at.sideTrip)));
+  }
   // mw18 S6: the recordings of a plan's coming days, saved to the phone from Plan details (the same tracks Listen plays).
   const planTracks = (refs) => AudioPlayer.portionTracks(planPortion((Array.isArray(refs) ? refs : []).filter(Boolean)));
   function planPortion(list) {
@@ -587,7 +514,7 @@ export function buildScreenRoutes({
   // with Mark as read off (only reads outside plans stay unmarked).
   // A place: { bookId, chapterNum } (a Bible or Matthew chapter) or { volKey, letterId } (a letter-shaped page).
   const _planHoldsOpen = (/** @type {any} */ at) => {
-    const store = _planStore();
+    const store = planStore();
     if (!store || typeof store.holds !== 'function') return false;
     if (at.bookId) return store.holds(at.bookId, at.chapterNum);
     const col = at.volKey ? COL_BY_KEY.get(at.volKey) : null;
@@ -802,11 +729,9 @@ export function buildScreenRoutes({
     return false;
   };
   if (!bgDraw) window.__songsBack = screen === SONGS_SCREEN ? _songsBack : null;
-  // The journal editor's Back (its Done and the phone's Back alike): a plan day's note returns to its plan, a new
-  // entry to the Journal list, any other entry to its read-only view.
+  // The journal editor's Back (its Done and the phone's Back alike): a new entry goes to the Journal list, any other to
+  // its read-only view.
   const _journalEditorBack = () => {
-    // plans2: a plan day's note goes Back to the plan it was written from.
-    if (window.navHandoff.take('journalPlanReturn') === journalEntryId) { window.navHandoff.take('journalNewEntry'); keepPlanNav(); setNavOrigin({ screen: 'library', returnOrigin: null }); setScreen('reading-plans'); return; }
     if (window.navHandoff.take('journalNewEntry') === journalEntryId) setScreen('journal-home'); else goJournalViewer(journalEntryId);
   };
   if (!bgDraw) window.__journalEditorBack = screen === 'journal-editor' ? _journalEditorBack : null;
@@ -1313,7 +1238,7 @@ export function buildScreenRoutes({
         theme={theme} onThemeChange={setTheme}
         onAbout={goAbout}
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
-        onOpenPlans={() => { openPlanNav([{ v: 'list' }]); setNavOrigin({ screen: 'settings', returnOrigin: navOrigin || null }); setScreen('reading-plans'); }}
+        onOpenPlans={() => { setNavOrigin({ screen: 'settings', returnOrigin: navOrigin || null }); setScreen('reading-plans'); }}
         onOpenGarden={() => handleVolumeSelect('garden')}
         onOpenProgress={() => { setNavOrigin({ screen: 'settings', returnOrigin: navOrigin || null }); setScreen('my-progress'); }}
         history={readHistory}
@@ -1369,10 +1294,6 @@ export function buildScreenRoutes({
         searchEnabled={settings.searchEnabled !== false}
         history={readHistory}
         translation={settings.translation}
-        readingPlans={settings.readingPlans}
-        isRead={isRead}
-        onOpenPlan={openPlanPage}
-        onPlansMoved={(/** @type {any[]} */ left) => updateSetting('readingPlans', left)}
       />
     ),
     'about': () => (
@@ -1419,7 +1340,7 @@ export function buildScreenRoutes({
           onOpenJournal={goJournalHub}
           onOpenHighlights={goHighlightsIndex}
           onOpenProgress={goProgress}
-          onOpenPlans={() => { openPlanNav([{ v: 'list' }]); setNavOrigin({ screen: 'library', returnOrigin: navOrigin || null }); setScreen('reading-plans'); }}
+          onOpenPlans={() => { setNavOrigin({ screen: 'library', returnOrigin: navOrigin || null }); setScreen('reading-plans'); }}
           readingPlanCount={(typeof ReadingPlanStore !== 'undefined' && ReadingPlanStore ? ReadingPlanStore.active().length : 0) || (Array.isArray(settings.readingPlans) ? settings.readingPlans.length : 0)}
           totalReadCount={Object.keys(countedReads(readItems)).length} readKind={readKind(countedReads(readItems))}
           onSearch={searchDoor}
@@ -1431,20 +1352,9 @@ export function buildScreenRoutes({
           isRead={isRead}
         />
     ),
-    // rp1: the reading plans; back returns to where it was opened. plans2: one screen, a stack of views (PlansHub.jsx).
+    // The reading plans: one screen, a stack of pages (utils/plan-nav.js); back returns to where it was opened.
     'reading-plans': () => (
-      <PlansHub
-        onBack={goNavOrigin}
-        backLabel={navOrigin && navOrigin.screen === 'home' ? 'Home' : 'Library'}
-        readingPlans={settings.readingPlans}
-        isRead={isRead}
-        onPlansMoved={(/** @type {any[]} */ left) => updateSetting('readingPlans', left)}
-        onListen={listenPlanItem}
-        onNote={goJournalEditor}
-        planTracks={planTracks}
-        onSearch={searchDoor}
-        onStartSession={startPlanSession}
-      />
+      <PlansScreen onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} />
     ),
     // The Personal Study screens.
     'my-progress': () => _kickVot(

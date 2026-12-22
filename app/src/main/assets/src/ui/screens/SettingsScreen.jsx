@@ -1445,7 +1445,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <div className="ui-group ws1-door">
                 <ListRow icon="check" title="Mark as read" meta="Settings · Reading progress" onClick={() => openScreen('progress')} />
                 {typeof onOpenPlans === 'function'
-                  ? <ListRow icon="cal" title="Reading plans" meta="Library · reminders and the daily portion" onClick={onOpenPlans} /> : null}
+                  ? <ListRow icon="cal" title="Reading plans" meta="In the Library" onClick={onOpenPlans} /> : null}
               </div>
             </>
           )}

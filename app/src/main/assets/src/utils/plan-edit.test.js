@@ -1,0 +1,108 @@
+// @ts-nocheck
+/* plan-edit — what a plan has read stays as it was, day for day, when what it reads next changes. */
+import { describe, it, expect } from 'vitest';
+import FIX from '../stores/plan-runs-31a76523e.fixture.json';
+import { changeContents, withNewLetters, withTail } from './plan-edit.js';
+import { planNow, settle } from './plan-now.js';
+import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay } from '../data/plan-engine.js';
+import { bibleItems, collectionItems, startPlan, wholeCollections } from '../data/plan-catalog.js';
+import { picksOfRun, picksTracks, picksWhole, picksName } from '../data/plan-builder.js';
+
+const NOW = new Date(FIX.now);
+const R = Object.fromEntries(FIX.runs.map((r) => [r.id.slice(3), r]));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const keys = (run, a, b) => Array.from({ length: b - a }, (_, i) => dayItems(run, a + i).map((it) => it.k));
+const all = (run) => run.tracks.flatMap((t) => t.items.map((it) => it.k));
+
+/** A plan as if it had been started before some letters existed. @param {string[]} gone */
+const without = (run, gone) => {
+  const r = clone(run), day = runStatus(r, NOW).day;
+  const tail = r.tracks.map((t) => ({ ...t, items: t.items.slice(t.items.findIndex((y) => y.k === dayItems(r, day)[0].k)).filter((it) => !gone.includes(it.k)) }));
+  return withTail(r, day, tail, totalDays(r) - day, NOW);
+};
+
+describe('a new letter joins the plans that read its collection whole', () => {
+  const last = (v) => collectionItems(v).at(-1).k;
+
+  it('in its place, with every day read and today as they were', () => {
+    const old = without(R.volumes, [last('seven'), last('two')]);
+    expect(all(old)).not.toContain(last('seven'));
+    const now = withNewLetters(old, NOW), day = runStatus(old, NOW).day;
+    expect(all(now).slice().sort()).toEqual(all(R.volumes).slice().sort());
+    expect(keys(now, 0, day + 1)).toEqual(keys(old, 0, day + 1));
+    expect(all(now).indexOf(last('two')) - all(now).indexOf(collectionItems('two').at(-2).k)).toBe(1);
+    expect(now.ticks).toEqual(old.ticks);
+    expect(planNow(now, NOW).day).toBe(planNow(old, NOW).day);
+    expect(withNewLetters(now, NOW)).toBe(now);
+  });
+
+  it('next, when its place has been read past', () => {
+    const one = collectionItems('one').map((it) => it.k);
+    let run = newRun({ plan: 'volumes', tracks: [{ kind: 'letters', by: 'words', items: R.volumes.tracks[0].items.filter((it) => it.k !== one[1]) }], pace: { mode: 'minutes', n: 5 } }, NOW);
+    for (let d = 0; d < 3; d++) run = markDay(run, d, true, NOW);
+    const now = withNewLetters(run, NOW), day = runStatus(run, NOW).day;
+    expect(dayItems(now, day + 1).map((it) => it.k)).toContain(one[1]);
+    expect(keys(now, 0, day + 1)).toEqual(keys(run, 0, day + 1));
+  });
+
+  it('never the letters a plan left out on purpose, never a plan that chose its letters one by one, never a finished one', () => {
+    expect(withNewLetters(R.fromWhereIAm, NOW)).toBe(R.fromWhereIAm);
+    for (const id of ['someLetters', 'mixedSide', 'finished', 'stopped', 'ontrack', 'credited', 'matthewStudy']) expect(withNewLetters(R[id], NOW)).toBe(R[id]);
+    for (const id of ['volumes', 'collection', 'blessed', 'timothy', 'holyDays']) expect(withNewLetters(R[id], NOW)).toBe(R[id]);
+  });
+
+  it('a plan of the reader\'s own takes one in when it picked the collection whole', () => {
+    const picks = [{ t: 'b', id: 'ruth', some: null }, { t: 'l', id: 'timothy', some: null }];
+    const run = { ...startPlan('psalms', NOW), plan: 'custom', whole: picksWhole(picks) };
+    expect(wholeCollections(run)).toEqual(['timothy']);
+  });
+
+  it('a letter gone from the app leaves the days ahead, unless it was read', () => {
+    const run = clone(R.timothy);
+    run.tracks[0].items[9] = { ...run.tracks[0].items[9], k: 'letters-timothy:no-such-letter' };
+    const now = withNewLetters(run, NOW);
+    expect(all(now)).not.toContain('letters-timothy:no-such-letter');
+    expect(all(now).slice().sort()).toEqual(all(R.timothy).slice().sort());
+  });
+});
+
+describe('What you read, changed on a running plan', () => {
+  const change = (run, edit) => { const picks = edit(picksOfRun(run)); return changeContents(run, { name: picksName(picks), tracks: picksTracks(picks), share: 'side', whole: picksWhole(picks) }, NOW); };
+
+  it('keeps the plan, its days read and its checks, and lays out the rest at the same pace', () => {
+    const run = clone(R.missed3), day = runStatus(run, NOW).day;   // the Gospels, six days in
+    const next = change(run, (p) => p.filter((x) => x.id !== 'mark').concat({ t: 'l', id: 'timothy', some: null }));
+    expect([next.id, next.start, next.created]).toEqual([run.id, run.start, run.created]);
+    expect(next.ticks).toEqual(run.ticks);
+    expect(keys(next, 0, day)).toEqual(keys(run, 0, day));
+    expect(runStatus(next, NOW).day).toBe(day);
+    expect(all(next).some((k) => k.startsWith('mark:'))).toBe(false);
+    expect(all(next).filter((k) => k.startsWith('letters-timothy:')).length).toBe(15);
+    expect(next.name).toBe('Matthew, Luke and 2 more');
+    const w = (r) => runStatus(r, NOW).perDay.words;
+    expect(w(next) / w(run)).toBeGreaterThan(0.8);
+    expect(w(next) / w(run)).toBeLessThan(1.25);
+    expect(planDays(next).every((d) => d.parts.length > 0)).toBe(true);
+  });
+
+  it('keeps a finish date; keeps a pause; finishes when nothing is left', () => {
+    const by = settle(clone(R.byDateMissed), NOW), more = change(by, (p) => p.concat({ t: 'b', id: 'jude', some: null }));
+    expect(runStatus(more, NOW).projected).toBe(by.pace.date);
+    const paused = change(pauseRun(clone(R.ontrack), NOW), (p) => p.filter((x) => x.id === 'genesis'));
+    expect([paused.status, planNow(paused, NOW).state]).toEqual(['paused', 'paused']);
+    const done = change(clone(R.partway), (p) => p.filter((x) => x.id === 'matthew-plain').map((x) => ({ ...x, some: [1, 2, 3, 4, 5, 6, 7, 8] })));
+    expect(planNow(done, NOW).state).toBe('finished');
+  });
+
+  it('a run\'s own picks give the run back', () => {
+    for (const id of ['ontrack', 'missed3', 'volumes', 'mixedSide', 'someLetters', 'matthewStudy', 'fromWhereIAm']) {
+      expect(picksTracks(picksOfRun(R[id])).flatMap((t) => t.items.map((it) => it.k)).sort()).toEqual(all(R[id]).slice().sort());
+    }
+    expect(picksName(picksOfRun(R.ontrack))).toBe('The Bible');
+    expect(picksName(picksOfRun(R.volumes))).toBe('The Volumes of Truth');
+    expect(picksName(picksOfRun(R.mixedSide))).toBe('Genesis 1-11 and Volume One');
+    expect(picksName([{ t: 'b', id: 'genesis', some: null }, { t: 'b', id: 'john', some: null }, { t: 'l', id: 'two', some: collectionItems('two').slice(0, 2).map((it) => it.k.split(':')[1]) }])).toBe('Genesis, John and 2 letters');
+    expect(picksName(['genesis', 'exodus', 'leviticus', 'numbers', 'deuteronomy'].map((id) => ({ t: 'b', id, some: null })))).toBe('Genesis to Deuteronomy');
+    expect(bibleItems('nope')).toEqual([]);
+  });
+});

@@ -5,6 +5,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { act, render, cleanup, fireEvent, screen } from '@testing-library/react';
+import { startPlan } from '../../data/plan-catalog.js';
 import { LibraryScreen, readWhen, plansLine, progressLine, streakOn, RECENT_ROWS } from './LibraryScreen.jsx';
 
 const GLOBALS = ['ScreenLayout', 'NoteStore', 'LinkStore', 'BookmarkStore', 'JournalStore', 'AnnotationStore', 'ReadingPlanStore', 'ReadingStreakStore', 'COL_BY_INDEX_SC'];
@@ -64,7 +65,7 @@ describe('LibraryScreen — the Library root', () => {
     fireEvent.click(screen.getByRole('button', { name: /Progress/ }));
     expect(onOpenPlans).toHaveBeenCalledTimes(1);
     expect(onOpenProgress).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /Reading plans/ }).textContent).toContain('The Bible, the letters, short starts');
+    expect(screen.getByRole('button', { name: /Reading plans/ }).textContent).toContain('A little each day, in order');
   });
 
   it('Yours: five rows in the mock order, each opening its list; no Scripture Web', () => {
@@ -247,8 +248,9 @@ describe('LibraryScreen — the streak on the day it is read (C2)', () => {
 
 describe('LibraryScreen — the plans line', () => {
   it('names what plans there are with none running, else the plan that runs', () => {
-    expect(plansLine([])).toBe('The Bible, the letters, short starts');
-    expect(plansLine([{ id: 'x', plan: 'nope', name: 'My plan' }])).toMatch(/^My plan/);
-    expect(plansLine([{ id: 'x', name: 'A' }, { id: 'y', name: 'B' }])).toMatch(/^A.* · and 1 more$/);
+    expect(plansLine([])).toBe('A little each day, in order');
+    const run = { ...startPlan('psalms', new Date()), name: 'My plan' };
+    expect(plansLine([run])).toBe('My plan · day 1 of 30');
+    expect(plansLine([run, run])).toBe('My plan · day 1 of 30 · and 1 more');
   });
 });

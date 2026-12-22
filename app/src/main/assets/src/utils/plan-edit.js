@@ -1,0 +1,130 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   plan-edit — a plan that reads something else from here on
+   ═══════════════════════════════════════════════════════════════════════
+   Two things change what a running plan reads: its reader ("What you
+   read"), and a new letter in a collection the plan reads whole. Both keep
+   every day already read exactly as it was, with its readings, its number
+   and its dates, and lay out again only what is left (withTail). The plan
+   stays the same plan: same id, same checks, same start.
+
+   (Until 12-22 a changed plan was stopped and a second one started, so the
+   list of plans filled with stopped copies; and a new letter joined no plan
+   at all.)
+
+   Pure. Bundle-d.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { runStatus, planDays, dayItems, remainingFrom, itemsWords, changePace, tickItem } from '../data/plan-engine.js';
+import { collectionItems, wholeCollections } from '../data/plan-catalog.js';
+import { indexOfPlace, placeOfKey } from './reading-order.js';
+
+/** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
+/** @typedef {import('../data/plan-engine.js').PlanItem} PlanItem */
+/** @typedef {import('../data/plan-engine.js').PlanTrack} PlanTrack */
+
+/**
+ * The run with its days before `day` as they were and `tail` (one list of items per track) to read from there on, over
+ * `days` days. A day kept is stored as a stretch of its own, so what comes after can never move it.
+ * @param {PlanRun} run @param {number} day @param {PlanTrack[]} tail @param {number} days @param {Date} now @returns {PlanRun}
+ */
+export function withTail(run, day, tail, days, now) {
+  const tracks = tail.map((t) => ({ ...t, items: /** @type {PlanItem[]} */ ([]) }));
+  // A kept day's readings go to the track of their kind; with only one track left, everything goes there.
+  const home = run.tracks.map((t) => Math.max(0, tail.length === 1 ? 0 : tail.findIndex((x) => x.kind === t.kind)));
+  /** @type {import('../data/plan-engine.js').PlanSeg[]} */ const segs = [];
+  const cut = planDays(run);
+  for (let d = 0; d < day; d++) {
+    const from = tracks.map((t) => t.items.length);
+    for (const [t, a, b] of cut[d].parts) tracks[home[t]].items.push(...run.tracks[t].items.slice(a, b));
+    segs.push({ day0: d, from, to: tracks.map((t) => t.items.length), days: 1 });
+  }
+  const from = tracks.map((t) => t.items.length);
+  tail.forEach((t, i) => tracks[i].items.push(...t.items));
+  if (tail.some((t) => t.items.length)) segs.push({ day0: day, from, to: tracks.map((t) => t.items.length), days: Math.max(1, days), even: true });
+  return { ...run, tracks, segs, updated: now.getTime() };
+}
+
+/**
+ * The plan with other contents from the first unread day on, at the pace it has: a finish date stays, any other pace
+ * keeps its words a day. What it has read is never asked for again; a check outside the new contents is kept in the run
+ * (the reader's record), it just belongs to no day.
+ * @param {PlanRun} run @param {{ name?: string, tracks: PlanTrack[], share?: 'side' | 'serial', whole?: string[] }} spec @param {Date} now @returns {PlanRun}
+ */
+export function changeContents(run, spec, now) {
+  const st = runStatus(run, now), day = Math.min(st.day, st.total);
+  const read = new Set();
+  for (let d = 0; d < day; d++) for (const it of dayItems(run, d)) read.add(it.k);
+  let tail = spec.tracks.map((t) => ({ ...t, items: t.items.filter((it) => !read.has(it.k)) }));
+  if (spec.share === 'serial' && tail.length > 1) tail = [{ kind: 'mixed', by: 'words', items: tail.flatMap((t) => t.items) }];
+  if (tail.length > 1 && tail.some((t) => !t.items.length)) tail = tail.filter((t) => t.items.length);
+  if (!tail.length) tail = [{ kind: 'mixed', by: 'words', items: [] }];
+  const words = wordsADay(run, st.day), left = itemsWords(tail.flatMap((t) => t.items)), n = tail.reduce((a, t) => a + t.items.length, 0);
+  const days = Math.min(Math.max(1, Math.round(left / words)), Math.max(1, n));
+  const next = { ...withTail(run, day, tail, days, now), share: spec.share || 'side', plan: 'custom', whole: spec.whole || [], ...(spec.name ? { name: spec.name } : {}) };
+  if (!n) return finish(next, now);
+  return repace(next, days, now);
+}
+
+/** The words a day the plan has now, over what is left (over all of it once nothing is). @param {PlanRun} run @param {number} day */
+function wordsADay(run, day) {
+  const cut = planDays(run), of = (/** @type {number} */ a) => { let w = 0; for (let d = a; d < cut.length; d++) w += itemsWords(dayItems(run, d)); return w / Math.max(1, cut.length - a); };
+  return Math.max(1, day < cut.length ? of(day) : of(0));
+}
+
+/** The planned finish worked out again: a finish date is kept, any other pace keeps the days it was given. @param {PlanRun} run @param {number} days @param {Date} now */
+function repace(run, days, now) {
+  const pace = run.pace || { mode: /** @type {'days'} */ ('days'), n: days };
+  const by = pace.mode === 'by' ? changePace(run, pace, now) : run;
+  return by !== run ? by : changePace(run, pace.mode === 'by' ? { mode: 'days', n: days } : pace, now, days);
+}
+
+/** Every reading left was already read: the plan is finished. @param {PlanRun} run @param {Date} now */
+function finish(run, now) {
+  const last = run.tracks.flatMap((t) => t.items).pop();
+  if (!last) return run;
+  const ticks = { ...run.ticks }, was = ticks[last.k];
+  delete ticks[last.k];
+  const on = was || run.start;
+  return { ...tickItem({ ...run, ticks }, last.k, on, now.getTime()) };
+}
+
+/**
+ * The plan with the letters added since it was made to a collection it reads whole, each in its place in what is left
+ * (one whose place is past comes next), and without a letter that is gone from the app and not read. The same run when
+ * there is none: which is every day but the day after a new letter.
+ * @param {PlanRun} run @param {Date} now @returns {PlanRun}
+ */
+export function withNewLetters(run, now) {
+  if (run.status !== 'running' && run.status !== 'paused') return run;
+  const whole = wholeCollections(run);
+  if (!whole.length) return run;
+  const order = whole.flatMap(collectionItems), have = new Set(run.tracks.flatMap((t) => t.items.map((it) => it.k)));
+  const first = order.findIndex((it) => have.has(it.k));
+  // Letters before the first one the plan holds were left out on purpose ("From where I am").
+  const fresh = first < 0 ? [] : order.slice(first).filter((it) => !have.has(it.k));
+  const gone = (/** @type {PlanItem} */ it) => !!it.t && !(it.k in (run.ticks || {})) && indexOfPlace(placeOfKey(it.k)) < 0;
+  if (!fresh.length && !run.tracks.some((t) => t.items.some(gone))) return run;
+  const st = runStatus(run, now);
+  if (st.finished) return run;
+  // Today's readings never change under the reader's eyes: the tail begins with the day after.
+  const day = st.day + 1, at = remainingFrom(run, day), words = wordsADay(run, st.day);
+  const lane = Math.max(0, run.tracks.findIndex((t) => t.items.some((it) => it.t)));
+  const tail = run.tracks.map((t, i) => ({ ...t, items: t.items.slice(day < st.total ? at[i] : t.items.length).filter((it) => !gone(it)) }));
+  const place = new Map(order.map((it, i) => [it.k, i])), list = tail[lane].items;
+  for (const it of fresh) {
+    const mine = /** @type {number} */ (place.get(it.k));
+    // After the last letter of the tail that comes before it; at the front when its place has been read past.
+    let i = 0;
+    list.forEach((x, j) => { const p = place.get(x.k); if (p != null && p < mine) i = j + 1; });
+    if (!list.some((x) => { const p = place.get(x.k); return p != null && p < mine; }) && !list.some((x) => place.has(x.k))) i = list.length;
+    list.splice(i, 0, it);
+  }
+  const n = tail.reduce((a, t) => a + t.items.length, 0);
+  if (!n) return run;
+  const days = Math.min(n, Math.max(1, Math.round(itemsWords(tail.flatMap((t) => t.items)) / words)));
+  const next = withTail(run, day, tail, days, now);
+  return run.paused || run.status === 'paused' ? next : retarget(next, now);
+}
+
+/** The planned finish of a plan whose days ahead changed. A finish date is not touched: settle keeps it. @param {PlanRun} run @param {Date} now */
+function retarget(run, now) { return run.pace && run.pace.mode === 'by' ? run : { ...run, target: runStatus(run, now).projected }; }

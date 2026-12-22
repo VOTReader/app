@@ -27,7 +27,6 @@ import { highlightExcerptInDom } from '../../utils/highlight.jsx';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
 import { EditionCompare } from '../components/EditionCompare.jsx';
-import { PlanRibbon, PlanSessionStrip, usePlanSessionNav } from '../components/PlanRibbon.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
 
 /** The key of the paragraph at position `index` (address stage: a key names the paragraph's id, not its place).
@@ -300,13 +299,10 @@ export function WtlbEntryView(props) {
   }, [highlightedFn, entry.id]);
 
   const { prev: prevEnd, next: nextEnd } = ends;
-  // Inside a plan sitting the ways back and forward go between the day's readings only (Corbin 11-19).
-  const _planCol = !isAns && typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(volKey) : null;
-  const planNav = usePlanSessionNav(_planCol ? _planCol.readKey : '', entry.id, inert);
-  const goPrev = planNav ? planNav.goPrev : () => { if (prevEnd) prevEnd.go(); };
-  const goNext = planNav ? planNav.goNext : () => { if (nextEnd) nextEnd.go(); };
-  const prevOff = planNav ? !planNav.prev : !prevEnd;
-  const nextOff = planNav ? false : !nextEnd;
+  const goPrev = () => { if (prevEnd) prevEnd.go(); };
+  const goNext = () => { if (nextEnd) nextEnd.go(); };
+  const prevOff = !prevEnd;
+  const nextOff = !nextEnd;
 
   // Visible finger-follow page swipe (ScreenLayout `pager`): the page that drags in is the REAL WtlbEntryView rendered
   // inert, with this page's own props, only the entry swapped, its own ends and, across a collection's edge, that
@@ -331,7 +327,7 @@ export function WtlbEntryView(props) {
   const pager = {
     onPrev: goPrev,
     onNext: goNext,
-    peek: planNav ? (side) => planNav.peek(side) : (side) => _peek(side === 'next' ? nextEnd : prevEnd),
+    peek: (side) => _peek(side === 'next' ? nextEnd : prevEnd),
   };
 
   const _attrCollectionLabel = (volStr) => {
@@ -542,7 +538,6 @@ export function WtlbEntryView(props) {
       {!backHint && miniTitle ? <div className="mini-title-anchor">{miniTitle}</div> : null}
 
       {/* Plain black, no banner (Corbin 2026-11-01), like every reading page. */}
-      {!isAns && typeof COL_BY_KEY !== 'undefined' && COL_BY_KEY.get(volKey) ? <PlanSessionStrip bid={COL_BY_KEY.get(volKey).readKey} cid={entry.id} inert={inert} /> : null}
       <header className="hero" ref={heroRef}>
         <div className="hero-content">
           <div className="hero-eyebrow">{eyebrow}</div>
@@ -603,7 +598,6 @@ export function WtlbEntryView(props) {
 
             {/* text-plain D05: no ✦ divider; the gap keeps its space (Corbin 2026-11-26) */}
             <div className="reading-end-gap" aria-hidden="true" />
-            {!isAns && typeof COL_BY_KEY !== 'undefined' && COL_BY_KEY.get(volKey) ? <PlanRibbon bid={COL_BY_KEY.get(volKey).readKey} cid={entry.id} inert={inert} /> : null}
 
             {/* End matter (W3-14: an entry had none). Songs of the Letters (L4): the songs made from this entry.
                 vot-ui letter-end: above Prev/Next, so an entry ends on Next entry as a letter does (U01.3). */}
@@ -611,7 +605,7 @@ export function WtlbEntryView(props) {
               <LetterSongsCard volKey={volKey} letterId={entry.id} letterTitle={entry.title} showSongs={showSongs} unit="entry" />
             </div>
 
-            {planNav ? null : <EndNav prev={prevEnd} next={nextEnd} />}
+            <EndNav prev={prevEnd} next={nextEnd} />
           </div>
         </div>
       </div>

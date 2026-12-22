@@ -11,7 +11,6 @@ import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { EndNav } from '../components/EndNav.jsx';
-import { PlanRibbon, PlanSessionStrip, usePlanSessionNav } from '../components/PlanRibbon.jsx';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { bibleHlKey } from '../../utils/hl-keys.js';
 import { translateVerse, loadTranslation, translationLabel, translationLang, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
@@ -172,12 +171,10 @@ export function BibleChapterView(props) {
   // that leaves the anchor set.
   React.useEffect(() => () => { setHighlightedVerses([]); setVisit(null); }, [book.id, chapter.num]);
   const { prev: prevEnd, next: nextEnd } = ends;
-  // Inside a plan sitting the ways back and forward go between the day's readings only (Corbin 11-19).
-  const planNav = usePlanSessionNav(book.id, chapter.num, inert);
-  const goPrevCh = planNav ? planNav.goPrev : () => { if (prevEnd) prevEnd.go(); };
-  const goNextCh = planNav ? planNav.goNext : () => { if (nextEnd) nextEnd.go(); };
-  const prevOff = planNav ? !planNav.prev : !prevEnd;
-  const nextOff = planNav ? false : !nextEnd;
+  const goPrevCh = () => { if (prevEnd) prevEnd.go(); };
+  const goNextCh = () => { if (nextEnd) nextEnd.go(); };
+  const prevOff = !prevEnd;
+  const nextOff = !nextEnd;
 
   // Visible finger-follow page swipe (ScreenLayout `pager`). Same neighbors the
   // nav arrows + bottom-nav use: a same-book chapter peeks full verse content,
@@ -212,8 +209,8 @@ export function BibleChapterView(props) {
         restoreScroll={savedScrollFor(bk.id + '-' + ch.num)} scrollKey={bk.id + '-' + ch.num} onStudyNotes={same ? onStudyNotes : null} />,
     };
   };
-  // A plan neighbour that is a Bible chapter drags in as the real page; a letter is named on a card.
-  const _planReal = (ref) => {
+  // A neighbour that is a Bible chapter drags in as the real page.
+  const _biblePeek = (ref) => {
     const bk = typeof BOOKS !== 'undefined' ? BOOKS[ref.bid] : null;
     const ch = bk && Array.isArray(bk.chapters) ? bk.chapters.find((c) => c.num === ref.cid) : null;
     return ch ? _versesPeek(bk, ch) : null;
@@ -223,10 +220,10 @@ export function BibleChapterView(props) {
     onNext: goNextCh,
     // The next or the previous chapter is the real page, in this book or the next one: the same view, swapped in place.
     // A page another view draws (Volume One after Revelation) is named on a card.
-    peek: planNav ? (side) => planNav.peek(side, _planReal) : (side) => {
+    peek: (side) => {
       const end = side === 'next' ? nextEnd : prevEnd;
       if (!end) return null;
-      return (end.place.kind === 'bible' ? _planReal({ bid: end.place.bookId, cid: end.place.chapter }) : null)
+      return (end.place.kind === 'bible' ? _biblePeek({ bid: end.place.bookId, cid: end.place.chapter }) : null)
         || { kind: 'boundary', eyebrow: end.label, title: end.title };
     },
   };
@@ -306,7 +303,6 @@ export function BibleChapterView(props) {
         // Plain black, no amber banner (Corbin 2026-11-01), like every reading page.
         return (
           <>
-          <PlanSessionStrip bid={book.id} cid={chapter.num} inert={inert} />
           <header className="hero" ref={heroRef}>
             <div className="hero-content">
               {/* r-bible (W2h): "John 3" is the title; the chapter's headings are the italic line under it (tap it to
@@ -438,8 +434,7 @@ export function BibleChapterView(props) {
           {/* Reading-end sentinel: end of verses, before the gap and nav. text-plain D05: no ✦ divider (Corbin 2026-11-26). */}
           <div className="reading-end" />
           <div className="reading-end-gap" aria-hidden="true" />
-          <PlanRibbon bid={book.id} cid={chapter.num} inert={inert} />
-          {planNav ? null : <EndNav prev={prevEnd} next={nextEnd} />}
+          <EndNav prev={prevEnd} next={nextEnd} />
         </div>
       </div>
       {/* Find in this chapter (idea 160): the ⋯ menu's field and the find pill, over the chapter's verses only.

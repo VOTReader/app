@@ -3,7 +3,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { dateOf, dayNum, dayItems, newRun, tickItem, runStatus, schedule, pauseRun, resumeRun, hasEmptyDays, streak, monthCells } from './plan-engine.js';
-import { planStateLine, stoppedLine } from '../ui/screens/ReadingPlansScreen.jsx';
+import { planNow } from '../utils/plan-now.js';
 import { doneToday, restUntil } from '../utils/plan-reminder.js';
 
 const at = (s, h = 9) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h); };
@@ -24,7 +24,7 @@ describe('a plan that opens with empty days', () => {
       expect(st.behind).toBe(0);
       expect(st.spreadOn).toBe(dateOf(/** @type {number} */ (dayNum('2026-11-26')) + firstDay));
       expect(firstReading(run, thu)).toBe(st.spreadOn);
-      expect(planStateLine(run, thu).rest).not.toMatch(/behind|Day 0/);
+      expect(planNow({ ...run }, thu).line).not.toMatch(/behind|Day 0/);
       // On the layout's first reading day the reading is today's, on Day firstDay + 1.
       const due = at(st.spreadOn);
       const then = runStatus(run, due);
@@ -50,7 +50,7 @@ describe('a paused or stopped spread-out plan keeps its day', () => {
     const mon = at('2026-11-30');
     const resumed = resumeRun(run, mon);
     expect([...days, runStatus(resumed, mon).todayDay + 1]).toEqual([2, 2, 2, 2]);
-    expect(planStateLine(run, at('2026-11-29'))).toMatchObject({ lead: 'Paused', rest: 'Day 2 of 7' });
+    expect(planNow({ ...run }, at('2026-11-29')).line).toMatch(/^Paused .*, at day 2 of 7$/);
   });
 
   it('Ruth 1 read Thursday, stopped Friday: the stopped day stays Day 2 a week later', () => {
@@ -68,8 +68,7 @@ describe('a late reader on a spread-out plan gets the next reading today', () =>
     expect(st.spreadOn).toBe('');
     expect(st.todayItems.map((it) => it.k)).toEqual(['ruth:2']);
     expect(st.late).toBe(0);
-    const line = planStateLine(run, sat);
-    expect(line.lead + ' ' + line.rest).not.toMatch(/Nothing to read today|behind/);
+    expect(planNow({ ...run }, sat)).toMatchObject({ state: 'today', label: 'Today' });
     // The reminder stays on: Saturday is not a rest day and not done.
     expect(restUntil(run, sat)).toBe('');
     expect(doneToday(run, sat)).toBe(false);
@@ -133,12 +132,12 @@ describe('a plan paused or stopped before its start', () => {
   it('paused Dec 2: Day 1 before the start and after it, never Day 0 or Day 2', () => {
     const run = pauseRun(early(), at('2026-12-02'));
     for (const d of ['2026-12-03', '2026-12-06', '2026-12-12']) {
-      expect(planStateLine(run, at(d))).toMatchObject({ lead: 'Paused', rest: 'Day 1 of 7' });
+      expect(planNow({ ...run }, at(d)).line).toMatch(/^Paused .*, at day 1 of 7$/);
     }
   });
   it('stopped Dec 2: "day 1 of 7" a week later', () => {
     const run = { ...early(), status: /** @type {'stopped'} */ ('stopped'), stopped: '2026-12-02' };
-    expect(stoppedLine(run, at('2026-12-10'))).toMatch(/ · day 1 of 7$/);
-    expect(stoppedLine(run, at('2026-12-03'))).toMatch(/ · day 1 of 7$/);
+    expect(planNow({ ...run }, at('2026-12-10')).line).toMatch(/, at day 1 of 7$/);
+    expect(planNow({ ...run }, at('2026-12-03')).line).toMatch(/, at day 1 of 7$/);
   });
 });

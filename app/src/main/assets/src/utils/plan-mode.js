@@ -1,0 +1,228 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   plan-mode — reading inside a plan: the day as a list, and what counts
+   ═══════════════════════════════════════════════════════════════════════
+   Corbin 12-22: "a self-contained container while they are reading ... it
+   doesn't get mixed up with other stuff ... I want my plan to be
+   independent". The wall between a plan and the rest of the app, both ways:
+
+   - THE DAY IS A READING LIST (planDayList; the contract is
+     utils/reading-list.js): Next, a swipe, the end cards and Listen go
+     through the day's readings, then its own last page ("Day 6 is done"),
+     and a turn past that page is tomorrow. The page-turn engine knows
+     nothing of plans; it asks this list.
+   - A READING IS CHECKED OFF when its end has been on screen for a moment
+     or its page is turned from there (onEnd). Never by opening it.
+   - READING ELSEWHERE does not count, unless the plan says "Everything I
+     read in the app". The run remembers it instead (run.own, written by the
+     store) and the plan's page offers it: "You read this on your own
+     today. Count it".
+   - What is read here is read: it is marked in the app's own read record
+     too, while Mark as read is on. Taking the check off takes back only a
+     mark this file made.
+
+   An uncheck is an answer ("I did not read that"), so the end of that page
+   does not check it again by itself until the reader opens it from the plan
+   or checks it by hand.
+
+   The run store is bundle-b's ReadingPlanStore, read at call time.
+   Bundle-d only (one copy of the state).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { dayItems, totalDays, isDayDone, tickItem, untickItem, dayNum, todayKey } from '../data/plan-engine.js';
+import { placeKey, placeOfKey } from './reading-order.js';
+import { readingHost, readingOf, openReadingList, turnPatch } from './reading-list.js';
+import { keepPlanNav } from './plan-nav.js';
+import { readingName } from './plan-now.js';
+import { runName } from '../data/plan-catalog.js';
+
+/** @typedef {import('./reading-order.js').Place} Place */
+/** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
+/**
+ * What the app does for a plan (ui/screen-routes.jsx hands it over at each render).
+ * @typedef {{ markRead: (bid: string, cid: any) => void, unmarkRead: (bid: string, cid: any) => void, isRead: (bid: string, cid: any) => boolean,
+ *   openPlans: (views: any[]) => void, leave: () => void, search?: () => void,
+ *   listen: (refs: { bid: string, cid: any }[], label: string, runId: string) => boolean }} PlanHost
+ *   listen: false when none of the readings has a recording
+ */
+
+/** @type {PlanHost | null} */
+let _host = null;
+/** @param {PlanHost | null} host */
+export function setPlanHost(host) { _host = host; }
+export const planHost = () => _host;
+
+/** The run store, or null where bundle-b has not published it. */
+export const planStore = () => { const s = /** @type {any} */ (globalThis).ReadingPlanStore; return s && typeof s.get === 'function' ? s : null; };
+/** @param {string} id @returns {PlanRun | null} */
+const runOf = (id) => { const s = planStore(); return s ? s.get(id) : null; };
+
+/** '<bid>:<cid>' as the read record's { bid, cid } (a chapter as a number). @param {string} k */
+export function itemRef(k) {
+  const i = k.lastIndexOf(':'), cid = k.slice(i + 1);
+  return { bid: k.slice(0, i), cid: /^\d+$/.test(cid) ? Number(cid) : cid };
+}
+
+// ── checking a reading off ───────────────────────────────────────────────
+
+/** Readings whose check the reader took off (held back from onEnd), and read marks this file made, as '<run>|<key>'. */
+const _held = new Set(), _wrote = new Set();
+
+/**
+ * Check a reading off. One read on its own on an earlier day is dated by that day.
+ * @param {string} runId @param {string} k @param {boolean} [byEnd] the page's end was reached (not a tap)
+ */
+export function checkOff(runId, k, byEnd = false) {
+  const store = planStore(), run = runOf(runId), id = runId + '|' + k;
+  if (!store || !run || k in (run.ticks || {}) || (byEnd && _held.has(id))) return;
+  _held.delete(id);
+  const now = new Date(), was = (run.own || {})[k], on = was && dayNum(was) != null && was < todayKey(now) && !byEnd ? was : todayKey(now);
+  let next = tickItem(run, k, on, now.getTime());
+  if (next === run) return;
+  if (was) { const own = { ...run.own }; delete own[k]; next = { ...next, own }; }
+  store.put(next);
+  if (!_host) return;
+  const ref = itemRef(k);
+  if (!_host.isRead(ref.bid, ref.cid)) _wrote.add(id);
+  _host.markRead(ref.bid, ref.cid);
+}
+
+/** Take a check off again. @param {string} runId @param {string} k */
+export function uncheck(runId, k) {
+  const store = planStore(), run = runOf(runId), id = runId + '|' + k;
+  if (!store || !run || !(k in (run.ticks || {}))) return;
+  store.put(untickItem(run, k, new Date()));
+  _held.add(id);
+  if (_host && _wrote.delete(id)) { const ref = itemRef(k); _host.unmarkRead(ref.bid, ref.cid); }
+}
+
+/** @param {string} runId @param {string} k */
+export function toggleCheck(runId, k) { const run = runOf(runId); if (run) { if (k in (run.ticks || {})) uncheck(runId, k); else checkOff(runId, k); } }
+
+// ── the day as a reading list ────────────────────────────────────────────
+
+/** A day's list id: 'plan:<run>:<day>', the day from 0. @param {string} runId @param {number} day */
+export const planListId = (runId, day) => 'plan:' + runId + ':' + day;
+
+/** @param {string} id a list id without its 'plan:' @returns {{ runId: string, day: number } | null} */
+export function planOfList(id) {
+  const s = String(id || '').replace(/^plan:/, ''), i = s.lastIndexOf(':'), day = Number(s.slice(i + 1));
+  return i > 0 && Number.isInteger(day) && day >= 0 ? { runId: s.slice(0, i), day } : null;
+}
+
+/** The day's pages: its readings that still have one. @param {PlanRun} run @param {number} day @returns {string[]} */
+const keysOf = (run, day) => dayItems(run, day).map((it) => it.k).filter((k) => placeOfKey(k));
+
+/**
+ * Which day a page is read in: the list's own when it holds it; after the days were laid out anew, the nearest that does.
+ * @param {PlanRun} run @param {number} day @param {Place | null} place @returns {{ day: number, i: number, keys: string[] } | null} i = keys.length on the day's last page
+ */
+function whereIs(run, day, place) {
+  if (!place) return null;
+  if (place.kind === 'plan-end') { const keys = keysOf(run, place.day); return place.runId === run.id && keys.length ? { day: place.day, i: keys.length, keys } : null; }
+  const k = placeKey(place), total = totalDays(run);
+  for (let off = 0; k && off < total; off++) {
+    for (const d of off ? [day - off, day + off] : [day]) {
+      const keys = d >= 0 && d < total ? keysOf(run, d) : [], i = keys.indexOf(k);
+      if (i >= 0) return { day: d, i, keys };
+    }
+  }
+  return null;
+}
+
+/** The nearest day before or after `day` that has readings, or -1. @param {PlanRun} run @param {number} day @param {1 | -1} by */
+function dayBeside(run, day, by) { for (let d = day + by; d >= 0 && d < totalDays(run); d += by) if (keysOf(run, d).length) return d; return -1; }
+
+/**
+ * One day of a plan as the list its pages turn in, or null when the plan is gone. It reads the plan as stored at each
+ * call, so a check, a new pace or a night passing is in the next answer.
+ * @param {string} id 'plan:<run>:<day>', or without its 'plan:'
+ */
+export function planDayList(id) {
+  const at = planOfList(id);
+  if (!at || !runOf(at.runId)) return null;
+  const { runId } = at;
+  const here = (/** @type {Place | null} */ place) => { const run = runOf(runId), w = run && whereIs(run, at.day, place); return run && w ? { run, ...w } : null; };
+  const end = (/** @type {number} */ day) => /** @type {Place} */ ({ kind: 'plan-end', runId, day });
+  return {
+    id: planListId(runId, at.day),
+    kind: 'plan',
+    /** @param {Place} place @returns {Place | { place: Place, list: string } | null} */
+    next(place) {
+      const h = here(place);
+      if (!h) return null;
+      if (h.i < h.keys.length - 1) return placeOfKey(h.keys[h.i + 1]);
+      if (h.i === h.keys.length - 1) return end(h.day);
+      const d = dayBeside(h.run, h.day, 1);
+      return d < 0 ? null : { place: /** @type {Place} */ (placeOfKey(keysOf(h.run, d)[0])), list: planListId(runId, d) };
+    },
+    /** @param {Place} place @returns {Place | { place: Place, list: string } | null} */
+    prev(place) {
+      const h = here(place);
+      if (!h) return null;
+      if (h.i > 0) return placeOfKey(h.keys[h.i - 1]);
+      const d = dayBeside(h.run, h.day, -1);
+      return d < 0 ? null : { place: end(d), list: planListId(runId, d) };
+    },
+    /** @param {Place} place */
+    position(place) {
+      const h = here(place);
+      if (!h) return null;
+      const n = h.keys.length, day = 'Day ' + (h.day + 1).toLocaleString('en-US'), last = h.i >= n;
+      return { at: Math.min(h.i + 1, n), of: n, label: last ? day : day + ' · ' + (h.i + 1) + ' of ' + n, done: last ? isDayDone(h.run, h.day) : h.keys[h.i] in (h.run.ticks || {}), day: h.day };
+    },
+    /** What an end card calls a page of the plan. @param {Place} place */
+    nameOf(place) {
+      const h = here(place);
+      if (!h) return null;
+      if (h.i >= h.keys.length) return { title: 'End of day ' + (h.day + 1).toLocaleString('en-US'), sub: '' };
+      const item = dayItems(h.run, h.day).find((it) => it.k === h.keys[h.i]);
+      return item ? { title: readingName(item).name, sub: '' } : null;
+    },
+    /** The page's end was reached. @param {Place} place */
+    onEnd(place) { const h = here(place); if (h && h.i < h.keys.length) checkOff(runId, h.keys[h.i], true); },
+    /** Listen from this page to the end of the day, and no further. False: nothing of it has a recording. @param {Place} place @returns {boolean} */
+    listen(place) { const h = here(place); return !!h && !!_host && h.i < h.keys.length && _host.listen(h.keys.slice(h.i).map(itemRef), 'Day ' + (h.day + 1), runId) !== false; },
+    /** @param {() => void} cb */
+    subscribe(cb) { const s = planStore(); return s && typeof s.subscribe === 'function' ? s.subscribe(cb) : () => {}; },
+  };
+}
+
+/**
+ * Tell the store which plan day the page on screen is read in (null: none), so a plan that counts only its own reading
+ * counts it when the app's read detector gets there first. ui/screen-routes.jsx calls it at each render.
+ * @param {string | null} listId
+ */
+export function notePlanPage(listId) {
+  const store = planStore(), at = listId ? planOfList(listId) : null, run = at ? runOf(at.runId) : null;
+  if (store && typeof store.setSitting === 'function') store.setSitting(at && run ? { runId: at.runId, keys: dayItems(run, at.day).map((it) => it.k) } : null);
+}
+
+/** The plan day the page on screen is read in (a side trip from one too), or null. */
+export function planOnScreen() {
+  const host = readingHost(), tab = host ? host.tab() : null, at = tab ? readingOf(tab) : null, of = at && (at.inList || at.sideTrip) ? planOfList(tab.listId) : null;
+  return of && String(tab.listId).startsWith('plan:') ? { ...of, place: at.place, sideTrip: at.sideTrip } : null;
+}
+
+/**
+ * Open a reading of a plan day, in the plan: from a plan's page or Home it opens there and Back returns; from inside the
+ * plan the page just changes and the way out stays what it was. Opening one whose check was taken off means to read it.
+ * @param {string} runId @param {number} day @param {string} k
+ */
+export function openReading(runId, day, k) {
+  const place = placeOfKey(k), host = readingHost(), run = runOf(runId);
+  _held.delete(runId + '|' + k);
+  if (!place || !host || !run) return;
+  const id = planListId(runId, day);
+  if (planOnScreen()) { host.patch((/** @type {any} */ t) => turnPatch(t, { place, list: id })); return; }
+  if (host.tab().screen === 'reading-plans') keepPlanNav();
+  openReadingList(id, place, runName(run));
+}
+
+/** The reader's Listen, inside a plan: the day from this page to its end. False: not in a plan, or no recording of it. */
+export function listenInPlan() {
+  const at = planOnScreen(), list = at && !at.sideTrip ? planDayList(planListId(at.runId, at.day)) : null;
+  return !!(list && at && at.place && list.listen(at.place));
+}
+
+/** Tests. */
+export function _resetPlanModeForTests() { _host = null; _held.clear(); _wrote.clear(); }

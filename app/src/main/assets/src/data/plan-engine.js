@@ -48,17 +48,21 @@ export const WORDS_PER_MIN = 200;
  *   collection's preface (plans2: counted apart, "29 letters and a preface"; older runs have no p)
  * @typedef {{ kind: string, by: 'count' | 'words', items: PlanItem[] }} PlanTrack
  * @typedef {{ day0: number, from: number[], to: number[], days: number, even?: boolean }} PlanSeg
- * @typedef {{ mode: 'days' | 'minutes' | 'items' | 'by', n?: number, date?: string }} PlanPace
+ * @typedef {{ mode: 'days' | 'minutes' | 'items' | 'by', n?: number, date?: string, words?: number }} PlanPace
+ *   words: for a finish date, the words a day the plan had before keeping the date asked for more (utils/plan-now.js settle)
  * @typedef {{ id: string, plan: string, name?: string, created?: number, updated?: number, start: string,
  *   status: 'running' | 'paused' | 'finished' | 'stopped', tracks: PlanTrack[], share?: 'side' | 'serial',
  *   weekdays: boolean[], segs: PlanSeg[], target: string, ticks: Record<string, string>,
  *   paused?: string, pauses?: string[][], pace?: PlanPace, finished?: string, from?: string, stopped?: string,
  *   rested?: { until: string, ranges?: string[][], dates?: string[], off?: string[][] },
  *   known?: string, notes?: Record<string, string>, remind?: string, autoAudio?: boolean, credited?: number,
- *   seen?: boolean, countAnywhere?: boolean }} PlanRun
+ *   seen?: boolean, countAnywhere?: boolean, countFrom?: string, own?: Record<string, string>, whole?: string[] }} PlanRun
  *   autoAudio: false turns off the plan week's automatic download (dl-d5); absent is on
  *   countAnywhere: false counts only reading opened from the plan or ticked in it (plan-own, Corbin 11-26); absent
  *   (every run before it) or true counts a finished read wherever it was opened. A new plan starts with false.
+ *   countFrom: the date the reader chose to count everything (12-22), which the plan's page says
+ *   own: readings of a plan that counts only its own, finished outside it, by date: the page says so and offers to count
+ *   whole: the collections a plan of the reader's own choosing reads whole, so a new letter in one joins it (12-22)
  *   credited: how many reads from before the start were counted (plans2; their ticks carry no date)
  *   seen: a finished run's finish page was opened or its Home row dismissed (plans2); false is written at the finish
  *   (FIXB), and a run with no seen (finished before plans2) counts as seen
@@ -106,8 +110,8 @@ export function isReadingDay(run, n) {
   return true;
 }
 
-/** The date of the `k`th reading day (0 = the first) on or after `from`, ignoring pauses still open. */
-function nthReadingDay(run, from, k) {
+/** The date of the `k`th reading day (0 = the first) on or after `from`, ignoring pauses still open. @param {PlanRun} run @param {number} from @param {number} k */
+export function nthReadingDay(run, from, k) {
   const r = { ...run, paused: undefined };
   let n = from, seen = -1;
   for (let guard = 0; guard < 40000; guard++, n++) {
@@ -241,8 +245,8 @@ export function hasEmptyDays(run) {
   return false;
 }
 
-/** Reading days in [a, b] (dates as day numbers). */
-function readingDaysBetween(run, a, b) {
+/** Reading days in [a, b] (dates as day numbers). @param {PlanRun} run @param {number} a @param {number} b */
+export function readingDaysBetween(run, a, b) {
   const r = { ...run, paused: undefined };
   let c = 0;
   for (let n = a; n <= b; n++) if (isReadingDay(r, n)) c++;
@@ -706,6 +710,28 @@ export function monthCells(run, year, month, now) {
   return out;
 }
 
+/**
+ * The past dates the plan had a reading for and nothing of it was read, oldest first (only those after `after`, when
+ * given): the month calendar's "missed" as a list. A day off, a pause, a spread-out plan's rest day, the days after a
+ * stop or the finish, and an rp1 run's days before it was moved are never missed.
+ * @param {PlanRun} run @param {Date} now @param {string} [after] @returns {string[]}
+ */
+export function missedDates(run, now, after) {
+  const today = /** @type {number} */ (dayNum(todayKey(now))), startN = dayNum(run.start);
+  if (startN == null) return [];
+  const ended = dayNum((run.status === 'stopped' ? run.stopped : run.status === 'finished' ? run.finished : '') || '');
+  const end = ended == null ? today : Math.min(today, ended);
+  const from = Math.max(startN, dayNum(run.known || '') ?? startN, after ? (dayNum(after) ?? startN) + 1 : startN);
+  const readOn = new Set(Object.values(run.ticks || {}).filter(Boolean));
+  const memo = rests(run), judged = hasEmptyDays(run) || !!memo.pinned;
+  const out = [];
+  for (let n = from; n < end; n++) {
+    const key = dateOf(n);
+    if (!readOn.has(key) && isReadingDay(run, n) && !(judged && restedOn(run, n, memo))) out.push(key);
+  }
+  return out;
+}
+
 // ── making and changing runs (pure: each returns a new run) ──────────────
 
 /** How many days a pace asks for over `tracks`, from `from` (a date number), for the run's weekdays. */
@@ -719,8 +745,8 @@ function daysForPace(run, pace, startN, items) {
   return Math.max(1, readingDaysBetween(run, startN, end));
 }
 
-/** The remaining item ranges per track from day `d` on. */
-function remainingFrom(run, d) {
+/** Where each track's items from day `d` on begin. @param {PlanRun} run @param {number} d @returns {number[]} */
+export function remainingFrom(run, d) {
   const days = planDays(run);
   return run.tracks.map((tr, t) => {
     let a = tr.items.length;
@@ -891,74 +917,8 @@ export function readCount(/** @type {PlanTrack[]} */ tracks, /** @type {(bid: st
   return n;
 }
 
-/**
- * A custom plan with new contents (2310, Corbin 11-16 "change it"): a NEW run of `spec` from today (or the old run's
- * later start), never a re-cut of the old one, so nothing stored changes shape. Every tick of an item still in the plan
- * carries over by its key with its own date (an undated, credited tick stays undated and counted); the reminder and the
- * download choice carry too, and so does the counting choice (countAnywhere). What is left is then cut at the plan's pace by changePace, so a length stays the whole
- * plan's ("90 days" with 40 read leaves 50) and a Finish by date stays that date; a paused plan stays paused. Day
- * notes are keyed by day number and stay on the old run, and so do its pinned rest days (pinRests): the new run's
- * days start today. The caller keeps the old run, stopped, under Past plans.
- * @param {PlanRun} run the plan as it is @param {{ plan: string, name?: string, tracks: PlanTrack[], share?: 'side' | 'serial',
- *   weekdays?: boolean[], pace: PlanPace }} spec its new contents and choices @param {Date} now @returns {PlanRun}
- */
-export function replaceContents(run, spec, now) {
-  const todayN = /** @type {number} */ (dayNum(todayKey(now)));
-  const startN = dayNum(run.start);
-  let next = newRun({ ...spec, startOn: startN != null && startN > todayN ? run.start : undefined }, now);
-  const keys = new Set(next.tracks.flatMap((t) => t.items.map((it) => it.k)));
-  /** @type {Record<string, string>} */ const ticks = {};
-  let carried = 0, credited = 0;
-  for (const [k, v] of Object.entries(run.ticks || {})) if (keys.has(k)) { ticks[k] = v; carried++; if (!v) credited++; }
-  next = { ...next, ticks };
-  if (credited) next.credited = credited;
-  if (run.remind) next.remind = run.remind;
-  if (run.autoAudio === false) next.autoAudio = false;
-  if (typeof run.countAnywhere === 'boolean') next.countAnywhere = run.countAnywhere;
-  if (carried) {
-    next = finishIfDone(next, todayKey(now));
-    // A length counts the days the reader has read on the OLD run (its days done), never the new cut's: added books
-    // put before the read ones, or more each day, would otherwise give the read days back (refuter 2310).
-    const pace = next.pace;
-    if (next.status !== 'finished' && pace && pace.mode === 'days') {
-      const left = next.tracks.flatMap((t) => t.items).filter((it) => !(it.k in ticks));
-      next = changePaceRaw(next, pace, now, lengthDays(next, Math.max(1, Math.floor(Number(pace.n) || 1)), runStatus(run, now).day, left));
-    } else if (next.status !== 'finished' && pace) next = changePaceRaw(next, pace, now);
-  }
-  if (next.status !== 'finished' && (run.status === 'paused' || run.paused)) next = pauseRun(next, now);
-  return next;
-}
-
-/**
- * "Count only this plan's reading" (0450, hub's pick on 0245 Part B): a run that counted reads from before it began
- * (credited > 0, plans2's Count my N) starts again from today as a NEW run of the same plan, tracks, days and pace
- * (againPace: a Finish by date becomes the plan's own length, or a restart would cram), holding only the old run's
- * DATED ticks: what was read for the plan stays read, the credited (undated) ones go, and `credited` with them. The
- * reminder, the download choice and the counting choice carry; a paused plan stays paused; day notes stay on the old run, which the caller
- * keeps, stopped, under Past plans. Never for an rp1 run (its undated ticks are its own reading) or one with no credit:
- * null then. @param {PlanRun} run @param {Date} now @returns {PlanRun | null}
- */
-export function freshFromDated(run, now) {
-  if (!canCountOwnOnly(run)) return null;
-  let next = newRun({ plan: run.plan, name: run.name, tracks: run.tracks, share: run.share, pace: /** @type {PlanPace} */ (againPace(run)), weekdays: run.weekdays }, now);
-  /** @type {Record<string, string>} */ const ticks = {};
-  for (const [k, v] of Object.entries(run.ticks || {})) if (v) ticks[k] = v;
-  next = { ...next, ticks };
-  if (run.remind) next.remind = run.remind;
-  if (run.autoAudio === false) next.autoAudio = false;
-  if (typeof run.countAnywhere === 'boolean') next.countAnywhere = run.countAnywhere;
-  next = finishIfDone(next, todayKey(now));
-  if (next.status !== 'finished' && (run.status === 'paused' || run.paused)) next = pauseRun(next, now);
-  return next;
-}
-
 /** Whether a finished read counts for the run wherever it was opened (plan-own: only false says no). @param {PlanRun} run */
 export const countsAnywhere = (run) => !run || run.countAnywhere !== false;
-
-/** Whether a run offers "Count only this plan's reading": it counts reads from before it began, and is not an rp1 run. @param {PlanRun} run */
-export function canCountOwnOnly(run) {
-  return !!run && (run.credited || 0) > 0 && run.from !== 'rp1' && (run.status === 'running' || run.status === 'paused');
-}
 
 /** Start today instead of a later start date: the plan's days move up with it. Only a plan not started yet moves, so
     it has no past days to pin (pinRests). */

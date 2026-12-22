@@ -1,0 +1,174 @@
+// @ts-nocheck
+/* plan-now over 36 plans the app wrote before the redesign (stores/plan-runs-31a76523e.fixture.json, written by the code
+   of 31a76523e on 2026-12-22, a Tuesday, with what that build said of each): every one opens on the same day with the
+   same checks. Then the one rule of a missed day, both ways. */
+import { describe, it, expect } from 'vitest';
+import FIX from '../stores/plan-runs-31a76523e.fixture.json';
+import { settle, planNow, planDaysView, missedNote, readingsLabel, amountOf, perDay, dayWord, longDate, nearDate, countsText, dayOf, finishedFacts, lastRead } from './plan-now.js';
+import { newRun, runStatus, tickItem, dayItems, todayKey, totalDays, markDay, planDays } from '../data/plan-engine.js';
+import { bibleItems, startPlan, collectionItems } from '../data/plan-catalog.js';
+
+const NOW = new Date(FIX.now);
+const R = Object.fromEntries(FIX.runs.map((r) => [r.id.slice(3), r]));
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const at = (n) => { const d = new Date(NOW.getTime()); d.setDate(d.getDate() + n); return d; };
+const key = (n) => todayKey(at(n));
+/** Read the whole of what the plan offers on date offset n. */
+const read = (run, n) => { for (const it of runStatus(run, at(n)).todayItems) run = tickItem(run, it.k, key(n), at(n).getTime()); return run; };
+const view = (id, now = NOW) => planNow(settle(clone(R[id]), now), now);
+const BY = ['byDateMissed', 'byDatePassed'];   // the two whose days give way
+
+describe('plans people have open as they left them', () => {
+  it.each(FIX.runs.map((r) => [r.id.slice(3), r]))('%s: same day, same checks, today\'s readings the same', (id, run) => {
+    const was = FIX.was[run.id], now = settle(clone(run), NOW), v = planNow(now, NOW), st = runStatus(now, NOW);
+    expect(Object.keys(now.ticks)).toEqual(Object.keys(run.ticks));
+    expect(now.ticks).toEqual(run.ticks);
+    expect(st.day).toBe(was.day);
+    if (!BY.includes(id)) { expect(st.total).toBe(was.total); expect(v.readings.map((r) => r.k)).toEqual(was.today); }
+    expect([v.state === 'paused' || (run.status === 'stopped' && !!run.paused), v.state === 'finished', v.state === 'soon']).toEqual([was.paused, was.finished, was.notStarted]);
+    expect(v.readings.every((r) => r.name && !/undefined|null|NaN/.test(r.name + r.from))).toBe(true);
+    expect(v.line).not.toMatch(/undefined|null|NaN|behind/);
+  });
+
+  it('settling is done once: a second time, the same morning or an hour later, changes nothing', () => {
+    for (const run of FIX.runs) { const a = settle(clone(run), NOW); expect(settle(a, NOW)).toBe(a); expect(settle(a, new Date(NOW.getTime() + 3600e3))).toBe(a); }
+  });
+
+  it('say one thing each', () => {
+    const say = (id) => { const v = view(id); return [v.state, v.label, v.line, v.right, v.title, v.when].join(' | '); };
+    expect(Object.fromEntries(['ontrack', 'donetoday', 'partway', 'missed3', 'weekdaysOnly', 'paused', 'resumed', 'notstarted', 'neverRead', 'finished', 'stopped', 'mixedSide', 'someLetters', 'spread', 'credited', 'rp1'].map((k) => [k, say(k)]))).toMatchInlineSnapshot(`
+      {
+        "credited": "today | Today | Day 11 of 45 · finishes January 25, 2027 | 10 min | Matthew 21-22 | Today",
+        "donetoday": "done | Day 7 is done | Day 7 of 30 · finishes January 14, 2027 | 10 min | Psalms 36-40 | Tomorrow",
+        "finished": "finished | You finished it | Finished December 22 |  |  | Today",
+        "missed3": "today | Today | Day 7 of 45 · finishes January 29, 2027 | 10 min | Matthew 13-14 | Today",
+        "mixedSide": "today | Today | Day 5 of 12 · finishes December 29 | 8 min | Genesis 5 and 2 letters | Today",
+        "neverRead": "today | Today | Day 1 of 30 · finishes January 20, 2027 | 5 min | Psalms 1-5 | Today",
+        "notstarted": "soon | Day 1 | Starts December 26 · finishes January 25, 2027 | 3 min | Proverbs 1 | Saturday",
+        "ontrack": "today | Today | Day 6 of 365 · finishes December 16, 2027 | 15 min | Genesis 17-20 | Today",
+        "partway": "today | Today | Day 5 of 45 · finishes January 31, 2027 | 4 min left | Matthew 9-10 | Today",
+        "paused": "paused | Waiting for you | Paused on December 19, at day 9 of 260 | 4 min | Matthew 9 | Today",
+        "resumed": "today | Today | Day 9 of 31 · finishes January 13, 2027 | 1 min | Proverbs 9 | Today",
+        "rp1": "today | Today | Day 7 of 365 · finishes December 15, 2027 | 9 min | Genesis 21-23 | Today",
+        "someLetters": "today | Today | Day 3 of 6 · finishes December 25 | 1 min | A Day in The Lord | Today",
+        "spread": "rest | No reading today | Day 6 of 14 · finishes December 30 | 3 min | Ruth 3 | Saturday",
+        "stopped": "stopped | Waiting for you | Stopped on December 16, at day 11 of 30 | 6 min | Psalms 51-55 | Today",
+        "weekdaysOnly": "today | Today | Day 5 of 260 · finishes December 14, 2027 | 5 min | Matthew 5 | Today",
+      }
+    `);
+  });
+});
+
+describe('a missed day: what you set stays, the other gives way', () => {
+  const luke = (pace, days) => { let r = newRun({ plan: 'custom', name: 'Luke and Acts', tracks: [{ kind: 'bible', by: 'words', items: bibleItems('luke').concat(bibleItems('acts')) }], pace }, at(-days)); for (let d = -days; d < 0; d++) r = read(r, d); return r; };
+
+  it('an amount a day: the finish moves, said once, gone with the next reading', () => {
+    const run = settle(luke({ mode: 'minutes', n: 10 }, 5), at(3));
+    const note = missedNote(run, at(3));
+    expect(note.days).toBe(3);
+    expect(note.text).toBe('You missed 3 days, so it finishes 3 days later.');
+    expect(note.other.text).toBe('Finish ' + nearDate(runStatus(luke({ mode: 'minutes', n: 10 }, 5), at(0)).projected, NOW) + ' instead');
+    const st = runStatus(run, at(3));
+    const one = tickItem(run, st.todayItems[0].k, key(3), 1);
+    expect(missedNote(one, at(3))).toBe(null);
+    expect(planNow(one, at(3)).missed).toBe(null);
+    expect(missedNote(settle(one, at(4)), at(4))).toBe(null);
+  });
+
+  it('the other way keeps the date, and that way leads back', () => {
+    const run = settle(luke({ mode: 'minutes', n: 10 }, 5), at(3)), days = totalDays(run);
+    const kept = missedNote(run, at(3)).other.change(run, at(3));
+    expect(kept.pace.mode).toBe('by');
+    expect(runStatus(kept, at(3)).projected).toBe(kept.pace.date);
+    expect(runStatus(kept, at(3)).day).toBe(5);
+    expect(totalDays(kept)).toBe(days - 3);
+    const back = missedNote(kept, at(3));
+    expect(back.text).toMatch(/^You missed 3 days\. To finish by .+ it is \d+ minutes a day now\.$/);
+    expect(back.other.text).toMatch(/^Stay at \d+ minutes, finish .+$/);
+    const again = back.other.change(kept, at(3));
+    expect(totalDays(again)).toBe(days);
+    expect(missedNote(again, at(3)).text).toBe('You missed 3 days, so it finishes 3 days later.');
+  });
+
+  it('a finish date: the days get longer and the date holds; past twice the amount, the amount holds', () => {
+    const date = key(20), run = luke({ mode: 'by', date }, 5);
+    const back = settle(run, at(3));
+    expect(runStatus(back, at(3)).projected).toBe(date);
+    expect(Object.keys(back.ticks).length).toBe(Object.keys(run.ticks).length);
+    const far = settle(run, at(18));
+    expect(far.pace.mode).toBe('minutes');
+    expect(runStatus(far, at(18)).projected > date).toBe(true);
+    const words = (r, now) => runStatus(r, now).perDay.words;
+    expect(words(far, at(18))).toBeLessThan(words(run, at(-1)) * 1.2);
+    // The amount it is measured against is the one it was set with, not yesterday's longer one.
+    let slow = run;
+    for (let d = 0; d < 20; d++) slow = settle(slow, at(d));
+    expect(words(slow, at(20))).toBeLessThan(words(run, at(-1)) * 2.1);
+  });
+
+  it('a weekday plan says the date, since its days are not the calendar\'s', () => {
+    const v = view('weekdaysOnly');
+    expect(v.missed.days).toBeGreaterThan(0);
+    expect(v.missed.text).toMatch(/^You missed (a day|\d+ days), so it finishes .+ now\.$/);
+  });
+
+  it('a plan nobody read from yet begins today; one that is read, paused, stopped or done says nothing', () => {
+    const v = view('neverRead');
+    expect([v.state, v.line.startsWith('Day 1 of 30'), v.missed]).toEqual(['today', true, null]);
+    for (const id of ['ontrack', 'donetoday', 'partway', 'lateButReading', 'paused', 'resumed', 'stopped', 'finished', 'notstarted', 'caughtUp', 'spread', 'rp1']) expect([id, view(id).missed]).toEqual([id, null]);
+  });
+});
+
+describe('the plan today', () => {
+  it('reading on into tomorrow leaves today done', () => {
+    let run = clone(R.donetoday);
+    const st = runStatus(run, NOW);
+    run = tickItem(run, st.todayItems[0].k, key(0), NOW.getTime());
+    const v = planNow(run, NOW);
+    expect([v.state, v.label, v.when, v.next.k]).toEqual(['done', 'Day 7 is done', 'Tomorrow', st.todayItems[1].k]);
+    expect(v.right).toMatch(/min left$/);
+    expect(v.finish).toBe(planNow(R.donetoday, NOW).finish);
+  });
+
+  it('lists the days read with their dates and the dates with no reading, and the days ahead with theirs', () => {
+    const d = planDaysView(settle(clone(R.missed3), NOW), NOW);
+    expect(d.past.days).toBe(6);
+    expect(d.past.rows.map((r) => r.gap || r.when)).toEqual(['Dec 13', 'Dec 14', 'Dec 15', 'Dec 16', 'Dec 17', 'Dec 18', 'Dec 19-21']);
+    expect(d.ahead.slice(0, 7).map((r) => r.when)).toEqual(['Tomorrow', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday', 'Dec 29']);
+    expect(planDaysView(R.paused, NOW).ahead[0].when).toMatch(/^Day \d+$/);
+  });
+
+  it('knows what the reader read on his own', () => {
+    const run = { ...clone(R.ontrack), countAnywhere: false, own: { 'genesis:18': '2026-12-22' } };
+    expect(planNow(run, NOW).readings.map((r) => [r.name, r.own])).toEqual([['Genesis 17', ''], ['Genesis 18', '2026-12-22'], ['Genesis 19', ''], ['Genesis 20', '']]);
+    expect(countsText(run, NOW)).toBe('Only what you read in this plan counts');
+    expect(countsText({ ...run, countAnywhere: true, countFrom: '2026-12-22' }, NOW)).toBe('Everything you read in the app counts, since December 22');
+    expect(countsText(R.ontrack, NOW)).toBe('Everything you read in the app counts');
+  });
+});
+
+describe('words', () => {
+  const b = (a, x, z, y) => bibleItems(a, x, z, y);
+  it.each([
+    [b('genesis', 17, 'genesis', 20), 'Genesis 17-20'], [b('genesis', 17, 'genesis', 17), 'Genesis 17'], [b('genesis', 49, 'exodus', 3), 'Genesis 49 to Exodus 3'],
+    [[...b('genesis', 50, 'genesis', 50), ...b('john', 1, 'john', 2)], 'Genesis 50, John 1-2'],
+    [collectionItems('two').slice(0, 1), 'The Wide Path'], [collectionItems('two').slice(0, 3), 'The Wide Path and 2 more'],
+    [[...b('genesis', 5, 'genesis', 5), ...collectionItems('two').slice(0, 2)], 'Genesis 5 and 2 letters'],
+    [[...b('genesis', 5, 'genesis', 5), ...collectionItems('answers').slice(0, 2)], 'Genesis 5 and 2 topics'],
+  ])('%#', (items, text) => { expect(readingsLabel(items)).toBe(text); });
+
+  it('amounts, averages and dates', () => {
+    expect(amountOf(startPlan('everything', NOW).tracks[0].items)).toBe('1,189 chapters and 735 letters');
+    expect([perDay(b('genesis', 1, 'revelation', 0), 365), perDay(b('ruth'), 4), perDay(collectionItems('blessed'), 16)]).toEqual(['about 3 chapters', '1 chapter', 'a letter every 2 days']);
+    expect([dayWord(key(0), NOW), dayWord(key(1), NOW), dayWord(key(2), NOW), dayWord(key(7), NOW), dayWord('2029-01-03', NOW)]).toEqual(['Today', 'Tomorrow', 'Thursday', 'Dec 29', 'Jan 3, 2029']);
+    expect([longDate('2026-12-29', NOW), longDate('2027-12-16', NOW)]).toEqual(['December 29', 'December 16, 2027']);
+  });
+
+  it('a finished plan says how it went', () => {
+    expect(finishedFacts(R.finished, NOW)).toEqual({ amount: '4 chapters in 4 days', dates: 'December 19 to December 22' });
+    expect(lastRead(R.finished)).toBe('2026-12-22');
+    expect(dayOf(R.finished, 0)).toMatchObject({ done: true, title: 'Ruth 1' });
+    expect(planDays(markDay(R.finished, 0, false, NOW)).length).toBe(4);
+    expect(dayItems(R.finished, 9)).toEqual([]);
+  });
+});

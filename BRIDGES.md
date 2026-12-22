@@ -439,10 +439,6 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Setter:** `src/components/HydrationGate.jsx` — how long the stores took to hydrate (a diagnostic)
 - **Consumers:** none in the app; a preview eval reads it
 
-### `__votOpenPlanItem`
-- **Setter:** `src/ui/screen-routes.jsx` — opens a plan's next item the way the Today card's Read does (mw18 S8)
-- **Consumers:** `src/ui/components/PlanRibbon.jsx`
-
 ### `__openAudioText`
 - **Setter:** `src/ui/screen-routes.jsx` — reassigned every build: opens the text of a track with the current screen as the back pill
 - **Consumers:** `src/ui/components/AudioManagerSheet.jsx`, `src/ui/components/SongParts.jsx`, `src/ui/screens/ReadWithMusic.jsx`, `src/ui/screens/SongPage.jsx`, `src/hooks/use-audio-follow.js`

@@ -30,7 +30,8 @@ import { GearMenuBtn } from '../components/GearMenu.jsx';
 import { SectionLabel, ListRow, EmptyState } from '../components/UiParts.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { readKind, readWords, countedReads } from '../../utils/read-kind.js';
-import { usePlanRuns, runRow, finishDate, readSpan } from '../../utils/plan-runs-view.js';
+import { usePlans, useNow } from '../../utils/plan-runs.js';
+import { planNow, finishedFacts, amountOf } from '../../utils/plan-now.js';
 import { runName } from '../../data/plan-catalog.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
@@ -294,9 +295,11 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
   ));
   // mw18 S7: each running plan's line, the plans finished, and what all plans cover with an item in two plans
   // counted once ("1,230 chapters and letters across your plans").
-  const planRuns = usePlanRuns();
-  const planNow = new Date();
-  const planRows = planRuns.map((r) => runRow(r, planNow));
+  const { running: planRuns } = usePlans(), planAt = useNow();
+  const planRows = planRuns.map((r) => {
+    const items = r.tracks.flatMap((t) => t.items), done = items.filter((it) => it.k in (r.ticks || {})).length, v = planNow(r, planAt);
+    return { id: r.id, name: v.name, line: v.line, pct: items.length ? Math.round(done * 100 / items.length) : 0, counts: done.toLocaleString('en-US') + ' of ' + amountOf(items) };
+  });
   const planStore = /** @type {any} */ (globalThis).ReadingPlanStore;
   /** @type {any[]} */
   const allPlans = planStore && typeof planStore.all === 'function' ? planStore.all() : [];
@@ -311,11 +314,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
     return keys.size ? read.size.toLocaleString('en-US') + ' of ' + keys.size.toLocaleString('en-US') + ' read' : '';
   })();
   /** @param {any} r */
-  const finishedLine = (r) => {
-    const { from, days } = readSpan(r);
-    const n = Math.max(1, days);
-    return 'Started ' + finishDate(from, new Date()) + ' · finished ' + finishDate(r.finished, new Date()) + ' · ' + n + (n === 1 ? ' day' : ' days');
-  };
+  const finishedLine = (r) => { const f = finishedFacts(r, planAt); return f.amount + ' · ' + f.dates; };
   /* A NEW PROFILE IS ONE LINE AND ONE ACTION (n117, A08.3): it was the sentence and then a page of
      zero rows (0 read, 0 days, 0 entries, 0 notes...) that said the same thing ten times. Nothing kept
      anywhere: the sentence, a button that opens the first letter, and the Mark as Read note if it is off. */
@@ -434,10 +433,9 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, onSettings, sett
         </>)}
 
         {planRows.length || finishedPlans.length ? section('prg-h-plans', 'Reading plans', <>
-          {planRows.map((r) => barRow(r.id, r.name, r.status.text,
-            r.itemsTotal ? Math.round(r.itemsDone * 100 / r.itemsTotal) : 0, r.counts))}
+          {planRows.map((r) => barRow(r.id, r.name, r.counts, r.pct, r.line))}
           {finishedPlans.map((r) => (
-            <ListRow key={r.id} className="prg-history-row" noLead title={runName(r, null)} meta={finishedLine(r)} />
+            <ListRow key={r.id} className="prg-history-row" noLead title={runName(r)} meta={finishedLine(r)} />
           ))}
         </>, planCoverage) : null}
 

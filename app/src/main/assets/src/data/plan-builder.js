@@ -1,59 +1,62 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   plan-builder — the reader's own reading plan (mw18, Corbin 2026-10-22)
+   plan-builder — "Choose for yourself": picks, and what they make
    ═══════════════════════════════════════════════════════════════════════
-   "should be able to do a custom reading plan where you personally select
-   what you want, whether the whole bible, or a bible book or a few chapters
-   and a few letters or any kind of combination that also breaks down how
-   many letters/chapters/words/minutes you'll read daily, account for missed
-   days". The picks (whole books or some chapters, whole collections or some
-   letters) become the same engine run the catalog plans are; a mix of Bible
-   and letters shares each day side by side (his pick, A) or reads one after
-   the other (B). Missed days are the engine's (behind, Catch me up, Spread
-   it out). Pure: the Volumes arrive through `src`, never globals.
+   Corbin 10-22: "a custom reading plan where you personally select what you
+   want, whether the whole bible, or a bible book or a few chapters and a few
+   letters or any kind of combination".
+
+   A PICK is one book, collection or study, whole or some of it. Picks are
+   read in the order the app lists them, never in the order they were tapped
+   (untick and tick Matthew again and it would have gone last). The Bible is
+   one track, everything else the other, so a mix can give some of each every
+   day or one after the other.
+
+   Pure.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { BIBLE_BOOKS } from './reading-plans.js';
-import { bibleItems, collectionItems, bookTitle, LETTER_CHAIN } from './plan-catalog.js';
-import { newRun, totalDays, minutesFor } from './plan-engine.js';
+import { BIBLE_BOOKS } from './canon-books.js';
+import { bibleItems, collectionItems, studyItems, bookTitle, chapterCount, bookAt, planStudies, LETTER_CHAIN } from './plan-catalog.js';
+import { COL_BY_KEY, COL_BY_READ_KEY } from './scripture-resolution.js';
+import { MATTHEW_STUDY } from '../utils/reading-order.js';
 
 /** @typedef {import('./plan-engine.js').PlanItem} PlanItem */
 /** @typedef {import('./plan-engine.js').PlanTrack} PlanTrack */
-/** @typedef {import('./plan-engine.js').PlanPace} PlanPace */
-/** @typedef {import('./plan-catalog.js').LetterSource} LetterSource */
 /**
- * One pick, in the order the reader made it: a Bible book (`ch` null = all of it) or a collection (`ids` null = all
- * of it; else the letters' ids, the preface's included).
- * @typedef {{ t: 'b', bid: string, ch: number[] | null } | { t: 'l', volKey: string, ids: string[] | null }} Pick
+ * `some` null = all of it; else the chapters (numbers) or the pages' ids.
+ * @typedef {{ t: 'b' | 'l' | 's', id: string, some: (number | string)[] | null }} Pick
+ *   b a Bible book, l a collection (volKey; 'answers' too), s a study
  */
 
-const BOOK_INDEX = new Map(BIBLE_BOOKS.map((b, i) => [b[0], i]));
-const NT_FROM = BOOK_INDEX.get('matthew-plain') ?? 39;
-/** The three whole-Bible groups the pick screen offers above the books. */
-export const BIBLE_GROUPS = Object.freeze([
-  { id: 'all', name: 'Whole Bible', sub: 'Genesis to Revelation', books: BIBLE_BOOKS.map((b) => String(b[0])) },
-  { id: 'ot', name: 'Old Testament', sub: 'Genesis to Malachi', books: BIBLE_BOOKS.slice(0, NT_FROM).map((b) => String(b[0])) },
-  { id: 'nt', name: 'New Testament', sub: 'Matthew to Revelation', books: BIBLE_BOOKS.slice(NT_FROM).map((b) => String(b[0])) },
-]);
+const NT_FROM = bookAt('matthew-plain');
+export const OLD_TESTAMENT = BIBLE_BOOKS.slice(0, NT_FROM).map((b) => String(b[0]));
+export const NEW_TESTAMENT = BIBLE_BOOKS.slice(NT_FROM).map((b) => String(b[0]));
 
-/** A book's chapter count. @param {string} bid */
-export const chapterCount = (bid) => { const i = BOOK_INDEX.get(bid); return i == null ? 0 : Number(BIBLE_BOOKS[i][2]); };
+/** The pages a book, a collection or a study has. @param {{ t: string, id: string }} p @returns {PlanItem[]} */
+export function wholeItems(p) {
+  return p.t === 'b' ? bibleItems(p.id) : p.t === 's' ? studyItems(p.id) : collectionItems(p.id);
+}
+/** An item's own id inside its pick: a chapter's number, a letter's id. @param {PlanItem} it */
+export const itemId = (it) => { const c = it.k.slice(it.k.lastIndexOf(':') + 1); return it.t ? c : Number(c); };
 
-/** The items one pick stands for. @param {Pick} p @param {LetterSource | null} src @returns {PlanItem[]} */
-export function pickItems(p, src) {
-  if (p.t === 'b') {
-    const all = bibleItems(p.bid);
-    if (!p.ch) return all;
-    const want = new Set(p.ch.map(String));
-    return all.filter((it) => want.has(it.k.slice(it.k.lastIndexOf(':') + 1)));
-  }
-  const all = collectionItems(p.volKey, src);
-  if (!p.ids) return all;
-  const want = new Set(p.ids);
-  return all.filter((it) => want.has(it.k.slice(it.k.lastIndexOf(':') + 1)));
+/** The items one pick stands for. @param {Pick} p @returns {PlanItem[]} */
+export function pickItems(p) {
+  const all = wholeItems(p);
+  if (!p.some) return all;
+  const want = new Set(p.some.map(String));
+  return all.filter((it) => want.has(String(itemId(it))));
 }
 
-/** "1-11", "1, 3, 5-7" for some chapters. @param {number[]} ch */
-function chapterRanges(ch) {
+/** Where a pick stands in the app's own lists. @param {Pick} p */
+function rank(p) {
+  if (p.t === 'b') return bookAt(p.id);
+  if (p.t === 'l') return 100 + (p.id === 'answers' ? 900 : LETTER_CHAIN.indexOf(p.id));
+  return 500 + planStudies().findIndex((s) => s.id === p.id);
+}
+/** The picks as they are read. @param {Pick[]} picks */
+export const inOrder = (picks) => picks.slice().sort((a, b) => rank(a) - rank(b));
+
+/** "1-11", "1, 3, 5-7". @param {number[]} ch */
+export function chapterRanges(ch) {
   const s = [...new Set(ch)].sort((a, b) => a - b);
   const out = [];
   for (let i = 0; i < s.length; i++) {
@@ -65,169 +68,76 @@ function chapterRanges(ch) {
   return out.join(', ');
 }
 
-/** A pick as the reader says it: "Genesis", "Genesis 1-11", "Volume Seven", "Volume Seven: 3 letters". @param {Pick} p @param {LetterSource | null} src */
-export function pickName(p, src) {
-  if (p.t === 'b') {
-    const title = bookTitle(p.bid) || p.bid;
-    return !p.ch || p.ch.length >= chapterCount(p.bid) ? title : title + ' ' + chapterRanges(p.ch);
-  }
-  const col = src && src.colByKey ? src.colByKey.get(p.volKey) : null;
-  const label = (col && (col.label || col.short)) || p.volKey;
-  if (!p.ids) return label;
-  return label + ': ' + p.ids.length + (p.ids.length === 1 ? ' letter' : ' letters');
-}
-
-/** A pick's key: one per book, one per collection. @param {Pick} p */
-export const pickKey = (p) => (p.t === 'b' ? 'b:' + p.bid : 'l:' + p.volKey);
+/** "a, b and c". @param {string[]} parts */
+export const listOf = (parts) => (parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]);
 
 /**
- * The picks as the picks bar shows them (mw-pb1, Corbin hit 66 book chips filling the screen): the whole Bible or a
- * testament picked whole is one chip, "Whole Bible · 66 books · 1,189 ch", where its first book was picked; every
- * three or more whole books picked in a row in Bible order are one chip, "Exodus to Malachi · 38 books · 879 ch";
- * every other pick is its own chip. `keys` are the picks a chip's × removes.
- * @param {Pick[]} picks @param {LetterSource | null} src @returns {{ key: string, name: string, label: string, keys: string[] }[]}
+ * What the picks are, in a few words: the plan's name and the line under Choose for yourself. "The Bible", "New
+ * Testament", "Genesis to Deuteronomy", "Genesis 1-11 and John", "Genesis, John and 2 letters", "Volume Two and 3 more".
+ * @param {Pick[]} picks
  */
-export function pickChips(picks, src) {
-  const whole = new Set(picks.filter((p) => p.t === 'b' && (!p.ch || p.ch.length >= chapterCount(p.bid))).map((p) => /** @type {any} */ (p).bid));
-  /** @type {Map<string, typeof BIBLE_GROUPS[number]>} */
-  const groupOf = new Map();
-  for (const g of BIBLE_GROUPS) {
-    if (g.books.every((b) => whole.has(b)) && !g.books.some((b) => groupOf.has(b))) for (const b of g.books) groupOf.set(b, g);
+export function picksName(picks) {
+  const list = inOrder(picks).filter((p) => pickItems(p).length);
+  /** @type {string[]} */ const parts = [];
+  const whole = new Set(list.filter((p) => p.t === 'b' && !p.some).map((p) => p.id));
+  /** @type {Set<string>} */ const said = new Set();
+  const group = (/** @type {string} */ name, /** @type {string[]} */ books) => { if (books.every((b) => whole.has(b) && !said.has(b))) { parts.push(name); books.forEach((b) => said.add(b)); } };
+  group('The Bible', OLD_TESTAMENT.concat(NEW_TESTAMENT));
+  group('Old Testament', OLD_TESTAMENT);
+  const books = list.filter((p) => p.t === 'b');
+  for (let i = 0; i < books.length; i++) {
+    const p = books[i];
+    if (p.id === NEW_TESTAMENT[0]) group('New Testament', NEW_TESTAMENT);
+    if (said.has(p.id)) continue;
+    let j = i;
+    while (!p.some && j + 1 < books.length && !books[j + 1].some && bookAt(books[j + 1].id) === bookAt(books[j].id) + 1 && !said.has(books[j + 1].id)) j++;
+    if (j - i >= 2) { parts.push(bookTitle(p.id) + ' to ' + bookTitle(books[j].id)); i = j; continue; }
+    parts.push(bookTitle(p.id) + (p.some ? ' ' + chapterRanges(p.some.map(Number)) : ''));
   }
-  const label = (/** @type {string} */ name, /** @type {string[]} */ books) =>
-    name + ' · ' + books.length + ' books · ' + books.reduce((n, b) => n + chapterCount(b), 0).toLocaleString('en-US') + ' ch';
-  /** A whole book outside the groups, or null. @param {Pick | undefined} p */
-  const loose = (p) => (p && p.t === 'b' && whole.has(p.bid) && !groupOf.has(p.bid) ? p.bid : null);
-  const chips = [];
-  const shown = new Set();
-  for (let i = 0; i < picks.length; i++) {
-    const p = picks[i];
-    const g = p.t === 'b' ? groupOf.get(p.bid) : undefined;
-    if (g) {
-      if (!shown.has(g.id)) chips.push({ key: 'g:' + g.id, name: g.name, label: label(g.name, g.books), keys: g.books.map((b) => 'b:' + b) });
-      shown.add(g.id);
-      continue;
-    }
-    // three or more whole books picked one after another in Bible order are one chip: "Exodus to Malachi"
-    const run = [];
-    for (let b = loose(p); b && (!run.length || BOOK_INDEX.get(b) === BOOK_INDEX.get(run[run.length - 1]) + 1); b = loose(picks[i + run.length])) run.push(b);
-    if (run.length >= 3) {
-      const name = bookTitle(run[0]) + ' to ' + bookTitle(run[run.length - 1]);
-      chips.push({ key: 'r:' + run[0], name, label: label(name, run), keys: run.map((b) => 'b:' + b) });
-      i += run.length - 1;
-      continue;
-    }
-    const name = pickName(p, src);
-    chips.push({ key: pickKey(p), name, label: name, keys: [pickKey(p)] });
+  const rest = list.filter((p) => p.t !== 'b');
+  if (LETTER_CHAIN.every((v) => rest.some((p) => p.t === 'l' && p.id === v && !p.some))) { parts.push('The Volumes of Truth'); for (const v of LETTER_CHAIN) said.add(v); }
+  /** @type {PlanItem[]} */ const loose = [];
+  for (const p of rest) {
+    if (p.t === 'l' && said.has(p.id)) continue;
+    if (p.some) loose.push(...pickItems(p)); else parts.push(p.t === 'l' ? COL_BY_KEY.get(p.id).label : (planStudies().find((s) => s.id === p.id) || { name: '' }).name);
   }
-  return chips;
-}
-
-/** A name for the plan from its picks: "Genesis and Volume Seven", "Genesis, John and more", "Whole Bible". @param {Pick[]} picks @param {LetterSource | null} src */
-export function defaultName(picks, src) {
-  const names = pickChips(picks, src).map((c) => c.name);
-  if (!names.length) return 'My reading plan';
-  if (names.length === 1) return names[0];
-  if (names.length === 2) return names[0] + ' and ' + names[1];
-  return names[0] + ', ' + names[1] + ' and more';
+  if (loose.length === 1) parts.push(String(loose[0].t || 'Matthew ' + itemId(loose[0]))); else if (loose.length) parts.push(loose.length + ' ' + (rest.every((p) => p.t === 'l' && p.id !== 'answers') ? 'letters' : 'readings'));
+  return parts.length > 3 ? parts[0] + ', ' + parts[1] + ' and ' + (parts.length - 2) + ' more' : listOf(parts);
 }
 
 /**
- * The plan's tracks: the Bible picks as one track and the letters as another, each in the order picked or in
- * Bible order (Genesis to Revelation; the Volumes in site order). An item picked twice is read once. As picked,
- * the kind picked first comes first (it leads a one-after-the-other plan); in Bible order the Bible does.
- * @param {Pick[]} picks @param {'picked' | 'canonical'} order @param {LetterSource | null} src
- * @returns {PlanTrack[]}
+ * The picks as a plan's tracks: the Bible, and everything else; one after the other when `serial`.
+ * @param {Pick[]} picks @returns {PlanTrack[]}
  */
-export function builderTracks(picks, order, src) {
-  const bible = picks.filter((p) => p.t === 'b');
-  const letters = picks.filter((p) => p.t === 'l');
-  if (order === 'canonical') {
-    bible.sort((a, b) => (BOOK_INDEX.get(/** @type {any} */ (a).bid) ?? 0) - (BOOK_INDEX.get(/** @type {any} */ (b).bid) ?? 0));
-    letters.sort((a, b) => LETTER_CHAIN.indexOf(/** @type {any} */ (a).volKey) - LETTER_CHAIN.indexOf(/** @type {any} */ (b).volKey));
-  }
-  const seen = new Set();
-  const once = (/** @type {PlanItem[]} */ items) => items.filter((it) => (seen.has(it.k) ? false : (seen.add(it.k), true)));
-  const b = once(bible.flatMap((p) => pickItems(p, src)));
-  const l = once(letters.flatMap((p) => pickItems(p, src)));
-  /** @type {PlanTrack[]} */
-  const tracks = [];
-  if (b.length) tracks.push({ kind: 'bible', by: 'words', items: b });
-  if (l.length) tracks.push({ kind: 'letters', by: 'words', items: l });
-  const lettersFirst = order !== 'canonical' && picks.length > 0 && picks[0].t === 'l';
-  return lettersFirst ? tracks.reverse() : tracks;
+export function picksTracks(picks) {
+  const list = inOrder(picks);
+  const b = list.filter((p) => p.t === 'b').flatMap(pickItems), l = list.filter((p) => p.t !== 'b').flatMap(pickItems);
+  /** @type {PlanTrack[]} */ const out = [];
+  if (b.length) out.push({ kind: 'bible', by: 'words', items: b });
+  if (l.length) out.push({ kind: 'letters', by: 'words', items: l });
+  return out;
 }
 
-/**
- * What the reader set on the goal screen, as an engine spec for newRun.
- * @param {{ picks: Pick[], order: 'picked' | 'canonical', share: 'side' | 'serial', goal: PlanPace, weekdays: boolean[], name?: string }} b
- * @param {LetterSource | null} src
- */
-export function builderSpec(b, src) {
-  // "N chapters or letters a day" counts items; every other goal balances the days by words.
-  const tracks = builderTracks(b.picks, b.order, src).map((t) => (b.goal && b.goal.mode === 'items' ? { ...t, by: /** @type {'count'} */ ('count') } : t));
-  return { plan: 'custom', name: (b.name || '').trim() || defaultName(b.picks, src), tracks, share: b.share, pace: b.goal, weekdays: b.weekdays };
-}
+/** The collections picked whole: a letter added to one of them later joins the plan. @param {Pick[]} picks */
+export const picksWhole = (picks) => picks.filter((p) => p.t === 'l' && !p.some).map((p) => p.id);
 
 /**
- * A custom plan's run as the builder's picks and choices (2310, edit after it starts): one pick per book or
- * collection in the order the run reads them (order 'picked' reproduces it), `ch` / `ids` null when all of it is in.
- * A letter whose collection is not loaded (or not in `src`) is left out, so the caller waits for the Volumes.
- * @param {import('./plan-engine.js').PlanRun} run @param {LetterSource | null} src
- * @returns {{ picks: Pick[], share: 'side' | 'serial', goal: PlanPace, weekdays: boolean[], name: string }}
+ * What a run reads, as picks (Change plan's "What you read"): a book or collection it holds all of is a whole pick.
+ * @param {import('./plan-engine.js').PlanRun} run @returns {Pick[]}
  */
-export function builderFromRun(run, src) {
-  /** @type {Map<string, string>} */ const volOf = new Map();
-  if (src && src.colByKey) for (const volKey of LETTER_CHAIN) { const col = src.colByKey.get(volKey); if (col && col.readKey) volOf.set(String(col.readKey), volKey); }
-  /** @type {Pick[]} */ const picks = [];
-  /** @type {Map<string, any>} */ const at = new Map();
+export function picksOfRun(run) {
+  /** @type {Map<string, Pick>} */ const at = new Map();
   for (const tr of run.tracks || []) for (const it of tr.items || []) {
-    const i = it.k.lastIndexOf(':');
-    const head = it.k.slice(0, i), tail = it.k.slice(i + 1);
-    const key = it.t ? volOf.get(head) : head;
-    if (!key) continue;
-    const pk = (it.t ? 'l:' : 'b:') + key;
-    let p = at.get(pk);
-    if (!p) { p = it.t ? { t: 'l', volKey: key, ids: [] } : { t: 'b', bid: key, ch: [] }; at.set(pk, p); picks.push(p); }
-    if (it.t) p.ids.push(tail); else p.ch.push(Number(tail));
+    const bid = it.k.slice(0, it.k.lastIndexOf(':'));
+    const col = COL_BY_READ_KEY.get(bid);
+    /** @type {[Pick['t'], string]} */
+    const [t, id] = bid === 'matthew' ? ['s', MATTHEW_STUDY] : bid.startsWith('bible-study-') ? ['s', bid.slice(12)] : col ? ['l', col.volKey] : ['b', bid];
+    const key = t + ':' + id;
+    let p = at.get(key);
+    if (!p) { p = { t, id, some: [] }; at.set(key, p); }
+    /** @type {any[]} */ (p.some).push(itemId(it));
   }
-  for (const p of /** @type {any[]} */ (picks)) {
-    if (p.t === 'b' && p.ch.length >= chapterCount(p.bid)) p.ch = null;
-    if (p.t === 'l' && p.ids.length >= collectionItems(p.volKey, src).length) p.ids = null;
-  }
-  return {
-    picks, share: run.share === 'serial' ? 'serial' : 'side', goal: run.pace || { mode: 'days', n: Math.max(1, totalDays(run)) },
-    weekdays: Array.isArray(run.weekdays) && run.weekdays.length === 7 ? run.weekdays.map(Boolean) : [true, true, true, true, true, true, true],
-    name: run.name || '',
-  };
-}
-
-/** "2 chapters", "a chapter every 3 days", "" for none. @param {number} n per day @param {string} one @param {string} many */
-function perDay(n, one, many) {
-  if (!(n > 0)) return '';
-  if (n < 0.75) { const every = Math.round(1 / n); return 'a ' + one + ' every ' + (every <= 1 ? 'day' : every + ' days'); }
-  const r = Math.round(n);
-  return r + ' ' + (r === 1 ? one : many);
-}
-
-/**
- * The live breakdown while building (and the same numbers the plan will keep): what the picks hold, and what each
- * reading day asks.
- * @param {ReturnType<typeof builderSpec>} spec @param {Date} now
- * @returns {{ chapters: number, letters: number, words: number, picked: string, days: number, finish: string,
- *   each: string, dayWords: number, dayMinutes: number } | null}
- */
-export function builderPreview(spec, now) {
-  const items = spec.tracks.flatMap((t) => t.items);
-  if (!items.length) return null;
-  let chapters = 0, letters = 0, words = 0;
-  for (const it of items) { if (it.t) letters++; else chapters++; words += Number(it.w) || 0; }
-  const run = newRun(spec, now);
-  const days = totalDays(run);
-  const fmt = (/** @type {number} */ n) => n.toLocaleString('en-US');
-  const picked = [chapters ? fmt(chapters) + (chapters === 1 ? ' chapter' : ' chapters') : '', letters ? fmt(letters) + (letters === 1 ? ' letter' : ' letters') : '']
-    .filter(Boolean).join(' + ') + ' · about ' + fmt(Math.round(words / 1000) * 1000 || words) + ' words';
-  const each = [perDay(chapters / days, 'chapter', 'chapters'), perDay(letters / days, 'letter', 'letters')].filter(Boolean).join(' + ');
-  const dayWords = Math.round(words / days);
-  return { chapters, letters, words, picked, days, finish: run.target, each, dayWords, dayMinutes: minutesFor(dayWords) };
+  const out = [...at.values()].filter((p) => (p.t === 'b' ? chapterCount(p.id) > 0 : wholeItems(p).length > 0));
+  for (const p of out) if (p.some && new Set(p.some).size >= wholeItems(p).length) p.some = null;
+  return inOrder(out);
 }

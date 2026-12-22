@@ -1,0 +1,333 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   plan-now — a reading plan as its reader sees it today
+   ═══════════════════════════════════════════════════════════════════════
+   Every plan screen draws from planNow(run, now) and says its words, so the
+   plan's page, Home's row, the list of plans and the end of a day can never
+   disagree. The date rules are the engine's (data/plan-engine.js); this
+   file decides what they mean to a person, and hides the rest.
+
+   A plan is a place and a pace. What a missed day does (12-22, replacing "3
+   days behind", its Catch up sheet and its two buttons):
+     WHAT YOU SET STAYS, THE OTHER GIVES WAY.
+     - an amount a day is set: a missed day moves the finish;
+     - a finish date is set: the days left get a little longer, as long as
+       that is under twice the amount it was; past that the amount stays and
+       the finish moves (settle, saved by the app once a day).
+   The page says it once, on the day the reader comes back, with the other
+   way as one link (missedNote). It is gone with the next reading. Nothing
+   has to be answered, and nothing piles up.
+
+   A plan nobody has read from yet begins on the day it is first read: a plan
+   started at 11 pm is not "behind" in the morning.
+
+   Pure: no React, no storage. Bundle-d.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import {
+  runStatus, dayItems, planDays, itemsWords, minutesFor, dayNum, dateOf, todayKey, isReadingDay, missedDates, nthReadingDay, readingDaysBetween,
+  schedule, dayDoneOn, isDayDone, hasEmptyDays, heldDay, changePace, startToday, firstRecutDate, countsAnywhere, itemKinds,
+} from '../data/plan-engine.js';
+import { bookTitle, bookAt, chapterCount, runName } from '../data/plan-catalog.js';
+import { listOf } from '../data/plan-builder.js';
+import { placeOfKey, placeName } from './reading-order.js';
+
+/** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
+/** @typedef {import('../data/plan-engine.js').PlanItem} PlanItem */
+/** @typedef {import('../data/plan-engine.js').PlanPace} PlanPace */
+/**
+ * One reading of a plan. `from` is where a letter stands ("Volume One · Letter 12"), '' for a chapter; `own` the date it
+ * was read outside a plan that counts only its own reading.
+ * @typedef {{ k: string, name: string, from: string, minutes: number, done: boolean, own: string }} Reading
+ */
+
+// ── dates in words ───────────────────────────────────────────────────────
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const parts = (/** @type {string} */ key) => { const n = dayNum(key); if (n == null) return null; const [y, m, d] = key.split('-').map(Number); return { n, y, m: MONTHS[m - 1], d, wd: WEEK[((n + 4) % 7 + 7) % 7] }; };
+
+/** "December 16, 2027"; without the year when it is this year's. @param {string} key @param {Date} now */
+export function longDate(key, now) { const p = parts(key); return !p ? '' : p.m + ' ' + p.d + (p.y === now.getFullYear() ? '' : ', ' + p.y); }
+
+/** The same date without its year while it is less than ten months away, for a sentence that is read once. @param {string} key @param {Date} now */
+export function nearDate(key, now) { const p = parts(key); return p && p.n - /** @type {number} */ (dayNum(todayKey(now))) < 300 ? p.m + ' ' + p.d : longDate(key, now); }
+
+/** A day in as few letters as say it: "Today", "Tomorrow", "Thursday", then "Dec 29", "Jan 3, 2029". @param {string} key @param {Date} now */
+export function dayWord(key, now) {
+  const p = parts(key), today = /** @type {number} */ (dayNum(todayKey(now)));
+  if (!p) return '';
+  const ahead = p.n - today;
+  if (ahead === 0) return 'Today';
+  if (ahead === 1) return 'Tomorrow';
+  if (ahead > 1 && ahead < 7) return p.wd;
+  return p.m.slice(0, 3) + ' ' + p.d + (Math.abs(ahead) < 300 ? '' : ', ' + p.y);
+}
+
+/** "1 day", "1,189 days". @param {number} n @param {string} one @param {string} [many] */
+export const count = (n, one, many = one + 's') => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
+
+// ── readings in words ────────────────────────────────────────────────────
+
+const bidOf = (/** @type {PlanItem} */ it) => it.k.slice(0, it.k.lastIndexOf(':'));
+const chOf = (/** @type {PlanItem} */ it) => Number(it.k.slice(it.k.lastIndexOf(':') + 1));
+
+/** What a reading is called on its own page. A page that is gone keeps the name the plan was made with. @param {PlanItem} it */
+export function readingName(it) {
+  const place = placeOfKey(it.k);
+  const n = placeName(place);
+  if (n.title) return { name: n.title, from: place && place.kind === 'letter' ? [n.collection, n.sub].filter(Boolean).join(' · ') : it.t || bidOf(it) === 'matthew' ? n.collection : '' };
+  return it.t ? { name: it.t, from: it.s || '' } : { name: (bookTitle(bidOf(it)) || bidOf(it)) + ' ' + chOf(it), from: '' };
+}
+
+/** @param {PlanRun} run @param {PlanItem} it @returns {Reading} */
+const readingOf = (run, it) => ({ k: it.k, ...readingName(it), minutes: minutesFor(Number(it.w) || 1), done: it.k in (run.ticks || {}), own: (run.own || {})[it.k] || '' });
+
+/** What to call some titled pages together: letters, topics (Answers) or readings. @param {PlanItem[]} items */
+function nounOf(items) {
+  const bids = new Set(items.map(bidOf));
+  if (bids.has('answers') && bids.size === 1) return 'topic';
+  return [...bids].some((b) => b === 'answers' || b === 'matthew' || b.startsWith('bible-study-')) ? 'reading' : 'letter';
+}
+
+/** Chapters as a reader says them: "Genesis 1-4", "Genesis 50 to Exodus 3", "Genesis 50, John 1-2". @param {PlanItem[]} items */
+function chaptersLabel(items) {
+  /** @type {PlanItem[][]} */ const runs = [];
+  for (const it of items) {
+    const last = runs.length ? runs[runs.length - 1] : null, prev = last && last[last.length - 1];
+    const follows = prev && ((bidOf(prev) === bidOf(it) && chOf(it) === chOf(prev) + 1)
+      || (bookAt(bidOf(it)) === bookAt(bidOf(prev)) + 1 && chOf(it) === 1 && chOf(prev) === chapterCount(bidOf(prev))));
+    if (follows) /** @type {PlanItem[]} */ (last).push(it); else runs.push([it]);
+  }
+  const said = runs.map((r) => {
+    const a = r[0], z = r[r.length - 1], at = bookTitle(bidOf(a)) || bidOf(a);
+    return bidOf(a) !== bidOf(z) ? at + ' ' + chOf(a) + ' to ' + (bookTitle(bidOf(z)) || bidOf(z)) + ' ' + chOf(z) : at + ' ' + chOf(a) + (r.length > 1 ? '-' + chOf(z) : '');
+  });
+  if (said.length <= 2) return said.join(', ');
+  return said[0] + ' and ' + count(items.length - runs[0].length, 'chapter') + ' more';
+}
+
+/** A day's readings in one line: "Genesis 1-4", "The Wide Path and 2 more", "Genesis 5 and 2 letters". @param {PlanItem[]} items */
+export function readingsLabel(items) {
+  const bible = items.filter((it) => !it.t), rest = items.filter((it) => it.t);
+  const b = bible.length ? chaptersLabel(bible) : '';
+  if (!rest.length) return b;
+  if (!b) return readingName(rest[0]).name + (rest.length > 1 ? ' and ' + (rest.length - 1) + ' more' : '');
+  return b + ' and ' + (rest.length === 1 ? readingName(rest[0]).name : count(rest.length, nounOf(rest)));
+}
+
+/** What some readings come to: "1,189 chapters", "3 chapters and 2 letters". @param {PlanItem[]} items */
+export function amountOf(items) {
+  const { chapters } = itemKinds(items), rest = items.filter((it) => it.t);
+  return listOf([chapters ? count(chapters, 'chapter') : '', rest.length ? count(rest.length, nounOf(rest)) : ''].filter(Boolean));
+}
+
+/** An average day in readings: "about 3 chapters", "a chapter every 2 days", "about 4 readings". @param {PlanItem[]} items @param {number} days */
+export function perDay(items, days) {
+  const bible = items.filter((it) => !it.t).length, n = items.length / Math.max(1, days);
+  const noun = bible === items.length ? 'chapter' : bible ? 'reading' : nounOf(items);
+  if (items.length === 1) return '';
+  if (n < 0.75) return 'a ' + noun + ' every ' + Math.max(2, Math.round(1 / n)) + ' days';
+  const r = Math.round(n);
+  return (Math.abs(n - r) < 0.01 ? '' : 'about ') + count(r, noun);
+}
+
+// ── a missed day ─────────────────────────────────────────────────────────
+
+/** The words a day a finish-date plan was cut at, before keeping its date asked for more. @param {PlanRun} run */
+function setWords(run) {
+  if (run.pace && Number(run.pace.words) > 0) return Number(run.pace.words);
+  const seg = run.segs[run.segs.length - 1];
+  const items = run.tracks.flatMap((t, i) => t.items.slice(seg.from[i], seg.to[i]));
+  return Math.max(1, itemsWords(items) / Math.max(1, seg.days));
+}
+
+const leftWords = (/** @type {PlanRun} */ run, /** @type {number} */ day) => { let w = 0; for (let d = day; d < planDays(run).length; d++) w += itemsWords(dayItems(run, d)); return w; };
+
+/** Whether what is left fits before `date` at no more than twice `words` a day. @param {PlanRun} run @param {string} date @param {number} words @param {Date} now */
+function fits(run, date, words, now) {
+  const a = dayNum(firstRecutDate(run, now)), b = dayNum(date);
+  if (a == null || b == null || b < a) return false;
+  const days = readingDaysBetween(run, a, b);
+  return days > 0 && leftWords(run, runStatus(run, now).day) / days <= 2 * words;
+}
+
+/**
+ * The plan as it stands this morning: the rule at the top of this file, applied. The same run when nothing gives way.
+ * The app saves the result (utils/plan-runs.js), so every reader of the run sees one plan. Running it twice a day
+ * changes nothing the second time.
+ * @param {PlanRun} run @param {Date} now @returns {PlanRun}
+ */
+export function settle(run, now) {
+  if (run.status !== 'running' || run.paused) return run;
+  let out = run;
+  const today = todayKey(now);
+  if (!Object.keys(run.ticks || {}).length && run.start < today) out = startToday({ ...run, start: dateOf(/** @type {number} */ (dayNum(today)) + 1) }, now);
+  const pace = out.pace;
+  if (!pace || pace.mode !== 'by' || !pace.date) return out;
+  const st = runStatus(out, now);
+  if (st.finished || st.notStarted || st.projected <= pace.date) return out;
+  const words = setWords(out);
+  if (fits(out, pace.date, words, now)) return changePace(out, { ...pace, words }, now);
+  return changePace(out, { mode: 'minutes', n: minutesFor(words) }, now, Math.max(1, Math.round(leftWords(out, st.day) / words)));
+}
+
+/** The date of the last reading made in the plan; '' when none has a date. @param {PlanRun} run */
+export const lastRead = (run) => Object.values(run.ticks || {}).reduce((a, b) => (b > a ? b : a), '');
+
+/**
+ * What the page says on the day a reader comes back after missing days, and the other way it could go; null on every
+ * other day, and as soon as one more reading is read.
+ * @param {PlanRun} run a settled run @param {Date} now
+ * @returns {{ days: number, text: string, other: { text: string, change: (run: PlanRun, now: Date) => PlanRun } | null } | null}
+ */
+export function missedNote(run, now) {
+  if (run.status !== 'running' || run.paused) return null;
+  const last = lastRead(run);
+  if (!last || last >= todayKey(now)) return null;
+  const st = runStatus(run, now);
+  if (st.finished || st.notStarted) return null;
+  // A plan that was paused or stopped and goes on: the days before that are settled, only what was missed since is said.
+  const on = (run.pauses || []).reduce((a, p) => (p && p[1] > a ? p[1] : a), last), missed = missedDates(run, now, on);
+  if (!missed.length) return null;
+  const n = missed.length, you = 'You missed ' + (n === 1 ? 'a day' : count(n, 'day'));
+  const date = (/** @type {string} */ k) => nearDate(k, now);
+  const pace = run.pace;
+  if (pace && pace.mode === 'by' && pace.date) {
+    const min = minutesFor(st.perDay.words), was = minutesFor(setWords(run));
+    if (min <= was) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
+    const keep = Math.max(1, Math.round(leftWords(run, st.day) / setWords(run)));
+    const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was }, at, keep);
+    return { days: n, text: you + '. To finish by ' + date(pace.date) + ' it is ' + count(min, 'minute') + ' a day now.',
+      other: { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(runStatus(stay(run, now), now).projected), change: stay } };
+  }
+  const before = hasEmptyDays(run) ? run.target : dateOf(nthReadingDay(run, /** @type {number} */ (dayNum(missed[0])), st.total - st.day - 1));
+  const later = /** @type {number} */ (dayNum(st.projected)) - /** @type {number} */ (dayNum(before));
+  if (later <= 0) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
+  const words = st.perDay.words;
+  return { days: n, text: you + ', so it finishes ' + (later === n ? (n === 1 ? 'a day' : count(n, 'day')) + ' later.' : date(st.projected) + ' now.'),
+    other: fits(run, before, words, now) ? { text: 'Finish ' + date(before) + ' instead', change: (r, at) => changePace(r, { mode: 'by', date: before, words }, at) } : null };
+}
+
+// ── the plan today ───────────────────────────────────────────────────────
+
+/** What counts, in one line. @param {PlanRun} run @param {Date} now */
+export function countsText(run, now) {
+  if (!countsAnywhere(run)) return 'Only what you read in this plan counts';
+  return 'Everything you read in the app counts' + (run.countFrom ? ', since ' + longDate(run.countFrom, now) : '');
+}
+
+/**
+ * Where the run stands, with one thing the engine leaves open: a reader who finished today's and went on into
+ * tomorrow's has still finished today. @param {PlanRun} run @param {Date} now
+ */
+function standing(run, now) {
+  const st = runStatus(run, now);
+  if (st.doneToday || !st.todayTicked || st.lastDay < 0 || dayDoneOn(run, st.lastDay) !== todayKey(now)) return st;
+  const ticks = { ...run.ticks };
+  for (const it of st.todayItems) delete ticks[it.k];
+  return runStatus({ ...run, ticks }, now);
+}
+
+/**
+ * state: today (a reading waits), done (today's is read), rest (none is due today), soon (it starts later), paused,
+ *   stopped, finished
+ * day: the day on the card, from 0; `of` its number for a reader
+ * line: the one sentence under the plan's name
+ * label, right: the card's small line and its right end ("Today", "7 min left")
+ * readings: the card's day; next: the first of them not read
+ * ahead: for done, rest: the next day's readings in one line and when they are due
+ * @typedef {{ id: string, name: string, state: 'today' | 'done' | 'rest' | 'soon' | 'paused' | 'stopped' | 'finished', day: number, of: number,
+ *   total: number, line: string, label: string, right: string, readings: Reading[], next: Reading | null, title: string, when: string,
+ *   minutes: number, left: number, missed: ReturnType<typeof missedNote>, counts: string, finish: string }} PlanNow
+ */
+/** @type {WeakMap<PlanRun, { key: string, view: PlanNow }>} */
+const _views = new WeakMap();
+
+/** @param {PlanRun} run @param {Date} now @returns {PlanNow} */
+export function planNow(run, now) {
+  const key = todayKey(now), hit = _views.get(run);
+  if (hit && hit.key === key) return hit.view;
+  const view = build(run, now);
+  _views.set(run, { key, view });
+  return view;
+}
+
+/** @param {PlanRun} run @param {Date} now @returns {PlanNow} */
+function build(run, now) {
+  const st = standing(run, now), today = todayKey(now);
+  const state = run.status === 'stopped' ? 'stopped' : st.finished ? 'finished' : st.paused ? 'paused' : st.notStarted ? 'soon' : st.doneToday ? 'done'
+    : (st.spreadOn && st.spreadOn > today) || (!st.todayTicked && !isReadingDay(run, /** @type {number} */ (dayNum(today)))) ? 'rest' : 'today';
+  const items = st.todayItems, readings = items.map((it) => readingOf(run, it));
+  const left = readings.filter((r) => !r.done), min = (/** @type {Reading[]} */ rs) => (rs.length ? minutesFor(itemsWords(items.filter((it) => rs.some((r) => r.k === it.k)))) : 0);
+  const minutes = min(readings), minutesLeft = min(left);
+  const cardDay = state === 'done' ? st.lastDay : st.day;
+  const said = state === 'done' ? st.lastDay : state === 'paused' || state === 'stopped' ? Math.min(heldDay(run, st), st.total - 1) : hasEmptyDays(run) ? st.todayDay : st.day;
+  const of = 'day ' + (said + 1).toLocaleString('en-US') + ' of ' + st.total.toLocaleString('en-US');
+  const date = (/** @type {string | undefined} */ k) => longDate(k || '', now);
+  const line = state === 'finished' ? 'Finished ' + date(run.finished) : state === 'stopped' ? 'Stopped' + (run.stopped ? ' on ' + date(run.stopped) : '') + ', at ' + of
+    : state === 'paused' ? 'Paused' + (run.paused ? ' on ' + date(run.paused) : '') + ', at ' + of : state === 'soon' ? 'Starts ' + date(run.start) + ' · finishes ' + date(st.projected)
+      : of.charAt(0).toUpperCase() + of.slice(1) + ' · finishes ' + date(st.projected);
+  const time = minutes ? (minutesLeft < minutes ? minutesLeft + ' min left' : minutes + ' min') : '';
+  const label = state === 'today' ? 'Today' : state === 'done' ? 'Day ' + (st.lastDay + 1).toLocaleString('en-US') + ' is done' : state === 'rest' ? 'No reading today'
+    : state === 'soon' ? 'Day 1' : state === 'finished' ? 'You finished it' : 'Waiting for you';
+  const due = state === 'done' || state === 'rest' || state === 'soon' ? dueOf(run, now, st) : today;
+  return { id: run.id, name: runName(run), state, day: cardDay, of: cardDay + 1, total: st.total, line, label, right: time, readings,
+    next: left[0] || null, title: readingsLabel(items), when: due ? dayWord(due, now) : '', minutes, left: minutesLeft,
+    missed: state === 'today' ? missedNote(run, now) : null, counts: countsText(run, now), finish: st.finished ? run.finished || '' : st.projected };
+}
+
+/** The date the next day's readings are planned for. @param {PlanRun} run @param {Date} now @param {ReturnType<typeof runStatus>} st */
+function dueOf(run, now, st) {
+  if (st.spreadOn) return st.spreadOn;
+  const today = /** @type {number} */ (dayNum(todayKey(now))), start = dayNum(run.start) ?? today;
+  return dateOf(nthReadingDay(run, st.notStarted ? start : today + (st.doneToday ? 1 : 0), 0));
+}
+
+/**
+ * The plan's days as the page lists them. past: the days read, each with the date it was finished on, and the dates in
+ * between with no reading; ahead: every day after the card's, with its date (no date while the plan waits).
+ * @typedef {{ day: number, when: string, label: string, done: boolean }} DayRow
+ * @param {PlanRun} run @param {Date} now
+ * @returns {{ past: { days: number, label: string, rows: (DayRow | { gap: string })[] } | null, ahead: DayRow[], nextDay: number | null }}
+ *   nextDay: the day a reader who goes on now reads from
+ */
+export function planDaysView(run, now) {
+  const view = planNow(run, now), st = standing(run, now), all = schedule(run, now);
+  const waits = view.state === 'paused' || view.state === 'stopped' || view.state === 'finished';
+  const past = all.filter((d) => d.day < st.day && d.items.length);
+  const ahead = all.filter((d) => d.day > (view.state === 'done' ? st.day : view.day) && d.items.length && !(view.state === 'finished'))
+    .map((d) => ({ day: d.day, when: waits || !d.date ? 'Day ' + (d.day + 1) : dayWord(d.date, now), label: readingsLabel(d.items), done: d.done }));
+  const nextDay = st.finished ? null : st.day;
+  if (!past.length) return { past: null, ahead, nextDay };
+  const missed = missedDates(run, now);
+  /** @type {(DayRow | { gap: string })[]} */ const rows = [];
+  let seen = 0;
+  const gaps = (/** @type {string} */ before) => {
+    while (seen < missed.length && missed[seen] < before) {
+      let z = seen;
+      while (z + 1 < missed.length && missed[z + 1] < before && /** @type {number} */ (dayNum(missed[z + 1])) === /** @type {number} */ (dayNum(missed[z])) + 1) z++;
+      const a = dayWord(missed[seen], now), b = dayWord(missed[z], now);
+      rows.push({ gap: a === b ? a : a.slice(0, 3) === b.slice(0, 3) ? a + '-' + b.slice(4) : a + ' to ' + b });
+      seen = z + 1;
+    }
+  };
+  for (const d of past) {
+    if (d.doneOn) gaps(d.doneOn);
+    rows.push({ day: d.day, when: d.doneOn ? dayWord(d.doneOn, now) : 'Day ' + (d.day + 1), label: readingsLabel(d.items), done: true });
+  }
+  if (view.state === 'today' || view.state === 'rest') gaps(todayKey(now));
+  return { past: { days: past[past.length - 1].day + 1, label: readingsLabel(past.flatMap((d) => d.items)), rows }, ahead, nextDay };
+}
+
+/** A day of the plan, opened: its readings, and whether all are read. @param {PlanRun} run @param {number} day */
+export function dayOf(run, day) {
+  const items = dayItems(run, day), readings = items.map((it) => readingOf(run, it));
+  return { day, readings, done: items.length > 0 && isDayDone(run, day), title: readingsLabel(items) };
+}
+
+/** How a finished plan went: "1,189 chapters in 365 days" and "December 17, 2026 to December 16, 2027". @param {PlanRun} run @param {Date} now */
+export function finishedFacts(run, now) {
+  const first = Object.values(run.ticks || {}).filter(Boolean).sort()[0] || run.start, end = run.finished || first;
+  const from = first < end ? first : end, days = Math.max(1, /** @type {number} */ (dayNum(end)) - /** @type {number} */ (dayNum(from)) + 1);
+  return { amount: amountOf(run.tracks.flatMap((t) => t.items)) + ' in ' + count(days, 'day'), dates: from === end ? longDate(end, now) : longDate(from, now) + ' to ' + longDate(end, now) };
+}
