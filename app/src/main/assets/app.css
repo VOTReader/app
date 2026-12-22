@@ -2338,7 +2338,8 @@
       .study-panels .scripture-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
       .scripture-ref-tag { flex: none; min-width: 3.4em; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); font-variant-numeric: tabular-nums; }
       .scripture-ref-text { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-16); font-weight: 500; line-height: 1.35; overflow-wrap: break-word; }
-      .scripture-ref-note { cursor: default; }
+      .study-panels .scripture-ref-note { align-items: baseline; cursor: default; }
+      .study-panels .scripture-ref-note:active { background: none; }
       .scripture-ref-note .scripture-ref-text { color: var(--text-2); font-family: var(--font-serif); font-style: italic; font-weight: 400; }
       .scripture-ref-chevron { flex: none; color: var(--text-3); }   /* the kit chev (UiIcon), vot-ui */
       .study-panels .vot-note { display: block; width: 100%; margin: 0; padding: 14px var(--card-pad); border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; box-sizing: border-box; }
@@ -2349,7 +2350,7 @@
       .vot-note-header { display: flex; align-items: baseline; flex-wrap: wrap; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
       .vot-note-ref { color: var(--accent); white-space: nowrap; }
       .vot-note-ref + .vot-note-vol::before { content: '\00a0\00b7\00a0'; }
-      .vot-note-chevron { display: none; }
+      .vot-note-chevron { flex: none; margin-left: auto; align-self: center; color: var(--text-3); }
       .vot-note-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
       .vot-note-excerpt { margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
       .vot-note-tappable .vot-note-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -2412,6 +2413,22 @@
       .inline-vot-note-tappable { cursor: pointer; }
       .inline-vot-note-tappable:active { background: var(--pressed); }
       .inline-vot-note-tappable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+      /* "At the end": a verse with notes ends in a chevron that opens them under it (VerseNotes.jsx). Gold, as the note
+         marks in a letter are; the reader's own marks beside it are a page, a link, a ribbon. It stands on hard
+         spaces, joined to the verse's last word, so it never starts a line alone (a drawing in the line may always
+         break before it), and the box around it is the size of a finger. */
+      .verse-notes-mark { position: relative; display: inline; color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+      .verse-notes-mark::before { content: '\2060\00a0\00a0\00a0\00a0'; }
+      .verse-notes-mark::after { content: ''; position: absolute; inset: -9px -12px; border-radius: var(--r-chip); }
+      .verse-notes-mark svg { position: absolute; right: 0; top: 50%; width: 0.72em; height: 0.72em; margin-top: -0.3em; stroke-width: 2.4; transform: rotate(90deg); transition: transform 0.18s ease; }
+      .verse-notes-mark.is-open svg { transform: rotate(-90deg); }
+      .verse-notes-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+      .verses-block .inline-notes { margin-left: 1.8rem; }
+      .vot-large-text .verses-block .inline-notes { margin-left: 0; }
+      /* a commentary under its verses, not beside them: a column of one word a line at a large Text Size */
+      .vot-large-text :is(.inline-note-plain, .study-panels .scripture-ref-note) { flex-wrap: wrap; row-gap: 2px; }
+      .vot-large-text :is(.inline-note-plain .inline-note-cite, .scripture-ref-note .scripture-ref-text) { flex-basis: 100%; }
 
       /* ── INLINE ECHO PILLS: "this note is up at verse N". A kit pill, sentence case; a long name wraps. ── */
       .inline-echo { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-4); }

@@ -160,6 +160,52 @@ describe('ChapterView — the Surprise anchor flashes a verse, then lets go', ()
 
 /* ── the note card ────────────────────────────────────────────────── */
 
+describe('ChapterView: at the end, a verse with notes opens them in place', () => {
+  // verse 1 has a passage of its own; the letter is on verses 2 and 4, and stands at 2
+  const noted = () => {
+    const b = book();
+    b.chapters[1].verses = [1, 2, 3, 4].map((n) => ({ n, text: 'verse ' + n }));
+    b.chapters[1].scriptures = [{ ref: '2:1', cite: 'Psalm 1:1' }];
+    b.chapters[1].votNotes = [{ ref: '2:2, 4', vol: 'Volume One', letter: 'A letter' }];
+    return b;
+  };
+  const marks = (c) => [...c.querySelectorAll('.verse-notes-mark')];
+  beforeEach(() => {
+    sessionStorage.clear();
+    globalThis.InlineNotes = (p) => <div data-testid="notes">{[...p.scriptures.map((s) => s.cite), ...p.votNotes.map((n) => n.letter)].join(', ')}</div>;
+  });
+
+  it('marks the verses that have a note, the ones that share it too, and no others', () => {
+    const { container } = renderCh({ showStudy: true }, 2, noted());
+    expect(marks(container).map((m) => m.getAttribute('aria-label'))).toEqual(['1 study note on verse 1', '1 study note on verse 2', '1 study note on verse 4']);
+    expect(container.querySelector('#v-3 .verse-notes-mark')).toBeNull();
+    expect(container.querySelector('[data-testid="notes"]')).toBeNull();
+  });
+
+  it('a tap opens them under the verse, another closes them; Enter does the same', () => {
+    const { container } = renderCh({ showStudy: true }, 2, noted());
+    fireEvent.click(marks(container)[2]);
+    expect(container.querySelector('#v-4').nextElementSibling.textContent).toBe('A letter');
+    expect(marks(container)[2].getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(marks(container)[2], { key: 'Enter' });
+    expect(container.querySelector('[data-testid="notes"]')).toBeNull();
+  });
+
+  it('stay open on the way back from a letter, each chapter with its own', () => {
+    const first = renderCh({ showStudy: true }, 2, noted());
+    fireEvent.click(marks(first.container)[0]);
+    first.unmount();
+    expect(renderCh({ showStudy: true }, 2, noted()).container.querySelector('[data-testid="notes"]').textContent).toBe('Psalm 1:1');
+    cleanup();
+    const other = noted(); Object.assign(other.chapters[0], other.chapters[1], { num: 1 });
+    expect(renderCh({ showStudy: true }, 1, other).container.querySelector('[data-testid="notes"]')).toBeNull();
+  });
+
+  it('with the notes off the verses carry no mark', () => {
+    expect(marks(renderCh({ showStudy: false }, 2, noted()).container)).toEqual([]);
+  });
+});
+
 describe('ChapterView: Further study opens the pages the app has', () => {
   const links = [
     { label: 'Regarding Marriage', url: 'https://answersonlygodcangive.com/Regarding_Marriage' },

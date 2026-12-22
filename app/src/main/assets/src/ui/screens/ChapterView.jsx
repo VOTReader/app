@@ -17,6 +17,7 @@ import { studyLinkEndpoint } from '../../utils/study-links.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
+import { VerseNotesMark, notesOnVerse, useOpenVerseNotes } from '../components/VerseNotes.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 
@@ -34,6 +35,8 @@ export function ChapterView(props) {
   /* A reference opened from a note's commentary ("(Matthew 11:14)") need not be among the study's own passages. */
   const lookupVerse = (/** @type {string} */ ref) => MATTHEW_NKJV[ref] || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null) || null;
   const [highlightedVerses, setHighlightedVerses] = React.useState([]);
+  /* "At the end": the verses whose notes are open under them (VerseNotes.jsx). */
+  const [openNotes, toggleNotes] = useOpenVerseNotes(book.id + '-' + chapter.num);
   /* C2-C [C2]: this screen said "Matthew" in five places — three of them
      unconditionally (the hero eyebrow and both bottom-nav cards) and two as a
      `book.title || 'Matthew'` fallback. It renders whatever `book` it is
@@ -151,20 +154,26 @@ export function ChapterView(props) {
         {/* data-copy-key: words copied here outside a verse block still name the chapter (utils/passage-copy.js). */}
         <div className="chapter-body" ref={bodyRef} data-copy-key={'study:' + book.id + '-' + chapter.num}>
           {mode === "pdf" ? (
-            /* ── PDF MODE: clean flowing verse text + study panels below ── */
+            /* ── "At the end": the verses, each with a mark where it has notes, and all the notes after them ── */
             <>
               <div className="verses-block">
                 {verses.map((v, vi) => {
                   const vHlKey = studyHlKey(book.id + '-' + chapter.num, v.n);
+                  const here = showStudy ? notesOnVerse(chapter, v.n) : null;
+                  const notesOpen = !!here && here.count > 0 && openNotes.includes(v.n);
                   return (
-                    <span key={vi} id={`v-${v.n}`} className={`verse${highlightedVerses.includes(v.n) ? " verse-surprise" : ""}`}>
+                    <React.Fragment key={vi}>
+                    <span id={`v-${v.n}`} className={`verse${highlightedVerses.includes(v.n) ? " verse-surprise" : ""}`}>
                       {/* The space ends the number's word (rs1), as in BibleChapterView. */}
                       <span className="verse-num">{v.n}{' '}</span>
                       <HighlightableText text={v.text} hlKey={vHlKey} />
+                      {here && here.count > 0 && <VerseNotesMark verse={v.n} count={here.count} open={notesOpen} onToggle={() => toggleNotes(v.n)} />}
                       <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
                       <BookmarkIcon hlKey={vHlKey} />
                       {' '}
                     </span>
+                    {notesOpen && <InlineNotes scriptures={here.scriptures} votNotes={here.votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} hlKeyBase={vHlKey} />}
+                    </React.Fragment>
                   );
                 })}
               </div>

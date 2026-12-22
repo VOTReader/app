@@ -33,7 +33,7 @@
    WINDOW: none.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { newTab } from './use-tabs.js';
+import { newTab, studyNotesOf } from './use-tabs.js';
 import { showToast, showUndoToast, hideToast } from '../utils/toast.js';
 import { noteTabAction } from './use-navigate-to-link.js';
 import { useRefMirror } from './use-ref-mirror.js';
@@ -122,7 +122,7 @@ export function useTabActions({ tabState, cancelDwell }) {
       const gone = prev.filter((t, i) => !keep(t, i, prev));
       if (!gone.length) return prev;
       const left = prev.filter((t, i) => keep(t, i, prev));
-      const next = left.length ? left : [spare];
+      const next = left.length ? left : [{ ...spare, ...studyNotesOf(prev[activeRef.current] || prev[0]) }];
       entry.tabs = gone.map((tab) => ({ tab, idx: prev.indexOf(tab) }));
       entry.stand = left.length ? null : spare.id;
       setActiveTabIdx((/** @type {number} */ cur) => {
@@ -180,7 +180,7 @@ export function useTabActions({ tabState, cancelDwell }) {
         if (was) freshRef.current = { id: t.id, from: was.id };
         return prev.length;
       });
-      return [...prev, t];
+      return [...prev, { ...t, ...studyNotesOf(prev[activeRef.current]) }];
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setters: see above
   }, []);

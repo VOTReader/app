@@ -153,6 +153,10 @@ const tabId = () => 't' + Date.now().toString(36) + Math.random().toString(36).s
 /** A new tab, on Home, with an id of its own. @param {Partial<Tab>} [over] @returns {Tab} */
 export const newTab = (over = {}) => ({ ...DEFAULT_TAB, id: tabId(), ...over });
 
+/** Where a tab shows the Matthew Study Bible's notes (in the text, at the end, off). A tab keeps its own, and a new one
+    starts as the tab it was opened from had them: the choice was made once, not once a tab. @param {any} tab */
+export const studyNotesOf = (tab) => (tab ? { mode: tab.mode || DEFAULT_TAB.mode, showStudy: tab.showStudy !== false } : {});
+
 /** The stored tabs, each with an id: one saved before 2026-12-22 has none and gets one here; a second tab with the same
  *  id (it cannot happen by the app's own hand) gets its own. @param {any[]} list @returns {Tab[]} */
 export function withIds(list) {

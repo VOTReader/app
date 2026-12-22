@@ -31,6 +31,23 @@ beforeEach(async () => {
 });
 afterEach(() => { _resetToasts(); vi.useRealTimers(); document.body.innerHTML = ''; delete G.tabContentKey; delete G.tabLabel; });
 
+describe('where the study notes are shown', () => {
+  it('a new tab keeps the view of the tab it was opened from; so does the Home that stands in for the last one', () => {
+    const t = mount([tab('a'), tab('b', { mode: 'inline', showStudy: false })], 1);
+    t.does((r) => r.openNewTab());
+    expect(t.now().list[2]).toMatchObject({ screen: 'home', mode: 'inline', showStudy: false });
+    t.does((r) => r.switchToTab(1));
+    t.does((r) => r.closeAllTabs());
+    expect(t.now().list).toHaveLength(1);
+    expect(t.now().list[0]).toMatchObject({ screen: 'home', mode: 'inline', showStudy: false });
+  });
+  it('a tab saved before there was a choice opens the next one at the end of the chapter, as before', () => {
+    const t = mount([tab('a')], 0);
+    t.does((r) => r.openNewTab());
+    expect(t.now().list[1]).toMatchObject({ mode: 'pdf', showStudy: true });
+  });
+});
+
 describe('closing one tab', () => {
   it('says which one, and Undo puts it back in its place', () => {
     const t = mount(strip('abc'), 0);
