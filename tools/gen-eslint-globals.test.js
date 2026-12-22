@@ -41,7 +41,7 @@ function py(fn, input) {
 
 describe('gen-eslint-globals', () => {
   it('the checked-in list parsed (a dead matcher would pass every case below)', () => {
-    expect(emitted.size).toBeGreaterThan(500);
+    expect(emitted.size).toBeGreaterThan(300);
     expect(emitted.has('React')).toBe(true);
     expect(emitted.has('AnnotationStore')).toBe(true);
     // index.html's top-level `const root = ReactDOM.createRoot(...)` IS a

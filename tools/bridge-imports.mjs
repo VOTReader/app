@@ -133,6 +133,19 @@ for (const n of entryAst.body) {
     if (r && !members.includes(r)) members.push(r);
   }
 }
+/** And the ui/ modules those bring with them: the entry only names what goes on window, so a screen another screen
+ *  imports is in the bundle without being a line of the entry. Its bare references are read too. (Only ui/: a store or
+ *  a helper may be in two bundles, and then the bare name is how it reaches the one copy that holds the state.) */
+const reached = [...members];
+for (const m of reached) {
+  let ast;
+  try { ast = parse(m); } catch { continue; }
+  for (const n of ast.body) {
+    if (!n.source || n.source.type !== 'Literal') continue;
+    const r = resolveImport(m, n.source.value);
+    if (r && rel(r).startsWith('app/src/main/assets/src/ui/') && !reached.includes(r)) reached.push(r);
+  }
+}
 /** name -> modules exporting it */
 const exporters = new Map();
 const astOf = new Map();
@@ -162,9 +175,9 @@ function insideFunction(scope) {
 const plan = [];     // { file, name, from }
 const skipped = [];  // { file, name, why }
 
-for (const file of members) {
-  const ast = astOf.get(file);
-  if (!ast) continue;
+for (const file of reached) {
+  const ast = astOf.get(file) || parse(file);
+  astOf.set(file, ast);
   const scopes = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: 'module', childVisitorKeys: espree.VisitorKeys });
   const moduleScope = scopes.scopes.find((s) => s.type === 'module');
   // Free references: those that resolve to no binding in the module.

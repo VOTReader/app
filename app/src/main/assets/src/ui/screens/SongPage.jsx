@@ -19,6 +19,7 @@ import { SongVotePair, SongVoteAsk } from '../components/SongVoteParts.jsx';
 import { ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
 import { SongFileRow } from '../components/SongFilesParts.jsx';
 import { SongFiles } from '../../utils/song-files.js';
+import { songLyricsFoot, useSongLyrics } from '../components/SongParts.jsx';
 
 /** Version rows before "Show all N versions". */
 const VERSIONS_SHOWN = 4;
