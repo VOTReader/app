@@ -9,12 +9,15 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { AnswersHome, resetAnswersLanding, openAnswersLandingFromSearch } from './AnswersHome.jsx';
+import { answersFromSearch, setAnswersFromSearch } from '../../utils/answers-from-search.js';
 import { AnswersShelf } from './AnswersShelf.jsx';
 import { AnswersMedia } from './AnswersMedia.jsx';
 import { passageCopy } from '../../utils/passage-copy.js';
 import { useFocusTrap } from '../../hooks/use-focus-trap.js';
 import { answersMediaIndex, answersShelfByKey, answersCopiedOn } from '../../utils/answers-browse.js';
 import { answersSiteOrder } from '../../utils/answers-site.js';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
 const ctx = {};
@@ -28,7 +31,13 @@ const GLOBALS = ['ScreenLayout', 'SheetHandle', 'useFocusTrap', 'ReactDOM', 'ANS
 let navProps, layoutClass;
 /** The bar as TopBar draws it, as far as these screens use it: Back, and the field or the title. */
 const bar = (u) => { navProps = u; return <div><button type="button" data-testid="nav-back" onClick={u.onBack}>{u.backLabel}</button>{u.field || (u.title ? <h1>{u.title}</h1> : null)}</div>; };
+/** The app's tab, which keeps what the landing shows. */
+let tab;
+/** The page goes, and comes back with what the tab was given. */
+const reload = async () => { await act(() => new Promise((r) => setTimeout(r, 330))); cleanup(); tab = JSON.parse(JSON.stringify(tab)); _forgetViewsForTests(); };
 beforeEach(() => {
+  tab = { id: 't1', screen: 'answers-home' };
+  setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
   resetAnswersLanding();
   try { localStorage.clear(); } catch (_e) { /* */ }
   navProps = null;
@@ -38,7 +47,7 @@ beforeEach(() => {
   window.ReactDOM = ReactDOM;
   window.ANSWERS_META = ctx.META;
 });
-afterEach(() => { cleanup(); for (const g of GLOBALS) delete window[g]; delete window.__screenBack; delete window.__closeSheet; });
+afterEach(() => { cleanup(); for (const g of GLOBALS) delete window[g]; delete window.__screenBack; delete window.__closeSheet; setReadingHost(null); _forgetViewsForTests(); });
 
 const noop = () => {};
 // The mockups' sample state (spec 1.3): seven topics read, Regarding Patience finished last.
@@ -448,6 +457,16 @@ describe('AnswersHome — search (f06)', () => {
     expect(field().value).toBe('');
   });
 
+  it('a reload finds the question, and Back still clears it before it leaves', async () => {
+    render(<AnswersHome {...base} />);
+    fireEvent.change(field(), { target: { value: 'prayer' } });
+    await reload();
+    render(<AnswersHome {...base} />);
+    expect(field().value).toBe('prayer');
+    act(() => { expect(window.__screenBack()).toBe(true); });
+    expect(field().value).toBe('');
+  });
+
   it('says so when nothing speaks of it, offers the questions and a search of everything', () => {
     const onSearchLibrary = vi.fn();
     render(<AnswersHome {...base} onSearchLibrary={onSearchLibrary} />);
@@ -496,6 +515,16 @@ describe('AnswersHome — opened from the Or ask row of Search (PL-SEARCH 2)', (
     expect(field().value).toBe('');
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(navProps.backLabel).toBe('Search');
+  });
+
+  it('a reload keeps the way back to Search', async () => {
+    openAnswersLandingFromSearch('sabbath');
+    render(<AnswersHome {...base} />);
+    await reload();
+    setAnswersFromSearch(null);   // the page's memory is gone too
+    render(<AnswersHome {...base} />);
+    expect(navProps.backLabel).toBe('Search');
+    expect(answersFromSearch()).toBe('sabbath');   // what the phone's Back reads
   });
 
   it('entering from Home forgets Search: Back is Read again', () => {

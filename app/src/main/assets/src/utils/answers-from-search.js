@@ -6,7 +6,8 @@
    the phone's) returns to Search, not Home. This is the one fact both the
    landing and the Back handlers read: the words carried over, or null when
    the landing was not opened from Search. Module memory, like the landing's
-   own (AnswersHome.jsx): a fresh start forgets it and Back goes Home.
+   own (AnswersHome.jsx), which keeps it with the tab and sets it here again
+   after a reload.
 
    bundles-n1 (audit 2026-11-23): bundle-d sets it (Search, AnswersHome) and
    bundle-b reads it (use-android-back), and each bundle has its own copy of

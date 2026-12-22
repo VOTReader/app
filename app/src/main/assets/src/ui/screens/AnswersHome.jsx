@@ -22,9 +22,9 @@
    first, then the site's order (U2: no list is sorted by how much a topic
    says).
 
-   The landing keeps its query, its tab and its open sheet in module memory,
-   so Back from a topic returns to the same results, list or sheet (U5);
-   entering from the Home card clears it (resetAnswersLanding). The route
+   The landing keeps its query, its tab and its open sheet with the app's tab,
+   so Back from a topic returns to the same results, list or sheet (U5), and
+   so does a reload; entering from the Home card clears it (resetAnswersLanding). The route
    hands `entries` (ANSWERS, the Main Page included) once the lazy corpus has
    landed, null before: the head, title and ask paint at once.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -46,24 +46,33 @@ import { AnsIcon, AnsRow, Chev, LeadTitle, useAnswersMeta, useAnswersSaved, useA
 import { MoreQuestionsSheet, CommandmentSheet, AboutSheet } from '../sheets/AnswersSheets.jsx';
 import { answersSavedSum } from '../../utils/answers-extras.js';
 import { answersFromSearch, setAnswersFromSearch } from '../../utils/answers-from-search.js';
+import { keepView, tabOnScreen, viewOf } from '../../utils/tab-view.js';
 
 /** @typedef {{ kind: 'cmd', n: number } | { kind: 'more' } | { kind: 'about' } | null} AnswersSheetState */
 
-/* 0125: the open group (one at a time), the page's scroll and, in A-Z, the scroll it was entered from: Back from a
-   topic finds the landing as it was left. */
-let _landing = { query: '', tab: 'contents', sheet: /** @type {AnswersSheetState} */ (null), all: false, open: /** @type {string | null} */ (null), scroll: 0, azFrom: 0 };
-export function resetAnswersLanding() { _landing = { query: '', tab: 'contents', sheet: null, all: false, open: null, scroll: 0, azFrom: 0 }; setAnswersFromSearch(null); }
+/* 0125: what the landing shows (the question, A–Z, the open group, a sheet; azFrom: the scroll A–Z was entered from), so
+   Back from a topic finds it as it was left. It is the tab's (utils/tab-view.js): a reload and another tab find it too.
+   carried: the words Search handed over, null when it was not opened from there. */
+const PLAIN = { query: '', tab: 'contents', sheet: /** @type {AnswersSheetState} */ (null), all: false, open: /** @type {string | null} */ (null), azFrom: 0, carried: /** @type {string | null} */ (null) };
+/** @returns {typeof PLAIN} */
+const landing = () => ({ ...PLAIN, ...viewOf('answers-home') });
+/** @param {Partial<typeof PLAIN>} patch */
+const keepLanding = (patch) => keepView('answers-home', { ...landing(), ...patch });
+/** How far down it stood, for Back from a topic: known before the lists are drawn. After a reload the app's own scroll memory knows. */
+let _scroll = { tab: '', top: 0 };
+export function resetAnswersLanding() { keepView('answers-home', null); _scroll = { tab: '', top: 0 }; setAnswersFromSearch(null); }
 /** Search's "Or ask" row: the landing opens holding the words typed in Search, and its Back returns there. @param {string} q */
 export function openAnswersLandingFromSearch(q) {
   resetAnswersLanding();
   setAnswersFromSearch(q || '');
-  _landing.query = answersFromSearch() || '';
+  const carried = answersFromSearch() || '';
+  keepLanding({ query: carried, carried });
 }
 /** product-3: a topic's "Search everything" link with Search switched off: the landing's own finder holding those
  *  words, Back as any landing visit (not to Search, which is off). @param {string} q */
 export function openAnswersLandingWith(q) {
   resetAnswersLanding();
-  _landing.query = q || '';
+  keepLanding({ query: q || '' });
 }
 
 /* Recent searches: on this device only (f06c), the last five a reader went on to open. */
@@ -216,8 +225,8 @@ const SearchAllRow = (/** @type {{ q: string, onClick: (q: string) => void }} */
 
 /** f06: the results, one group per topic, its first hit under it; f06b when nothing answers. */
 function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibrary, onChip }) {
-  const [all, setAll] = React.useState(_landing.all);
-  React.useEffect(() => { _landing.all = all; }, [all]);
+  const [all, setAll] = React.useState(() => landing().all);
+  React.useEffect(() => { keepLanding({ all }); }, [all]);
   const prev = React.useRef(query);
   React.useEffect(() => { if (prev.current !== query) { prev.current = query; setAll(false); } }, [query]);
   const q = query.trim();
@@ -394,13 +403,14 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const loaded = Array.isArray(entries) && entries.length > 0;
   const list = React.useMemo(() => (loaded ? /** @type {any[]} */ (entries) : []), [loaded, entries]);
   const isRead = React.useCallback((id) => !!(pathOn && isReadRaw && isReadRaw(id)), [pathOn, isReadRaw]);
-  const [query, setQuery] = React.useState(_landing.query);
-  const [tab, setTab] = React.useState(_landing.tab);
-  const [sheet, setSheet] = React.useState(/** @type {AnswersSheetState} */ (_landing.sheet));
-  const [open, setOpen] = React.useState(_landing.open);
+  const [was] = React.useState(landing);
+  const [query, setQuery] = React.useState(was.query);
+  const [tab, setTab] = React.useState(was.tab);
+  const [sheet, setSheet] = React.useState(was.sheet);
+  const [open, setOpen] = React.useState(was.open);
   const [focused, setFocused] = React.useState(false);
   const [recent, setRecent] = React.useState(readRecent);
-  React.useEffect(() => { _landing.query = query; _landing.tab = tab; _landing.sheet = sheet; _landing.open = open; }, [query, tab, sheet, open]);
+  React.useEffect(() => { keepLanding({ query, tab, sheet, open }); }, [query, tab, sheet, open]);
   const inputRef = React.useRef(/** @type {HTMLInputElement | null} */ (null));
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const browseRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -445,7 +455,8 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
 
   // Back with a query typed clears it before it leaves the screen (Android Back order, §2.5).
   // Opened from Search's "Or ask" with his words still in the box, Back goes straight back to Search (PL-SEARCH 2).
-  const carried = answersFromSearch();
+  const carried = was.carried;
+  React.useLayoutEffect(() => { setAnswersFromSearch(carried); }, [carried]);   // the phone's Back reads it there, also after a reload
   const backClears = !!query && !(carried !== null && query.trim() === carried);
   const azBack = tab === 'az' && !backClears;
   React.useEffect(() => {
@@ -466,7 +477,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
     if (!all.length) return;
     // Fix list 11: the sheet closes in the same tap that leaves Answers, so the save effect never sees it closed;
     // forget it here, or Back from the passage brings the closed sheet back. (A question row keeps it: U5.)
-    _landing.sheet = null;
+    keepLanding({ sheet: null });
     const at = all[Math.floor(Math.random() * all.length)];
     const t = byId.get(at.id);
     if (t) openTopic(at.id, t.paragraphs[at.index].text, 'Answers');
@@ -501,7 +512,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
      leaves it at the scroll it was entered from. */
   const enterAZ = () => {
     const sc = scrollerOf();
-    _landing.azFrom = sc ? sc.scrollTop : 0;
+    keepLanding({ azFrom: sc ? sc.scrollTop : 0 });
     setTab('az');
   };
   const azWas = React.useRef(az);
@@ -511,15 +522,15 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
     const sc = scrollerOf();
     if (!sc) return;
     if (az) { const head = browseRef.current; if (head) sc.scrollTop = Math.max(0, sc.scrollTop + head.getBoundingClientRect().top - sc.getBoundingClientRect().top); }
-    else sc.scrollTop = _landing.azFrom;
+    else sc.scrollTop = landing().azFrom;
   }, [az]);
   // The page's scroll, kept for Back from a topic and put back once the lists are in.
   const restored = React.useRef(false);
   React.useLayoutEffect(() => {
     const sc = scrollerOf();
     if (!sc) return undefined;
-    if (loaded && !restored.current) { restored.current = true; if (_landing.scroll > 0) sc.scrollTop = _landing.scroll; }
-    const keep = () => { _landing.scroll = sc.scrollTop; };
+    if (loaded && !restored.current) { restored.current = true; if (_scroll.tab === tabOnScreen() && _scroll.top > 0) sc.scrollTop = _scroll.top; }
+    const keep = () => { _scroll = { tab: tabOnScreen(), top: sc.scrollTop }; };
     sc.addEventListener('scroll', keep, { passive: true });
     return () => sc.removeEventListener('scroll', keep);
   }, [loaded]);

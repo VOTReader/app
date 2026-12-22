@@ -581,14 +581,12 @@ function App() {
 
   /* ── Ephesians / Hebrews ── */
 
-  const openTabId = activeTab ? activeTab.id : null;
   const tabsCtxValue = React.useMemo(() => ({
     enabled: !!settings.tabsEnabled,
     count: tabs.length,
     activeIdx: activeTabIdx,
-    tabId: openTabId,
     onOpen: () => setTabsOpen(true),
-  }), [settings.tabsEnabled, tabs.length, activeTabIdx, openTabId]);
+  }), [settings.tabsEnabled, tabs.length, activeTabIdx]);
 
   // ── ROUTES — built by src/ui/screen-routes.jsx ──────────────────────
   // The 53-entry dispatch table that decides which screen renders.
@@ -688,7 +686,7 @@ function App() {
           no drift) so the app is always navigable. */}
       <RouteFocusScope screen={screen} tab={activeTab.id} unit={routeUnit({ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId })}>{reads
         ? <ErrorBoundary key="reader"><ReaderPager tab={activeTab} epoch={epoch} deps={_routeDeps} routes={ROUTES} build={buildScreenRoutes} /></ErrorBoundary>
-        : <ErrorBoundary key={screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary>}</RouteFocusScope>
+        : <ErrorBoundary key={activeTab.id + ':' + screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary>}</RouteFocusScope>
       {/* Audio mini-player (null while idle): after the screen, so Tab and screen readers meet it last (W66). */}
       <ErrorBoundary fallback={null} resetKey={screen}><AudioPlayerBar hidden={screen === 'audio-library'} /></ErrorBoundary>
       {/* Read / Listen / Library (utils/app-sections.js decides where it shows): a tab opens its root, fresh. */}

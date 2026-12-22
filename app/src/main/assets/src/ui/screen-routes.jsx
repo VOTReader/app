@@ -1059,7 +1059,7 @@ export function buildScreenRoutes({
       entries={entries}
       site={entries ? _answersSite() : null}
       pathLast={_answersPathOn ? readAnswersPath() : null}
-      onBack={answersFromSearch() !== null ? () => setScreen('search') : goHome}
+      onBack={() => { if (answersFromSearch() !== null) setScreen('search'); else goHome(); }}
       onOpenMedia={() => setScreen('answers-media')}
       onOpenSaved={() => setScreen('answers-saved')}
       /* Search switched off hides every door into Search (Settings: "Off hides the search button everywhere"),
