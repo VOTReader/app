@@ -12,6 +12,7 @@ import { AppShellOverlays } from './AppShellOverlays.jsx';
 /** @type {any} */ (globalThis).IosPwaWelcomeCard = () => null;
 /** @type {any} */ (globalThis).AudioPlayerBar = () => null;
 /** @type {any} */ (globalThis).LibraryNav = () => null;
+/** @type {any} */ (globalThis).PlatformBridge = { isAndroid: false };
 
 const noop = () => {};
 afterEach(() => cleanup());
@@ -51,6 +52,7 @@ describe('Garden gate offline', () => {
         />,
       );
       expect(document.querySelector('.garden-gate .ui-sheet-title').textContent).toBe('You’re offline');
+      expect(document.querySelector('.garden-gate').textContent).not.toMatch(/stay/);   // a browser keeps no page of it
       expect(document.querySelectorAll('.garden-tier-option').length).toBe(0);
       expect([...document.querySelectorAll('.garden-gate button.ui-btn')].map((b) => b.textContent)).toEqual(['Go back']);
     } finally {

@@ -18,6 +18,7 @@ window.addEventListener('error', (e) => { if (e.error && DELIBERATE_THROWS.inclu
 
 
 const G = /** @type {any} */ (globalThis);
+G.PlatformBridge = { isAndroid: false };
 G.ErrorBoundary = ErrorBoundary;
 G.StorageHealthBanner = () => <div data-testid="storage-banner" />;
 G.Safari7DayModal = () => null;

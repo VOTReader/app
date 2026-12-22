@@ -1231,7 +1231,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const gardenOptions = (typeof GARDEN_TIERS !== 'undefined' ? GARDEN_TIERS : []).map((/** @type {any} */ t) => ({
     // lw-ui-8: '110' never splits from 'MB' (no-break space), and a wrapped line never starts with the dot
     id: t.id, label: t.label + '\u00a0· about ' + String(t.size).replace(/^~\s*/, '').replace(' ', '\u00a0'), desc: t.res + ' · ' + t.desc }));
-  const gardenSub = (/** @type {any} */ (globalThis).GARDEN_TOTAL || 209) + deviceCopy(' photographs. Each page downloads as you read and stays on this phone.');
+  const gardenSub = (/** @type {any} */ (globalThis).GARDEN_TOTAL || 209) + (PlatformBridge.isAndroid ? deviceCopy(' photographs. Each page downloads as you read and stays on this phone.') : ' photographs. Each page comes from the internet as you read.');
   const gardenDoor = typeof onOpenGarden === 'function'
     ? <UiButton wide icon="img" className="ws2-garden-door" onClick={() => { setGardenPick(false); onOpenGarden(); }}>Open A Return to The Garden</UiButton> : null;
 
