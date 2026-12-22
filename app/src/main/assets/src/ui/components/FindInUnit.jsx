@@ -543,7 +543,7 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
     const handsOn = () => clearInterval(settle);
     const HANDS = ['pointerdown', 'touchstart', 'wheel', 'keydown'];
     // A landing at the top has no place to bring into view: the page stays at the title. A typed find has no landing to wait for.
-    const landing = fromSearch && !anchor.top;
+    const landing = fromSearch && !anchor.top && !anchor.landed;
     if (landing) for (const ev of HANDS) document.addEventListener(ev, handsOn, { capture: true, passive: true });
     if (landing) settle = setInterval(() => {
       tries++;

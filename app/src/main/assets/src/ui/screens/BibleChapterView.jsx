@@ -157,9 +157,10 @@ export function BibleChapterView(props) {
   React.useEffect(() => {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
-    setHighlightedVerses(vs);
     // idea A: the edition the search found the verse in, for this visit of this chapter
     setVisit(surpriseAnchor.edition ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null);
+    if (surpriseAnchor.landed) return;   // made before: the page opens where it was left (utils/scroll-key.js)
+    setHighlightedVerses(vs);
     const timer = setTimeout(() => {
       const el = bodyRef.current && bodyRef.current.querySelector('#v-' + vs[0]);   // this page's own verse: its neighbours have a verse 1 too
       if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });

@@ -109,6 +109,8 @@ export function _validateTabState(s) {
 }
 
 import { answersRetiredPlace } from '../utils/answers-retired.js';
+import { landingMade } from '../utils/scroll-key.js';
+import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 import { StateStore } from '../stores/state-store.js';
 import { mergeStateStore } from '../stores/store-merge.js';
 import { takeResumeRecord, stateStoreUnloaded, markSavedStateRead } from './use-persisted-state.js';
@@ -210,7 +212,11 @@ export function useSavedState() {
         }
       } catch (_e) { /* localStorage unavailable — skip heal */ }
       _validateTabState(s);
-      if (Array.isArray(s.tabs)) s.tabs.forEach(_validateTabState);
+      if (Array.isArray(s.tabs)) {
+        s.tabs.forEach(_validateTabState);
+        // An update, a restart: a page a search or a link once opened comes back where it was read to, not at the landing.
+        s.tabs = s.tabs.map((t) => landingMade(t, COL_BY_LETTER_SC));
+      }
       return s;
     } catch (_e) {
       // ds5 s04.1: {} here is NOT an empty store; usePersistedState holds every

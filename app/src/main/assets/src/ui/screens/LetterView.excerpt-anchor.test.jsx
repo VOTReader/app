@@ -106,6 +106,13 @@ describe('LetterView — an excerpt anchor lands on the block that holds it', ()
     expect(scrolled).toEqual(['letter:the-wide-path:3']);
   });
 
+  it('a landing made before (the tab reopened after a restart) scrolls nothing and seeks nothing', () => {
+    renderLetter({ surpriseAnchor: { type: 'excerpt', text: 'wide path is crowded', landed: true } });
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(scrolled).toEqual([]);
+    expect(seekToSeen.at(-1)).toBeFalsy();
+  });
+
   it('an excerpt found nowhere scrolls nothing and seeks nothing', () => {
     renderLetter({ surpriseAnchor: { type: 'excerpt', text: 'zebra crossing at dawn' } });
     act(() => { vi.advanceTimersByTime(200); });

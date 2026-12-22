@@ -145,7 +145,7 @@ export function WtlbEntryView(props) {
   // the topic's own headings until then). The heading comes to the top the way the Contents sheet's
   // jump brings it (jumpToPara: the same one-shot, reader-initiated write). No heading: the top.
   React.useEffect(() => {
-    if (!ansReady || !surpriseAnchor || surpriseAnchor.type !== 'section' || surpriseAnchor.letterId !== entry.id) return;
+    if (!ansReady || !surpriseAnchor || surpriseAnchor.landed || surpriseAnchor.type !== 'section' || surpriseAnchor.letterId !== entry.id) return;
     const at = answersAnchorPara(entry, surpriseAnchor.anchor, answersMetaFor(entry.id));
     if (at < 0) return;
     const timer = setTimeout(() => jumpToPara(at), 150);
@@ -154,7 +154,7 @@ export function WtlbEntryView(props) {
   }, [surpriseAnchor, entry.id, ansReady]);
   React.useEffect(() => {
     // (an Answers topic's body paints once its sidecar is in, or 300 ms on: land then)
-    if (!ansReady || !surpriseAnchor || surpriseAnchor.type !== 'excerpt') return;
+    if (!ansReady || !surpriseAnchor || surpriseAnchor.landed || surpriseAnchor.type !== 'excerpt') return;
     if (surpriseAnchor.letterId && surpriseAnchor.letterId !== entry.id) return;   // made for another entry: not ours
     // A title named (search200 B5, the S22 look): the landing is the entry's top, where its title is. No
     // paragraph is landed on, pulsed or sought, though the excerpt (the text's first words) would find one.

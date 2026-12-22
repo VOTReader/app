@@ -191,7 +191,7 @@ export function LetterView(props) {
   }, [highlightExcerpt]);
 
   React.useEffect(() => {
-    if (!surpriseAnchor || surpriseAnchor.type !== "excerpt") return;
+    if (!surpriseAnchor || surpriseAnchor.landed || surpriseAnchor.type !== "excerpt") return;
     // Made for another unit (the follower or the arrows moved on; the anchor did not): not ours.
     if (surpriseAnchor.letterId && surpriseAnchor.letterId !== letter.id) return;
     // A title named (search200 B5, the S22 look): the landing is the letter's top, where its title is. No

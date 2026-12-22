@@ -65,6 +65,14 @@ describe('BibleChapterView — a verse landing does not follow the reader to the
     expect(document.querySelector('.verse-surprise')).toBeNull();
   });
 
+  it('a landing made before (the tab reopened after a restart) neither scrolls nor flashes', () => {
+    const to = vi.spyOn(Element.prototype, 'scrollIntoView');
+    render(at(2, { type: 'verse', verses: [2], landed: true }));
+    act(() => { vi.advanceTimersByTime(4000); });
+    expect(to).not.toHaveBeenCalled();
+    expect(document.querySelector('.verse-surprise')).toBeNull();
+  });
+
   it('moving to the next chapter inside the 4 s does not carry the flash there', () => {
     const { rerender } = render(at(2, { type: 'verse', verses: [2] }));
     expect(document.querySelector('#v-2').className).toContain('verse-surprise');

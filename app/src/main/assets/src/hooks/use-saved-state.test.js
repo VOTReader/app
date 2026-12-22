@@ -523,6 +523,20 @@ describe('_validateTabState — 13 coercion rules', () => {
       expect(result.current).toBe(firstResult);
     });
 
+    // A page a search or a shared link opened keeps its landing in the tab. The app threw the reader back to it on
+    // every start, the update's own reload among them, however far they had read since.
+    it('a tab read on from its landing opens where it was left; one never opened still lands', () => {
+      localStorage.setItem('vot-scrollheal-1', '1');
+      const verse = { type: 'verse', verses: [1] }, words = { type: 'excerpt', text: 'the sea', letterId: 'ensign', find: { terms: ['sea'], label: 'sea' } };
+      StateStore._cache = /** @type {any} */ ({ screen: 'home', tabs: [
+        { screen: 'matthew-ch', bookId: 'matthew', chapterNum: 24, surpriseAnchor: verse, scrollPositions: { 'matthew-24': { y: 6568 } } },
+        { screen: 'vot-letter', letterId: 'ensign', surpriseAnchor: words, scrollPositions: { 'letter-ensign': { y: 900 } } },
+        { screen: 'bible-ch', bookId: 'john', chapterNum: 3, surpriseAnchor: verse, scrollPositions: {} },
+      ] });
+      const { result } = renderHook(() => useSavedState());
+      expect(result.current.tabs.map((t) => t.surpriseAnchor)).toEqual([{ ...verse, landed: true }, { ...words, landed: true }, verse]);
+    });
+
     // ── One-time scroll-memory heal (2026-06-05) ─────────────────────
     // A prior bug let a stale verse surpriseAnchor survive onto WTLB /
     // Blessed / Holy-Days entries, where the scroll-memory effect then

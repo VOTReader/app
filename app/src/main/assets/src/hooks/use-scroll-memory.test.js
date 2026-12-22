@@ -1290,4 +1290,22 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ surpriseAnchor: { type: 'verse' } }) });
     expect(el.scrollTop).toBe(702);   // stale anchor off-chapter: restore still runs
   });
+
+  it('a landing made before restores the place read to since, on the chapter screens too', () => {
+    tab.scrollPositions['genesis-3'] = { y: 700 };
+    renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 3, letterId: null, surpriseAnchor: { type: 'verse', landed: true } }) });
+    expect(el.scrollTop).toBe(700);
+  });
+
+  it('leaving a tab read on from its landing marks the landing made', () => {
+    const anchor = { type: 'verse', verses: [16] };
+    const at = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
+    /** @type {any[]} */ let list = [{ id: 'a', ...at, surpriseAnchor: anchor, scrollPositions: { 'john-3': { y: 900 } } }, { id: 'b', screen: 'test-letter', letterId: 'alpha', scrollPositions: {} }];
+    const setTabs = vi.fn((fn) => { list = fn(list); });
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ ...at, tabs: list, setTabs, activeTab: list[0], surpriseAnchor: anchor }) });
+    expect(setTabs).not.toHaveBeenCalled();
+    rerender(baseProps({ tabs: list, setTabs, activeTab: list[1], activeTabIdx: 1 }));
+    expect(list[0].surpriseAnchor).toEqual({ ...anchor, landed: true });
+    expect(list[1].surpriseAnchor).toBeUndefined();
+  });
 });

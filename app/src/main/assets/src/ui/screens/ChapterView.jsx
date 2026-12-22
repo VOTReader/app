@@ -51,7 +51,7 @@ export function ChapterView(props) {
   } : null;
 
   React.useEffect(() => {
-    if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
+    if (!surpriseAnchor || surpriseAnchor.landed || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
     setHighlightedVerses(vs);
     const timer = setTimeout(() => {

@@ -72,6 +72,18 @@ export function scrollKeyOf(scr, bid, cnum, lid, sid, scid, jid, songsPlace, gen
   return scr === SONGS_SCREEN_NAME ? key + '|' + songsPlace : key;
 }
 
+/** A landing (a verse, a search's words, an Answers section) is made once. A tab that has kept a place in the page since
+ *  is read from that place, not thrown back to where a search or a link once put it: its anchor says so (`landed`), and
+ *  keeps the rest (the find's words, the edition it was found in). The same tab when nothing changes.
+ *  @template {any} T @param {T} tab @param {any} byLetter COL_BY_LETTER_SC
+ *  @returns {T} */
+export function landingMade(tab, byLetter) {
+  const t = /** @type {any} */ (tab), a = t && t.surpriseAnchor;
+  if (!a || a.landed || !t.scrollPositions) return tab;
+  const key = (t.listId ? t.listId + '/' : '') + scrollKeyForTabWith(t, byLetter);
+  return t.scrollPositions[key] == null ? tab : { ...t, surpriseAnchor: { ...a, landed: true } };
+}
+
 /** The scroll key a tab's place is saved under (useScrollMemory's, for the tab as it stands); 'home' for a tab with no screen.
  *  @param {{screen?: string, bookId?: any, chapterNum?: any, letterId?: any, studyId?: any, studyChapterId?: any, journalEntryId?: any, audioColKey?: any, genreId?: any}} tab
  *  @param {any} byLetter COL_BY_LETTER_SC

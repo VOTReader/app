@@ -100,7 +100,7 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { hasBox, placeTarget, announcePlaced } from '../utils/scroll-place.js';
-import { scrollKeyOf, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
+import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
 // ── scrollPositions LRU bound (Wave 0) ─────────────────────────────────────
@@ -553,6 +553,10 @@ export function useScrollMemory({
         ? { ...t, scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec) }
         : t)));
     }
+    // The tab left was read from its landing on: coming back opens it where it was left (its page may be drawn anew).
+    if (switched && left && left.surpriseAnchor && !left.surpriseAnchor.landed && typeof setTabsRef.current === 'function') {
+      setTabsRef.current((/** @type {any[]} */ prev) => prev.map((t) => (t === left || (left.id && t.id === left.id) ? landingMade(t, COL_BY_LETTER_SC) : t)));
+    }
     if (switched) liveDirtyRef.current = false;
     prevTabRef.current = activeTab;
     prevTabsRef.current = now;
@@ -599,7 +603,7 @@ export function useScrollMemory({
     // nav — permanently killing scroll-reset AND scroll-restore there while
     // letters/chapters (which clear the anchor) work. Only honor it where it
     // actually drives the scroll.
-    if (surpriseAnchor && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
+    if (surpriseAnchor && !surpriseAnchor.landed && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
 
     // A Songs frame pushed on top of the one being left is newly entered: it opens at the top even when it was
     // visited before (W2-01). Returning to a frame (Back, or back onto the screen) restores as everywhere else.
