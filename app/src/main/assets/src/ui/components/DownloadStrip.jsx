@@ -78,7 +78,7 @@ export function stripModel(off, online) {
   } else if (reason === 'space') {
     line1 = 'Waiting for room · ' + count + ' left';
     // The real shortfall (defect 24: it said the bytes left, not the room missing).
-    line2 = need > 0 ? 'Needs ' + formatBytes(need) + ' more room' : 'Remove some downloads to go on';
+    line2 = need > 0 ? 'Needs ' + formatBytes(need) + ' more room' : 'Remove some downloads to continue';
     cls = 'is-waiting';
   } else if (reason === 'offline') {
     line1 = 'You’re offline · ' + count + ' left';
@@ -87,7 +87,7 @@ export function stripModel(off, online) {
   } else if (reason === 'tab') {
     // lw-data-24b: the app open in another tab (or window) is downloading; this one goes on when it is done.
     line1 = 'Waiting for another tab · ' + count + ' left';
-    line2 = 'One tab downloads at a time; this one goes on when the other is done';
+    line2 = 'One tab downloads at a time; this one continues when the other is done';
     cls = 'is-waiting';
   } else if (reason === 'retrying') {
     line1 = 'Trying again · ' + count + ' left';

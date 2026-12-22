@@ -37,14 +37,14 @@ describe('Highlights & Underlines — squiggles (v05-04)', () => {
     show();
     const row = rows().find((r) => r.textContent.includes('Jesus wept'));
     expect(row).toBeTruthy();
-    expect(row.getAttribute('aria-label')).toMatch(/^Squiggle: Jesus wept/);
+    expect(row.getAttribute('aria-label')).toMatch(/^Wavy underline: Jesus wept/);
     expect(row.className).toContain('is-squiggle');
     expect(row.querySelector('.hlx-mark').style.textDecorationStyle).toBe('wavy');
   });
 
-  it('a Squiggle chip shows only the squiggles', () => {
+  it('a Wavy chip shows only the squiggles', () => {
     show();
-    const chip = [...document.querySelectorAll('.hlx-kinds button')].find((b) => b.textContent === 'Squiggle');
+    const chip = [...document.querySelectorAll('.hlx-kinds button')].find((b) => b.textContent === 'Wavy');
     expect(chip).toBeTruthy();
     fireEvent.click(chip);
     expect(rows().map((r) => r.querySelector('.hlx-text').textContent)).toEqual(['Jesus wept']);

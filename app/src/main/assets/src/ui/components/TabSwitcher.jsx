@@ -502,7 +502,7 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, close, note }) {
   return (
     <>
       <ActionSheet open={!!sheet && sheet.kind === 'all'} onClose={done} title={tabs.length === 1 ? 'One tab' : `${tabs.length} tabs`} actions={all}>
-        {all.length ? null : <p className="ui-sheet-note">Every tab is pinned. Hold a tab to unpin it.</p>}
+        {all.length ? null : <p className="ui-sheet-note">Every tab is pinned. Press and hold a tab to unpin it.</p>}
       </ActionSheet>
       <ActionSheet open={!!t && sheet.kind === 'tab'} onClose={done} title={label.title} sub={label.subtitle || undefined} actions={one} />
       <ActionSheet open={!!t && sheet.kind === 'name'} onClose={done} title="Name this tab" className="tab-name-sheet" confirm={{ label: 'Save', onConfirm: rename }}>

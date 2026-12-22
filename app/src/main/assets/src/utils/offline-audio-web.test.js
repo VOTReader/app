@@ -245,7 +245,7 @@ describe('offline-audio-web (cf1)', () => {
     await vi.waitFor(() => expect(OfflineAudio.reason()).toBe('space'));
     expect(OfflineAudio.failureOf(URL_OF('f'))).toBe(null);
     expect(OfflineAudio.statusOf(URL_OF('f'))).toBe('queued');
-    expect(OfflineAudio.news().text).toBe('Not enough room on this phone. Free some, and the downloads go on.');
+    expect(OfflineAudio.news().text).toBe('Not enough room on this phone. Free some space, and the downloads continue.');
     navigator.storage.estimate = async () => ({ quota: 1e9, usage: 1e6 });
     OfflineAudio.remove([URL_OF('g')]);
     await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('f'))).toBe(true));
@@ -1109,7 +1109,7 @@ describe('offline-audio-web: a write refused for room', () => {
     expect(gets()).toEqual([RELAY + 'audio-v1/q1.mp3']);
     expect(OfflineAudio.statusOf(URL_OF('q1'))).toBe('queued');   // no room is never a failure: it waits
     expect(OfflineAudio.failureOf(URL_OF('q1'))).toBe(null);
-    expect(OfflineAudio.news().text).toBe('Not enough room on this phone. Free some, and the downloads go on.');
+    expect(OfflineAudio.news().text).toBe('Not enough room on this phone. Free some space, and the downloads continue.');
   });
 
   it('with no estimate at all, a refused write is never followed by "unlimited room": the queue stops after 3 tries', async () => {
@@ -1134,10 +1134,10 @@ describe('offline-audio-web: a write refused for room', () => {
     expect(refused).toBe(3);
     expect(gets()).toEqual([RELAY + 'audio-v1/n1.mp3', RELAY + 'audio-v1/n2.mp3', RELAY + 'audio-v1/n3.mp3']);
     expect(OfflineAudio.reason()).toBe('space');
-    expect(OfflineAudio.need()).toBe(0);   // the room missing is not known: "Remove some downloads to go on"
+    expect(OfflineAudio.need()).toBe(0);   // the room missing is not known: "Remove some downloads to continue"
     for (const id of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7']) expect(OfflineAudio.statusOf(URL_OF(id))).toBe('queued');
     // Told once, in the Downloads words.
-    expect(said.filter((t) => /not enough room/i.test(t))).toEqual(['Not enough room on this phone. Free some, and the downloads go on.']);
+    expect(said.filter((t) => /not enough room/i.test(t))).toEqual(['Not enough room on this phone. Free some space, and the downloads continue.']);
   });
 
   it('a refused write outranks an estimate that has room: "needs more room" is not guessed from it', async () => {

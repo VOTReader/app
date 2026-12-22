@@ -377,7 +377,7 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
   it('the back-to-words stop\'s words, verbatim — nothing the reader can try inside the tour and fail', () => {
     const b = at('back-to-words');
     expect(b.title).toBe('Close the player, keep listening');
-    expect(b.text).toBe('Tap the arrow at the top of the player to put it away. The reading goes on.');
+    expect(b.text).toBe('Tap the arrow at the top of the player to put it away. The reading continues.');
     expect(b.tip).toBe('Tap it now, or tap Next and I will do it for you.');
     expect(b.after).toBe('You are back with the words, and they keep lighting up as they are read. Tap Next when you are ready.');
     expect(b.text).not.toContain('anywhere above it');     // the dim panes cover that region during the stop

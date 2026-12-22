@@ -52,7 +52,7 @@ export function _raiseKeepAlive() {
 
 /** Set by an honest pause while hidden; the next return to the screen says why playback stopped. */
 let _pausedUnheard = false;
-const PAUSED_UNHEARD_MSG = 'Your phone stopped the sound while the screen was off. Tap play to go on.';
+const PAUSED_UNHEARD_MSG = 'Your phone stopped the sound while the screen was off. Tap play to continue.';
 
 /** The honest pause (sf1): only while hidden, and only what is playing or starting. */
 function _pauseUnheard() {

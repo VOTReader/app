@@ -299,7 +299,7 @@ function _onEvent(json) {
       refresh();
       return;
     case 'waiting':   // dl-d2: the head of the queue holds (space, retrying, offline); the state says why
-      if (e.reason === 'space' && _reason !== 'space' && !_roomSaid) { _roomSaid = true; _say(deviceCopy('Not enough room on this phone. Free some, and the downloads go on.')); }
+      if (e.reason === 'space' && _reason !== 'space' && !_roomSaid) { _roomSaid = true; _say(deviceCopy('Not enough room on this phone. Free some space, and the downloads continue.')); }
       refresh();
       return;
     case 'done':

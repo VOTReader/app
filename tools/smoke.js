@@ -597,7 +597,7 @@
       openTab('Listen'); await sleep(360);
       const body = document.body.textContent || '';
       // The Listen tab's own furniture: the saved row (its line differs once something is starred) + one doorway per source.
-      return /Recordings and songs you starred|What you star is kept here/.test(body) && /The Volumes of Truth/.test(body) && /The Bible/.test(body);
+      return /Recordings and songs you starred|What you star is listed here/.test(body) && /The Volumes of Truth/.test(body) && /The Bible/.test(body);
     });
     await step('Listening → The Volumes', async function () {
       await goHome();

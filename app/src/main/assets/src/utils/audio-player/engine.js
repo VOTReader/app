@@ -71,7 +71,7 @@ let _songSkips = 0;
 /** Write from another module of the player (the binding is read-only outside this one). @param {typeof _songSkips} v */
 export function _setSongSkips(v) { _songSkips = v; }
 const SONG_SKIP_CAP = 3;
-const SONG_SKIP_MSG = "Couldn’t play this song. Going on to the next.";
+const SONG_SKIP_MSG = "Couldn’t play this song. Playing the next one.";
 /** Offline, a song not kept on the phone says "Not on this phone" on the bar this long, then the next kept one plays (README 3.5). */
 const SONG_OFFLINE_SKIP_MS = 3000;
 /** The pending offline skip past a song not on the phone (cleared by any new start or a stop). */

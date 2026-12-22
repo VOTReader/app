@@ -169,7 +169,7 @@ describe("a verse card's meta line", () => {
 });
 
 /* W10: the empty box read "Search everyt…" from 150% on a 360 px phone. With no query there is no ✕, so the hint takes
-   its room, and the hint's size steps down only as far as the field's width needs ("Search the Scriptures"). */
+   its room, and the hint's size steps down only as far as the field's width needs ("Search the Bible"). */
 describe('the empty search box hint', () => {
   it('takes the clear button room while it shows', () => {
     expect(px(decls('.search-input:placeholder-shown')['padding-right'])).toBe(14);

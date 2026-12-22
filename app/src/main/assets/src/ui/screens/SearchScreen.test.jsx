@@ -1801,7 +1801,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
       return out;
     };
     const scrip = hero('scriptures');
-    expect(scrip.text).toMatch(/^Search the Scriptures/);
+    expect(scrip.text).toMatch(/^Search the Bible/);
     expect(scrip.all).toBe(true);
     expect(onSettingsChange).toHaveBeenLastCalledWith('searchCorpus', 'all');
     onSettingsChange.mockClear();
@@ -1821,7 +1821,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     const onSettingsChange = vi.fn();
     searchReturns({ results: [] });
     await typeIn({ ...baseProps(), settings: { searchCorpus: 'scriptures' }, onSettingsChange }, 'qqzzxvb');
-    expect(document.querySelector('.search-no-results h3.srch-none-title').textContent).toBe('Nothing for \u201cqqzzxvb\u201d in the Scriptures');
+    expect(document.querySelector('.search-no-results h3.srch-none-title').textContent).toBe('Nothing for \u201cqqzzxvb\u201d in the Bible');
     fireEvent.click(screen.getByRole('button', { name: 'Search all' }));
     expect(onSettingsChange).toHaveBeenCalledWith('searchCorpus', 'all');
   });
@@ -1878,7 +1878,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     searchReturns({ results: [] });
     await typeIn({ ...baseProps(), settings: { searchCorpus: 'volumes' }, searchScope: luke, searchContext: luke, onSettingsChange, onToggleScope }, 'turn the other cheek');
     const none = document.querySelector('.search-no-results');
-    expect(none.textContent).toContain('Luke is in the Scriptures, and the Volumes tab is on.');
+    expect(none.textContent).toContain('Luke is in the Bible, and the Volumes tab is on.');
     expect(none.textContent).not.toContain('No results');
     expect(document.querySelector('.srch-no-results-tip'), 'no spelling tip: the words were never searched').toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Search Luke' }));
@@ -2106,7 +2106,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     r.rerender(<SearchScreen {...props} settings={{ searchCorpus: 'scriptures' }} query="zzyzx" />);
     await commit();
     expect(screen.getAllByRole('status')).toEqual([status]);
-    expect(status.textContent).toBe('No results for “zzyzx” in the Scriptures.');
+    expect(status.textContent).toBe('No results for “zzyzx” in the Bible.');
   });
 
   /* B9 review: the region built its words from the live box and the last search's state, so each key typed after
@@ -2172,7 +2172,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     expect(await said({}, 'shephard')).toBe('Showing results for shepherd. Found 2 matches across 1 section.');
     searchReturns({ results: [] });
     expect(await said({ settings: { searchCorpus: 'volumes' }, searchScope: { bookId: 'luke', label: 'Luke' }, searchContext: { label: 'Luke' } }, 'sparrows'))
-      .toBe('Luke is in the Scriptures, and the Volumes tab is on.');
+      .toBe('Luke is in the Bible, and the Volumes tab is on.');
     expect(await said({}, '🙏')).toBe('Type a word, a title or a reference to search.');
   });
 
@@ -2219,7 +2219,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     };
     const all = placeholder('all');
     expect(all.ph).toBe('Search everything');
-    expect(placeholder('scriptures').ph).toBe('Search the Scriptures');
+    expect(placeholder('scriptures').ph).toBe('Search the Bible');
     expect(placeholder('volumes').ph).toBe('Search the Volumes');
     expect(all.hint).toBe('Try a reference (John 3:16), a phrase, or “exact words” in quotes.');
     expect(placeholder('volumes').hint, 'on every tab').toBe(all.hint);

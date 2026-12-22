@@ -348,7 +348,7 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
      to Settings. Turning it off stays in Settings. */
   const offNote = (
     <div className="prg-note">
-      Mark as read is off, so only a reading plan’s chapters and letters are ticked. Your reading streak still counts.
+      Mark as read is off, so only a reading plan’s chapters and letters get a check mark. Your reading streak still counts.
       {onEnableMarkAsRead
         // its own line: a full tap height inline pushed the sentence's lines apart
         ? <button type="button" className="prg-retry prg-turn-on" onClick={onEnableMarkAsRead}>Turn on Mark as read</button>

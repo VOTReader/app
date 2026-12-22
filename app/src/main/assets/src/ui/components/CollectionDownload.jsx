@@ -81,7 +81,7 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
         addBytes={tracks.length ? need : 0} free={free > 0 ? free : -1} disabled={noRoom || !tracks.length}
         warn={noRoom ? deviceCopy('Not enough room: free some space on the phone first.') : ''}
         voice={{ value: voice, options, onPick: pick }}
-        note={(runsClosed ? 'It goes on with VOTReader closed.' : 'Keep VOTReader open until it finishes.')
+        note={(runsClosed ? 'It continues with VOTReader closed.' : 'Keep VOTReader open until it finishes.')
           + (online ? '' : ' It starts when you are back online.')
           + ' To pick single letters or several collections, open Downloads.'}
         link={{ label: 'Open Downloads', onClick: () => onOpenDownloads('choose') }}

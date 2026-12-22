@@ -87,7 +87,7 @@ export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone, here }) {
             <div key={bkm.id} className="bkm-popover-item">
               {!isConfirming && (
                 <>
-                  <div className="bkm-popover-label">{bkm.label || '(no label)'}</div>
+                  <div className="bkm-popover-label">{bkm.label || '(no name)'}</div>
                   {opens && <div className="bkm-popover-opens">{opens}</div>}
                   {dateStr && <div className="bkm-popover-date">{dateStr}</div>}
                   {/* Legacy records may still carry a saved thought — keep

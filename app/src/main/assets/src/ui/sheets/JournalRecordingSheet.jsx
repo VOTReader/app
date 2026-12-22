@@ -1036,7 +1036,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
             {/* mock v2 l-jrec: three worded buttons, Finish the one gold fill */}
             <button type="button" className="ui-btn jrn-rec-cancel" onClick={requestDiscard}>Cancel</button>
             {isPaused ? (
-              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={resumeRecording}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>Resume</button>
+              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={resumeRecording}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>Continue</button>
             ) : (
               <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={pauseRecording}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>Pause</button>
             )}

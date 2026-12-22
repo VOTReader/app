@@ -78,7 +78,7 @@ describe('LetterExcerptPickerScreen breadcrumb + footer', () => {
     expect(container.querySelector('.picker-footer-btn').textContent).toBe('Add the whole letter');
     // Sweep low (mw9): the empty-selection hint said "link" beside an Insert button.
     const hint = container.querySelector('.picker-selection-hint-empty').textContent;
-    expect(hint).toContain('insert the whole letter');
+    expect(hint).toContain('add the whole letter');
     expect(hint).not.toContain('link');
   });
 

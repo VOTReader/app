@@ -329,7 +329,7 @@ function DownloadConfirm({ off, label, todo, count, onCancel, onGo }) {
         free > 0 ? deviceCopy('Free space on this phone: ') + formatBytes(free) : null,
         noRoom ? { text: deviceCopy('Not enough room: free some space on the phone first.'), warn: true } : null,
         // Only where it is true (dl-rework E, defect 17): the phone app on Android 14+ downloads with the app closed.
-        typeof off.runsClosed === 'function' && off.runsClosed() ? 'It goes on with VOTReader closed.' : 'Keep VOTReader open until it finishes.',
+        typeof off.runsClosed === 'function' && off.runsClosed() ? 'It continues with VOTReader closed.' : 'Keep VOTReader open until it finishes.',
       ]}
       yesLabel={'Download' + (need ? ' ' + formatBytes(need) : '')} onCancel={onCancel} onConfirm={onGo} />
   );

@@ -50,7 +50,7 @@ describe('search-model', () => {
   });
 
   it('scopeConflict and searchMemo as the screen used them', () => {
-    expect(M.scopeConflict({ kind: 'book', bookId: 'luke' }, 'volumes')).toEqual({ home: 'the Scriptures', tab: 'Volumes' });
+    expect(M.scopeConflict({ kind: 'book', bookId: 'luke' }, 'volumes')).toEqual({ home: 'the Bible', tab: 'Volumes' });
     expect(M.scopeConflict({ kind: 'book', bookId: 'matthew' }, 'volumes')).toBeNull();
     expect(M.searchMemo('love', {}, null)).toBe(['love', 'all', 'nkjv', true, true, ''].join('\u0001'));
   });

@@ -273,7 +273,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
 
         {/* walk #50: "On this phone" is kept for files on the phone, so it does not name this group. */}
         <ListGroup label="Yours">
-          <ListRow icon="star" title="Saved" meta={savedCount ? 'Recordings and songs you starred' : 'What you star is kept here'} value={savedCount ? savedCount.toLocaleString('en-US') : null} onClick={onOpenSaved} />
+          <ListRow icon="star" title="Saved" meta={savedCount ? 'Recordings and songs you starred' : 'What you star is listed here'} value={savedCount ? savedCount.toLocaleString('en-US') : null} onClick={onOpenSaved} />
           {offline ? (
             <ListRow icon="dl" title="Downloads" className="listen-downloads" meta={downloadsLine(offline, queueLine, busy, downloads)} onClick={() => { if (onOpenOffline) onOpenOffline(); }} />
           ) : null}

@@ -103,7 +103,7 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
   };
   const sing = () => {
     if (songHere) { AudioPlayer.toggle(); return; }
-    AudioPlayer.playSongs({ ids: songs.map((s) => s.id), startId: songs[0].id, label: letter.title || 'Songs of this letter' });
+    AudioPlayer.playSongs({ ids: songs.map((s) => s.id), startId: songs[0].id, label: letter.title || 'Songs from this letter' });
   };
   const listening = readingHere && active;
   const singing = songHere && active;
@@ -216,7 +216,7 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
           const title = (fam && fam.t) || lead.t;
           const play = () => {
             if (playingFam) { AudioPlayer.toggle(); return; }
-            AudioPlayer.playSongs({ ids: songs.map((s) => s.id), startId: lead.id, label: letterTitle || 'Songs of this letter' });
+            AudioPlayer.playSongs({ ids: songs.map((s) => s.id), startId: lead.id, label: letterTitle || 'Songs from this letter' });
           };
           // W-02: the row plays; "N versions ›" opens the song page.
           return (

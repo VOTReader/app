@@ -200,7 +200,7 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
         showToast({
           id: 'vot-toast-fullscreen-hint',
           className: 'vot-toast',
-          text: 'Fullscreen on. Double-tap or double-click an open area to return to regular view.',
+          text: 'Full screen is on. Double-tap or double-click an empty part of the page to leave it.',
           durationMs: 4000,
           ariaLive: 'polite',
         });

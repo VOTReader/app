@@ -791,7 +791,7 @@ function ShareEndingSection({ action, settings, onSetting, preview }) {
   const verb = action === 'copy' ? 'copy copied clipboard' : 'share shared send';
   return (
     <SettingsSection label={heading}>
-      <SelectField eyebrow={heading} label="From the Scriptures" heard={heading + ', from the Scriptures'} desc="A Bible passage"
+      <SelectField eyebrow={heading} label="From the Bible" heard={heading + ', from the Bible'} desc="A Bible passage"
         find={verb + ' scripture bible verse reference range translation version link'}
         value={endingChoice(settings, action, 'scripture')} options={SCRIPTURE_CHOICES}
         onChange={(v) => onSetting(endingKey(action, 'scripture'), v)} />
@@ -1562,7 +1562,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <SettingsSection label="Songs and downloads">
             <SettingsRow
               label="Show songs on letter pages"
-              desc="Hear It Sung and Songs From This Letter"
+              desc="“Hear it sung” and “Songs from this letter”"
               find="music sung"
               checked={settings.showLetterSongs !== false}
               onToggle={() => onToggle("showLetterSongs")}
@@ -1576,7 +1576,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
         {/* WS2 settings (st-auto): Auto-scroll on one screen inside Reading; every row always shown. */}
         <SettingsGroup sub={glance.autoscroll} {...groupProps('autoscroll')}>
-          {mode === 'screen' && <p className="ws1-note ws2-intro">Scrolls the page for you at a steady reading pace. Touch the screen to pause it. It goes on a moment after you let go.</p>}
+          {mode === 'screen' && <p className="ws1-note ws2-intro">Scrolls the page for you at a steady reading pace. Touch the screen to pause it. It continues a moment after you let go.</p>}
           <div className="settings-card">
             <SettingsRow
               label="Auto-scroll button on reading pages"

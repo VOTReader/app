@@ -322,7 +322,7 @@ describe('JournalRecordingSheet pause freezes the timer', () => {
     act(() => { vi.advanceTimersByTime(3000); });
     expect(timeText()).toBe(atPause);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByText('Recording')).toBeTruthy();
 
   // Resumed → the counter advances again (past the pre-pause value), and the
@@ -343,7 +343,7 @@ describe('JournalRecordingSheet pause freezes the timer', () => {
     expect(MockBridge.nativeRecordPause).not.toHaveBeenCalled();   // the phone paused it already
     act(() => { vi.advanceTimersByTime(3000); });
     expect(timeText()).toBe(atPause);
-    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(MockBridge.nativeRecordResume).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Recording')).toBeTruthy();
   });

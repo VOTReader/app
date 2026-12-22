@@ -373,9 +373,9 @@ describe('Copy & Share group', () => {
     renderSettings({}, { onSetting });
     // lw-check-a11y: each row is heard with its section (When I copy / When I share), so the two are told apart.
     const field = (/** @type {string} */ name) => screen.getAllByRole('button', { name: new RegExp('^When I (copy|share), ' + name + ': ') });
-    expect(field('from the Scriptures').map((b) => b.getAttribute('aria-label'))).toEqual(['When I copy, from the Scriptures: Reference', 'When I share, from the Scriptures: Reference']);
+    expect(field('from the Bible').map((b) => b.getAttribute('aria-label'))).toEqual(['When I copy, from the Bible: Reference', 'When I share, from the Bible: Reference']);
     expect(field('from the letters').map((b) => b.getAttribute('aria-label'))).toEqual(['When I copy, from the letters: Link', 'When I share, from the letters: Link']);
-    fireEvent.click(field('from the Scriptures')[1]);
+    fireEvent.click(field('from the Bible')[1]);
     fireEvent.click(screen.getByRole('radio', { name: /^Reference and translation/ }));
     expect(onSetting).toHaveBeenCalledWith('shareScripture', 'translation');
     fireEvent.click(field('from the letters')[0]);

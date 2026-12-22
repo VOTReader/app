@@ -135,7 +135,7 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(screen.queryByText('Recently played')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Play: Chosen by God, Volume One · Letter 1' }));
     expect(onPlay).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('SavedWhat you star is kept here');
+    expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('SavedWhat you star is listed here');
   });
 
   it('a tap on a recent row plays it, as its play button does', () => {

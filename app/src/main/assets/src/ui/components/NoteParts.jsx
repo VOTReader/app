@@ -69,7 +69,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
 
   const words = (
     <>
-      {ref && !verse ? <p className="note-card-none">The words of this passage are not on this device.</p> : null}
+      {ref && !verse ? <p className="note-card-none">The words of this passage aren’t in the app.</p> : null}
       {passages.map((p, i) => {
         const door = many ? doorOf(p.label) : null;
         return (

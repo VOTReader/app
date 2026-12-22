@@ -127,10 +127,10 @@ const NAV_KINDS = ['ref-bible', 'named-passage', 'ref-book', 'ref-letter'];
 const REF_CARD_KINDS = ['ref-bible', 'named-passage', 'ref-letter'];
 
 /* What a held tab is called in a sentence: "No results for “x” in the Scriptures." */
-const TAB_NAME = /** @type {Record<string, string>} */ ({ scriptures: 'the Scriptures', volumes: 'the Volumes' });
+const TAB_NAME = /** @type {Record<string, string>} */ ({ scriptures: 'the Bible', volumes: 'the Volumes' });
 /* The box names the tab it searches (search200 B5): "Search scriptures, volumes, studies…"
    was cut off on a 360 px phone; the empty screen's hint line says what to type. */
-const PLACEHOLDER = /** @type {Record<string, string>} */ ({ all: 'Search everything', scriptures: 'Search the Scriptures', volumes: 'Search the Volumes' });
+const PLACEHOLDER = /** @type {Record<string, string>} */ ({ all: 'Search everything', scriptures: 'Search the Bible', volumes: 'Search the Volumes' });
 
 // The engine keeps at most SEARCH_LIMIT hits PER COLLECTION (its perVolume
 // option), so the Bible's verses can no longer crowd the letters out of the All
@@ -693,7 +693,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const lr = letterRefCards(p, /** @type {any} */ (window).VotSearchData, window);
       for (const c of lr.cards) out.push({ __direct: true, __corpus: curCorpus, ...c });
     } else if (p.kind === 'ref-book') {
-      out.push({ __direct: true, __corpus: curCorpus, __label: p.bookTitle, __sub: 'Open book index', ref: p });
+      out.push({ __direct: true, __corpus: curCorpus, __label: p.bookTitle, __sub: 'Open book', ref: p });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the collections' letters load with the index, and the cards read them off window.
@@ -1303,7 +1303,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             <div className="srch-empty-hero">
               {corpus === 'scriptures' ? (
                 <>
-                  <h2 className="sr-only">Search the Scriptures</h2>
+                  <h2 className="sr-only">Search the Bible</h2>
                   <p>Verses across all 66 books.{' '}<button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></p>
                 </>
               ) : corpus === 'volumes' ? (

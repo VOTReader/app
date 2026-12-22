@@ -117,7 +117,7 @@ function _tint(hex, alpha) {
 }
 
 /** The three kinds by their one name each (X-hidden-decisions: Highlighter, Underline, Squiggle). */
-export var KIND_NAME = { highlight: 'Highlighter', underline: 'Underline', squiggle: 'Squiggle' };
+export var KIND_NAME = { highlight: 'Highlighter', underline: 'Underline', squiggle: 'Wavy underline' };
 
 /* One row (mock v2 l-high): a colour bar, the words drawn in their own mark (a highlighter behind them, an
    underline or a squiggle under them), then "place · when". The whole row opens the place. */
@@ -255,7 +255,7 @@ export function HighlightsScreen(props) {
   }
   function showAll() { setView({ query: '', typeFilter: 'all', colorFilter: null }); }
 
-  var TYPES = [{ id: 'all', label: 'All' }, { id: 'highlight', label: 'Highlighter' }, { id: 'underline', label: 'Underline' }, { id: 'squiggle', label: 'Squiggle' }];
+  var TYPES = [{ id: 'all', label: 'All' }, { id: 'highlight', label: 'Highlighter' }, { id: 'underline', label: 'Underline' }, { id: 'squiggle', label: 'Wavy' }];
 
   // intuit-fix #25: the row ⋯. Remove asks first and then offers Undo, as the chip in the text does (hub 03:28); a mark that holds a note
   // goes with its note (Notes), so here it says so instead of offering Remove.

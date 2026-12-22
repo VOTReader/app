@@ -270,7 +270,7 @@ const STOPS = [
     doneIf: { selector: '.audio-manager-sheet', present: false },
     label: 'Back to the Words',
     title: 'Close the player, keep listening',
-    text: 'Tap the arrow at the top of the player to put it away. The reading goes on.',
+    text: 'Tap the arrow at the top of the player to put it away. The reading continues.',
     tip: 'Tap it now, or tap Next and I will do it for you.',
     // The letters' half of Corbin's ask lives here: the same row switches a letter's reader.
     after: 'You are back with the words, and they keep lighting up as they are read. Tap Next when you are ready.',

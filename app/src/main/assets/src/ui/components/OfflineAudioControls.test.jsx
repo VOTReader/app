@@ -101,7 +101,7 @@ describe('Download all, beside Play all', () => {
     const { getByRole, container } = render(<OfflineCollectionAction units={[[T('b')], [T('c')]]} label="Volume One" />);
     fireEvent.click(getByRole('button', { name: /^Download all/ }));
     expect(container.textContent).not.toMatch(/Keep VOTReader open/);
-    expect(container.textContent).toMatch(/It goes on with VOTReader closed\./);
+    expect(container.textContent).toMatch(/It continues with VOTReader closed\./);
   });
 
   it('a size not known yet leaves the total open ("at least"), not hidden (brief section 7 item 9)', () => {

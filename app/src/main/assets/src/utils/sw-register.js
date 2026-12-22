@@ -187,7 +187,7 @@ export function registerServiceWorker() {
       showToast({
         id: 'vot-toast-sw-refused',
         className: 'vot-toast',
-        text: 'An update didn’t install. The app goes on as it is and will try again.',
+        text: 'An update didn’t install. The app works as before and will try again.',
         ariaLive: 'assertive',
         durationMs: 6000,
       });

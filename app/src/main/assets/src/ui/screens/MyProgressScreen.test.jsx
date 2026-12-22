@@ -147,7 +147,7 @@ describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
   it('the off note says the streak and a plan\'s reading still count, not that nothing is recorded', () => {
     setupGlobals();
     const { container } = renderScreen({ settings: { markAsRead: false } });
-    expect(container.querySelector('.prg-note').textContent).toBe('Mark as read is off, so only a reading plan\u2019s chapters and letters are ticked. Your reading streak still counts. You can turn it on in Settings.');
+    expect(container.querySelector('.prg-note').textContent).toBe('Mark as read is off, so only a reading plan\u2019s chapters and letters get a check mark. Your reading streak still counts. You can turn it on in Settings.');
     expect(container.textContent).not.toMatch(/isn’t being recorded/);
   });
 

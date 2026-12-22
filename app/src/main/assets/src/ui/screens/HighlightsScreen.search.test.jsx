@@ -79,7 +79,7 @@ describe('HighlightsScreen — the list parts', () => {
     show();
     expect(document.querySelector('.lib-qline .ui-tool').getAttribute('aria-label')).toBe('Sort: Newest first');
     const named = (sel) => [...document.querySelectorAll(sel)].map((c) => c.getAttribute('aria-label') || c.textContent);
-    expect(named('.hlx-kinds button')).toEqual(['All', 'Highlighter', 'Underline', 'Squiggle']);
+    expect(named('.hlx-kinds button')).toEqual(['All', 'Highlighter', 'Underline', 'Wavy']);
     expect(named('.hlx-colors button')).toEqual(['Any color', 'Yellow', 'Blue']);
   });
 
@@ -102,8 +102,8 @@ describe('HighlightsScreen — filters', () => {
   it('each filter says it is on (aria-checked, lw-check-7), and an empty result names the filter with Show all', () => {
     show();
     expect(chip('All').getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(chip('Squiggle'));
-    expect(chip('Squiggle').getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(chip('Wavy'));
+    expect(chip('Wavy').getAttribute('aria-checked')).toBe('true');
     expect(chip('All').getAttribute('aria-checked')).toBe('false');
     expect(document.querySelector('.hlx-none-text').textContent).toBe('Nothing matches squiggles.');
     fireEvent.click(chip('Yellow'));

@@ -310,7 +310,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             <div className="ui-seg rd-seg" role="group" aria-label="Style">
               {styleBtn('highlight', 'Highlight', 'Highlighter')}
               {styleBtn('underline', 'Underline', 'Underline')}
-              {styleBtn('squiggle', 'Squiggle underline', 'Squiggle')}
+              {styleBtn('squiggle', 'Wavy underline', 'Wavy')}
             </div>
             {colours}
             <div className="ui-group is-inset rd-note-nb">

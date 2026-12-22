@@ -165,7 +165,7 @@ describe('Choose: ticks and the footer', () => {
     off.st.sizes.set(U('v2-one'), 300e6);
     const { container } = render(<DownloadChooser off={off} />);
     fireEvent.click(box(container, 'Volume Two'));
-    expect(footer(container).textContent).toMatch(/Needs 300 MB more room\. Untick some, or remove downloads you’ve finished\./);
+    expect(footer(container).textContent).toMatch(/Needs 300 MB more room\. Uncheck some, or remove downloads you’ve finished\./);
     expect(within(footer(container)).getByRole('button', { name: 'Apply' }).disabled).toBe(true);
   });
 });

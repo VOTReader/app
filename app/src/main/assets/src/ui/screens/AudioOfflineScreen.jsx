@@ -343,7 +343,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const top = off ? (
     <>
       {strip ? <DownloadStrip off={off} name={setName} onMakeRoom={() => setTab('phone')} /> : <StorageCard used={total + songs} songs={songs} free={free} />}
-      {running ? <p className="listen-dl-note dl-run-note">{(runsClosed ? 'It goes on with VOTReader closed.' : 'Keep VOTReader open until it finishes.') + ' You can read and listen meanwhile.'}</p> : null}
+      {running ? <p className="listen-dl-note dl-run-note">{(runsClosed ? 'It continues with VOTReader closed.' : 'Keep VOTReader open until it finishes.') + ' You can read and listen meanwhile.'}</p> : null}
       {tabs}
     </>
   ) : null;
@@ -355,7 +355,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const byThemselves = onToggleSetting && canTell() ? (
     <>
       <ListGroup label="Automatic downloads" className="dl-auto">
-        <ListRow noLead title={deviceCopy("Download what I star")} meta="What you add to Saved downloads by itself, on Wi-Fi"
+        <ListRow noLead title={deviceCopy("Download what I star")} meta="Everything you star downloads by itself, on Wi-Fi"
           switchOn={keepStarred} onClick={() => onToggleSetting('keepStarred')} />
         <ListRow noLead title="Download the next 3" meta="As you listen, the next three download by themselves"
           switchOn={keepNextReady} onClick={() => onToggleSetting('keepNextReady')} />

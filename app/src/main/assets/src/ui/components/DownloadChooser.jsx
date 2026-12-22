@@ -323,7 +323,7 @@ function ChapterGrid({ book, wanted, setWanted, off }) {
           {ranging ? (from ? 'Now tap the last chapter' : 'Tap the first and last chapter') : 'Tap a chapter to choose it'}
         </span>
         <button type="button" className="dl-link" onClick={() => setWanted(toggleNode(book, wanted))}>
-          {all ? 'Untick all ' + n : 'Select all ' + n}
+          {all ? 'Uncheck all ' + n : 'Select all ' + n}
         </button>
       </div>
       <div className="dl-chip-grid" role="group" aria-label={book.title + ' chapters'}>
@@ -419,7 +419,7 @@ function Footer({ plan, free, onApply }) {
   const line1 = addLine || removeLine;
   /** @type {any} */
   let line2 = freeText ? freeText + deviceCopy(' on this phone') : '';
-  if (short) line2 = <span className="dl-footer-warn">{'Needs ' + formatBytes(short) + ' more room. Untick some, or remove downloads you’ve finished.'}</span>;
+  if (short) line2 = <span className="dl-footer-warn">{'Needs ' + formatBytes(short) + ' more room. Uncheck some, or remove downloads you’ve finished.'}</span>;
   else if (both) line2 = <><span className="dl-footer-warn">{removeLine}</span>{freeText ? ' · ' + freeText : ''}</>;
   const label = short || removing ? 'Apply' : 'Download';
   return (
@@ -610,7 +610,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
           to its letters, each ticked by itself. */}
       {tvot.units.length ? (
         <section className="dl-part" aria-label="The Volumes of Truth">
-          <SectionLabel aside={tvotAll2 ? 'Untick all' : only ? 'Select all ' + readerName(voice) + ' reads' : 'Select all'}
+          <SectionLabel aside={tvotAll2 ? 'Uncheck all' : only ? 'Select all ' + readerName(voice) + ' reads' : 'Select all'}
             onAside={() => setWanted(toggleNode(tvot, wanted))}>The Volumes of Truth</SectionLabel>
           <div className="ui-group dl-tree">
             {(tvot.children || []).map((col) => {

@@ -148,7 +148,7 @@ describe('searchBackActive agrees with the system back on every state', () => {
 });
 
 /* Track D (1): round 1's "Back to results" skipped the index. A book-level hit
-   ("Open book index") lands on the book's chapter index, whose back goes to the
+   ("Open book") lands on the book's chapter index, whose back goes to the
    results; a chapter picked there went straight back to the results too, past the
    index the reader had just used. The reader's back retraces the path instead:
    chapter -> that index -> results. (fromSearchIndex: the chapter was picked from

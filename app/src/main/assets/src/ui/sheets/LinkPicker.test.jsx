@@ -396,7 +396,7 @@ describe('LinkPicker corpus scope (All / Scriptures / Volumes)', () => {
     expect(container.querySelector('.navpick-corpus')).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
     const chips = [...container.querySelectorAll('.navpick-corpus-btn')];
-    expect(chips.map((c) => c.textContent)).toEqual(['All', 'Scriptures', 'Volumes']);
+    expect(chips.map((c) => c.textContent)).toEqual(['All', 'Bible', 'Volumes']);
     expect(chips[0].getAttribute('aria-checked')).toBe('true');
     expect(chips[0].getAttribute('aria-checked')).toBe('true');
   });
@@ -411,7 +411,7 @@ describe('LinkPicker corpus scope (All / Scriptures / Volumes)', () => {
       fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
       await settle();
       expect(window.VotSearchMini.search).toHaveBeenLastCalledWith('god so loved', expect.objectContaining({ corpus: 'all' }));
-      fireEvent.click(screen.getByRole('radio', { name: 'Scriptures' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Bible' }));
       await settle();
       expect(window.VotSearchMini.search).toHaveBeenLastCalledWith('god so loved', expect.objectContaining({ corpus: 'scriptures' }));
     } finally {
@@ -430,7 +430,7 @@ describe('LinkPicker corpus scope (All / Scriptures / Volumes)', () => {
       fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
       await settle();
       expect(labels()).toEqual(['John 3:16', 'The Wide Path']);
-      fireEvent.click(screen.getByRole('radio', { name: 'Scriptures' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Bible' }));
       await settle();
       expect(labels()).toEqual(['John 3:16']);
       fireEvent.click(screen.getByRole('radio', { name: 'Volumes' }));
@@ -445,7 +445,7 @@ describe('LinkPicker corpus scope (All / Scriptures / Volumes)', () => {
     vi.useFakeTimers();
     stubGlobals();
     stubCorpusEngine();
-    // Nothing in Scriptures matches; the letter still does.
+    // Nothing in the Bible matches; the letter still does.
     window.VotSearchMini.search = vi.fn(async (_q, opts) => ({
       parsedTerms: ['loved'],
       results: ((opts && opts.corpus) === 'scriptures') ? [] : [{ score: 9, doc: LETTER_DOC }],
@@ -453,10 +453,10 @@ describe('LinkPicker corpus scope (All / Scriptures / Volumes)', () => {
     const { container } = render(<LinkPicker {...baseProps} />);
     try {
       fireEvent.click(screen.getByRole('radio', { name: 'Inside the text' }));
-      fireEvent.click(screen.getByRole('radio', { name: 'Scriptures' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Bible' }));
       fireEvent.change(container.querySelector('.navpick-search-input'), { target: { value: 'god so loved' } });
       await settle();
-      expect(screen.getByText('Nothing in Scriptures matches')).toBeTruthy();
+      expect(screen.getByText('Nothing in the Bible matches')).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Search everywhere' }));
       await settle();
       expect([...container.querySelectorAll('.navpick-corpus-btn')][0].getAttribute('aria-checked')).toBe('true');

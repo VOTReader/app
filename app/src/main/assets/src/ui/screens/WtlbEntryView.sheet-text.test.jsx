@@ -88,7 +88,7 @@ describe('WtlbEntryView scripture sheet text — follows the lazy Bible corpus (
     const { rerender } = render(view(false));
     fireEvent.click(document.querySelector('a.wtlb-cite'));
     // Tapped before BOOKS landed: nothing can answer the ref yet.
-    expect(sheetVerse()).toBe('The words of this passage are not on this device.');
+    expect(sheetVerse()).toBe('The words of this passage aren’t in the app.');
 
     // The corpus lands; useLazyBundles re-renders App, which re-renders the entry.
     bibleLoaded = true;

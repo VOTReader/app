@@ -46,7 +46,7 @@ const isBookKind = (/** @type {string} */ kind) => /^(bible|study)/.test(kind ||
  */
 const NAVPICK_CORPUS_SCOPES = [
   { id: 'all', label: 'All' },
-  { id: 'scriptures', label: 'Scriptures' },
+  { id: 'scriptures', label: 'Bible' },
   { id: 'volumes', label: 'Volumes' },
 ];
 
@@ -593,7 +593,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
                   {/* Name the CORPUS that came up empty — otherwise a narrowed
                       scope reads as "the phrase isn't in the app at all". */}
                   <div className="navpick-empty-title">
-                    {corpusScope === 'all' ? 'Nothing in the text matches' : 'Nothing in ' + corpusScopeLabel + ' matches'}
+                    {corpusScope === 'all' ? 'Nothing in the text matches' : 'Nothing in the ' + corpusScopeLabel + ' matches'}
                   </div>
                   <div className="navpick-empty-hint">For a title or a reference like “Eph 6:5”, choose Titles and references.</div>
                   {corpusScope !== 'all' && (
