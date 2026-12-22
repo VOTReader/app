@@ -151,7 +151,6 @@ var LETTERS_V1_PREFACE = {
   "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-word-of-warning",
   "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/a-word-of-warning?in=the-volumes-of-truth/sets/volume-one",
   "videoVoiceUrl": "https://www.youtube.com/watch?v=UGM0FH9k4NA&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=1",
-  "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
   "relatedTopics": [
     {
       "label": "Regarding Adding to or Taking Away From The Word of God",
@@ -211,7 +210,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/chosen-by-god-4",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/v1-001_chosen-by-god?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=j-8yNPMN7cQ&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=2",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prophets (True)",
@@ -335,10 +333,9 @@ var LETTERS_V1 = [
     "nkjv": {
       "Proverbs 16:17": "The highway of the upright is to depart from evil; He who keeps his way preserves his soul."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/honor-not-the-day-of-the-dead-honor-god",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/honor-not-the-day-of-the-dead-3",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/honor-not-the-day-of-the-dead?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=XvmrBgolWPo&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=3",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Woe to Those Who Celebrate Pagan-laced Holidays",
@@ -606,7 +603,13 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/christmas-2",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/christmas?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=fJmNtFYP5iI&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=4",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=DBFNBzWPEyk&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=5",
+    "videoVoiceLabel": "\"Christmas\" Video (with voice over)",
+    "videos": [
+      {
+        "label": "\"Addendum to Christmas\" Video (with voice over)",
+        "url": "https://www.youtube.com/watch?v=DBFNBzWPEyk&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=5"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Woe to Those Who Celebrate Pagan-laced Holidays",
@@ -768,10 +771,19 @@ var LETTERS_V1 = [
     "nkjv": {
       "Matthew 27:15-26": "15. Now at the feast the governor was accustomed to releasing to the multitude one prisoner whom they wished. 16. And at that time they had a notorious prisoner called Barabbas. 17. Therefore, when they had gathered together, Pilate said to them, “Whom do you want me to release to you? Barabbas, or Jesus who is called Christ?” 18. For he knew that they had handed Him over because of envy. 19. While he was sitting on the judgment seat, his wife sent to him, saying, “Have nothing to do with that just Man, for I have suffered many things today in a dream because of Him.” 20. But the chief priests and elders persuaded the multitudes that they should ask for Barabbas and destroy Jesus. 21. The governor answered and said to them, “Which of the two do you want me to release to you?” They said, “Barabbas!” 22. Pilate said to them, “What then shall I do with Jesus who is called Christ?” They all said to him, “Let Him be crucified!” 23. Then the governor said, “Why, what evil has He done?” But they cried out all the more, saying, “Let Him be crucified!” 24. When Pilate saw that he could not prevail at all, but rather that a tumult was rising, he took water and washed his hands before the multitude, saying, “I am innocent of the blood of this just Person. You see to it.” 25. And all the people answered and said, “His blood be on us and on our children.” 26. Then he released Barabbas to them; and when he had scourged Jesus, he delivered Him to be crucified."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/wisdom-regarding-those-who-killed-the-messiah-who-is-called-christ",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/wisdom-regarding-those-who-killed-the-messiah",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/wisdom-regarding-those-who?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=lBsJPZpHVrk&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=6",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "YahuShua... The Lamb of God: The TRUE Chronology of The Messiah’s Crucifixion and Resurrection",
+        "url": "https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",
+        "link": {
+          "collection": "YahuShua The Messiah, The Lamb of God",
+          "letterTitle": "YahuShua The Messiah, The Lamb of God"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding The Crucifixion",
@@ -928,7 +940,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/humility-and-the-word-of-god",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/humility-and-the-word-of-god?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=-IoPHN6zozQ&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=7",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prophets (True)",
@@ -1128,7 +1139,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/god-is-the-fosterer-and-protector-of-those-tossed-away-in-bitter-ignorance",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/god-is-the-fosterer-and?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=At9hAYWOspM&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=8",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Thus Says The Lord Regarding Abortion",
@@ -1204,7 +1214,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/belong-to-the-church-without-walls-5",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/belong-to-the-church-without?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=bL9Lq5PYYN0&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=9",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding The True Church",
@@ -1337,7 +1346,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/sex-5",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/sex?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=WwAJaWbttlU&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=10",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Sex",
@@ -1483,11 +1491,10 @@ var LETTERS_V1 = [
       "1": {
         "type": "note",
         "text": "See: \"Death and Deliverance\" (first paragraph)",
-        "url": "https://www.thevolumesoftruth.com/Death_and_Deliverance#:~:text=For%20they%20have%20called%20upon%20The%20Name%2C%20the%20only%20name%20under%20Heaven%20by%20which%20you%20must%20be%20saved.",
+        "url": "https://www.thevolumesoftruth.com/Death_and_Deliverance#:~:text=For%20they%20have%20called%20upon%20The%20Name%2C%20the%20only%20name%20under%20Heaven%20by%20which%20you%20must%20be%20saved.%20For%20He%20is%20called%20Jesus%20and%20Christ%20%2D%20His%20name%3A%20YAHUSHUA%5B1%5D%20HAMASHIACH%2C%20both%20Lord%20and%20Savior%20of%20men.",
         "link": {
           "collection": "Volume Three",
-          "letterTitle": "Death and Deliverance",
-          "excerpt": "For they have called upon The Name, the only name under Heaven by which you must be saved."
+          "letterTitle": "Death and Deliverance"
         }
       },
       "2": {
@@ -1511,7 +1518,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/whats-in-a-name-5",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/whats-in-a-name?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=zEATAu2ZEbg&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=11",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prophets (True)",
@@ -1605,6 +1611,12 @@ var LETTERS_V1 = [
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/and-he-shall-be-called-i-am?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=TZjPvGBgraw&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=12",
     "videoMusicUrl": "https://www.youtube.com/watch?v=drJFOywutVg&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=5",
+    "videos": [
+      {
+        "label": "Video (with music - extended version)",
+        "url": "https://www.youtube.com/watch?v=TwtAhcLX3GA&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=6"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "The Messiah",
@@ -1963,7 +1975,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/death-and-awakening-5",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/death-and-awakening?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=T5rAM0Ezk20&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=13",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the First Death",
@@ -2296,7 +2307,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/regarding-the-celebration-of-christmas-5",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/regarding-the-celebration-of?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=b2ttyJPwC-0&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=14",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Holidays of Men Are an Abomination to The Lord",
@@ -2546,7 +2556,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/duty-4",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/duty?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=7brbs7cBqvQ&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=15",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prophets (True)",
@@ -2795,7 +2804,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-shall-correct-and-discipline-all-those-i-love-4",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/i-shall-correct-and-discipline?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=uX0dtgHqdHw&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=16",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Staying Separate",
@@ -2973,7 +2981,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved, this Word, even every Volume to every Letter, is the Word of My glory which I have put forth once again; a testament of My love and sacrifice, the announcement of My coming, a proclamation of truth, revelation of who I really am -"
+            "v": "Beloved, this Word, even every Volume to every Letter, is the Word of My glory which I have put forth once again; a testament of My love and sacrifice, the announcement of My coming, a proclamation of truth, revelation of who I really am—"
           },
           {
             "t": "italic",
@@ -2981,7 +2989,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Behold, it is also a strong correction for all those who have taken to themselves MY name and MY Word, to pollute it, a plumb line for this wicked generation. For this Word is a waving banner, an ensign to all nations! -"
+            "v": "Behold, it is also a strong correction for all those who have taken to themselves MY name and MY Word, to pollute it, a plumb line for this wicked generation. For this Word is a waving banner, an ensign to all nations!—"
           },
           {
             "t": "italic",
@@ -3057,7 +3065,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/know-that-which-has-been-poured-out-the-word-of-god",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/know-that-which-has-been?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=3kFiwwwgIog&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=17",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Discernment",
@@ -3216,7 +3223,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/run-from-the-forest-and-loose-all-that-binds-you",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/run-from-the-forest-and-loose?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=nFPYl8VjZLo&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=18",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -3493,7 +3499,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/seek-the-lord-and-he-will-open-the-way",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/seek-the-lord-and-he-will-open?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=CYTBpnFA1JI&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=19",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding True Repentance",
@@ -3710,7 +3715,12 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-signs-of-the-coming-of-the-son-of-man",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/the-signs-of-the-coming-of-the?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=rktIJyyOElY&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=20",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=qkTCutjkG1s&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=29",
+    "videos": [
+      {
+        "label": "Video (excerpt with music)",
+        "url": "https://www.youtube.com/watch?v=qkTCutjkG1s&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=29"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the Birth Pangs",
@@ -3992,7 +4002,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/make-way-for-the-coming-of-the-lord",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/make-way-for-the-coming-of-the?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=jNzQWWuqoAY&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=21",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Returned Home",
@@ -4270,7 +4279,12 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/to-whom-does-the-kingdom-of-heaven-belong-5",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/to-whom-does-the-kingdom-of?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=SiYd74d6bBg&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=22",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=uXIYXFWpzX8&list=PLE8FlkxQPQkND8PrAIRI5ghd4pMj21-pF&index=1",
+    "videos": [
+      {
+        "label": "Music/Lyric Video",
+        "url": "https://www.youtube.com/watch?v=uXIYXFWpzX8&list=PLE8FlkxQPQkND8PrAIRI5ghd4pMj21-pF&index=1"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding Children’s Inheritance on Earth and in Heaven",
@@ -4551,7 +4565,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/to-he-who-has-understanding-let-him-hear-the-truth-of-the-inheritance-of-sin-and-salvation",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/to-he-who-has-understanding?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=wyxblL8gOnU&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=23",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Children’s Inheritance on Earth and in Heaven",
@@ -4691,7 +4704,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/be-baptized-in-the-living-waters-of-spirit-and-truth-2",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/be-baptized-in-the-living?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=jYGTqaE38IM&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=24",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Baptism",
@@ -4706,6 +4718,11 @@ var LETTERS_V1 = [
         "url": "https://answersonlygodcangive.com/Regarding_Salvation"
       }
     ],
+    "addendum": "“The True Baptism”",
+    "addendumLink": {
+      "collection": "Volume Two",
+      "letterTitle": "The True Baptism"
+    },
     "num": 22,
     "prevLetter": {
       "id": "to-he-who-has-understanding-let-him-hear-the-truth-of-the-inheritance-of-sin-and-salvation",
@@ -4912,7 +4929,12 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/god-eternal-4",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/god-eternal?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=aoCJZvPFo_g&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=25",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=VIJdHAt16Ak&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=4",
+    "videos": [
+      {
+        "label": "Video (excerpt with music)",
+        "url": "https://www.youtube.com/watch?v=VIJdHAt16Ak&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=4"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -5138,7 +5160,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/clothed-with-the-presence-of-god",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/clothed-with-the-presence-of?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=2wdcU7jIvGo&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=26",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prophets (True)",
@@ -5655,10 +5676,26 @@ var LETTERS_V1 = [
       "1 John 3:22": "And whatever we ask we receive from Him, because we keep His commandments and do those things that are pleasing in His sight.",
       "Matthew 6:10": "Your kingdom come. Your will be done On earth as it is in heaven."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/remember-the-sabbath-and-your-god-and-he-shall-remember-you",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/remember-the-sabbath-and-your-god-and-he-shall-remember-you-full-letter",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/remember-the-sabbath-and-he?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=2xYRmTGpwSo&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=27",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=u1LqfVQ8WoU&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=31",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
+    "videos": [
+      {
+        "label": "Video (excerpts with music)",
+        "url": "https://www.youtube.com/watch?v=u1LqfVQ8WoU&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=31"
+      }
+    ],
+    "bibleStudies": [
+      {
+        "label": "Grace AND The Law (Bible/Letter Study)",
+        "url": "https://www.thevolumesoftruth.com/Grace_AND_The_Law_(Bible/Letter_Study)",
+        "link": {
+          "collection": "Grace AND The Law (Bible/Letter Study)",
+          "letterTitle": "Grace AND The Law (Bible/Letter Study)"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "God Speaks About The Sabbath",
@@ -5995,7 +6032,12 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/watch",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/watch?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=f9PgRToHYKI&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=28",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=XumpvJfNlI8&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=35",
+    "videos": [
+      {
+        "label": "Video (excerpts with music)",
+        "url": "https://www.youtube.com/watch?v=XumpvJfNlI8&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=35"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding Pollution and Mankind's Exploitation of the Earth",
@@ -6095,7 +6137,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "- YahuShua is The Only Way, The Only Truth, and The Only Life! Again, I say to you, pray no more to those who lie dead in the grave; there is no life in them. For I tell you the truth, you have surely separated yourselves from Me; according to every Commandment you break, according to every jot and tittle you have endeavored to change, are you far removed. For you have become a wholly vain and ignorant people, a people who want no part with Me as I truly am, a wayward flock who ceases not from taking the name of The Lord in vain."
+            "v": "—YahuShua is The Only Way, The Only Truth, and The Only Life! Again, I say to you, pray no more to those who lie dead in the grave; there is no life in them. For I tell you the truth, you have surely separated yourselves from Me; according to every Commandment you break, according to every jot and tittle you have endeavored to change, are you far removed. For you have become a wholly vain and ignorant people, a people who want no part with Me as I truly am, a wayward flock who ceases not from taking the name of The Lord in vain."
           }
         ]
       },
@@ -6197,7 +6239,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/purify-your-faith",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/purify-your-faith?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=cJOl96P31VU&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=29",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prayer",
@@ -6251,7 +6292,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "italic",
-            "v": "There is one Judge, to whom God has committed all authority, and One only - The Son of Man."
+            "v": "There is one Judge, to whom God has committed all authority, and One only—The Son of Man."
           },
           {
             "t": "fn",
@@ -6413,7 +6454,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/judge-not-others-for-that-by-which-you-judge-is-how-you-shall-be-judged",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/judge-not-others-for-that-by?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=dss14uHB-wQ&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=30",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Sin",
@@ -6766,7 +6806,6 @@ var LETTERS_V1 = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/embrace-the-cornerstone-wherein-flows-springs-of-living-water",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/embrace-the-cornerstone?in=the-volumes-of-truth/sets/volume-one",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=1y3kFnVV2fw&list=PLE8FlkxQPQkNhyk7QOplwIcW788ErwTRh&index=31",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Messiah",

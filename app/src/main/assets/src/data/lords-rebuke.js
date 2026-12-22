@@ -150,7 +150,6 @@ var LETTERS_REBUKE_PREFACE = {
   },
   "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-warning",
   "videoVoiceUrl": "https://www.youtube.com/watch?v=UGM0FH9k4NA&list=PL6D1BC949E9840878&index=1",
-  "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
   "relatedTopics": [
     {
       "label": "Regarding Adding to or Taking Away From The Word of God",
@@ -285,7 +284,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-word-of-the-lord",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=eYo_k9MlONk&list=PL6D1BC949E9840878&index=2",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "THERE IS NO OTHER",
@@ -501,7 +499,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/gnashing-children",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=ei0foTLAP3U&list=PL6D1BC949E9840878&index=3",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prophets (True)",
@@ -709,7 +706,12 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/you-have-entered-in",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=4PqGeK5Nlx0&list=PL6D1BC949E9840878&index=4",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=7GRSWckHJ1o&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=2",
+    "videos": [
+      {
+        "label": "Video (excerpts set music)",
+        "url": "https://www.youtube.com/watch?v=7GRSWckHJ1o&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=2"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -1025,7 +1027,7 @@ var LETTERS_REBUKE = [
             },
             {
               "t": "italic",
-              "v": " ..."
+              "v": "..."
             }
           ]
         ]
@@ -1046,7 +1048,7 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/blood-pours-down-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=tlRcOvInlsM&list=PL6D1BC949E9840878&index=5",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Lamentations From The Lord",
@@ -1405,7 +1407,7 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-glory-of-men-must-die",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=wQUHWgyx-Ro&list=PL6D1BC949E9840878&index=6",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Woe to the Peoples of the Earth",
@@ -1564,7 +1566,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/established-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=BFPi7_uF214&list=PL6D1BC949E9840878&index=7",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Scoffers",
@@ -1767,7 +1768,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-god-of-israel-has-set-his-face-to-pour-out-judgment",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=BcLQOi9mD7E&list=PL6D1BC949E9840878&index=8",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "New Heights in Wickedness",
@@ -1951,7 +1951,6 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/trust-in-god-alone-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=EQCg301LiBw&list=PL6D1BC949E9840878&index=10",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "God Speaks About Idolatry",
@@ -2034,7 +2033,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-fire-is-kindled-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=PltZIM1Eykk&list=PL6D1BC949E9840878&index=10",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -2201,7 +2199,6 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-breach-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=dGZukr8Gm4Y&list=PL6D1BC949E9840878&index=11",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Volumes of Truth",
@@ -2338,7 +2335,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/wrath-and-recompense-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=pVhK2VYVjn8&list=PL6D1BC949E9840878&index=12",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -2662,9 +2658,9 @@ var LETTERS_REBUKE = [
     ],
     "footnotes": {},
     "nkjv": {},
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-generation-of-wrath-4",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-generation-of-wrath-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=a-ZnErbsSwQ&list=PL6D1BC949E9840878&index=13",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Five Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -3020,7 +3016,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/spiritual-famine-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=unxZmGW8WCw&list=PL6D1BC949E9840878&index=21",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "My Hand is Removed",
@@ -3297,7 +3292,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-am-lord-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Tby0PiZqnRU&list=PL6D1BC949E9840878&index=21",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Days of Noah Revived",
@@ -3447,7 +3441,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-power-and-the-majesty-of-the-lord-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Kb9dBCt9Jj4&list=PL6D1BC949E9840878&index=22",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "THERE IS NO OTHER",
@@ -3760,7 +3753,6 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-days-of-the-martyred-prophets-are-at-an-end-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=iNt0NznIyVw&list=PL6D1BC949E9840878&index=23",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -4036,7 +4028,6 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/revoked-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=cQVNwdyJjNI&list=PL6D1BC949E9840878&index=22",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Salvation",
@@ -4610,7 +4601,7 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/abasement-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=v4vj7-yOaFo&list=PL6D1BC949E9840878&index=25",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Four Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "New Heights in Wickedness",
@@ -4860,7 +4851,6 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-god-of-judgment-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=yzJAfkVT08U&list=PL6D1BC949E9840878&index=25",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Scoffers",
@@ -5055,7 +5045,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/every-idle-word-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=LUrr_ANL1HI&list=PL6D1BC949E9840878&index=25",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Scoffers",
@@ -5214,7 +5203,6 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-two-lampstands-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=IivJmYKVPr8&list=PL6D1BC949E9840878&index=28",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Two Witnesses",
@@ -5563,7 +5551,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-hypocrites-portion-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=r_W3RhSd0ZM&list=PL6D1BC949E9840878&index=32",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -5980,7 +5967,6 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/generations-end-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=8zZ7ATZjRpQ&list=PL6D1BC949E9840878&index=33",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Woe to the Peoples of the Earth",
@@ -6371,7 +6357,6 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/enemies-of-the-lord-come-forth-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=TmHqJsA1UMU&list=PL6D1BC949E9840878&index=30",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -6785,7 +6770,7 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/shiloh-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=YDQlxs5RA2Y&list=PL6D1BC949E9840878&index=35",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "THERE IS NO OTHER",
@@ -7609,7 +7594,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "fn",
-            "v": "4"
+            "v": "3"
           },
           {
             "t": "text",
@@ -7862,7 +7847,7 @@ var LETTERS_REBUKE = [
             },
             {
               "t": "fn",
-              "v": "3"
+              "v": "4"
             },
             {
               "t": "italic",
@@ -7904,14 +7889,18 @@ var LETTERS_REBUKE = [
         "ref": "Isaiah 65:2-3"
       },
       "3": {
-        "type": "scripture",
-        "ref": "Isaiah 65:6-7"
-      },
-      "4": {
         "type": "note",
         "text": "Also read: \"I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly\"",
-        "url": "https://www.thevolumesoftruth.com/I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn..._And_That_Purposed_from_the_Beginning_Shall_Be_Done,_It_Shall_Be_Accomplished_Swiftly",
-        "link": { "collection": "Volume Seven", "letterTitle": "I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly" }
+        "url": "https://www.thevolumesoftruth.com/I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn..._And_That_Purposed_from_the_Beginning_Shall_Be_Done,_It_Shall_Be_Accomplished_Swiftly#I_Shall_Remove_My_Hand_and_My_Spirit_Shall_Be_Withdrawn...:~:text=And%20those%20on,night%20has%20fallen%3F",
+        "link": {
+          "collection": "Volume Seven",
+          "letterTitle": "I Shall Remove My Hand and My Spirit Shall Be Withdrawn... And That Purposed from the Beginning Shall Be Done, It Shall Be Accomplished Swiftly",
+          "excerpt": "And those on the inside who peer outward remain blinded, able to perceive only a shadow of what truly is, holding up the hand against the brightness, for fear of the noonday sun which is about to come in."
+        }
+      },
+      "4": {
+        "type": "scripture",
+        "ref": "Isaiah 65:6-7"
       }
     },
     "nkjv": {
@@ -7919,9 +7908,9 @@ var LETTERS_REBUKE = [
       "Isaiah 65:2-3": "2. I have stretched out My hands all day long to a rebellious people, Who walk in a way that is not good, According to their own thoughts; 3. A people who provoke Me to anger continually to My face; Who sacrifice in gardens, And burn incense on altars of brick;",
       "Isaiah 65:6-7": "6. “Behold, it is written before Me: I will not keep silence, but will repay— Even repay into their bosom— 7. Your iniquities and the iniquities of your fathers together,” Says the LORD, “Who have burned incense on the mountains And blasphemed Me on the hills; Therefore I will measure their former work into their bosom.”"
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-cup-of-the-wrath-of-my-fury-is-come-to-the-full",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-cup-of-the-wrath-of-my-fury-is-come-to-the-full-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=NCYImxBCfW4&list=PL6D1BC949E9840878&index=30",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Twelve Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -8570,9 +8559,9 @@ var LETTERS_REBUKE = [
       }
     },
     "nkjv": {},
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/far-removed",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/far-removed-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=S4KeVCgnVZc&list=PL6D1BC949E9840878&index=49",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -8826,7 +8815,6 @@ var LETTERS_REBUKE = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-new-and-terrible-thing",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=D8RlevS_N9Y&list=PL6D1BC949E9840878&index=49",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -9128,7 +9116,6 @@ var LETTERS_REBUKE = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/overthrow",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=alSVZcbKZzA&list=PL6D1BC949E9840878&index=45",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",

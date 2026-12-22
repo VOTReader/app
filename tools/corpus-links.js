@@ -535,14 +535,16 @@ export function checkCorpusLinks(corpus) {
         checkExcerpt(quoted, opens, where, seg.link ? `${seg.link.collection}::${seg.link.letterTitle}` : `${seg.screen}/${seg.letterId}`, seg.link ? seg.link.letterTitle : opens.title);
       }
     };
-    /** A run of segments: each letter-link quotes the text since the previous one.
+    /** A run of segments: in a study each letter-link quotes the text since the previous one; in a letter the
+        text before a link is the letter's own ("... in the Letter “Transgression” ..."), so nothing is quoted.
         A poem's lines are read as one run first, so a segment is checked once. */
     const segsDone = new Set();
+    const LETTER_FILE = /^(volume-|letters-|lords-rebuke|holy-days)/;
     const walkSegments = (segs, where) => {
       let quoted = '';
       for (const s of segs) {
         if (s && s.t === 'letter-link') {
-          if (!segsDone.has(s)) checkSegment(s, where, quoted.replace(/[(“"\s]*(?:(?:an\s+)?excerpts?\s+from\s*)?["“]?\s*$/i, ''));
+          if (!segsDone.has(s)) checkSegment(s, where, LETTER_FILE.test(where) ? null : quoted.replace(/[(“"\s]*(?:(?:an\s+)?excerpts?\s+from\s*)?["“]?\s*$/i, ''));
           segsDone.add(s);
           quoted = '';
         } else if (s && typeof s.v === 'string') {

@@ -175,7 +175,7 @@ export function rowWords(unit, row) {
  */
 export function introWords(unit) {
   const note = Array.isArray(unit.noteLine)
-    ? unit.noteLine.filter((/** @type {any} */ s) => s && s.t !== 'fn').map((/** @type {any} */ s) => String(s.v || '')).join('')
+    ? unit.noteLine.filter((/** @type {any} */ s) => s && s.t !== 'fn').map((/** @type {any} */ s) => String(s.v || s.label || '')).join('')
     : typeof unit.noteLine === 'string' ? unit.noteLine : '';
   // a header line that only repeats the title (a vision's "from" line is its title) is left out: the title shows above
   const bare = (/** @type {string} */ t) => t.replace(/\s*\([^)]*\)/g, '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();

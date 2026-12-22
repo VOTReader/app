@@ -15,6 +15,7 @@ var LETTERS = [
     metaAddendumUrl: "https://www.thevolumesoftruth.com/Embrace_The_Cornerstone,_Wherein_Flows_Springs_of_Living_Water",
     metaAddendumLink: { collection: "Volume One", letterTitle: "Embrace The Cornerstone, Wherein Flows Springs of Living Water" },
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/the-wide-path",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/the-wide-path?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=8Nnw1FjVWC0&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=1",
     relatedTopics: [
       { label: "Regarding Destroying the Garden (Earth)", url: "https://answersonlygodcangive.com/Regarding_Destroying_the_Garden_(Earth)" },
@@ -71,6 +72,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/the-seventh-day",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/the-seventh-day?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=e22voNP_dhs&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=2",
     videoMusicUrl: "https://www.youtube.com/watch?v=KyRcKB1PnKQ&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=32",
     relatedTopics: [
@@ -131,11 +133,12 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/a-day-in-the-lord",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/a-day-in-the-lord?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=Nx4qmrpZIMQ&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=3",
     videoMusicUrl: "https://www.youtube.com/watch?v=6FzxcIpAgVw&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=36",
     relatedTopics: [
       { label: "Regarding the Day of The Lord", url: "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord" },
-      { label: "Regarding the Gathering Up (\u201cRapture\u201d)", url: "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)" },
+      { label: "Regarding the Gathering Up (\"Rapture\")", url: "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)" },
       { label: "Regarding the Day and Hour Unknown", url: "https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown" },
     ],
     footnotes: {
@@ -152,11 +155,11 @@ var LETTERS = [
         { t: "text", v: " And there is also a time coming, when a day shall be for a year and a week as seven. Yet the length of the Day of The Lord no one knows, for it remains set within the counsel of My own will. Yet for those who escape, there is a day wherein time has no meaning." },
       ]},
       { type: "para", segments: [
-        { t: "text", v: "And behold, it shall surely happen, in a moment, in the twinkling of an eye, one shall be taken and the other left. For there shall be two in the world - one discontent, yet filled with joyful expectation; and the other content, yet filled with a great emptiness. The discontent shall be taken, their joy fulfilled; the other left in bitter sorrows, lamentation and great weeping. Yet you need not grieve for those who remain. For they need only humble themselves before Me and repent, and they too shall abide at My right hand." },
+        { t: "text", v: "And behold, it shall surely happen, in a moment, in the twinkling of an eye, one shall be taken and the other left. For there shall be two in the world—one discontent, yet filled with joyful expectation; and the other content, yet filled with a great emptiness. The discontent shall be taken, their joy fulfilled; the other left in bitter sorrows, lamentation and great weeping. Yet you need not grieve for those who remain. For they need only humble themselves before Me and repent, and they too shall abide at My right hand." },
       ]},
       { type: "para", segments: [
         { t: "bold-italic", v: "For thus declares The Lord:" },
-        { t: "text", v: " I shall indeed rob the world of those who are not of the world, I shall surely steal them away - the first election removed and the pure in heart taken. I AM THE LORD." },
+        { t: "text", v: " I shall indeed rob the world of those who are not of the world, I shall surely steal them away—the first election removed and the pure in heart taken. I AM THE LORD." },
       ]},
       { type: "poetry", lines: [
         [{ t: "text", v: "Yet the world\u2019s loss shall become gain" }],
@@ -184,8 +187,11 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/i-am-the-passover-and-the-lamb-the-new-covenant-with-men-2",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/i-am-the-passover-and-the-lamb?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=SQNOSo5XNLw&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=4",
-    videoMusicUrl: "https://www.youtube.com/watch?v=IB6TJi3Q92Y&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=18",
+    videos: [
+      { label: "Video (excerpts set to music)", url: "https://www.youtube.com/watch?v=IB6TJi3Q92Y&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=18" },
+    ],
     bibleStudies: [
       { label: "YahuShua\u2026 The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection", url: "https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",
       link: { collection: "YahuShua The Messiah, The Lamb of God", letterTitle: "YahuShua The Messiah, The Lamb of God" } },
@@ -272,8 +278,7 @@ var LETTERS = [
         [{ t: "text", v: "Just as I have always known you," }],
         [{ t: "text", v: "Even from the foundation of the world..." }],
       ]},
-      { type: "closing", text: "Says He who is, and was, and is to come,\u00A0\u00A0YahuShua, The Salvation of God." },
-      { type: "closing-fn", segments: [{ t: "fn", v: "12" }] },
+      { type: "closing-fn", segments: [{ t: "italic", v: "Says He who is, and was, and is to come," }, { t: "fn", v: "12" }, { t: "italic", v: "YahuShua, The Salvation of God." }] },
     ],
     prevLetter: { id: "a-day-in-the-lord", title: "A Day in The Lord" },
     nextLetter: { id: "the-holy-spirit", title: "The Holy Spirit" },
@@ -290,6 +295,7 @@ var LETTERS = [
     forLine: "For All Those Who Have Ears to Hear",
     preamble: "These questions were asked of The Lord: Lord, should we worship the Holy Spirit? Is the Holy Spirit a person?",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/the-holy-spirit",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/the-holy-spirit?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=_jaAUvuDuSA&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=5",
     bibleStudies: [
       { label: "The False Doctrine of \u201cThe Trinity\u201d Exposed - The Holy Spirit is Not a Person", url: "https://www.thevolumesoftruth.com/The_False_Doctrine_of_%E2%80%9CThe_Trinity%E2%80%9D_Exposed_-_The_Holy_Spirit_is_Not_a_Person",
@@ -363,6 +369,7 @@ var LETTERS = [
     forLine: "For His Wife, and For All Those Who Have Ears to Hear",
     preamble: "This question was asked of The Lord, for Timothy\u2019s wife: Lord, should she try to remain friends with those who have separated themselves from her because of Your Word?",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/bear-much-fruit-the-harvest-is-near",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/bear-much-fruit-the-harvest-is?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=SCUSQvGx35o&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=6",
     relatedTopics: [
       { label: "Regarding Staying Separate", url: "https://answersonlygodcangive.com/Regarding_Staying_Separate" },
@@ -415,6 +422,7 @@ var LETTERS = [
     forLine: "For Timothy, and For All Those Who Have Ears to Hear",
     noteLine: "(Regarding Passover and the Feast of Unleavened Bread)",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/do-this-in-remembrance-of-me",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/do-this-in-remembrance-of-me?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=_k7yeHHdvYc&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=7",
     bibleStudies: [
       { label: "YahuShua\u2026 The Lamb of God: The TRUE Chronology of The Messiah\u2019s Crucifixion and Resurrection", url: "https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",
@@ -494,6 +502,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/ensign",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/ensign?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=ek6TMm9Aoj8&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=8",
     videoMusicUrl: "https://www.youtube.com/watch?v=2rYNPD0T_m0&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=37",
     relatedTopics: [
@@ -560,10 +569,11 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/it-is-time-prepare-to-meet-your-god",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/it-is-time-prepare-to-meet?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=GEFsMyZttTQ&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=9",
     relatedTopics: [
       { label: "Regarding the End Sign", url: "https://answersonlygodcangive.com/Regarding_the_End_Sign" },
-      { label: "\u201cHe Who Was and Is and Is to Come\u201d", url: "https://answersonlygodcangive.com/The_Coming_of_The_Lord#He_Who_Was_and_Is_and_Is_to_Come" },
+      { label: "\"He Who Was and Is and Is to Come\"", url: "https://answersonlygodcangive.com/The_Coming_of_The_Lord#He_Who_Was_and_Is_and_Is_to_Come" },
       { label: "Regarding the Day of The Lord", url: "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord" },
     ],
     footnotes: {
@@ -670,6 +680,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/woe-to-the-church-called-roman-and-catholic-2",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/woe-to-the-church-called-roman?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=uyQYfoWv2B8&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=10",
     relatedTopics: [
       { label: "Regarding the Catholic Church", url: "https://answersonlygodcangive.com/Regarding_the_Catholic_Church" },
@@ -790,6 +801,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For Timothy, and For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/hearts-changed-4",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/hearts-changed?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=M6d-k5oUnfo&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=11",
     relatedTopics: [
       { label: "Regarding Scoffers", url: "https://answersonlygodcangive.com/Regarding_Scoffers" },
@@ -850,6 +862,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/the-lord-comes-nigh-make-the-way-straight-for-his-return",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/the-lord-comes-nigh-make-the?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=4r5oSybwqas&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=12",
     relatedTopics: [
       { label: "I Am The Lord, I Do Not Change", url: "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change" },
@@ -892,9 +905,9 @@ var LETTERS = [
       { type: "para", segments: [
         { t: "text", v: "Behold, ahead of The Messiah did I send John the Baptist, the voice of one crying out in the wilderness." },
         { t: "fn", v: "5" },
-        { t: "text", v: " In John\u2019s hand I had placed the trumpet; and he made the path straight in preparation of The One coming after him, by whom all must be saved. John indeed baptized with water and with the Word given him. And now I am sending 144,000," },
+        { t: "text", v: " In John’s hand I had placed the trumpet; and he made the path straight in preparation of The One coming after him, by whom all must be saved. John indeed baptized with water and with the Word given him. And now I am sending 144,000" },
         { t: "fn", v: "6" },
-        { t: "text", v: " in the spirit of John and in the power of Elijah," },
+        { t: "text", v: ", in the spirit of John and in the power of Elijah," },
         { t: "fn", v: "7" },
         { t: "text", v: " to baptize with the Word of God and fire. For I have placed My words in their mouths, and the Trumpet rests securely in their hands." },
       ]},
@@ -929,6 +942,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For a Brother in Christ, and For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/the-mark",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/the-mark?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=eNds6FfIcgc&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=13",
     relatedTopics: [
       { label: "Regarding the Mark of the Beast", url: "https://answersonlygodcangive.com/Regarding_the_Mark_of_the_Beast" },
@@ -999,6 +1013,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/all-shall-reap-that-which-they-have-sown-be-it-of-good-or-evil",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/all-shall-reap-that-which-they?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=B0gAACKfONk&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=14",
     relatedTopics: [
       { label: "Regarding the Churches of Men", url: "https://answersonlygodcangive.com/Regarding_the_Churches_of_Men" },
@@ -1081,6 +1096,7 @@ var LETTERS = [
     addendumUrl: "https://www.thevolumesoftruth.com/Be_Baptized_in_The_Living_Waters_of_Spirit_and_Truth",
     addendumLink: { collection: "Volume One", letterTitle: "Be Baptized in The Living Waters of Spirit and Truth" },
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/the-true-baptism",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/the-true-baptism?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=HtUbJbQJwsg&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=15",
     relatedTopics: [
       { label: "Regarding Baptism", url: "https://answersonlygodcangive.com/Regarding_Baptism" },
@@ -1088,7 +1104,7 @@ var LETTERS = [
       { label: "Regarding the Mistranslation and Misinterpretation of the Scriptures", url: "https://answersonlygodcangive.com/Regarding_the_Mistranslation_and_Misinterpretation_of_the_Scriptures" },
       { label: "Regarding Adding to or Taking Away From The Word of God", url: "https://answersonlygodcangive.com/Regarding_Adding_to_or_Taking_Away_From_The_Word_of_God" },
       { label: "False Doctrines Within the Churches of Men Regarding - Baptism", url: "https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..." },
-      { label: 'The Coming of The Lord - “I Am Coming Quickly”', url: "https://answersonlygodcangive.com/The_Coming_of_The_Lord#I_Am_Coming_Quickly" },
+      { label: "The Coming of The Lord - \"I Am Coming Quickly\"", url: "https://answersonlygodcangive.com/The_Coming_of_The_Lord#I_Am_Coming_Quickly" },
     ],
     footnotes: {
       "1": { type: "scripture", ref: "2 Timothy 2:15 (KJV)" },
@@ -1142,12 +1158,13 @@ var LETTERS = [
     addendumUrl: "https://www.thevolumesoftruth.com/Grafted_In",
     addendumLink: { collection: "Volume Three", letterTitle: "Grafted In" },
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/all-have-been-purchased-yet-few-have-accepted-few-are-chosen",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/all-have-been-purchased-yet-few-have-accepted-few-are-chosen?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=ixPYkoBp8pM&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=16",
     relatedTopics: [
       { label: "Regarding the 144,000 Witnesses", url: "https://answersonlygodcangive.com/Regarding_the_144,000_Witnesses" },
       { label: "Regarding Prophets (True)", url: "https://answersonlygodcangive.com/Regarding_Prophets_(True)" },
       { label: "Regarding Scoffers", url: "https://answersonlygodcangive.com/Regarding_Scoffers" },
-      { label: "Woe to Those Who Come Against God’s Messengers", url: "https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Come_Against_God.27s_Messengers" },
+      { label: "Woe to Those Who Come Against God's Messengers", url: "https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Come_Against_God.27s_Messengers" },
       { label: "Regarding the Mistranslation and Misinterpretation of the Scriptures", url: "https://answersonlygodcangive.com/Regarding_the_Mistranslation_and_Misinterpretation_of_the_Scriptures" },
       { label: "Regarding the Churches of Men", url: "https://answersonlygodcangive.com/Regarding_the_Churches_of_Men" },
       { label: "Regarding the Catholic Church", url: "https://answersonlygodcangive.com/Regarding_the_Catholic_Church" },
@@ -1183,9 +1200,9 @@ var LETTERS = [
         { t: "fn", v: "3" },
       ]},
       { type: "para", segments: [
-        { t: "text", v: "Yet those who envy seek to cause doubt, by questioning your worthiness and defilement with women. And because of this, they reject My Word spoken to this generation. Therefore they remain in their sins, for they want no part with Me as I truly am. They have removed themselves far from Me, and seek to draw others away also, that they might feel validated in their unjust cause. Yet who The Lord has cleansed is worthy of His purpose; call him not unworthy or defiled. For that which comes from the heart of man does indeed defile the man," },
+        { t: "text", v: "Yet those who envy seek to cause doubt, by questioning your worthiness and defilement with women. And because of this, they reject My Word spoken to this generation. Therefore they remain in their sins, for they want no part with Me as I truly am. They have removed themselves far from Me, and seek to draw others away also, that they might feel validated in their unjust cause. Yet who The Lord has cleansed is worthy of His purpose; call him not unworthy or defiled. For that which comes from the heart of man does indeed defile the man" },
         { t: "fn", v: "4" },
-        { t: "text", v: " yet that which comes from God is holy." },
+        { t: "text", v: ", yet that which comes from God is holy." },
       ]},
       { type: "para", segments: [
         { t: "text", v: "Therefore fear, all you who point the finger, and humble yourselves, all you who twist My words for your own gain, lest you be found guilty of blaspheming the Holy Spirit. For the defilement which was written, and remains misinterpreted by men, is not defilement with the daughters of men, but defilement with the churches of men, who remain daughters of the church called Mother. For she is a harlot, says The Lord. Thus spiritual purification begins with grace, and is for those whom I have chosen to become virgin in spirit, even a complete cleansing of every aspect of their lives." },
@@ -1229,7 +1246,7 @@ var LETTERS = [
         [{ t: "stanza-break" }],
         [{ t: "text", v: "Behold, He is also The Water of Siloam" }],
         [{ t: "text", v: "Which was sent to wash them," }],
-        [{ t: "text", v: "That they might now see..." }, { t: "fn", v: "5" }],
+        [{ t: "text", v: "That they might now see" }, { t: "fn", v: "5" }, { t: "text", v: "..." }],
       ]},
       { type: "closing", text: "Says The Lord." },
     ],
@@ -1247,12 +1264,15 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/abortion-murder-of-the-innocent",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/abortion-murder-of-the?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=ntxLXO4hlnU&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=16",
-    videoMusicUrl: "https://www.youtube.com/watch?v=8k_itT2KBg0&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=5",
+    videos: [
+      { label: "Video (excerpt with sound)", url: "https://www.youtube.com/watch?v=8k_itT2KBg0&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=5" },
+    ],
     relatedTopics: [
       { label: "Thus Says The Lord Regarding Abortion", url: "https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion" },
       { label: "Take No Part", url: "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Take_No_Part" },
-      { label: "Woe to Those Who…", url: "https://answersonlygodcangive.com/Woe_to_Those_Who..." },
+      { label: "Woe to Those Who...", url: "https://answersonlygodcangive.com/Woe_to_Those_Who..." },
       { label: "Regarding the Day of The Lord", url: "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord" },
       { label: "Regarding the United States", url: "https://answersonlygodcangive.com/Regarding_the_United_States" },
     ],
@@ -1303,14 +1323,15 @@ var LETTERS = [
     from: "From The Lord, Our God and Savior",
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
-    audioUrl: "https://thevolumesoftruth.bandcamp.com/track/the-judgment-of-god-is-true-and-without-question-yet-the-error-of-the-people-is-great",
+    audioUrl: "https://thevolumesoftruth.bandcamp.com/track/the-judgment-of-god-is-true-and-without-question-yet-the-error-of-the-people-is-great-full-letter",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/the-judgment-of-god-is-true?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=SRKNsGG5Lrk&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=17",
     videoVoiceLabel: "Four Part Video Series (with voice over)",
     relatedTopics: [
       { label: "Thus Says The Lord Regarding Capital Punishment and Suicide", url: "https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Capital_Punishment_and_Suicide" },
       { label: "God Speaks About Committing Murder Within the Heart", url: "https://answersonlygodcangive.com/God_Speaks_About_Committing_Murder_Within_the_Heart" },
       { label: "Regarding Sin", url: "https://answersonlygodcangive.com/Regarding_Sin" },
-      { label: "Regarding the Gathering Up (“Rapture”)", url: "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)" },
+      { label: "Regarding the Gathering Up (\"Rapture\")", url: "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)" },
       { label: "Regarding the First and Second Resurrection", url: "https://answersonlygodcangive.com/Regarding_the_First_and_Second_Resurrection" },
       { label: "God Speaks Regarding Adultery Committed Against Him", url: "https://answersonlygodcangive.com/God_Speaks_Regarding_Adultery_Committed_Against_Him" },
       { label: "New Heights in Wickedness", url: "https://answersonlygodcangive.com/New_Heights_in_Wickedness" },
@@ -1418,11 +1439,9 @@ var LETTERS = [
     from: "From YahuShua HaMashiach, Our Lord and Savior",
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
-    metaAddendum: '"The Judgment of God Is True and Without Question, Yet the Error of the People Is Great"',
-    metaAddendumUrl: "https://www.thevolumesoftruth.com/The_Judgment_of_God_Is_True_and_Without_Question,_Yet_the_Error_of_the_People_Is_Great",
-    metaAddendumInternal: "judgment-of-god",
-    noteLine: "(Regarding suicide)",
+    noteLine: [{ "t": "text", "v": "(Regarding suicide - Addendum to “" }, { "t": "letter-link", "label": "The Judgment of God Is True and Without Question, Yet the Error of the People Is Great", "link": { "collection": "Volume Two", "letterTitle": "The Judgment of God Is True and Without Question, Yet the Error of the People Is Great" } }, { "t": "text", "v": "”)" }],
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/twice-murdered-2",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/twice-murdered?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=OIpz19DqZOA&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=21",
     relatedTopics: [
       { label: "Thus Says The Lord Regarding Capital Punishment and Suicide", url: "https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Capital_Punishment_and_Suicide" },
@@ -1470,6 +1489,7 @@ var LETTERS = [
     forLine: "For All Those Who Have Ears to Hear",
     preamble: "This question was asked of The Lord: Lord, what of the Seventh Day Adventist Church, and their claim to be the true church and remnant?",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/one-truth-one-church-one-body-no-walls",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/one-truth-one-church-one-body?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=WFDwHXyfmxA&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=22",
     relatedTopics: [
       { label: "Regarding The True Church", url: "https://answersonlygodcangive.com/Regarding_The_True_Church" },
@@ -1517,11 +1537,12 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/as-god-is-three-aspects-all-as-one-so-too-is-the-coming-of-the-son-of-man",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/as-god-is-three-aspects-all-as?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=LXARoXzWdKw&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=23",
     relatedTopics: [
-      { label: "The Coming of The Lord \u2014 \u201cAs a Thief\u201d", url: "https://answersonlygodcangive.com/The_Coming_of_The_Lord#As_a_Thief" },
+      { label: "The Coming of The Lord - \"As a Thief\"", url: "https://answersonlygodcangive.com/The_Coming_of_The_Lord#As_a_Thief" },
       { label: "Regarding the Day and Hour Unknown", url: "https://answersonlygodcangive.com/Regarding_the_Day_and_Hour_Unknown" },
-      { label: "Regarding the Gathering Up (\u201cRapture\u201d)", url: "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)" },
+      { label: "Regarding the Gathering Up (\"Rapture\")", url: "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)" },
     ],
     footnotes: {
       "1": { type: "scripture", ref: "2 Thessalonians 2:8" },
@@ -1554,6 +1575,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For the Churches of Men, and For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/i-will-take-my-people-out-of",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/i-will-take-my-people-out-of?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=q58lQRnwXlE&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=24",
     relatedTopics: [
       { label: "Regarding the Churches of Men", url: "https://answersonlygodcangive.com/Regarding_the_Churches_of_Men" },
@@ -1561,7 +1583,7 @@ var LETTERS = [
       { label: "Regarding the Mistranslation and Misinterpretation of the Scriptures", url: "https://answersonlygodcangive.com/Regarding_the_Mistranslation_and_Misinterpretation_of_the_Scriptures" },
       { label: "I Am The Lord, I Do Not Change", url: "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change" },
       { label: "Regarding the Day of The Lord", url: "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord" },
-      { label: "Regarding the Gathering Up (\u201cRapture\u201d)", url: "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)" },
+      { label: "Regarding the Gathering Up (\"Rapture\")", url: "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)" },
       { label: "Come Out From Among Them", url: "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One" },
     ],
     footnotes: {
@@ -1624,6 +1646,7 @@ var LETTERS = [
     addendumUrl: "https://www.thevolumesoftruth.com/Obey_God",
     addendumLink: { collection: "Volume Four", letterTitle: "Obey God" },
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/do-not-be-tempted-by-the-world-for-its-ways-lead-only-to-blasphemy-and-sin",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/do-not-be-tempted-by-the-world?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=2N7Fky6EfC4&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=25",
     relatedTopics: [
       { label: "Woe to Those Who Celebrate Pagan-laced Holidays", url: "https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Celebrate_Pagan-laced_Holidays" },
@@ -1632,7 +1655,7 @@ var LETTERS = [
       { label: "God Speaks About Idolatry", url: "https://answersonlygodcangive.com/God_Speaks_About_Idolatry" },
       { label: "God Speaks About Materialism", url: "https://answersonlygodcangive.com/God_Speaks_About_Materialism" },
       { label: "God Speaks Regarding Those Who Take His Name in Vain", url: "https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain" },
-      { label: "Man\u2019s Holidays vs. God\u2019s Holy Days (comparison)", url: "https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men#Man.27s_Holidays_vs._God.27s_Holy_Days_.28comparison.29" },
+      { label: "Man's Holidays vs. God's Holy Days (comparison)", url: "https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men#Man.27s_Holidays_vs._God.27s_Holy_Days_.28comparison.29" },
       { label: "Come Out From Among Them", url: "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Come_Out_From_Among_Them_-_Section_One" },
       { label: "Take No Part", url: "https://answersonlygodcangive.com/I_Am_Calling_You_Out#Take_No_Part" },
     ],
@@ -1723,13 +1746,14 @@ var LETTERS = [
     from: "From The Lord, Our God and Savior",
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
-    audioUrl: "https://thevolumesoftruth.bandcamp.com/track/judgment-transgression-and-the-word",
+    audioUrl: "https://thevolumesoftruth.bandcamp.com/track/judgment-transgression-and-the-word-full-letter",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/judgment-transgression-and-the?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=nB1ei6puQ9I&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=26",
     videoVoiceLabel: "Two Part Video Series (with voice over)",
     relatedTopics: [
       { label: "THERE IS NO OTHER", url: "https://answersonlygodcangive.com/THERE_IS_NO_OTHER" },
-      { label: "The Name of The Lord \u2013 \u201cImmanu El\u201d", url: "https://answersonlygodcangive.com/The_Name_of_The_Lord#Immanu_El" },
-      { label: "Regarding Pollution and Mankind\u2019s Exploitation of the Earth", url: "https://answersonlygodcangive.com/Regarding_Pollution_and_Mankind%27s_Exploitation_of_the_Earth" },
+      { label: "The Name of The Lord - \"Immanu El\"", url: "https://answersonlygodcangive.com/The_Name_of_The_Lord#Immanu_El" },
+      { label: "Regarding Pollution and Mankind's Exploitation of the Earth", url: "https://answersonlygodcangive.com/Regarding_Pollution_and_Mankind%27s_Exploitation_of_the_Earth" },
       { label: "Regarding the Day of The Lord", url: "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord" },
       { label: "Regarding the Final Judgment", url: "https://answersonlygodcangive.com/Regarding_the_Final_Judgment" },
       { label: "The Messiah", url: "https://answersonlygodcangive.com/The_Messiah" },
@@ -1823,6 +1847,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/heed-the-call-2",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/heed-the-call?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=8YOYDjonh4U&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=28",
     relatedTopics: [
       { label: "Regarding Prophets (True)", url: "https://answersonlygodcangive.com/Regarding_Prophets_(True)" },
@@ -1834,7 +1859,7 @@ var LETTERS = [
     blocks: [
       { type: "para", segments: [
         { t: "bold-italic", v: "Thus says The Lord:" },
-        { t: "text", v: " The time approaches quickly, and is already here, when My servant shall speak as never before. And those who have ears to hear will listen and come out. Yet those who hate the sound of this Trumpet will turn and fight against Me. For Timothy shall wield My words like a sword, and many shall be pierced and struck through - some to hope and salvation, and many more to refinement and tears; and still others to condemnation, all those who refuse to repent, those who hold fast in their rebellion to the end. For My words are fire, singeing the forehead of the arrogant, setting the countenance of the prideful ablaze, twin daggers piercing the heart of every hearer." },
+        { t: "text", v: " The time approaches quickly, and is already here, when My servant shall speak as never before. And those who have ears to hear will listen and come out. Yet those who hate the sound of this Trumpet will turn and fight against Me. For Timothy shall wield My words like a sword, and many shall be pierced and struck through—some to hope and salvation, and many more to refinement and tears; and still others to condemnation, all those who refuse to repent, those who hold fast in their rebellion to the end. For My words are fire, singeing the forehead of the arrogant, setting the countenance of the prideful ablaze, twin daggers piercing the heart of every hearer." },
       ]},
       { type: "poetry", lines: [
         [{ t: "italic", v: "Therefore hear the Word of The Lord, and heed the call..." }],
@@ -1862,6 +1887,7 @@ var LETTERS = [
     forLine: "For All Those Who Have Ears to Hear",
     noteLine: "(Regarding the modern holidays of men)",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/transgression",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/transgression?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=31b_fZaCgIk&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=29",
     relatedTopics: [
       { label: "Woe to Those Who Celebrate Pagan-laced Holidays", url: "https://answersonlygodcangive.com/Woe_to_Those_Who...#Woe_to_Those_Who_Celebrate_Pagan-laced_Holidays" },
@@ -1870,7 +1896,7 @@ var LETTERS = [
       { label: "God Speaks About Idolatry", url: "https://answersonlygodcangive.com/God_Speaks_About_Idolatry" },
       { label: "God Speaks About Materialism", url: "https://answersonlygodcangive.com/God_Speaks_About_Materialism" },
       { label: "God Speaks Regarding Those Who Take His Name in Vain", url: "https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain" },
-      { label: "Man\u2019s Holidays vs. God\u2019s Holy Days (comparison)", url: "https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men#Man.27s_Holidays_vs._God.27s_Holy_Days_.28comparison.29" },
+      { label: "Man's Holidays vs. God's Holy Days (comparison)", url: "https://answersonlygodcangive.com/Regarding_the_Holidays_of_Men#Man.27s_Holidays_vs._God.27s_Holy_Days_.28comparison.29" },
     ],
     footnotes: {
       "1": { type: "note", text: "See: \u201cGod Speaks Regarding Those Who Take His Name in Vain\u201d", url: "https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Take_His_Name_in_Vain" },
@@ -1902,7 +1928,7 @@ var LETTERS = [
     blocks: [
       { type: "para", segments: [
         { t: "bold-italic", v: "Thus says The Lord God:" },
-        { t: "text", v: " This world has altogether become a house of harlots, a whole generation who ceases not from committing fornication with the pagan and the heathen, reveling always in those things I hate! - A most perverse generation who desecrates the name of The Messiah, a foolish people who do always take the name of The Lord in vain!" },
+        { t: "text", v: " This world has altogether become a house of harlots, a whole generation who ceases not from committing fornication with the pagan and the heathen, reveling always in those things I hate!—A most perverse generation who desecrates the name of The Messiah, a foolish people who do always take the name of The Lord in vain!" },
         { t: "fn", v: "1" },
       ]},
       { type: "para", segments: [
@@ -1993,6 +2019,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/living-sacrifices",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/living-sacrifices?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=SNa-YvJMJnY&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=30",
     relatedTopics: [
       { label: "Regarding Obedience", url: "https://answersonlygodcangive.com/Regarding_Obedience" },
@@ -2059,6 +2086,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/proclaim-not-the-hell-of-the-churches-of-men-4",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/proclaim-not-the-hell-of-the?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=YA3YSAK_WGM&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=31",
     bibleStudies: [
       { label: "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed", url: "https://www.thevolumesoftruth.com/The_State_of_the_Dead_and_The_Fate_of_the_Wicked:_The_False_Doctrine_of_Hell_and_Eternal_Torment_Exposed",
@@ -2131,6 +2159,7 @@ var LETTERS = [
     spoken: "The Word of The Lord Spoken to Timothy",
     forLine: "For All Those Who Have Ears to Hear",
     audioUrl: "https://thevolumesoftruth.bandcamp.com/track/to-the-church-who-dwells-in-the-midst-of-and-sits-upon-seven-hills",
+    soundcloudUrl: "https://soundcloud.com/the-volumes-of-truth/to-the-church-who-sits-upon?in=the-volumes-of-truth/sets/volume-two",
     videoVoiceUrl: "https://www.youtube.com/watch?v=mU3e0s7TZyo&list=PLE8FlkxQPQkM99Siv2xPqHtuLS9gEQ6FA&index=33",
     videoVoiceLabel: "Four Part Video Series (with voice over)",
     relatedTopics: [
@@ -2325,7 +2354,7 @@ var LETTERS = [
         [{ t: "italic", v: "In His very footsteps," }],
         [{ t: "italic", v: "And you shall surely live and not die..." }],
       ]},
-      { type: "closing", text: "Says The Lord whose dominion is everlasting and whose authority is absolute, The Only Lord God of Hosts, The I AM." },
+      { type: "closing", text: "Says The Lord whose dominion is everlasting And whose authority is absolute, The Only Lord God of Hosts, The I AM." },
     ],
     prevLetter: { id: "proclaim-not-hell", title: "Proclaim NOT the Hell of the Churches of Men" },
     nextLetterExternal: { url: "https://www.thevolumesoftruth.com/Volume_Three", title: "Volume Three \u2192" },

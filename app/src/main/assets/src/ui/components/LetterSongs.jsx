@@ -160,9 +160,10 @@ export function LetterWebLinks({ letter }) {
       {audio && letter.soundcloudUrl ? <ListLink icon="music" title="SoundCloud" href={letter.soundcloudUrl} /> : null}
       {video ? (
         <>
-          {(letter.videos || []).map((v, i) => <ListLink key={i} icon="film" title={v.label} href={v.url} />)}
           {letter.videoVoiceUrl ? <ListLink icon="film" title={letter.videoVoiceLabel || 'Video with voice over'} href={letter.videoVoiceUrl} /> : null}
           {letter.videoMusicUrl ? <ListLink icon="film" title="Video set to music" href={letter.videoMusicUrl} /> : null}
+          {/* the website's other films of this letter, by its own names for them (site-sync) */}
+          {(letter.videos || []).map((v, i) => <ListLink key={i} icon="film" title={v.label} href={v.url} />)}
           <ListLink icon="film" title="YouTube channel" href="https://www.youtube.com/user/trumpetcallofgod" />
         </>
       ) : null}

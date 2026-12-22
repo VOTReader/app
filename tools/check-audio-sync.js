@@ -167,12 +167,15 @@ function legacyBlockText(b) {
  * this can gate correct-but-old data that exact fragment membership would
  * wrongly condemn.
  *
+ * An em dash is a boundary too: since 2026-11-25 the website sets it tight ("who I really am—the Trumpet Call"),
+ * and a clause ends with its dash or begins after it (site-sync 2026-12-22).
+ *
  * A one-character domain shift breaks it almost everywhere; nothing else does.
  */
 function spanClean(text, cs, ce, lineBounds) {
   if (!(cs >= 0 && ce > cs && ce <= text.length)) return false;
-  if (!(cs === 0 || lineBounds.has(cs) || /\s/.test(text[cs - 1]))) return false;
-  if (!(ce === text.length || lineBounds.has(ce) || /\s/.test(text[ce]))) return false;
+  if (!(cs === 0 || lineBounds.has(cs) || /[\s—]/.test(text[cs - 1]))) return false;
+  if (!(ce === text.length || lineBounds.has(ce) || /\s/.test(text[ce]) || text[ce - 1] === '—')) return false;
   if (/^\s|\s$/.test(text.slice(cs, ce))) return false;
   return /[A-Za-z]/.test(text.slice(cs, ce));
 }

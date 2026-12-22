@@ -152,6 +152,13 @@ describe('segmentsReadText is the rendered text without its footnote numbers', (
       .toBe('the scepter of Your kingdom. - Psalm 45:6');
   });
 
+  it('an em dash is set tight against the next style, as the website sets it (site-sync 2026-12-22)', () => {
+    const run = [{ t: 'text', v: 'the revelation of who I really am—' }, { t: 'italic', v: 'the Trumpet Call of God' }];
+    expect(segmentsDomText(run)).toBe('the revelation of who I really am—the Trumpet Call of God');
+    // a hyphen or a word still gets its space
+    expect(segmentsDomText([{ t: 'text', v: 'who I am -' }, { t: 'italic', v: 'the Call' }])).toBe('who I am - the Call');
+  });
+
   it('blockReadText joins poetry lines with a space and reads a heading as nothing', () => {
     expect(blockReadText({ lines: [[{ t: 'text', v: 'Line one,' }], [{ t: 'text', v: 'line two.' }, { t: 'fn', v: '3' }]] }))
       .toBe('Line one, line two.');

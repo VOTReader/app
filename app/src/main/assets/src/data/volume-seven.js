@@ -110,7 +110,6 @@ var LETTERS_V7_PREFACE = {
   "nkjv": {},
   "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-indignation-of-the-lord",
   "videoVoiceUrl": "https://www.youtube.com/watch?v=nGRiuBZOybQ&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=1",
-  "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
   "relatedTopics": [
     {
       "label": "Regarding the Day of The Lord",
@@ -312,7 +311,7 @@ var LETTERS_V7 = [
           },
           {
             "t": "text",
-            "v": "- NO MORE! Says The Lord. For I died; behold, I am risen! And so as I died, sin has also died in those who love Me. And that which leads My people into sin shall also be destroyed, ground to dust beneath My feet, carried away upon the winds of restoration, which I am..."
+            "v": " - NO MORE! Says The Lord. For I died; behold, I am risen! And so as I died, sin has also died in those who love Me. And that which leads My people into sin shall also be destroyed, ground to dust beneath My feet, carried away upon the winds of restoration, which I am..."
           },
           {
             "t": "italic",
@@ -437,7 +436,7 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/to-the-nation-once-called-of-itself-under-god-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=0JiFP1xP6zg&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=2",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Three Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding Prophets (True)",
@@ -668,7 +667,16 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/punishment-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=vZdfDZXk2WE&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=2",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed",
+        "url": "https://www.thevolumesoftruth.com/The_State_of_the_Dead_and_The_Fate_of_the_Wicked:_The_False_Doctrine_of_Hell_and_Eternal_Torment_Exposed",
+        "link": {
+          "collection": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed",
+          "letterTitle": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding Hell and Eternal Torment",
@@ -894,9 +902,9 @@ var LETTERS_V7 = [
       "Matthew 7:22-23": "22. Many will say to Me in that day, ‘Lord, Lord, have we not prophesied in Your name, cast out demons in Your name, and done many wonders in Your name?’ 23. And then I will declare to them, ‘I never knew you; depart from Me, you who practice lawlessness!’",
       "Titus 1:16": "They profess to know God, but in works they deny Him, being abominable, disobedient, and disqualified for every good work."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/to-all-those-who-speak-against-the-word-of-the-lord-given-to-timothy-2",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/to-all-those-who-speak-against-the-word-of-the-lord-given-to-timothy-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=iTYKXIIFT4U&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=4",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Woe to the Nay-sayers and Mockers",
@@ -1266,15 +1274,19 @@ var LETTERS_V7 = [
     "footnotes": {
       "1": {
         "type": "note",
-        "text": "Also read: \"True Repentance\"",
-        "url": "https://www.thevolumesoftruth.com/True_Repentance",
-        "link": { "collection": "Letters to The Lord's Little Flock", "letterTitle": "True Repentance" }
+        "text": "See: \"Regarding True Repentance\"",
+        "url": "https://answersonlygodcangive.com/Regarding_True_Repentance"
       }
     },
     "nkjv": {},
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/salvation-is-given-and-must-be-received-once-received-forever-shall-it-belong-to-the-redeemed",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/salvation-is-given-and-must-be-received",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=MVrOnwRLufE&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=3",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=Yoq62SWaYN0&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=22",
+    "videos": [
+      {
+        "label": "Video (excerpts with music)",
+        "url": "https://www.youtube.com/watch?v=Yoq62SWaYN0&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=22"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding Salvation",
@@ -1569,7 +1581,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-lord-has-spoken-and-will-not-repent-heed-his-words-and-give-him-glory",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=cYODnpbf2DM&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=4",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "God Speaks Regarding Those Who Bear False Witness Against His Servants",
@@ -1837,9 +1848,9 @@ var LETTERS_V7 = [
       }
     },
     "nkjv": {},
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-prophets-are-sent-out-true-and-false-the-high-minded-abased-the-lowly-uplifted-the-great-and-terrible-day-of-the-lord-is-near-and-who-shall-stand",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-prophets-are-sent-out-true-and-false-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=jdkVq-A4JV4&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=5",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "THERE IS NO OTHER",
@@ -2127,9 +2138,19 @@ var LETTERS_V7 = [
     ],
     "footnotes": {},
     "nkjv": {},
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-day-of-thick-clouds-and-darkness-bitter-sorrows-the-day-of-deliverance-and-judgment-the-day-of-the-lord",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-day-of-thick-clouds-and-darkness-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=_FTyBmV_9_E&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=12",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=kp3c14gy-wU&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=40",
+    "videoVoiceLabel": "Three Part Video Series (with voice over)",
+    "videos": [
+      {
+        "label": "Video (excerpts with music)",
+        "url": "https://www.youtube.com/watch?v=kp3c14gy-wU&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=40"
+      },
+      {
+        "label": "Full-Length Video (read by Timothy)",
+        "url": "https://www.youtube.com/watch?v=yF0QuDTdmMc&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=11"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -2305,7 +2326,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/israel-is-mine-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=0gq9qzmX6jg&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=8",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -2635,9 +2655,9 @@ var LETTERS_V7 = [
       "Galatians 5:19-21": "19. Now the works of the flesh are evident, which are: adultery, fornication, uncleanness, lewdness, 20. idolatry, sorcery, hatred, contentions, jealousies, outbursts of wrath, selfish ambitions, dissensions, heresies, 21. envy, murders, drunkenness, revelries, and the like; of which I tell you beforehand, just as I also told you in time past, that those who practice such things will not inherit the kingdom of God.",
       "Revelation 3:15-16": "15. “I know your works, that you are neither cold nor hot. I could wish you were cold or hot. 16. So then, because you are lukewarm, and neither cold nor hot, I will vomit you out of My mouth."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-to-the-united-states-and-to-all-the-churches-of-men-which-dwell-within-its-borders-2",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-to-the-united-states-and-to-all-the-churches-of-men-which-dwell-within-its-borders-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=A7jEAtx2JJQ&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=13",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Woe to the United States",
@@ -2798,13 +2818,23 @@ var LETTERS_V7 = [
       "1": {
         "type": "note",
         "text": "See: \"Salvation Is Given and Must Be Received; Once Received, Forever Shall It Belong to the Redeemed\"",
+        "url": "https://www.thevolumesoftruth.com/Salvation_Is_Given_and_Must_Be_Received;_Once_Received,_Forever_Shall_It_Belong_to_the_Redeemed#Salvation_Is_Given_and_Must_Be_Received.3B_Once_Received.2C_Forever_Shall_It_Belong_to_the_Redeemed",
         "link": { "collection": "Volume Seven", "letterTitle": "Salvation Is Given and Must Be Received; Once Received, Forever Shall It Belong to the Redeemed" }
       }
     },
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/grace-and-the-law",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=-qX8JfSmTNA&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=10",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "Grace AND The Law (Bible/Letter Study)",
+        "url": "https://www.thevolumesoftruth.com/Grace_AND_The_Law_(Bible/Letter_Study)",
+        "link": {
+          "collection": "Grace AND The Law (Bible/Letter Study)",
+          "letterTitle": "Grace AND The Law (Bible/Letter Study)"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the 144,000 Witnesses",
@@ -2812,7 +2842,7 @@ var LETTERS_V7 = [
       },
       {
         "label": "Regarding the Day of The Lord",
-        "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
+        "url": "http://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       },
       {
         "label": "Regarding the Churches of Men",
@@ -2954,7 +2984,16 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/you-shall-not-use-grace-as-a-sword-by-which-you-attempt-to-slay-the-moral-law",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=joSFPGst0XI&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=11",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "Grace AND The Law (Bible/Letter Study)",
+        "url": "https://www.thevolumesoftruth.com/Grace_AND_The_Law_(Bible/Letter_Study)",
+        "link": {
+          "collection": "Grace AND The Law (Bible/Letter Study)",
+          "letterTitle": "Grace AND The Law (Bible/Letter Study)"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding The Ten Commandments",
@@ -3085,7 +3124,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/gods-will",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=eMuW7OlJwEQ&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=12",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the United States",
@@ -3300,7 +3338,16 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-by-the-spirit-of-truth-obey-the-commandments",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=AZyC6tZ29g4&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=13",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "Grace AND The Law (Bible/Letter Study)",
+        "url": "https://www.thevolumesoftruth.com/Grace_AND_The_Law_(Bible/Letter_Study)",
+        "link": {
+          "collection": "Grace AND The Law (Bible/Letter Study)",
+          "letterTitle": "Grace AND The Law (Bible/Letter Study)"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding The Ten Commandments",
@@ -3469,8 +3516,12 @@ var LETTERS_V7 = [
     "footnotes": {},
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-voice-of-truth-3",
-    "videoVoiceUrl": "https://www.youtube.com/watch?v=_ZNlvbiAvSY&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=14",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videos": [
+      {
+        "label": "Video (with voice over and music)",
+        "url": "https://www.youtube.com/watch?v=_ZNlvbiAvSY&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=14"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the Voice of The Lord",
@@ -3668,7 +3719,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/let-all-in-the-earth-be-brought-into-deep-and-profound-silence",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=JaIQZg6yVo8&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=15",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Scoffers",
@@ -3695,6 +3745,11 @@ var LETTERS_V7 = [
         "url": "https://answersonlygodcangive.com/index.php?search=%224%2F24%2F08%22&title=Special%3ASearch&go=Go"
       }
     ],
+    "addendum": "“Let Them Eat Silence”",
+    "addendumLink": {
+      "collection": "Letters to The Lord's Little Flock",
+      "letterTitle": "Let Them Eat Silence"
+    },
     "num": 16,
     "prevLetter": {
       "id": "the-voice-of-truth",
@@ -3953,9 +4008,9 @@ var LETTERS_V7 = [
       "John 14:6 (CJB)": "I AM the Way — and the Truth and the Life; no one comes to the Father except through me.",
       "Acts 4:12 (CJB)": "There is salvation in no one else! For there is no other name under heaven given to mankind by whom we must be saved!"
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-against-the-united-states-you-have-hastened-the-day",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-against-the-united-states-you-have-hastened-the-day-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=ujYi3sLzoTA&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=16",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding the United States",
@@ -4113,7 +4168,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/shout-his-name",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=HLyOkilffpQ&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=18",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -4401,7 +4455,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/woe-to-the-megachurches-of-men",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=7rOzvjmtbYA&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=24",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -4551,7 +4604,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/woe-to-those-who-bear-false-witness-in-the-lord-s-name-saying-hear-the-word-of-the-lord-when-the-lord-has-not-spoken-it",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Kghl4HIk2c4&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=19",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prophets (False)",
@@ -4799,7 +4851,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/repent-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=f8P8JaODq04&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=20",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -5098,7 +5149,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/recompense-wrath-and-glory",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=7F1zslK1PWo&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=21",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the United States",
@@ -5206,7 +5256,6 @@ var LETTERS_V7 = [
     "footnotes": {},
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-against-las-vegas",
-    "videoVoiceUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the United States",
@@ -5639,9 +5688,9 @@ var LETTERS_V7 = [
       "Matthew 21:44": "And whoever falls on this stone will be broken; but on whomever it falls, it will grind him to powder.”",
       "Psalm 119:114": "You are my hiding place and my shield; I hope in Your word."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-to-the-churches-of-men-and-to-all-their-self-appointed-apostles-prophets-and-preachers-3",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-says-the-lord-to-the-churches-of-men-and-to-all-their-self-appointed-apostles-prophets-and-preachers-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=LXfs3i49_VU&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=27",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -6075,7 +6124,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/who-among-you-o-israel-and-among-you-o-olive-branches-has-fasted-unto-me-says-the-lord-god",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=iFKed6ZA82Y&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=27",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Fasting",
@@ -6242,7 +6290,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/sons-of-the-kingdom-witnesses-in-the-day",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=ksAi-VyqFcU&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=24",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the 144,000 Witnesses",
@@ -6371,7 +6418,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-lord-has-purposed-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=BK05m6_LIzk&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=25",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "THERE IS NO OTHER",
@@ -6987,9 +7033,9 @@ var LETTERS_V7 = [
       "Luke 21:36": "Watch therefore, and pray always that you may be counted worthy to escape all these things that will come to pass, and to stand before the Son of Man.”",
       "Colossians 1:16-17": "16. For by Him all things were created that are in heaven and that are on earth, visible and invisible, whether thrones or dominions or principalities or powers. All things were created through Him and for Him. 17. And He is before all things, and in Him all things consist."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/churches-of-men-hear-the-word-of-the-lord-3",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/churches-of-men-hear-the-word-of-the-lord-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=mRhENOVppJo&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=25",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Five Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -7220,7 +7266,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/roaring-lions",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=j_xy4OJpook&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=26",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the 144,000 Witnesses",
@@ -7461,7 +7506,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/as-i-am-so-shall-it-be-with-those-i-am-sending-the-mystery-of-god-revealed-to-the-chosen",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=uVaosY1xm0s&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=27",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Book of Ezekiel",
@@ -7588,7 +7632,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-fatherless-widow-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=COfWf0XLuwE&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=40",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -7805,7 +7848,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-word-of-my-mouth",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=1Eu7udI0eCE&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=29",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "THERE IS NO OTHER",
@@ -8092,7 +8134,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/warn-them-from-me-says-the-lord-4",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=g0jM1ShS_LE&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=30",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the 144,000 Witnesses",
@@ -8438,9 +8479,9 @@ var LETTERS_V7 = [
       "Revelation 2:5": "Remember therefore from where you have fallen; repent and do the first works, or else I will come to you quickly and remove your lampstand from its place—unless you repent.",
       "Matthew 7:22-23 (NKJV)": "22. Many will say to Me in that day, ‘Lord, Lord, have we not prophesied in Your name, cast out demons in Your name, and done many wonders in Your name?’ 23. And then I will declare to them, ‘I never knew you; depart from Me, you who practice lawlessness!’"
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-can-wait-no-longer-3",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-can-wait-no-longer-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=N1X3O7VtIx0&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=31",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding the Gathering Up (\"Rapture\")",
@@ -8655,7 +8696,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/establish-my-way-before-me-says-the-lord",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Zb0QVkFdwq0&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=31",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Name of The Lord - \"YAHUSHUA-YAHUWAH\"",
@@ -8808,9 +8848,8 @@ var LETTERS_V7 = [
     ],
     "footnotes": {},
     "nkjv": {},
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-am-come-out-of-my-sanctuary",
+    "audioUrl": "https://trumpetcallofgodonline.bandcamp.com/track/i-am-come-out-of-my-sanctuary",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=aJturyakFqo&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=32",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -9004,7 +9043,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-am-moved-to-wrath",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=tsb8NMYi_kw&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=33",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "God Speaks About Idolatry",
@@ -9267,7 +9305,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/blood",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=pIeWaPYjDqs&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=34",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "New Heights in Wickedness",
@@ -9423,7 +9460,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/enemies-of-israel-come-forth-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=iR7u8PS9ayE&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=35",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Israel",
@@ -9535,7 +9571,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-world-shall-be-shaken",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Xe_r7cI_BCg&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=36",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Days of Noah Revived",
@@ -9679,7 +9714,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-shall-bring-my-hand-against-all-nations-who-have-forsaken-me",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=z8ZFEJfJHxg&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=37",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The One Who Stays, Lets",
@@ -9911,7 +9945,12 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-voice-of-the-almighty-god",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=K16tpN0bcPw&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=38",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=6EZ_DrhadM8&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=1",
+    "videos": [
+      {
+        "label": "Video (Excerpt set to music)",
+        "url": "https://www.youtube.com/watch?v=6EZ_DrhadM8&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=1"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the Voice of The Lord",
@@ -10051,7 +10090,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-alone-sit-as-judge-says-the-lord-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=EmdrevSJB1A&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=39",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "God Speaks Regarding Those Who Bear False Witness Against His Servants",
@@ -10191,7 +10229,12 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/lost-sheep",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=rsi0RflcFZo&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=41",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=B7bBqBCg5Ak&list=PLE8FlkxQPQkOKqEMycTZOwj2BAyqj6HwU&index=2",
+    "videos": [
+      {
+        "label": "9:16 Video (with voice over and music)",
+        "url": "https://www.youtube.com/watch?v=B7bBqBCg5Ak&list=PLE8FlkxQPQkOKqEMycTZOwj2BAyqj6HwU&index=2"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Lamentations From The Lord",
@@ -10344,7 +10387,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/my-word-has-gone-forth-yet-who-has-embraced-it-who-has-cupped-their-ears-to-listen-says-the-lord",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=vV8_5d7af7c&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=42",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Volumes of Truth",
@@ -10421,7 +10463,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/thus-declares-the-lord-against-the-nation-once-called-of-itself-under-god",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=A7DCLWYWCrk&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=43",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the United States",
@@ -10555,7 +10596,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-one-who-stays-lets-4",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=uKj81MS5Fmc&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=44",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The One Who Stays, Lets",
@@ -10771,7 +10811,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/blow-the-trumpet-sound-the-alarm",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=i4g1ljQUt7A&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=45",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the 144,000 Witnesses",
@@ -10924,7 +10963,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-holy-one-of-israel-is-coming-down",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=A7DPLvy4H8Q&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=46",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prophets (True)",
@@ -11208,14 +11246,20 @@ var LETTERS_V7 = [
       "2": {
         "type": "note",
         "text": "See: \"The Fatherless Widow\"",
-        "url": "https://www.thevolumesoftruth.com/The_Fatherless_Widow#:~:text=Thus%20those%20who,of%20The%20Lord!",
-        "link": { "collection": "Volume Seven", "letterTitle": "The Fatherless Widow", "excerpt": "Thus those who were to be the bride shall become the widow" }
+        "url": "https://www.thevolumesoftruth.com/The_Fatherless_Widow#:~:text=Thus%20those%20who,of%20The%20Lord!%E2%80%9D",
+        "link": { "collection": "Volume Seven", "letterTitle": "The Fatherless Widow", "excerpt": "Thus those who were to be the bride shall become the widow;" }
       }
     },
     "nkjv": {},
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-lord-gives-behold-the-lord-also-takes-away-3",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-lord-gives-behold-the-lord-also-takes-away-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=1azWV6HFzfs&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=49",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=509JF_t-jXE",
+    "videoVoiceLabel": "Three Part Video Series (with voice over)",
+    "videos": [
+      {
+        "label": "Video (excerpts set music)",
+        "url": "https://www.youtube.com/watch?v=509JF_t-jXE"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "I Am The Lord, I Do Not Change",
@@ -11485,8 +11529,8 @@ var LETTERS_V7 = [
       "2": {
         "type": "note",
         "text": "See: \"THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL\"",
-        "url": "https://www.thevolumesoftruth.com/THE_CUP_OF_THE_WRATH_OF_MY_FURY_IS_COME_TO_THE_FULL",
-        "link": { "collection": "A Testament Against The World: The Lord's Rebuke", "letterTitle": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL" }
+        "url": "https://www.thevolumesoftruth.com/THE_CUP_OF_THE_WRATH_OF_MY_FURY_IS_COME_TO_THE_FULL#:~:text=Yet%20I%20have%20sent%20down%20both%20the%20early%20and%20latter%20rain%20in%20due%20season%2C%20to%20a%20desolate%20people%20who%20are%20in%20dire%20thirst%2C%20that%20I%20might%20cool%20their%20tongues%2C%20a%20people%20who%20walk%20through%20very%20dry%20places%2C%20seeking%20always%20to%20hide%20themselves%20from%20the%20heat%20of%20the%20noonday%20sun.",
+        "link": { "collection": "A Testament Against The World: The Lord's Rebuke", "letterTitle": "THE CUP OF THE WRATH OF MY FURY IS COME TO THE FULL", "excerpt": "Yet I have sent down both the early and latter rain in due season, to a desolate people who are in dire thirst, that I might cool their tongues, a people who walk through very dry places, seeking always to hide themselves from the heat of the noonday sun." }
       }
     },
     "nkjv": {
@@ -11494,7 +11538,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-shall-remove-my-hand-and-my-spirit-shall-be-withdrawn-and-that-purposed-from-the-beginning-shall-be-done-it-shall-be-accomplished-swiftly",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=PUowi1iW1iA&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=49",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding The Holy Days of God",
@@ -11624,7 +11667,12 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-sword-comes",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=YWI_rcN-AL8&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=49",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=SdC4i8aNE4Q&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=3",
+    "videos": [
+      {
+        "label": "Video (excerpts set to music)",
+        "url": "https://www.youtube.com/watch?v=SdC4i8aNE4Q&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=3"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -11749,7 +11797,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-day-of-slaughter-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=DokYDr_56tE&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=50",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Israel",
@@ -11824,7 +11871,6 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-will-defend-my-people-israel",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=wyj3QjjbmBE&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=51",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Israel",
@@ -12215,7 +12261,12 @@ var LETTERS_V7 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/vengeance-is-mine-i-shall-repay",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=ueM3_LeoQUU&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=52",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=TCt1bJYNLB0&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=4",
+    "videos": [
+      {
+        "label": "Video (excerpts set to music)",
+        "url": "https://www.youtube.com/watch?v=TCt1bJYNLB0&list=PLSVchFJ22QYKZW4CHtZ43YBxdHUTgS9rv&index=4"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -12388,7 +12439,16 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-diviners-divine-false-visions-the-prophets-prophesy-lies-and-every-dreamer-shares-deceptive-dreams-brought-forth-from-their-own-imagination",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=LNSOCsIKOW8&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=64",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed",
+        "url": "https://www.thevolumesoftruth.com/The_State_of_the_Dead_and_The_Fate_of_the_Wicked:_The_False_Doctrine_of_Hell_and_Eternal_Torment_Exposed",
+        "link": {
+          "collection": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed",
+          "letterTitle": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding Hell and Eternal Torment",
@@ -12540,7 +12600,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/churches-of-men-you-have-robbed-me-says-the-lord-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=4jOEVRJ0nPA&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=54",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -12789,9 +12848,9 @@ var LETTERS_V7 = [
     "nkjv": {
       "Nahum 1:2-5": "2. God is jealous, and the LORD avenges; The LORD avenges and is furious. The LORD will take vengeance on His adversaries, And He reserves wrath for His enemies; 3. The LORD is slow to anger and great in power, And will not at all acquit the wicked. The LORD has His way In the whirlwind and in the storm, And the clouds are the dust of His feet. 4. He rebukes the sea and makes it dry, And dries up all the rivers. Bashan and Carmel wither, And the flower of Lebanon wilts. 5. The mountains quake before Him, The hills melt, And the earth heaves at His presence, Yes, the world and all who dwell in it."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-alarm-of-war-3",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-alarm-of-war-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=oJ7Gl22jsxM&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=54",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -12990,7 +13049,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/depart-from-me-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=0r9s-HDbd0k&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=56",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -13192,8 +13250,12 @@ var LETTERS_V7 = [
     "footnotes": {},
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/captive-children-a-lamentation-3",
-    "videoVoiceUrl": "https://www.youtube.com/watch?v=U8qbVRJ0SXI&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=57",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videos": [
+      {
+        "label": "Video (with voice over and music)",
+        "url": "https://www.youtube.com/watch?v=U8qbVRJ0SXI&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=57"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "The Messiah",
@@ -13577,7 +13639,11 @@ var LETTERS_V7 = [
       },
       "2": {
         "type": "note",
-        "text": "“Yet understand this: In times past I overlooked the ignorance of the people. Yet now I command all people everywhere to repent in sincerity and in truth.[A] In like manner, I have overlooked the ignorance of those who call The Messiah by another name. Yet now I command all who have ears to hear, to call upon His name as it is, was, and has always been, and not as they presume it to be.[B] Indeed I am calling all tribes, tongues, peoples and nations to embrace Him as He truly is, and not as the churches of men would have Him be, says The Lord.” (From “Death and Deliverance”)\n\nA. Acts 17:30 — “Truly, these times of ignorance God overlooked, but now commands all men everywhere to repent,”\nB. Zephaniah 3:9 — “For then I will restore to the peoples a pure language, That they all may call on the name of the LORD, To serve Him with one accord.”"
+        "text": "“Yet understand this: In times past I overlooked the ignorance of the people. Yet now I command all people everywhere to repent in sincerity and in truth.[A] In like manner, I have overlooked the ignorance of those who call The Messiah by another name. Yet now I command all who have ears to hear, to call upon His name as it is, was, and has always been, and not as they presume it to be.[B] Indeed I am calling all tribes, tongues, peoples and nations to embrace Him as He truly is, and not as the churches of men would have Him be, says The Lord.” (From “Death and Deliverance”)\n\nA. Acts 17:30 — “Truly, these times of ignorance God overlooked, but now commands all men everywhere to repent,”\nB. Zephaniah 3:9 — “For then I will restore to the peoples a pure language, That they all may call on the name of the LORD, To serve Him with one accord.”",
+        "link": {
+          "collection": "Volume Three",
+          "letterTitle": "Death and Deliverance"
+        }
       },
       "3": {
         "type": "scripture",
@@ -13603,9 +13669,23 @@ var LETTERS_V7 = [
       "Isaiah 65:25": "The wolf and the lamb shall feed together, The lion shall eat straw like the ox, And dust shall be the serpent’s food. They shall not hurt nor destroy in all My holy mountain,” Says the LORD.",
       "Numbers 6:24-26": "24. “The LORD bless you and keep you; 25. The LORD make His face shine upon you, And be gracious to you; 26. The LORD lift up His countenance upon you, And give you peace.” ’"
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/proclaim-the-name-of-the-lord",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/proclaim-the-name-of-the-lord-2",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Mwj7qios1AA&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=74",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=WTZumHMDEsU&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=41",
+    "videoVoiceLabel": "Two Part Video Series (with voice over)",
+    "videos": [
+      {
+        "label": "\"MY NAME ALONE\" (excerpt with music)",
+        "url": "https://www.youtube.com/watch?v=WTZumHMDEsU&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=41"
+      },
+      {
+        "label": "\"THE KINGDOM\" (excerpt with music)",
+        "url": "https://www.youtube.com/watch?v=nDMPsT0kGCg&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=42"
+      },
+      {
+        "label": "\"THE LORD'S DAY\" (excerpt with music)",
+        "url": "https://www.youtube.com/watch?v=ZLGn9v2tR8o&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=48"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "The Name of The Lord",
@@ -13976,9 +14056,9 @@ var LETTERS_V7 = [
       }
     },
     "nkjv": {},
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/my-word-is-fire-3",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/my-word-is-fire-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=SmA0fi9LrMo&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=59",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Three Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "THERE IS NO OTHER",
@@ -14147,7 +14227,6 @@ var LETTERS_V7 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/dividing-the-spoils",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=ZaB43R3sxyo&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=62",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -14605,9 +14684,9 @@ var LETTERS_V7 = [
       }
     },
     "nkjv": {},
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-am-calling-you-out-part-one",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-am-calling-you-out-part-1-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=WRe6qWXPi5U&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=60",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Twelve Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "I Am Calling You Out",
@@ -15101,11 +15180,11 @@ var LETTERS_V7 = [
           },
           {
             "t": "fn",
-            "v": "3"
+            "v": "2"
           },
           {
             "t": "text",
-            "v": " , so shall I deal with you, O churches of men. For you have surely forsaken Me! Says The Lord. Beloved, you have forgotten your God, and The Holy One, your Redeemer, has become unrecognizable to you! How then shall you escape?! How then shall you be delivered from all this death, which encompasses you round about? How then shall you hide from the destruction which comes quickly from on high, drawing ever closer to take away your life? For your ways and your teachings do always contradict sound doctrine. Indeed, your doctrines and traditions profane My holy name, as you further defile yourselves through your acceptance of pagan practices and myths, which have been passed down to you by your forefathers, men who were corrupters and given to corruption, false servants who committed adultery with the pagans and did not wholly separate themselves from the many harlotries of the Catholic Church..."
+            "v": ", so shall I deal with you, O churches of men. For you have surely forsaken Me! Says The Lord. Beloved, you have forgotten your God, and The Holy One, your Redeemer, has become unrecognizable to you! How then shall you escape?! How then shall you be delivered from all this death, which encompasses you round about? How then shall you hide from the destruction which comes quickly from on high, drawing ever closer to take away your life? For your ways and your teachings do always contradict sound doctrine. Indeed, your doctrines and traditions profane My holy name, as you further defile yourselves through your acceptance of pagan practices and myths, which have been passed down to you by your forefathers, men who were corrupters and given to corruption, false servants who committed adultery with the pagans and did not wholly separate themselves from the many harlotries of the Catholic Church..."
           },
           {
             "t": "italic",
@@ -15121,7 +15200,7 @@ var LETTERS_V7 = [
           },
           {
             "t": "fn",
-            "v": "2"
+            "v": "3"
           },
           {
             "t": "text",
@@ -15285,22 +15364,26 @@ var LETTERS_V7 = [
         "ref": "Jeremiah 5:28"
       },
       "2": {
-        "type": "scripture",
-        "ref": "Titus 1:11"
+        "type": "note",
+        "text": "See: \"The Rod of Discipline\"",
+        "url": "https://www.thevolumesoftruth.com/The_Rod_of_Discipline",
+        "link": {
+          "collection": "Letters to The Lord's Little Flock",
+          "letterTitle": "The Rod of Discipline"
+        }
       },
       "3": {
         "type": "scripture",
-        "ref": "Proverbs 13:24 (KJV)"
+        "ref": "Titus 1:11"
       }
     },
     "nkjv": {
       "Jeremiah 5:28": "They have grown fat, they are sleek; Yes, they surpass the deeds of the wicked; They do not plead the cause, The cause of the fatherless; Yet they prosper, And the right of the needy they do not defend.",
-      "Titus 1:11": "whose mouths must be stopped, who subvert whole households, teaching things which they ought not, for the sake of dishonest gain.",
-      "Proverbs 13:24 (KJV)": "He that spareth his rod hateth his son: but he that loveth him chasteneth him betimes."
+      "Titus 1:11": "whose mouths must be stopped, who subvert whole households, teaching things which they ought not, for the sake of dishonest gain."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-am-calling-you-out-part-two-come-out-of-the-churches-of-men-and-i-will-receive-you-says-the-lord",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-am-calling-you-out-part-2-come-out-of-the-churches-of-men-and-i-will-receive-you-says-the-lord-full-letter",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=xAKon-fj-Tc&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=76",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Ten Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -16139,9 +16222,9 @@ var LETTERS_V7 = [
       "Genesis 16:12": "He shall be a wild man; His hand shall be against every man, And every man’s hand against him. And he shall dwell in the presence of all his brethren.”",
       "Leviticus 26:12, Jeremiah 32:38, Ezekiel 37:27": "Leviticus 26:12 — I will walk among you and be your God, and you shall be My people. | Jeremiah 32:38 — They shall be My people, and I will be their God; | Ezekiel 37:27 — My tabernacle also shall be with them; indeed I will be their God, and they shall be My people."
     },
-    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-last-trumpet-before-the-time",
-    "videoVoiceUrl": "https://www.youtube.com/watch?v=_ZgRhEA9ZR8&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=102",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-last-trumpet-before-the-time-full-letter",
+    "videoVoiceUrl": "https://www.youtube.com/watch?v=_ZgRhEA9ZR8&list=PLE8FlkxQPQkP4Ljrix_obl1uYSx1VNyqE&index=106",
+    "videoVoiceLabel": "Nine Part Video Series (with voice over)",
     "relatedTopics": [
       {
         "label": "Regarding The Volumes of Truth",

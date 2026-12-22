@@ -134,7 +134,6 @@ var LETTERS_TIMOTHY_PREFACE = {
   "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/put-all-your-trust-in-the-holy-one",
   "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/put-all-your-trust-in-the-holy?in=the-volumes-of-truth/sets/letters-from-timothy",
   "videoVoiceUrl": "https://www.youtube.com/watch?v=TolSnMA4PG8&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=1",
-  "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
   "relatedTopics": [
     {
       "label": "The Messiah",
@@ -174,6 +173,27 @@ var LETTERS_TIMOTHY = [
             "v": "I saw great suffering of men, women and children, in several countries I did not recognize. I also saw many horrible things being done to Christians in those lands. Then I saw a giant sandaled foot, with its heel on Africa, about to step down on very tall figures. The other sandaled foot was over Israel, but not touching it or stepping down on it. I know the sandaled feet belonged to YahuShua, because I could also see the rest of Him. His height went all the way into the heavens, and He was wearing a white robe."
           }
         ]
+      },
+      {
+        "type": "para",
+        "segments": [
+          {
+            "t": "italic",
+            "v": "Interpretation: "
+          },
+          {
+            "t": "letter-link",
+            "label": "The Shadow of The Almighty",
+            "link": {
+              "collection": "Letters from Timothy",
+              "letterTitle": "The Shadow of The Almighty"
+            }
+          },
+          {
+            "t": "italic",
+            "v": ", on the following page."
+          }
+        ]
       }
     ],
     "footnotes": {},
@@ -181,7 +201,7 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/timothys-vision-of-yahushua-standing-upon-the-world",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/timothys-vision-of-yahushua?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Z-0OQtVh5rg&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=2",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Video With Voice Over (vision and interpretation)",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -332,6 +352,23 @@ var LETTERS_TIMOTHY = [
             }
           ]
         ]
+      },
+      {
+        "type": "para",
+        "segments": [
+          {
+            "t": "letter-link",
+            "label": "Timothy’s Vision of YahuShua (Jesus) Standing upon the World",
+            "link": {
+              "collection": "Letters from Timothy",
+              "letterTitle": "Timothy’s Vision of YahuShua (Jesus) Standing upon the World"
+            }
+          },
+          {
+            "t": "italic",
+            "v": ", on the previous page."
+          }
+        ]
       }
     ],
     "footnotes": {
@@ -346,7 +383,13 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-shadow-of-the-almighty",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/the-shadow-of-the-almighty?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Z-0OQtVh5rg&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=2",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=BN96UpS-FcE&list=PLE8FlkxQPQkOKqEMycTZOwj2BAyqj6HwU&index=1",
+    "videoVoiceLabel": "Video With Voice Over (vision and interpretation)",
+    "videos": [
+      {
+        "label": "Music/Lyric Video",
+        "url": "https://www.youtube.com/watch?v=BN96UpS-FcE&list=PLE8FlkxQPQkOKqEMycTZOwj2BAyqj6HwU&index=1"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -386,15 +429,18 @@ var LETTERS_TIMOTHY = [
     "from": "Wisdom Given to Timothy",
     "spoken": "",
     "forLine": "For All Those Who Have Ears to Hear",
-    "metaAddendum": "The True Baptism",
-    "metaAddendumUrl": "https://www.thevolumesoftruth.com/The_True_Baptism",
+    "metaAddendum": "“The True Baptism”",
+    "metaAddendumLink": {
+      "collection": "Volume Two",
+      "letterTitle": "The True Baptism"
+    },
     "blocks": [
       {
         "type": "para",
         "segments": [
           {
             "t": "italic",
-            "v": "7/10/05 Wisdom Given to Timothy For All Those Who Have Ears to Hear Addendum to “ The True Baptism ”"
+            "v": "7/10/05 Wisdom Given to Timothy For All Those Who Have Ears to Hear Addendum to “The True Baptism”"
           }
         ]
       },
@@ -485,17 +531,20 @@ var LETTERS_TIMOTHY = [
     ],
     "footnotes": {
       "1": {
-        "type": "scripture",
-        "ref": "Acts 10:15"
+        "type": "note",
+        "text": "See: \"All Have Been Purchased... Yet Few Have Accepted, Few Are Chosen\"",
+        "url": "https://www.thevolumesoftruth.com/All_Have_Been_Purchased..._Yet_Few_Have_Accepted,_Few_Are_Chosen#:~:text=Yet%20who%20The%20Lord%20has%20cleansed%20is%20worthy%20of%20His%20purpose%3B%20call%20him%20not%20unworthy%20or%20defiled.",
+        "link": {
+          "collection": "Volume Two",
+          "letterTitle": "All Have Been Purchased... Yet Few Have Accepted, Few Are Chosen",
+          "excerpt": "Yet who The Lord has cleansed is worthy of His purpose; call him not unworthy or defiled."
+        }
       }
     },
-    "nkjv": {
-      "Acts 10:15": "And a voice came to him again the second time, \"What God has cleansed you must not call common.\""
-    },
+    "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/stealing-from-the-power-of-the-cross",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/stealing-from-the-power-of-the?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=AbVM4xhJeZU&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=3",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Baptism",
@@ -522,6 +571,11 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/False_Doctrines_Within_the_Churches_of_Men_Regarding..."
       }
     ],
+    "addendum": "“Be Baptized in The Living Waters of Spirit and Truth”",
+    "addendumLink": {
+      "collection": "Volume One",
+      "letterTitle": "Be Baptized in The Living Waters of Spirit and Truth"
+    },
     "num": 3,
     "prevLetter": {
       "id": "the-shadow-of-the-almighty",
@@ -708,7 +762,6 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-origin-of-life",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/the-origin-of-life?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=u5D6jR3N8zI&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=5",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "THERE IS NO OTHER",
@@ -880,7 +933,6 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/yahushua-hamashiach-is-king",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/yahushua-hamashiach-is-king?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Jq85kkDHdZE&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=5",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Messiah",
@@ -1088,7 +1140,32 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/my-redeemer-lives",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/my-redeemer-lives?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=nOC0lyzaefY&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=6",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=FOCZsGf-SSY&list=PLE8FlkxQPQkND8PrAIRI5ghd4pMj21-pF&index=1",
+    "videos": [
+      {
+        "label": "\"LORD MY RIGHTEOUSNESS\" (music/lyric video - excerpt video 1)",
+        "url": "https://www.youtube.com/watch?v=FOCZsGf-SSY&list=PLE8FlkxQPQkND8PrAIRI5ghd4pMj21-pF&index=1"
+      },
+      {
+        "label": "\"A PURE HEART\" (music/lyric video - excerpt video 2)",
+        "url": "https://www.youtube.com/watch?v=GimxfL4JE6Y&list=PLE8FlkxQPQkND8PrAIRI5ghd4pMj21-pF&index=1"
+      },
+      {
+        "label": "\"MY LORD, MY LIFE\" (music/lyric video - excerpt video 3)",
+        "url": "https://www.youtube.com/watch?v=OCA1x-ZLWfw&list=PLE8FlkxQPQkND8PrAIRI5ghd4pMj21-pF&index=1"
+      },
+      {
+        "label": "\"NONE COMPARE\" (music/lyric video - excerpt video 4)",
+        "url": "https://www.youtube.com/watch?v=RbzxjCuev_Y&list=PLE8FlkxQPQkND8PrAIRI5ghd4pMj21-pF&index=1"
+      },
+      {
+        "label": "\"HELP ME, OH GOD\" (music/lyric video - excerpt video 5)",
+        "url": "https://www.youtube.com/watch?v=nsv_lAyCm_0&list=PLE8FlkxQPQkND8PrAIRI5ghd4pMj21-pF&index=10"
+      },
+      {
+        "label": "\"WOE IS ME\" (music/lyric video - excerpt video 6)",
+        "url": "https://www.youtube.com/watch?v=Kb99uXNQQ8E&list=PLE8FlkxQPQkND8PrAIRI5ghd4pMj21-pF&index=1"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding Prayer",
@@ -1362,7 +1439,6 @@ var LETTERS_TIMOTHY = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/tithing",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/tithing?in=the-volumes-of-truth/sets/letters-from-timothy",
-    "videoVoiceUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Tithing",
@@ -1517,7 +1593,16 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/remember-the-sabbath-day-to-keep-it-holy",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/remember-the-sabbath-day-to?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=YLx2WA-UQvQ&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=7",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "Grace AND The Law (Bible/Letter Study)",
+        "url": "https://www.thevolumesoftruth.com/Grace_AND_The_Law_(Bible/Letter_Study)",
+        "link": {
+          "collection": "Grace AND The Law (Bible/Letter Study)",
+          "letterTitle": "Grace AND The Law (Bible/Letter Study)"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "God Speaks About The Sabbath",
@@ -1602,7 +1687,6 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/atonement",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/atonement?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=W5M1VWf_sVc&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=6",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding The Holy Days of God",
@@ -1626,7 +1710,7 @@ var LETTERS_TIMOTHY = [
     "from": "An Exhortation from Timothy",
     "spoken": "",
     "forLine": "For All Those Who Have Ears to Hear",
-    "metaAddendum": "The Alarm of War",
+    "metaAddendum": "“The Alarm of War”",
     "metaAddendumLink": { "collection": "Volume Seven", "letterTitle": "The Alarm of War" },
     "blocks": [
       {
@@ -1634,7 +1718,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "italic",
-            "v": "7/5/10 An Exhortation from Timothy For All Those Who Have Ears to Hear Addendum to “ The Alarm of War ”"
+            "v": "7/5/10 An Exhortation from Timothy For All Those Who Have Ears to Hear Addendum to “The Alarm of War”"
           }
         ]
       },
@@ -1662,7 +1746,6 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/humble-yourselves-in-the-sight-of-the-king",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/humble-yourselves-in-the-sight?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=00cMsoX7bl4&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=7",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Messiah",
@@ -1853,7 +1936,6 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/fear-god-and-put-all-your-trust-in-the-holy-one",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/fear-god-and-put-all-your?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=iy8nj1XZ1h0&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=8",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -2043,7 +2125,6 @@ var LETTERS_TIMOTHY = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-unending-fountain",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/the-unending-fountain?in=the-volumes-of-truth/sets/letters-from-timothy",
-    "videoVoiceUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Messiah",
@@ -2117,7 +2198,6 @@ var LETTERS_TIMOTHY = [
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-parable-of-the-great-landowner-and-his-beloved-sheep",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/the-parable-of-the-great?in=the-volumes-of-truth/sets/letters-from-timothy",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=HKRxAsjjlsE&list=PLE8FlkxQPQkO1p9OJVb6bB-BEqydSy3r2&index=9",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -2272,13 +2352,16 @@ var LETTERS_TIMOTHY = [
     "footnotes": {
       "1": {
         "type": "note",
-        "text": "“Yet understand this: In times past I overlooked the ignorance of the people. Yet now I command all people everywhere to repent in sincerity and in truth.[A] In like manner, I have overlooked the ignorance of those who call The Messiah by another name. Yet now I command all who have ears to hear, to call upon His name as it is, was, and has always been, and not as they presume it to be.[B] Indeed I am calling all tribes, tongues, peoples and nations to embrace Him as He truly is, and not as the churches of men would have Him be, says The Lord.” (From “Death and Deliverance”)\n\nA. Acts 17:30 — “Truly, these times of ignorance God overlooked, but now commands all men everywhere to repent,”\nB. Zephaniah 3:9 — “For then I will restore to the peoples a pure language, That they all may call on the name of the LORD, To serve Him with one accord.”"
+        "text": "“Yet understand this: In times past I overlooked the ignorance of the people. Yet now I command all people everywhere to repent in sincerity and in truth.[A] In like manner, I have overlooked the ignorance of those who call The Messiah by another name. Yet now I command all who have ears to hear, to call upon His name as it is, was, and has always been, and not as they presume it to be.[B] Indeed I am calling all tribes, tongues, peoples and nations to embrace Him as He truly is, and not as the churches of men would have Him be, says The Lord.” (From “Death and Deliverance”)\n\nA. Acts 17:30 — “Truly, these times of ignorance God overlooked, but now commands all men everywhere to repent,”\nB. Zephaniah 3:9 — “For then I will restore to the peoples a pure language, That they all may call on the name of the LORD, To serve Him with one accord.”",
+        "link": {
+          "collection": "Volume Three",
+          "letterTitle": "Death and Deliverance"
+        }
       }
     },
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/one-lord-one-god-one-savior",
     "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/one-lord-one-god-one-savior?in=the-volumes-of-truth/sets/letters-from-timothy",
-    "videoVoiceUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Sacred Names",
@@ -2289,6 +2372,11 @@ var LETTERS_TIMOTHY = [
         "url": "https://answersonlygodcangive.com/The_Name_of_The_Lord"
       }
     ],
+    "addendum": "“And He Shall Be Called I AM”",
+    "addendumLink": {
+      "collection": "Volume One",
+      "letterTitle": "And He Shall Be Called I AM"
+    },
     "num": 14,
     "prevLetter": {
       "id": "the-parable-of-the-great-landowner-and-his-beloved-sheep",

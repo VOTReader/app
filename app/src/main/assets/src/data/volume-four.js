@@ -129,8 +129,8 @@ var LETTERS_V4 = [
       "Isaiah 53:4": "Surely He has borne our griefs And carried our sorrows; Yet we esteemed Him stricken, Smitten by God, and afflicted."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/without-spot-or-blemish",
+    "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/without-spot-or-blemish?in=the-volumes-of-truth/sets/volume-four",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=WD3T_ciIgMM&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=1",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding The Messiah",
@@ -346,7 +346,7 @@ var LETTERS_V4 = [
       "Genesis 9:22 (CEB)": "Ham, Canaan's father, saw his father naked and told his two brothers who were outside."
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/mistranslation-and-misinterpretation-leading-to-great-obscurity-among-many-faces",
-    "videoVoiceUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/mistranslation-and?in=the-volumes-of-truth/sets/volume-four",
     "relatedTopics": [
       {
         "label": "Regarding Noah, Ham and Canaan (Genesis 9:20-27)",
@@ -483,7 +483,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-day-of-astonishment",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=njetQWh2Nb0&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=2",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Day of The Lord",
@@ -614,7 +613,6 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/integrity-with-all-trust",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=TuEXiOJrVEo&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=3",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Faith",
@@ -739,7 +737,6 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/who-is-first",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=W8bl1ZTJ8g0&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=4",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Faith",
@@ -884,7 +881,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-cups-of-the-thirsty",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=iDpnedHwxZM&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=5",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Coming of The Lord",
@@ -998,7 +994,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/awaken-partake-of-the-living-bread-3",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=n6HZ_4TFScE&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=6",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Faith",
@@ -1192,7 +1187,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/from-betrayal-to-victory",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=kVN4y7uza1A&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=7",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Judas Iscariot",
@@ -1456,7 +1450,16 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/evil-blotted-out-righteousness-reigns",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=oI5kOjrZ6qo&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=9",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed",
+        "url": "https://www.thevolumesoftruth.com/The_State_of_the_Dead_and_The_Fate_of_the_Wicked:_The_False_Doctrine_of_Hell_and_Eternal_Torment_Exposed",
+        "link": {
+          "collection": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed",
+          "letterTitle": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding Hell and Eternal Torment",
@@ -1567,7 +1570,6 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-search-the-hearts-and-minds",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=DnGlA0jt48E&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=10",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Gathering Up (\"Rapture\")",
@@ -1613,7 +1615,19 @@ var LETTERS_V4 = [
         "segments": [
           {
             "t": "italic",
-            "v": "This question was asked of The Lord, for a brother in Christ: Lord, how is he to satisfy the scrutiny of a scoffer, who says that the Letters contradict Scripture, saying, “My children” in the Letter “ Transgression ” to those that altogether forsake The Lord YahuShua, before they have repented to become “children of God”?"
+            "v": "This question was asked of The Lord, for a brother in Christ: Lord, how is he to satisfy the scrutiny of a scoffer, who says that the Letters contradict Scripture, saying, “My children” in the Letter “"
+          },
+          {
+            "t": "letter-link",
+            "label": "Transgression",
+            "link": {
+              "collection": "Volume Two",
+              "letterTitle": "Transgression"
+            }
+          },
+          {
+            "t": "italic",
+            "v": "” to those that altogether forsake The Lord YahuShua, before they have repented to become “children of God”?"
           }
         ]
       },
@@ -1782,7 +1796,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/feed-my-sheep",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=g5q0DyMZyuU&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=11",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Scoffers",
@@ -1914,7 +1927,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/wholly-of-the-lord",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=mkHbngRzd7g&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=12",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Faith",
@@ -2069,7 +2081,6 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-innocent-are-mine",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=oVetX4O62tw&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=13",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Churches of Men",
@@ -2176,7 +2187,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/come-to-me-no-more-time-to-tarry",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=6oZUP5zfNuk&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=14",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "The Volumes of Truth",
@@ -2224,7 +2234,7 @@ var LETTERS_V4 = [
     "from": "From YahuShua HaMashiach, Our Lord and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy During an Online Fellowship",
     "forLine": "For The Lord’s Little Flock, and For All Those Who Have Ears to Hear",
-    "metaAddendum": "Come to Me; No More Time to Tarry",
+    "metaAddendum": "“Come to Me; No More Time to Tarry”",
     "metaAddendumLink": { "collection": "Volume Four", "letterTitle": "Come to Me; No More Time to Tarry" },
     "blocks": [
       {
@@ -2341,7 +2351,6 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/i-did-not-come-to-bring-peace-but-a-sword",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=6MAKfupxIPg&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=15",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Setting All These Crooked Paths Straight",
@@ -2513,7 +2522,6 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/discernment",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=9zp-ONYIO4I&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=16",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding the Apostle Paul",
@@ -3154,7 +3162,7 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/obey-god-4",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=HrgXb9YSwHI&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=18",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "videoVoiceLabel": "Two Part Video Series",
     "relatedTopics": [
       {
         "label": "Regarding Scoffers",
@@ -3402,7 +3410,16 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/walking-in-the-footsteps-of-the-messiahs-passion",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=4McEeRHG1wc&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=20",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "YahuShua... The Lamb of God: The TRUE Chronology of The Messiah’s Crucifixion and Resurrection",
+        "url": "https://www.thevolumesoftruth.com/YahuShua..._The_Lamb_of_God:_The_TRUE_Chronology_of_The_Messiah%E2%80%99s_Crucifixion_and_Resurrection",
+        "link": {
+          "collection": "YahuShua The Messiah, The Lamb of God",
+          "letterTitle": "YahuShua The Messiah, The Lamb of God"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding The Holy Days of God",
@@ -3652,7 +3669,12 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/wisdom",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Q04sPRb7m00&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=21",
-    "videoMusicUrl": "https://www.youtube.com/watch?v=YU3D02_2lEc&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=9",
+    "videos": [
+      {
+        "label": "Video (excerpts set music)",
+        "url": "https://www.youtube.com/watch?v=YU3D02_2lEc&list=PLSVchFJ22QYLFnEgsgioj_Lej_q1CzyfH&index=9"
+      }
+    ],
     "relatedTopics": [
       {
         "label": "THERE IS NO OTHER",
@@ -3680,7 +3702,7 @@ var LETTERS_V4 = [
     "from": "From YahuShua HaMashiach, Our Lord and Savior",
     "spoken": "The Word of The Lord Spoken to Timothy",
     "forLine": "For Timothy’s Wife, and For All Those Who Have Ears to Hear",
-    "metaAddendum": "A Trying of Your Trust, a Testing of Your Resolve... Your Faith Revealed",
+    "metaAddendum": "“A Trying of Your Trust, a Testing of Your Resolve... Your Faith Revealed”",
     "metaAddendumLink": { "collection": "Letters to The Lord's Little Flock", "letterTitle": "A Trying of Your Trust, a Testing of Your Resolve... Your Faith Revealed" },
     "blocks": [
       {
@@ -3753,7 +3775,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/workers-in-the-field-of-the-lords-harvest",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=UBe2l_vtEYg&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=22",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "I Am Calling You Out",
@@ -3960,7 +3981,6 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/spoils-of-war",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=Dh0lJ1oZCuY&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=23",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Spiritual Warfare",
@@ -3972,7 +3992,7 @@ var LETTERS_V4 = [
       },
       {
         "label": "Regarding Demons (Bible)",
-        "url": "https://trumpetcallofgodonline.com/index.php5?title=Regarding_Demons"
+        "url": "http://trumpetcallofgodonline.com/index.php5?title=Regarding_Demons"
       },
       {
         "label": "Regarding Pride",
@@ -4152,7 +4172,6 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/fasting",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=siNIoPK2qs0&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=24",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Fasting",
@@ -4269,7 +4288,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/the-ill-favored-of-the-flock-4",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=JxifswRYNpg&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=26",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Prayer",
@@ -4417,7 +4435,16 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/that-which-is-not-of-me-is-against-me-and-comes-from-the-evil-one-says-the-lord",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=X7gkkZw7W64&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=26",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
+    "bibleStudies": [
+      {
+        "label": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed",
+        "url": "https://www.thevolumesoftruth.com/The_State_of_the_Dead_and_The_Fate_of_the_Wicked:_The_False_Doctrine_of_Hell_and_Eternal_Torment_Exposed",
+        "link": {
+          "collection": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed",
+          "letterTitle": "The State of the Dead and The Fate of the Wicked: The False Doctrine of Hell and Eternal Torment Exposed"
+        }
+      }
+    ],
     "relatedTopics": [
       {
         "label": "Regarding Hell and Eternal Torment",
@@ -4550,7 +4577,6 @@ var LETTERS_V4 = [
     },
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/be-instant-in-and-out-of-season",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=BMcKx_w-z1k&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=27",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding Faith",
@@ -4674,7 +4700,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/a-faithful-witness",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=k9YbnjePdjk&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=28",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "Regarding The Volumes of Truth",
@@ -4781,7 +4806,6 @@ var LETTERS_V4 = [
     "nkjv": {},
     "audioUrl": "https://thevolumesoftruth.bandcamp.com/track/foremost",
     "videoVoiceUrl": "https://www.youtube.com/watch?v=OzMAizj97G4&list=PLE8FlkxQPQkMkjV_V68yjBNVY-LTyD5Xy&index=29",
-    "videoMusicUrl": "https://www.youtube.com/user/trumpetcallofgod",
     "relatedTopics": [
       {
         "label": "About The Volumes of Truth",

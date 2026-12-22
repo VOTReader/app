@@ -25,8 +25,10 @@ const RENDERS_NOTHING = 'stanza-break';
 
 /** The previous segment ends on an OPENING quote or bracket: the word after it
  *  belongs to it (`turn from it: "` + `I will set` must not read `" I will`).
- *  A straight quote opens when a space, bracket or dash stands before it. */
-const OPENS = /(?:[([{“‘]|(?:^|[\s([{—–-])["'])$/;
+ *  A straight quote opens when a space, bracket or dash stands before it. An em
+ *  dash is set tight against the next word, as the letters and the NKJV set it
+ *  (`who I really am—` + `the Trumpet Call`; site-sync 2026-12-22). */
+const OPENS = /(?:[([{“‘—]|(?:^|[\s([{—–-])["'])$/;
 /** This segment starts with a CLOSING quote: a curly one, or a straight one
  *  followed by a space, punctuation or the end (`your Seed,` + `" who is`). */
 const CLOSES = /^(?:[”’]|")(?=$|[\s.,;:!?)\]}—–-])/;

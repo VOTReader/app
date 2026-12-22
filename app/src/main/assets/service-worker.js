@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-713ee76d17';
+const CACHE_VERSION = 'v1.0.2-f5efcde589';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'dc6cb2523a13';
+const WORKER_FINGERPRINT = 'd2455a01a42d';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -329,7 +329,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'b3be92a98ddd1105f9bcd1f7e23057c1f3a8d5ddfe5c316160e87ec5d9fbda0b',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': '6a7161abb446b5c27bac7b29cbeceade1f4921a73e4cfe3ed48724c987706894',
+  './dist/bundle-d.js': 'b845d9b48446f71c4e40d56ced9c1f5e55b0f93cf5a66bf6599dd01ba59819d9',
   './dist/bundle-w.js': '2220e19cff0a7c53220106fe1add654add06e361f5e714725070a6e7807dfc0d',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -353,7 +353,7 @@ const ASSET_REVISIONS = {
   './answers-holidays-vs-holy-days.jpg': '808b401358f38faf6d1667cb5097e70661b06076ecd53324100c7959bd06fe6e',
   './dist/bundle-a-bible.js': 'e811e8814a927e0447a3aebca8a7c751ad5e3b8923715840e285259586c73e52',
   './dist/bundle-a-matthew.js': 'e88268c42ae19fca4c02ac78177a47602936a0313ca59f3e6cc25a9c7976e58c',
-  './dist/bundle-a-vot.js': '5b7a3efe7d7f3e049045aca633abc65d19ee0580dba2ce1fe4349b27592c724d',
+  './dist/bundle-a-vot.js': '20cdbe66d3c1c07ee499ed91eda9d838058b285262a52f9e399664c87fe12d98',
   './fonts/eb-garamond-latin-wght-italic.woff2': 'db33b9782c179176a605f32f73f570d2d2d248336b158751563d269da44dcc68',
   './fonts/eb-garamond-latin-wght-normal.woff2': '06a500fa681930a277281821b8b30e3af9ecd882e933ffe7c851cae410f6579d',
   './fonts/reading/alegreya-latin-wght-italic.woff2': 'd59e0fe386637fa9111ab7d7d4879b6592d3b53ad127b2f9ac1c38ceeae99bb8',
@@ -426,7 +426,7 @@ const ASSET_REVISIONS = {
   './src/data/answers.js': 'd8cf9fac6e14fc7a9314888f6b67a02f2ebc71ad40a5daa28ad3aacae2fa67ae',
   './src/data/audio-lengths.js': 'c0476aeafb8e2e5a892d63b072943ad1b6dd4648b8f9b1d5cefb29ccb510055a',
   './src/data/audio-sync-sections.js': 'a48bd0c2f2352ca5ef21b903fe0f5dc9a6048f0b0492b6cf15d845edd54547ac',
-  './src/data/audio-sync.js': '36ee2a825cb0b7e5e481674dcb10e925a0944fa61a1c88ecdc1b835fbbaf1179',
+  './src/data/audio-sync.js': '3b82dcd4f6961b856dee28168b409b5ef16b769edb579f82d9c8ab051537d675',
   './src/data/bible-asv.js': '552b7ae92a206f103f53f51f33cc8b90365156244aab6b7c47f8da5d16d6a34b',
   './src/data/bible-bsb.js': 'c6298eeaaba6bf491a0cbfe6f22ba3d19357ad29c6c88acd6f5bf4791347a6bd',
   './src/data/bible-hnv.js': '582c866ccba90aa63170c958bda79d554f32dc5749a6949bb289aa51f96eeead',
@@ -443,8 +443,8 @@ const ASSET_REVISIONS = {
   './src/data/bible-sync-wop-nkjv.js': 'e3540f79031a09c45eb7d39c23c9a83892df100846af47c615a85d45f961989a',
   './src/data/bible-web.js': '22b119d895aa329b2f62e6ba7b1b5978f1fbcf13fc474d1de5d9b72c9a3558c2',
   './src/data/bible-ylt.js': 'b6069acf40f8a8cc847390d7e8ee1af7c5b5d83d7e77c40c4bf612715c1acdf8',
-  './src/data/scripture-web-data.js': 'f67ad078de2a52ad2641ccf8033b80bd2db87b45983d72aeccd3bb6bc3a3ec86',
-  './src/data/verse-cites.js': 'b576bc4326140a47666bc417f5d4daba061f2e588e6069fc58bfb61f1c73e506',
+  './src/data/scripture-web-data.js': '14283a463608cc27ff79626c50db248b23d79958b3cb7dbc4e8e76c2830ce910',
+  './src/data/verse-cites.js': '9dc189bf6a700fcc931f66008b859b73f7694800faef18e750df0f0202835000',
   './study-chart-chronology.jpg': '61013f42aee0e01fb088f0704d00b40f4db90a32742ccad5e617035175801f50',
   './study-cover-lamb.jpg': 'f5d01352c5d83ed33851bdf674a2ddd2b839b4b5dc75b0e09140769ad90ac7ca',
   './study-cover-mtam.jpg': 'b0775896d907f7f8302b02d6f2ecdb6db9bfa0ed09715bda954f96b71c0d65ce',
