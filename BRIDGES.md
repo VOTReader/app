@@ -48,13 +48,8 @@ own bridges — this section mirrors them for greppability.
 - **Cleanup:** `delete window.__openNote` on hook teardown
 - **Consumers:** `renderer/annotation-engine.jsx:280,579` (tap on a note icon), `ui/sheets/SelectionToolbar.jsx:647,671` (tap on a note icon or a note mark)
 
-### `__openLinkPicker`
-- **Setter:** `src/hooks/use-link-picker-orchestration.js:113` (one effect with `__openLinkPickerForTarget`)
-- **Cleanup:** `delete window.__openLinkPicker` on teardown (:116)
-- **Consumers:** none in `src/`; only the hook's own tests call it
-
 ### `__openLinkPickerForTarget`
-- **Setter:** `src/hooks/use-link-picker-orchestration.js:114` (one effect with `__openLinkPicker`)
+- **Setter:** `src/hooks/use-link-picker-orchestration.js:114`
 - **Cleanup:** `delete window.__openLinkPickerForTarget` on teardown (:117)
 - **Consumers:** `utils/journal-link-picker.js:8,12` (calls it), `ui/sheets/JournalInsertSheet.jsx:48,49` (checks it before Insert > card/excerpt link)
 
@@ -73,10 +68,6 @@ own bridges — this section mirrors them for greppability.
 ### `__openBookmarkPopover`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:136` — `delete` on cleanup
 - **Consumers:** `renderer/dom-bookmarks.js:154,155` (multi-bookmark icon tap), `ui/components/ChapterBookmarkBtn.jsx:26,27`, `ui/components/BookmarkIcon.jsx:30,31`
-
-### `__bookmarkCreate`
-- **Setter:** `src/hooks/use-sheet-orchestration.js:140` — `delete` on cleanup
-- **Consumers:** `ui/components/ChapterBookmarkBtn.jsx:29,30`, SelectionToolbar (Bookmark action), `index.html:3167`
 
 ### `__bookmarkEdit`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:153` — has a follow-up call at :226 on the same hook
@@ -440,10 +431,6 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Setter:** `src/hooks/use-persisted-state.js` — `freeze(true)` drops any pending write before an import or Delete all replaces the stored state, `freeze(false)` lets go (contract 7; §11's sibling of `__flushPersistState`)
 - **Consumers:** `src/utils/backup-flow.js`, `src/utils/data-safety.js`
 
-### `__hydrationLatencyMs`
-- **Setter:** `src/components/HydrationGate.jsx` — how long the stores took to hydrate (a diagnostic)
-- **Consumers:** none in the app; a preview eval reads it
-
 ### `__openAudioText`
 - **Setter:** `src/ui/screen-routes.jsx` — reassigned every build: opens the text of a track with the current screen as the back pill
 - **Consumers:** `src/ui/components/AudioManagerSheet.jsx`, `src/ui/components/SongParts.jsx`, `src/ui/screens/ReadWithMusic.jsx`, `src/ui/screens/SongPage.jsx`, `src/hooks/use-audio-follow.js`
@@ -492,24 +479,8 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Setter:** `src/utils/nav-handoff.js` — the one Map behind navHandoff's one-shot slots (replaced the old `window.__x = null` hand-offs)
 - **Consumers:** `src/utils/nav-handoff.js`
 
-### `__swVerse`
-- **Setter:** `src/ui/screens/ScriptureWebScreen.jsx` — walk-only (`walkOn()`): a verse's place in the web, for the e2e walks
-- **Consumers:** the Scripture Web walks (tools/)
-
 ### `__swCam`
 - **Setter:** `src/ui/screens/ScriptureWebScreen.jsx` — walk-only: the camera and view
-- **Consumers:** the Scripture Web walks (tools/)
-
-### `__swFly`
-- **Setter:** `src/ui/screens/ScriptureWebScreen.jsx` — walk-only: fly the camera to a place
-- **Consumers:** the Scripture Web walks (tools/)
-
-### `__swGraph`
-- **Setter:** `src/ui/screens/ScriptureWebScreen.jsx` — walk-only: the built graph
-- **Consumers:** the Scripture Web walks (tools/)
-
-### `__swBadgeBoxes`
-- **Setter:** `src/ui/scripture-web/use-web-renderer.js` — walk-only: the painted badges' device-pixel boxes, like `__swContextCeiling`
 - **Consumers:** the Scripture Web walks (tools/)
 
 ---

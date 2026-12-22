@@ -52,8 +52,6 @@ import { useWebCamera } from '../scripture-web/use-web-camera.js';
 import { useFrameScheduler } from '../scripture-web/use-frame-scheduler.js';
 import { useForcedLandscape } from '../scripture-web/use-forced-landscape.js';
 import { useWebGraph, useChromeTokens, useWebRenderer, walkOn } from '../scripture-web/use-web-renderer.js';
-import { placeOfRef } from '../../utils/scripture-web/ref-parse.js';
-import { parseReference } from '../../search/ref-parser.js';
 import { usePersonalWeb } from '../scripture-web/use-personal-web.js';
 import { useWebSelection, showsStop } from '../scripture-web/use-web-selection.js';
 import { usePanelLayout, usePanelCover, coverOf, paintCover } from '../scripture-web/use-panel-layout.js';
@@ -281,20 +279,13 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     camRef, camVRef, lastRailRef, viewRef, focusRef, pathRef,
     frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, cancelFly, flownRef, settledAt, setCanvas, coverTo, stepCover,
   } = useWebCamera({ graph, density, modeRef, schedule, topbarRef, animate, onFrame, onCover });
-  // the walks' camera door (a driven browser only, walkOn): a reference's first verse, the camera,
-  // and flyTo, so a walk frames a verse at an exact zoom (sweb-z1 prototype; BRIDGES.md in the build)
+  // the walks' camera door (a driven browser only, walkOn): where the camera is, so a walk can tell it has settled
   React.useEffect(() => {
     if (!walkOn() || !graph) return undefined;
     const w = /** @type {any} */ (globalThis);
-    w.__swVerse = (/** @type {string} */ text) => {
-      const p = placeOfRef(graph, parseReference(text, { corpus: 'scriptures' }));
-      return p ? p.lo : -1;
-    };
     w.__swCam = () => { const c = camRef.current, v = viewRef.current; return c && { x: c.x, y: c.y, ppv: c.ppv, total: c.total, W: v.W, DPR: v.DPR }; };
-    w.__swFly = (/** @type {any} */ t, /** @type {any} */ o) => flyTo(t, o);
-    w.__swGraph = graph;
-    return () => { delete w.__swVerse; delete w.__swCam; delete w.__swFly; delete w.__swGraph; };
-  }, [graph, flyTo, camRef, viewRef]);
+    return () => { delete w.__swCam; };
+  }, [graph, camRef, viewRef]);
   const theme = settings && settings.theme;
 
   // the canvas's colours, re-read when the theme flips (use-web-renderer.js)

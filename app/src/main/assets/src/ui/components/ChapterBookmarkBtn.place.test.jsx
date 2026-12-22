@@ -41,13 +41,12 @@ beforeEach(() => {
   globalThis.BookmarkStore = store();
   globalThis.bkmId = () => 'bkm_new';
   window.innerHeight = 915;
-  window.__bookmarkCreate = vi.fn();
   window.__openBookmarkPopover = vi.fn();
   showUndoToast.mockClear();
 });
 afterEach(() => {
   cleanup(); document.body.innerHTML = '';
-  delete globalThis.BookmarkStore; delete globalThis.bkmId; delete window.__bookmarkCreate; delete window.__openBookmarkPopover;
+  delete globalThis.BookmarkStore; delete globalThis.bkmId; delete window.__openBookmarkPopover;
 });
 
 describe('top-bar bookmark: saves the place on the tap', () => {
@@ -55,7 +54,6 @@ describe('top-bar bookmark: saves the place on the tap', () => {
     letter([-600, -200, 150, 400]);
     const { container } = render(<ChapterBookmarkBtn chapterBookmark={BTN} />);
     fireEvent.click(container.querySelector('.nav-bookmark-btn'));
-    expect(window.__bookmarkCreate).not.toHaveBeenCalled();
     expect(BookmarkStore.add).toHaveBeenCalledTimes(1);
     const rec = BookmarkStore.add.mock.calls[0][0];
     expect(rec).toMatchObject({ id: 'bkm_new', hlKey: 'letter:wide-path:2', label: 'The Wide Path', text: 'Words of paragraph 2 and what follows them' });

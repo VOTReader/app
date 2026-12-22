@@ -158,17 +158,11 @@ describe('axe — AnnotationActionChip', () => {
 /* ── Bookmarks ─────────────────────────────────────────────────────────── */
 
 describe('axe — BookmarkCreateSheet', () => {
-  it('create mode: a labelled field', async () => {
-    render(<BookmarkCreateSheet pending={{ hlKey: 'bible:john:3:16', defaultLabel: 'John 3:16', sourceLabel: 'John 3', excerpt: 'For God so loved the world' }}
-      onConfirm={noop} onCancel={noop} />);
-    expectModal('New bookmark');
-    expect(screen.getByRole('textbox', { name: 'Bookmark name' })).toBeTruthy();
-    expect(await seriousViolations(document)).toEqual([]);
-  });
-
-  it('edit mode, with the delete confirm', async () => {
-    render(<BookmarkCreateSheet pending={{ hlKey: 'bible:john:3:16', editId: 'b1', currentLabel: 'Love' }}
+  it('a labelled field, then the delete confirm', async () => {
+    render(<BookmarkCreateSheet pending={{ hlKey: 'bible:john:3:16', editId: 'b1', currentLabel: 'Love', sourceLabel: 'John 3' }}
       onConfirm={noop} onCancel={noop} onDelete={noop} onOpen={noop} />);
+    expectModal('Edit bookmark');
+    expect(screen.getByRole('textbox', { name: 'Bookmark name' })).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
     fireEvent.click(screen.getByText('Delete'));
     expect(await seriousViolations(document)).toEqual([]);

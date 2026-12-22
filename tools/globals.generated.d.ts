@@ -744,7 +744,6 @@ interface Window {
   __audioSyncStore: any;
   __bibleCorpus: any;
   __bibleSyncStore: any;
-  __bookmarkCreate: any;
   __bookmarkEdit: any;
   __finishBibleInit: any;
   __finishVotInit: any;
@@ -755,7 +754,6 @@ interface Window {
   __hideSelectionToolbar: any;
   __historyReady: any;
   __hlDomV: any;
-  __hydrationLatencyMs: any;
   __journalBackStack: any;
   __journalEditorBack: any;
   __loadAnswersCorpus: any;
@@ -780,7 +778,6 @@ interface Window {
   __openBookmarkPopover: any;
   __openDownloads: any;
   __openInPlace: any;
-  __openLinkPicker: any;
   __openLinkPickerForTarget: any;
   __openLinkSidebar: any;
   __openNote: any;
@@ -796,11 +793,7 @@ interface Window {
   __showAnnChip: any;
   __showMultiNote: any;
   __songsBack: any;
-  __swBadgeBoxes: any;
   __swCam: any;
-  __swFly: any;
-  __swGraph: any;
-  __swVerse: any;
   __turnPage: any;
   __votAudioArbiter: any;
   __votAudioListened: any;

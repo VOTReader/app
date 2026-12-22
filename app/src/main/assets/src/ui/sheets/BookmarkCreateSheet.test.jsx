@@ -1,10 +1,9 @@
 /* BookmarkCreateSheet — "A Thought" field removal (2026-07-12, owner call).
    ─────────────────────────────────────────────────────────────────
    The optional free-text thought ("A few words for your future self…")
-   is gone from bookmark creation AND editing. These pin: no textarea in
-   either mode, an EDIT commit passes the legacy thought through UNTOUCHED
-   (editing a label must never destroy old data), and a CREATE commit
-   sends an empty thought. Also pins the label-only canSave gating.
+   is gone. These pin: no textarea, a commit passes the legacy thought through
+   UNTOUCHED (editing a label must never destroy old data) and says nothing of
+   the record's own words (W48), and the label-only canSave gating.
 
    The row action sheet (BookmarksScreen) similarly must no longer offer
    Add/Edit Thought. */
@@ -29,26 +28,15 @@ describe('BookmarkCreateSheet — thought field removed', () => {
   it('is exposed as a labelled modal dialog', () => {
     render(
       <BookmarkCreateSheet
-        pending={{ hlKey: 'bible:psalms:23:1', defaultLabel: 'Psalms 23:1' }}
+        pending={{ editId: 'b1', hlKey: 'bible:psalms:23:1', currentLabel: 'Psalms 23:1' }}
         onConfirm={() => {}} onCancel={() => {}}
       />
     );
-    const dialog = screen.getByRole('dialog', { name: 'New bookmark' });
+    const dialog = screen.getByRole('dialog', { name: 'Edit bookmark' });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
   });
 
-  it('CREATE mode renders no thought textarea and no "A Thought" label', () => {
-    const { container } = render(
-      <BookmarkCreateSheet
-        pending={{ hlKey: 'bible:psalms:23:1', defaultLabel: 'Psalms 23:1', sourceLabel: 'Psalms 23' }}
-        onConfirm={() => {}} onCancel={() => {}}
-      />
-    );
-    expect(container.querySelector('.bkm-create-thought-input')).toBeNull();
-    expect(screen.queryByText(/A Thought/)).toBeNull();
-  });
-
-  it('EDIT mode renders no thought textarea either', () => {
+  it('renders no thought textarea', () => {
     const { container } = render(
       <BookmarkCreateSheet
         pending={{ editId: 'b1', hlKey: 'bible:psalms:23:1', currentLabel: 'My verse', currentThought: 'legacy words' }}
@@ -71,69 +59,26 @@ describe('BookmarkCreateSheet — thought field removed', () => {
     fireEvent.click(container.querySelector('.navpick-confirm-green'));
     expect(onConfirm).toHaveBeenCalledWith({
       editId: 'b1',
-      hlKey: 'bible:psalms:23:1',
       label: 'Renamed verse',
       thought: 'legacy words',
     });
   });
 
-  it('CREATE commit sends an empty thought', () => {
+  /* Half-baked 16: one control saves, named for what it does. It saves exactly as the Enter key in the label field
+     does, and nothing else in the sheet saves. */
+  it('Save is one control and saves the same as Enter', () => {
     const onConfirm = vi.fn();
-    const { container } = render(
-      <BookmarkCreateSheet
-        pending={{ hlKey: 'bible:psalms:23:1', defaultLabel: 'Psalms 23:1' }}
-        onConfirm={onConfirm} onCancel={() => {}}
-      />
-    );
-    fireEvent.click(container.querySelector('.navpick-confirm-green'));
-    expect(onConfirm).toHaveBeenCalledWith({
-      editId: null,
-      hlKey: 'bible:psalms:23:1',
-      label: 'Psalms 23:1',
-      thought: '',
-    });
-  });
-
-  /* Half-baked 16: the top tick IS "Save bookmark" (one control, named for what it does). It saves exactly as the
-     Enter key in the label field does, and nothing else in the sheet saves. */
-  it('the top tick is the Save bookmark control and saves the same as Enter', () => {
-    const onConfirm = vi.fn();
-    const pending = { hlKey: 'bible:psalms:23:1', defaultLabel: 'Psalms 23:1', text: 'The LORD is my shepherd' };
+    const pending = { editId: 'b1', hlKey: 'bible:psalms:23:1', currentLabel: 'Psalms 23:1' };
     const { container } = render(<BookmarkCreateSheet pending={pending} onConfirm={onConfirm} onCancel={() => {}} />);
-    const tick = container.querySelector('.navpick-confirm-green');
-    expect(tick.getAttribute('aria-label')).toBe('Save bookmark');
-    expect(screen.getAllByRole('button', { name: 'Save bookmark' })).toEqual([tick]);
-    fireEvent.click(tick);
-    fireEvent.keyDown(container.querySelector('.bkm-create-label-input'), { key: 'Enter' });
+    const input = container.querySelector('.bkm-create-label-input');
+    fireEvent.change(input, { target: { value: 'Mine' } });
+    const save = container.querySelector('.navpick-confirm-green');
+    expect(screen.getAllByRole('button', { name: 'Save changes' })).toEqual([save]);
+    fireEvent.click(save);
+    fireEvent.keyDown(input, { key: 'Enter' });
     expect(onConfirm).toHaveBeenCalledTimes(2);
     expect(onConfirm.mock.calls[0][0]).toEqual(onConfirm.mock.calls[1][0]);
-    expect(onConfirm.mock.calls[0][0]).toMatchObject({ editId: null, hlKey: 'bible:psalms:23:1', label: 'Psalms 23:1' });
-  });
-
-  /* W48: the words a bookmark was made on ride to the store, so its icon can
-     follow them after an edit; an edit never touches the record's own words. */
-  it('CREATE commit passes the recorded words through; EDIT sends none', () => {
-    const onConfirm = vi.fn();
-    const { container, unmount } = render(
-      <BookmarkCreateSheet
-        pending={{ hlKey: 'bible:psalms:23:1:4-15', defaultLabel: 'Lord is my', text: 'Lord is my' }}
-        onConfirm={onConfirm} onCancel={() => {}}
-      />
-    );
-    fireEvent.click(container.querySelector('.navpick-confirm-green'));
-    expect(onConfirm).toHaveBeenLastCalledWith(expect.objectContaining({ editId: null, text: 'Lord is my' }));
-    unmount();
-
-    const onEdit = vi.fn();
-    const edit = render(
-      <BookmarkCreateSheet
-        pending={{ editId: 'b1', hlKey: 'bible:psalms:23:1:4-15', currentLabel: 'Mine', text: 'Lord is my' }}
-        onConfirm={onEdit} onCancel={() => {}}
-      />
-    );
-    fireEvent.change(edit.container.querySelector('.bkm-create-label-input'), { target: { value: 'Renamed' } });
-    fireEvent.click(edit.container.querySelector('.navpick-confirm-green'));
-    expect(onEdit.mock.calls[0][0]).not.toHaveProperty('text');
+    expect(onConfirm.mock.calls[0][0]).toMatchObject({ editId: 'b1', label: 'Mine' });
   });
 
   it('EDIT-mode Save stays disabled until the label actually changes', () => {
@@ -155,7 +100,7 @@ describe('BookmarkCreateSheet — thought field removed', () => {
     const onConfirm = vi.fn();
     const { container } = render(
       <BookmarkCreateSheet
-        pending={{ editId: 'b1', hlKey: 'k', currentLabel: 'Same', defaultLabel: 'Same', currentThought: '' }}
+        pending={{ editId: 'b1', hlKey: 'k', currentLabel: 'Same', currentThought: '' }}
         onConfirm={onConfirm} onCancel={() => {}}
       />
     );
@@ -202,7 +147,7 @@ describe('BookmarkPopover accessibility', () => {
 });
 
 /* feat-audit 2 (hub ruling 11-28): the sheet is the rename sheet now (Edit in the popover and the list). A bookmark
-   below a page's top says where it opens under its place; the helper text does not repeat it. */
+   below a page's top says where it opens under its place. */
 describe('BookmarkCreateSheet: where a bookmark opens', () => {
   it('EDIT shows the Opens at line under the place', () => {
     const { container } = render(
@@ -213,7 +158,6 @@ describe('BookmarkCreateSheet: where a bookmark opens', () => {
     );
     const line = container.querySelector('.bkm-create-opens');
     expect(line && line.textContent).toBe('Opens at \u201cIn the beginning\u2026\u201d');
-    expect(container.querySelector('.rd-note')).toBeNull();
   });
   it('a bookmark at a page\'s top has no such line', () => {
     const { container } = render(

@@ -111,9 +111,8 @@ export function HydrationGate({ children }) {
 
   useEffect(() => {
     let alive = true;
-    // W2.3 Tier 3 latency gate: mark hydration start + end with the
-    // Performance API so preview-eval can read window.__hydrationLatencyMs
-    // for verification. PLAN.txt target: <200ms mid-range, <500ms budget.
+    // W2.3 Tier 3 latency gate: the `vot-hydration` measure on the page's
+    // Performance timeline. PLAN.txt target: <200ms mid-range, <500ms budget.
     // If the budget is exceeded in real-device testing, split hot-store
     // hydration into two waves (state+annotations first, then notes+
     // links+history after first paint) per PLAN W2.3 Tier 3.
@@ -121,7 +120,6 @@ export function HydrationGate({ children }) {
     // this page's saves (its memory is the old library) and asks for a reload.
     watchOtherTabs();
     try { performance.mark('vot-hydration-start'); } catch (_e) { /* perf unsupported */ }
-    const startMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     hydrateAllStores()
       // W2.4: legacy-LS cleanup runs AFTER hydration so the
       // per-store self-seed has already read the legacy keys.
@@ -137,9 +135,6 @@ export function HydrationGate({ children }) {
       })
       .finally(() => {
         if (!alive) return;
-        const endMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-        const elapsed = endMs - startMs;
-        /** @type {any} */ (window).__hydrationLatencyMs = elapsed;
         try {
           performance.mark('vot-hydration-end');
           performance.measure('vot-hydration', 'vot-hydration-start', 'vot-hydration-end');

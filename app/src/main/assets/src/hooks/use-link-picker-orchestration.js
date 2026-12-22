@@ -25,10 +25,9 @@
      - openLinkSidebar / closeLinkSidebar      (useCallback)
      - openLinkPicker / closeLinkPicker         (useCallback)
      - openLinkPickerForTarget                  (useCallback)
-     - 3 window bridges: __openLinkPicker, __openLinkPickerForTarget,
-       __openLinkSidebar (each torn down with `delete` in its effect cleanup)
+     - 2 window bridges: __openLinkPickerForTarget, __openLinkSidebar (each torn down with `delete` in its effect cleanup)
 
-   WINDOW: 3 handler bridges (see OWNS). Bare-name globals read inside
+   WINDOW: 2 handler bridges (see OWNS). Bare-name globals read inside
      openLinkPicker (_allBooks / findEntryContext / JournalStore /
      JournalHelpers) come from other bundles; accessed by bare name, no imports.
 
@@ -106,17 +105,11 @@ export function useLinkPickerOrchestration() {
   }, []);
 
   // ── Window-bridge effects ──────────────────────────────────────────────
-  // Expose openLinkPicker globally so the SelectionToolbar can invoke it
-  // from anywhere (Bible/Letter/WTLB views), and so tests / hardware-back
-  // handling can interact with it without prop-drilling.
+  // The journal's Insert sheet asks for a target from outside App()'s tree (journal-link-picker.js).
   React.useEffect(() => {
-    window.__openLinkPicker = openLinkPicker;
     window.__openLinkPickerForTarget = openLinkPickerForTarget;
-    return () => {
-      delete window.__openLinkPicker;
-      delete window.__openLinkPickerForTarget;
-    };
-  }, [openLinkPicker, openLinkPickerForTarget]);
+    return () => { delete window.__openLinkPickerForTarget; };
+  }, [openLinkPickerForTarget]);
   // window.__openLinkSidebar is read by inline link-icon clicks (dom-links.js).
   React.useEffect(() => { window.__openLinkSidebar = openLinkSidebar; return () => { delete window.__openLinkSidebar; }; }, [openLinkSidebar]);
 

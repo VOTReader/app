@@ -39,27 +39,27 @@ afterEach(() => {
   window._bookmarkSourceLabel = _prev._bookmarkSourceLabel;
   window.__hideSelectionToolbar = _prev.hideSelectionToolbar;
   ['__openNote', '__showAnnChip', '__showMultiNote', '__openBookmarkPopover',
-   '__bookmarkCreate', '__bookmarkEdit',
-   '__openLinkPicker', '__openLinkPickerForTarget', '__openLinkSidebar'].forEach((n) => { delete window[n]; });
+   '__bookmarkEdit',
+   '__openLinkPickerForTarget', '__openLinkSidebar'].forEach((n) => { delete window[n]; });
 });
 
 const setup = (over) => renderHook((p) => useSheetOrchestration(p), { initialProps: baseArgs(over) });
 
 describe('window bridges', () => {
-  it('wires its 6 bridges on mount and the 3 delegated link bridges too', () => {
+  it('wires its 5 bridges on mount and the 2 delegated link bridges too', () => {
     const { unmount } = setup();
     // Owned by this hook:
     ['__openNote', '__showAnnChip', '__showMultiNote', '__openBookmarkPopover',
-     '__bookmarkCreate', '__bookmarkEdit'].forEach((n) => {
+     '__bookmarkEdit'].forEach((n) => {
       expect(typeof window[n]).toBe('function');
     });
     // Delegated to useLinkPickerOrchestration but mounted via the same hook:
-    expect(typeof window.__openLinkPicker).toBe('function');
+    expect(typeof window.__openLinkPickerForTarget).toBe('function');
     expect(typeof window.__openLinkSidebar).toBe('function');
     unmount();
     expect(window.__openNote).toBeUndefined();
     expect(window.__showAnnChip).toBeUndefined();
-    expect(window.__openLinkPicker).toBeUndefined();
+    expect(window.__openLinkPickerForTarget).toBeUndefined();
   });
 
   it('__showAnnChip sets annChip; openNoteSheet sets the target + clears the chip', () => {
@@ -71,7 +71,7 @@ describe('window bridges', () => {
     expect(result.current.annChip).toBeNull(); // chip cleared on note open
   });
 
-  it('__showMultiNote / __openBookmarkPopover / __bookmarkCreate set their payloads', () => {
+  it('__showMultiNote / __openBookmarkPopover set their payloads', () => {
     const { result } = setup();
     act(() => window.__showMultiNote(['g1', 'g2'], 1, 2));
     expect(result.current.multiNotePayload).toEqual({ groupIds: ['g1', 'g2'], x: 1, y: 2 });
@@ -80,8 +80,6 @@ describe('window bridges', () => {
     // feat-audit 2: the top bar hands over the place in view, for Move here
     act(() => window.__openBookmarkPopover(['b1'], 3, 4, 'k', { key: 'k:2', words: 'W' }));
     expect(result.current.bookmarkPopoverPayload.here).toEqual({ key: 'k:2', words: 'W' });
-    act(() => window.__bookmarkCreate({ hlKey: 'k', defaultLabel: 'D' }));
-    expect(result.current.bookmarkCreatePending).toEqual({ hlKey: 'k', defaultLabel: 'D' });
   });
 
   it('__bookmarkEdit looks up the record and builds the edit-mode pending shape', () => {
@@ -130,13 +128,6 @@ describe('extracted link-picker surface is spread into the return', () => {
 });
 
 describe('falsy / missing-value branches', () => {
-  it('__bookmarkCreate(null) clears the pending bookmark', () => {
-    const { result } = setup();
-    act(() => window.__bookmarkCreate({ hlKey: 'k', defaultLabel: 'D' }));
-    expect(result.current.bookmarkCreatePending).toEqual({ hlKey: 'k', defaultLabel: 'D' });
-    act(() => window.__bookmarkCreate(null));
-    expect(result.current.bookmarkCreatePending).toBeNull();
-  });
 
   it('__bookmarkEdit with no id or an unknown id leaves pending untouched', () => {
     const { result } = setup();
@@ -160,7 +151,7 @@ describe('falsy / missing-value branches', () => {
     act(() => window.__bookmarkEdit('bk2'));
     expect(result.current.bookmarkCreatePending).toMatchObject({
       editId: 'bk2', hlKey: 'bible:exodus:2:2',
-      defaultLabel: '', currentLabel: '', currentThought: '', atSource: false,
+      currentLabel: '', currentThought: '', atSource: false,
     });
   });
 });

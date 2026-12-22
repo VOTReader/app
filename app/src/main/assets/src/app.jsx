@@ -159,7 +159,7 @@ function App() {
   useTabTitleMemo({ activeTab, updateActiveTab });
   // Desktop keyboard shortcuts (web only): / + Ctrl+F search, arrows = chapter nav (W4.2).
   useDesktopKeyboard();
-  /* __bookmarkCreate, __bookmarkEdit, auto-dismiss effect → src/hooks/use-sheet-orchestration.js (P6h) */
+  /* __bookmarkEdit, auto-dismiss effect → src/hooks/use-sheet-orchestration.js (P6h) */
   /* DOM annotation re-apply layer → mounted as <AnnotationDomSync/> in the
      render tree below (NOT a hook call here) so a store mutation re-renders
      only that null leaf, not all of App() (U5). It reads noteSheetTarget +

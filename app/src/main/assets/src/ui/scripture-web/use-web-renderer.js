@@ -444,9 +444,7 @@ export function useWebRenderer({
       put(wrap, attrs, 'data-thread-labels', String(painted.labels));
       put(wrap, attrs, 'data-bundle-badges', String(painted.badges.length));
     }
-    // the walk's window on the badges (device px boxes), like __swContextCeiling: unset in the app
-    if (walkOn()) globalThis.__swBadgeBoxes = badgeBoxesRef.current;
-    // and on the column fan (CSS px chips, as drawn): written only for a walk
+    // the walk's window on the column fan (CSS px chips, as drawn): written only for a walk
     if (wrap && walkOn()) put(wrap, attrs, 'data-exit-fan', painted.fan.length ? JSON.stringify(painted.fan) : '');
   }, [graph, camRef, viewRef, mode, zoomCapFor, camVRef, viewFor, density, focusRef, yFrameFor, railOpts, capFractionNow,
     chromeRef, personalRef, topbarRef, uiRef, wrapRef, glRef, keepOutRef, textOfRef, schedule, settleLater, stepCover, flownRef]);

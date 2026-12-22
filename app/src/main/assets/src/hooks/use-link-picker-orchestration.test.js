@@ -35,7 +35,6 @@ afterEach(() => {
   window.JournalStore = _prev.JournalStore;
   window.JournalHelpers = _prev.JournalHelpers;
   // Clean any bridges a test left on window.
-  delete window.__openLinkPicker;
   delete window.__openLinkPickerForTarget;
   delete window.__openLinkSidebar;
 });
@@ -119,13 +118,11 @@ describe('link sidebar', () => {
 });
 
 describe('window bridges', () => {
-  it('wires the 3 link bridges on mount and tears them down on unmount', () => {
+  it('wires the 2 link bridges on mount and tears them down on unmount', () => {
     const { unmount } = setup();
-    expect(typeof window.__openLinkPicker).toBe('function');
     expect(typeof window.__openLinkPickerForTarget).toBe('function');
     expect(typeof window.__openLinkSidebar).toBe('function');
     unmount();
-    expect(window.__openLinkPicker).toBeUndefined();
     expect(window.__openLinkPickerForTarget).toBeUndefined();
     expect(window.__openLinkSidebar).toBeUndefined();
   });

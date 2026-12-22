@@ -10,18 +10,18 @@
      - notebookPickerTarget state  groupId | null
      - multiNotePayload state    { groupIds, x, y } | null
      - bookmarkPopoverPayload state  { bkmIds, x, y, hlKey, here } | null (here: the top bar's place in view, feat-audit 2)
-     - bookmarkCreatePending state   { hlKey, sourceLabel, excerpt,
-                                       defaultLabel, ... } | null
+     - bookmarkCreatePending state   { editId, hlKey, sourceLabel,
+                                       currentLabel, ... } | null
      - openNoteSheet / closeNoteSheet           (useCallback)
-     - 6 window.__open* / __show* bridge effects (all with delete cleanup)
+     - 5 window.__open* / __show* bridge effects (all with delete cleanup)
      - auto-dismiss effect (clears note/chip/multi/bookmark on nav change)
 
    DELEGATES (spread into the return; App()'s destructure is unchanged):
      - the link-picker / link-sidebar sub-domain → useLinkPickerOrchestration
        (use-link-picker-orchestration.js) — linkSidebarKey, linkPickerSource /
        linkPickerMode / linkRefineRequest, lastLinkCreated, linkPickerOnPickRef
-       + their openers/closers + the __openLinkPicker / __openLinkPickerForTarget
-       / __openLinkSidebar bridges.
+       + their openers/closers + the __openLinkPickerForTarget / __openLinkSidebar
+       bridges.
 
    DOES NOT OWN:
      - _navToLinkRef + navigateToLink — P6j territory; not touched here
@@ -57,13 +57,12 @@
      localStorage directly. The render tree consumes the returned values.
 
    WINDOW: 7 handler bridges, each wired in its own effect and torn down
-     with `delete` in that effect's cleanup (the 3 link-picker bridges moved to
+     with `delete` in that effect's cleanup (the 2 link-picker bridges moved to
      useLinkPickerOrchestration) —
        __openNote                → openNoteSheet
        __showAnnChip             → inline setAnnChip(x,y,hlKey,groupId)
        __showMultiNote           → inline setMultiNotePayload(groupIds,x,y)
        __openBookmarkPopover     → inline setBookmarkPopoverPayload(...)
-       __bookmarkCreate          → inline setBookmarkCreatePending(info)
        __bookmarkEdit            → inline BookmarkStore lookup + setter
      Reads but does NOT own: window.__hideSelectionToolbar (called in the
      auto-dismiss effect — owned by SelectionToolbar).
@@ -108,7 +107,7 @@ export function useSheetOrchestration({
   const [notebookPickerTarget, setNotebookPickerTarget] = React.useState(null); // groupId or null
   const [multiNotePayload, setMultiNotePayload] = React.useState(null); // { groupIds, x, y } or null
   const [bookmarkPopoverPayload, setBookmarkPopoverPayload] = React.useState(null); // { bkmIds, x, y, hlKey } or null
-  const [bookmarkCreatePending, setBookmarkCreatePending] = React.useState(null);   // { hlKey, sourceLabel, excerpt, defaultLabel } or null
+  const [bookmarkCreatePending, setBookmarkCreatePending] = React.useState(null);   // { editId, hlKey, sourceLabel, currentLabel, … } or null
 
   // ── Opener / closer useCallbacks ───────────────────────────────────────
   // freshGroup: true ONLY when the caller CREATED the annotation group for
@@ -123,20 +122,15 @@ export function useSheetOrchestration({
   const closeNoteSheet = React.useCallback(() => setNoteSheetTarget(null), []);
 
   // ── Window-bridge effects ──────────────────────────────────────────────
-  // (The link-picker / link-sidebar bridges — __openLinkPicker,
-  // __openLinkPickerForTarget, __openLinkSidebar — live in
-  // useLinkPickerOrchestration now.)
+  // (The link-picker / link-sidebar bridges, __openLinkPickerForTarget and
+  // __openLinkSidebar, live in useLinkPickerOrchestration.)
   React.useEffect(() => { window.__openNote = openNoteSheet; return () => { delete window.__openNote; }; }, [openNoteSheet]);
   React.useEffect(() => { window.__showAnnChip = (x, y, hlKey, groupId) => setAnnChip({ x, y, hlKey, groupId }); return () => { delete window.__showAnnChip; }; }, []);
   React.useEffect(() => { window.__showMultiNote = (groupIds, x, y) => setMultiNotePayload({ groupIds, x, y }); return () => { delete window.__showMultiNote; }; }, []);
   React.useEffect(() => { window.__openBookmarkPopover = (bkmIds, x, y, hlKey, here) => setBookmarkPopoverPayload({ bkmIds, x, y, hlKey, here: here || null }); return () => { delete window.__openBookmarkPopover; }; }, []);
-  // Bridge for SelectionToolbar + ChapterBookmarkBtn to open the
-  // pre-commit BookmarkCreateSheet instead of silently adding to the
-  // store. `info` shape: { hlKey, sourceLabel, excerpt, defaultLabel }.
-  React.useEffect(() => { window.__bookmarkCreate = (info) => setBookmarkCreatePending(info || null); return () => { delete window.__bookmarkCreate; }; }, []);
   // Bridge for the inline bookmark icon (single-bookmark tap) and the
-  // BookmarksScreen row's edit-from-action-sheet path to open the same
-  // BookmarkCreateSheet in EDIT mode. Looks up the existing record and
+  // BookmarksScreen row's edit-from-action-sheet path to open
+  // BookmarkCreateSheet. Looks up the existing record and
   // builds the `pending` shape with editId + currentLabel/currentThought
   // populated so the sheet renders preloaded.
   React.useEffect(() => {
@@ -158,8 +152,6 @@ export function useSheetOrchestration({
         editId: bkm.id,
         hlKey: bkm.hlKey,
         sourceLabel: sourceLabel,
-        excerpt: '',
-        defaultLabel: bkm.label || '',
         currentLabel: bkm.label || '',
         currentThought: bkm.thought || '',
         atSource: !!(opts && opts.atSource),

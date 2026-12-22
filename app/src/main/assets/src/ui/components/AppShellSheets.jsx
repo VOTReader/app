@@ -16,7 +16,7 @@
      - NotebookPickerSheet    — assign a note to a notebook
      - MultiNotePopover       — disambiguate when a refKey has 2+ notes
      - BookmarkPopover        — tap-existing-bookmark menu
-     - BookmarkCreateSheet    — pre-commit form for a new bookmark
+     - BookmarkCreateSheet    — a bookmark's name, from Edit
 
    Same closure-prop pattern as AppShellOverlays: explicit prop interface
    threading every dependency. Free-variable refs (BookmarkStore, bkmId,
@@ -276,32 +276,14 @@ export function AppShellSheets({
           onClose={() => setBookmarkPopoverPayload(null)}
         />
       )}
-      {/* BookmarkCreateSheet — pre-commit form for new bookmarks. Opens
-          from SelectionToolbar's Bookmark action and from the chapter-
-          bookmark NavButton (both via window.__bookmarkCreate). Saving
-          commits to BookmarkStore; the inline icon re-applies via the
-          store subscription in useDomAnnotationSync. */}
+      {/* BookmarkCreateSheet — a bookmark's name, from Edit (window.__bookmarkEdit). Saving commits to
+          BookmarkStore; the inline icon re-applies via the store subscription in useDomAnnotationSync. */}
       {bookmarkCreatePending && (
         <BookmarkCreateSheet
           pending={bookmarkCreatePending}
           onCancel={() => setBookmarkCreatePending(null)}
           onConfirm={(bkm) => {
-            if (!bkm || !bkm.hlKey) { setBookmarkCreatePending(null); return; }
-            if (bkm.editId) {
-              // EDIT mode — update existing record.
-              BookmarkStore.update(bkm.editId, { label: bkm.label, thought: bkm.thought || '' });
-            } else {
-              // CREATE mode — insert new.
-              BookmarkStore.add({
-                id: (typeof bkmId === 'function') ? bkmId() : ('bkm_' + Date.now()),
-                hlKey: bkm.hlKey,
-                label: bkm.label,
-                thought: bkm.thought || '',
-                ...(bkm.text ? { text: bkm.text } : {}),   // W48: the words it was made on
-                created: Date.now(),
-                updated: Date.now()
-              });
-            }
+            BookmarkStore.update(bkm.editId, { label: bkm.label, thought: bkm.thought });
             setBookmarkCreatePending(null);
           }}
           onDelete={(editId) => {

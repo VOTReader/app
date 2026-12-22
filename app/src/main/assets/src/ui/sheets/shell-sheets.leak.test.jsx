@@ -95,7 +95,7 @@ describe('leaks — note and annotation sheets', () => {
       () => { fireEvent.click(screen.getByText('Remove')); });
   });
   it('BookmarkCreateSheet', async () => {
-    await leakFree('BookmarkCreateSheet', () => render(<BookmarkCreateSheet pending={{ hlKey: 'bible:john:3:16', defaultLabel: 'John 3:16', sourceLabel: 'John 3', excerpt: 'For God so loved the world' }}
+    await leakFree('BookmarkCreateSheet', () => render(<BookmarkCreateSheet pending={{ editId: 'b1', hlKey: 'bible:john:3:16', currentLabel: 'John 3:16', sourceLabel: 'John 3' }}
       onConfirm={noop} onCancel={noop} />));
   });
 });
