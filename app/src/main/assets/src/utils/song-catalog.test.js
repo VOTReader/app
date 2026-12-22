@@ -31,6 +31,15 @@ beforeEach(() => {
   _resetSongCatalogForTests();
 });
 
+describe('a song named with nothing but marks (the catalog of 12-21 named a family ”)', () => {
+  it('is an untitled song, and a name in any script or an emoji is kept', () => {
+    const [one, two, three] = SONG_FIXTURE.songs, [fam] = SONG_FIXTURE.families;
+    const cat = normalizeSongCatalog({ ...SONG_FIXTURE, songs: [{ ...one, t: '” ' }, { ...two, t: 'שלום' }, { ...three, t: '🔥' }], families: [{ ...fam, t: '”' }] });
+    expect(cat.songs.map((s) => s.t)).toEqual(['Untitled song', 'שלום', '🔥']);
+    expect(cat.famById.get(fam.id).t).toBe('Untitled song');
+  });
+});
+
 describe('the song trust boundary — ONE exact pattern, not a prefix', () => {
   const ok = 'https://votreader.github.io/songs-3/3fa9c1d2e4b5.mp3';
 

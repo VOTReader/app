@@ -148,7 +148,7 @@ function _song(raw) {
   const bases = basesOf(w, k, BASES.indexOf(raw.bs) >= 0 ? raw.bs : '', BASES.indexOf(raw.bs2) >= 0 ? raw.bs2 : '', vb);
   return {
     id: raw.id,
-    t: _str(raw.t, 240) || 'Untitled song',
+    t: _title(raw.t),
     f: _str(raw.f, 160),
     v: heard ? versionName(_str(raw.v, 120), g, g2) : _str(raw.v, 120),
     st,
@@ -180,12 +180,15 @@ function _song(raw) {
   };
 }
 
+/** A name of nothing but marks is none: the catalog of 12-21 named four songs ”. @param {any} raw */
+function _title(raw) { const t = _str(raw, 240); return /[^\p{P}\p{Z}]/u.test(t) ? t : 'Untitled song'; }
+
 /** @param {any} raw @returns {SongFamily | null} */
 function _family(raw) {
   const id = raw && typeof raw === 'object' ? _str(raw.id, 160) : '';
   if (!id) return null;
   return {
-    id, t: _str(raw.t, 240) || 'Untitled song', feat: isSongId(raw.feat) ? raw.feat : '',
+    id, t: _title(raw.t), feat: isSongId(raw.feat) ? raw.feat : '',
     n: Math.floor(_num(raw.n)), col: _str(raw.col, 40), src: _source(raw.src), lb: _str(raw.lb, 60),
     vs: raw.vs === true, vfeat: isSongId(raw.vfeat) ? raw.vfeat : '', nvs: Math.floor(_num(raw.nvs)),
   };
