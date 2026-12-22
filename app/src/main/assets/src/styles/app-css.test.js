@@ -818,7 +818,8 @@ describe('app.css — a sheet handle row never swallows a tap meant for the head
    screen's right edge; Listen's own collection row already stacked (.listen-coll-actions). Both stack now. */
 describe('app.css — the Songs list buttons stack at large text', () => {
   it('one column for both Listen rows', () => {
-    expect(CSS).toMatch(/\.vot-large-text :is\(\.listen-coll-actions, \.songs-list-actions\) \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+    expect(CSS).toMatch(/\.vot-large-text \.songs-list-actions \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+    expect(CSS).toMatch(/\.vot-large-text \.listen-coll-actions > \.ui-btn \{ flex-basis: 100%;/);
   });
 });
 
