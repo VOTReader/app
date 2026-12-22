@@ -38,7 +38,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 // 22.8-35, the old JPEGs (html2canvas) 19-137.
 export const LIMITS = { cardMad: 10, bgDiff: 4, fillPx: 1, drawMs: 30000 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json',
+const MIME = { '.html': 'text/html', '.mjs': 'application/javascript', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml',
   '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon' };
 
