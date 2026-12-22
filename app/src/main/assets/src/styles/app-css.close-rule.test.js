@@ -38,13 +38,26 @@ describe('#11 a sheet you look at or pick from shows its ×', () => {
   });
   it('a sheet that asks (Cancel | action at its foot), and Journal insert keep it hidden', () => {
     const h = hidingSelectors();
-    expect(h).toMatch(/\.ui-sheet:has\(> \.ui-sheet-foot\) \.sheet-handle-back/);
+    expect(h).toMatch(/\.ui-sheet\.has-foot \.sheet-handle-back/);
     expect(h).toMatch(/\.jrn-insert-sheet \.sheet-handle-back/);
   });
   it('the title after the grabber leaves the × its room on the plan, What\'s New and row sheets', () => {
     const m = CSS.match(/\.sheet-handle-row \+ :not\(:is\((.*)\) \*\)\s*\{\s*padding-right:\s*34px/);
     expect(m).not.toBeNull();
     expect(m[1]).not.toMatch(/\.plan-sheet|\.fn-sheet|\.ui-row-sheet/);
+  });
+});
+
+/* The rule above once asked `:has()` about the sheet and pointed at any element at all, so the browser had to look at every
+   element of the page again whenever anything was added to it: 20 ms on an S22 each time a sheet or a note's card came or
+   went, and its slide began on a dropped frame. */
+describe('a sheet coming or going does not restyle the page behind it', () => {
+  it('no rule that asks :has() of something above leaves what it styles unnamed', () => {
+    const loose = [];
+    for (const m of CSS.matchAll(/([^{}]+)\{/g)) {
+      if (/:has\(/.test(m[1]) && /[\s>+~](\*|:not\(.*\))\s*$/.test(m[1].trim())) loose.push(m[1].trim());
+    }
+    expect(loose).toEqual([]);
   });
 });
 

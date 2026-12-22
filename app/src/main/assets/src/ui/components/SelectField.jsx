@@ -178,7 +178,7 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
   const sheet = (
     <>
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
-      <div id={sheetId} className={'select-sheet ui-sheet' + (className ? ' ' + className : '')} ref={trapRef} role="dialog" aria-modal="true"
+      <div id={sheetId} className={'select-sheet ui-sheet' + (confirm ? ' has-foot' : '') + (className ? ' ' + className : '')} ref={trapRef} role="dialog" aria-modal="true"
         aria-labelledby={titleId} aria-describedby={sub ? subId : undefined} onClick={(e) => e.stopPropagation()}>
         <SheetHandle onClose={onClose} />
         {/* `lead`: a small picture beside the title (the song menu's cover, listen.html au-songmenu) */}
