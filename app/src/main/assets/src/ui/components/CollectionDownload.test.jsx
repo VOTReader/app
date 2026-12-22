@@ -6,8 +6,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 
 const SAVED = new Set();
+const BUSY = new Set();
 const off = {
-  statusOf: (u) => (SAVED.has(u) ? 'saved' : 'none'),
+  statusOf: (u) => (SAVED.has(u) ? 'saved' : BUSY.has(u) ? 'downloading' : 'none'),
   sizeOf: () => 1000,
   progressOf: () => null,
   freeBytes: () => 1e9,
@@ -18,7 +19,7 @@ const off = {
 vi.mock('./OfflineAudioControls.jsx', async (orig) => ({ ...(await orig()), useOfflineAudio: () => off, useOnline: () => true }));
 const { CollectionDownload } = await import('./CollectionDownload.jsx');
 
-afterEach(() => { cleanup(); SAVED.clear(); });
+afterEach(() => { cleanup(); SAVED.clear(); BUSY.clear(); });
 
 const unitsFor = (voice) => ['a', 'b'].map((id) => ({ name: id, tracks: [{ url: (voice || 'B') + '-' + id + '.mp3', key: 'v:' + id }] }));
 
@@ -45,6 +46,18 @@ describe('CollectionDownload voice pick (fix list 13)', () => {
     SAVED.add('B-a.mp3'); SAVED.add('B-b.mp3');
     render(<CollectionDownload label="Volume One" unitsFor={unitsFor} readers={['B', 'T']} onOpenDownloads={() => {}} />);
     expect(screen.getByText('On this phone')).toBeTruthy();
+  });
+});
+
+describe('CollectionDownload while it downloads', () => {
+  it('counts what is on its way, not the whole collection, when one letter was asked for', () => {
+    BUSY.add('B-a.mp3');
+    const { unmount } = render(<CollectionDownload label="Volume One" unitsFor={unitsFor} readers={['B']} onOpenDownloads={() => {}} />);
+    expect(screen.getByRole('button').textContent).toBe('Downloading · 0 of 1');
+    unmount();
+    BUSY.clear(); SAVED.add('B-a.mp3'); BUSY.add('B-b.mp3');
+    render(<CollectionDownload label="Volume One" unitsFor={unitsFor} readers={['B']} onOpenDownloads={() => {}} />);
+    expect(screen.getByRole('button').textContent).toBe('Downloading · 1 of 2');
   });
 });
 

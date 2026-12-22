@@ -8853,6 +8853,7 @@ body.light .install-ask-go { color: #fff; }
     /* ── THE LISTEN FAMILY (W3-listen, 2026-11-11; R/mock/v2/listen.html au-*). Built on the shared rows, sheets and
        buttons; only what the family adds lives here. Delete with the screens, not one by one. ─────────────────────── */
     .listen-screen, .dl-screen { padding-top: var(--sp-1); }
+    .listen-coll .offline-mark { margin: 0 2px var(--sp-4); }
     .listen-sum { margin: var(--sp-1) 2px var(--sp-4); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     /* Two even halves; "Continue Genesis 12" takes the width its words need, and Download the next line where both do not fit. */
     .listen-coll-actions { display: flex; flex-wrap: wrap; margin-bottom: var(--sp-4); }

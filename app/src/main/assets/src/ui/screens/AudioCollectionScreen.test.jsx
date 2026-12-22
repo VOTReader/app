@@ -451,6 +451,7 @@ describe('a recordings screen in the phone app: downloads', () => {
     expect(screen.getByRole('button', { name: 'On this phone: Volume One' })).toBeTruthy();
     expect(document.querySelector('.listen-rec .ui-row-mark')).toBeNull();   // a check on a row is what was read or heard
     expect(metas().join()).not.toContain('On this phone');
+    expect(document.querySelector('.offline-mark'), 'said once, by the button').toBeNull();
     cleanup();
     const saved = new Set([URL_OF('idA')]);
     store.isSaved = (u) => saved.has(u);
@@ -480,5 +481,14 @@ describe('a recordings screen in the phone app: downloads', () => {
     renderScreen('one');
     expect(metas()[1]).toBe('Not on this phone');
     expect(screen.getByRole('button', { name: /Play the one on this phone/ })).toBeTruthy();
+  });
+
+  it('with no signal and all of it on the phone, the button is Play all', () => {
+    const store = fakeStore();
+    store.isSaved = () => true;
+    store.statusOf = () => 'saved';
+    setOnline(false);
+    renderScreen('one');
+    expect(screen.getByRole('button', { name: 'Play all' })).toBeTruthy();
   });
 });

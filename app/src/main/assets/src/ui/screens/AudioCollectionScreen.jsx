@@ -241,7 +241,8 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   const onPhone = offline && !online
     ? playable.filter((item) => { const own = ownTracks(item); return own.length > 0 && own.every((t) => offline.isSaved(t.url)); }).length
     : 0;
-  const playAllLabel = onPhone === 1 ? deviceCopy('Play the one on this phone') : onPhone > 1 ? 'Play the ' + onPhone + deviceCopy(' on this phone') : 'Play all';
+  const playAllLabel = onPhone >= playable.length ? 'Play all'
+    : onPhone === 1 ? deviceCopy('Play the one on this phone') : onPhone > 1 ? 'Play the ' + onPhone + deviceCopy(' on this phone') : 'Play all';
   // RC.3: offline with none of it on the phone, the hero says that rather than 'All 29 letters have recordings'
   // over rows that each say 'Not on this phone'. RC.4: and the gold button leads to saving them, not to a toast.
   const noneHere = !online && !bible && playable.length > 0
@@ -301,7 +302,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
       <div className="audio-library-screen listen-screen listen-coll">
         {offline ? <OfflineNote text={deviceCopy('You’re offline. Showing what’s on this phone.')} /> : null}
         <p className="listen-sum">{heroLine}</p>
-        {offline && !bible && playable.length ? <OfflineCollectionMark units={playable.map(ownTracks)} /> : null}
+        {offline && !bible && playable.length && !wholeOnPhone ? <OfflineCollectionMark units={playable.map(ownTracks)} /> : null}
         {textOnly.length ? (
           <p className="audio-collection-text-only">
             {textOnly.length > 3 ? textOnly.length + ' ' + itemNoun(col, textOnly.length) + ' are text only' : (

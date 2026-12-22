@@ -52,8 +52,10 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
     return <UiButton icon="check" onClick={() => onOpenDownloads('phone')} ariaLabel={deviceCopy('On this phone: ') + label}>{deviceCopy("On this phone")}</UiButton>;
   }
   if (u.status === 'downloading') {
-    const done = units.filter((x) => x.tracks.every((t) => off.statusOf(t.url) === 'saved')).length;
-    return <UiButton icon="dl" onClick={() => onOpenDownloads('phone')}>{'Downloading · ' + done + ' of ' + units.length}</UiButton>;
+    // Of what was asked for and what is here already: one letter on its way is not "0 of 30".
+    const states = units.map((x) => unitState(off, x.tracks.map((t) => t.url)).status);
+    const done = states.filter((s) => s === 'saved').length;
+    return <UiButton icon="dl" onClick={() => onOpenDownloads('phone')}>{'Downloading · ' + done + ' of ' + (done + states.filter((s) => s === 'downloading').length)}</UiButton>;
   }
   const todo = units.filter((x) => !x.tracks.every((t) => off.statusOf(t.url) === 'saved'));
   const tracks = todo.flatMap((x) => x.tracks.filter((t) => off.statusOf(t.url) !== 'saved').map((t) => _item(t, x.name)));
