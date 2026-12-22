@@ -36,6 +36,27 @@ export function readingChipWpm() {
 }
 
 /**
+ * How far the reader is inside a place, from the read tracker's own record: no text file has to be loaded for it (Home's
+ * Continue). null where nothing is recorded. `left` is minutes, null when the record holds no word counts and none are given.
+ *
+ * @param {string | null} progressKey  the tracker's `v1:<bookId>:<cid>` key
+ * @param {number | null} [wpm]  from {@link readingChipWpm}
+ * @param {number} [words]  the item's words, where the caller has them
+ * @returns {{ pct: number, left: number | null, done: boolean } | null}
+ */
+export function readingProgress(progressKey, wpm = null, words = 0) {
+  if (!progressKey || typeof ReadingStatsStore === 'undefined' || typeof ReadingStatsStore.getProgress !== 'function') return null;
+  let p = null;
+  try { p = ReadingStatsStore.getProgress(progressKey); } catch (_e) { /* stats optional */ }
+  if (!(p && p.b > 0 && p.c && p.c.length > 0)) return null;
+  if (p.c.length >= p.b) return { pct: 100, left: 0, done: true };
+  const weighted = p.tw > 0 && p.w >= 0 && p.w < p.tw;
+  const fraction = weighted ? p.w / p.tw : p.c.length / p.b;
+  const leftWords = weighted ? p.tw - p.w : Math.round(words * (1 - fraction));
+  return { pct: Math.min(99, Math.round(fraction * 100)), left: leftWords > 0 && typeof readingMinutes === 'function' ? readingMinutes(leftWords, wpm) : null, done: false };
+}
+
+/**
  * The chip for one item, or null when there is nothing honest to show.
  *
  * @param {any} item        corpus item (chapter / letter / entry) to count
@@ -50,18 +71,8 @@ export function readingMinChip(item, progressKey = null, wpm = null, opts = {}) 
   if (typeof countItemWords !== 'function' || typeof readingMinutes !== 'function') return null;
   const words = countItemWords(item);
   if (words <= 0) return null;
-  if (progressKey && typeof ReadingStatsStore !== 'undefined' && typeof ReadingStatsStore.getProgress === 'function') {
-    let p = null;
-    try { p = ReadingStatsStore.getProgress(progressKey); } catch (_e) { /* stats optional */ }
-    if (p && p.b > 0 && p.c && p.c.length > 0 && p.c.length < p.b) {
-      const weighted = p.tw > 0 && p.w >= 0 && p.w < p.tw;
-      const fraction = weighted ? p.w / p.tw : p.c.length / p.b;
-      const pct = Math.min(99, Math.round(fraction * 100));
-      const leftWords = weighted ? p.tw - p.w : Math.round(words * (1 - fraction));
-      const left = readingMinutes(leftWords, wpm);
-      return <span className="idx-min-chip in-progress">{pct}% read · ~{left} min left</span>;
-    }
-  }
+  const at = readingProgress(progressKey, wpm, words);
+  if (at && !at.done) return <span className="idx-min-chip in-progress">{at.pct}% read · ~{at.left} min left</span>;
   const m = readingMinutes(words, wpm);
   // a book's chapter list prints the plain minutes, as mock r-book does (opts.plain)
   return m > 0 ? <span className="idx-min-chip">{opts && opts.plain ? '' : opts && opts.about ? 'about ' : '~'}{m} min</span> : null;

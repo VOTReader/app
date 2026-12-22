@@ -50,25 +50,20 @@ function session(ms = 10000) {
   attachInstallCapture(window);
   const e = new Event('beforeinstallprompt'); e.prompt = vi.fn(() => Promise.resolve()); e.userChoice = Promise.resolve({ outcome: 'dismissed' });
   act(() => { window.dispatchEvent(e); });
-  const v = render(<><HomeScreen onSelect={() => {}} onSurprise={() => {}} showSurprise onSettings={() => {}} onSearch={() => {}} historyEnabled history={[]} readingPlans={[]} isRead={() => false} translation="nkjv" /><InstallPopup screen="home" /></>);
+  render(<><HomeScreen onSelect={() => {}} onSurprise={() => {}} showSurprise onSettings={() => {}} onSearch={() => {}} historyEnabled history={[]} readingPlans={[]} isRead={() => false} translation="nkjv" /><InstallPopup screen="home" /></>);
   act(() => { vi.advanceTimersByTime(ms); });
   return {
     install: !!document.querySelector('.install-ask'),
-    plan: (v.container.textContent || '').includes('Start a reading plan'),
     tour: !!document.querySelector('.tour-prompt'),
   };
 }
-const count = (s) => [s.install, s.plan, s.tour].filter(Boolean).length;
+const count = (s) => [s.install, s.tour].filter(Boolean).length;
 
 describe('one unasked surface a session, all of them mounted', () => {
-  it('install and the plan offer both due: install shows, the plan waits', () => {
-    const s = session();
-    expect(s).toEqual({ install: true, plan: false, tour: false });
-  });
-  it('the next session (install resting 21 days after its showing): the plan offer, alone', () => {
-    session();
-    const s = session();
-    expect(s).toEqual({ install: false, plan: true, tour: false });
+  it('install is due: it shows, alone; the next session it rests (21 days after its showing), and Home asks for nothing itself', () => {
+    expect(session()).toEqual({ install: true, tour: false });
+    expect(session()).toEqual({ install: false, tour: false });
+    expect(document.body.textContent).not.toContain('Start a reading plan');
   });
   it('after What\'s new showed this session: neither', () => {
     cleanup(); _resetUnasked();

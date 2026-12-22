@@ -60,7 +60,7 @@ try {
         document.documentElement.style.setProperty('--font-scale', String(scale));
         document.documentElement.classList.toggle('vot-large-text', scale >= 1.8);
         await document.fonts.ready; await new Promise((x) => setTimeout(x, 150));
-        const tiles = [...document.querySelectorAll('.root-tile')];
+        const tiles = [...document.querySelectorAll('.ui-door')];
         const cols = new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().left))).size;
         // a word drawn on two lines: its own range has client rects on more than one line
         const brokenWord = (el) => {
@@ -74,27 +74,27 @@ try {
           }
           return null;
         };
-        const cut = tiles.map((t) => t.querySelector('.root-tile-title')).filter(Boolean).map((t) => {
+        const cut = tiles.map((t) => t.querySelector('.ui-door-name')).filter(Boolean).map((t) => {
           if (t.scrollHeight > t.clientHeight + 1) return t.textContent.trim() + ' (clipped)';
           if (t.scrollWidth > t.clientWidth + 1) return t.textContent.trim() + ' (runs out)';
           const w = brokenWord(t); return w ? t.textContent.trim() + ' (broke ' + w + ')' : null;
         }).filter(Boolean);
-        const eyeBroken = tiles.map((t) => t.querySelector('.root-tile-eyebrow')).filter(Boolean).map(brokenWord).filter(Boolean);
+        const eyeBroken = tiles.map((t) => t.querySelector('.ui-eyebrow')).filter(Boolean).map(brokenWord).filter(Boolean);
         const lh = (el) => { const cs = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(cs.lineHeight)); };
-        const eyeLines = Math.max(0, ...tiles.map((t) => t.querySelector('.root-tile-eyebrow')).filter(Boolean).map(lh));
-        const titleLines = Math.max(0, ...tiles.map((t) => t.querySelector('.root-tile-title')).filter(Boolean).map(lh));
+        const eyeLines = Math.max(0, ...tiles.map((t) => t.querySelector('.ui-eyebrow')).filter(Boolean).map(lh));
+        const titleLines = Math.max(0, ...tiles.map((t) => t.querySelector('.ui-door-name')).filter(Boolean).map(lh));
         const h = Math.max(0, ...tiles.map((t) => Math.round(t.getBoundingClientRect().height)));
         const doc = document.documentElement; const overflowX = doc.scrollWidth > doc.clientWidth;
-        const painted = (() => { const t = document.querySelector('.root-tile-title'); return t ? getComputedStyle(t).fontFamily : ''; })();
+        const painted = (() => { const t = document.querySelector('.ui-door-name'); return t ? getComputedStyle(t).fontFamily : ''; })();
         return { cols, cut, eyeLines, titleLines, h, overflowX, n: tiles.length, eyeBroken, painted, faceLoaded };
       }, scale, face);
       if (!r.faceLoaded) throw new Error(`${face} did not load: its pass would measure a fallback face`);
       // lw-engine-17b (review 12-03): no tile found measured nothing and passed; Home draws at least four.
-      if (r.n < 4) throw new Error(`${tag} scale ${scale} w ${w}: ${r.n} .root-tile on Home (at least 4 expected): the walk measured nothing`);
+      if (r.n < 4) throw new Error(`${tag} scale ${scale} w ${w}: ${r.n} .ui-door on Home (at least 4 expected): the walk measured nothing`);
       if (r.cut.length || r.eyeBroken.length || r.overflowX) bad++;
       console.log(`${tag} ${face.replace(/ /g, '-')} scale ${scale} w ${w}: cols ${r.cols} tiles ${r.n} h ${r.h} eyebrow-lines ${r.eyeLines} title-lines ${r.titleLines} cut ${JSON.stringify(r.cut)}${r.eyeBroken.length ? ' eyebrow-broke ' + JSON.stringify(r.eyeBroken) : ''}${r.overflowX ? ' OVERFLOW-X' : ''}`);
       if (shotsDir && [320, 360, 412].includes(w) && [1, 1.3, 1.8].includes(scale)) {
-        const el = await page.$('.root-tiles');
+        const el = await page.$('.ui-doors');
         if (el) { await el.evaluate((e) => e.scrollIntoView({ block: 'start' })); await sleep(100); await el.screenshot({ path: resolve(shotsDir, `${tag}-${face.replace(/ /g, '-')}-s${scale}-w${w}.png`) }); }
       }
     }

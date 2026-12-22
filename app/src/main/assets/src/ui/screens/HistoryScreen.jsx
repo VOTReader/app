@@ -11,7 +11,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { ListSearch } from '../components/LibraryList.jsx';
 import { countOf } from '../../utils/download-tree.js';
-import { historyEntryWords } from '../components/HistoryEntryCard.jsx';
+import { entryReadRef, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 
@@ -231,26 +231,9 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
     return sourceItemCache.get(sourceId).get(String(itemKey)) || null;
   };
   const entryChip = (entry) => {
-    if (!entry) return null;
-    let sourceId = null;
-    let itemKey = null;
-    if (entry.type === 'chapter') {
-      sourceId = entry.bookId;
-      itemKey = entry.chapterNum;
-    } else if (entry.type === 'letter') {
-      const col = entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined'
-        ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
-      if (!col || !col.readKey) return null;   // a legacy row without volumeScreen
-      sourceId = col.readKey;
-      itemKey = entry.letterId;
-    } else {
-      return null;
-    }
-    const item = sourceItem(sourceId, itemKey);
-    if (!item) return null;
-    const key = (typeof READ_VERSION_ID === 'string')
-      ? `${READ_VERSION_ID}:${sourceId}:${itemKey}` : null;
-    const text = progressText(key);
+    const ref = entryReadRef(entry);
+    if (!ref || !sourceItem(ref.sourceId, ref.itemKey)) return null;
+    const text = progressText(ref.key);
     return text ? <span className="idx-min-chip in-progress">{text}</span> : null;
   };
 

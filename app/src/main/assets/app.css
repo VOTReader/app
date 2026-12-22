@@ -541,6 +541,12 @@
         --door:        var(--gold);
         --bar-ink:     var(--gold);
         --tone-danger: #e2776b;   /* destroying something, a failed save */
+        /* Home's titles: the light behind them, the shine on the gold, the rule's fade, the ampersand, Surprise me's words */
+        --home-light:  rgba(226,160,82,0.1), rgba(226,160,82,0.055) 42%, rgba(226,160,82,0.016) 74%, transparent 100%;
+        --home-shine:  0 0 14px rgba(214,179,95,0.2);
+        --home-rule:   transparent, rgba(214,179,95,0.34), transparent;
+        --home-amp:    var(--gold-bright);
+        --home-words:  var(--gold-dim);
         --tone-warn:   #d9a03c;   /* running low */
         /* faces */
         /* THE INTERFACE FACE (12-22): Source Serif 4 for titles, names, buttons, labels and numbers. It replaced Atkinson (its
@@ -739,6 +745,11 @@
         --btn-line:    #5a6661;
         --btn-text:    #152325;
         --label:       var(--gold);
+        --home-light:  transparent, transparent;
+        --home-shine:  none;
+        --home-rule:   transparent, rgba(134,96,31,0.34), var(--gold);
+        --home-amp:    var(--gold);
+        --home-words:  var(--text-1);
         --door:        var(--cream);
         --bar-ink:     var(--cream);
         --tone-danger: #a02622;
@@ -3195,15 +3206,12 @@
        and the components' (.ui-*) share every rule here, so a new row and an old one cannot drift apart. ── */
     .root-screen { width: 100%; max-width: 36rem; margin: 0 auto; padding: var(--sp-2) var(--gutter) var(--sp-2); box-sizing: border-box; color: var(--text-1); }
     .root-screen .upnext { max-width: none; margin: var(--sp-3) 0 0; }
-    /* newcomer (walk #77): Home's one line on what the app holds, under the bar's title (mock 4-home-newcomer). */
-    .home-holds { margin: 0 2px var(--sp-3); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-value); line-height: 1.4; }
     /* the search field: 48 high in a hairline, a gold glass, muted words; focused, a 1.5 px gold ring */
-    .root-search, .ui-field { display: flex; align-items: center; gap: var(--sp-3); width: 100%; height: var(--field-h); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-field); background: var(--surface-1); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); text-align: left; cursor: pointer; box-sizing: border-box; }
-    .root-search svg, .ui-field svg { flex: none; width: 22px; height: 22px; color: var(--accent); }
-    .root-search span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ui-field { display: flex; align-items: center; gap: var(--sp-3); width: 100%; height: var(--field-h); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-field); background: var(--surface-1); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); text-align: left; cursor: pointer; box-sizing: border-box; }
+    .ui-field svg { flex: none; width: 22px; height: 22px; color: var(--accent); }
     .ui-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; outline: none; }
     .ui-field input::placeholder { color: var(--text-2); }
-    .ui-field:focus-within, .root-search:focus-visible { outline: none; border-color: var(--accent); box-shadow: inset 0 0 0 0.5px var(--accent); color: var(--text-1); }
+    .ui-field:focus-within { outline: none; border-color: var(--accent); box-shadow: inset 0 0 0 0.5px var(--accent); color: var(--text-1); }
     /* the section label: small, letterspaced, gold; 26 above, 10 below. Its aside is a muted count or a gold link. */
     .root-section, .ui-label { margin: var(--label-above) 2px var(--label-below); color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; line-height: var(--lh-label); }
     .root-screen > .root-section:first-child { margin-top: var(--sp-3); }
@@ -3213,46 +3221,7 @@
     .root-link, .ui-link { position: relative; min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; text-decoration: none; cursor: pointer; }
     .root-link::after, .ui-link::after { content: ''; position: absolute; inset: -6px -4px; }
     .root-eyebrow, .ui-eyebrow { color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; line-height: var(--lh-label); }
-    /* tiles: two columns, 12 apart; label on top, the title in the serif, the meta pinned to the foot; all one height */
-    .root-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--grid-gap); }
-    .root-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 118px; padding: 14px var(--card-pad); border: 0; border-radius: var(--r-card); background: var(--surface-1); color: inherit; font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; transition: background-color var(--press) ease; }
-    .root-tile-eyebrow { margin-bottom: 6px; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; line-height: var(--lh-label); }
-    .root-tile-title { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); overflow-wrap: break-word; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .root-tile-detail { margin-top: auto; padding-top: 6px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); }
-    /* Large text (the root class vot-large-text, 1.8 and up; POL2): the Read tab's tiles go one to a row, and the search
-       field and the Today card's titles wrap instead of cutting off. */
-    .vot-large-text .root-tiles { grid-template-columns: minmax(0, 1fr); }
-    .vot-large-text .root-search { height: auto; min-height: var(--field-h); padding-top: 8px; padding-bottom: 8px; }
-    .vot-large-text .root-search span, .vot-large-text .upnext-title, .vot-large-text .upnext-paused-text { white-space: normal; }
-    /* c1201 (Home between 120 % and large text): nothing on Home cuts off at any Text size.
-       - A tile's title shows whole (no two-line clamp: "Answers Only God Can Give" lost its last words from 120 %).
-       - The tiles go one to a row as soon as a half-width tile is narrower than "Scriptures" (the longest title word),
-         so no title breaks inside a word. The condition is in rem, so it moves with Text size: at 360 px about
-         125 % and up, at 412 px from about 150 %. A tile's text is (width - 12 px gap) / 2 - 32 px padding, so it is narrower
-         than a word W when width < 2W + 76 px. W is 6.25rem: "Scriptures" at the title's 1.125rem is 5.98rem in DejaVu Serif
-         (Linux's serif), 5.87 in Libre Baskerville (the widest reading face the app ships), 5.62 in Noto Serif (the Pixel's
-         System Serif) and only 4.56 in Times, so 10rem broke "Scrip-tures" on the Pixel at 412 px and 165 % (lw-ui-12,
-         tools/e2e-home-tiles.mjs).
-       - The search pill and "Start a reading plan" wrap instead of ending in "…". At 100 % both fit one line, so
-         nothing moves there (the pill keeps its 48 px). */
-    .home-root { container: vot-home / inline-size; }
-    .home-root .root-tile-title { display: block; -webkit-line-clamp: unset; overflow: visible; }
-    @container vot-home (max-width: calc(12.5rem + 76px)) {
-      .home-root .root-tiles { grid-template-columns: minmax(0, 1fr); }
-    }
-    .home-root .root-search { height: auto; min-height: var(--field-h); padding-top: 8px; padding-bottom: 8px; }
-    .home-root .root-search span { white-space: normal; overflow: visible; overflow-wrap: break-word; min-width: 0; }
-    .home-root .upnext-offer .upnext-title { white-space: normal; }
-    /* At large text the offer's × drops under the words only when "reading plan" would not fit beside it, and a Today
-       row's chevron keeps its 100 % size (at 250 % it took 60 px of a 290 px row), so "Start a reading plan" and the
-       Continue row's place ("· Volume One, Letter 1") no longer run a word a line. The chevron is aria-hidden. */
-    .vot-large-text .home-root .upnext-offer:not(.upnext-plan) { flex-wrap: wrap; row-gap: 0; }
-    .vot-large-text .home-root .upnext-offer:not(.upnext-plan) > .upnext-go { flex: 1 1 0; min-width: min(100%, calc(6.6rem + 36px)); }
-    .vot-large-text .home-root .upnext-offer:not(.upnext-plan) > .upnext-x { margin-left: auto; }
-    /* Since main's look-4 (9debfe25b) drew this chevron as the kit's 18 px icon (svg.upnext-chev, room in margin, since
-       padding would shrink the stroke). The icon no longer grows with the text; its 0.3rem margin did, so at large text the
-       margin keeps its 100 % size instead. */
-    .vot-large-text .home-root svg.upnext-chev { margin: 0 5px; }
+    .vot-large-text .upnext-title, .vot-large-text .upnext-paused-text { white-space: normal; }
     /* Text 2.0 sweep (hub 04:1x, Corbin "check, photograph and open anything"): at large text nothing clips to a few letters.
        A row's title and meta wrap; a trailing value drops under the text (lead | text | chev, value under the text);
        a title beside buttons stacks over them; a segmented control, an action-tile row and a two-column tile grid wrap
@@ -3285,17 +3254,13 @@
     .vot-large-text .note-row-anchor { line-height: 1.35; }
     .vot-large-text .ans-media-page .ans-gallery { grid-template-columns: minmax(0, 1fr); }
     /* pressed: the surface goes one step up for --press; hover (a mouse) does the same */
-    :is(.root-tile, .root-row, .ui-row-press, .root-explore-btn, .ui-btn, .ui-chip, .root-search, .ui-tool, .bottom-nav-card, .ui-door):active { background: var(--surface-2); }
+    :is(.root-row, .ui-row-press, .ui-btn, .ui-chip, .ui-tool, .bottom-nav-card, .ui-door):active { background: var(--surface-2); }
     .ui-btn.is-primary:active { background: var(--btn-press); }
     .ui-btn.is-text:active { background: transparent; color: var(--text-1); }
-    @media (hover:hover) { :is(.root-tile, .root-row, .ui-row-press, .root-explore-btn, .ui-door):hover { background: var(--surface-2); } }
+    @media (hover:hover) { :is(.root-row, .ui-row-press, .ui-door):hover { background: var(--surface-2); } }
     /* Fix list #12: two equal columns cut 'Scripture Web' onto two lines at text 1; each pill now takes its words' width
        and grows, and when both no longer fit (large text) each takes a full row. */
-    .root-explore { display: flex; flex-wrap: wrap; gap: var(--grid-gap); }
     /* Explore's two buttons are the secondary button: surface fill, primary text, gold icon */
-    .root-explore-btn { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: var(--btn-h); padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; cursor: pointer; transition: background-color var(--press) ease; }
-    .root-explore-btn svg { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--accent); }
-    .root-explore-btn:disabled { opacity: 0.6; cursor: default; }
     .root-screen .home-status { max-width: none; }
     /* the grouped list: one card per group; a row is a thin gold icon, the name and one line under it, an optional value, at
        most one state mark, a menu or a chevron */
@@ -3389,10 +3354,38 @@
     .ui-door-text > * { display: block; }
     .ui-door-name { margin-top: 3px; color: var(--door); font-size: var(--fs-19); font-weight: 500; line-height: 1.2; overflow-wrap: break-word; }
     .ui-door-name:first-child { margin-top: 0; }
-    .ui-door-line { margin-top: 2px; color: var(--text-2); font-size: var(--fs-15); font-style: italic; line-height: 1.25; overflow-wrap: break-word; }
+    .ui-door-line { margin-top: 2px; color: var(--text-2); font-size: var(--ts-meta); font-style: italic; line-height: 1.3; overflow-wrap: break-word; }
     .ui-door-chev { width: 20px; height: 20px; margin-left: -6px; color: var(--accent); stroke-width: 1.8; }
     .vot-large-text .ui-door { align-items: flex-start; }
     .vot-large-text .ui-door-chev { align-self: center; }
+    /* a door a reader is holding, then carrying (use-hold-to-move.js): the finger's gesture, not the page's scroll or Chrome's menu */
+    .ui-door.home-tile { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .ui-door.is-held { border-color: var(--btn-line); }
+    .ui-door.is-lifted, .ui-door.is-lifted:active { position: relative; z-index: 2; border-color: var(--accent); background: var(--sheet); box-shadow: var(--shadow-float); }
+
+    /* ── HOME (HomeScreen.jsx, the kept mockup) ── the app's mark in the bar, the two titles in a faint light, one column of
+       cards, Surprise me. The light starts behind the bar, so the bar paints its upper half itself. */
+    .home-root { position: relative; padding-top: 3px; }
+    .home-root::before { content: ''; position: absolute; z-index: -1; top: 0; left: calc(50% - 50vw); width: 100vw; height: 180px; background: radial-gradient(ellipse 210px 130px at 50% 44px, var(--home-light)); pointer-events: none; }
+    .screen-layout:has(.home-root) > .top-nav { background: radial-gradient(ellipse 210px 130px at 50% calc(100% + 44px), var(--home-light)), var(--bg); }
+    .top-nav-root > .app-mark { margin: -4px auto 0 0; }
+    .home-head { text-align: center; }
+    .home-head > p { margin: 0; }
+    .home-head > .home-head-1 { color: var(--gold); font-size: var(--fs-26); line-height: 1.2; letter-spacing: 0.05em; text-shadow: var(--home-shine); }
+    .home-head > .home-head-amp { margin-top: 1px; color: var(--home-amp); font-size: var(--fs-24); font-style: italic; font-weight: 500; line-height: 1; text-shadow: var(--home-shine); }
+    .home-head > .home-head-2 { color: var(--text-1); font-size: var(--fs-20); font-style: italic; line-height: 1.3; letter-spacing: 0.02em; }
+    .home-rule { display: flex; align-items: center; gap: var(--sp-3); margin: 10px 0 13px; }
+    .home-rule::before, .home-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, var(--home-rule)); }
+    .home-rule::after { transform: scaleX(-1); }
+    .home-rule > i { width: 7px; height: 7px; background: var(--label); transform: rotate(45deg); }
+    /* the plan: the reader's own thing, not a place, so its name is ink and its line stands upright */
+    .home-plan .ui-door-name { margin-top: 0; color: var(--text-1); }
+    .home-plan .ui-door-line { font-style: normal; }
+    .home-surprise { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 10px auto 0; padding: 10px 28px 12px; border: 0; border-radius: var(--r-pill); background: none; color: var(--accent); font: inherit; font-size: var(--fs-15); line-height: 1.3; cursor: pointer; }
+    .home-surprise > .ui-i { width: 36px; height: 36px; }
+    .home-surprise > span { color: var(--home-words); }
+    .home-surprise:active { color: var(--gold-bright); }
+    .home-surprise:disabled { opacity: 0.6; cursor: default; }
     .listen-continue-main { display: flex; align-items: center; gap: var(--sp-3); padding: 14px 12px 14px var(--card-pad); }
     .listen-art { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; }
     .listen-art:disabled { cursor: default; }
@@ -3534,7 +3527,7 @@
     .ui-tool.is-link .ui-tool-value { color: var(--accent); font-size: var(--ts-meta); font-weight: 500; }
     .ui-tool.is-link svg { width: 16px; height: 16px; order: 2; }
     /* keyboard focus on every component: a 2 px gold ring, 2 px out */
-    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .root-tile, .root-row, .root-explore-btn, .upnext-pill, .ui-door, .ui-switch-btn, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .root-row, .upnext-pill, .ui-door, .home-surprise, .ui-switch-btn, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* the empty state: a thin gold icon, the title, one sentence on how it fills, one button that goes there */
     .ui-empty { display: flex; flex-direction: column; align-items: center; padding: 64px var(--gutter) 0; text-align: center; } #dl-tabpanel > .ui-empty { padding-top: 44px; }
     .ui-empty .ui-btn { max-width: 100%; height: auto; min-height: var(--btn-h); white-space: normal; }
@@ -3947,7 +3940,6 @@
     .home-status { width:100%; max-width:30rem; margin:0.5rem 0 0; color:var(--cream-muted); font-family:var(--font-ui); font-size:var(--fs-14); }
     .home-status:empty { display:none; }
     /* homeOrnIn — removed (unused) */
-    /* (Home's old nav cards, .home-nav-* / .hni-*, were removed with the UI pass (W1, 2026-11-11): the Read tab draws .root-tile.) */
     /* ── TWO-COLUMN GENRE GRID ── */
     /* Two columns while two tiles can still hold readable text, one column once the
        reader's text size makes 6.5rem wider than half the row (about --font-scale 1.4 on a
@@ -4675,8 +4667,8 @@
     /* The button: the old one Corbin asked back, a small outlined box with a little square and the number. The press is
        44 px high and the box 44 wide at one digit; all of it is px, so it is the same on every screen and at every Text
        size and no bar gives up room for it. */
-    .tabs-nav-btn { flex:none; display:flex; align-items:center; justify-content:center; min-width:48px; height:var(--tap); margin:0; padding:0 2px; border:0; background:none; color:var(--accent); cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .tabs-nav-btn-box { display:flex; align-items:center; justify-content:center; gap:6px; box-sizing:border-box; min-width:44px; height:30px; padding:0 9px; border:1px solid var(--gold-border); border-radius:7px; transition:background-color var(--press) ease, border-color var(--press) ease; }
+    .tabs-nav-btn { flex:none; display:flex; align-items:center; justify-content:center; min-width:48px; height:var(--tap); margin:0; padding:0 2px; border:0; background:none; color:var(--bar-ink); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .tabs-nav-btn-box { display:flex; align-items:center; justify-content:center; gap:6px; box-sizing:border-box; min-width:44px; height:30px; padding:0 9px; border:1px solid var(--btn-line); border-radius:7px; transition:background-color var(--press) ease, border-color var(--press) ease; }
     .tabs-nav-btn-sq { flex:none; width:11px; height:11px; }
     .tabs-nav-btn-count { font-family:var(--font-ui); font-size:var(--fsc-13); font-weight:500; line-height:1; font-variant-numeric:lining-nums tabular-nums; }
     .tabs-nav-btn:active .tabs-nav-btn-box { background:var(--gold-faint); border-color:var(--accent); }

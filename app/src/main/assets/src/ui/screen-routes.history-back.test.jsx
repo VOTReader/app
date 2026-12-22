@@ -623,15 +623,17 @@ describe('screen-routes — a plan portion queues its Bible chapters by book', (
     if (!hadCols) G.COLLECTIONS = [];   // no collection is called 'genesis': the Bible branch
     const prevManifest = G.BIBLE_AUDIO_MANIFEST;
     G.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:genesis': [['g', '']] };
+    const hadHub = 'PlansHub' in G;
+    if (!hadHub) G.PlansHub = () => null;
     try {
       const { routes } = makeRoutes({ settings: { bibleAudio: 'brm-kjv' } });
-      routes.home().props.planTracks([{ bid: 'genesis', cid: 1 }]);
+      routes['reading-plans']().props.planTracks([{ bid: 'genesis', cid: 1 }]);
       const items = spy.mock.calls[0][0];
       expect(items).toHaveLength(1);
       expect(items[0].item).toEqual({ id: 'genesis', title: 'Genesis' });
       expect(items[0].chapterNum).toBe(1);
     } finally {
-      spy.mockRestore(); if (!hadCols) delete G.COLLECTIONS;
+      spy.mockRestore(); if (!hadCols) delete G.COLLECTIONS; if (!hadHub) delete G.PlansHub;
       if (prevManifest === undefined) delete G.BIBLE_AUDIO_MANIFEST; else G.BIBLE_AUDIO_MANIFEST = prevManifest;
     }
   });

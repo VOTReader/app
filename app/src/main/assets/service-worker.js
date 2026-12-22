@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-c652416e1b';
+const CACHE_VERSION = 'v1.0.2-713ee76d17';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'a8f5925b6b24';
+const WORKER_FINGERPRINT = 'dc6cb2523a13';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -325,11 +325,11 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': 'd7a295e0f394e3f20424f6dc2642129992aa7e074c91d912ede4e53456af520b',
-  './dist/app.min.css': '3c790214ac23ba14e31c935a73b5d5fbf5dff3f915314d3efc5edd6333e46b15',
+  './dist/app.min.css': 'a04d2887c87373db046cdd9991ff90737f7cadcf2254a04497f56f963a8bacb5',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'a0c29e351cb37d911888249d7b5429ac653bd4fcce277a29b020ceeb9b09fd28',
+  './dist/bundle-b.js': 'b3be92a98ddd1105f9bcd1f7e23057c1f3a8d5ddfe5c316160e87ec5d9fbda0b',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': '5b9946bc80258f23ba07068cf4f7b127d9cc39d587707fd987a2b9695e5fd83b',
+  './dist/bundle-d.js': '6a7161abb446b5c27bac7b29cbeceade1f4921a73e4cfe3ed48724c987706894',
   './dist/bundle-w.js': '2220e19cff0a7c53220106fe1add654add06e361f5e714725070a6e7807dfc0d',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

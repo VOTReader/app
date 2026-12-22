@@ -21,7 +21,7 @@ import { rootNavStart, RootGear } from '../components/RootNav.jsx';
 import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { readWords } from '../../utils/read-kind.js';
-import { continueLabel } from './HomeScreen.jsx';
+import { continueLabel, continueWhere } from './HomeScreen.jsx';
 import { useNow } from '../components/TodayCard.jsx';
 
 // The stores behind the Notes, Links, Bookmarks, Journal, Highlights and plan lines.
@@ -46,9 +46,7 @@ export function readWhen(ts, now = new Date()) {
 
 /** The second line of a History row: its place ("Volume Two, Letter 14", or the Bible) and when. @param {any} entry @param {any} lab */
 function recentLine(entry, lab, now = new Date()) {
-  // "Volume One · Letter 1 · today" (mock v2 l-root): the place's own comma reads as one more dot.
-  const place = (lab.place || (entry.type === 'study-chapter' ? 'Studies' : entry.type === 'letter' ? '' : 'The Bible')).replace(', ', ' · ');
-  return [place, readWhen(entry.ts, now)].filter(Boolean).join(' · ');
+  return [continueWhere(entry, lab), readWhen(entry.ts, now)].filter(Boolean).join(' · ');   // "Volume One · Letter 1 · today"
 }
 
 /** The Reading plans row's line: the plan that runs and its day, or what plans there are. @param {any[]} runs @param {Date} [now] */

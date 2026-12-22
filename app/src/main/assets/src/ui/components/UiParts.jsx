@@ -27,6 +27,10 @@ import { measureFitScale } from '../../utils/fit-words.js';
 
 const cx = (...parts) => parts.filter(Boolean).join(' ');
 
+/** A range ("Genesis 17-20") never breaks at its hyphen: "17-" at a line's end reads as unfinished. @param {any} text */
+const whole = (text) => (typeof text !== 'string' || !/\d-\d/.test(text) ? text
+  : text.split(/(\S*\d-\d\S*)/).map((s, i) => (i % 2 ? <span key={i} className="ui-nowrap">{s}</span> : s)));
+
 /**
  * The lead card: the screen's one warm card and its one filled button ("Continue reading"). `facts` is one line under
  * the name, `aside` its right end ("4 min left"); `pct` 0-100 draws how far.
@@ -40,7 +44,7 @@ export function LeadCard({ label, name, facts, aside, pct = null, action, classN
     <section className={cx('ui-card', 'is-lead', 'ui-lead', className)} aria-labelledby={nameId}>
       <span className="ui-eyebrow">{label}</span>
       <h2 className="ui-lead-name" id={nameId}>{name}</h2>
-      {facts || aside ? <p className="ui-lead-facts">{facts ? <span>{facts}</span> : null}{aside ? <span>{aside}</span> : null}</p> : null}
+      {facts || aside ? <p className="ui-lead-facts">{facts ? <span>{whole(facts)}</span> : null}{aside ? <span>{aside}</span> : null}</p> : null}
       {pct != null ? <span className="ui-progress" role="img" aria-label={Math.round(pct) + '% read'}><span style={{ width: Math.max(0, Math.min(100, pct)) + '%' }} /></span> : null}
       <button type="button" className="ui-btn is-primary is-go" onClick={action.onClick} aria-label={action.ariaLabel} aria-busy={action.busy || undefined}>
         {action.label}<UiIcon name="go" />
@@ -62,7 +66,7 @@ export function DoorCard({ icon, label, name, line, onClick, btnRef, className =
       <span className="ui-door-text">
         {label ? <span className="ui-eyebrow">{label}</span> : null}
         <span className="ui-door-name">{name}</span>
-        {line ? <span className="ui-door-line">{line}</span> : null}
+        {line ? <span className="ui-door-line">{whole(line)}</span> : null}
       </span>
       <UiIcon name="chev" className="ui-door-chev" />
     </button>

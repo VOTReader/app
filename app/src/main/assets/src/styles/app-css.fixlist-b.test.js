@@ -16,18 +16,6 @@ function rule(sel) {
   return m ? m[2] : null;
 }
 
-describe('#12 Home Explore pills size to their words', () => {
-  it('the row is a wrapping flex row, not two equal grid columns', () => {
-    const b = rule('.root-explore');
-    expect(b).toMatch(/display:\s*flex/);
-    expect(b).toMatch(/flex-wrap:\s*wrap/);
-    expect(b).not.toMatch(/grid-template-columns/);
-  });
-  it('each pill grows from its own width', () => {
-    expect(rule('.root-explore-btn')).toMatch(/flex:\s*1 1 auto/);
-  });
-});
-
 describe('#18 the Safari warning scrolls inside the screen at large text', () => {
   it('.sh-modal is capped to the viewport and scrolls', () => {
     const b = rule('.sh-modal');

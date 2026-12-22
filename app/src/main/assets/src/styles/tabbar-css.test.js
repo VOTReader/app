@@ -29,7 +29,7 @@ describe('the tab bar CSS', () => {
     expect(press).toMatch(/height:var\(--tap\)/);   // the 44 px press
     expect(press).toMatch(/flex:none/);              // a long title gives way, never the button
     const box = rule('    .tabs-nav-btn-box');
-    expect(box).toMatch(/border:1px solid var\(--gold-border\)/);
+    expect(box).toMatch(/border:1px solid var\(--btn-line\)/);
     // px only: a rem here grew the button with Text size and pushed it off a phone's bar
     for (const r of [press, box, rule('    .tabs-nav-btn-sq')]) expect(r).not.toMatch(/\drem|\dem/);
     expect(rule('    .tabs-nav-btn-count')).toMatch(/font-size:var\(--fsc-13\)/);

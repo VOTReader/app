@@ -45,7 +45,6 @@ import { h } from './jsx-h.js';
 import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
 import { bookTitle, runName } from '../data/plan-catalog.js';
-import { runStatus } from '../data/plan-engine.js';
 import { beginPlanSession, setPlanSessionHost, refOf, notePlanSessionPlace, sessionOpenKey } from '../utils/plan-session.js';
 import { openPlanNav, keepPlanNav, planNavOnScreen } from '../utils/plan-nav.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
@@ -465,14 +464,6 @@ export function buildScreenRoutes({
   if (bgDraw) { /* not the screen on show */ } else if (screen === 'bible-ch' || screen === 'matthew-ch') notePlanSessionPlace(screen === 'matthew-ch' ? 'matthew' : bookId, chapterNum);
   else notePlanSessionPlace(_placeCol ? _placeCol.readKey : null, letterId);
   if (!bgDraw) planNavOnScreen(screen === 'reading-plans' || screen === 'bible-ch' || screen === 'matthew-ch' || !!_placeCol);
-  // The Read tab's plan row: Read starts a session on the plan's portion (Read ahead: the next day's), the text opens
-  // the plan's own page.
-  const readPlanRow = (/** @type {any} */ next, /** @type {string} */ planId) => {
-    const store = _planStore();
-    const run = store && planId ? store.get(planId) : null;
-    if (!run) { openPlanItem(next); return; }
-    startPlanSession(planId, runStatus(run, new Date()).day, next ? next.bid + ':' + next.cid : undefined);
-  };
   // 2235: Home's "N days behind" opens the plan page on Catch up.
   const openPlanPage = (/** @type {string} */ planId, /** @type {{ catchUp?: boolean, manage?: boolean } | undefined} */ o) => { openPlanNav([{ v: 'list' }, { v: 'plan', id: planId, ...(o && o.catchUp ? { catchUp: true } : {}), ...(o && o.manage ? { manage: true } : {}) }]); goReadingPlans(); };
   // mw18 S6: the recordings of a plan's coming days, saved to the phone from Plan details (the same tracks Listen plays).
@@ -1373,13 +1364,7 @@ export function buildScreenRoutes({
         translation={settings.translation}
         readingPlans={settings.readingPlans}
         isRead={isRead}
-        markAsReadEnabled={settings.markAsRead !== false}
-        onPlanRead={readPlanRow}
         onOpenPlan={openPlanPage}
-        onPlanListen={listenPlanItem}
-        planTracks={planTracks}
-        onEnableMarkAsRead={() => updateSetting('markAsRead', true)}
-        onOpenPlans={goReadingPlans}
         onPlansMoved={(/** @type {any[]} */ left) => updateSetting('readingPlans', left)}
       />
     ),

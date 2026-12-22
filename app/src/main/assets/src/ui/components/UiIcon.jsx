@@ -10,8 +10,8 @@
    PLACE_ICONS are drawn on 32 (the kept Home mockup, 12-22): ONE picture per
    place, the same wherever the app shows that place: the letters' scroll,
    the Bible's open book, Answers' two tablets, Studies' page under a glass,
-   the Scripture Web's arcs, the Garden's flower, Surprise me's crossing
-   arrows, and the three tabs (each with a solid twin for the lit tab).
+   the Scripture Web's arcs, the Garden's flower, a plan's day (and its tick
+   when it is read), Surprise me's crossing arrows, and the three tabs (each with a solid twin for the lit tab).
 
      <UiIcon name="search" />   <UiIcon name="play" filled size="sm" />
      <UiIcon name="letters" />
@@ -96,6 +96,8 @@ export const PLACE_ICONS = {
   studies: [["path",{"d":"M15.5 27H6.5V4.5h17v9M10.5 10h9M10.5 14.2h6M10.5 18.4h3.5"}],["circle",{"cx":"20.7","cy":"20.5","r":"4.7"}],["path",{"d":"M24.2 24l3.8 3.8"}]],
   arcs: [["path",{"d":"M2.5 24.5h27M5 24.5a11 11 0 0 1 22 0M9 24.5a7 7 0 0 1 14 0M13 24.5a3 3 0 0 1 6 0"}]],
   flower: [["path",{"d":"M9.8 9.6C8.3 5.8 11.7 3 16 4.3c4.3-1.3 7.7 1.5 6.2 5.3"}],["path",{"d":"M14 12.3C10.5 17.3 4.8 15.3 5 11.5c.1-2.4 2.6-3 4.8-1.9 1.9.6 3.3 1.5 4.2 2.7zM18 12.3c3.5 5 9.2 3 9-.8-.1-2.4-2.6-3-4.8-1.9-1.9.6-3.3 1.5-4.2 2.7z"}],["path",{"d":"M10.6 15.2c.9 4 9.9 4 10.8 0"}],["circle",{"cx":"16","cy":"11.2","r":"2.1"}],["path",{"d":"M16 18.3V29M16 27c-3.3.1-5.6-1.5-6.5-4.6 3.5-.2 5.9 1.4 6.5 4.6zM16 28.6c.5-3.1 2.8-4.8 6.3-4.7-.8 3.1-3.1 4.7-6.3 4.7z"}]],
+  'plan-day': [["rect",{"x":"5","y":"6.5","width":"22","height":"20.5","rx":"3"}],["path",{"d":"M5 12.5h22M11 4v5M21 4v5M10.5 17.5h11M10.5 22h7"}]],
+  'plan-done': [["rect",{"x":"5","y":"6.5","width":"22","height":"20.5","rx":"3"}],["path",{"d":"M5 12.5h22M11 4v5M21 4v5M11.5 19.7l3.2 3.2 6-6"}]],
   surprise: [["path",{"d":"M4 9.5h4.5c6.5 0 8.5 13 15 13H28M4 22.5h4.5c2.6 0 4.5-2.1 6-4.6M17.5 14c1.5-2.5 3.4-4.5 6-4.5H28M24.5 6l3.5 3.5-3.5 3.5M24.5 19l3.5 3.5-3.5 3.5"}]],
   listen: [["path",{"d":"M5 21v-4.5a11 11 0 0 1 22 0V21"}],["rect",{"x":"4.5","y":"18.5","width":"5","height":"8.5","rx":"2"}],["rect",{"x":"22.5","y":"18.5","width":"5","height":"8.5","rx":"2"}]],
   'listen-on': [["path",{"d":"M4 20.5v-4a12 12 0 0 1 24 0v4h-2v-4a10 10 0 0 0-20 0v4z"}],["rect",{"x":"3.7","y":"17.7","width":"6.6","height":"10.1","rx":"2.6"}],["rect",{"x":"21.7","y":"17.7","width":"6.6","height":"10.1","rx":"2.6"}]],

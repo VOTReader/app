@@ -40,6 +40,27 @@ export function historyEntryWords(entry) {
   return { title, label, num, fallback: num || label || (isLetter ? 'Letter' : isStudy ? 'Part' : 'Chapter') };
 }
 
+/**
+ * Where the read tracker files a History entry: its source (a Bible book's id, or a collection's readKey), the item in
+ * it, and the record's key ("v1:genesis:17"). null for a study part (its index has no progress) and a legacy letter
+ * row without its collection.
+ * @param {any} entry
+ * @returns {{ sourceId: string, itemKey: any, key: string | null } | null}
+ */
+export function entryReadRef(entry) {
+  if (!entry) return null;
+  let sourceId = null, itemKey = null;
+  if (entry.type === 'chapter') {
+    sourceId = entry.bookId; itemKey = entry.chapterNum;
+  } else if (entry.type === 'letter') {
+    const col = entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
+    if (!col || !col.readKey) return null;
+    sourceId = col.readKey; itemKey = entry.letterId;
+  }
+  if (!sourceId || itemKey == null) return null;
+  return { sourceId, itemKey, key: typeof READ_VERSION_ID === 'string' ? READ_VERSION_ID + ':' + sourceId + ':' + itemKey : null };
+}
+
 export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null }) {
   const words = historyEntryWords(entry);
   const title = words.title;

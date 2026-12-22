@@ -1,35 +1,38 @@
 /* ═══════════════════════════════════════════════════════════════════════
    HomeScreen — the READ tab's root (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   The layout pass (2026-11-10, mock read.png): the top bar (VOTReader,
-   Tabs, the Settings gear; RootNav.jsx; the search field is under it), a search field, the up-next
-   card (today's plan rows and Continue; TodayCard.jsx), "Read" with four
-   tiles in a 2 x 2 grid and "Explore" with Scripture Web and Surprise me.
-   Listening, Songs, the Library, Settings and History left Home for their
-   own homes (the Listen and Library tabs, the gear); so did the title block
-   and the (i) button (About is in Settings > Help).
-
-   The four tiles keep the reader's saved order (HomeOrderStore; the other
-   ids it holds are ignored) and Alt+arrow still moves one. The hold-to-drag
-   gesture did not come along: it was built for one column, the grid is two.
+   The mockup Corbin kept (12-22; D:/VOTReader-designs/2026-12-21-home,
+   1b-lamplight-column), top to bottom, one column:
+     the bar      the app's mark, Search, Tabs, the gear
+     the titles   The Volumes of Truth & The Scriptures of Truth
+     one card     Continue reading: the reader's own newest place (never a
+                  plan), or where to start; the screen's one filled button
+     the plan     its own quiet card, with a plan running (usePlanLine); it
+                  stands first only while nothing else has been read
+     four doors   the Volumes, the Bible, Answers, Studies, in the reader's
+                  own order (HomeOrderStore; the other ids it holds are kept
+                  and ignored): hold a card and carry it, or Alt+arrow
+     then         Scripture Web, The Garden, Surprise me
+   Left out on purpose: a Listen button, a Today section (his words), a
+   search field (it is the bar's icon) and an offer to start a plan (plans
+   have their row in the Library).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { resetAnswersLanding } from './AnswersHome.jsx';
-import { TodayCard, useTodayRows } from '../components/TodayCard.jsx';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
-import { useUnasked } from '../../hooks/use-unasked.js';
+import { usePlanLine } from '../components/home-plan-line.js';
+import { useHoldToMove } from '../components/use-hold-to-move.js';
 import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editions.js';
 import { altArrowReorder } from '../../utils/keyboard-reorder.js';
-import { historyEntryWords } from '../components/HistoryEntryCard.jsx';
+import { entryReadRef, historyEntryWords } from '../components/HistoryEntryCard.jsx';
+import { readingChipWpm, readingProgress } from '../components/ReadingMinChip.jsx';
+import { DoorCard, LeadCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 
-/** The four READ tiles, in their default order. */
+/** The four doors, in their default order. */
 export const READ_TILES = Object.freeze(['volumes', 'scriptures', 'answers', 'studies']);
 
-/** localStorage: the reader said "Not now" to the up-next card's reading-plan offer (C8). */
-const PLAN_OFFER_KEY = 'vot-plans-offer-hidden';
-
-/** Home's Continue row (and the Library's Recently read): what the newest History row names, in History's own
+/** Home's Continue (and the Library's Recently read): what the newest History row names, in History's own
  *  words (historyEntryWords, visual2-8): the title, then its place, "Words To Live By: Part One, Entry 31" or
  *  "Purity, Part 2". A Bible chapter keeps its short "John 3". @param {any} entry */
 export function continueLabel(entry) {
@@ -43,41 +46,17 @@ export function continueLabel(entry) {
   return entry.bookTitle ? { title: entry.bookTitle + (entry.chapterNum ? ' ' + entry.chapterNum : ''), place: '' } : null;
 }
 
-/** Whether ContinueRow draws anything (the card must not draw an empty box around it).
-    @param {any} entry @param {any} onContinue @param {any} onStartHere */
-const hasContinueRow = (entry, onContinue, onStartHere) => (entry ? !!(onContinue && continueLabel(entry)) : !!onStartHere);
-
-/** The up-next card's last row (TodayCard children): the newest place read, or where to start before any reading.
-    The dot after the title follows a no-break space (lw-ui-8), so a place that wraps never starts its line with '·'.
-    @param {{ entry: any, onContinue?: (entry: any) => void, onStartHere?: () => void }} props */
-function ContinueRow({ entry, onContinue, onStartHere }) {
-  const lab = continueLabel(entry);
-  if (lab && onContinue) {
-    return (
-      <button type="button" className="upnext-row upnext-go upnext-continue" onClick={() => onContinue(entry)}
-        aria-label={'Continue: ' + lab.title + (lab.place ? ', ' + lab.place : '')}>
-        <span className="upnext-text" aria-hidden="true">
-          <span className="upnext-eyebrow">Continue</span>
-          <span className="upnext-title">{lab.title}{lab.place ? <span className="upnext-place">{'\u00a0· ' + lab.place}</span> : null}</span>
-        </span>
-        <UiIcon name="chev" size="sm" className="upnext-chev" />
-      </button>
-    );
-  }
-  if (entry || !onStartHere) return null;
-  return (
-    <button type="button" className="upnext-row upnext-go upnext-continue" onClick={onStartHere} aria-label="Start here: Volume One, Letter 1, Chosen by God">
-      <span className="upnext-text" aria-hidden="true">
-        <span className="upnext-eyebrow">Start here</span>
-        <span className="upnext-title">Volume One, Letter 1<span className="upnext-place">{'\u00a0· '}Chosen by God</span></span>
-      </span>
-      <UiIcon name="chev" size="sm" className="upnext-chev" />
-    </button>
-  );
+/** Where that place belongs, as Home and the Library say it: "Volume Seven · Letter 62", "The Bible". @param {any} entry @param {any} lab */
+export function continueWhere(entry, lab) {
+  // the place's own comma reads as one more dot
+  return (lab.place || (entry.type === 'study-chapter' ? 'Studies' : entry.type === 'letter' ? '' : 'The Bible')).replace(', ', ' · ');
 }
 
+/** The end of the card's facts line: what is left of the place. @param {{ left: number | null, done: boolean } | null} at */
+const leftWords = (at) => (!at ? null : at.done ? 'Read' : at.left ? at.left + ' min left' : null);
+
 /**
- * The tiles in the reader's saved order: the four READ ids as HomeOrderStore holds them, any it lacks after.
+ * The doors in the reader's saved order: the four READ ids as HomeOrderStore holds them, any it lacks after.
  * @param {any} stored @returns {string[]}
  */
 export function readTileOrder(stored) {
@@ -85,46 +64,40 @@ export function readTileOrder(stored) {
   return [...new Set([...seen, ...READ_TILES])];
 }
 
-const SEARCH_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>;
-const WEB_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2" /><circle cx="19" cy="7" r="2" /><circle cx="12" cy="18" r="2" /><path d="M7 6.4l10 .4M6 8l5 8.4M18 9l-5 7.4" /></svg>;
-const GARDEN_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z" /><path d="M5 19l8-8" /></svg>;
-const SHUFFLE_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.5 0 2.7-1.4 3.7-3M14 9.5c.9-1.4 2-2.5 3-2.5h3M18 4l3 3-3 3M18 14l3 3-3 3" /></svg>;
-
 /**
  * @param {{ onSelect: (id: string) => void, onSurprise: () => void, showSurprise?: boolean, onSettings: () => void,
  *   onSearch: () => void, onScriptureWeb?: () => void, onGarden?: () => void, historyEnabled?: boolean, searchEnabled?: boolean, history?: any[],
- *   onContinue?: (entry: any) => void, onStartHere?: () => void, translation?: string, readingPlans?: any,
- *   isRead?: any, markAsReadEnabled?: boolean, onPlanRead?: (next: any, planId: string) => void, onPlanListen?: (items: any[], name: string, planId?: string) => void,
- *   onOpenPlan?: (planId: string, opt?: { catchUp?: boolean, manage?: boolean }) => void,
- *   planTracks?: any, onOpenPlans?: () => void, onPlansMoved?: (left: any[]) => void, onEnableMarkAsRead?: () => void }} props
+ *   onContinue?: (entry: any) => void, onStartHere?: () => void, translation?: string, readingPlans?: any, isRead?: any,
+ *   onOpenPlan?: (planId: string) => void, onPlansMoved?: (left: any[]) => void }} props
  */
-export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onSearch, onScriptureWeb, onGarden, historyEnabled, searchEnabled, history, onContinue, onStartHere, translation, readingPlans, isRead, markAsReadEnabled, onPlanRead, onPlanListen, planTracks, onOpenPlans, onOpenPlan, onPlansMoved, onEnableMarkAsRead }) {
-  // U09.2: the Scriptures tile names the edition the Bible shows ("WEB · NKJV until it downloads").
+export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onSearch, onScriptureWeb, onGarden, historyEnabled, searchEnabled, history, onContinue, onStartHere, translation, readingPlans, isRead, onOpenPlan, onPlansMoved }) {
+  // U09.2: the Bible's door names the edition the Bible shows ("WEB · NKJV until it downloads").
   useOfflineEditions(translation);
-  // rp1: the reader's plans for today and the Continue row, one up-next card under the search field (TodayCard.jsx)
-  const todayRows = useTodayRows(readingPlans, isRead, onPlansMoved);
+  const plan = usePlanLine({ readingPlans, isRead, onPlansMoved, onOpenPlan });
   const newest = Array.isArray(history) ? history[0] || null : null;
-  // mw18 C8: with no plan running (and the plans store loaded, so a plan never flashes the offer at boot),
-  // the card offers one; × (Not now) hides the offer on this device.
-  const [offerHidden, setOfferHidden] = React.useState(() => { try { return localStorage.getItem(PLAN_OFFER_KEY) === '1'; } catch (_e) { return false; } });
-  const planStore = /** @type {any} */ (globalThis).ReadingPlanStore;
-  const planWanted = !offerHidden && !todayRows.length && !(Array.isArray(readingPlans) && readingPlans.length)
-    && !!planStore && (typeof planStore.getState !== 'function' || planStore.getState() === 'loaded');
-  // newcomer (2026-11-27): an unasked offer, so it waits for the first finished reading and for a session nothing
-  // else has spoken in (utils/unasked.js).
-  const offerPlan = useUnasked('plan', planWanted);
-  const startHere = todayRows.length ? undefined : onStartHere;
-  const hideOffer = () => { setOfferHidden(true); try { localStorage.setItem(PLAN_OFFER_KEY, '1'); } catch (_e) { /* private window: hidden for this visit */ } };
+  // With History switched off the app keeps no newest place: no Continue, and no "Start here" that would never go away.
+  const place = historyEnabled !== false && onContinue && newest ? continueLabel(newest) : null;
+  const nothingRead = historyEnabled !== false && !newest;
+  const ref = place ? entryReadRef(newest) : null;
+  const at = ref ? readingProgress(ref.key, readingChipWpm()) : null;
 
-  /** @type {Record<string, { eyebrow: string, title: string, detail: string }>} */
-  const TILES = {
-    volumes: { eyebrow: 'Prophetic Letters', title: 'The Volumes of Truth', detail: '7 volumes · 7 collections' },
-    scriptures: { eyebrow: 'Holy Scripture', title: 'The Bible', detail: 'Genesis to Revelation · ' + editionShownLabel(translation) },
-    answers: { eyebrow: 'Topics & Doctrines', title: 'Answers Only God Can Give', detail: 'Ask a question' },
-    studies: { eyebrow: 'Study Editions', title: 'Studies', detail: 'Matthew Study Bible and more' },
+  /** @type {Record<string, { icon: string, label: string, name: string, line: string }>} */
+  const DOORS = {
+    volumes: { icon: 'letters', label: 'Prophetic Letters', name: 'The Volumes of Truth', line: 'Letters from The Lord, Our God and Savior' },
+    scriptures: { icon: 'bible', label: 'Holy Scripture', name: 'The Bible', line: 'Genesis to Revelation · ' + editionShownLabel(translation) },
+    answers: { icon: 'answers', label: 'Topics & Doctrines', name: 'Answers Only God Can Give', line: 'The Lord sets the record straight' },
+    studies: { icon: 'studies', label: 'Study Editions', name: 'Studies', line: 'Letter Studies · Matthew Study Bible' },
   };
   const [order, setOrder] = React.useState(() => (typeof HomeOrderStore !== 'undefined' ? HomeOrderStore.get() : []));
   const shown = readTileOrder(order);
+  const [homeStatus, setHomeStatus] = React.useState('');
+  /** @param {string[]} next @param {string} id @param {boolean} up */
+  const saveOrder = (next, id, up) => {
+    if (typeof HomeOrderStore !== 'undefined') HomeOrderStore.set(next);
+    setOrder(next);
+    setHomeStatus(DOORS[id].name + ' moved ' + (up ? 'up.' : 'down.'));
+  };
+  const hold = useHoldToMove(shown, (ids, id) => saveOrder([...ids, ...order.filter((o) => !ids.includes(o))], id, ids.indexOf(id) < shown.indexOf(id)));
 
   // Warm only the destination the reader is approaching. Offline precaching
   // remains the service worker's job; opening Home no longer executes corpora.
@@ -137,7 +110,6 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
     if (typeof load === 'function') load().catch((/** @type {any} */ e) => console.warn('Destination pre-load failed', e));
   };
   const [surpriseBusy, setSurpriseBusy] = React.useState(false);
-  const [homeStatus, setHomeStatus] = React.useState('');
   const surprisePending = React.useRef(false);
   const mounted = React.useRef(true);
   React.useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -162,79 +134,67 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   };
 
   /** @param {string} id */
-  const openTile = (id) => {
-    // The tile is a fresh visit: the Answers landing forgets a query or an open commandment left from before
+  const openDoor = (id) => {
+    if (hold.held()) return;
+    // The door is a fresh visit: the Answers landing forgets a query or an open commandment left from before
     // (Back from a topic keeps them).
     if (id === 'answers') resetAnswersLanding();
     onSelect(id);
   };
 
+  // The one card. A plan is never "Continue reading"; it leads only while nothing else has been read.
+  const planLeads = !!plan && nothingRead;
+  let lead = null;
+  if (place) {
+    const where = continueWhere(newest, place);
+    lead = (
+      <LeadCard id="home-now" label="Continue reading" name={place.title} facts={where} aside={leftWords(at)} pct={at ? at.pct : null}
+        action={{ label: 'Continue', onClick: () => onContinue && onContinue(newest), ariaLabel: 'Continue: ' + place.title + (where ? ', ' + where : '') }} />
+    );
+  } else if (planLeads && plan) {
+    lead = <LeadCard id="home-now" label="Your reading plan" name={plan.title} facts={plan.sub} action={{ label: plan.done ? 'Open' : 'Read', onClick: plan.open, ariaLabel: (plan.done ? 'Open: ' : 'Read: ') + plan.title + ', ' + plan.sub }} />;
+  } else if (nothingRead && onStartHere) {
+    lead = <LeadCard id="home-now" label="Start here" name="Chosen by God" facts="Volume One · Letter 1" action={{ label: 'Begin', onClick: onStartHere, ariaLabel: 'Begin: Chosen by God, Volume One, Letter 1' }} />;
+  }
+
   return (
-    // No Search icon in Read's bar: the search field is right under it (the hub, 2026-11-10).
-    <ScreenLayout root navChildren={rootNavStart({ title: 'VOTReader' })}
+    <ScreenLayout root navChildren={rootNavStart({ title: 'VOTReader', mark: true, onSearch: searchEnabled !== false ? onSearch : undefined })}
       navEnd={<RootGear onSettings={onSettings} />}>
       <div className="root-screen home-root">
-        {/* newcomer (walk #77, 2026-11-27): one line saying what the app holds, under the title. Wording cleared by the hub. */}
-        <p className="home-holds">The Volumes of Truth and the Bible, to read and to hear.</p>
-        {searchEnabled !== false ? (
-          <button type="button" className="root-search" onClick={onSearch} aria-label="Search the letters and the Bible">
-            {SEARCH_ICON}<span aria-hidden="true">Search the letters and the Bible</span>
+        <div className="home-head">
+          <p className="home-head-1">The Volumes of Truth</p>
+          <p className="home-head-amp">&amp;</p>
+          <p className="home-head-2">The Scriptures of Truth</p>
+          <div className="home-rule" aria-hidden="true"><i /></div>
+        </div>
+        <div className="ui-doors">
+          {lead}
+          {plan && !planLeads ? (
+            <DoorCard className="home-plan" icon={plan.done ? 'plan-done' : 'plan-day'} name={plan.title} line={plan.sub} onClick={plan.open} />
+          ) : null}
+          <h2 className="sr-only">Read</h2>
+          {shown.map((id, i) => (
+            <DoorCard key={id} {...DOORS[id]} {...hold.bind(id, i)} className="home-tile" data-tile={id} aria-describedby="home-reorder-hint"
+              onClick={() => openDoor(id)} onPointerEnter={() => warmDestination(id)} onFocus={() => warmDestination(id)}
+              onKeyDown={(/** @type {any} */ e) => {
+                const moved = altArrowReorder(e, order, shown, i);
+                if (moved) saveOrder(moved.order, id, moved.up);
+              }} />
+          ))}
+          <span id="home-reorder-hint" className="sr-only">To move this card, hold it and drag, or press Alt with an arrow key.</span>
+          {onScriptureWeb || onGarden ? <h2 className="sr-only">Explore</h2> : null}
+          {onScriptureWeb ? <DoorCard className="home-web" icon="arcs" name="Scripture Web" onClick={onScriptureWeb} /> : null}
+          {onGarden ? <DoorCard className="home-garden" icon="flower" name="The Garden" onClick={onGarden} /> : null}
+        </div>
+        {/* Wave 0 / C2-C [C8]: the visible caption opens the accessible name (label-in-name), and the name says
+            what the button does. */}
+        {showSurprise ? (
+          <button type="button" className="home-surprise surprise-btn" onClick={openSurprise} disabled={surpriseBusy} aria-busy={surpriseBusy}
+            title="Surprise me — open a random chapter or letter" aria-label="Surprise me — open a random chapter or letter">
+            <UiIcon name="surprise" /><span aria-hidden="true">Surprise me</span>
           </button>
         ) : null}
-        <TodayCard rows={todayRows} markAsReadEnabled={markAsReadEnabled} tracksOf={planTracks}
-          onRead={(next, planId) => onPlanRead && onPlanRead(next, planId)} onOpenPlan={onOpenPlan} onListen={(items, planId) => onPlanListen && onPlanListen(items, (todayRows.find((r) => r.id === planId) || { name: '' }).name, planId)}
-          onEnableMarkAsRead={onEnableMarkAsRead} onOpenPlans={() => onOpenPlans && onOpenPlans()}
-          offerStart={offerPlan} onHideOffer={hideOffer}>
-          {/* n131/n352 (A07.2, L1.1, U02.1): the newest place is one tap (Continue), and before any reading the row
-              says where to start: the card's last row (the layout pass, 2026-11-10). */}
-          {/* walk #37: while a plan runs, its Read is where to start; Start here under it was a second "start" call. */}
-          {historyEnabled !== false && hasContinueRow(newest, onContinue, startHere) ? <ContinueRow entry={newest} onContinue={onContinue} onStartHere={startHere} /> : null}
-        </TodayCard>
-
-        <h2 className="root-section">Read</h2>
-        <div className="root-tiles">
-          {shown.map((id, i) => {
-            const t = TILES[id];
-            return (
-              <button key={id} type="button" className="root-tile home-tile" data-tile={id} aria-describedby="home-reorder-hint"
-                onClick={() => openTile(id)} onPointerEnter={() => warmDestination(id)} onFocus={() => warmDestination(id)}
-                onKeyDown={(e) => {
-                  const moved = altArrowReorder(e, order, shown, i);
-                  if (!moved) return;
-                  if (typeof HomeOrderStore !== 'undefined') HomeOrderStore.set(moved.order);
-                  setOrder(moved.order);
-                  setHomeStatus(t.title + ' moved ' + (moved.up ? 'earlier.' : 'later.'));
-                }}>
-                <span className="root-tile-eyebrow">{t.eyebrow}</span>
-                <span className="root-tile-title">{t.title}</span>
-                <span className="root-tile-detail">{t.detail}</span>
-              </button>
-            );
-          })}
-        </div>
-        <span id="home-reorder-hint" className="sr-only">Press Alt with an arrow key to move a tile.</span>
-
-        {onScriptureWeb || onGarden || showSurprise ? (
-          <>
-            <h2 className="root-section">Explore</h2>
-            <div className="root-explore">
-              {onScriptureWeb ? <button type="button" className="root-explore-btn" onClick={onScriptureWeb}>{WEB_ICON}<span>Scripture Web</span></button> : null}
-              {/* walk #76: the Garden was only the Volumes page's last row; Explore is where a reader looks for it. */}
-              {onGarden ? <button type="button" className="root-explore-btn" onClick={onGarden}>{GARDEN_ICON}<span>The Garden</span></button> : null}
-              {/* Wave 0 / C2-C [C8]: the visible caption opens the accessible name (label-in-name), and the name says
-                  what the button does. */}
-              {showSurprise ? (
-                <button type="button" className="root-explore-btn surprise-btn" onClick={openSurprise} disabled={surpriseBusy} aria-busy={surpriseBusy}
-                  title="Surprise me — open a random chapter or letter" aria-label="Surprise me — open a random chapter or letter">
-                  {SHUFFLE_ICON}<span aria-hidden="true">Surprise me</span>
-                </button>
-              ) : null}
-            </div>
-          </>
-        ) : null}
         <p className="home-status" role="status">{homeStatus}</p>
-        {/* newcomer (2026-11-27): the tour is offered once, on the welcome; after that it is Settings' and About's
-            "Show me around". Home carries no "New here?" card. */}
       </div>
     </ScreenLayout>
   );

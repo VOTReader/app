@@ -20,12 +20,13 @@ import { GearMenuBtn } from './GearMenu.jsx';
 
 /**
  * The bar's start: the name, then Search (hidden with Search switched off, as everywhere: body.no-search).
- * @param {{ title: string, onSearch?: () => void }} props
+ * `mark` draws the app's mark in the name's place (Home, whose own titles stand under the bar); the name is still read.
+ * @param {{ title: string, onSearch?: () => void, mark?: boolean }} props
  */
-export function rootNavStart({ title, onSearch }) {
+export function rootNavStart({ title, onSearch, mark = false }) {
   return (
     <>
-      <h1 className="root-title">{title}</h1>
+      {mark ? <><span className="app-mark" aria-hidden="true" /><h1 className="sr-only">{title}</h1></> : <h1 className="root-title">{title}</h1>}
       {onSearch ? (
         <button type="button" className="nav-search-btn" onClick={onSearch} title="Search" aria-label="Search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">

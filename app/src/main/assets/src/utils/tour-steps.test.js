@@ -134,7 +134,7 @@ describe('tour-steps — shape', () => {
     expect(TOUR_STEPS.indexOf(sw)).toBe(TOUR_STEPS.indexOf(hl) + 1);
     expect(sw.screen).toBe('home');
     expect(sw.enter).toBe('goHome');
-    expect(sw.target).toEqual({ selector: '.root-explore-btn', text: 'Scripture Web' });
+    expect(sw.target).toEqual({ selector: '.home-web', text: 'Scripture Web' });
     expect(sw.act).toBeNull();
     expect(sw.primary).toBe('Next');
   });
