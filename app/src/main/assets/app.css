@@ -8296,6 +8296,7 @@ a.ans-row .ans-row-sub{overflow-wrap:anywhere}
    !locale.StartsWith("en")), and every head is Title Case. At 54px, 65 of 426 heads broke mid-word at 360 ("Understand/ing") */
 .ans-reading .ans-sh b,.ans-reading .ans-sh strong{font-weight:inherit}
 .ans-reading .ans-sh.is-h3,.ans-foot-h3{margin:32px 0 8px;padding-top:0;border-top:0;font-weight:400;font-size:min(var(--fs-18),10vw);font-style:italic;line-height:1.4;color:var(--cream)} /* r2: the same 10vw stop ("Interpretation") */
+.ans-reading > .letter-para:first-child:not(.ans-sh){margin-top:20px} /* the first line stands clear of the hero's rule */
 .ans-reading .ans-sh.is-first{margin-top:24px} /* text-plain D10 (Corbin 2026-11-26): no section heading draws a line above it */
 .ans-reading .ans-metarow{margin-bottom:.6em;line-height:1.45}
 .ans-reading .ans-src{margin:-.4em 0 1.1em;text-align:right}
@@ -8695,6 +8696,11 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
    Large text puts it at the end of the row (A25). */
 .ans-box .ans-tablet{position:relative}
 .ans-box .ans-tablet .ans-tablet-go{position:absolute;right:10px;top:9px;height:calc(var(--ts-label) * 1.45);display:inline-flex;align-items:center;color:var(--cream-muted)}
+.vot-large-text .ans-box .ans-tablet .ans-tablet-go{position:static;height:auto;margin-left:auto}
+.vot-large-text .ans-box .ans-tablet:nth-child(-n+5){border-right:0} /* one column there: no middle line, and V has its hairline */
+.vot-large-text .ans-box .ans-tablet:nth-child(5){border-bottom:1px solid var(--hairline)}
+.ans-groups .ans-group{border-bottom:1px solid var(--hairline)}
+.ans-groups .ans-group:last-child{border-bottom:0}
 .ans-groups .ans-group-row{width:100%;border-bottom:0}
 .ans-group.is-open>.ans-group-row .ans-row-title{color:var(--accent)}
 .ans-group-topics{margin:0;padding:0 0 var(--sp-2);list-style:none}
@@ -8704,12 +8710,9 @@ body.light .letter-para.pulse, body.light .letter-poetry.pulse { --land-base:168
 .ans-ask .ans-ask-label{display:block;margin:0 0 6px}
 .ans-group-all{margin:2px 0 0 28px}
 /* 0125 D: the topic's one quiet line under its title, which opens the parts; a part's foot names it and goes on */
-.ans-hero .ans-contents-line{display:inline-flex;align-items:center;gap:4px;width:auto;min-height:var(--chip-h);margin:8px 0 0;padding:var(--sp-1) 10px var(--sp-1) 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:none;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);text-align:left}
-.ans-hero .ans-contents-line:active{background:var(--pressed)}
-.ans-hero .ans-contents-line .ans-chev{color:var(--accent)}
-.ans-part-foot{margin:28px 0 4px;padding-top:12px;border-top:1px solid var(--hairline)}
-.ans-part-at{margin:0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
-.ans-part-foot .ans-part-next,.ans-group-all{min-height:var(--tap);padding:0 10px 0 16px;border:1px solid var(--line);border-radius:var(--r-pill);color:var(--accent)}
+.ans-hero .ans-contents-line{display:inline-flex;align-items:center;gap:2px;width:auto;min-height:var(--tap);margin:2px 0 0;padding:0;border:0;background:none;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);text-align:left}
+.ans-hero .ans-contents-line .ans-chev{color:var(--text-3)}
+.ans-part-foot{margin:28px 0 4px;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
 .ans-bar-field{position:relative;flex:1;min-width:0;margin:0 var(--sp-4) 0 4px}
 .ans-bar-field .ans-search-input{display:block;width:100%;height:var(--tap);padding:0 44px 0 16px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control);outline:none;-webkit-appearance:none}
 .ans-bar-field .ans-search-btn{position:absolute;top:0;right:0;width:44px;height:var(--tap);padding:0;border:0;background:none;color:var(--text-2)}
@@ -8834,7 +8837,7 @@ div.ans-runhead{border-color:transparent}
 :is(.ans-media-page,.ans-saved-page,.ans-foot) .ans-count{font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
 .ans-media-page{padding-top:4px}
 .ans-media-page .ans-gallery{display:grid;grid-template-columns:1fr 1fr;gap:var(--grid-gap)}
-.ans-media-page .ans-thumb{display:block;overflow:hidden;border: 1px solid var(--line); border-radius:var(--r-card);background:var(--surface-1);color:var(--text-1)}
+.ans-media-page .ans-thumb{display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;border: 1px solid var(--line); border-radius:var(--r-card);background:var(--surface-1);color:var(--text-1)}
 .ans-media-page .ans-thumb img{display:block;width:100%;height:112px;object-fit:cover}
 .ans-media-page .ans-thumb .ans-thumb-t{display:block;padding:10px 12px 0;font-family:var(--font-serif);font-size:var(--ts-body);line-height:1.25;font-weight:var(--fw-name)}
 .ans-media-page .ans-thumb .ans-row-sub{display:block;padding:4px 12px 12px;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}

@@ -321,3 +321,34 @@ describe('AnswersTopic — "All answers" (its group) counts what its shelf shows
     expect(row.getAttribute('aria-label')).toContain('16 topics');
   });
 });
+
+/* studies (12-22): the page of a topic found under "The end & the Kingdom" was headed "8. Thus Says The Lord...". */
+describe('AnswersTopic — where it stands, and its parts', () => {
+  const open = (e, extra) => render(<AnswersTopic entry={e} entries={A} meta={M[e.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+    mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} {...extra} />);
+  it('the eyebrow is the name the landing files the topic under, for every topic but the Introduction', () => {
+    for (const e of A) if (e.id !== 'answers-main-page') expect(answersEyebrow(A, e).text, e.id).toBe(answersPlaceOf(A, e.id));
+    expect(answersEyebrow(A, answersShelfByKey(A, '5').topics[0]).text.split(String.fromCharCode(160)).join(' ')).toBe('Scripture & doctrine');
+    expect(answersEyebrow(A, answersShelfByKey(A, '5').topics[0]).shelf.kind).toBe('tstl');
+  });
+  it('a part ends on one quiet line; the 46 short parts of the False Doctrines index have none', () => {
+    open(byId.get('god-speaks-about-the-sabbath'));
+    const feet = [...document.querySelectorAll('.ans-part-foot')];
+    if (feet.length) expect(feet[0].textContent).toMatch(/^Part 1 of \d+/);
+    expect(document.querySelector('.ans-part-foot button')).toBeNull();
+    cleanup();
+    open(byId.get('false-doctrines-within-the-churches-of-men-regarding'));
+    expect(document.querySelectorAll('.ans-sh').length).toBeGreaterThan(40);
+    expect(document.querySelector('.ans-part-foot')).toBeNull();
+  });
+  it('"Show all" never hides a single row', () => {
+    let seven = 0;
+    for (const e of A) {
+      open(e);
+      const box = [...document.querySelectorAll('.ans-foot .ans-textbtn[aria-expanded]')].find((b) => /^Show all/.test(b.textContent));
+      if (box) { expect(Number(box.textContent.replace(/\D/g, '')), e.id).toBeGreaterThan(7); seven++; }
+      cleanup();
+    }
+    expect(seven).toBeGreaterThan(0);
+  });
+});

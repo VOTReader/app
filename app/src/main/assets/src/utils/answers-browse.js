@@ -14,9 +14,9 @@
    - a row's sub: its size ("12 passages · 12 min", "46 categories",
      "3 letters · 4 min", "6 links" or "3 min"), then its media words
      in one fixed order (video · audio · PDF · chart · downloads);
-   - a place: the commandment ("The Fourth Commandment"), the numbered group
-     with our short name ("5 · Scripture & doctrine"), "Other Topics" or
-     "False Doctrines index".
+   - a place: the commandment ("The Fourth Commandment"), the numbered
+     group's short name ("Scripture & doctrine"), "The Lord and His Word"
+     (the site's "Other Topics") or "False Doctrines index".
    The site's words are never changed; the short names, the questions and
    the labels named in the About sheet are ours.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -184,7 +184,7 @@ export const ANSWERS_FD_INDEX_SHORT = 'False Doctrines index';
 export { ANSWERS_OTHER_LABEL };
 
 /**
- * Where a topic sits on the site, in the words a row's sub uses.
+ * Where a topic sits: the name its shelf has on the landing, for a row's sub and the topic's own eyebrow.
  * @param {any[]} entries ANSWERS
  * @param {string} id
  */
@@ -195,7 +195,7 @@ export function answersPlaceOf(entries, id) {
   if (!s) return ANSWERS_OTHER_LABEL;
   if (s.kind === 'commandment') return `The ${ANSWERS_COMMANDMENTS[/** @type {number} */ (s.num) - 1].ordinal} Commandment`;
   if (s.kind === 'tstl') return s.short; // WA1 (a-az): group numbers dropped
-  return shelfLabel(s);
+  return ANSWERS_OTHER_LABEL;   // the site's "Other Topics", by the name its page has here
 }
 
 /**
@@ -544,7 +544,7 @@ export function answersSearchSum(r) {
 /**
  * A search group's sub: "18 of 19 passages · The Fourth Commandment", "6 of 46 categories · False
  * Doctrines index", "1 of 2 sections" on another page of prose, "1 match" on a page of one passage
- * or section, or "Title match · Other Topics" when only the title holds the words.
+ * or section, or "The Lord and His Word · Title match" when only the title holds the words.
  * @param {any[]} entries ANSWERS
  * @param {{ entry: any, n: number, total: number, prose: boolean, titleHit?: boolean }} g
  */

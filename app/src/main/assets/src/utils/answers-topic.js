@@ -17,9 +17,9 @@
    text (tools/fetch-answers.py).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { pl, SEP, NBSP, answersMinWords, answersSizeWords, answersTopSections, answersRowSub, answersDomain, isDateHead, answersMediaSource, answersChannelName } from './answers-browse.js';
-import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID, answersShortTitle, isAttribution, isTrumpetSection } from './answers-shelves.js';
-import { ANSWERS_FD_INDEX_ID, ANSWERS_OTHER_LABEL, answersSiteShelfOf } from './answers-site.js';
+import { pl, SEP, NBSP, answersMinWords, answersSizeWords, answersTopSections, answersRowSub, answersPlaceOf, answersDomain, isDateHead, answersMediaSource, answersChannelName } from './answers-browse.js';
+import { ANSWERS_MAIN_PAGE_ID, answersShortTitle, isAttribution, isTrumpetSection } from './answers-shelves.js';
+import { ANSWERS_FD_INDEX_ID, answersSiteShelfOf } from './answers-site.js';
 import { answersSource } from './answers-contents.js';
 import { splitFormatBInline } from './format-b-inline.js';
 
@@ -38,8 +38,10 @@ export function answersFoldable(meta) {
 /* ── Hero (f07) ─────────────────────────────────────────────────────── */
 
 /**
- * The hero's eyebrow: the sidebar label the topic is filed under, word for word (C13), and the
- * shelf a tap opens (a commandment opens its sheet; FD and the Main Page are plain text).
+ * The hero's eyebrow: where the topic stands, in the words every list of it uses (answersPlaceOf), and the shelf a
+ * tap opens (a commandment opens its sheet; FD and the Main Page are plain text). The site's own label of a numbered
+ * group, "8. Thus Says The Lord...", said nothing here to a reader who came from "The end & the Kingdom"; the
+ * group's page still gives it (C13, AnswersShelf.jsx).
  * @param {any[]} entries ANSWERS
  * @param {any} entry
  * @returns {{ text: string, shelf: any }}
@@ -50,12 +52,7 @@ export function answersEyebrow(entries, entry) {
   // the app never presents a page as the official site (Corbin 11-18 02:09, DECISIONS)
   if (id === ANSWERS_MAIN_PAGE_ID) return { text: 'Introduction', shelf: null };
   const s = answersSiteShelfOf(entries, id);
-  if (!s) return { text: ANSWERS_OTHER_LABEL, shelf: null };
-  if (s.kind === 'other') return { text: ANSWERS_OTHER_LABEL, shelf: s };
-  if (s.kind === 'index') return { text: s.label, shelf: null };
-  if (s.kind === 'commandment') return { text: 'The ' + ANSWERS_COMMANDMENTS[/** @type {number} */ (s.num) - 1].ordinal + ' Commandment', shelf: s };
-  const l = String(s.label);
-  return { text: l.endsWith(':') ? l.slice(0, -1) : l, shelf: s };
+  return { text: answersPlaceOf(entries, id), shelf: s && s.kind !== 'index' ? s : null };
 }
 
 /** The page title at 30px: a title of 40 characters or more, and the Main Page. */

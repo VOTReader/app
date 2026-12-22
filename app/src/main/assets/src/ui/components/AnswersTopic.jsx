@@ -509,7 +509,6 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       landFrameRef.current = requestAnimationFrame(() => { landFrameRef.current = 0; pinRef.current = Date.now() + 900; setShown(true); go(); });
     });
   };
-  const jumpRef = React.useRef(/** @type {(k: number) => void} */ (() => {}));
   const jumpRow = (/** @type {number} */ k) => {
     const r = rows[k];
     if (!r) { setSheet(null); return; }
@@ -519,7 +518,6 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       act.jump(r.at, { pulse: false, el: root && /** @type {HTMLElement | null} */ (root.querySelector('[data-ans-sec="' + k + '"]')) });
     });
   };
-  jumpRef.current = jumpRow;
   const jumpExcerpt = (/** @type {number} */ srcAt) => {
     let i = srcAt - 1;
     while (i > 0 && !closesPassage(entry, meta, i - 1)) i--;
@@ -623,8 +621,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       const p = partAt.has(i) ? /** @type {number} */ (partAt.get(i)) : 0;
       if (p > 0) {
         flush();
-        const prev = parts[p - 1], next = parts[p];
-        out.push(<PartFoot key={'pf' + i} n={p} of={parts.length} name={prev.r.title} onNext={() => jumpRef.current(next.k)} />);
+        // the False Doctrines index's parts are a few lines each: a foot under every one of the 46 was more foot than page
+        if (entry.id !== ANSWERS_FD_INDEX_ID) out.push(<p key={'pf' + i} className="ans-part-foot">{'Part ' + p + ' of ' + parts.length + SEP + parts[p - 1].r.title}</p>);
       }
       if (k != null && folded) flush();
       const s = synth.get(i);
@@ -798,16 +796,6 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   );
 }
 
-/** 0125 D: the foot of a part while reading: where the reader is, and the way on to the next part. */
-function PartFoot({ n, of, name, onNext }) {
-  return (
-    <div className="ans-part-foot">
-      <p className="ans-part-at">{'Part ' + n + ' of ' + of + SEP + name}</p>
-      <button type="button" className="ans-textbtn ans-part-next" onClick={onNext}>Next part<Chev /></button>
-    </div>
-  );
-}
-
 function FoldBtn({ n, open, onClick }) {
   return (
     <button type="button" className="ans-textbtn" aria-expanded={open} onClick={onClick}>
@@ -914,12 +902,13 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc 
       }
       const R = answersRelated(entry, meta).filter((r) => r.more || byId.has(r.id));
       if (!R.length) continue;
-      const vis = R.length > RELATED_SHOWN && !all ? R.slice(0, RELATED_SHOWN) : R;
+      const more = R.length > RELATED_SHOWN + 1;   // one row hidden behind "Show all 7" takes the room of that row
+      const vis = more && !all ? R.slice(0, RELATED_SHOWN) : R;
       parts.push(
         <React.Fragment key="r">
           <div className="ans-sechead"><h2 className="ans-h2">Related Topics</h2></div>
           <div className="ans-box">{vis.map((r, k) => (r.more ? moreRow(r, 'm' + k) : topicRow(r.id, 't' + k)))}</div>
-          {R.length > RELATED_SHOWN ? (
+          {more ? (
             <button type="button" className="ans-textbtn" aria-expanded={all} onClick={() => setAll(!all)}>
               {all ? 'Show fewer' : 'Show all ' + R.length}<Chev dir={all ? 'up' : 'down'} />
             </button>
@@ -952,7 +941,7 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onShelf, onLetter, tc 
       if (ext) rows.push(<KRow key="x" kicker="Proceed to:" title={ext.title} href={ext.url} />);
       const shelf = answersSiteShelfOf(entries, entry.id);
       if (shelf && shelf.kind !== 'index' && !main) {
-        // the count the shelf it opens shows (Other Topics lists the page outside the site's menu too)
+        // the count the shelf it opens shows (the site's Other Topics lists the page outside its menu too)
         const browse = shelf.kind === 'commandment' ? null : answersShelfByKey(entries, shelf.kind === 'other' ? 'other' : String(shelf.num));
         const n = (browse ? browse.topics : shelf.topics).length;
         step.push(<button key="g" type="button" className="ans-tile-btn" aria-label={'All answers: ' + answersPlaceOf(entries, entry.id) + ', ' + pl(n, 'topic').replace(NBSP, ' ')} onClick={() => onShelf(shelf)}><AnsIcon name="list" />All answers</button>);

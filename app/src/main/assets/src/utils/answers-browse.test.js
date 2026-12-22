@@ -14,7 +14,7 @@ import {
 } from './answers-browse.js';
 import { answersShortTitle, answersPassageCount, answersIndexLetter } from './answers-shelves.js';
 import { ANSWERS_SUBJECT_GROUP, isAnswersGroupKey, answersRetiredPlace } from './answers-retired.js';
-import { ANSWERS_GROUP_SHORT } from './answers-site.js';
+import { ANSWERS_GROUP_SHORT, ANSWERS_OTHER_LABEL } from './answers-site.js';
 import { answersSiteOrder } from './answers-site.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -113,7 +113,7 @@ describe('on the real corpus', () => {
     expect(answersPlaceOf(A, 'false-doctrines-within-the-churches-of-men-regarding')).toBe('False Doctrines index');
     expect(answersPlaceOf(A, 'god-speaks-about-the-sabbath')).toBe('The Fourth Commandment');
     expect(show(answersPlaceOf(A, answersShelfByKey(A, '5').topics[0].id))).toBe('Scripture & doctrine');
-    expect(answersPlaceOf(A, 'come-out-and-fight-against-me')).toBe('Other Topics');
+    expect(answersPlaceOf(A, 'come-out-and-fight-against-me')).toBe(ANSWERS_OTHER_LABEL);   // as the landing, the tab and the topic's page say it
   });
   it('every question opens a topic that exists; six are chips', () => {
     expect(ANSWERS_QUESTIONS).toHaveLength(12);
