@@ -45,6 +45,7 @@ import { onIdle } from './on-idle.js';
 import { bulkDownloadsOk } from './metered-link.js';
 import { updateHolds, whenUpdateUnheld } from './update-hold.js';
 import { registeredStores } from '../stores/cached-store.js';
+import { openingUp, whenOpened } from './opening.js';
 
 /** After the last hold lets go: long enough for the closing save's effects to issue their writes. */
 const HOLD_SETTLE_MS = 400;
@@ -61,6 +62,9 @@ function _writesLanded() {
 export function registerServiceWorker() {
   if (PlatformBridge.isAndroid) return;
   if (!('serviceWorker' in navigator)) return;
+  // A first visit by a link somebody sent (12-22): the offline copy of the whole library waits until its words are on
+  // the page (utils/opening.js). Four downloads at a time were taking the line from the one he was waiting for.
+  if (openingUp() && !navigator.serviceWorker.controller) { whenOpened(registerServiceWorker); return; }
 
   // SW-CLAIM: does this page ALREADY have a controller? Only a controlled page
   // can be looking at an older build, so only it needs the reload below. An

@@ -1,0 +1,90 @@
+// @ts-nocheck — runs index.html's own script over a small page
+/* The page over the app while a link's words are on their way (newcomer, 12-22): index.html lays it, utils/opening.js
+   takes it away when the app stands on the words, or says in its place why it cannot. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openingUp, whenOpened, landOpening, failOpening, closeOpening } from './opening.js';
+import { scrollBehavior } from './reduced-motion.js';
+
+const HTML = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../index.html'), 'utf8');
+const SCRIPT = HTML.split('<script>').slice(1).map((s) => s.split('</script>')[0]).find((s) => s.includes('window.__votOpening = {'));
+const ROOT = HTML.slice(HTML.indexOf('<div id="root"'), HTML.indexOf('</div></div></div>', HTML.indexOf('<div id="root"')) + 18);
+const frames = (n) => { let p = Promise.resolve(); for (let i = 0; i < n; i++) p = p.then(() => new Promise((r) => requestAnimationFrame(() => r()))); return p; };
+const real = window.location.pathname;
+
+function open(search) {
+  document.body.innerHTML = ROOT;
+  window.history.replaceState(null, '', '/app/' + search);
+  new Function(SCRIPT)();
+}
+beforeEach(() => { delete window.__votOpening; });
+afterEach(() => { closeOpening(); delete window.__votOpening; window.history.replaceState(null, '', real); });
+
+describe('index.html: a link somebody sent opens under one page', () => {
+  it('lays the splash over the app for a passage and for a set of songs, the app under it out of reach', () => {
+    for (const q of ['?p=letter%3Athe-wide-path%3A3', '?utm=x&songs=col:one']) {
+      open(q);
+      expect(openingUp()).toBe(true);
+      expect(document.querySelector('#opening .hydration-loading-text').textContent).toBe('VOTReader');
+      expect(document.getElementById('root').inert).toBe(true);
+      closeOpening();
+      expect(document.getElementById('opening')).toBeNull();
+      expect(document.getElementById('root').inert).toBe(false);
+    }
+  });
+
+  it('is not there for the plain address, nor for an empty link', () => {
+    for (const q of ['', '?p=', '?xp=letter:a:1', '?nostats=1']) { open(q); expect(openingUp(), q).toBe(false); }
+  });
+
+  it('knows which kind of link it is up for', () => {
+    open('?songs=words');
+    expect(openingUp(window, 'songs')).toBe(true);
+    expect(openingUp(window, 'p')).toBe(false);
+  });
+});
+
+describe('utils/opening.js: the app\'s side', () => {
+  it('without the page everything is as it was: nothing waits, nothing fails', () => {
+    const fn = vi.fn();
+    whenOpened(fn);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(failOpening({ text: 'x', button: 'y', onTap: fn })).toBe(false);
+    landOpening(); closeOpening();
+    expect(openingUp()).toBe(false);
+    expect(scrollBehavior()).toBe('smooth');
+  });
+
+  it('goes when the app has announced its landing, and not before; who waited for it is told once', async () => {
+    open('?p=bible%3Ajohn%3A3%3A16');
+    const fn = vi.fn();
+    whenOpened(fn);
+    expect(scrollBehavior()).toBe('instant');       // nobody sees the way there
+    landOpening();
+    await frames(4);
+    expect(openingUp()).toBe(true);
+    const col = document.createElement('div');
+    document.getElementById('root').appendChild(col);
+    col.dispatchEvent(new Event('vot:landing'));    // it does not bubble
+    await new Promise((r) => setTimeout(r, 60));
+    await frames(4);
+    expect(openingUp()).toBe(false);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('says what went wrong in its place, with one button; trying again puts the splash back', () => {
+    open('?p=bible%3Ajohn%3A3%3A16');
+    const again = vi.fn();
+    expect(failOpening({ text: 'Couldn’t load these words. Check your connection.', button: 'Try again', onTap: again })).toBe(true);
+    const box = document.querySelector('#opening .boot-failed');
+    expect(box.getAttribute('role')).toBe('alert');
+    expect(box.textContent).toContain('Couldn’t load these words.');
+    expect(box.querySelectorAll('button')).toHaveLength(1);
+    box.querySelector('button').click();
+    expect(again).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('#opening .boot-failed')).toBeNull();
+    expect(document.querySelector('#opening .hydration-loading')).not.toBeNull();
+  });
+});

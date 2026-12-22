@@ -301,8 +301,8 @@ async function auditPhoneTapTargets(page) {
 // ── A shared passage link opens there (A8, 2026-09-22) ─────────────────────
 // Someone taps a link a reader shared: a FRESH profile (no saved route, first
 // run) opens https://…/app/?p=bible:john:3:16. John 3 must mount with verse 16's
-// container on the page, and ?p= must be gone from the address so a reload or
-// Back does not replay it. Folded like the other audits; pure fold pinned in
+// container on the page, the opening page over it gone (index.html, utils/opening.js),
+// and ?p= gone from the address so a reload or Back does not replay it. Folded like the other audits; pure fold pinned in
 // tools/smoke-ci.test.js.
 export const SHARED_LINK_KEY = 'bible:john:3:16';
 export function foldSharedLink(report, audit) {
@@ -320,13 +320,13 @@ async function auditSharedLink(browser, url) {
     const page = await ctx.newPage();
     await page.setViewport({ width: 360, height: 800 });
     await page.goto(url + '?p=' + encodeURIComponent(SHARED_LINK_KEY), { waitUntil: 'domcontentloaded' });
-    let at = false;
-    for (let i = 0; i < 120 && !at; i++) {
-      at = await page.evaluate((k) => !!document.querySelector('[data-hl-key="' + k + '"]'), SHARED_LINK_KEY);
-      if (!at) await new Promise((r) => setTimeout(r, 250));
+    let at = { verse: false, open: false, search: '' };
+    const there = () => at.verse && at.open && !/[?&]p=/.test(at.search);
+    for (let i = 0; i < 120 && !there(); i++) {
+      at = await page.evaluate((k) => ({ verse: !!document.querySelector('[data-hl-key="' + k + '"]'), open: !document.getElementById('opening'), search: location.search }), SHARED_LINK_KEY);
+      if (!there()) await new Promise((r) => setTimeout(r, 250));
     }
-    const search = await page.evaluate(() => location.search);
-    return { ok: at && !/[?&]p=/.test(search), verseOnPage: at, search };
+    return { ok: there(), verseOnPage: at.verse, uncovered: at.open, search: at.search };
   } finally {
     await ctx.close();
   }

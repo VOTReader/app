@@ -44,6 +44,19 @@ describe('warmSearchAtLaunch', () => {
     expect(engine.init).toHaveBeenCalledWith({ translation: 'esv', background: true });
   });
 
+  it('opened by a link: not before its words are on the page (12-22)', async () => {
+    const o = /** @type {any} */ (window).__votOpening = { el: document.createElement('div'), after: /** @type {any[]} */ ([]) };
+    try {
+      warmSearchAtLaunch({ engine: () => engine, translation: () => 'nkjv' });
+      await vi.advanceTimersByTimeAsync(WARM_DELAY_MS * 5);
+      expect(idle.length).toBe(0);
+      o.el = /** @type {any} */ (null); o.after.splice(0).forEach((f) => f());
+      await vi.advanceTimersByTimeAsync(WARM_DELAY_MS + 100);
+      runIdle();
+      expect(engine.init).toHaveBeenCalledTimes(1);
+    } finally { delete /** @type {any} */ (window).__votOpening; }
+  });
+
   it('does nothing once cancelled', async () => {
     const cancel = warmSearchAtLaunch({ engine: () => engine, translation: () => 'nkjv' });
     await vi.advanceTimersByTimeAsync(WARM_DELAY_MS + 100);

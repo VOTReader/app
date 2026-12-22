@@ -12,6 +12,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { songsFrameOfKey } from '../utils/songs-route.js';
+import { openingUp, whenOpened, closeOpening, failOpening } from '../utils/opening.js';
 
 const WAIT_MS = 250;
 const TRIES = 40;
@@ -30,19 +31,28 @@ export function sharedSongsKey(search) {
  */
 export function openSharedSongs(win) {
   const key = sharedSongsKey(win.location && win.location.search);
-  if (!key) return '';
-  try {
-    const u = new URL(win.location.href);
-    u.searchParams.delete('songs');
-    win.history.replaceState(win.history.state, '', u.pathname + u.search + u.hash);
-  } catch (_e) { /* an address we cannot rewrite still opens the playlist */ }
-  const frames = [{ k: 'hub' }, songsFrameOfKey(key)];
-  let tries = 0;
-  const go = () => {
-    if (typeof win.__openSongs === 'function') { win.__openSongs(frames, ''); return; }
-    if (++tries < TRIES) win.setTimeout(go, WAIT_MS);
+  if (!key && !openingUp(win, 'songs')) return '';
+  whenOpened(() => {
+    try {
+      const u = new URL(win.location.href);
+      u.searchParams.delete('songs');
+      win.history.replaceState(win.history.state, '', u.pathname + u.search + u.hash);
+    } catch (_e) { /* an address we cannot rewrite still opens the playlist */ }
+  }, win);
+  const opened = () => {   // the page over the app goes once the songs are drawn (utils/opening.js)
+    if (openingUp(win)) win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
   };
-  go();
+  /** @param {any[]} frames */
+  const open = (frames) => {
+    let tries = 0;
+    const go = () => {
+      if (typeof win.__openSongs === 'function') { win.__openSongs(frames, ''); opened(); return; }
+      if (++tries < TRIES) win.setTimeout(go, WAIT_MS); else opened();
+    };
+    go();
+  };
+  if (key) open([{ k: 'hub' }, songsFrameOfKey(key)]);
+  else failOpening({ text: 'Couldn’t find the songs this link points to. Part of the link may be missing.', button: 'Open Songs', onTap: () => open([{ k: 'hub' }]) }, win);
   return key;
 }
 

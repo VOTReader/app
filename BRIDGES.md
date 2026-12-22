@@ -408,6 +408,10 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 
 ### Page globals
 
+### `__votOpening`
+- **Setter:** `index.html` — only where the address is a link somebody sent (`?p=`, `?songs=`): the page over the app until it stands on what the link names. `{ el, kind: 'p' | 'songs', after: [], wait(), close() }`; `el` is null once it has gone
+- **Consumers:** `src/utils/opening.js` (the only reader: `openingUp`, `whenOpened`, `landOpening`, `failOpening`, `closeOpening`); `index.html`'s mount script closes it when the app did not arrive
+
 ### `__finishBibleInit`
 - **Setter:** `index.html` — runs after bundle-a-bible lands (the lazy loader's finish hook): rebuilds BIBLE_BOOK_LIST and OT_BOOK_IDS
 - **Consumers:** `__makeLazyLoader` (index.html); `src/utils/nav-index.js`

@@ -17,6 +17,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
+import { closeOpening } from '../utils/opening.js';
 
 const CRASH_COUNT_KEY = 'vot-crash-count';
 const CRASH_FIRST_MS_KEY = 'vot-crash-first-ms';
@@ -67,7 +68,7 @@ export class ErrorBoundary extends React.Component {
     // boundary that draws the full panel counts (sweep mw12): the count is one
     // sessionStorage slot, and a quiet chrome crash (fallback given) followed by
     // a first screen crash read as "This screen keeps failing".
-    if (this.props.fallback === undefined) this.setState({ crashCount: _recordCrash() });
+    if (this.props.fallback === undefined) { this.setState({ crashCount: _recordCrash() }); closeOpening(); }
     try { DiagnosticLog.error('render', String(error)); } catch (_e) { /* swallow */ }
     // ERR3-ACK: chrome boundaries (AppShellSheets) pass onCatch so a crashed
     // sheet acknowledges itself with a toast ("That panel hit a problem and

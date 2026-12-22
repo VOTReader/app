@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-9cb2d8b122';
+const CACHE_VERSION = 'v1.0.2-53537d06e6';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'f3784962a714';
+const WORKER_FINGERPRINT = '4dacec588844';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -278,6 +278,13 @@ const READING_FONT_PRECACHE = [
 // cache mode on cache.add/addAll, which take no init.)
 const freshReq = (url) => new Request(url, { cache: 'reload' });
 
+// ONE EXCEPTION (12-22): the first install of all, for a file this build names a hash for. The page he is reading
+// from has just downloaded these same files; asking the server for them again held the line for another megabyte
+// while a slow phone was still waiting for its words. So the browser's own copy is looked at first, and it is kept
+// only when its bytes are this build's (addVerified): any other goes the old way, past the cache. An update never
+// looks there: its page is still the build before it.
+const firstInstall = () => !(self.registration && self.registration.active);
+
 /**
  * INTEGRITY-VERIFIED PRECACHE (2026-08-11).
  *
@@ -325,16 +332,16 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': '21ded4ca575c1d2e19eb51e163a54f7afdc7eb80918d1a1cf48dd408d58ea8b5',
-  './dist/app.min.css': 'b77bfc7ac3308f60eb980f5b88bd6e2daf2104bd2fc3eb5fa62f36f5f701feb7',
+  './': '1cc51c3aaff87ffd9b35b74336a06e0c3815bb5fed071ceb6a9d59ebe95e789e',
+  './dist/app.min.css': 'eff6c3ba92dd074470e103a2faf900e67cc2e6345423070cfb3fc1cec72af264',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '7e1a87e2c9ad5e66cb94f03156307274f2bae2051c5b399dd67d5b3ca886ffd4',
+  './dist/bundle-b.js': '7085bce853b83c004a0a483fa61114b9ab172e7bdbe8e1e8f46aba61084a6fb4',
   './dist/bundle-c.js': 'e63250fee907cc3756d0903514b8da0992dd1c836169399087df0408d8570d36',
-  './dist/bundle-d.js': 'd94ea2f23b3e4bf34bb1e43f0760f4f5eaf40a101658f525c94d6e94f3d5cbe9',
+  './dist/bundle-d.js': '064cec9e5d3d9e47a33b983b6534e27af6a660bd9f0171cfe880caef124ce9fb',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
-  './index.html': '21ded4ca575c1d2e19eb51e163a54f7afdc7eb80918d1a1cf48dd408d58ea8b5',
+  './index.html': '1cc51c3aaff87ffd9b35b74336a06e0c3815bb5fed071ceb6a9d59ebe95e789e',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',
@@ -640,7 +647,7 @@ async function addVerified(cache, url, expected) {
   let lastValidators = null;
   let redirected = false;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await fetch(freshReq(url));
+    const res = await fetch(attempt === 0 && firstInstall() ? new Request(url) : freshReq(url));
     redirected = !!res.redirected;
     if (!res.ok) {
       throw Object.assign(new Error('[sw] ' + url + ' HTTP ' + res.status),

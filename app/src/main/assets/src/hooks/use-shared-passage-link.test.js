@@ -137,6 +137,74 @@ describe('openSharedPassage', () => {
     expect(toasts).toEqual(['Opening the shared words…', 'Couldn’t find the words this link points to.']);
   });
 
+  /* newcomer, 12-22: every link to a letter waited for the Bible studies too (975 KB: 9 s on a slow line). */
+  it('opens a letter as soon as the letters are in, and never asks for the studies', async () => {
+    const nav = vi.fn();
+    const studies = vi.fn(() => new Promise(() => {}));
+    /** @type {any} */ (globalThis).findEntryContext = (id) => (id === 'the-wide-path'
+      ? { kind: 'letter', screen: 'vot-one-letter', collection: 'one', title: 'The Wide Path' } : null);
+    openSharedPassage(fakeWin('?p=letter%3Athe-wide-path%3A3', { __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: studies }).win, nav);
+    await flush();
+    expect(nav).toHaveBeenCalledTimes(1);
+    expect(studies).not.toHaveBeenCalled();
+  });
+
+  it('says it could not load them, not that they are not there, when the connection fails', async () => {
+    const toasts = [];
+    const nav = vi.fn();
+    openSharedPassage(fakeWin('?p=letter%3Athe-wide-path%3A3', { __loadVotCorpus: () => Promise.reject(new Error('offline')), showToast: (o) => toasts.push(o.text) }).win, nav);
+    await flush();
+    expect(nav).not.toHaveBeenCalled();
+    expect(toasts[1]).toMatch(/^Couldn’t load these words\./);
+  });
+
+  /* The page index.html lays over the app for a link (utils/opening.js). */
+  const cover = () => { const o = { kind: 'p', after: [], el: document.createElement('div'), wait: vi.fn(), close: () => { o.el = null; o.after.splice(0).forEach((f) => f()); } }; return o; };
+  const winOf = (search, load, extra) => ({ ...fakeWin(search, { __loadBibleCorpus: load, document, setTimeout, requestAnimationFrame: (f) => setTimeout(f, 0), ...extra }) });
+
+  it('under the opening page: no toast, and the address keeps the link until the words are there', async () => {
+    /** @type {any} */ (globalThis).BOOKS = JOHN;
+    const o = cover(); const showToast = vi.fn(); const nav = vi.fn();
+    const { win, replaced } = winOf('?p=bible%3Ajohn%3A3%3A16', () => Promise.resolve(), { __votOpening: o, showToast });
+    openSharedPassage(win, nav);
+    await flush();
+    expect(nav).toHaveBeenCalledTimes(1);
+    expect(showToast).not.toHaveBeenCalled();
+    expect(replaced).toEqual([]);
+    document.dispatchEvent(new Event('vot:landing'));
+    await new Promise((r) => setTimeout(r, 80));
+    expect(o.el).toBeNull();
+    expect(replaced).toEqual([{ st: { s: 1 }, url: '/app/#top' }]);
+  });
+
+  it('under the opening page: a link that names nothing, or was cut short, says so there and opens the app on a tap', async () => {
+    /** @type {any} */ (globalThis).BOOKS = JOHN;
+    for (const q of ['?p=bible%3Ajohn%3A30%3A1', '?p=letter%3Athe-wide']) {
+      const o = cover(); const nav = vi.fn();
+      const { win, replaced } = winOf(q, () => Promise.resolve(), { __votOpening: o });
+      openSharedPassage(win, nav);
+      await flush();
+      expect(o.el.textContent, q).toContain('Couldn’t find the words this link points to.');
+      o.el.querySelector('button').click();
+      expect(o.el, q).toBeNull();
+      expect(replaced).toHaveLength(1);
+      expect(nav).not.toHaveBeenCalled();
+    }
+  });
+
+  it('under the opening page: a load that failed is tried again on a tap', async () => {
+    /** @type {any} */ (globalThis).BOOKS = JOHN;
+    const o = cover(); const nav = vi.fn();
+    const load = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+    openSharedPassage(winOf('?p=bible%3Ajohn%3A3%3A16', load, { __votOpening: o }).win, nav);
+    await flush();
+    expect(o.el.textContent).toContain('Check your connection');
+    o.el.querySelector('button').click();
+    await flush();
+    expect(load).toHaveBeenLastCalledWith(true);
+    expect(nav).toHaveBeenCalledTimes(1);
+  });
+
   it('opens nothing for a letter the corpus does not know', async () => {
     const nav = vi.fn();
     /** @type {any} */ (globalThis).findEntryContext = () => null;

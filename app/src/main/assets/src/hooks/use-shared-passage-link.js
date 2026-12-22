@@ -12,11 +12,17 @@
    (findEntryContext); a Bible key is checked against BOOKS
    so a link to a book or chapter that does not exist opens nothing. A key
    that resolves to nothing leaves the reader where the app restored them.
+   Opened by a link, the app lies under one page until it stands on the words
+   (utils/opening.js, 12-22): that page says it when they cannot be had, and
+   ?p= stays on the address until they are there, so a reload half way through
+   a slow load asks for them again. The toasts are for a key handed to an app
+   that is already open.
    =================================================================== */
 
 import { sharedPassageKey, publicPassageKey } from '../utils/passage-link.js';
 import { buildSourceEndpoint } from '../utils/nav-index.js';
 import { showToast } from '../utils/toast.js';
+import { openingUp, whenOpened, landOpening, failOpening, closeOpening } from '../utils/opening.js';
 import { appWillBeReplaced } from '../components/HydrationGate.jsx';
 
 /** @returns {any} */
@@ -50,16 +56,31 @@ export function openSharedPassage(win, navigateToLink, final = true) {
     // W41: a mount after one that was replaced: the key it parked.
     const parked = _parkedSharedKey;
     if (parked) openKey(win, parked, navigateToLink, final);
+    else if (openingUp(win, 'p')) { whenOpened(() => takeOffAddress(win), win); notFound(win); }   // a link cut short on its way
     return parked;
   }
+  whenOpened(() => takeOffAddress(win), win);
+  _parkedSharedKey = key;
+  openKey(win, key, navigateToLink, final);
+  return key;
+}
+
+/** @param {any} win */
+function takeOffAddress(win) {
   try {
     const u = new URL(win.location.href);
     u.searchParams.delete('p');
     win.history.replaceState(win.history.state, '', u.pathname + u.search + u.hash);
   } catch (_e) { /* an address we cannot rewrite still opens the passage */ }
-  _parkedSharedKey = key;
-  openKey(win, key, navigateToLink, final);
-  return key;
+}
+
+/** The opening page says the link names nothing here. @param {any} win @returns {boolean} false: there is no such page */
+function notFound(win) {
+  return failOpening({
+    text: 'Couldn’t find the words this link points to. Part of the link may be missing.',
+    button: 'Open VOTReader',
+    onTap: () => closeOpening(win),
+  }, win);
 }
 
 /**
@@ -78,7 +99,8 @@ function openKey(win, key, navigateToLink, final) {
     if (!toast) return;
     try { toast({ id: 'vot-toast-shared', className: 'vot-toast', text, durationMs: ms }); } catch (_e) { /* a toast never blocks the jump */ }
   };
-  say('Opening the shared words…', 4000);
+  if (!openingUp(win)) say('Opening the shared words…', 4000);
+  const settled = () => { if (final && _parkedSharedKey === key) _parkedSharedKey = null; };   // W41: by a mount nothing replaces
   const go = () => {
     const ep = buildSourceEndpoint(key, null, null, null, null);
     let ok = !!ep;
@@ -89,26 +111,37 @@ function openKey(win, key, navigateToLink, final) {
     } else if (ep && ep.type !== 'study' && !ep.screen) {
       ok = false;
     }
-    if (final && _parkedSharedKey === key) _parkedSharedKey = null; // W41: settled, by a mount nothing replaces
-    if (!ok) { say('Couldn’t find the words this link points to.', 4000); return; }
+    settled();
+    if (!ok) { if (!notFound(win)) say('Couldn’t find the words this link points to.', 4000); return; }
     // U07.6: mark the passage a friend sent. A Bible verse flashes by its verse anchor; any other passage asks the
     // scroll that finds its block to flash it once (use-dom-annotation-sync).
     if (ep && ep.type !== 'bible' && win.navHandoff) win.navHandoff.set('pendingScrollFlash', ep.key || key);
+    landOpening(win);
     navigateToLink(ep, { sourceLetterTitle: 'Shared passage', silent: true });
   };
   const load = kind === 'bible' ? win.__loadBibleCorpus
     : kind === 'study' ? win.__loadMatthewCorpus
       : win.__loadVotCorpus;
-  /** @type {any[]} */
-  const loads = [typeof load === 'function' ? load() : null];
-  // n6-01: a Bible or Letter Study chapter shares as letter:<chapterId>:<n>,
-  // and findEntryContext knows study chapters only once the studies are in.
-  if (kind === 'letter') {
+  // n6-01: a Bible or Letter Study chapter shares as letter:<chapterId>:<n>, and findEntryContext knows study chapters
+  // only once the studies are in. Only a key the letters do not hold waits for them (12-22): they are 975 KB, and every
+  // link to a letter waited 9 s for them on a slow line.
+  const studiesToo = () => {
+    if (kind !== 'letter') return null;
+    const ep = buildSourceEndpoint(key, null, null, null, null);
+    if (ep && ep.screen) return null;
     const studies = typeof win.loadBibleStudies === 'function' ? win.loadBibleStudies
       : (typeof loadBibleStudies === 'function' ? loadBibleStudies : null);
-    if (studies) loads.push(Promise.resolve().then(studies).catch(() => null));
-  }
-  Promise.all(loads).then(go, go);
+    return studies ? Promise.resolve().then(studies).catch(() => null) : null;
+  };
+  const ask = (/** @type {boolean} */ again) => {
+    Promise.resolve(typeof load === 'function' ? load(again) : null).then(() => Promise.resolve(studiesToo()).then(go), () => {
+      const told = failOpening({ text: 'Couldn’t load these words. Check your connection.', button: 'Try again', onTap: () => ask(true) }, win);
+      if (told) return;
+      settled();
+      say('Couldn’t load these words. Check your connection, then open the link again.', 6000);
+    });
+  };
+  ask(false);
 }
 
 /**

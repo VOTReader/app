@@ -76,6 +76,7 @@
 
 import { disarm as _disarmRootExit } from '../utils/root-exit-toast.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
+import { openingUp } from '../utils/opening.js';
 
 // Module-level suppress flag — set by suppressNextHistoryPush(), consumed
 // by the next effect run. Persists across renders intentionally; the
@@ -244,7 +245,8 @@ export function useHistorySync({
       // W38: booted onto a restored screen (not Home), the page's own entry
       // was the only one, so the first Back left the app. Seed one, once per
       // page (a throwaway first mount and the real one share it).
-      if (!_bootSeeded && screen && screen !== 'home') {
+      // Not where a link opened the page (12-22): Back goes back to the chat it came from, not to a page he never saw.
+      if (!_bootSeeded && screen && screen !== 'home' && !openingUp()) {
         _bootSeeded = true;
         pushHistoryEntry();
       }
@@ -258,6 +260,7 @@ export function useHistorySync({
     }
 
     lastKeyRef.current = key;
+    if (openingUp()) return;   // the app going to the link's words, under the opening page: the page's own entry is theirs
 
     if (_suppressNextPush) {
       // This nav was triggered by Escape or popstate via handleAndroidBack

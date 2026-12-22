@@ -8,8 +8,11 @@
    turn (bounded by a timeout, so a page never idle still gets it). The build itself
    runs a chunk per idle turn (engine.js init `background`); opening Search meanwhile
    joins it and takes it to full speed. Reference jumps never waited for it.
+   Opened by a link somebody sent, it waits until that link's words are on the page
+   (utils/opening.js, 12-22): on a slow line it loaded the whole library beside them.
    A failed build says nothing here: Search builds again, and reports, when it opens. */
 import { onIdle } from '../utils/on-idle.js';
+import { whenOpened } from '../utils/opening.js';
 
 /** The pause after the first paint before the idle wait starts. */
 export const WARM_DELAY_MS = 3000;
@@ -42,9 +45,11 @@ export function warmSearchAtLaunch(deps) {
     if (cancelled) return;
     timer = setTimeout(() => { timer = null; if (!cancelled) cancelIdle = onIdle(start, { timeout: IDLE_TIMEOUT_MS, fallbackDelay: 2000 }); }, WARM_DELAY_MS);
   };
-  const raf = /** @type {any} */ (globalThis).requestAnimationFrame;
-  if (typeof raf === 'function') raf(() => setTimeout(afterPaint, 0));
-  else setTimeout(afterPaint, 0);
+  whenOpened(() => {
+    const raf = /** @type {any} */ (globalThis).requestAnimationFrame;
+    if (typeof raf === 'function') raf(() => setTimeout(afterPaint, 0));
+    else setTimeout(afterPaint, 0);
+  });
   return () => {
     cancelled = true;
     if (timer) clearTimeout(timer);

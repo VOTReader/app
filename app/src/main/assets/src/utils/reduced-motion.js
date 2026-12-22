@@ -53,6 +53,8 @@
    supported since Chrome 74. Do not spend more on it.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { openingUp } from './opening.js';
+
 /**
  * Is the OS asking for reduced motion right now?
  *
@@ -74,5 +76,5 @@ export function prefersReducedMotion() {
  * @returns {'instant' | 'smooth'}
  */
 export function scrollBehavior() {
-  return prefersReducedMotion() ? 'instant' : 'smooth';
+  return prefersReducedMotion() || openingUp() ? 'instant' : 'smooth';   // under the opening page nobody sees the way there
 }

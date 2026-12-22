@@ -188,6 +188,18 @@ describe('useHistorySync — suppressNextHistoryPush', () => {
     expect(_pushCalls.length).toBe(2); // resumed on the next
   });
 
+  it('a link somebody sent: the way to its words adds no entry, so Back goes back to the chat (12-22)', () => {
+    /** @type {any} */ (window).__votOpening = { el: document.createElement('div'), after: [] };
+    try {
+      const { rerender } = renderHook((p) => useHistorySync(p), { initialProps: nav({ screen: 'about' }) });
+      rerender(nav({ screen: 'vot-one-letter', letterId: 'the-wide-path' }));
+      expect(_pushCalls.length).toBe(0);
+      /** @type {any} */ (window).__votOpening.el = null;   // he stands on the words
+      rerender(nav({ screen: 'home' }));
+      expect(_pushCalls.length).toBe(1);
+    } finally { delete /** @type {any} */ (window).__votOpening; }
+  });
+
   it('W38: a suppressed nav that lands on a non-home screen with no entry left adds exactly one', () => {
     const { rerender } = renderHook(({ k }) => useHistorySync(k), {
       initialProps: { k: nav({ screen: 'home' }) },

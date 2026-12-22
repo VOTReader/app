@@ -118,6 +118,20 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
     }
   });
 
+  it('a first visit by a link: the worker waits until the words are on the page; one already there does not (12-22)', () => {
+    const register = vi.spyOn(navigator.serviceWorker, 'register');
+    const o = window.__votOpening = { el: document.createElement('div'), after: [] };
+    try {
+      registerServiceWorker();
+      expect(register, 'a page with a worker is served from its library: nothing to wait for').toHaveBeenCalledTimes(1);
+      navigator.serviceWorker.controller = null;
+      registerServiceWorker();
+      expect(register).toHaveBeenCalledTimes(1);
+      o.el = null; o.after.splice(0).forEach((f) => f());
+      expect(register).toHaveBeenCalledTimes(2);
+    } finally { delete window.__votOpening; }
+  });
+
   it('does not double-reload on a second controllerchange', () => {
     setVisibility('visible');
     registerServiceWorker();

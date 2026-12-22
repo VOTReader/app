@@ -65,7 +65,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mlj2tqml/SE+X2PfaX3EuiaLfxqt3HPdZcGELcaxkCI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-krJg4PRGUrd8KWA/ZM2r5tvAdcufgh1Sg/3qV67DaYY=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-v6OP8QGENs0wQnLMZzj3ZEC8p45HlNur4XsG1cXAhPo=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mlj2tqml/SE+X2PfaX3EuiaLfxqt3HPdZcGELcaxkCI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-8rsBqZEVUOHDtTo8eKNd+m8h7kKQgqNAB4fGmHQ2dEQ=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -184,6 +184,31 @@
        HydrationGate.jsx; HydrationGate.boot-splash.test.jsx fails if it
        drifts. -->
   <div id="root"><div class="hydration-loading" role="status" aria-live="polite"><div class="hydration-loading-text">VOTReader</div></div></div>
+  <!-- A LINK SOMEBODY SENT (?p= a passage, ?songs= a set of songs): this page lies over the app from before the app has
+       loaded until the app stands on what the link names, so he never sees another page first (newcomer, 12-22;
+       src/utils/opening.js is the app's side of it). -->
+  <script>
+(function () {
+  var m = /[?&](p|songs)=[^&#]/.exec(location.search);
+  if (!m) return;
+  var root = document.getElementById('root'), el = document.createElement('div'), splash = root.innerHTML;
+  el.id = 'opening';
+  document.body.appendChild(el);
+  root.inert = true;
+  var o = window.__votOpening = {
+    el: el, kind: m[1], after: [],
+    wait: function () { if (o.el) o.el.innerHTML = splash; },
+    close: function () {
+      if (!o.el) return;
+      root.inert = false;
+      o.el.parentNode.removeChild(o.el);
+      o.el = null;
+      o.after.splice(0).forEach(function (f) { try { f(); } catch (e) { console.warn(e); } });
+    }
+  };
+  o.wait();
+})();
+  </script>
   <!-- Cluster A: vendor + (most) corpus + search engine (26 files, ~4.6 MB).
        Concatenated by tools/build.py — DO NOT edit dist/bundle-a.js by hand.
        books.js (6.9 MB NKJV Bible) was SPLIT OUT into bundle-a-bible.js (Q8),
@@ -799,6 +824,7 @@ else (function () {
     again.addEventListener("click", function () { location.reload(); });
     box.appendChild(again);
   }
+  if (window.__votOpening) window.__votOpening.close();
   var host = document.getElementById("root");
   host.textContent = "";
   host.appendChild(box);

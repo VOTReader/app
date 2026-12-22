@@ -292,11 +292,29 @@ describe('service-worker install (P1pwa / P2pwa)', () => {
      bucket with the PREVIOUS deploy's bytes and pin them there until the NEXT
      version bump — the exact "installed the PWA, got an old build" symptom.
      Every precache fetch must therefore go out as cache:'reload'. */
-  it('precaches every asset with cache:reload — never from the HTTP cache', async () => {
-    const sw = bootSW();
+  it('an update precaches every asset with cache:reload — never from the HTTP cache', async () => {
+    const sw = bootSW({ registration: { active: {} } });
     await install(sw);
     expect(sw.cacheModes.length).toBeGreaterThan(0);
     expect(sw.cacheModes.every((m) => m === 'reload')).toBe(true);
+  });
+
+  /* 12-22: on a first visit the page has just downloaded these files; a slow phone waited for them twice. */
+  it('the first install of all takes the browser\'s own copy of a file it can check, and only of those', async () => {
+    const seen = new Map();
+    const sw = bootSW({ fetchImpl: (req, net) => { if (req.cache) seen.set(req.url, [...(seen.get(req.url) || []), req.cache]); return net(req); } });
+    await install(sw);
+    expect(seen.get('./dist/bundle-d.js')).toEqual(['default']);
+    expect(seen.get('./dist/bundle-a-vot.js')).toEqual(['default']);
+    const unchecked = sw.cacheModes.length - [...seen.values()].flat().length;
+    expect(unchecked, 'what has no hash still goes past the cache').toBe(sw.cacheModes.filter((m) => m === 'reload').length);
+  });
+
+  it('...and a copy whose bytes are not this build\'s is fetched past the cache', async () => {
+    const modes = [];
+    const sw = bootSW({ flakyOnce: ['./dist/bundle-d.js'], fetchImpl: (req, net) => { if (req.url === './dist/bundle-d.js') modes.push(req.cache); return net(req); } });
+    await install(sw);
+    expect(modes).toEqual(['default', 'reload']);
   });
 
   /* INTEGRITY-VERIFIED PRECACHE. A fresh CACHE_VERSION proves the cache KEY is
