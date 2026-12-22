@@ -188,24 +188,31 @@ const STILL_WAITS = 15;
     sooner than Android's own long-press (about 500 ms). */
 const SHARE_HOLD_MS = 450;
 
+/** What the toolbar is called: the chosen words, then what it is. In its name, not its description: TalkBack on the S22
+    leaves a description out. @param {any} info */
+function selectionName(info) {
+  const words = passageWords(info);
+  return (words ? words + (/[.!?…]["”’)]*$/.test(words) ? ' ' : '. ') : '') + 'Text selection actions';
+}
+
 /** The toolbar's first row (utils/passage-pick.js): from one word to the whole verse, on to the next, and the next as
-    well. For the voice and the keyboard: drawn only while the keyboard is on it (app.css .sel-steps), since a finger
-    drags the handles. The line over it says the chosen words again after each step.
-    @param {{ info: any, said: boolean, wordsId: string, onStep: (step: 'whole' | 'next' | 'prev' | 'more') => void }} props */
-function PassageSteps({ info, said, wordsId, onStep }) {
+    well. For the voice and the keyboard: drawn only while the keyboard is on it or once a step was taken (app.css
+    .sel-steps: a press by TalkBack is no keyboard's, and the row folded away under it), since a finger drags the handles. The line over it says the chosen words again after each step (aria-live without role="status":
+    TalkBack says "status" for an empty one).
+    @param {{ info: any, said: boolean, onStep: (step: 'whole' | 'next' | 'prev' | 'more') => void }} props */
+function PassageSteps({ info, said, onStep }) {
   const at = React.useMemo(() => { try { return passageSteps(info); } catch (_e) { return null; } }, [info]);
   // "Whole verse" stays once it was offered: pressing it must not take the button from under the focus.
   const part = React.useRef(false);
   if (at && !at.whole) part.current = true;
   const unit = passageUnit(info), words = passageWords(info);
-  if (!at) return <span id={wordsId} hidden>{words}</span>;
+  if (!at) return null;
   const button = (/** @type {'whole' | 'next' | 'prev' | 'more'} */ step, /** @type {string} */ label, /** @type {boolean} */ off) => (
     <button type="button" className="ui-btn is-small" data-step={step} aria-disabled={off || undefined} onClick={off ? undefined : () => onStep(step)}>{label}</button>
   );
   return (
-    <div className="sel-steps" role="group" aria-label={'Choose another ' + unit}>
-      <span id={wordsId} hidden>{words}</span>
-      <span className="sr-only" role="status">{said ? words : ''}</span>
+    <div className={'sel-steps' + (said ? ' is-open' : '')} role="group" aria-label={'Choose another ' + unit}>
+      <span className="sr-only" aria-live="polite">{said ? words : ''}</span>
       {part.current ? button('whole', 'Whole ' + unit, at.whole) : null}
       {button('prev', 'Previous ' + unit, !at.prev)}
       {button('next', 'Next ' + unit, !at.next)}
@@ -343,7 +350,6 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   const handRef = React.useRef('');                                                      // the last pointer's type
   const takeFocusRef = React.useRef(/** @type {'' | 'sheet' | 'steps'} */ (''));
   const raiseRef = React.useRef(/** @type {(() => void) | null} */ (null));               // computeAndShow, below
-  const wordsId = React.useId();
   const [said, setSaid] = React.useState(false);                                          // a step was taken: say what is chosen now
   React.useEffect(() => {
     const how = takeFocusRef.current;
@@ -370,6 +376,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   const takeStep = (step) => {
     if (!stepPassage(step, selInfo)) return;
     setSaid(true);
+    suppressRef.current = false;   // this press changes the words itself: held back, the old ones were said first
     if (raiseRef.current) raiseRef.current();
   };
   // The toast lane sits just above this sheet while it is up (app.css body:has(.sel-toolbar)): --sel-sheet-h is how far
@@ -1408,8 +1415,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       onBlur={(e) => { if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) focusInRef.current = false; }}
       className={'sel-toolbar rd-sheet' + (adjusting ? ' is-adjusting' : '')}
       role="toolbar"
-      aria-label="Text selection actions"
-      aria-describedby={wordsId}
+      aria-label={selectionName(selInfo)}
       tabIndex={-1}
       onKeyDown={(e) => {
         const step = e.key === 'ArrowDown' ? 'next' : e.key === 'ArrowUp' ? 'prev' : null;
@@ -1453,7 +1459,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         />
       ) : (
       <>
-      <PassageSteps info={selInfo} said={said} wordsId={wordsId} onStep={takeStep} />
+      <PassageSteps info={selInfo} said={said} onStep={takeStep} />
       {/* Every control carries an accessible name (P1-11a); aria-checked tracks the
           active style and the current colour; swatches announce "<colour> <style>". */}
       {showColors && (

@@ -530,7 +530,7 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     expect(toast).not.toBeNull();
     expect(toast.classList.contains('show')).toBe(true);
     expect(toast.textContent).toMatch(/Couldn.t load the Bible/);
-    expect(toast.getAttribute('aria-live')).toBe('assertive');
+    await vi.waitFor(() => expect(toast.getAttribute('aria-live')).toBe('assertive'));   // said a beat after it is seen
     _resetToasts();
   });
 });

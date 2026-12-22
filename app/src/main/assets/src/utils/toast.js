@@ -47,8 +47,8 @@
 
 import { sharedState } from './shared-state.js';
 
-/** @type {{ hideTimers: Map<string, ReturnType<typeof setTimeout>>, onHide: Map<string, () => void>, shownAt: Map<string, number>, seq: number, emptyTimers?: Map<string, ReturnType<typeof setTimeout>> }} */
-const _st = sharedState('toast', () => ({ hideTimers: new Map(), onHide: new Map(), shownAt: new Map(), seq: 0, emptyTimers: new Map() }));
+/** @type {{ hideTimers: Map<string, ReturnType<typeof setTimeout>>, onHide: Map<string, () => void>, shownAt: Map<string, number>, seq: number, emptyTimers?: Map<string, ReturnType<typeof setTimeout>>, sayTimers?: Map<string, ReturnType<typeof setTimeout>> }} */
+const _st = sharedState('toast', () => ({ hideTimers: new Map(), onHide: new Map(), shownAt: new Map(), seq: 0, emptyTimers: new Map(), sayTimers: new Map() }));
 
 /**
  * lw-check-6 (TalkBack pass, 2026-12-03): a hidden toast went only to opacity 0, so its words stayed in the
@@ -66,6 +66,21 @@ const _emptyTimers = _st.emptyTimers || (_st.emptyTimers = new Map());
 function _cancelEmpty(id) {
   const t = _emptyTimers.get(id);
   if (t != null) { clearTimeout(t); _emptyTimers.delete(id); }
+}
+
+/**
+ * A toast is seen at once and said a beat later (2026-12-22, TalkBack 16 on the S22). Most toasts come with a change of
+ * the page itself (the bookmark's sign in the text, a highlight, a row gone), and Android drops a live region's words
+ * that come in the same moment: "Bookmarked this place", "Bookmark deleted" and their Undo were never spoken. So the
+ * region is off while the page changes, and is turned on, its words written once more, when that is over.
+ */
+export const TOAST_SAY_MS = 400;
+/** Per-id "say it now" timers. @type {Map<string, ReturnType<typeof setTimeout>>} */
+const _sayTimers = _st.sayTimers || (_st.sayTimers = new Map());
+/** @param {string} id */
+function _cancelSay(id) {
+  const t = _sayTimers.get(id);
+  if (t != null) { clearTimeout(t); _sayTimers.delete(id); }
 }
 
 /**
@@ -175,7 +190,15 @@ export function showToast(opts) {
   // instead of keeping whatever the first call set.
   el.removeAttribute('aria-hidden'); // a faded toast left the tree (hideToast); this showing is in it again
   el.setAttribute('role', 'status');
-  el.setAttribute('aria-live', ariaLive);
+  el.setAttribute('aria-live', 'off');
+  _cancelSay(id);
+  _sayTimers.set(id, setTimeout(function () {
+    _sayTimers.delete(id);
+    if (!el || !el.classList.contains('show')) return;
+    el.setAttribute('aria-live', ariaLive);
+    const words = el.firstChild;
+    if (words && words.nodeType === 3) el.replaceChild(document.createTextNode(words.nodeValue || ''), words);
+  }, TOAST_SAY_MS));
   // Update content; force reflow so the .show transition kicks in even when called on
   // an already-visible toast. SEC-2: textContent (opts.text) is the safe default for any
   // dynamic string; opts.html is for TRUSTED static markup only.
@@ -222,6 +245,7 @@ export function hideToast(id) {
     // next showing brings fresh buttons.
     el.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
     // lw-check-6: out of the accessibility tree once the fade is over (see TOAST_FADE_MS).
+    _cancelSay(id);
     _cancelEmpty(id);
     _emptyTimers.set(id, setTimeout(function () {
       _emptyTimers.delete(id);
@@ -277,6 +301,8 @@ export function _resetToasts() {
   _hideTimers.clear();
   _emptyTimers.forEach(function (t) { clearTimeout(t); });
   _emptyTimers.clear();
+  _sayTimers.forEach(function (t) { clearTimeout(t); });
+  _sayTimers.clear();
   _onHide.clear();
   _shownAt.clear();
   if (typeof document === 'undefined') return;

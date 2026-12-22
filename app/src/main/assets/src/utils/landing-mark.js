@@ -16,6 +16,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { announceLanding } from './scroll-place.js';
+import { focusPlace, pageHeading } from './focus-return.js';
 
 const HIGHLIGHT = 'vot-landing';
 /** Kept free under a landing shown with its page's head. */
@@ -73,6 +74,22 @@ export function fillsPage(el) {
 }
 
 /**
+ * The voice and the keyboard land where the eye does (2026-12-22, TalkBack on the S22): a search result opened at its
+ * sentence, and the voice began at the title, screens above it. Only focus that is nowhere, or on the page's heading as
+ * route focus leaves it, is moved: never a field, a sheet, or a place the reader went to since. An entry that is one
+ * block many screens tall gives it to the line that holds the words; opened whole, it leaves it on the title.
+ * @param {Element} el @param {Range | null} range
+ */
+function focusLanding(el, range) {
+  const on = document.activeElement;
+  if (on && on !== document.body && on.isConnected && on !== pageHeading()) return;
+  if (!range && fillsPage(el)) return;
+  const words = range && range.startContainer.parentElement;
+  const line = words && words.closest('p, div, li, blockquote');
+  focusPlace(/** @type {HTMLElement} */ (line && el.contains(line) ? line : el));
+}
+
+/**
  * Bring a landed block into view: a block taller than most of the screen is
  * centred on the landed words, any other block on itself. The one-shot landing
  * scroll the views always made, aimed at the words. Words that show whole with the
@@ -83,6 +100,7 @@ export function fillsPage(el) {
 export function scrollLandingIntoView(el, range, behavior) {
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
+  focusLanding(el, range);
   const box = el.getBoundingClientRect();
   const tall = !!(sc && range) && box.height > 0.6 * sc.clientHeight;
   const r = tall && range ? range.getBoundingClientRect() : null;

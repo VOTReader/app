@@ -385,7 +385,7 @@ describe('axe — SelectionToolbar', () => {
         p.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 80, clientY: 5 }));
         await vi.advanceTimersByTimeAsync(250);
       });
-      expect(screen.getByRole('toolbar', { name: 'Text selection actions' })).toBeTruthy();
+      expect(screen.getByRole('toolbar', { name: /Text selection actions$/ })).toBeTruthy();
       vi.useRealTimers();   // axe schedules its own timers
       expect(await seriousViolations(document)).toEqual([]);
     } finally {
@@ -529,8 +529,12 @@ describe('axe — toasts', () => {
     document.body.appendChild(Object.assign(document.createElement('main'), { innerHTML: '<h1>Home</h1>' }));
     showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: 'Link copied' });
     showToast({ id: 'vot-toast-sheet-crash', className: 'vot-toast', text: 'That panel hit a problem and closed.', ariaLive: 'assertive' });
+    const said = (id, live) => vi.waitFor(() => expect(document.getElementById(id).getAttribute('aria-live'), id).toBe(live));   // a beat after it is seen
+    await said('vot-toast-copy', 'polite');
+    await said('vot-toast-sheet-crash', 'assertive');
     showUndoToast('vot-toast-undo-test', 'Highlight removed', noop);
     RootExit.arm(2000);
+    await said('vot-toast-undo-test', 'polite');
     const ids = ['vot-toast-copy', 'vot-toast-sheet-crash', 'vot-toast-undo-test', 'vot-root-exit-toast'];
     for (const id of ids) {
       const el = document.getElementById(id);

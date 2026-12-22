@@ -33,7 +33,7 @@ const Reader = () => (
 const toolbar = () => screen.queryByRole('toolbar');
 const words = () => String(window.getSelection());
 const step = (/** @type {string} */ name) => within(/** @type {HTMLElement} */ (toolbar())).getByRole('button', { name });
-const said = () => within(/** @type {HTMLElement} */ (toolbar())).getByRole('status').textContent;
+const said = () => /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (toolbar()).querySelector('.sel-steps [aria-live]')).textContent;
 const openDoor = () => act(() => { fireEvent.click(screen.getByRole('button', { name: 'Highlight, note or copy a verse' })); });
 
 beforeEach(() => {
@@ -102,10 +102,15 @@ describe('a word chosen by a hold', () => {
     hold('touch');
     const bar = /** @type {HTMLElement} */ (toolbar());
     expect(document.activeElement).toBe(bar);
-    expect(/** @type {HTMLElement} */ (document.getElementById(bar.getAttribute('aria-describedby') || '')).textContent).toBe('John 3:2: man');
+    expect(bar.getAttribute('aria-label'), 'the words are in its name: TalkBack leaves a description out').toBe('John 3:2: man. Text selection actions');
+    expect(within(bar).queryByRole('status'), 'an empty one is said as "status"').toBeNull();
+    const steps = /** @type {Element} */ (bar.querySelector('.sel-steps'));
+    expect(steps.className).toBe('sel-steps');   // a finger that held a word sees no row
+    fireEvent.pointerDown(step('Whole verse')); fireEvent.pointerUp(step('Whole verse'));   // TalkBack's double-tap is a press like a finger's
     fireEvent.click(step('Whole verse'));
     expect(words()).toBe(V[1]);
-    expect(said()).toBe('John 3:2: ' + V[1]);
+    expect(said(), 'the new words, not first the old ones').toBe('John 3:2: ' + V[1]);
+    expect(steps.className).toContain('is-open');
     expect(step('Whole verse')).toBeTruthy();   // still there: the focus is on it
   });
 

@@ -4692,7 +4692,7 @@
     .home-order-row { display: flex; align-items: center; gap: 8px; }
     .home-order-row > span { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
     :is(.sel-steps, .home-order) .ui-btn[aria-disabled="true"] { opacity: 0.45; }
-    .passage-door:not(:focus-visible), .home-order-door[aria-expanded="false"]:not(:focus-visible), .sel-toolbar:not(:focus-visible) > .sel-steps:not(:has(:focus-visible)) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .passage-door:not(:focus-visible), .home-order-door[aria-expanded="false"]:not(:focus-visible), .sel-toolbar:not(:focus-visible) > .sel-steps:not(.is-open, :has(:focus-visible)) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     .sel-toolbar.is-adjusting { opacity: 0; pointer-events: none; }
     .ann-chip.rd-sheet { z-index: 3000; }
     .rd-sheet-scrim { position: fixed; inset: 0; z-index: 2999; }

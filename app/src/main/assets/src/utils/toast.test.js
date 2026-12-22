@@ -4,7 +4,7 @@
    for TRUSTED static markup only. This is the guard against a future caller passing
    user/corpus text into the innerHTML sink. */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { showToast, hideToast, showUndoToast, _resetToasts, TOAST_FADE_MS } from './toast.js';
+import { showToast, hideToast, showUndoToast, _resetToasts, TOAST_FADE_MS, TOAST_SAY_MS } from './toast.js';
 
 afterEach(() => _resetToasts());
 
@@ -53,11 +53,52 @@ describe('toast — lifecycle', () => {
     expect(document.getElementById('vot-toast-test').textContent).toBe('b');
   });
 
-  it('sets role=status + aria-live for screen readers', () => {
-    showToast({ id: 'vot-toast-test', text: 'hi', ariaLive: 'assertive', durationMs: 0 });
-    const el = document.getElementById('vot-toast-test');
-    expect(el.getAttribute('role')).toBe('status');
-    expect(el.getAttribute('aria-live')).toBe('assertive');
+  it('sets role=status + aria-live for screen readers, a beat after it is seen', () => {
+    vi.useFakeTimers();
+    try {
+      showToast({ id: 'vot-toast-test', text: 'hi', ariaLive: 'assertive', durationMs: 0 });
+      const el = document.getElementById('vot-toast-test');
+      expect(el.getAttribute('role')).toBe('status');
+      vi.advanceTimersByTime(TOAST_SAY_MS);
+      expect(el.getAttribute('aria-live')).toBe('assertive');
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+/* 2026-12-22 (TalkBack 16, S22): "Bookmarked this place" was never spoken. Android drops a live region's words that come
+   in the same moment as another change of the page (the bookmark's sign in the text), and most toasts come so. */
+describe('a toast is seen at once and said a beat later', () => {
+  it('its live region is off while the page changes; then on, with its words written once more and its button kept', () => {
+    vi.useFakeTimers();
+    try {
+      showUndoToast('vot-toast-test', 'Bookmarked this place.', () => {});
+      const el = document.getElementById('vot-toast-test');
+      expect(el.classList.contains('show')).toBe(true);
+      expect(el.getAttribute('aria-live')).toBe('off');
+      const words = el.firstChild, undo = el.querySelector('button');
+      vi.advanceTimersByTime(TOAST_SAY_MS);
+      expect(el.getAttribute('aria-live')).toBe('polite');
+      expect(el.firstChild).not.toBe(words);   // a change in the region, which is what is spoken
+      expect(el.textContent).toBe('Bookmarked this place.Undo');
+      expect(el.querySelector('button')).toBe(undo);
+    } finally { vi.useRealTimers(); }
+  });
+  it('hidden before its beat, it is not turned on; shown again, only the last words are said', () => {
+    vi.useFakeTimers();
+    try {
+      showToast({ id: 'vot-toast-test', text: 'one', durationMs: 0 });
+      const el = document.getElementById('vot-toast-test');
+      hideToast('vot-toast-test');
+      vi.advanceTimersByTime(TOAST_SAY_MS);
+      expect(el.getAttribute('aria-live')).toBe('off');
+      showToast({ id: 'vot-toast-test', text: 'two', durationMs: 0 });
+      vi.advanceTimersByTime(TOAST_SAY_MS - 1);
+      showToast({ id: 'vot-toast-test', text: 'three', durationMs: 0 });
+      vi.advanceTimersByTime(TOAST_SAY_MS - 1);
+      expect(el.getAttribute('aria-live')).toBe('off');
+      vi.advanceTimersByTime(1);
+      expect(el.getAttribute('aria-live')).toBe('polite');
+    } finally { vi.useRealTimers(); }
   });
 });
 
@@ -104,14 +145,19 @@ describe('toast — a hidden toast is no target (W55)', () => {
 /* n198: the ARIA attributes are reapplied on every showToast, so a later call's ariaLive wins. */
 describe('showToast — ARIA on every call (n198)', () => {
   it('a second call on the same id takes its own ariaLive', () => {
-    showToast({ id: 'vot-toast-aria', text: 'one', durationMs: 0 });
-    showToast({ id: 'vot-toast-aria', text: 'two', ariaLive: 'assertive', durationMs: 0 });
-    const el = document.getElementById('vot-toast-aria');
-    expect(el.getAttribute('aria-live')).toBe('assertive');
-    showToast({ id: 'vot-toast-aria', text: 'three', durationMs: 0 });
-    expect(el.getAttribute('aria-live')).toBe('polite');
-    expect(el.getAttribute('role')).toBe('status');
-    el.remove();
+    vi.useFakeTimers();
+    try {
+      showToast({ id: 'vot-toast-aria', text: 'one', durationMs: 0 });
+      showToast({ id: 'vot-toast-aria', text: 'two', ariaLive: 'assertive', durationMs: 0 });
+      const el = document.getElementById('vot-toast-aria');
+      vi.advanceTimersByTime(TOAST_SAY_MS);
+      expect(el.getAttribute('aria-live')).toBe('assertive');
+      showToast({ id: 'vot-toast-aria', text: 'three', durationMs: 0 });
+      vi.advanceTimersByTime(TOAST_SAY_MS);
+      expect(el.getAttribute('aria-live')).toBe('polite');
+      expect(el.getAttribute('role')).toBe('status');
+      el.remove();
+    } finally { vi.useRealTimers(); }
   });
 });
 

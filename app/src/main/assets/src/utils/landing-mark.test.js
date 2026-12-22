@@ -52,6 +52,47 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
   it('opens at its beginning, not in its middle: the page itself where it begins on the first screen', () => {
     expect(tall(250)).toBe(0);
     expect(tall(1200)).toBe(1200 - 50 - 16);
+    expect(document.activeElement, 'its beginning is the page\'s title, where the voice is already').toBe(document.body);
+  });
+});
+
+/* 2026-12-22 (TalkBack, S22): a search result opened at its sentence, and the voice began at the title, screens above. */
+describe('the voice and the keyboard land where the eye does', () => {
+  const open = (inner = '<p id="w">the found words</p>') => {
+    document.body.innerHTML = '<div class="screen-layout"><div class="top-nav"><h1 tabindex="-1">A letter</h1></div><button id="b">Listen</button><input id="i"><div class="screen-scroll">' + inner + '</div></div>';
+    const el = /** @type {any} */ (document.getElementById('w'));
+    el.scrollIntoView = vi.fn();
+    return el;
+  };
+  const on = () => /** @type {any} */ (document.activeElement);
+
+  it('from the page\'s heading, where opening it put them, and from nowhere', () => {
+    let el = open();
+    /** @type {any} */ (document.querySelector('h1')).focus();
+    scrollLandingIntoView(el, null, 'instant');
+    expect(on()).toBe(el);
+    el.blur();
+    expect(el.hasAttribute('tabindex'), 'never a Tab stop').toBe(false);
+    el = open();
+    expect(on()).toBe(document.body);
+    scrollLandingIntoView(el, null, 'instant');
+    expect(on()).toBe(el);
+  });
+
+  it('not from a field, nor from a button the reader went to since', () => {
+    for (const id of ['i', 'b']) {
+      const el = open();
+      const at = /** @type {any} */ (document.getElementById(id));
+      at.focus();
+      scrollLandingIntoView(el, null, 'instant');
+      expect(on()).toBe(at);
+    }
+  });
+
+  it('in an entry that is one long block, on the line that holds the words', () => {
+    const el = open('<div id="w"><p>First.</p><p id="line">Then the found words.</p><p>Last.</p></div>');
+    scrollLandingIntoView(el, landingRange(el, 'the found words'), 'instant');
+    expect(on().id).toBe('line');
   });
 });
 
