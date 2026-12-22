@@ -1631,7 +1631,7 @@ function legBoxes(x0, x1, A, side, w, half, step, h0, L) {
   return out;
 }
 
-/** The point of a body nearest the middle of what the frame holds of it, in the sky (pick.bodyMidpoint's walk). */
+/** The point of a body nearest the middle of what the frame holds of it, in the sky. */
 function bodyPoint(x0, x1, A, L, margin) {
   const xa = Math.max(0, x0), xb = Math.min(L.W, x1);
   if (!(xb > xa)) return null;

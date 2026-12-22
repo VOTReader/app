@@ -5,8 +5,8 @@
 
    A connection row: a reference, a tag (its votes, its tier, where it
    starts), a one-line preview of the verse text (or a meta line, then the
-   verse as `quote`: the chooser's rows), and the row's actions on
-   the right ([Open] the verse in the reader, [Follow] the thread there).
+   verse as `quote`: the chooser's rows), and the row's action on
+   the right ([Open] the verse in the reader).
    The docked panel (web-panel.jsx) and the no-WebGL list
    (WebFallbackList.jsx) both draw it (digest B1: "reuse the WFL card so the
    main screen and the fallback share one component"); `skin` picks the
@@ -30,13 +30,12 @@
  *   title: string, tag?: string, text?: string, quote?: string, skin?: 'panel' | 'fallback',
  *   onMain?: () => void, mainLabel?: string,
  *   onOpen?: () => void, openLabel?: string,
- *   onFollow?: () => void, followLabel?: string,
  *   onLight?: (on: boolean) => void, active?: boolean, mainClass?: string,
  *   go?: boolean, visited?: boolean,
  * }} props
  */
 export function ConnectionRow({ title, tag, text, quote, skin = 'panel', onMain, mainLabel, onOpen, openLabel,
-  onFollow, followLabel, onLight, active, mainClass, go = false, visited = false }) {
+  onLight, active, mainClass, go = false, visited = false }) {
   const fallback = skin === 'fallback';
   // a named row keeps its verse: the name replaces the button's words, so the preview is its
   // description (ideas audit s24.1)
@@ -80,10 +79,9 @@ export function ConnectionRow({ title, tag, text, quote, skin = 'panel', onMain,
         {text != null ? <span className={c.text} id={described}>{text}</span> : null}
         {quote ? <span className={c.text + ' sw-row-quote'}>{quote}</span> : null}
       </button>
-      {(onOpen || onFollow) && (
+      {onOpen && (
         <span className="sw-row-actions">
-          {onOpen && <button type="button" className="sw-row-btn sw-row-open" onClick={onOpen} aria-label={openLabel}>Open</button>}
-          {onFollow && <button type="button" className="sw-row-btn sw-row-follow" onClick={onFollow} aria-label={followLabel}>Follow</button>}
+          <button type="button" className="sw-row-btn sw-row-open" onClick={onOpen} aria-label={openLabel}>Open</button>
         </span>
       )}
     </li>

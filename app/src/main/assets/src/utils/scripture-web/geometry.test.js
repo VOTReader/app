@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import * as geo from './geometry.js';
 import {
-  LOCALIZE_START, LOCALIZE_END, lensDimFor, MAX_STRETCH, FLYOVER_MARGIN,
+  LOCALIZE_START, LOCALIZE_END, MAX_STRETCH, FLYOVER_MARGIN,
   localizeFactor, squashFactor, arcDistance, arcHeightAt,
   arcShape, arcShapeGLSL, footX,
   arcAnchored, flyOverWidth, flyOverGLSL, glslFloat,
@@ -21,7 +21,7 @@ import {
   pickArc, pickArcs, arcsTouching, countTouching, pickChapter, pickVerse,
   refOfVerse, chapterRange,
 } from './pick.js';
-import { deltaRuns, bucketDrawCount, minVotesFor, base64ToBytes, decodeGraph, fansOf } from './decode.js';
+import { deltaRuns, bucketDrawCount, base64ToBytes, decodeGraph, fansOf } from './decode.js';
 
 // ── a small synthetic graph: 2 books, 4 chapters, 40 verses ─────────────────
 function makeGraph(pairs) {
@@ -530,12 +530,10 @@ describe('decode', () => {
     expect(deltaRuns(bucket(0, 3, 3, 3))).toEqual([[0, 3]]);
   });
 
-  it('maps density names to prefix counts and vote floors', () => {
+  it('maps density names to prefix counts', () => {
     const b = { off: 0, len: 100, off20: 10, off10: 40, segments: 16, chunks: [] };
     expect(bucketDrawCount(b, 'essential')).toBe(10);
     expect(bucketDrawCount(b, 'famous')).toBe(40);
-    expect(minVotesFor('essential', [20, 7])).toBe(20);
-    expect(minVotesFor('famous', [20, 7])).toBe(7);
   });
 
   it('decodes base64 to bytes', () => {
@@ -587,12 +585,6 @@ describe('the lens is retired: nothing dims with zoom', () => {
     expect('LENS_FULL' in geo).toBe(false);
     expect('lensShareAt' in geo).toBe(false);
     expect(LOCALIZE_END).toBe(24);
-  });
-  it('the count pills dim nothing, inside the centre chapter or out, whatever share is asked', () => {
-    expect(lensDimFor(10, 20, [100, 200], 0.35)).toBe(1);
-    expect(lensDimFor(10, 20, [100, 200])).toBe(1);
-    expect(lensDimFor(150, 160, [100, 200], 0.5)).toBe(1);
-    expect(lensDimFor(1, 2, null)).toBe(1);
   });
 });
 

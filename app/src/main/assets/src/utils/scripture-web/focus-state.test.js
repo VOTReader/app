@@ -1,7 +1,7 @@
 /* focus-state: the one shape of "what is chosen, hovered and lit" (CONTRACTS.md §2). A writer that
    sets one field must never drop the others, and the lit set's key must always follow the set. */
 import { describe, it, expect } from 'vitest';
-import { focusState, withLit, litKeyOf, prophecyIndexOf, chosenEnds } from './focus-state.js';
+import { focusState, withLit, litKeyOf, prophecyIndexOf } from './focus-state.js';
 
 describe('focusState', () => {
   it('nothing chosen, hovered or lit is the default, with every field present', () => {
@@ -84,11 +84,4 @@ describe('the prophecy list', () => {
     expect(prophecyIndexOf(null, 1, 2)).toBe(-1);
   });
 
-  it('chosenEnds reads whichever list the arc indexes', () => {
-    expect(chosenEnds(g, focusState({ arc: 1 }))).toEqual({ from: 5, to: 9 });
-    expect(chosenEnds(g, focusState({ arc: 0, prophecy: true }))).toEqual({ from: 2, to: 30 });
-    expect(chosenEnds(g, focusState())).toBeNull();
-    expect(chosenEnds(g, focusState({ arc: 2 }))).toBeNull();
-    expect(chosenEnds(g, focusState({ arc: 5, prophecy: true }))).toBeNull();
-  });
 });

@@ -859,7 +859,7 @@ describe('app.css — the dead classes stay deleted (arch-9)', () => {
     'home-screen', 'upnext', 'upnext-row', 'study-head', 'study-head-count', 'root-section', 'root-link', 'root-eyebrow', 'root-list',
     'root-row-title', 'root-row-sub', 'root-row-count', 'today-link', 'install-card', 'np-radio', 'dl-sheet-title', 'ans-lede',
     'ans-jump-strip', 'settings-step', 'ws2-stepper', 'tour-never',
-    'root-row', 'library-screen', 'verse-text', 'settings-select-chev', 'offline-collection', 'offline-row-link', 'audio-library-secondary-action'
+    'root-row', 'library-screen', 'verse-text', 'sw-row-follow', 'settings-select-chev', 'offline-collection', 'offline-row-link', 'audio-library-secondary-action'
   ];
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   it.each(DEAD)('.%s has no rule', (c) => {

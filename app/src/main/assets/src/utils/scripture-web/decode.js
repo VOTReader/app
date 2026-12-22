@@ -237,13 +237,3 @@ export function bucketDrawCount(bucket, density) {
   return bucket.off10;
 }
 
-/**
- * Minimum vote weight a density admits — the picker uses it to match the GPU.
- * @param {Density} density
- * @param {number[]} [tiers]
- */
-export function minVotesFor(density, tiers) {
-  const t = tiers || [20, 7];
-  if (density === 'essential') return t[0];
-  return t[1];
-}

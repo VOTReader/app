@@ -103,14 +103,6 @@ export function chooserAnnouncement(count) {
   return plural(count, 'connection', 'connections') + ' here. Choose one.';
 }
 
-/** The connection's Follow, naming the far end: "Follow to Luke 1:31". It stands under the far
- * verse, so "the other end" is where it already is: w4, the spec's "Follow to the other end · Luke
- * 1:31" took a second row of links on a phone (r2-06 has one), and its meta-style dot inside one
- * gold link read clunky on PC. One wording, both frames. */
-export function followLabel(label) {
-  return 'Follow to ' + label;
-}
-
 /** Open's name, everywhere it is drawn: it begins with the words the button shows ("Open in
  * reader", a row's "Open"), so a voice saying what it sees finds it (ideas audit A10.4). */
 export function openInReaderLabel(label) {
@@ -335,16 +327,6 @@ export function connectionMeta(info) {
   }
   if (info.kind === 'underlay') return info.joins;
   return LINK_KIND_NAMES[info.joins] || 'Your link';
-}
-
-/**
- * The meta line of a thread that is a prophecy pair (GL item 4; the mockup's chosen panel, r2-02):
- * "Prophecy fulfilled", then its votes when it is also an OpenBible arc, then how far apart.
- * @param {{ index: number, votes: number, span: number }} info  a described arc that is a prophecy pair
- */
-export function prophecyMeta(info) {
-  // the panel stream's arcLine is the one wording; a pair that is no arc has no votes to name
-  return arcLine(Object.assign({}, info, { prophecy: true, votes: info.index >= 0 ? info.votes : 0 }));
 }
 
 /**

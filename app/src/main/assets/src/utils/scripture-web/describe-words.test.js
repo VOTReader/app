@@ -53,18 +53,6 @@ describe('"Nearby" is the Nearby list and nothing else', () => {
   });
 });
 
-/* Follow names where it goes (spec 4.6, G1; w3 review). w4: on a phone "Follow to the other end ·
-   Luke 1:31" took a second row of links under the far verse (r2-06 has one row), and the review
-   found the meta-style dot inside one gold link clunky on PC too. The control stands under the far
-   verse, so "the other end" is where it already is: one wording, on both frames. */
-describe('Follow names where it goes, in one wording on PC and phone (spec 4.6; w4)', () => {
-  it('"Follow to <the far end>"', () => {
-    expect(ds.followLabel('Luke 1:31')).toBe('Follow to Luke 1:31');
-    expect(ds.followLabel('Luke 1:31')).not.toContain('·');
-    expect(ds.followLabelShort, 'one wording: no phone variant').toBeUndefined();
-  });
-});
-
 /* w4 copy hunt: the Nearby list's meta said "0 connections · the strongest 0 below; the chapter row
    lists where they all go." on a chapter with none, and "the strongest 1" of one. */
 describe("the Nearby list's meta counts what it lists", () => {

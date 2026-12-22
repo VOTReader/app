@@ -10,7 +10,7 @@ import { pickProphecy, pickThreads, pickArcs } from './pick.js';
 import { prophecySet } from './frame-set.js';
 import { fansOf } from './decode.js';
 import * as geo from './geometry.js';
-import { describeFound, connectionMeta, sheetMeta, prophecyMeta } from './describe.js';
+import { describeFound, connectionMeta, sheetMeta } from './describe.js';
 
 const W = 800, base = 260, ceil = 240;
 const view = { width: W, height: 720, base, ceil, squash: geo.squashFactor(ceil, W), localize: 1, density: 'famous', rulerDepth: 40 };
@@ -145,7 +145,6 @@ describe('the words: a prophecy pair reads "Prophecy fulfilled" (the mockup\'s c
     const info = describeFound({ kind: 'arc', hit: pickThreads(g, cam, view, px, py, 14, 4)[0] }, ctx(g));
     expect(info).toMatchObject({ kind: 'arc', index: -1, prophecy: true, prophecyIndex: 1 });
     expect(sheetMeta(info)).toBe('Prophecy fulfilled · 160 verses apart');
-    expect(prophecyMeta({ index: -1, votes: 0, span: 15632 })).toBe('Prophecy fulfilled · 15,632 verses apart');
   });
 
   it('CONTROL: an ordinary arc keeps its words', () => {

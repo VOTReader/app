@@ -68,13 +68,6 @@ describe('the lens is retired: nothing dims as the reader zooms (Q2)', () => {
     expect(SHADER_SOURCE.vertex).toContain('mix(1., ' + geo.glslFloat(CENTRE_BRIGHT) + ', cT)');
   });
 
-  it('the count at each foot dims nothing: geometry.lensDimFor is 1 inside the centre chapter and out', () => {
-    const lens = pick.chapterRange(graph, psalm107.ci);
-    expect(geo.lensDimFor(lens[0] - 40, lens[0] - 1, lens)).toBe(1);
-    expect(geo.lensDimFor(lens[1] + 1, lens[1] + 3, lens, 0.35)).toBe(1);
-    expect(geo.lensDimFor(lens[0], lens[1], lens)).toBe(1);
-  });
-
   it('the pills count every thread at a cell and hide none: at 12x the cells carry thousands of feet, hidden 0', () => {
     const cam = camAt(12);
     const view = { width: W, base: BASE, squash: SQUASH, density: 'famous' };

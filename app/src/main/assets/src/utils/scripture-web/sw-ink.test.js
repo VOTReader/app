@@ -3,7 +3,7 @@
    table and says so in its commit, and the GLSL and 2D sides cannot drift apart. */
 import { describe, it, expect } from 'vitest';
 import {
-  INK, ink, rgba01, css, inkWidth, inkGLSL,
+  INK, ink, rgba01, css, inkWidth, 
   TAP_CONTEXT, MYWEB_TAP_CONTEXT, CENTRE_BRIGHT, CENTRE_WIDTH, FLYOVER_LEG_WIDTH, FONT,
   NEAR_GLOW_CSS, NEAR_GLOW_COMPACT_CSS, NEAR_GLOW_ALPHA, NEAR_GLOW_COMPACT_ALPHA,
 } from './sw-ink.js';
@@ -248,11 +248,4 @@ describe('the helpers', () => {
     expect(inkWidth('prophecy', true)).toBe(0);   // 1 device px, the renderer's floor
   });
 
-  it('inkGLSL is a vec4 whose every component carries a fraction (the shader-hygiene law)', () => {
-    const src = inkGLSL('canvas');
-    expect(src).toBe('vec4(0.0, 0.0, 0.0, 1.0)');
-    const prophecy = inkGLSL('prophecy');
-    expect(prophecy).toMatch(/^vec4\(([0-9]+\.[0-9]+, ){3}[0-9]+\.[0-9]+\)$/);
-    expect(prophecy.endsWith('0.45)')).toBe(true);
-  });
 });

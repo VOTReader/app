@@ -44,22 +44,6 @@
    brightens or dims with the zoom that was not already the stroke law's.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/**
- * Retired with the lens (Q2, 2026-10: nothing dims as the reader zooms). The
- * lens kept every thread outside the chapter under the centre at 0.35 of its
- * ink; the centre chapter is now emphasised instead and the rest is left
- * exactly as it was. This returns 1 for every range so the one remaining
- * caller (overlay-renderer.js's pills, canvas-owned) dims nothing; it goes
- * when that call does (CONTRACTS.md section 5).
- * @param {number} _lo @param {number} _hi - inclusive verse range
- * @param {(number[]|null)} _lens
- * @param {number} [_share]
- * @returns {number} 1
- */
-export function lensDimFor(_lo, _hi, _lens, _share) {
-  return 1;
-}
-
 /** Zoom (× fit) at which the semicircle→ceiling crossover starts and ends. */
 export const LOCALIZE_START = 6;
 export const LOCALIZE_END = 24;

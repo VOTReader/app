@@ -131,19 +131,3 @@ export function prophecyIndexOf(g, a, b) {
   return k === undefined ? -1 : k;
 }
 
-/**
- * The chosen thread's two verse ids, whichever list it is in, or null when nothing is chosen
- * (or the index is out of its list). Canon web only: a My Web link's ends are the rail's.
- * @param {any} g  the decoded graph
- * @param {Focus} focus
- * @returns {{ from: number, to: number } | null}
- */
-export function chosenEnds(g, focus) {
-  if (!g || !focus || !(focus.arc >= 0)) return null;
-  if (focus.prophecy) {
-    const p = g.prophecy && g.prophecy[focus.arc];
-    return p ? { from: p.a, to: p.b } : null;
-  }
-  if (!(focus.arc < g.count)) return null;
-  return { from: g.from[focus.arc], to: g.to[focus.arc] };
-}

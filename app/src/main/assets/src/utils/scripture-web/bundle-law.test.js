@@ -119,27 +119,3 @@ describe('a chosen range is one range, in the shader and the picker (the group p
 
 });
 
-describe('a body label sits on the body, mid-frame, never at the clipped edge', () => {
-  it('bodyMidpoint returns a point in the sky near the centre of the visible run, or null', () => {
-    const cam = camAt(12);
-    const view = viewAt(cam, { inset: 40 });
-    // the fly-overs crossing the frame at 12x: their bodies are up in the sky
-    // at their spans' heights, so the reader has panned up to meet some
-    cam.y = 4 * view.ceil;
-    const flying = pick.visibleArcs(graph, cam, view, 1e9)
-      .filter((i) => !geo.arcAnchored(geo.verseToX(cam, W, graph.from[i]), geo.verseToX(cam, W, graph.to[i]), W));
-    expect(flying.length).toBeGreaterThan(100);
-    let found = 0;
-    for (const i of flying) {
-      const at = pick.bodyMidpoint(graph, cam, view, i);
-      if (!at) continue;
-      found++;
-      expect(at.x).toBeGreaterThanOrEqual(0);
-      expect(at.x).toBeLessThanOrEqual(W);
-      expect(at.y).toBeGreaterThanOrEqual(40);
-      expect(at.y).toBeLessThanOrEqual(view.base);
-      if (found > 200) break;
-    }
-    expect(found).toBeGreaterThan(0);
-  });
-});

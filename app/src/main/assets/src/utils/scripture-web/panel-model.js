@@ -18,7 +18,7 @@
    time, the free-global pattern the rest of bundle-d uses.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { refOfVerse, arcsTouching, countTouching, chapterRange } from './pick.js';
+import { refOfVerse, arcsTouching, chapterRange } from './pick.js';
 import { clampCamera, fitPPV, verseToX, xToVerse } from './geometry.js';
 import { citationsForVerse, letterCiteSites, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel } from './describe.js';
@@ -143,21 +143,6 @@ function groupByOtherBook(g, arcs, hereOf) {
     return { book, title: g.books[book].title, rows };
   });
   return { total: arcs.length, groups, ids: arcs };
-}
-
-/**
- * The chooser's rows (a tap that landed between several threads, a "+n" pill): each arc with its
- * two ends in canon order, strongest first (A5: "sort rows by strength and say which").
- * @param {any} g @param {ArrayLike<number>} ids
- */
-export function chooserRows(g, ids) {
-  const rows = [];
-  for (const i of Array.from(ids || [])) {
-    if (!(i >= 0 && i < g.count)) continue;
-    const lo = Math.min(g.from[i], g.to[i]), hi = Math.max(g.from[i], g.to[i]);
-    rows.push({ index: i, a: refOfVerse(g, lo), b: refOfVerse(g, hi), votes: g.votes[i], span: hi - lo });
-  }
-  return rows.sort((x, y) => y.votes - x.votes || x.span - y.span || x.index - y.index);
 }
 
 /**
@@ -368,14 +353,6 @@ export function letterRows(g, letterKey, translation) {
       text: verseText(ref, translation), endpoint: verseEndpoint(ref), paragraph: site.paragraph });
   }
   return rows;
-}
-
-/**
- * How many threads touch a verse at the reader's density (the verse mode meta's count).
- * @param {any} g @param {number} verse @param {any} density
- */
-export function connectionsAt(g, verse, density) {
-  return countTouching(g, verse, verse, density);
 }
 
 /**

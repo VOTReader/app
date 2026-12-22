@@ -7213,9 +7213,7 @@
     }
     .sw-row-btn::after { content: ''; position: absolute; left: -4px; right: -4px; top: -6px; bottom: -6px; }
     .sw-row-open { border: 1px solid var(--sw-gold); color: var(--sw-gold); }
-    .sw-row-follow { border: 1px solid var(--sw-control-border); color: var(--sw-text); }
     .sw-row-btn:hover { background: var(--sw-panel); }
-    .sw-row-follow:hover { border-color: var(--sw-control-border-hover); }
     .sw-row-btn:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
     /* Nearby's chapter row and the chooser's rows keep their hooks (.sw-choice-row) */
     .sw-choice-chapter .sw-row-ref { color: var(--sw-gold); }

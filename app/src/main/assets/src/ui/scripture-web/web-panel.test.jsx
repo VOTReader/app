@@ -273,7 +273,7 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     const ways = [...more[0].querySelectorAll('.sw-group .sw-row-go .sw-row-main')];
     expect(ways.length).toBe(rows.length);
     for (const w of ways) expect(w.getAttribute('aria-label')).toMatch(/^Go to .+, \d+ votes?$/);
-    expect(more[0].querySelectorAll('.sw-row-follow, .sw-row-open').length, 'no second and third button on a row').toBe(0);
+    expect(more[0].querySelectorAll('.sw-row-open').length, 'no second and third button on a row').toBe(0);
     fireEvent.click(ways[0]);
     expect(props.followRow).toHaveBeenCalledWith(expect.objectContaining({ hereVerse: ISA_7_14 }));
     expect(props.followRow.mock.calls[0][0].index).not.toBe(ARC);

@@ -116,7 +116,7 @@ describe('every constant interpolated into the GLSL templates routes through gls
    web-renderer.js routes through glslFloat, or is one of the shared GLSL
    blocks (themselves checked above or generated). */
 const RENDERER = fs.readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../ui/scripture-web/web-renderer.js'), 'utf8');
-const SHARED_BLOCKS = /^(arcShapeGLSL|arcFrameGLSL|flyOverGLSL|spanInkGLSL|rampGLSL\(\)|inkGLSL\([^)]*\))$/;
+const SHARED_BLOCKS = /^(arcShapeGLSL|arcFrameGLSL|flyOverGLSL|spanInkGLSL|rampGLSL\(\))$/;
 function rendererTemplates() {
   return [...RENDERER.matchAll(/const (\w+) = `(#version 300 es[\s\S]*?)`;/g)].map((m) => ({ name: m[1], body: m[2] }));
 }

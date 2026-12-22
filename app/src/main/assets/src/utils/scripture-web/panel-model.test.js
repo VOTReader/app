@@ -184,7 +184,6 @@ describe('verse mode: John 3:16', () => {
     expect(m.ref.label).toBe('John 3:16');
     expect(m.text).toBe('TEXT john 3:16');
     expect(m.threads.total).toBe(48);
-    expect(m.threads.total).toBe(pm.connectionsAt(g, JOHN_3_16, 'famous'));
     expect(m.cited.length).toBe(5);
     expect(m.threads.groups.reduce((n, gr) => n + gr.rows.length, 0)).toBe(48);
   });
@@ -256,12 +255,8 @@ describe('group mode', () => {
     expect((hi + 1 - lo) / (f.x1 - f.x0)).toBeCloseTo(0.7, 6);
   });
 
-  it('the chooser lists strongest first and zooms to where most feet stand', () => {
+  it('the chooser zooms to where most feet stand', () => {
     const ids = [ARC, ...pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').ids.slice(0, 5)];
-    const rows = pm.chooserRows(g, ids);
-    for (let i = 1; i < rows.length; i++) expect(rows[i - 1].votes).toBeGreaterThanOrEqual(rows[i].votes);
-    expect(rows.find((r) => r.index === ARC)).toMatchObject({ votes: 183, span: MATT_1_23 - ISA_7_14 });
-    expect(rows.find((r) => r.index === ARC).a.label).toBe('Isaiah 7:14');
     expect(pm.zoomChapterOf(g, ids)).toBe(g.chapterOfVerse[ISA_7_14]);
     expect(pm.zoomChapterOf(g, [])).toBe(-1);
   });
@@ -340,13 +335,6 @@ describe("the chooser's Zoom to: the tap's chapter only where its threads stand"
   const IDS = [47313, 51165, 51166, 52185];
   const PS_103 = chapterIndex('psalms', 103), SAM_15 = chapterIndex('1samuel', 15);
   const JER_48 = chapterIndex('jeremiah', 48), GEN_49 = chapterIndex('genesis', 49);
-
-  it("the fixture is the review's four threads", () => {
-    expect(pm.chooserRows(g, IDS).map((r) => r.a.label + ' - ' + r.b.label)).toEqual(expect.arrayContaining([
-      'Genesis 49:18 - Isaiah 25:9', '1 Samuel 15:3 - Jeremiah 48:10', '1 Samuel 15:9 - Jeremiah 48:10',
-      '1 Chronicles 5:2 - Micah 5:2',
-    ]));
-  });
 
   it('a high tap over a chapter none of them touches goes where most feet stand, the nearer of a tie', () => {
     // 1 Samuel 15 and Jeremiah 48 hold two feet each; Jeremiah 48 is the nearer to Psalms 103
