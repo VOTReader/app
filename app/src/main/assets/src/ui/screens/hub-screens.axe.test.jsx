@@ -237,7 +237,7 @@ describe('axe — the Garden', () => {
     put('gardenUrl', (p) => `https://example.test/${p}.jpg`);
     put('GARDEN_TOTAL', 209);
     put('GardenPosStore', { getState: () => 'loaded', get: () => 0, set: noop, subscribe: () => () => {} });
-    const { getByRole } = render(<GardenView page={3} onPageChange={noop} onBack={noop} theme="dark" onThemeChange={noop} tier="std" />);
+    const { getByRole } = render(<GardenView page={3} onPageChange={noop} onBack={noop} tier="std" />);
     await check();
     fireEvent.click(getByRole('button', { name: /go to a page/ }));
     expect(getByRole('spinbutton', { name: 'Go to page' })).toBeTruthy();
@@ -255,7 +255,7 @@ describe('axe — the Garden', () => {
     put('gardenUrl', (p) => `https://example.test/${p}.jpg`);
     put('GARDEN_TOTAL', 209);
     put('GardenPosStore', { getState: () => 'loaded', get: () => 0, set: noop, subscribe: () => () => {} });
-    const { container, getByRole } = render(<GardenView page={3} onPageChange={noop} onBack={noop} theme="dark" onThemeChange={noop} tier="std" />);
+    const { container, getByRole } = render(<GardenView page={3} onPageChange={noop} onBack={noop} tier="std" />);
     fireEvent.error(container.querySelector('.garden-slide.is-on .garden-page-img'));
     expect(getByRole('status').textContent).toMatch(/Page \d+ didn’t load/);  // WS6: the empty state (mock g-fail), a polite live region
     await check();

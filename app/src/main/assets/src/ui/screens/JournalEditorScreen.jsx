@@ -212,7 +212,7 @@ export function JournalEditorScreen(props) {
   // existing entry's mood across the save round-trip but exposes no picker UI
   // to change it — no mood-picker feature is planned. The setter is therefore
   // unused (underscore-marked); wire it from a picker if one is ever added.
-  var mood = _mood[0]; var _setMood = _mood[1];
+  var mood = _mood[0];
 
   // id-datasafe 76 (refuter r1): an entry opened before the store has loaded lives only in
   // its queue: not 'Saved' until it settles (the mount effect below watches for that).

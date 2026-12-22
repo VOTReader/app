@@ -89,11 +89,11 @@ function _lastTab() {
 }
 
 /**
- * @param {{ onBack: () => void, onHome?: any, onOpenNote: (gid: string) => void, onEditNote?: (gid: string) => void,
+ * @param {{ onBack: () => void, onOpenNote: (gid: string) => void, onEditNote?: (gid: string) => void,
  *   onMoveNote?: (gid: string) => void, onStartReading?: () => void, onNavigateToSource: (nav: any, meta?: any) => void,
- *   navOrigin?: any, backLabel?: string, theme?: any, onThemeChange?: any, onSearch?: any, onHistory?: any, onSettings?: any, historyEnabled?: any }} props
+ *   navOrigin?: any, backLabel?: string }} props
  */
-export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNote, onMoveNote, onStartReading, onNavigateToSource, navOrigin = null, backLabel, theme: _theme, onThemeChange: _onThemeChange, onSearch: _onSearch, onHistory: _onHistory, onSettings: _onSettings, historyEnabled: _historyEnabled }) {
+export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, onStartReading, onNavigateToSource, navOrigin = null, backLabel }) {
   // Subscribe to NoteStore + NotebookStore mutations so the index re-renders
   // on any add/remove/rename/membership change.
   const noteVer = React.useSyncExternalStore(

@@ -385,11 +385,11 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
 
 /**
  * @param {{ entries: any[] | null, site?: any, isRead?: (id: string) => boolean, pathOn?: boolean, pathLast?: string | null,
- *   fontScale?: any, onBack: () => void, onSearch?: any, onOpenTopic: Function, onOpenGroup?: (key: string) => void, onOpenMedia?: () => void,
+ *   fontScale?: any, onBack: () => void, onSearch?: any, onOpenTopic: Function, onOpenMedia?: () => void,
  *   onOpenSaved?: () => void, onSearchLibrary?: (q: string) => void, onGoToRef?: (ref: string) => void }} props
  */
 export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, pathLast = null, fontScale, onBack, onSearch,
-  onOpenTopic, onOpenGroup: _openGroup, onOpenMedia, onOpenSaved, onSearchLibrary, onGoToRef }) {
+  onOpenTopic, onOpenMedia, onOpenSaved, onSearchLibrary, onGoToRef }) {
   const meta = useAnswersMeta();
   const loaded = Array.isArray(entries) && entries.length > 0;
   const list = React.useMemo(() => (loaded ? /** @type {any[]} */ (entries) : []), [loaded, entries]);

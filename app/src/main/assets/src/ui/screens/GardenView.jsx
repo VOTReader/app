@@ -68,11 +68,11 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, s
 });
 
 /**
- * @param {{ page: number, onPageChange: (page: number) => void, onBack: () => void, theme?: any, onThemeChange?: any, tier: string,
+ * @param {{ page: number, onPageChange: (page: number) => void, onBack: () => void, tier: string,
  *   after?: import('../pager/page-ends.js').End | null }} props
  *   after  on the last picture: the page the reading order goes on to
  */
-export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeChange: _onThemeChange, tier, after = null }) {
+export function GardenView({ page, onPageChange, onBack, tier, after = null }) {
   // No audio in the Garden (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
   const [failed, setFailed] = React.useState(false);   // the picture being looked at did not load: nothing to zoom

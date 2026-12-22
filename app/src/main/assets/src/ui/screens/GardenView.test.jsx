@@ -58,7 +58,7 @@ function fireTouch(target, type, touches, changedTouches) {
 }
 
 const renderGarden = (props = {}) => render(
-  <GardenView page={1} onPageChange={() => {}} onBack={() => {}} theme="dark" onThemeChange={() => {}} tier="std" {...props} />,
+  <GardenView page={1} onPageChange={() => {}} onBack={() => {}} tier="std" {...props} />,
 );
 
 /** One finger from x to x, in steps, as a browser sends it. */
@@ -202,7 +202,7 @@ describe('GardenView — durable page memory (GardenPosStore)', () => {
     const { rerender } = renderGarden({ page: 1 });
     expect(pos.set).not.toHaveBeenCalled(); // mount value not recorded
     rerender(
-      <GardenView page={2} onPageChange={() => {}} onBack={() => {}} theme="dark" onThemeChange={() => {}} tier="std" />,
+      <GardenView page={2} onPageChange={() => {}} onBack={() => {}} tier="std" />,
     );
     expect(pos.set).toHaveBeenCalledWith(2);
   });
@@ -412,7 +412,7 @@ describe('GardenView — no audio here', () => {
     try {
       const view = renderGarden();
       expect(pause).toHaveBeenCalledTimes(1);
-      view.rerender(<GardenView page={2} onPageChange={() => {}} onBack={() => {}} theme="dark" onThemeChange={() => {}} tier="std" />);
+      view.rerender(<GardenView page={2} onPageChange={() => {}} onBack={() => {}} tier="std" />);
       expect(pause).toHaveBeenCalledTimes(1);          // a page turn is not a new entry
       view.unmount();
       expect(toggle).not.toHaveBeenCalled();

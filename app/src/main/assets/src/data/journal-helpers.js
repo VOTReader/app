@@ -605,7 +605,7 @@ export var JournalHelpers = (function() {
 
   /* Title of an entry for display — uses entry.title; blank, the first line the reader wrote (its first words when
      that is long), which is how he will know it again. */
-  function entryDisplayTitle(entry, dateFn) {
+  function entryDisplayTitle(entry) {
     if (entry.title && entry.title.trim()) return entry.title;
     var first = (entry.blocks || []).find(function(b) { return (b.type === 'p' || b.type === 'quote' || b.type === 'h2') && b.text && b.text.trim(); });
     var line = first ? plainInline(first.text.trim().split('\n')[0]) : '';

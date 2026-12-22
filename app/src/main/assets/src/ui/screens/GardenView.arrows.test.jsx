@@ -31,7 +31,7 @@ const iconPaths = (name) => UI_ICONS[name].filter(([t]) => t === 'path').map(([,
 describe('Garden page buttons (intuit-fix #34)', () => {
   it('Previous and Next page wear the ‹ › chevrons, not the first/last-page bars', () => {
     setup();
-    render(<GardenView page={5} onPageChange={() => {}} onBack={() => {}} theme="dark" onThemeChange={() => {}} tier="std" />);
+    render(<GardenView page={5} onPageChange={() => {}} onBack={() => {}} tier="std" />);
     const prev = screen.getByRole('button', { name: 'Previous page' });
     const next = screen.getByRole('button', { name: 'Next page' });
     expect(pathsOf(prev)).toEqual(iconPaths('back'));

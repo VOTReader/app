@@ -93,8 +93,8 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
   });
 
   it('a group opens in place to its topics\' plain names, one at a time; Read all N in order is its last line', () => {
-    const onOpenTopic = vi.fn(); const onOpenGroup = vi.fn();
-    render(<AnswersHome {...base} onOpenTopic={onOpenTopic} onOpenGroup={onOpenGroup} />);
+    const onOpenTopic = vi.fn();
+    render(<AnswersHome {...base} onOpenTopic={onOpenTopic} />);
     const row = (t) => screen.getByText(t, { selector: '.ans-group-row .ans-row-title' }).closest('button');
     fireEvent.click(row('Scripture & doctrine'));
     expect(row('Scripture & doctrine').getAttribute('aria-expanded')).toBe('true');
@@ -115,7 +115,6 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect(row('Scripture & doctrine').getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(row('The nations'));
     expect(document.querySelector('.ans-group-topics')).toBeNull();
-    expect(onOpenGroup).not.toHaveBeenCalled();                                          // the group screen stays for deep links only
   });
 
   it('the open group and the page\'s scroll come back from a topic; entering from Home starts afresh', () => {

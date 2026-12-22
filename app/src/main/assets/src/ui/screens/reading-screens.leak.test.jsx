@@ -344,7 +344,7 @@ describe('leaks — Answers browse screens', () => {
   const READ = new Set(['god-speaks-about-the-sabbath', 'regarding-patience']);
   const base = { entries: ANSWERS, site: SITE, isRead: (id) => READ.has(id), pathOn: true, pathLast: 'regarding-patience',
     onBack: noop, onSearch: noop, onHistory: noop, onSettings: noop, theme: 'dark', onThemeChange: noop, onOpenTopic: noop,
-    onOpenGroup: noop, onOpenMedia: noop, onOpenSaved: noop, onSearchLibrary: noop, onGoToRef: noop, now: new Date(2026, 4, 17, 12) };
+    onOpenMedia: noop, onOpenSaved: noop, onSearchLibrary: noop, onGoToRef: noop, now: new Date(2026, 4, 17, 12) };
   it('AnswersHome', async () => { await leakFree('AnswersHome', () => render(<AnswersHome {...base} />)); });
   it('AnswersHome with a search typed (debounce pending at unmount)', async () => {
     await leakFree('AnswersHome + typed search', () => render(<AnswersHome {...base} />), () => {

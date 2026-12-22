@@ -1060,7 +1060,6 @@ export function buildScreenRoutes({
       site={entries ? _answersSite() : null}
       pathLast={_answersPathOn ? readAnswersPath() : null}
       onBack={answersFromSearch() !== null ? () => setScreen('search') : goHome}
-      onOpenGroup={_openAnswersGroup}
       onOpenMedia={() => setScreen('answers-media')}
       onOpenSaved={() => setScreen('answers-saved')}
       /* Search switched off hides every door into Search (Settings: "Off hides the search button everywhere"),
@@ -1220,7 +1219,6 @@ export function buildScreenRoutes({
         onSetting={updateSetting}
         onBack={goNavOrigin}
         backLabel={navOriginLabel(navOrigin)}
-        onSearch={searchDoor}
         onHistory={goHistory}
         readItems={readItems}
         onClearBook={clearReadForBook}
@@ -1309,9 +1307,6 @@ export function buildScreenRoutes({
         onYourData={() => { openYourData(); goSettings(); }}
         /* "I have used VOTReader before": Settings, Your data with the steps of moving open; Back is the Read tab. */
         onMove={() => { AboutSeenFlagStore.set(); goHome(); openYourData('move'); goSettings(); }}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     'history': () => (
@@ -1335,7 +1330,6 @@ export function buildScreenRoutes({
           onOpenHighlights={goHighlightsIndex}
           onOpenProgress={goProgress}
           onOpenPlans={() => { setNavOrigin({ screen: 'library', returnOrigin: navOrigin || null }); setScreen('reading-plans'); }}
-          readingPlanCount={(typeof ReadingPlanStore !== 'undefined' && ReadingPlanStore ? ReadingPlanStore.active().length : 0) || (Array.isArray(settings.readingPlans) ? settings.readingPlans.length : 0)}
           totalReadCount={Object.keys(countedReads(readItems)).length} readKind={readKind(countedReads(readItems))}
           onSearch={searchDoor}
           onSettings={goSettings}
@@ -1343,7 +1337,6 @@ export function buildScreenRoutes({
           history={readHistory}
           onOpenHistory={goHistory}
           onOpenHistoryEntry={_openHistoryEntry}
-          isRead={isRead}
         />
     ),
     // The reading plans: one screen, a stack of pages (utils/plan-nav.js); back returns to where it was opened.
@@ -1462,11 +1455,9 @@ export function buildScreenRoutes({
     ),
     'notes-index': () => _kickVot(
       <NotesIndexScreen
-        onSettings={goSettings}
         onBack={goNavOrigin}
         backLabel={navOriginLabel(navOrigin)}
         navOrigin={navOrigin}
-        onHome={goHome}
         onOpenNote={(gid) => setNoteSheetTarget({ groupId: gid, startInEditMode: false })}
         onEditNote={(gid) => setNoteSheetTarget({ groupId: gid, startInEditMode: true })}
         onMoveNote={setNotebookPickerTarget}
@@ -1476,10 +1467,6 @@ export function buildScreenRoutes({
             _listOpen(endpoint, meta || { sourceLetterTitle: 'Notes' });
           }
         }}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        historyEnabled={settings.historyEnabled !== false}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     'links-index': () => _kickVot(
@@ -1565,10 +1552,6 @@ export function buildScreenRoutes({
           setNavOrigin({ screen: 'audio-library-volumes', returnOrigin: navOrigin || null });
           setScreen('audio-library-collection');
         }}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        onSettings={goSettings}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     // Downloads (listening item 8; downloads brief D3): the Library's Downloads card.
@@ -1582,11 +1565,6 @@ export function buildScreenRoutes({
         wifiOnly={settings.downloadWifiOnly === true}
         onToggleSetting={toggleSetting}
         letterReader={settings.letterReader}
-        onLetterReader={(/** @type {string} */ v) => updateSetting('letterReader', v)}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        onSettings={goSettings}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     // listen.html au-bible: The Bible on its own screen; an edition opens its books (au-books).
@@ -1643,10 +1621,6 @@ export function buildScreenRoutes({
           : 'Back to Listen'}
         onOpenText={(track) => _openAudioText(track, 'audio-library-collection')}
         isItemRead={settings.markAsRead ? (id, chapterNum) => _audioItemRead(audioColKey, id, chapterNum) : null}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        onSettings={goSettings}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     [SONGS_SCREEN]: () => (
@@ -1662,10 +1636,6 @@ export function buildScreenRoutes({
           : navOrigin.screen === 'audio-library' ? 'Listen'
           : navOrigin.screen === 'search' ? 'Search'
           : 'Back'}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        onSettings={goSettings}
-        theme={theme} onThemeChange={setTheme}
       />
     ),
     'audio-library-saved': () => (
@@ -1695,8 +1665,6 @@ export function buildScreenRoutes({
           // the Bible — never "Books").
           backLabel={fromSearch ? RESULTS_LABEL : fromStudies ? 'Studies' : 'The Bible'}
           onSearch={searchDoor}
-          onHistory={goHistory}
-          onSettings={goSettings}
           currentChapter={chapterIndexCurrentChapter('matthew', activeReadKey, lastReadChapters)}
           isRead={(num) => isRead('matthew', num)}
           progressKeyFor={(num) => getReadKey('matthew', num)}
@@ -1709,7 +1677,6 @@ export function buildScreenRoutes({
           restoredNames={settings.restoredNames}
           showChapterTitle={settings.showChapterTitle !== false}
           bookmarkKeyFor={(num) => 'bible:matthew:' + num}
-          theme={theme} onThemeChange={setTheme}
         />
       );
     },
@@ -1747,8 +1714,6 @@ export function buildScreenRoutes({
           onBack={fromSearch ? _backToResults : genreId ? () => setScreen('scripture-genre') : goScripturesHome}
           backLabel={fromSearch ? RESULTS_LABEL : 'The Bible'}
           onSearch={searchDoor}
-          onHistory={goHistory}
-          onSettings={goSettings}
           currentChapter={chapterIndexCurrentChapter(bookId, activeReadKey, lastReadChapters)}
           isRead={(num) => isRead(bookId, num)}
           progressKeyFor={(num) => getReadKey(bookId, num)}
@@ -1756,7 +1721,6 @@ export function buildScreenRoutes({
           restoredNames={settings.restoredNames}
           showChapterTitle={settings.showChapterTitle !== false}
           bookmarkKeyFor={(num) => 'bible:' + bookId + ':' + num}
-          theme={theme} onThemeChange={setTheme}
         />
       );
       // Q8: BOOKS not loaded yet — show loading (or a retry on failure, E1).
@@ -1999,7 +1963,6 @@ export function buildScreenRoutes({
         onBack={goGardenBack}
         // Out past the last picture the order goes on (the first study); the way back in is that page's Previous.
         after={gardenPage >= GARDEN_TOTAL ? pageEnds({ place: { kind: 'garden', page: gardenPage }, list: null }).next : null}
-        theme={theme} onThemeChange={setTheme}
         tier={settings.gardenTier || GARDEN_DEFAULT_TIER}
       />
     ),

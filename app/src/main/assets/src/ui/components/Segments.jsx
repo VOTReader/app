@@ -5,7 +5,7 @@
 import { renderTextWithScripRefs } from '../../utils/render-text.jsx';
 import { segmentRenderText } from '../../utils/segment-dom-text.js';
 
-export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onInAppLink, studyMode: _studyMode, footnotes: _footnotes, highlightText }) {
+export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onInAppLink, highlightText }) {
   const activateOnKey = (event, activate) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
   };

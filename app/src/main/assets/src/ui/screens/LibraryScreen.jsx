@@ -111,9 +111,9 @@ export function recentPlaces(history, max = RECENT_ROWS) {
 
 /**
  * @param {{ onOpenNotes: () => void, onOpenLinks: () => void, onOpenBookmarks: () => void, onOpenJournal: () => void,
- *   onOpenHighlights: () => void, onOpenProgress: () => void, onOpenPlans: () => void, readingPlanCount?: number,
+ *   onOpenHighlights: () => void, onOpenProgress: () => void, onOpenPlans: () => void,
  *   totalReadCount?: number, readKind?: 'letter' | 'chapter' | null, onSearch: () => void, onSettings: () => void, historyEnabled?: boolean, history?: any[],
- *   onOpenHistory?: () => void, onOpenHistoryEntry?: (entry: any) => void, isRead?: any }} props
+ *   onOpenHistory?: () => void, onOpenHistoryEntry?: (entry: any) => void }} props
  */
 export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpenJournal, onOpenHighlights, onOpenProgress, onOpenPlans, totalReadCount = 0, readKind = null, onSearch, onSettings, historyEnabled, history, onOpenHistory, onOpenHistoryEntry }) {
   // The lines below read these stores directly; subscribing to each one is what keeps a count live while the

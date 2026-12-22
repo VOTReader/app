@@ -193,7 +193,7 @@ describe('leaks — the Garden', () => {
     put('GARDEN_TOTAL', 209);
     const l = new Set();
     put('GardenPosStore', { getState: () => 'loaded', get: () => 0, set: noop, subscribe: (cb) => { l.add(cb); return () => { l.delete(cb); }; } });
-    await leakFree('GardenView', () => render(<GardenView page={3} onPageChange={noop} onBack={noop} theme="dark" onThemeChange={noop} tier="std" />),
+    await leakFree('GardenView', () => render(<GardenView page={3} onPageChange={noop} onBack={noop} tier="std" />),
       (r) => { fireEvent.click(r.getByRole('button', { name: /go to a page/ })); });
   });
 });
