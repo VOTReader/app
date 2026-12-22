@@ -214,7 +214,7 @@ every runtime asset survives the APK's ignore list.
 - **Deploy** (`.github/workflows/deploy-web.yml`) runs after CI is green on `main`. It picks the newest green
   commit (`tools/deploy-target.mjs`), rebuilds, confirms the committed `dist/` matches, and publishes to Pages.
   `npm run check:live` confirms which build is live.
-- **APK flavours** are defined in `app/build.gradle.kts`: `daily` for the owner's phone and `debug` for test
+- **APK flavours** are defined in `app/build.gradle.kts`: `daily` for a reader's phone and `debug` for test
   devices. CLAUDE.md "Operational facts" covers where they land and how to install them.
 
 ## 7. Where tests live

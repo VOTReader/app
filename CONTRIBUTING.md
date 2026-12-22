@@ -226,19 +226,19 @@ git push origin HEAD:main
 
 ### Getting it onto the phone
 
-A push does not reach the owner's phone: the owner tests the installed APK. Build and install it yourself. His
-phone (the Pixel 9 Pro) runs the `daily` build: debug's key and versionCode with debugging off, so it upgrades
-his install in place and keeps his data:
+The owner reads on the PWA, installed from Chrome on his Pixel 9 Pro: a push reaches him at the next web publish, and
+nothing is installed on his phone. A phone that has the APK gets a change only through a new build. It runs the
+`daily` build: debug's key and versionCode with debugging off, so it upgrades the install in place and keeps its data:
 
 ```sh
 npm run build
 ./gradlew :app:assembleDaily
-adb -s <pixel-serial> install -r "D:/VOTReader-build/<checkout-name>/app/outputs/apk/daily/app-daily.apk"
+adb -s <serial> install -r "D:/VOTReader-build/<checkout-name>/app/outputs/apk/daily/app-daily.apk"
 ```
 
 Test devices (the S22, emulators) take `:app:assembleDebug` and `apk/debug/app-debug.apk`, which WebView DevTools
-and `run-as` can reach. Never install a release-signed build over the owner's app: that needs an uninstall, and
-an uninstall wipes his journal.
+and `run-as` can reach. Never install a release-signed build over a reader's app: that needs an uninstall, and
+an uninstall wipes the journal.
 
 The APK lands outside the repo, under `D:\VOTReader-build\<checkout-name>\` (from `vot.buildDir`). Install the
 file your own build just wrote, never one from a remembered path: an APK another checkout built installs the wrong

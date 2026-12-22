@@ -6,8 +6,8 @@ read-along highlighting, and the Scripture Web. One JavaScript codebase ships tw
 
 - **PWA**: live, installable and fully offline at https://votreader.github.io/app/. A push to `main` goes live at the next release window (06:00 or 21:00 Denver) once its CI is green.
 - **Android APK**: a thin Kotlin WebView shell (`app/src/main/java/com/votreader/sacredui/`) around the same web
-  assets, sideloaded. The owner tests on the installed APK, so a change reaches the owner's phone only through an APK build
-  (CONTRIBUTING.md, "Landing").
+  assets, sideloaded. A change reaches an installed APK only through a new APK build (CONTRIBUTING.md, "Landing"); the
+  owner himself reads on the installed PWA.
 
 No server holds reader data and there is no account. Whatever a reader writes stays on the device; on Android,
 Google backup (to the owner's own Google account) keeps one copy of the newest local snapshot (CLAUDE.md).
