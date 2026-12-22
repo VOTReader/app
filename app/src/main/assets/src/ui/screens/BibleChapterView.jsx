@@ -97,8 +97,8 @@ export function BibleChapterView(props) {
         ? 'Showing the ' + translationLabel(translation) + ' text, to match the recording.'
         : 'Back to the ' + translationLabel(shownTranslation) + ' text.',
     });
-    // The voice went on to the next book: the page is turning to it, in the recording's words still. Only one that stays says so.
-    if (recordingTextShown || recording || AudioPlayer.getState().status === 'idle') { say(); return undefined; }
+    // The voice went on to the next book, or a plan day's Listen ended: the page is turning away. Only one that stays says so.
+    if (recordingTextShown || recording || (AudioPlayer.getState().status === 'idle' && !AudioPlayer.finished())) { say(); return undefined; }
     const t = setTimeout(say, 1500);
     return () => clearTimeout(t);
   }, [recordingTextShown, recording, inert, translation, shownTranslation]);

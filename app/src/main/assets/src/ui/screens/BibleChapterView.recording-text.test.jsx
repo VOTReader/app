@@ -179,6 +179,27 @@ describe('BibleChapterView — the edition switch is announced (RC.12)', () => {
     } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
   });
 
+  it('a plan day\'s Listen that has ended says nothing on the page that turns to "Day 5 is done"', async () => {
+    const { AudioPlayer } = await import('../../utils/audio-player.js');
+    const page = (active) => (
+      <OnStrip active={active}><BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark"
+        markAsReadEnabled={false} /></OnStrip>
+    );
+    const r = render(page(true));
+    await landKjv();
+    document.getElementById('vot-toast-audio').classList.remove('show');
+    vi.useFakeTimers();
+    vi.spyOn(AudioPlayer, 'finished').mockReturnValue(/** @type {any} */ ({ portion: true }));
+    try {
+      recording = '';                                   // the player is idle, and what ended is still named
+      r.rerender(page(true));
+      expect(toast()).toBeNull();
+      r.rerender(page(false));
+      act(() => { vi.advanceTimersByTime(5000); });
+      expect(toast()).toBeNull();
+    } finally { vi.useRealTimers(); vi.restoreAllMocks(); }
+  });
+
   it('a page beside the one being read never speaks', async () => {
     render(
       <OnStrip active={false}><BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark"
