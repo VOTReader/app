@@ -36,6 +36,13 @@ const DENSITY_MEANS = { essential: 'the strongest', famous: 'the full classic ch
  * panel's footer and the guide's footer say it in these words. The data file carries the same
  * line as `attribution`; this is what shows when a graph arrives without one. */
 export const WEB_CREDIT = 'Cross-reference data © OpenBible.info (CC-BY)';
+const CREDIT_LEAD = 'Cross-reference data © ';
+/** The credit for the room there is: beside an open panel the source and its licence alone, on one
+ * line. @param {string} credit @param {boolean} short */
+export function creditLine(credit, short) {
+  const c = credit || WEB_CREDIT;
+  return short && c.startsWith(CREDIT_LEAD) ? c.slice(CREDIT_LEAD.length) : c;
+}
 
 /** What the go-to and the journey call the rest view, the whole canon in sight (goto.jsx
  * hereLabel: "Back to the whole web"); the trail's crumb knows it by this name (web-panel.jsx

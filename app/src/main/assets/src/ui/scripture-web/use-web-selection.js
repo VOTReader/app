@@ -38,7 +38,7 @@ import {
 import {
   connectionFrame, chapterFrame, frameHolds, landingOf, chapterAtX, chooserChapter, FEET_BAND,
 } from '../../utils/scripture-web/panel-model.js';
-import { maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
+import { maxZoomOf, flightCapOf, keepView } from '../../utils/scripture-web/web-frame.js';
 import { focusState, withLit } from '../../utils/scripture-web/focus-state.js';
 import {
   describeFound, summaryOf, chooserAnnouncement, followAnnouncement,
@@ -208,16 +208,14 @@ export function isTie(d0, d1, dpr) {
  *   draw wrote (elevatorRef, badgeBoxesRef, overlayFrameRef); the journey
  *   (use-journey.js); the frame loop; the live region; My Web's relink
  *   (use-personal-web.js, optional): the chosen link found again after a rebuild; settledAt (the navigation stream, A6:
- *   use-web-camera.js's chapter at rest), which Nearby's list re-derives on; insetFor (optional,
- *   use-panel-layout.js): what the panel will cover once open, CSS px, so a
- *   choice is framed before the panel has rendered; slackFor (optional,
- *   use-web-camera.js): the camera clamp's room for the docked panel, which the
- *   double-tap's zoom keeps
+ *   use-web-camera.js's chapter at rest), which Nearby's list re-derives on; roomFor (optional,
+ *   use-web-camera.js): the view once the panel a choice opens has its room, so what the
+ *   choice will show is known before it has
  */
 export function useWebSelection({
   graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor, holdBook,
   personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo, journey, schedule, setAnnounce, relink = null,
-  settledAt, insetFor, slackFor,
+  settledAt, roomFor,
 }) {
   const [detail, setDetail] = React.useState(() => (resumeRef.current && resumeRef.current.detail) || null);      // the open sheet
   // My Web's rebuild found the chosen line again (use-personal-web's relink):
@@ -242,9 +240,6 @@ export function useWebSelection({
   const [choiceCut, setChoiceCut] = React.useState(false);
   const [listOpen, setListOpen] = React.useState(false); // accessible nearby list
   const [tip, setTip] = React.useState(null);            // hover chip
-  // whether the docked panel is open (read by the hover: the panel covers the web under it)
-  const panelOpenRef = React.useRef(false);
-  panelOpenRef.current = !!(detail || (choices && choices.length) || listOpen);
   // what is open, for the trail's question (use-journey.js isAt): does the panel show this stop? Away
   // from it (a line tapped on the way, the panel closed), Back goes back to it first
   const openNowRef = React.useRef({ detail, choices, listOpen });
@@ -430,48 +425,27 @@ export function useWebSelection({
   }, [graph, listOpen, mode, describe, showUnderlay, camRef, viewRef, density, personalRef, railOpts, settledAt]);
 
   /**
-   * What the open panel covers and how flyTo is told it: `right` in device px (0 with no layout
-   * known), and the opts that name the inset and the spec's ease.
-   */
-  const coverNow = React.useCallback(() => {
-    const v = viewRef.current;
-    const inset = typeof insetFor === 'function' ? insetFor() : null;
-    /** @type {any} */
-    const opts = { ms: FRAME_MS };
-    if (inset) { opts.insetRight = inset.right; opts.insetBottom = inset.bottom; }
-    return { right: inset && v ? inset.right * (v.DPR || 1) : 0, opts };
-  }, [viewRef, insetFor]);
-
-  /**
-   * Bring canon x into the canvas area the panel leaves (spec section 3), centred there at the
-   * reader's zoom. Near either end of the canon the camera's clamp stops it with the canon's first or
-   * last verse the area's outer tenth inside it (its slack for the panel, geometry.clampCamera), so x
-   * stands in the area, off centre, and never under the panel (the w3 review's major finding); the zoom is never
-   * changed to get there (its second round found the dive that once did a curtain of legs).
-   * `always` centres it; otherwise it moves only when x sits under the panel, off the left edge or
-   * in the area's outer tenth either side (its threads fan out both ways).
+   * Bring canon x to the middle of the view, at the reader's zoom, when it stands off it or in its
+   * outer tenth (its threads fan out both ways). The room the panel takes needs nothing here: the
+   * view keeps the verses it shows (web-frame keepView). The zoom is never changed to get there (the
+   * w3 review's second round found the dive that once did a curtain of legs).
    * @param {number} x  canon x
-   * @param {{ always?: boolean }} [how]
+   * @param {{ always?: boolean }} [how]  always: to the middle wherever it stands
    */
   const bringIn = React.useCallback((x, how = {}) => {
     const cam = camRef.current, v = viewRef.current;
     if (!cam || !v || !v.W || typeof flyTo !== 'function') return;
-    const { right, opts } = coverNow();
-    if (!how.always) {
-      const at = verseToX(cam, v.W, x), areaW = v.W - right;
-      if (at >= 0.1 * areaW && at <= 0.9 * areaW) return;
-    }
-    flyTo({ x }, opts);
-  }, [camRef, viewRef, flyTo, coverNow]);
+    const at = verseToX(cam, v.W, x);
+    if (!how.always && at >= 0.1 * v.W && at <= 0.9 * v.W) return;
+    flyTo({ x }, { ms: FRAME_MS });
+  }, [camRef, viewRef, flyTo]);
 
   /**
-   * Keep what was opened in the canvas area (spec section 3). A connection is framed: both feet
-   * inside the area the panel leaves, 10 % margins (connectionFrame), eased over FRAME_MS. A thread
-   * the area cannot hold whole (wider than it at fit, or kept from its centre by the camera's clamp
-   * at the canon's end) keeps its NEAR foot in instead, the one the reader is looking at; Follow
-   * takes them to the other. A verse, a chapter or a bundle moves only when its middle would sit
-   * under the panel or in the area's outer tenth (bringIn). My Web's cards stay where the reader
-   * put them.
+   * Keep what was opened in the view (spec section 3). A connection is framed: both feet inside it,
+   * 10 % margins (connectionFrame), eased over FRAME_MS. A thread whose frame cannot hold it (a
+   * chapter's neighbours at the zoom ceiling) keeps its NEAR foot in instead, the one the reader is
+   * looking at; Follow takes them to the other. A verse, a chapter or a bundle moves only when its
+   * middle stands in the view's outer tenth (bringIn). My Web's cards stay where the reader put them.
    */
   /* THE WAY BACK (Corbin, 2026-10-22: "tapping a line then having it fully zoom all the way out
      sucks, takes me away from the verse I was zoomed into. Would be ok if I had a button that only
@@ -480,7 +454,7 @@ export function useWebSelection({
      until the reader takes the camera (a gesture or a key: dropReturn) or goes back (returnBack;
      Escape and Android Back too). A later choice keeps the first way back: it is the verse the
      reader was zoomed into. */
-  const [returnTo, setReturnTo] = React.useState(/** @type {null | { x: number, ppv: number, y: number, label: string }} */ (null));
+  const [returnTo, setReturnTo] = React.useState(/** @type {null | { cam: any, label: string }} */ (null));
   const returnRef = React.useRef(returnTo);
   returnRef.current = returnTo;
   const dropReturn = React.useCallback(() => { if (returnRef.current) setReturnTo(null); }, []);
@@ -488,40 +462,46 @@ export function useWebSelection({
     const r = returnRef.current, cam = camRef.current, v = viewRef.current;
     setReturnTo(null);
     if (!r || !cam || !v || !v.W || typeof flyTo !== 'function') return;
-    flyTo({ x: r.x, zoom: r.ppv / fitPPV(cam, v.W), y: r.y }, { insetRight: 0, insetBottom: 0, ms: FRAME_MS });
+    // left in a view the panel may have narrowed since: the verses it showed, not its px a verse
+    const to = Object.assign({}, r.cam);
+    keepView(to, r.cam.view, v, false);
+    flyTo({ x: to.x, zoom: to.ppv / fitPPV(cam, v.W), y: to.y }, { ms: FRAME_MS });
   }, [camRef, viewRef, flyTo]);
 
   const frameFound = React.useCallback((found) => {
     const cam = camRef.current, v = viewRef.current;
     if (!found || !cam || !v || !v.W || typeof flyTo !== 'function') return;
     if (found.kind === 'arc') {
-      const { right, opts } = coverNow();
       const frame = connectionFrame(found.from, found.to);
-      const cap = flightCapOf(graph, v, cam);
-      if (frameHolds(cam, v.W, right, frame, found.from, found.to, cap)) {
-        if (!returnRef.current && graph && landingOf(cam, v.W, right, frame, cap).ppv < cam.ppv / RETURN_ZOOM_OUT) {
+      // the view it lands in: the one the panel this opens will leave
+      const to = typeof roomFor === 'function' ? roomFor() || v : v;
+      const cap = flightCapOf(graph, to, cam);
+      if (frameHolds(cam, to.W, frame, found.from, found.to, cap)) {
+        // zoomed out: more verses in the view than now
+        const span = to.W / landingOf(cam, to.W, frame, cap).ppv;
+        if (!returnRef.current && graph && span > (v.W / cam.ppv) * RETURN_ZOOM_OUT) {
           // the verse the reader was looking at: the near foot, the one Follow does not go to
           const near = found.far === 'from' ? found.to : found.from;
-          setReturnTo({ x: cam.x, ppv: cam.ppv, y: cam.y > 0 ? cam.y : 0, label: refOfVerse(graph, near).label });
+          setReturnTo({ cam: { x: cam.x, ppv: cam.ppv, y: cam.y > 0 ? cam.y : 0, total: cam.total, view: v }, label: refOfVerse(graph, near).label });
         }
-        flyTo(frame, opts);
+        flyTo(frame, { ms: FRAME_MS });
         return;
       }
       bringIn((found.far === 'to' ? found.from : found.to) + 0.5);
       return;
     }
-    // a column's card (a "+n" pill's) brings its column out from under the panel; a fan chip's
+    // a column's card (a "+n" pill's) brings its column in from the edge; a fan chip's
     // lines are the frame's own, and the camera stays where the reader is
     const range = found.kind === 'verse' ? [found.verse, endOf(found)]
       : found.kind === 'chapter' || found.kind === 'bundle' ? [found.lo, found.hi]
       : found.kind === 'exits' && found.cell && !found.books ? [found.cell.lo, found.cell.hi] : null;
     if (!range || mode === 'personal') return;
     bringIn((range[0] + range[1] + 1) / 2);
-  }, [camRef, viewRef, flyTo, coverNow, bringIn, graph, mode]);
+  }, [camRef, viewRef, flyTo, bringIn, roomFor, graph, mode]);
 
   /**
    * Choose a described hit: it opens in the panel, the focus is its own, and the camera keeps it in
-   * the canvas area (frameFound). `opts.frame: false` re-shows a card without moving the camera (the
+   * the view (frameFound). `opts.frame: false` re-shows a card without moving the camera (the
    * panel's way back); `opts.parent` is the card it was opened from.
    * @param {any} found
    * @param {{ frame?: boolean, parent?: any }} [opts]
@@ -532,12 +512,11 @@ export function useWebSelection({
     // a trail stop's verse (use-journey.js): the thread the reader came along stays chosen, gold
     // over its keyline, while the verse's own threads light round it (its ways on)
     const via = found.kind === 'verse' && o.via && o.via.arc >= 0 ? (o.via.prophecy ? { arc: o.via.arc, prophecy: true } : { arc: o.via.arc }) : null;
-    // the far foot is the one further from the middle of what the reader sees (the canvas area's
-    // centre, the panel left out): what Follow goes to, read BEFORE the framing moves the camera.
+    // the far foot is the one further from the middle of what the reader sees: what Follow goes to,
+    // read BEFORE the framing moves the camera.
     // The near one is what a thread too wide to frame keeps in view (frameFound)
     if (found.kind === 'arc' && camRef.current && !found.far) {
-      const cam = camRef.current;
-      const x = cam.x - (cam.ppv > 0 ? coverNow().right / (2 * cam.ppv) : 0);
+      const x = camRef.current.x;
       found = Object.assign({}, found, { far: Math.abs(found.to - x) >= Math.abs(found.from - x) ? 'to' : 'from' });
     }
     if (o.parent !== undefined) found = Object.assign({}, found, { parent: o.parent });
@@ -563,22 +542,16 @@ export function useWebSelection({
     setAnnounce(summaryOf(found));
     if (o.frame !== false) frameFound(found);
     schedule();
-  }, [camRef, focusRef, schedule, setAnnounce, graph, density, frameFound, coverNow]);
+  }, [camRef, focusRef, schedule, setAnnounce, graph, density, frameFound]);
 
   const hover = React.useCallback((cx, cy) => {
-    // the docked panel covers the web under it: the gesture surface is the root, so a mouse resting
-    // on the panel arrives here, and it hovers nothing there (and leaving the canvas area for the
-    // panel lets go of what was hovered)
-    if (panelOpenRef.current && typeof insetFor === 'function') {
-      const v = viewRef.current;
-      const inset = insetFor();
-      const dpr = (v && v.DPR) || 1;
-      if (v && v.W && inset && ((inset.right > 0 && cx >= v.W / dpr - inset.right) ||
-          (inset.bottom > 0 && cy >= v.H / dpr - inset.bottom))) {
-        const had = focusRef.current.hover !== -1;
-        if (dropHover() || had) schedule();
-        return;
-      }
+    // the gesture surface is the root, so a mouse resting on the panel arrives here: past the view's
+    // edge there is no web to hover (and leaving the web for the panel lets go of what was hovered)
+    const vh = viewRef.current;
+    if (vh && vh.W && (cx * vh.DPR >= vh.W || cy * vh.DPR >= vh.H)) {
+      const had = focusRef.current.hover !== -1;
+      if (dropHover() || had) schedule();
+      return;
     }
     hoverPointRef.current = { cx, cy };
     if (hoverRafRef.current) return;
@@ -622,7 +595,7 @@ export function useWebSelection({
         return { info: found, x: point.cx, y: point.cy };
       });
     });
-  }, [describe, hitAt, schedule, focusRef, insetFor, viewRef, dropHover, mode, overlayFrameRef, previewAsk, endPreview]);
+  }, [describe, hitAt, schedule, focusRef, viewRef, dropHover, mode, overlayFrameRef, previewAsk, endPreview]);
 
   React.useEffect(() => () => {
     if (hoverRafRef.current) cancelAnimationFrame(hoverRafRef.current);
@@ -747,7 +720,7 @@ export function useWebSelection({
         hit: { index: i, from: graph.from[i], to: graph.to[i], votes: graph.votes ? graph.votes[i] : 0 } });
       if (found) { commitFound(found); return; }
     }
-    if (overlayHit && routeOverlayHit(overlayHit, { graph, flyTo, openPanel, journey, insetFor, closePanel: closeCards })) {
+    if (overlayHit && routeOverlayHit(overlayHit, { graph, flyTo, openPanel, journey, closePanel: closeCards })) {
       // a pill's tap opens its group as it always has; with a cell it keeps its column's fan up
       // while that card is open (the phone's way to the fan): closing it, the empty-space clear and
       // any other card let it go (focusState), a fan chip's card asks the same cell
@@ -787,7 +760,7 @@ export function useWebSelection({
     }
     commitFound(described[0]);
   }, [liftAt, hitCandidatesAt, describe, viewRef, commitFound, schedule, focusRef, dropHover, setAnnounce,
-    overlayFrameRef, graph, flyTo, openPanel, journey, camRef, viewFor, insetFor, closeCards]);
+    overlayFrameRef, graph, flyTo, openPanel, journey, camRef, viewFor, closeCards]);
 
   /** Zoom in 2.5x about the tap (A4, the navigation stream): to where zoomAbout puts the camera,
    * eased through flyTo about the same point (instant under reduced motion). */
@@ -796,9 +769,9 @@ export function useWebSelection({
     if (!cam || !v.W) return;
     const to = { x: cam.x, y: cam.y, ppv: cam.ppv, total: cam.total };
     zoomAbout(to, v.W, cx * v.DPR, 2.5, maxZoomOf(graph, v), yFrameFor(cam) || undefined,
-      typeof cy === 'number' ? cy * v.DPR : undefined, typeof slackFor === 'function' ? slackFor(cam) : 0);
-    flyTo({ x: to.x, zoom: to.ppv / fitPPV(cam, v.W), y: to.y }, { insetRight: 0, ms: 280, anchor: cx });
-  }, [camRef, graph, viewRef, yFrameFor, flyTo, slackFor]);
+      typeof cy === 'number' ? cy * v.DPR : undefined);
+    flyTo({ x: to.x, zoom: to.ppv / fitPPV(cam, v.W), y: to.y }, { ms: 280, anchor: cx });
+  }, [camRef, graph, viewRef, yFrameFor, flyTo]);
 
   /** What is open now, as a way back to it (A1, the navigation stream): the gestures keep one
    * before a tap, and when that tap turns out to be a double-tap's first, the double takes back
@@ -906,7 +879,7 @@ export function useWebSelection({
     if (!frame) return;
     setListOpen(false); setChoices(null); setDetail(null); setTip(null);
     focusRef.current = focusState();
-    flyTo(frame, { insetRight: 0, insetBottom: 0, ms: FRAME_MS });
+    flyTo(frame, { ms: FRAME_MS });
     schedule();
   }, [graph, focusRef, flyTo, schedule]);
 

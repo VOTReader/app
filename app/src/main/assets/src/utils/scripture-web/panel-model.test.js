@@ -20,7 +20,7 @@ import { decodeGraph } from './decode.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
 import * as pm from './panel-model.js';
 import * as ds from './describe.js';
-import { verseToX } from './geometry.js';
+import { verseToX, fitPPV, maxZoomFor, END_GUTTER } from './geometry.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(here, '../../data');
@@ -363,112 +363,58 @@ describe("the chooser's Zoom to: the tap's chapter only where its threads stand"
   });
 });
 
-/* The camera's clamp once kept the VIEW inside the canon, so near its end a verse centred at the
-   reader's zoom stayed under the docked panel (w3 review), and the panel dived (zoomed in, up to
-   the reader's x 4) to bring it out. The clamp now leaves the panel room: its slack lets the canon's
-   end stop the outer tenth inside the CANVAS AREA's right edge (geometry.clampCamera's `right` and
-   END_MARGIN), the area is the view, and nothing dives. These pin the area-as-view law the dive tests (centreTarget, diveLimit) stood
-   in for: what the panel opens stands in the area at the reader's own zoom. PC 1600x900 at DPR 1,
-   panel 640. */
-describe('framing under the camera clamp: landingOf and frameHolds, with the panel\'s slack', () => {
-  const W = 1600, RIGHT = 640, AREA = W - RIGHT;
-  const T = g.total;
-  const fit = W / T;
-  const cap = 44 * T / W; // web-frame maxZoomOf at DPR 1
-  const land = (cam, target) => pm.landingOf(cam, W, RIGHT, target, cap);
+/* What the panel opens, framed in the view it leaves (web-frame areaOf): no slack, no dive, the
+   view is all there is. PC 1600x900 with a 640 px panel, and a phone on its side. */
+describe('framing under the camera clamp: landingOf and frameHolds', () => {
+  const T = g.total, W = 960;
+  const fit = fitPPV({ total: T }, W);
+  const cap = maxZoomFor(T, W);
+  const land = (cam, target, w = W) => pm.landingOf(cam, w, target, maxZoomFor(T, w));
   const at = (cam, target, x) => verseToX(land(cam, target), W, x);
 
-  it('landingOf is flyTo\'s maths: the canvas area\'s centre, the zoom held to [fit, cap], then the clamp', () => {
+  it('landingOf is flyTo\'s maths: the view\'s centre, the zoom held to [fit, cap], then the clamp', () => {
     const cam = { x: 15000, ppv: 1, total: T };
-    expect(at(cam, { x: 15000 }, 15000)).toBeCloseTo(AREA / 2, 6);
+    expect(at(cam, { x: 15000 }, 15000)).toBeCloseTo(W / 2, 6);
     expect(land(cam, { x: 15000, zoom: 0.5 }).ppv).toBeCloseTo(fit, 9);
     expect(land(cam, { x: 15000, zoom: cap * 2 }).ppv).toBeCloseTo(fit * cap, 6);
     expect(cam).toEqual({ x: 15000, ppv: 1, total: T }); // a copy: the camera is not moved
   });
 
-  it('at the canon\'s end its last verse stops the outer tenth inside the area: x stands in the area, not under the panel', () => {
+  it('at either end of the canon its first or last verse stops at the gutter, at the reader\'s zoom', () => {
     const cam = { x: 15000, ppv: 1, total: T };
-    const x = at(cam, { x: T - 100 }, T - 100);
-    expect(x).toBeGreaterThan(AREA / 2);
-    expect(x).toBeLessThan(0.9 * AREA);
-    expect(at(cam, { x: T - 100 }, T)).toBeCloseTo(0.9 * AREA, 6);
-    // Revelation's last verse, at the reader's zoom: just inside the area's outer tenth, clear of the
-    // panel's border (w4 phone review), its threads all inward
-    const last = at(cam, { x: T - 0.5 }, T - 0.5);
-    expect(last).toBeGreaterThan(0.85 * AREA);
-    expect(last).toBeLessThanOrEqual(0.9 * AREA);
+    expect(at(cam, { x: T - 0.5 }, T)).toBeCloseTo(W * (1 - END_GUTTER), 6);
+    expect(at(cam, { x: 0.5 }, 0)).toBeCloseTo(W * END_GUTTER, 6);
     expect(land(cam, { x: T - 0.5 }).ppv).toBe(1);
-    // the canon's start: Genesis stands in the area, its first verse no nearer the left edge than
-    // the area's outer tenth (END_MARGIN, w4 phone review round 2)
-    expect(at({ x: T / 2, ppv: fit, total: T }, { x: 70.5 }, 70.5)).toBeGreaterThan(0);
-    expect(at(cam, { x: 0.5 }, 0)).toBeCloseTo(0.1 * AREA, 6);
-    // no panel, no slack: the view's own edges, as before
-    expect(verseToX(pm.landingOf(cam, W, 0, { x: T - 100 }, cap), W, T)).toBeCloseTo(W, 6);
   });
 
-  /* w3 review, round 2 (major): the dive that brought Revelation 21:4 out from the overview went to
-     489x, a curtain of vertical legs; bounded at the reader's x 4 it still changed the reader's
-     zoom to open a verse. With the slack nothing needs a dive. */
-  it('what the panel opens from the overview keeps the overview\'s zoom and stands in the area', () => {
+  it('what the panel opens from the overview keeps the overview\'s zoom and stands in the view', () => {
     const over = { x: T / 2, ppv: fit, total: T };
-    for (const v of [JOHN_3_16, vid('revelation', 17, 1), vid('revelation', 21, 4), T - 1]) {
+    for (const v of [JOHN_3_16, vid('revelation', 21, 4), T - 1]) {
       const c = land(over, { x: v + 0.5 });
       expect(c.ppv).toBeCloseTo(fit, 12);
-      const x = verseToX(c, W, v + 0.5);
-      expect(x).toBeGreaterThan(0);
-      expect(x).toBeLessThan(AREA);
+      expect(verseToX(c, W, v + 0.5)).toBeGreaterThan(0);
+      expect(verseToX(c, W, v + 0.5)).toBeLessThan(W);
     }
-    // John 3:16 deep in: centred at the reader's zoom
     const deep = { x: JOHN_3_16, ppv: 0.286, total: T };
-    expect(at(deep, { x: JOHN_3_16 + 0.5 }, JOHN_3_16 + 0.5)).toBeCloseTo(AREA / 2, 6);
+    expect(at(deep, { x: JOHN_3_16 + 0.5 }, JOHN_3_16 + 0.5)).toBeCloseTo(W / 2, 6);
   });
 
-  it('frameHolds: Isaiah 7:14 to Matthew 1:23 and Isaiah to Revelation 22 frame whole; Genesis to Revelation cannot', () => {
+  it('frameHolds: every thread frames whole, Genesis to Revelation too', () => {
     const cam = { x: T / 2, ppv: fit, total: T };
-    const holds = (a, b) => pm.frameHolds(cam, W, RIGHT, pm.connectionFrame(a, b), a, b, cap);
-    expect(holds(ISA_7_14, MATT_1_23)).toBe(true);
-    expect(holds(ISA_7_14, T - 30)).toBe(true); // the clamp's slack lets its frame reach the canon's end
-    expect(holds(60, T - 200)).toBe(false); // wider than the area at fit
-    expect(pm.frameHolds(cam, W, 0, pm.connectionFrame(60, T - 200), 60, T - 200, cap)).toBe(true); // no panel
-  });
-
-  /* w4 phone review (major): the clamp stopped the canon's last verse exactly at the area's right
-     edge, eating the outer tenth connectionFrame asks for, so Revelation 22:16's foot stood on the
-     panel's border, its dot half under the panel (PC 959.68 of 960, phone 516.9 of 517). */
-  /* w4 phone review round 2 (minor): the same at the canon's start. The clamp held Genesis 1:1 at
-     the view's left edge, so Genesis 1:1 <-> John 1:1 (wider than the area at fit, so its near foot
-     is brought in) left the foot at x 6 to 8 at 12 px a verse on PC, its dot against the screen's
-     edge (the line above pins that case). With the panel docked the start stands the outer tenth
-     inside the area too, so a thread that fits frames with its margin; no panel, as before. */
-  it('Genesis 1:1 to Job 38:4 frames with both feet the outer tenth inside the area, PC and phone', () => {
-    const GEN_1_1 = vid('genesis', 1, 1), JOB_38_4 = vid('job', 38, 4);
-    for (const [w, right] of [[W, RIGHT], [891 * 2.6, 374 * 2.6]]) {
-      const area = w - right, capW = 44 * T / w;
-      const cam = { x: T / 2, ppv: w / T, total: T };
-      const frame = pm.connectionFrame(GEN_1_1, JOB_38_4);
-      expect(pm.frameHolds(cam, w, right, frame, GEN_1_1, JOB_38_4, capW)).toBe(true);
-      const c = pm.landingOf(cam, w, right, frame, capW);
-      for (const v of [GEN_1_1, JOB_38_4]) {
-        const f = verseToX(c, w, v + 0.5) / area;
-        expect(f, w + ': verse ' + v).toBeGreaterThanOrEqual(0.1 - 1e-6);
-        expect(f, w + ': verse ' + v).toBeLessThanOrEqual(0.9 + 1e-6);
-      }
+    for (const [a, b] of [[ISA_7_14, MATT_1_23], [ISA_7_14, T - 30], [60, T - 200], [0, T - 1]]) {
+      expect(pm.frameHolds(cam, W, pm.connectionFrame(a, b), a, b, cap), a + ' to ' + b).toBe(true);
     }
   });
 
-  it('Isaiah 11:1 to Revelation 22:16 frames with both feet the outer tenth inside the area, PC and phone', () => {
-    const ISA_11_1 = vid('isaiah', 11, 1), REV_22_16 = vid('revelation', 22, 16);
-    // PC 1600 wide at DPR 1, panel 640; phone landscape 891 at DPR 2.6, panel 374 CSS px
-    for (const [w, right] of [[W, RIGHT], [891 * 2.6, 374 * 2.6]]) {
-      const area = w - right, capW = 44 * T / w;
-      const cam = { x: T / 2, ppv: w / T, total: T };
-      const frame = pm.connectionFrame(ISA_11_1, REV_22_16);
-      expect(pm.frameHolds(cam, w, right, frame, ISA_11_1, REV_22_16, capW)).toBe(true);
-      const c = pm.landingOf(cam, w, right, frame, capW);
-      for (const v of [ISA_11_1, REV_22_16]) {
-        const f = verseToX(c, w, v + 0.5) / area;
-        expect(f).toBeGreaterThanOrEqual(0.1 - 1e-6);
-        expect(f).toBeLessThanOrEqual(0.9 + 1e-6);
+  it('a thread inside the canon frames with both feet a tenth of the view in, PC and phone', () => {
+    for (const [a, b] of [[vid('ruth', 1, 1), vid('john', 3, 16)], [ISA_7_14, MATT_1_23]]) {
+      for (const w of [960, 511 * 2.6]) {
+        const c = land({ x: T / 2, ppv: fitPPV({ total: T }, w), total: T }, pm.connectionFrame(a, b), w);
+        for (const v of [a, b]) {
+          const f = verseToX(c, w, v + 0.5) / w;
+          expect(f, w + ': verse ' + v).toBeGreaterThanOrEqual(0.09);
+          expect(f, w + ': verse ' + v).toBeLessThanOrEqual(0.91);
+        }
       }
     }
   });

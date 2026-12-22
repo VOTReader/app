@@ -38,12 +38,12 @@ describe("the go-to's rows are two lines", () => {
 
 /* The PC box's place is goto.jsx gotoBoxPlace's, measured clear of the title and the control row
    (the review of 2026-10-18); the rule reads it, and keeps the spec's place (640 px, top 24,
-   centred over the canvas area) as each fallback for a frame not yet measured. */
+   centred) as each fallback for a frame not yet measured. */
 describe("the go-to box's place", () => {
   it('.sw-goto reads --sw-goto-x, --sw-goto-w and --sw-goto-top, each with the spec place as its fallback', () => {
     const d = declsFor('.sw-goto');
     expect(d).toMatch(/top:\s*var\(--sw-goto-top,\s*24px\)/);
-    expect(d).toMatch(/left:\s*var\(--sw-goto-x,\s*calc\(\(100% - var\(--sw-goto-inset, 0px\)\) \/ 2\)\)/);
+    expect(d).toMatch(/left:\s*var\(--sw-goto-x,\s*50%\)/);
     expect(d).toMatch(/width:\s*var\(--sw-goto-w,\s*min\(640px,/);
   });
 });
@@ -64,7 +64,7 @@ describe("the go-to's chips in compact mode", () => {
    Back button, left of the box, stays. */
 describe('the chrome under the compact box', () => {
   it('the title and the control row are hidden while a compact box is open; the topbar (Back) is not', () => {
-    const under = '.sw-root:has(> .sw-goto.is-compact)';
+    const under = '.sw-area:has(> .sw-goto.is-compact)';
     expect(declsFor(under + ' .sw-title')).toMatch(/visibility:\s*hidden/);
     expect(declsFor(under + ' .sw-controls')).toMatch(/visibility:\s*hidden/);
     // a hover tip left under it ghosted the same way (the phone walk, tools/e2e-sw-goto.mjs)
@@ -78,7 +78,7 @@ describe('the chrome under the compact box', () => {
    root) three rows, the hairline and the hint ran under the keyboard (shot s07k). The box now
    takes the header row: its field on Back's centre line (Back is 40 px at chrome-top + 8, so a
    48 px field at chrome-top + 4), 12 px after Back, out to the 16 px compact gutter where the
-   control row ended (the panel's width more when one is docked); and it is never taller than
+   control row ended; and it is never taller than
    the room above the keyboard (either inset: --keyboard-height on the web, --inset-bottom with
    the IME in it on the APK), where the list scrolls. */
 describe('the compact box takes the header row and keeps above the keyboard', () => {
@@ -87,7 +87,7 @@ describe('the compact box takes the header row and keeps above the keyboard', ()
     expect(d()).toMatch(/top:\s*calc\(var\(--sw-chrome-top\) \+ 4px\)/);
     // the topbar's 16 px left and its 8 px pad, Back's 40 px, then 12
     expect(d()).toMatch(/left:\s*calc\(16px \+ var\(--sw-topbar-pad\) \+ 40px \+ 12px\)/);
-    expect(d()).toMatch(/right:\s*calc\(16px \+ var\(--sw-goto-inset, 0px\)\)/);
+    expect(d()).toMatch(/right:\s*16px/);
   });
   it('it is never taller than the room above the keyboard, and the list scrolls in it', () => {
     expect(d()).toMatch(/display:\s*flex/);
@@ -103,10 +103,9 @@ describe('the compact box takes the header row and keeps above the keyboard', ()
   /* a portrait phone draws the web turned (.sw-rotated): the keyboard rises from the glass's
      bottom, which is the turned root's right end, so there it takes width, not height */
   it('turned (a portrait phone), the keyboard takes the right end, not the height', () => {
-    const r = declsFor('.sw-root.sw-rotated > .sw-goto.is-compact');
-    // the live right: is the later rule's max(clear of the top bar, 16px past the keyboard); the earlier calc() it
-    // overrode was dead CSS, removed by tools/css-dead-base.py (vot-ui 11-15)
-    expect(r).toMatch(/right:\s*max\(calc\(68px \+ var\(--sw-topbar-pad\)\),\s*calc\(16px \+ max\(var\(--sw-goto-inset, 0px\), var\(--keyboard-height, 0px\), var\(--inset-bottom, 0px\)\)\)\)/);
+    const r = declsFor('.sw-root.sw-rotated .sw-goto.is-compact');
+    // clear of the top bar, or 16px past the keyboard less what an open panel already takes of that side
+    expect(r).toMatch(/right:\s*max\(calc\(68px \+ var\(--sw-topbar-pad\)\),\s*calc\(16px \+ max\(var\(--keyboard-height, 0px\), var\(--inset-bottom, 0px\)\) - var\(--sw-cover-right, 0px\)\)\)/);
     expect(r).toMatch(/max-height:\s*calc\(100% - var\(--sw-chrome-top\) - 8px\)/);
   });
 });

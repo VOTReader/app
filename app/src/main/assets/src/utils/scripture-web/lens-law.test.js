@@ -135,24 +135,14 @@ describe('the centre chapter is emphasised, gradually (spec 4.4, C20)', () => {
   });
 
   it('centreRange is the chapter under the frame\'s centre past 6x, null at the overview, and agrees with pick.lensRange with no panel open', () => {
-    expect(frame.centreRange(graph, camAt(1), W, 0, null)).toBeNull();
-    expect(frame.centreRange(graph, camAt(5.9), W, 0, null)).toBeNull();
+    expect(frame.centreRange(graph, camAt(1), W, null)).toBeNull();
+    expect(frame.centreRange(graph, camAt(5.9), W, null)).toBeNull();
     const own = pick.chapterRange(graph, psalm107.ci);
-    for (const zoom of [6, 12, 30, 400, geo.maxZoomFor(graph.total, W / DPR)]) {
-      expect(frame.centreRange(graph, camAt(zoom), W, 0, null), `zoom ${zoom}`).toEqual(own);
+    // (6x with a hair to spare: a product divided back is not always itself)
+    for (const zoom of [6 + 1e-9, 12, 30, 400, geo.maxZoomFor(graph.total, W / DPR)]) {
+      expect(frame.centreRange(graph, camAt(zoom), W, null), `zoom ${zoom}`).toEqual(own);
       expect(pick.lensRange(graph, camAt(zoom), W), `zoom ${zoom}`).toEqual(own);
     }
-  });
-
-  it('reads the canvas area\'s centre: with a panel covering the right 400 CSS px, the chapter mid-picture', () => {
-    const next = graph.chapters[psalm107.ci + 1];
-    const cam = camAt(400, next[2] + 2);
-    expect(frame.centreRange(graph, cam, W, 0, null)).toEqual(pick.chapterRange(graph, psalm107.ci + 1));
-    // the picture's centre sits inset / 2 to the left of the frame's: Psalm 107's last verses
-    const inset = 400 * DPR;
-    const shiftVerses = inset / (2 * cam.ppv);
-    expect(shiftVerses).toBeGreaterThan(2);
-    expect(frame.centreRange(graph, cam, W, inset, null)).toEqual(pick.chapterRange(graph, psalm107.ci));
   });
 
   it('holds the chapter while the centre stays within 15 % of it, then lets go', () => {
@@ -165,15 +155,15 @@ describe('the centre chapter is emphasised, gradually (spec 4.4, C20)', () => {
     expect(frame.CENTRE_HOLD).toBe(0.15);
     // just past the chapter's end, inside the hold: still Psalm 107
     cam.x = own[1] + 1 + hold * 0.9;
-    expect(frame.centreRange(graph, cam, W, 0, own)).toBe(own);
+    expect(frame.centreRange(graph, cam, W, own)).toBe(own);
     // with nothing held the same place is the next chapter
-    expect(frame.centreRange(graph, cam, W, 0, null)).toEqual(pick.chapterRange(graph, psalm107.ci + 1));
+    expect(frame.centreRange(graph, cam, W, null)).toEqual(pick.chapterRange(graph, psalm107.ci + 1));
     // past the hold: the next chapter
     cam.x = own[1] + 1 + hold * 1.1;
-    expect(frame.centreRange(graph, cam, W, 0, own)).toEqual(pick.chapterRange(graph, psalm107.ci + 1));
+    expect(frame.centreRange(graph, cam, W, own)).toEqual(pick.chapterRange(graph, psalm107.ci + 1));
     // and on the left edge the same
     cam.x = own[0] - hold * 0.9;
-    expect(frame.centreRange(graph, cam, W, 0, own)).toBe(own);
+    expect(frame.centreRange(graph, cam, W, own)).toBe(own);
   });
 
   it('the hold is never wider than 15 % of the frame: at the ceiling a long chapter lets go within a few verses', () => {
@@ -183,12 +173,12 @@ describe('the centre chapter is emphasised, gradually (spec 4.4, C20)', () => {
     const own = pick.chapterRange(graph, ci);
     const ceil = geo.maxZoomFor(graph.total, W / DPR);
     const cam = camAt(ceil, own[1] + 1 + 6);
-    expect(frame.centreRange(graph, cam, W, 0, own)).not.toBe(own);
+    expect(frame.centreRange(graph, cam, W, own)).not.toBe(own);
   });
 
   it('centreOf over the centre range is the chapter, half-open, with t = localizeFactor (the contract\'s shape)', () => {
     const own = pick.chapterRange(graph, psalm107.ci);
-    const c = frame.centreOf(graph, frame.centreRange(graph, camAt(12), W, 0, null), 12);
+    const c = frame.centreOf(graph, frame.centreRange(graph, camAt(12), W, null), 12);
     expect(c).toEqual({ chapterIndex: psalm107.ci, book: psalm107.ch[0], chapter: 107,
       x0: own[0], x1: own[1] + 1, t: geo.localizeFactor(12) });
   });
@@ -223,7 +213,7 @@ describe('the lens is the chapter under the frame\'s centre, past the overview o
     expect(pick.lensRange(graph, camAt(1), W)).toBeNull();
     expect(pick.lensRange(graph, camAt(5.9), W)).toBeNull();
     const [lo, hi] = pick.chapterRange(graph, psalm107.ci);
-    for (const zoom of [6, 12, 30, 400, geo.maxZoomFor(graph.total, W / DPR)]) {
+    for (const zoom of [6 + 1e-9, 12, 30, 400, geo.maxZoomFor(graph.total, W / DPR)]) {
       expect(pick.lensRange(graph, camAt(zoom), W), `zoom ${zoom}`).toEqual([lo, hi]);
     }
   });

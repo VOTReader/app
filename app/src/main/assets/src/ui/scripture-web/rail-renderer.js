@@ -180,11 +180,10 @@ function railForms(seg) {
  * a portrait phone; never drop, abbreviate). A family steps down together
  * (Volumes I-VII, WTLB I-II), so one rail never mixes "VOL I" and "V2".
  *
- * Only a band wholly in the area decides its family's form (w4 fix round 2:
- * a band cut to a sliver by the screen edge on a zoom, or by the docked
- * panel's edge, failed the room test and stepped its whole family down, so a
- * pan flipped "VOL III | VOL IV | VOL V" to "V3 | V4 | V5 | V6 | V7" and back,
- * and TIMOTHY read "LT" at the panel). A cut band takes its family's form, or
+ * Only a band wholly in the view decides its family's form (w4 fix round 2:
+ * a band cut to a sliver by the view's edge on a zoom failed the room test and stepped its whole family down, so a
+ * pan flipped "VOL III | VOL IV | VOL V" to "V3 | V4 | V5 | V6 | V7" and back).
+ * A cut band takes its family's form, or
  * no name (its tick stays) until enough of it is on screen, and gives way to
  * the whole bands where the rows are short of room. Only a name already at
  * its tiniest form is left unprinted for want of room.
@@ -194,22 +193,20 @@ function railForms(seg) {
  * the rail takes the fewest rows, up to the frame's, on which every whole
  * band is named, abbreviating only as far as that row count needs. A PC and
  * a landscape phone name all 21 collections on one row; a portrait phone,
- * which gives each 17-20 px, still stacks them. `least` (the rows the frame
- * takes with the panel closed) keeps a docked panel from trading the
- * frame's rows for tinier forms (w4 review: TIMOTHY read LT at its edge).
+ * which gives each 17-20 px, still stacks them.
  * @param {CanvasRenderingContext2D} ctx  its font and tracking set
  * @param {Array<{span:{x0:number, x1:number, labelX:number, room:number}, forms:string[], group:string}>} bands
- * @param {{width:number, pad:number, inset:number, rows:number, least?:number}} o
- * @returns {{out: Array<{label:string, x:number, row:number}>, rows: number}}
+ * @param {{width:number, pad:number, inset:number, rows:number}} o
+ * @returns {Array<{label:string, x:number, row:number}>}
  */
 function placeRailNames(ctx, bands, o) {
   const most = Math.max(1, o.rows | 0);
-  let got = { out: /** @type {Array<{label:string, x:number, row:number}>} */ ([]), named: false }, rows = Math.min(most, Math.max(1, o.least || 1));
-  for (; rows <= most; rows++) {
+  let got = { out: /** @type {Array<{label:string, x:number, row:number}>} */ ([]), named: false };
+  for (let rows = 1; rows <= most; rows++) {
     got = placeRailNamesOn(ctx, bands, Object.assign({}, o, { rows }));
     if (got.named) break;
   }
-  return { out: got.out, rows: Math.min(rows, most) };
+  return got.out;
 }
 
 /**
@@ -251,7 +248,7 @@ function placeRailNamesOn(ctx, bands, o) {
   const named = [];
   bands.forEach((b, at) => { if (b.forms.length) named.push({ b, at }); });
   const wholes = named.filter((n) => isWhole(n.b)), cuts = named.filter((n) => !isWhole(n.b));
-  // 1. the bands wholly in the area settle their families' forms
+  // 1. the bands wholly in the view settle their families' forms
   let list = [], at = [];
   for (let pass = 0; ; pass++) {
     list = [];
@@ -986,14 +983,6 @@ export function personalInk(z, ceiling) {
 function drawRails(ctx, opts, rails) {
   const { width, DPR, votRail } = opts;
   const nf = nameFrame(opts);
-  // the names stand in the canvas area, the frame less the docked panel (w4
-  // review: under it "TIMO..." and "REV" were cut by its edge). The bands keep
-  // their width (the rail spans the frame), so the type is the frame's; a band
-  // wholly under the panel is unnamed, one cut by its edge is named over what
-  // shows of it, as the screen edge cuts a band on a zoom, by its family's form
-  // or not at all (placeRailNames: a cut band never steps its family down).
-  const area = opts.areaWidth > 0 ? Math.min(width, opts.areaWidth) : width;
-  const inArea = area < width ? Object.assign({}, opts, { width: area }) : opts;
   // the Bible rail (the canon's baseline ink) and the Volumes rail (spec §4.2)
   ctx.lineWidth = DPR;
   ctx.strokeStyle = inkCss('baseline');
@@ -1052,7 +1041,7 @@ function drawRails(ctx, opts, rails) {
   // take a row rather than drop to the next one ("LAMB" by MTAM, fix-review
   // #13); w4 asks each row in turn (placeRailLabelsSliding), where the slide
   // looked only at the previous name and could leave the next one no row.
-  const bands = [], whole = [];
+  const bands = [];
   const pad = Math.max(5 * DPR, NAME_GAP_EM * size), inset = 4 * DPR;
   ctx.strokeStyle = inkCss('volumesTick');
   for (const seg of votRail.segments) {
@@ -1062,9 +1051,7 @@ function drawRails(ctx, opts, rails) {
     ctx.beginPath();
     ctx.moveTo(span.x0, rails.topY - bandTick[0] * DPR); ctx.lineTo(span.x0, rails.topY + bandTick[1] * DPR);
     ctx.stroke();
-    const shown = inArea === opts ? span : segmentSpan(seg, inArea);
-    if (shown && shown.room > 0) bands.push({ span: shown, forms: railForms(seg), group: seg.group || seg.volKey });
-    if (inArea !== opts && span.room > 0) whole.push({ span, forms: railForms(seg), group: seg.group || seg.volKey });
+    if (span.room > 0) bands.push({ span, forms: railForms(seg), group: seg.group || seg.volKey });
   }
   // up to two rows on a PC (136 and 120, names 116-136) and a landscape phone
   // (w4: 8 and 20 px over the rail), three on a narrow frame (8, 20, 32), so all
@@ -1072,11 +1059,8 @@ function drawRails(ctx, opts, rails) {
   // phone kept one row and dropped five (VOL VII, WTLB I, BLESSED, TIMOTHY,
   // TRINITY). w5: the fewest of them that names every collection, one on a PC
   // and a landscape phone (r2-05's one row). A name no row can take in any form
-  // keeps its tick and shows on a zoom. With the panel docked the frame's own
-  // rows, as it takes them closed, are the least the area takes.
-  const o = { width: area, pad, inset, rows: nf.rows.length };
-  const least = whole.length ? placeRailNames(ctx, whole, Object.assign({}, o, { width })).rows : 1;
-  const placed = placeRailNames(ctx, bands, Object.assign(o, { least })).out
+  // keeps its tick and shows on a zoom.
+  const placed = placeRailNames(ctx, bands, { width, pad, inset, rows: nf.rows.length })
     .map((nm) => ({ label: nm.label, x: nm.x, y: rails.topY - nf.rows[nm.row] * DPR }));
   setTracking(ctx, 0);
   return { names: placed, size, overline: nf.overline };
@@ -1137,12 +1121,10 @@ function setTracking(ctx, px) {
  * @param {{verseX:(v:number)=>number, votX?:(p:number)=>number, votRail:any, verseTotal:number, width:number, height:number,
  *   DPR:number, base:number, chrome:any, showUnderlay?:boolean, capFraction?:number,
  *   hoverIndex?:number, focusIndex?:number, hoverUnderlay?:boolean, focusUnderlay?:boolean,
- *   contextCeiling?:number, contextGlow?:boolean, inset?:number, areaWidth?:number}} opts
+ *   contextCeiling?:number, contextGlow?:boolean, inset?:number}} opts
  *   hoverIndex / focusIndex index the reader's links, or Timothy's notes when
  *   hoverUnderlay / focusUnderlay is set (the Focus's underlay fields).
  *   contextGlow false draws no glow (the walk's bench knob; unset in the app).
- *   areaWidth is the canvas area's width (the frame less the docked panel,
- *   device px): the Volumes names stand within it (w4 review).
  */
 export function drawPersonalWeb(ctx, personal, underlay, opts) {
   const { width, DPR, votRail, verseX } = opts;

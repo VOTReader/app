@@ -130,7 +130,7 @@ describe('the panel\'s ink: app.css --sw-* tokens are sw-ink.js TABLE rows', () 
 });
 
 describe('the docked panel (spec section 3)', () => {
-  it('is full height at the right edge, opaque, edged, measured, and slides in over 220 ms', () => {
+  it('is full height at the right edge, opaque, edged, measured; its slide is the web\'s own room being made, not an animation', () => {
     const r = rule('.sw-panel, .sw-sheet, .sw-choice, .sw-list');
     expect(r).toBeTruthy();
     expect(r).toMatch(/position:\s*absolute/);
@@ -140,7 +140,10 @@ describe('the docked panel (spec section 3)', () => {
     expect(r).toMatch(/width:\s*var\(--sw-panel-w/);
     expect(r).toMatch(/background:\s*var\(--sw-panel\)/);
     expect(r).toMatch(/border-left:\s*1px solid var\(--sw-panel-edge\)/);
-    expect(r).toMatch(/animation:\s*sw-panel-in 220ms ease-out/);
+    // use-panel-layout.js paintCover moves it with the web, by one number (and not at all under reduced
+    // motion: use-web-camera.js coverTo); an animation of its own would part from it
+    expect(r).not.toMatch(/animation|transform|transition/);
+    expect(BARE).not.toMatch(/@keyframes sw-(?:panel|sheet)-in/);
     expect(r, 'the panel scrolls by touch (scripture-web-2/8)').toMatch(/touch-action:\s*pan-y/);
   });
 
@@ -151,47 +154,38 @@ describe('the docked panel (spec section 3)', () => {
     expect(r).toMatch(/touch-action:\s*pan-x pan-y/);
   });
 
-  it('does not move under reduced motion', () => {
-    expect(BARE).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.sw-panel, \.sw-sheet, \.sw-choice, \.sw-list\s*\{\s*animation:\s*none;/);
-  });
-
-  it('below 560 px it is a bottom sheet of the measured height', () => {
-    const r = rule('.sw-root[data-panel="sheet"] .sw-panel');
+  it('on an upright root it is a sheet at the foot, of the measured height, Filters as well', () => {
+    const r = rule('.sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet)');
     expect(r).toMatch(/top:\s*auto/);
     expect(r).toMatch(/left:\s*0/);
     expect(r).toMatch(/height:\s*var\(--sw-sheet-h/);
     expect(r).toMatch(/border-top:\s*1px solid var\(--sw-panel-edge\)/);
   });
 
-  it('while it is open the key hides and the controls end a gutter left of it', () => {
-    expect(rule('.sw-root.sw-panel-open .sw-legend')).toMatch(/display:\s*none/);
-    expect(rule('.sw-root.sw-panel-open[data-panel="dock"] .sw-controls')).toMatch(/right:\s*calc\(var\(--sw-panel-w[^)]*\) \+ 24px - 7px\)/);
-    expect(rule('.sw-root.sw-compact.sw-panel-open[data-panel="dock"] .sw-controls')).toMatch(/\+ 16px - 7px\)/);
+  /* Everything of the page that lies over the web stands in its own box, which is what the panel
+     leaves; no rule steps a control aside for a panel by hand any more. */
+  it('the web\'s chrome has a box of its own, and nothing in it is placed by the panel\'s size', () => {
+    const area = rule('.sw-area');
+    for (const side of ['left', 'top', 'right', 'bottom']) expect(area).toMatch(new RegExp('\\b' + side + ':\\s*0;'));
+    expect(area, 'no layer of its own: the go-to box still stands over the panel').not.toMatch(/z-index|transform|isolation|will-change/);
+    const users = [...BARE.matchAll(/([^{}]+)\{([^{}]*var\(--sw-(?:panel-w|sheet-h)[^{}]*)\}/g)].map((m) => m[1].trim());
+    expect(users.sort()).toEqual(['.sw-filter-sheet', '.sw-panel, .sw-sheet, .sw-choice, .sw-list', '.sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet)']);
   });
 
-  /* w4 integration (hub: the CC-BY credit stays on screen, a licence obligation; ink F8). On a
-     phone the panel's own credit is last in its scroll, below the fold, and the key hides, so no
-     credit showed with a panel open. The legend keeps its tail there, the credit alone, at the
-     canvas area's bottom-right, clear of ? and hide-UI at its bottom-left. */
-  // WA4: the credit is the key's second line (.sw-legend-sub) in the bottom bar, which ends at the
-  // docked panel's edge; with a panel open (phone and PC) the bar's key stays and only its cue line hides
-  it('on a phone with the panel open, the legend keeps its CC-BY tail at the canvas area\'s foot', () => {
-    expect(rule('.sw-root.sw-panel-open[data-panel="dock"] .sw-wbot')).toMatch(/right:\s*calc\(var\(--sw-panel-w, 42%\) \+ 12px\)/);
-    const keep = rule('.sw-root.sw-panel-open .sw-wbot .sw-legend');
-    expect(keep, 'the key, its credit line, stays beside the docked panel').not.toBeNull();
-    expect(keep).toMatch(/display:\s*flex/);
-    // more specific than the old panel-open hide, and after it, so it wins inside the bar
-    expect(BARE.indexOf('.sw-root.sw-panel-open .sw-wbot .sw-legend {')).toBeGreaterThan(BARE.indexOf('.sw-root.sw-panel-open .sw-legend {'));
+  /* the CC-BY credit stays on screen, a licence obligation (ink F8): with a panel open the bar's key
+     keeps its credit line, and only its cue line and count give way */
+  it('with a panel open the bottom bar keeps the credit', () => {
     expect(rule('.sw-root.sw-panel-open .sw-wbot .sw-legend-line')).toMatch(/display:\s*none/);
-    expect(rule('.sw-root.sw-panel-open .sw-wbot .sw-legend-sub'), 'the credit line is not hidden').toBeNull();
+    expect(rule('.sw-root.sw-panel-open .sw-wbot .sw-legend-count')).toMatch(/display:\s*none/);
+    for (const sel of ['.sw-root.sw-panel-open .sw-wbot .sw-legend-sub', '.sw-root.sw-panel-open .sw-legend', '.sw-root.sw-panel-open .sw-wbot .sw-legend']) {
+      expect(rule(sel), sel + ' hides nothing').toBeNull();
+    }
   });
 
-  // WA4: the ? left the screen (the ⋯ menu's How to read this web); the bottom bar stops at the
-  // docked panel's edge and rides above a sheet; Show controls still moves to the bottom-left
-  it('the bottom bar stops at the docked panel\'s edge, rides above a sheet; Show controls moves bottom-left', () => {
-    expect(rule('.sw-root.sw-panel-open[data-panel="dock"] .sw-wbot')).toMatch(/right:\s*calc\(var\(--sw-panel-w, 42%\) \+ 12px\)/);
-    expect(rule('.sw-root.sw-panel-open[data-panel="sheet"] .sw-wbot')).toMatch(/bottom:\s*calc\(var\(--sw-sheet-h, 60%\) \+ 10px\)/);
-    expect(rule('.sw-root.sw-panel-open[data-panel="dock"] .sw-hide-all')).toMatch(/left:\s*80px/);
+  it('beside a panel a phone\'s bottom buttons drop their words at once, not at an ease', () => {
+    expect(rule('.sw-root.sw-compact.sw-panel-open .sw-wpills .sw-btn')).toMatch(/font-size:\s*0/);
+    const btn = rule('.sw-root .sw-wbot .sw-btn');
+    expect(/transition-property:\s*([^;]+);/.exec(btn)[1]).not.toMatch(/all|font-size|width|padding/);
   });
 
   it('collapsed, the menu hides and drops down from the more button', () => {
@@ -307,7 +301,7 @@ describe('what the w3 screenshots caught (PC 1600x900, phone 891x411)', () => {
    shots; these pin the rules that produce it. */
 describe('panel density (w4)', () => {
   const start = BARE.indexOf('.sw-panel, .sw-sheet, .sw-choice, .sw-list {');
-  const end = BARE.indexOf('.sw-root.sw-panel-open .sw-legend');
+  const end = BARE.indexOf('.sw-root[data-panel="sheet"] .sw-goto-edge');
   const BLOCK = BARE.slice(start, end);
   const rules = () => {
     const out = [];
@@ -430,7 +424,7 @@ describe('the web count with a verse open on a phone', () => {
     const sub = rule('.sw-legend-sub');
     expect(sub).toMatch(/text-align:\s*center/);
     expect(sub).not.toMatch(/white-space:\s*nowrap|text-overflow:\s*ellipsis|overflow:\s*hidden/);
-    expect(rule('.sw-root.sw-panel-open .sw-wbot .sw-legend')).toMatch(/display:\s*flex/);
+    expect(rule('.sw-root.sw-panel-open .sw-wbot .sw-legend-count')).toMatch(/display:\s*none/);
   });
 });
 

@@ -14,7 +14,7 @@ import {
   localizeFactor, squashFactor, arcDistance, arcHeightAt,
   arcShape, arcShapeGLSL, footX,
   arcAnchored, flyOverWidth, flyOverGLSL, glslFloat,
-  createCamera, fitPPV, clampCamera, verseToX, xToVerse, zoomAbout, END_MARGIN,
+  createCamera, fitPPV, clampCamera, verseToX, xToVerse, zoomAbout, END_GUTTER,
   rotatePointer,
 } from './geometry.js';
 import {
@@ -186,8 +186,8 @@ describe('camera', () => {
     clampCamera(cam, 1000, 5000);
     expect(cam.ppv).toBeCloseTo(fitPPV(cam, 1000), 9);
     expect(cam.x).toBeCloseTo(31102 / 2, 6);
-    expect(verseToX(cam, 1000, 0)).toBeCloseTo(0, 6);
-    expect(verseToX(cam, 1000, 31102)).toBeCloseTo(1000, 6);
+    expect(verseToX(cam, 1000, 0)).toBeCloseTo(1000 * END_GUTTER, 6);
+    expect(verseToX(cam, 1000, 31102)).toBeCloseTo(1000 * (1 - END_GUTTER), 6);
   });
 
   it('round-trips verse <-> x at any zoom', () => {
@@ -208,14 +208,16 @@ describe('camera', () => {
     expect(xToVerse(cam, 1000, anchor)).toBeCloseTo(before, 3);
   });
 
-  it('never pans the canon off the edge of the viewport', () => {
+  /* The ends stop at the gutter, not the edge: Genesis 1:1's and Revelation 22:21's feet, dots and
+     taps stood against the glass and the panel's border (w4 phone review, twice). */
+  it('never pans the canon off the edge of the viewport: its ends stop at the gutter, at fit and zoomed in', () => {
     const cam = createCamera(31102);
     clampCamera(cam, 1000, 5000);
     zoomAbout(cam, 1000, 500, 50, 5000);
     cam.x = -99999; clampCamera(cam, 1000, 5000);
-    expect(verseToX(cam, 1000, 0)).toBeLessThanOrEqual(0.001);
+    expect(verseToX(cam, 1000, 0)).toBeCloseTo(1000 * END_GUTTER, 6);
     cam.x = 99999; clampCamera(cam, 1000, 5000);
-    expect(verseToX(cam, 1000, cam.total)).toBeGreaterThanOrEqual(999.999);
+    expect(verseToX(cam, 1000, cam.total)).toBeCloseTo(1000 * (1 - END_GUTTER), 6);
   });
 
   it('clamps zoom to the fit floor and the configured ceiling', () => {
@@ -228,51 +230,13 @@ describe('camera', () => {
     expect(cam.ppv).toBeCloseTo(fit * 100, 6);
   });
 
-  /* The docked panel covers the view's right (the w3 review's major finding): with the view's own
-     edges as the bound, the canon's last right / ppv verses could never stand in the canvas area.
-     The slack moves only the canon's END bound, by what the panel covers and the area's outer tenth
-     (END_MARGIN, connectionFrame's margin: stopped AT the area's edge, Revelation 22:16's foot stood
-     on the panel's border, the w4 phone review's major finding), so the area, not the view, is where
-     Revelation's last verse can stop. The canon's start keeps the same outer tenth inside the area's
-     left edge (round 2: Genesis 1:1 stood against the screen's edge, its dot clipped). */
-  it('a right slack lets the canon\'s ends stop the outer tenth inside the canvas area, and no further', () => {
+  it('at fit the canon stands centred between its gutters wherever it is pushed', () => {
     const cam = createCamera(31102);
-    clampCamera(cam, 1000, 5000);
-    zoomAbout(cam, 1000, 500, 50, 5000);
-    cam.x = 99999; clampCamera(cam, 1000, 5000, undefined, 400);
-    expect(END_MARGIN).toBe(0.1);
-    expect(verseToX(cam, 1000, cam.total)).toBeCloseTo(600 - 0.1 * 600, 6);
-    cam.x = -99999; clampCamera(cam, 1000, 5000, undefined, 400);
-    expect(verseToX(cam, 1000, 0)).toBeCloseTo(0.1 * 600, 6);
-    cam.x = -99999; clampCamera(cam, 1000, 5000, undefined, 0);
-    expect(verseToX(cam, 1000, 0), 'no slack: the view\'s own left edge').toBeCloseTo(0, 6);
-    // no slack is the view's own bound, as before
-    cam.x = 99999; clampCamera(cam, 1000, 5000, undefined, 0);
-    expect(verseToX(cam, 1000, cam.total)).toBeCloseTo(1000, 6);
-  });
-
-  it('at fit the slack lets the overview slide until either end of the canon stands the outer tenth inside the area', () => {
-    const cam = createCamera(31102);
-    clampCamera(cam, 1000, 5000);
-    cam.x = 99999; clampCamera(cam, 1000, 5000, undefined, 400);
-    expect(cam.ppv).toBeCloseTo(fitPPV(cam, 1000), 9);
-    expect(verseToX(cam, 1000, cam.total)).toBeCloseTo(540, 6);
-    cam.x = -99999; clampCamera(cam, 1000, 5000, undefined, 400);
-    expect(verseToX(cam, 1000, 0)).toBeCloseTo(60, 6);
-    cam.x = -99999; clampCamera(cam, 1000, 5000);
-    expect(cam.x, 'no slack: the overview stands centred').toBeCloseTo(31102 / 2, 6);
-  });
-
-  it('zoomAbout holds its anchor under the same slack', () => {
-    const cam = createCamera(31102);
-    clampCamera(cam, 1000, 5000);
-    zoomAbout(cam, 1000, 500, 50, 5000);
-    cam.x = 99999; clampCamera(cam, 1000, 5000, undefined, 400);
-    const anchor = 530; // just inside the canon's end, over its last verses
-    const before = xToVerse(cam, 1000, anchor);
-    zoomAbout(cam, 1000, anchor, 1.5, 5000, undefined, undefined, 400);
-    expect(xToVerse(cam, 1000, anchor)).toBeCloseTo(before, 3);
-    expect(verseToX(cam, 1000, cam.total)).toBeGreaterThanOrEqual(540 - 1e-6);
+    for (const x of [99999, -99999]) {
+      cam.x = x; clampCamera(cam, 1000, 5000);
+      expect(cam.x).toBeCloseTo(31102 / 2, 6);
+      expect(verseToX(cam, 1000, 0)).toBeCloseTo(1000 * END_GUTTER, 6);
+    }
   });
 });
 
@@ -635,7 +599,7 @@ describe('the lens is retired: nothing dims with zoom', () => {
 describe('the verse zoom: the camera ceiling, the flight cap and exact feet (Corbin 2026-10-21)', () => {
   it('deepZoomFor is one verse 0.8 of the frame on every width, never under the tap rule', () => {
     for (const w of [360, 412, 800, 1920]) {
-      expect(geo.deepZoomFor(31102, w)).toBeCloseTo(0.8 * 31102, 6);
+      expect((geo.deepZoomFor(31102, w) * fitPPV({ total: 31102 }, w)) / w).toBeCloseTo(0.8, 9);
       expect(geo.deepZoomFor(31102, w)).toBeGreaterThanOrEqual(geo.maxZoomFor(31102, w));
     }
     expect(geo.deepZoomFor(31102, 1)).toBe(geo.maxZoomFor(31102, 1));

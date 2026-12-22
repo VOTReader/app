@@ -328,23 +328,9 @@ describe('the header keeps clear of the strip and the chips (w4)', () => {
     expect(Math.max(...blurs), 'the soft halo').toBeGreaterThanOrEqual(8);
   });
 
-  it('beside the docked panel the header stops short of the collapsed strip; a phone wraps its count under the title', () => {
-    expect(rule('.sw-root.sw-collapse.sw-panel-open[data-panel="dock"] .sw-topbar'))
-      .toMatch(/max-width:\s*calc\(100% - var\(--sw-panel-w, 40%\) - 153px\)/);
-    expect(rule('.sw-root.sw-compact.sw-collapse.sw-panel-open[data-panel="dock"] .sw-topbar'))
-      .toMatch(/max-width:\s*calc\(100% - var\(--sw-panel-w, 42%\) - 143px\)/);
+  it('beside a panel the header stops short of the ⋯, and a phone\'s title wraps', () => {
+    expect(rule('.sw-root.sw-panel-open .sw-topbar')).toMatch(/max-width:\s*calc\(100% - 99px\)/);
     expect(rule('.sw-title')).toMatch(/min-width:\s*0/);
-    expect(rule('.sw-root.sw-compact.sw-panel-open[data-panel="dock"] .sw-title')).toMatch(/flex-wrap:\s*wrap/);
-  });
-
-  it('stacked (use-panel-layout\'s stackedFor), the strip drops under the header and the edge chips under the strip', () => {
-    expect(rule('.sw-root.sw-stack .sw-controls'))
-      .toMatch(/top:\s*calc\(var\(--sw-chrome-top\) \+ var\(--sw-topbar-floor\) \+ 24px\)/);
-    // as specific as the phone's docked header rule (0,6,0) and after it, so it wins on a phone too
-    const stacked = '.sw-root.sw-stack.sw-collapse.sw-panel-open[data-panel="dock"] .sw-topbar';
-    expect(rule(stacked)).toMatch(/max-width:\s*calc\(100% - var\(--sw-panel-w, 40%\) - 40px\)/);
-    expect(BARE.indexOf(stacked + ' {')).toBeGreaterThan(BARE.indexOf('.sw-root.sw-compact.sw-collapse.sw-panel-open[data-panel="dock"] .sw-topbar {'));
-    expect(rule('.sw-root.sw-stack .sw-goto-edge'))
-      .toMatch(/top:\s*max\(23%, calc\(var\(--sw-chrome-top\) \+ var\(--sw-topbar-floor\) \+ 90px\)\)/);
+    expect(rule('.sw-root.sw-compact.sw-panel-open .sw-title')).toMatch(/flex-wrap:\s*wrap/);
   });
 });

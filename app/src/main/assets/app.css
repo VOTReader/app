@@ -6654,23 +6654,14 @@
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
       font-family: var(--sw-font); font-size: var(--fsc-14); color: var(--sw-text-meta);
     }
-    /* BESIDE A DOCKED PANEL the header stops 8 px short of the collapsed strip (w4: on the S22,
-       780x360, the count ran under the go-to and More): the strip is 7 + 44 + 10 + 44 + 7 = 112 px
-       at the panel's edge + 17 (a phone's 7 + 44 + 8 + 44 + 7 = 110 at + 9), and the header starts
-       at 16. A phone's count wraps under its title to fit; where even that cannot fit, the strip
-       drops (.sw-stack). */
-    .sw-root.sw-collapse.sw-panel-open[data-panel="dock"] .sw-topbar { max-width: calc(100% - var(--sw-panel-w, 40%) - 153px); }
-    .sw-root.sw-compact.sw-collapse.sw-panel-open[data-panel="dock"] .sw-topbar { max-width: calc(100% - var(--sw-panel-w, 42%) - 143px); }
-    .sw-root.sw-compact.sw-panel-open[data-panel="dock"] .sw-title { flex-wrap: wrap; row-gap: 0; }
-    /* the count beside the title stood over the chosen verse's gold fan, and says nothing of what was
-       chosen: with a verse open on a phone it steps aside (h1104-7) */
-    /* STACKED (use-panel-layout.js stackedFor: a tablet's 348 px of canvas beside the panel at
-       768x1024, a small phone's): the strip drops under the header, clear of the density's hint
-       line under the title, and the go-to's edge chips under the strip (its 58 px and 8 more);
-       the header takes the canvas area's width less its gutters. */
-    .sw-root.sw-stack .sw-controls { top: calc(var(--sw-chrome-top) + var(--sw-topbar-floor) + 24px); }
-    .sw-root.sw-stack.sw-collapse.sw-panel-open[data-panel="dock"] .sw-topbar { max-width: calc(100% - var(--sw-panel-w, 40%) - 40px); }
-    .sw-root.sw-stack .sw-goto-edge { top: max(23%, calc(var(--sw-chrome-top) + var(--sw-topbar-floor) + 90px)); }
+    /* THE WEB'S OWN BOX (ScriptureWebScreen.jsx): everything of the page that lies over the web stands
+       in it. It is the whole root, or what an open panel leaves (use-panel-layout.js paintCover writes
+       its right and bottom each frame of the slide), so every rule here reads as if no panel were
+       there. It makes no layer of its own: what is in it stacks with the panel and the guide. */
+    .sw-area { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+    /* beside a panel a phone's title and what is under it wrap, clear of the ⋯ (17 + 58 + 8) */
+    .sw-root.sw-panel-open .sw-topbar { max-width: calc(100% - 99px); }
+    .sw-root.sw-compact.sw-panel-open .sw-title { flex-wrap: wrap; row-gap: 0; }
 
     /* THE CONTROLS (spec 4.1): the go-to's search slot, Scripture | My Web, Nearby, the
        density, Reset; .sw-topbar's twin, with no panel for the same reason. Its 7 px padding
@@ -6770,20 +6761,17 @@
 
     /* ── Scripture Web: the go-to (the navigation stream, w3; spec 4.5, r3-04) ──
        The box floats over the canvas area, over every other layer of the web
-       (z 10: it is the dialog the reader just called up), centred beside an
-       open panel (--sw-goto-inset is the panel's width, set inline from
-       panelInsetRef);
+       (z 10: it is the dialog the reader just called up), centred;
        compact (a root 500 px tall or less) takes the header row (w4, below). The
        web is always night (Q4), so its ink is the spec's own, not the theme's.
        The verse chip rides the verse's foot (placed per frame from JS; it
-       takes no pointer; over a bottom sheet it stands on the sheet's top
-       edge); the edge chips sit at the frame's edges and Follow. */
+       takes no pointer); the edge chips sit at the frame's edges and Follow. */
     /* goto.jsx gotoBoxPlace measures where the PC box sits clear of the title and the control row
        (--sw-goto-x its centre, --sw-goto-w, --sw-goto-top); the fallbacks are the spec's place */
     .sw-goto {
       position: absolute; z-index: 10; top: var(--sw-goto-top, 24px);
-      left: var(--sw-goto-x, calc((100% - var(--sw-goto-inset, 0px)) / 2)); transform: translateX(-50%);
-      width: var(--sw-goto-w, min(640px, calc(100% - var(--sw-goto-inset, 0px) - 48px)));
+      left: var(--sw-goto-x, 50%); transform: translateX(-50%);
+      width: var(--sw-goto-w, min(640px, calc(100% - 48px)));
       background: rgba(36, 45, 47, 0.96); border: 1px solid var(--sw-control-border); border-radius: 14px;
       color: var(--sw-text); font-family: var(--sw-font);
       overflow: hidden;
@@ -6791,27 +6779,27 @@
     /* compact takes the header row (w4; the spec's 64 / 64 at top 8 met Back edge to edge, its
        field 6 px above Back's line): the 48 px field on the line of Back (40 px at chrome-top + 8,
        so chrome-top + 4), 12 px after Back, out to the 16 px compact gutter the control row ended
-       at (the docked panel's width more). It is never taller than the room above the soft
+       at. It is never taller than the room above the soft
        keyboard (--keyboard-height on the web; on the APK --inset-bottom carries the IME), and
        the list scrolls in what is left. */
     .sw-goto.is-compact {
       top: calc(var(--sw-chrome-top) + 4px);
       left: calc(16px + var(--sw-topbar-pad) + 40px + 12px);
-      right: calc(16px + var(--sw-goto-inset, 0px)); width: auto; transform: none;
+      right: 16px; width: auto; transform: none;
       display: flex; flex-direction: column;
       max-height: calc(100% - var(--sw-chrome-top) - 8px - max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)));
     }
     /* turned (a portrait phone, .sw-rotated): the keyboard rises from the glass's bottom, which is
        the turned root's right end, so there it takes width, not height */
-    .sw-root.sw-rotated > .sw-goto.is-compact {
+    .sw-root.sw-rotated .sw-goto.is-compact {
       max-height: calc(100% - var(--sw-chrome-top) - 8px);
     }
     /* the compact box lies over the title and the control row by the spec's geometry, and its 0.96
        fill let their gold ghost through behind the query: hidden while it is open (no reflow),
        with a hover tip under it; Back, left of the box, stays (review 2026-10-18) */
-    .sw-root:has(> .sw-goto.is-compact) .sw-title,
-    .sw-root:has(> .sw-goto.is-compact) .sw-controls,
-    .sw-root:has(> .sw-goto.is-compact) .sw-tip { visibility: hidden; }
+    .sw-area:has(> .sw-goto.is-compact) .sw-title,
+    .sw-area:has(> .sw-goto.is-compact) .sw-controls,
+    .sw-area:has(> .sw-goto.is-compact) .sw-tip { visibility: hidden; }
     .sw-goto-field { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 18px; }
     .sw-goto.is-compact .sw-goto-field { flex: none; height: 48px; padding: 0 14px; gap: 10px; }
     .sw-goto-icon { flex: none; width: 20px; height: 20px; color: var(--sw-text-meta); }
@@ -6851,6 +6839,7 @@
     .sw-goto-edge:hover { border-color: var(--sw-gold); }
     .sw-goto-edge:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
     .sw-goto-edge-left { left: var(--sw-goto-gutter, 24px); }
+    .sw-goto-edge-right { right: var(--sw-goto-gutter, 24px); }
     /* compact is goto.jsx's rule (a root 500 px tall or less), not .sw-narrow: the phone in
        landscape is 891 px wide, so the narrow keying left it the PC sizes (review 2026-10-18) */
     .sw-goto-chip.is-compact { font-size: var(--fsc-14); padding: 5px 10px; }
@@ -6953,13 +6942,14 @@
       color: var(--sw-text-meta); font-size: var(--fs-14);
     }
 
-    /* ═══ THE DOCKED PANEL (w3; spec section 3 "Horizontal: the panel open", spec 4.6) ═══
+    /* ═══ THE PANEL (w3; spec section 3 "Horizontal: the panel open", spec 4.6) ═══
        One panel at the right edge while anything is open (web-panel.jsx): Nearby, the chooser
-       and every card mode. Full height, opaque, pinned dark in both themes like the canvas it
-       sits on (never cream, #18). Its width is --sw-panel-w, measured from the ROOT's own box
-       (use-panel-layout.js: clamp(420px, 40vw, 780px), compact max(340px, 42vw)); the
-       fallback here is only the frame before the first measure. Below 560 px wide it is a
-       bottom sheet (data-panel="sheet"). The old class names stay on it (.sw-sheet,
+       and every card mode. Full height, opaque, pinned dark in both themes like the canvas
+       beside it (never cream, #18). The web makes room for it (.sw-area), and both move by one
+       number: its slide in is an inline transform paintCover writes, not an animation of its own.
+       Its width is --sw-panel-w, measured from the ROOT's own box (use-panel-layout.js
+       panelLayout); the fallback here is only the frame before the first measure. An upright
+       root's is a sheet at the foot (data-panel="sheet"). The old class names stay on it (.sw-sheet,
        .sw-choice, .sw-list): the gesture layer reads them as chrome (gestures.js
        SW_CHROME_SELECTOR) and leaves the panel's wheel and touch alone, and touch-action /
        overscroll here are what let a finger scroll it instead of the root's
@@ -6971,7 +6961,6 @@
       background: var(--sw-panel); border-left: 1px solid var(--sw-panel-edge);
       color: var(--sw-text-body); font-family: var(--sw-font);
       touch-action: pan-y; overscroll-behavior: contain;
-      animation: sw-panel-in 220ms ease-out;
       /* THE PANEL'S TYPE (w4): each size is its token's px times the reader's Text Size, not rem.
          The root grows on a wide desktop (112.5 % from 1100 px, 125 % from 1600, sized for the
          reading column), and the rem panel grew with it: at 1600x900 it ran 1.25x the spec, verse
@@ -6979,15 +6968,11 @@
          reading column; it keeps the spec's px at every width and still follows Text Size. */
       --sw-ts: var(--font-scale, 1);
     }
-    @keyframes sw-panel-in { from { transform: translateX(100%); } to { transform: none; } }
-    @keyframes sw-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
-    .sw-root[data-panel="sheet"] .sw-panel {
+    .sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet) {
       top: auto; left: 0; width: auto; height: var(--sw-sheet-h, 60%);
       border-left: 0; border-top: 1px solid var(--sw-panel-edge);
-      animation-name: sw-sheet-in;
     }
     @media (prefers-reduced-motion: reduce) {
-      .sw-panel, .sw-sheet, .sw-choice, .sw-list { animation: none; }
       .sw-chev { transition: none; }
     }
     /* the close X: a 24 px glyph in a 44 px target, top right, clear of the safe area */
@@ -7341,35 +7326,12 @@
     .sw-root.sw-compact .sw-row-text-go { -webkit-line-clamp: 1; }
     .sw-root.sw-compact .sw-path-ref { font-size: calc(var(--fsc-16) * var(--sw-ts)); }
 
-    /* WHILE THE PANEL IS OPEN (spec section 3): the key hides; the controls right-align to the
-       panel's left edge less the gutter (24 / 16 compact; the strip's own 7 px padding is inside
-       that); ? and hide-UI move to the canvas area's bottom-left. A sheet lifts them above it. */
-    .sw-root.sw-panel-open .sw-legend { display: none; }
-    .sw-root.sw-panel-open[data-panel="dock"] .sw-controls {
-      right: calc(var(--sw-panel-w, 40%) + 24px - 7px);
-      max-width: calc(100% - var(--sw-panel-w, 40%) - 48px);
+    /* the go-to's edge chips over a sheet ride above the bottom bar, never on it, and drop to 40 px
+       on a short one (520x440; Corbin's screenshot, 2026-10-22) */
+    .sw-root[data-panel="sheet"] .sw-goto-edge {
+      top: min(max(23%, calc(var(--sw-chrome-top) + var(--sw-topbar-floor) + 8px)), calc(100% - 68px - 44px));
     }
-    .sw-root.sw-compact.sw-panel-open[data-panel="dock"] .sw-controls { right: calc(var(--sw-panel-w, 42%) + 16px - 7px); }
-    .sw-root.sw-panel-open[data-panel="dock"] .sw-hide-all { right: auto; left: 80px; }
-    .sw-root.sw-compact.sw-panel-open[data-panel="dock"] .sw-hide-all { left: 68px; }
-    /* ...but a phone keeps the key's tail, the CC-BY credit (w4 integration; the hub: the credit
-       stays on screen, a licence obligation). Its panel's own credit is last in the scroll, below
-       the fold (ink F8), so the credit alone stays at the canvas area's bottom-right, clear of ?
-       and hide-UI at its bottom-left (16 + 40 + 12 + 40 + 16; the "Show controls" pill is wider),
-       and wraps rather than clip on a phone too narrow for one line. PC pins the panel's credit. */
-    .sw-root.sw-panel-open[data-panel="sheet"] .sw-hide-all { bottom: calc(var(--sw-sheet-h, 60%) + 8px); }
-    .sw-root.sw-panel-open[data-panel="sheet"] .sw-controls { bottom: calc(var(--sw-sheet-h, 60%) + 10px); }
-    /* the go-to's edge chips over a sheet ride above the bottom row (the ? at 60 px + 44, the
-       controls at 10 px + 58), never on it. A compact sheet leaves the canvas about 176 px
-       (520x440): the ? goes beside hide-all as it does with no sheet, and the chips drop to
-       40 px, so they fit between the header and that row (Corbin's screenshot, 2026-10-22). */
-    .sw-root.sw-panel-open[data-panel="sheet"] .sw-goto-edge {
-      top: min(max(23%, calc(var(--sw-chrome-top) + var(--sw-topbar-floor) + 8px)), calc(100% - var(--sw-sheet-h, 60%) - 112px - 44px));
-    }
-    .sw-root.sw-compact.sw-panel-open[data-panel="sheet"] .sw-goto-edge {
-      top: min(max(23%, calc(var(--sw-chrome-top) + var(--sw-topbar-floor) + 8px)), calc(100% - var(--sw-sheet-h, 60%) - 68px - 40px));
-      min-height: 40px;
-    }
+    .sw-root.sw-compact[data-panel="sheet"] .sw-goto-edge { min-height: 40px; }
 
     /* THE COLLAPSE (spec section 3): under 1000 px of canvas area the controls fold to the go-to
        and a "more" button; the same buttons drop down from it. .sw-menu is a real box (not
@@ -7506,10 +7468,6 @@
     .sw-root.sw-chrome-hidden .sw-trail-pill { top: calc(var(--sw-chrome-top, 10px) + 4px); }
     @keyframes sw-panel-fade { from { opacity: 0; } to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .sw-trail-pill { animation: none; } }
-    /* a docked panel takes the right: the pill centres on the web left of it */
-    .sw-root.sw-panel-open[data-panel="dock"] .sw-filter-pill {
-      left: calc((100% - var(--sw-panel-w, 42%)) / 2); max-width: calc(100% - var(--sw-panel-w, 42%) - 32px);
-    }
     .sw-root.sw-narrow .sw-filter-pill { top: auto; bottom: calc(84px + var(--sw-safe-bottom)); max-width: calc(100% - 28px); }
     /* The canvas carried a CC-BY credit line of its own until 2026-09-11; it printed over the
        book labels in landscape. Since Q5 it is the legend's tail (.sw-legend .sw-credit). */
@@ -7736,6 +7694,8 @@
       flex: none; min-height: 40px; height: 40px; min-width: 40px; gap: 7px; padding: 0 14px 0 12px; border: 0; border-radius: 20px;
       background: var(--sw-glass); box-shadow: var(--sw-glass-shadow); color: var(--sw-title);
       font-family: var(--font-ui); font-size: var(--fsc-14); font-weight: 500;
+      /* the words come and go at once with a panel (below): easing their size ran them over each other */
+      transition-property: background-color, color, box-shadow;
     }
     .sw-root .sw-wbot .sw-btn::after { top: -4px; bottom: -4px; }
     .sw-root .sw-wbot .sw-btn svg { width: 19px; height: 19px; color: var(--sw-gold); }
@@ -7764,10 +7724,7 @@
        two lines cost the verse numerals at ~200x); the count and the credit stay, and Filters holds the same toggles */
     .sw-root.sw-compact.sw-zoomed .sw-wbot .sw-legend-line { display: none; }
     /* a card open: the key's cues give way, its count and the CC-BY credit stay (the licence's), wrapping if short of room */
-    .sw-root.sw-panel-open .sw-wbot .sw-legend { display: flex; }
     .sw-root.sw-panel-open .sw-wbot .sw-legend-line { display: none; }
-    .sw-root.sw-panel-open[data-panel="dock"] .sw-wbot { right: calc(var(--sw-panel-w, 42%) + 12px); }
-    .sw-root.sw-panel-open[data-panel="sheet"] .sw-wbot { bottom: calc(var(--sw-sheet-h, 60%) + 10px); }
     /* lw-ui-18: where the bar cannot hold pills + key + zoom (legend-fit.js measures; the root says which).
        A tablet: the key takes its own centred row just above the bar, wrapping only on a screen narrower than
        its line. A phone on its side (no height for a row): the cues give way as on a zoomed phone, kept laid out
@@ -7871,8 +7828,8 @@
     /* a card docked open on the phone: the bar's pills keep their marks and names but not their words, and the
        key keeps only the CC-BY credit (the licence's), so the credit reads in at most two lines and the key
        stays about 30 px tall (the canvas keeps its text above it) */
-    .sw-root.sw-compact.sw-panel-open[data-panel="dock"] .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
-    .sw-root.sw-compact.sw-panel-open[data-panel="dock"] .sw-wpills .sw-wpill-count { position: absolute; top: -4px; right: -4px; }
+    .sw-root.sw-compact.sw-panel-open .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+    .sw-root.sw-compact.sw-panel-open .sw-wpills .sw-wpill-count { position: absolute; top: -4px; right: -4px; }
     .sw-root.sw-panel-open .sw-wbot .sw-legend-count { display: none; }
     /* where the Volumes cite it: each passage a card with worded buttons */
     .sw-cites { display: grid; gap: 8px; }
@@ -7905,7 +7862,7 @@
       position: absolute; z-index: 7; top: 0; right: 0; bottom: 0; width: var(--sw-panel-w, clamp(420px, 40%, 780px));
       display: flex; flex-direction: column; box-sizing: border-box;
       background: var(--sw-panel); border-left: 1px solid var(--sw-panel-edge); color: var(--sw-text);
-      font-family: var(--font-ui); animation: sw-panel-in 220ms ease-out;
+      font-family: var(--font-ui);
     }
     .sw-filter-head { display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: calc(4px + var(--sw-safe-top)) calc(6px + var(--sw-safe-right)) 4px 18px; border-bottom: 1px solid var(--sw-hairline); }
     .sw-filter-head h2 { margin: 0; font-family: var(--sw-font); font-size: var(--fsc-20); font-weight: 700; line-height: 1; color: var(--sw-title); }
@@ -7969,14 +7926,6 @@
        no new element, and the drawing is untouched) */
     .sw-guide { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6), 0 8px 32px rgba(0, 0, 0, 0.45); }
     .sw-goto { box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6), 0 12px 36px rgba(0, 0, 0, 0.55); }
-    /* FA2 (w-filters): open, Filters is a docked panel like List's, so the chrome steps left of it as it does for a
-       docked panel: the zoom and the more button stay in reach, the key keeps its credit (the bar's buttons as icons) */
-    .sw-root:has(> .sw-filter-sheet) .sw-controls { right: calc(var(--sw-panel-w, 40%) + 24px - 7px); max-width: calc(100% - var(--sw-panel-w, 40%) - 48px); }
-    .sw-root.sw-compact:has(> .sw-filter-sheet) .sw-controls { right: calc(var(--sw-panel-w, 42%) + 16px - 7px); }
-    .sw-root:has(> .sw-filter-sheet) .sw-wbot { right: calc(var(--sw-panel-w, 42%) + 12px); }
-    .sw-root:has(> .sw-filter-sheet) .sw-wbot :is(.sw-legend-line, .sw-legend-count) { display: none; }
-    .sw-root.sw-compact:has(> .sw-filter-sheet) .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
-    .sw-root.sw-compact:has(> .sw-filter-sheet) .sw-wpills .sw-wpill-count { position: absolute; top: -4px; right: -4px; }
     /* FA2 (w-pick, w-list): a row's quote and source stay inside the card, cut with an ellipsis, so the row's chevron
        (.sw-choice-row::after) is on screen as the mock draws it */
     .sw-choice-list > .sw-row { min-width: 0; }
@@ -7985,8 +7934,8 @@
     .sw-inview-chapter .sw-row-text { white-space: normal; }
     /* FA2 (w-goto): on the phone the box is centred under the top bar, no wider than the mock's (about 616 px), clear
        of Back on the left and as far in on the right; the keyboard's side still pushes it in (its max) */
-    .sw-root .sw-goto.is-compact { max-width: 616px; margin: 0 auto; right: max(calc(68px + var(--sw-topbar-pad)), calc(16px + var(--sw-goto-inset, 0px))); }
-    .sw-root.sw-rotated > .sw-goto.is-compact { right: max(calc(68px + var(--sw-topbar-pad)), calc(16px + max(var(--sw-goto-inset, 0px), var(--keyboard-height, 0px), var(--inset-bottom, 0px)))); }
+    .sw-root .sw-goto.is-compact { max-width: 616px; margin: 0 auto; right: calc(68px + var(--sw-topbar-pad)); }
+    .sw-root.sw-rotated .sw-goto.is-compact { right: max(calc(68px + var(--sw-topbar-pad)), calc(16px + max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)) - var(--sw-cover-right, 0px))); }
     /* ── end WA6 web ── */
 
       /* ══════════════════════════════════════════════════════════════════

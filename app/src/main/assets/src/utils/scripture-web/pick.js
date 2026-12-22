@@ -32,7 +32,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import {
-  arcAnchored, arcDistance, arcShape, arcHeightAt, verseToX, xToVerse, footX,
+  arcAnchored, arcDistance, arcShape, arcHeightAt, verseToX, xToVerse, footX, fitPPV,
   FLYOVER_MARGIN, LOCALIZE_START,
 } from './geometry.js';
 import { bucketDrawCount, fansOf } from './decode.js';
@@ -625,7 +625,7 @@ export function refOfVerse(g, verseId) {
  */
 export function lensRange(g, cam, width) {
   if (!g || !g.chapters || !g.chapters.length || !g.chapterOfVerse || !(width > 0) || !(cam.ppv > 0)) return null;
-  const zoom = cam.ppv / (width / cam.total);
+  const zoom = cam.ppv / fitPPV(cam, width);
   if (!(zoom >= LOCALIZE_START)) return null;
   const v = Math.floor(xToVerse(cam, width, width / 2));
   if (!(v >= 0) || v >= g.total) return null;

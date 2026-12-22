@@ -14,7 +14,14 @@ import {
 } from './geometry.js';
 import { CENTRE_BRIGHT, CENTRE_WIDTH } from './sw-ink.js';
 
-/** @typedef {{ W: number, H: number, DPR: number }} View  device px, and the device pixel ratio */
+/**
+ * The view: the part of the canvas the web is drawn in, device px, and the device pixel ratio. It is
+ * the whole canvas while nothing is open; an open panel takes its side of the canvas and the web is
+ * drawn, whole, in what is left (areaOf), so nothing a reader chose is ever under the panel.
+ * fullW: the canvas's own width (absent: W), which says which layout the controls have.
+ * @typedef {{ W: number, H: number, DPR: number, fullW?: number, fullH?: number }} View
+ */
+/** @typedef {{ right: number, bottom: number }} Cover  CSS px an open panel takes at the right, or at the foot */
 /** @typedef {{ base: number, ceil: number, ruler: number }} Frame  device px */
 
 /** Height reserved below the baseline for the ruler + book names, CSS px. */
@@ -55,8 +62,56 @@ export function maxZoomOf(graph, v) {
 export function flightCapOf(graph, v, cam) {
   if (!graph) return 4000;
   const w = v.W || 1;
-  const zoom = cam && cam.ppv > 0 ? cam.ppv / (w / graph.total) : 1;
+  const zoom = cam && cam.ppv > 0 ? cam.ppv / fitPPV({ total: graph.total }, w) : 1;
   return flightCapFor(graph.total, w / (v.DPR || 1), zoom);
+}
+
+/** How long the web takes to make room for the panel, and to take it back, ms: the panel's own slide. */
+export const COVER_MS = 260;
+
+/**
+ * The view an open panel leaves of the canvas: whole device px, never less than one.
+ * @param {{ W: number, H: number, DPR: number }} full  the canvas
+ * @param {Cover} cover
+ * @returns {View}
+ */
+export function areaOf(full, cover) {
+  const s = full.DPR || 1;
+  return {
+    W: full.W > 0 ? Math.max(1, Math.round(full.W - cover.right * s)) : 0,
+    H: full.H > 0 ? Math.max(1, Math.round(full.H - cover.bottom * s)) : 0,
+    DPR: full.DPR, fullW: full.W, fullH: full.H,
+  };
+}
+
+/**
+ * Keep a camera on the verses it shows when the view changes size (a panel opens, a phone turns): the
+ * zoom stays the same multiple of fit about the same middle, so the picture narrows or widens as one,
+ * and the camera's height goes with the arcs' own (a height is ppv x squash).
+ * @param {{ ppv: number, y?: number, total: number } | null} cam
+ * @param {View} was @param {View} now
+ * @param {boolean} personal
+ */
+export function keepView(cam, was, now, personal) {
+  if (!cam || !(cam.ppv > 0) || !(was.W > 0) || !(now.W > 0)) return;
+  const k = now.W / was.W;
+  cam.ppv *= k;
+  if (cam.y > 0) {
+    const a = squashFactor(webFrame(was, personal).ceil, was.W), b = squashFactor(webFrame(now, personal).ceil, now.W);
+    cam.y *= a > 0 ? (k * b) / a : k;
+  }
+}
+
+/**
+ * The cover between two, `k` of the way (0..1), eased out: the panel's slide and the web's own way
+ * across are the one number.
+ * @param {Cover} from @param {Cover} to @param {number} k
+ * @returns {Cover}
+ */
+export function coverAt(from, to, k) {
+  if (!(k < 1)) return to;
+  const e = 1 - Math.pow(1 - (k > 0 ? k : 0), 3);
+  return { right: from.right + (to.right - from.right) * e, bottom: from.bottom + (to.bottom - from.bottom) * e };
 }
 
 /**
@@ -72,7 +127,7 @@ export function webFrame(v, personal) {
   // A narrow screen puts the controls along the BOTTOM, so the ruler needs
   // to finish above them — reserve the control strip as well as its own
   // two label rows, or book names print underneath the buttons.
-  const narrow = (v.W / (v.DPR || 1)) <= 560;
+  const narrow = ((v.fullW || v.W) / (v.DPR || 1)) <= 560;
   // Wide screens reserve the legend/credit line too, or the staggered book
   // labels print straight through it (the "legends colliding" report).
   const tall = (v.H / (v.DPR || 1)) > 500;
@@ -152,7 +207,7 @@ export function webViewArgs(v, cam, f, density, focus, path) {
  *                 at centreEmphasis(t) and the overlay the wash at t
  */
 
-/** The centre chapter's hold (spec §4.4): a chapter stays the centre while the canvas area's
+/** The centre chapter's hold (spec §4.4): a chapter stays the centre while the view's
  * centre is within it widened by this share each side, so a pan that grazes a boundary does not
  * flicker the emphasis. The share is of the chapter's width or of the frame's, whichever is
  * narrower: 15 % of Psalm 119 is 26 verses, more than the whole frame at the ceiling. */
@@ -160,26 +215,22 @@ export const CENTRE_HOLD = 0.15;
 
 /**
  * The centre chapter's inclusive verse range for one frame (spec §4.4; CONTRACTS.md §5): the
- * chapter under the canvas area's centre (the frame less the open panel on the right, so the
- * chapter the reader sees mid-picture is the one emphasised), from LOCALIZE_START; null at the
- * overview, where the dome is the picture. `prev`, last frame's range, is kept while that centre
- * stays within it widened by CENTRE_HOLD.
+ * chapter under the view's centre, from LOCALIZE_START; null at the overview, where the dome is the
+ * picture. `prev`, last frame's range, is kept while that centre stays within it widened by
+ * CENTRE_HOLD.
  * @param {any} g  the decoded graph
  * @param {{ x: number, ppv: number, total: number }} cam
- * @param {number} width  the frame, device px
- * @param {number} insetRight  what the open panel covers on the right, device px (0 when none)
+ * @param {number} width  the view, device px
  * @param {[number, number] | null} prev  last frame's centreRange, or null
  * @returns {[number, number] | null}
  */
-export function centreRange(g, cam, width, insetRight, prev) {
+export function centreRange(g, cam, width, prev) {
   if (!g || !g.chapters || !g.chapters.length || !g.chapterOfVerse || !(g.total > 0)) return null;
   if (!(width > 0) || !(cam && cam.ppv > 0)) return null;
   if (!(cam.ppv / fitPPV(cam, width) >= LOCALIZE_START)) return null;
-  const inset = insetRight > 0 && insetRight < width ? insetRight : 0;
-  // the canon x under the canvas area's centre: (width - inset) / 2 on screen
-  const cx = cam.x - inset / (2 * cam.ppv);
+  const cx = cam.x;
   if (prev && prev[0] <= prev[1]) {
-    const hold = CENTRE_HOLD * Math.min(prev[1] + 1 - prev[0], (width - inset) / cam.ppv);
+    const hold = CENTRE_HOLD * Math.min(prev[1] + 1 - prev[0], width / cam.ppv);
     if (cx >= prev[0] - hold && cx < prev[1] + 1 + hold) return prev;
   }
   const v = Math.floor(cx);

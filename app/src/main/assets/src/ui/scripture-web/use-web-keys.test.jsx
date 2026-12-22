@@ -7,6 +7,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, cleanup } from '@testing-library/react';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from './use-web-keys.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
+import { END_GUTTER } from '../../utils/scripture-web/geometry.js';
 
 afterEach(() => { cleanup(); document.body.innerHTML = ''; });
 
@@ -215,26 +216,12 @@ describe('the help text (G2)', () => {
   });
 });
 
-/* The camera's clamp leaves the docked panel room past the canon's end (geometry.clampCamera's
-   right slack, use-web-camera's slackFor): the keys clamp with the same slack as flyTo and the
-   gestures, so the arrow keys walk the canon's last verses into the canvas area and stop there. */
-describe('the keys clamp with the panel\'s slack', () => {
-  it('ArrowRight at the canon\'s end stops with its last verse the outer tenth inside the area', () => {
-    const cam = { x: 31000, ppv: 2, total: 31102, y: 0 };
-    const { keys } = mountKeys({
-      camRef: { current: cam }, viewRef: { current: { W: 3200, H: 1800, DPR: 2 } },
-      slackFor: (c) => (c === cam ? 1280 : 0),
-    });
-    for (let i = 0; i < 20; i++) keys().onKeyDown(rootKey('ArrowRight'));
-    // the area is 1920 device px; the canon's end stops END_MARGIN (a tenth) inside it
-    expect((31102 - cam.x) * cam.ppv + 3200 / 2).toBeCloseTo(0.9 * (3200 - 1280), 6);
-  });
-
-  it('without a slackFor the view\'s own edge is the bound, as before', () => {
+describe("the keys stop at the canon's ends", () => {
+  it("ArrowRight at the canon's end stops with its last verse at the view's gutter, as a drag does", () => {
     const cam = { x: 31000, ppv: 2, total: 31102, y: 0 };
     const { keys } = mountKeys({ camRef: { current: cam }, viewRef: { current: { W: 3200, H: 1800, DPR: 2 } } });
     for (let i = 0; i < 20; i++) keys().onKeyDown(rootKey('ArrowRight'));
-    expect((31102 - cam.x) * cam.ppv + 3200 / 2).toBeCloseTo(3200, 6);
+    expect((31102 - cam.x) * cam.ppv + 3200 / 2).toBeCloseTo(3200 * (1 - END_GUTTER), 6);
   });
 });
 

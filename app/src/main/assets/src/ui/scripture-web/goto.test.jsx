@@ -51,16 +51,15 @@ const graph = () => ({
 
 /**
  * The web, as the screen wires it; `api.current` is every hook's latest answer.
- * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, insetFor?: Function, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
+ * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
  *   keys: the root's onKeyDown is the web's own (use-web-keys.js), not a spy; frame: the canvas in
  *   device px (default an 800x600 PC frame); web: the graph (default graph()); sheet: the panel's
  *   own docked panel (web-panel.jsx) renders for what is open, as the screen renders it (its focus
- *   hand-back with it); insetFor: what the panel will cover once open, CSS px (the screen's
- *   usePanelLayout), given to the selection and the go-to as the screen gives it; density: the
+ *   hand-back with it); density: the
  *   density box ({ current }) the web reads at each render (default Famous), changed then redrawn
  *   with the returned redraw()
  */
-function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false, insetFor,
+function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false,
   density: densityBox = { current: 'famous' } } = {}) {
   const g = web || graph();
   const api = { current: /** @type {any} */ (null) };
@@ -72,7 +71,7 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
     const modeRef = React.useRef('canonical');
     const camera = useWebCamera({ graph: g, density, modeRef, schedule: frames.schedule, animate: frames.animate });
     if (!camera.camRef.current) {
-      camera.viewRef.current = { ...frame };
+      camera.setCanvas({ ...frame });
       camera.camRef.current = { x: cam.x, ppv: cam.ppv, total: TOTAL, y: 0 };
     }
     const journey = useJourney({ flyTo: camera.flyTo });
@@ -88,11 +87,10 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
       graph: g, mode: 'canonical', density, showUnderlay: false, resumeRef,
       camRef: camera.camRef, viewRef: camera.viewRef, focusRef: camera.focusRef, viewFor: camera.viewFor, yFrameFor: camera.yFrameFor,
       personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: camera.flyTo, journey, schedule: frames.schedule, setAnnounce,
-      insetFor,
     });
-    const goTo = useGoTo({ graph: g, flyTo: camera.flyTo, openPanel: sel.openPanel, journey, lightThreads: sel.lightThreads, setAnnounce, start, insetFor,
+    const goTo = useGoTo({ graph: g, flyTo: camera.flyTo, openPanel: sel.openPanel, journey, lightThreads: sel.lightThreads, setAnnounce, start,
       closePanel: sel.closeCards, panel: sel.panel, density, mode: 'canonical', camRef: camera.camRef, viewRef: camera.viewRef,
-      focusRef: camera.focusRef, panelInsetRef: camera.panelInsetRef, viewFor: camera.viewFor, onFrame: frames.onFrame, rootRef,
+      focusRef: camera.focusRef, viewFor: camera.viewFor, onFrame: frames.onFrame, rootRef,
       keepOutRef, schedule: frames.schedule });
     const none = React.useRef(null);
     const web = useWebKeys({
@@ -261,7 +259,7 @@ describe('the go-to box (spec 4.5)', () => {
     expect(get().sel.panel.spec).toEqual({ mode: 'verse', verse: 100, verseEnd: 200 });
   });
 
-  it('the chip keeps out of the panel (CONTRACTS.md section 5): over a bottom sheet it stands on the sheet, not under it', async () => {
+  it('the chip stands at its verse\'s foot beside the panel as without it: over a bottom sheet the whole web is above the sheet', async () => {
     const { container, get } = mountWeb();
     act(() => { get().goTo.open('Genesis 1:101'); });
     fireEvent.keyDown(input(container), { key: 'Enter' });
@@ -269,28 +267,21 @@ describe('the go-to box (spec 4.5)', () => {
     const chipEl = () => /** @type {HTMLElement} */ (container.querySelector('.sw-goto-chip'));
     const chipY = () => Number(/translate\([^,]+,\s*(-?[\d.]+)px\)/.exec(chipEl().style.transform)[1]);
     const footY = chipY();
-    // a sheet tall enough to cover the foot: the PC ruler (RULER_PC, 180 px since the w4 band) puts a
-    // 600 px frame's baseline at 420, and a 260 px sheet's top (340) stands well above it
     const sheet = 260;
     expect(footY, 'with no panel: at the verse\'s foot, low in the frame').toBeGreaterThan(600 - sheet);
-    // the panel stream's sheet below 560 px writes its height as the bottom inset, then schedules a frame
-    get().cam.panelInsetRef.current = { right: 0, bottom: sheet };
-    act(() => { get().frames.schedule(); });
+    act(() => { get().cam.coverTo({ right: 0, bottom: sheet }, true); });
     settle();
     expect(chipY(), 'its foot clear of the sheet\'s top edge').toBeLessThanOrEqual(600 - sheet);
     expect(chipEl().style.visibility).toBe('visible');
-    get().cam.panelInsetRef.current = { right: 0, bottom: 0 };
-    act(() => { get().frames.schedule(); });
+    act(() => { get().cam.coverTo({ right: 0, bottom: 0 }, true); });
     settle();
     expect(chipY(), 'the sheet gone: back at the foot').toBe(footY);
   });
 
-  /* w4 review (major): with the panel docked the canon's end now stands the outer tenth inside the
-     canvas area (5cb1d00f1), so a foot there passed the old "40 px short of the area's edge" test
-     and the chip grew right, under the panel: "Revelation 22:21 · 3 connections" ran from 866 to
-     1108 against an area edge of 960 on PC and read "Revelation 2" at the panel's border. Short of
-     room on the foot's right it stands on the foot's left, and it is judged on the box it takes. */
-  it('the chip keeps out of a docked panel: short of room on the foot\'s right, it stands on its left', async () => {
+  /* w4 review (major): a chip near the view's right edge grew right, under the panel: "Revelation
+     22:21 · 3 connections" read "Revelation 2" at the panel's border. Short of room on the foot's
+     right it stands on the foot's left, and it is judged on the box it takes. */
+  it('the chip keeps inside the view: short of room on the foot\'s right, it stands on its left', async () => {
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(180);
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30);
     const { container, get } = mountWeb();
@@ -299,31 +290,31 @@ describe('the go-to box (spec 4.5)', () => {
     settle(); await flush();
     const el = () => /** @type {HTMLElement} */ (container.querySelector('.sw-goto-chip'));
     const at = () => /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(el().style.transform).slice(1).map(Number);
-    // docked: 300 px of the 800 px frame, the 500 px area beside it; the foot at 0.9 of the area
+    // docked: 300 px of the 800 px canvas, the 500 px view beside it; the foot at 0.9 of the view
+    act(() => { get().cam.coverTo({ right: 300, bottom: 0 }, true); });
     const cam = get().cam.camRef.current;
-    get().cam.panelInsetRef.current = { right: 300, bottom: 0 };
-    cam.ppv = 8; cam.x = 100.5 - (450 - 400) / 8;
+    cam.ppv = 8; cam.x = 100.5 - (450 - 250) / 8;
     act(() => { get().frames.schedule(); });
     settle();
-    expect(verseToX(cam, 800, 100.5), 'the foot at 0.9 of the area').toBeCloseTo(450, 6);
+    expect(verseToX(cam, 500, 100.5), 'the foot at 0.9 of the view').toBeCloseTo(450, 6);
     const [tx, ty] = at();
     expect(el().style.visibility).toBe('visible');
-    expect(tx + 180, 'its right edge inside the area, clear of the panel').toBeLessThanOrEqual(500);
+    expect(tx + 180, 'its right edge inside the view, clear of the panel').toBeLessThanOrEqual(500);
     expect(tx + 180, 'beside the foot, on its left').toBeLessThan(450);
     expect(tx, 'inside the view').toBeGreaterThanOrEqual(8);
     expect(get().keepOutRef.current, 'the overlay is told the box it takes').toEqual([{ x0: tx, x1: tx + 180, y0: ty - 30, y1: ty }]);
-    // the panel gone: room on the foot's right again
-    get().cam.panelInsetRef.current = { right: 0, bottom: 0 };
+    // room on the foot's right again
+    cam.x = 100.5 - (250 - 250) / 8;
     act(() => { get().frames.schedule(); });
     settle();
-    expect(at()[0], 'back on the foot\'s right').toBe(460);
-    // a chip that fits neither side of its foot in the area is not shown half under the panel
-    get().cam.panelInsetRef.current = { right: 640, bottom: 0 };
-    cam.x = 100.5 - (80 - 400) / 8;
+    expect(at()[0], 'back on the foot\'s right').toBe(260);
+    // a chip that fits neither side of its foot in the view is not shown cut by its edge
+    act(() => { get().cam.coverTo({ right: 640, bottom: 0 }, true); });
+    cam.ppv = 8; cam.x = 100.5;
     act(() => { get().frames.schedule(); });
     settle();
-    expect(verseToX(cam, 800, 100.5)).toBeCloseTo(80, 6);
-    expect(el().style.visibility, 'a 180 px chip in a 160 px area: hidden').toBe('hidden');
+    expect(verseToX(cam, 160, 100.5)).toBeCloseTo(80, 6);
+    expect(el().style.visibility, 'a 180 px chip in a 160 px view: hidden').toBe('hidden');
     expect(get().keepOutRef.current).toBeNull();
   });
 
@@ -519,12 +510,12 @@ describe('the PC box keeps clear of the title and the control row', () => {
     expect(meets(boxOf(p), TOPBAR)).toBe(false);
   });
 
-  it("1920x1080: wide enough that the canvas area's centre is clear, so the spec's place stands", () => {
+  it("1920x1080: wide enough that the web's centre is clear, so the spec's place stands", () => {
     expect(gotoBoxPlace({ W: 1920, chrome: [TOPBAR, controls(1920, 1361)] })).toEqual({ x: 960, w: 640, top: 24 });
   });
 
-  it('a side panel narrows the canvas area: the centre moves left, the box keeps right of the title', () => {
-    const p = gotoBoxPlace({ W: 1600, inset: 420, chrome: [TOPBAR, controls(1600, 1041)] });
+  it('the web beside a panel, 1180 px of 1600: the centre moves left, the box keeps right of the title or drops under it', () => {
+    const p = gotoBoxPlace({ W: 1180, chrome: [TOPBAR, controls(1180, 1041)] });
     expect(p).toEqual({ x: 631, w: 640, top: 24 });
     expect(boxOf(p).l).toBe(TOPBAR.r + 24);
   });
@@ -779,8 +770,7 @@ describe('the start prop (CONTRACTS.md section 8): the web opens on a place, onc
     expect(get().sel.detail, 'consumed once: a later frame does not reopen it').toBeNull();
   });
   /* w4 interaction hunt: the door's start flies at once (instant), before the panel it opens has
-     rendered, so the fly read an inset of 0: the verse landed at the panel's edge, too deep, the
-     chapters after it under the panel. The fly is told what the panel will cover (insetFor). */
+     rendered. The web keeps the verses it shows as it makes room, so the place stays framed. */
   const nineChapters = () => {
     const g = graph();
     // Genesis 1 is verses 0-999, 2-8 are 100 verses each from 1000, 9 is the rest
@@ -790,26 +780,28 @@ describe('the start prop (CONTRACTS.md section 8): the web opens on a place, onc
     g.chapterOfVerse = new Uint16Array(TOTAL).map((_, v) => (v < 1000 ? 0 : v < 1700 ? 1 + Math.floor((v - 1000) / 100) : 8));
     return g;
   };
-  it('a verse with a docked panel coming: framed in the canvas area the panel leaves, the verse at its centre', async () => {
-    const insetFor = () => ({ right: 300, bottom: 0 });
-    const { get } = mountWeb({ web: nineChapters(), start: { verse: { bookId: 'genesis', chapter: 5, verse: 51 } }, insetFor });
+  it('a verse with a docked panel coming: its chapters fill the view the panel leaves, the verse at the centre', async () => {
+    const { get } = mountWeb({ web: nineChapters(), start: { verse: { bookId: 'genesis', chapter: 5, verse: 51 } } });
     await flush();
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 1350 });
+    act(() => { get().cam.coverTo({ right: 300, bottom: 0 }, true); });
     const cam = get().cam.camRef.current;
     // the five chapters around it (3-7, verses 1100-1599) fill the 500 px the panel leaves of 800
     expect(cam.ppv).toBeCloseTo(1, 6);
-    expect(verseToX(cam, 800, 1350.5), "the canvas area's centre").toBeCloseTo(250, 6);
+    expect(verseToX(cam, 500, 1350.5)).toBeCloseTo(250, 6);
   });
-  it('a chapter numeral tapped (routeOverlayHit) frames the chapter in the canvas area its group leaves', async () => {
-    const insetFor = () => ({ right: 300, bottom: 0 });
+  it('a chapter numeral tapped (routeOverlayHit) frames the chapter in the view its group leaves', async () => {
     const g = nineChapters();
-    const { get } = mountWeb({ web: g, cam: { x: 9000, ppv: 1 }, insetFor });
-    act(() => { routeOverlayHit({ kind: 'chapter', book: 0, chapter: 5 }, { graph: g, flyTo: get().cam.flyTo, openPanel: get().sel.openPanel, journey: get().journey, insetFor }); });
+    const { get } = mountWeb({ web: g, cam: { x: 9000, ppv: 1 } });
+    act(() => { get().cam.coverTo({ right: 0, bottom: 0 }, true); });
+    act(() => { routeOverlayHit({ kind: 'chapter', book: 0, chapter: 5 }, { graph: g, flyTo: get().cam.flyTo, openPanel: get().sel.openPanel, journey: get().journey }); });
+    // the panel opens while the camera flies: where it lands is read against the view it has then
+    act(() => { get().cam.coverTo({ right: 300, bottom: 0 }, true); });
     settle(); await flush();
     const cam = get().cam.camRef.current;
-    // Genesis 5 (1300-1399) at 70 % of the 500 px area
+    // Genesis 5 (1300-1399) at 70 % of the 500 px view
     expect(cam.ppv).toBeCloseTo(3.5, 6);
-    expect(verseToX(cam, 800, 1350), "the canvas area's centre").toBeCloseTo(250, 6);
+    expect(verseToX(cam, 500, 1350)).toBeCloseTo(250, 6);
   });
   it('a letter asks the panel for letter mode (the panel stream builds it; the ask is pinned here)', () => {
     const openPanel = vi.fn(() => true);
@@ -1000,8 +992,8 @@ describe('routeOverlayHit (CONTRACTS.md section 4): what a tap on a drawn name d
     expect(handled).toBe(true);
     settle(); await flush();
     const cam = get().cam.camRef.current;
-    expect(verseToX(cam, 800, 0)).toBeCloseTo(0, 6);
-    expect(verseToX(cam, 800, TOTAL)).toBeCloseTo(800, 6);
+    expect(cam.ppv, 'the one book is the whole canon: the canon at fit').toBeCloseTo(fitPPV(cam, 800), 9);
+    expect(cam.x).toBeCloseTo(TOTAL / 2, 6);
     expect(get().journey.stack.map((e) => e.label), 'the trail sets out from where the reader was').toEqual(['Genesis 1:9001', 'Genesis']);
     act(() => { handled = routeOverlayHit({ kind: 'chapter', book: 0, chapter: 1 }, nav()); });
     expect(handled).toBe(true);
@@ -1038,16 +1030,15 @@ describe('routeOverlayHit (CONTRACTS.md section 4): what a tap on a drawn name d
   });
 
   // s24.4: the go-to's book closed what was open (w4), a tap on the drawn name left it docked
-  it('a book name closes the panel that was open and frames the book in the whole canvas', () => {
+  it('a book name closes the panel that was open and frames the book', () => {
     const { get } = mountWeb({ cam: { x: 9000, ppv: 8 } });
     act(() => { get().sel.openPanel({ mode: 'group', chapter: 0 }); });
     expect(get().sel.detail).toBeTruthy();
     const flyTo = vi.fn();
-    const nav = { graph: graph(), flyTo, openPanel: get().sel.openPanel, journey: get().journey,
-      insetFor: () => ({ right: 300, bottom: 0 }), closePanel: get().sel.closeCards };
+    const nav = { graph: graph(), flyTo, openPanel: get().sel.openPanel, journey: get().journey, closePanel: get().sel.closeCards };
     act(() => { expect(routeOverlayHit({ kind: 'book', book: 0 }, nav)).toBe(true); });
     expect(get().sel.detail).toBeNull();
-    expect(flyTo.mock.calls[0][1]).toEqual({ insetRight: 0, insetBottom: 0 });
+    expect(flyTo).toHaveBeenCalledTimes(1);
     expect(get().journey.stack.at(-1)).toMatchObject({ label: 'Genesis', open: null });
   });
 

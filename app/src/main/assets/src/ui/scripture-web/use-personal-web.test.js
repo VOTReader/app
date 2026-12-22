@@ -20,6 +20,7 @@ import { usePersonalWeb } from './use-personal-web.js';
 import { useWebSelection } from './use-web-selection.js';
 import { useJourney } from './use-journey.js';
 import { underlayKey } from '../../utils/scripture-web/personal-graph.js';
+import { fitPPV } from '../../utils/scripture-web/geometry.js';
 
 const g = /** @type {any} */ (globalThis);
 const STUBS = ['LinkStore', 'COLLECTIONS', 'READING_CHAIN', 'colLetterArr', 'colPreface', 'BIBLE_STUDIES', 'loadBibleStudies', '__votCorpus'];
@@ -188,7 +189,7 @@ describe('usePersonalWeb across rebuilds', () => {
     g.loadBibleStudies = vi.fn(() => new Promise((r) => { resolveStudies = r; }));
     const { refs } = mount();
     const cam = refs.camVRef.current;
-    cam.ppv = 100 / 10; cam.x = 5;            // what the first frame's clamp leaves: fit
+    cam.ppv = fitPPV({ total: 10 }, 100); cam.x = 5;   // what the first frame's clamp leaves: fit
     await tick();
     g.BIBLE_STUDIES = [{ id: 'lamb', slug: 'lamb', title: 'The Lamb of God', chapters: [{ id: 'lamb-ch1' }, { id: 'lamb-ch2' }] }];
     await act(async () => { resolveStudies(true); await Promise.resolve(); });
@@ -197,7 +198,8 @@ describe('usePersonalWeb across rebuilds', () => {
     expect(refs.camVRef.current).toBe(cam);
     expect(cam.total).toBe(20);
     expect(cam.x).toBe(10);
-    expect(cam.ppv > 0 ? cam.ppv : 100 / 20).toBeCloseTo(100 / 20, 6);
+    const fit = fitPPV({ total: 20 }, 100);
+    expect(cam.ppv > 0 ? cam.ppv : fit).toBeCloseTo(fit, 6);
   });
 
   it('item 30: a rebuild keeps the chosen link by its id when one before it is deleted', () => {

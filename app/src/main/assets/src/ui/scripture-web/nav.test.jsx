@@ -10,7 +10,7 @@ import {
   EMPTY_TRAIL, TRAIL_CAP,
 } from './use-journey.js';
 import { useFrameScheduler } from './use-frame-scheduler.js';
-import { fitPPV } from '../../utils/scripture-web/geometry.js';
+import { fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
 
 /* A frame loop that runs when the test says: requestAnimationFrame queues, tick() runs the queue
    ms later on the clock the scheduler reads. */
@@ -65,7 +65,7 @@ function mount({ loop = false } = {}) {
     return { cam, sel, journey, frames };
   });
   const { cam } = hook.result.current;
-  cam.viewRef.current = { W: 800, H: 360, DPR: 1 };
+  cam.setCanvas({ W: 800, H: 360, DPR: 1 });
   cam.camRef.current = { x: 15551, ppv: 8, total: TOTAL, y: 0 };
   return { hook, g, draws, setAnnounce, get: () => hook.result.current };
 }
@@ -191,15 +191,23 @@ describe('flyTo eases (A3): through the one frame loop, to exactly where the ins
     expect(cam.ppv).toBeCloseTo(8, 9);
   });
 
-  it('honours the panel inset frame by frame: a panel that opens mid-flight is flown around', async () => {
+  it('a panel that opens mid-flight narrows the view under the fly: it lands where the narrowed view frames the place, and never jumps', async () => {
     const { get } = mount({ loop: true });
     act(() => { get().cam.flyTo({ x0: 20000, x1: 20100 }); });
     for (let i = 0; i < 10; i++) tick();
-    get().cam.panelInsetRef.current = { right: 200, bottom: 0 };
-    settle();
-    const want = await instantly({ x0: 20000, x1: 20100 }, { insetRight: 200 });
-    expect(get().cam.camRef.current.x).toBeCloseTo(want.x, 9);
-    expect(get().cam.camRef.current.ppv).toBeCloseTo(want.ppv, 9);
+    get().cam.coverTo({ right: 200, bottom: 0 }, true);
+    const cam = get().cam.camRef.current, W = get().cam.viewRef.current.W;
+    expect(W).toBe(600);
+    let last = null, wide = 0;
+    while (rafQueue.length) {
+      tick();
+      const now = [cam.x - W / 2 / cam.ppv, cam.x + W / 2 / cam.ppv];
+      if (last) wide = Math.max(wide, Math.abs(now[0] - last[0]) / (last[1] - last[0]));
+      last = now;
+    }
+    expect(verseToX(cam, W, 20000)).toBeCloseTo(0, 6);
+    expect(verseToX(cam, W, 20100)).toBeCloseTo(W, 6);
+    expect(wide, 'no frame moves the picture by its own width').toBeLessThan(1);
   });
 
   it('under reduced motion it jumps: arrived before any frame runs', async () => {
@@ -240,7 +248,7 @@ describe('flyTo eases (A3): through the one frame loop, to exactly where the ins
     const verseAt = () => cam.x + (ax - W / 2) / cam.ppv;
     const v0 = verseAt();
     const to = { x: v0 - (ax - W / 2) / 20, zoom: 20 / fitPPV(cam, W) };
-    act(() => { get().cam.flyTo(to, { insetRight: 0, ms: 280, anchor: ax }); });
+    act(() => { get().cam.flyTo(to, { ms: 280, anchor: ax }); });
     while (rafQueue.length) { tick(); expect(verseAt()).toBeCloseTo(v0, 6); }
     expect(cam.ppv).toBeCloseTo(20, 9);
   });
@@ -538,7 +546,7 @@ describe('the way back: a choice that zooms far out keeps the camera it left', (
     expect(get().sel.returnTo).toBeNull();
     act(() => { get().sel.openPanel({ mode: 'connection', arc: 0 }); });
     const r = get().sel.returnTo;
-    expect(r).toMatchObject({ x: 15551, ppv: 8, y: 0 });
+    expect(r.cam).toMatchObject({ x: 15551, ppv: 8, y: 0, view: { W: 800 } });
     expect(r.label).toMatch(/^Genesis 1:\d+$/);
     expect(get().cam.camRef.current.ppv, 'PRECONDITION: the frame zoomed out').toBeLessThan(8 / 1.5);
     // a second choice keeps the first way back: the verse the reader was zoomed into

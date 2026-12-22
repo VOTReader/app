@@ -89,7 +89,7 @@ function chooseStrength(label) {
 import { LEG_PPV_CSS } from '../scripture-web/overlay-renderer.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { webFrame } from '../../utils/scripture-web/web-frame.js';
-import { footX, arcShape, squashFactor, deepZoomFor, maxZoomFor } from '../../utils/scripture-web/geometry.js';
+import { footX, arcShape, squashFactor, deepZoomFor, maxZoomFor, fitPPV } from '../../utils/scripture-web/geometry.js';
 
 /* The verse zoom (Corbin 2026-10-21) moved the camera's ceiling from the tap rule (44 CSS px a verse,
    maxZoomFor) to one verse 0.8 of the frame (deepZoomFor). The cases that read pixels AT the tap rule
@@ -360,7 +360,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
        Two pairs about the same centre, the second 3 px higher at its apex. */
     it('a hover on a prophecy pair that is no arc lights it (hoverProphecy), its chip reads "Prophecy fulfilled", and the next pair 3 px on takes the chip', async () => {
       const f = webFrame({ W: FRAME_CSS, H: 360, DPR: 1 });
-      const cam = { x: CANON / 2, ppv: FRAME_CSS / CANON, total: CANON };
+      const cam = { x: CANON / 2, ppv: fitPPV({ total: CANON }, FRAME_CSS), total: CANON };
       const squash = squashFactor(f.ceil, FRAME_CSS);
       const d = Math.ceil(3 / (cam.ppv * squash));
       const pairs = [{ a: 1000, b: 30000, studyId: 's', chapterId: 'c' }, { a: 1000 - d, b: 30000 + d, studyId: 's', chapterId: 'c' }];
@@ -618,6 +618,28 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(kept.trail.stops[1].via).toEqual({ arc: 0 });
         await mount({}, threaded);
         expect(screen.getByRole('button', { name: 'Back to your path at Genesis 2:5101' })).toBeTruthy();
+      });
+
+      const lastCam = () => { const d = DRAWN.filter((x) => !x.clear).pop(); return { x: d.camX, ppv: d.ppv }; };
+      const settled = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+      it('a spot kept before the view was (2026-12-22) still opens the web where it was left', async () => {
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ cam: { x: 12000, ppv: 6, y: 0, total: CANON }, filters: null, trail: null }));
+        await mount({}, threaded);
+        await settled();
+        expect(lastCam().x).toBeCloseTo(12000, 6);
+        expect(lastCam().ppv).toBeCloseTo(6, 6);
+      });
+
+      it('a spot left beside an open panel, or in another window, opens on the same verses: its zoom over fit, not its px a verse', async () => {
+        const view = { W: 535, H: 412, DPR: 1, fullW: 915, fullH: 412 };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ cam: { x: 12000, ppv: 40 * fitPPV({ total: CANON }, 535), y: 0, total: CANON, view }, filters: null, trail: null }));
+        await mount({}, threaded);
+        await settled();
+        expect(lastCam().x).toBeCloseTo(12000, 6);
+        expect(lastCam().ppv).toBeCloseTo(40 * fitPPV({ total: CANON }, FRAME_CSS), 6);
+        cleanup();
+        const kept = JSON.parse(localStorage.getItem('vot-sw-spot'));
+        expect(kept.cam.view, 'and the next one says what it was left in').toMatchObject({ W: FRAME_CSS });
       });
     });
 
@@ -1887,18 +1909,18 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
   });
   const wait = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
-  it('PC 1600x900: the panel docks right at 640 px, and its 960 px canvas area collapses the controls', async () => {
+  it('PC 1600x900: the panel docks right at 560 px, and the web has the rest', async () => {
     const { root } = await mountAt(1600, 900);
     // WA4 (w-menu): the ⋯ is always the menu (the rare things), so the root is always collapsed,
     // panel or none; the strip's old controls live in the title and the bottom bar
     expect(root.classList.contains('sw-collapse'), 'closed: the ⋯ menu all the same').toBe(true);
     expect(screen.getByRole('button', { name: 'More controls' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    await wait(30);
+    await wait(400);
     expect(root.getAttribute('data-panel')).toBe('dock');
     expect(root.classList.contains('sw-panel-open')).toBe(true);
-    expect(root.style.getPropertyValue('--sw-panel-w')).toBe('640px');
-    expect(root.classList.contains('sw-collapse'), '1600 - 640 = 960 < 1000').toBe(true);
+    expect(root.style.getPropertyValue('--sw-panel-w')).toBe('560px');
+    expect(root.querySelector('.sw-area').style.right, 'the page\'s chrome keeps to what the panel leaves').toBe('560px');
     expect(root.classList.contains('sw-compact')).toBe(false);
     fireEvent.keyDown(root, { key: 'Escape' });
     await wait(30);
@@ -1935,22 +1957,20 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(root.querySelector('.sw-panel'), 'and the list under it shows').toBeTruthy();
   });
 
-  /* w4 (interaction hunt): at 768x1024 the collapsed strip sat over the title ("Web" under the
-     go-to); there the strip drops under the header (use-panel-layout's stackedFor; app.css) */
-  it('a tablet 768x1024: docked, the strip stacks under the header; at 1600 it does not', async () => {
+  /* a tablet held up has no width to share: docked, its panel left the web 348 px of 768 */
+  it('a tablet 768x1024: the panel is a sheet at the foot, half the height, under the whole width of the web', async () => {
     const { root } = await mountAt(768, 1024);
-    expect(root.classList.contains('sw-stack'), 'closed').toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'More controls' }));
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    await wait(30);
-    expect(root.getAttribute('data-panel')).toBe('dock');
-    expect(root.classList.contains('sw-stack'), '768 - 420 = 348 px of canvas').toBe(true);
+    await wait(400);
+    expect(root.getAttribute('data-panel')).toBe('sheet');
+    expect(root.querySelector('.sw-area').style.bottom).toBe('512px');
+    expect(root.querySelector('.sw-area').style.right).toBe('');
     fireEvent.keyDown(root, { key: 'Escape' });
-    await wait(30);
-    expect(root.classList.contains('sw-stack')).toBe(false);
+    await wait(400);
+    expect(root.querySelector('.sw-area').style.bottom, 'closed: the web has it all again').toBe('');
   });
 
-  it('phone landscape 891x411: compact, docked right at 374 px, the controls behind the more button', async () => {
+  it('phone landscape 891x411: compact, docked right at 380 px, the controls behind the more button', async () => {
     const { root, container } = await mountAt(891, 411);
     expect(root.classList.contains('sw-compact')).toBe(true);
     expect(root.classList.contains('sw-collapse')).toBe(true);
@@ -1987,7 +2007,7 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     fireEvent.click(list);
     await wait(30);
     expect(root.getAttribute('data-panel')).toBe('dock');
-    expect(root.style.getPropertyValue('--sw-panel-w')).toBe('374px');
+    expect(root.style.getPropertyValue('--sw-panel-w')).toBe('380px');
     expect(container.querySelector('.sw-list')).toBeTruthy();
   });
 
@@ -2006,7 +2026,7 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     await wait(30);
     expect(root.getAttribute('data-panel')).toBe('sheet');
-    expect(root.style.getPropertyValue('--sw-sheet-h')).toBe('480px');
+    expect(root.style.getPropertyValue('--sw-sheet-h')).toBe('400px');
   });
 
   // WA4 (w-main): the go-to slot moved to the bottom bar, first of its pills (Go to, Filters, List);

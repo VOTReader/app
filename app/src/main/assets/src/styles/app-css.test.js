@@ -149,7 +149,7 @@ describe('app.css — Scripture Web panel scrolling (scripture-web-2/8)', () => 
     expect(dock).toMatch(/\bbottom:\s*0;/);
     const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(bare, 'no panel is capped in vh').not.toMatch(/\.sw-(?:panel|sheet|choice|list)\b[^{}]*\{[^}]*max-height:\s*[\d.]+vh/);
-    const sheet = ruleBlock(CSS, '.sw-root[data-panel="sheet"] .sw-panel');
+    const sheet = ruleBlock(CSS, '.sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet)');
     expect(sheet).toMatch(/height:\s*var\(--sw-sheet-h/);
   });
 });

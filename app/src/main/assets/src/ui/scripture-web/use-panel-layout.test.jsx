@@ -1,71 +1,44 @@
 // @ts-nocheck
-/* Where the docked panel sits and what it covers (spec section 3, Q12) and the inset's one writer
-   (CONTRACTS.md section 5): the numbers, then the hooks on a root of a given size. */
+/* Where the panel stands and what it takes of the web (spec section 3, Q12), then the hooks and the
+   page's own chrome on a root of a given size. */
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import {
-  panelLayout, insetOf, collapsedFor, stackedFor, usePanelLayout, usePanelInset, SHEET_BELOW, COLLAPSE_BELOW,
-} from './use-panel-layout.js';
+import { panelLayout, coverOf, usePanelLayout, usePanelCover, paintCover, SHEET_BELOW } from './use-panel-layout.js';
 
-describe('panelLayout: the spec\'s numbers from the root\'s own box', () => {
-  it('PC: clamp(420px, 40vw, 780px)', () => {
-    expect(panelLayout(1600, 900)).toMatchObject({ panelW: 640, compact: false, sheet: false, narrow: false, gutter: 24 });
-    expect(panelLayout(1920, 1080).panelW).toBe(768); // spec 3: "768 at 1920"
-    expect(panelLayout(2560, 1440).panelW).toBe(780);
-    expect(panelLayout(900, 700).panelW).toBe(420);
+describe('panelLayout: a column to read a verse in, the rest the web\'s', () => {
+  it('docked, 36 % between 400 and 560 px', () => {
+    expect(panelLayout(1600, 900)).toMatchObject({ panelW: 560, compact: false, sheet: false, narrow: false, gutter: 24 });
+    expect(panelLayout(1366, 768).panelW).toBe(492);
+    expect(panelLayout(2560, 1440).panelW).toBe(560);
+    expect(panelLayout(1000, 700).panelW).toBe(400);
   });
 
-  it('compact (root height <= 500): max(340px, 42vw); phone landscape 891x411 docks right', () => {
-    expect(panelLayout(891, 411)).toMatchObject({ panelW: 374, compact: true, sheet: false, gutter: 16 }); // "374 at 891"
-    expect(panelLayout(640, 360).panelW).toBe(340);
+  it('on a phone held sideways (root height <= 500) 43 % between 280 and 380: the web keeps more than half', () => {
+    expect(panelLayout(915, 412)).toMatchObject({ panelW: 380, compact: true, sheet: false, gutter: 16 });
+    expect(panelLayout(640, 360).panelW).toBe(280);
     expect(panelLayout(1600, 500).compact).toBe(true);
     expect(panelLayout(1600, 501).compact).toBe(false);
+    for (const [w, h] of [[640, 360], [780, 360], [891, 411], [915, 412]]) expect(panelLayout(w, h).panelW / w, w + ' wide').toBeLessThan(0.45);
   });
 
-  it('below 560 px wide it is a bottom sheet the width of the root', () => {
-    const l = panelLayout(SHEET_BELOW - 1, 800);
-    expect(l).toMatchObject({ sheet: true, narrow: true, panelW: SHEET_BELOW - 1, sheetH: 480 });
-    expect(panelLayout(SHEET_BELOW, 800)).toMatchObject({ sheet: false, narrow: true });
+  it('narrow, or a tablet held up, it is a sheet at the foot, half the height at most', () => {
+    expect(panelLayout(SHEET_BELOW - 1, 800)).toMatchObject({ sheet: true, narrow: true, panelW: SHEET_BELOW - 1, sheetH: 400 });
+    expect(panelLayout(SHEET_BELOW, 400)).toMatchObject({ sheet: false, narrow: true });
+    expect(panelLayout(768, 1024)).toMatchObject({ sheet: true, narrow: false, panelW: 768, sheetH: 512 });
     expect(panelLayout(400, 1200).sheetH).toBe(560);
+    expect(panelLayout(1024, 1366).sheet, 'a large tablet held up has the width to share').toBe(false);
   });
 
   it('an unmeasured root has no layout', () => {
     expect(panelLayout(0, 600)).toBeNull();
     expect(panelLayout(800, 0)).toBeNull();
   });
-});
 
-describe('insetOf and collapsedFor', () => {
-  it('the inset is the docked width, or the sheet height, and nothing while closed', () => {
-    expect(insetOf(panelLayout(1600, 900), true)).toEqual({ right: 640, bottom: 0 });
-    expect(insetOf(panelLayout(1600, 900), false)).toEqual({ right: 0, bottom: 0 });
-    expect(insetOf(panelLayout(500, 800), true)).toEqual({ right: 0, bottom: 480 });
-    expect(insetOf(null, true)).toEqual({ right: 0, bottom: 0 });
-  });
-
-  it('the controls collapse while the canvas area is under 1000 px', () => {
-    expect(collapsedFor(panelLayout(1920, 1080), true)).toBe(false); // 1152 px of canvas
-    expect(collapsedFor(panelLayout(1600, 900), true)).toBe(true);   // 960: spec 3's rule, not r2-02's picture
-    expect(collapsedFor(panelLayout(1600, 900), false)).toBe(false);
-    expect(collapsedFor(panelLayout(COLLAPSE_BELOW - 1, 700), false)).toBe(true);
-    expect(collapsedFor(panelLayout(891, 411), true)).toBe(true);
-    expect(collapsedFor(null, true)).toBe(false);
-  });
-
-  /* w4 (device and interaction hunts): beside a docked panel on a tablet the canvas area is too
-     narrow for the header and the collapsed strip side by side (768x1024: the go-to covered "Web"),
-     so the strip drops under the header; a phone's header wraps its count first (780x360 fits) */
-  it('the strip stacks under the header only where the two cannot sit side by side', () => {
-    expect(stackedFor(panelLayout(768, 1024), true), '348 px of canvas').toBe(true);
-    expect(stackedFor(panelLayout(820, 1180), true), '400').toBe(true);
-    expect(stackedFor(panelLayout(1024, 768), true), '604').toBe(false);
-    expect(stackedFor(panelLayout(768, 1024), false), 'closed').toBe(false);
-    expect(stackedFor(panelLayout(780, 360), true), 'the S22: 440, the count wraps instead').toBe(false);
-    expect(stackedFor(panelLayout(891, 411), true)).toBe(false);
-    expect(stackedFor(panelLayout(667, 375), true), 'a small phone: 327').toBe(true);
-    expect(stackedFor(panelLayout(500, 900), true), 'a sheet').toBe(false);
-    expect(stackedFor(panelLayout(SHEET_BELOW, 900), true), 'narrow: the strip is at the bottom').toBe(false);
-    expect(stackedFor(null, true)).toBe(false);
+  it('coverOf is the docked width, or the sheet height, and nothing while closed', () => {
+    expect(coverOf(panelLayout(1600, 900), true)).toEqual({ right: 560, bottom: 0 });
+    expect(coverOf(panelLayout(1600, 900), false)).toEqual({ right: 0, bottom: 0 });
+    expect(coverOf(panelLayout(500, 800), true)).toEqual({ right: 0, bottom: 400 });
+    expect(coverOf(null, true)).toEqual({ right: 0, bottom: 0 });
   });
 });
 
@@ -79,56 +52,58 @@ function rootOf(w, h) {
 }
 
 describe('the hooks', () => {
-  it('usePanelLayout reads the root, and insetFor says what the panel WILL cover', () => {
+  it('usePanelLayout reads the root', () => {
     const wrapRef = { current: rootOf(1600, 900) };
     const { result } = renderHook(() => usePanelLayout(wrapRef));
-    expect(result.current.layout).toMatchObject({ w: 1600, h: 900, panelW: 640 });
-    expect(result.current.insetFor()).toEqual({ right: 640, bottom: 0 });
+    expect(result.current.layout).toMatchObject({ w: 1600, h: 900, panelW: 560 });
     wrapRef.current.remove();
   });
 
-  it('usePanelInset writes the inset on open and close, schedules a frame on a change, and sets --sw-panel-w', () => {
+  it('usePanelCover tells the camera what the panel takes, and gives the panel its size', () => {
     const el = rootOf(1600, 900);
     const wrapRef = { current: el };
-    const panelInsetRef = { current: { right: 0, bottom: 0 } };
-    const schedule = vi.fn();
-    const layout = panelLayout(1600, 900);
-    const { rerender } = renderHook(({ open }) => usePanelInset({ layout, open, panelInsetRef, wrapRef, schedule }),
-      { initialProps: { open: false } });
-    expect(panelInsetRef.current).toEqual({ right: 0, bottom: 0 });
-    expect(schedule).not.toHaveBeenCalled();
-    expect(el.style.getPropertyValue('--sw-panel-w')).toBe('640px');
-    rerender({ open: true });
-    expect(panelInsetRef.current).toEqual({ right: 640, bottom: 0 });
-    expect(schedule).toHaveBeenCalledTimes(1);
-    rerender({ open: true });
-    expect(schedule).toHaveBeenCalledTimes(1); // no change, no frame
-    rerender({ open: false });
-    expect(panelInsetRef.current).toEqual({ right: 0, bottom: 0 });
-    expect(schedule).toHaveBeenCalledTimes(2);
+    const coverTo = vi.fn();
+    const wide = panelLayout(1600, 900), upright = panelLayout(500, 800);
+    const { rerender } = renderHook(({ open, layout }) => usePanelCover({ layout, open, coverTo, wrapRef }),
+      { initialProps: { open: false, layout: null } });
+    expect(coverTo, 'nothing before the root is measured').not.toHaveBeenCalled();
+    rerender({ open: false, layout: wide });
+    expect(coverTo).toHaveBeenLastCalledWith({ right: 0, bottom: 0 }, false);
+    expect(el.style.getPropertyValue('--sw-panel-w')).toBe('560px');
+    rerender({ open: true, layout: wide });
+    expect(coverTo).toHaveBeenLastCalledWith({ right: 560, bottom: 0 }, false);
+    // the root turned under the open panel: told at once, no slide
+    rerender({ open: true, layout: upright });
+    expect(coverTo).toHaveBeenLastCalledWith({ right: 0, bottom: 400 }, true);
+    expect(el.style.getPropertyValue('--sw-sheet-h')).toBe('400px');
     el.remove();
   });
+});
 
-  /* The camera's clamp leaves the docked panel room past the canon's end (its right slack); once the
-     panel stops covering the right, the camera may stand past the view's own bound. onShrink tells
-     the camera, so it eases back inside instead of jumping at the reader's next drag. */
-  it('usePanelInset calls onShrink after the right inset shrinks, never as it grows', () => {
-    const el = rootOf(1600, 900);
-    const wrapRef = { current: el };
-    const panelInsetRef = { current: { right: 0, bottom: 0 } };
-    const onShrink = vi.fn(() => { expect(panelInsetRef.current.right).toBe(0); });
-    const layout = panelLayout(1600, 900);
-    const { rerender } = renderHook(({ open }) => usePanelInset({ layout, open, panelInsetRef, wrapRef, schedule: vi.fn(), onShrink }),
-      { initialProps: { open: false } });
-    rerender({ open: true });
-    expect(onShrink).not.toHaveBeenCalled();
-    const docked = panelInsetRef.current.right;
-    expect(docked).toBeGreaterThan(0);
-    rerender({ open: true });
-    rerender({ open: false });
-    expect(onShrink).toHaveBeenCalledTimes(1);
-    // told the inset it had, so the camera's slack eases down from the panel's old edge (w4 fix round 2)
-    expect(onShrink).toHaveBeenCalledWith(docked);
-    el.remove();
+describe('paintCover: the page\'s chrome keeps to the view, and the panel slides by the same number', () => {
+  const page = () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<div class="sw-area"></div><div class="sw-panel"></div><div class="sw-filter-sheet"></div>';
+    return { root, area: root.querySelector('.sw-area'), panel: root.querySelector('.sw-panel'), filters: root.querySelector('.sw-filter-sheet') };
+  };
+  it('half way in, the chrome gives up half and the panel stands the other half off its place', () => {
+    const { root, area, panel, filters } = page();
+    paintCover(root, area, { right: 190, bottom: 0 }, { right: 380, bottom: 0 });
+    expect(area.style.right).toBe('190px');
+    expect(area.style.getPropertyValue('--sw-cover-right')).toBe('190px');
+    expect(panel.style.transform).toBe('translate(190px,0px)');
+    expect(filters.style.transform).toBe('translate(190px,0px)');
+    paintCover(root, area, { right: 380, bottom: 0 }, { right: 380, bottom: 0 });
+    expect(area.style.right).toBe('380px');
+    expect(panel.style.transform, 'landed: no transform left to blur its text').toBe('');
+  });
+  it('a sheet comes up from the foot; closed, the chrome has the whole root again', () => {
+    const { root, area, panel } = page();
+    paintCover(root, area, { right: 0, bottom: 100 }, { right: 0, bottom: 400 });
+    expect(area.style.bottom).toBe('100px');
+    expect(panel.style.transform).toBe('translate(0px,300px)');
+    paintCover(root, area, { right: 0, bottom: 0 }, { right: 0, bottom: 0 });
+    expect(area.style.right + area.style.bottom).toBe('');
+    expect(() => paintCover(null, null, { right: 0, bottom: 0 }, { right: 0, bottom: 0 })).not.toThrow();
   });
 });

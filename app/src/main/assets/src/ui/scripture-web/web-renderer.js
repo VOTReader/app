@@ -755,7 +755,8 @@ export function createRenderer(canvas, graph, opts = {}) {
      *   tapFade: 0..1, how far the rest of the web has receded (web-frame.tapFadeStep); when it is
      *     not given, the focus decides at once (1 while something is chosen);
      *   scale: the backing's share of the full-resolution frame (backingScale; 1 when not given):
-     *     the geometry stays in full-resolution device px and the viewport is the backing
+     *     the geometry stays in full-resolution device px and the viewport is the backing.
+     *   The view stands at the canvas's top left; an open panel has the rest (web-frame areaOf)
      */
     draw(v) {
       if (lost) return stats;
@@ -764,7 +765,9 @@ export function createRenderer(canvas, graph, opts = {}) {
       const px = 1 / k;
       const bw = backingSize(v.width, k), bh = backingSize(v.height, k);
       const c = ground(v.bg);
-      gl.viewport(0, 0, bw, bh);
+      // GL counts rows from the foot: what the view leaves under it
+      const foot = Math.max(0, canvas.height - bh);
+      gl.viewport(0, foot, bw, bh);
       gl.clearColor(c[0], c[1], c[2], 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       // Premultiplied-over on both themes keeps dense crossings legible. The
@@ -778,7 +781,7 @@ export function createRenderer(canvas, graph, opts = {}) {
       // Turned on after the clear (which is whole) and off at the frame's end.
       const rows = Math.min(bh, Math.max(0, Math.ceil((v.base + dpr) * k)));
       gl.enable(gl.SCISSOR_TEST);
-      gl.scissor(0, bh - rows, bw, rows);
+      gl.scissor(0, foot + bh - rows, bw, rows);
 
       const camX = v.camX, ppv = v.ppv;
       const camY = v.camY > 0 ? v.camY : 0;

@@ -1,41 +1,22 @@
 // @ts-nocheck
 /* The frame's E2 and E3 parts in use-web-renderer.js (GL step 2): when a frame
    is in a gesture (the GL backing shrinks to GESTURE_DPR then, and the frame
-   after it settles is whole), the backing a resize takes, the zoom kept
-   relative to fit across a resize or a dpr change, the data-* attributes
+   after it settles is whole), the backing a resize takes, the data-* attributes
    written only when they change, and the walks' flag. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { gestureStep, backingOf, keepZoom, putAttr, walkOn, clampRails, GESTURE_HOLD_MS } from './use-web-renderer.js';
+import { gestureStep, backingOf, putAttr, walkOn, clampRails, GESTURE_HOLD_MS } from './use-web-renderer.js';
 import { backingScale, backingSize } from './web-renderer.js';
-import { fitPPV, verseToX, END_MARGIN } from '../../utils/scripture-web/geometry.js';
+import { verseToX, END_GUTTER } from '../../utils/scripture-web/geometry.js';
 
-describe("w4: My Web's per-frame clamp keeps each rail in its world with the docked panel's slack", () => {
-  const W = 3200, cap = () => 5000;
-  const rails = () => ({
-    bible: { x: 31102, ppv: 0.5, total: 31102, y: 40 },
-    vols: { x: 21, ppv: 600, total: 21, y: 0 },
-  });
-  // w4 integration: with the panel docked a rail's end stands the canvas area's outer tenth inside
-  // its edge (geometry END_MARGIN, the phone stream's law for the canon's ends), as the canon's does;
-  // through the My Web stream alone it stood on the area's edge, the panel's border
-  it("with the panel's slack each rail's end stands the area's outer tenth inside the canvas area's edge, not the view's", () => {
-    const { bible, vols } = rails();
-    clampRails(bible, vols, W, cap, () => 1280);
-    const end = (W - 1280) * (1 - END_MARGIN);
-    expect(verseToX(bible, W, 31102)).toBeCloseTo(end, 6);
-    expect(verseToX(vols, W, 21)).toBeCloseTo(end, 6);
-    // a rail has no y frame: a height carried over from the canon web is dropped
+describe("My Web's per-frame clamp keeps each rail in its world", () => {
+  it("each rail's end stops at the view's gutter, and a height carried over from the canon web is dropped", () => {
+    const W = 3200, cap = () => 5000;
+    const bible = { x: 31102, ppv: 0.5, total: 31102, y: 40 }, vols = { x: 21, ppv: 600, total: 21, y: 0 };
+    clampRails(bible, vols, W, cap);
+    expect(verseToX(bible, W, 31102)).toBeCloseTo(W * (1 - END_GUTTER), 6);
+    expect(verseToX(vols, W, 21)).toBeCloseTo(W * (1 - END_GUTTER), 6);
     expect(bible.y).toBe(0);
-  });
-  it("without a slack (no panel, or no slackFor) the view's own edge is the bound, as before", () => {
-    for (const slack of [() => 0, undefined]) {
-      const { bible, vols } = rails();
-      clampRails(bible, vols, W, cap, slack);
-      expect(verseToX(bible, W, 31102)).toBeCloseTo(W, 6);
-      expect(verseToX(vols, W, 21)).toBeCloseTo(W, 6);
-    }
-    const { bible } = rails();
-    expect(() => clampRails(bible, null, W, cap, () => 0)).not.toThrow();
+    expect(() => clampRails(bible, null, W, cap)).not.toThrow();
   });
 });
 
@@ -69,7 +50,7 @@ describe('E2: a frame in a gesture, and the settle frame after it', () => {
   });
 });
 
-describe('E2: the backing a resize takes, and the zoom it keeps', () => {
+describe('E2: the backing a resize takes', () => {
   it('takes the device-pixel box when the browser gives one, else the CSS box times the dpr, rounded', () => {
     const entry = { devicePixelContentBoxSize: [{ inlineSize: 2317, blockSize: 1069 }] };
     expect(backingOf(entry, 2.6, 2.6, 891.2, 411.3)).toEqual({ W: 2317, H: 1069 });
@@ -89,25 +70,6 @@ describe('E2: the backing a resize takes, and the zoom it keeps', () => {
     // a device box a snapped pixel off the CSS box is the exact one, and taken
     expect(backingOf({ devicePixelContentBoxSize: [{ inlineSize: 2318, blockSize: 1068 }] }, 2.6, 2.6, 891.2, 411.1))
       .toEqual({ W: 2318, H: 1068 });
-  });
-
-  it('keeps the zoom relative to fit, and the camera\'s height relative to the frame, across a resize or a dpr change', () => {
-    const total = 31102;
-    const cam = { x: 14000, y: 120, ppv: fitPPV({ total }, 1600) * 42.9, total };
-    const camV = { ppv: 3 };
-    // the window moves to a 2.6 dpr screen: 1600 device px become 2317
-    keepZoom(cam, camV, 1600, 2317);
-    expect(cam.ppv / fitPPV(cam, 2317)).toBeCloseTo(42.9, 9);
-    expect(cam.y).toBeCloseTo(120 * (2317 / 1600), 9);
-    expect(camV.ppv).toBeCloseTo(3 * (2317 / 1600), 12);
-    // an unchanged width, the first resize, and an unset camera keep everything
-    const same = { x: 1, y: 5, ppv: 7 };
-    keepZoom(same, null, 2317, 2317);
-    keepZoom(same, null, 0, 2317);
-    expect(same).toEqual({ x: 1, y: 5, ppv: 7 });
-    const unset = { x: 1, y: 0, ppv: 0 };
-    keepZoom(unset, null, 1600, 800);
-    expect(unset.ppv).toBe(0);
   });
 });
 

@@ -28,7 +28,7 @@
 */
 import { describe, it, expect } from 'vitest';
 import { buildVotRail, railUnit } from '../../utils/scripture-web/personal-graph.js';
-import { createCamera, fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
+import { createCamera, fitPPV, verseToX, FIT_SHARE, END_GUTTER } from '../../utils/scripture-web/geometry.js';
 import { endpointPoint, railFrame, segmentSpan, votRailX } from './rail-renderer.js';
 
 /** Three collections, six letters — enough for a band with neighbours (and,
@@ -65,7 +65,7 @@ describe('M1 — both halves zoom', () => {
     for (const seg of rail.segments) {
       const at = seg.start;
       const pitch1 = votRailX(at + 1.5, fit) - votRailX(at + 0.5, fit);
-      if (seg.count > 1) expect(pitch1, seg.volKey + ' at fit').toBeCloseTo(((seg.uw / seg.count) / rail.span) * W, 9);
+      if (seg.count > 1) expect(pitch1, seg.volKey + ' at fit').toBeCloseTo(((seg.uw / seg.count) / rail.span) * W * FIT_SHARE, 9);
       for (const zoom of [40, 400]) {
         const o = optsAt(zoom);
         const pitch = votRailX(at + 1.5, o) - votRailX(at + 0.5, o);
@@ -115,20 +115,19 @@ describe('M1 — both halves zoom', () => {
 
   it('is identical to the pinned-to-viewport mapping at fit zoom (D2: 1x does not move)', () => {
     // The control that comes free with the fix. At fit zoom the two forms are
-    // algebraically equal — fitPPV = W / total and cam.x = total / 2 give
-    // verseToX(v) = v · W / total, and substituting (p + 0.5) / n · total
-    // returns (p + 0.5) / n · W exactly. So ANY difference at 1x is a scale
+    // algebraically equal (cam.x = total / 2, fitPPV the canon between the gutters). So ANY difference at 1x is a scale
     // error I did not intend, which is what makes this a real bite-catcher
     // rather than a restatement of the fix.
-    // w4: the viewport mapping is the rail's own unit over its span.
+    // w4: the viewport mapping is the rail's own unit over its span, between the web's two gutters.
     const o = optsAt(1);
+    const x = (u) => W * END_GUTTER + (u / rail.span) * W * FIT_SHARE;
     for (let p = 0; p < rail.total; p++) {
-      expect(votRailX(p + 0.5, o), 'endpoint ' + p).toBeCloseTo((railUnit(rail, p + 0.5) / rail.span) * W, 9);
+      expect(votRailX(p + 0.5, o), 'endpoint ' + p).toBeCloseTo(x(railUnit(rail, p + 0.5)), 9);
     }
     for (const seg of rail.segments) {
       const span = segmentSpan(seg, o);
-      expect(span.x0).toBeCloseTo((seg.u0 / rail.span) * W, 9);
-      expect(span.x1).toBeCloseTo(((seg.u0 + seg.uw) / rail.span) * W, 9);
+      expect(span.x0).toBeCloseTo(x(seg.u0), 9);
+      expect(span.x1).toBeCloseTo(x(seg.u0 + seg.uw), 9);
       // A fully visible band claims its whole width for its label, exactly as
       // before — the clip below only ever narrows a band that runs off screen.
       expect(span.room).toBeCloseTo(span.x1 - span.x0, 9);

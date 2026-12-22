@@ -57,7 +57,7 @@ import { exitCensus, exitIds, fanGroups, areaLabel } from '../../utils/scripture
  * @property {any} g             the decoded graph
  * @property {any} cam           the canon camera
  * @property {any} view          the frame's render arguments (viewFor(): base, squash, localize, ...)
- * @property {{W:number, H:number, DPR:number}} v  the view size, device px
+ * @property {import('../../utils/scripture-web/web-frame.js').View} v  the view, device px
  * @property {any} chrome        the chrome tokens (readChromeTokens)
  * @property {number} canvasH    the overlay canvas's own height, the clear's
  * @property {number} inset      where the sky starts under the top chrome, device px (0: hidden)
@@ -71,12 +71,8 @@ import { exitCensus, exitIds, fanGroups, areaLabel } from '../../utils/scripture
  * @property {import('../../utils/scripture-web/web-frame.js').CentreChapter|null} [centre]
  *                               the centre chapter (web-frame.centreOf, GL-computed): the overlay
  *                               paints its wash and gold numeral at centre.t and dims nothing
- * @property {{right:number, bottom:number}} [panelInset]  CSS px the open panel covers at the
- *                               right edge (docked) or the bottom (the sheet under 560 px); labels,
- *                               chips and pills keep out of it
  * @property {Box[]|null} [keepOut]  CSS px boxes the page's own chips stand in over the canvas (the
- *                               go-to's verse chip, goto.jsx): the labels keep out of them as they
- *                               keep out of the panel
+ *                               go-to's verse chip, goto.jsx): the labels keep out of them
  * @property {OverlayBox[]} [hits]  what the last paint made tappable; the draw copies
  *                               paintCanonOverlay's result here so hitOverlay can read it
  * @property {any} [ask]         what a column's fan is asked about (focus.ask, use-web-selection.js):
@@ -158,7 +154,7 @@ function tapTarget(core, area, hit, L) {
     if (b > hi) { a = Math.max(lo, a - (b - hi)); b = hi; }
     return [a, b];
   };
-  const [x0, x1] = fit(area.x0, area.x1, 0, L.Wc);
+  const [x0, x1] = fit(area.x0, area.x1, 0, L.W);
   const [y0, y1] = fit(area.y0, area.y1, L.base, L.H);
   const c = {
     x0: Math.min(Math.max(core.x0, x0), x1), x1: Math.min(Math.max(core.x1, x0), x1),
@@ -511,16 +507,15 @@ const now = () => (typeof performance !== 'undefined' && performance.now ? perfo
  * canvas's frame, from the screen's own root (the canvas's ancestor, never a
  * document query: two roots can be mounted). Layout metrics, so the rotated
  * portrait root measures the same; read at most every half second, and at
- * once when the frame's size, the root's class or the docked panel changes
- * (the buttons move with the panel, Q12).
+ * once when the view's size or the root's class changes (the buttons stand in
+ * the view, which an open panel narrows).
  * @param {any} ctx @param {{W:number, H:number, DPR:number}} v
- * @param {{right:number, bottom:number}|null} [pi]  the open panel's inset, CSS px
  */
-function chromeBoxes(ctx, v, pi) {
+function chromeBoxes(ctx, v) {
   const canvas = ctx && ctx.canvas;
   const root = canvas && typeof canvas.closest === 'function' ? canvas.closest('.sw-root') : null;
   if (!root) return NO_CHROME;
-  const key = v.W + '|' + v.H + '|' + v.DPR + '|' + root.className + '|' + ((pi && pi.right) || 0) + '|' + ((pi && pi.bottom) || 0);
+  const key = v.W + '|' + v.H + '|' + v.DPR + '|' + root.className;
   const cached = CHROME.get(root);
   const t = now();
   if (cached && cached.key === key && t - cached.at < 500) return cached.val;
@@ -556,18 +551,12 @@ function chromeBoxes(ctx, v, pi) {
 function layoutOf(ctx, fs) {
   const { v, view, cam } = fs;
   const s = v.DPR || 1, W = v.W, H = v.H;
-  const pi = fs.panelInset || null;
-  const right = pi && pi.right > 0 ? pi.right * s : 0;
-  const bottom = pi && pi.bottom > 0 ? pi.bottom * s : 0;
-  const Wc = Math.max(0, W - right);
   const base = view.base;
   const compact = H / s <= 500;
   const zoom = cam.ppv / fitPPV(cam, W);
   const deepT = zoom > 0 ? smooth(Math.log(DEEP_FROM), Math.log(DEEP_FULL), Math.log(zoom)) : 0;
-  const chrome = chromeBoxes(ctx, v, pi);
+  const chrome = chromeBoxes(ctx, v);
   const zones = chrome.zones.slice();
-  if (right > 0) zones.push({ x0: Wc, x1: W, y0: 0, y1: H });
-  if (bottom > 0) zones.push({ x0: 0, x1: W, y0: H - bottom, y1: H });
   // the ruler band ends above the legend line (or the frame's foot)
   let bandBottom = H - 4 * s;
   if (chrome.legendTop > base + 24 * s && chrome.legendTop - 4 * s < bandBottom) bandBottom = chrome.legendTop - 4 * s;
@@ -585,7 +574,7 @@ function layoutOf(ctx, fs) {
   const plateT = smooth(PLATE_FROM, PLATE_FULL, ppvCss), combT = smooth(COMB_FROM, COMB_FULL, ppvCss);
   return {
     ppvCss, plateT, combT,
-    s, W, H, Wc, base, camY: cam.y > 0 ? cam.y : 0, compact, zoom, deepT, zones, bandBottom, ov, dp,
+    s, W, H, base, camY: cam.y > 0 ? cam.y : 0, compact, zoom, deepT, zones, bandBottom, ov, dp,
     sz: compact ? SIZES.compact : SIZES.pc, inset, skyTop: inset + 8 * s, gutter: GUTTER * s,
     bg: (fs.chrome && fs.chrome.bg) || '#000000',
   };
@@ -608,7 +597,7 @@ function layoutOf(ctx, fs) {
  */
 export function paintCanonOverlay(ctx, fs) {
   const { g, cam, view, v, chrome, inset } = fs;
-  if (ctx) ctx.clearRect(0, 0, v.W, fs.canvasH);
+  if (ctx) ctx.clearRect(0, 0, v.fullW || v.W, fs.canvasH);
   /** @type {OverlayBox[]} */
   const hits = [];
   /** @type {any[]} */
@@ -682,16 +671,15 @@ export function paintCanonOverlay(ctx, fs) {
  * book names. The rail stays under the hidden chrome: it is the legend of
  * the web, not a control (Corbin, 2026-09-11).
  * @param {CanvasRenderingContext2D|null} ctx
- * @param {{personal:any, rail:any, g:any, cam:any, view:any, v:{W:number, H:number, DPR:number}, chrome:any,
- *   panelInset?:{right:number, bottom:number}|null}} fs  panelInset: CSS px the docked panel covers
+ * @param {{personal:any, rail:any, g:any, cam:any, view:any, v:{W:number, H:number, DPR:number, fullW?:number, fullH?:number}, chrome:any}} fs
  */
 export function paintMyWebOverlay(ctx, fs) {
   if (!ctx) return;
   const { personal: p, v } = fs;
-  ctx.clearRect(0, 0, v.W, v.H);
+  ctx.clearRect(0, 0, v.fullW || v.W, v.fullH || v.H);
   ensureWebFont();
   drawPersonalWeb(ctx, p && p.graph, p && p.underlay, fs.rail);
-  drawRulerOnly(ctx, fs.g, fs.cam, fs.view, v, fs.panelInset || null);
+  drawRulerOnly(ctx, fs.g, fs.cam, fs.view, v);
 }
 
 /* ── the ground: scrim, wash, baseline, the cited strip ────────────────── */
@@ -929,7 +917,7 @@ function nameForm(g, tag, share) {
  * @param {string} tag  whose rail ('canon', 'rail'): each keeps its own form
  */
 function drawBookLabels(ctx, g, cam, L, rows, size, hits, tag) {
-  const { s, W, Wc } = L;
+  const { s, W } = L;
   const spans = bookSpans(g);
   const fpx = fontPx(size, s), sp = 0.10 * fpx, capH = fpx * CAP;
   const fontN = canvasFont(size, s), fontM = canvasFont(size, s, 600);
@@ -940,17 +928,17 @@ function drawBookLabels(ctx, g, cam, L, rows, size, hits, tag) {
     const span = spans[bi], book = g.books[bi];
     if (!span || !book) continue;
     const x0 = verseToX(cam, W, span[0]), x1 = verseToX(cam, W, span[1]);
-    if (x1 <= 0 || x0 >= Wc) continue;
+    if (x1 <= 0 || x0 >= W) continue;
     const major = isMajor(book);
     const pictured = !L.compact && PICTURE_BOOKS.includes(String(book.id || '').toLowerCase());
     const font = major ? fontM : fontN;
-    const vis0 = Math.max(x0, 0), vis1 = Math.min(x1, Wc), room = vis1 - vis0;
+    const vis0 = Math.max(x0, 0), vis1 = Math.min(x1, W), room = vis1 - vis0;
     const full = String(book.title || book.abbr || '').toUpperCase(), abbr = String(book.abbr || book.title || '').toUpperCase();
     const wF = full ? measure.width(ctx, font, full, sp) : Infinity;
     roomAll += room;
     if (wF <= room - gap) roomFull += room;
     // the canon's first or last book wholly on the frame, its outer end on the frame's edge
-    const atEnd = (bi === 0 && x0 >= -0.5 && x1 <= Wc) || (bi === spans.length - 1 && x0 >= 0 && x1 <= Wc + 0.5);
+    const atEnd = (bi === 0 && x0 >= -0.5 && x1 <= W) || (bi === spans.length - 1 && x0 >= 0 && x1 <= W + 0.5);
     books.push({ bi, major, pictured, font, x0, vis0, vis1, room, full, abbr, wF, atEnd, verses: span[1] - span[0] });
   }
   const form = nameForm(g, tag || 'canon', roomAll > 0 ? roomFull / roomAll : 0);
@@ -959,12 +947,12 @@ function drawBookLabels(ctx, g, cam, L, rows, size, hits, tag) {
     const label = form === 'full' ? b.full : b.abbr;
     if (!label) continue;
     const w = form === 'full' ? b.wF : measure.width(ctx, b.font, label, sp);
-    if (!(w <= b.room * (b.major ? 3 : 2)) && !(b.atEnd && w <= Wc - 2 * edge)) continue;
-    const cx = Math.min(Math.max((b.vis0 + b.vis1) / 2, edge + w / 2), Wc - edge - w / 2);
+    if (!(w <= b.room * (b.major ? 3 : 2)) && !(b.atEnd && w <= W - 2 * edge)) continue;
+    const cx = Math.min(Math.max((b.vis0 + b.vis1) / 2, edge + w / 2), W - edge - w / 2);
     if (cx - w / 2 >= b.vis1 || cx + w / 2 <= b.vis0) continue;   // it would name none of its own book
     // where it meets a neighbour it may slide along its own book, its centre over what the frame
     // holds of it and the name wholly on the frame (w4 review 2: LUKE and ACTS went for 3-5 px)
-    const lo = Math.max(edge, b.vis0 - w / 2), hi = Math.min(Wc - edge - w, b.vis1 - w / 2);
+    const lo = Math.max(edge, b.vis0 - w / 2), hi = Math.min(W - edge - w, b.vis1 - w / 2);
     const left = cx - w / 2;
     names.push({ bi: b.bi, label, font: b.font, major: b.major, x0: b.x0, verses: b.verses, rank: b.major ? -1e9 : b.pictured ? -1e8 + b.bi : -b.verses,
       squeeze: b.pictured, left, right: left + w, lo: lo <= hi ? lo : left, hi: lo <= hi ? hi : left });
@@ -1005,7 +993,7 @@ function drawBookLabels(ctx, g, cam, L, rows, size, hits, tag) {
 
 function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
   if (!(t > 0.01)) return;
-  const { s, W, Wc, dp, sz } = L;
+  const { s, W, dp, sz } = L;
   const X = (x) => verseToX(cam, W, x);
   const ppvCss = cam.ppv / s;
   const v0 = Math.max(0, Math.floor(xToVerse(cam, W, 0)));
@@ -1088,7 +1076,7 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
     const x0 = X(c[2]), x1 = X(c[2] + c[3]);
     const text = String(c[1]);
     const w = measure.width(ctx, numFont, text);
-    const a = Math.max(x0, 0), b = Math.min(x1, Wc);
+    const a = Math.max(x0, 0), b = Math.min(x1, W);
     let lx, lo, hi;
     if (b - a >= w + 8 * s && (stride === 1 || ci === centreCi)) {
       lx = Math.min(Math.max((a + b) / 2 - w / 2, a + 4 * s), b - 4 * s - w);
@@ -1097,7 +1085,7 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
       continue;
     } else {
       lx = x0 + 5 * s;
-      lo = lx; hi = Math.max(lx + w, Math.min(x1, Wc));   // a strided numeral may run past its chapter, as before
+      lo = lx; hi = Math.max(lx + w, Math.min(x1, W));   // a strided numeral may run past its chapter, as before
     }
     // wholly on the frame, or not at all; where a corner button takes its place, beside the
     // button inside its own chapter
@@ -1108,7 +1096,7 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
     for (const x of tries) {
       if (x < lo - 1e-6 || x + w > hi + 1e-6) continue;
       const bx = { x0: x, x1: x + w, y0: y0n, y1: y1n };
-      if (bx.x0 < 0 || bx.x1 > Wc || inZone(bx) || grid.hits(bx, 8 * s, isZone)) continue;
+      if (bx.x0 < 0 || bx.x1 > W || inZone(bx) || grid.hits(bx, 8 * s, isZone)) continue;
       box = bx;
       break;
     }
@@ -1120,7 +1108,7 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
     if (takeHits) {
       const hit = { kind: /** @type {'chapter'} */ ('chapter'), book: c[0], chapter: c[1] };
       chapterHits.push(tapTarget(box, stride === 1
-        ? { x0: Math.max(x0, 0), x1: Math.min(x1, Wc), y0: box.y0 - 6 * s, y1: box.y1 + 6 * s }
+        ? { x0: Math.max(x0, 0), x1: Math.min(x1, W), y0: box.y0 - 6 * s, y1: box.y1 + 6 * s }
         : { x0: box.x0 - 6 * s, x1: box.x1 + 6 * s, y0: box.y0 - 6 * s, y1: box.y1 + 6 * s }, hit, L));
     }
   }
@@ -1169,7 +1157,7 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
       const text = String(n);
       const cx = X(x + 0.5), w = measure.width(ctx, vf, text);
       const box = { x0: cx - w / 2, x1: cx + w / 2, y0, y1 };
-      if (box.x1 < 0 || box.x0 > Wc || L.zones.some((z) => boxesMeet(box, z))) continue;
+      if (box.x1 < 0 || box.x0 > W || L.zones.some((z) => boxesMeet(box, z))) continue;
       if (names && (box.x0 < names.fade.left || box.x1 > names.fade.right)) continue;   // under a fade's solid part
       ctx.fillText(text, cx, y1);
     }
@@ -1199,7 +1187,7 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
  * FADE_SPAN), so no numeral is placed where the fade would ghost it.
  */
 function deepNames(ctx, g, cam, L, v0, v1, grid) {
-  const { s, W, Wc, dp, sz, gutter } = L;
+  const { s, W, dp, sz, gutter } = L;
   const spans = bookSpans(g);
   const fpx = fontPx(sz.name, s), sp = 0.12 * fpx, capH = fpx * CAP;
   const font = canvasFont(sz.name, s, 500);
@@ -1222,7 +1210,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
   // where the sticky name may stand: at the gutter, else just right of a corner button over the
   // row (the panel open on a phone parks ? and hide-UI there: "JOHN" went under them, w4)
   const stickyAt = [gutter];
-  for (const z of zones) if (z.y0 < y1 && z.y1 > y0 && z.x1 > gutter && z.x0 < Wc / 2) stickyAt.push(z.x1 + 4 * s);
+  for (const z of zones) if (z.y0 < y1 && z.y1 > y0 && z.x1 > gutter && z.x0 < W / 2) stickyAt.push(z.x1 + 4 * s);
   stickyAt.sort((p, q) => p - q);
   let stuck = false, after = false;
   for (let bi = left; bi <= last && bi < spans.length; bi++) {
@@ -1254,12 +1242,12 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
       }
       continue;
     }
-    if (startX >= Wc) break;
+    if (startX >= W) break;
     // the full title, else the abbreviation: the first that fits the book and its row
     const abbr = String(book.abbr || '').toUpperCase();
     for (const text of abbr && abbr !== full ? [full, abbr] : [full]) {
       const w = measure.width(ctx, font, text, sp);
-      if (startX + gap + w > Math.min(endX, Wc) - gap) continue;
+      if (startX + gap + w > Math.min(endX, W) - gap) continue;
       const box = dodge({ x0: startX + gap, x1: startX + gap + w, y0, y1 });
       if (box.x0 < startX || !free(box, 10 * s)) continue;
       grid.add(box);
@@ -1269,13 +1257,13 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
   }
   const next = last + 1;
   if (next < spans.length && spans[next] && g.books[next]) {
-    const edgeV = xToVerse(cam, W, Wc);
+    const edgeV = xToVerse(cam, W, W);
     const startV = spans[next][0];
-    if (startV > edgeV && (startV - edgeV) * cam.ppv <= Wc) {
+    if (startV > edgeV && (startV - edgeV) * cam.ppv <= W) {
       const text = String(g.books[next].title || '').toUpperCase();
       const w = measure.width(ctx, font, text, sp);
       const total = w + gap + wArrow;
-      const box = dodge({ x0: Wc - gutter - total, x1: Wc - gutter, y0, y1 });
+      const box = dodge({ x0: W - gutter - total, x1: W - gutter, y0, y1 });
       if (box.x0 > 0 && free(box, 10 * s)) {
         grid.add(box);
         list.push({ bi: next, text, w, box, arrow: 'right' });
@@ -1294,10 +1282,10 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
   const fade = {
     top, bottom,
     left: stuck ? solid + (lName ? Math.max(0, lName.box.x0 - gutter) : 0) : 0,
-    right: after ? Wc - solid - (rName ? Math.max(0, Wc - gutter - rName.box.x1) : 0) : Wc,
+    right: after ? W - solid - (rName ? Math.max(0, W - gutter - rName.box.x1) : 0) : W,
   };
   if (stuck) grid.add({ x0: 0, x1: fade.left, y0: top, y1: bottom });
-  if (after) grid.add({ x0: fade.right, x1: Wc, y0: top, y1: bottom });
+  if (after) grid.add({ x0: fade.right, x1: W, y0: top, y1: bottom });
   return { list, font, sp, stuck, after, y1, wArrow, gap, fade };
 }
 
@@ -1309,7 +1297,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
  */
 function paintDeepFades(ctx, L, names) {
   if (!names || !names.list.length) return;
-  const { s, Wc } = L;
+  const { s, W } = L;
   const { top, bottom } = names.fade;
   const clearSpan = (1 - FADE_SOLID) * FADE_SPAN * s;
   const stops = (k) => [[0, 'rgba(0,0,0,1)'], [k, 'rgba(0,0,0,0.75)'], [1, 'rgba(0,0,0,0)']];
@@ -1319,9 +1307,9 @@ function paintDeepFades(ctx, L, names) {
     if (gr) { ctx.fillStyle = gr; ctx.beginPath(); ctx.rect(0, top, span, bottom - top); ctx.fill(); }
   }
   if (names.after) {
-    const span = Wc - names.fade.right + clearSpan;
-    const gr = gradient(ctx, Wc, 0, Wc - span, 0, stops((Wc - names.fade.right) / span));
-    if (gr) { ctx.fillStyle = gr; ctx.beginPath(); ctx.rect(Wc - span, top, span, bottom - top); ctx.fill(); }
+    const span = W - names.fade.right + clearSpan;
+    const gr = gradient(ctx, W, 0, W - span, 0, stops((W - names.fade.right) / span));
+    if (gr) { ctx.fillStyle = gr; ctx.beginPath(); ctx.rect(W - span, top, span, bottom - top); ctx.fill(); }
   }
 }
 
@@ -1439,14 +1427,14 @@ const PLATES = new WeakMap();
  * canvas area less the corner buttons, so a plate never reflows as the reader pans.
  */
 function drawPlates(ctx, g, cam, L, fs, grid) {
-  const { s, W, Wc, dp, compact } = L;
+  const { s, W, dp, compact } = L;
   const t = L.plateT;
   const type = compact ? PLATE_TYPE.compact : PLATE_TYPE.pc;
   const top = dp.pills.top + dp.pills.h + 6 * s;
   const bottom = Math.min(L.bandBottom, dp.end) - 3 * s;
   if (!(bottom - top > 10 * s)) return;
   const v0 = Math.max(0, Math.floor(xToVerse(cam, W, 0)));
-  const v1 = Math.min(g.total - 1, Math.ceil(xToVerse(cam, W, Wc)));
+  const v1 = Math.min(g.total - 1, Math.ceil(xToVerse(cam, W, W)));
   const pad = PLATE_PAD * s;
   let layouts = PLATES.get(g);
   if (!layouts) { layouts = new Map(); PLATES.set(g, layouts); }
@@ -1454,8 +1442,8 @@ function drawPlates(ctx, g, cam, L, fs, grid) {
   ctx.save();
   // the canvas area less the corner buttons' zones
   ctx.beginPath();
-  ctx.rect(0, top - 2 * s, Wc, bottom - top + 4 * s);
-  for (const z of L.zones) if (z.x0 < Wc) ctx.rect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
+  ctx.rect(0, top - 2 * s, W, bottom - top + 4 * s);
+  for (const z of L.zones) if (z.x0 < W) ctx.rect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
   ctx.clip('evenodd');
   // the dividers, at every cell's edge
   ctx.globalAlpha = t;
@@ -1463,15 +1451,15 @@ function drawPlates(ctx, g, cam, L, fs, grid) {
   const tw = Math.max(1, Math.round(s));
   for (let v = v0; v <= v1 + 1; v++) {
     const x = Math.round(verseToX(cam, W, v));
-    if (x >= 0 && x <= Wc) ctx.fillRect(x, top, tw, bottom - top);
+    if (x >= 0 && x <= W) ctx.fillRect(x, top, tw, bottom - top);
   }
   const cells = [];
   for (let v = v0; v <= v1; v++) {
     const x0 = verseToX(cam, W, v), x1 = verseToX(cam, W, v + 1);
-    if (x1 - x0 < PLATE_MIN_CSS * s || x1 < 0 || x0 > Wc) continue;
+    if (x1 - x0 < PLATE_MIN_CSS * s || x1 < 0 || x0 > W) continue;
     cells.push({ v, x0, x1 });
   }
-  const hold = cells.find((c) => c.x1 - c.x0 >= PLATE_HOLD * Wc && (c.x0 + c.x1) / 2 > 0 && (c.x0 + c.x1) / 2 < Wc) || null;
+  const hold = cells.find((c) => c.x1 - c.x0 >= PLATE_HOLD * W && (c.x0 + c.x1) / 2 > 0 && (c.x0 + c.x1) / 2 < W) || null;
   for (const c of cells) {
     const r = refOfVerse(g, c.v);
     const body = plateText(g, fs, c.v);
@@ -1525,13 +1513,13 @@ function drawPlates(ctx, g, cam, L, fs, grid) {
   }
   ctx.restore();
   // the plates' ground is the verses': nothing else is written on it
-  grid.add({ x0: 0, x1: Wc, y0: top, y1: bottom });
+  grid.add({ x0: 0, x1: W, y0: top, y1: bottom });
 }
 
 /** The comb's slots for one foot's tag, `w` long: up its leg from COMB_H0 in tiers, each a rotated
  *  box along the leg's chord over the tag's height ({x0..y1}: its bounds; ax, ay, ang: how it is drawn). */
 function combSlots(f, side, w, thick, L) {
-  const { s, Wc, base, camY } = L;
+  const { s, W, base, camY } = L;
   const yb = base + camY;
   const R = (f.x1 - f.x0) / 2, cx = (f.x0 + f.x1) / 2, A = f.A;
   const legX = (h) => {
@@ -1553,7 +1541,7 @@ function combSlots(f, side, w, thick, L) {
     const xs = [ax, ax + dx * w, ax + nx * thick, ax + dx * w + nx * thick];
     const ys = [ay, ay + dy * w, ay + ny * thick, ay + dy * w + ny * thick];
     const box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), ax, ay, ang: Math.atan2(dy, dx) };
-    out.push(box.x0 < 2 * s || box.x1 > Wc - 2 * s || box.y0 < L.skyTop || box.y1 > yb ? null : box);
+    out.push(box.x0 < 2 * s || box.x1 > W - 2 * s || box.y0 < L.skyTop || box.y1 > yb ? null : box);
   }
   return out;
 }
@@ -1564,7 +1552,7 @@ function combSlots(f, side, w, thick, L) {
  * remembered frame to frame; a tag is a tap target for its thread. Returns the memory.
  */
 function drawComb(ctx, g, L, fs, feed, grid, memo, labelled, hits, alpha, lead = true) {
-  const { s, Wc, base, camY, sz } = L;
+  const { s, W, base, camY, sz } = L;
   const yb = base + camY;
   const font = canvasFont(sz.leg, s), fpx = fontPx(sz.leg, s);
   const thick = fpx * 1.05;
@@ -1578,7 +1566,7 @@ function drawComb(ctx, g, L, fs, feed, grid, memo, labelled, hits, alpha, lead =
     for (const side of [0, 1]) {
       if (!(side ? f.toOn : f.fromOn)) continue;
       const fx = side ? f.x1 : f.x0;
-      if (fx < 0 || fx > Wc) continue;
+      if (fx < 0 || fx > W) continue;
       ctx.fillStyle = 'rgb(' + rgb.join(',') + ')';
       ctx.beginPath(); ctx.arc(fx, yb, FOOT_DOT * s, 0, Math.PI * 2); ctx.fill();
       const near = side ? g.to[f.i] : g.from[f.i], far = side ? g.from[f.i] : g.to[f.i];
@@ -1626,7 +1614,7 @@ function drawComb(ctx, g, L, fs, feed, grid, memo, labelled, hits, alpha, lead =
 
 /** The leg beside which a far end is written: boxes at rising heights h0, h0 + step, ... */
 function legBoxes(x0, x1, A, side, w, half, step, h0, L) {
-  const { s, Wc, base, camY } = L;
+  const { s, W, base, camY } = L;
   const R = (x1 - x0) / 2, cx = (x0 + x1) / 2, yb = base + camY;
   /** @type {Array<Box|null>} */
   const out = [];
@@ -1638,18 +1626,18 @@ function legBoxes(x0, x1, A, side, w, half, step, h0, L) {
     if (y - half < L.skyTop) break;
     const u = Math.sqrt(Math.max(0, 1 - (h / A) * (h / A)));
     const lx = side ? cx + R * u : cx - R * u;
-    if (lx < 0 || lx > Wc) break;
+    if (lx < 0 || lx > W) break;
     const box = side
       ? { x0: lx - 5 * s - w, x1: lx - 5 * s, y0: y - half, y1: y + half }
       : { x0: lx + 5 * s, x1: lx + 5 * s + w, y0: y - half, y1: y + half };
-    out.push(box.x0 < 2 * s || box.x1 > Wc - 2 * s || box.y1 > base - 2 * s ? null : box);
+    out.push(box.x0 < 2 * s || box.x1 > W - 2 * s || box.y1 > base - 2 * s ? null : box);
   }
   return out;
 }
 
 /** The point of a body nearest the middle of what the frame holds of it, in the sky (pick.bodyMidpoint's walk). */
 function bodyPoint(x0, x1, A, L, margin) {
-  const xa = Math.max(0, x0), xb = Math.min(L.Wc, x1);
+  const xa = Math.max(0, x0), xb = Math.min(L.W, x1);
   if (!(xb > xa)) return null;
   const yb = L.base + L.camY, mid = (xa + xb) / 2;
   for (let k = 0; k <= 16; k++) {
@@ -1692,10 +1680,10 @@ function chosenOf(ctx, g, cam, L, fs) {
     a = g.from[i]; b = g.to[i]; fa = fan.fanA[i]; fb = fan.fanB[i]; key = i;
   }
   if (key === null) return null;
-  const { s, W, Wc, base, camY, sz } = L;
+  const { s, W, base, camY, sz } = L;
   const x0 = footX(cam, W, a, fa), x1 = footX(cam, W, b, fb);
   // a foot under the open panel is off the frame the reader sees (Q12)
-  const on0 = x0 >= 0 && x0 <= Wc, on1 = x1 >= 0 && x1 <= Wc;
+  const on0 = x0 >= 0 && x0 <= W, on1 = x1 >= 0 && x1 <= W;
   const font = canvasFont(sz.chosen, s, 600), fpx = fontPx(sz.chosen, s);
   const strip = L.deepT < 0.5 ? L.ov.cited : L.dp.cited;
   const y0 = base + camY + (strip.top + strip.h - base) + 2 * s;
@@ -1704,7 +1692,7 @@ function chosenOf(ctx, g, cam, L, fs) {
     if (!on) continue;
     const text = shortRef(g, verse);
     const w = measure.width(ctx, font, text);
-    const lx = Math.min(Math.max(x - w / 2, 2 * s), Wc - 2 * s - w);
+    const lx = Math.min(Math.max(x - w / 2, 2 * s), W - 2 * s - w);
     const box = { x0: lx, x1: lx + w, y0, y1: y0 + fpx * CAP };
     if (box.y1 > L.H || L.zones.some((z) => boxesMeet(box, z))) continue;
     feet.push({ text, box });
@@ -1726,7 +1714,7 @@ const footHoles = (ch, s) => (ch ? ch.feet.map((f) => ({ x0: f.box.x0 - 4 * s, x
 function drawPathFeet(ctx, g, cam, L, view) {
   const ids = view && view.path;
   if (!ids || !ids.length) return;
-  const { s, W, Wc, base, camY } = L;
+  const { s, W, base, camY } = L;
   const yb = base + camY;
   const fan = fansOf(g);
   const seen = new Set();
@@ -1738,7 +1726,7 @@ function drawPathFeet(ctx, g, cam, L, view) {
       if (seen.has(verse)) continue;
       seen.add(verse);
       const x = footX(cam, W, verse, f);
-      if (!(x >= 0 && x <= Wc)) continue;
+      if (!(x >= 0 && x <= W)) continue;
       ctx.fillStyle = css('chosenFootRing');
       ctx.beginPath(); ctx.arc(x, yb, ring, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = css('path');
@@ -1840,7 +1828,7 @@ function cellLabel(g, cell) {
 function drawPills(ctx, g, cam, L, fs, grid, hits, badges) {
   const bundles = fs.bundles;
   if (!g.count || !bundles || !bundles.cells || !(fs.view.localize > 0) || !(L.deepT > 0.01)) return;
-  const { s, W, Wc, dp, camY } = L;
+  const { s, W, dp, camY } = L;
   if (camY > 2 * s) return;
   const font = canvasFont(L.sz.pill, s, 600);
   const h = dp.pills.h, y0 = dp.pills.top + camY, y1 = y0 + h;
@@ -1861,7 +1849,7 @@ function drawPills(ctx, g, cam, L, fs, grid, hits, badges) {
     const w = Math.max(h, measure.width(ctx, font, text) + 16 * s);
     if (w > wCell + 2 * s) continue;
     const box = { x0: cx - w / 2, x1: cx + w / 2, y0, y1 };
-    if (box.x0 < 2 * s || box.x1 > Wc - 2 * s || grid.hits(box, 3 * s)) continue;
+    if (box.x0 < 2 * s || box.x1 > W - 2 * s || grid.hits(box, 3 * s)) continue;
     grid.add(box);
     roundRectPath(ctx, box, h / 2);
     ctx.fillStyle = css('pillFill');
@@ -1925,7 +1913,7 @@ function chipTarget(core, hit, L) {
     if (b - a < m) { const c = (a + b) / 2; a = c - m / 2; b = c + m / 2; }
     return [Math.max(lo, a), Math.min(hi, b)];
   };
-  const [x0, x1] = grow(core.x0, core.x1, 0, L.Wc);
+  const [x0, x1] = grow(core.x0, core.x1, 0, L.W);
   const [y0, y1] = grow(core.y0, core.y1, 0, L.base);
   return { x0, y0, x1, y1, core: { x0: core.x0, x1: core.x1, y0: core.y0, y1: core.y1 }, hit };
 }
@@ -2004,9 +1992,9 @@ function drawFan(ctx, g, cam, L, fs, grid, hits) {
   if (!ask || !ask.cell || !g.count || !(L.deepT >= 0.5) || !fs.view || !(fs.view.width > 0)) return null;
   const s = L.s, cell = ask.cell;
   const cx = ((cell.lo + cell.hi + 1) / 2 - cam.x) * cam.ppv + L.W / 2;
-  if (!(cx >= 0 && cx <= L.Wc)) return null;
+  if (!(cx >= 0 && cx <= L.W)) return null;
   const set = frameSet(g, cam, fs.view);
-  const census = exitCensus(g, set, L.Wc, cell);
+  const census = exitCensus(g, set, L.W, cell);
   if (!census.legs) return null;
   const fan = fanGroups(g, census, L.compact ? FAN_MOST_COMPACT : FAN_MOST);
   const size = L.compact ? 12 : 13;
@@ -2015,7 +2003,7 @@ function drawFan(ctx, g, cam, L, fs, grid, hits) {
   // the lowest chip stands over the feet's chips (drawChips: just over the baseline)
   const yb = L.base + L.camY - (L.compact ? 30 : 36) * s;
   const snap = { x: cam.x, y: cam.y, ppv: cam.ppv, total: cam.total };
-  const vs = viewSnap(fs.view), Wc = L.Wc;
+  const vs = viewSnap(fs.view), W = L.W;
   // a fan's lines stand on its column: they come from the cell, not from the whole frame
   const area = { label: areaLabel(g, cell.lo, cell.hi), lo: cell.lo, hi: cell.hi };
   const out = [];
@@ -2027,7 +2015,7 @@ function drawFan(ctx, g, cam, L, fs, grid, hits) {
     .filter((c) => yb - c.k * step - h >= L.skyTop));
   const wl = Math.max(0, ...stacks[0].map((c) => c.chip.w)), wr = Math.max(0, ...stacks[1].map((c) => c.chip.w));
   const reachL = cx - 8 * s - wl, reachR = cx + 8 * s + wr;
-  const dx = reachL < L.gutter ? L.gutter - reachL : reachR > L.Wc - L.gutter ? L.Wc - L.gutter - reachR : 0;
+  const dx = reachL < L.gutter ? L.gutter - reachL : reachR > L.W - L.gutter ? L.W - L.gutter - reachR : 0;
   ctx.save();
   for (const list of stacks) {
     list.forEach(({ grp, k, chip }) => {
@@ -2043,7 +2031,7 @@ function drawFan(ctx, g, cam, L, fs, grid, hits) {
       const hit = {
         kind: 'exit', key: 'c' + cell.lo + '-' + cell.hi + ':' + grp.side[0] + ':' + grp.lo + '-' + grp.hi, side: grp.side,
         lo: grp.lo, hi: grp.hi, label: grp.title, count: grp.count, cell: { lo: cell.lo, hi: cell.hi }, area,
-        get ids() { return ids || (ids = exitIds(g, frameSet(g, snap, vs), Wc, grp.side, grp.lo, grp.hi, cell)); },
+        get ids() { return ids || (ids = exitIds(g, frameSet(g, snap, vs), W, grp.side, grp.lo, grp.hi, cell)); },
       };
       hits.push(chipTarget(box, hit, L));
       out.push(chipRecord(grp, box, s, asked ? { asked: true } : null));
@@ -2146,7 +2134,7 @@ export function chipKeepers(g, cam, view, o) {
  */
 function drawChips(ctx, g, cam, L, fs, grid, m, labelled, quiet) {
   const memo = m.chips;
-  const { s, W, Wc, base, camY, sz, gutter, inset } = L;
+  const { s, W, base, camY, sz, gutter, inset } = L;
   const font = canvasFont(sz.chip, s), fpx = fontPx(sz.chip, s);
   const h = fpx + 8 * s;
   const y1 = base + camY - 12 * s, y0 = y1 - h;
@@ -2156,13 +2144,13 @@ function drawChips(ctx, g, cam, L, fs, grid, m, labelled, quiet) {
   const view = fs.view;
   // the same camera and layout as last frame keep last frame's keepers: the memory the pass
   // would read is last frame's placement, which was chosen from them, so none of it is lost
-  const key = [cam.x, cam.ppv, camY, fs.density, W, Wc, gutter, every, view.base, view.squash, inset,
+  const key = [cam.x, cam.ppv, camY, fs.density, W, gutter, every, view.base, view.squash, inset,
     centre ? centre.x0 : -1, centre ? centre.x1 : -1, filterSerial(g)].join('|');
   if (!m.chipCache || m.chipCache.key !== key) {
     m.chipCache = {
       key,
       recs: chipKeepers(g, cam, { width: W, base: view.base, squash: view.squash, density: fs.density, inset },
-        { left: gutter, right: Wc - gutter, bucketW: every / 4, keep: 3, centre, memory: memo }),
+        { left: gutter, right: W - gutter, bucketW: every / 4, keep: 3, centre, memory: memo }),
     };
   }
   /** @type {any[]} */
@@ -2183,7 +2171,7 @@ function drawChips(ctx, g, cam, L, fs, grid, m, labelled, quiet) {
   const spacing = createGrid(256 * s);
   const room = (b) => { const cx = (b.x0 + b.x1) / 2; return { x0: cx - every / 2, x1: cx + every / 2, y0, y1 }; };
   const res = placeRanked(cands, memo,
-    (b, c) => !labelled.has(c.i) && b.x0 >= 2 * s && b.x1 <= Wc - 2 * s && !grid.hits(b, 6 * s) && !spacing.hits(room(b)),
+    (b, c) => !labelled.has(c.i) && b.x0 >= 2 * s && b.x1 <= W - 2 * s && !grid.hits(b, 6 * s) && !spacing.hits(room(b)),
     (b, c) => { grid.add(b); spacing.add(room(b)); labelled.add(c.i); });
   ctx.save();
   ctx.globalAlpha = L.deepT * quiet;
@@ -2227,7 +2215,7 @@ function legFeed(g, cam, L, fs, m) {
  * like the chips; the chips' threads are already named.
  */
 function drawLegs(ctx, g, L, fs, feed, grid, memo, labelled, quiet) {
-  const { s, Wc, camY, sz } = L;
+  const { s, W, camY, sz } = L;
   const font = canvasFont(sz.leg, s), fpx = fontPx(sz.leg, s);
   // the column starts over the chips' band, so a name never waits on a chip for its slot
   const half = fpx * 0.55, step = fpx * 1.4, h0 = camY + (12 + 8 + 6) * s + fontPx(sz.chip, s) + half;
@@ -2238,7 +2226,7 @@ function drawLegs(ctx, g, L, fs, feed, grid, memo, labelled, quiet) {
     if (f.fromOn !== f.toOn) {
       const side = f.fromOn ? 0 : 1;
       const fx = side ? f.x1 : f.x0;
-      if (fx < 0 || fx > Wc) continue;
+      if (fx < 0 || fx > W) continue;
       const near = side ? g.to[f.i] : g.from[f.i], far = side ? g.from[f.i] : g.to[f.i];
       const inCentre = !!centre && near >= centre.x0 && near < centre.x1;
       const c = { key: f.i, i: f.i, tier: inCentre ? 1 : 2, score: g.votes ? g.votes[f.i] : 0, text: '', slots: null };
@@ -2258,7 +2246,7 @@ function drawLegs(ctx, g, L, fs, feed, grid, memo, labelled, quiet) {
         c.text = shortRef(g, g.from[f.i]) + ' · ' + shortRef(g, g.to[f.i]);
         const w = measure.width(ctx, font, c.text);
         return [0, -1.6, 1.6].map((k) => ({ x0: pt.x - w / 2, x1: pt.x + w / 2, y0: pt.y + k * step - half, y1: pt.y + k * step + half }))
-          .map((b) => (b.x0 < 2 * s || b.x1 > Wc - 2 * s || b.y0 < L.skyTop || b.y1 > L.base - 2 * s ? null : b));
+          .map((b) => (b.x0 < 2 * s || b.x1 > W - 2 * s || b.y0 < L.skyTop || b.y1 > L.base - 2 * s ? null : b));
       };
       cands.push(c);
     }
@@ -2461,21 +2449,14 @@ export function publishRails(ro, p, g, cam, camV, v, root) {
  * reads it: the same names, the same law, the same face, on ONE row as the
  * canon's (w4 integration: r2-05 names the Bible on one; its second row, 48 px
  * under the baseline, cascaded JOSH, 2SAM, DAN, MARK), at My Web's own depth
- * (36 px under its baseline), within the canvas area
- * as the canon's are: the frame less the docked panel (w4 review: "REV" was
- * cut by the panel's edge).
+ * (36 px under its baseline).
  * @param {any} ctx @param {any} g @param {any} cam @param {any} view
  * @param {{W:number, H:number, DPR:number}} v
- * @param {{right:number, bottom:number}|null} [pi]  the docked panel's inset, CSS px
  */
-function drawRulerOnly(ctx, g, cam, view, v, pi) {
+function drawRulerOnly(ctx, g, cam, view, v) {
   if (!g || !g.chapters || !g.chapters.length) return;
   const s = v.DPR || 1;
-  const right = pi && pi.right > 0 ? pi.right * s : 0;
-  const Wc = Math.max(0, v.W - right);
-  const zones = chromeBoxes(ctx, v, pi).zones.slice();
-  if (right > 0) zones.push({ x0: Wc, x1: v.W, y0: 0, y1: v.H });
-  const L = { s, W: v.W, Wc, zones };
+  const L = { s, W: v.W, zones: chromeBoxes(ctx, v).zones.slice() };
   const capH = fontPx(12, s) * CAP;
   const rows = [{ top: view.base + 36 * s, h: capH }];
   drawBookLabels(ctx, g, cam, L, rows, 12, null, 'rail');

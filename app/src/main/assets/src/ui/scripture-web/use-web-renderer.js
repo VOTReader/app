@@ -124,35 +124,16 @@ export function backingOf(entry, raw, dpr, cssW, cssH) {
 }
 
 /**
- * E2: the zoom stays relative to fit across a resize or a dpr change. ppv and the camera's height are
- * device px and fit is the frame's width, so both scale by the width's ratio (the second camera too).
- * @param {{ ppv: number, y?: number }} cam
- * @param {{ ppv: number } | null} camV
- * @param {number} wasW @param {number} W - the backing's width before and after, device px
- */
-export function keepZoom(cam, camV, wasW, W) {
-  const k = wasW > 0 && W !== wasW ? W / wasW : 1;
-  if (!(cam.ppv > 0) || k === 1) return;
-  cam.ppv *= k;
-  if (cam.y > 0) cam.y *= k;
-  if (camV && camV.ppv > 0) camV.ppv *= k;
-}
-
-/**
  * My Web's per-frame clamp: each rail's camera inside its own world, y held at 0 (a rail has no y
- * frame, so a height carried over from the canon web is dropped), and each end bound moved by the
- * docked panel's slack (use-web-camera slackFor), so a rail's end stops at the canvas area's right
- * edge as the canon's does, not under the panel (w4). Without a slackFor the bound is the view's edge.
+ * frame, so a height carried over from the canon web is dropped).
  * @param {any} cam  the Bible rail's camera
  * @param {any} camV  the Volumes rail's, or null
- * @param {number} W  device px
+ * @param {number} W  the view's width, device px
  * @param {(c: any) => number} capFor  each camera's zoom ceiling
- * @param {((c: any) => number) | undefined} slackFor
  */
-export function clampRails(cam, camV, W, capFor, slackFor) {
-  const slack = (/** @type {any} */ c) => (typeof slackFor === 'function' ? slackFor(c) : 0);
-  if (cam) clampCamera(cam, W, capFor(cam), undefined, slack(cam));
-  if (camV) clampCamera(camV, W, capFor(camV), undefined, slack(camV));
+export function clampRails(cam, camV, W, capFor) {
+  if (cam) clampCamera(cam, W, capFor(cam));
+  if (camV) clampCamera(camV, W, capFor(camV));
 }
 
 /**
@@ -222,22 +203,19 @@ export function useChromeTokens(theme, schedule) {
  *
  * Per frame it hands the renderer viewFor() (web-frame.webViewArgs: the
  * focus, hover and lit set included) and the canon overlay a CanonFrame with
- * the centre chapter (web-frame.centreOf) and the panel's inset
- * (panelInsetRef) on it (CONTRACTS.md §2, §5). slackFor (optional,
- * use-web-camera.js) is the camera clamp's room for the docked panel, which
- * the resize's clamp keeps as every other clamp does. keepOutRef (optional,
- * goto.jsx) holds the CSS px boxes of the page's own chips over the canvas,
- * which the overlay's labels keep out of.
+ * the centre chapter (web-frame.centreOf) on it (CONTRACTS.md §2, §5). The
+ * canvases stay the root's own size; the web is drawn in the view at their
+ * top left (web-frame areaOf), which an open panel narrows a step a frame
+ * (stepCover, use-web-camera.js), so no canvas is resized while it moves.
+ * keepOutRef (optional, goto.jsx) holds the CSS px boxes of the page's own
+ * chips over the canvas, which the overlay's labels keep out of.
  * @param {any} p
  */
 export function useWebRenderer({
   graph, mode, density, setLoadError, resumeRef, glRef, uiRef, wrapRef, topbarRef,
-  camRef, camVRef, viewRef, focusRef, panelInsetRef, viewFor, zoomCapFor, yFrameFor,
-  chromeRef, personalRef, railOpts, drawRef, schedule, capFractionNow, slackFor, keepOutRef, textOfRef,
+  camRef, camVRef, viewRef, focusRef, viewFor, zoomCapFor, yFrameFor, setCanvas, stepCover,
+  chromeRef, personalRef, railOpts, drawRef, schedule, capFractionNow, keepOutRef, textOfRef,
 }) {
-  // read by the resize, which lives in the GL effect and must not re-run for it
-  const slackRef = React.useRef(slackFor);
-  slackRef.current = slackFor;
   const [noWebGL, setNoWebGL] = React.useState(false);
   // a live web's context lost for good (no restore, or a rebuild that failed), as against a device
   // with no WebGL2 at all: the list then opens where the reader was in the web (w4)
@@ -293,6 +271,9 @@ export function useWebRenderer({
   // ── the frame ───────────────────────────────────────────────────────────
   const draw = React.useCallback(() => {
     const g = graph, cam = camRef.current, r = rendererRef.current;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    // the room being made for a panel, a step of it, before anything reads the view
+    if (stepCover && stepCover(now)) schedule();
     const v = viewRef.current;
     // My Web draws in Canvas2D and needs no GL renderer (w3 item 31)
     if (!g || !cam || !v.W || (!r && mode !== 'personal')) return;
@@ -305,17 +286,14 @@ export function useWebRenderer({
     // My Web's world is exactly the frame: its camera has no y frame, so a
     // height carried over from the canon web is dropped here, not drawn —
     // before the attribute below, so the published height is the drawn one.
-    // Both rails' cameras clamp here, each with the docked panel's slack (w4).
+    // Both rails' cameras clamp here.
     const camV = mode === 'personal' ? camVRef.current : null;
-    if (mode === 'personal') clampRails(cam, camV, v.W, zoomCapFor, slackRef.current);
+    if (mode === 'personal') clampRails(cam, camV, v.W, zoomCapFor);
     // the centre chapter (spec 4.4, Q2): past the overview, the chapter under
-    // the canvas area's centre (the frame less the open panel), held while the
-    // centre stays near it. Its own arcs are emphasised; nothing else dims.
+    // the view's centre, held while the centre stays near it. Its own arcs are emphasised; nothing else dims.
     // Computed once per frame: the renderer and the overlay get the same one.
     // My Web has none.
-    const panel = panelInsetRef.current;
-    const lens = mode === 'personal' ? null
-      : centreRange(g, cam, v.W, (panel && panel.right > 0 ? panel.right : 0) * v.DPR, centreRangeRef.current);
+    const lens = mode === 'personal' ? null : centreRange(g, cam, v.W, centreRangeRef.current);
     centreRangeRef.current = lens;
     if (wrap) {
       put(wrap, attrs, 'data-ppv-css', (cam.ppv / v.DPR).toPrecision(4));
@@ -340,7 +318,8 @@ export function useWebRenderer({
       // shader. The GL surface is one clear to the ground colour (#10), at
       // the full backing.
       if (r) {
-        if (glc && (glc.width !== v.W || glc.height !== v.H)) { glc.width = v.W; glc.height = v.H; }
+        const fw = v.fullW || v.W, fh = v.fullH || v.H;
+        if (glc && (glc.width !== fw || glc.height !== fh)) { glc.width = fw; glc.height = fh; }
         r.clear(chrome.bg);
       } else if (glRef.current) {
         // no WebGL2 (w3 item 31): the ground is the GL canvas's own CSS
@@ -363,10 +342,8 @@ export function useWebRenderer({
         ro.contextCeiling = typeof globalThis.__swContextCeiling === 'number' ? globalThis.__swContextCeiling : undefined;
         // the walk's knob for the glow's cost (e2e-myweb --glow): false draws no glow; unset in the app
         ro.contextGlow = globalThis.__swContextGlow === false ? false : undefined;
-        // the names stand in the canvas area, the frame less the docked panel (w4 review)
-        ro.areaWidth = panel && panel.right > 0 ? Math.max(0, v.W - panel.right * v.DPR) : undefined;
         // the overlay (overlay-renderer.js): one clear, the links, the book names
-        paintMyWebOverlay(ctx, { personal: p, g, cam, view: base, v, chrome, rail: ro, panelInset: panel });
+        paintMyWebOverlay(ctx, { personal: p, g, cam, view: base, v, chrome, rail: ro });
         if (wrap) put(wrap, attrs, 'data-cap-fraction', String(ro.capFraction));
         // the rails' JSON is for the walks; the CSS the rails' chrome sits by is always set
         if (walkOn()) publishRails(ro, p, g, cam, camV, v, wrap);
@@ -408,7 +385,6 @@ export function useWebRenderer({
       reduceMotionRef.current = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     }
     const still = !!(reduceMotionRef.current && reduceMotionRef.current.matches);
-    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const tap = tapFadeStep(tapFadeRef.current, tapTarget, now, still ? 0 : TAP_FADE_MS);
     tapFadeRef.current = tap;
     if (tap.running) schedule();
@@ -417,7 +393,7 @@ export function useWebRenderer({
     const moving = gestureStep(motionRef.current, cam, now);
     const scale = backingScale(v.DPR, moving);
     if (scale < 1) settleLater();
-    const bw = backingSize(v.W, scale), bh = backingSize(v.H, scale);
+    const bw = backingSize(v.fullW || v.W, scale), bh = backingSize(v.fullH || v.H, scale);
     if (glc && (glc.width !== bw || glc.height !== bh)) { glc.width = bw; glc.height = bh; }
     // the renderer's arguments, filled in place (E3): the view (viewFor:
     // webViewArgs, the focus, hover and lit set with it), then the frame's own
@@ -447,9 +423,8 @@ export function useWebRenderer({
     // them (CONTRACTS.md section 5): the centre's range, and 1, so its pills
     // dim nothing
     fs.density = density; fs.focusArc = base.focusArc; fs.bundles = bundles; fs.lens = lens; fs.lensDim = 1;
-    // the centre chapter (GL computes it; the overlay paints its band) and
-    // what the open panel covers (the panel writes it; labels keep out)
-    fs.centre = centre; fs.panelInset = panelInsetRef.current;
+    // the centre chapter (GL computes it; the overlay paints its band)
+    fs.centre = centre;
     fs.keepOut = (keepOutRef && keepOutRef.current) || null;
     // what a "+n" pill's fan is asked about (its cell, a fan chip's books: use-web-selection.js);
     // the overlay counts the column's legs only while one is up (exits.js)
@@ -474,7 +449,7 @@ export function useWebRenderer({
     // and on the column fan (CSS px chips, as drawn): written only for a walk
     if (wrap && walkOn()) put(wrap, attrs, 'data-exit-fan', painted.fan.length ? JSON.stringify(painted.fan) : '');
   }, [graph, camRef, viewRef, mode, zoomCapFor, camVRef, viewFor, density, focusRef, yFrameFor, railOpts, capFractionNow,
-    chromeRef, personalRef, topbarRef, uiRef, wrapRef, glRef, panelInsetRef, keepOutRef, textOfRef, schedule, settleLater]);
+    chromeRef, personalRef, topbarRef, uiRef, wrapRef, glRef, keepOutRef, textOfRef, schedule, settleLater, stepCover]);
 
   React.useEffect(() => { drawRef.current = draw; schedule(); }, [draw, schedule, drawRef]);
   // the settle timer goes with the screen
@@ -577,8 +552,6 @@ export function useWebRenderer({
       const entry = entries && entries.length ? entries[entries.length - 1] : null;
       const { W, H } = backingOf(entry, raw, dpr, glc.clientWidth, glc.clientHeight);
       if (!W || !H) return;
-      const was = viewRef.current;
-      viewRef.current = { W, H, DPR: dpr };
       // Layout class from the root's OWN width: a rotated portrait phone is a
       // WIDE screen even though the physical viewport (and every media query)
       // still reports 448px — keying the control layout off a media query put
@@ -588,13 +561,11 @@ export function useWebRenderer({
       glc.width = uic.width = W;
       glc.height = uic.height = H;
       const cam = camRef.current;
-      // E2: the zoom stays relative to fit across a resize or a dpr change
-      // (ppv and the camera's height are device px; fit is the frame's width)
-      keepZoom(cam, camVRef.current, was ? was.W : 0, W);
-      if (!(cam.ppv > 0)) cam.ppv = fitPPV(cam, W);
-      // with the y frame: a frame that grew cannot leave y above the new ceiling
-      clampCamera(cam, W, maxZoomOf(graph, viewRef.current), yFrameFor(cam),
-        typeof slackRef.current === 'function' ? slackRef.current(cam) : 0);
+      // E2: the view is the canvas less an open panel (setCanvas): the cameras keep the verses
+      // they show, at the same multiple of fit, and stay inside their bounds
+      setCanvas({ W, H, DPR: dpr });
+      const v = viewRef.current;
+      clampCamera(cam, v.W, maxZoomOf(graph, v), yFrameFor(cam));
       // a resize is not a gesture: the camera it leaves is the one last drawn
       const m = motionRef.current;
       m.x = cam.x; m.y = cam.y; m.ppv = cam.ppv;
@@ -632,7 +603,7 @@ export function useWebRenderer({
       if (ctx && !glc.isConnected) loseContext(ctx);
     };
   }, [graph, listShown, schedule, glRetry, yFrameFor, camRef, camVRef, viewRef, focusRef, glRef, resumeRef, setLoadError, uiRef,
-    wrapRef, drawRef]);
+    wrapRef, drawRef, setCanvas]);
 
   // the no-WebGL list's Try again: a fresh renderer on a fresh root
   const retryGL = React.useCallback(() => { setNoWebGL(false); setGlLost(false); setGlRetry((n) => n + 1); }, []);

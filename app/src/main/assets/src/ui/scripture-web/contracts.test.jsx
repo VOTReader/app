@@ -12,7 +12,8 @@ import { useGoTo, routeOverlayHit } from './goto.jsx';
 import { hitOverlay } from './overlay-renderer.js';
 import { railFrame } from './rail-renderer.js';
 import { buildVotRail } from '../../utils/scripture-web/personal-graph.js';
-import { verseToX, fitPPV, clampCamera, END_MARGIN } from '../../utils/scripture-web/geometry.js';
+import { verseToX, fitPPV, END_GUTTER } from '../../utils/scripture-web/geometry.js';
+import { areaOf, COVER_MS } from '../../utils/scripture-web/web-frame.js';
 
 const TOTAL = 31102;
 // one chapter (the whole canon, as the screen's Nearby fixture) and two threads
@@ -36,8 +37,10 @@ const graphWith = (more) => {
   return g;
 };
 
-/** The camera, the journey and the selection wired as the screen wires them. */
-function mount({ withCamera = true, mode = 'canonical', personal = null, rails = null, topbar = null, insetFor = undefined, make = graph, animate = undefined, underlay = false } = {}) {
+/** The camera, the journey and the selection wired as the screen wires them. `panel`: what an open
+ *  panel covers, CSS px on the right; `open(spec)` opens it as the screen does - the choice, then the
+ *  room made for the panel (use-panel-layout.js usePanelCover), here at once. */
+function mount({ withCamera = true, mode = 'canonical', personal = null, rails = null, topbar = null, panel = 0, make = graph, animate = undefined, onCover = undefined, underlay = false } = {}) {
   const g = make();
   const schedule = vi.fn();
   const setAnnounce = vi.fn();
@@ -45,7 +48,11 @@ function mount({ withCamera = true, mode = 'canonical', personal = null, rails =
   const hook = renderHook((/** @type {{ showUnderlay: boolean }} */ p) => {
     const modeRef = React.useRef(mode);
     const topbarRef = React.useRef(topbar);
-    const cam = useWebCamera({ graph: g, density: 'famous', modeRef, schedule, topbarRef, animate });
+    const cam = useWebCamera({ graph: g, density: 'famous', modeRef, schedule, topbarRef, animate, onCover });
+    const roomFor = React.useCallback(() => {
+      const v = cam.viewRef.current;
+      return areaOf({ W: v.fullW, H: v.fullH, DPR: v.DPR }, { right: panel, bottom: 0 });
+    }, [cam.viewRef]);
     const journey = useJourney();
     const resumeRef = React.useRef(null);
     const personalRef = React.useRef(personal);
@@ -57,15 +64,20 @@ function mount({ withCamera = true, mode = 'canonical', personal = null, rails =
       graph: g, mode, density: 'famous', showUnderlay: !!(p && p.showUnderlay), resumeRef,
       camRef: cam.camRef, viewRef: cam.viewRef, focusRef: cam.focusRef, viewFor: cam.viewFor, yFrameFor: cam.yFrameFor,
       personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo: cam.flyTo, journey, schedule, setAnnounce,
-      insetFor,
+      roomFor,
     });
     return { cam, sel, journey, overlayFrameRef, elevatorRef };
   }, { initialProps: { showUnderlay: underlay } });
   const { cam } = hook.result.current;
-  cam.viewRef.current = { W: 800, H: 360, DPR: 1 };
+  cam.setCanvas({ W: 800, H: 360, DPR: 1 });
   // zoomed in (8 px a verse), so a centre is not clamped back to the canon's middle
   if (withCamera) cam.camRef.current = { x: 15551, ppv: 8, total: TOTAL, y: 0 };
-  return { hook, g, schedule, setAnnounce, get: () => hook.result.current };
+  const get = () => hook.result.current;
+  const open = (spec) => {
+    act(() => { get().sel.openPanel(spec); });
+    get().cam.coverTo({ right: panel, bottom: 0 }, true);
+  };
+  return { hook, g, schedule, setAnnounce, get, open };
 }
 
 describe('flyTo (CONTRACTS.md section 3): the stub is instant', () => {
@@ -80,17 +92,23 @@ describe('flyTo (CONTRACTS.md section 3): the stub is instant', () => {
     expect(schedule).toHaveBeenCalled();
   });
 
-  it('frames inside the canvas area: the panel inset (opts, else panelInsetRef) is left out on the right', async () => {
+  it('frames inside the view an open panel leaves, whose edge the web never passes', async () => {
     const { get } = mount();
-    const { camRef, flyTo, panelInsetRef } = get().cam;
-    await flyTo({ x0: 100, x1: 200 }, { insetRight: 200 });
-    expect(verseToX(camRef.current, 800, 100)).toBeCloseTo(0, 6);
-    expect(verseToX(camRef.current, 800, 200)).toBeCloseTo(600, 6);
-    expect(panelInsetRef.current).toEqual({ right: 0, bottom: 0 });
-    panelInsetRef.current.right = 300;
+    const { camRef, viewRef, coverTo, flyTo } = get().cam;
+    coverTo({ right: 300, bottom: 0 }, true);
+    expect(viewRef.current).toEqual({ W: 500, H: 360, DPR: 1, fullW: 800, fullH: 360 });
     await flyTo({ x0: 1000, x1: 1100 });
-    expect(verseToX(camRef.current, 800, 1000)).toBeCloseTo(0, 6);
-    expect(verseToX(camRef.current, 800, 1100)).toBeCloseTo(500, 6);
+    expect(verseToX(camRef.current, 500, 1000)).toBeCloseTo(0, 6);
+    expect(verseToX(camRef.current, 500, 1100)).toBeCloseTo(500, 6);
+  });
+
+  it('the whole canon is the rest view, its gutters with it', async () => {
+    const { get } = mount();
+    const { camRef, flyTo } = get().cam;
+    await flyTo({ x0: 0, x1: TOTAL });
+    expect(camRef.current.ppv).toBeCloseTo(fitPPV(camRef.current, 800), 12);
+    expect(verseToX(camRef.current, 800, 0)).toBeCloseTo(800 * END_GUTTER, 6);
+    expect(verseToX(camRef.current, 800, TOTAL)).toBeCloseTo(800 * (1 - END_GUTTER), 6);
   });
 
   it('centres an x at the same zoom, or at a zoom given as a multiple of fit', async () => {
@@ -429,378 +447,220 @@ describe('the journey (CONTRACTS.md section 7): a real trail since the navigatio
   });
 });
 
+/* The web makes room for its panel (2026-12-22). The panel once lay over the canvas and each camera
+   move, clamp and frame was told what it covered; the review rounds of w3 and w4 were each about one
+   that was not. The view is now the part of the canvas the panel leaves, so what is in the view is in
+   sight, and a camera keeps the verses it shows while the view narrows. */
 describe('the panel frames what it opens (spec section 3)', () => {
-  it('a connection is framed inside the canvas area the panel leaves, both feet in, 10 % margins', () => {
-    const { get } = mount({ insetFor: () => ({ right: 300, bottom: 0 }) });
-    act(() => { get().sel.openPanel({ mode: 'connection', arc: 1 }); });
+  it('a connection stands whole in the view beside the panel, both feet in, 10 % margins', () => {
+    const { get, open } = mount({ panel: 300 });
+    open({ mode: 'connection', arc: 1 });
     const c = get().cam.camRef.current;
-    const a = verseToX(c, 800, 200), b = verseToX(c, 800, 300 + 1);
+    expect(get().cam.viewRef.current.W).toBe(500);
+    const a = verseToX(c, 500, 200), b = verseToX(c, 500, 300 + 1);
     expect(a).toBeGreaterThan(0.09 * 500);
     expect(b).toBeLessThan(500 - 0.09 * 500);
-    expect(a).toBeCloseTo(500 - b, 0); // centred in the 500 px area, not the 800 px canvas
+    expect(a).toBeCloseTo(500 - b, 0); // centred in the 500 px beside the panel, not on the canvas
   });
 
-  it('a verse already in the area stays put; one under the panel is brought out, same zoom', () => {
-    const { get } = mount({ insetFor: () => ({ right: 300, bottom: 0 }) });
-    const before = { ...get().cam.camRef.current };
-    act(() => { get().sel.openPanel({ mode: 'verse', verse: 15540 }); }); // 84 px left of centre: in the area
-    expect(get().cam.camRef.current).toMatchObject({ x: before.x, ppv: before.ppv });
-    act(() => { get().sel.openPanel({ mode: 'verse', verse: 15580 }); }); // 232 px right of centre: under the panel
-    const c = get().cam.camRef.current;
-    expect(c.ppv).toBe(before.ppv);
-    const x = verseToX(c, 800, 15580.5);
-    expect(x).toBeGreaterThan(0);
-    expect(x).toBeLessThan(500);
+  it('a verse in view stays where it stands in the picture; the panel hides none of it', () => {
+    const { get, open } = mount({ panel: 300 });
+    const share = (v) => verseToX(get().cam.camRef.current, get().cam.viewRef.current.W, v + 0.5) / get().cam.viewRef.current.W;
+    for (const v of [15520, 15540, 15580]) {
+      const was = share(v);
+      open({ mode: 'verse', verse: v });
+      expect(share(v), 'verse ' + v).toBeCloseTo(was, 9);
+      get().cam.coverTo({ right: 0, bottom: 0 }, true);
+      expect(share(v), 'and the panel closed again').toBeCloseTo(was, 9);
+    }
+    expect(get().cam.camRef.current.ppv).toBeCloseTo(8, 9);
   });
 
-  it('a verse in the area\'s outer tenth is brought in too: its threads fan out on both sides', () => {
-    // the w3 PC shot: John 3:16 opened 24 px left of the panel and every thread it lit ran under it
-    const right = mount({ insetFor: () => ({ right: 300, bottom: 0 }) });
-    act(() => { right.get().sel.openPanel({ mode: 'verse', verse: 15558 }); }); // 460 of 500: the right tenth
-    let c = right.get().cam.camRef.current;
-    let x = verseToX(c, 800, 15558.5);
-    expect(x).toBeGreaterThan(0.1 * 500);
-    expect(x).toBeLessThan(0.9 * 500);
-    const left = mount({ insetFor: () => ({ right: 300, bottom: 0 }) });
-    act(() => { left.get().sel.openPanel({ mode: 'verse', verse: 15506 }); }); // 44 of 500: the left tenth
-    c = left.get().cam.camRef.current;
-    x = verseToX(c, 800, 15506.5);
-    expect(x).toBeGreaterThan(0.1 * 500);
-    expect(x).toBeLessThan(0.9 * 500);
+  it("a verse in the view's outer tenth is brought in: its threads fan out on both sides", () => {
+    for (const v of [15597, 15506]) {
+      const { get, open } = mount({ panel: 300 });
+      open({ mode: 'verse', verse: v });
+      expect(verseToX(get().cam.camRef.current, 500, v + 0.5)).toBeCloseTo(250, 6);
+    }
   });
 });
 
-/* w3 review (major): the camera's clamp keeps the VIEW inside the canon, so near the canon's end
-   flyTo stopped before what the panel opened reached the canvas area's centre. John 3:16 opened
-   with its foot at 888 of a 960 px area, and anything in Revelation sat under the panel. The PC
-   frame here is the review's, 1600x900 (DPR 2): the docked panel covers 640 CSS px, 40 %. */
-describe("the panel brings what it opens out from under itself, even at the canon's end", () => {
-  const W = 3200, AREA = 960, FIT = W / TOTAL;
+/* The PC frame of the w3 review, 1600x900 (DPR 2): the docked panel covers 640 CSS px, 40 %. */
+describe("the panel shows what it opens beside itself, even at the canon's end", () => {
+  const W = 3200, AREA = 960;
   const pc = (cam, more = []) => {
-    const m = mount({ insetFor: () => ({ right: 640, bottom: 0 }), make: () => graphWith(more) });
-    m.get().cam.viewRef.current = { W, H: 1800, DPR: 2 };
+    const m = mount({ panel: 640, make: () => graphWith(more) });
+    m.get().cam.setCanvas({ W, H: 1800, DPR: 2 });
     m.get().cam.camRef.current = Object.assign({ total: TOTAL, y: 0 }, cam);
     return m;
   };
-  // where verse v's foot stands across the canvas area: 0 its left edge, 1 the panel's
-  const across = (m, v) => verseToX(m.get().cam.camRef.current, W, v + 0.5) / 2 / AREA;
+  /** Where verse v's foot stands across the view beside the panel: 0 its left edge, 1 the panel's. */
+  const across = (m, v) => verseToX(m.get().cam.camRef.current, 2 * AREA, v + 0.5) / (2 * AREA);
+  const zoom = (m) => m.get().cam.camRef.current.ppv / fitPPV({ total: TOTAL }, m.get().cam.viewRef.current.W);
+  const zoomAt = (ppv) => ppv / fitPPV({ total: TOTAL }, W);
 
-  // where the canon's end stands in the canvas area, CSS px: the area's outer tenth inside its right
-  // edge at most (the clamp's slack and END_MARGIN, no further)
-  const areaEnd = (m) => verseToX(m.get().cam.camRef.current, W, TOTAL) / 2;
-
-  /* w3 review, round 2 (major): this case once pinned the cure that was worse than the defect. To
-     centre Revelation 21:4 from the overview the camera dived to 489x (65 device px a verse), and
-     Follow kept that zoom: a curtain of vertical legs, no lit thread's way readable. The dive was
-     bounded (the reader's zoom x 4) while the camera's clamp kept the VIEW inside the canon. That
-     clamp now leaves the panel room (geometry.clampCamera's right slack: the canon's end stops the
-     outer tenth inside the canvas area's right edge), so nothing dives: the reader's zoom is kept,
-     and the bound's cases read that law now. */
-  it("a verse in Revelation 21 opened at the overview stands in the area at the overview's zoom", () => {
-    const REV_21_4 = TOTAL - 45;
-    const m = pc({ x: TOTAL / 2, ppv: FIT });
-    act(() => { m.get().sel.openPanel({ mode: 'verse', verse: REV_21_4 }); });
-    expect(m.get().cam.camRef.current.ppv).toBeCloseTo(FIT, 12);
-    const f = across(m, REV_21_4);
-    expect(f).toBeGreaterThan(0.1);
-    expect(f).toBeLessThanOrEqual(0.9);
-    expect(areaEnd(m)).toBeCloseTo(0.9 * AREA, 6);
+  it("a verse in Revelation 21 opened at the overview: the whole web stands beside the panel, at the overview's zoom", () => {
+    const m = pc({ x: TOTAL / 2, ppv: fitPPV({ total: TOTAL }, W) });
+    m.open({ mode: 'verse', verse: TOTAL - 45 });
+    expect(m.get().cam.viewRef.current.W).toBe(2 * AREA);
+    expect(zoom(m)).toBeCloseTo(1, 9);
+    expect(across(m, -0.5)).toBeCloseTo(END_GUTTER, 9);
+    expect(across(m, TOTAL - 0.5)).toBeCloseTo(1 - END_GUTTER, 9);
   });
 
-  it("a verse in Revelation stands in the area at the reader's zoom, the canon's end at the area's edge", () => {
-    const REV = TOTAL - 300;
+  it("John 3:16 off the view is brought to its middle, at the reader's zoom", () => {
+    const m = pc({ x: 18000, ppv: 0.4 });
+    m.open({ mode: 'verse', verse: 26137 });
+    expect(across(m, 26137)).toBeCloseTo(0.5, 2);
+    expect(zoom(m)).toBeCloseTo(zoomAt(0.4), 9);
+  });
+
+  it("Revelation 22:21 opened from Isaiah stands clear of the panel at the reader's zoom, the canon's end at its gutter", () => {
     const m = pc({ x: 18000, ppv: 2 });
-    act(() => { m.get().sel.openPanel({ mode: 'verse', verse: REV }); });
-    const f = across(m, REV);
-    expect(f).toBeGreaterThan(0.1);
-    expect(f).toBeLessThan(0.9); // 300 verses from the end at 1 CSS px a verse: 0.69
-    expect(m.get().cam.camRef.current.ppv).toBe(2);
-    expect(areaEnd(m)).toBeCloseTo(0.9 * AREA, 6);
+    m.open({ mode: 'verse', verse: TOTAL - 1 });
+    expect(across(m, TOTAL - 0.5)).toBeCloseTo(1 - END_GUTTER, 9);
+    expect(zoom(m)).toBeCloseTo(zoomAt(2), 9);
   });
 
-  it('John 3:16 at the zoom the review measured is centred in the area, not left at 888 of 960', () => {
-    const JOHN_3_16 = 26137;
-    const m = pc({ x: 24000, ppv: 0.286 });
-    act(() => { m.get().sel.openPanel({ mode: 'verse', verse: JOHN_3_16 }); });
-    expect(across(m, JOHN_3_16)).toBeCloseTo(0.5, 2);
-    expect(m.get().cam.camRef.current.ppv).toBe(0.286); // the reader's own zoom
-  });
-
-  it('Isaiah to Revelation 13 frames whole now the clamp leaves the panel room; Follow keeps the far foot in', () => {
-    // the clamp once kept this frame from the area's centre, and only the near foot was kept in
+  it('Isaiah to Revelation 13 frames whole beside the panel; Follow keeps the far foot in and the zoom', () => {
     const m = pc({ x: 18000, ppv: 2 }, [[18000, TOTAL - 300, 50]]);
-    act(() => { m.get().sel.openPanel({ mode: 'connection', arc: 2 }); });
+    m.open({ mode: 'connection', arc: 2 });
     const info = m.get().sel.detail;
     expect(info.far).toBe('to');
-    const near = across(m, 18000);
-    expect(near).toBeGreaterThan(0.1);
-    expect(near).toBeLessThan(0.9);
-    const whole = across(m, TOTAL - 300);
-    expect(whole).toBeGreaterThan(0.1);
-    expect(whole).toBeLessThanOrEqual(0.9);
+    for (const v of [18000, TOTAL - 300]) {
+      expect(across(m, v)).toBeGreaterThan(0.05);
+      expect(across(m, v)).toBeLessThan(0.99);
+    }
+    const z = zoom(m);
     act(() => { m.get().sel.followThread(info); });
-    const far = across(m, TOTAL - 300);
-    expect(far).toBeGreaterThan(0.1);
-    expect(far).toBeLessThanOrEqual(0.9); // short of the area's centre at the canon's end, clear of the panel
-    expect(m.get().cam.camRef.current.ppv).toBeLessThanOrEqual(8);
+    expect(across(m, TOTAL - 300)).toBeGreaterThan(0.1);
+    expect(across(m, TOTAL - 300)).toBeLessThan(1 - END_GUTTER);
+    expect(zoom(m)).toBeCloseTo(z, 9);
   });
 
-  it('a thread wider than the area at fit, tapped deep in Revelation, keeps the tapped foot in view', () => {
-    // Genesis 3 to Revelation 13 with the reader at Revelation 12: the whole frame needs less than
-    // fit, and fit put the foot the reader was looking at under the panel
-    const m = pc({ x: 30800, ppv: 4 }, [[60, 30900, 90]]);
-    act(() => { m.get().sel.openPanel({ mode: 'connection', arc: 2 }); });
-    expect(m.get().sel.detail.far).toBe('from');
-    const f = across(m, 30900);
-    expect(f).toBeGreaterThan(0.1);
-    expect(f).toBeLessThan(0.9);
-    expect(m.get().cam.camRef.current.ppv).toBeGreaterThanOrEqual(4); // never zoomed out from the reader
-  });
-
-  it("a row's Follow to Revelation lands in the area as well", () => {
-    const m = pc({ x: 18000, ppv: 2 }, [[18000, TOTAL - 300, 50]]);
-    act(() => { m.get().sel.openPanel({ mode: 'verse', verse: 18000 }); });
-    act(() => { m.get().sel.followRow({ index: 2, hereVerse: 18000, otherVerse: TOTAL - 300 }); });
-    const f = across(m, TOTAL - 300);
-    expect(f).toBeGreaterThan(0.1);
-    expect(f).toBeLessThan(0.9);
+  it('Genesis 1:1 to Revelation 22:21 frames whole too: no thread is wider than the web beside its panel', () => {
+    const m = pc({ x: 30800, ppv: 4 }, [[0, TOTAL - 1, 90]]);
+    m.open({ mode: 'connection', arc: 2 });
+    expect(across(m, 0)).toBeGreaterThanOrEqual(END_GUTTER);
+    expect(across(m, TOTAL - 1)).toBeLessThanOrEqual(1 - END_GUTTER);
+    expect(m.get().sel.returnTo, 'zoomed out: the way back is offered').toMatchObject({ label: 'Genesis 1:' + TOTAL });
   });
 
   /* w3 review, round 2: Follow handed bringIn the bare verse index, the left edge of the verse's
-     cell, while the foot stands at its middle (v + 0.5, as frameFound has it). At deep zoom the
-     followed foot landed half a verse right of the area's centre: 15 CSS px at 30 a verse. */
+     cell, while the foot stands at its middle (v + 0.5, as frameFound has it). */
   it("Follow and a row's Follow centre the far foot itself at deep zoom", () => {
     const m = pc({ x: 5000, ppv: 60 }, [[5000, 9000, 40]]);
-    act(() => { m.get().sel.openPanel({ mode: 'verse', verse: 5000 }); });
+    m.open({ mode: 'verse', verse: 5000 });
+    const z = zoom(m);
     act(() => { m.get().sel.followRow({ index: 2, hereVerse: 5000, otherVerse: 9000 }); });
-    expect(m.get().cam.camRef.current.ppv).toBe(60);
+    expect(zoom(m)).toBeCloseTo(z, 9);
     expect(across(m, 9000)).toBeCloseTo(0.5, 2);
     // the line's own Follow walks it back, as deep: the arrival is the verse, so the line opens again
     act(() => { m.get().sel.openPanel({ mode: 'connection', arc: 2 }, { frame: false }); });
     const info = Object.assign({}, m.get().sel.detail, { far: 'from' });
     act(() => { m.get().sel.followThread(info); });
-    expect(m.get().cam.camRef.current.ppv).toBe(60);
+    expect(zoom(m)).toBeCloseTo(z, 9);
     expect(across(m, 5000)).toBeCloseTo(0.5, 2);
   });
 
-  /* Once a KNOWN GAP (w3 review, round 2): the camera's clamp (geometry.js clampCamera, called by
-     flyTo and the gestures) held the VIEW's right edge at the canon's end, so with the panel docked
-     the canon's last 640 / ppv verses could never stand in the canvas area. The clamp now has a
-     right slack of what the panel covers, and these were it.fails. Each read "0.1 < f < 0.9" of the
-     area. With the canon's end stopped AT the area's edge they could only read f < 1, and the w4
-     phone review found Revelation 22:16's foot on the panel's border; the slack now adds the area's
-     outer tenth (END_MARGIN, connectionFrame's margin), so they read their first intent again:
-     inside 0.9 of the area, the canon's end the outer tenth inside it, the reader's zoom kept.
-     Genesis 1:1 stands at the left edge, which the panel never covers. */
-  it("Revelation 22:21 opened with the panel open stands in the area at the reader's zoom", () => {
-    const m = pc({ x: 18000, ppv: 2 });
-    act(() => { m.get().sel.openPanel({ mode: 'verse', verse: TOTAL - 1 }); });
-    const f = across(m, TOTAL - 1);
-    expect(f).toBeGreaterThan(0.1);
-    expect(f).toBeLessThanOrEqual(0.9);
-    expect(areaEnd(m)).toBeCloseTo(0.9 * AREA, 6);
-    expect(m.get().cam.camRef.current.ppv).toBe(2);
-  });
-
-  it("Follow to Revelation 22:21 with the panel open lands in the area at the reader's zoom", () => {
-    const m = pc({ x: 18000, ppv: 2 }, [[18000, TOTAL - 1, 50]]);
-    act(() => { m.get().sel.openPanel({ mode: 'verse', verse: 18000 }); });
-    act(() => { m.get().sel.followRow({ index: 2, hereVerse: 18000, otherVerse: TOTAL - 1 }); });
-    const f = across(m, TOTAL - 1);
-    expect(f).toBeGreaterThan(0.1);
-    expect(f).toBeLessThanOrEqual(0.9);
-    expect(areaEnd(m)).toBeCloseTo(0.9 * AREA, 6);
-    expect(m.get().cam.camRef.current.ppv).toBe(2);
-  });
-
-  it('the camera clamp leaves the panel room only while it covers the right: closing it eases the camera back inside the view', () => {
-    const m = pc({ x: 18000, ppv: 2 });
-    const cam = m.get().cam;
-    act(() => { m.get().sel.openPanel({ mode: 'verse', verse: TOTAL - 1 }); });
-    cam.panelInsetRef.current = { right: 640, bottom: 0 }; // the panel rendered (usePanelInset)
-    expect(areaEnd(m)).toBeCloseTo(0.9 * AREA, 6);
-    // nothing to settle while the panel still covers the right
-    cam.settleInset();
-    expect(areaEnd(m)).toBeCloseTo(0.9 * AREA, 6);
-    // closed: the view's own edge is the bound again (no frame loop here, so the ease is a jump)
-    cam.panelInsetRef.current = { right: 0, bottom: 0 };
-    cam.settleInset();
-    expect(verseToX(cam.camRef.current, W, TOTAL)).toBeCloseTo(W, 6);
-    expect(cam.camRef.current.ppv).toBe(2);
-  });
-
-  it("Follow to Revelation 22:13 lands in the area at the reader's zoom", () => {
-    const m = pc({ x: 18000, ppv: 2 }, [[18000, TOTAL - 9, 50]]);
-    act(() => { m.get().sel.openPanel({ mode: 'connection', arc: 2 }); });
-    const info = m.get().sel.detail;
-    m.get().cam.camRef.current = Object.assign({}, m.get().cam.camRef.current, { x: 18000, ppv: 2 });
-    act(() => { m.get().sel.followThread(info); });
-    const f = across(m, TOTAL - 9);
-    expect(f).toBeGreaterThan(0.1);
-    expect(f).toBeLessThanOrEqual(0.9);
-    expect(areaEnd(m)).toBeCloseTo(0.9 * AREA, 6);
-    expect(m.get().cam.camRef.current.ppv).toBe(2);
+  it('the way back shows the verses that were left, panel closed or still open', () => {
+    for (const closed of [true, false]) {
+      const m = pc({ x: 18000, ppv: 20 }, [[18000, 26000, 50]]);
+      m.open({ mode: 'connection', arc: 2 });
+      expect(zoom(m), 'PRECONDITION: the thread zoomed the web out').toBeLessThan(zoomAt(20) / 2);
+      if (closed) { act(() => { m.get().sel.closeCards(); }); m.get().cam.coverTo({ right: 0, bottom: 0 }, true); }
+      act(() => { m.get().sel.returnBack(); });
+      expect(m.get().cam.camRef.current.x).toBeCloseTo(18000, 6);
+      expect(zoom(m)).toBeCloseTo(zoomAt(20), 6);
+    }
   });
 });
 
-/* w4 item 5: My Web's two cameras take the canon's panel-aware clamp (ac8bc709a). Through w3 slackFor
-   gave My Web's rails none, so with the panel docked on a PC the Bible rail's last right / ppv verses
-   and the Volumes rail's last collections could never stand in the canvas area: they stayed under the
-   panel at any zoom. The same frame as the canon's case: 1600x900 at DPR 2, the panel 640 CSS px. */
-describe("My Web's two cameras leave the docked panel room at the rails' ends (w4)", () => {
-  // the Volumes rail in rail units (21 equal slots of 100), so 4x fit is under its own ceiling
-  const W = 3200, SPAN = 2100;
-  const myWeb = () => {
-    const m = mount({ mode: 'personal' });
+describe('the web makes room for its panel, and takes it back (use-web-camera.js coverTo, stepCover)', () => {
+  const W = 3200, SPAN = 2100, PANEL = { right: 640, bottom: 0 }, NONE = { right: 0, bottom: 0 };
+  const at = (mode, make = {}) => {
+    const covers = [];
+    const m = mount({ mode, onCover: (now, to) => covers.push([now.right, to.right]), ...make });
     const { cam } = m.get();
-    cam.viewRef.current = { W, H: 1800, DPR: 2 };
-    cam.camRef.current = { x: 15551, ppv: 4 * (W / TOTAL), total: TOTAL, y: 0 };
-    cam.camVRef.current = { x: SPAN / 2, ppv: 4 * (W / SPAN), total: SPAN, y: 0 };
-    return m;
+    cam.setCanvas({ W, H: 1800, DPR: 2 });
+    cam.camRef.current = { x: 15551, ppv: 4 * fitPPV({ total: TOTAL }, W), total: TOTAL, y: 0 };
+    if (mode === 'personal') cam.camVRef.current = { x: SPAN / 2, ppv: 4 * fitPPV({ total: SPAN }, W), total: SPAN, y: 0 };
+    cam.coverTo(NONE); // the screen's first word: nothing open
+    covers.length = 0;
+    /** The verses at the view's two edges, for each camera. */
+    const shown = () => [cam.camRef.current, mode === 'personal' ? cam.camVRef.current : null].filter(Boolean)
+      .map((c) => [c.x - cam.viewRef.current.W / 2 / c.ppv, c.x + cam.viewRef.current.W / 2 / c.ppv]);
+    return { m, cam, covers, shown };
+  };
+  const run = (cam, each = () => {}) => {
+    let t = 1000, n = 0;
+    while (cam.stepCover(t)) { each(); t += 16; if (++n > 100) throw new Error('never lands'); }
+    each();
+    return n + 1;
   };
 
-  it('slackFor gives both rails what the docked panel covers, device px; a bottom sheet or no panel gives none', () => {
-    const { cam } = myWeb().get();
-    const bible = cam.camRef.current, vols = cam.camVRef.current;
-    expect(cam.slackFor(bible)).toBe(0);
-    expect(cam.slackFor(vols)).toBe(0);
-    cam.panelInsetRef.current = { right: 640, bottom: 0 };
-    expect(cam.slackFor(bible)).toBe(1280);
-    expect(cam.slackFor(vols)).toBe(1280);
-    // a camera the screen does not hold has no slack
-    expect(cam.slackFor({ x: 1, ppv: 1, total: 2, y: 0 })).toBe(0);
-    cam.panelInsetRef.current = { right: 0, bottom: 300 };
-    expect(cam.slackFor(bible)).toBe(0);
-    expect(cam.slackFor(vols)).toBe(0);
-  });
-
-  // w4 integration: the docked end stands the canvas area's outer tenth inside its right edge
-  // (geometry END_MARGIN, the phone stream's law for the canon's ends), not on the panel's border
-  it("with the panel docked each rail's end can stand the area's outer tenth inside the canvas area's right edge; closing it settles both back inside the view", () => {
-    const { cam } = myWeb().get();
-    const bible = cam.camRef.current, vols = cam.camVRef.current;
-    cam.panelInsetRef.current = { right: 640, bottom: 0 };
-    // the gestures clamp with slackFor (ScriptureWebScreen's clampWithSlack): pan both rails to their ends
-    bible.x = TOTAL; vols.x = SPAN;
-    clampCamera(bible, W, 5000, undefined, cam.slackFor(bible));
-    clampCamera(vols, W, 5000, undefined, cam.slackFor(vols));
-    const docked = (W - 1280) * (1 - END_MARGIN);
-    expect(verseToX(bible, W, TOTAL)).toBeCloseTo(docked, 6);
-    expect(verseToX(vols, W, SPAN)).toBeCloseTo(docked, 6);
-    // still docked: nothing to settle
-    cam.settleInset();
-    expect(verseToX(cam.camRef.current, W, TOTAL)).toBeCloseTo(docked, 6);
-    expect(verseToX(cam.camVRef.current, W, SPAN)).toBeCloseTo(docked, 6);
-    // closed: the view's own edge is each rail's bound again, at the same zoom (no frame loop here)
-    cam.panelInsetRef.current = { right: 0, bottom: 0 };
-    cam.settleInset();
-    expect(verseToX(cam.camRef.current, W, TOTAL)).toBeCloseTo(W, 6);
-    expect(verseToX(cam.camVRef.current, W, SPAN)).toBeCloseTo(W, 6);
-    expect(cam.camRef.current.ppv).toBeCloseTo(4 * (W / TOTAL), 9);
-    expect(cam.camVRef.current.ppv).toBeCloseTo(4 * (W / SPAN), 9);
-  });
-});
-
-/* w4 fix round 2 (review, minor 5): closing the panel at a rail's end snapped both rails back inside
-   the view. settleInset clamped My Web's Volumes camera at once ("steps back inside at once"), and
-   the Bible camera's flyTo clamped its first frame with the shrunk slack, so its "ease" was a jump
-   too. Now the slack itself eases from the panel's old edge to the view's, and each camera is
-   clamped with it every frame: a rail's end glides back. Sampled frame by frame through a frame loop's
-   animate (16 ms a frame), as use-frame-scheduler runs it. */
-describe("closing the docked panel at a rail's end eases both rails back inside the view (w4 fix round 2)", () => {
-  const W = 3200, SPAN = 2100, PANEL = 640, DPR = 2;
-  /** A frame loop's one motion, run by hand: a newer motion ends the one running. */
-  const loop = () => {
-    const motions = [];
-    const animate = (step, onEnd) => {
-      const prev = motions.find((m) => m.live);
-      const m = { step, onEnd, live: true };
-      motions.push(m);
-      if (prev) { prev.live = false; if (prev.onEnd) prev.onEnd(false); }
-      return () => { if (m.live) { m.live = false; if (m.onEnd) m.onEnd(false); } };
-    };
-    /** One frame: false once nothing is moving. */
-    const frame = (dt = 16) => {
-      const m = motions.find((x) => x.live);
-      if (!m) return false;
-      if (m.step(dt) === false) { m.live = false; if (m.onEnd) m.onEnd(true); }
-      return true;
-    };
-    return { animate, frame };
-  };
-  const atEnds = (mode) => {
-    const l = loop();
-    const m = mount({ mode, animate: l.animate });
-    const { cam } = m.get();
-    cam.viewRef.current = { W, H: 1800, DPR };
-    cam.camRef.current = { x: 15551, ppv: 4 * (W / TOTAL), total: TOTAL, y: 0 };
-    if (mode === 'personal') cam.camVRef.current = { x: SPAN / 2, ppv: 4 * (W / SPAN), total: SPAN, y: 0 };
-    cam.panelInsetRef.current = { right: PANEL, bottom: 0 };
-    const cams = mode === 'personal' ? [[cam.camRef.current, TOTAL], [cam.camVRef.current, SPAN]] : [[cam.camRef.current, TOTAL]];
-    for (const [c, total] of cams) { c.x = total; clampCamera(c, W, 5000, undefined, cam.slackFor(c)); }
-    return { cam, l, ends: () => cams.map(([c, total]) => verseToX(c, W, total)) };
-  };
-  for (const mode of ['personal', 'canonical']) {
-    it(`${mode === 'personal' ? 'My Web, both rails' : 'the canon'}: the end glides from the panel's old edge to the view's over about 250 ms, no frame a jump`, () => {
-      const { cam, l, ends } = atEnds(mode);
-      // w4 integration: docked, the end stands END_MARGIN of the canvas area inside its edge
-      const edge = (W - PANEL * DPR) * (1 - END_MARGIN);
-      for (const x of ends()) expect(x).toBeCloseTo(edge, 6);
-      cam.panelInsetRef.current = { right: 0, bottom: 0 };   // usePanelInset wrote the shrunk inset, then:
-      cam.settleInset(PANEL);
-      // nothing moves until the frame loop runs
-      for (const x of ends()) expect(x).toBeCloseTo(edge, 6);
-      const seen = [ends()];
-      let frames = 0;
-      while (l.frame(16) && frames < 100) { frames++; seen.push(ends()); }
-      const dist = W - edge;
-      seen[0].forEach((_, r) => {
-        const xs = seen.map((e) => e[r]);
-        const steps = xs.slice(1).map((x, i) => x - xs[i]);
-        // it moves outward only, each frame a part of the way (an ease in and out over 250 ms peaks at
-        // 3 x 16 / 250, about a fifth; the jump was all of it), the first one far smaller
-        for (const d of steps) expect(d).toBeGreaterThanOrEqual(-1e-6);
-        expect(Math.max(...steps), `rail ${r}: ${xs.map((x) => Math.round(x)).join(',')}`).toBeLessThan(0.25 * dist);
-        expect(steps[0]).toBeLessThan(0.05 * dist);
-        // and the last one too: an ease out, no snap as the panel's END_MARGIN lets go (w4
-        // integration: the eased slack kept the margin to its last frame, then the end jumped 320 px)
-        expect(steps[steps.length - 1], `rail ${r}: ${xs.map((x) => Math.round(x)).join(',')}`).toBeLessThan(0.05 * dist);
-        // and lands at the view's own edge
-        expect(xs[xs.length - 1]).toBeCloseTo(W, 6);
-      });
-      // about 250 ms of frames, then the motion ends
-      expect(frames).toBeGreaterThanOrEqual(12);
-      expect(frames).toBeLessThanOrEqual(20);
-      // the zoom is untouched
-      expect(cam.camRef.current.ppv).toBeCloseTo(4 * (W / TOTAL), 9);
+  for (const mode of ['canonical', 'personal']) {
+    it((mode === 'personal' ? 'My Web, both rails' : 'the canon') + ': the same verses stand in the view on every frame of the way, and after', () => {
+      const { cam, covers, shown } = at(mode);
+      const was = shown();
+      const same = () => shown().forEach((s, r) => s.forEach((v, e) => expect(v).toBeCloseTo(was[r][e], 6)));
+      cam.coverTo(PANEL);
+      expect(cam.viewRef.current.W, 'nothing moves until a frame draws').toBe(W);
+      const widths = [];
+      const frames = run(cam, () => { same(); widths.push(cam.viewRef.current.W); });
+      expect(cam.viewRef.current.W).toBe(W - 1280);
+      // narrower every frame, at an ease: over COVER_MS, no frame a jump
+      widths.forEach((w, i) => { if (i) expect(w).toBeLessThanOrEqual(widths[i - 1]); });
+      expect(frames).toBeGreaterThanOrEqual(Math.floor(COVER_MS / 16));
+      expect(Math.max(...widths.slice(1).map((w, i) => widths[i] - w))).toBeLessThan(0.25 * 1280);
+      // the page is told each step, and where it ends (its chrome and the panel keep to the same number)
+      expect(covers[covers.length - 1]).toEqual([640, 640]);
+      expect(covers.every((c) => c[1] === 640)).toBe(true);
+      cam.coverTo(NONE);
+      run(cam, same);
+      expect(cam.viewRef.current.W).toBe(W);
+      expect(cam.camRef.current.ppv).toBeCloseTo(4 * fitPPV({ total: TOTAL }, W), 9);
     });
   }
 
-  // s26.3: a second settle ended the first, whose end then zeroed the hold the second had just set,
-  // so any clamp mid-ease (a gesture, My Web's per frame) snapped the end back at once
-  it('a second close while the first still eases holds its own bound, and lands at the view\'s edge', () => {
-    const { cam, l, ends } = atEnds('canonical');
-    const c = cam.camRef.current;
-    cam.panelInsetRef.current = { right: 0, bottom: 0 };
-    cam.settleInset(PANEL / 2);   // a narrower panel's settle, easing
-    l.frame(16); l.frame(16);
-    cam.settleInset(PANEL);       // and the wider one's, before it lands
-    expect(cam.slackFor(c), "the newer settle's hold").toBe(PANEL * DPR);
-    let frames = 0;
-    while (l.frame(16) && frames < 100) frames++;
-    expect(cam.slackFor(c), 'let go once it lands').toBe(0);
-    for (const x of ends()) expect(x).toBeCloseTo(W, 6);
+  it('closed while it still opens, the web turns back from where it is', () => {
+    const { cam } = at('canonical');
+    cam.coverTo(PANEL);
+    for (let i = 0; i < 6; i++) cam.stepCover(1000 + 16 * i);
+    const mid = cam.viewRef.current.W;
+    expect(mid).toBeLessThan(W);
+    expect(mid).toBeGreaterThan(W - 1280);
+    cam.coverTo(NONE);
+    cam.stepCover(2000);
+    expect(cam.viewRef.current.W).toBeGreaterThanOrEqual(mid);
+    expect(cam.viewRef.current.W - mid).toBeLessThan(0.25 * 1280);
+    let t = 2016;
+    while (cam.stepCover(t)) t += 16;
+    expect(cam.viewRef.current.W).toBe(W);
   });
 
-  it('a camera already inside the new bound is left where it stands, and no motion starts', () => {
-    const { cam, l } = atEnds('personal');
-    const bible = cam.camRef.current, vols = cam.camVRef.current;
-    bible.x = 15551; vols.x = SPAN / 2;
-    cam.panelInsetRef.current = { right: 0, bottom: 0 };
-    cam.settleInset(PANEL);
-    expect(l.frame()).toBe(false);
-    expect(bible.x).toBe(15551);
-    expect(vols.x).toBe(SPAN / 2);
+  it('at once for a reader who asks for less motion, and for a screen that opens on its panel', () => {
+    const { cam } = at('canonical');
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    try { cam.coverTo(PANEL); } finally { vi.unstubAllGlobals(); }
+    expect(cam.viewRef.current.W).toBe(W - 1280);
+    expect(cam.stepCover(1000)).toBe(false);
+    const fresh = mount().get().cam;
+    fresh.setCanvas({ W, H: 1800, DPR: 2 });
+    fresh.coverTo(PANEL);
+    expect(fresh.viewRef.current.W).toBe(W - 1280);
+  });
+
+  it('a camera kept from another visit shows the verses it was left on, in whatever view it comes back to', () => {
+    const { cam } = at('canonical');
+    // left on a phone upright with the panel open: 1360 px of view, 6x
+    const left = { W: 1360, H: 1081, DPR: 2, fullW: 2402, fullH: 1081 };
+    cam.camRef.current = { x: 20000, ppv: 6 * fitPPV({ total: TOTAL }, left.W), total: TOTAL, y: 0, view: left };
+    cam.coverTo(PANEL, true);
+    const c = cam.camRef.current;
+    expect(c.view, 'read once').toBeUndefined();
+    expect(c.x).toBe(20000);
+    expect(c.ppv).toBeCloseTo(6 * fitPPV({ total: TOTAL }, W - 1280), 9);
   });
 });
 
@@ -814,12 +674,12 @@ describe('a resting mouse over the open panel hovers nothing under it (spec sect
     vi.stubGlobal('cancelAnimationFrame', () => {});
     const flush = () => act(() => { while (queue.length) queue.shift()(0); });
     try {
-      const { get } = mount({ insetFor: () => ({ right: 300, bottom: 0 }) });
+      const { get, open } = mount({ panel: 300 });
       const y = get().cam.viewFor().base + 6; // the ruler: a chapter under any x of the canon
       // closed, the point the panel will cover hovers the web
       get().sel.handlersRef.current.hover(700, y); flush();
       expect(get().sel.tip).toMatchObject({ info: { kind: 'chapter' } });
-      act(() => { get().sel.openPanel({ mode: 'connection', arc: 1 }); });
+      open({ mode: 'connection', arc: 1 });
       // open: over the panel, nothing
       get().sel.handlersRef.current.hover(700, y); flush();
       expect(get().sel.tip).toBeNull();
@@ -873,8 +733,8 @@ describe('a row\'s Follow and the zoom row (the panel stream)', () => {
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 300 });
   });
 
-  it('zoomTo closes the panel and fits the chapter across the canvas, ignoring the inset', () => {
-    const { get } = mount({ insetFor: () => ({ right: 300, bottom: 0 }) });
+  it('zoomTo closes the panel and fits the chapter across the web', () => {
+    const { get } = mount({ panel: 300 });
     act(() => { get().sel.openPanel({ mode: 'group', ids: [1, 0], label: '' }); });
     expect(get().sel.choices).toHaveLength(2);
     act(() => { get().sel.zoomTo(0); });
@@ -1020,8 +880,8 @@ describe('the overlay\'s tap targets (CONTRACTS.md section 4)', () => {
     act(() => { get().sel.handlersRef.current.tap(400, 5); });
     // the fixture's one book is the whole canon: the canon at fit, and the tap went no further
     const c = get().cam.camRef.current;
-    expect(verseToX(c, 800, 0)).toBeCloseTo(0, 6);
-    expect(verseToX(c, 800, TOTAL)).toBeCloseTo(800, 6);
+    expect(verseToX(c, 800, 0)).toBeCloseTo(800 * END_GUTTER, 6);
+    expect(verseToX(c, 800, TOTAL)).toBeCloseTo(800 * (1 - END_GUTTER), 6);
     // the name's tap closes what was open, as the go-to's book does (s24.4; it once left the line
     // docked over the book); the framed canon above is what shows the tap was the name's
     expect(get().sel.detail, "the name's tap closes the open line").toBeNull();

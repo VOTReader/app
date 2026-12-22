@@ -98,6 +98,16 @@ export function squashFactor(ceil, width) {
   return Math.min(MAX_STRETCH, ceil / (width / 2));
 }
 
+/**
+ * The clear ground either side of the canon, a share of the view's width: at fit the dome stands that
+ * far inside both edges, and zoomed in the first and the last verse still stop there, so a thread to
+ * Genesis 1:1 or Revelation 22:21 has its foot, its dot and its tap clear of the glass's rounded edge
+ * and of the panel beside the web.
+ */
+export const END_GUTTER = 0.008;
+/** What is left between the gutters: the canon's share of the view at fit (fitPPV). */
+export const FIT_SHARE = 1 - 2 * END_GUTTER;
+
 /** CSS px per verse at which one verse is a comfortable tap target: THE TAP RULE. It was the
  *  camera's ceiling until the verse zoom (sweb-z1, Corbin 2026-10-21: "zoom way, way, way in. All
  *  the way to a single linked verse"); it stays the laws' reference (the ceiling's ease, the
@@ -114,12 +124,12 @@ export const PPV_MAX_CSS = 44;
  *
  * @param {number} total - verses in the canon
  * @param {number} widthCss - viewport width in CSS px
- * @returns {number} multiple of fit-to-width
+ * @returns {number} multiple of fit
  */
 export function maxZoomFor(total, widthCss) {
   const w = widthCss > 0 ? widthCss : 1;
   const t = total > 0 ? total : 1;
-  const z = (PPV_MAX_CSS * t) / w;
+  const z = (PPV_MAX_CSS * t) / (w * FIT_SHARE);
   return z > 1 ? z : 1;
 }
 
@@ -150,7 +160,7 @@ export function verseLift(ppvCss) {
 
 /**
  * THE CAMERA'S CEILING (the verse zoom): one verse VERSE_FILL of the frame's width, on every frame
- * (phone, PC, either orientation), so the zoom is VERSE_FILL x total whatever the width. Never under
+ * (phone, PC, either orientation), so the zoom is VERSE_FILL x total (over the canon's share at fit) whatever the width. Never under
  * the tap rule (a frame narrower than PPV_MAX_CSS / VERSE_FILL, 55 CSS px, keeps it).
  * @param {number} total - verses in the canon
  * @param {number} widthCss - viewport width in CSS px
@@ -158,7 +168,7 @@ export function verseLift(ppvCss) {
  */
 export function deepZoomFor(total, widthCss) {
   const t = total > 0 ? total : 1;
-  const z = VERSE_FILL * t;
+  const z = (VERSE_FILL * t) / FIT_SHARE;
   const tap = maxZoomFor(total, widthCss);
   return z > tap ? z : tap;
 }
@@ -817,8 +827,8 @@ export function createCamera(total) {
   return { x: total / 2, y: 0, ppv: 0, total };
 }
 
-/** Pixels-per-verse at which the whole canon exactly fills the viewport. */
-export function fitPPV(cam, width) { return width / cam.total; }
+/** Pixels-per-verse at which the whole canon fills the viewport between its gutters. */
+export function fitPPV(cam, width) { return (width * FIT_SHARE) / cam.total; }
 
 /**
  * @typedef {{base:number, ceil:number, squash:number, maxSpan:number}} YFrame
@@ -890,48 +900,25 @@ export function maxCamY(cam, yf) {
 }
 
 /**
- * How far inside the canvas area's edges the canon's first and last verses may stand while the
- * panel is docked, a fraction of the area's width: connectionFrame's 10 % side margin, so a thread
- * whose foot is at either end of the canon frames as any other does.
- */
-export const END_MARGIN = 0.1;
-
-/**
  * Clamp zoom into [fit, maxZoom×fit], pan so the canon can't leave the
- * viewport, and hold y inside [0, maxCamY] — or at 0 when the caller has no
- * y frame. Mutates in place — this runs per gesture frame.
- *
- * `right` is what the docked panel covers on the view's right, device px (the
- * w3 review's major finding: with the view's own edges as the bound, the
- * canon's last right / ppv verses could never stand in the canvas area the
- * panel leaves). It is slack on the canon's END bound: the camera may
- * move on until the canon's last verse stands the area's outer tenth
- * (END_MARGIN) inside the canvas area's right edge, so the area, not the
- * view, is what holds the canon there, with the margin connectionFrame
- * leaves either side of a thread's feet (the w4 phone review's major
- * finding: stopped AT the edge, Revelation 22:16's foot stood on the panel's
- * border). The start takes the same outer tenth inside the view's left
- * edge, which the panel never covers (round 2: Genesis 1:1's foot stood
- * against the screen's edge, its dot clipped). At fit that lets the
- * overview slide left by the panel's width and the margin, or right by the
- * margin. 0 (the default) is the view's own bound, as before.
+ * viewport (its ends stop END_GUTTER inside it), and hold y inside
+ * [0, maxCamY] — or at 0 when the caller has no y frame. Mutates in place —
+ * this runs per gesture frame.
  *
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {number} width — viewport width, device px
  * @param {number} maxZoom — multiple of fit
  * @param {YFrame} [yf] - absent: a 1-D camera
- * @param {number} [right] - device px the panel covers on the right (0: none)
  */
-export function clampCamera(cam, width, maxZoom, yf, right) {
+export function clampCamera(cam, width, maxZoom, yf) {
   const min = fitPPV(cam, width);
   const max = min * (maxZoom || 5000);
   if (!(cam.ppv > 0)) cam.ppv = min;
   cam.ppv = Math.min(Math.max(cam.ppv, min), max);
-  const half = width / cam.ppv / 2;
-  const margin = right > 0 ? END_MARGIN * Math.max(0, width - right) / cam.ppv : 0;
-  const slack = right > 0 ? right / cam.ppv + margin : 0;
-  const lo = Math.min(half, cam.total / 2) - margin;
-  const hi = Math.max(cam.total - half, cam.total / 2) + slack;
+  // half the view less its gutter, in verses: at fit both bounds are the canon's middle
+  const half = (width * (0.5 - END_GUTTER)) / cam.ppv;
+  const lo = Math.min(half, cam.total / 2);
+  const hi = Math.max(cam.total - half, cam.total / 2);
   cam.x = Math.min(Math.max(cam.x, lo), hi);
   const top = yf ? maxCamY(cam, yf) : 0;
   cam.y = !(cam.y > 0) ? 0 : (cam.y > top ? top : cam.y);
@@ -989,9 +976,8 @@ export function rotatePointer(clientX, clientY, physicalWidth) {
  * @param {number} factor — multiplicative zoom (>1 zooms in)
  * @param {YFrame} [yf] - the y frame, when the camera has one
  * @param {number} [anchorY] - device px from the frame's top to hold still, in the sky
- * @param {number} [right] - the panel's slack, device px (clampCamera)
  */
-export function zoomAbout(cam, width, anchorX, factor, maxZoom, yf, anchorY, right) {
+export function zoomAbout(cam, width, anchorX, factor, maxZoom, yf, anchorY) {
   const verse = xToVerse(cam, width, anchorX);
   const min = fitPPV(cam, width);
   const max = min * (maxZoom || 5000);
@@ -1002,7 +988,7 @@ export function zoomAbout(cam, width, anchorX, factor, maxZoom, yf, anchorY, rig
   if (yf && y0 > 0 && typeof anchorY === 'number') {
     cam.y = (ppv1 / ppv0) * (yf.base + y0 - anchorY) + anchorY - yf.base;
   }
-  clampCamera(cam, width, maxZoom, yf, right);
+  clampCamera(cam, width, maxZoom, yf);
   cam.x = verse - (anchorX - width / 2) / cam.ppv;
-  return clampCamera(cam, width, maxZoom, yf, right);
+  return clampCamera(cam, width, maxZoom, yf);
 }

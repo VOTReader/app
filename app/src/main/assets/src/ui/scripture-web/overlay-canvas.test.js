@@ -12,7 +12,7 @@ import { resolve, dirname } from 'node:path';
 import * as geo from '../../utils/scripture-web/geometry.js';
 import * as dec from '../../utils/scripture-web/decode.js';
 import { footBundles, lensRange, labelFeed } from '../../utils/scripture-web/pick.js';
-import { webFrame, webViewArgs, centreOf } from '../../utils/scripture-web/web-frame.js';
+import { areaOf, webFrame, webViewArgs, centreOf } from '../../utils/scripture-web/web-frame.js';
 import { citationsForVerse } from '../../utils/scripture-web/vot-citations.js';
 import { css, TAP_CONTEXT } from '../../utils/scripture-web/sw-ink.js';
 import { paintCanonOverlay, paintMyWebOverlay, hitOverlay, stackRows, citedVerses, chipKeepers, DEEP_FULL, LABEL_RECEDE, FAN_MOST, FAN_MOST_COMPACT, fanAt, TAP_MIN, COMB_FROM, COMB_FULL, COMB_LEAD } from './overlay-renderer.js';
@@ -82,8 +82,10 @@ function textBox(c) {
 /** The centre of a left-aligned name's glyphs: the tracking after its last glyph inks nothing (label-engine's measure). */
 const glyphMid = (c) => textBox(c).x0 + (c.w - (c.ls || 0)) / 2;
 
+/** The frame's view, or what `panel` CSS px of open panel leave of it (web-frame areaOf). */
+const viewOf = (name, panel = 0) => areaOf(FRAMES[name], { right: panel, bottom: 0 });
 function frameAt(name, zoom, verse, extra = {}) {
-  const v = FRAMES[name];
+  const v = viewOf(name, extra.panel);
   const cam = geo.createCamera(g.total);
   cam.ppv = geo.fitPPV(cam, v.W) * zoom;
   cam.x = verse;
@@ -95,16 +97,16 @@ function frameAt(name, zoom, verse, extra = {}) {
     g, cam, view, v, chrome: { bg: '#000000', fsRuler: 13, fsLabel: 13 }, canvasH: v.H, inset: extra.inset == null ? 56 * v.DPR : extra.inset,
     yFrame: { base: f.base, ceil: f.ceil, squash: view.squash, maxSpan: dec.maxSpanOf(g) },
     density: 'famous', focusArc: view.focusArc, bundles: { cells: footBundles(g, cam, view, v.DPR) }, lens, lensDim: 1,
-    centre: centreOf(g, lens, zoom), panelInset: extra.panelInset || null, keepOut: extra.keepOut || null, hits: [],
+    centre: centreOf(g, lens, zoom), keepOut: extra.keepOut || null, hits: [],
   };
   // a "+n" pill's fan asked for (focus.ask): a function of the frame picks its cell
   fs.ask = typeof extra.ask === 'function' ? extra.ask(fs) : extra.ask || null;
   return fs;
 }
 
-/** The ask of the frame's brightest "+n" pill on the canvas area (the most threads at one cell). */
+/** The ask of the frame's brightest "+n" pill (the most threads at one cell). */
 function brightestAsk(fs) {
-  const W = fs.v.W - (fs.panelInset ? fs.panelInset.right * fs.v.DPR : 0);
+  const W = fs.v.W;
   let best = null, n = 0;
   for (const c of fs.bundles.cells) {
     const k = c.drawn + (c.hidden || 0);
@@ -281,7 +283,7 @@ describe('the overview ruler (r2-01a)', () => {
       paint('phone', zoom, ISA53_6, { canvas });
       // the panel docks on the right and the buttons move left with it; the frame right after
       els = at(panel);
-      const { rec } = paint('phone', zoom, ISA53_6, { canvas, panelInset: { right: panel, bottom: 0 } });
+      const { rec } = paint('phone', zoom, ISA53_6, { canvas, panel });
       const endW = WHOLE_W + 8 + ZOOM_W;
       const zone = { x0: (891 - panel - 12 - endW - 8) * s, x1: (891 - panel - 12 + 8) * s, y0: (411 - 7 - 40 - 8) * s, y1: v.H };
       const drawn = rec.texts().filter((c) => /^[0-9A-Z]+$/.test(c.t));
@@ -487,9 +489,11 @@ describe('the band under the baseline (w4: r2-01a, r2-06, r3-03)', () => {
         const drawn = bookTexts(rec);
         const list = drawn.map((c) => c.t).join(' ');
         expect([...new Set(drawn.map((c) => Math.round(c.y)))], what + ': one row').toHaveLength(1);
-        for (const t of ['GEN', 'EXOD', 'LEV', 'NUM', 'DEUT', 'JOSH', 'JUDG', 'PS', 'ISA', 'MATT', 'MARK', 'LUKE', 'JOHN', 'ACTS', 'ROM', 'REV']) {
+        for (const t of ['GEN', 'EXOD', 'LEV', 'NUM', 'DEUT', 'JOSH', 'JUDG', 'PS', 'ISA', 'MATT', 'MARK', 'LUKE', 'JOHN', 'ACTS', 'REV']) {
           expect(drawn.some((c) => c.t === t), what + ': ' + t + ' in ' + list).toBe(true);
         }
+        // in the wider letter the canon's gutters (geometry.js END_GUTTER) leave ROM's place to 1COR
+        expect(drawn.some((c) => c.t === 'ROM' || (em > 0.65 && c.t === '1COR')), what + ': ROM in ' + list).toBe(true);
         // the 23 it drew less 1COR (Matthew to 1 Corinthians has room for six names a word apart, not
         // seven, and ROM stands first in canon order), with JUDG, MARK and ROM
         expect(drawn.length, what + ': ' + list).toBeGreaterThanOrEqual(25);
@@ -735,12 +739,13 @@ describe('the band under the baseline (w4: r2-01a, r2-06, r3-03)', () => {
   it('phone, panel open: the corner buttons at the bottom-left cover neither "JOHN" and its numeral 1 at the book start nor "‹ JOHN" stuck at the edge; the ticks run clear of them', () => {
     const panel = 374;
     const { canvas, zones } = chromeRoot('phone', { panel, whole: true });
-    const v = FRAMES.phone, s = v.DPR;
-    const zoom = 85, ppv = geo.fitPPV({ total: g.total }, v.W) * zoom;
+    const v = viewOf('phone', panel), s = v.DPR;
+    // 85x of the whole frame, the state it was found in: the view beside the panel is narrower
+    const zoom = 85 * v.fullW / v.W, ppv = geo.fitPPV({ total: g.total }, v.W) * zoom;
     const john1 = verseOf('john', 1, 1);
     // John 1:1 30 px in from the left edge (the s08 state), then the frame 60 px inside John
     for (const [dx, sticky] of [[-30, false], [60, true]]) {
-      const { rec } = paint('phone', zoom, john1 + dx / ppv + (v.W / 2) / ppv, { canvas, panelInset: { right: panel, bottom: 0 } });
+      const { rec } = paint('phone', zoom, john1 + dx / ppv + (v.W / 2) / ppv, { canvas, panel });
       const texts = rec.texts();
       const what = (sticky ? 'stuck' : 'at its start') + ': ';
       const name = texts.find((c) => c.t === 'JOHN');
@@ -764,13 +769,13 @@ describe('the band under the baseline (w4: r2-01a, r2-06, r3-03)', () => {
   it('phone, panel open: a book that starts under the corner buttons is named just right of them, over its own book', () => {
     const panel = 374;
     const { canvas, zones } = chromeRoot('phone', { panel, whole: true });
-    const v = FRAMES.phone, s = v.DPR;
+    const v = viewOf('phone', panel), s = v.DPR;
     for (const [book, zoom] of [['genesis', 200], ['genesis', 85], ['john', 200]]) {
       const ppv = geo.fitPPV({ total: g.total }, v.W) * zoom;   // device px a verse
       const v1 = verseOf(book, 1, 1);
       const end = verseOf(book, 2, 1);
       for (const at of [24, 52, 80]) {
-        const { rec } = paint('phone', zoom, v1 + (v.W / 2 - at * s) / ppv, { canvas, panelInset: { right: panel, bottom: 0 } });
+        const { rec } = paint('phone', zoom, v1 + (v.W / 2 - at * s) / ppv, { canvas, panel });
         const what = book + ' ' + zoom + 'x, its start ' + at + ' px in: ';
         const texts = rec.texts();
         const full = book.toUpperCase();
@@ -780,7 +785,7 @@ describe('the band under the baseline (w4: r2-01a, r2-06, r3-03)', () => {
         // over its own book: from the book's start to the frame's right edge (Genesis 1 alone is wider)
         const startX = at * s, endX = startX + (end - v1) * ppv;
         expect(textBox(name).x0, what + 'not before its book').toBeGreaterThanOrEqual(startX - 1e-6);
-        expect(textBox(name).x1 - (name.ls || 0), what + 'inside its first chapter').toBeLessThanOrEqual(Math.max(endX, (v.W - panel) * s));
+        expect(textBox(name).x1 - (name.ls || 0), what + 'inside its first chapter').toBeLessThanOrEqual(Math.max(endX, v.W));
       }
     }
   });
@@ -1011,36 +1016,31 @@ describe('the pills and the labels', () => {
     }
   });
 
-  it('labels never print in the open panel or under the scrim', () => {
-    const v = FRAMES.pc;
-    const { rec, fs } = paint('pc', zMax('pc'), ISA53_6, { panelInset: { right: 400, bottom: 0 } });
-    const edge = v.W - 400 * v.DPR;
+  it('labels never run past the edge of the view an open panel leaves, or under the scrim', () => {
+    const { rec, fs } = paint('pc', zMax('pc'), ISA53_6, { panel: 400 });
     const chips = rec.texts().filter((c) => /·|→|←/.test(c.t));
     expect(chips.length).toBeGreaterThan(0);
     for (const c of chips) {
       const b = textBox(c);
-      expect(b.x1, c.t).toBeLessThanOrEqual(edge);
+      expect(b.x1, c.t).toBeLessThanOrEqual(fs.v.W);
       expect(c.y, c.t).toBeGreaterThan(fs.inset);
     }
   });
 
-  it("w4 review: My Web's Bible names stand in the canvas area, never under the docked panel (TIMO..., REV cut by its edge)", () => {
-    for (const [name, right] of /** @type {Array<[string, number]>} */ ([['pc', 400], ['phone', 300]])) {
-      const v = FRAMES[name];
-      const fs = /** @type {any} */ (frameAt(name, 1, g.total / 2, { panelInset: { right, bottom: 0 } }));
+  it("My Web's Bible names stand whole inside the view beside a panel, none cut by its edge (w4 review: TIMO..., REV)", () => {
+    for (const [name, panel] of /** @type {Array<[string, number]>} */ ([['pc', 400], ['phone', 300]])) {
+      const fs = /** @type {any} */ (frameAt(name, 1, g.total / 2, { panel }));
+      const v = fs.v;
       // My Web's own rail options: no Volumes rail, so only the Bible names print here
       fs.rail = { width: v.W, height: v.H, DPR: v.DPR, base: fs.view.base, verseTotal: g.total, verseX: (x) => geo.verseToX(fs.cam, v.W, x), votRail: null, chrome: fs.chrome };
-      const names = (pi) => {
-        const rec = recorder();
-        paintMyWebOverlay(rec.ctx, Object.assign({}, fs, { panelInset: pi }));
-        return rec.texts().filter((c) => c.y > fs.view.base);
-      };
-      const free = names(null), docked = names({ right, bottom: 0 });
-      // without the panel the names reach past where its edge would stand, so the case bites
-      const edge = v.W - right * v.DPR;
-      expect(free.some((c) => textBox(c).x1 > edge), name).toBe(true);
-      expect(docked.length, name).toBeGreaterThan(3);
-      for (const c of docked) expect(textBox(c).x1, `${name} ${c.t}`).toBeLessThanOrEqual(edge + 1e-6);
+      const rec = recorder();
+      paintMyWebOverlay(rec.ctx, fs);
+      const names = rec.texts().filter((c) => c.y > fs.view.base);
+      expect(names.length, name).toBeGreaterThan(3);
+      for (const c of names) {
+        expect(textBox(c).x0, name + ' ' + c.t).toBeGreaterThanOrEqual(-1e-6);
+        expect(textBox(c).x1, name + ' ' + c.t).toBeLessThanOrEqual(v.W + 1e-6);
+      }
     }
   });
 
@@ -1083,29 +1083,30 @@ describe('the pills and the labels', () => {
     }
   });
 
-  it('the chosen line with a foot under the open panel: no dot there, and that end is written beside the leg on the frame (w3 review: on0/on1 read W)', () => {
-    const v = FRAMES.pc, s = v.DPR, right = 400, Wc = v.W - right * s;
-    const probe = frameAt('pc', 40, ISA53_6);
+  it("the chosen line with a foot past the view's edge: no dot there, and that end is written beside the leg on the frame (w3 review: on0/on1 read W)", () => {
+    const right = 400;
+    const probe = frameAt('pc', 40, ISA53_6, { panel: right });
+    const v = probe.v, s = v.DPR;
     const { fanA, fanB } = dec.fansOf(g);
     let pick = -1;
     for (const bucket of g.buckets) {
       const end = bucket.off + dec.bucketDrawCount(bucket, 'famous');
       for (let i = bucket.off; i < end && pick < 0; i++) {
         const x0 = geo.footX(probe.cam, v.W, g.from[i], fanA[i]), x1 = geo.footX(probe.cam, v.W, g.to[i], fanB[i]);
-        if (x0 > 80 * s && x0 < Wc - 300 * s && x1 > Wc + 40 * s && x1 < v.W - 40 * s && geo.arcShape((x1 - x0) / 2, probe.view.squash).A > 120 * s) pick = i;
+        if (x0 > 80 * s && x0 < v.W - 300 * s && x1 > v.W + 40 * s && x1 < v.fullW - 40 * s && geo.arcShape((x1 - x0) / 2, probe.view.squash).A > 120 * s) pick = i;
       }
       if (pick >= 0) break;
     }
-    expect(pick, 'a thread from the frame to under the panel').toBeGreaterThanOrEqual(0);
-    const { rec, fs } = paint('pc', 40, ISA53_6, { focus: { arc: pick }, panelInset: { right, bottom: 0 } });
+    expect(pick, 'a thread from the view to past its edge').toBeGreaterThanOrEqual(0);
+    const { rec, fs } = paint('pc', 40, ISA53_6, { focus: { arc: pick }, panel: right });
     expect(fs.focusArc).toBe(pick);
     const dots = rec.calls.filter((c) => c.op === 'arc' && c.a[2] === 4 * s);
     expect(dots.length, 'the foot on the frame is marked').toBe(1);
-    for (const d of dots) expect(d.a[0], 'a dot under the panel').toBeLessThanOrEqual(Wc);
+    for (const d of dots) expect(d.a[0], 'a dot under the panel').toBeLessThanOrEqual(v.W);
     const gold = rec.texts().filter((c) => c.fill === css('chosenLabel'));
     const far = gold.filter((c) => / →$|^← /.test(c.t));
-    expect(far.length, 'the end under the panel written beside the leg: ' + gold.map((c) => c.t).join(', ')).toBe(1);
-    expect(textBox(far[0]).x1).toBeLessThanOrEqual(Wc);
+    expect(far.length, 'the end past the edge written beside the leg: ' + gold.map((c) => c.t).join(', ')).toBe(1);
+    expect(textBox(far[0]).x1).toBeLessThanOrEqual(v.W);
     expect(gold.length, 'one foot reference and the far end').toBe(2);
   });
 
@@ -1167,8 +1168,8 @@ describe('the tap targets are a finger wide (w3 review: the hit boxes ran 14-30 
   for (const [name, zoom] of [['phone', 1], ['phone', 40], ['phone', 300], ['pc', 1], ['pc', 40]]) {
     it(name + ' ' + zoom + "x: every hit box is at least 44 CSS px each way, in the ruler band (a fan's chips in the sky), around what it names", () => {
       // the brightest pill's fan up (deep in), so its chips' targets are held to the same law
-      const { out, fs } = paint(name, zoom, ISA53_6, { panelInset: name === 'pc' ? { right: 400, bottom: 0 } : null, ask: zoom > 1 ? brightestAsk : null });
-      const s = fs.v.DPR, Wc = fs.v.W - (name === 'pc' ? 400 * s : 0);
+      const { out, fs } = paint(name, zoom, ISA53_6, { panel: name === 'pc' ? 400 : 0, ask: zoom > 1 ? brightestAsk : null });
+      const s = fs.v.DPR;
       expect(out.hits.length, 'tap targets').toBeGreaterThan(3);
       const kinds = new Set(out.hits.map((h) => h.hit.kind));
       expect(kinds.has(zoom === 1 ? 'book' : 'chapter')).toBe(true);
@@ -1184,7 +1185,7 @@ describe('the tap targets are a finger wide (w3 review: the hit boxes ran 14-30 
         } else expect(h.y0, what + ' under the baseline').toBeGreaterThanOrEqual(fs.view.base - 1e-6);
         expect(h.y1, what + ' on the canvas').toBeLessThanOrEqual(fs.v.H + 1e-6);
         expect(h.x0, what).toBeGreaterThanOrEqual(-1e-6);
-        expect(h.x1, what + ' left of the panel').toBeLessThanOrEqual(Wc + 1e-6);
+        expect(h.x1, what + ' left of the panel').toBeLessThanOrEqual(fs.v.W + 1e-6);
         expect(h.core, what + ' keeps its drawn box').toBeTruthy();
         expect(h.core.x0 >= h.x0 - 1e-6 && h.core.x1 <= h.x1 + 1e-6 && h.core.y0 >= h.y0 - 1e-6 && h.core.y1 <= h.y1 + 1e-6, what + ' inside').toBe(true);
       }

@@ -1,34 +1,23 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   usePanelLayout — where the docked panel sits, and what it covers.
+   usePanelLayout — where the panel stands, and the room the web makes for it.
    Cluster F (bundle-d), used by ui/screens/ScriptureWebScreen.jsx.
-   The panel stream owns this file (CONTRACTS.md section 10).
    ═══════════════════════════════════════════════════════════════════════
 
-   Spec section 3 ("Horizontal: the panel open") as numbers read from the
-   ROOT's own box (a rotated phone is a wide screen whatever the media
-   queries say, the reason .sw-narrow keys off clientWidth):
+   One panel at a time (a thread, a verse, the list, Filters): docked at the
+   right of a wide root, at the foot of an upright one. It never lies over the
+   web: the web is drawn in what it leaves (web-frame areaOf), and the page's
+   own controls keep to the same box (.sw-area), so opening one narrows the
+   whole picture instead of hiding half of it.
 
-     panel width  clamp(420px, 40vw, 780px) on PC; max(340px, 42vw) compact
-                  (root height <= 500: every "phone" value of the spec)
-     sheet        below 560 px wide the panel is a bottom sheet instead
-                  (Q12: docked at every landscape width; phone landscape
-                  891x411 docks right)
-     canvas area  the root minus the panel; the controls collapse to the
-                  go-to and a "⋯" menu while it is under 1000 px
+   Every number is read from the ROOT's own box (a rotated phone is a wide
+   screen whatever the media queries say, the reason .sw-narrow keys off
+   clientWidth). An unmeasured root (width 0: before layout, or jsdom) has no
+   layout: nothing is covered and nothing moves. */
 
-   The panel inset (CONTRACTS.md section 5) is written here and nowhere else:
-   `right` is the docked width while a panel is open at 560 px and up,
-   `bottom` the sheet's height below it, both 0 while nothing is open. It is
-   written on open, close and resize, then the frame is scheduled, so flyTo,
-   the overlay and GL keep out of what the panel covers.
-
-   An unmeasured root (width 0: before layout, or jsdom) has no layout: no
-   inset, no collapse, nothing moves. */
-
-/** The root width below which the panel is a bottom sheet (Q12). */
+/** The root width below which the panel is a sheet at the foot (Q12). */
 export const SHEET_BELOW = 560;
-/** The canvas-area width below which the controls collapse to search + ⋯ (spec section 3). */
-export const COLLAPSE_BELOW = 1000;
+/** An upright root (a tablet held up) this narrow has no width to share either: its panel is the sheet. */
+export const UPRIGHT_SHEET_BELOW = 1000;
 
 /**
  * @typedef {{ w: number, h: number, compact: boolean, narrow: boolean, sheet: boolean,
@@ -37,65 +26,36 @@ export const COLLAPSE_BELOW = 1000;
 
 /**
  * The panel's layout for a root of w x h CSS px, or null for an unmeasured root.
+ * Docked, the panel is a comfortable column to read a verse in and no wider: on a phone held sideways
+ * 43 % of the width between 280 and 380, elsewhere 36 % between 400 and 560. The rest is the web's.
  * @param {number} w @param {number} h
  * @returns {PanelLayout | null}
  */
 export function panelLayout(w, h) {
   if (!(w > 0) || !(h > 0)) return null;
   const compact = h <= 500;
-  const sheet = w < SHEET_BELOW;
-  const panelW = sheet ? w : Math.round(compact ? Math.max(340, 0.42 * w) : Math.min(780, Math.max(420, 0.4 * w)));
-  // the sheet: most of a short root, never taller than a comfortable read
-  const sheetH = sheet ? Math.round(Math.min(0.6 * h, 560)) : 0;
+  const sheet = w < SHEET_BELOW || (h > w && w < UPRIGHT_SHEET_BELOW);
+  const panelW = sheet ? w : Math.round(compact ? Math.min(380, Math.max(280, 0.43 * w)) : Math.min(560, Math.max(400, 0.36 * w)));
+  // the sheet: half of an upright root, never taller than a comfortable read
+  const sheetH = sheet ? Math.round(Math.min(0.5 * h, 560)) : 0;
   return { w, h, compact, narrow: w <= SHEET_BELOW, sheet, panelW, sheetH, gutter: compact ? 16 : 24 };
 }
 
 /**
- * What the panel covers, CSS px (CONTRACTS.md section 5).
+ * What the panel takes of the root, CSS px.
  * @param {PanelLayout | null} layout @param {boolean} open
  * @returns {{ right: number, bottom: number }}
  */
-export function insetOf(layout, open) {
+export function coverOf(layout, open) {
   if (!layout || !open) return { right: 0, bottom: 0 };
   return layout.sheet ? { right: 0, bottom: layout.sheetH } : { right: layout.panelW, bottom: 0 };
 }
 
 /**
- * Whether the controls collapse to the go-to and the ⋯ menu: the canvas area (the root minus an
- * open docked panel) is under 1000 px. Never on an unmeasured root.
- * @param {PanelLayout | null} layout @param {boolean} open
- */
-export function collapsedFor(layout, open) {
-  if (!layout) return false;
-  return layout.w - insetOf(layout, open).right < COLLAPSE_BELOW;
-}
-
-/**
- * The canvas-area widths below which the collapsed strip cannot sit beside the header, beside a
- * docked panel (w4: at 768x1024 the go-to covered "Web"). PC: the header's 16 + 8 + 44 (Back) + 16 +
- * the 24 px title (212 px on the S22's serif) + 10, then 8 and the strip's 112 at the panel's
- * edge + 17, is 443. A phone's header wraps its count under the title first (app.css), so it needs
- * 16 + 8 + 40 + 16 + the 20 px title (177) + 10, then 8 + 110 + 9: 394. A few px spare on each.
- */
-export const STACK_BELOW = 460;
-export const STACK_BELOW_COMPACT = 410;
-
-/**
- * Whether the collapsed strip drops under the header (app.css .sw-stack): a docked panel leaves
- * the canvas area too narrow for the two side by side. Never under a sheet, and never on a narrow
- * root, whose strip sits at the bottom.
- * @param {PanelLayout | null} layout @param {boolean} open
- */
-export function stackedFor(layout, open) {
-  if (!layout || !open || layout.sheet || layout.narrow) return false;
-  return layout.w - layout.panelW < (layout.compact ? STACK_BELOW_COMPACT : STACK_BELOW);
-}
-
-/**
- * The root's measured size as a layout (state: the render reads it), and `insetFor()`, what the panel
- * WILL cover once open (a ref read: the selection hook frames a connection before the panel renders).
- * Reattaches when the root element changes (the no-WebGL list unmounts it; Try again mounts a new one).
+ * The root's measured size as a layout (state: the render reads it). Reattaches when the root element
+ * changes (the no-WebGL list unmounts it; Try again mounts a new one).
  * @param {{ current: HTMLElement | null }} wrapRef
+ * @returns {{ layout: PanelLayout | null }}
  */
 export function usePanelLayout(wrapRef) {
   const [size, setSize] = React.useState({ w: 0, h: 0 });
@@ -119,35 +79,46 @@ export function usePanelLayout(wrapRef) {
   });
   React.useEffect(() => () => { if (watchRef.current) watchRef.current.stop(); watchRef.current = null; }, []);
   const layout = React.useMemo(() => panelLayout(size.w, size.h), [size.w, size.h]);
-  const layoutRef = React.useRef(layout);
-  layoutRef.current = layout;
-  const insetFor = React.useCallback(() => insetOf(layoutRef.current, true), []);
-  return { layout, insetFor };
+  return { layout };
 }
 
 /**
- * The inset's one writer (CONTRACTS.md section 5), and the panel's width as --sw-panel-w on the root
- * (the controls right-align to the panel's left edge). Runs after every commit; writes and schedules a
- * frame only when the value changed. onShrink (optional; the camera's settleInset) runs once the
- * right inset has shrunk, after the new value is written: the camera clamp's slack for the panel
- * shrank with it. It is told the right inset the panel had (CSS px), so the slack can ease down
- * from it (w4 fix round 2).
- * @param {{ layout: PanelLayout | null, open: boolean, panelInsetRef: { current: { right: number, bottom: number } },
- *   wrapRef: { current: HTMLElement | null }, schedule: () => void, onShrink?: (wasRight: number) => void }} p
+ * Tell the camera what the panel takes (use-web-camera.js coverTo), and give the panel its size as
+ * --sw-panel-w and --sw-sheet-h on the root. Runs before the browser paints, so a panel that has just
+ * mounted starts its slide off the edge. A root that changed size under an open panel is told at once.
+ * @param {{ layout: PanelLayout | null, open: boolean, wrapRef: { current: HTMLElement | null },
+ *   coverTo: (cover: { right: number, bottom: number }, jump?: boolean) => void }} p
  */
-export function usePanelInset({ layout, open, panelInsetRef, wrapRef, schedule, onShrink }) {
+export function usePanelCover({ layout, open, coverTo, wrapRef }) {
+  const wasRef = React.useRef(/** @type {PanelLayout | null} */ (null));
   React.useLayoutEffect(() => {
-    const next = insetOf(layout, open);
-    const cur = panelInsetRef.current;
-    if (!cur || cur.right !== next.right || cur.bottom !== next.bottom) {
-      panelInsetRef.current = next;
-      schedule();
-      if (cur && next.right < cur.right && typeof onShrink === 'function') onShrink(cur.right);
-    }
+    if (!layout) return;
     const el = wrapRef.current;
-    if (el && layout) {
+    if (el) {
       el.style.setProperty('--sw-panel-w', layout.panelW + 'px');
       el.style.setProperty('--sw-sheet-h', layout.sheetH + 'px');
     }
+    const resized = !!wasRef.current && wasRef.current !== layout;
+    wasRef.current = layout;
+    coverTo(coverOf(layout, open), resized);
   });
+}
+
+/**
+ * Put the page's own chrome and the panel where the cover is this frame: the chrome's box (.sw-area) is
+ * the view's own, and the panel stands as far off its place as the web has still to give.
+ * @param {HTMLElement | null} root @param {HTMLElement | null} area
+ * @param {{ right: number, bottom: number }} now @param {{ right: number, bottom: number }} to
+ */
+export function paintCover(root, area, now, to) {
+  if (area) {
+    area.style.right = now.right > 0 ? now.right + 'px' : '';
+    area.style.bottom = now.bottom > 0 ? now.bottom + 'px' : '';
+    // what is left of the glass's own insets (a turned phone's keyboard) once the panel has its part
+    area.style.setProperty('--sw-cover-right', now.right + 'px');
+  }
+  if (!root) return;
+  const dx = Math.max(0, to.right - now.right), dy = Math.max(0, to.bottom - now.bottom);
+  const off = dx > 0.25 || dy > 0.25 ? 'translate(' + dx + 'px,' + dy + 'px)' : '';
+  for (const el of root.querySelectorAll('.sw-panel, .sw-filter-sheet')) /** @type {HTMLElement} */ (el).style.transform = off;
 }

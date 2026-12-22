@@ -393,7 +393,7 @@ export function chapterFrame(g, ci) {
 }
 
 /**
- * A connection's frame (spec section 3, A3): both feet inside the canvas area with 10 % side
+ * A connection's frame (spec section 3, A3): both feet inside the view with 10 % side
  * margins, so the feet span 80 % of it. Never narrower than MIN_FRAME verses, so a thread between
  * neighbouring verses keeps its chapter's context in view instead of driving the camera to the
  * zoom ceiling.
@@ -412,42 +412,35 @@ export const MIN_FRAME = 24;
 
 /**
  * Where flyTo leaves the camera for a target (CONTRACTS.md section 3, its pinned maths): the zoom
- * clamped to [fit, fit x cap], the target at the CANVAS AREA's centre, then the camera's own clamp
- * (geometry.js clampCamera) with the panel's slack: the canon's start and end stop the outer tenth
- * inside the canvas area (END_MARGIN), so what the panel opens is never left under it, on its
- * border, or against the screen's edge.
- * A copy; the camera is not touched.
+ * clamped to [fit, fit x cap], the target at the view's centre, then the camera's own clamp
+ * (geometry.js clampCamera). A copy; the camera is not touched.
  * @param {{ x: number, ppv: number, total: number }} cam  ppv in device px a verse
- * @param {number} W  the view's width, device px
- * @param {number} right  what the panel covers on the right, device px
+ * @param {number} W  the width of the view it lands in, device px: the one the open panel leaves
  * @param {{ x0: number, x1: number } | { x: number, zoom?: number }} target  a FlyTarget
  * @param {number} cap  the zoom ceiling, a multiple of fit (web-frame.js maxZoomOf)
  * @returns {{ x: number, ppv: number, total: number, y?: number }}
  */
-export function landingOf(cam, W, right, target, cap) {
+export function landingOf(cam, W, target, cap) {
   const fit = fitPPV(cam, W);
-  const areaW = Math.max(1, W - right);
   const t = /** @type {any} */ (target);
   let ppv = cam.ppv, cx = t.x;
-  if ('x0' in t && t.x1 > t.x0) { ppv = areaW / (t.x1 - t.x0); cx = (t.x0 + t.x1) / 2; }
+  if ('x0' in t && t.x1 > t.x0) { ppv = W / (t.x1 - t.x0); cx = (t.x0 + t.x1) / 2; }
   else if (t.zoom > 0) ppv = fit * t.zoom;
   ppv = Math.min(Math.max(ppv, fit), fit * cap);
-  return clampCamera({ x: cx + right / (2 * ppv), ppv, total: cam.total, y: 0 }, W, cap, undefined, right);
+  return clampCamera({ x: cx, ppv, total: cam.total, y: 0 }, W, cap);
 }
 
 /**
- * Whether a connection's frame holds both its feet inside the canvas area once flyTo and the clamp
- * have had their say: a thread wider than the area at fit cannot be framed whole (the zoom stops at
- * fit). The clamp's slack lets a frame reach either end of the canon with connectionFrame's margin kept.
+ * Whether a connection's frame holds both its feet in the view once flyTo and the clamp have had
+ * their say. At fit the view holds the whole canon, so it does for every thread the zoom can reach.
  * @param {{ x: number, ppv: number, total: number }} cam
- * @param {number} W @param {number} right  device px
+ * @param {number} W  the view's width, device px
  * @param {{ x0: number, x1: number }} frame  connectionFrame's
  * @param {number} from @param {number} to  the thread's verses
  * @param {number} cap
  */
-export function frameHolds(cam, W, right, frame, from, to, cap) {
-  const c = landingOf(cam, W, right, frame, cap);
-  const areaW = Math.max(1, W - right);
+export function frameHolds(cam, W, frame, from, to, cap) {
+  const c = landingOf(cam, W, frame, cap);
   const a = verseToX(c, W, Math.min(from, to) + 0.5), b = verseToX(c, W, Math.max(from, to) + 0.5);
-  return a >= 0 && b <= areaW;
+  return a >= 0 && b <= W;
 }

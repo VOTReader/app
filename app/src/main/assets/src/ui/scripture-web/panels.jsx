@@ -18,17 +18,14 @@ import { LINK_KIND_NAMES } from '../../utils/scripture-web/palette.js';
 import { ink } from '../../utils/scripture-web/sw-ink.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 
-/** The hover chip. `inset` is what the docked panel covers (CONTRACTS.md section 5): the chip
- * stays in the canvas area beside it, never under it. */
-export function TipChip({ info, viewport, inset }) {
+/** The hover chip, inside the view (which an open panel narrows). */
+export function TipChip({ info, viewport }) {
   const s = info.info;
   const width = viewport && viewport.DPR ? viewport.W / viewport.DPR : 800;
   const height = viewport && viewport.DPR ? viewport.H / viewport.DPR : 600;
-  const right = inset && inset.right > 0 ? inset.right : 0;
-  const bottom = inset && inset.bottom > 0 ? inset.bottom : 0;
   const style = {
-    left: Math.max(8, Math.min(info.x + 16, width - right - 308)) + 'px',
-    top: Math.max(8, Math.min(info.y + 16, height - bottom - 138)) + 'px',
+    left: Math.max(8, Math.min(info.x + 16, width - 308)) + 'px',
+    top: Math.max(8, Math.min(info.y + 16, height - 138)) + 'px',
   };
   return (
     <div className="sw-tip" style={style} aria-hidden="true"

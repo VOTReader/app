@@ -11,22 +11,21 @@
    of times a second and a re-render per move would drop frames. The maths
    is in utils/scripture-web/web-frame.js, pure and tested.
 
-   The shared contracts held here (CONTRACTS.md §2, §3, §5):
+   What lives here:
+     viewRef        the part of the canvas the web is drawn in (web-frame areaOf): all of it, or what
+                    the open panel leaves. THE WEB MAKES ROOM: a panel never lies over the web, so
+                    everything that reads the view (the draw, the picker, the labels, the clamp, a
+                    fly) is right without knowing a panel exists, and a chosen thread shows both ends
+     setCanvas      the canvas's own size (the resize's)
+     coverTo        what the panel will take, CSS px: the view eases to what it leaves over COVER_MS
+                    (at once for the first word, a resize, or under reduced motion); stepCover is
+                    its one step a frame, taken by the draw before it reads the view, and the cameras
+                    keep the verses they show all the way (web-frame keepView)
      focusRef       the focus (utils/scripture-web/focus-state.js): what is
                     chosen, hovered and lit; viewFor() hands it to the renderer
-     panelInsetRef  { right, bottom }, CSS px the open panel covers; the panel
-                    stream writes it, flyTo frames around it, the overlay keeps
-                    its labels out of it
      flyTo          the one way code moves the camera to a place (go-to, Follow,
-                    a book name, the panel's framing); cancelFly stops one
-     slackFor       the camera clamp's room for the docked panel (geometry.js
-                    clampCamera's `right`): flyTo, the gestures, the keys and
-                    the resize all clamp with it, so the canon's ends stop the
-                    area's outer tenth inside the canvas area (END_MARGIN),
-                    never under the panel, on its border or on the screen's
-                    (and, in My Web, each rail's end: w4); settleInset brings
-                    the camera back inside the view's own bound once the panel
-                    stops covering the right
+                    a book name, the panel's framing); cancelFly stops one. Its path runs in verses
+                    (a middle and a width), so it and the room being made compose
      settledAt      (the navigation stream, A6) the chapter in the lens where the
                     camera last came to rest: state, set once no frame has moved
                     the camera for SETTLE_MS, and only when the chapter changes,
@@ -35,7 +34,9 @@
 
 import { maxSpanOf } from '../../utils/scripture-web/decode.js';
 import { maxZoomFor, fitPPV, clampCamera } from '../../utils/scripture-web/geometry.js';
-import { webFrame, webViewArgs, webYFrame, maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
+import {
+  webFrame, webViewArgs, webYFrame, maxZoomOf, flightCapOf, areaOf, keepView, coverAt, COVER_MS,
+} from '../../utils/scripture-web/web-frame.js';
 import { focusState } from '../../utils/scripture-web/focus-state.js';
 import { flyPath, flyMs, easeInOutCubic } from '../../utils/scripture-web/fly-path.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
@@ -45,25 +46,22 @@ import { nearbyChapter } from '../../utils/scripture-web/pick.js';
 /** How long the camera must go unmoved to count as at rest (A6): past a fling's last frames and a
  * key's repeat, short enough that Nearby has caught up by the time the eye has. */
 export const SETTLE_MS = 180;
-/** How long a rail's end takes to glide back inside the view once the docked panel closes (w4 fix
- * round 2): about the panel's own slide, so the web follows the panel out rather than snapping. */
-export const INSET_EASE_MS = 250;
+
+const NO_COVER = Object.freeze({ right: 0, bottom: 0 });
 
 /**
- * Where flyTo takes the camera: a canon x range to frame across the canvas area (edge to edge;
- * pad it yourself: the spec's 10 % margins for a connection, ~70 % for a chapter), or a canon x
+ * Where flyTo takes the camera: a canon x range to frame across the view (edge to edge; pad it
+ * yourself: 10 % margins for a connection, ~70 % for a chapter), or a canon x
  * to centre at a zoom (a multiple of fit; absent keeps the zoom). Canon x is the verse axis:
  * verse v spans [v, v + 1). `y` is the camera height, device px (absent keeps it).
  * @typedef {{ x0: number, x1: number, y?: number } | { x: number, zoom?: number, y?: number }} FlyTarget
  */
 /**
- * insetRight / insetBottom: CSS px the panel covers (default panelInsetRef's); the canvas area is
- * the view minus them. ms: the ease's length (the spec's 450 for a connection, 600-900 for a
- * go-to). reduceMotion: jump, no ease (default: the reader's prefers-reduced-motion). anchor (the
- * navigation stream's addition, optional): a view x, CSS px, to zoom about on the way - the verse
- * under it stays under it, as a double-tap's zoom does - instead of the zoom-out-then-in path.
- * @typedef {{ insetRight?: number, insetBottom?: number, ms?: number, reduceMotion?: boolean,
- *   anchor?: number }} FlyOpts
+ * ms: the ease's length (450 for a connection, 600-900 for a go-to). reduceMotion: jump, no ease
+ * (default: the reader's prefers-reduced-motion). anchor: a view x, CSS px, to zoom about on the way
+ * - the verse under it stays under it, as a double-tap's zoom does - instead of the
+ * zoom-out-then-in path.
+ * @typedef {{ ms?: number, reduceMotion?: boolean, anchor?: number }} FlyOpts
  */
 
 /**
@@ -78,8 +76,11 @@ export const INSET_EASE_MS = 250;
  *   the frame loop's one motion (use-frame-scheduler.js): flyTo eases through it; without it a fly is instant
  * @param {(fn: () => void) => () => void} [args.onFrame]  the frame loop's after-draw listeners
  *   (use-frame-scheduler.js): settledAt watches the camera through it; without it settledAt stays -1
+ * @param {(now: import('../../utils/scripture-web/web-frame.js').Cover, to: import('../../utils/scripture-web/web-frame.js').Cover) => void} [args.onCover]
+ *   told the cover each time it moves, and where it is going: the page's own chrome keeps to the view
+ *   and the panel slides by the same number (use-panel-layout.js paintCover)
  */
-export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, animate, onFrame }) {
+export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, animate, onFrame, onCover }) {
   const camRef = React.useRef(null);
   /* r2: the Volumes rail has a camera of its own, so the top and bottom halves
      zoom and pan independently (Corbin: "zoom into Rebuke [top] and on the
@@ -87,7 +88,10 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
      graph is built; clamped on every personal frame. */
   const camVRef = React.useRef(null);
   const lastRailRef = React.useRef('bottom');
-  const viewRef = React.useRef({ W: 0, H: 0, DPR: 1 });
+  const viewRef = React.useRef(/** @type {import('../../utils/scripture-web/web-frame.js').View} */ ({ W: 0, H: 0, DPR: 1 }));
+  // the canvas, device px, and what the open panel takes of it: now, and on the way (coverTo)
+  const canvasRef = React.useRef({ W: 0, H: 0, DPR: 1 });
+  const coverRef = React.useRef({ now: /** @type {any} */ (NO_COVER), from: /** @type {any} */ (NO_COVER), to: /** @type {any} */ (NO_COVER), t0: 0, running: false, told: false });
   // The focus (focus-state.js has the shape and who writes what): replaced
   // whole through focusState()/withLit(), except hover, hoverProphecy and
   // hoverUnderlay, which the hover rAF writes in place.
@@ -95,15 +99,6 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
   // the reader's path on the web (use-journey.js pathArcsOf): the threads their trail came along and
   // their key, written by the screen as the trail changes, drawn in the path's ink (frame-set topSet)
   const pathRef = React.useRef(/** @type {{ ids: Int32Array | null, key: string }} */ ({ ids: null, key: '' }));
-  // CSS px the open panel covers (right: docked; bottom: the sheet under 560 px).
-  // The panel stream writes it; nothing else does. Zero while no panel is open.
-  const panelInsetRef = React.useRef({ right: 0, bottom: 0 });
-  // the slack a closing panel leaves while the cameras ease back inside the view (device px), eased
-  // to the new inset's by settleInset's motion; 0 at rest (w4 fix round 2)
-  const settleSlackRef = React.useRef(0);
-  // which settle owns that hold (settleInset): a newer one takes it over
-  const settleRunRef = React.useRef(0);
-
   /** The vertical frame (web-frame.webFrame) for the current view and mode. */
   const frame = React.useCallback(() => webFrame(viewRef.current, modeRef.current === 'personal'), [modeRef]);
 
@@ -148,36 +143,69 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
     return top ? cv : camRef.current;
   }, [frame, modeRef, topbarRef]);
 
-  /**
-   * The clamp's slack for the docked panel (geometry.clampCamera's `right`), device px: what the
-   * panel covers on the right now, or what a fly is told it will (`flyRight`, device px, before the
-   * panel renders), or what a closing panel still leaves while the cameras ease back inside
-   * (settleInset), whichever is more. The canon camera has one, and in My Web both rails' cameras
-   * (w4: through w3 My Web's rails kept the view's own edges, so the Bible rail's last verses and the
-   * Volumes rail's last collections stayed under a docked panel at any zoom). A camera the screen
-   * does not hold has none.
-   * @param {any} c  the camera being clamped
-   * @param {number} [flyRight]
-   */
-  const slackFor = React.useCallback((/** @type {any} */ c, flyRight = 0) => {
-    if (!c || (c !== camRef.current && !(modeRef.current === 'personal' && c === camVRef.current))) return 0;
-    const v = viewRef.current;
-    const now = (panelInsetRef.current && panelInsetRef.current.right > 0 ? panelInsetRef.current.right : 0) * (v.DPR || 1);
-    return Math.max(now, flyRight > 0 ? flyRight : 0, settleSlackRef.current);
-  }, [modeRef]);
+  /** The view read again off the canvas and the cover, with every camera kept on the verses it shows. */
+  const applyView = React.useCallback(() => {
+    const was = viewRef.current, v = areaOf(canvasRef.current, coverRef.current.now);
+    if (!(v.W > 0) || !(v.H > 0)) return;
+    if (v.W === was.W && v.H === was.H && v.DPR === was.DPR && v.fullW === was.fullW && v.fullH === was.fullH) return;
+    viewRef.current = v;
+    const personal = modeRef.current === 'personal';
+    for (const c of [camRef.current, camVRef.current]) {
+      if (!c) continue;
+      // a camera put back from another visit carries the view it was left in, which need not be this one
+      const left = c.view || was;
+      delete c.view;
+      keepView(c, left, v, personal);
+      clampCamera(c, v.W, zoomCapFor(c), yFrameFor(c) || undefined);
+    }
+  }, [modeRef, zoomCapFor, yFrameFor]);
 
-  /** Where a target puts the camera, read against the view and the inset now (CONTRACTS.md §3):
-   * the zoom clamped to [fit, fit x cap], the centre of the CANVAS AREA (the view less the panel on
-   * the right). Null for a target that names no place. */
-  const destination = React.useCallback((cam, target, rightCss) => {
+  /** The canvas's own size, device px (the resize's; use-web-renderer.js). */
+  const setCanvas = React.useCallback((/** @type {{ W: number, H: number, DPR: number }} */ canvas) => {
+    canvasRef.current = canvas;
+    applyView();
+  }, [applyView]);
+
+  const onCoverRef = React.useRef(onCover);
+  onCoverRef.current = onCover;
+  /**
+   * What the panel takes from now on, CSS px. The view eases there from where it is; the first word
+   * (the screen opens on a panel) and `jump` (the root changed size under an open panel) are at once.
+   */
+  const coverTo = React.useCallback((/** @type {import('../../utils/scripture-web/web-frame.js').Cover} */ to, jump = false) => {
+    const c = coverRef.current;
+    if (c.told && c.to.right === to.right && c.to.bottom === to.bottom) { if (onCoverRef.current) onCoverRef.current(c.now, c.to); return; }
+    const still = jump || !c.told || prefersReducedMotion() || !schedule;
+    c.told = true;
+    c.to = to;
+    if (still) { c.now = to; c.running = false; applyView(); } else { c.from = c.now; c.t0 = 0; c.running = true; }
+    if (onCoverRef.current) onCoverRef.current(c.now, c.to);
+    if (schedule) schedule();
+  }, [applyView, schedule]);
+
+  /** One frame of the room being made, before the draw reads the view; true while there is more. */
+  const stepCover = React.useCallback((/** @type {number} */ now) => {
+    const c = coverRef.current;
+    if (!c.running) return false;
+    if (!c.t0) c.t0 = now - 16;
+    const k = (now - c.t0) / COVER_MS;
+    c.now = coverAt(c.from, c.to, k);
+    c.running = k < 1;
+    applyView();
+    if (onCoverRef.current) onCoverRef.current(c.now, c.to);
+    return c.running;
+  }, [applyView]);
+
+  /** Where a target puts the camera, read against the view now: its middle, and the zoom clamped to
+   * [fit, fit x cap]. Null for a target that names no place. */
+  const destination = React.useCallback((cam, target) => {
     const v = viewRef.current;
-    const right = rightCss * (v.DPR || 1);
-    const areaW = Math.max(1, v.W - right);
     const fit = fitPPV(cam, v.W);
     const cap = zoomCapFor(cam);
     let ppv = cam.ppv, cx, top = cap;
     if ('x0' in target && target.x1 > target.x0) {
-      ppv = areaW / (target.x1 - target.x0);
+      // a span as wide as the canon is the rest view, its gutters with it
+      ppv = target.x1 - target.x0 >= cam.total ? fit : v.W / (target.x1 - target.x0);
       cx = (target.x0 + target.x1) / 2;
       // a framed place (a go-to, a chosen connection, a chapter) lands no deeper than the tap rule,
       // or than the reader already is (the verse zoom is the reader's own, web-frame flightCapOf)
@@ -188,17 +216,17 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
     } else {
       return null;
     }
-    return { cx, ppv: Math.min(Math.max(ppv, fit), fit * top), right, areaW, cap };
+    ppv = Math.min(Math.max(ppv, fit), fit * top);
+    return { cx, ppv, w: v.W / ppv, cap };
   }, [zoomCapFor, graph]);
 
   /** Put the camera at a destination: the arrival every fly ends on, exactly. */
   const land = React.useCallback((cam, d, target) => {
     cam.ppv = d.ppv;
-    // the canvas area's centre, not the view's: the panel covers the right
-    cam.x = d.cx + d.right / (2 * cam.ppv);
+    cam.x = d.cx;
     if (typeof target.y === 'number') cam.y = target.y;
-    clampCamera(cam, viewRef.current.W, d.cap, yFrameFor(cam) || undefined, slackFor(cam, d.right));
-  }, [yFrameFor, slackFor]);
+    clampCamera(cam, viewRef.current.W, d.cap, yFrameFor(cam) || undefined);
+  }, [yFrameFor]);
 
   // the running fly's stop (the frame loop's motion), so cancelFly and a newer fly can end it
   const flyStopRef = React.useRef(/** @type {null | (() => void)} */ (null));
@@ -210,8 +238,9 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
    *
    * A3 (the navigation stream): it EASES, through the frame loop's one motion (animate): along
    * van Wijk and Nuij's path (fly-path.js), so a long hop zooms out then in, for opts.ms or
-   * 600-900 ms by the hop's length. The panel's inset is read every frame, so a panel that opens
-   * while the camera flies is flown around. Under reduced motion (the reader's setting, or
+   * 600-900 ms by the hop's length. The path is a middle and a width in VERSES, and where it ends is
+   * read again each frame, so a panel that opens while the camera flies narrows the picture without
+   * bending the path, and the arrival never jumps. Under reduced motion (the reader's setting, or
    * opts.reduceMotion), or with no frame loop, it jumps there at once.
    * @param {FlyTarget} target
    * @param {FlyOpts} [opts]
@@ -221,15 +250,12 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
     const cam = camRef.current, v = viewRef.current;
     if (!cam || !target || !v.W) return Promise.resolve(false);
     const o = /** @type {FlyOpts} */ (opts || {});
-    const rightCss = () => (o.insetRight != null ? o.insetRight : panelInsetRef.current.right);
-    const d0 = destination(cam, target, rightCss());
+    const d0 = destination(cam, target);
     if (!d0) return Promise.resolve(false);
     // a newer fly takes over from one running
     if (flyStopRef.current) flyStopRef.current();
     const reduce = o.reduceMotion != null ? o.reduceMotion : prefersReducedMotion();
-    // the path in the canvas area's own terms: its centre and its width in verses
-    const c0 = cam.x - d0.right / (2 * cam.ppv);
-    const path = flyPath(c0, d0.areaW / cam.ppv, d0.cx, d0.areaW / d0.ppv);
+    const path = flyPath(cam.x, v.W / cam.ppv, d0.cx, d0.w);
     if (!animate || reduce || !(Math.abs(path.S) > 1e-3)) {
       // a jump still ends whatever motion was running (a fling must not carry on from here)
       if (animate) animate(() => false);
@@ -240,39 +266,37 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
     const ms = o.ms > 0 ? o.ms : flyMs(path.S);
     const y0 = cam.y > 0 ? cam.y : 0;
     // a zoom about a point: the zoom eases in log space with the anchor's verse held under it,
-    // and what the clamp moves at the end is spread along the way, so the arrival never jumps
-    const ppv0 = cam.ppv;
-    const ax = typeof o.anchor === 'number' ? o.anchor * (v.DPR || 1) : null;
-    const aVerse = ax == null ? 0 : cam.x + (ax - v.W / 2) / ppv0;
-    const xEnd = d0.cx + d0.right / (2 * d0.ppv);
-    const xDrift = ax == null ? 0 : xEnd - (aVerse - (ax - v.W / 2) / d0.ppv);
+    // and what the clamp moves at the end is spread along the way, so the arrival never jumps. The
+    // zoom is kept as a multiple of fit and the point as a share of the view, which the room being
+    // made for a panel leaves alone
+    const z0 = cam.ppv / fitPPV(cam, v.W), z1 = d0.ppv / fitPPV(cam, v.W);
+    const ax = typeof o.anchor === 'number' ? (o.anchor * (v.DPR || 1)) / v.W - 0.5 : null;
+    const aVerse = ax == null ? 0 : cam.x + (ax * v.W) / cam.ppv;
+    const xDrift = ax == null ? 0 : d0.cx - (aVerse - (ax * v.W) / d0.ppv);
     let t = 0, lost = false;
     return new Promise((resolve) => {
       const stop = animate((dt) => {
         // the camera was replaced under the fly (a rebuild, a mode switch): it has nowhere to land
         if (camRef.current !== cam) { lost = true; return false; }
         t = Math.min(1, t + dt / ms);
-        if (t >= 1) {
-          // the arrival read now (the inset may have moved), at the zoom a zoomless target kept
-          // when the fly began, not the one the fly passes through
-          const d = destination({ x: cam.x, ppv: ppv0, total: cam.total }, target, rightCss());
-          if (d) land(cam, d, target);
-          return false;
-        }
-        const e = easeInOutCubic(t);
         const vNow = viewRef.current;
         const fit = fitPPV(cam, vNow.W), cap = zoomCapFor(cam);
-        const right = rightCss() * (vNow.DPR || 1);
+        // where it ends, read against the view now, at the zoom a zoomless target kept when the fly
+        // began, not the one the fly passes through
+        const d = destination({ x: cam.x, ppv: fit * z0, total: cam.total }, target) || d0;
+        if (t >= 1) { land(cam, d, target); return false; }
+        const e = easeInOutCubic(t);
         if (ax != null) {
-          cam.ppv = Math.min(Math.max(ppv0 * Math.pow(d0.ppv / ppv0, e), fit), fit * cap);
-          cam.x = aVerse - (ax - vNow.W / 2) / cam.ppv + xDrift * e;
+          cam.ppv = Math.min(Math.max(fit * z0 * Math.pow(z1 / z0, e), fit), fit * cap);
+          cam.x = aVerse - (ax * vNow.W) / cam.ppv + xDrift * e;
         } else {
           const [c, w] = path.at(e);
-          cam.ppv = Math.min(Math.max(Math.max(1, vNow.W - right) / w, fit), fit * cap);
-          cam.x = c + right / (2 * cam.ppv);
+          // a cap read in CSS px (the tap rule) moves with the view's width: the way there bends to it
+          cam.ppv = Math.min(Math.max(vNow.W / (w * Math.pow(d.w / d0.w, e)), fit), fit * cap);
+          cam.x = c + (d.cx - d0.cx) * e;
         }
         if (typeof target.y === 'number') cam.y = y0 + (target.y - y0) * e;
-        clampCamera(cam, vNow.W, cap, yFrameFor(cam) || undefined, slackFor(cam, right));
+        clampCamera(cam, vNow.W, cap, yFrameFor(cam) || undefined);
         return true;
       }, (arrived) => {
         if (flyStopRef.current === stop) flyStopRef.current = null;
@@ -280,78 +304,13 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
       });
       flyStopRef.current = stop;
     });
-  }, [destination, land, animate, schedule, zoomCapFor, yFrameFor, slackFor]);
+  }, [destination, land, animate, schedule, zoomCapFor, yFrameFor]);
 
   /** Stop a running fly where it is (a drag, pinch, wheel or key pan takes the camera); its
    * promise resolves false. Safe with nothing running. */
   const cancelFly = React.useCallback(() => {
     if (flyStopRef.current) flyStopRef.current();
   }, []);
-
-  /**
-   * The panel stopped covering the right (it closed, or became the bottom sheet): a camera its
-   * slack let stand past the view's own bound eases back inside it, at the same zoom, rather than
-   * jumping there at the reader's next drag. usePanelInset calls it once the inset has shrunk, with
-   * the right inset it had (CSS px). Each camera past the new bound has its BOUND eased from where
-   * the old inset let it stand to where the new one does, over INSET_EASE_MS, and is held inside it
-   * each frame, so a rail's end glides from the panel's old edge to the view's (w4 fix round 2: My
-   * Web's Volumes rail stepped back at once, and the canon's fly clamped its first frame with the
-   * shrunk slack, so both rails snapped). The bound eases, not the slack: clampCamera's END_MARGIN
-   * holds while any slack does, so an eased slack kept the margin to its last frame and the end then
-   * jumped by it (w4 integration, the phone stream's margin with the My Web stream's ease). While it
-   * runs, every other clamp (My Web's per frame, the gestures) reads the old inset through slackFor,
-   * a bound the eased one never passes. With no frame loop, under reduced motion, or with no old
-   * inset given, it steps back at once; a fly running already clamps every frame, so the canon's is
-   * left to land.
-   * @param {number} [wasRight]  the right inset the panel covered, CSS px
-   */
-  const settleInset = React.useCallback((/** @type {number} */ wasRight = 0) => {
-    const v = viewRef.current;
-    if (!v.W) return;
-    // a settle still easing (the panel closed twice in quick succession) gives way to this one: the
-    // new bound is read without its hold, and its end no longer lets go of this one's (s26.3: it
-    // zeroed the hold the newer settle had just set, so the next clamp snapped)
-    const held = settleSlackRef.current;
-    settleSlackRef.current = 0;
-    const flying = !!flyStopRef.current;
-    const cams = [];
-    const cam = camRef.current;
-    if (cam && !flying) cams.push(cam);
-    const cv = modeRef.current === 'personal' ? camVRef.current : null;
-    if (cv) cams.push(cv);
-    const clampNow = (/** @type {any} */ c) => clampCamera(c, v.W, zoomCapFor(c), yFrameFor(c) || undefined, slackFor(c));
-    // the cameras the new bound moves (a half device px is no move)
-    const past = cams.filter((c) => {
-      const to = clampCamera({ x: c.x, ppv: c.ppv, total: c.total, y: c.y }, v.W, zoomCapFor(c), yFrameFor(c) || undefined, slackFor(c));
-      return Math.abs(to.x - c.x) * c.ppv > 0.5;
-    });
-    if (!past.length) { settleSlackRef.current = held; return; }
-    const now = (panelInsetRef.current && panelInsetRef.current.right > 0 ? panelInsetRef.current.right : 0) * (v.DPR || 1);
-    const from = (wasRight > 0 ? wasRight : 0) * (v.DPR || 1);
-    if (!animate || flying || prefersReducedMotion() || !(from > now)) {
-      for (const c of past) clampNow(c);
-      if (schedule) schedule();
-      return;
-    }
-    // where each camera stands now (inside the old inset's bound) and where the new bound puts it
-    const starts = past.map((c) => c.x);
-    const ends = past.map((c) => clampCamera({ x: c.x, ppv: c.ppv, total: c.total, y: c.y }, v.W, zoomCapFor(c),
-      yFrameFor(c) || undefined, slackFor(c)).x);
-    let t = 0;
-    const run = ++settleRunRef.current;
-    // the hold never pulls in past where a settle it replaced still let a camera stand
-    settleSlackRef.current = Math.max(from, held);
-    animate((dt) => {
-      t = Math.min(1, t + dt / INSET_EASE_MS);
-      const k = t >= 1 ? 0 : 1 - easeInOutCubic(t);
-      past.forEach((c, i) => {
-        const bound = ends[i] + (starts[i] - ends[i]) * k;
-        c.x = starts[i] > ends[i] ? Math.min(c.x, bound) : Math.max(c.x, bound);
-      });
-      if (t >= 1) { settleSlackRef.current = 0; for (const c of past) clampNow(c); }
-      return t < 1;
-    }, () => { if (settleRunRef.current === run) settleSlackRef.current = 0; });
-  }, [zoomCapFor, yFrameFor, slackFor, modeRef, schedule, animate]);
 
   // A6: where the camera came to rest. Each drawn frame compares the camera with the last one;
   // a move restarts the wait, and SETTLE_MS without one reads the chapter in the lens.
@@ -379,7 +338,7 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
   }, [onFrame, graph]);
 
   return {
-    camRef, camVRef, lastRailRef, viewRef, focusRef, panelInsetRef, pathRef,
-    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, cancelFly, settledAt, slackFor, settleInset,
+    camRef, camVRef, lastRailRef, viewRef, focusRef, pathRef,
+    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, cancelFly, settledAt, setCanvas, coverTo, stepCover,
   };
 }

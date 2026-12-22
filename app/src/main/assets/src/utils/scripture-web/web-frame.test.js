@@ -3,8 +3,8 @@
    numbers below are the formulas' own, worked by hand, so a change to where
    the dome sits or what the shader is told shows up here first. */
 import { describe, it, expect } from 'vitest';
-import { webFrame, webViewArgs, webYFrame, maxZoomOf, centreOf, RULER_H, RULER_PC, tapFadeStep, TAP_FADE_MS } from './web-frame.js';
-import { MAX_STRETCH, squashFactor, localizeFactor, maxZoomFor, deepZoomFor } from './geometry.js';
+import { webFrame, webViewArgs, webYFrame, maxZoomOf, centreOf, areaOf, keepView, coverAt, RULER_H, RULER_PC, tapFadeStep, TAP_FADE_MS } from './web-frame.js';
+import { MAX_STRETCH, squashFactor, localizeFactor, maxZoomFor, deepZoomFor, fitPPV } from './geometry.js';
 import { focusState, withLit } from './focus-state.js';
 
 const phone = { W: 1080, H: 2340, DPR: 3 };      // 360 x 780 CSS: narrow
@@ -144,9 +144,9 @@ describe('webYFrame and maxZoomOf', () => {
 
   it('the zoom ceiling reads the CSS width; before the graph lands it is 4000', () => {
     expect(maxZoomOf(null, phone)).toBe(4000);
-    // the verse zoom: one verse 0.8 of the frame (24,800x for 31,000 verses on any frame)...
+    // the verse zoom: one verse 0.8 of the frame (the same zoom for the same canon on any frame)...
     expect(maxZoomOf({ total: 31000 }, phone)).toBe(deepZoomFor(31000, 360));
-    expect(maxZoomOf({ total: 31000 }, phone)).toBeCloseTo(0.8 * 31000, 6);
+    expect((maxZoomOf({ total: 31000 }, phone) * fitPPV({ total: 31000 }, phone.W)) / phone.W).toBeCloseTo(0.8, 9);
     // ...never under the tap rule: a 1 px frame keeps maxZoomFor's 44 px a verse
     expect(maxZoomOf({ total: 31000 }, { W: 0, H: 0, DPR: 0 })).toBe(maxZoomFor(31000, 1));
   });
@@ -197,5 +197,42 @@ describe('tapFadeStep (the tap\'s fade, eased)', () => {
     let s = tapFadeStep(null, 0, 0);
     s = tapFadeStep(s, 1, 10, 0);
     expect(s).toMatchObject({ value: 1, running: false });
+  });
+});
+
+describe('the web makes room for its panel: areaOf, keepView, coverAt', () => {
+  const canvas = { W: 2402, H: 1081, DPR: 2.625 };
+  it('areaOf is the canvas less what the panel covers, whole device px, and keeps the canvas\'s own size', () => {
+    expect(areaOf(canvas, { right: 0, bottom: 0 })).toEqual({ W: 2402, H: 1081, DPR: 2.625, fullW: 2402, fullH: 1081 });
+    expect(areaOf(canvas, { right: 380, bottom: 0 })).toMatchObject({ W: Math.round(2402 - 997.5), H: 1081, fullW: 2402 });
+    expect(areaOf(canvas, { right: 0, bottom: 200 })).toMatchObject({ W: 2402, H: 1081 - 525 });
+    expect(areaOf(canvas, { right: 9999, bottom: 0 }).W, 'never nothing').toBe(1);
+    expect(areaOf({ W: 0, H: 0, DPR: 1 }, { right: 380, bottom: 0 }).W, 'an unmeasured canvas stays one').toBe(0);
+  });
+
+  it('keepView keeps the middle and the zoom over fit, and the camera\'s height over the arcs\'', () => {
+    const was = areaOf(canvas, { right: 0, bottom: 0 }), now = areaOf(canvas, { right: 380, bottom: 0 });
+    const cam = { x: 20000, y: 300, total: 31102, ppv: 40 * fitPPV({ total: 31102 }, was.W) };
+    keepView(cam, was, now, false);
+    expect(cam.x).toBe(20000);
+    expect(cam.ppv).toBeCloseTo(40 * fitPPV({ total: 31102 }, now.W), 9);
+    // the arcs' height is ppv x squash: the camera climbs by the same number
+    const h = (v) => v.W * squashFactor(webFrame(v, false).ceil, v.W);
+    expect(cam.y).toBeCloseTo(300 * (h(now) / h(was)), 6);
+    keepView(cam, now, was, false);
+    expect(cam.y, 'and back again').toBeCloseTo(300, 6);
+    expect(() => keepView(null, was, now, false)).not.toThrow();
+    const unset = { x: 1, y: 0, ppv: 0, total: 5 };
+    keepView(unset, was, now, false);
+    expect(unset.ppv).toBe(0);
+  });
+
+  it('coverAt starts at the one, ends at the other and never overshoots', () => {
+    const a = { right: 0, bottom: 0 }, b = { right: 380, bottom: 0 };
+    expect(coverAt(a, b, 0)).toEqual(a);
+    expect(coverAt(a, b, 1)).toEqual(b);
+    expect(coverAt(a, b, 2)).toEqual(b);
+    let last = 0;
+    for (let k = 0; k <= 1; k += 0.05) { const r = coverAt(a, b, k).right; expect(r).toBeGreaterThanOrEqual(last); last = r; }
   });
 });

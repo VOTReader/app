@@ -16,7 +16,7 @@
 */
 import { describe, it, expect } from 'vitest';
 import {
-  arcShape, arcHeightAt, maxZoomFor, PPV_MAX_CSS,
+  arcShape, arcHeightAt, maxZoomFor, PPV_MAX_CSS, fitPPV, FIT_SHARE,
   ribbonStyle, localizeFactor, squashFactor,
   ALPHA_DEEP, ceilingEase, arcPointAt, footX,
   arcFrameTau, frameSegments, arcPush, frameHeights, TESS_TOL_CSS, TESS_CAP,
@@ -72,21 +72,21 @@ const oldDeep = (rx, ceilPx) => ({
 });
 
 describe('Z1 — the zoom ceiling is a RELATION, not a constant', () => {
-  it('is 44 CSS px per verse, so phoneLand tops out at 1,711 and not at 4000', () => {
+  it('is 44 CSS px per verse, so phoneLand tops out near 1,700 and not at 4000', () => {
     expect(PPV_MAX_CSS).toBe(44);
-    expect(maxZoomFor(TOTAL, 800)).toBeCloseTo(1710.61, 2);
+    expect(maxZoomFor(TOTAL, 800)).toBeCloseTo(1710.61 / FIT_SHARE, 2);
     // The point of the relation: ppv at the ceiling is 44 on EVERY frame.
     for (const widthCss of [360, 375, 800, 1920]) {
-      expect((maxZoomFor(TOTAL, widthCss) * widthCss) / TOTAL).toBeCloseTo(44, 9);
+      expect(maxZoomFor(TOTAL, widthCss) * fitPPV({ total: TOTAL }, widthCss)).toBeCloseTo(44, 9);
     }
   });
 
   it('scales with the canon and inversely with the frame', () => {
     expect(maxZoomFor(2 * TOTAL, 800)).toBeCloseTo(2 * maxZoomFor(TOTAL, 800), 6);
     expect(maxZoomFor(TOTAL, 1600)).toBeCloseTo(maxZoomFor(TOTAL, 800) / 2, 6);
-    // design-perf's three frames, from the spec's section 3.
-    expect(maxZoomFor(TOTAL, 375)).toBeCloseTo(3649.3, 1);
-    expect(maxZoomFor(TOTAL, 1920)).toBeCloseTo(712.8, 1);
+    // design-perf's three frames, from the spec's section 3, over the canon's share of the view
+    expect(maxZoomFor(TOTAL, 375)).toBeCloseTo(3649.3 / FIT_SHARE, 1);
+    expect(maxZoomFor(TOTAL, 1920)).toBeCloseTo(712.8 / FIT_SHARE, 1);
   });
 
   it('refuses a frame it cannot divide by instead of returning Infinity', () => {

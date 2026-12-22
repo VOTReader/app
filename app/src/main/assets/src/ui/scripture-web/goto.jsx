@@ -105,23 +105,22 @@ function keepOffBoxes(root) {
 }
 
 /**
- * Where the PC box sits (spec 4.5, r3-04): 640 px at top 24, centred over the canvas area, and
+ * Where the PC box sits (spec 4.5, r3-04): 640 px at top 24, centred over the view, and
  * clear of the chrome in its band. It sits in the gap between the title block and the control row,
- * moved along when the canvas area's centre would put it over either; where that gap is under
- * 480 px (1366 and the other laptop widths), it drops under the chrome at the canvas area's
- * width. The review of 2026-10-18 found it centred over the canvas area at every width, over the
+ * moved along when the view's centre would put it over either; where that gap is under
+ * 480 px (1366 and the other laptop widths), it drops under the chrome at the view's
+ * width. The review of 2026-10-18 found it centred at every width, over the
  * search button that opens it and half of "Scripture" below about 1900 px. Pure, so the rule is
- * pinned without a layout; CSS px in the root's own frame (transform-free, so a rotated root too).
- * @param {{ W: number, inset?: number,
+ * pinned without a layout; CSS px in the chrome's own box, .sw-area (transform-free, so a rotated root too).
+ * @param {{ W: number,
  *   chrome: Array<{ l: number, t: number, r: number, b: number } | null> }} m
- *   W the root's width; inset the panel's (right); chrome the title block and the control row
+ *   W the box's width; chrome the title block and the control row
  *   (null or empty: not shown)
  * @returns {{ x: number, w: number, top: number }}  x the box's centre
  */
-export function gotoBoxPlace({ W, inset, chrome }) {
-  const right = Math.max(0, W - (inset || 0));
-  const mid = right / 2;
-  let lo = 0, hi = right, under = 0;
+export function gotoBoxPlace({ W, chrome }) {
+  const mid = W / 2;
+  let lo = 0, hi = W, under = 0;
   for (const c of chrome || []) {
     if (!c || !(c.r > c.l) || !(c.b > c.t)) continue;
     // only what shares the box's band at the top; the rows below it fall clear of the chrome
@@ -135,10 +134,10 @@ export function gotoBoxPlace({ W, inset, chrome }) {
     const w = Math.min(GOTO_BOX_W, gap);
     return { x: Math.min(Math.max(mid, lo + GOTO_GUTTER + w / 2), hi - GOTO_GUTTER - w / 2), w, top: GOTO_BOX_TOP };
   }
-  return { x: mid, w: Math.max(0, Math.min(GOTO_BOX_W, right - 2 * GOTO_GUTTER)), top: under ? under + 8 : GOTO_BOX_TOP };
+  return { x: mid, w: Math.max(0, Math.min(GOTO_BOX_W, W - 2 * GOTO_GUTTER)), top: under ? under + 8 : GOTO_BOX_TOP };
 }
 
-/** An element's box in its offset parent (the root), or null when it is not laid out. */
+/** An element's box in its offset parent (.sw-area), or null when it is not laid out. */
 function offsetBox(el) {
   if (!el || !el.offsetParent) return null;
   return { l: el.offsetLeft, t: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight };
@@ -206,21 +205,16 @@ export function hereLabel(g, span, verse, atFit) {
  * loop's onFrame and the root. keepOutRef and schedule (the integration's): the verse chip's box,
  * CSS px, is written to keepOutRef ([box], or null while no chip shows) so the overlay's labels keep
  * off it, and a frame is asked for whenever the box changes, so a still camera repaints once.
- * insetFor (the screen's usePanelLayout, w4): what the panel will cover once open, CSS px, so a
- * place is framed beside the panel it opens even before that panel renders (an instant fly, the
- * door's start or reduced motion, read an inset of 0 and landed the verse at the panel's edge).
  * @param {{ graph?: any, flyTo?: Function, openPanel?: Function, journey?: any,
  *   lightThreads?: Function, setAnnounce?: Function, start?: any, closePanel?: Function, panel?: any,
- *   density?: any, mode?: string, camRef?: any, viewRef?: any, focusRef?: any, panelInsetRef?: any,
- *   viewFor?: Function, onFrame?: Function, rootRef?: any, keepOutRef?: any, schedule?: Function,
- *   insetFor?: Function }} web
+ *   density?: any, mode?: string, camRef?: any, viewRef?: any, focusRef?: any,
+ *   viewFor?: Function, onFrame?: Function, rootRef?: any, keepOutRef?: any, schedule?: Function }} web
  * @returns {GoTo}
  */
 export function useGoTo(web) {
   const {
     graph, flyTo, openPanel, journey, lightThreads, setAnnounce, start, closePanel, panel,
-    density, mode, camRef, viewRef, focusRef, panelInsetRef, viewFor, onFrame, rootRef, keepOutRef, schedule,
-    insetFor,
+    density, mode, camRef, viewRef, focusRef, viewFor, onFrame, rootRef, keepOutRef, schedule,
   } = web || {};
   // what is open, read when a crumb is recorded (here), not when this render ran
   const panelRef = React.useRef(panel);
@@ -255,19 +249,12 @@ export function useGoTo(web) {
 
   const say = React.useCallback((s) => { if (typeof setAnnounce === 'function') setAnnounce(s); }, [setAnnounce]);
 
-  /** The canvas area beside the panel, device px. */
-  const area = React.useCallback(() => {
-    const v = viewRef.current;
-    const inset = (panelInsetRef && panelInsetRef.current && panelInsetRef.current.right) || 0;
-    return Math.max(1, v.W - inset * (v.DPR || 1));
-  }, [viewRef, panelInsetRef]);
-
-  /** The verse at the canvas area's centre. */
+  /** The verse at the view's centre. */
   const centreVerse = React.useCallback(() => {
     const cam = camRef.current, v = viewRef.current;
-    const c = Math.floor(xToVerse(cam, v.W, area() / 2));
+    const c = Math.floor(xToVerse(cam, v.W, v.W / 2));
     return Math.max(0, Math.min(graph.total - 1, c));
-  }, [camRef, viewRef, area, graph]);
+  }, [camRef, viewRef, graph]);
 
   /** Where the reader is, as a journey entry: the go-to's lit verse or else the centre verse, the
    * span in view, and what is open there (reopenOf): Back opens it again, or closes what a later
@@ -280,12 +267,12 @@ export function useGoTo(web) {
     const lit = c && f.litKey === c.litKey;
     const verse = lit ? c.lo : centreVerse();
     /** @type {[number, number]} */
-    const span = [xToVerse(cam, v.W, 0), xToVerse(cam, v.W, area())];
+    const span = [xToVerse(cam, v.W, 0), xToVerse(cam, v.W, v.W)];
     return {
       verse, label: lit ? c.label : hereLabel(graph, span, verse, cam.ppv <= fitPPV(cam, v.W) * 1.001),
       span, open: reopenOf(panelRef.current, f.lit),
     };
-  }, [graph, camRef, viewRef, focusRef, centreVerse, area]);
+  }, [graph, camRef, viewRef, focusRef, centreVerse]);
 
   // the journey's Back reopens through the panel API, and asks here where a trail sets out from
   React.useEffect(() => {
@@ -323,28 +310,31 @@ export function useGoTo(web) {
     if (isOpen && inputRef.current) inputRef.current.focus();
   }, [isOpen]);
 
-  // where the PC box sits (gotoBoxPlace), measured before it paints and again when the window
-  // resizes, so it keeps clear of the title and the control row; compact mode's place is the CSS
+  // where the PC box sits (gotoBoxPlace), measured before it paints and again when its box
+  // resizes (the window, or a panel making room), so it keeps clear of the title and the control row; compact mode's place is the CSS
   // rule's (spec 4.5: 64 px in from each side at top 8). Unmeasured (no layout): the CSS default.
   const [place, setPlace] = React.useState(/** @type {null | { x: number, w: number, top: number }} */ (null));
-  const insetNow = (panelInsetRef && panelInsetRef.current && panelInsetRef.current.right) || 0;
   const measure = React.useCallback(() => {
     const root = rootRef && rootRef.current;
-    const W = root ? root.clientWidth : 0;
+    const area = root ? root.querySelector('.sw-area') || root : null;
+    const W = area ? area.clientWidth : 0;
     const v = viewRef && viewRef.current;
     const compact = !!(v && v.H && v.H / (v.DPR || 1) <= 500);
     const next = W > 0 && !compact ? gotoBoxPlace({
-      W, inset: (panelInsetRef && panelInsetRef.current && panelInsetRef.current.right) || 0,
+      W,
       chrome: [offsetBox(root.querySelector('.sw-topbar')), offsetBox(root.querySelector('.sw-controls'))],
     }) : null;
     setPlace((was) => (was && next && was.x === next.x && was.w === next.w && was.top === next.top ? was : next));
-  }, [rootRef, viewRef, panelInsetRef]);
+  }, [rootRef, viewRef]);
   React.useLayoutEffect(() => {
     if (!isOpen) return undefined;
     measure();
+    const area = rootRef && rootRef.current ? rootRef.current.querySelector('.sw-area') : null;
+    const ro = area && typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    if (ro) ro.observe(area);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [isOpen, insetNow, measure]);
+    return () => { if (ro) ro.disconnect(); window.removeEventListener('resize', measure); };
+  }, [isOpen, measure, rootRef]);
 
   // a press anywhere outside the box (and its button) closes it; Back (data-sw-goto-back) is the
   // box's own way out on the phone, and its click closes it (w4: the press closed the box and the
@@ -408,16 +398,11 @@ export function useGoTo(web) {
         setChip({ lo: place.lo, hi: place.hi, label: place.label, count: ids.length, litKey, ids });
       }
     };
-    // framed in the canvas area the panel will leave (insetFor), told now: an instant fly lands
-    // before the panel renders, and a book's closes it
-    /** @type {any} */
-    const fly = how && how.instant ? { reduceMotion: true } : {};
-    const cover = place.kind === 'book' ? { right: 0, bottom: 0 } : typeof insetFor === 'function' ? insetFor() : null;
-    if (cover) { fly.insetRight = cover.right; fly.insetBottom = cover.bottom; }
-    Promise.resolve(flyTo(frame, fly)).then(done, done);
+    // framed in the view as it is when the fly lands: the panel that opens with it has made its room by then
+    Promise.resolve(flyTo(frame, how && how.instant ? { reduceMotion: true } : {})).then(done, done);
     say(ids ? place.label + ', ' + connectionsText(ids.length) : place.label);
     return true;
-  }, [graph, live, mode, openPanel, closePanel, camRef, viewRef, density, lightThreads, journey, here, focusRef, flyTo, say, insetFor]);
+  }, [graph, live, mode, openPanel, closePanel, camRef, viewRef, density, lightThreads, journey, here, focusRef, flyTo, say]);
 
   // a verse row's text is the Bible corpus's, which loads lazily: a box open before it lands takes
   // the text when it does (review 2026-10-18; the signal hooks/use-lazy-bundles.js reads). The
@@ -463,13 +448,13 @@ export function useGoTo(web) {
     }
   }, [rows, selAt, choose, query, say, close]);
 
-  /** Enter / Space: the line at the centre - the drawn thread with a foot nearest the canvas
-   * area's centre, the strongest among the nearest. */
+  /** Enter / Space: the line at the centre - the drawn thread with a foot nearest the view's
+   * centre, the strongest among the nearest. */
   const selectCentre = React.useCallback(() => {
     if (!graph || !live || !camRef.current || !viewRef.current.W || mode === 'personal') return false;
     const cam = camRef.current, v = viewRef.current;
     const c = centreVerse() + 0.5;
-    const lo = Math.max(0, Math.floor(xToVerse(cam, v.W, 0))), hi = Math.min(graph.total - 1, Math.ceil(xToVerse(cam, v.W, area())));
+    const lo = Math.max(0, Math.floor(xToVerse(cam, v.W, 0))), hi = Math.min(graph.total - 1, Math.ceil(xToVerse(cam, v.W, v.W)));
     let best = -1, bestD = Infinity, bestW = -Infinity;
     for (const i of arcsTouching(graph, lo, hi, density, 0)) {
       const d = Math.min(Math.abs(graph.from[i] + 0.5 - c), Math.abs(graph.to[i] + 0.5 - c));
@@ -477,7 +462,7 @@ export function useGoTo(web) {
     }
     if (best < 0) { say('No line in view'); return false; }
     return !!openPanel({ mode: 'connection', arc: best });
-  }, [graph, live, camRef, viewRef, mode, centreVerse, area, density, say, openPanel]);
+  }, [graph, live, camRef, viewRef, mode, centreVerse, density, say, openPanel]);
 
   /** [ and ]: the next or the previous line at the chosen verse (a verse open, or the end of the
    * chosen line nearer the centre, or else the centre verse), the strongest first. */
@@ -561,21 +546,18 @@ export function useGoTo(web) {
     if (!graph || !cam || !v || !v.W || !focusRef) return;
     const dpr = v.DPR || 1;
     const f = focusRef.current;
-    const right = area();
+    const right = v.W;
     const c = chipRef.current;
     let kept = null;
     if (c && f.litKey !== c.litKey) { chipRef.current = null; setChip(null); }
     else if (c && chipElRef.current && viewFor) {
       const va = viewFor();
       const x = verseToX(cam, v.W, (c.lo + c.hi + 1) / 2) / dpr;
-      // at the verse's foot, but never under the panel (CONTRACTS.md section 5: chips keep out of
-      // panelInsetRef): over a bottom sheet the chip stands on the sheet's top edge
-      const sheetTop = v.H / dpr - ((panelInsetRef && panelInsetRef.current && panelInsetRef.current.bottom) || 0);
-      const y = Math.min((va.base + (va.camY || 0)) / dpr, sheetTop);
+      // at the verse's foot, never below the view (a climbed camera)
+      const y = Math.min((va.base + (va.camY || 0)) / dpr, v.H / dpr);
       const el = chipElRef.current;
-      // on the foot's right; short of room there before the area's edge (the canon's end stands
-      // the outer tenth inside it with the panel docked), on the foot's left, and judged on the
-      // box it takes, so it never runs under the panel (w4 review: "Revelation 2" at its border)
+      // on the foot's right; short of room there before the view's edge, on the foot's left, and
+      // judged on the box it takes, so it is never cut by it (w4 review: "Revelation 2" at the border)
       const w = el.offsetWidth, h = el.offsetHeight, ty = Math.round(y - 12);
       // and never under the page's own controls in its row (w4): one right of the foot is the
       // chip's right bound, one left of it its left bound
@@ -616,7 +598,7 @@ export function useGoTo(web) {
       const named = (e) => (e ? { arc: e.arc, verse: e.verse, label: refOfVerse(graph, e.verse).label } : null);
       setEdges({ left: named(left), right: named(rightEnd) });
     }
-  }, [graph, camRef, viewRef, focusRef, area, viewFor, panelInsetRef, keepOut, rootRef]);
+  }, [graph, camRef, viewRef, focusRef, viewFor, keepOut, rootRef]);
 
   /** The start prop, once: as soon as the camera exists. */
   const tryStart = React.useCallback(() => {
@@ -651,9 +633,8 @@ export function useGoTo(web) {
 
   const v = viewRef.current;
   const compact = !!(v && v.H && v.H / (v.DPR || 1) <= 500);
-  const inset = (panelInsetRef && panelInsetRef.current && panelInsetRef.current.right) || 0;
   const optId = (k) => 'sw-goto-opt-' + k;
-  const boxStyle = /** @type {any} */ ({ '--sw-goto-inset': inset + 'px' });
+  const boxStyle = /** @type {any} */ ({});
   if (place && !compact) {
     boxStyle['--sw-goto-x'] = place.x + 'px';
     boxStyle['--sw-goto-w'] = place.w + 'px';
@@ -719,7 +700,6 @@ export function useGoTo(web) {
     if (!e) return null;
     return (
       <button type="button" className={'sw-goto-edge sw-goto-edge-' + side + (compact ? ' is-compact' : '')} onClick={() => follow(side)}
-        style={side === 'right' ? { right: 'calc(' + inset + 'px + var(--sw-goto-gutter, 24px))' } : undefined}
         aria-label={'Follow the line to ' + e.label}>
         {side === 'left' ? '‹ ' + e.label : e.label + ' ›'}
       </button>
@@ -733,15 +713,14 @@ export function useGoTo(web) {
 
 /**
  * Route a tap on an overlay target (CONTRACTS.md section 4): a book name frames the book, a
- * chapter numeral frames the chapter (about 70 % of the canvas area) and opens its group, a pill
+ * chapter numeral frames the chapter (about 70 % of the view) and opens its group, a pill
  * with a column opens "Where its lines go" (the panel's exits mode: every line it counts, by the
- * book it goes to; the camera brings the column out from under the panel), a pill with none its
+ * book it goes to; the web makes room beside the panel), a pill with none its
  * group, and a chip of a pill's fan opens the lines it counts in exits mode, moving no camera
  * (exits.js). A camera move is a journey arrival, pushed before the camera moves (the trail
  * asks the go-to where it set out from).
  * @param {import('./overlay-renderer.js').OverlayHit | null} hit
- * @param {{ graph: any, flyTo: Function, openPanel: Function, journey: any, insetFor?: Function, closePanel?: Function }} nav
- *   insetFor: what the panel a chapter opens will cover, CSS px, so it is framed beside it (w4)
+ * @param {{ graph: any, flyTo: Function, openPanel: Function, journey: any, closePanel?: Function }} nav
  *   closePanel: a book opens nothing, so what was open closes, as the go-to's book does (s24.4)
  * @returns {boolean} whether the tap was handled
  */
@@ -754,7 +733,7 @@ export function routeOverlayHit(hit, nav) {
     const place = hit.kind === 'book' ? bookPlace(g, hit.book) : chapterPlace(g, ci);
     if (!place) return false;
     const frame = frameOf(g, place);
-    // a book's name opens nothing, so what was open closes and the book is framed in the whole
+    // a book's name opens nothing, so what was open closes and the book has the whole
     // canvas, as the go-to's book does (s24.4: John 3:16's panel stayed docked over the book). Its
     // crumb opens nothing (null); the trail's origin, read at the push, keeps the panel for Back
     const closes = hit.kind === 'book' && typeof nav.closePanel === 'function';
@@ -762,8 +741,7 @@ export function routeOverlayHit(hit, nav) {
     if (nav.journey) nav.journey.push({ verse: place.lo, label: place.label, open, span: [frame.x0, frame.x1] });
     if (open && typeof nav.openPanel === 'function') nav.openPanel(open);
     if (closes) nav.closePanel();
-    const cover = closes ? { right: 0, bottom: 0 } : open && typeof nav.insetFor === 'function' ? nav.insetFor() : null;
-    if (typeof nav.flyTo === 'function') nav.flyTo(frame, cover ? { insetRight: cover.right, insetBottom: cover.bottom } : undefined);
+    if (typeof nav.flyTo === 'function') nav.flyTo(frame);
     return true;
   }
   if (hit.kind === 'pill') {
