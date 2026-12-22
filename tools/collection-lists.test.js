@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { PUBLIC, ON_PURPOSE, collectionLists, listsIn, problems } from './collection-lists.js';
 
 const NEW = { volKey: 'dawn', cardId: 'letters-dawn', readKey: 'letters-dawn', searchVolId: 'dawn', globalName: 'LETTERS_DAWN',
-  letterScreen: 'vot-dawn-letter', indexScreen: 'vot-dawn-index', label: 'Letters at Dawn', registryLabel: 'Letters at Dawn', file: 'letters-dawn.js' };
+  letterScreen: 'vot-dawn-letter', indexScreen: 'vot-dawn-index', label: 'Letters at Dawn', registryLabel: 'Letters at Dawn' };
 
 describe('the lists of collections', () => {
   const lists = collectionLists();

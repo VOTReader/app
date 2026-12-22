@@ -35,7 +35,7 @@ const LEAST = 5;
 const NAMES = {
   volKey: (c) => c.volKey, cardId: (c) => c.cardId, readKey: (c) => c.readKey, searchVolId: (c) => c.searchVolId,
   globalName: (c) => c.globalName, letterScreen: (c) => c.letterScreen, indexScreen: (c) => c.indexScreen,
-  label: (c) => c.label, registryLabel: (c) => c.registryLabel, file: (c) => (COLLECTION_FILES[c.globalName] || c.file || '').replace(/\.js$/, ''),
+  label: (c) => c.label, registryLabel: (c) => c.registryLabel, file: (c) => (COLLECTION_FILES[c.globalName] || '').replace(/\.js$/, ''),
 };
 
 /** The collections a list has to name: the ones with a card on the Volumes page. Answers and Hidden Manna are special everywhere. */
@@ -86,7 +86,7 @@ export function listsIn(text, cols) {
     let best = null;
     for (const [by, nameOf] of Object.entries(NAMES)) {
       const has = cols.filter((c) => nameOf(c) && held.has(nameOf(c)));
-      if (has.length >= LEAST && (!best || has.length > best.has.length)) best = { by, has, missing: cols.filter((c) => nameOf(c) && !held.has(nameOf(c))) };
+      if (has.length >= LEAST && (!best || has.length > best.has.length)) best = { by, has, missing: cols.filter((c) => !held.has(nameOf(c))) };
     }
     if (best && best.has.every((c) => VOLUMES.has(NAMES[best.by](c)))) best = null;
     if (best) found.push({ line: node.loc.start.line, name: own, ...best });
