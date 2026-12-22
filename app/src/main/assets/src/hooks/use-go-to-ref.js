@@ -6,10 +6,12 @@
    flash, the "Back to …" pill and Android Back. findBook needs the lazy
    Bible corpus: opening a card warms it (warmBible), so it is usually there
    by the tap; a tap that comes first says "Loading the Bible…" and tries
-   again until it lands, or says it could not (s14.3).
+   again until it lands, or says it could not (s14.3). A reader who turns
+   the page meanwhile has moved on: nothing opens.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { noteLoading, noteDone, noteGaveUp } from '../utils/wait-notice.js';
+import { usePageActive } from '../ui/pager/page-context.js';
 
 /** Start the Bible corpus; safe to call again. @returns {Promise<any> | null} */
 export function warmBible() {
@@ -26,7 +28,9 @@ const TRIES = 40;
  */
 export function useGoToRef(onGo) {
   const retryRef = React.useRef(/** @type {any} */ (null));
-  React.useEffect(() => () => { clearInterval(retryRef.current); retryRef.current = null; }, []);
+  // Closed, or its page turned away from (which keeps its place on the strip): the reader has moved on, and so has the wait.
+  const here = usePageActive();
+  React.useEffect(() => () => { if (retryRef.current) { clearInterval(retryRef.current); retryRef.current = null; noteDone(); } }, [here]);
   return ({ ref, parsed }) => {
     if (!onGo || retryRef.current) return;   // a passage is already on its way
     const go = () => {

@@ -3,6 +3,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useGoToRef, warmBible } from './use-go-to-ref.js';
+import { PageContext } from '../ui/pager/page-context.js';
 
 const PART = { ref: 'Isaiah 13:11-12', parsed: { rawBook: 'Isaiah', chapter: 13, verse: 11, verseEnd: 12 } };
 const END = { type: 'bible', bookId: 'isaiah', chapter: 13, verse: 11, verseEnd: 12 };
@@ -50,6 +51,18 @@ describe('useGoToRef', () => {
     loaded = true;
     vi.advanceTimersByTime(2500);
     expect(onGo).not.toHaveBeenCalled();
+  });
+  it('a page turned away from while it waits goes nowhere, though it stays on the strip', () => {
+    const onGo = vi.fn();
+    let active = true;
+    const wrapper = ({ children }) => React.createElement(PageContext.Provider, { value: { active } }, children);
+    const { result, rerender } = renderHook(() => useGoToRef(onGo), { wrapper });
+    result.current(PART);
+    active = false; rerender();
+    loaded = true;
+    vi.advanceTimersByTime(2500);
+    expect(onGo).not.toHaveBeenCalled();
+    expect(document.querySelector('#vot-toast-wait.show')).toBeNull();
   });
   it('warmBible is safe where there is no loader', () => {
     delete window.__loadBibleCorpus;
