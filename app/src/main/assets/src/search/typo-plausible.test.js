@@ -61,4 +61,11 @@ describe('a correction only where it is plausible', () => {
     expect(r.corrections).toEqual([{ from: 'shepard', to: 'shepherd' }]);
     expect(r.results[0].doc.ref).toBe('Psalms 23:1');
   });
+  it('one lost word beside one near spelling: nothing guessed, the near spelling offered; two lost words: none', async () => {
+    const one = await VotSearchMini.search('zorbplex tleep');
+    expect(one.corrections).toEqual([]);
+    expect(one.nearWords).toEqual([{ from: 'tleep', to: 'sleep' }]);
+    expect((await VotSearchMini.search('zorbplex quaffnim tleep')).nearWords || []).toEqual([]);
+    expect((await VotSearchMini.search('tleep')).nearWords || []).toEqual([]);
+  });
 });

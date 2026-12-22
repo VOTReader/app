@@ -154,7 +154,7 @@ const KEYS_REST_MS = 1500;
 const NOTHING_RESTS_MS = 600;
 /** Of a late model's texts, the first ones looked at for any the shown list lacks. */
 const LATE_FROM = 5;
-/** @type {{ memo: string, allWordsFor: string, asTypedFor?: string, state: any } | null} */
+/** @type {{ memo: string, allWordsFor: string, state: any } | null} */
 let lastSearch = null;
 
 /**
@@ -425,7 +425,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const shown = quiet && lastSearch && lastSearch.memo === memo && lastSearch.state.results.length ? lastSearch.state : null;
       const next = shown ? { ...shown, meaningLater: false, late: done.results.slice(0, LATE_FROM) } : done;
       const commit = () => {
-        if (!r.error) lastSearch = { memo, allWordsFor, asTypedFor, state: next };
+        if (!r.error) lastSearch = { memo, allWordsFor, state: next };
         setState(next);
         if (r.meaningLater) rankWithMeaning();
       };
@@ -462,16 +462,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       if (restRef.current) clearTimeout(restRef.current);
     };
   }, [query, buildInfo.ready, settings.translation, settings.searchUseStopWords, settings.searchSynonyms, settings.searchCorpus, searchScope, allWordsFor, memo]);
-
-  /* AN UPDATE'S RELOAD WAITS FOR THE KEYS TO REST (2026-12-22): a word half typed went with the page. Only while keys
-     come (utils/update-hold.js); the search itself comes back after the reload (use-search.js). */
-  React.useEffect(() => {
-    const hold = /** @type {any} */ (window).holdUpdateReload;
-    if (!query || typeof hold !== 'function') return undefined;
-    const release = hold('search');
-    const t = setTimeout(release, KEYS_REST_MS);
-    return () => { clearTimeout(t); release(); };
-  }, [query]);
 
   /* AN UPDATE'S RELOAD WAITS FOR THE KEYS TO REST (2026-12-22): a word half typed went with the page. Only while keys
      come (utils/update-hold.js); the search itself comes back after the reload (use-search.js). */
@@ -1370,11 +1360,11 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           </button>
         ) : null}
 
-        {query && state.phase === 'done' && state.results.length > 0 && nearOffer && asTypedFor !== answered ? <div className="srch-corrected">{nearOffer}</div> : null}
+        {query && state.phase === 'done' && state.results.length > 0 && nearOffer ? <div className="srch-corrected">{nearOffer}</div> : null}
 
-        {/* A typo the engine corrected is said out loud, never done silently (search W6 P10, mockup corr-A):
-            "Showing results for shepherd" over "Search instead for shephard". The corrected query is a tap that puts
-            it in the box; the typed one searches the words as typed (asTyped), the box unchanged. */}
+        {/* A typo the engine corrected is said out loud, never done silently:
+            "No results for “shephard”. Showing results for shepherd." The
+            corrected query is a tap that puts it in the box. */}
         {query && state.phase === 'done' && state.results.length > 0 && state.corrections.length > 0 && (
           <div className="srch-corrected">
             No results for {state.corrections.map((c, i) => (
