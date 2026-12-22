@@ -48,6 +48,12 @@ describe('recordingTranslationFor', () => {
   it('holds while paused, so the words do not change under a reader who stopped to look', () => {
     expect(recordingTranslationFor(player('paused', { key: 'bible-brm-kjv:john', url }), 'john')).toBe('kjv');
   });
+  it('names it for the Bible\'s own Matthew too, which the recordings call by the Study Bible\'s id', () => {
+    g.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:matthew': [['brm2_matthew_001']] };
+    const matthew = { key: 'bible-brm-kjv:matthew', url: url.replace('john', 'matthew') };
+    expect(recordingTranslationFor(player('playing', matthew), 'matthew-plain')).toBe('kjv');
+    expect(recordingTranslationFor(player('playing', matthew), 'mark')).toBe('');
+  });
   it('is empty for another book, an idle player or a letter', () => {
     expect(recordingTranslationFor(player('playing', { key: 'bible-brm-kjv:john', url }), 'luke')).toBe('');
     expect(recordingTranslationFor(player('idle', { key: 'bible-brm-kjv:john', url }), 'john')).toBe('');

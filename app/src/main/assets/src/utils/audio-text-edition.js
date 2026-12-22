@@ -15,7 +15,7 @@
    leaves the reader's choice alone.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { resolveBibleAudio } from './audio-track.js';
+import { recordedBookId, resolveBibleAudio } from './audio-track.js';
 
 /** index.html declares it with a top-level `const`, which is NOT a window
  *  property, so it is read by bare name (as data/translations.js does).
@@ -69,6 +69,6 @@ export function recordingTranslationFor(player, bookId) {
   const track = st.queue && st.queue[st.qi];
   if (!track) return '';
   const ed = resolveBibleAudio({ track }).paint;
-  if (!ed || !ed.translation || track.key !== ed.volKey + ':' + bookId) return '';
+  if (!ed || !ed.translation || track.key !== ed.volKey + ':' + recordedBookId(bookId)) return '';
   return ed.translation;
 }
