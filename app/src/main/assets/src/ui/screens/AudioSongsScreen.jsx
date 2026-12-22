@@ -1332,7 +1332,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
       <section className="songs-section" aria-label={content.title}>
         {readings.length && fams && fams.length ? <SectionLabel>Spoken songs</SectionLabel> : null}
         {keptList && content.songs && content.songs.length && keptSets(library).length ? <SectionLabel>Songs on this phone</SectionLabel> : null}
-        {groups ? groups.map((g) => (
+        {groups && groups.length ? groups.map((g) => (
           <React.Fragment key={g.label}>
             <SectionLabel>{g.label}</SectionLabel>
             <div className="ui-group songs-list">{g.fams.map(famRow)}</div>
