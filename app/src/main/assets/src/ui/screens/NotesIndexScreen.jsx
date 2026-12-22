@@ -16,7 +16,7 @@ import { relativeDate } from '../../utils/dates.js';
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListGroup, ListRow, Segmented, UiButton, EmptyState } from '../components/UiParts.jsx';
-import { ListSearch, ListLine } from '../components/LibraryList.jsx';
+import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 
 /** The notebook every unfiled note is in, said one way everywhere (data/notebook-label.js). */
@@ -126,7 +126,16 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
   const [tab, setTabState] = React.useState(() => (_notesRet && _notesRet.tab) || _lastTab() || (notebooks.length ? 'notebooks' : 'all-notes')); // 'notebooks' | 'all-notes'
   /** @param {'notebooks' | 'all-notes'} t */
   const setTab = (t) => { setTabState(t); try { localStorage.setItem(NOTES_TAB_KEY, t); } catch (_e) { /* the default next time */ } };
-  const [drilledNbId, setDrilledNbId] = React.useState((_notesRet && _notesRet.drilledNbId) || null); // null | 'uncategorized' | <notebookId>
+  // The notebook open (null | 'uncategorized' | <notebookId>), the words searched for and the orders. One query filters
+  // All notes AND an open notebook: the box is visible in both, so a carried-over filter is never hidden state.
+  const [view, setView] = useListView('notes-index', {
+    drilledNbId: /** @type {string | null} */ ((_notesRet && _notesRet.drilledNbId) || null), searchQuery: '', allNotesSort: 'newest', drilledSort: 'newest',
+  });
+  const { drilledNbId, searchQuery, allNotesSort, drilledSort } = view;
+  /** @param {string} q */
+  const setSearchQuery = (q) => setView({ searchQuery: q });
+  /** @param {string | null} id */
+  const setDrilledNbId = (id) => setView({ drilledNbId: id });
   // "Back to <source>" pill — set when this screen was opened as a link-out
   // (e.g. a journal entry's Notebook card). Mirrors the reading screens'
   // fromLetterStack pill so every journal card returns to its source in one
@@ -141,12 +150,6 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
   const [backPill, setBackPill] = React.useState(
     (_retPill && (_retPill.origin === undefined || _retPill.origin === navOrigin)) ? _retPill : null);
   React.useEffect(() => { if (typeof window !== 'undefined' && window.navHandoff) window.navHandoff.clear('notesReturnCtx'); }, []);
-  const [allNotesSort, setAllNotesSort] = React.useState('newest'); // 'newest' | 'oldest'
-  const [drilledSort, setDrilledSort] = React.useState('newest');
-  // One shared query filters the All Notes tab AND any drilled notebook —
-  // the box is visible in both views, so the carried-over filter is never
-  // hidden state. The Notebooks card grid has no box (cards aren't notes).
-  const [searchQuery, setSearchQuery] = React.useState('');
 
   // Build the back-pill source label from the user's current location.
   // — Drilled into a user notebook: that notebook's name
@@ -280,14 +283,15 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
   // is skipped. popDrill is the single source of that transition — used by the
   // bar's Back AND the global back router (Android hardware back / web Escape),
   // which calls window.__screenBack.
-  const popDrill = () => { setDrilledNbId(null); setNbSheet(null); setSearchQuery(''); };
+  const popDrill = () => { setView({ drilledNbId: null, searchQuery: '' }); setNbSheet(null); };
+  const popDrillRef = React.useRef(popDrill); popDrillRef.current = popDrill;
   const handleNavBack = () => { if (drilledNbId) { popDrill(); } else { onBack(); } };
   React.useEffect(() => {
     // Register the screen-back interceptor only while drilled in. When not
     // drilled, no interceptor → the global router falls through to its normal
     // notes-index → origin route. See use-android-back.js §(1b).
     if (!drilledNbId) return undefined;
-    const fn = () => { setDrilledNbId(null); setNbSheet(null); setSearchQuery(''); return true; };
+    const fn = () => { popDrillRef.current(); return true; };
     window.__screenBack = fn;
     return () => { if (window.__screenBack === fn) window.__screenBack = null; };
   }, [drilledNbId]);
@@ -371,7 +375,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
         {drilledNbId && (
           <>
             {drilledNotes.length > 0 && <ListSearch placeholder="Search this notebook" value={searchQuery} onChange={setSearchQuery} />}
-            {drilledNotes.length > 0 && <ListLine count={drilledNotesShown.length} of={drilledNotes.length} noun="note" sort={drilledSort} onSort={setDrilledSort} />}
+            {drilledNotes.length > 0 && <ListLine count={drilledNotesShown.length} of={drilledNotes.length} noun="note" sort={drilledSort} onSort={(id) => setView({ drilledSort: id })} />}
             {drilledNotes.length === 0
               ? <EmptyState icon="journal" title="Nothing here yet"
                   text={drilledNbId === 'uncategorized' ? 'Notes that are in no notebook are listed here.' : 'To put a note here, open its menu and tap Move to a notebook.'}
@@ -401,7 +405,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
         {!drilledNbId && tab === 'all-notes' && (allNotes.length === 0 ? emptyAll : (
           <>
             <ListSearch placeholder="Search notes" value={searchQuery} onChange={setSearchQuery} />
-            <ListLine count={allNotesShown.length} of={allNotes.length} noun="note" sort={allNotesSort} onSort={setAllNotesSort} />
+            <ListLine count={allNotesShown.length} of={allNotes.length} noun="note" sort={allNotesSort} onSort={(id) => setView({ allNotesSort: id })} />
             {allNotesShown.length === 0 ? noMatch : cards(allNotesShown, undefined)}
           </>
         ))}

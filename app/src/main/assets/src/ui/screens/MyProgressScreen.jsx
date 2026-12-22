@@ -27,6 +27,7 @@
 import { countMarks } from '../../utils/mark-kinds.js';
 import { BarAction } from '../components/RootNav.jsx';
 import { SectionLabel, ListRow, EmptyState } from '../components/UiParts.jsx';
+import { useOpenList } from '../components/LibraryList.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { readKind, readWords, countedReads } from '../../utils/read-kind.js';
 import { usePlans, useNow } from '../../utils/plan-runs.js';
@@ -79,6 +80,7 @@ function _fmtDuration(ms) {
 
 export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readItems, historyCount, historyEnabled, onStartReading,
   onEnableMarkAsRead, onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenSource }) {
+  const openList = useOpenList();
   // The reading table + most-annotated titles read the lazy corpora
   // (BOOKS for NT/OT totals, VOT for volume totals + letter titles,
   // MATTHEW + BIBLE_STUDIES for the Studies group). Pre-fire every
@@ -282,10 +284,10 @@ export function MyProgressScreen({ onBack, onSearch, onHistory, settings, readIt
 
   // Mock v2 l-prog2: each count opens its list; Highlights has one name (X-hidden-decisions section 1).
   const libraryFacts = [
-    { label: 'Notes', value: noteCount.toLocaleString('en-US'), open: onOpenNotes },
-    { label: 'Highlights', value: markCount.toLocaleString('en-US'), open: onOpenHighlights },
-    { label: 'Bookmarks', value: bookmarkCount.toLocaleString('en-US'), open: onOpenBookmarks },
-    { label: 'Links', value: linkCount.toLocaleString('en-US'), open: onOpenLinks },
+    { label: 'Notes', value: noteCount.toLocaleString('en-US'), open: onOpenNotes && openList('notes-index', onOpenNotes) },
+    { label: 'Highlights', value: markCount.toLocaleString('en-US'), open: onOpenHighlights && openList('highlights-index', onOpenHighlights) },
+    { label: 'Bookmarks', value: bookmarkCount.toLocaleString('en-US'), open: onOpenBookmarks && openList('bookmarks-index', onOpenBookmarks) },
+    { label: 'Links', value: linkCount.toLocaleString('en-US'), open: onOpenLinks && openList('links-index', onOpenLinks) },
   ];
 
   /** One-line label / value rows in a card. @param {Array<{ label: string, value: string, open?: () => void }>} rows */

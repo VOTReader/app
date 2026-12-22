@@ -9,7 +9,7 @@
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
-import { ListSearch } from '../components/LibraryList.jsx';
+import { ListSearch, useListView } from '../components/LibraryList.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { entryReadRef, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -59,7 +59,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   // (2,000-entry cap), spread across collapsed day/week/month/year groups.
   // Filtering happens BEFORE grouping, so a group with no match doesn't
   // render at all and the ones that remain are all matches.
-  const [query, setQuery] = React.useState('');
+  const [{ query }, setView] = useListView('history', { query: '' });
   const q = query.trim().toLowerCase();
   // Each visit's search text once per history, not once per keystroke (sweep W69).
   const searchText = React.useMemo(() => history.map(_entrySearchText), [history]);
@@ -284,7 +284,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
       <div className="history-screen lib-screen">
         {/* The same search pill as Notes / Bookmarks / Links. Absent while there is nothing to search. */}
         {history.length > 0 && (
-          <ListSearch placeholder="Search history" value={query} onChange={setQuery} />
+          <ListSearch placeholder="Search history" value={query} onChange={(words) => setView({ query: words })} />
         )}
         {history.length > 0 && q && (
           <div className="lib-qline history-search-count" aria-live="polite">

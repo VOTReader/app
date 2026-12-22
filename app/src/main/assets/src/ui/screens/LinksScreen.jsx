@@ -10,7 +10,7 @@
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, Notice, UiButton } from '../components/UiParts.jsx';
-import { ListSearch, ListLine } from '../components/LibraryList.jsx';
+import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 
@@ -190,13 +190,8 @@ export function LinksScreen(props) {
   var useState = React.useState;
   var useMemo = React.useMemo;
 
-  var _sq = useState('');
-  var searchQuery = _sq[0];
-  var setSearchQuery = _sq[1];
-
-  var _ss = useState('recent');
-  var sortMode = _ss[0];
-  var setSortMode = _ss[1];
+  var _v = useListView('links-index', { searchQuery: '', sortMode: 'recent' });
+  var searchQuery = _v[0].searchQuery, sortMode = _v[0].sortMode, setView = _v[1];
 
   // C2-C [C10]: the comparator's four orders are all reachable, from the sort sheet (LINK_SORTS).
   var _as = useState(null);
@@ -306,7 +301,7 @@ export function LinksScreen(props) {
           </>
         ) : (
           <>
-            <ListSearch placeholder="Search links" value={searchQuery} onChange={setSearchQuery} />
+            <ListSearch placeholder="Search links" value={searchQuery} onChange={function(q) { setView({ searchQuery: q }); }} />
             {/* Broken links: the one notice style (W1 Notice). */}
             {brokenLinks.length > 0 && !searchQuery && (
               <Notice tone="warn" icon="link" className="links-broken"
@@ -315,7 +310,7 @@ export function LinksScreen(props) {
                   ? 'What it linked to was deleted.'
                   : 'What they linked to was deleted.') + ' You can delete it in its menu.'} />
             )}
-            <ListLine count={displayLinks.length} of={allLinks.length} noun="link" sort={sortMode} onSort={setSortMode} options={LINK_SORTS} />
+            <ListLine count={displayLinks.length} of={allLinks.length} noun="link" sort={sortMode} onSort={function(id) { setView({ sortMode: id }); }} options={LINK_SORTS} />
             {displayLinks.length === 0
               ? <p className="lib-none">No links match “{searchQuery.trim()}”.</p>
               : (

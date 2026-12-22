@@ -60,6 +60,10 @@
                 letterId is the PAGE's id, as LetterView's letter.id: a Bible
                 study chapter's own id there (reopenFootnoteOf)
         reader: LetterView (peek on mount; opens that footnote's sheet again, then clears)
+     listView:<tab>:<list>  what one of the reader's own lists is showing: its search words, filters and order
+        writer and reader: useListView (ui/components/LibraryList.jsx), so a list is as it was on the way back from
+                what was opened in it
+        cleared by: useOpenList (the same file), when the list is opened anew from the Library or Progress
      journalNewEntry    string (the entry's id) | null
         writer: use-journal-mutations (New entry, U03.6)
         reader: screen-routes' journal-editor route (take on Back: the list it was made from, not its read-only view)

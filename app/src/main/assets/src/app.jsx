@@ -583,12 +583,14 @@ function App() {
 
   /* ── Ephesians / Hebrews ── */
 
+  const openTabId = activeTab ? activeTab.id : null;
   const tabsCtxValue = React.useMemo(() => ({
     enabled: !!settings.tabsEnabled,
     count: tabs.length,
     activeIdx: activeTabIdx,
+    tabId: openTabId,
     onOpen: () => setTabsOpen(true),
-  }), [settings.tabsEnabled, tabs.length, activeTabIdx]);
+  }), [settings.tabsEnabled, tabs.length, activeTabIdx, openTabId]);
 
   // ── ROUTES — built by src/ui/screen-routes.jsx ──────────────────────
   // The 53-entry dispatch table that decides which screen renders.

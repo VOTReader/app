@@ -6,7 +6,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { Segmented, EmptyState } from '../components/UiParts.jsx';
-import { ListSearch, ListLine } from '../components/LibraryList.jsx';
+import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { copyNow, shareText, canShareText } from '../../utils/copy-share.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 
@@ -103,14 +103,10 @@ export function JournalHubScreen(props) {
     function() { return JournalStore.getVersion(); }
   );
 
-  var _tab = useState('all');
-  var tab = _tab[0]; var setTab = _tab[1];
-
-  var _q = useState('');
-  var query = _q[0]; var setQuery = _q[1];
-
-  var _sortNewest = useState(true);
-  var sortNewest = _sortNewest[0]; var setSortNewest = _sortNewest[1];
+  var _v = useListView('journal-home', { tab: 'all', query: '', sortNewest: true });
+  var tab = _v[0].tab, query = _v[0].query, sortNewest = _v[0].sortNewest, setView = _v[1];
+  function setTab(t) { setView({ tab: t }); }
+  function setQuery(q) { setView({ query: q }); }
 
   var _menuEntry = useState(null);
   var menuEntry = _menuEntry[0]; var setMenuEntry = _menuEntry[1];
@@ -357,7 +353,7 @@ export function JournalHubScreen(props) {
             <ListSearch className="jrn-search" placeholder="Search entries"
               label={isPinnedTab ? 'Search pinned entries' : 'Search journal entries'} value={query} onChange={setQuery} />
             <ListLine count={filtered.length} of={list.length} noun="entry" sort={sortNewest ? 'newest' : 'oldest'}
-              onSort={function(id) { setSortNewest(id !== 'oldest'); }} />
+              onSort={function(id) { setView({ sortNewest: id !== 'oldest' }); }} />
           </>
         )}
         {filtered.length === 0 ? (

@@ -9,7 +9,7 @@
 import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyReadingPlace } from '../../utils/hl-keys.js';
 import { foldLower } from '../../utils/fold-accents.js';
-import { ListSearch, ListLine } from '../components/LibraryList.jsx';
+import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
@@ -175,13 +175,11 @@ export function HighlightsScreen(props) {
     function() { return AnnotationStore.getVersion(); }
   );
 
-  // Standardized date sort (matches Notes/Bookmarks/Links/Journal):
-  // a single toggle, newest-first by default.
-  var _sn = useState(true); var sortNewest = _sn[0]; var setSortNewest = _sn[1];
-  var _q = useState(''); var query = _q[0]; var setQuery = _q[1];
-  // Independent filters: by type (all/highlight/underline) and by color.
-  var _tf = useState('all'); var typeFilter = _tf[0]; var setTypeFilter = _tf[1];
-  var _cf = useState(null); var colorFilter = _cf[0]; var setColorFilter = _cf[1];
+  // Newest first until the reader turns it; the filters are by type (all/highlight/underline/squiggle) and by color.
+  var _v = useListView('highlights-index', { sortNewest: true, query: '', typeFilter: 'all', colorFilter: /** @type {string | null} */ (null) });
+  var view = _v[0]; var setView = _v[1];
+  var sortNewest = view.sortNewest, query = view.query, typeFilter = view.typeFilter, colorFilter = view.colorFilter;
+  var setQuery = function(q) { setView({ query: q }); };
   var _mn = useState(null); var menuMark = _mn[0]; var setMenuMark = _mn[1];
   var _tr = useState(null); var toRemove = _tr[0]; var setToRemove = _tr[1];
 
@@ -257,7 +255,7 @@ export function HighlightsScreen(props) {
     var words = parts.join(' ');
     return query.trim() ? '“' + query.trim() + '” in ' + words : words;
   }
-  function showAll() { setQuery(''); setTypeFilter('all'); setColorFilter(null); }
+  function showAll() { setView({ query: '', typeFilter: 'all', colorFilter: null }); }
 
   var TYPES = [{ id: 'all', label: 'All' }, { id: 'highlight', label: 'Highlighter' }, { id: 'underline', label: 'Underline' }, { id: 'squiggle', label: 'Squiggle' }];
 
@@ -295,22 +293,22 @@ export function HighlightsScreen(props) {
           <>
             <ListSearch placeholder="Search highlights" value={query} onChange={setQuery} />
             {(presentKinds.length > 1 || typeFilter !== 'all') && (
-              <Segmented label="Kind" className="hlx-kinds" options={TYPES} value={typeFilter} onChange={setTypeFilter} />
+              <Segmented label="Kind" className="hlx-kinds" options={TYPES} value={typeFilter} onChange={function(t) { setView({ typeFilter: t }); }} />
             )}
             {presentColors.length > 1 && (
               <div className="hlx-colors" role="group" aria-label="Color">
-                <Chip on={colorFilter === null} label="Any color" onClick={function() { setColorFilter(null); }}>Any</Chip>
+                <Chip on={colorFilter === null} label="Any color" onClick={function() { setView({ colorFilter: null }); }}>Any</Chip>
                 {presentColors.map(function(c) {
                   var name = c.charAt(0).toUpperCase() + c.slice(1);
                   return (
                     <button key={c} type="button" className="hlx-color" role="switch" aria-checked={colorFilter === c} aria-label={name} title={name}
-                      onClick={function() { setColorFilter(colorFilter === c ? null : c); }}><span style={{ background: _hlColorHex(c) }} /></button>
+                      onClick={function() { setView({ colorFilter: colorFilter === c ? null : c }); }}><span style={{ background: _hlColorHex(c) }} /></button>
                   );
                 })}
               </div>
             )}
             <ListLine count={sorted.length} of={marks.length} noun="highlight" sort={sortNewest ? 'newest' : 'oldest'}
-              onSort={function(id) { setSortNewest(id === 'newest'); }} />
+              onSort={function(id) { setView({ sortNewest: id === 'newest' }); }} />
             {sorted.length === 0 ? (
               <div className="lib-none">
                 <p className="hlx-none-text">Nothing matches {filterWords()}.</p>

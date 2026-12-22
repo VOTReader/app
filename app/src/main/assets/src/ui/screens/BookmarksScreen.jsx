@@ -19,7 +19,7 @@
 import { ActionSheet } from '../components/SelectField.jsx';
 import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
-import { ListSearch, ListLine } from '../components/LibraryList.jsx';
+import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { opensAtLine } from '../components/bookmark-place.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
@@ -117,14 +117,9 @@ export function BookmarksScreen(props) {
   var useState = React.useState;
   var useMemo = React.useMemo;
 
-  var _sq = useState('');
-  var searchQuery = _sq[0];
-  var setSearchQuery = _sq[1];
-
   // C2-C [C10]: all four orders the comparator has are reachable, now from the sort sheet.
-  var _ss = useState('newest');
-  var sortMode = _ss[0];
-  var setSortMode = _ss[1];
+  var _v = useListView('bookmarks-index', { searchQuery: '', sortMode: 'newest' });
+  var searchQuery = _v[0].searchQuery, sortMode = _v[0].sortMode, setView = _v[1];
 
   var _as = useState(null);
   var actionTarget = _as[0];
@@ -203,8 +198,8 @@ export function BookmarksScreen(props) {
             action={props.onHome ? { label: 'Start reading', onClick: function() { (props.onStartReading || props.onHome)(); } } : null} />
         ) : (
           <>
-            <ListSearch placeholder="Search bookmarks" value={searchQuery} onChange={setSearchQuery} />
-            <ListLine count={displayBookmarks.length} of={allBookmarks.length} noun="bookmark" sort={sortMode} onSort={setSortMode} options={BOOKMARK_SORTS} />
+            <ListSearch placeholder="Search bookmarks" value={searchQuery} onChange={function(q) { setView({ searchQuery: q }); }} />
+            <ListLine count={displayBookmarks.length} of={allBookmarks.length} noun="bookmark" sort={sortMode} onSort={function(id) { setView({ sortMode: id }); }} options={BOOKMARK_SORTS} />
             {displayBookmarks.length === 0
               ? <p className="lib-none">No bookmarks match “{searchQuery.trim()}”.</p>
               : (

@@ -212,6 +212,8 @@ if (typeof navigator !== 'undefined' && navigator && !navigator.locks) {
 // (--sequence.shuffle --sequence.seed=11 / 2 / 3333). cleanup() is idempotent,
 // so the files that already call it are unaffected.
 afterEach(() => { cleanup(); });
+// The hand-off slots live as long as the app runs (utils/nav-handoff.js), a list's search words among them: a test's end is the app's.
+afterEach(() => { /** @type {any} */ (globalThis).__navHandoffSlots?.clear(); });
 
 // (8) Shared module state (utils/shared-state.js) lives on window.__votShared, one object for every copy of a
 // module, as bundles b and d each carry one (BRIDGES.md §14). A test that re-imports after vi.resetModules() wants

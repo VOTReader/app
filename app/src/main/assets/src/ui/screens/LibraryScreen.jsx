@@ -21,6 +21,7 @@ import { countMarks } from '../../utils/mark-kinds.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
 import { DoorCard, ListGroup, ListRow } from '../components/UiParts.jsx';
+import { useOpenList } from '../components/LibraryList.jsx';
 import { latestMade } from '../../utils/latest-made.js';
 import { countOf } from '../../utils/download-tree.js';
 import { readWords } from '../../utils/read-kind.js';
@@ -145,15 +146,16 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   /** @param {{ name: string, ts: number } | null} it */
   const newestWords = (it) => (it ? 'Newest: ' + it.name + ' · ' + readWhen(it.ts, now) : null);
 
+  const openList = useOpenList();
   // "Yours" (mock v2 l-root): five rows, the live count at the right. intuit-fix #59: an empty one says what the list
   // holds (a reader new to the app met five "None yet"s and no word of what a Link or the Journal is); Highlights
   // wears a marker, since the pen is Edit everywhere else.
   const ROWS = [
-    { id: 'notes', icon: 'note', title: 'Notes', n: noteCount, hint: 'Your thoughts on a passage', onClick: onOpenNotes },
-    { id: 'highlights', icon: 'marker', title: 'Highlights', n: highlightCount, hint: 'Words you mark as you read', onClick: onOpenHighlights },
-    { id: 'bookmarks', icon: 'mark', title: 'Bookmarks', n: bookmarkCount, hint: 'Places to come back to', onClick: onOpenBookmarks },
-    { id: 'journal', icon: 'journal', title: 'Journal', n: journalCount, hint: 'Your own pages, photos and voice notes', onClick: onOpenJournal },
-    { id: 'links', icon: 'link', title: 'Links', n: linkCount, hint: 'Two passages you join together', onClick: onOpenLinks },
+    { id: 'notes', icon: 'note', title: 'Notes', n: noteCount, hint: 'Your thoughts on a passage', onClick: openList('notes-index', onOpenNotes) },
+    { id: 'highlights', icon: 'marker', title: 'Highlights', n: highlightCount, hint: 'Words you mark as you read', onClick: openList('highlights-index', onOpenHighlights) },
+    { id: 'bookmarks', icon: 'mark', title: 'Bookmarks', n: bookmarkCount, hint: 'Places to come back to', onClick: openList('bookmarks-index', onOpenBookmarks) },
+    { id: 'journal', icon: 'journal', title: 'Journal', n: journalCount, hint: 'Your own pages, photos and voice notes', onClick: openList('journal-home', onOpenJournal) },
+    { id: 'links', icon: 'link', title: 'Links', n: linkCount, hint: 'Two passages you join together', onClick: openList('links-index', onOpenLinks) },
   ];
 
   const recent = historyEnabled !== false && Array.isArray(history) ? recentPlaces(history) : [];
@@ -175,7 +177,7 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
         </ListGroup>
 
         {recent.length ? (
-          <ListGroup label="History" aside={onOpenHistory ? 'See all' : undefined} onAside={onOpenHistory} className="lib-recent">
+          <ListGroup label="History" aside={onOpenHistory ? 'See all' : undefined} onAside={openList('history', onOpenHistory)} className="lib-recent">
             {recent.map(({ entry, lab }, i) => (
               <ListRow key={(entry.key || entry.ts || 0) + ':' + i} noLead title={lab.title} meta={recentLine(entry, lab, now)}
                 onClick={() => { if (onOpenHistoryEntry) onOpenHistoryEntry(entry); }} />

@@ -853,6 +853,23 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
     expect(tab.scrollPositions['bible-idx']).toBeUndefined();
   });
 
+  it('a list of the reader’s own opens at the top from the Library, and where it was on the way back from a passage', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: idx({ screen: 'highlights-index' }) });
+    settleRestoreRaf();
+    act(() => { scrollTo(700); vi.advanceTimersByTime(150); });
+    rerender(baseProps({ screen: 'v2-letter', letterId: 'the-wide-path' }));
+    settleRestoreRaf();
+    rerender(idx({ screen: 'highlights-index' }));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(700);
+
+    rerender(idx({ screen: 'library' }));
+    settleRestoreRaf();
+    rerender(idx({ screen: 'highlights-index' }));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(0); // the newest is in sight
+  });
+
   it('each study index keeps its own place', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), {
       initialProps: idx({ screen: 'bible-study-index', studyId: 'purity' }),

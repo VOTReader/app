@@ -103,6 +103,9 @@ import { hasBox, placeTarget, announcePlaced } from '../utils/scroll-place.js';
 import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
+/** The reader's own lists, by their scroll keys: opened from the Library or Progress they start at the top. */
+const OWN_LISTS = new Set(['notes-index', 'highlights-index', 'bookmarks-index', 'journal-home', 'links-index', 'history']);
+
 // ── scrollPositions LRU bound (Wave 0) ─────────────────────────────────────
 // The per-tab scrollPositions map grew MONOTONICALLY forever — every screen
 // ever scrolled added a key, and the whole tabs array (scrollPositions
@@ -609,7 +612,10 @@ export function useScrollMemory({
     // visited before (W2-01). Returning to a frame (Back, or back onto the screen) restores as everywhere else.
     const songsPush = !!songsPlace && typeof prevKey === 'string' && prevKey.lastIndexOf(SONGS_SCREEN_NAME + '|', 0) === 0 &&
       key.lastIndexOf(prevKey + '>', 0) === 0;
-    const saved = songsPush ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
+    // One of the reader's own lists, opened anew from the Library or Progress: newest first, from the top. It opened where
+    // it was left last week, with what was just made out of sight. The way back from what was opened in it restores.
+    const listAnew = !switchedRef.current && (prevKey === 'library' || prevKey === 'my-progress') && OWN_LISTS.has(key);
+    const saved = songsPush || listAnew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
 
