@@ -41,7 +41,7 @@ const GLOBALS = {
   normalizeExcerptDisplay,   // the search filter reads it (ds5 s21.1 tests type a query)
 };
 
-beforeEach(() => { Object.assign(window, GLOBALS); globalThis.ReactDOM = ReactDOM; localStorage.removeItem('vot-notes-tab'); });
+beforeEach(() => { Object.assign(window, GLOBALS); globalThis.ReactDOM = ReactDOM; localStorage.setItem('vot-notes-tab', 'notebooks'); });
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();

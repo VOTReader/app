@@ -16,6 +16,7 @@ import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { NotesIndexScreen, filterNotesByQuery } from './NotesIndexScreen.jsx';
 import { NoteRow } from '../components/NoteRow.jsx';
+import { navHandoff } from '../../utils/nav-handoff.js';
 import { noteSourceSegments } from '../../utils/note-source.js';
 import { _resetToasts } from '../../utils/toast.js';
 
@@ -64,7 +65,7 @@ function setupGlobals() {
 
 const GLOBALS = ['noteSourceLabel', 'noteSourceSegments', 'relativeDate', 'NoteStore', 'NotebookStore', 'ScreenLayout', 'LibraryNav', 'NoteRow'];
 
-beforeEach(() => { setupGlobals(); localStorage.removeItem('vot-notes-tab'); });
+beforeEach(() => { setupGlobals(); localStorage.setItem('vot-notes-tab', 'notebooks'); });   // a reader who last looked at his notebooks
 afterEach(() => {
   cleanup();
   GLOBALS.forEach(g => { delete window[g]; });
@@ -413,19 +414,32 @@ describe('NotesIndexScreen — large libraries', () => {
 
 /* U03.8/U08.4: Notes opened on Notebooks, a lone row, a tap away from every note. */
 describe('NotesIndexScreen opening tab', () => {
+  beforeEach(() => { localStorage.removeItem('vot-notes-tab'); window.navHandoff = navHandoff; });
+  afterEach(() => { delete window.navHandoff; });
   it('opens on All notes while the reader has no notebook of their own', () => {
     window.NotebookStore = { ...window.NotebookStore, list: () => [] };
     const { container } = render(<NotesIndexScreen {...props} />);
     expect(chosen(container)).toBe('All notes');
   });
 
-  it('opens on Notebooks when there are notebooks, then on whichever tab the reader last chose', () => {
+  it('opens on All notes with notebooks too (the newest note is what the Library promised), then on whichever tab the reader last chose', () => {
     const first = render(<NotesIndexScreen {...props} />);
-    expect(chosen(first.container)).toBe('Notebooks');
-    fireEvent.click(seg(first.container, 'All notes'));
+    expect(chosen(first.container)).toBe('All notes');
+    fireEvent.click(seg(first.container, 'Notebooks'));
     first.unmount();
     const again = render(<NotesIndexScreen {...props} />);
-    expect(chosen(again.container)).toBe('All notes');
+    expect(chosen(again.container)).toBe('Notebooks');
+  });
+
+  it('a notebook opened from a journal entry opens whole, whatever was searched for in Notes before', () => {
+    const first = render(<NotesIndexScreen {...props} />);
+    fireEvent.change(first.container.querySelector('input[type="search"]'), { target: { value: 'nothing like it' } });
+    expect(first.container.querySelectorAll('.note-row').length).toBe(0);
+    first.unmount();
+    window.navHandoff.set('notesReturnCtx', { tab: 'notebooks', drilledNbId: 'nb1', anew: true, backPill: null });
+    const { container } = render(<NotesIndexScreen {...props} />);
+    expect(container.querySelector('input[type="search"]').value).toBe('');
+    expect(container.querySelectorAll('.note-row').length).toBe(2);
   });
 });
 

@@ -1421,7 +1421,7 @@ export function buildScreenRoutes({
           // channel the back-pill uses; see utils/nav-handoff.js). backPill
           // raises the "Back to My Journal · <title>" pill so this link-out
           // returns in one tap, matching every other journal card.
-          window.navHandoff.set('notesReturnCtx', { tab: 'notebooks', drilledNbId: nbId, backPill: sourceTitle ? { title: sourceTitle } : null });
+          window.navHandoff.set('notesReturnCtx', { tab: 'notebooks', drilledNbId: nbId, anew: true, backPill: sourceTitle ? { title: sourceTitle } : null });
           // returnOrigin chains the Journal hub's own origin (sweep mw12), as every sibling hop does.
           setNavOrigin({ screen: 'journal-viewer', returnOrigin: navOrigin || null });
           setScreen('notes-index');

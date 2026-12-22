@@ -492,9 +492,10 @@ async function runTheme(theme) {
       if (await click('.screen-scroll .ui-row-menu, .screen-scroll [aria-label$="options"], .screen-scroll [aria-label^="More"]')) { await sleep(900); await stop(`lib-${id}-menu`); await esc(); }
       // the list as it stands after a row's menu has closed (ci.yml uploads the shots)
       if (id === 'highlights' && SHOTS) await page.screenshot({ path: resolve(SHOTS, `${theme}-lib-highlights-after-menu.png`) });
-      if (id === 'notes') {   // with a notebook, Notes opens on Notebooks: a notebook, then All notes
+      if (id === 'notes') {   // Notes opens on All notes: a notebook, then All notes again
+        await click('button, [role="tab"], [role="radio"]', '^notebooks'); await sleep(900);
         if (await click('.screen-scroll .ui-row-press, .screen-scroll .ui-row-main, .screen-scroll .ui-row', 'steadfast')) { await sleep(900); await top(); await stop('lib-notebook'); await esc(); await sleep(400); }
-        if (await click('button, [role="tab"]', '^all notes')) { await sleep(900); await top(); await stop('lib-notes-all'); }
+        if (await click('button, [role="tab"], [role="radio"]', '^all notes')) { await sleep(900); await top(); await stop('lib-notes-all'); }
         if (await click('.screen-scroll .ui-row-menu, .screen-scroll [aria-label*="option" i], .screen-scroll [aria-label^="More" i]')) { await sleep(900); await stop('lib-notes-all-menu'); await esc(); }
       }
     });

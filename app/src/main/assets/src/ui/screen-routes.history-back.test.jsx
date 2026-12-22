@@ -543,7 +543,7 @@ describe('screen-routes — link-outs never overwrite the captured navOrigin (na
       const { routes, props } = makeRoutes({ navOrigin: READING_ORIGIN });
       routes['journal-viewer']().props.onOpenNotebook('nb1', 'Morning Pages');
       expect(handoff.set).toHaveBeenCalledWith('notesReturnCtx', {
-        tab: 'notebooks', drilledNbId: 'nb1', backPill: { title: 'Morning Pages' },
+        tab: 'notebooks', drilledNbId: 'nb1', anew: true, backPill: { title: 'Morning Pages' },
       });
       // Sweep mw12: the hop chains the Journal hub's own origin (returnOrigin, as every sibling hop does), so
       // after notes-index's Back consumes this one, journal-home's Back still reaches the reading place.

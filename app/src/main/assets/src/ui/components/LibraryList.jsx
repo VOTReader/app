@@ -99,13 +99,15 @@ export const listViewSlot = (tabId, list) => 'listView:' + (tabId == null ? '' :
  * highlights comes back to the green ones, not to all four hundred. Opened anew, the list starts plain (useOpenList).
  * @template {Record<string, any>} T
  * @param {string} list the screen's name @param {T} plain
+ * @param {boolean} [anew] sent here from elsewhere with a view of its own (a notebook's card in the journal): what the tab kept is let go
  * @returns {[T, (patch: Partial<T>) => void]}
  */
-export function useListView(list, plain) {
+export function useListView(list, plain, anew = false) {
   const ctx = /** @type {any} */ (React.useContext(TabsContext));
   const slot = listViewSlot(ctx && ctx.tabId, list);
   const held = React.useRef(/** @type {{ slot: string, view: T } | null} */ (null));
   const [, redraw] = React.useReducer((/** @type {number} */ n) => n + 1, 0);
+  if (anew && !held.current) navHandoff.clear(slot);
   // another tab's list in the same place on the page brings its own view
   if (!held.current || held.current.slot !== slot) held.current = { slot, view: { ...plain, ...(navHandoff.peek(slot) || {}) } };
   /** @param {Partial<T>} patch */

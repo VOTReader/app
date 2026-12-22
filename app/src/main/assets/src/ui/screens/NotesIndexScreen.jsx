@@ -117,16 +117,16 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
   // before we navigate away and consumed on this mount, so the back-pill ("Back
   // to Devotional") actually lands back in the Devotional drilled view.
   const _notesRet = (typeof window !== 'undefined' && window.navHandoff) ? window.navHandoff.peek('notesReturnCtx') : null;
-  // Which tab opens (U03.8/U08.4): the one the reader last chose; before any choice, All notes while no notebook of
-  // their own exists (Notebooks would show a lone "Uncategorized" row, one tap away from every note).
-  const [tab, setTabState] = React.useState(() => (_notesRet && _notesRet.tab) || _lastTab() || (notebooks.length ? 'notebooks' : 'all-notes')); // 'notebooks' | 'all-notes'
+  // Which tab opens (U03.8/U08.4): the one the reader last chose; before any choice All notes, newest first, which is what
+  // the Library's row promised ("Newest: John 3:16 · today"). His first notebook used to hide the notes behind the folders.
+  const [tab, setTabState] = React.useState(() => (_notesRet && _notesRet.tab) || _lastTab() || 'all-notes'); // 'notebooks' | 'all-notes'
   /** @param {'notebooks' | 'all-notes'} t */
   const setTab = (t) => { setTabState(t); try { localStorage.setItem(NOTES_TAB_KEY, t); } catch (_e) { /* the default next time */ } };
   // The notebook open (null | 'uncategorized' | <notebookId>), the words searched for and the orders. One query filters
   // All notes AND an open notebook: the box is visible in both, so a carried-over filter is never hidden state.
   const [view, setView] = useListView('notes-index', {
     drilledNbId: /** @type {string | null} */ ((_notesRet && _notesRet.drilledNbId) || null), searchQuery: '', allNotesSort: 'newest', drilledSort: 'newest',
-  });
+  }, !!(_notesRet && _notesRet.anew));
   const { drilledNbId, searchQuery, allNotesSort, drilledSort } = view;
   /** @param {string} q */
   const setSearchQuery = (q) => setView({ searchQuery: q });
