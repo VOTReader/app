@@ -38,9 +38,9 @@ describe('gap-garden-viewer-7 — the Garden bars ignore the display cutout inse
     expect(decl).toMatch(/var\(--inset-top/);
   });
 
-  it('.garden-bottom-bar pads its bottom by --inset-bottom (the page arrows must clear the gesture bar)', () => {
+  it('.garden-bottom-bar pads its bottom by --dock-sys (the page arrows must clear the gesture bar and an iPhone’s home indicator)', () => {
     const decl = rule('.garden-bottom-bar');
     expect(decl).toMatch(/position\s*:\s*absolute/);
-    expect(decl).toMatch(/var\(--inset-bottom/);
+    expect(decl).toMatch(/var\(--dock-sys\)/);
   });
 });
