@@ -1318,7 +1318,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       onClick={() => setActiveStyle(id)}
       title={label}
       aria-label={label}
-      aria-pressed={activeStyle === id}
+      role="radio"
+      aria-checked={activeStyle === id}
     >{word}</button>
   );
   const shareChoices = () => {
@@ -1376,16 +1377,16 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         />
       ) : (
       <>
-      {/* Every control carries an accessible name (P1-11a); aria-pressed tracks the
+      {/* Every control carries an accessible name (P1-11a); aria-checked tracks the
           active style and the current colour; swatches announce "<colour> <style>". */}
       {showColors && (
         <>
-          <div className="ui-seg rd-seg sel-toolbar-styles" role="group" aria-label="Style">
+          <div className="ui-seg rd-seg sel-toolbar-styles" role="radiogroup" aria-label="Style">
             {styleBtn('highlight', 'Highlight', 'Highlighter')}
             {styleBtn('underline', 'Underline', 'Underline')}
             {styleBtn('squiggle', 'Wavy underline', 'Wavy')}
           </div>
-          <div className="rd-colors sel-toolbar-colors">
+          <div className="rd-colors sel-toolbar-colors" role="radiogroup" aria-label="Color">
             {HL_COLORS.map(c => {
               const isCurrent = !!(selInfo.existingHl && selInfo.existingHl.color === c
                 && (selInfo.existingHl.kind || 'highlight') === activeStyle);
@@ -1398,7 +1399,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
                   onClick={() => applyHighlight(c)}
                   title={c}
                   aria-label={c + ' ' + activeStyle}
-                  aria-pressed={isCurrent}
+                  role="radio"
+                  aria-checked={isCurrent}
                 />
               );
             })}

@@ -439,7 +439,7 @@ function TrailBar({ g, journey, atHere, branches, pathsOpen, onPaths, onMove, as
       </ol>
       {branches > 1 ? (
         <button type="button" className={'sw-trail-paths' + (pathsOpen ? ' is-on' : '')} onClick={onPaths}
-          aria-pressed={pathsOpen} aria-label={pathsLabel(branches)}>
+          aria-expanded={pathsOpen} aria-label={pathsLabel(branches)}>
           <svg {...ICON} width={18} height={18}><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="9" r="2" /><path d="M6 7v10M18 11c0 4-6 3-11.2 6.5" /></svg>
           <span aria-hidden="true">{branches}</span>
         </button>
@@ -945,7 +945,7 @@ export function WebPanel(props) {
       const side = mineSide || (yours.length || !notes.length ? 'yours' : 'notes');
       const rows = side === 'notes' ? notes : yours;
       const tab = (/** @type {string} */ k, /** @type {string} */ words) => (
-        <button type="button" className={'sw-seg-btn' + (side === k ? ' is-on' : '')} aria-pressed={side === k}
+        <button type="button" className={'sw-seg-btn' + (side === k ? ' is-on' : '')} role="radio" aria-checked={side === k}
           onClick={() => setMineSide(k)}>{words}</button>
       );
       body = (
@@ -954,7 +954,7 @@ export function WebPanel(props) {
             <h2 className="sw-panel-title">Links</h2>
             <div className="sw-sheet-meta sw-panel-meta">Tap one to see it and open both ends</div>
           </div>
-          <div className="sw-seg sw-list-tabs" role="group" aria-label="Whose links">
+          <div className="sw-seg sw-list-tabs" role="radiogroup" aria-label="Whose links">
             {tab('yours', 'Yours · ' + yours.length)}
             {notes.length ? tab('notes', 'Timothy’s notes') : null}
           </div>

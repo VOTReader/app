@@ -288,13 +288,13 @@ describe('the Scripture Web chrome, trimmed', () => {
 
   it('applies the same trim in My Web mode — one screen, two modes', async () => {
     const { container } = await mount();
-    const seg = screen.queryByRole('button', { name: /my web/i });
+    const seg = screen.queryByRole('radio', { name: /my web/i });
     /* No silent pass: if the seg control is absent this case must say so and
        fail, not return green about a mode it never entered. */
     expect(seg).toBeTruthy();
     fireEvent.click(seg);
     await tick();
-    expect(seg.getAttribute('aria-pressed')).toBe('true');
+    expect(seg.getAttribute('aria-checked')).toBe('true');
     expect(container.querySelector('.sw-context')).toBeNull();
     // WA4: the zoom pair is the bottom bar's in both webs (w-main); My Web has no go-to at all
     expect(screen.getByRole('button', { name: 'Zoom out' }).closest('.sw-wbot-end')).toBeTruthy();
@@ -437,7 +437,7 @@ describe('the Scripture Web chrome, round 3 — the credit goes, the hide button
 
   it('hidden keeps the book rail in My Web too — one screen, two modes', async () => {
     await mount();
-    fireEvent.click(screen.getByRole('button', { name: /my web/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
     await tick();
     await waitForLabel();
     hideChrome();

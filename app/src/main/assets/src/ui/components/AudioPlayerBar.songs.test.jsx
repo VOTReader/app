@@ -267,7 +267,7 @@ describe('the full player in song mode (pictures 08-09, pl-l2)', () => {
     at(40);
     const desk = openDesk();
     fireEvent.click(within(desk).getByRole('button', { name: /^Version: / }));
-    fireEvent.click(screen.getByRole('button', { name: /^Pop/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Pop/ }));
     const st = AudioPlayer.getState();
     expect(st.queue[st.qi].key).toBe('song:aaaaaaaaaaa2');
     expect(el().currentTime).toBe(0);
@@ -300,7 +300,7 @@ describe('the full player in song mode (pictures 08-09, pl-l2)', () => {
     at(16);
     expect(desk.querySelector('.song-lyrics-line.is-now').textContent).toBe('The door is open wide');
     fireEvent.click(within(desk).getByRole('button', { name: 'Follows the song' }));
-    expect(within(desk).getByRole('button', { name: 'Follow the song' }).getAttribute('aria-pressed')).toBe('false');
+    expect(within(desk).getByRole('button', { name: 'Follow the song' })).toBeTruthy();   // its words say which it is
     expect(desk.querySelector('.song-lyrics-foot').textContent).toBe('Words from the letter “Come, Love Awaits You” · lyrics transcribed');
   });
 

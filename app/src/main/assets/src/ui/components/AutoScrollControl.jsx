@@ -253,7 +253,6 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
           type="button"
           className="ascroll-btn ascroll-toggle"
           onClick={running ? stop : start}
-          aria-pressed={running}
           aria-label={running ? 'Pause auto-scroll' : 'Start auto-scroll'}
         >
           {running ? (
@@ -274,7 +273,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
             type="button"
             className="ascroll-btn ascroll-step ascroll-timer"
             onClick={() => setDwellOpen((v) => !v)}
-            aria-pressed={dwellOpen}
+            aria-expanded={dwellOpen}
             aria-label="Adjust the pause before the next page"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">

@@ -829,7 +829,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       for (let i = 0; i < 40; i++) await pressFrame('+');
       for (let i = 0; i < 10; i++) await pressFrame('ArrowUp');
       expect(lastCamY(), 'precondition: raised on the canon web').toBeGreaterThan(0);
-      fireEvent.click(screen.getByRole('button', { name: /my web/i }));
+      fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
       await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
       // My Web's GL surface is the ground alone (refactor.md #10): no thread
       // pass runs, so nothing can be drawn up in a sky
@@ -905,7 +905,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const { container } = await mount();
       for (let i = 0; i < 40; i++) await pressFrame('+');
       expect(shownLens(container), 'precondition: a centre on the canon web').toBe('0-' + (CANON - 1));
-      fireEvent.click(screen.getByRole('button', { name: /my web/i }));
+      fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
       await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
       expect(shownLens(container)).toBe('');
       // the GL surface is the ground alone (#10): no thread pass, no centre
@@ -990,7 +990,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const { container } = await mount({}, wide);
       for (let i = 0; i < 40; i++) await pressFrame('+');
       expect(attr(container, 'data-elevator'), 'precondition: a track on the canon web').toBe('0.0000');
-      fireEvent.click(screen.getByRole('button', { name: /my web/i }));
+      fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
       await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
       expect(attr(container, 'data-elevator')).toBe('');
       const root = container.querySelector('.sw-root');
@@ -1033,7 +1033,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         source: { type: 'bible', bookId: 'genesis-plain', chapter: 1, verse: 5, label: 'Genesis 1:5' },
         target: { type: 'bible', bookId: 'genesis-plain', chapter: 1, verse: 900, label: 'Genesis 1:900' } }]);
       const { container } = await mount({ settings: seen }, threaded);
-      fireEvent.click(screen.getByRole('button', { name: 'My Web' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
       await settle(60);
       fireEvent.click(screen.getByRole('button', { name: 'List' }));
       await settle(20);
@@ -1042,7 +1042,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       fireEvent.click(row);
       await settle();
       expect(container.querySelector('.sw-sheet'), 'PRECONDITION: the link\'s sheet opened').toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Scripture Web' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Scripture Web' }));
       await settle(60);
       expect(container.querySelector('.sw-sheet')).toBeNull();
       const last = DRAWN[DRAWN.length - 1];
@@ -1073,10 +1073,10 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       for (let i = 0; i < 200 && Math.abs(b - a) <= 1; i++) { await settle(5); b = DRAWN[DRAWN.length - 1].camX; }
       expect(Math.abs(b - a), 'PRECONDITION: the fly is under way').toBeGreaterThan(1);
       expect(Math.abs(b - home), 'PRECONDITION: and not home yet').toBeGreaterThan(1);
-      fireEvent.click(screen.getByRole('button', { name: 'My Web' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
       await settle(1200);
       // the canon's camera is the Bible rail's (camRef): back on the canon, it reads where the fly was
-      fireEvent.click(screen.getByRole('button', { name: 'Scripture Web' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Scripture Web' }));
       await settle(40);
       const x = DRAWN[DRAWN.length - 1].camX;
       expect(Math.abs(x - home), 'the fly did not carry on home while My Web was up').toBeGreaterThan(1);
@@ -1098,10 +1098,10 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       await settle(40);
       const zoomed = ppv(), xz = DRAWN[DRAWN.length - 1].camX;
       expect(zoomed / fit, 'PRECONDITION: the canon zoomed in').toBeGreaterThan(3);
-      fireEvent.click(screen.getByRole('button', { name: 'My Web' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
       await settle(60);
       expect(ppv() / fit, 'My Web\'s Bible rail at fit, not the canon\'s zoom').toBeCloseTo(1, 2);
-      fireEvent.click(screen.getByRole('button', { name: 'Scripture Web' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Scripture Web' }));
       await settle(60);
       expect(ppv() / zoomed, 'the canon\'s zoom is back').toBeCloseTo(1, 2);
       expect(DRAWN[DRAWN.length - 1].camX, 'and its place').toBeCloseTo(xz, 1);
@@ -1114,7 +1114,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       fireEvent.click(screen.getByRole('button', { name: 'Close the filters' }));
       await settle(20);
       expect(container.querySelector('.sw-hint'), 'PRECONDITION: the density switch printed its hint').toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'My Web' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
       await settle(20);
       expect(container.querySelector('.sw-hint')).toBeNull();
     });
@@ -1145,7 +1145,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       stubMyWeb(Array.from({ length: 40 }, (_, i) => ({ id: 'n' + i, source: at(1 + i * 770), target: at(31 + i * 770) })));
       const { container } = await mount({ settings: seen });
       // the switch reads "My Web" (the panel stream's one vocabulary for the web's words)
-      fireEvent.click(screen.getByRole('button', { name: 'My Web' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
       await settle(60);
       fireEvent.click(screen.getByRole('button', { name: 'List' }));
       await settle(20);
@@ -1163,7 +1163,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
     it('v55: an arrow key on the Volumes rail announces the Volumes node there, never a Bible verse', async () => {
       stubMyWeb();
       const { container } = await mount({ settings: seen });
-      fireEvent.click(screen.getByRole('button', { name: 'My Web' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
       await settle(60);
       const root = container.querySelector('.sw-root');
       const live = () => container.querySelector('.sw-live').textContent;
@@ -1401,7 +1401,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
   // WA6 (w-list): titled "Links", the reader's own under "Yours · N" (Timothy's notes their own tab)
   it('on My Web the list says what it is: your links, with no "nearby" and no "at this location"', async () => {
     const { container } = await mountList();
-    fireEvent.click(screen.getByRole('button', { name: /my web/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
     await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     const list = container.querySelector('.sw-list');
@@ -1434,7 +1434,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
 
   it('with a filter on, it lists what the filter keeps', async () => {
     const { container } = await mountList();
-    fireEvent.click(screen.getByRole('button', { name: 'Show only far connections' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Show only far connections' }));
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
     const list = container.querySelector('.sw-list');
@@ -1802,7 +1802,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     // an explicit settings object still describes a reader who has seen the how-to-read card
     props = Object.assign({}, props, { settings: Object.assign({ swGuideSeen: true }, props && props.settings) });
     const r = render(<ScriptureWebScreen {...baseProps()} {...props} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'My Web' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'My Web' }));
     return r;
   };
 
@@ -1829,7 +1829,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
   // the law (the name starts with the words on the button) is the same.
   it('the Timothy’s notes toggle is named starting with the words it shows', async () => {
     await openMyWeb();
-    const btn = await screen.findByRole('button', { name: /^Timothy’s notes/ });
+    const btn = await screen.findByRole('switch', { name: /^Timothy’s notes/ });
     expect(btn.textContent.startsWith('Timothy’s notes')).toBe(true);
   });
 
@@ -1959,7 +1959,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     const close = screen.getByRole('button', { name: 'Close this hint' });
     close.focus();
     fireEvent.click(close);
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'My Web' }));
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'My Web' }));
   });
 });
 

@@ -684,11 +684,11 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         </button>
         <div className="sw-title">
           <h1 className="sw-sr-only">{mode === 'personal' ? 'My Web' : 'The Scripture Web'}</h1>
-          <div className="sw-seg sw-wname" role="group" aria-label="Which web">
+          <div className="sw-seg sw-wname" role="radiogroup" aria-label="Which web">
             <button type="button" className={'sw-seg-btn' + (mode === 'canonical' ? ' is-on' : '')}
-              aria-pressed={mode === 'canonical'} onClick={() => switchMode('canonical')}>Scripture Web</button>
+              role="radio" aria-checked={mode === 'canonical'} onClick={() => switchMode('canonical')}>Scripture Web</button>
             <button type="button" ref={myWebBtnRef} className={'sw-seg-btn' + (mode === 'personal' ? ' is-on' : '')}
-              aria-pressed={mode === 'personal'} onClick={() => switchMode('personal')}>My Web</button>
+              role="radio" aria-checked={mode === 'personal'} onClick={() => switchMode('personal')}>My Web</button>
           </div>
           {mode === 'personal'
             /* "N links · M from Timothy's notes" (r2-05), the invitation with no
@@ -730,7 +730,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           </button>
           {/* My Web keeps its notes toggle (the canon's density is the Filters sheet's Strength row) */}
           {mode === 'canonical' ? null : (
-            <button type="button" className={'sw-mrow sw-toggle' + (showUnderlay ? ' is-on' : '')} aria-pressed={showUnderlay}
+            <button type="button" className={'sw-mrow sw-toggle' + (showUnderlay ? ' is-on' : '')} role="switch" aria-checked={showUnderlay}
               onClick={fromMenu(() => { setShowUnderlay(!showUnderlay); schedule(); })}
               aria-label={'Timothy’s notes · ' + (contextCount > 0 ? contextCount.toLocaleString() : '…') + ' citations'}>
               <UiIcon name="note" /><span>Timothy&rsquo;s notes<small>{showUnderlay ? 'Shown' : 'Hidden'} · {contextCount > 0 ? contextCount.toLocaleString() : '…'}</small></span>

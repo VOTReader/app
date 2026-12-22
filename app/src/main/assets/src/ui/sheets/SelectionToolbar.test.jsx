@@ -4,7 +4,7 @@
 
      P1-11a every toolbar control has an accessible name: the container is a
            named role="toolbar", style buttons announce Highlight/Underline/
-           Squiggle (with aria-pressed tracking the active style), and color
+           Squiggle (with aria-checked tracking the active style), and color
            swatches announce their color (+ pressed when that color is live).
      P1-15 ▲/▼ scroll-nudge buttons scroll the reading container (.screen-
            scroll ancestor) by ~60% of its visible height WITHOUT clearing the
@@ -750,19 +750,19 @@ describe('SelectionToolbar — P1-11a accessible names', () => {
     expect((tb.getAttribute('aria-label') || '').length).toBeGreaterThan(0);
   });
 
-  it('style buttons have distinct names and aria-pressed tracks the active style', async () => {
+  it('style buttons have distinct names and aria-checked tracks the active style', async () => {
     const tb = await raiseToolbar();
     const names = () => [...tb.querySelectorAll('.sel-style-btn')].map((b) => b.getAttribute('aria-label'));
     // All three previously announced as bare "A" (the visible glyph).
     expect(names()).toEqual(['Highlight', 'Underline', 'Wavy underline']);
     // Default style is highlight — pressed there, not on the others.
-    expect(tb.querySelector('.sel-style-btn')?.getAttribute('aria-pressed')).toBe('true');
-    expect(tb.querySelector('.sel-style-btn-underline')?.getAttribute('aria-pressed')).toBe('false');
-    expect(tb.querySelector('.sel-style-btn-squiggle')?.getAttribute('aria-pressed')).toBe('false');
+    expect(tb.querySelector('.sel-style-btn')?.getAttribute('aria-checked')).toBe('true');
+    expect(tb.querySelector('.sel-style-btn-underline')?.getAttribute('aria-checked')).toBe('false');
+    expect(tb.querySelector('.sel-style-btn-squiggle')?.getAttribute('aria-checked')).toBe('false');
     // Switching styles flips the pressed state (state-aware naming).
     act(() => { fire(/** @type {Element} */ (tb.querySelector('.sel-style-btn-squiggle')), 'click'); });
-    expect(tb.querySelector('.sel-style-btn-squiggle')?.getAttribute('aria-pressed')).toBe('true');
-    expect(tb.querySelector('.sel-style-btn')?.getAttribute('aria-pressed')).toBe('false');
+    expect(tb.querySelector('.sel-style-btn-squiggle')?.getAttribute('aria-checked')).toBe('true');
+    expect(tb.querySelector('.sel-style-btn')?.getAttribute('aria-checked')).toBe('false');
   });
 
   it('color swatches announce their color and mark the live color pressed', async () => {
@@ -778,7 +778,7 @@ describe('SelectionToolbar — P1-11a accessible names', () => {
       // Previously nameless (title only): now the name carries the color.
       expect(b.getAttribute('aria-label') || '').toContain(color);
     });
-    const pressed = (c) => tb.querySelector('.sel-color-btn[data-color="' + c + '"]')?.getAttribute('aria-pressed');
+    const pressed = (c) => tb.querySelector('.sel-color-btn[data-color="' + c + '"]')?.getAttribute('aria-checked');
     expect(pressed('green')).toBe('true');
     expect(pressed('yellow')).toBe('false');
     // The ✕ remove button has an accessible name too.

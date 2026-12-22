@@ -141,7 +141,7 @@ export function PlanChoose({ picks, onPicks }) {
               {open[bk] ? (
                 <div className="pl-chapters" role="group" aria-label={bookTitle(b.id) + ', chapters'}>
                   {Array.from({ length: chapterCount(b.id) }, (_, i) => i + 1).map((c) => (
-                    <button key={c} type="button" className="pl-chapter" aria-pressed={!!p && (!p.some || p.some.includes(c))} aria-label={bookTitle(b.id) + ' ' + c} onClick={() => onPicks((q) => toggleOne(q, b, c))}>{c}</button>
+                    <button key={c} type="button" role="switch" className="pl-chapter" aria-checked={!!p && (!p.some || p.some.includes(c))} aria-label={bookTitle(b.id) + ' ' + c} onClick={() => onPicks((q) => toggleOne(q, b, c))}>{c}</button>
                   ))}
                 </div>
               ) : null}

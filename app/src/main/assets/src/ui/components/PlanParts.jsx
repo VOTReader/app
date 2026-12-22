@@ -100,7 +100,7 @@ export function WeekDays({ value, onChange }) {
   return (
     <div className="ui-card pl-week" role="group" aria-label="Days">
       {LETTERS.map((l, i) => (
-        <button key={i} type="button" className="pl-weekday" aria-pressed={value[i]} aria-label={NAMES[i]}
+        <button key={i} type="button" role="switch" className="pl-weekday" aria-checked={!!value[i]} aria-label={NAMES[i]}
           onClick={() => { const next = value.map((v, j) => (j === i ? !v : v)); if (next.some(Boolean)) onChange(next); }}>{l}</button>
       ))}
     </div>

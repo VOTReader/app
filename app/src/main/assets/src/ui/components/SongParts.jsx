@@ -154,7 +154,6 @@ export function SongPlayButton({ playing, label, onClick, className = '', disabl
       disabled={disabled}
       onClick={(event) => { event.stopPropagation(); onClick(); }}
       aria-label={(playing ? 'Pause ' : 'Play ') + label}
-      aria-pressed={playing}
     >
       {playing ? <PauseIcon /> : <PlayIcon />}
     </button>
@@ -215,7 +214,7 @@ export function SongListRow({ song, title, mark = false, line = '', versions = 0
       </button>
       {children}
       {id && library ? (
-        <button type="button" className={'ui-row-star' + (saved ? ' is-on' : '')} aria-pressed={saved} title={saved ? 'Saved' : 'Save'}
+        <button type="button" className={'ui-row-star' + (saved ? ' is-on' : '')} title={saved ? 'Saved' : 'Save'}
           aria-label={(saved ? 'Remove ' + title + ' from Saved' : 'Save ' + title)} onClick={() => library.toggleSongSaved(id)}>
           <UiIcon name="star" filled={saved} />
         </button>
@@ -264,10 +263,10 @@ export function SongMenuSheet({ song, title, line = '', onOpenPage, onClose }) {
   return (
     <ActionSheet open portal onClose={onClose} title={title} sub={sub} lead={<SongCover song={song} className="ui-sheet-lead" />} actions={actions} className="song-menu-sheet">
       <div className="ui-btn-row song-menu-votes" role="group" aria-label={'Your vote on ' + title}>
-        <button type="button" className={'ui-btn song-vote-up' + (vote === 1 ? ' is-on' : '')} aria-pressed={vote === 1} onClick={() => tap(1)}>
+        <button type="button" className={'ui-btn song-vote-up' + (vote === 1 ? ' is-on' : '')} role="switch" aria-checked={vote === 1} onClick={() => tap(1)}>
           <UiIcon name="like" filled={vote === 1} />I like it
         </button>
-        <button type="button" className={'ui-btn song-vote-down' + (vote === -1 ? ' is-on' : '')} aria-pressed={vote === -1} onClick={() => tap(-1)}>
+        <button type="button" className={'ui-btn song-vote-down' + (vote === -1 ? ' is-on' : '')} role="switch" aria-checked={vote === -1} onClick={() => tap(-1)}>
           <UiIcon name="nope" filled={vote === -1} />Not for me
         </button>
       </div>
@@ -319,9 +318,9 @@ export function ChoiceSheet({ title, eyebrow, options, value, onChange, onClose 
         <SheetHandle onClose={onClose} />
         {eyebrow ? <div className="select-sheet-eyebrow">{eyebrow}</div> : null}
         <div className="select-sheet-title" id={sheetId + '-t'}>{title}</div>
-        <div className="select-sheet-options">
+        <div className="select-sheet-options" role="radiogroup" aria-labelledby={sheetId + '-t'}>
           {options.map((opt) => (
-            <button key={opt.id} type="button" className={'select-sheet-option' + (opt.id === value ? ' selected' : '')} aria-pressed={opt.id === value} onClick={() => { onChange(opt.id); onClose(); }}>
+            <button key={opt.id} type="button" role="radio" className={'select-sheet-option' + (opt.id === value ? ' selected' : '')} aria-checked={opt.id === value} onClick={() => { onChange(opt.id); onClose(); }}>
               <div className="select-sheet-option-main">
                 <span className="select-sheet-option-label">{opt.label}</span>
                 {opt.meta ? <span className="select-sheet-option-meta">{opt.meta}</span> : null}

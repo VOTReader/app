@@ -5,10 +5,10 @@
 
    The pill becomes a three-segment control — PDF | Inline | Off — under the same "Study Notes" caption,
    in the grammar the Scripture Web's "Scripture | My web" pair already uses: every segment is on screen
-   in every state, each names a VIEW and never an action, and exactly one is pressed (aria-pressed, the
+   in every state, each names a VIEW and never an action, and exactly one is pressed (aria-checked, the
    gold `.active` fill): the one the reader is in. Red today in all three states: shown+PDF renders two
    buttons ("PDF", "Off"), shown+Inline renders ("Inline", "Off"), hidden renders one ("Show"); none
-   carries aria-pressed. */
+   carries aria-checked. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import React from 'react';

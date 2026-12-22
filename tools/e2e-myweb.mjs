@@ -286,7 +286,7 @@ const MEASURE = () => {
     coverage: +(ink / n).toFixed(4), p50: pct(0.5), p95: pct(0.95), max,
     title: (document.querySelector('.sw-title p') || {}).textContent || '',
     panelCover: +cover.toFixed(3),
-    contextOn: (document.querySelector('.sw-toggle') || { getAttribute: () => null }).getAttribute('aria-pressed'),
+    contextOn: (document.querySelector('.sw-toggle') || { getAttribute: () => null }).getAttribute('aria-checked'),
   };
 };
 /** Statistics of what ON draws and OFF does not: the histogram difference, so the

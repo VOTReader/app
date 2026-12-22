@@ -235,10 +235,10 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
     try {
       renderScreen('one');
       const star = screen.getByRole('button', { name: 'Save Letter A' });
-      expect(star.getAttribute('aria-pressed')).toBe('false');
+      expect(star.hasAttribute('aria-pressed')).toBe(false);
       fireEvent.click(star);
       expect(AudioLibraryStore.isSaved({ url: URL_OF('idA'), key: 'one:letter-a', title: 'Letter A' })).toBe(true);
-      expect(screen.getByRole('button', { name: 'Remove Letter A from Saved' }).getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByRole('button', { name: 'Remove Letter A from Saved' })).toBeTruthy();
       AudioLibraryStore.toggleSaved({ url: URL_OF('idA'), key: 'one:letter-a', title: 'Letter A' });
     } finally { delete globalThis.AudioLibraryStore; }
   });

@@ -179,7 +179,8 @@ describe('a screen opened by the keyboard gives focus to its heading', () => {
     press(named(/^Settings$/)[0]);
     await frames();
     act(() => api.go('late'));
-    await frames(300);
+    await frames(200);
+    await frames(); // act() draws what the timer set once it ends
     expect(desc(active())).toBe('H1:The Bible');
     delete ROUTES.late;
   });

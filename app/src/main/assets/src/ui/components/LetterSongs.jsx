@@ -127,12 +127,12 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
         {/* D4b: offline and not on the phone, the pill says so. No download beside it (Corbin 11-11: Downloads is the one place). */}
         {recorded && listenOff ? <NotOnPhonePill /> : null}
         {recorded && !listenOff ? (
-          <button type="button" className={'hero-play-pill letter-listen-pill' + (face.pause ? ' is-playing' : '') + (face.busy ? ' is-loading' : '')} onClick={listen} aria-pressed={face.pause} aria-busy={face.busy || undefined} aria-label={face.label}>
+          <button type="button" className={'hero-play-pill letter-listen-pill' + (face.pause ? ' is-playing' : '') + (face.busy ? ' is-loading' : '')} onClick={listen} aria-busy={face.busy || undefined} aria-label={face.label}>
             {face.pause ? PAUSE : PLAY}<span>{face.text}</span>
           </button>
         ) : null}
         {songs.length ? (
-          <button type="button" className={'hero-play-pill letter-sung-pill' + (singing ? ' is-playing' : '')} onClick={sing} disabled={singOff} aria-pressed={singing} aria-label={singing ? 'Pause the song' : 'Hear it sung'}>
+          <button type="button" className={'hero-play-pill letter-sung-pill' + (singing ? ' is-playing' : '')} onClick={sing} disabled={singOff} aria-label={singing ? 'Pause the song' : 'Hear it sung'}>
             {singing ? PAUSE : MUSIC_NOTE}<span>{singing ? 'Pause song' : 'Hear it sung'}</span>
           </button>
         ) : null}

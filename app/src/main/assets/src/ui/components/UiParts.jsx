@@ -191,7 +191,7 @@ export function ListRow({ icon, lead, over, title, meta, value, valueNone = fals
           : <span className="ui-row-main" aria-current={aria}>{body}</span>}
         {star ? (
           <button type="button" className={cx('ui-row-star', star.on && 'is-on')} onClick={star.onClick} aria-label={star.label}
-            title={star.label} aria-pressed={!!star.on}><UiIcon name="star" filled={!!star.on} /></button>
+            title={star.label}><UiIcon name="star" filled={!!star.on} /></button>
         ) : null}
         {menu ? (
           <button type="button" className="ui-row-menu" onClick={menu.onClick} aria-label={menu.label} title={menu.label} aria-haspopup="dialog">
@@ -255,7 +255,7 @@ export function ListLink({ icon, title, meta, href, onClick, className = '' }) {
  * @param {{ label: string, onClick: () => void, playing?: boolean }} props */
 export function RowPlay({ label, onClick, playing = false }) {
   return (
-    <button type="button" className="ui-row-lead is-play" onClick={(e) => { e.stopPropagation(); onClick(); }} aria-label={label} aria-pressed={playing}>
+    <button type="button" className={cx('ui-row-lead is-play', playing && 'is-playing')} onClick={(e) => { e.stopPropagation(); onClick(); }} aria-label={label}>
       <UiIcon name={playing ? 'pause' : 'play'} filled />
     </button>
   );

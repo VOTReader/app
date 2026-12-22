@@ -264,17 +264,17 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const nbNames = (note.notebookIds || []).map(id => { const nb = NotebookStore.get(id); return nb ? nb.name : null; }).filter(Boolean);
   const openPicker = () => { onOpenNotebookPicker && onOpenNotebookPicker(groupId); };
   const styleBtn = (id, label, word) => (
-    <button key={id} type="button" className={'ui-seg-item sel-style-btn' + (id === 'highlight' ? '' : ' sel-style-btn-' + id) + (curStyle === id ? ' active' : '')} onClick={() => setStyle(id)} aria-label={label} aria-pressed={curStyle === id}>{word}</button>
+    <button key={id} type="button" className={'ui-seg-item sel-style-btn' + (id === 'highlight' ? '' : ' sel-style-btn-' + id) + (curStyle === id ? ' active' : '')} onClick={() => setStyle(id)} aria-label={label} role="radio" aria-checked={curStyle === id}>{word}</button>
   );
   const colours = (
-    <div className="rd-colors note-sheet-colors">
+    <div className="rd-colors note-sheet-colors" role="radiogroup" aria-label="Color">
       {curStyle === 'highlight' && (
         <button type="button" className={'sel-color-btn' + (color === 'blank' ? ' active' : '')} data-color="blank"
-          onClick={() => recolor('blank')} title="No color, only a small note sign" aria-label="No color, only a small note sign" aria-pressed={color === 'blank'} />
+          onClick={() => recolor('blank')} title="No color, only a small note sign" aria-label="No color, only a small note sign" role="radio" aria-checked={color === 'blank'} />
       )}
       {HL_COLORS.map(c => (
         <button key={c} type="button" className={'sel-color-btn sel-color-' + curStyle + (color === c ? ' active' : '')} data-color={c}
-          onClick={() => recolor(c)} title={c} aria-label={c} aria-pressed={color === c} />
+          onClick={() => recolor(c)} title={c} aria-label={c} role="radio" aria-checked={color === c} />
       ))}
     </div>
   );
@@ -307,7 +307,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             />
             {/* intuit-fix #78: the switch and the colours under it change how the marked words look, not only their colour */}
             <div className="rd-label">How it looks in the text</div>
-            <div className="ui-seg rd-seg" role="group" aria-label="Style">
+            <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
               {styleBtn('highlight', 'Highlight', 'Highlighter')}
               {styleBtn('underline', 'Underline', 'Underline')}
               {styleBtn('squiggle', 'Wavy underline', 'Wavy')}

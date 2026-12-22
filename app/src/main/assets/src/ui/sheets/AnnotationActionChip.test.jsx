@@ -50,16 +50,16 @@ describe('AnnotationActionChip style switcher', () => {
   it('style buttons are named for their style and say which one is current', () => {
     setupStores({ id: 'g1', groupId: 'g1', kind: 'underline', color: 'yellow', text: 'hi' });
     render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);
-    expect(screen.getByRole('button', { name: 'Highlight' }).getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByRole('button', { name: 'Underline' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Wavy underline' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('radio', { name: 'Highlight' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('radio', { name: 'Underline' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'Wavy underline' }).getAttribute('aria-checked')).toBe('false');
   });
 
   it('colour swatches say which colour is current', () => {
     setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'green', text: 'hi' });
     render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);
-    expect(screen.getByRole('button', { name: 'green' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'yellow' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('radio', { name: 'green' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'yellow' }).getAttribute('aria-checked')).toBe('false');
   });
 
   it('r-mark: the sheet shows the words, the style switch and the colours at once', () => {

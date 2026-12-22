@@ -112,7 +112,7 @@ describe('the header and the controls (spec 4.1)', () => {
     expect(h1.classList.contains('sw-sr-only')).toBe(true);
     const names = [...container.querySelectorAll('.sw-title .sw-seg.sw-wname .sw-seg-btn')];
     expect(names.map((b) => b.textContent)).toEqual(['Scripture Web', 'My Web']);
-    expect(names.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(names.map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false']);
     expect(container.querySelector('.sw-title p'), 'no count in the header').toBeNull();
     expect(container.querySelector('.sw-legend .sw-legend-sub').textContent.split(' · ')[0]).toMatch(/^\d[\d,]* connections$/);
   });
@@ -125,16 +125,16 @@ describe('the header and the controls (spec 4.1)', () => {
     const row = [...container.querySelectorAll('.sw-filter-row')].find((r) => /Strength/.test(r.textContent));
     const btns = [...row.querySelectorAll('.sw-seg-btn')];
     expect(btns.map((b) => b.textContent)).toEqual(['All', 'Essential', '50+ votes', '100+ votes']);
-    expect(btns[0].getAttribute('aria-pressed')).toBe('true');
+    expect(btns[0].getAttribute('aria-checked')).toBe('true');
     fireEvent.click(btns[1]);
     await settle(40);
     expect(container.querySelector('.sw-root').getAttribute('data-density')).toBe('essential');
-    expect(btns[1].getAttribute('aria-pressed')).toBe('true');
+    expect(btns[1].getAttribute('aria-checked')).toBe('true');
     // 50+ stands on Essential; All goes back to Famous
     fireEvent.click(btns[2]);
     await settle(40);
     expect(container.querySelector('.sw-root').getAttribute('data-density')).toBe('essential');
-    expect(btns[2].getAttribute('aria-pressed')).toBe('true');
+    expect(btns[2].getAttribute('aria-checked')).toBe('true');
     fireEvent.click(btns[0]);
     await settle(40);
     expect(container.querySelector('.sw-root').getAttribute('data-density')).toBe('famous');

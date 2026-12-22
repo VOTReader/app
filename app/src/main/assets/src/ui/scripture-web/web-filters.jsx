@@ -112,7 +112,7 @@ export function useWebFilters({ graph, mode, density, schedule, setAnnounce, ini
 export function legendChips({ web }) {
   const f = web.filters;
   const chip = (key, pressed, onClick, children, label) => (
-    <button type="button" key={key} className={'sw-key sw-chip' + (pressed ? ' is-on' : '')} aria-pressed={pressed}
+    <button type="button" key={key} className={'sw-key sw-chip' + (pressed ? ' is-on' : '')} role="switch" aria-checked={!!pressed}
       aria-label={label} onClick={onClick}>{children}</button>
   );
   return [
@@ -163,9 +163,9 @@ function SegRow({ name, value, options, onChange, dots }) {
   return (
     <div className="sw-filter-row">
       <span className="sw-filter-name" id={'sw-filter-' + name}>{name}</span>
-      <div className="sw-seg sw-filter-seg" role="group" aria-labelledby={'sw-filter-' + name}>
+      <div className="sw-seg sw-filter-seg" role="radiogroup" aria-labelledby={'sw-filter-' + name}>
         {options.map(([v, label]) => (
-          <button type="button" key={v} className={'sw-seg-btn' + (value === v ? ' is-on' : '')} aria-pressed={value === v}
+          <button type="button" key={v} className={'sw-seg-btn' + (value === v ? ' is-on' : '')} role="radio" aria-checked={value === v}
             onClick={() => onChange(v)}>{dots && dots[v] ? <i className={'sw-filter-dot ' + dots[v]} aria-hidden="true" /> : null}{label}</button>
         ))}
       </div>
@@ -209,7 +209,7 @@ export function FilterSheet({ web, graph, density, chooseDensity, total }) {
     </label>
   );
   const toggle = (label, value, key, mark) => (
-    <button type="button" className={'sw-btn sw-toggle' + (value ? ' is-on' : '')} aria-pressed={value}
+    <button type="button" className={'sw-btn sw-toggle' + (value ? ' is-on' : '')} role="switch" aria-checked={!!value}
       onClick={() => web.change({ [key]: !value })}><i className={mark} aria-hidden="true" />{label}</button>
   );
   const count = web.on ? web.shown : total;

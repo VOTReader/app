@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* The 👍/👎 pair (sy4-3; pictures song-voting-mockups 05-08, sv-mock README "Components"): two toggle buttons
-   with aria-pressed and named labels, one vote that changes or clears, the first-👎 note once per install, and the
+   as switches with named labels, one vote that changes or clears, the first-👎 note once per install, and the
    song page's question. No numbers. */
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -28,28 +28,28 @@ afterEach(() => {
   if (hadReactDOM) globalThis.ReactDOM = oldReactDOM; else delete globalThis.ReactDOM;
 });
 
-const up = () => screen.getByRole('button', { name: 'Like Come Home' });
-const down = () => screen.getByRole('button', { name: 'Not for me: Come Home' });
+const up = () => screen.getByRole('switch', { name: 'Like Come Home' });
+const down = () => screen.getByRole('switch', { name: 'Not for me: Come Home' });
 
 describe('the pair', () => {
   it('starts with neither pressed and shows no number', () => {
     const { container } = render(<SongVotePair song={SONG} />);
-    expect(up().getAttribute('aria-pressed')).toBe('false');
-    expect(down().getAttribute('aria-pressed')).toBe('false');
+    expect(up().getAttribute('aria-checked')).toBe('false');
+    expect(down().getAttribute('aria-checked')).toBe('false');
     expect(container.textContent).not.toMatch(/\d/);
   });
 
   it('like, tap again to clear; thumbs-down replaces the like', () => {
     render(<SongVotePair song={SONG} />);
     act(() => { fireEvent.click(up()); });
-    expect(up().getAttribute('aria-pressed')).toBe('true');
+    expect(up().getAttribute('aria-checked')).toBe('true');
     expect(SongVotes.voteOf(SONG.id)).toBe(1);
     act(() => { fireEvent.click(up()); });
-    expect(up().getAttribute('aria-pressed')).toBe('false');
+    expect(up().getAttribute('aria-checked')).toBe('false');
     act(() => { fireEvent.click(up()); });
     act(() => { fireEvent.click(down()); });
-    expect(up().getAttribute('aria-pressed')).toBe('false');
-    expect(down().getAttribute('aria-pressed')).toBe('true');
+    expect(up().getAttribute('aria-checked')).toBe('false');
+    expect(down().getAttribute('aria-checked')).toBe('true');
     expect(SongVotes.voteOf(SONG.id)).toBe(-1);
   });
 
@@ -62,9 +62,9 @@ describe('the pair', () => {
 
   it('two pairs for one song agree; another song is untouched', () => {
     render(<><SongVotePair song={SONG} /><SongVoteAsk song={SONG} /><SongVotePair song={OTHER} /></>);
-    act(() => { fireEvent.click(screen.getAllByRole('button', { name: 'Like Come Home' })[0]); });
-    for (const b of screen.getAllByRole('button', { name: 'Like Come Home' })) expect(b.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Like True Faith' }).getAttribute('aria-pressed')).toBe('false');
+    act(() => { fireEvent.click(screen.getAllByRole('switch', { name: 'Like Come Home' })[0]); });
+    for (const b of screen.getAllByRole('switch', { name: 'Like Come Home' })) expect(b.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('switch', { name: 'Like True Faith' }).getAttribute('aria-checked')).toBe('false');
   });
 });
 

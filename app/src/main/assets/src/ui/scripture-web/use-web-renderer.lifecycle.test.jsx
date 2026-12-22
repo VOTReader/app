@@ -218,7 +218,7 @@ describe('My Web paints its ground with one clear (bug #10)', () => {
   it('switching to My Web clears the GL surface to the ground colour and draws no instanced pass', async () => {
     await mount();
     const r = BUILDS[0].r;
-    fireEvent.click(screen.getByRole('button', { name: /my web/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /my web/i }));
     await flush(60);
     expect(r.clear, 'the ground is a clear').toHaveBeenCalled();
     const drawsBefore = r.draw.mock.calls.length;

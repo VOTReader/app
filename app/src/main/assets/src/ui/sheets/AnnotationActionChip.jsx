@@ -128,16 +128,16 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
         ) : (
           <>
             {words && <div className="rd-quote">{words}</div>}
-            <div className="ui-seg rd-seg" role="group" aria-label="Style">
+            <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
               {STYLES.map(([id, label, word]) => (
                 <button key={id} type="button" className={'ui-seg-item sel-style-btn' + (id === 'highlight' ? '' : ' sel-style-btn-' + id) + (kind === id || (id === 'highlight' && kind === 'note') ? ' active' : '')}
-                  onClick={() => restyle(id)} title={label} aria-label={label} aria-pressed={kind === id || (id === 'highlight' && kind === 'note')}>{word}</button>
+                  onClick={() => restyle(id)} title={label} aria-label={label} role="radio" aria-checked={kind === id || (id === 'highlight' && kind === 'note')}>{word}</button>
               ))}
             </div>
-            <div className="rd-colors">
+            <div className="rd-colors" role="radiogroup" aria-label="Color">
               {HL_COLORS.map(c => (
                 <button key={c} type="button" className={'sel-color-btn' + (ann.color === c ? ' active' : '')} data-color={c}
-                  onClick={() => recolor(c)} title={c} aria-label={c} aria-pressed={ann.color === c} />
+                  onClick={() => recolor(c)} title={c} aria-label={c} role="radio" aria-checked={ann.color === c} />
               ))}
             </div>
             {/* Destructive action LAST, in red, so a tap aimed at the common actions can't land on it. */}

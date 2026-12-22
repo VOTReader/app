@@ -119,11 +119,10 @@ export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', 
 }
 
 /** An icon action in a bar: 44 px, the primary text colour, named by `label`.
- * @param {{ icon: string, label: string, onClick: () => void, pressed?: boolean, disabled?: boolean }} props */
-export function BarAction({ icon, label, onClick, pressed, disabled = false }) {
+ * @param {{ icon: string, label: string, onClick: () => void, disabled?: boolean }} props */
+export function BarAction({ icon, label, onClick, disabled = false }) {
   return (
-    <button type="button" className="bar-action" onClick={onClick} title={label} aria-label={label} disabled={disabled}
-      aria-pressed={pressed === undefined ? undefined : !!pressed}>
+    <button type="button" className="bar-action" onClick={onClick} title={label} aria-label={label} disabled={disabled}>
       <UiIcon name={icon} />
     </button>
   );

@@ -243,7 +243,6 @@ export function AudioShelfRow({ track, source, onOpenTrack, onRemove }) {
         className={'audio-library-row-play' + (rowPlaying ? ' is-playing' : '')}
         onClick={() => { if (isCurrent) AudioPlayer.toggle(); else AudioPlayer.playTrack(track); }}
         aria-label={(rowPlaying ? 'Pause ' : 'Play ') + trackName(track)}
-        aria-pressed={rowPlaying}
       >
         {rowPlaying ? <PauseIcon /> : <PlayIcon />}
       </button>
@@ -263,7 +262,6 @@ export function AudioShelfRow({ track, source, onOpenTrack, onRemove }) {
           className={'audio-library-icon-button audio-library-save-button' + (isSaved ? ' is-saved' : '')}
           onClick={() => toggleSavedRecording(library, track)}
           aria-label={isSaved ? 'Remove ' + trackName(track) + ' from saved recordings' : 'Save ' + trackName(track)}
-          aria-pressed={isSaved}
           title={isSaved ? 'Remove from saved recordings' : 'Save recording'}
         >
           <StarIcon filled={isSaved} />

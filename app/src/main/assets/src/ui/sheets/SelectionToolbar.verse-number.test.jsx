@@ -63,7 +63,7 @@ const toolbar = () => /** @type {HTMLElement | null} */ (document.querySelector(
 const click = (sel) => { act(() => { /** @type {any} */ (document.querySelector(sel)).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }); };
 /** What the toolbar offers: every button's name, and which swatch is the live colour. */
 const offered = () => [...(/** @type {HTMLElement} */ (toolbar())).querySelectorAll('button')]
-  .map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim() + (b.getAttribute('aria-pressed') === 'true' ? ' (pressed)' : ''));
+  .map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim() + (b.getAttribute('aria-checked') === 'true' ? ' (pressed)' : ''));
 
 beforeEach(() => {
   _origGetSelection = window.getSelection;

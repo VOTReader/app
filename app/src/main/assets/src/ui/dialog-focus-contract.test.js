@@ -53,3 +53,10 @@ describe('dialogs trap focus', () => {
     expect(files.length).toBeGreaterThan(20);
   });
 });
+
+describe('a control says its state where the reader lands on it', () => {
+  it('no component uses aria-pressed: TalkBack says such a button as "Listen, Switch", on or off left out', () => {
+    // A name that changes (Play, Pause) says it by itself; on or off is role="switch", one of several role="radio".
+    expect(uiSources().filter(([, src]) => /aria-pressed=/.test(code(src))).map(([rel]) => rel)).toEqual([]);
+  });
+});

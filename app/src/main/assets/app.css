@@ -3164,7 +3164,7 @@
     .ui-row-lead svg { width: 26px; height: 26px; }
     /* a row's play: a gold triangle in a ring, playing or not (walk #39: a grey Pause read as off). Not filled: one filled button a screen. */
     .ui-row-lead.is-play { padding: 0; border: 1.3px solid var(--btn-line); border-radius: var(--r-round); cursor: pointer; background: none; color: var(--accent); }
-    .ui-row-lead.is-play[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+    .ui-row-lead.is-play.is-playing { border-color: var(--accent); background: var(--accent-soft); }
     .listen-screen .ui-row-main[aria-current="true"] .ui-row-title { color: var(--accent); }
     .ui-row-lead.is-play svg { width: 13px; height: 13px; margin-left: 1px; }
     .ui-row-lead.is-cover { border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--card-fill); font-size: var(--fs-15); font-weight: 500; }
@@ -3507,7 +3507,7 @@
     .pl-pace-note { margin: 0 calc(-1 * var(--card-pad)); padding: 9px var(--card-pad) 11px; border-top: 1px solid var(--hairline); color: var(--text-2); font-size: var(--fs-15); font-style: italic; line-height: 1.3; text-wrap: pretty; }
     .pl-week { display: flex; justify-content: space-between; gap: 2px; padding: 9px 10px; }
     .pl-weekday { flex: 0 1 44px; display: grid; place-items: center; height: 44px; min-width: 0; margin: 0; padding: 0; border: 0; background: radial-gradient(circle closest-side, transparent calc(100% - 3.300px), var(--btn-line) calc(100% - 2.900px), var(--btn-line) calc(100% - 2.200px), transparent calc(100% - 1.800px)); color: var(--text-2); font-family: var(--font-ui); font-size: var(--fsc-15); cursor: pointer; }
-    .pl-weekday[aria-pressed="true"] { background: radial-gradient(circle closest-side, var(--pl-warm) calc(100% - 3.300px), var(--accent) calc(100% - 2.900px), var(--accent) calc(100% - 2.200px), transparent calc(100% - 1.800px)); color: var(--accent); font-weight: 600; }
+    .pl-weekday[aria-checked="true"] { background: radial-gradient(circle closest-side, var(--pl-warm) calc(100% - 3.300px), var(--accent) calc(100% - 2.900px), var(--accent) calc(100% - 2.200px), transparent calc(100% - 1.800px)); color: var(--accent); font-weight: 600; }
     .pl-rows { margin-top: 18px; }
     .pl-rows .ui-row-meta { white-space: normal; text-wrap: pretty; }
     /* the foot that stays: Start, and what is chosen */
@@ -3579,8 +3579,9 @@
     .pl-box-open { flex: none; display: grid; place-items: center; width: 44px; height: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; }
     .pl-chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 10px 14px 14px; background: var(--pl-warm); }
     .pl-chapter { min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-chip); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer; }
-    .pl-chapter[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }   /* its line and its gold number say it; a book of them filled was a slab of gold */
-    :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-read-open):active { background: var(--pressed); }
+    .pl-chapter[aria-checked="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    body.light .pl-chapter[aria-checked="true"] { color: var(--bg); }
+    :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-read-open):active { background: var(--surface-2); }
     :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-box-open, .pl-read-open, .pl-more, .pl-check, .pl-chapter, .pl-weekday, .pm-day, .pm-back):focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: var(--r-chip); }
     /* large text: the words get the line; what stood beside them goes under */
     .vot-large-text .pl-day-row, .vot-large-text .pl-gap { flex-wrap: wrap; gap: 0 10px; }

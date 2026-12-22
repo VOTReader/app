@@ -10,7 +10,7 @@
    no tooltip to explain that, and the 17:5x audit found it the one either-or
    control in the app that shows one label. Now the control is the same grammar
    the Scripture Web's "Scripture | My web" pair uses: every view is named, the
-   pressed one (aria-pressed, the gold fill) is where the reader IS, and each
+   pressed one (aria-checked, the gold fill) is where the reader IS, and each
    segment names a VIEW — never an action like Show or Hide — and keeps the glyph
    the old pill drew for it (lines, pen, circle-slash; app.css sizes .mode-btn svg
    and lifts its opacity on the pressed one; aria-hidden, so a screen reader hears the

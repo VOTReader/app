@@ -308,13 +308,13 @@ describe('accessibility', () => {
   it('every control carries a name, and the toggle reports its state', () => {
     mount(makeCfg({ autoNext: true }));
     const toggle = screen.getByLabelText('Start auto-scroll');
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle.hasAttribute('aria-pressed')).toBe(false);   // Start or Pause: the name says it
     expect(screen.getByLabelText('Faster')).toBeTruthy();
     expect(screen.getByLabelText('Slower')).toBeTruthy();
     const timer = screen.getByLabelText('Adjust the pause before the next page');
-    expect(timer.getAttribute('aria-pressed')).toBe('false');
+    expect(timer.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(timer);
-    expect(timer.getAttribute('aria-pressed')).toBe('true');
+    expect(timer.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByLabelText('Shorter pause before the next page')).toBeTruthy();
     expect(screen.getByLabelText('Longer pause before the next page')).toBeTruthy();
     // Speed changes are announced politely rather than on every frame.

@@ -6,7 +6,7 @@
      SongVotePair   two bare line thumbs, 22 px in 48 px targets, 4 px apart.
                     None = both taupe outlines; Liked = thumb-up solid gold;
                     Not for me = thumb-down solid taupe (never red). Two
-                    toggle buttons (aria-pressed), "Like <title>" / "Not for
+                    toggles (role="switch"), "Like <title>" / "Not for
                     me <title>". Tapping the lit one clears it.
      SongVoteAsk    the song page's centred line: italic "Do you like this
                     song?" then the pair, larger. Not a transport control.
@@ -117,10 +117,10 @@ export function SongVotePair({ song, title = '', size = 'row', className = '' })
   };
   return (
     <span className={'song-vote-pair' + (size === 'large' ? ' is-large' : '') + (className ? ' ' + className : '')} role="group" aria-label={'Your vote on ' + name}>
-      <button type="button" className={'song-vote song-vote-up' + (vote === 1 ? ' is-on' : '')} aria-pressed={vote === 1} aria-label={'Like ' + name} onClick={up}>
+      <button type="button" className={'song-vote song-vote-up' + (vote === 1 ? ' is-on' : '')} role="switch" aria-checked={vote === 1} aria-label={'Like ' + name} onClick={up}>
         <ThumbUpIcon filled={vote === 1} />
       </button>
-      <button type="button" ref={downRef} className={'song-vote song-vote-down' + (vote === -1 ? ' is-on' : '')} aria-pressed={vote === -1} aria-label={'Not for me: ' + name} onClick={down}>
+      <button type="button" ref={downRef} className={'song-vote song-vote-down' + (vote === -1 ? ' is-on' : '')} role="switch" aria-checked={vote === -1} aria-label={'Not for me: ' + name} onClick={down}>
         <ThumbDownIcon filled={vote === -1} />
       </button>
       {note ? <DownVoteNote anchor={downRef.current} onClose={closeNote} /> : null}

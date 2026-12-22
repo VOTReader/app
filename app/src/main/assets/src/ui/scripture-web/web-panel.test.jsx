@@ -510,7 +510,7 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     const journey = journeyOf(t);
     const { panel, byLabel } = mount({ detail: found({ kind: 'verse', verse: vid('luke', 1, 31) }), journey });
     const btn = byLabel(/^Your paths, 2$/)[0];
-    expect(btn.getAttribute('aria-pressed')).toBe('false');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
     const seen = vi.fn();
     HTMLElement.prototype.scrollIntoView = seen;
     fireEvent.click(btn);

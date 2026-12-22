@@ -105,7 +105,7 @@ describe('the hero row: LISTEN and HEAR IT SUNG', () => {
     setPlayerState({ queue: [{ key: 'song:aaaaaaaaaaa2' }], qi: 0, status: 'playing' });
     render(<LetterListenRow volKey="wtlb1" letter={WTLB} collectionLabel="Part One" />);
     const sung = screen.getByRole('button', { name: 'Pause the song' });
-    expect(sung.getAttribute('aria-pressed')).toBe('true');
+    expect(sung.hasAttribute('aria-pressed')).toBe(false);   // its name says it: TalkBack made "Listen, Switch" of the two
     expect(sung.textContent).toBe('Pause song');
     fireEvent.click(sung);
     expect(player.toggle).toHaveBeenCalledTimes(1);
@@ -115,8 +115,8 @@ describe('the hero row: LISTEN and HEAR IT SUNG', () => {
     setPlayerState({ queue: [{ key: 'wtlb1:come-love-awaits-you' }], qi: 0, status: 'playing' });
     render(<LetterListenRow volKey="wtlb1" letter={WTLB} collectionLabel="Part One" />);
     const listen = screen.getByRole('button', { name: 'Pause the reading' });
-    expect(listen.getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Hear it sung' }).getAttribute('aria-pressed')).toBe('false');
+    expect(listen.hasAttribute('aria-pressed')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Hear it sung' })).toBeTruthy();
     fireEvent.click(listen);
     expect(player.toggle).toHaveBeenCalledTimes(2);
     expect(player.playLetter).not.toHaveBeenCalled();
@@ -382,7 +382,7 @@ describe('the hero row while the reading loads (U10.2)', () => {
     render(<LetterListenRow volKey="one" letter={ONE} collectionLabel="Volume One" />);
     const pill = screen.getByRole('button', { name: 'Loading the reading' });
     expect(pill.textContent).toBe('Loading…');
-    expect(pill.getAttribute('aria-pressed')).toBe('true');
+    expect(pill.hasAttribute('aria-pressed')).toBe(false);
     expect(pill.getAttribute('aria-busy')).toBe('true');
     fireEvent.click(pill);
     expect(player.toggle).toHaveBeenCalledTimes(1);
