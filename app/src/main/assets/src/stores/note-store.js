@@ -105,7 +105,8 @@ export const NoteStore = extendStore(
     },
 
     /**
-     * Patch an existing note's fields. No-op when groupId is unknown.
+     * Patch an existing note's fields. No-op when groupId is unknown. Only new words date the note
+     * now; another color or a mended anchor keeps its date and place in the list (1 ms on, as above).
      * @param {string} groupId
      * @param {Partial<Note>} patch
      * @returns {void}
@@ -114,7 +115,8 @@ export const NoteStore = extendStore(
       if (this._shouldDefer('update', groupId, patch)) return;
       const data = this._load();
       if (!data[groupId]) return;
-      data[groupId] = { ...data[groupId], ...patch, updated: Date.now() };
+      const was = data[groupId];
+      data[groupId] = { ...was, ...patch, updated: patch && patch.body !== undefined ? Date.now() : (was.updated || was.created || 0) + 1 };
       this._save();
       this._bumpKeys(data[groupId]);
     },

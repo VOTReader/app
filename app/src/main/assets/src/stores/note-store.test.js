@@ -95,8 +95,12 @@ describe('NoteStore — CRUD surface', () => {
     expect(filed.updated).toBe(was + 1);
     NoteStore.remove('g_1');
     NoteStore.restore('g_1', filed);
-    nowSpy.mockRestore();
     expect(NoteStore.get('g_1')).toEqual({ ...filed, updated: was + 2 });
+    NoteStore.update('g_1', { color: 'green' });
+    expect(NoteStore.get('g_1').updated).toBe(was + 3);
+    NoteStore.update('g_1', { body: 'now' });
+    nowSpy.mockRestore();
+    expect(NoteStore.get('g_1').updated).toBe(was + 86400000);
   });
 
   it('update patches an existing note in place + bumps updated', () => {

@@ -92,7 +92,7 @@ describe('bookmark delete Undo (0610)', () => {
 });
 
 describe('link delete Undo keeps the stored order (0610)', () => {
-  it('removeLinkWithUndo deletes, offers "Link removed · Undo", and Undo restores the same record at its index', () => {
+  it('removeLinkWithUndo deletes, offers "Link deleted · Undo", and Undo restores the same record at its index', () => {
     let links = [{ id: 'l1' }, { id: 'l2', created: 5 }, { id: 'l3' }];
     G.LinkStore = {
       all: () => links,
@@ -102,6 +102,7 @@ describe('link delete Undo keeps the stored order (0610)', () => {
     };
     removeLinkWithUndo('l2');
     expect(links.map((l) => l.id)).toEqual(['l1', 'l3']);
+    expect(document.getElementById('vot-toast-link-removed').textContent).toMatch(/^Link deleted/);   // the button said Delete
     undo('vot-toast-link-removed').click();
     expect(links).toEqual([{ id: 'l1' }, { id: 'l2', created: 5 }, { id: 'l3' }]);
     expect(G.LinkStore.add).not.toHaveBeenCalled();

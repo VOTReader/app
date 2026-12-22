@@ -113,7 +113,7 @@ export function removeBookmarkWithUndo(id) {
   showUndoToast('vot-toast-bookmark-removed', 'Bookmark deleted', () => store.restore(rec, index));
 }
 
-/** Delete a link and offer "Link removed · Undo": the same record back at its old index (0610).
+/** Delete a link and offer "Link deleted · Undo": the same record back at its old index (0610).
  * @param {string} id */
 export function removeLinkWithUndo(id) {
   const store = /** @type {any} */ (globalThis).LinkStore;
@@ -123,12 +123,12 @@ export function removeLinkWithUndo(id) {
   if (index < 0) return;
   const rec = all[index];
   store.remove(id);
-  showUndoToast('vot-toast-link-removed', 'Link removed', () => (typeof store.restore === 'function' ? store.restore(rec, index) : store.add(rec)));
+  showUndoToast('vot-toast-link-removed', 'Link deleted', () => (typeof store.restore === 'function' ? store.restore(rec, index) : store.add(rec)));
 }
 
-/** "Link removed · Undo". @param {any} link */
+/** "Link deleted · Undo". @param {any} link */
 export function offerUndoLinkRemoved(link) {
   const store = /** @type {any} */ (globalThis).LinkStore;
   if (!link || !store) return;
-  showUndoToast('vot-toast-link-removed', 'Link removed', () => store.add(link));
+  showUndoToast('vot-toast-link-removed', 'Link deleted', () => store.add(link));
 }
