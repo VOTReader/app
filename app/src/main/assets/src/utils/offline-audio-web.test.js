@@ -87,6 +87,32 @@ describe('offline-audio-web (cf1)', () => {
     expect(OfflineAudio.available()).toBe(false);
   });
 
+  // The letter recordings lose the picture in front of them (tools/slim-audio-release.py). Chrome keeps a half-fetched
+  // file and asks only for the rest; the relay's 206 is the new file's, and a file of the same size came out as the
+  // front of the old one and the back of the new (12-22, measured). So the browser's own cache is passed by.
+  it('a download cut off while its file was replaced starts over, and holds nothing of the old one', async () => {
+    const [old, fresh] = [new Uint8Array(9000).fill(1), new Uint8Array(5000).fill(2)];
+    let browserKept = null;
+    fetchMock.mockImplementation(async (_url, init = {}) => {
+      if (init.method === 'HEAD') return relayResponse(0, 5000);
+      if (!browserKept) {
+        browserKept = old.slice(0, 3000);
+        return new Response(browserKept, { headers: { 'Content-Length': '9000' } });   // the connection broke
+      }
+      const body = fresh.slice();
+      if (init.cache !== 'no-store') body.set(browserKept, 0);
+      return new Response(body, { headers: { 'Content-Length': '5000' } });
+    });
+    WebOfflineAudio._setTiming({ retry: [5] });
+    await ready();
+    OfflineAudio.download([{ url: URL_OF('cut'), key: 'one:cut', title: 'Cut' }]);
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('cut'))).toBe(true));
+    const kept = await (await caches.open(OFFLINE_AUDIO_CACHE)).match(URL_OF('cut'));
+    expect(new Uint8Array(await kept.arrayBuffer())).toEqual(fresh);
+    for (const [, init] of fetchMock.mock.calls) expect(init).toMatchObject({ cache: 'no-store' });
+    expect(fetchMock.mock.calls.some(([, init]) => init.headers)).toBe(false);   // never a Range of its own
+  });
+
   it('saves a recording through the relay, and the player loads the service worker copy, signal or none', async () => {
     await ready();
     define(navigator, 'onLine', false);

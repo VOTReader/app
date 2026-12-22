@@ -226,6 +226,21 @@ class OfflineAudioQueueTest {
         assertTrue(body.contentEquals(s2.fileFor(url(1))!!.readBytes()))
     }
 
+    // GitHub's release host answers a Range with a 206 whatever If-Range says (measured 12-22: a wrong ETag still got
+    // its hundred bytes), so the answer itself has to tell the store that the file is another one.
+    @Test
+    fun `a recording slimmed while half of it was here is not spliced, whole or by its size alone`() {
+        for ((what, size) in listOf("shorter now" to body.size + 4_000L, "the same size" to body.size.toLong())) {
+            val s1 = store(executor = held)
+            s1.enqueueJson(items(1).toString())
+            File(dir(), "audio-bible-v1__kjv-c1.mp3.part").writeBytes(ByteArray(6_000) { 7 })   // the front of the old file
+            File(dir(), "resume.json").writeText(JSONObject().put("url", url(1)).put("total", size).put("etag", "\"old\"").put("synced", 6_000).toString())
+            val s2 = store(rangeOpener = { _, from, _ -> part(from) })   // a 206 of the new file, with its ETag
+            assertTrue(body.contentEquals(s2.fileFor(url(1))!!.readBytes()), what)
+            s2.remove(listOf(url(1)))
+        }
+    }
+
     @Test
     fun `a stray part with no resume record is swept at start, and never served`() {
         File(dir().apply { mkdirs() }, "audio-bible-v1__kjv-c9.mp3.part").writeBytes(ByteArray(10))

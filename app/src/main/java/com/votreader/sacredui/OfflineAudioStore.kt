@@ -1079,8 +1079,9 @@ class OfflineAudioStore(
                     opened = opener(item.url) ?: return requeue(item.url, act, Outcome.Failed("network"))
                 }
             }
-            if (from > 0L && held!!.total > 0L && opened.size != held.total) {
-                // The file is another size now: the bytes held are not a part of it. Start again from the top.
+            if (from > 0L && ((held!!.total > 0L && opened.size != held.total) || (held.etag != null && opened.etag != null && opened.etag != held.etag))) {
+                // Another file now, by its size or its ETag: the bytes held are not a part of it. Start again from the
+                // top. If-Range alone does not see to it: GitHub's release host sends its 206 whatever that says.
                 try { opened.onClose() } catch (_: Exception) { }
                 part.delete(); setResume(item.url, null); from = 0L
                 opened = opener(item.url) ?: return requeue(item.url, act, Outcome.Failed("network"))
@@ -1769,7 +1770,8 @@ class OfflineAudioStore(
 
         /**
          * The production resume: the same GET asking for the bytes from [from] (Range), with If-Range on a strong
-         * [etag], so a file that changed comes back whole (200, start 0) and never spliced onto the old bytes. A 206
+         * [etag], so a file that changed comes back whole (200, start 0) from a server that honours it; for one that
+         * does not (GitHub, 12-22) the store compares size and ETag itself ([attempt]). A 206
          * must start at [from] and name the whole size; anything else is null (the store tries again or starts over).
          */
         fun openReleaseFrom(url: String, from: Long, etag: String?): Opened? {

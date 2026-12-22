@@ -52,6 +52,10 @@ import { downloadsWait, networkType, onGateChange } from './download-gate.js';
 import { askToKeepStorage } from './keep-storage.js';
 
 export const RELAY = 'https://audio.votreader.workers.dev/';
+/* Past the browser's own cache: the copy that counts goes into Cache Storage. Its cache kept a second one for a day (the
+   old file still, after the release got a new one), and a half-fetched file it completed with a Range of whatever is at
+   the address now: GitHub answers that whatever If-Range says (12-22). */
+const FETCH = /** @type {const} */ ({ credentials: 'omit', cache: 'no-store' });
 export const OFFLINE_AUDIO_CACHE = 'vot-offline-audio-v1';
 /** How many recordings download at once (the phone app's OfflineAudioStore.PARALLEL is the same). */
 export const DOWNLOADS_AT_ONCE = 3;
@@ -827,7 +831,7 @@ async function _run(it) {
     }
     if (ctl.signal.aborted || gen !== _gen) throw new Failed('stopped');
     job.last = Date.now();
-    const res = await fetch(from, { signal: ctl.signal, credentials: 'omit' });
+    const res = await fetch(from, { signal: ctl.signal, ...FETCH });
     job.last = Date.now();
     // A response this job will not read is cancelled before it is left: its body stream (and the fetch under it,
     // which a cancel ends) otherwise stayed open until GC (#60, item 5). Not ctl.abort(): the catch reads that as
@@ -1104,7 +1108,7 @@ export const WebOfflineAudio = {
         while (i < due.length) {
           const u = due[i++];
           try {
-            const r = await fetch(/** @type {string} */ (relayUrl(u)), { method: 'HEAD', credentials: 'omit' });
+            const r = await fetch(/** @type {string} */ (relayUrl(u)), { method: 'HEAD', ...FETCH });
             const n = Number(r.headers.get('Content-Length'));
             // An answer without a size (a 404: the release no longer names it) marks nothing and is not asked for 6 h.
             // Nor does the same sound without the picture this copy still carries: there is nothing new to hear.
@@ -1133,7 +1137,7 @@ export const WebOfflineAudio = {
         while (i < urls.length) {
           const u = urls[i++];
           try {
-            const r = await fetch(/** @type {string} */ (relayUrl(u)), { method: 'HEAD', credentials: 'omit' });
+            const r = await fetch(/** @type {string} */ (relayUrl(u)), { method: 'HEAD', ...FETCH });
             const n = Number(r.headers.get('Content-Length'));
             if (r.ok && n > 0) sizes[u] = n;
           } catch (_e) { /* no signal: asked again by the next screen */ }
