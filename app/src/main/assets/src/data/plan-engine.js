@@ -11,17 +11,17 @@
      dated ticks. Progress is the run's ticks only, so a plan run twice starts
      clean (rp1 counted anything ever read, so a rerun started done).
    - TODAY is the first day not fully read. A day not read costs nothing:
-     the projected finish moves and the plan page says so once, quietly
-     ("4 days later than planned", lateDays). Keep my daily amount moves
-     the target there (catchUp); Finish on time re-cuts what is left to
-     keep the target (spreadOut). A paused plan, or one whose start date
-     is still ahead, is never late.
+     the projected finish moves, and runStatus says by how much (.late).
+     catchUp moves the target there; spreadOut re-cuts what is left to
+     keep it. A paused plan, or one whose start date is still ahead, is
+     never late.
    - plans2 (2026-11-10, the reading-plans redesign): a run may start on a
      later date (`start` in the future: no portion until then); reads made
      before the start can be credited (ticks with no date: they count
      toward progress, never toward "done today" or days in a row);
      schedule() lists every day, sections() the road (books or
-     collections), streak() the days in a row and this week.
+     collections). streak() and monthCells() say what each past date was:
+     no screen shows them, the tests of stored and merged plans read them.
 
    The decisions the screens read, in one place:
      - is day d done?            isDayDone(run, d)
@@ -31,7 +31,7 @@
                                  later than planned; 0 while paused,
                                  before the start, or finished)
    - Bible days are cut by chapter count (the classic one-year table: 365
-     days reproduce rp1's biblePortion exactly), letter days by words, so
+     days are its days exactly), letter days by words, so
      "2 letters" is never 1 minute one day and 25 the next.
 
    Dates are 'YYYY-MM-DD' local calendar dates and all arithmetic is on whole
@@ -334,48 +334,11 @@ export function dayItems(run, d) {
 
 // ── labels ───────────────────────────────────────────────────────────────
 
-/**
- * A run of items as a reader says it: "Genesis 1-4", "Genesis 50 - Exodus 3", "Volume Two: Letter 14",
- * "Volume Two: Letter 14 and 1 more". `bookTitle(bid)` names a Bible book.
- * @param {PlanItem[]} items @param {(bid: string) => string} bookTitle
- */
-export function itemsLabel(items, bookTitle) {
-  if (!items.length) return '';
-  const bible = [], letters = [];
-  for (const it of items) (it.t ? letters : bible).push(it);
-  const parts = [];
-  if (bible.length) {
-    const split = (it) => { const i = it.k.lastIndexOf(':'); return [it.k.slice(0, i), it.k.slice(i + 1)]; };
-    const [ab, ac] = split(bible[0]), [zb, zc] = split(bible[bible.length - 1]);
-    const at = bookTitle(ab) || ab, zt = bookTitle(zb) || zb;
-    parts.push(ab === zb ? (ac === zc ? at + ' ' + ac : at + ' ' + ac + '-' + zc) : at + ' ' + ac + ' - ' + zt + ' ' + zc);
-  }
-  if (letters.length) {
-    const a = letters[0], z = letters[letters.length - 1];
-    parts.push(letters.length === 1 ? (a.s ? a.s + ': ' : '') + a.t
-      : a.s === z.s ? (a.s ? a.s + ': ' : '') + a.t + ' and ' + (letters.length - 1) + ' more'
-        : (a.s ? a.s + ': ' : '') + a.t + ' - ' + (z.s ? z.s + ': ' : '') + z.t);
-  }
-  return parts.join(' · ');
-}
-
 /** How many chapters, letters and prefaces a set of items holds (a preface is never a letter). @param {PlanItem[]} items */
 export function itemKinds(items) {
   let chapters = 0, letters = 0, prefaces = 0;
   for (const it of items) { if (!it.t) chapters++; else if (it.p) prefaces++; else letters++; }
   return { chapters, letters, prefaces };
-}
-
-/** "1 chapter", "3 letters", "2 chapters + 1 letter", "29 letters and a preface". @param {PlanItem[]} items */
-export function itemsCount(items) {
-  const { chapters: ch, letters: le, prefaces: pr } = itemKinds(items);
-  const fmt = (/** @type {number} */ n) => n.toLocaleString('en-US');
-  const p = [];
-  if (ch) p.push(fmt(ch) + (ch === 1 ? ' chapter' : ' chapters'));
-  if (le) p.push(fmt(le) + (le === 1 ? ' letter' : ' letters'));
-  let s = p.join(' + ');
-  if (pr) s += (s ? ' and ' : '') + (pr === 1 ? 'a preface' : fmt(pr) + ' prefaces');
-  return s;
 }
 
 /** Words in a set of items. @param {PlanItem[]} items */
@@ -522,9 +485,6 @@ export function runStatus(run, now) {
  * since its empty days are never "the portion". @param {PlanRun} run @param {{ day: number, todayDay: number }} st
  */
 export function heldDay(run, st) { return hasEmptyDays(run) ? st.todayDay : st.day; }
-
-/** THE "is this plan late" decision, in calendar days later than planned (0 = on time, paused or not started). */
-export const lateDays = (/** @type {PlanRun} */ run, /** @type {Date} */ now) => runStatus(run, now).late;
 
 /** The first date day `from` (a portion not read yet) can be read on: the start, else today. */
 function firstOpenDate(run, st, today) {
@@ -852,14 +812,6 @@ function spreadOutRaw(run, now) {
   return recut(run, readingDaysBetween(run, startN, targetN), now);
 }
 
-/** What Spread it out would ask each day: { items, words, minutes, days }, or null when it cannot. */
-export function spreadPreview(run, now) {
-  const next = spreadOut(run, now);
-  if (next === run) return null;
-  const st = runStatus(next, now);
-  return { items: st.perDay.items, words: st.perDay.words, minutes: minutesFor(st.perDay.words), days: st.total - st.day };
-}
-
 /**
  * A new pace or length for what is left; the target follows. A length in days is the whole plan's ("90 days" means
  * 90: the days already read count toward it, plans2), never more each day than twice that length's daily amount.
@@ -908,13 +860,6 @@ export function creditRead(run, isRead) {
   }
   if (!n) return run;
   return finishIfDone({ ...run, ticks, credited: (run.credited || 0) + n }, run.start);
-}
-
-/** How many items of these tracks the read record already holds (the "Count my N" offer). */
-export function readCount(/** @type {PlanTrack[]} */ tracks, /** @type {(bid: string, cid: string) => boolean} */ isRead) {
-  let n = 0;
-  for (const tr of tracks) for (const it of tr.items) { const i = it.k.lastIndexOf(':'); if (isRead(it.k.slice(0, i), it.k.slice(i + 1))) n++; }
-  return n;
 }
 
 /** Whether a finished read counts for the run wherever it was opened (plan-own: only false says no). @param {PlanRun} run */
@@ -1009,32 +954,6 @@ export function markDay(run, d, done, now) {
 }
 
 /**
- * S4, weeks on plan (never a streak alarm): how many weeks in a row, Sunday to Saturday, every reading day had
- * something of the plan read on it. This week counts once a day of it is read and none before today missed; a week the plan had not
- * started is not counted, and the first one short ends the count. A missed day repaired by hand (markOn) counts.
- * @param {PlanRun} run @param {Date} now
- */
-export function weeksOnPlan(run, now) {
-  const start = dayNum(run.start), today = dayNum(todayKey(now));
-  if (start == null || today == null) return 0;
-  const readOn = new Set(Object.values(run.ticks || {}).filter(Boolean));
-  let sunday = today - weekdayOf(today), weeks = 0;
-  for (; sunday + 6 >= start; sunday -= 7) {
-    let days = 0, ok = true;
-    for (let n = Math.max(sunday, start); n <= Math.min(sunday + 6, today); n++) {
-      if (!isReadingDay(run, n)) continue;
-      if (readOn.has(dateOf(n))) { days++; continue; }
-      if (n === today) continue;   // today not read yet: still open, it neither counts nor ends the week
-      ok = false;
-      break;
-    }
-    if (!ok) break;
-    if (days) weeks++;
-  }
-  return weeks;
-}
-
-/**
  * S4 repair: the reader read on `dateKey` (in print, elsewhere): the plan's next unfinished day is ticked with that
  * date, so the plan moves on and that day counts as read.
  * @param {PlanRun} run @param {string} dateKey @param {Date} now
@@ -1052,16 +971,6 @@ function finishIfDone(run, dateKey) {
   if (run.status === 'finished' || run.status === 'stopped') return run;
   for (let d = 0; d < totalDays(run); d++) if (!dayDone(run, d)) return run;
   return { ...run, status: 'finished', finished: dateKey, seen: false };
-}
-
-/**
- * Whether a finished run still waits to be seen (the Read tab's "You finished" row). Only a finish this build made
- * says so (`seen: false`): a run finished before plans2 has no `seen` at all and counts as seen, so the update never
- * brings back plans finished long ago, and nothing stored is rewritten to say so (FIXB).
- * @param {any} run
- */
-export function finishUnseen(run) {
-  return !!run && run.status === 'finished' && run.seen === false;
 }
 
 // ── start where I am (n354b, hub call 2026-10-23) ────────────────────────

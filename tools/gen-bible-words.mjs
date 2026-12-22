@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const assets = path.join(root, 'app/src/main/assets');
 const { countItemWords } = await import(pathToFileURL(path.join(assets, 'src/utils/word-count.js')).href);
-const { BIBLE_BOOKS } = await import(pathToFileURL(path.join(assets, 'src/data/reading-plans.js')).href);
+const { BIBLE_BOOKS } = await import(pathToFileURL(path.join(assets, 'src/data/canon-books.js')).href);
 
 /** Load the Bible corpus out of the built dist bundles, in a vm sandbox. */
 export function loadBundles(assetsDir = assets) {
@@ -27,7 +27,7 @@ export function loadBundles(assetsDir = assets) {
   return { BOOKS, MATTHEW };
 }
 
-/** Words per chapter for every book in the reading-plans table. */
+/** Words per chapter for every book in the table of books. */
 export function buildChapterWords(BOOKS, MATTHEW, BIBLE_BOOKS, countItemWords) {
   const out = {};
   for (const [bid, , n] of BIBLE_BOOKS) {
@@ -46,7 +46,7 @@ export function renderPlanBibleWords(out) {
    The words of every Bible chapter, counted with utils/word-count.js countItemWords, so a reading
    plan can show minutes without loading the Bible corpus (mw18). ${total.toLocaleString('en-US')} words. */
 
-/** @type {Readonly<Record<string, number[]>>} bookId (as in data/reading-plans.js BIBLE_BOOKS) -> words per chapter */
+/** @type {Readonly<Record<string, number[]>>} bookId (as in data/canon-books.js BIBLE_BOOKS) -> words per chapter */
 export const BIBLE_CHAPTER_WORDS = Object.freeze(${JSON.stringify(out)});
 `;
   return { body, total };

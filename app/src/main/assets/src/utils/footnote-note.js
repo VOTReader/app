@@ -24,7 +24,7 @@
    notes' text. Pure: no DOM, no corpus; the caller resolves a title.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { BIBLE_BOOKS } from '../data/reading-plans.js';
+import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
  * @typedef {{ t: 'text', v: string }

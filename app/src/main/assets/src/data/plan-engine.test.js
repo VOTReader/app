@@ -4,14 +4,16 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  dayNum, dateOf, todayKey, cutPoints, planDays, dayItems, itemsLabel, itemsCount, newRun, runStatus, tickItem,
-  markDay, catchUp, spreadOut, spreadPreview, changePace, pauseRun, resumeRun, monthCells, isReadingDay, weeksOnPlan, markOn,
+  dayNum, dateOf, todayKey, cutPoints, planDays, dayItems, newRun, runStatus, tickItem,
+  markDay, catchUp, spreadOut, changePace, pauseRun, resumeRun, monthCells, isReadingDay,
   resumeAt, startFrom,
 } from './plan-engine.js';
-import { BIBLE_BOOKS, biblePortion, BIBLE_YEAR_DAYS } from './reading-plans.js';
+import { BIBLE_BOOKS } from './canon-books.js';
 
 const at = (s, h = 9) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h); };
 const bibleItems = () => BIBLE_BOOKS.flatMap(([bid, , n]) => Array.from({ length: Number(n) }, (_, i) => ({ k: bid + ':' + (i + 1), w: 600 })));
+/** Day d (from 0) of the classic one-year split: chapters [round(d * 1189 / 365), round((d + 1) * 1189 / 365)). */
+const classicDay = (d) => bibleItems().slice(Math.round(d * 1189 / 365), Math.round((d + 1) * 1189 / 365)).map((it) => it.k);
 const title = (bid) => (BIBLE_BOOKS.find((b) => b[0] === bid) || [])[1];
 const bibleYear = (now) => newRun({ plan: 'bible-year', tracks: [{ kind: 'bible', by: 'count', items: bibleItems() }], pace: { mode: 'days', n: 365 } }, now);
 const readDay = (run, d, date) => dayItems(run, d).reduce((r, it) => tickItem(r, it.k, date, 1), run);
@@ -29,11 +31,11 @@ describe('dates', () => {
 });
 
 describe('cutting into days', () => {
-  it('Bible in a Year by chapter count reproduces rp1\'s biblePortion day for day', () => {
+  it('Bible in a Year by chapter count is the classic one-year split, day for day', () => {
     const run = bibleYear(at('2026-01-01'));
-    expect(planDays(run).length).toBe(BIBLE_YEAR_DAYS);
+    expect(planDays(run).length).toBe(365);
     for (const d of [0, 1, 46, 180, 364]) {
-      expect(dayItems(run, d).map((it) => it.k)).toEqual(biblePortion(d).items.map((it) => it.bid + ':' + it.cid));
+      expect(dayItems(run, d).map((it) => it.k)).toEqual(classicDay(d));
     }
   });
   it('by words, each day carries about the same words even when items differ 60-fold', () => {
@@ -61,13 +63,6 @@ describe('cutting into days', () => {
     expect(spread.slice(3).some((n) => n === 1)).toBe(true);   // not all on the first three days
     const stored = { ...run, segs: run.segs.map(({ even, ...seg }) => seg) };
     expect([0, 1, 2, 3, 4, 5].map((d) => dayItems(stored, d).length)).toEqual([1, 1, 1, 0, 0, 0]);
-  });
-  it('labels a portion as a reader says it, and counts it', () => {
-    const run = bibleYear(at('2026-01-01'));
-    expect(itemsLabel(dayItems(run, 0), title)).toBe('Genesis 1-3');
-    const mixed = [{ k: 'genesis:3', w: 1 }, { k: 'genesis:4', w: 1 }, { k: 'v7:x', w: 1, t: 'Letter 2', s: 'Volume Seven' }];
-    expect(itemsLabel(mixed, title)).toBe('Genesis 3-4 · Volume Seven: Letter 2');
-    expect(itemsCount(mixed)).toBe('2 chapters + 1 letter');
   });
 });
 
@@ -100,13 +95,11 @@ describe('the flexible schedule', () => {
   it('Spread it out keeps the planned finish and shares what is left, a little more each day', () => {
     let run = readDay(bibleYear(at('2026-10-01')), 0, '2026-10-01');
     const before = runStatus(run, at('2026-10-11'));
-    const preview = spreadPreview(run, at('2026-10-11'));
     run = spreadOut(run, at('2026-10-11'));
     const st = runStatus(run, at('2026-10-11'));
     expect(st.behind).toBe(0);
     expect(st.projected).toBe(run.target);
     expect(st.perDay.items).toBeGreaterThan(before.perDay.items);
-    expect(preview && preview.days).toBe(st.total - st.day);
     // the day already read keeps its portion
     expect(dayItems(run, 0).map((it) => it.k)).toEqual(['genesis:1', 'genesis:2', 'genesis:3']);
   });
@@ -121,7 +114,7 @@ describe('the flexible schedule', () => {
     expect(st.day).toBe(10);
     expect(st.total).toBe(80);   // plans2: "80 days" means 80, the days already read included
     expect(st.behind).toBe(0);
-    expect(dayItems(run, 9).map((it) => it.k)).toEqual(biblePortion(9).items.map((it) => it.bid + ':' + it.cid));
+    expect(dayItems(run, 9).map((it) => it.k)).toEqual(classicDay(9));
   });
 
   it('Pause stops the clock; Resume moves the planned finish back by the paused reading days', () => {
@@ -208,33 +201,6 @@ describe('the calendar', () => {
     expect(st(5)).toBe('today');
     expect(st(6)).toBe('ahead');
     expect(cells[5].day).toBe(3);   // Oct 6 reads day 4 (0-based 3) on the flexible schedule
-  });
-});
-
-describe('weeks on plan (S4)', () => {
-  // 2026-10-04 is a Sunday. Read every day from Sun 10-04 to Sat 10-17 (two whole weeks), then this week so far.
-  const readDays = (run, days) => days.reduce((r, d) => markOn(r, d, at(d)), run);
-  const dates = (a, b) => { const out = []; for (let n = dayNum(a); n <= dayNum(b); n++) out.push(dateOf(n)); return out; };
-
-  it('counts whole weeks with every reading day read, and this week once its days so far are read', () => {
-    let run = bibleYear(at('2026-10-04'));
-    run = readDays(run, dates('2026-10-04', '2026-10-20'));
-    expect(weeksOnPlan(run, at('2026-10-20'))).toBe(3);   // two whole weeks + this week (Sun-Tue) so far
-    expect(weeksOnPlan(run, at('2026-10-21'))).toBe(3);   // Wed not read yet: still on plan, today is open
-  });
-
-  it('a week short ends the count; repairing the missed day by hand puts it back', () => {
-    let run = bibleYear(at('2026-10-04'));
-    run = readDays(run, dates('2026-10-04', '2026-10-10').concat(dates('2026-10-12', '2026-10-17')));   // Sun 10-11 missed
-    expect(weeksOnPlan(run, at('2026-10-17'))).toBe(0);
-    run = markOn(run, '2026-10-11', at('2026-10-18'));
-    expect(weeksOnPlan(run, at('2026-10-18'))).toBe(2);   // both whole weeks again; the new week has nothing read yet
-  });
-
-  it('markOn ticks the next unfinished day with the date given', () => {
-    const run = markOn(bibleYear(at('2026-10-04')), '2026-10-05', at('2026-10-06'));
-    expect(dayItems(run, 0).every((it) => run.ticks[it.k] === '2026-10-05')).toBe(true);
-    expect(runStatus(run, at('2026-10-06')).day).toBe(1);
   });
 });
 

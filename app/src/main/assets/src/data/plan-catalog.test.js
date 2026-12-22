@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { bibleItems, collectionItems, studyItems, planStudies, PLAN_KINDS, startPlan, runName, wholeCollections, migrateRp1, bookTitle, LETTER_CHAIN } from './plan-catalog.js';
 import { BIBLE_CHAPTER_WORDS } from './plan-bible-words.js';
-import { itemsWords, itemsCount, totalDays, runStatus, dayItems, resumeAt } from './plan-engine.js';
+import { itemsWords, totalDays, runStatus, dayItems, resumeAt } from './plan-engine.js';
 import { readingOrder, placeKey, placeOfKey } from '../utils/reading-order.js';
 
 const NOW = new Date(2026, 11, 22, 9);
@@ -22,7 +22,7 @@ describe('items', () => {
     expect(seven.slice(1).some((it) => it.p)).toBe(false);
     const all = LETTER_CHAIN.flatMap(collectionItems), letters = all.filter((it) => !it.p).length;
     expect(letters).toBeGreaterThanOrEqual(730);                  // 2026-12-22; the site sync adds a new one as it is published
-    expect(itemsCount(all)).toBe(letters + ' letters and 5 prefaces');
+    expect(all.length - letters).toBe(5);   // the prefaces
     for (const it of [...LETTER_CHAIN, 'answers'].flatMap(collectionItems)) expect([it.k, it.w > 1, !!it.t, !!placeOfKey(it.k)]).toEqual([it.k, true, true, true]);
     expect([collectionItems('hm'), collectionItems('nope')]).toEqual([[], []]);   // Hidden Manna is in no order
   });

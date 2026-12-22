@@ -6,10 +6,10 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   dayNum, dateOf, dayItems, newRun, runStatus, tickItem, markDay, pauseRun, resumeRun, changePace, changeWeekdays,
-  isDayDone, dayDoneOn, schedule, sections, streak, lateDays, creditRead, readCount, startToday, untickItem, itemsCount,
+  isDayDone, dayDoneOn, schedule, sections, streak, creditRead, startToday, untickItem, 
   itemKinds, catchUp, spreadOut, totalDays, monthCells,
 } from './plan-engine.js';
-import { BIBLE_BOOKS } from './reading-plans.js';
+import { BIBLE_BOOKS } from './canon-books.js';
 import { planNow } from '../utils/plan-now.js';
 import { doneToday as remindDoneToday } from '../utils/plan-reminder.js';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
@@ -49,7 +49,6 @@ describe('credited reads (Count my N)', () => {
   const isRead = (bid, cid) => bid === 'genesis' && Number(cid) <= 5;
   it('counts the read record\'s items toward progress, with no date', () => {
     const run = creditRead(bibleYear(at('2026-11-10')), isRead);
-    expect(readCount(run.tracks, isRead)).toBe(5);
     expect(run.credited).toBe(5);
     expect(run.ticks['genesis:1']).toBe('');
     const st = runStatus(run, at('2026-11-10'));
@@ -226,8 +225,8 @@ describe('days in a row and this week', () => {
 describe('late, in days, and never while paused', () => {
   it('four days not read: the finish moves four days later than planned', () => {
     const run = bibleYear(at('2026-11-10'));
-    expect(lateDays(run, at('2026-11-10'))).toBe(0);
-    expect(lateDays(run, at('2026-11-14'))).toBe(4);
+    expect(runStatus(run, at('2026-11-10')).late).toBe(0);
+    expect(runStatus(run, at('2026-11-14')).late).toBe(4);
     expect(runStatus(run, at('2026-11-14')).projected).toBe(plus(run.target, 4));
   });
   it('a paused plan is never late, however long the pause', () => {
@@ -239,15 +238,15 @@ describe('late, in days, and never while paused', () => {
     expect(st.behind).toBe(0);
     expect(planNow(run, at('2026-12-20'))).toMatchObject({ state: 'paused', missed: null });
     // Resume moves the planned finish by the pause: on time again.
-    expect(lateDays(resumeRun(run, at('2026-12-20')), at('2026-12-20'))).toBe(0);
+    expect(runStatus(resumeRun(run, at('2026-12-20')), at('2026-12-20')).late).toBe(0);
   });
   it('Keep my daily amount moves the planned finish; Finish on time re-cuts to keep it', () => {
     const run = bibleYear(at('2026-11-10'));
     const now = at('2026-11-14');
-    expect(lateDays(catchUp(run, now), now)).toBe(0);
+    expect(runStatus(catchUp(run, now), now).late).toBe(0);
     const kept = spreadOut(run, now);
     expect(kept.target).toBe(run.target);
-    expect(lateDays(kept, now)).toBe(0);
+    expect(runStatus(kept, now).late).toBe(0);
   });
 });
 
@@ -263,10 +262,7 @@ describe('lengths and counts', () => {
     const run = bibleYear(at('2026-11-10'));
     expect(totalDays(changeWeekdays(run, [false, true, true, true, true, true, false], at('2026-11-10')))).toBe(365);
   });
-  it('singular and plural, and a preface named apart', () => {
-    expect(itemsCount([{ k: 'genesis:1', w: 1 }])).toBe('1 chapter');
-    expect(itemsCount([{ k: 'v:a', w: 1, t: 'A' }, { k: 'v:b', w: 1, t: 'B' }])).toBe('2 letters');
-    expect(itemsCount([{ k: 'v:p', w: 1, t: 'P', p: 1 }, { k: 'v:a', w: 1, t: 'A' }])).toBe('1 letter and a preface');
+  it('a preface is counted apart from the letters', () => {
     expect(itemKinds([{ k: 'v:p', w: 1, t: 'P', p: 1 }])).toEqual({ chapters: 0, letters: 0, prefaces: 1 });
     const one = newRun({ plan: 'x', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'philemon:1', w: 400 }] }], pace: { mode: 'days', n: 1 } }, at('2026-11-10'));
     expect(planNow(one, at('2026-11-10')).readings.length).toBe(1);
@@ -312,7 +308,7 @@ describe('old stored runs load unchanged', () => {
     }
     expect(runStatus(/** @type {any} */ (OLD), now).itemsDone).toBe(4);
     expect(runStatus(/** @type {any} */ (OLD_LETTERS), now).late).toBe(0);   // paused
-    expect(itemsCount(OLD_LETTERS.tracks[0].items)).toBe('2 letters');      // no preface mark on an old run: counted as before
+    expect(itemKinds(OLD_LETTERS.tracks[0].items).letters).toBe(2);      // no preface mark on an old run: counted as before
   });
 });
 

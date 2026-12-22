@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
    A fixed table, not the loaded corpus, so the order of the Bible, a plan's
    days and a chapter's name are known before the 5 MB text file is in.
-   Held to books.js by reading-plans.test.js (same ids, same chapters).
+   Held to books.js by canon-books.test.js (same ids, same chapters).
    Not named bible-*: a src/data/bible-<x>.js is a translation the app fetches
    at runtime (translations.js), and is published as one.
    Pure data.
