@@ -8,12 +8,10 @@
    threads beside their legs and "+n" pills, every frame, over a web that
    can hold thousands of lines on one screen. What it needs from here:
 
-   - the face: the app's own EB Garamond, registered under a family name of
-     the web's own ('SW Garamond') from the font file the app already ships
-     and precaches (fonts/, same origin), so the canvas never waits on the
-     reader's font setting and never fetches a font from the network. The
-     'EB Garamond' @font-face in index.html is switched off with the reading
-     fonts by default, so a canvas asking for it by that name got Georgia;
+   - the face: the interface's own, Source Serif 4 (app.css --font-ui, shipped
+     and precached), so the picture and its controls read as one, whatever the
+     reader's font setting. A canvas does not wait for a font as the page does,
+     so ensureWebFont asks for it and the screens repaint when it is there;
    - a measureText cache: a frame measures the same few hundred strings it
      measured last frame;
    - a spatial-hash collision grid: placing a label asks only the boxes in
@@ -23,20 +21,16 @@
      frame go first and try last frame's slot first, so a label does not
      flicker between two neighbours as the camera moves a pixel.
 
-   Pure apart from ensureWebFont, which registers the face once (a no-op
-   where there is no FontFace, as in jsdom), and onWebFontReady, which tells
+   Pure apart from ensureWebFont, which asks for the face once (a no-op where
+   there is no document.fonts, as in jsdom), and onWebFontReady, which tells
    the screens when it has loaded. */
 
 import { FONT } from './sw-ink.js';
 
 /** No canvas text is smaller than this, CSS px (w3 canvas brief). */
 export const TEXT_MIN_CSS = 12;
-/** The web's own family name for the shipped EB Garamond file. */
-export const WEB_FACE = 'SW Garamond';
-/** The canvas font family: the shipped face first, then the table's (sw-ink FONT). */
-export const WEB_FONT_FAMILY = "'" + WEB_FACE + "', " + FONT;
-/** The shipped file, relative to the document (index.html sits at the assets root). */
-export const WEB_FONT_URL = 'fonts/eb-garamond-latin-wght-normal.woff2';
+/** The canvas font family (sw-ink FONT, the interface's). */
+export const WEB_FONT_FAMILY = FONT;
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -227,8 +221,7 @@ export function placeRanked(cands, memory, fits, commit) {
 
 /* ── the face ─────────────────────────────────────────────────────────── */
 
-/** @type {any} */
-let face = null;
+let faceAsked = false;
 let faceReady = false;
 /** @type {Set<() => void>} who repaints when the face arrives (the screens' frame schedulers) */
 const faceListeners = new Set();
@@ -251,29 +244,24 @@ export function onWebFontReady(fn) {
 }
 
 /**
- * Register the web's face once; onWebFontReady's subscribers hear when it has
- * loaded (once, though both the face's load and document.fonts.ready
- * resolve). Same-origin and precached: no network fetch, no CDN.
+ * Ask for the web's face once; onWebFontReady's subscribers hear when it has
+ * loaded, unless it was there already (the app's own chrome has mostly loaded it).
  * @returns {boolean} the face is ready
  */
 export function ensureWebFont() {
-  if (face) return faceReady;
-  if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) { face = {}; return false; }
+  if (faceAsked) return faceReady;
+  faceAsked = true;
+  if (typeof document === 'undefined' || !document.fonts || typeof document.fonts.load !== 'function') return false;
+  const font = '500 ' + TEXT_MIN_CSS + 'px ' + WEB_FONT_FAMILY;
   try {
-    face = new FontFace(WEB_FACE, "url('" + WEB_FONT_URL + "') format('woff2')", { weight: '400 800', style: 'normal' });
-    document.fonts.add(face);
-    const done = () => {
-      if (faceReady || face.status !== 'loaded') return;
+    if (document.fonts.check(font)) { faceReady = true; return true; }
+    document.fonts.load(font).then(() => {
       faceReady = true;
       measure.clear();
       for (const fn of Array.from(faceListeners)) {
         try { fn(); } catch (_e) { /* one screen's repaint never stops another's */ }
       }
-    };
-    face.load().then(done, () => {});
-    if (document.fonts.ready) document.fonts.ready.then(done, () => {});
-  } catch (_e) {
-    face = {};
-  }
+    }, () => {});
+  } catch (_e) { /* the fallback face draws */ }
   return faceReady;
 }

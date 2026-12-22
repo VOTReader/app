@@ -1325,11 +1325,7 @@ describe('a "+n" pill\'s fan (exits.js): its stacks beside the column, the pill 
 describe('the face arriving (w3 review: the overlay kept the last frame, its ctx and graph, in a module global)', () => {
   it('the overlay paints nothing on its own when the face loads; whoever subscribed (the screen schedule) is told once', async () => {
     vi.resetModules();
-    globalThis.FontFace = class {
-      constructor(family) { this.family = family; this.status = 'unloaded'; }
-      load() { this.status = 'loaded'; return Promise.resolve(this); }
-    };
-    Object.defineProperty(document, 'fonts', { configurable: true, value: { add() {}, ready: Promise.resolve() } });
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { check: () => false, load: () => Promise.resolve([]) } });
     try {
       const le = await import('../../utils/scripture-web/label-engine.js');
       const ov = await import('./overlay-renderer.js');
@@ -1345,7 +1341,6 @@ describe('the face arriving (w3 review: the overlay kept the last frame, its ctx
       expect(rec.calls.length, 'no repaint of the old frame from inside the overlay').toBe(n);
       off();
     } finally {
-      delete globalThis.FontFace;
       delete document.fonts;
       vi.resetModules();
     }

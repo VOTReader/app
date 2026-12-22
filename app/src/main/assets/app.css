@@ -6592,7 +6592,7 @@
       --sw-panel: #0E0A06; --sw-panel-edge: #3A301A; --sw-hairline: #241E10;
       --sw-cite-rule: rgba(214, 179, 95, 0.6);
       --sw-cited: rgba(214, 179, 95, 0.7); --sw-prophecy: rgba(239, 209, 138, 0.9);
-      --sw-font: 'SW Garamond', 'EB Garamond', Georgia, serif;
+      --sw-font: var(--font-ui);
     }
     /* THE GLASS'S INSETS, BY THE FRAME'S OWN EDGES. The web's chrome reads its safe-area
        insets from these four and never from env() directly, so the rotated root
@@ -7796,7 +7796,7 @@
     }
     .sw-open-gold:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 3px; }
     .sw-act-icon { flex: none; }
-    /* CONNECTIONS BY BOOK, "Strongest first" at its right; each book a card of rows */
+    /* a gold section label with a quiet note at its right; each book a card of rows */
     .sw-sec.sw-sec-books { border-top: 0; }
     .sw-root.sw-compact .sw-sec.sw-sec-books { margin-top: 4px; padding-top: 0; }
     .sw-sec-books .sw-sec-title { flex: 1 1 auto; font-family: var(--font-ui); font-size: var(--fsc-12); font-weight: 600; letter-spacing: 0.12em; color: var(--sw-gold); }

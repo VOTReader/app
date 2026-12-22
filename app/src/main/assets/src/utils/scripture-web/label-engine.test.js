@@ -3,7 +3,7 @@
    cache, the collision grid and the ranked placement with hysteresis. */
 import { describe, it, expect, vi } from 'vitest';
 import {
-  TEXT_MIN_CSS, WEB_FACE, WEB_FONT_URL, canvasFont, fontPx, setFont, createMeasure, boxesMeet, createGrid, placeRanked, ensureWebFont,
+  TEXT_MIN_CSS, canvasFont, fontPx, setFont, createMeasure, boxesMeet, createGrid, placeRanked, ensureWebFont,
 } from './label-engine.js';
 
 const box = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
@@ -11,17 +11,12 @@ const box = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
 describe('the face', () => {
   it('never under 12 CSS px, at full DPR, the shipped face first', () => {
     expect(TEXT_MIN_CSS).toBe(12);
-    expect(canvasFont(10, 2)).toBe("24px 'SW Garamond', 'EB Garamond', Georgia, serif");
-    expect(canvasFont(16, 2.6, 600)).toBe("600 41.6px 'SW Garamond', 'EB Garamond', Georgia, serif");
+    expect(canvasFont(10, 2)).toBe("24px 'Source Serif 4', Georgia, 'Noto Serif', serif");
+    expect(canvasFont(16, 2.6, 600)).toBe("600 41.6px 'Source Serif 4', Georgia, 'Noto Serif', serif");
     expect(fontPx(11.5, 1)).toBe(12);
     expect(fontPx(28, 2)).toBe(56);
-    expect(WEB_FACE).toBe('SW Garamond');
   });
-  it('the face is the file the app ships, same origin: no network font', () => {
-    expect(WEB_FONT_URL).toBe('fonts/eb-garamond-latin-wght-normal.woff2');
-    expect(WEB_FONT_URL).not.toMatch(/^https?:|^\/\//);
-  });
-  it('registering it is a no-op where there is no FontFace (jsdom, node)', () => {
+  it('asking for it is a no-op where there is no document.fonts (jsdom, node)', () => {
     expect(ensureWebFont()).toBe(false);
   });
   it('tracking is set only where the context has it', () => {
@@ -34,30 +29,33 @@ describe('the face', () => {
   });
 });
 
-/** A FontFace that loads at once and a document.fonts whose ready resolves when told, on a fresh module. */
-async function withFace(run) {
+/** A document.fonts that has the face already, or loads it when told, on a fresh module. */
+async function withFonts(there, run) {
   vi.resetModules();
-  const added = [];
-  let resolveReady = () => {};
-  const ready = new Promise((r) => { resolveReady = r; });
-  globalThis.FontFace = class {
-    constructor(family) { this.family = family; this.status = 'unloaded'; }
-    load() { this.status = 'loaded'; return Promise.resolve(this); }
-  };
-  Object.defineProperty(document, 'fonts', { configurable: true, value: { add: (f) => added.push(f), ready } });
+  const asked = [];
+  let arrive = () => {};
+  const loaded = new Promise((r) => { arrive = () => r([]); });
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { check: () => there, load: (f) => { asked.push(f); return loaded; } } });
   const settle = () => new Promise((r) => setTimeout(r, 0));
   try {
-    await run({ added, resolveReady, settle });
+    await run({ asked, arrive, settle });
   } finally {
-    delete globalThis.FontFace;
     delete document.fonts;
     vi.resetModules();
   }
 }
 
 describe('the face arriving', () => {
-  it('tells each subscriber once, though both the face and document.fonts.ready resolve; one that unsubscribed hears nothing (w3 review: done ran twice, the callback held in a module global)', async () => {
-    await withFace(async ({ added, resolveReady, settle }) => {
+  it('is ready at once where the app has loaded it already: nothing to ask, nobody to tell', async () => {
+    await withFonts(true, async ({ asked }) => {
+      const le = await import('./label-engine.js');
+      expect(le.ensureWebFont()).toBe(true);
+      expect(le.webFontReady()).toBe(true);
+      expect(asked).toEqual([]);
+    });
+  });
+  it('is asked for once and tells each subscriber once; one that unsubscribed hears nothing', async () => {
+    await withFonts(false, async ({ asked, arrive, settle }) => {
       const le = await import('./label-engine.js');
       const a = vi.fn(), b = vi.fn(), gone = vi.fn();
       const offA = le.onWebFontReady(a);
@@ -66,9 +64,10 @@ describe('the face arriving', () => {
       offGone();
       expect(le.ensureWebFont()).toBe(false);
       expect(le.ensureWebFont()).toBe(false);
-      expect(added.length, 'the face is registered once').toBe(1);
+      expect(asked).toEqual(["500 12px 'Source Serif 4', Georgia, 'Noto Serif', serif"]);
       await settle();
-      resolveReady();
+      expect(a).not.toHaveBeenCalled();
+      arrive();
       await settle();
       expect(a).toHaveBeenCalledTimes(1);
       expect(b).toHaveBeenCalledTimes(1);

@@ -31,7 +31,7 @@ import { MY_WEB_SOURCES, CONTEXT_BINS, myWebLinkColor, MY_WEB_LINK_KINDS } from 
 import { placeRailLabelsSliding, placeRailLabelsRow } from '../../utils/scripture-web/rail-labels.js';
 import { railUnit, railSpan } from '../../utils/scripture-web/personal-graph.js';
 import { css as inkCss, MYWEB_TAP_CONTEXT, FLYOVER_LEG_WIDTH, INK } from '../../utils/scripture-web/sw-ink.js';
-// the shipped Garamond under the web's own name, as the canon's labels (label-engine.js)
+// the interface's face, as the canon's labels (label-engine.js)
 import { WEB_FONT_FAMILY } from '../../utils/scripture-web/label-engine.js';
 
 /** The Volumes rail's height from the top, CSS px (spec §3, My Web: 150 PC, 62 phone). */

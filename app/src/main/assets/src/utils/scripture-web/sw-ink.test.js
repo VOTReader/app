@@ -182,7 +182,7 @@ describe('the ink table', () => {
     expect(CENTRE_BRIGHT).toBe(1.35);
     expect(CENTRE_WIDTH).toBe(1.25);
     expect(FLYOVER_LEG_WIDTH).toBe(0.7);
-    expect(FONT).toMatch(/^'EB Garamond'/);
+    expect(FONT).toMatch(/^'Source Serif 4'/);
   });
 
   it('the near glow: 5 CSS px of halo at 0.65 on PC, 2 at 0.5 on a compact frame, under its ribbon', () => {

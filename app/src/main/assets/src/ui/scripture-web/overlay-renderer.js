@@ -24,8 +24,8 @@
      elevator (landing 9), and on My Web the reader's links and the
      scripture rail's book names.
 
-   Every text is the app's book serif (EB Garamond, the shipped file, under
-   the web's own family name) at full DPR and never under 12 CSS px. What
+   Every text is the interface's face (Source Serif 4, sw-ink FONT) at full
+   DPR and never under 12 CSS px. What
    it draws that a tap can land on (a book name, a chapter numeral, a pill)
    it records as boxes (paintCanonOverlay's hits; hitOverlay reads them).
 
@@ -165,8 +165,8 @@ function tapTarget(core, area, hit, L) {
 
 /* ── the numbers (CSS px unless named otherwise) ────────────────────────── */
 
-/** EB Garamond's cap (and lining-figure) height, em: rows are laid out by what the eye sees. */
-const CAP = 0.66;
+/** Source Serif 4's cap (and lining-figure) height, em: rows are laid out by what the eye sees. */
+const CAP = 0.67;
 /** The overview ruler hands over to the deep band between these zooms (x fit), eased: done by
     6x, where the centre chapter's emphasis starts (spec §4.4). */
 export const DEEP_FROM = 4;

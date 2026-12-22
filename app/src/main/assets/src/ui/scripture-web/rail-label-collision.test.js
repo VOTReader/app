@@ -56,17 +56,17 @@ const readAll = (names) => {
 };
 expect(rail.total).toBe(803);
 
-// The web's face (EB Garamond 500, sw-ink FONT) at 11 px with no tracking, measureText().width in
-// CSS px, Chrome headless (w4 fix pass, 2026-10-18); the fake adds the tracking the loop sets per
-// glyph, as Chrome's letterSpacing does (VOL I 28.1 + 5 x 1.1 = 33.6, measured with it).
+// The web's face (Source Serif 4 500, sw-ink FONT) at 11 px with no tracking, measureText().width in
+// CSS px, Chrome headless (2026-12-22); the fake adds the tracking the loop sets per glyph, as
+// Chrome's letterSpacing does.
 const WIDTH_11 = {
-  'VOL I': 28.1, 'VOL II': 31.92, 'VOL III': 35.75, 'VOL IV': 35.62, 'VOL V': 31.79, 'VOL VI': 35.62, 'VOL VII': 39.45,
-  'I': 3.83, 'II': 7.66, 'III': 11.48, 'IV': 11.35, 'V': 7.52, 'VI': 11.35, 'VII': 15.18,
-  'REBUKE': 43.09, 'BLESSED': 44.33, 'FLOCK': 36.28, 'TIMOTHY': 52.44, 'HOLY DAYS': 59.09,
-  'WORDS TO LIVE BY I': 105.92, 'WORDS TO LIVE BY II': 109.75, 'WORDS I': 46.21, 'WORDS II': 50.04,
-  'MORE THAN A MAN': 106.62, 'ODDS CHART': 71.39, 'LAMB OF GOD': 74.28, 'STATE OF THE DEAD': 106.52, 'GRACE AND THE LAW': 115.39,
-  'TRINITY EXPOSED': 97.11, 'PURITY': 40.45, 'BIBLE STUDIES': 76.55,
-  'LR': 14.46, 'TB': 14.08, 'LF': 12.2, 'LT': 12.62, 'HD': 17.21,
+  'VOL I': 28.76, 'VOL II': 32.96, 'VOL III': 37.16, 'VOL IV': 36.55, 'VOL V': 32.34, 'VOL VI': 36.55, 'VOL VII': 40.75,
+  'I': 4.2, 'II': 8.4, 'III': 12.61, 'IV': 11.99, 'V': 7.79, 'VI': 11.99, 'VII': 16.19,
+  'REBUKE': 44.71, 'BLESSED': 47.74, 'FLOCK': 36.64, 'TIMOTHY': 52.6, 'HOLY DAYS': 59.37,
+  'WORDS TO LIVE BY I': 109.84, 'WORDS TO LIVE BY II': 114.04, 'WORDS I': 47.38, 'WORDS II': 51.58,
+  'MORE THAN A MAN': 106.79, 'ODDS CHART': 70.87, 'LAMB OF GOD': 75.98, 'STATE OF THE DEAD': 109.05, 'GRACE AND THE LAW': 117.04,
+  'TRINITY EXPOSED': 98.98, 'PURITY': 41.17, 'BIBLE STUDIES': 80.61,
+  'LR': 14.35, 'TB': 14.32, 'LF': 13.38, 'LT': 12.85, 'HD': 17.08,
 };
 const VERSES = 31102;
 

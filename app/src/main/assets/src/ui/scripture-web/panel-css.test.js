@@ -91,14 +91,13 @@ describe('the panel\'s ink: app.css --sw-* tokens are sw-ink.js TABLE rows', () 
     expect(stops).toEqual(want);
   });
 
-  /* The DOM's face is the canvas's: 'SW Garamond' is the shipped EB Garamond file the label
-     engine registers itself. 'EB Garamond' by name is the reading-font @font-face index.html
-     switches off for the classic font style, so on default settings the panel, the title and
-     the go-to rendered in the phone's Noto Serif beside canvas labels in Garamond (w4 device
-     check, CSS.getPlatformFontsForNode on the S22). */
-  it('the face is the web\'s one face: the DOM asks for the canvas\'s family', () => {
+  /* The web spoke two faces: its title, cards and labels in Garamond, its buttons in the interface's
+     Source Serif. One now, the interface's, on the page and on the canvas. */
+  it('the face is the interface\'s: the DOM reads --font-ui, and the canvas asks for the same list', () => {
     const m = /--sw-font:\s*([^;]+);/.exec(body || '');
-    expect(m && m[1].trim()).toBe(WEB_FONT_FAMILY);
+    expect(m && m[1].trim()).toBe('var(--font-ui)');
+    const ui = /--font-ui:\s*([^;]+);/.exec(CSS);
+    expect(ui && ui[1].trim()).toBe(WEB_FONT_FAMILY);
   });
 
   it('the go-to box, its field and its chips are in the web\'s face, not the reading font', () => {

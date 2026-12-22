@@ -186,8 +186,8 @@ export const NEAR_GLOW_ALPHA = 0.65;
  *  first (about 1.36). */
 export const NEAR_GLOW_COMPACT_CSS = 2;
 export const NEAR_GLOW_COMPACT_ALPHA = 0.5;
-/** The web's one face, canvas text included (Cinzel is retired from the web). */
-export const FONT = "'EB Garamond', Georgia, serif";
+/** The web's one face, canvas text included: the interface's (app.css --font-ui, the same list). */
+export const FONT = "'Source Serif 4', Georgia, 'Noto Serif', serif";
 
 /**
  * One ink by name.
