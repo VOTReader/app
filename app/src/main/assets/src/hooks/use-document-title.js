@@ -7,7 +7,7 @@
    — unhelpful for browser tabs, history, and PWA window identification on
    desktop. This derives a per-screen title from describeTab (the canonical
    screen→label function reused from the tab cards / history), giving e.g.
-   "Genesis · Ch. 1 — VOTReader", "The Wide Path — VOTReader". Home and any
+   "Genesis 1 — VOTReader", "The Wide Path — VOTReader". Home and any
    screen describeTab doesn't label fall back to the bare app name.
 
    describeTab is a cross-bundle global (set by bundle-d); it's available by

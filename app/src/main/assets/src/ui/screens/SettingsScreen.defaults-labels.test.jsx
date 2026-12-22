@@ -24,13 +24,13 @@ describe('SettingsScreen — the dice and the reading marker rows carry their on
   it('the Surprise me line says Surprise me, not "A dice"', () => {
     renderSettings();
     const desc = row('Surprise me button').querySelector('.settings-row-desc').textContent;
-    expect(desc).toBe('Surprise me on the Read tab opens a random chapter or letter');
+    expect(desc).toBe('On the Read tab. It opens a chapter or letter picked by chance.');
     expect(desc).not.toMatch(/dice/i);
   });
 
   it('the marker row is "Reading position marker" and says what it does, not what shape it is', () => {
     renderSettings();
-    const r = row('Reading position marker');
+    const r = row('Continue button');
     expect(r).toBeTruthy();
     expect(rowLabels()).not.toContain('Reading Position Dot');
     const desc = r.querySelector('.settings-row-desc').textContent;
@@ -44,17 +44,17 @@ describe('SettingsScreen — the dice and the reading marker rows carry their on
      SEARCH_LOOK_MS). */
   it('D7: the marker row no longer promises it follows the moment you open a page', () => {
     renderSettings();
-    const r = row('Reading position marker');
+    const r = row('Continue button');
     const desc = r.querySelector('.settings-row-desc').textContent;
     expect(desc).not.toMatch(/the moment you open/);
     // WS2 settings: the row carries the design's short line (U 8.7)
-    expect(desc).toBe('Shows where you left off, in the top bar. Tap it to go back.');
+    expect(desc).toBe('In the top bar. It takes you back to where you left off.');
   });
 
   it('typing "marker" into Find settings still reaches the row, with its place', () => {
     renderSettings({}, {}, { expandGroups: false });
     fireEvent.change(screen.getByLabelText('Find settings'), { target: { value: 'marker' } });
-    const r = row('Reading position marker');
+    const r = row('Continue button');
     expect(r).toBeTruthy();
     expect(r.querySelector('.ws2-place').textContent).toBe('Reading · Your place');
   });
@@ -73,28 +73,28 @@ describe('SettingsScreen — the History row says what turning it off also hides
 // look-8 (audit 11-23): the text size note says all text. #24 (held4): where the build can read the phone's font
 // size, the note says the app starts there and the app's own setting has the last word.
 describe('SettingsScreen — the text size note', () => {
-  const note = () => [...document.querySelectorAll('.ws1-note')].find((p) => /size of all text/.test(p.textContent));
+  const note = () => [...document.querySelectorAll('.ws1-note')].find((p) => /^Changes all the text/.test(p.textContent));
   afterEach(() => { delete (/** @type {any} */ (window)).AndroidBridge; vi.restoreAllMocks(); });
   it('a browser that cannot read the phone says all text and icons and buttons, and nothing about the phone', () => {
     vi.spyOn(window.CSS, 'supports').mockReturnValue(false);
     renderSettings();
-    expect(note().textContent).toBe('Changes the size of all text in the app. Icons and buttons stay the same size.');
+    expect(note().textContent).toBe('Changes all the text in the app. Icons and buttons stay the same size.');
   });
   it("in the APK it says the app starts at the phone's font size, then only this changes it", () => {
     /** @type {any} */ (globalThis).PlatformBridge.isAndroid = true;
     /** @type {any} */ (window).AndroidBridge = { getFontScale: () => 1 };
     renderSettings();
-    expect(note().textContent).toBe('Changes the size of all text in the app. Icons and buttons stay the same size. It starts at your phone’s font size the first time the app opens; after that, only this setting changes it.');
+    expect(note().textContent).toBe('Changes all the text in the app. Icons and buttons stay the same size. It began at your phone’s own text size. Now only this setting changes it.');
   });
   it('a browser that can read it (Safari, Chrome) says the device', () => {
     vi.spyOn(window.CSS, 'supports').mockImplementation(/** @type {any} */ ((/** @type {string} */ _p, /** @type {string} */ v) => v === '-apple-system-body'));
     renderSettings();
-    expect(note().textContent).toBe('Changes the size of all text in the app. Icons and buttons stay the same size. It starts at your device’s text size the first time the app opens; after that, only this setting changes it.');
+    expect(note().textContent).toBe('Changes all the text in the app. Icons and buttons stay the same size. It began at your browser’s own text size. Now only this setting changes it.');
   });
   it('an older APK without getFontScale says nothing about the phone', () => {
     /** @type {any} */ (globalThis).PlatformBridge.isAndroid = true;
     /** @type {any} */ (window).AndroidBridge = {};
     renderSettings();
-    expect(note().textContent).toBe('Changes the size of all text in the app. Icons and buttons stay the same size.');
+    expect(note().textContent).toBe('Changes all the text in the app. Icons and buttons stay the same size.');
   });
 });

@@ -71,9 +71,9 @@ describe('settings filter and lazy progress', () => {
     for (const place of foundPlaces()) expect(place).toMatch(/^Your data/);
     expect(screen.getByRole('status').textContent).toBe(foundPlaces().length + ' settings');
     // The Also section offers the backup itself, and the big backup card stays out of the found rows (WS5, mock st-find).
-    expect(screen.getByRole('button', { name: /^Keep a backup/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Back up now/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Back up now' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
     expect(groupHeads()).toHaveLength(8);   // the root's eight group rows
     expect(groupHead('Appearance').getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(screen.getByLabelText('Find settings'));
@@ -92,7 +92,7 @@ describe('settings filter and lazy progress', () => {
     expect(row('Keep screen on while reading').querySelector('.ws2-place').textContent).toBe('Reading · The page');
     expect(row('Chapter titles')).toBeUndefined();
     findSettings('marker');
-    expect(row('Reading position marker')).toBeTruthy();
+    expect(row('Continue button')).toBeTruthy();
     expect(row('Bible translation')).toBeUndefined();
   });
 
@@ -115,14 +115,14 @@ describe('settings filter and lazy progress', () => {
     expect(foundPlaces().filter((p) => p === 'Listening · Read-along')).toHaveLength(3);
     findSettings('nothing-matches-this');
     expect(foundPlaces()).toHaveLength(0);
-    expect(screen.getByRole('status').textContent).toContain('No matching settings');
+    expect(screen.getByRole('status').textContent).toContain('No settings found');
   });
 
   it('offers to search the library for the typed words when the screen can', () => {
     const onSearchLibrary = vi.fn();
     renderSettings({}, { onSearchLibrary }, { expandGroups: false });
     findSettings('mercy');
-    fireEvent.click(screen.getByRole('button', { name: /^Search the library for “mercy”/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Search the books and letters for “mercy”/ }));
     expect(onSearchLibrary).toHaveBeenCalledWith('mercy');
   });
 
@@ -195,8 +195,8 @@ describe('auto-scroll settings (every row always shown)', () => {
       renderSettings(settings);
       expect(row('Auto-scroll button on reading pages')).toBeTruthy();
       expect(speedRow()).toBeTruthy();
-      expect(row('Go on to the next page')).toBeTruthy();
-      expect(row('Wait before going on')).toBeTruthy();
+      expect(row('Continue to the next page')).toBeTruthy();
+      expect(row('Wait before the next page')).toBeTruthy();
       cleanup();
     }
   });
@@ -216,7 +216,7 @@ describe('auto-scroll settings (every row always shown)', () => {
     renderSettings({ autoScroll: false, autoScrollLpm: '16', autoScrollEndMs: '2500' }, { onToggle, onSetting });
     fireEvent.click(within(row('Auto-scroll button on reading pages')).getByRole('switch'));
     expect(onToggle).toHaveBeenCalledWith('autoScroll');
-    fireEvent.click(within(row('Go on to the next page')).getByRole('switch'));
+    fireEvent.click(within(row('Continue to the next page')).getByRole('switch'));
     expect(onToggle).toHaveBeenCalledWith('autoScrollNext');
     fireEvent.change(slider('Auto-scroll speed'), { target: { value: '24' } });
     expect(onSetting).toHaveBeenLastCalledWith('autoScrollLpm', '24');
@@ -224,9 +224,9 @@ describe('auto-scroll settings (every row always shown)', () => {
     expect(onSetting).toHaveBeenLastCalledWith('autoScrollLpm', '17');
     fireEvent.click(screen.getByRole('button', { name: 'Slower' }));
     expect(onSetting).toHaveBeenLastCalledWith('autoScrollLpm', '15');
-    fireEvent.click(within(row('Wait before going on')).getByRole('button', { name: 'Longer wait' }));
+    fireEvent.click(within(row('Wait before the next page')).getByRole('button', { name: 'Longer wait' }));
     expect(onSetting).toHaveBeenLastCalledWith('autoScrollEndMs', '3000');
-    fireEvent.click(within(row('Wait before going on')).getByRole('button', { name: 'Shorter wait' }));
+    fireEvent.click(within(row('Wait before the next page')).getByRole('button', { name: 'Shorter wait' }));
     expect(onSetting).toHaveBeenLastCalledWith('autoScrollEndMs', '2000');
   });
 
@@ -234,7 +234,7 @@ describe('auto-scroll settings (every row always shown)', () => {
   // Text Size announced 1.5 where the row shows 150%. The pause is a stepper now, showing seconds.
   it('the pause stepper and the text-size slider show what they hold', () => {
     const { container } = renderSettings({ autoScrollEndMs: '3000', fontScale: '1.5' });
-    expect(row('Wait before going on').querySelector('.ui-stepper-value').textContent).toBe('3 s');
+    expect(row('Wait before the next page').querySelector('.ui-stepper-value').textContent).toBe('3 s');
     expect(container.querySelector('input[aria-label="Text size"]').getAttribute('aria-valuetext')).toBe('150 percent');
   });
 
@@ -242,7 +242,7 @@ describe('auto-scroll settings (every row always shown)', () => {
   it('the Tabs row states the real tab cap', () => {
     renderSettings({});
     expect(screen.queryByText(/up to 999/)).toBeNull();
-    expect(row('Tabs').querySelector('.settings-row-desc').textContent).toMatch(/^Up to 50 reading places/);
+    expect(row('Tabs').querySelector('.settings-row-desc').textContent).toMatch(/^Keep up to 50 pages/);
   });
 });
 
@@ -306,7 +306,7 @@ describe('read-along settings disclosure', () => {
    copied words is "an option, not the default". */
 describe('Copy & Share group', () => {
   // WS2 settings (st-share): the link choice is an on-screen radiogroup, "Links I share point to", website first.
-  const linkGroup = () => screen.getByRole('radiogroup', { name: 'Links I share point to' });
+  const linkGroup = () => screen.getByRole('radiogroup', { name: 'Shared links open' });
 
   it('holds Links I share point to (the website link by default, share-fn 2026-10-25) and Highlight the passage (off by default)', () => {
     renderSettings();
@@ -317,14 +317,14 @@ describe('Copy & Share group', () => {
     expect(within(linkGroup()).getByRole('radio', { name: /^The website/ }).getAttribute('aria-checked')).toBe('true');
     expect(within(linkGroup()).getByRole('radio', { name: /^The app/ }).getAttribute('aria-checked')).toBe('false');
     expect(within(row('Open at the words you shared')).getByRole('switch').getAttribute('aria-checked')).toBe('false');
-    expect(groupHead('Sharing').textContent).toContain('Links point to the website · Opens at your words off');
+    expect(groupHead('Sharing').textContent).toContain('Links open the website · At the words you shared off');
   });
 
   it('writes through the keys Copy and Share read', () => {
     const onToggle = vi.fn();
     const onSetting = vi.fn();
     renderSettings({ shareLink: 'site', linkHighlight: true }, { onToggle, onSetting });
-    expect(groupHead('Sharing').textContent).toContain('Links point to the website · Opens at your words on');
+    expect(groupHead('Sharing').textContent).toContain('Links open the website · At the words you shared on');
     fireEvent.click(within(row('Open at the words you shared')).getByRole('switch'));
     expect(onToggle).toHaveBeenCalledWith('linkHighlight');
     fireEvent.click(within(linkGroup()).getByRole('radio', { name: /^The app/ }));
@@ -406,7 +406,7 @@ describe('Copy & Share group', () => {
    Default Speed is the one row with no settings key — it reads and writes
    AudioLibraryStore.rate, the same preference the listening desk writes. */
 describe('Listening group', () => {
-  const LISTENING_ROWS = ['Bible audio', 'Letter voice', 'Speed',
+  const LISTENING_ROWS = ['Bible voice', 'Letter voice', 'Speed',
     'Highlight the words', 'Follow the voice'];
 
   it('houses every listening row, and Reading houses none of them', () => {
@@ -445,8 +445,8 @@ describe('Listening group', () => {
     window.__openSongs = vi.fn();
     try {
       renderSettings();
-      expect(groupRowLabels('Listening')).toContain('Songs kept on this phone');
-      const button = within(row('Songs kept on this phone')).getByRole('button');
+      expect(groupRowLabels('Listening')).toContain('Songs on this phone');
+      const button = within(row('Songs on this phone')).getByRole('button');
       expect(button.textContent).toContain('3 · 141 MB · Manage');
       fireEvent.click(button);
       expect(window.__openSongs).toHaveBeenCalledWith([{ k: 'list', v: 'kept' }], 'Settings');
@@ -462,7 +462,7 @@ describe('Listening group', () => {
     renderSettings();
     await act(async () => { await Promise.resolve(); });
     // WS3 settings (st-data2): the storage card counts kept songs; Your data's line does not claim them.
-    expect(document.querySelector('.ws3-meter').textContent).toContain('songs kept on this phone');
+    expect(document.querySelector('.ws3-meter').textContent).toContain('downloaded songs');
     expect(row('Your data').querySelector('.settings-row-desc').textContent).not.toContain('songs');
   });
 
@@ -476,7 +476,7 @@ describe('Listening group', () => {
     await act(async () => { await Promise.resolve(); });
     const protection = row('Protection');
     expect(within(protection).queryByText('Saved', { exact: true })).toBeNull();
-    expect(within(protection).getByText('On this device', { exact: true })).toBeTruthy();
+    expect(within(protection).getByText('On this phone', { exact: true })).toBeTruthy();
   });
 
   // product-9 (audit 11-23): the Wi-Fi and keep-ready switches have one home, the Downloads screen's "By themselves"
@@ -568,7 +568,7 @@ describe('Listening group', () => {
 
   it('no keep store on this browser, no Songs kept row', () => {
     renderSettings();
-    expect(groupRowLabels('Listening')).not.toContain('Songs kept on this phone');
+    expect(groupRowLabels('Listening')).not.toContain('Songs on this phone');
   });
 
   it('shows the speed the listening library already holds — no settings key', () => {
@@ -626,7 +626,7 @@ describe('Listening group', () => {
     renderSettings();
     // Hidden, not a lying "1×": with no store there is nothing to read or write.
     expect(row('Speed')).toBeUndefined();
-    expect(row('Bible audio')).toBeTruthy();
+    expect(row('Bible voice')).toBeTruthy();
   });
 });
 
@@ -667,7 +667,7 @@ describe('mark-as-read section disclosure', () => {
     const clears = [screen.getByRole('button', { name: 'Clear Scriptures' }), screen.getByRole('button', { name: 'Clear Genesis' })];
     expect(clears.every((button) => !button.disabled)).toBe(true);
     fireEvent.click(clears[1]);
-    expect(screen.getByText('Clear read marks and saved positions for “Genesis”?')).toBeTruthy();
+    expect(screen.getByText('Clear the read marks and saved places in “Genesis”?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Yes, clear' }));
     expect(onClearBook).toHaveBeenCalledWith('genesis');
   });
@@ -683,8 +683,8 @@ describe('auto-scroll controls', () => {
   });
 
   // WS2 settings (st-auto): the wait is a "− 2.5 s +" stepper, half a second a step, 0 to 15 s.
-  const waitValue = () => row('Wait before going on').querySelector('.ui-stepper-value').textContent;
-  const waitBtn = (name) => within(row('Wait before going on')).getByRole('button', { name });
+  const waitValue = () => row('Wait before the next page').querySelector('.ui-stepper-value').textContent;
+  const waitBtn = (name) => within(row('Wait before the next page')).getByRole('button', { name });
 
   it('the wait stepper spans no wait to a long sit, in half seconds', () => {
     const onSetting = vi.fn();
@@ -832,7 +832,7 @@ describe('export/import copy names the real .votbak artifact', () => {
 
   it('ORDER-merge: the Restore row offers both answers, not only Replace', () => {
     renderSettings();
-    expect(descOf('Restore from a backup')).toBe('Adds a backup file (.votbak) to what is on this phone, or replaces it. You choose first.');
+    expect(descOf('Restore from a backup')).toBe('Pick a .votbak file. It can add what is missing here or replace what is here; you choose.');
   });
 });
 
@@ -1689,7 +1689,7 @@ describe('settings groups — each group is its own screen (WS1 st-root)', () =>
     fireEvent.click(groupHead('Appearance'));
     expect(screen.getByRole('radio', { name: 'Light' })).toBeTruthy();
     expect(groupHead('Reading')).toBeUndefined();
-    expect(row('Reading position marker')).toBeUndefined();
+    expect(row('Continue button')).toBeUndefined();
     expect(screen.queryByLabelText('Find settings')).toBeNull();
     back();
     expect(groupHeads()).toHaveLength(GROUPS.length);
@@ -1709,15 +1709,15 @@ describe('settings groups — each group is its own screen (WS1 st-root)', () =>
     renderSettings({ autoScroll: true }, {}, { expandGroups: false });
     fireEvent.click(groupHead('Reading'));
     const nav = screen.getByRole('button', { name: /^Auto-scroll/ });
-    expect(nav.textContent).toContain('Turn it on here or from the ⋯ menu on any reading page.');
+    expect(nav.textContent).toContain('You can also turn it on in the ⋯ menu.');
     fireEvent.click(nav);
     const page = document.querySelector('.settings-screen, main, body').textContent;
     expect(page).not.toMatch(/\bpill\b/i);
     expect(page).not.toMatch(/reader[’']s menu/);
     expect(page).not.toMatch(/words a minute/);
     expect(row('Auto-scroll button on reading pages')).toBeTruthy();
-    expect(page).toContain('The ⋯ menu on any reading page turns it on and off too.');
-    expect(page).toContain('The − and + beside the play button change this too, without leaving the page.');
+    expect(page).toContain('You can also turn it on in the ⋯ menu.');
+    expect(page).toContain('The − and + beside the play button change the speed as you read.');
   });
 
   it('Auto-scroll is a screen inside Reading, and Back goes to Reading', () => {
@@ -1726,7 +1726,7 @@ describe('settings groups — each group is its own screen (WS1 st-root)', () =>
     fireEvent.click(screen.getByRole('button', { name: /^Auto-scroll/ }));
     expect(row('Auto-scroll button on reading pages')).toBeTruthy();
     expect(row('16 lines a minute')).toBeTruthy();
-    expect(row('Wait before going on')).toBeTruthy();
+    expect(row('Wait before the next page')).toBeTruthy();
     expect(row('Chapter titles')).toBeUndefined();
     fireEvent.click(screen.getByRole('button', { name: 'Back to Reading' }));
     expect(row('Chapter titles')).toBeTruthy();
@@ -1767,12 +1767,12 @@ describe('dependency-gated rows unmount with their dependency', () => {
   it('search sub-settings vanish while Search is off', () => {
     renderSettings({ searchEnabled: false });
     expect(row('Search')).toBeTruthy();
-    expect(row('Synonym search')).toBeUndefined();
-    expect(row('Leave out filler words')).toBeUndefined();
+    expect(row('Related words')).toBeUndefined();
+    expect(row('Skip small words')).toBeUndefined();
     cleanup();
     renderSettings({ searchEnabled: true });
-    expect(row('Synonym search')).toBeTruthy();
-    expect(row('Leave out filler words')).toBeTruthy();
+    expect(row('Related words')).toBeTruthy();
+    expect(row('Skip small words')).toBeTruthy();
   });
 
   it('Restored names vanishes only when BOTH title surfaces are off', () => {
@@ -1992,7 +1992,7 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
   it('shows the newest automatic snapshot and where it is kept', async () => {
     /** @type {any} */ (globalThis).DataSafety = { status: async () => ({ where: 'phone', count: 3, newestAt: Date.now() }) };
     renderSettings();
-    await waitFor(() => expect(document.body.textContent).toContain('Newest today · 3 kept on this phone'));
+    await waitFor(() => expect(document.body.textContent).toContain('Newest today · 3 copies on this phone'));
   });
 
   it('shows the weekly copy in Downloads with a calm off switch (dl-weekly)', async () => {
@@ -2003,7 +2003,7 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
       setWeeklyOn: vi.fn((v) => { on = v; }),
     };
     renderSettings();
-    await waitFor(() => expect(document.body.textContent).toContain('Newest today · in Downloads/VOTReader, the last 4 kept'));
+    await waitFor(() => expect(document.body.textContent).toContain('Newest today · in Downloads/VOTReader. The last 4 stay'));
     const btn = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Turn off');
     fireEvent.click(btn);
     expect(globalThis.DataSafety.setWeeklyOn).toHaveBeenCalledWith(false);
@@ -2019,11 +2019,11 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
       setWeeklyOn: vi.fn(),
     };
     const { unmount } = renderSettings();
-    await waitFor(() => expect(document.body.textContent).toContain('The last copy could not be saved (today). The app tries again a day later'));
+    await waitFor(() => expect(document.body.textContent).toContain('The last copy couldn’t be saved (today). The app tries again a day later'));
     unmount();
     failure = { at: Date.now(), reason: 'too-big' };
     renderSettings();
-    await waitFor(() => expect(document.body.textContent).toContain('Paused: your library is too big for this copy'));
+    await waitFor(() => expect(document.body.textContent).toContain('Paused: your data is too big for this copy'));
   });
 
   it('shows no weekly line where it cannot be kept (the web app, Android 9)', async () => {
@@ -2032,7 +2032,7 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
       weeklyStatus: () => ({ supported: false, on: false, count: 0, newestAt: 0 }),
     };
     renderSettings();
-    await waitFor(() => expect(document.body.textContent).toContain('kept in this browser'));
+    await waitFor(() => expect(document.body.textContent).toContain('in this browser'));
     expect(document.body.textContent).not.toContain('Weekly copy');
   });
 });
@@ -2044,7 +2044,7 @@ describe('Backup says where the file goes (intuit-fix #28)', () => {
     const card = document.querySelector('.ws3-backup');
     expect(card).toBeTruthy();
     const where = card.querySelector('.ws3-backup-where');
-    expect(where && where.textContent).toBe('It is saved where you choose, or to your Downloads folder. To keep it safe if this phone is lost, also send it to yourself or copy it to another device.');
+    expect(where && where.textContent).toBe('It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.');
     // the line comes after the button
     const btn = [...card.querySelectorAll('button')].find((b) => /Back up now/.test(b.textContent));
     expect(btn.compareDocumentPosition(where) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

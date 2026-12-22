@@ -56,7 +56,7 @@ describe('ResumeReadingNavBtn — nav-bar resume dot', () => {
     // 2026-09-10): one control, one name in every place it is spoken of.
     // mw17 s15.1: the spoken name is the action; the hover title keeps the Settings name first.
     expect(btn.getAttribute('aria-label')).toBe('Continue reading');
-    expect(btn.getAttribute('title')).toBe('Reading Position Marker: continue reading');
+    expect(btn.getAttribute('title')).toBe('Continue reading');
     const glyph = btn.querySelector('svg.rdg-glyph');
     expect(glyph).not.toBe(null);
     expect(glyph.getAttribute('aria-hidden')).toBe('true');
@@ -103,7 +103,7 @@ describe('ResumeReadingNavBtn — named by where it goes (mw17 s15.1)', () => {
     const { container } = renderDot({ screen: 'home', enabled: true, onGo: vi.fn(), place });
     const btn = container.querySelector('.reading-dot-nav');
     expect(btn.getAttribute('aria-label')).toBe('Continue reading: Genesis 1');
-    expect(btn.getAttribute('title')).toBe('Reading Position Marker: continue reading Genesis 1');
+    expect(btn.getAttribute('title')).toBe('Continue reading Genesis 1');
   });
 
   it('falls back to "Continue reading" when the place cannot be named yet (corpus not loaded)', () => {

@@ -28,17 +28,17 @@ describe('useTabTitleMemo', () => {
     window.describeTab = vi.fn(() => ({ title: 'Reading', subtitle: 'Scripture', resolved: false }));
     const updateActiveTab = vi.fn();
     renderHook(() => useTabTitleMemo({
-      activeTab: { screen: 'bible-ch', title: 'Psalms · Ch. 23', subtitle: 'Old Testament' },
+      activeTab: { screen: 'bible-ch', title: 'Psalms 23', subtitle: 'Old Testament' },
       updateActiveTab,
     }));
     expect(updateActiveTab).not.toHaveBeenCalled();
   });
 
   it('is idempotent — no write when the resolved label already matches the stored one', () => {
-    window.describeTab = vi.fn(() => ({ title: 'Matthew · Ch. 5', subtitle: 'New Testament · Gospels', resolved: true }));
+    window.describeTab = vi.fn(() => ({ title: 'Matthew 5', subtitle: 'New Testament · Gospels', resolved: true }));
     const updateActiveTab = vi.fn();
     renderHook(() => useTabTitleMemo({
-      activeTab: { screen: 'matthew-ch', title: 'Matthew · Ch. 5', subtitle: 'New Testament · Gospels' },
+      activeTab: { screen: 'matthew-ch', title: 'Matthew 5', subtitle: 'New Testament · Gospels' },
       updateActiveTab,
     }));
     expect(updateActiveTab).not.toHaveBeenCalled();

@@ -98,8 +98,8 @@ function HeroBarTitle({ title }) {
  * @param {{ title: string, heroTitle?: string, onBack?: () => void, backLabel?: string, actions?: any[], lead?: any, field?: any, titleId?: string }} props */
 export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', actions = [], lead = null, field = null, titleId = undefined }) {
   const list = (Array.isArray(actions) ? actions : [actions]).filter(Boolean);
-  // lw-check-6: a place's name ("Genesis · Ch. 1", what Settings and History are handed) is read as "Back to" it;
-  // TalkBack said only "Genesis · Ch. 1, Button".
+  // lw-check-6: a place's name ("Genesis 1", what Settings and History are handed) is read as "Back to" it;
+  // TalkBack said only "Genesis 1, Button".
   const backName = /^back\b/i.test(backLabel) ? backLabel : 'Back to ' + backLabel;
   if (list.length > UTILITY_MAX_ACTIONS && typeof console !== 'undefined') {
     console.warn('[utility bar] ' + title + ': ' + list.length + ' actions, the bar holds ' + UTILITY_MAX_ACTIONS);

@@ -70,7 +70,7 @@ describe('settings writers outside the hook record touched', () => {
     expect(seen.gardenTier).toBe('standard');
     expect(seen.touched).toEqual({});
 
-    fireEvent.click(screen.getByRole('radio', { name: /^Native/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Large(?!st)/ }));
     expect(seen.gardenTier).toBe('native');            // the control: the click landed
     expect(seen.touched.gardenTier).toBe(true);         // the claim
   });

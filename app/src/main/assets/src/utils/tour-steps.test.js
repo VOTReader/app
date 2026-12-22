@@ -179,7 +179,7 @@ describe('tour-steps — shape', () => {
     expect(st.title).toBe('Make it yours');
     expect(st.text).toMatch(/switched on or off/);
     expect(st.text).toContain('Settings');
-    for (const name of ['Surprise me button', 'Reading position marker', 'Auto-scroll', 'Tabs']) expect(st.text, name).toContain(name);
+    for (const name of ['Surprise me button', 'Continue button', 'Auto-scroll', 'Tabs']) expect(st.text, name).toContain(name);
   });
 
   /* Corbin, 2026-09-11: the stop should also say the reader can "control many UI features (like

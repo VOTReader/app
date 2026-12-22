@@ -40,15 +40,15 @@
 export const SCRIPTURE_CHOICES = Object.freeze([
   { id: 'reference', label: 'Reference', desc: 'John 3:16-18' },
   { id: 'translation', label: 'Reference and translation', desc: 'John 3:16-18 (NKJV)' },
-  { id: 'link', label: 'Reference and link', desc: 'The reference, then the link under it' },
-  { id: 'none', label: 'Nothing', desc: 'The words alone' },
+  { id: 'link', label: 'Reference and link', desc: 'The reference, with the link under it' },
+  { id: 'none', label: 'Nothing', desc: 'Only the words' },
 ]);
 /** Settings > Sharing > From the letters. */
 export const LETTER_CHOICES = Object.freeze([
-  { id: 'link', label: 'Link', desc: 'The letter’s page alone' },
-  { id: 'title', label: 'Title and link', desc: 'The letter’s title, then the link' },
-  { id: 'citation', label: 'Full citation and link', desc: 'Volume, letter number, title and date, then the link' },
-  { id: 'none', label: 'Nothing', desc: 'The words alone' },
+  { id: 'link', label: 'Link', desc: 'Only the link' },
+  { id: 'title', label: 'Title and link', desc: 'The letter’s title, with the link under it' },
+  { id: 'citation', label: 'Full citation and link', desc: 'Volume, letter number, title and date, with the link under it' },
+  { id: 'none', label: 'Nothing', desc: 'Only the words' },
 ]);
 /** The settings keys and their defaults. */
 export const SHARE_ENDING_DEFAULTS = Object.freeze({

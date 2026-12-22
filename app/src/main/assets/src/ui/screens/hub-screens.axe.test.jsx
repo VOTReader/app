@@ -240,7 +240,7 @@ describe('axe — the Garden', () => {
     const { getByRole } = render(<GardenView page={3} onPageChange={noop} onBack={noop} theme="dark" onThemeChange={noop} tier="std" />);
     await check();
     fireEvent.click(getByRole('button', { name: /go to a page/ }));
-    expect(getByRole('spinbutton', { name: 'Jump to page' })).toBeTruthy();
+    expect(getByRole('spinbutton', { name: 'Go to page' })).toBeTruthy();
     await check();
   });
 

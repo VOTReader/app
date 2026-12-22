@@ -155,7 +155,7 @@ describe('AudioVolumesScreen', () => {
     try {
       renderScreen({ onSetLetterReader, letterReader: 'auto' });
       const row = screen.getByRole('button', { name: /Letter voice/ });
-      expect(row.textContent).toContain('Each recording’s own reader');
+      expect(row.textContent).toContain('The voice each recording comes with');
       expect(row.querySelector('.ui-row-value').textContent).toBe('Automatic');
       fireEvent.click(row);
       // listen item 1: the one voice sheet (Settings' Letter voice opens the same), Automatic then the readers.

@@ -224,7 +224,7 @@ const STOPS = [
        features (like disabling search, history, other icons, etc)". Search and History are the
        rows' own names; "the icons in the top bar" are one now, the Bookmark button. */
     /* n119 (A08.9): two short sentences, not one of fifty words; the names are the rows' own. */
-    text: 'Most of what you have seen can be switched on or off here in Settings: the Surprise me button, the Reading position marker, Auto-scroll, Search, Tabs, History and the bookmark button. Turn off what you do not use.',
+    text: 'Most of what you have seen can be switched on or off here in Settings: the Surprise me button, the Continue button, Auto-scroll, Search, Tabs, History and the bookmark button. Turn off what you do not use.',
     primary: 'Next',
   },
   /* THE TOUR ENDS ON THE BIBLE (Corbin, 2026-09-12, and the Tour Reviewer's reorder, accepted

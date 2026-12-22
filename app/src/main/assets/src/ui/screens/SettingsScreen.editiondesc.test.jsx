@@ -3,12 +3,12 @@
    ═══════════════════════════════════════════════════════════════════════
    SettingsScreen builds each option's description from the registry:
 
-       desc: 'Per-chapter audiobook · ' + String(ed.translation || '').toUpperCase() + ' text'
+       desc: 'A recording for each chapter · ' + String(ed.translation || '').toUpperCase() + ' text'
 
    For three editions `translation` is a real translation code that
    TRANSLATION_OPTIONS carries, and the sentence reads correctly. For
    `tsot-matthew` it is `'vot-matthew'` — a MARKER, not a code — and the reader
-   is shown "Per-chapter audiobook · VOT-MATTHEW text". Live since c48.
+   is shown "A recording for each chapter · VOT-MATTHEW text". Live since c48.
 
    ONE FIELD CARRYING TWO KINDS OF VALUE, which the picker cannot tell apart:
    it upper-cases whatever it finds. The fix is a POSITIVE match against
@@ -57,7 +57,7 @@ function mount(editions) {
 /** Open the Bible Audio sheet and return every option as { label, desc }. */
 async function options() {
   const trigger = [...document.querySelectorAll('.settings-select-trigger')]
-    .find((b) => (b.getAttribute('aria-label') || '').indexOf('Bible audio: ') === 0);
+    .find((b) => (b.getAttribute('aria-label') || '').indexOf('Bible voice: ') === 0);
   expect(trigger, 'the Bible Audio field must be on screen — nothing below is about it otherwise').toBeTruthy();
   await act(async () => { trigger.click(); });
   const sheet = [...document.querySelectorAll('.select-sheet')].pop();
@@ -107,7 +107,7 @@ describe('the read form, which no rendered assertion here can distinguish', () =
     /* A gate over a file it failed to read passes every "must not contain"
        assertion perfectly. */
     expect(SRC).toContain('BIBLE_AUDIO_EDITIONS');
-    expect(SRC).toContain('Per-chapter audiobook');
+    expect(SRC).toContain('A recording for each chapter');
   });
 
   it('reads TRANSLATION_OPTIONS as a free variable, never off globalThis or window', () => {
@@ -140,7 +140,7 @@ describe('the Bible Audio picker never shows a reader an internal id', () => {
     // mt1 (Corbin 2026-09-21): TSOT = The Scriptures of Truth; the recording is the
     // Matthew Study Bible, Corrected Version, by Timothy with The Lord — the
     // registry's one-line description rides the picker.
-    expect(desc).toBe('Per-chapter audiobook · Corrected Version by Timothy, with The Lord');
+    expect(desc).toBe('A recording for each chapter · Corrected Version by Timothy, with The Lord');
   });
 
   it('CONTROL: an edition whose code the app KNOWS keeps its clause', async () => {
@@ -148,8 +148,8 @@ describe('the Bible Audio picker never shows a reader an internal id', () => {
        "Matthew shows no code" is satisfied by a picker that shows none at all. */
     mount(REAL_EDITIONS);
     const list = await options();
-    expect(descOf(list, 'KJV · Biblical Restoration Ministries')).toBe('Per-chapter audiobook · KJV text');
-    expect(descOf(list, 'WEB · World English Bible')).toBe('Per-chapter audiobook · WEB text');
+    expect(descOf(list, 'KJV · Biblical Restoration Ministries')).toBe('A recording for each chapter · KJV text');
+    expect(descOf(list, 'WEB · World English Bible')).toBe('A recording for each chapter · WEB text');
   });
 
   it('a FUTURE edition with an unknown code shows no clause either, without anyone editing this', async () => {
@@ -160,7 +160,7 @@ describe('the Bible Audio picker never shows a reader an internal id', () => {
       ...REAL_EDITIONS,
       'planted-x': { label: 'Planted · X', short: 'X', translation: 'not-a-translation', volKey: 'bible-planted-x', books: ['john'] },
     });
-    expect(descOf(await options(), 'Planted · X')).toBe('Per-chapter audiobook');
+    expect(descOf(await options(), 'Planted · X')).toBe('A recording for each chapter');
   });
 
   it('CONTROL: a future edition with a code the app DOES know keeps its clause', async () => {
@@ -170,14 +170,14 @@ describe('the Bible Audio picker never shows a reader an internal id', () => {
       ...REAL_EDITIONS,
       'planted-bsb': { label: 'Planted · BSB', short: 'BSB', translation: 'bsb', volKey: 'bible-planted-bsb', books: ['john'] },
     });
-    expect(descOf(await options(), 'Planted · BSB')).toBe('Per-chapter audiobook · BSB text');
+    expect(descOf(await options(), 'Planted · BSB')).toBe('A recording for each chapter · BSB text');
   });
 
   it('and an edition with NO translation field at all is not described as "  text"', async () => {
     /* `String(undefined || '').toUpperCase()` is the empty string, so the old
-       expression rendered "Per-chapter audiobook ·  text" — a dangling
+       expression rendered "A recording for each chapter ·  text" — a dangling
        separator. Absence and an unknown code are the same answer here. */
     mount({ 'no-field': { label: 'No Field', short: 'NF', volKey: 'bible-no-field', books: 'all' } });
-    expect(descOf(await options(), 'No Field')).toBe('Per-chapter audiobook');
+    expect(descOf(await options(), 'No Field')).toBe('A recording for each chapter');
   });
 });

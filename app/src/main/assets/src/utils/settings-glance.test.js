@@ -8,7 +8,7 @@ describe('settingsGlance', () => {
     const g = settingsGlance({ settings: {}, theme: 'dark', textPercent: 100, fontLabel: 'System Serif' });
     expect(g.appearance).toBe('Dark · Standard text · System Serif');
     expect(g.reading).toBe('NKJV · Headings on · Auto-scroll button off');
-    expect(g.listening).toBe('Default voice · Read-along on');
+    expect(g.listening).toBe('Automatic voice · Read-along on');
     expect(g.autoscroll).toBe('16 lines a minute · Button off');   // the switch is the play button on reading pages
     expect(g.topnav).toBe('Bookmark on reading pages on');
     expect(g.features).toBe('Search on · tabs off · history on · bookmark on');   // tabsEnabled is unset in this bare object
@@ -26,7 +26,7 @@ describe('settingsGlance', () => {
     expect(g.topnav).toBe('Bookmark on reading pages off');
     expect(g.features).toBe('Search on · tabs on · history on · bookmark off');
     expect(g.garden).toBe('Native images');
-    expect(g.progress).toBe('Marking chapters as read');
+    expect(g.progress).toBe('Marks what you have read');
   });
   it('names the translation as its picker does, not by its id (PL-SETTINGS 5)', () => {
     expect(settingsGlance({ settings: { translation: 'rnkjv' }, translationLabel: 'NKJV-R' }).reading).toMatch(/^NKJV-R · /);

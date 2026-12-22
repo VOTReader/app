@@ -47,7 +47,7 @@ function placeName(place) {
   if (!place) return '';
   try {
     const d = describeTab(place);
-    return d && d.resolved ? String(d.title).replace(' · Ch. ', ' ') : '';
+    return d && d.resolved ? String(d.title) : '';
   } catch (_e) { return ''; }   // a nav button never breaks on a place it cannot name
 }
 
@@ -71,7 +71,7 @@ export function ResumeReadingNavBtn() {
     <button
       className="reading-dot-nav"
       onClick={onGo}
-      title={'Reading Position Marker: continue reading' + (where ? ' ' + where : '')}
+      title={'Continue reading' + (where ? ' ' + where : '')}
       aria-label={'Continue reading' + (where ? ': ' + where : '')}
     >
       {/* Three lines of text and a pointer at the one you were on: the place in the

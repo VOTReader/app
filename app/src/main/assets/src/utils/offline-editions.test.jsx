@@ -153,10 +153,10 @@ describe('OfflineEditionsRow', () => {
     const w = stubWorld({ held: ['kjv'] });
     render(<OfflineEditionsRow translation="nkjv" />);
     await act(async () => {});
-    expect(screen.getByRole('status').textContent).toBe('1 of 3. Another downloads when you pick it.');
-    const btn = screen.getByRole('button', { name: 'Download all editions, ' + formatEditionBytes(EDITION_BYTES.web + EDITION_BYTES.rkjv) });
+    expect(screen.getByRole('status').textContent).toBe('1 of 3. The others download when you pick them.');
+    const btn = screen.getByRole('button', { name: 'Download all translations, ' + formatEditionBytes(EDITION_BYTES.web + EDITION_BYTES.rkjv) });
     await act(async () => { fireEvent.click(btn); });
-    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('All 3 open offline. NKJV is built in.'));
+    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('All 3 open offline.'));
     expect(w.fetched.length).toBe(2);
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -166,7 +166,7 @@ describe('OfflineEditionsRow', () => {
     render(<OfflineEditionsRow translation="nkjv" />);
     await act(async () => {});
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Download all/ })); });
-    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('0 of 3. The download stopped: check the connection.'));
+    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('0 of 3. The download stopped. Check your connection.'));
     expect(screen.getByRole('button', { name: /^Try the download again, \d+ MB$/ }).textContent).toMatch(/^Try again · \d+ MB$/);
   });
 

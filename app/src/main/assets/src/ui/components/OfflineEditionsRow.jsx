@@ -18,7 +18,7 @@ export function OfflineEditionsRow({ translation }) {
   useOfflineEditions(translation);
 
   const { phase, have, missing, done, total } = OfflineEditions.getState();
-  const f = useSettingsFind(deviceCopy('editions on this phone offline download all only nkjv'));
+  const f = useSettingsFind(deviceCopy('translations editions on this phone offline download all only nkjv'));
   if (phase === 'unknown' || phase === 'unsupported') return null;
   const count = editionCodes().length;
   const size = formatEditionBytes(editionBytes(missing));
@@ -30,23 +30,23 @@ export function OfflineEditionsRow({ translation }) {
   let action = null;
   /** @type {string | null} */
   let actionName = null;
-  if (phase === 'complete') line = 'All ' + count + ' open offline. NKJV is built in.';
+  if (phase === 'complete') line = 'All ' + count + ' open offline.';
   else if (phase === 'downloading') line = 'Downloading ' + Math.min(done + 1, total) + ' of ' + total + '…';
   else if (phase === 'stopped') {
-    line = have.length + ' of ' + count + '. The download stopped: check the connection.';
+    line = have.length + ' of ' + count + '. The download stopped. Check your connection.';
     action = 'Try again · ' + size;
     actionName = 'Try the download again, ' + size;
   } else {
-    line = (have.length ? have.length + ' of ' + count + '.' : 'Only NKJV.') + ' Another downloads when you pick it.';
+    line = (have.length ? have.length + ' of ' + count + '.' : 'Only NKJV.') + ' The others download when you pick them.';
     action = 'All · ' + size;
-    actionName = 'Download all editions, ' + size;
+    actionName = 'Download all translations, ' + size;
   }
   if (!f.show) return null;
 
   return (
     <div className="settings-row offline-editions-row" data-found={f.place ? '' : undefined}>
       <div className="settings-row-head">
-        <SetRowText place={f.place} label={deviceCopy("Editions on this phone")}>
+        <SetRowText place={f.place} label={deviceCopy("Translations on this phone")}>
           <span className="settings-row-desc" role="status">{line}</span>
         </SetRowText>
         {action ? (

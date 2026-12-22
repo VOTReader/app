@@ -178,7 +178,7 @@ describe('describeTab', () => {
     /** @type {any} */ (globalThis).MATTHEW = { id: 'matthew', title: 'Matthew', chapters: [] };
     /** @type {any} */ (globalThis).OT_BOOK_IDS = new Set();
     expect(describeTab({ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 5 }))
-      .toEqual({ title: 'Matthew · Ch. 5', subtitle: 'New Testament · Gospels', resolved: true });
+      .toEqual({ title: 'Matthew 5', subtitle: 'New Testament · Gospels', resolved: true });
     delete (/** @type {any} */ (globalThis)).MATTHEW;
     delete (/** @type {any} */ (globalThis)).OT_BOOK_IDS;
   });
@@ -278,16 +278,16 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     };
     g.OT_BOOK_IDS = new Set(['genesis']);
     expect(describeTab({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 1 }))
-      .toEqual({ title: 'Genesis · Ch. 1', subtitle: 'Old Testament', resolved: true });
+      .toEqual({ title: 'Genesis 1', subtitle: 'Old Testament', resolved: true });
     expect(describeTab({ screen: 'bible-ch', bookId: 'john' }))
-      .toEqual({ title: 'John · Ch. ?', subtitle: 'New Testament', resolved: true });
+      .toEqual({ title: 'John', subtitle: 'New Testament', resolved: true });
   });
 
   it('the plain Matthew resolves through MATTHEW_PLAIN once its corpus is present', () => {
     g.MATTHEW_PLAIN = { id: 'matthew-plain', title: 'Matthew (plain)' };
     g.OT_BOOK_IDS = new Set();
     expect(describeTab({ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 2 }))
-      .toEqual({ title: 'Matthew (plain) · Ch. 2', subtitle: 'New Testament · Gospels', resolved: true });
+      .toEqual({ title: 'Matthew (plain) 2', subtitle: 'New Testament · Gospels', resolved: true });
   });
 
   it('book index screens name the book and its testament, or fall back unresolved', () => {

@@ -157,7 +157,7 @@ describe('GardenView — image failure retry (Wave 0)', () => {
     setupGardenGlobals(mkPos());
     renderGarden({ page: 5 });
     failCurrentPage();
-    expect(screen.getByText(/did not load/)).toBeTruthy();
+    expect(screen.getByText(/didn’t load/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 
@@ -173,8 +173,8 @@ describe('GardenView — image failure retry (Wave 0)', () => {
     expect(globalThis.gardenImageCache['std:5']).toBeUndefined();
     const after = document.querySelector('.garden-page-img');
     expect(after).not.toBe(before); // remounted via key → fresh request for the same URL
-    expect(screen.queryByText(/did not load/)).toBeNull();
-    expect(screen.getByText('Loading page 5...')).toBeTruthy();
+    expect(screen.queryByText(/didn’t load/)).toBeNull();
+    expect(screen.getByText('Loading page 5…')).toBeTruthy();
   });
 
   it('a failure AFTER a retry re-surfaces the retry affordance (no one-shot)', () => {
@@ -183,7 +183,7 @@ describe('GardenView — image failure retry (Wave 0)', () => {
     failCurrentPage();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     failCurrentPage();
-    expect(screen.getByText(/did not load/)).toBeTruthy();
+    expect(screen.getByText(/didn’t load/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });
@@ -220,7 +220,7 @@ describe('GardenView — accessible names (Wave 0)', () => {
     setupGardenGlobals(mkPos());
     renderGarden({ page: 5 });
     fireEvent.click(screen.getByRole('button', { name: 'Page 5 of 209: go to a page' }));
-    expect(screen.getByRole('spinbutton', { name: 'Jump to page' })).toBeTruthy();
+    expect(screen.getByRole('spinbutton', { name: 'Go to page' })).toBeTruthy();
   });
 
   // ideas audit A10.2: the counter is a pill that says it jumps, and the field has its Go
@@ -231,13 +231,13 @@ describe('GardenView — accessible names (Wave 0)', () => {
     const pill = screen.getByRole('button', { name: /^Page 5 of 209/ });
     expect(pill.querySelector('.garden-page-chevron')).toBeTruthy();
     fireEvent.click(pill);
-    const field = screen.getByRole('spinbutton', { name: 'Jump to page' });
+    const field = screen.getByRole('spinbutton', { name: 'Go to page' });
     fireEvent.change(field, { target: { value: '120' } });
     const go = screen.getByRole('button', { name: 'Go' });
     fireEvent.blur(field, { relatedTarget: go });
     fireEvent.click(go);
     expect(onPageChange).toHaveBeenCalledWith(120);
-    expect(screen.queryByRole('spinbutton', { name: 'Jump to page' })).toBeNull();
+    expect(screen.queryByRole('spinbutton', { name: 'Go to page' })).toBeNull();
   });
 
   // 10-22 sweep, Discovery views 2: a scrubber across the 209 pages; the number follows it, Go commits
@@ -250,7 +250,7 @@ describe('GardenView — accessible names (Wave 0)', () => {
     expect(scrub.value).toBe('5');
     expect(scrub.getAttribute('max')).toBe('209');
     fireEvent.change(scrub, { target: { value: '150' } });
-    expect(screen.getByRole('spinbutton', { name: 'Jump to page' }).value).toBe('150');
+    expect(screen.getByRole('spinbutton', { name: 'Go to page' }).value).toBe('150');
     expect(scrub.getAttribute('aria-valuetext')).toBe('Page 150 of 209');
     expect(onPageChange).not.toHaveBeenCalled();            // dragging fetches no page on the way
     const go = screen.getByRole('button', { name: 'Go' });

@@ -36,7 +36,7 @@ describe('the find box matches the start of a word (s23.3)', () => {
     expect(screen.getByRole('status').textContent).toBe(foundPlaces().length + ' settings');
     find('ackup');
     expect(foundPlaces()).toEqual([]);
-    expect(screen.getByRole('status').textContent).toContain('No matching settings');
+    expect(screen.getByRole('status').textContent).toContain('No settings found');
   });
 
   it('says "Find a setting" in the empty box', () => {
@@ -100,7 +100,7 @@ describe('small copy and a11y pieces', () => {
     const text = row('Letter voice').textContent;
     expect(text).not.toMatch(/haven't keep/);
     // WS2 settings: the row carries the design's short line (U 8.7)
-    expect(row('Letter voice').querySelector('.settings-row-desc').textContent).toBe('The reader you prefer for the Letters');
+    expect(row('Letter voice').querySelector('.settings-row-desc').textContent).toBe('Who reads the Letters aloud, where there is a choice');
   });
 });
 

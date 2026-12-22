@@ -469,11 +469,11 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
           <div className="garden-loading">
             {error ? (
               // WS6 (mock g-fail): the one failed-page state, an empty state with Try again; the bars stay.
-              <EmptyState icon="img" title={`Page ${page} did not load`}
+              <EmptyState icon="img" title={`Page ${page} didn’t load`}
                 text={deviceCopy("Check your connection. Pages you have already seen stay on this phone.")}
                 action={{ label: "Try again", onClick: retryImage }} />
             ) : (
-              <div className="garden-loading-text">{`Loading page ${page}...`}</div>
+              <div className="garden-loading-text">{`Loading page ${page}…`}</div>
             )}
           </div>
         )}
@@ -525,7 +525,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
                 value={jumpInput}
                 onChange={(e) => setJumpInput(e.target.value)}
                 placeholder={String(page)}
-                aria-label="Jump to page"
+                aria-label="Go to page"
               />
               <span className="garden-jump-hint">of {GARDEN_TOTAL}</span>
             </label>

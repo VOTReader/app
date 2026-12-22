@@ -59,9 +59,9 @@ export function settingsGlance(o) {
       // The switch is the play button on reading pages (the ⋯ menu's Auto-scroll row flips the same setting).
       'Auto-scroll button ' + onOff(!!s.autoScroll),
     ].join(' · '),
-    share: 'Links point to the ' + (s.shareLink === 'app' ? 'app' : 'website') + ' · Opens at your words ' + onOff(!!s.linkHighlight),
+    share: 'Links open the ' + (s.shareLink === 'app' ? 'app' : 'website') + ' · At the words you shared ' + onOff(!!s.linkHighlight),
     listening: [
-      (o && o.readerLabel) || 'Default voice',
+      (o && o.readerLabel) || 'Automatic voice',
       'Read-along ' + onOff(s.readAlongHighlight !== false),
     ].join(' · '),
     autoscroll: lpm + ' lines a minute · Button ' + onOff(!!s.autoScroll),
@@ -69,8 +69,8 @@ export function settingsGlance(o) {
     features: offs.length === 0 ? names(feats.map(([n]) => String(n))) + ' on'
       : offs.length === feats.length ? names(feats.map(([n]) => String(n))) + ' off'
         : feats.map(([n, on]) => n + ' ' + onOff(on)).join(' · '),
-    garden: (o && o.gardenLabel) || 'Image quality',
-    progress: s.markAsRead ? 'Marking chapters as read' : 'Off',
+    garden: (o && o.gardenLabel) || 'Image size',
+    progress: s.markAsRead ? 'Marks what you have read' : 'Off',
     data: 'Last backup: ' + (o && o.lastBackupAt ? daysAgo(o.lastBackupAt, o.now) : 'never'),
     help: 'Show me around & About',
   };

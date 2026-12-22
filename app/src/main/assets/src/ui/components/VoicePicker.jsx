@@ -14,10 +14,10 @@ import { AUDIO_READERS } from '../../utils/audio-track.js';
 import { SelectSheet } from './SelectField.jsx';
 
 /** The Letter voice doors' first row: no preference, each recording's own reader. */
-export const AUTOMATIC_VOICE = Object.freeze({ id: 'auto', label: 'Automatic', desc: 'Each recording’s own reader' });
+export const AUTOMATIC_VOICE = Object.freeze({ id: 'auto', label: 'Automatic', desc: 'The voice each recording comes with' });
 
 /** The Letter voice doors' one line under the rows (listen.html au-voicepref). */
-export const LETTER_VOICE_NOTE = 'Your pick is used wherever that reading exists.';
+export const LETTER_VOICE_NOTE = 'You hear this voice wherever it has a recording.';
 
 /** The line under a reader's name: what kind of voice it is. @param {string} code */
 export function voiceKind(code) {

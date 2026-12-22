@@ -93,8 +93,8 @@ export function GardenGate({ open, settings, updateSetting, onClose, onOpen }) {
   const total = /** @type {any} */ (globalThis).GARDEN_TOTAL || 209;
   if (offline) {
     return (
-      <ActionSheet open={open} onClose={onClose} label="A Return to The Garden" title="No connection" className="garden-gate">
-        <p className="garden-gate-note">{deviceCopy("The pictures come from the internet, and stay on your phone once you have seen them. Connect, then open it again.")}</p>
+      <ActionSheet open={open} onClose={onClose} label="A Return to The Garden" title="You’re offline" className="garden-gate">
+        <p className="garden-gate-note">{deviceCopy("The photographs download as you see them, then stay on this phone. Open the Garden once you are online.")}</p>
         <div className="garden-gate-foot"><UiButton wide onClick={onClose}>Go back</UiButton></div>
       </ActionSheet>
     );
@@ -103,8 +103,8 @@ export function GardenGate({ open, settings, updateSetting, onClose, onOpen }) {
   return (
     <ActionSheet open={open} onClose={onClose} label="A Return to The Garden" title="Before you begin" className="garden-gate"
       confirm={{ label: 'Open the Garden', onConfirm: () => { onOpen(); return false; } }} cancelLabel="Go back">
-      <p className="garden-gate-note">{total} high-resolution photographs. Pages stream from the internet as you read and are kept on your device.</p>
-      <div className="ui-sheet-label garden-gate-label" id="garden-tier-label">Image quality</div>
+      <p className="garden-gate-note">{total}{deviceCopy(' photographs. Each page downloads as you read and stays on this phone.')}</p>
+      <div className="ui-sheet-label garden-gate-label" id="garden-tier-label">Image size</div>
       <div className="ui-group is-inset garden-tier-selector" role="radiogroup" aria-labelledby="garden-tier-label">
         {GARDEN_TIERS.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={pick === t.id}
@@ -118,7 +118,7 @@ export function GardenGate({ open, settings, updateSetting, onClose, onOpen }) {
       </div>
       <div className="garden-gate-wifi">
         <UiIcon name="wifi" size="sm" />
-        <p className="garden-gate-note">Best on Wi-Fi; mobile data charges may apply otherwise.{free != null ? ' ' + formatBytes(free) + deviceCopy(' free on this phone.') : ''} You can change the quality any time in Settings.</p>
+        <p className="garden-gate-note">Best on Wi-Fi: the pages are large.{free != null ? ' ' + formatBytes(free) + deviceCopy(' free on this phone.') : ''} You can change the size any time in Settings.</p>
       </div>
     </ActionSheet>
   );

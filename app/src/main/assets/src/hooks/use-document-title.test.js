@@ -23,9 +23,9 @@ describe('useDocumentTitle', () => {
   });
 
   it('prefixes the screen label for a content screen', () => {
-    window.describeTab = vi.fn(() => ({ title: 'Genesis · Ch. 1', subtitle: 'Old Testament' }));
+    window.describeTab = vi.fn(() => ({ title: 'Genesis 1', subtitle: 'Old Testament' }));
     renderHook(() => useDocumentTitle({ activeTab: { screen: 'bible-ch', bookId: 'genesis', chapterNum: 1 } }));
-    expect(document.title).toBe('Genesis · Ch. 1 — VOTReader');
+    expect(document.title).toBe('Genesis 1 — VOTReader');
   });
 
   it('falls back to the app name when describeTab throws (lazy globals)', () => {

@@ -32,10 +32,10 @@ export const GARDEN_TOTAL = 209;
 /** Quality tiers — each hosted on its own GitHub release.
  *  @type {GardenTier[]} */
 export const GARDEN_TIERS = [
-  { id: "mobile",   label: "Mobile",   res: "2160px", size: "~110 MB", tag: "garden-mobile",   desc: "Screen-native; light on cell data", short: "Light on mobile data" },
-  { id: "standard", label: "Standard", res: "2880px", size: "~180 MB", tag: "garden-standard", desc: "Balanced default, great at 1× and 1.5× zoom", short: "Balanced default" },
-  { id: "native",   label: "Native",   res: "3600px", size: "~320 MB", tag: "garden-native",   desc: "Full source detail; no upscaling", short: "Full source detail" },
-  { id: "ultra",    label: "Ultra",    res: "4600px", size: "~680 MB", tag: "garden-ultra",    desc: "Maximum quality, for pixel-peepers", short: "Maximum quality" },
+  { id: "mobile",   label: "Phone",    res: "2160px", size: "~110 MB", tag: "garden-mobile",   desc: "Sharp on most phones, and the smallest download", short: "Smallest download" },
+  { id: "standard", label: "Standard", res: "2880px", size: "~180 MB", tag: "garden-standard", desc: "Stays sharp when you zoom in a little", short: "Stays sharp when zoomed" },
+  { id: "native",   label: "Large",    res: "3600px", size: "~320 MB", tag: "garden-native",   desc: "The photograph’s own size", short: "The photograph’s own size" },
+  { id: "ultra",    label: "Largest",   res: "4600px", size: "~680 MB", tag: "garden-ultra",    desc: "Made larger still, for big screens", short: "For big screens" },
 ];
 
 /** Default tier id when no user preference is set. */

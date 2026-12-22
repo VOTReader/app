@@ -463,7 +463,7 @@ describe('axe — AppShellOverlays', () => {
     overlayGlobals();
     render(<AppShellOverlays {...overlayProps} gardenWarningOpen />);
     expectModal(/Before you begin|No connection/);
-    expect(screen.getByRole('radiogroup', { name: 'Image quality' })).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'Image size' })).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
   });
 });

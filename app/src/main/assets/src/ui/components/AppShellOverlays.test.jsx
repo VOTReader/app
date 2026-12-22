@@ -50,7 +50,7 @@ describe('Garden gate offline', () => {
           setScreen={noop}
         />,
       );
-      expect(document.querySelector('.garden-gate .ui-sheet-title').textContent).toBe('No connection');
+      expect(document.querySelector('.garden-gate .ui-sheet-title').textContent).toBe('You’re offline');
       expect(document.querySelectorAll('.garden-tier-option').length).toBe(0);
       expect([...document.querySelectorAll('.garden-gate button.ui-btn')].map((b) => b.textContent)).toEqual(['Go back']);
     } finally {
