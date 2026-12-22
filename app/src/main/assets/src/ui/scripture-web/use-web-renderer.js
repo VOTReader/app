@@ -213,7 +213,7 @@ export function useChromeTokens(theme, schedule) {
  */
 export function useWebRenderer({
   graph, mode, density, setLoadError, resumeRef, glRef, uiRef, wrapRef, topbarRef,
-  camRef, camVRef, viewRef, focusRef, viewFor, zoomCapFor, yFrameFor, setCanvas, stepCover,
+  camRef, camVRef, viewRef, focusRef, viewFor, zoomCapFor, yFrameFor, setCanvas, stepCover, flownRef,
   chromeRef, personalRef, railOpts, drawRef, schedule, capFractionNow, keepOutRef, textOfRef,
 }) {
   const [noWebGL, setNoWebGL] = React.useState(false);
@@ -290,10 +290,10 @@ export function useWebRenderer({
     const camV = mode === 'personal' ? camVRef.current : null;
     if (mode === 'personal') clampRails(cam, camV, v.W, zoomCapFor);
     // the centre chapter (spec 4.4, Q2): past the overview, the chapter under
-    // the view's centre, held while the centre stays near it. Its own arcs are emphasised; nothing else dims.
+    // the view's centre, held while a pan stays near it (a place gone to is its own chapter). Its own arcs are emphasised; nothing else dims.
     // Computed once per frame: the renderer and the overlay get the same one.
     // My Web has none.
-    const lens = mode === 'personal' ? null : centreRange(g, cam, v.W, centreRangeRef.current);
+    const lens = mode === 'personal' ? null : centreRange(g, cam, v.W, flownRef && flownRef.current ? null : centreRangeRef.current);
     centreRangeRef.current = lens;
     if (wrap) {
       put(wrap, attrs, 'data-ppv-css', (cam.ppv / v.DPR).toPrecision(4));
@@ -449,7 +449,7 @@ export function useWebRenderer({
     // and on the column fan (CSS px chips, as drawn): written only for a walk
     if (wrap && walkOn()) put(wrap, attrs, 'data-exit-fan', painted.fan.length ? JSON.stringify(painted.fan) : '');
   }, [graph, camRef, viewRef, mode, zoomCapFor, camVRef, viewFor, density, focusRef, yFrameFor, railOpts, capFractionNow,
-    chromeRef, personalRef, topbarRef, uiRef, wrapRef, glRef, keepOutRef, textOfRef, schedule, settleLater, stepCover]);
+    chromeRef, personalRef, topbarRef, uiRef, wrapRef, glRef, keepOutRef, textOfRef, schedule, settleLater, stepCover, flownRef]);
 
   React.useEffect(() => { drawRef.current = draw; schedule(); }, [draw, schedule, drawRef]);
   // the settle timer goes with the screen

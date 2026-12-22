@@ -229,6 +229,10 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
     clampCamera(cam, viewRef.current.W, d.cap, yFrameFor(cam) || undefined);
   }, [yFrameFor]);
 
+  // true while the camera flies and where it landed, until a gesture takes it (cancelFly): the reader
+  // chose the place, so the chapter it is in lights up, not the one the way there last crossed
+  // (centreRange's hold is for a pan)
+  const flownRef = React.useRef(false);
   // the running fly's stop (the frame loop's motion), so cancelFly and a newer fly can end it
   const flyStopRef = React.useRef(/** @type {null | (() => void)} */ (null));
 
@@ -253,6 +257,7 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
     const o = /** @type {FlyOpts} */ (opts || {});
     const d0 = destination(cam, target);
     if (!d0) return Promise.resolve(false);
+    flownRef.current = true;
     // a newer fly takes over from one running
     if (flyStopRef.current) flyStopRef.current();
     const reduce = o.reduceMotion != null ? o.reduceMotion : prefersReducedMotion();
@@ -310,6 +315,7 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
   /** Stop a running fly where it is (a drag, pinch, wheel or key pan takes the camera); its
    * promise resolves false. Safe with nothing running. */
   const cancelFly = React.useCallback(() => {
+    flownRef.current = false;
     if (flyStopRef.current) flyStopRef.current();
   }, []);
 
@@ -342,6 +348,6 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
 
   return {
     camRef, camVRef, lastRailRef, viewRef, focusRef, pathRef,
-    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, cancelFly, settledAt, setCanvas, coverTo, stepCover,
+    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, cancelFly, flownRef, settledAt, setCanvas, coverTo, stepCover,
   };
 }

@@ -878,6 +878,29 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(first.centre.t).toBeLessThan(0.4);
     });
 
+    it('Go to a verse at a chapter\'s edge lights that chapter, not the one the way there last crossed', async () => {
+      const had = window.VotSearchData;
+      await import('../../../search-data.js'); // the box's own parser
+      // chapters of 20 verses; from the middle of the canon the way to Genesis 40:20 crosses chapter 41
+      const twenties = () => Object.assign(graph(), {
+        books: [{ id: 'genesis', title: 'Genesis', abbr: 'Gen' }],
+        chapters: Array.from({ length: Math.ceil(CANON / 20) }, (_, i) => [0, i + 1, i * 20, Math.min(20, CANON - i * 20)]),
+        chapterOfVerse: Uint16Array.from({ length: CANON }, (_, v) => Math.floor(v / 20)),
+      });
+      const { container } = await mount({}, twenties);
+      try {
+      fireEvent.keyDown(document.querySelector('.sw-root'), { key: '/' });
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      const input = container.querySelector('.sw-goto-input');
+      fireEvent.change(input, { target: { value: 'Genesis 40:20' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      // the fly lands within a second (use-web-camera.js flyMs)
+      for (let i = 0; i < 80; i++) await act(async () => { await new Promise((r) => setTimeout(r, 15)); });
+      expect(DRAWN[DRAWN.length - 1].camX).toBeCloseTo(799.5, 0);
+      expect(shownLens(container)).toBe('780-799');
+      } finally { window.VotSearchData = had; }
+    });
+
     it('My Web has no centre chapter: switching at the ceiling clears data-lens and the GL surface is the ground alone', async () => {
       const { container } = await mount();
       for (let i = 0; i < 40; i++) await pressFrame('+');
