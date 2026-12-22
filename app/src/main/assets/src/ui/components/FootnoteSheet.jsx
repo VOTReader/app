@@ -137,9 +137,8 @@ export function FootnoteSheet({ num, fn, nkjv, footnotes, onClose, onInAppLink, 
   // are not the page's own 1..M the counter gives the place: "Footnote 8 · 1 of 7".
   const numberIsPlace = orderedKeys.every((k, i) => k === String(i + 1));
   // position:fixed sheet — portal to <body> so it anchors to the viewport, not to
-  // the reading screen's `.pager-track` (whose transient page-swipe transform
-  // would otherwise become its containing block and drop it off-screen — see
-  // ScriptureSheet for the full rationale).
+  // the page it is opened from: a page on the reader's strip contains what is
+  // fixed inside it (ScriptureSheet has the whole reason).
   return ReactDOM.createPortal(
     <>
       {!rail && <div className={`fn-sheet-backdrop${isOpen ? ' open' : ''}`} aria-hidden="true" onClick={isOpen ? onClose : undefined} />}

@@ -574,10 +574,10 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       if (isMultiVerse) {
         // Cross-container selection: every reading block the range reaches.
         // readingBlocksIn, not every [data-hl-key] it intersects: a select-all
-        // also spans the swipe previews (inert clones of the previous and
-        // next chapters, pager-peek), and a highlight made then was saved on
+        // also spans the pages beside (the previous and next chapters, inert
+        // on the reader's strip), and a highlight made then was saved on
         // both neighbours' verses too (measured on John 7: 53 live marks and
-        // 130 in the peeks). Note icons carry their block's key as well.
+        // 130 beside). Note icons carry their block's key as well.
         const allHlContainers = covered ? covered.blocks : readingBlocksIn(range);
         if (allHlContainers.length === 0) { setVisible(false); return; }
         // REPEAT THIS PASSAGE (rp1 part 3): the blocks the pane can loop, taken with Listen's target.

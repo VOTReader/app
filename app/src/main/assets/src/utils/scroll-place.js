@@ -1,11 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════
    scroll-place — where a saved reading place puts a column (TABS2, 2026-11-11)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module, bundled where it is imported (use-scroll-memory, ScreenLayout).
+   Global-scope module, bundled where it is imported (use-scroll-memory, ReaderPager).
 
    ONE rule for the two things that put a page at its saved place: the live restore (use-scroll-memory startRestore)
-   and the swipe neighbour that slides in (ScreenLayout's inert peek, and the pager re-placing it as a drag begins).
-   They were two copies; the peek's lacked the header rule below and landed a page left near its top up to ~30 px
+   and the page beside, before it slides in (ui/pager/ReaderPager.jsx).
+   They were two copies; the second lacked the header rule below and landed a page left near its top up to ~30 px
    off the place the turn then restored, which read as the page jumping at release.
 
    A saved record is { y, pct, anchorKey, anchorOff } (or a legacy number). The content anchor (its data-hl-key

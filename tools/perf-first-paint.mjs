@@ -1,17 +1,14 @@
 /**
  * tools/perf-first-paint.mjs - time to first paint and to interactive of a reading page at boot, CPU slowed 4x
- * (TABS3, 2026-11-11). Asks: does drawing the swipe neighbours slow the page the reader opens?
+ * (TABS3, 2026-11-11). Asks: does drawing the pages beside slow the page the reader opens?
  *
  * Each run is a cold load of the app (same profile, so the tab reopens on the page) at 412 x 915 @3x:
  *   fcp     first-contentful-paint
- *   text    the reading page's own text is in the live column (.pager-track holds 200+ characters)
+ *   text    the reading page's own text is in the live column (200+ characters)
  *   tti     the end of the last long task before 2 s with none (from navigation start; text at least)
- *   peeks   (TABS4) both swipe neighbours are in the DOM
- * Run: node tools/perf-first-paint.mjs [--tree DIR] [--runs 3] [--modes idle,eager,off] [--json FILE]
+ *   peeks   (TABS4) both pages beside it are in the DOM
+ * Run: node tools/perf-first-paint.mjs [--tree DIR] [--runs 3] [--json FILE]
  *   --tree  another checkout's root (an older commit extracted with `git archive`); default this one.
- *   --modes when the neighbours are drawn (window.__votPeeks, ScreenLayout.jsx): idle (the app), eager (in the page's
- *           own render, as before TABS4), off (none). The same build; the modes take turns run by run, so a busy
- *           machine slows them alike.
  */
 import puppeteer from 'puppeteer';
 import { rmSync, writeFileSync } from 'node:fs';
@@ -33,18 +30,16 @@ rmSync(profile, { recursive: true, force: true });
 const browser = await puppeteer.launch({ headless: true, userDataDir: profile, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const out = { tree: TREE, runs: RUNS, pages: {} };
 
-const MODES = String(opt('--modes', 'idle')).split(',').filter(Boolean);
-const PROBE = (mode) => {
-  window.__votPeeks = mode;
+const PROBE = () => {
   window.__perf = { text: null, peeks: null, long: [] };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__perf.long.push([e.startTime, e.startTime + e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (_e) { /* none */ }
   const tick = () => {
     const p = window.__perf;
     if (p.text == null) {
-      const t = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll > .pager-track, .screen-layout > .screen-scroll');
+      const t = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll');
       if (t && (t.textContent || '').length > 200) p.text = performance.now();
     }
-    if (p.peeks == null && document.querySelectorAll('.screen-layout > .pager-viewport > .pager-peek').length >= 2) p.peeks = performance.now();
+    if (p.peeks == null && document.querySelectorAll('.pager-page[inert]').length >= 2) p.peeks = performance.now();
     if (p.text == null || (p.peeks == null && performance.now() < 30000)) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -90,12 +85,12 @@ async function seed(how, arg) {
   await page.close();
 }
 
-async function measure(mode) {
+async function measure() {
   const page = await browser.newPage();
   await page.setViewport({ width: 412, height: 915, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
   const cdp = await page.createCDPSession();
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await page.evaluateOnNewDocument(PROBE, mode);
+  await page.evaluateOnNewDocument(PROBE);
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__perf && window.__perf.text != null, { timeout: 60000 });
   // quiet: 2 s with no long task
@@ -122,15 +117,10 @@ async function measure(mode) {
 try {
   for (const [name, how, arg] of [['letter', 'letter', ['one', 'LETTERS_V1', 2]], ['bible', 'bible', ['genesis', 2]]]) {
     await seed(how, arg);
-    const runs = Object.fromEntries(MODES.map((m) => [m, []]));
-    for (let i = 0; i < RUNS; i++) for (const m of (i % 2 ? [...MODES].reverse() : MODES)) runs[m].push(await measure(m));
-    out.pages[name] = {};
-    for (const m of MODES) {
-      const r = runs[m];
-      out.pages[name][m] = { runs: r, fcp: spread(r.map((x) => x.fcp)), text: spread(r.map((x) => x.text)), peeks: spread(r.map((x) => x.peeks)), tti: spread(r.map((x) => x.tti)) };
-      const o = out.pages[name][m];
-      console.log(name, m, 'fcp', JSON.stringify(o.fcp), 'text', JSON.stringify(o.text), 'peeks', JSON.stringify(o.peeks), 'tti', JSON.stringify(o.tti));
-    }
+    const r = [];
+    for (let i = 0; i < RUNS; i++) r.push(await measure());
+    const o = out.pages[name] = { runs: r, fcp: spread(r.map((x) => x.fcp)), text: spread(r.map((x) => x.text)), peeks: spread(r.map((x) => x.peeks)), tti: spread(r.map((x) => x.tti)) };
+    console.log(name, 'fcp', JSON.stringify(o.fcp), 'text', JSON.stringify(o.text), 'peeks', JSON.stringify(o.peeks), 'tti', JSON.stringify(o.tti));
   }
 } finally {
   await browser.close().catch(() => {});

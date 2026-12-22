@@ -922,7 +922,7 @@ function Foot({ entry, entries, meta, metaAll, byId, isRead, pathOn, nav, onShel
         rows.push(
           <div key="e" className="ans-end">
             <h3 className="ans-foot-h3">{sn.end}</h3>
-            <KRow kicker="Proceed to:" title={pr.title} onClick={() => nav.go(pr.id)} />
+            <KRow kicker="Proceed to:" title={pr.title} onClick={nx && nx.id === pr.id ? ends.next.onClick : () => nav.go(pr.id)} />
           </div>,
         );
       }

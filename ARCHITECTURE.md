@@ -12,7 +12,7 @@ The sections below this one predate several landed systems. This addendum is the
 - **8 bundles**: a (react + boot data), a-bible / a-matthew / a-vot (lazy corpora), b (stores/hooks/bridge), c (renderer), d (every screen, sheet and util: the lazy e-h folded back in by lz1, 2026-10-13), w (the search worker, fetched on first search); plus `dist/app.min.css`. The byte ceilings are in `tools/check-bundle-budget.js`. `--target=chrome108` mandatory (Permanent Rule 6). Entry files (`_entry-b/-d` etc.) Object.assign every export onto window — bare-name globals + the 460-entry generated eslint/tsc globals.
 - **Backup v3 streaming container** (`VOTBACK1`, `utils/backup-container.js` + `utils/backup-android.js` + Kotlin `StorageManager`): manifest frame + per-media frames + trailing manifest CRC-32; GB-scale bounded memory on both platforms. Read-only **Verify a Backup** in Settings runs the whole read path without applying ([15]).
 - **Modal registry + focus traps** (`hooks/use-modal-registry.js`, `hooks/use-focus-trap.js`): Escape is dispatched ONLY by the app-level W1.5(c) dispatcher via the registry's z-ordered stack; Tab is contained per-dialog by useFocusTrap (topmost-trap-wins stack, focus restore on close) ([13]).
-- **Real-inert pager peeks** (swipe navigation): the peek IS the destination screen rendered inert (`.pager-peek-*`, ViewPager2-style finger-follow); commit is a flushSync single task. Peeks must gate on entry SHAPE, not resolution (the Holy Days mixed-format lesson).
+- **The reader is one strip of real pages** (`ui/pager/`, §18.19): the page before and the page after are the app's own screens, mounted inert beside the page being read, and the page that slides in is the page landed on. What stands beside a page gates on entry SHAPE, not resolution (the Holy Days mixed-format lesson).
 - **Tab pictures** (`hooks/use-thumbnails.js`, `utils/tab-snap.js`): a card is a snapshot of the tab's own page (the live reading area's markup, trimmed to one screen, laid out again by the app's stylesheet and scaled down), taken synchronously: by goTabs just before the Tabs screen mounts, 600 ms after a screen or tab change, 1 s after a scroll stops, and when the page hides. It has no theme of its own, is a few KB in IndexedDB under the tab's content key, and a tab with none is drawn off screen while the Tabs screen is open (`ui/components/TabSnapDrawer.jsx`). The html2canvas JPEG capture it replaced is gone (2026-11-12), with the `takeScreenshot` bridge method. Tabs also carry `customTitle` + `pinned` ([7]; pinned survive bulk closes).
 - **Android frame pacing**: MainActivity votes the WebView at panel peak refresh (View + window votes, API 35+); Battery Saver's system 60 Hz cap outranks them by design. `backdrop-filter` is banned on chrome that overlays live scrolling content (alpha-bumped instead).
 - **Theme**: dark-first `:root` tokens, `body.light` full swap, `body.amoled` True-Black surface modifier on dark ([10], `settings.trueBlack`, boot pre-paint applies all classes).
@@ -844,6 +844,29 @@ text-underline-offset: 3px;        /* was 2px — push line below baseline */
 text-decoration-skip-ink: none;    /* don't auto-skip through descenders */
 ```
 
+### 18.19 The page-turning engine (`ui/pager/`, 2026-12-22)
+
+Corbin: a swipe and Next "use two different images ... It's like a different engine". There is one engine now, and one picture.
+
+- **`ReaderPager.jsx`** is mounted by App for every reading screen and kept from Genesis 1 to the last page. It holds a strip of whole
+  pages, each drawn by the app's own routes: the page being read, and the pages before and after it, mounted inert at an idle moment
+  (or at once, when a tap or a finger comes sooner). The bar above them is one bar (`reader-frame.jsx`): a page names its parts
+  through `page-context.js`, and a reading list (a plan's day) may bring a bar of its own.
+- **`page-engine.js`** alone moves the strip, by a Web Animation on its transform, and knows no React. The finger, Next, the
+  arrow keys, the autoscroll and the voice reading on all go through `turnPage` / `openInPlace` (`utils/page-turn.js`) into it.
+  `page-motion.js` is the curve and the release rule; `page-window.js` says which pages are mounted, and where.
+- **The app hears of a turn two frames into the slide**: one patch on the tab (`utils/reading-list.js` `turnPatch`). The nodes
+  that slid in are the nodes that stay; nothing is drawn a second time. A change that did not come from a turn (a link, Back, a tab)
+  starts a new strip.
+- **Where a page opens**: at its top, unless the reader was on it earlier in this sitting, then where he left it.
+- **The focus goes along**: when the page left behind held it, the new page's heading takes it once the strip rests.
+- **The strip asks for `will-change` only while it moves.** Kept at rest, it froze text that Chrome had drawn part-way through a
+  slide, a fraction of a pixel off, and the page stayed soft to read.
+- **A page is a containing block** (`contain: strict`): a `position: fixed` sheet or pill opened from one is portaled to `<body>`.
+
+The gate, by hand: `node tools/e2e-page-turn.mjs` (add `--theme light`) films every kind of neighbour by swipe and by Next, and holds
+each to one rule: nothing appears, jumps or changes after the page has landed.
+
 ### 18.16 ErrorBoundary
 
 Class component wrapping `<App>` at the root render call. Catches unhandled render errors (from malformed data, missing globals, etc.) and shows a "Something went wrong" screen with the error message and a "Reload App" button — instead of the previous behavior of a blank white/black screen.
@@ -869,9 +892,9 @@ Landed 07-21/22, extended 07-30. Two modules, plus a settings block. **Read `hoo
 
 **It is a TRANSPORT, not an animation.** It owns the reading container's `scrollTop` over time, competes with the user for that same property, and must yield instantly and losslessly. Both ways an autoscroller feels bad — it fights the finger, or it moves in visible steps — are controller problems, not CSS problems.
 
-Structure mirrors `usePagerGesture`: a **pure controller factory** (`createAutoScroll`) driven by injected I/O (element accessor, frame source, clock, metrics, navigation), so it unit-tests with a manual clock and no DOM. `useAutoScroll` is the thin React wrapper that owns the listeners and the browser-side I/O only.
+Structure mirrors the page engine (§18.19): a **pure controller factory** (`createAutoScroll`) driven by injected I/O (element accessor, frame source, clock, metrics, navigation), so it unit-tests with a manual clock and no DOM. `useAutoScroll` is the thin React wrapper that owns the listeners and the browser-side I/O only.
 
-**THE SCROLLTOP LEASE.** Four writers touch this container's `scrollTop`: the user's finger, `use-scroll-memory`'s `startRestore` (up to 90 rAF attempts, flagged by `body.scroll-restoring`), the pager's swipe settle, and this controller. **At most one may write at a time.** Every pause rule is that one invariant applied to a different revoker — which is why the restore interlock, the pointer yield and the external-nav stop are the same mechanism rather than three special cases.
+**THE SCROLLTOP LEASE.** Five writers touch this container's `scrollTop`: the user's finger, `use-scroll-memory`'s `startRestore` (up to 90 rAF attempts, flagged by `body.scroll-restoring`), the reader placing a page beside before it can be seen (never the page being read), and this controller; read-along's follow is the fifth (§23.11). **At most one may write at a time.** Every pause rule is that one invariant applied to a different revoker — which is why the restore interlock, the pointer yield and the external-nav stop are the same mechanism rather than three special cases.
 
 **Speed is stored in LINES per minute, never px/second.** The app has a continuous 80–160% text-size slider; a px/s speed would silently change reading pace by up to 2× when the reader resizes text. `measureLineHeight(el)` probes `[data-hl-key]` — the annotation engine's marker, carried by body text on all four reading screens — and `lineHeightOf(node)` resolves one node's px line height (with a font-size fallback, because `getComputedStyle` can return the keyword `normal`). Range `MIN_LPM 4` … `MAX_LPM 40`, default 16, via `clampLpm`.
 
@@ -881,7 +904,7 @@ Structure mirrors `usePagerGesture`: a **pure controller factory** (`createAutoS
 
 **End of page = the `.reading-end` sentinel, not `scrollHeight`.** The sentinel sits at the end of BODY text, before the footnote list, the ornament divider and the chain-nav cards — scrolling to `scrollHeight` would grind through a Format A letter's whole footnote apparatus before advancing. `computeEndTarget` rests it at `END_STOP_FRACTION` (2/3) down the viewport, because people read around the MIDDLE of the screen; clamped to the true scroll max, so a short page just bottoms out.
 
-**Auto-advance reuses the pager's own neighbor descriptor**, so boundary policy is inherited rather than reimplemented: `peek('next') === null` → dead end; `desc.kind === 'boundary'` → cross-collection edge, do not auto-cross; `desc.kind === 'screen'` → advance. Navigation runs through `commitReadingNav` — the same atomic flushSync + annotation-apply contract the swipe commit uses — so the new page is painted WITH its highlights before the first frame of resumed motion. There is **no `skipRestore` plumbing**: after an advance the controller waits out `body.scroll-restoring` and resyncs from wherever scroll memory landed.
+**Auto-advance turns the page as a swipe does** (`turnPage('next')`, `utils/page-turn.js`): the same slide, onto the page already waiting beside, in the same order, over a book's or a volume's edge too (Corbin 2026-09-24). `canTurn` is false only at the end of the list being read. After an advance the controller waits until the strip is at rest (`.pager-viewport.is-moving`) and `body.scroll-restoring` is off, then resyncs from wherever the page stands.
 
 **Dwell + `rearmDwell()` (07-30).** `armDwell()` sets `advanceAt = dwellStartedAt + max(configured, remaining MIN_PAGE_MS)` — measured from **`dwellStartedAt`, not from now**, which is what makes a mid-countdown edit land on the deadline the new setting describes instead of double-counting time already sat. `rearmDwell()` is the entry point the pill's ± stepper drives (a no-op unless `state === 'enddwell'`); without it, `reachedEnd` had already baked the old value into a timer and the edit would silently apply only to the NEXT page. `clampEndDwell` (0–15s) lives in this module rather than with the provider that used to own it, so the pill can clamp its own stepper without importing its parent (a cycle).
 
@@ -891,7 +914,7 @@ States: `idle | running | paused | enddwell | ended | advancing`. Side effects o
 
 ### 20.2 The pill (`ui/components/AutoScrollControl.jsx`)
 
-Rendered by `ScreenLayout` on reading screens only (`pager` is passed exclusively by the four reading screens) and **never inside an inert pager peek** — the inert branch returns first, so a peek can never portal a second control onto the live viewport. **Portaled to `<body>`**, because a `position: fixed` element inside `.pager-track` is displaced by the swipe-settle transform (same fix as ScriptureSheet / FootnoteSheet). `body.autoscroll-on` marks the app as carrying the pill so colliding bottom-centre chrome can stand down; distinct from `body.autoscroll-running`.
+Rendered once by `ReaderPager`, for whichever page is being read. **Portaled to `<body>`**, because a `position: fixed` element inside a page of the strip would stop at that page and move with it (same fix as ScriptureSheet / FootnoteSheet). `body.autoscroll-on` marks the app as carrying the pill so colliding bottom-centre chrome can stand down; distinct from `body.autoscroll-running`.
 
 **Controls:** speed − / play-pause / + / (when auto-continue is on) a timer button that toggles the **dwell row**, plus a readout. During `enddwell` the whole row is replaced by ± around the live countdown plus Cancel — so the dwell row is suppressed then (`showDwellRow` requires `state !== 'enddwell'`), otherwise the ± would be duplicated along with their accessible names. Dwell step is 500ms, the same grain the Settings slider offers, so the two writers agree on which values exist. **Idle fade**: after ~3s of uninterrupted motion the pill drops to a whisper; any touch restores it.
 
@@ -990,7 +1013,7 @@ Poetry blocks need `lineBounds`: consecutive lines are separate `<div>`s whose `
 
 **Coverage** drifts every alignment run; ask the gate (`npm run check:audio-sync`) rather than trusting a number written here. Everything unaligned plays with no wash: the component finds no rows for the key and paints nothing. `tools/audio-sync-stale.allow` is the register of items still carrying pre-fix offsets — it may only shrink, and the gate FAILS if it names a key that has since started passing.
 
-**The component** — `ui/components/ReadAlongHighlight.jsx` (bundle-d), mounted by `LetterView`, `WtlbEntryView` and `BibleChapterView` on the LIVE pane only (`!inert`: a swipe peek must not fight over the one global `::highlight` registration, nor write the live container's scrollTop). Renders `null`; it is an effect bundle. It subscribes to the `AudioPlayer` store, binary-searches the fragment for the current clock (with a 0.15 s lead — the eye should beat the ear), builds a `Range` over the block's text nodes with a TreeWalker, and registers it as `::highlight(vot-reading)` through the **CSS Custom Highlight API** (Chrome 105+; the floor is 108). **No DOM mutation** — annotations, selection and the read detector are untouched. Every give-up path CLEARS the wash: a row whose block is missing or whose offsets no longer resolve leaves the reader with nothing rather than the previous clause still lit while the voice moves on.
+**The component** — `ui/components/ReadAlongHighlight.jsx` (bundle-d), mounted by `LetterView`, `WtlbEntryView` and `BibleChapterView` on the LIVE pane only (`!inert`: a page beside must not fight over the one global `::highlight` registration, nor write the live container's scrollTop). Renders `null`; it is an effect bundle. It subscribes to the `AudioPlayer` store, binary-searches the fragment for the current clock (with a 0.15 s lead — the eye should beat the ear), builds a `Range` over the block's text nodes with a TreeWalker, and registers it as `::highlight(vot-reading)` through the **CSS Custom Highlight API** (Chrome 105+; the floor is 108). **No DOM mutation** — annotations, selection and the read detector are untouched. Every give-up path CLEARS the wash: a row whose block is missing or whose offsets no longer resolve leaves the reader with nothing rather than the previous clause still lit while the voice moves on.
 
 **Tap a clause to hear it.** The wash is a decoration with no box and no events, so a tap resolves from the POINT: caret → block → `textContent` offset → the fragment whose span holds it → `AudioPlayer.seek`. The exclusion selector must list the inline icons by class (`.verse-link-icon`, `.inline-bookmark-icon`, `.hl-note-icon`) as well as links and buttons: those are bare `<span onClick>` with no role, and their `stopPropagation` runs on the React synthetic event — dispatched from React's root long after the native click has already reached this component's native listener.
 

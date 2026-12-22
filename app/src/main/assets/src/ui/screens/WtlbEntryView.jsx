@@ -572,9 +572,8 @@ export function WtlbEntryView(props) {
 
       {/* position:fixed bottom sheet. Skipped in an inert peek (a clone is
           non-interactive and a duplicate sheet in <body> would be wrong); for the
-          LIVE pane it's portaled to <body> so the page-swipe transform on
-          `.pager-track` can't become its containing block and drop it off-screen
-          (see ScriptureSheet for the full rationale). */}
+          LIVE pane it's portaled to <body>, out of the strip of pages, whose
+          page would be its containing block (see ScriptureSheet). */}
       {!inert && ReactDOM.createPortal(
       <>
         {!railMode && <div className={`fn-sheet-backdrop${scriptureRef ? " open" : ""}`} aria-hidden="true" onClick={() => setScriptureRef(null)} />}

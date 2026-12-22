@@ -967,7 +967,8 @@
          (page-engine.js); each page stands at its own place on it and scrolls on its own. The strip keeps its layer at
          rest too: none is made as a finger comes down, none dropped as a page lands. */
       .pager-viewport { position: relative; flex: 1 1 0%; min-height: 0; overflow: hidden; overflow: clip; }   /* clip: nothing (a focus, a scrollIntoView) can scroll it sideways to a page beside */
-      .pager-strip { position: absolute; inset: 0; will-change: transform; }
+      .pager-strip { position: absolute; inset: 0; }
+      .pager-viewport.is-moving > .pager-strip { will-change: transform; }
       .pager-page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); contain: strict; }
       .page-col { flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; position: relative; }
       /* The gutter is kept whether or not a page overflows, so its words break the same on every page. */
@@ -2768,7 +2769,7 @@
     /* Corbin 11-16: a recording's edition line in a chapter's hero, with the one tap back (no picker in the header) */
     .hero-audio-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 12px; margin: -0.45rem 0 0.7rem; }
     .hero-audio-row > .hero-audio-text { margin: 0; }
-    .hero-audio-own { margin-left: 0; padding: 0 4px; pointer-events: inherit; }   /* a swipe peek stays inert */
+    .hero-audio-own { margin-left: 0; padding: 0 4px; pointer-events: inherit; }   /* a page beside stays inert */
     /* ── The mini title band (search200 UX B10 item 1, mockup
        ux/mockups/1-sticky-title/PICK.png) ── a landing mid-letter named no
        letter: the hero sat above, out of sight. Once it has scrolled up under
@@ -6437,8 +6438,7 @@
     .multinote-popover::-webkit-scrollbar-track { background: transparent; }
 
     /* ── AUTO-SCROLL transport pill (AutoScrollControl) ──
-       Portaled to <body>, so a swipe-settle transform on .pager-track can
-       never displace it. width:max-content defeats the left:50% shrink-to-fit
+       Portaled to <body>, so the strip of pages never carries it off. width:max-content defeats the left:50% shrink-to-fit
        trap (a transform-centered fixed box otherwise sizes against the HALF
        viewport and needlessly wraps) — same fix as .ann-hint-pill.
        z-index 195: above the first-run hint (190). The transport row of the

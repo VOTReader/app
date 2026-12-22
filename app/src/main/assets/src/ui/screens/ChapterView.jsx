@@ -270,8 +270,8 @@ export function ChapterView(props) {
       )}
       {/* position:fixed sheet, skipped in an inert peek (a clone is
           non-interactive; a duplicate sheet in <body> would be wrong). The live
-          sheet portals to <body> itself (ScriptureSheet) so the page-swipe
-          transform on `.pager-track` can't drop it off-screen. */}
+          sheet portals to <body> itself (ScriptureSheet), out of the strip
+          of pages. */}
       {!inert && <ScriptureSheet activeRef={activeScripRef} onClose={() => setActiveScripRef(null)} onGoToRef={goToScriptureRef} />}
     </ScreenLayout>
   );

@@ -642,9 +642,8 @@ export function LetterView(props) {
         onGoToRef={goToScriptureRef}
       />
 
-      {/* position:fixed sheet — portal to <body> so a page-swipe transform on
-          `.pager-track` can't become its containing block and drop it off-screen
-          (see ScriptureSheet for the full rationale). */}
+      {/* position:fixed sheet — portal to <body>, out of the strip of pages, whose
+          page would be its containing block (see ScriptureSheet). */}
       {ReactDOM.createPortal(
       <>
         {!railMode && <div className={`fn-sheet-backdrop${scripRef ? " open" : ""}`} aria-hidden="true" onClick={() => setScripRef(null)} />}

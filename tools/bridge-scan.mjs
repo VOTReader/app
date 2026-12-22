@@ -115,7 +115,7 @@ export function pathExists(root, path) {
   return existsSync(join(assets, path)) || existsSync(join(assets, 'src', path));
 }
 
-/** Tools that set a page global from outside (the walks, perf tools), e.g. window.__votPeeks before load. */
+/** Tools that set a page global from outside (the walks, perf tools) before the app loads. */
 export function toolMentions(root, name) {
   const dir = join(root, 'tools');
   if (!existsSync(dir)) return false;

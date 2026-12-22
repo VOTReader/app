@@ -20,7 +20,8 @@
    │   1. the user's finger                                            │
    │   2. use-scroll-memory's startRestore (up to 90 rAF attempts,     │
    │      writing every frame, flagged by body.scroll-restoring)       │
-   │   3. the pager's swipe settle                                     │
+   │   3. the reader placing a page beside this one, before it can be  │
+   │      seen, never the page being read (ui/pager/ReaderPager.jsx)   │
    │   4. this controller                                              │
    │   5. read-along's governed follow — the rAF glide that keeps      │
    │      the sentence being read in view (ReadAlongHighlight.jsx)     │

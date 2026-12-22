@@ -21,9 +21,10 @@
  *   Q6  reduced motion: the same page, the same picture, no slide.
  *
  * Run (after npm run build; ~5 min):  node tools/e2e-page-turn.mjs [--only RE] [--tree DIR] [--film DIR] [--tag NAME]
- *                                     [--json FILE] [--measure]
+ *                                     [--json FILE] [--theme light] [--measure]
  *   --tree   another build's assets folder, e.g. the one before this engine (every check is made from the glass, so the
  *            same walk runs on both)
+ *   --theme  the theme of every case that names none (dark without it)
  *   --film   a strip of frames for every turn, DIR/<case>-<way>-<tag>.png
  *   --measure prints and exits 0
  */
@@ -41,6 +42,7 @@ const TREE = resolve(opt('--tree') || join(HERE, '../app/src/main/assets'));
 const ONLY = opt('--only') ? new RegExp(opt('--only')) : null;
 const FILM = opt('--film') ? resolve(opt('--film')) : null;
 const TAG = opt('--tag') || 'now';
+const THEME = opt('--theme') || undefined;
 const MEASURE = argv.includes('--measure');
 if (FILM) mkdirSync(FILM, { recursive: true });
 
@@ -71,6 +73,7 @@ const CASES = [
   { id: 'matthew-study', from: 'matthew:5' },
   { id: 'matthew-to-answers', from: 'matthew:28' },
   { id: 'answers', from: 'answers:answers-main-page' },
+  { id: 'answers-proceed', from: 'answers:regarding-the-flat-earth-theory' },
 ];
 const EXTRAS = ['ten-taps', 'take-over', 'let-go', 'slant-and-places', 'keys', 'autoscroll', 'narrow-360', 'reduced-motion', 'player', 'focus', 'listening', 'listening-letter'];
 
@@ -109,7 +112,7 @@ const headingRe = (key) => {
 /** Seed the reader onto a page and wait until it is on the glass and quiet. @param {string} key @param {any} [o] */
 async function openAt(key, o = {}) {
   const nav = navOfPlace(placeOfKey(key));
-  await page.evaluate(putReader, { nav, settings: o.settings, theme: o.theme, places: o.places });
+  await page.evaluate(putReader, { nav, settings: o.settings, theme: o.theme || THEME, places: o.places });
   await page.reload({ waitUntil: 'domcontentloaded' });
   const re = headingRe(key);
   await page.waitForFunction((src) => { const l = window.__pt && window.__pt.live(); return !!l && new RegExp(src, 'i').test(l.name) && l.parts.first > 0 || (!!l && /Garden/.test(src)); }, { timeout: 45000 }, re.source);
@@ -237,10 +240,10 @@ async function strip(id, way, r, t) {
 }
 
 const nextCard = async () => {
-  const at = await find('.', '.bottom-nav-card.next');
+  const at = await find('.', '.bottom-nav-card.next') || await find('^ (Next|Proceed to:)', '.ans-row');   // Answers ends its pages in rows of its own
   if (!at) throw new Error('no Next card at the end of the page');
   await sleep(500);
-  return page.evaluate(() => { const at = document.elementFromPoint(innerWidth / 2, innerHeight * 0.4).closest('.screen-scroll'); const b = [...at.querySelectorAll('.bottom-nav-card.next')].pop(); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+  return page.evaluate(() => { const at = document.elementFromPoint(innerWidth / 2, innerHeight * 0.4).closest('.screen-scroll'); const b = [...at.querySelectorAll('.bottom-nav-card.next')].pop() || [...at.querySelectorAll('.ans-row')].find((r) => /^(Next|Proceed to:)/.test(r.textContent)); const q = b.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
 };
 
 function report(id, way, x) {

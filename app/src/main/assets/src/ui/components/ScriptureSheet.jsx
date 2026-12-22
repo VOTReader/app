@@ -18,11 +18,10 @@ export function ScriptureSheet({ activeRef, onClose, onGoToRef }) {
     ? (MATTHEW_NKJV[activeRef.cite] || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(activeRef.cite) : null))
     : null;
   // position:fixed sheet — portal to <body> so it anchors to the viewport, NOT to
-  // the reading screen's `.pager-track`. During a page-swipe settle the track
-  // carries a transient transform / will-change:transform (use-pager-gesture); a
-  // transformed ancestor becomes the containing block for fixed descendants, so
-  // the sheet's `bottom:0` would resolve to the bottom of the tall scrolled track
-  // and drop off-screen while the backdrop still greys the screen.
+  // the page it is opened from. A page on the reader's strip (.pager-page,
+  // `contain: strict` on a strip that moves by its transform) is the containing
+  // block of anything fixed inside it, so the sheet would stop at the page's edge
+  // and slide away with it.
   return ReactDOM.createPortal(
     <>
       {!rail && <div className={`fn-sheet-backdrop${isOpen ? ' open' : ''}`} aria-hidden="true" onClick={isOpen ? onClose : undefined} />}

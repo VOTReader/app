@@ -39,8 +39,8 @@
    left it out, which a long block does (the landing centres its middle).
 
    Live pane only (never an inert peek: one registration per highlight name),
-   portaled to <body> like the autoscroll pill, so a swipe transform on
-   `.pager-track` cannot carry it off.
+   portaled to <body> like the autoscroll pill, so the strip of pages
+   does not carry it off.
 
    FIND IN THIS LETTER (idea 160, Corbin yes 2026-10-23). The pill was reachable
    only through a library search. The ⋯ menu now offers "Find in this letter"
