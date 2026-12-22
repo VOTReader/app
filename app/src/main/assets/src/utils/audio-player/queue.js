@@ -375,7 +375,7 @@ export function playTrack(track) {
 
 /* ── the site order (w-audio-continue, 2026-09-11) ──────────────────────────
    A reader who pressed Listen once never touches the phone again: a spent collection continues
-   into the next one in catalogue order (COLLECTIONS, the Home cards' order — only entries WITH a
+   into the next one in reading order (COLLECTIONS lists them in it, so Next and Listen agree — only entries WITH a
    card; Hidden Manna has none and is never entered uninvited), a spent Bible book into the next
    book of the same edition (BIBLE_AUDIO_BOOKS order); a carded collection with no recordings is
    passed over; the order ENDS at its last unit — no wrap. There is no switch on this: Pause is

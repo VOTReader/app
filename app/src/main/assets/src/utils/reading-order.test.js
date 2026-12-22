@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   readingOrder, readingSections, orderFrom, nextPlace, prevPlace, indexOfPlace, sectionOf, placeKey, placeOfKey, samePlace,
-  placeOfNav, navOfPlace, placeName, readRefOf, scrollKeyOfPlace, textOfPlace, MATTHEW_STUDY,
+  placeOfNav, navOfPlace, placeName, readRefOf, scrollKeyOfPlace, textOfPlace, endName, pageEnds, MATTHEW_STUDY, GARDEN_DOOR,
 } from './reading-order.js';
 import { COLLECTIONS, COL_BY_LETTER_SC, READING_CHAIN, NOT_IN_READING_ORDER } from '../data/scripture-resolution.js';
 import { READING_INDEX } from '../data/reading-index.js';
@@ -23,7 +23,8 @@ const order = readingOrder();
 const keys = order.map(placeKey);
 const has = new Set(keys);
 
-/** Every page the data files hold, as its key and the words that name it, except the collections named in NOT_IN_READING_ORDER. */
+/** Every page the data files hold, as its key and the words that name it, except the collections named in NOT_IN_READING_ORDER.
+    The Garden is its door: the pictures behind it are asked for below. */
 function everyPage() {
   const out = [];
   for (const [id, book] of Object.entries({ ...g.BOOKS, 'matthew-plain': g.MATTHEW_PLAIN })) {
@@ -34,7 +35,7 @@ function everyPage() {
     const preface = col.prefaceGlobal ? g[col.prefaceGlobal] : null;
     for (const l of (preface ? [preface] : []).concat(g[col.globalName])) out.push([col.readKey + ':' + l.id, l.title]);
   }
-  for (let p = 1; p <= GARDEN_TOTAL; p++) out.push(['garden:' + p, 'A Return to the Garden']);
+  out.push(['garden-door', 'A Return to The Garden']);
   for (const s of g.BIBLE_STUDIES) for (const c of s.chapters) out.push(['bible-study-' + s.slug + ':' + c.id, null]);
   for (const c of g.MATTHEW.chapters) out.push(['matthew:' + c.num, 'Matthew ' + c.num]);
   return out;
@@ -61,6 +62,17 @@ describe('the gate: nothing in the app is outside the order', () => {
     for (let p = order[order.length - 1]; p; p = prevPlace(p)) back.push(placeKey(p));
     expect(back.reverse()).toEqual(keys);
     expect(keys[0]).toBe('genesis:1');
+  });
+
+  it('every picture of the Garden is reached from its door, and none is a dead end', () => {
+    const seen = [];
+    let p = { kind: 'garden', page: 1 };   // what the door opens
+    expect(prevPlace(p)).toBe(GARDEN_DOOR);
+    for (; p.kind === 'garden'; p = nextPlace(p)) { seen.push(p.page); expect(samePlace(prevPlace(nextPlace(p)), p) || p.page === GARDEN_TOTAL).toBe(true); }
+    expect(seen).toEqual(Array.from({ length: GARDEN_TOTAL }, (_, i) => i + 1));
+    expect(p).toBe(nextPlace(GARDEN_DOOR));   // the last picture leads where the door does
+    expect(sectionOf({ kind: 'garden', page: 7 }).id).toBe('garden');
+    expect(indexOfPlace({ kind: 'garden', page: 7 })).toBe(-1);   // in no list: a plan never holds one
   });
 
   it('each page is named as its own data names it', () => {
@@ -217,13 +229,30 @@ describe('names, in the words the app uses', () => {
     ['volume-two:the-wide-path', ['Volume Two', 'Letter 1', 'The Wide Path']],
     ['wtlb-two:introduction', ['Words To Live By: Part Two', 'Entry 1', 'Introduction']],
     ['holy-days:pentecost', ['Regarding The Holy Days', 'Letter 13', 'Pentecost']],
-    ['garden:12', ['The Garden', 'Page 12 of ' + GARDEN_TOTAL, 'A Return to the Garden']],
+    ['garden-door', ['The Garden', '', 'A Return to The Garden']],
+    ['garden:12', ['The Garden', 'Page 12 of ' + GARDEN_TOTAL, 'A Return to The Garden']],
     ['bible-study-more-than-a-man:more-than-a-man-ch0', ['YAHUSHUA More Than a Man', '', 'Preface']],
     ['bible-study-more-than-a-man:more-than-a-man-ch1', ['YAHUSHUA More Than a Man', 'Section One', 'YahuShua The Messiah, God With Us']],
     ['bible-study-purity:purity-ch2', ['Purity', 'Part Two', 'Avoiding Sin']],
     ['bible-study-odds-chart:odds-chart-ch1', ['Odds Chart', '', 'YahuShua Fulfills Over 200 Messianic Prophecies']],
     ['answers:regarding-dinosaurs', ['Answers Only God Can Give', '', 'Regarding Dinosaurs']],
   ])('%s', (key, want) => { expect(line(key)).toEqual(want); });
+
+  it('the cards at a page\'s end say what they lead to', () => {
+    const say = (key) => { const p = placeOfKey(key), end = pageEnds(p, () => {}); return [end.prev, end.next].map((x) => x && x.label + ' | ' + x.title); };
+    expect(say('genesis:1')).toEqual([null, 'Next chapter | Genesis 2']);
+    expect(say('genesis:50')).toEqual(['Previous chapter | Genesis 49', 'Next book | Exodus 1']);
+    expect(say('revelation:22')).toEqual(['Previous chapter | Revelation 21', 'Next \xB7 Volume One | A Word of Warning']);
+    expect(say('volume-one:a-word-of-warning')[0]).toBe('Previous \xB7 The Bible | Revelation 22');
+    expect(say('volume-two:the-wide-path')).toEqual(['Previous \xB7 Volume One | Embrace The Cornerstone, Wherein Flows Springs of Living Water', 'Next letter | The Seventh Day']);
+    expect(say('garden-door')).toEqual(['Previous \xB7 Holy Days | The Feasts of The Lord', 'Next study | YAHUSHUA More Than a Man']);
+    expect(say('bible-study-purity:purity-ch1')[1]).toBe('Next \xB7 Part Two | Avoiding Sin');
+    expect(say('matthew:28')[1]).toBe('Next | Answers Only God Can Give');
+    expect(say('answers:answers-main-page')[0]).toBe('Previous study | Matthew Study Bible');
+    expect(say(keys[keys.length - 1])[1]).toBe(null);
+    // a list with its own order says which way it goes: Genesis 1 after Matthew 3 is still Next
+    expect(endName('next', placeOfKey('matthew-plain:3'), placeOfKey('genesis:1'))).toEqual({ label: 'Next book', title: 'Genesis 1' });
+  });
 
   it('a page that is gone keeps its collection and no made-up title', () => {
     expect(placeName({ kind: 'letter', col: 'two', id: 'no-longer-here' })).toEqual({ title: '', sub: '', collection: 'Volume Two' });

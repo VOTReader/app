@@ -58,9 +58,10 @@ function install() {
   const all = (/** @type {string} */ s) => [...document.querySelectorAll(s)].filter(live);
   const text = (/** @type {Element | null | undefined} */ e) => (e ? (e.textContent || '').replace(/\s+/g, ' ').trim() : '');
   const card = (/** @type {'prev' | 'next'} */ way) => all(way === 'next' ? '.bottom-nav-card.next' : '.bottom-nav-card:not(.next)')[0] || null;
-  /** The control that turns the page: its end card; in Answers, whose topics end in rows of their own, that row. */
+  /** The control that turns the page: its end card; in Answers, whose topics end in rows of their own, that
+      row (a button: the last page's "Proceed to" is a link out to another site). */
   const control = (/** @type {'prev' | 'next'} */ way) => card(way)
-    || all('.ans-foot-nav button, .ans-foot-nav a').find((b) => (way === 'next' ? /^(Next|Proceed to:)/ : /^Previous/).test(b.getAttribute('aria-label') || text(b))) || null;
+    || all('.ans-foot-nav button').find((b) => (way === 'next' ? /^(Next|Proceed to:)/ : /^Previous/).test(b.getAttribute('aria-label') || text(b))) || null;
   const see = () => {
     const say = (/** @type {'prev' | 'next'} */ way) => { const c = card(way); return c ? { label: text(c.querySelector('.bottom-nav-label')), title: text(c.querySelector('.bottom-nav-title')) } : null; };
     const b = all('[data-hl-key]').find((e) => /^(bible|study|letter|wtlb|blessed|holy-days):/.test(e.getAttribute('data-hl-key') || ''));
@@ -69,11 +70,12 @@ function install() {
   const same = (/** @type {string} */ a, /** @type {string} */ b) => String(a || '').replace(/\s+/g, ' ').trim().toLowerCase() === String(b || '').replace(/\s+/g, ' ').trim().toLowerCase();
   const cardOk = (/** @type {any} */ got, /** @type {any} */ w) => !got || (!!w && same(got.label, w.label) && same(got.title, w.title));
   /** What is wrong with the page on screen, or null. */
-  const wrong = (/** @type {any} */ w) => {
+  const wrong = (/** @type {any} */ w, waited = 0) => {
     const s = see();
     if (!same(s.title, w.title)) return { what: 'heading', got: s.title, want: w.title };
     if (w.hl && s.hl && !(w.hl[0] === ':' ? s.hl.includes(w.hl) : s.hl.startsWith(w.hl))) return { what: 'words', got: s.hl, want: w.hl };
-    if (w.hl && !s.hl) return { what: 'words', got: 'none yet', want: w.hl };
+    // Its words may still be loading. A part that is only an opening (More Than a Man, Section Twelve) has no keyed block at all.
+    if (w.hl && !s.hl && waited < 1200) return { what: 'words', got: 'none yet', want: w.hl };
     for (const way of /** @type {const} */ (['prev', 'next'])) {
       if (!cardOk(s[way], w[way])) return { what: way + ' card', got: JSON.stringify(s[way]), want: JSON.stringify(w[way]) };
       if (s.ways[way] !== !!w[way]) return { what: way, got: s.ways[way] ? 'a way on' : 'no way on', want: w[way] ? w[way].title : 'no way on' };
@@ -83,7 +85,7 @@ function install() {
   const settle = async (/** @type {any} */ w, ms = 15000) => {
     const t0 = performance.now();
     for (;;) {
-      const bad = wrong(w);
+      const bad = wrong(w, performance.now() - t0);
       if (!bad) return { ms: Math.round(performance.now() - t0) };
       if (performance.now() - t0 > ms) return { bad, key: w.key };
       await new Promise((r) => setTimeout(r, 12));

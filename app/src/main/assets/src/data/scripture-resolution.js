@@ -45,12 +45,12 @@ export const COLLECTIONS = [
   { volKey: 'five',    cardId: 'volume-five',       readKey: 'volume-five',     globalName: 'LETTERS_V5',      prefaceGlobal: 'LETTERS_V5_PREFACE',      letterScreen: 'vot-five-letter',    indexScreen: 'vot-five-index',    label: 'Volume Five',                                             registryLabel: 'Volume Five',                                             searchVolId: 'v5',            kind: 'letter',     surpriseType: 'vot-five' },
   { volKey: 'six',     cardId: 'volume-six',        readKey: 'volume-six',      globalName: 'LETTERS_V6',      prefaceGlobal: 'LETTERS_V6_PREFACE',      letterScreen: 'vot-six-letter',     indexScreen: 'vot-six-index',     label: 'Volume Six',                                              registryLabel: 'Volume Six',                                              searchVolId: 'v6',            kind: 'letter',     surpriseType: 'vot-six' },
   { volKey: 'seven',   cardId: 'volume-seven',      readKey: 'volume-seven',    globalName: 'LETTERS_V7',      prefaceGlobal: 'LETTERS_V7_PREFACE',      letterScreen: 'vot-seven-letter',   indexScreen: 'vot-seven-index',   label: 'Volume Seven',                                            registryLabel: 'Volume Seven',                                            searchVolId: 'v7',            kind: 'letter',     surpriseType: 'vot-seven' },
-  { volKey: 'timothy', cardId: 'letters-timothy',   readKey: 'letters-timothy', globalName: 'LETTERS_TIMOTHY', prefaceGlobal: 'LETTERS_TIMOTHY_PREFACE', letterScreen: 'vot-timothy-letter', indexScreen: 'vot-timothy-index', label: 'Letters from Timothy',                                    registryLabel: 'Letters from Timothy',                                    searchVolId: 'timothy',       kind: 'letter',     surpriseType: 'vot-timothy' },
-  { volKey: 'flock',   cardId: 'little-flock',      readKey: 'little-flock',    globalName: 'LETTERS_FLOCK',   prefaceGlobal: 'LETTERS_FLOCK_PREFACE',   letterScreen: 'vot-flock-letter',   indexScreen: 'vot-flock-index',   label: "Letters to The Lord's Little Flock",                       registryLabel: "Letters to The Lord's Little Flock",                       searchVolId: 'flock',         kind: 'letter',     surpriseType: 'vot-flock' },
   { volKey: 'rebuke',  cardId: 'lords-rebuke',      readKey: 'lords-rebuke',    globalName: 'LETTERS_REBUKE',  prefaceGlobal: 'LETTERS_REBUKE_PREFACE',  letterScreen: 'vot-rebuke-letter',  indexScreen: 'vot-rebuke-index',  label: "The Lord's Rebuke",                                       registryLabel: "A Testament Against The World: The Lord's Rebuke",        searchVolId: 'rebuke',        kind: 'letter',     surpriseType: 'vot-rebuke' },
   { volKey: 'wtlb1',   cardId: 'words-to-live-by-1',readKey: 'wtlb-one',        globalName: 'WTLB_ONE',       prefaceGlobal: null,                       letterScreen: 'wtlb-one-entry',     indexScreen: 'wtlb-one-index',    label: 'Words To Live By: Part One',                              registryLabel: 'Words To Live By: Part One',                              searchVolId: 'wtlb1',         kind: 'wtlb',       surpriseType: 'wtlb1' },
   { volKey: 'wtlb2',   cardId: 'words-to-live-by-2',readKey: 'wtlb-two',        globalName: 'WTLB_TWO',       prefaceGlobal: null,                       letterScreen: 'wtlb-two-entry',     indexScreen: 'wtlb-two-index',    label: 'Words To Live By: Part Two',                              registryLabel: 'Words To Live By: Part Two',                              searchVolId: 'wtlb2',         kind: 'wtlb',       surpriseType: 'wtlb2' },
   { volKey: 'blessed', cardId: 'the-blessed',       readKey: 'the-blessed',     globalName: 'THE_BLESSED',     prefaceGlobal: null,                       letterScreen: 'blessed-entry',      indexScreen: 'blessed-index',     label: 'The Blessed',                                             registryLabel: 'The Blessed',                                             searchVolId: 'blessed',       kind: 'blessed',    surpriseType: 'blessed' },
+  { volKey: 'flock',   cardId: 'little-flock',      readKey: 'little-flock',    globalName: 'LETTERS_FLOCK',   prefaceGlobal: 'LETTERS_FLOCK_PREFACE',   letterScreen: 'vot-flock-letter',   indexScreen: 'vot-flock-index',   label: "Letters to The Lord's Little Flock",                       registryLabel: "Letters to The Lord's Little Flock",                       searchVolId: 'flock',         kind: 'letter',     surpriseType: 'vot-flock' },
+  { volKey: 'timothy', cardId: 'letters-timothy',   readKey: 'letters-timothy', globalName: 'LETTERS_TIMOTHY', prefaceGlobal: 'LETTERS_TIMOTHY_PREFACE', letterScreen: 'vot-timothy-letter', indexScreen: 'vot-timothy-index', label: 'Letters from Timothy',                                    registryLabel: 'Letters from Timothy',                                    searchVolId: 'timothy',       kind: 'letter',     surpriseType: 'vot-timothy' },
   { volKey: 'holydays',cardId: 'holy-days',         readKey: 'holy-days',       globalName: 'HOLY_DAYS',       prefaceGlobal: null,                       letterScreen: 'holy-days-entry',    indexScreen: 'holy-days-index',   label: 'Regarding The Holy Days',                                 registryLabel: 'Regarding The Holy Days',                                 searchVolId: 'holydays',      kind: 'holy-days',  surpriseType: 'holydays' },
   { volKey: 'answers', cardId: null,                readKey: 'answers',         globalName: 'ANSWERS',         prefaceGlobal: null,                       letterScreen: 'answers-entry',      indexScreen: 'answers-home',      label: 'Answers Only God Can Give',                               registryLabel: 'Answers Only God Can Give',                               searchVolId: 'answers',       kind: 'wtlb',       surpriseType: null },
   { volKey: 'hm',      cardId: null,                readKey: 'hidden-manna',    globalName: 'HIDDEN_MANNA',    prefaceGlobal: null,                       letterScreen: 'hm-letter',          indexScreen: null,                label: 'Hidden Manna',                                            registryLabel: 'Hidden Manna',                                            searchVolId: 'hidden-manna',  kind: 'letter',     surpriseType: null, indexed: false }
@@ -66,8 +66,8 @@ export const _NAV_ICONS = {one:'V1',two:'V2',three:'V3',four:'V4',five:'V5',six:
 export const COL_NAV_ICON = new Map(COLLECTIONS.map(c => [c.label, _NAV_ICONS[c.volKey] || '?']));
 
 /* Boundary-card short labels (default to .label when same). Used by the
-   boundaryConfig() helper inside App() to compute prev/next reading-chain
-   transitions. shortFromOutside is the label shown when crossing in from a
+   reading order (utils/reading-order.js endName) to say where a card leads
+   across an edge. shortFromOutside is the label shown when crossing in from a
    different "family" (Rebuke→WTLB1 shows "Words To Live By", not "Part One"). */
 export const _BOUNDARY_SHORT = { flock: 'Little Flock', holydays: 'Holy Days', wtlb1: 'Part One', wtlb2: 'Part Two' };
 export const _BOUNDARY_SHORT_OUTSIDE = { wtlb1: 'Words To Live By', wtlb2: 'Words To Live By' };
@@ -76,9 +76,10 @@ COLLECTIONS.forEach(c => {
   c.shortFromOutside = _BOUNDARY_SHORT_OUTSIDE[c.volKey] || null;
 });
 
-/* Reading chain — order in which collections appear in the prev/next nav.
-   Optional members (blessed) are skipped when their global is empty. */
-export const READING_CHAIN = ['one','two','three','four','five','six','seven','rebuke','wtlb1','wtlb2','blessed','flock','timothy','holydays'];
+/* The Volumes' collections in the order they are read: the registry's own (each has a card on the Volumes page). A
+   collection added to COLLECTIONS with a card is read, listened to and listed at the place its row stands; the whole
+   order, the Bible, the studies and Answers with it, is utils/reading-order.js. */
+export const READING_CHAIN = COLLECTIONS.filter((c) => c.cardId).map((c) => c.volKey);
 /** The collections the reading order never holds, each with its reason (utils/reading-order.js). */
 export const NOT_IN_READING_ORDER = Object.freeze({
   hm: 'Hidden Manna is reached only from the Matthew study, never from a list, a search or a Next button (owner policy)',
@@ -425,7 +426,11 @@ export function resolveVerseText(endpoint) {
    Returns null if no match found. */
 export function findEntryContext(id, kindHint) {
   if (!id) return null;
-  const cols = kindHint ? COLLECTIONS.filter(c => c.kind === kindHint) : COLLECTIONS;
+  // Three ids belong to two collections (devotion, the-fear-of-the-lord, ears-to-hear: a Letter to the Little Flock and an
+  // entry of Words To Live By). With no kind to go by the letter is the one meant, as it was when the registry listed the
+  // Flock first (registry-order.corpus.test.js pins it).
+  const cols = kindHint ? COLLECTIONS.filter(c => c.kind === kindHint)
+    : [...COLLECTIONS.filter(c => c.kind === 'letter'), ...COLLECTIONS.filter(c => c.kind !== 'letter')];
   for (const col of cols) {
     const pref = colPreface(col);
     if (pref && pref.id === id) return { kind: col.kind, screen: col.letterScreen, collection: col.label, title: pref.title || id, entry: pref };

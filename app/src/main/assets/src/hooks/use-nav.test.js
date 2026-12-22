@@ -157,13 +157,6 @@ describe('useNav — pure screen-switchers (no navOrigin capture)', () => {
     expect(setters.setChapterNum).toHaveBeenCalledWith(null);
     expect(setters.setScreen).toHaveBeenCalledWith('bible-idx');
   });
-
-  it('goToGardenFirst → setGardenPage(1) + setScreen("garden-view")', () => {
-    const { result, setters } = setup();
-    result.current.goToGardenFirst();
-    expect(setters.setGardenPage).toHaveBeenCalledWith(1);
-    expect(setters.setScreen).toHaveBeenCalledWith('garden-view');
-  });
 });
 
 // ── goHome ──────────────────────────────────────────────────────────────
@@ -396,13 +389,6 @@ describe('useNav — minimality (helpers only call their documented setters)', (
     result.current.goSettings();
     const fired = Object.entries(setters).filter(([, fn]) => fn.mock.calls.length > 0);
     expect(fired.map(([k]) => k).sort()).toEqual(['setNavOrigin', 'setScreen']);
-  });
-
-  it('goToGardenFirst only touches setGardenPage + setScreen', () => {
-    const { result, setters } = setup();
-    result.current.goToGardenFirst();
-    const fired = Object.entries(setters).filter(([, fn]) => fn.mock.calls.length > 0);
-    expect(fired.map(([k]) => k).sort()).toEqual(['setGardenPage', 'setScreen']);
   });
 });
 
