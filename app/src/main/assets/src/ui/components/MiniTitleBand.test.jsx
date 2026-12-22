@@ -63,6 +63,33 @@ describe('MiniTitleBand', () => {
     }
   });
 
+  it('steps aside while the page is read down, and comes back on a landing or a move back up', () => {
+    render(<Page />);
+    const col = document.querySelector('.screen-scroll');
+    const to = (y) => act(() => { col.scrollTop = y; col.dispatchEvent(new Event('scroll')); });
+    const isShown = () => band().classList.contains('shown');
+    act(() => FakeIO.all[0].fire({ isIntersecting: false, boundingClientRect: { top: -150, bottom: 60 } }));
+    expect(isShown()).toBe(true);
+    to(5);                                  // a resting finger's drift
+    expect(isShown()).toBe(true);
+    to(60);
+    expect(isShown()).toBe(false);
+    to(900);
+    to(890);                                // a small correction upward is still reading
+    expect(isShown()).toBe(false);
+    to(860);
+    expect(isShown()).toBe(true);
+    to(1000);
+    expect(isShown()).toBe(false);
+    // a restorer puts the column at a place: the page names itself again (its hero read as gone)
+    const hero = document.querySelector('.hero');
+    hero.getBoundingClientRect = () => ({ top: -400, bottom: -200, height: 200 });
+    act(() => { col.scrollTop = 4000; col.dispatchEvent(new Event('vot:placed')); });
+    expect(isShown()).toBe(true);
+    act(() => { col.dispatchEvent(new Event('scroll')); });   // the scroll event of that same write
+    expect(isShown()).toBe(true);
+  });
+
   it('lets go of its observer when the page goes, and starts again for the next page', () => {
     const { rerender, unmount } = render(<Page />);
     const first = FakeIO.all[0];

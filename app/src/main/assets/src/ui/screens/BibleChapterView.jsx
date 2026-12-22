@@ -176,11 +176,12 @@ export function BibleChapterView(props) {
 
   /* U04.7 / U07.3: a chapter landed on mid-way (a shared verse link, a search hit) named nothing once its hero had
      gone: the top bar shows only icons. It names itself in the band the letters have (MiniTitleBand), pinned under
-     the top bar once the hero has scrolled away, in the hero's own words ("John · Chapter 3" over its title). */
+     the top bar once the hero has scrolled away, in the hero's own words ("John 3": one line, without the headings of
+     every part of the chapter that ran to two under it). */
   const heroRef = React.useRef(null);
   const heroTitle = showChapterTitle && !titleFocusHidden && displayChapterTitle ? displayChapterTitle : book.subtitle;
   const miniTitle = (
-    <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} eyebrow={book.title + ' · Chapter ' + chapter.num} title={heroTitle || ''} />
+    <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} title={book.title + ' ' + chapter.num} />
   );
 
   // Only the page being read counts as read.
@@ -227,7 +228,7 @@ export function BibleChapterView(props) {
         const titleEffective = showChapterTitle && !titleFocusHidden;
         const canFocusTitle = showChapterTitle && displayChapterTitle;
         const hasCuratedTitle = !!displayChapterTitle;
-        const titleText = heroTitle; // the band above says the same
+        const titleText = heroTitle;
         const titleIsTappable = titleEffective && hasCuratedTitle;
         // Plain black, no amber banner (Corbin 2026-11-01), like every reading page.
         return (

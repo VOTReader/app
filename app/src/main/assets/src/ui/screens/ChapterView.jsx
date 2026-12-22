@@ -82,17 +82,13 @@ export function ChapterView(props) {
     [chapter.num],
   );
 
-  /* intuit-fix #79: a Bible chapter names itself once its hero has scrolled away (MiniTitleBand, "John · Chapter 3");
-     the study chapter named nothing. It has the same band now, in its hero's own words: the study's name and the
-     chapter over the summary shown under the title (the book's subtitle when that is hidden). */
+  /* intuit-fix #79: a Bible chapter names itself once its hero has scrolled away (MiniTitleBand, "John 3"); the study
+     chapter has the same band, in its hero's own words: the study's name over "Matthew 3". */
   const heroRef = React.useRef(null);
   const heroPlace = bookLabel ? bookLabel + ' Study Bible' : 'Study Bible';
-  const heroLine = chapter.title && showChapterTitle && !titleFocusHidden ? chapter.title : (book.subtitle || '');
-  // hub nit 02:16: the band's two lines broke before a summary's " · ", so line two led with the dot; a no-break
-  // space ties the dot to the word before it and the break falls after it.
-  const bandLine = heroLine.replace(/ \xB7 /g, '\xA0\xB7 ');
+  const heroName = (bookLabel || book.title || '') + ' ' + chapter.num;
   const miniTitle = (
-    <MiniTitleBand heroRef={heroRef} pageKey={(book && book.id) + ':' + chapter.num} eyebrow={heroPlace + ' \xB7 Chapter ' + chapter.num} title={bandLine} />
+    <MiniTitleBand heroRef={heroRef} pageKey={(book && book.id) + ':' + chapter.num} eyebrow={heroPlace} title={heroName} />
   );
 
   return (
@@ -122,7 +118,7 @@ export function ChapterView(props) {
           {/* r-study (W2h): place "Matthew Study Bible", title "Matthew 1", the chapter's summary in italics under it
               (tap to hide; the book's subtitle stands in), then Listen and the study-notes switch in words. */}
           <div className="hero-eyebrow">{heroPlace}</div>
-          <h1 className="hero-title">{(bookLabel || book.title || '') + ' ' + chapter.num}</h1>
+          <h1 className="hero-title">{heroName}</h1>
           {chapter.title && showChapterTitle && !titleFocusHidden ? (
             <button type="button" className="hero-title-action rd-hero-sub"
               onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Tap to hide summary">

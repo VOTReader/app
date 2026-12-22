@@ -20,7 +20,13 @@
      column (the `.screen-scroll` it sits in), its top edge moved down to the
      band's own bottom (past the "Back to" row, which covers the hero first): it
      shows once what is left of the hero would sit behind it. It writes no scrollTop.
+   - It steps aside while the page is read down (12-22: with the bar it kept 132 px of a phone covered for as long as
+     one read; before the band there was only the bar). A landing shows it, and so does a small move back up.
    ═══════════════════════════════════════════════════════════════════════ */
+
+/** How far the page moves down before the band steps aside, and back up before it returns: past a resting finger's drift. */
+const READ_DOWN = 12;
+const LOOK_BACK = 24;
 
 /**
  * @param {{ heroRef: { current: Element | null }, eyebrow?: string, title?: string, pageKey?: string }} props
@@ -28,7 +34,9 @@
  */
 export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' }) {
   const bandRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  const [shown, setShown] = React.useState(false);
+  const [gone, setGone] = React.useState(false);      // the hero has scrolled up out of sight
+  const [reading, setReading] = React.useState(false);  // the page is being read down
+  const shown = gone && !reading;
   /* TABS2: a page drawn at its place (a page turn, a restore, a swipe peek) has its band in that very frame. The
      observer reports a frame or more late, and the band then faded in over the page that had just slid in. So the
      band is worked out from the hero's box now, with no fade, when the page changes and whenever a restorer puts the
@@ -38,7 +46,20 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' 
     const band = bandRef.current;
     const root = band && band.closest('.screen-scroll');
     if (!band || !root) return undefined;
+    let at = root.scrollTop;
+    let run = 0;   // how far the column has moved one way, down above zero
+    const moved = () => {
+      const by = root.scrollTop - at;
+      if (!by) return;
+      at = root.scrollTop;
+      run = by > 0 === run > 0 ? run + by : by;
+      if (run > READ_DOWN) setReading(true);
+      else if (run < -LOOK_BACK) setReading(false);
+    };
     const place = () => {
+      at = root.scrollTop;
+      run = 0;
+      setReading(false);
       const hero = heroRef && heroRef.current;
       const hr = hero ? hero.getBoundingClientRect() : null;
       const host = band.parentElement;
@@ -51,11 +72,12 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' 
         void band.offsetWidth;
         band.style.transition = '';
       }
-      setShown(next);
+      setGone(next);
     };
     place();
     root.addEventListener('vot:placed', place);
-    return () => root.removeEventListener('vot:placed', place);
+    root.addEventListener('scroll', moved, { passive: true });
+    return () => { root.removeEventListener('vot:placed', place); root.removeEventListener('scroll', moved); };
   }, [heroRef, pageKey]);
   React.useEffect(() => {
     const band = bandRef.current;
@@ -76,7 +98,7 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' 
       if (!e) return;
       const top = e.rootBounds ? e.rootBounds.top : over;
       // gone above, not below (a page that has not drawn its hero yet is not one read past)
-      setShown(!e.isIntersecting && e.boundingClientRect.bottom <= top + 1);
+      setGone(!e.isIntersecting && e.boundingClientRect.bottom <= top + 1);
     }, { root, rootMargin: '-' + (over + 1) + 'px 0px 0px 0px', threshold: 0 });
     io.observe(hero);
     return () => io.disconnect();

@@ -1,7 +1,7 @@
 // @ts-nocheck — free-var globals stubbed per test; only render-affecting props passed
 /* BibleChapterView — a chapter landed on mid-way names itself (U04.7 / U07.3). A shared verse link or a search hit
    opens mid-chapter, where the top bar shows only icons. Once the hero has scrolled away, the band the letters have
-   (MiniTitleBand) says "John · Chapter 3" over the hero's own title. */
+   (MiniTitleBand) says "John 3", as the hero does. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
@@ -62,10 +62,10 @@ const at = (num, extra = {}) => (
 const band = () => document.querySelector('.mini-title');
 
 describe('BibleChapterView — the sticky mini title (U04.7)', () => {
-  it('names the book and chapter over the hero title, hidden while the hero shows', () => {
+  it('names the book and chapter in one line, as the hero does, hidden while the hero shows', () => {
     render(at(3));
-    expect(band().querySelector('.mini-title-eyebrow').textContent).toBe('John \xB7 Chapter 3');
-    expect(band().querySelector('.mini-title-name').textContent).toBe('The New Birth');
+    expect(band().textContent).toBe('John 3');
+    expect(document.querySelector('.hero-title').textContent).toBe('John 3');
     expect(band().getAttribute('aria-hidden')).toBe('true');
     expect(band().parentElement.className).toBe('mini-title-anchor');
     const io = liveIO();
@@ -76,9 +76,9 @@ describe('BibleChapterView — the sticky mini title (U04.7)', () => {
     expect(band().classList.contains('shown')).toBe(true);
   });
 
-  it('says the hero’s words: the book subtitle when chapter titles are off', () => {
+  it('says the same with chapter titles off, when the hero has the book subtitle', () => {
     render(at(3, { showChapterTitle: false }));
-    expect(band().querySelector('.mini-title-name').textContent).toBe('The Gospel According to John');
+    expect(band().textContent).toBe('John 3');
     // r-bible (W2h): the hero is titled "John 3"; the book subtitle is its italic line
     expect(document.querySelector('.rd-hero-sub').textContent).toBe('The Gospel According to John');
   });
@@ -95,7 +95,7 @@ describe('BibleChapterView — the sticky mini title (U04.7)', () => {
     expect(band().classList.contains('shown')).toBe(true);
     rerender(at(4));
     expect(band().classList.contains('shown')).toBe(false);
-    expect(band().querySelector('.mini-title-eyebrow').textContent).toBe('John \xB7 Chapter 4');
+    expect(band().textContent).toBe('John 4');
     cleanup();
     render(at(3, { inert: true }));
     expect(band()).not.toBeNull();   // TABS2: a peek draws the band as the page it becomes will, hidden at the top

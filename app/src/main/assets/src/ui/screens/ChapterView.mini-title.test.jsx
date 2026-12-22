@@ -1,7 +1,7 @@
 // @ts-nocheck — free-var globals stubbed per test; only render-affecting props passed
 /* intuit-fix #79: the Matthew Study (ChapterView) lost its name once the hero scrolled away, while a Bible chapter
-   keeps "John · Chapter 3" pinned under the top bar (MiniTitleBand). The study chapter now carries the same band, in
-   its hero's own words: "Matthew Study Bible · Chapter 2" over the chapter's summary (or the book's subtitle). */
+   keeps "John 3" (MiniTitleBand). The study chapter carries the same band, in its hero's own words: "Matthew Study
+   Bible" over "Matthew 2". */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import { ChapterView } from './ChapterView.jsx';
@@ -56,10 +56,11 @@ const at = (num, extra = {}) => (
 const band = () => document.querySelector('.mini-title');
 
 describe('ChapterView (Matthew Study) — the sticky mini title (intuit-fix #79)', () => {
-  it('names the study and chapter over the hero summary, shown once the hero has gone', () => {
+  it('names the study over the chapter, shown once the hero has gone', () => {
     render(at(2));
-    expect(band().querySelector('.mini-title-eyebrow').textContent).toBe('Matthew Study Bible \xB7 Chapter 2');
-    expect(band().querySelector('.mini-title-name').textContent).toBe('The Wise Men');
+    expect(band().querySelector('.mini-title-eyebrow').textContent).toBe('Matthew Study Bible');
+    expect(band().querySelector('.mini-title-name').textContent).toBe('Matthew 2');
+    expect(document.querySelector('.hero-title').textContent).toBe('Matthew 2');
     expect(band().parentElement.className).toBe('mini-title-anchor');
     const io = liveIO();
     expect(io).toBeTruthy();
@@ -67,19 +68,6 @@ describe('ChapterView (Matthew Study) — the sticky mini title (intuit-fix #79)
     expect(band().classList.contains('shown')).toBe(false);
     act(() => io.fire(false, 40));
     expect(band().classList.contains('shown')).toBe(true);
-  });
-
-  it('keeps a summary\'s "·" at the end of a line, never leading the second (hub nit 02:16)', () => {
-    const two = { ...MT, chapters: [CH(1, 'The Genealogy of YahuShua \xB7 The Birth of YahuShua')] };
-    render(<ChapterView book={two} chapter={two.chapters[0]} mode="pdf" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} showChapterTitle={true} />);
-    const name = band().querySelector('.mini-title-name').textContent;
-    expect(name).toBe('The Genealogy of YahuShua\xA0\xB7 The Birth of YahuShua');
-    expect(name).not.toMatch(/ \xB7/);
-  });
-
-  it('says the book subtitle when the summary is hidden', () => {
-    render(at(2, { titleFocusHidden: true }));
-    expect(band().querySelector('.mini-title-name').textContent).toBe('The Gospel According to Matthew');
   });
 
   it('hangs under the "Back to" row when there is one, once', () => {
