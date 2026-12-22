@@ -11,18 +11,19 @@
 
 export const OPEN_YOUR_DATA_EVENT = 'vot-open-your-data';
 
-/** Ask the app to show Settings with Your Data open. */
-export function openYourData() {
+/** Ask the app to show Settings with Your Data open. @param {'move' | null} [sheet] 'move': with "Move to a new phone" open too */
+export function openYourData(sheet = null) {
   if (typeof window === 'undefined') return;
-  /** @type {any} */ (window).__votOpenYourData = true;
+  /** @type {any} */ (window).__votOpenYourData = sheet || true;
   try { window.dispatchEvent(new Event(OPEN_YOUR_DATA_EVENT)); } catch (_e) { /* an old engine without Event(): Settings still reads the flag on mount */ }
 }
 
-/** Settings' side: true once per ask, and the ask is spent. @returns {boolean} */
+/** Settings' side: true (or the sheet asked for) once per ask, and the ask is spent. @returns {boolean | 'move'} */
 export function takeYourDataAsk() {
   if (typeof window === 'undefined') return false;
   const w = /** @type {any} */ (window);
-  if (!w.__votOpenYourData) return false;
+  const ask = w.__votOpenYourData;
+  if (!ask) return false;
   w.__votOpenYourData = false;
-  return true;
+  return ask === 'move' ? 'move' : true;
 }

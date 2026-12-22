@@ -22,6 +22,7 @@
 
 import { backupWarn } from './backup-warn.js';
 import { storeNames } from './store-labels.js';
+import { storesHoldNothing } from './phone-empty.js';
 import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
@@ -662,7 +663,7 @@ export function createBackupFlow(ctx) {
           if (v !== undefined) stores[name] = v;
         }
         const ids = typeof JournalMediaStore !== 'undefined' && typeof JournalMediaStore.allIds === 'function' ? await JournalMediaStore.allIds() : [];
-        return summarizeBackupManifest({ exportVersion: 3, stores, media: (ids || []).map(() => ({})) });
+        return { ...summarizeBackupManifest({ exportVersion: 3, stores, media: (ids || []).map(() => ({})) }), nothingMade: !(ids || []).length && storesHoldNothing(stores) };
       } catch (_e) { return null; }
     };
 

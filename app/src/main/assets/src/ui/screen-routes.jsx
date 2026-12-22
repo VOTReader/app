@@ -1307,6 +1307,8 @@ export function buildScreenRoutes({
            its own place (as the Read tab's offer does). */
         onTour={() => { AboutSeenFlagStore.set(); goHome(); TourController.start('prompt'); }}
         onYourData={() => { openYourData(); goSettings(); }}
+        /* "I have used VOTReader before": Settings, Your data with the steps of moving open; Back is the Read tab. */
+        onMove={() => { AboutSeenFlagStore.set(); goHome(); openYourData('move'); goSettings(); }}
         onSearch={searchDoor}
         onHistory={goHistory}
         theme={theme} onThemeChange={setTheme}

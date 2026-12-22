@@ -68,6 +68,18 @@ describe('AboutScreen — the one-page welcome', () => {
     expect(container.textContent).not.toMatch(/What you can do|Highlights, underlines|Search every word/);
   });
 
+  /* 2026-12-22: a reader's new phone opens on this page too, and nothing on it said how his notes come over. */
+  it('a reader who has used it before has a door: the steps of moving his things here', () => {
+    setupGlobals();
+    const onMove = vi.fn();
+    renderAbout({ onMove });
+    fireEvent.click(screen.getByRole('button', { name: 'I have used VOTReader before' }));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    cleanup();
+    renderAbout({ firstRun: false, onMove });
+    expect(screen.queryByRole('button', { name: 'I have used VOTReader before' })).toBeNull();
+  });
+
   it('offers the tour once, as a quiet link under Begin reading', () => {
     setupGlobals();
     const onTour = vi.fn();

@@ -148,6 +148,17 @@ async function clickIf(page, label) {
 }
 async function click(page, label) { need(await clickIf(page, label), `no control labelled ${JSON.stringify(label)}`); }
 
+/** The restore sheet's own button; "Restore from a backup" behind the sheet starts with the same word. */
+async function clickInSheet(page, label) {
+  const hit = await page.evaluate((label) => {
+    const b = [...document.querySelectorAll('#settings-import-confirm button')].find((el) => (el.textContent || '').trim() === label);
+    if (b) /** @type {HTMLElement} */ (b).click();
+    return !!b;
+  }, label);
+  need(hit, `no ${JSON.stringify(label)} on the restore sheet`);
+  await sleep(450);
+}
+
 /** Settings -> Your Data, open. */
 async function openYourData(page) {
   // Settings is the last row of Quick settings, which the gear in the top bar of every screen with a bar opens
@@ -332,10 +343,8 @@ try {
   const [chooser] = await Promise.all([B.page.waitForFileChooser({ timeout: 10000 }), click(B.page, 'Restore from a backup')]);
   await chooser.accept([backupPath]);
   try {
-    // ORDER-merge (11-28): the sheet asks Merge or Replace first; this walk restores, so Replace, then today's confirm.
-    await B.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace'), { timeout: 15000 });
-    await click(B.page, 'Replace');
-    await B.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace what is here'), { timeout: 15000 });
+    // A phone with nothing on it has nothing to choose (12-22): the sheet asks once, Restore, and brings the whole backup.
+    await B.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Restore'), { timeout: 15000 });
   } catch (e) {
     // Beside-run timeouts here (rel11, rel15, rel16) never said which sub-step was lost: print what the page shows.
     const seen = await B.page.evaluate(() => {
@@ -349,13 +358,13 @@ try {
         heading: txt(document.querySelector('h1, h2') || document.body).slice(0, 60),
       };
     }).catch((err) => ({ evaluateFailed: String(err && err.message || err) }));
-    console.log('[e2e-restore-fresh] no "Replace what is here" after the file was chosen; the page shows: ' + JSON.stringify(seen));
+    console.log('[e2e-restore-fresh] no "Restore" after the file was chosen; the page shows: ' + JSON.stringify(seen));
     if (shotsDir) await B.page.screenshot({ path: join(shotsDir, 'b2-B-timeout.png') }).catch(() => {});
     throw e;
   }
   if (shotsDir) await B.page.screenshot({ path: join(shotsDir, 'b2-B-confirm.png') });
   const reloaded = B.page.waitForNavigation({ waitUntil: 'load', timeout: 30000 });
-  await click(B.page, 'Replace what is here');
+  await clickInSheet(B.page, 'Restore');
   const doneToast = await waitToast(B.page, /Backup restored|not all of it|didn.t finish|couldn.t/i, 30000);
   note(`B import toast: ${JSON.stringify(doneToast)}`);
   if (!/^Backup restored\. Reloading/.test(doneToast || '')) fail(`B: the import did not report a clean restore: ${JSON.stringify(doneToast)}`);
@@ -401,12 +410,10 @@ try {
   await openYourData(C.page);
   const [chooserC] = await Promise.all([C.page.waitForFileChooser({ timeout: 10000 }), click(C.page, 'Restore from a backup')]);
   await chooserC.accept([cut]);
-  const replaceShown = await C.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace'), { timeout: 8000 }).then(() => true, () => false);
-  if (replaceShown) await click(C.page, 'Replace');   // ORDER-merge: Replace first, then today's confirm
-  const confirmShown = replaceShown && await C.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace what is here'), { timeout: 8000 }).then(() => true, () => false);
+  const confirmShown = await C.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Restore'), { timeout: 8000 }).then(() => true, () => false);
   let cToast;
   if (confirmShown) {
-    await click(C.page, 'Replace what is here');
+    await clickInSheet(C.page, 'Restore');
     cToast = await waitToast(C.page, /Backup restored|not all of it|didn.t finish|couldn.t|damaged|cut short|isn.t a/i, 20000);
   } else {
     cToast = await toastText(C.page);

@@ -184,9 +184,9 @@ const WELCOME_HOLDS = 'Every letter of The Volumes of Truth, the whole Bible in 
  * The first run: one page (newcomer, Corbin 2026-11-27: "Make sure new users aren't bombarded with info, only what is
  * essential to use the app"). What the app is, what it holds, the two source points, Begin reading, and the tour as a
  * quiet link: the one place the tour is offered unasked. The nine "What you can do" lines live in About.
- * @param {{ onContinue: () => void, onBack: () => void, firstRun?: boolean, onYourData?: (() => void) | null, onTour?: (() => void) | null }} props
+ * @param {{ onContinue: () => void, onBack: () => void, firstRun?: boolean, onYourData?: (() => void) | null, onTour?: (() => void) | null, onMove?: (() => void) | null }} props
  */
-export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = null, onTour = null }) {
+export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = null, onTour = null, onMove = null }) {
   const [page, setPage] = React.useState(/** @type {number | string} */ (1));
   useSongCatalog();
   // The welcome ran in this session: nothing unasked follows it until the next one (utils/unasked.js).
@@ -228,6 +228,8 @@ export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = 
           {typeof onTour === 'function' ? (
             <UiButton kind="text" wide onClick={onTour}>{'Show me around first' + (mins > 0 ? ' · ' + mins + ' min' : '')}</UiButton>
           ) : null}
+          {/* A reader's new phone meets this page too, and his notes are on the old one. */}
+          {typeof onMove === 'function' ? <UiButton kind="text" wide onClick={onMove}>I have used VOTReader before</UiButton> : null}
           <UiButton kind="text" wide onClick={() => setPage('credits')}>Credits and privacy</UiButton>
         </div>
       </div>

@@ -22,6 +22,7 @@
  *   translationLabel?: string | null, // the Bible translation's own name ("NKJV-R"), not its id
  *   gardenLabel?: string | null,   // the Garden image tier's name
  *   lastBackupAt?: number,         // when this device last finished an export, 0 for never
+ *   nothingHere?: boolean,         // the reader has made nothing on this device yet: "never" would only alarm him
  *   now?: number,                  // the clock (tests)
  * }} o
  * @returns {Record<string, string>}
@@ -71,7 +72,7 @@ export function settingsGlance(o) {
         : feats.map(([n, on]) => n + ' ' + onOff(on)).join(' · '),
     garden: (o && o.gardenLabel) || 'Image size',
     progress: s.markAsRead ? 'Marks what you have read' : 'Off',
-    data: 'Last backup: ' + (o && o.lastBackupAt ? daysAgo(o.lastBackupAt, o.now) : 'never'),
+    data: o && o.nothingHere ? 'Backup and restore' : 'Last backup: ' + (o && o.lastBackupAt ? daysAgo(o.lastBackupAt, o.now) : 'never'),
     help: 'Show me around & About',
   };
 }

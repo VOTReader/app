@@ -25,6 +25,8 @@ import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
 import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow } from '../components/InstallCard.jsx';
+import { MovePhoneSheet, moveTitle } from '../components/MovePhoneSheet.jsx';
+import { phoneIsEmpty } from '../../utils/phone-empty.js';
 import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { phoneTextScale, seedTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
@@ -968,12 +970,16 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     // One screen at a time: the stop's group replaces the one showing (PL-SETTINGS 1).
     if (_tourGroup) setOpenGroups((prev) => (prev.has(_tourGroup) ? prev : new Set([_tourGroup])));
   }, [_tourGroup]);
+  // "Move to a new phone": its steps, from its row or from the welcome page.
+  const [moving, setMoving] = React.useState(false);
   // id-datasafe2 171: "Open Your Data" (the write-failure toast) lands here with the group
   // open and in view, whether Settings mounts for it or was already on screen.
   React.useEffect(() => {
     const take = () => {
-      if (!takeYourDataAsk()) return;
+      const ask = takeYourDataAsk();
+      if (!ask) return;
       setSettingsQuery('');
+      setMoving(ask === 'move');
       setOpenGroups((prev) => (prev.has('data') ? prev : new Set(['data'])));
       setTimeout(() => {
         const el = document.querySelector('[data-settings-group="data"]');
@@ -1131,6 +1137,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const [importConfirm, setImportConfirm] = React.useState(null);
   /** lw-engine-19: the file on the restore sheet holds one session's additions only (Merge only). */
   const importSessionOnly = !!importConfirm && !!(/** @type {any} */ (importConfirm).sessionOnly || (/** @type {any} */ (importConfirm).summary && /** @type {any} */ (importConfirm).summary.sessionOnly));
+  /** Nothing the reader made is on this phone (utils/phone-empty.js), so nothing could be lost: the whole backup, no choice. */
+  const restoreWhole = !!importConfirm && !importSessionOnly && !!(/** @type {any} */ (importConfirm).here && /** @type {any} */ (importConfirm).here.nothingMade);
   // ORDER-merge (Corbin 11-28): the sheet first asks Merge (gold) or Replace; Replace then shows today's confirm.
   const [importStep, setImportStep] = React.useState(/** @type {'choose' | 'replace'} */ ('choose'));
   // The confirm sheet is FIRE-AND-AWAIT: _confirmDegradeApplyReload shows it and
@@ -1192,6 +1200,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     }),
     diagnosticLog,
   });
+
+  const doBackUp = () => { _runLockedBackupOperation(exportPersonalData); };
+  const doRestore = () => { _runBackupOperation(importPersonalData); };
+  const nothingHere = !_lastBackupAt() && phoneIsEmpty();
 
   /* The Mark-as-Read group table + per-source read counting live in
      utils/progress-stats.js (a bundle-d window global, shared with the
@@ -1255,7 +1267,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const glance = settingsGlance({
     settings, theme, translationLabel: translationOpt ? translationOpt.label : null, textPercent: textScalePercent, fontLabel: selectedFontLabel,
     readerLabel, gardenLabel: gardenTier ? gardenTier.label + ' images' : null,
-    lastBackupAt: _lastBackupAt(),
+    lastBackupAt: _lastBackupAt(), nothingHere,
   });
 
   // WS2 settings (st-quality): the Garden picker, from the Garden row on the root and on its own screen.
@@ -1746,22 +1758,35 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           onChange={(v) => onSetting("gardenTier", v)}>{gardenDoor}</SelectSheet>
 
         <RootCard mode={mode} last>
-        <SettingsGroup sub={glance.data} tag={_lastBackupAt() ? null : 'Back up'} {...groupProps('data')}>
+        <SettingsGroup sub={glance.data} tag={_lastBackupAt() || nothingHere ? null : 'Back up'} {...groupProps('data')}>
           {/* WS3 settings (st-data): the backup first, as one gold button; restore and check under it.
               WS5 (st-find): while finding, the card stays out of the found rows; Also · Keep a backup is its door. */}
           {mode === 'search' ? null : <Findable text={'Backup Back up now ' + BACKUP_WORDS + ' votbak file last backup'}>
             <div className="settings-card ws3-backup">
               <div className="ws3-backup-label">Backup</div>
-              <h2 className="ws3-backup-title">{_lastBackupAt() ? 'Backed up ' + _daysAgo(_lastBackupAt()) : deviceCopy('Not backed up from this phone yet')}</h2>
-              <p className="ws3-backup-line">One file (.votbak) with everything you made and set here: notes, highlights, journal, bookmarks, links, read marks, history, open tabs and settings.</p>
-              <UiButton kind="primary" wide icon="dl" disabled={backupBusy} onClick={() => { _runLockedBackupOperation(exportPersonalData); }}>Back up now</UiButton>
-              {/* intuit-fix #28: where it goes (a save picker where the phone or browser has one, else Downloads) and how to keep it */}
-              <p className="ws3-backup-line ws3-backup-where">{deviceCopy("It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.")}</p>
+              <h2 className="ws3-backup-title">{nothingHere ? 'Nothing to back up yet' : _lastBackupAt() ? 'Backed up ' + _daysAgo(_lastBackupAt()) : deviceCopy('Not backed up from this phone yet')}</h2>
+              {/* A phone with nothing on it is a new reader's, or a reader's new phone: he needs the restore, not the backup. */}
+              {nothingHere ? (
+                <>
+                  <p className="ws3-backup-line">Used VOTReader somewhere else before? Bring your notes and the rest here with a backup made there.</p>
+                  <UiButton kind="primary" wide icon="reset" disabled={backupBusy} onClick={doRestore}>Restore from a backup</UiButton>
+                  <UiButton wide icon="dl" className="ws3-backup-second" disabled={backupBusy} onClick={doBackUp}>Back up now</UiButton>
+                </>
+              ) : (
+                <>
+                  <p className="ws3-backup-line">One file (.votbak) with everything you made and set here: notes, highlights, journal, bookmarks, links, read marks, history, open tabs and settings.</p>
+                  <UiButton kind="primary" wide icon="dl" disabled={backupBusy} onClick={doBackUp}>Back up now</UiButton>
+                  {/* intuit-fix #28: where it goes (a save picker where the phone or browser has one, else Downloads) and how to keep it */}
+                  <p className="ws3-backup-line ws3-backup-where">{deviceCopy("It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.")}</p>
+                </>
+              )}
             </div>
           </Findable>}
           <div className="settings-card">
-            <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick a .votbak file. It can add what is missing here or replace what is here; you choose.")}
-              find="import restore votbak load lost lose missing gone deleted notes undo recover get back bring back" disabled={backupBusy} onClick={() => { _runBackupOperation(importPersonalData); }} />
+            {nothingHere && mode !== 'search' ? null : <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick a .votbak file. It can add what is missing here or replace what is here; you choose.")}
+              find="import restore votbak load lost lose missing gone deleted notes undo recover get back bring back" disabled={backupBusy} onClick={doRestore} />}
+            <SettingsNavRow icon="phone" label={moveTitle()} desc="Three steps: back up, send the file, restore"
+              find="new phone another other old change changed switch switching move moving transfer copy over sync device tablet computer laptop" onClick={() => setMoving(true)} />
             <SettingsNavRow icon="check" label="Check a backup file" desc={deviceCopy("Tells you what is in it and whether it is good. Nothing on this phone changes.")}
               find="verify check test votbak" disabled={backupBusy} onClick={() => { setVerifyReport(null); _runLockedBackupOperation(verifyBackupFile); }} />
           </div>
@@ -1829,6 +1854,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </SettingsSection>
         </SettingsGroup>
 
+        <MovePhoneSheet open={moving} onClose={() => setMoving(false)} empty={nothingHere} busy={backupBusy}
+          backedUp={!!_lastBackupAt() && _daysAgo(_lastBackupAt()) === 'today'} onBackUp={doBackUp} onRestore={doRestore} />
         {/* The wipe dialog and the two backup sheets live OUTSIDE the groups (redesign 2026-07-31): their mount
             must not depend on a group's open state; the restore confirm arrives ASYNC after a native file picker. */}
         {wipeConfirm && (
@@ -1909,12 +1936,12 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         <ActionSheet id="settings-import-confirm" open={importConfirm != null} onClose={() => _settleImportConfirm(false)}
           className="ws3-restore" label={importConfirm && _backupDay(importConfirm.date) ? 'Backup from ' + _backupDay(importConfirm.date) : null}
           title="Restore this backup?"
-          confirm={importStep === 'replace' ? { label: 'Replace what is here', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } } : null}>
+          confirm={restoreWhole ? { label: 'Restore', onConfirm: () => { _settleImportConfirm(true); return false; } } : importStep === 'replace' ? { label: 'Replace what is here', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } } : null}>
           {/* lw-engine-19 (review MED 2): a file of one session's additions says so, and offers Merge only. */}
           {importSessionOnly ? <p className="ws3-sheet-text ws3-skip-note">{SESSION_ONLY_LINE}</p> : null}
           {importConfirm && importConfirm.summary ? (
             <>
-              <BackupCounts s={importConfirm.summary} here={importConfirm.here || null} />
+              <BackupCounts s={importConfirm.summary} here={restoreWhole ? null : importConfirm.here || null} />
               <RestoreSkipNote s={importConfirm.summary} here={importConfirm.here || null} />
               <RestoreNewerNote s={importConfirm.summary} />
               {importStep === 'replace' ? (
@@ -1925,16 +1952,19 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               ) : null}
             </>
           ) : importConfirm && importStep === 'replace' ? <p className="ws3-sheet-text">{importConfirm.message}</p> : null}
-          {importConfirm && importStep === 'choose' ? (
+          {/* On a phone with nothing of the reader's there is nothing to choose: the whole backup, his settings and open tabs
+              too, which "Add what is missing" leaves as the phone has them (backup-merge.js rule 9). */}
+          {restoreWhole ? <p className="ws3-sheet-text">Your settings and open tabs come too. When it is done you can still undo it.{/** @type {any} */ (importConfirm).space || ''}</p> : null}
+          {importConfirm && importStep === 'choose' && !restoreWhole ? (
             <div className="ws3-restore-choice">
               <div className="ws3-restore-option">
                 <UiButton kind="primary" wide onClick={() => _settleImportConfirm('merge')}>Add what is missing</UiButton>
-                <p className="ws3-restore-line">{deviceCopy("Nothing on this phone is removed, and you can undo it.")}</p>
+                <p className="ws3-restore-line">{deviceCopy("Nothing on this phone is removed, and its settings stay as they are. You can undo it.")}</p>
               </div>
               {importSessionOnly ? null : (
                 <div className="ws3-restore-option">
                   <UiButton wide onClick={() => setImportStep('replace')}>Replace</UiButton>
-                  <p className="ws3-restore-line">{deviceCopy("The backup’s notes, highlights and the rest take the place of this phone’s.")}</p>
+                  <p className="ws3-restore-line">{deviceCopy("The backup’s notes, highlights, settings and the rest take the place of this phone’s.")}</p>
                 </div>
               )}
               <UiButton kind="text" wide onClick={() => _settleImportConfirm(false)}>Cancel</UiButton>

@@ -79,7 +79,7 @@ describe('a Replace\'s result', () => {
     expect(w.title).toBe('Backup restored');
     expect(w.lines).toEqual(['This phone now has the backup from July 1, 2026: 180 notes, 30 highlights and 2 photos and voice notes.',
       'Before the restore it had 212 notes and 1 bookmark.']);
-    expect(mergeResultWords({ ...R, was: [], now: [], date: null }).lines).toEqual(['This phone now has the backup.', 'Before the restore it had nothing to replace.']);
+    expect(mergeResultWords({ ...R, was: [], now: [], date: null }).lines).toEqual(['This phone now has the backup.']);
     expect(mergeResultWords({ ...R, problems: ['1 error'] }).lines[2]).toBe('Also: 1 error.');
     expect(mergeResultWords({ kind: 'replace', failed: true }).title).toBe('The restore didn’t finish');
   });

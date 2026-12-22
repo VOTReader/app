@@ -92,7 +92,7 @@ export function replaceResultWords(r) {
   const was = Array.isArray(r.was) ? r.was : [];
   const from = day(r.date);
   const lines = [deviceCopy('This phone now has the backup') + (from ? ' from ' + from : '') + (now.length ? ': ' + list(now) : '') + '.'];
-  lines.push(was.length ? 'Before the restore it had ' + list(was) + '.' : 'Before the restore it had nothing to replace.');
+  if (was.length) lines.push('Before the restore it had ' + list(was) + '.');
   for (const p of r.problems || []) lines.push('Also: ' + p + '.');
   return { title: 'Backup restored', lines };
 }

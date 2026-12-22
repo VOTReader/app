@@ -1364,6 +1364,25 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     expect(applySpy.mock.calls[0][1].merge).toEqual({ keepMediaIds: [] });
   });
 
+  /* 2026-12-22: on a new phone "Add what is missing" was the gold answer, and it leaves the settings, the theme and the
+     open tabs as the phone has them. With nothing of the reader's here there is nothing to weigh: one Restore, all of it. */
+  it('a phone with nothing on it gets one answer, and it is the whole backup', async () => {
+    const { summarizeBackupManifest, describeBackupKinds } = await import('../../utils/backup-verify.js');
+    const { applySpy } = setupImport({
+      summarizeBackupManifest, describeBackupKinds,
+      IDBAdapter: { get: async (/** @type {string} */ k) => (k === 'vot-state' ? { readItems: {}, settings: {} } : undefined) },
+      JournalMediaStore: { allIds: async () => [] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
+    await findImportSheet();
+    expect(screen.queryByRole('button', { name: 'Add what is missing' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull();
+    expect(screen.getByText('Your settings and open tabs come too. When it is done you can still undo it.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
+    expect(applySpy.mock.calls[0][1] && applySpy.mock.calls[0][1].merge).toBeFalsy();
+  });
+
   /* lw-engine-19 (review MED 2): a session-only file holds one session's additions, the rest at defaults; Replace with it
      empties the library. The sheet says what the file is and offers Merge only. */
   it('lw-engine-19: a session-only file is named on the sheet, and Replace is not offered', async () => {

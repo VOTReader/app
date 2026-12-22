@@ -1996,8 +1996,9 @@
       .songs-files-note { margin: 4px 2px 0 30px; color: var(--text-3); font-family: var(--font-ui); font-size: var(--ts-meta); }
       .songs-keep-sheet .songs-files-other { margin: var(--sp-3) 0 0; }
       /* Download everything (download-all 11-29): ten file rows push the foot below the fold, so its buttons stay
-         at the sheet's bottom edge as the list scrolls under them (the Garden's first sheet too, on a small phone); the run's status reads as a note, in full colour. */
-      .songs-files-all-sheet>.ui-sheet-foot, .dl-confirm-sheet>.ui-sheet-foot, .garden-gate>.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--dock-sys) + var(--sp-6))); z-index: 1;
+         at the sheet's bottom edge as the list scrolls under them (the Garden's first sheet and the restore's counts
+         in Settings too, on a small phone); the run's status reads as a note, in full colour. */
+      .songs-files-all-sheet>.ui-sheet-foot, .dl-confirm-sheet>.ui-sheet-foot, .garden-gate>.ui-sheet-foot, .ws3-restore>.ui-sheet-foot { position: sticky; bottom: calc(-1 * (var(--dock-sys) + var(--sp-6))); z-index: 1;
         margin: var(--sp-3) calc(-1 * var(--gutter)) calc(-1 * (var(--dock-sys) + var(--sp-6)));
         padding: 10px var(--gutter) calc(var(--dock-sys) + var(--sp-4)); background: var(--sheet); box-shadow: 0 -1px 0 var(--hairline); }
       .songs-files-all-sheet .songs-files-all-status { color: var(--text-1, var(--cream)); }
@@ -5872,6 +5873,19 @@
     .ws3-backup-line { margin:var(--sp-2) 0 var(--sp-4); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
     /* intuit-fix #28: the where-it-goes line sits under the button, the card's last thing */
     .ws3-backup-line.ws3-backup-where { margin:var(--sp-3) 0 0; }
+    .ws3-backup-second { margin-top:var(--sp-2); }
+    .vot-large-text :is(.ws3-backup, .move-step-text) > .ui-btn { max-width:100%; padding:6px 12px; white-space:normal; border-radius:var(--r-card); }
+    /* "Move to a new phone": three steps, each with the phone it is done on (components/MovePhoneSheet.jsx) */
+    .move-steps { margin:0; padding:0; list-style:none; }
+    .move-step { display:flex; gap:var(--sp-3); padding:var(--sp-3) 0; }
+    .move-step + .move-step { border-top:1px solid var(--hairline); }
+    .move-step-n { flex:none; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); }
+    .move-step-text { flex:1; min-width:0; }
+    .move-step-text b { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:28px; font-weight:500; }
+    .move-step-text p, .move-note { margin:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); text-wrap:pretty; }
+    .move-step-text > .ui-btn { margin-top:var(--sp-3); }
+    .move-step-text > .move-step-done { display:flex; align-items:center; gap:var(--sp-1); margin-top:var(--sp-2); color:var(--accent); }
+    .move-note { padding-top:var(--sp-3); border-top:1px solid var(--hairline); }
     .ws3-nav:disabled { opacity:.5; }
     .ws3-nav .ws2-opt-lead { margin-right:0; }
     .ws3-meter .ui-progress { display:block; }
@@ -6057,14 +6071,15 @@
     .vot-large-text .ws4-fr-point { padding:6px 0; }
     .vot-large-text .ws4-fr-holds { order:1; margin-bottom:var(--sp-4); }
     .vot-large-text .ws4-fr-foot { order:2; }
-    /* A short screen asks the same at any text size. */
-    @media (max-height: 760px) {
+    /* A short screen asks the same at any text size. 860: the foot has three buttons since "I have used VOTReader
+       before" (12-22), and the last one was cut on a 780 px phone. */
+    @media (max-height: 860px) {
       .ws4-fr-top { padding-top:var(--sp-4); }
       .ws4-fr-orn { display:none; }
       .ws4-fr-points { margin-top:var(--sp-4); padding-bottom:0; }
       .ws4-fr-point { padding:6px 0; }
       .ws4-fr-holds { order:1; margin-bottom:var(--sp-4); }
-      .ws4-fr-foot { order:2; }
+      .ws4-fr .ws4-fr-foot { order:2; gap:0; padding-top:var(--sp-2); }
     }
     .ws4-fr-foot { display:flex; flex-direction:column; gap:var(--sp-2); margin-top:auto; padding-top:var(--sp-5); }
     /* 360-wide phone at 180% (hub 18:05): the name, the site's address and "Show me around first · 3 min" ran 38px past the screen; they shrink, break and wrap. */

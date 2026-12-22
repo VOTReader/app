@@ -1,0 +1,49 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   MovePhoneSheet — Settings, Your data: "Move to a new phone"
+   ═══════════════════════════════════════════════════════════════════════
+   2026-12-22: the backup and the restore were both there, on two phones, and nothing said that together they are how
+   a reader moves: "new phone", "move" and "transfer" found nothing in Settings. Three steps, each naming the phone it
+   is done on. The one button is this phone's own step: the backup here, or the restore where nothing is yet. */
+
+import { ActionSheet } from './SelectField.jsx';
+import { UiButton } from './UiParts.jsx';
+import { UiIcon } from './UiIcon.jsx';
+import { deviceWord } from '../../utils/device-word.js';
+import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
+
+const ADDRESS = PUBLIC_APP_URL.replace(/^https:\/\//, '').replace(/\/$/, '');
+
+/** What is moved to: a phone, or on a tablet or a computer the word that fits any of them. */
+export const moveTitle = () => 'Move to a new ' + (deviceWord() === 'phone' ? 'phone' : 'device');
+
+/** @param {{ open: boolean, onClose: () => void, empty: boolean, backedUp?: boolean, busy?: boolean, onBackUp: () => void, onRestore: () => void }} props
+    `empty`: this phone holds nothing the reader made, so it is the new one. `backedUp`: a backup was made today; the
+    sheet stays open through it, so the next step is in sight. */
+export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = false, onBackUp, onRestore }) {
+  const it = deviceWord() === 'phone' ? 'phone' : 'device';
+  const steps = [
+    ['On the old ' + it, empty ? 'In Settings, under Your data, tap Back up now. It makes one file of everything you made and set.' : 'Make one file of everything you made and set.',
+      empty ? null : (
+        <>
+          {backedUp ? <p className="move-step-done"><UiIcon name="check" size="sm" />Backed up today</p> : null}
+          <UiButton kind={backedUp ? 'secondary' : 'primary'} icon="dl" disabled={busy} onClick={onBackUp}>Back up now</UiButton>
+        </>
+      )],
+    ['Send the file across', (empty ? '' : 'It is where you saved it, or in Downloads. ') + 'Email it to yourself, or put it in Google Drive or iCloud.', null],
+    ['On the new ' + it, empty ? 'Save the file here, then pick it.' : 'Open VOTReader (' + ADDRESS + '). In Settings, under Your data, tap Restore from a backup and pick the file.',
+      empty ? <UiButton kind="primary" icon="reset" disabled={busy} onClick={() => { onClose(); onRestore(); }}>Restore from a backup</UiButton> : null],
+  ];
+  return (
+    <ActionSheet id="settings-move-phone" open={open} onClose={onClose} className="move-phone" title={moveTitle()}>
+      <ol className="move-steps">
+        {steps.map(([head, text, button], i) => (
+          <li key={i} className="move-step">
+            <span className="move-step-n" aria-hidden="true">{i + 1}</span>
+            <div className="move-step-text"><b>{head}</b><p>{text}</p>{button}</div>
+          </li>
+        ))}
+      </ol>
+      <p className="move-note">Downloaded songs and recordings are not in the file. Download them again {empty ? 'here' : 'there'}.</p>
+    </ActionSheet>
+  );
+}

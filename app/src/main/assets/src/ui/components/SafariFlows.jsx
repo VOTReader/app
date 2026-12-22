@@ -11,6 +11,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { phoneIsEmpty } from '../../utils/phone-empty.js';
 import { note } from '../../utils/unasked.js';
 
 export function Safari7DayModal() {
@@ -107,7 +108,7 @@ export function IosPwaWelcomeCard({ onNavigateSettings }) {
   var [dismissed, setDismissed] = React.useState(false);
 
   var isIosPwa = platform === 'safari-pwa';
-  var visible = isIosPwa && !dismissed && !_alreadyWelcomed() && _knownEmpty();
+  var visible = isIosPwa && !dismissed && !_alreadyWelcomed() && phoneIsEmpty();
   var trapRef = useFocusTrap(visible);
 
   useModalRegistry({ id: 'ios-pwa-welcome', dismiss: _skip, active: visible });
@@ -148,43 +149,4 @@ export function IosPwaWelcomeCard({ onNavigateSettings }) {
       </div>
     </div>
   );
-}
-
-/**
- * True only when every data store has really loaded and holds nothing. A store
- * that is still pending or degraded reads as its empty default, which says
- * nothing about the reader's data, so the card waits (HydrationGate remounts
- * the app when a late store loads, and this runs again). A missing store is
- * unknown, not empty. (W13: this used to call a getAll() no store has.)
- */
-function _knownEmpty() {
-  var stores = [
-    typeof AnnotationStore !== 'undefined' ? AnnotationStore : null,
-    typeof BookmarkStore !== 'undefined' ? BookmarkStore : null,
-    typeof JournalStore !== 'undefined' ? JournalStore : null,
-    typeof NoteStore !== 'undefined' ? NoteStore : null,
-  ];
-  for (var s of stores) {
-    if (!s || typeof s.raw !== 'function') return false;
-    if (typeof s.isReady === 'function' && !s.isReady()) return false;
-    if (_hasEntries(s.raw())) return false;
-  }
-  return true;
-}
-
-/**
- * Does a store's snapshot hold anything? Each shape the data stores use:
- * an array (bookmarks), `{ list: [] }` (journal), or a map whose values are
- * arrays (annotations per verse key) or records (notes).
- * @param {any} v
- * @returns {boolean}
- */
-function _hasEntries(v) {
-  if (!v || typeof v !== 'object') return false;
-  if (Array.isArray(v)) return v.length > 0;
-  if (Array.isArray(v.list)) return v.list.length > 0;
-  return Object.keys(v).some(function (k) {
-    var x = v[k];
-    return Array.isArray(x) ? x.length > 0 : x != null;
-  });
 }
