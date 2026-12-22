@@ -22,9 +22,9 @@ export class StepFailed extends Error {}
 export function runner(root, log) {
   const py = spawnSync('py', ['-3.13', '-c', ''], { windowsHide: true }).status === 0 ? ['py', '-3.13'] : ['python'];
   return (/** @type {string} */ line, /** @type {string[]} */ more = []) => {
-    const [head, ...rest] = line.split(' '), t = Date.now();
-    const [cmd, ...args] = head === 'node' ? [process.execPath, ...rest] : head === 'python' ? [...py, ...rest] : head === 'npm' || head === 'npx' ? [head, ...rest] : [head, ...rest];
-    const r = spawnSync(cmd, [...args, ...more], { cwd: root, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 28, shell: process.platform === 'win32' && (head === 'npm' || head === 'npx') });
+    const [head, ...rest] = line.split(' '), t = Date.now(), how = { cwd: root, encoding: /** @type {const} */ ('utf8'), windowsHide: true, maxBuffer: 1 << 28 };
+    const [cmd, ...args] = head === 'node' ? [process.execPath, ...rest] : head === 'python' ? [...py, ...rest] : [head, ...rest];
+    const r = head === 'npm' || head === 'npx' ? spawnSync(line, { ...how, shell: true }) : spawnSync(cmd, [...args, ...more], how);
     const said = ((r.stdout || '') + (r.stderr || '')).trim();
     if (r.status !== 0) throw new StepFailed(line + ' failed:\n' + (r.error ? r.error.message : said.split('\n').slice(-25).join('\n')));
     log(line + ' (' + ((Date.now() - t) / 1000).toFixed(1) + ' s)');
@@ -32,14 +32,16 @@ export function runner(root, log) {
   };
 }
 
-/** Each letter's blocks as the app draws them, which is what a read-along row counts in. @param {string} root @returns {Map<string, string[]>} */
+/** Each entry's blocks as a read-along row counts in them: a letter's as drawn, a paragraph of Words To Live By as written. @param {string} root @returns {Map<string, string[]>} */
 export function drawnTexts(root) {
   /** @type {any} */ const ctx = vm.createContext({});
   for (const f of [...CORPUS_FILES, STUDY_FILE]) vm.runInContext(readFileSync(resolve(root, DATA, f), 'utf8'), ctx);
-  const { A, holyDays } = buildCollections(ctx), out = new Map();
-  const texts = (/** @type {any} */ e) => e.blocks.map((/** @type {any} */ b) => (blockDomainText(b) || { text: '' }).text);
-  for (const [k, list] of Object.entries(A)) for (const e of list) if (e && e.blocks) out.set(k + ':' + e.id, texts(e));
-  for (const h of holyDays) if (h.blocks) out.set('holydays:' + h.id, texts(h));
+  const { A, B, holyDays } = buildCollections(ctx), out = new Map();
+  const put = (/** @type {string} */ k, /** @type {any} */ e) => {
+    if (e && e.blocks) out.set(k + ':' + e.id, e.blocks.map((/** @type {any} */ b) => (blockDomainText(b) || { text: '' }).text));
+    else if (e && e.paragraphs) out.set(k + ':' + e.id, e.paragraphs.map((/** @type {any} */ p) => String(p.text || '')));
+  };
+  for (const [k, list] of Object.entries({ ...A, ...B, holydays: holyDays })) for (const e of list) put(k, e);
   return out;
 }
 
@@ -84,8 +86,8 @@ export function convertAnswers(o) {
   if (!o.pages.length && !o.done.some((d) => d.what === 'new' || d.what === 'renamed')) return { fresh: [], changed: [] };
   mkdirSync(o.state, { recursive: true });
   const file = resolve(o.state, 'changed-topics.json'), was = topicsOf(o.root);
-  // (a new letter can be what an unchanged topic quotes: its source line opens it here now, and that is no change of its text)
-  writeFileSync(file, JSON.stringify(o.pages));
+  // (a new letter can be what an unchanged topic quotes, and a renamed one is: the source line under the quotation follows)
+  writeFileSync(file, JSON.stringify({ pages: o.pages, letters: o.done.filter((d) => d.what === 'new' || d.what === 'renamed').map((d) => d.title) }));
   o.run('python tools/fetch-answers.py', ['--cache', resolve(o.cache, 'answers'), '--changed', file]);
   const now = topicsOf(o.root);
   return { fresh: [...now.keys()].filter((t) => !was.has(t)), changed: [...now.keys()].filter((t) => was.has(t) && was.get(t) !== now.get(t) && o.pages.includes(t)) };

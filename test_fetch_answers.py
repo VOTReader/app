@@ -204,12 +204,21 @@ class RefusalRule(unittest.TestCase):
 class OnlyTheChangedPages(unittest.TestCase):
     """--changed: a change is taken in a listed topic, refused in any other, and a topic gone is always refused."""
 
+    def setUp(self):
+        self.path = os.path.join(tempfile.mkdtemp(), 'answers.js')
+
     def test_a_listed_topic_may_change_and_no_other(self):
         problems = ['TEXT a:3\n      was x\n      now y', 'LEN a 3 -> 4', 'NEW b (only x may be added)']
         self.assertEqual(fa.outside({'a', 'b'}, [('a', 1, ['John 3:16'])], problems, [('a', 1, 2, 5)]), [])
         self.assertEqual(fa.outside({'b'}, [('a', 1, ['John 3:16'])], problems, [('a', 1, 2, 5)]),
                          ['TEXT a:3', 'LEN a 3 -> 4', 'MOVED a', 'REF a:1'])
         self.assertEqual(fa.outside({'a'}, [], ['GONE a'], []), ['GONE a'])
+
+    def test_a_source_line_follows_a_renamed_letter_in_any_topic(self):
+        _write_answers(self.path, [_entry('t', ['~ [From “The Old Name” ~ Volume 3]'])])
+        _c, problems, _f, _s = fa.text_changes(self.path, [_entry('t', ['~ [From “The New Name” ~ Volume 3]'])])
+        self.assertEqual(fa.outside(set(), [], problems, [], ['The New Name']), [])
+        self.assertEqual(fa.outside(set(), [], problems, [], ['Another']), ['TEXT t:0'])
 
 
 class BarePageNames(unittest.TestCase):

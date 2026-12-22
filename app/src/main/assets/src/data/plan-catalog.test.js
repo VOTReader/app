@@ -20,7 +20,9 @@ describe('items', () => {
     const seven = collectionItems('seven');
     expect(seven[0]).toMatchObject({ p: 1, s: 'Volume Seven' });
     expect(seven.slice(1).some((it) => it.p)).toBe(false);
-    expect(itemsCount(LETTER_CHAIN.flatMap(collectionItems))).toBe('730 letters and 5 prefaces');
+    const all = LETTER_CHAIN.flatMap(collectionItems), letters = all.filter((it) => !it.p).length;
+    expect(letters).toBeGreaterThanOrEqual(730);                  // 2026-12-22; the site sync adds a new one as it is published
+    expect(itemsCount(all)).toBe(letters + ' letters and 5 prefaces');
     for (const it of [...LETTER_CHAIN, 'answers'].flatMap(collectionItems)) expect([it.k, it.w > 1, !!it.t, !!placeOfKey(it.k)]).toEqual([it.k, true, true, true]);
     expect([collectionItems('hm'), collectionItems('nope')]).toEqual([[], []]);   // Hidden Manna is in no order
   });

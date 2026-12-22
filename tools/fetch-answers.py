@@ -1759,7 +1759,8 @@ def main():
     ap.add_argument('--accept-text-change', action='store_true',
                     help='write even when a shipped paragraph changes other than by a {{ref:}} insertion')
     ap.add_argument('--changed', default=None, metavar='FILE',
-                    help='a JSON list of page titles: changes are accepted in these pages, and in no other')
+                    help='JSON, {"pages": [titles], "letters": [titles]}: changes are accepted in these pages and in no '
+                         'other, but for a source line that names one of these letters')
     a = ap.parse_args()
     if a.fetch:
         fill_cache(a.cache)
@@ -2047,8 +2048,9 @@ def main():
         for p in problems[:40]:
             print('  ' + p)
     if a.changed is not None:
-        listed = {by_title[t]['id'] for t in jload(a.changed) if t in by_title}
-        other = outside(listed, changed, problems, shifts)
+        may = jload(a.changed)
+        listed = {by_title[t]['id'] for t in may['pages'] if t in by_title}
+        other = outside(listed, changed, problems, shifts, may['letters'])
         if other:
             sys.exit('refusing to write %s: it would change where the site did not:\n  %s' % (out_path, '\n  '.join(other)))
         shifts, problems = [], []
@@ -2273,9 +2275,15 @@ def text_changes(against, entries):
     return changed, problems, field_diffs, os.path.getsize(against)
 
 
-def outside(listed, changed, problems, shifts):
-    """What a run would change in topics that are not in `listed` (ids): a topic gone is never listed."""
-    out = [p.splitlines()[0] for p in problems if p.startswith('GONE') or re.split(r'[ :]', p)[1] not in listed]
+SOURCE_LINE_RE = re.compile(r'was \{.*"text": "~ \[From .*\n\s*now \{.*"text": "~ \[From “(.+?)” ~ ')
+
+
+def outside(listed, changed, problems, shifts, letters=()):
+    """What a run would change in topics that are not in `listed` (ids): a topic gone is never listed.
+    A source line names its letter as the app does, so it may change in any topic when it now names one of
+    `letters` (titles): the ones this sync brought in or renamed."""
+    source = [p for p in problems if (m := SOURCE_LINE_RE.search(p)) and m.group(1) in letters]
+    out = [p.splitlines()[0] for p in problems if p not in source and (p.startswith('GONE') or re.split(r'[ :]', p)[1] not in listed)]
     out += ['MOVED %s' % sid for sid, _, _, _ in shifts if sid not in listed]
     out += ['REF %s:%d' % (eid, i) for eid, i, _ in changed if eid not in listed]
     return out
