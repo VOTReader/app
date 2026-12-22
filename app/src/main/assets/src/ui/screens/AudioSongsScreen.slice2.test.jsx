@@ -127,10 +127,11 @@ describe('the sets on the catalog\'s basis, Word first (Corbin 2026-12-02)', () 
     expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent)).toEqual(['The Letter', 'Lead Me To That Place']);
   });
 
-  it('a shared link to a maker the catalog no longer names says there is nothing here, not a bare page', async () => {
+  it('a shared link to a maker the catalog no longer names says so and leads on to the songs, not a bare page', async () => {
     await install();
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:maker:Nobody By This Name' }]);
-    expect(screen.getByText('No songs here yet.')).toBeTruthy();
+    expect(screen.getByText('No songs under this name')).toBeTruthy();
+    expect(screen.getByText('Browse the songs')).toBeTruthy();
   });
 
   it('By maker lists each maker the catalog names, most songs first, and opens their songs', async () => {

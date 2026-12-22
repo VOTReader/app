@@ -469,7 +469,7 @@ function listContent(v, library, sp) {
   }
   if (v === 'makers') return { eyebrow: 'Playlists', title: 'By maker', families: null, songs: null, empty: '' };
   const pl = v.indexOf('set:') === 0 ? playlistOf({ v }) : null;
-  if (pl) return { eyebrow: pl.eyebrow, title: pl.title, about: pl.about, families: familiesOfSongs(cat.songsForKey(pl.key, false)), songs: null, empty: 'No songs here yet.' };
+  if (pl) return { eyebrow: pl.eyebrow, title: pl.title, about: pl.about, families: familiesOfSongs(cat.songsForKey(pl.key, false)), songs: null, empty: 'This playlist may have another name now.' };
   const shelf = SHELVES.find((x) => x.v === v);
   if (shelf) {
     /** @type {any[]} */
@@ -480,7 +480,7 @@ function listContent(v, library, sp) {
   const col = v.indexOf('col:') === 0 ? v.slice(4) : '';
   // songs-sort: a volume's chip keeps the families with songs of that kind (SongCatalog.songsInVolume).
   const fams = col ? volumeFamilies(col, sp) : [];
-  return { eyebrow: 'From the letters', title: col ? colLabel(col) : 'Songs', families: fams, songs: null, empty: sp === 'about' ? 'No songs about a Letter here yet.' : 'No songs here yet.' };
+  return { eyebrow: 'From the letters', title: col ? colLabel(col) : 'Songs', families: fams, songs: null, empty: sp === 'about' ? 'No songs about a Letter here yet.' : col ? 'No songs here yet.' : 'This playlist may have another name now.' };
 }
 
 /** The title a frame shows, for the back pill of the frame above it. @param {any} frame @param {any} library */
@@ -1253,7 +1253,8 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
   const removeRow = useLatestFn((s) => { void keep.remove([s.id]); });
   // A maker's, a volume's and the listener's own lists wear their first covers; a set says what it is in words.
   const art = ids.length && !(setName && !isMaker) ? coversOf(leads) : [];
-  const emptyOf = EMPTY_LISTS[frame.v] || null;
+  // newcomer: a link to a playlist that has no songs under that name any more (a maker renamed, a set gone) leads on to the songs.
+  const emptyOf = EMPTY_LISTS[frame.v] || (/^set:/.test(frame.v) ? { icon: 'songs', title: 'No songs under this name' } : null);
   // A maker's songs come closest to the Word first (the catalog's order), and the Lord's Word only holds three sets:
   // each part wears its label, so the order reads at a glance (Corbin 2026-12-02).
   const groups = fams && isMaker ? groupsOf(fams, leadFor, sectionLabelOf) : fams && setName === ONLY ? groupsOf(fams, leadFor, setLabelOf) : null;
