@@ -239,7 +239,8 @@ export function seek(seconds) {
 
        AND IT IS NOT CLAMPED, which is the part not to tidy away. The clamp
        below reads `_state.duration || _el.duration || 0`, and on a restored
-       bar every term of that is 0 — meaning UNKNOWN, not zero-length. Fall
+       bar every term of that can be 0 (a snapshot from before 12-22 has no
+       length) — meaning UNKNOWN, not zero-length. Fall
        through to it and `Math.min(seconds, 0)` seeks every tap to the START
        of the recording: a wrong answer in place of no answer, which is the
        worse trade. The real ceiling is applied by the element itself when

@@ -423,14 +423,14 @@ export function AudioPlayerBar({ hidden = false } = {}) {
     lineClass = ' is-loop';
   } else if (failLine) {
     line2 = failLine;
-    lineClass = ' is-failed';
+    lineClass = st.waiting ? ' is-failed is-waiting' : ' is-failed';
   } else if (starting) {
     line2 = restoring ? 'Loading…' : lateStart ? 'Still loading' : 'Loading…';
   } else if (songOffline) {
     line2 = deviceCopy('Not on this phone');
     lineClass = ' is-offline';
   } else if (restoring) {
-    line2 = 'Continue · ' + fmt(st.time) + (dur ? ' of ' + fmt(dur) : '');
+    line2 = [left || (st.time >= 1 ? 'Continue · ' + fmt(st.time) : 'Continue'), left && !songId ? track.sub : null].filter(Boolean).join(' · ');
   } else if (songId) {
     line2 = [track.partLabel || 'Songs of the Letters', sleepChip || speedChip ? null : left].filter(Boolean).join(' · ');
   } else {

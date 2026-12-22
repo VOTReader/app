@@ -20,6 +20,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import * as ReactDOM from 'react-dom';
 
 import { AudioPlayer } from '../../utils/audio-player.js';
+import { _restoreFromSaved } from '../../utils/audio-player/persist.js';
 import { NetStatus } from '../../utils/net-status.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
 import { AudioPlayerBar } from './AudioPlayerBar.jsx';
@@ -238,11 +239,28 @@ describe('AudioPlayerBar — visibility + the reading-surface body class', () =>
     playSingleLetter();
     act(() => { el().error = { code: 2 }; el().dispatchEvent(new Event('error')); });
     expect(line2()).toBe('Waiting for a connection');
+    expect(document.querySelector('.audio-bar-line2').classList.contains('is-waiting')).toBe(true);   // calm: no "!"
     expect(document.querySelector('.audio-bar-summary').getAttribute('aria-label')).toContain('Waiting for a connection');
     expect(screen.queryByRole('button', { name: 'Back 10 seconds' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(AudioPlayer.getState()).toMatchObject({ status: 'paused', waiting: false });
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
+
+  it('after the app was closed, the bar says how much is left, and only the place where the length is not known', () => {
+    const { rerender } = render(<AudioPlayerBar />);
+    act(() => { playSingleLetter(); });
+    el().duration = 600;
+    emit('durationchange'); emit('playing');
+    act(() => { AudioPlayer.seek(130); AudioPlayer.toggle(); });
+    const saved = JSON.parse(localStorage.getItem('vot-audio-pos'));
+    act(() => { AudioPlayer.stop(); localStorage.setItem('vot-audio-pos', JSON.stringify(saved)); _restoreFromSaved(); });
+    rerender(<AudioPlayerBar />);
+    expect(line2()).toBe('8 min left · Volume One');
+    act(() => { AudioPlayer.stop(); localStorage.setItem('vot-audio-pos', JSON.stringify({ ...saved, d: undefined })); _restoreFromSaved(); });
+    expect(line2()).toBe('Continue · 2:10');
+    act(() => { AudioPlayer.stop(); localStorage.setItem('vot-audio-pos', JSON.stringify({ ...saved, time: 0, d: undefined })); _restoreFromSaved(); });
+    expect(line2()).toBe('Continue');
   });
 
   it('shows the sleep and speed chips beside line 2 only while they are set (brief 3a)', () => {

@@ -231,6 +231,7 @@ function _snapshot() {
     qi: songs ? songs.qi : qi,
     key: savedTrack.key,
     time,
+    d: track === _state.queue[_state.qi] && _state.duration > 0 ? Math.round(_state.duration) : undefined,   // how long it runs: the bar says what is left before anything loads
     track: savedTrack,
     customQueue,
     startKey: (songs ? songs.startKey : src.startKey) || undefined,
@@ -434,7 +435,7 @@ function _applySnapshot(s) {
     _state.queue = [mode === 'section' ? { ...track, title: neutralSections([[track.title]])[0][0] } : track];
     _state.qi = 0;
     _state.time = _pendingRestore.time;
-    _state.duration = 0;
+    _state.duration = Number(s.d) >= _state.time ? Number(s.d) : 0;   // none in a snapshot from before 12-22
     _state.status = 'paused';
     // The desk shows the songs session's shuffle and repeat before the rebuild.
     _state.shuffle = !!_pendingRestore.shuffle;

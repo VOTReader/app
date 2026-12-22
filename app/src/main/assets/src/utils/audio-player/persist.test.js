@@ -538,6 +538,26 @@ describe('audio-player persist', () => {
       expect(h.followLibraryRate).toHaveBeenCalled();
     });
 
+    it('knows how long the recording runs, so the bar says what is left before anything loads', () => {
+      h.source = letterSource();
+      h.state = { ...h.state, status: 'paused', queue: [letterTrack('genesis-1')], qi: 0, time: 45.5, duration: 200.4 };
+      P._persist();
+      h.state = { ...h.state, status: 'idle', queue: [], time: 0, duration: 0 };
+      h.source = null;
+      P._restoreFromSaved();
+      expect(h.state).toMatchObject({ status: 'paused', time: 45.5, duration: 200 });
+      P._persist();                                     // the restored bar's own write keeps it
+      expect(JSON.parse(/** @type {string} */ (localStorage.getItem('vot-audio-pos'))).d).toBe(200);
+    });
+
+    it('takes no length that is not one', () => {
+      for (const d of [30, 'x', null, -1]) {            // 30: shorter than the place itself
+        localStorage.setItem('vot-audio-pos', JSON.stringify(letterRec({ d })));
+        P._restoreFromSaved();
+        expect(h.state.duration).toBe(0);
+      }
+    });
+
     it('accepts a legacy v1 snapshot', () => {
       localStorage.setItem('vot-audio-pos', JSON.stringify(letterRec({ v: 1 })));
       P._restoreFromSaved();
