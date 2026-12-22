@@ -9,6 +9,7 @@
 
 import { ContentsHero, ListGroup, ListRow, NextCard, UiButton } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
+import { useListView } from '../components/LibraryList.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
 import { countOf } from '../../utils/download-tree.js';
@@ -16,16 +17,11 @@ import { studyTitleParts, chapterTitleParts, studyNextStep, studyReadingOrder } 
 import { studyTime, cardChapterLength } from '../../utils/study-length.js';
 
 export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, backHint = null, onTapThroughBack, onListen = null }) {
-  const [expandedPart, setExpandedPart] = React.useState(null);
-
-  // Auto-expand the part containing the current reading position
-  React.useEffect(() => {
-    if (currentChapter && study.parts) {
-      const ownerPart = study.parts.find((p) => p.chapterIds.includes(currentChapter));
-      if (ownerPart) setExpandedPart(ownerPart.num);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: one-shot auto-expand at study load. study + currentChapter together identify the load; a different study or chapter routes through the parent's setStudyId/setStudyChapterId, which remounts this index via the parent's key=. The []-deps captures the values for THIS instance's lifetime.
-  }, []);
+  // The part that is open: the one he opened (kept with the tab), until he has read on in another; first, the part he reads in.
+  const [kept, setKept] = useListView('bible-study-index', { study: '', at: '', part: /** @type {number | null} */ (null) });
+  const reading = (study.parts || []).find((p) => p.chapterIds.includes(currentChapter));
+  const stays = kept.study === study.id && (kept.at === (currentChapter || '') || !reading || reading.chapterIds.length === 1);
+  const expandedPart = stays ? kept.part : reading ? reading.num : null;
 
   // A study's recordings ride AUDIO_MANIFEST in the lazy letter corpus: warm it as
   // the chapter page does, so the Listen button can appear (the route re-renders when it lands).
@@ -84,7 +80,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
     return (
       <React.Fragment key={'p' + part.num}>
         <ListRow noLead className="sty-row sty-part" num={part.num} numLabel="Part" title={part.title} meta={facts}
-          expanded={isOpen} onClick={() => setExpandedPart(isOpen ? null : part.num)} />
+          expanded={isOpen} onClick={() => setKept({ study: study.id, at: currentChapter || '', part: isOpen ? null : part.num })} />
         {isOpen ? <div className="root-sublist">{partChapters.map((ch) => chapterRow(ch, partChapters))}</div> : null}
       </React.Fragment>
     );

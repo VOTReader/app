@@ -7,6 +7,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { BibleStudyIndex } from './BibleStudyIndex.jsx';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
 
 const STUDY = {
   id: 's1', slug: 's1', title: 'Purity - Bible/Letter Study', prefaceId: 'pre',
@@ -115,9 +117,68 @@ describe('BibleStudyIndex: the list', () => {
   });
 });
 
-describe('BibleStudyIndex: what has been read', () => {
-  it('is not marked, as on a volume\'s page (Corbin 12-22): the label counts the parts, a part its sections', () => {
-    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'pre' || id === 'ch1'} />);
+// 12-22: the page has one part open, and which one was forgotten the moment it left the screen: a part opened to look
+// through, a word looked up in Search, Back, and another part was open with the reader's rows gone.
+describe('BibleStudyIndex: coming back to it', () => {
+  const PARTS = { ...STUDY, id: 's2', parts: [...STUDY.parts, { num: 3, title: 'The Rest', chapterIds: ['ch4', 'ch5'] }],
+    chapters: [...STUDY.chapters, { id: 'ch4', num: 4, title: 'Four' }, { id: 'ch5', num: 5, title: 'Five' }] };
+  const opened = () => all('.sty-part').filter((p) => p.getAttribute('aria-expanded') === 'true').map((p) => text(p, '.ui-row-title'));
+  let tab;
+  const reload = () => { vi.advanceTimersByTime(400); cleanup(); tab = JSON.parse(JSON.stringify(tab)); _forgetViewsForTests(); };
+  beforeEach(() => {
+    vi.useFakeTimers(); _forgetViewsForTests(); tab = { id: 't1' };
+    setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
+  });
+  afterEach(() => { setReadingHost(null); vi.useRealTimers(); });
+
+  it('finds the part he opened, not the part of the section he read last, over a reload too', () => {
+    render(<BibleStudyIndex {...common} study={PARTS} currentChapter="ch1" />);
+    fireEvent.click(part(1));
+    expect(opened()).toEqual(['The Rest']);
+    cleanup();
+    render(<BibleStudyIndex {...common} study={PARTS} currentChapter="ch1" />);
+    expect(opened()).toEqual(['The Rest']);
+    reload();
+    render(<BibleStudyIndex {...common} study={PARTS} currentChapter="ch1" />);
+    expect(opened()).toEqual(['The Rest']);
+    fireEvent.click(part(1)); reload();
+    render(<BibleStudyIndex {...common} study={PARTS} currentChapter="ch1" />);
+    expect(opened()).toEqual([]);   // folded by him: it stays so
+  });
+  it('reading on in another part opens that one; a part that is one section leaves the list as it was', () => {
+    render(<BibleStudyIndex {...common} study={PARTS} currentChapter="ch1" />);
+    fireEvent.click(part(1));
+    cleanup();
+    render(<BibleStudyIndex {...common} study={PARTS} currentChapter="ch3" />);
+    expect(opened()).toEqual(['The Rest']);
+    cleanup();
+    render(<BibleStudyIndex {...common} study={PARTS} currentChapter="ch2" />);
+    expect(opened()).toEqual(['The Call']);
+  });
+  it('another study has its own', () => {
+    render(<BibleStudyIndex {...common} study={PARTS} />);
+    fireEvent.click(part(1));
+    cleanup();
+    render(<BibleStudyIndex {...common} study={{ ...PARTS, id: 's3' }} currentChapter="ch1" />);
+    expect(opened()).toEqual(['The Call']);
+  });
+});
+
+describe('BibleStudyIndex: read marks', () => {
+  it('a read chapter carries the round tick, named "Read"', () => {
+    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'ch3'} />);
+    const tick = q('.ui-row-mark.is-tick', rows()[2]);
+    expect(tick.getAttribute('aria-label')).toBe('Read');
+    expect(q('.ui-row-mark', rows()[0])).toBeNull();
+  });
+  it('read again: still only the tick, no count (the count lives in Settings > Reading progress)', () => {
+    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={(id) => id === 'pre'} />);
+    const mark = q('.ui-row-mark.is-tick', rows()[0]);
+    expect(mark.getAttribute('aria-label')).toBe('Read');
+    expect(mark.textContent).not.toContain('×');
+  });
+  it('with "Mark as read" off nothing is marked and the label counts the parts', () => {
+    render(<BibleStudyIndex {...common} isRead={() => true} />);
     expect(q('.ui-row-mark')).toBeNull();
     expect(text(document, '.ui-label-aside')).toBe('2 parts');
     expect(text(part(0), '.ui-row-meta')).toBe('Who is called · 2 sections');
