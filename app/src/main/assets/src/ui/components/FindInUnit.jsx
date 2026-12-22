@@ -637,12 +637,12 @@ export function FindInUnit({ anchor, unitId, mainRef, noun = 'letter', keyPrefix
   // The related places come after ("1 of 2 · 4 related"), or are the count when no place holds a word typed.
   const counted = related.only ? (cur < 0 ? count + ' related' : (cur + 1) + ' of ' + count + ' related')
     : cur < 0 ? count + (count === 1 ? ' place' : ' places') : (cur + 1) + ' of ' + count;
-  const aside = !related.only && related.n ? ' · ' + related.n + ' related' : '';
+  const aside = !related.only && related.n ? related.n + ' related' : '';
   return ReactDOM.createPortal(
     <div className="find-pill" role="toolbar" aria-label={'Search words in this ' + noun}>
       <div className="find-pill-field">
         <span className="find-pill-word">{find.label || find.terms[0]}</span>
-        <span className="find-pill-count" role="status" aria-live="polite">{counted}{aside ? <span className="find-pill-related">{aside}</span> : null}</span>
+        <span className="find-pill-count" role="status" aria-live="polite">{counted}{aside ? <span className="find-pill-related"><span> · </span>{aside}</span> : null}</span>
       </div>
       <button type="button" className="find-pill-btn" aria-label="Previous place" disabled={count < 2 && cur >= 0} onClick={() => go(-1)}><UiIcon name="up" /></button>
       <button type="button" className="find-pill-btn" aria-label="Next place" disabled={count < 2 && cur >= 0} onClick={() => go(1)}><UiIcon name="down" /></button>

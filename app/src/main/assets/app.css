@@ -6336,6 +6336,8 @@
     .find-pill-count { flex: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--fsc-12); white-space: nowrap; }
     /* search200 ideas D: "· 4 related", the places holding only what search matched for a typed word */
     .find-pill-related { color: var(--text-2); }
+    /* on an upright phone they stand under the count, so the words looked for are read whole ("still w…") */
+    @media (max-width: 480px) { .find-pill-count { line-height: 1.25; text-align: end; } .find-pill-related { display: block; } .find-pill-related > span { display: none; } }
     .find-pill-btn {
       width: var(--tap); height: var(--tap); flex-shrink: 0; padding: 0;
       display: flex; align-items: center; justify-content: center;
