@@ -2376,6 +2376,10 @@
       .bottom-nav-card.next { text-align: right; }
       .bottom-nav-label { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); overflow-wrap: break-word; }
       .bottom-nav-title { font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; color: var(--text-1); line-height: 1.35; margin-top: 3px; }
+      /* What this is, once, under the last thing on the page (WhatThisIs.jsx) */
+      .what-this-is { margin-top: var(--sp-8); }
+      .what-this-is .ui-row-meta { white-space: normal; }
+      .what-this-is-words { margin: 0 0 var(--sp-3); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
       /* ── END OF A READING ── */
       /* text-plain D05 (Corbin 2026-11-26): the ✦ divider after the last line is gone; its space stays. min-height keeps
          the two margins from collapsing into one on an empty box. */

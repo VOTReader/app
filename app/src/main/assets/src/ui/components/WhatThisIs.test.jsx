@@ -1,0 +1,49 @@
+/* What VOTReader is, once, under the first page a link opened (newcomer, 2026-12-22). */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, act, cleanup } from '@testing-library/react';
+import { AboutSeenFlagStore } from '../../stores/app-flag-stores.js';
+import { isFirstRunSession } from '../../utils/unasked.js';
+import { WhatThisIs } from './WhatThisIs.jsx';
+
+const g = /** @type {any} */ (globalThis);
+/** @type {(on: boolean) => void} */
+let look = () => {};
+beforeEach(() => {
+  vi.useFakeTimers();
+  delete g.__votUnasked;
+  AboutSeenFlagStore.clear();
+  g.AboutSeenFlagStore = AboutSeenFlagStore;
+  g.IntersectionObserver = class { constructor(cb) { look = (on) => act(() => cb([{ isIntersecting: on }])); } observe() {} disconnect() {} };
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); AboutSeenFlagStore.clear(); delete g.AboutSeenFlagStore; delete g.IntersectionObserver; delete g.__votUnasked; delete g.__goHome; });
+const pass = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+
+describe('WhatThisIs', () => {
+  it('says what this is, who made it and where the source is; one tap to what else is here', () => {
+    g.__goHome = vi.fn();
+    render(<WhatThisIs />);
+    expect(screen.getByText(/made by a disciple for personal study; it is not the canonical source/)).toBeTruthy();
+    expect(screen.getByText('thevolumesoftruth.com').closest('a').getAttribute('href')).toBe('https://www.thevolumesoftruth.com');
+    screen.getByText('What else is here').closest('button').click();
+    expect(g.__goHome).toHaveBeenCalledTimes(1);
+    expect(isFirstRunSession(), 'nothing unasked follows it in this session').toBe(true);
+  });
+
+  it('is told once he has had it before him for a second, and stays on that page; no later page has it', () => {
+    const { container } = render(<WhatThisIs />);
+    look(true); pass(400); look(false); pass(5000);
+    expect(AboutSeenFlagStore.is(), 'scrolled past').toBe(false);
+    look(true); pass(1000);
+    expect(AboutSeenFlagStore.is()).toBe(true);
+    expect(container.querySelector('.what-this-is'), 'it does not go from under his eyes').not.toBeNull();
+    const next = render(<WhatThisIs />);
+    expect(next.container.innerHTML).toBe('');
+  });
+
+  it('whoever met the Welcome page never sees it, and his session is his own', () => {
+    AboutSeenFlagStore.set();
+    const { container } = render(<WhatThisIs />);
+    expect(container.innerHTML).toBe('');
+    expect(isFirstRunSession()).toBe(false);
+  });
+});

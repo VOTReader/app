@@ -86,7 +86,7 @@ export function readOnEarlierDay(now = Date.now()) {
   } catch (_e) { return false; }
 }
 
-/** The welcome ran in this page load: nothing unasked follows it until the next session. */
+/** The welcome ran in this page load, or a link opened it and he has not been told what this is (WhatThisIs): nothing unasked follows it until the next session. */
 export function markFirstRunSession() { _slot().firstRun = true; _notify(); }
 export function isFirstRunSession() { return _slot().firstRun; }
 /** @returns {string | null} what spoke this session */
