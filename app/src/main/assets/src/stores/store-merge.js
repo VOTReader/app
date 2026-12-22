@@ -267,12 +267,26 @@ export function unionStrings(ours, theirs) {
    to `_cache`. */
 
 /* Reading plan runs (vot-reading-plans, mw18). */
+/** What reading alone changes in a run: its reads by date, and those made outside it (reading-plan-store.js noteRead). */
+const READ_FIELDS = new Set(['ticks', 'own', 'updated']);
+/** Nothing but reading happened to this copy since the base. @param {any} base @param {any} run */
+const onlyRead = (base, run) => Object.keys({ ...base, ...run }).every((k) => READ_FIELDS.has(k) || JSON.stringify(base[k]) === JSON.stringify(run[k]));
+/** The readings either copy knows of outside the plan, the later date of each; one a side took out since the base (it counts now) stays out. */
+function mergeOwn(/** @type {any} */ base, /** @type {any} */ a, /** @type {any} */ b) {
+  /** @type {Record<string, string>} */ const own = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (!(k in base) || (k in a && k in b)) own[k] = !(k in b) || a[k] > b[k] ? a[k] : b[k];
+  }
+  return own;
+}
 /**
  * Cross-tab merge: records by id (the newer copy of a run wins, deletions
  * honoured), then the ticks of both copies merge three ways against the base:
  * a chapter read in one tab is never lost to a pace change made in another,
  * and one un-marked in one tab (C4) stays un-marked unless the other tab
- * changed it too. A spread-out plan's pinned rest days (`rested`, kept by a
+ * changed it too. A newer copy that was only read in takes nothing else back: a
+ * plan paused, stopped or given a new pace in one tab stays so when a tab left
+ * open from before reads a chapter. A spread-out plan's pinned rest days (`rested`, kept by a
  * change of target or days) stay when only one copy has them: the other copy
  * was written before the change, or by a build that never wrote the field (the
  * app never deletes it, so a copy without it never had it). A read the merge
@@ -288,6 +302,10 @@ export function mergePlanStore(base, ours, theirs) {
   return merged.map((/** @type {any} */ r) => {
     const o = O.get(r && r.id), t = T.get(r && r.id);
     if (!o || !t) return r;
+    const rt = r.ticks || {}, was = B.get(r.id);
+    let other = r === o ? t : o;
+    if (was && _changed(was, o) && _changed(was, t) && onlyRead(was, r) && !onlyRead(was, other)) [r, other] = [{ ...other, updated: r.updated }, r];
+    if (o.own || t.own) r = { ...r, own: mergeOwn((was || {}).own || {}, o.own || {}, t.own || {}) };
     // plan-own r7: the counting choice (countAnywhere) is the side's that changed it since the base, as a field of its
     // own: a stale tab's later tick makes its copy the newer record, which must not take back a switch turned elsewhere.
     const bRec = B.get(r.id);
@@ -299,7 +317,7 @@ export function mergePlanStore(base, ours, theirs) {
         if (typeof pick === 'boolean') r.countAnywhere = pick; else delete r.countAnywhere;
       }
     }
-    const b = (B.get(r.id) || {}).ticks || {}, ot = o.ticks || {}, tt = t.ticks || {}, rt = r.ticks || {};
+    const b = (B.get(r.id) || {}).ticks || {}, ot = o.ticks || {}, tt = t.ticks || {};
     /** @type {Record<string, string>} */
     const ticks = {};
     for (const k of new Set([...Object.keys(ot), ...Object.keys(tt)])) {
@@ -330,7 +348,8 @@ export function mergePlanStore(base, ours, theirs) {
     // over the pins if that copy changed on or after the day they end; one last saved before that day made its reads
     // before the pins (offline, say), and cutting for them would judge those days against the new target, a past
     // neither copy showed: the pins, this copy's own past, stay.
-    const st = src.ticks || {}, other = src === o ? t : o;
+    const st = src.ticks || {};
+    if (src !== r) other = src === o ? t : o;
     const [y, mo, d] = src.rested.until.split('-').map(Number);
     const after = typeof other.updated === 'number' && other.updated >= new Date(y, mo - 1, d).getTime();
     /** @type {(string | undefined)[]} */ const moved = [];

@@ -7,7 +7,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ReadingPlanStore } from './reading-plan-store.js';
 import { mergePlanStore } from './store-merge.js';
-import { newRun, countsAnywhere } from '../data/plan-engine.js';
+import { newRun, countsAnywhere, tickItem, pauseRun, changePace } from '../data/plan-engine.js';
 
 const at = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 9); };
 const mk = (items, extra = {}) => ({ ...newRun({ plan: 'x', tracks: [{ kind: 'bible', by: 'count', items: items.map((k) => ({ k, w: 600 })) }],
@@ -79,6 +79,32 @@ describe('a merge keeps a deliberate choice', () => {
       const ours = { ...base, countAnywhere: pick, updated: Number(base.updated) + 500 }, theirs = { ...base, ticks: { 'genesis:1': DAY }, updated: Number(base.updated) + 1000 };
       for (const m of [mergePlanStore([base], [ours], [theirs]), mergePlanStore([base], [theirs], [ours])]) expect([m[0].countAnywhere, m[0].ticks]).toEqual([pick, { 'genesis:1': DAY }]);
     }
+  });
+});
+
+describe('a chapter read in a second window leaves the plan as the reader set it in the first', () => {
+  const LATER = new Date(2026, 11, 20, 9), KEYS = ['genesis:1', 'genesis:2', 'genesis:3'];
+  /** The stale window's copy after noteRead: checked off in the plan, or noted as read outside it. */
+  const reads = {
+    'read in the plan': (/** @type {any} */ r) => tickItem(r, 'genesis:2', DAY, LATER.getTime() + 5000),
+    'read outside it': (/** @type {any} */ r) => ({ ...r, own: { ...(r.own || {}), 'genesis:2': DAY }, updated: LATER.getTime() + 5000 }),
+  };
+  const did = {
+    paused: (/** @type {any} */ r) => pauseRun(r, LATER),
+    stopped: (/** @type {any} */ r) => ({ ...r, status: 'stopped', stopped: '2026-12-20', updated: LATER.getTime() }),
+    'given a new pace': (/** @type {any} */ r) => changePace(r, { mode: 'days', n: 2 }, LATER),
+  };
+  for (const [what, act] of Object.entries(did)) for (const [how, read] of Object.entries(reads)) {
+    it(what + ', then ' + how + ' elsewhere', () => {
+      const base = mk(KEYS, OFF), mine = act(base), stale = read(base);
+      for (const [m] of [mergePlanStore([base], [mine], [stale]), mergePlanStore([base], [stale], [mine])]) {
+        expect(m).toEqual({ ...mine, ticks: stale.ticks, ...(stale.own ? { own: stale.own } : {}), updated: stale.updated });
+      }
+    });
+  }
+  it('two windows that both read outside the plan: it knows of both chapters', () => {
+    const base = mk(KEYS, OFF), a = { ...base, own: { 'genesis:1': DAY }, updated: Number(base.updated) + 500 }, b = { ...base, own: { 'genesis:2': DAY }, updated: Number(base.updated) + 900 };
+    for (const [m] of [mergePlanStore([base], [a], [b]), mergePlanStore([base], [b], [a])]) expect(m.own).toEqual({ 'genesis:1': DAY, 'genesis:2': DAY });
   });
 });
 
