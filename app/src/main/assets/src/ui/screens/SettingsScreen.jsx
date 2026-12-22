@@ -1893,7 +1893,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               {importStep === 'replace' ? (
                 <>
                   <RestoreAlsoNote s={importConfirm.summary} />
-                  <p className="ws3-sheet-text">What the backup holds <strong>takes the place</strong> of what you have here. Anything it does not hold stays as it is.{importConfirm.space || ''} You can undo it for a day.</p>
+                  <p className="ws3-sheet-text">What the backup holds <strong>takes the place</strong> of what you have here. Anything it does not hold stays as it is.{importConfirm.space || ''} When it is done you can still undo it.</p>
                 </>
               ) : null}
             </>

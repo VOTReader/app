@@ -156,6 +156,7 @@ describe('MergeResultSheet', () => {
     expect(screen.getByText('Added 2 notes.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' }).className).toMatch(/\bis-primary\b/);
     await screen.findByRole('button', { name: 'Undo' });
+    expect(screen.getByText('Undo puts everything back as it was. After Done, that is no longer possible.')).toBeTruthy();   // Done drops the copy: said before it is tapped
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); });
     expect(localStorage.getItem(MERGE_RESULT_KEY)).toBeNull();
     await vi.waitFor(async () => expect(await readMergeUndo()).toBeNull());
@@ -167,6 +168,7 @@ describe('MergeResultSheet', () => {
     render(<MergeResultSheet />);
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(screen.queryByText(/After Done/)).toBeNull();
   });
   it('merge-2: Undo tapped while this page holds the backup lock for 300 ms still lands, the button saying it is working', async () => {
     await saveMergeUndo(copy);

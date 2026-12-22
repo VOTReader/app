@@ -758,7 +758,7 @@ export function createBackupFlow(ctx) {
       // lw-engine-19: the sheet must know a session-only file even when it could not count it (Merge only).
       if (Array.isArray(parsed && parsed.sessionOnly) && parsed.sessionOnly.length) details = { date: parsed.exportDate || null, summary: null, space: spaceNote, ...(details || {}), sessionOnly: true };
       const confirmed = await confirmImport(
-        `Restore the backup from ${dateLabel}? What it holds takes the place of what you have here. Anything it does not hold stays as it is.${summary}${spaceNote} You can undo it for a day.`,
+        `Restore the backup from ${dateLabel}? What it holds takes the place of what you have here. Anything it does not hold stays as it is.${summary}${spaceNote} When it is done you can still undo it.`,
         details,
       );
       if (!confirmed) return;                       // Cancel / backdrop / Back / Escape

@@ -75,7 +75,7 @@ describe('the restore sheet carries the line under the counts', () => {
     const note = [...s.querySelectorAll('p')].find((p) => p.textContent === LINE);
     expect(note).toBeTruthy();
     expect(counts.nextElementSibling).toBe(note);
-    expect(note.nextElementSibling.textContent).toMatch(/You can undo it for a day\.$/);
+    expect(note.nextElementSibling.textContent).toMatch(/When it is done you can still undo it\.$/);
     expect(applySpy).not.toHaveBeenCalled();
   });
 
