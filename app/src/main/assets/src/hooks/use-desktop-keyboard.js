@@ -10,7 +10,7 @@
 
    Shortcuts (ignored whenever the user is typing in an input/textarea/
    contenteditable, so they never hijack the search box or journal editor;
-   W42: and whenever a sheet or menu is open, a control already handled the
+   W42: and whenever a sheet or menu is open over the page, a control already handled the
    key, or focus sits in a dialog/menu/radiogroup/tablist/listbox, whose
    arrows move within it):
      /  or  Ctrl/Cmd+F   → open the app's full-text search (window.__goSearch)
@@ -47,6 +47,9 @@ export function moveInRadios(e) {
   all[(to + all.length) % all.length].focus();
 }
 
+/* A footnote that stands beside its line (NoteCard, use-rail-mode.js) covers no words: the keys stay with the page. */
+const _CARD_BESIDE = '.note-card.rail.open';
+
 /** @returns {void} */
 export function useDesktopKeyboard() {
   React.useEffect(() => {
@@ -62,7 +65,7 @@ export function useDesktopKeyboard() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
       // W42: a key a control already handled, or one meant for an open sheet or
       // menu, never also turns the chapter or opens Search behind it.
-      if (e.defaultPrevented || modalRegistry.isAnyOpen()) return;
+      if (e.defaultPrevented || modalRegistry.openIds().length > (document.querySelector(_CARD_BESIDE) ? 1 : 0)) return;
       const inside = (/** @type {string} */ sel) => !!(el && typeof el.closest === 'function' && el.closest(sel));
       if (inside(_OWNS_ALL_KEYS)) return;
 

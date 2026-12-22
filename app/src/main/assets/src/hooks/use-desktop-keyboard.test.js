@@ -129,6 +129,22 @@ describe('useDesktopKeyboard — chapter arrows', () => {
       expect(window.__goSearch).not.toHaveBeenCalled();
     });
 
+    it('a footnote beside its line covers nothing: the arrows still turn the page, until a sheet opens over both', () => {
+      const turn = mountReader();
+      const card = document.body.appendChild(document.createElement('div'));
+      modalRegistry.register({ id: 'letter-note', dismiss: vi.fn() });
+      mount();
+      card.className = 'note-card open';          // at the foot of the page: it is a sheet
+      press('ArrowRight');
+      expect(turn).not.toHaveBeenCalled();
+      card.className = 'note-card open rail';
+      press('ArrowRight');
+      expect(turn.mock.calls).toEqual([['next']]);
+      modalRegistry.register({ id: 'more-menu', dismiss: vi.fn() });
+      press('ArrowRight');
+      expect(turn).toHaveBeenCalledTimes(1);
+    });
+
     it('a key a control already handled (defaultPrevented) is left alone', () => {
       const turn = mountReader();
       const btn = document.createElement('button');
