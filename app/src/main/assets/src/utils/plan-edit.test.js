@@ -64,6 +64,14 @@ describe('a new letter joins the plans that read its collection whole', () => {
     expect(all(now)).not.toContain('letters-timothy:no-such-letter');
     expect(all(now).slice().sort()).toEqual(all(R.timothy).slice().sort());
   });
+
+  it('one gone from today\'s readings asks for nothing twice: the app saves until nothing changes', () => {
+    const run = clone(R.timothy), k = dayItems(run, runStatus(run, NOW).day)[0].k;
+    for (const t of run.tracks) t.items = t.items.map((it) => (it.k === k ? { ...it, k: 'letters-timothy:no-such-letter' } : it));
+    const now = withNewLetters(run, NOW);
+    expect(all(now)).toContain(k);   // the letter in its place is new to the plan
+    expect(withNewLetters(now, NOW)).toBe(now);
+  });
 });
 
 describe('What you read, changed on a running plan', () => {

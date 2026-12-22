@@ -106,10 +106,13 @@ export function withNewLetters(run, now) {
   if (!fresh.length && !run.tracks.some((t) => t.items.some(gone))) return run;
   const st = runStatus(run, now);
   if (st.finished) return run;
-  // Today's readings never change under the reader's eyes: the tail begins with the day after.
+  // Today's readings never change under the reader's eyes: the tail begins with the day after. So a letter gone from today
+  // alone changes nothing: a new run for it was saved, which asked for the next one, and the app stopped at that.
   const day = st.day + 1, at = remainingFrom(run, day), words = wordsADay(run, st.day);
+  const ahead = run.tracks.map((t, i) => t.items.slice(day < st.total ? at[i] : t.items.length));
+  if (!fresh.length && !ahead.some((items) => items.some(gone))) return run;
   const lane = Math.max(0, run.tracks.findIndex((t) => t.items.some((it) => it.t)));
-  const tail = run.tracks.map((t, i) => ({ ...t, items: t.items.slice(day < st.total ? at[i] : t.items.length).filter((it) => !gone(it)) }));
+  const tail = run.tracks.map((t, i) => ({ ...t, items: ahead[i].filter((it) => !gone(it)) }));
   const place = new Map(order.map((it, i) => [it.k, i])), list = tail[lane].items;
   for (const it of fresh) {
     const mine = /** @type {number} */ (place.get(it.k));
