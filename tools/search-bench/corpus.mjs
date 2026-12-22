@@ -103,7 +103,8 @@ export async function engine() {
   if (process.env.SEARCH_ALIGN === 'off' && E.setAlign) E.setAlign(false);
   // B7's substitution lexicon, credited inside the alignment: the one the app ships (search-lexicon.json) by default,
   // as the app runs; SEARCH_LEXICON=off none, or a comma list of lexicon files (a builder's --out) to measure
-  if (E.setAlignLexicon) E.setAlignLexicon(await lexicons(process.env.SEARCH_LEXICON ?? 'shipped'));
+  // (its real words, which the typo fallback never corrects, come with it whichever lexicon is measured)
+  if (E.setAlignLexicon) E.setAlignLexicon(await lexicons(process.env.SEARCH_LEXICON ?? 'shipped'), JSON.parse(fs.readFileSync(path.join(ASSETS, 'search-lexicon.json'), 'utf8')).words);
   // every verse's KJV wording read beside the NKJV (kjv-twin.js), the file the app ships, as the app runs;
   // SEARCH_KJV=off none
   if (E.setKjvTwin) E.setKjvTwin(await kjvTwin(process.env.SEARCH_KJV ?? 'shipped'));

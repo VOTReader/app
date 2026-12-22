@@ -146,7 +146,9 @@ const body = lexiconAsset({
   source: 'WordNet 3.1, Princeton University, https://wordnet.princeton.edu/ '
     + '(https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz)',
   license: WORDNET_NOTICE,
-  generator: 'tools/wordnet-pairs.py, then tools/build-wordnet-lex.mjs',
+  generator: 'tools/wordnet-pairs.py, then tools/build-wordnet-lex.mjs; words: tools/build-real-words.mjs',
+  // the real words no text holds (tools/build-real-words.mjs) stay as they are in the file
+  words: fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')).words : undefined,
 }, lex);
 const pairs = JSON.parse(body).pairs;
 const report = `[wordnet-lex] ${stats.read} WordNet pairs: ${stats.outside} with a word outside the corpus or a stop word, ${stats.sameLemma} one lemma, ${stats.shared} under another word's lemma, ${stats.farKind} a kind of the other through a rarer sense, ${stats.known} already credited -> ${pairs} lemma pairs (credits ${JSON.stringify([...hist.entries()].sort())}), ${body.length} bytes`;

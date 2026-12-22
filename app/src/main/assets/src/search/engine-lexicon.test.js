@@ -96,6 +96,20 @@ describe('the substitution lexicon in the engine (B7)', () => {
     expect(fetch.mock.calls[0]).toEqual(['search-lexicon.json']);
   });
 
+  it('the file\'s real words come with it: one is never searched as another word, once the file is read', async () => {
+    E.setAlignLexicon(null);
+    const near = (await E.search('narrot')).corrections;
+    expect(near).toEqual([{ from: 'narrot', to: 'narrow' }]);
+    vi.stubGlobal('fetch', answer({}, { name: 'fixture', lexicon: LEX, words: ' narrot ' }));
+    E.setAlignLexiconSource('search-lexicon.json');
+    const r = await E.search('narrot');
+    expect([r.corrections, r.absent]).toEqual([[], ['narrot']]);
+    // a file from before the words (kept offline) corrects as it did
+    vi.stubGlobal('fetch', answer({}, { name: 'fixture', lexicon: LEX }));
+    E.setAlignLexiconSource('search-lexicon.json');
+    expect((await E.search('narrot')).corrections).toEqual(near);
+  });
+
   it('a file that does not load is no lexicon, and search goes on: a 404, a redirect, no lexicon in it, a throw', async () => {
     E.setAlignLexicon(null);
     const base = ids(await E.search(Q));

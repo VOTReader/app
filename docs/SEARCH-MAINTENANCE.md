@@ -44,6 +44,9 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 - Meaning pack: `node tools/semantic-units.mjs units.json && python tools/build-semantic.py units.json`. A passage
   whose text is unchanged keeps its shipped vector, so a small corpus edit moves only the passages it touched
   (header of `tools/build-semantic.py`).
+- Real words no text holds (`words` in `search-lexicon.json`): `node tools/build-real-words.mjs <wordnet dict dir>`. A
+  typed word on the list is never searched as another ("york" as "work"); the page says no text holds it. A word a new
+  letter brings is found before the list is asked, so an old list does no harm.
 - Any corpus edit also needs a `CORPUS_VERSION` bump (CLAUDE.md).
 
 ## Tried and failed (2026-12-02): don't repeat without new evidence

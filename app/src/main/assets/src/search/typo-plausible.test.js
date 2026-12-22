@@ -61,6 +61,30 @@ describe('a correction only where it is plausible', () => {
     expect(r.corrections).toEqual([{ from: 'shepard', to: 'shepherd' }]);
     expect(r.results[0].doc.ref).toBe('Psalms 23:1');
   });
+  it('a real word no text holds is never searched as another: it is named, and the other words are searched (2026-12-22)', async () => {
+    // the file's words: "sleet" and "peach" are one slip from "sleep" and "peace"
+    expect((await VotSearchMini.search('sleet in safety')).corrections).toEqual([{ from: 'sleet', to: 'sleep' }]);
+    VotSearchMini.setAlignLexicon(null, ' peach sleet ');
+    try {
+      const r = await VotSearchMini.search('sleet in safety');
+      expect(r.corrections).toEqual([]);
+      expect(r.absent).toEqual(['sleet']);
+      expect(r.results.map((x) => x.doc.ref)).toEqual(['Psalms 4:8']);
+      const alone = await VotSearchMini.search('peach');
+      expect(alone.results).toEqual([]);
+      expect(alone.absent).toEqual(['peach']);
+      // beside it a slip is still corrected, and it is no sign of nonsense
+      const both = await VotSearchMini.search('sleet shepard');
+      expect(both.corrections).toEqual([{ from: 'shepard', to: 'shepherd' }]);
+      expect(both.absent).toEqual(['sleet']);
+      // ...but beside a word that is lost it is one more of them: the line is another language, nothing guessed
+      expect((await VotSearchMini.search('sleet zorbplex shepard lord')).corrections).toEqual([]);
+      expect((await VotSearchMini.search('zorbplex shepard lord peace')).corrections).toEqual([{ from: 'shepard', to: 'shepherd' }]);
+      // a word a text holds is found, whatever the list says
+      VotSearchMini.setAlignLexicon(null, ' sleep ');
+      expect((await VotSearchMini.search('sleep')).absent).toEqual([]);
+    } finally { VotSearchMini.setAlignLexicon(null); }
+  });
   it('one lost word beside one near spelling: nothing guessed, the near spelling offered; two lost words: none', async () => {
     const one = await VotSearchMini.search('zorbplex tleep');
     expect(one.corrections).toEqual([]);

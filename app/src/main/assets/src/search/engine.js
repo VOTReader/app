@@ -584,8 +584,10 @@ function splitCompound(word) {
  * @param {string} term
  * @param {Object} opts  the unit's exact + prefix options
  * @param {boolean} [keyword]  searchUnit's
+ * A real word no text holds (REAL_WORDS) is no slip of another word: `real`, nothing found. The text's own
+ * spelling of it in parts is still that word.
  * @param {(w: string) => boolean} [accept]  only the nearest word it accepts (no split): a word only its forms found
- * @returns {{ res: any[], to: string | null }}
+ * @returns {{ res: any[], to: string | null, real?: boolean }}
  */
 function searchCorrected(term, opts, keyword, accept) {
   const tokens = kjvEncode(term);
@@ -603,6 +605,7 @@ function searchCorrected(term, opts, keyword, accept) {
     return res.length ? { res, to: parts.join(' ') } : null;
   };
   if (!weakSplit && !accept) { const s = split(); if (s) return s; }
+  if (REAL_WORDS.includes(' ' + word + ' ')) return { res: [], to: null, real: true };
   /* A name the text splits, typed whole AND a letter off: "abednigo" (Abed-Nego) is a split
      plus a slip, beyond either alone (search benchmark, 2026-10-05). Two parts, one of them an
      indexed word and the other one slip from one, both of three letters or more. */
@@ -1140,12 +1143,18 @@ let LEXICON_SOURCE = null;
 let LEXICON_LOAD = null;
 /** The longest a text search waits for the lexicon file (the first search after a cold start; it loads with the index). */
 const LEXICON_WAIT_MS = 2000;
+/* THE REAL WORDS NO TEXT HOLDS (2026-12-22): "york" and "pork" were searched as their nearest spelling, "work". The
+   lexicon file names the English words the app's texts do not hold (its `words`, tools/build-real-words.mjs), a space
+   around each. searchCorrected never searches one as another word; the search says no text holds it (stage-typo.js). */
+let REAL_WORDS = '';
 /**
  * Set the lexicons directly (null: none). The file named by setAlignLexiconSource is no longer read.
  * @param {Array<import('./lexicon.js').Lexicon>|import('./lexicon.js').Lexicon|null} lex
+ * @param {string} [words]  the file's real words (REAL_WORDS)
  */
-function setAlignLexicon(lex) {
+function setAlignLexicon(lex, words) {
   ALIGN_LEXICON = !lex ? null : Array.isArray(lex) ? lex : [lex];
+  REAL_WORDS = words || '';
   LEXICON_SOURCE = null;
   LEXICON_LOAD = null;
 }
@@ -1157,6 +1166,7 @@ function setAlignLexiconSource(url) {
   LEXICON_SOURCE = url || null;
   LEXICON_LOAD = null;
   ALIGN_LEXICON = null;
+  REAL_WORDS = '';
 }
 /**
  * Start (or join) the lexicon file's load. `again`: a load that failed is tried once more (a build).
@@ -1179,7 +1189,7 @@ function loadAlignLexicon(again) {
     .then((j) => {
       if (!j || typeof j.lexicon !== 'string' || !j.lexicon) throw new Error('search lexicon: ' + url + ' holds no lexicon');
       const lex = parseLexicon(j.lexicon);
-      if (LEXICON_LOAD === load) ALIGN_LEXICON = [lex];
+      if (LEXICON_LOAD === load) { ALIGN_LEXICON = [lex]; REAL_WORDS = j.words || ''; }
     })
     .catch(() => { load.failed = true; })
     .finally(() => { load.settled = true; });
@@ -2482,12 +2492,13 @@ const ENGINE = {
  * collection that hit its cap (it may hold more), `truncated` says the total did.
  * `_corrected` is the engine's own: this search is a corrected query's re-run.
  * `nearWords`: a near spelling the search did not use ({ from, to }), for the screen to offer as "Did you mean".
+ * `absent`: each typed word that is a real word no text holds; the results are what the other words found.
  * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
  * `meaningLater`: a text search the meaning model was not ready for ran on the words alone; whenMeaningReady() says when to ask again.
- * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean}>}
+ * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, absent?:string[], stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean}>}
  */
 async function searchWords(query, options) {
   options = options || {};
@@ -2771,7 +2782,7 @@ async function searchWords(query, options) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
     if (again.results && again.results.length) return { ...again, unquoted: p.phrase };
   }
-  return { parsed, results: out, parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], meaningLater };
+  return { parsed, results: out, parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], meaningLater };
 }
 
 /* A BOOK OR COLLECTION NAMED BESIDE THE WORDS (search200 sweep, scope-word.js). "malachi tithes", "faith in hebrews",

@@ -188,7 +188,7 @@ describe('build-wordnet-lex', () => {
     expect(existsSync(out)).toBe(true);
     const j = JSON.parse(readFileSync(out, 'utf8'));
     expect(j.name).toBe('wordnet');
-    expect(j.generator).toBe('tools/wordnet-pairs.py, then tools/build-wordnet-lex.mjs');
+    expect(j.generator).toBe('tools/wordnet-pairs.py, then tools/build-wordnet-lex.mjs; words: tools/build-real-words.mjs');
     expect(j.pairs).toBe(4);
     // The four kept pairs, one per credit tier. The dropped rows leave no
     // pair behind, and the counts above pin that each was seen and left out

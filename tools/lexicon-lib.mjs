@@ -148,11 +148,11 @@ export function wordnetCredit(rel, ra, rb) {
 /**
  * The lexicon file the app fetches beside the index (engine.js setAlignLexiconSource), as text: what it is, its
  * source and license whole, and the packed pairs (search/lexicon.js). Deterministic for one input.
- * @param {{ name: string, about: string, source: string, license: string, generator: string }} meta
+ * @param {{ name: string, about: string, source: string, license: string, generator: string, words?: string }} meta
  * @param {string} packed  formatLexicon's output
  */
 export function lexiconAsset(meta, packed) {
   const pairs = packed ? packed.split('\n').reduce((k, l) => k + l.split(' ').length - 1, 0) : 0;
-  const { name, about, source, license, generator } = meta;
-  return JSON.stringify({ name, about, source, license, generator, pairs, lexicon: packed }, null, 2) + '\n';
+  const { name, about, source, license, generator, words } = meta;
+  return JSON.stringify({ name, about, source, license, generator, pairs, words, lexicon: packed }, null, 2) + '\n';
 }

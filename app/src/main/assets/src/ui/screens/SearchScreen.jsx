@@ -419,7 +419,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         try { const p = E.parse(q, { corpus: 'all' }); if (p && REF_CARD_KINDS.indexOf(p.kind) >= 0) refParsed = p; } catch { /* words, then */ }
       }
       // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
-      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater };
+      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [], absent: r.absent || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater };
       /* WHAT IS SHOWN STAYS WHERE IT IS (lead 2026-12-22). A model that came late used to swap the list under the
          reader: the list keeps its order, and the texts the meaning adds come under it (`late`). */
       const shown = quiet && lastSearch && lastSearch.memo === memo && lastSearch.state.results.length ? lastSearch.state : null;
@@ -805,12 +805,13 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (!q || q.length < 4 || q.length > 15) return null;
     if (/\s/.test(q)) return null; // multi-word: not a book attempt
     if (/[0-9:.,;-]/.test(q)) return null; // has digits/punctuation: already a ref attempt
+    if (state.absent && state.absent.length) return null; // a real word: "pork" is no slip of Proverbs
     const guess = pickEngine().fuzzyBookSuggest(q);
     if (!guess) return null;
     const disp = window.VotSearchData.BOOK_DISPLAY[guess] || guess;
     if (disp.toLowerCase() === q.toLowerCase()) return null;
     return { original: q, suggestion: disp, rewrite: disp };
-  }, [state.parsed, state.results.length, state.q, query]);
+  }, [state.parsed, state.results.length, state.q, state.absent, query]);
 
   // Recent searches (gated by the existing history privacy toggle). Refresh
   // whenever the box is empty (mount / clear / back-to-empty) so the list also
@@ -1086,6 +1087,12 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       Did you mean <button type="button" className="srch-more-link" onClick={() => onQueryChange(nearFix)}>{nearFix}</button>?
     </span>
   ) : null;
+  /* A real word no text holds is never searched as another ("york" is no "work", 2026-12-22). The page says so: over
+     what the other words found, or, when every word typed is such a word, as the empty page's title. */
+  const absent = /** @type {string[]} */ (state.absent || []);
+  const absentWords = absent.length ? 'No text has the word' + (absent.length > 1 ? 's ' : ' ') + absent.map((w) => '“' + w + '”').join(' or ') : '';
+  const absentLine = absentWords && state.results.length > 0 ? absentWords + '. Showing results for the other words.' : '';
+  const allAbsent = !!absentWords && state.results.length === 0 && absent.length === answered.split(/\s+/).length;
   const pending = isDone && answered !== qTrim && qTrim.replace(/[^\p{L}\p{N}]/gu, '').length >= 2;
 
   /* A SEARCH THAT FOUND NOTHING OFFERS A WAY ON (search200 ideas G, mockups/G-empty-state). Under "No results for …":
@@ -1130,6 +1137,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (topic && !bookOrder) said.push('Answers Only God Can Give: ' + (topic.entry.doc.title || '') + '.');
     if (state.results.length > 0) {
       if (state.corrections.length > 0) said.push('Showing results for ' + correctedQuery(query, state.corrections) + '.');
+      if (absentLine) said.push(absentLine);
       said.push(countText + '.');
     }
     if (letterRefMissing) said.push(letterRefMissing);
@@ -1137,7 +1145,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       if (didYouMean) said.push('No results for “' + didYouMean.original + '”. Did you mean ' + didYouMean.suggestion + '?');
       else if (state.stopWordsOnly) said.push('“' + answered + '” is in nearly every verse and letter. Add another word to search.');
       else if (searchScope && conflict) said.push(scopeLabel + ' is in ' + conflict.home + ', and the ' + conflict.tab + ' tab is on.');
-      else said.push('No results for “' + answered + '”' + scopeIn + '.');
+      else said.push(allAbsent ? absentWords + '.' : 'No results for “' + answered + '”' + scopeIn + '.');
       if (nearOffer && !didYouMean && !state.stopWordsOnly) said.push('Did you mean ' + nearFix + '?');
       if (help && help.fewer) said.push('Try fewer words: ' + help.fewer + '.');
       if (help && help.nearest.length) said.push(help.nearest.length + (help.nearest.length === 1 ? ' text' : ' texts') + ' nearest by meaning.');
@@ -1376,6 +1384,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           </div>
         )}
 
+        {query && state.phase === 'done' && absentLine ? <div className="srch-corrected">{absentLine}</div> : null}
+
         {/* The card answers the query; the summary below counts the words' matches,
             so it follows the card rather than seem to count it. */}
         {directEntries.length > 0 && (
@@ -1526,14 +1536,14 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
               ) : (
                 <>
                   <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
-                  <h3 className="srch-none-title">Nothing for “{answered}”{scopeIn}</h3>
+                  <h3 className="srch-none-title">{allAbsent ? absentWords : <>Nothing for “{answered}”{scopeIn}</>}</h3>
                   {nearOffer}
-                  {searchScope ? <>{' '}<button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button></> :
+                  {allAbsent ? null : searchScope ? <>{' '}<button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button></> :
                     tabName ? <>{' '}<button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></> : null}
                 </>
               )}
               {state.stopWordsOnly || (searchScope && conflict) || (help && help.fewer) ? null : (
-                <span className="srch-no-results-tip">Check the spelling, try fewer words, or type a reference such as John 3:16.</span>
+                <span className="srch-no-results-tip">{allAbsent ? 'Try another word for it' : 'Check the spelling, try fewer words'}, or type a reference such as John 3:16.</span>
               )}
             </div>
             {help && help.nearest.length ? (

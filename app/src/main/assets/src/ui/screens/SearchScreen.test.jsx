@@ -2153,6 +2153,11 @@ describe('SearchScreen (search200 UX, track B)', () => {
     expect(line()?.textContent, 'a second word, not searched yet').toContain('No results for “gensis”');
     act(() => { /** @type {HTMLButtonElement} */ (/** @type {Element} */ (line()).querySelector('button')).click(); });
     expect(onQueryChange).toHaveBeenCalledWith('Genesis');
+    // a real word no text holds is no slip of a book's name
+    searchReturns({ parsed: { kind: 'text' }, results: [], absent: ['genetics'] });
+    r.rerender(<SearchScreen {...props} query="genetics" />);
+    await act(async () => { vi.advanceTimersByTime(1500); });
+    expect(line()).toBeNull();
     // an emptied box shows none
     r.rerender(<SearchScreen {...props} query="" />);
     expect(line()).toBeNull();
@@ -2170,10 +2175,31 @@ describe('SearchScreen (search200 UX, track B)', () => {
     expect(await said({}, 'the')).toBe('“the” is in nearly every verse and letter. Add another word to search.');
     searchReturns({ results: letters('v7', 2), corrections: [{ from: 'shephard', to: 'shepherd' }] });
     expect(await said({}, 'shephard')).toBe('Showing results for shepherd. Found 2 matches across 1 section.');
+    searchReturns({ results: letters('v7', 2), absent: ['york'] });
+    expect(await said({}, 'new york')).toBe('No text has the word “york”. Showing results for the other words. Found 2 matches across 1 section.');
     searchReturns({ results: [] });
     expect(await said({ settings: { searchCorpus: 'volumes' }, searchScope: { bookId: 'luke', label: 'Luke' }, searchContext: { label: 'Luke' } }, 'sparrows'))
       .toBe('Luke is in the Bible, and the Volumes tab is on.');
     expect(await said({}, '🙏')).toBe('Type a word, a title or a reference to search.');
+  });
+
+  it('a real word no text holds is said over what the other words found, or as the title of an empty page', async () => {
+    searchReturns({ results: letters('v7', 2), absent: ['york'] });
+    const one = await typeIn(baseProps(), 'new york');
+    expect([...document.querySelectorAll('.srch-corrected')].map((e) => e.textContent)).toEqual(['No text has the word “york”. Showing results for the other words.']);
+    one.unmount();
+    searchReturns({ results: letters('v7', 2), absent: ['covid', 'vaccine'] });
+    const two = await typeIn(baseProps(), 'covid vaccine lies');
+    expect(document.querySelector('.srch-corrected').textContent).toBe('No text has the words “covid” or “vaccine”. Showing results for the other words.');
+    two.unmount();
+    searchReturns({ results: [], absent: ['pork'] });
+    await typeIn(baseProps(), 'pork');
+    expect(document.querySelector('.srch-corrected')).toBeNull();
+    const none = document.querySelector('.search-no-results');
+    expect(none.querySelector('.srch-none-title').textContent).toBe('No text has the word “pork”');
+    expect(none.textContent, 'spelled right').not.toContain('Check the spelling');
+    expect(none.textContent).toContain('Try another word for it, or type a reference such as John 3:16.');
+    expect(screen.getByRole('status').textContent).toBe('No text has the word “pork”.');
   });
 
   /* B9: the results had no headings to move by: the section labels were divs and a group's header a bare button. */

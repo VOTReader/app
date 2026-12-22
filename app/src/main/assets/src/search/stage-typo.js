@@ -3,8 +3,8 @@
 
    READS ctx.unheard / ctx.heard / ctx.heardOwn / ctx.unitOpts (stage-match.js), ctx.navAlso, ctx.keyword,
    ctx.spent / ctx.pause, ctx.eng (searchCorrected, formMisspelt).
-   WRITES ctx.corrections ({ from, to } per word corrected), ctx.nearWords (a near spelling not used, to offer) and adds what each corrected word finds to the score
-   tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
+   WRITES ctx.corrections ({ from, to } per word corrected), ctx.nearWords (a near spelling not used, to offer), ctx.absent (the real words no text
+   holds, never corrected) and adds what each corrected word finds to the score tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
    Returns null to go on, or what the search returns when a page's turn stopped it. */
 
 import { kjvEncode } from './tokenize.js';
@@ -34,6 +34,12 @@ export async function typoFallback(ctx) {
   const found = [];
   /** @type {Set<number>} the typed words no text holds, as typed or corrected */
   const lost = new Set();
+  /* A REAL WORD IS NEVER SEARCHED AS ANOTHER (2026-12-22). "new york" said "Showing results for new work". A word the
+     lexicon file knows (engine.js REAL_WORDS) is typed as meant: no text holds it, the search says so and finds what
+     the other words hold. Alone it is no sign of another language or nonsense, so a slip beside it is still corrected;
+     beside a word that is lost it counts with it ("solos" in a Spanish line). */
+  /** @type {string[]} */
+  const absent = [];
   for (let u = 0; u < (navAlso ? 0 : unheard.length); u++) {
     const unit = unheard[u];
     if (heardOwn[unit.origin]) continue;
@@ -42,7 +48,10 @@ export async function typoFallback(ctx) {
     const typed = kjvEncode(unit.term);
     let fixed;
     try { fixed = searchCorrected(unit.term, unitOpts(unit), keyword, heard[unit.origin] ? (w) => formMisspelt(typed, w) : undefined); } catch { continue; }
-    if (!fixed.res.length) { if (!heard[unit.origin]) lost.add(unit.origin); continue; }
+    if (!fixed.res.length) {
+      if (!heard[unit.origin]) { if (fixed.real) absent.push(typed[0]); else lost.add(unit.origin); }
+      continue;
+    }
     found.push({ unit, typed, fixed });
   }
   /* A WORD IS CORRECTED ONLY WHERE A CORRECTION IS PLAUSIBLE (search W2, the ladder's UX walk, 2026-12-02). "el que tiene
@@ -50,7 +59,7 @@ export async function typoFallback(ctx) {
      248 texts for words no text holds. Where half the typed words or more are in no text even corrected, the query is
      no misspelt line of these texts (another language, nonsense): its other words are searched as typed, none guessed. */
   const content = new Set((units || []).filter((/** @type {any} */ x) => x.literal && !(isStopTerm && isStopTerm(x.term))).map((/** @type {any} */ x) => x.origin));
-  const guessing = content.size >= 2 && lost.size * 2 >= content.size;
+  const guessing = content.size >= 2 && lost.size > 0 && (lost.size + absent.length) * 2 >= content.size;
   /* A WORD SHORTER THAN THREE LETTERS IS NEVER CORRECTED (lw-check-5, 2026-12-03). "fe" read "Showing results for few"
      while the reader was still typing: one slip from two letters is half the word, so it is searched as typed. */
   for (const { unit, typed, fixed } of guessing ? [] : found) {
@@ -68,5 +77,6 @@ export async function typoFallback(ctx) {
     for (const { typed, fixed } of found) if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) nearWords.push({ from: typed[0], to: fixed.to });
   }
   ctx.nearWords = nearWords;
+  ctx.absent = absent;
   return null;
 }

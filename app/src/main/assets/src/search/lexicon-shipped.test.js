@@ -52,4 +52,14 @@ describe('the shipped lexicon (search-lexicon.json)', () => {
     for (const w of ['the', 'and', 'unto', 'shall', 'not', 'never', 'him']) expect(LEX.get(lemma(w))).toBeUndefined();
     for (const m of LEX.values()) expect(m.has('not')).toBe(false);
   });
+
+  it('knows real words no letter, study or topic holds (tools/build-real-words.mjs), and no slip, other spelling or name heard as a held word', () => {
+    expect(J.words).toMatch(/^( [a-z]{3,})+ $/);
+    const words = J.words.trim().split(' ');
+    expect(words).toEqual([...new Set(words)].sort());
+    expect(words.length).toBeGreaterThan(15000);
+    const has = (/** @type {string} */ w) => J.words.includes(' ' + w + ' ');
+    for (const w of ['york', 'pork', 'cancel', 'pizza', 'covid', 'vaccine', 'flawed']) expect(has(w), w).toBe(true);
+    for (const w of ['begining', 'recieve', 'shephard', 'isreal', 'shepard', 'phillip', 'colour', 'theatre', 'marriage', 'lord']) expect(has(w), w).toBe(false);
+  });
 });
