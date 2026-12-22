@@ -158,6 +158,19 @@ describe('Bookmarks — Rename in its own sheet', () => {
   const field = () => document.querySelector('input[aria-label="Bookmark name"]');
   const sheetButton = (name) => [...document.querySelectorAll('.ui-sheet button')].find((b) => b.textContent === name);
 
+  it('opens on the name, selected: typing replaces it, and Enter saves it', () => {
+    const updates = [];
+    globalThis.BookmarkStore = { ...globalThis.BookmarkStore, update: (id, v) => updates.push([id, v]) };
+    show();
+    openRename();
+    expect(document.activeElement).toBe(field());
+    expect(field().selectionEnd - field().selectionStart).toBe(field().value.length);
+    fireEvent.change(field(), { target: { value: 'For Dad' } });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(updates).toEqual([['b3', { label: 'For Dad' }]]);
+    expect(field()).toBeNull();
+  });
+
   it('Cancel never saves; Save writes the new name', () => {
     const updates = [];
     globalThis.BookmarkStore = { ...globalThis.BookmarkStore, update: (id, v) => updates.push([id, v]) };

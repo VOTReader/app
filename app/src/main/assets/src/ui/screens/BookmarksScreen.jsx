@@ -54,7 +54,7 @@ export function bookmarkWords(bkm, source) {
   // A Bible place says its testament only when its own name is the row's title: after "Psalms 23:1" it told a reader
   // nothing and was cut off ("Old Testa…").
   var place = !same && /^bible:/.test(String(bkm.hlKey)) ? '' : srcPlace(bkm.hlKey);
-  return { name: same ? (source || label || 'Bookmark') : label, where: [same ? '' : source, place, _bookmarkSourceNumber(bkm.hlKey)].filter(Boolean).join(' · ') };
+  return { name: same ? (source || label || 'Bookmark') : label, where: dotLine([same ? '' : source, place, _bookmarkSourceNumber(bkm.hlKey)]) };
 }
 
 /* ── BookmarkRow (mock v2 l-book): the bookmark icon, the name once, then where it is and when; ONE menu ── */
@@ -214,7 +214,7 @@ export function BookmarksScreen(props) {
         <ActionSheet open={!!renaming} onClose={closeRename} title="Rename bookmark" portal
           confirm={{ label: 'Save', onConfirm: saveRename, disabled: !renameValue.trim() }}>
           <label className="ui-field is-square lib-name">
-            <input type="text" autoFocus value={renameValue} placeholder="Bookmark name" aria-label="Bookmark name" maxLength={200}
+            <input type="text" autoFocus onFocus={function(e) { e.target.select(); }} value={renameValue} placeholder="Bookmark name" aria-label="Bookmark name" maxLength={200}
               onChange={function(e) { setRenameValue(e.target.value); }} />
           </label>
         </ActionSheet>

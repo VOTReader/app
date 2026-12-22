@@ -264,7 +264,12 @@ describe('BookmarkStore — update()', () => {
     expect(bm.label).toBe('Patched');
     expect(bm.thought).toBe('why');
     expect(bm.created).toBe(1000);                  // untouched
-    expect(bm.updated).toBeGreaterThan(before);
+    expect(bm.updated).toBe(before + 1);            // a new name is no new bookmark: its date stays
+
+    const later = vi.spyOn(Date, 'now').mockReturnValue(9000);
+    BookmarkStore.update('b1', { hlKey: 'bible:genesis:1:9' });
+    later.mockRestore();
+    expect(BookmarkStore.get('b1').updated).toBe(9000);   // moved here, now
   });
 
   it('is a no-op when id is unknown', () => {

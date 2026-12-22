@@ -137,7 +137,9 @@ describe('leaks — Notes', () => {
   });
   it('a notebook drilled into, its rename field open', async () => {
     setup();
-    await leakFree('NotesIndexScreen notebook', show, () => {
+    // opened from the Library each time: the list keeps the notebook it was left in otherwise
+    const anew = () => { /** @type {any} */ (window).__navHandoffSlots?.clear(); return show(); };
+    await leakFree('NotesIndexScreen notebook', anew, () => {
       fireEvent.click(screen.getByRole('radio', { name: 'Notebooks' }));
       fireEvent.click(screen.getByText('Faith').closest('button'));
       fireEvent.click(screen.getByRole('button', { name: 'Notebook options' }));

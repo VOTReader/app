@@ -175,6 +175,14 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
   useModalRegistry({ id: sheetId, dismiss: onClose, active: open });
   const trapRef = useFocusTrap(open);
   if (!open) return null;
+  const go = () => { if (confirm && confirm.onConfirm() !== false) onClose(); };
+  /* Enter in a one-line name field (the phone keyboard's ✓) is the sheet's button; never a button that deletes. */
+  const enterConfirms = (/** @type {any} */ e) => {
+    if (e.key !== 'Enter' || e.defaultPrevented || e.nativeEvent.isComposing || !confirm || confirm.danger || confirm.disabled) return;
+    if (!(e.target instanceof HTMLInputElement) || e.target.type !== 'text') return;
+    e.preventDefault();
+    go();
+  };
   const sheet = (
     <>
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
@@ -198,7 +206,7 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
             {sub ? <div className="ui-sheet-sub" id={subId}>{sub}</div> : null}
           </div>
         )}
-        {children != null ? <div className="ui-sheet-body">{children}</div> : null}
+        {children != null ? <div className="ui-sheet-body" onKeyDown={enterConfirms}>{children}</div> : null}
         {actions.length ? (
           <div className="ui-sheet-actions" role="group" aria-labelledby={titleId}>
             {actions.map((a) => (
@@ -215,7 +223,7 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
             {confirm.alt ? <UiButton onClick={() => { if (/** @type {any} */ (confirm.alt).onClick() !== false) onClose(); }}>{confirm.alt.label}</UiButton>
               : confirm.only ? null : <UiButton onClick={onClose}>{cancelLabel}</UiButton>}
             <UiButton kind="primary" danger={!!confirm.danger} disabled={!!confirm.disabled}
-              onClick={() => { if (confirm.onConfirm() !== false) onClose(); }}>{confirm.label}</UiButton>
+              onClick={go}>{confirm.label}</UiButton>
           </div>
         ) : null}
       </div>

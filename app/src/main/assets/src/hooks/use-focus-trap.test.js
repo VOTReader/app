@@ -7,7 +7,7 @@
    layout-based visibility probes so these tests are faithful. */
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { render, renderHook } from '@testing-library/react';
 import { useFocusTrap } from './use-focus-trap.js';
 import { offerFocusReturn } from '../utils/focus-return.js';
 
@@ -217,6 +217,28 @@ describe('useFocusTrap', () => {
     const hook = mountTrap(root);
     expect(document.activeElement).toBe(buttons[1]);
     hook.unmount();
+  });
+
+  it('a menu that opens the next sheet leaves the caret in its field; closing that sheet gives focus back to the opener', () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    cleanupEls.push(opener);
+    opener.focus();
+    const Sheet = ({ open, field = false }) => {
+      const ref = useFocusTrap(open);
+      return open ? React.createElement('div', { ref, role: 'dialog', 'aria-modal': 'true' },
+        field ? React.createElement(React.Fragment, null, React.createElement('button', null, 'Close'), React.createElement('input', { autoFocus: true, 'aria-label': 'Name' }))
+          : React.createElement('button', null, 'Rename')) : null;
+    };
+    const Both = ({ at }) => React.createElement('div', null,
+      React.createElement(Sheet, { open: at === 'menu' }), React.createElement(Sheet, { open: at === 'rename', field: true }));
+    const view = render(React.createElement(Both, { at: 'menu' }));
+    expect(document.activeElement.textContent).toBe('Rename');
+    view.rerender(React.createElement(Both, { at: 'rename' }));
+    expect(document.activeElement.getAttribute('aria-label')).toBe('Name');
+    view.rerender(React.createElement(Both, { at: '' }));
+    expect(document.activeElement).toBe(opener);
+    view.unmount();
   });
 
   it('inactive = no trap: Tab is untouched and nothing is focused', () => {

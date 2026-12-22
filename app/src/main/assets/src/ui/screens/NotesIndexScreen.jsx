@@ -425,7 +425,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
         title={nbSheet === 'rename' ? 'Rename notebook' : 'New notebook'}
         confirm={{ label: nbSheet === 'rename' ? 'Save' : 'Create', onConfirm: nbSheet === 'rename' ? commitRename : createNotebook, disabled: !nbName.trim() }} portal>
         <label className="ui-field is-square lib-name">
-          <input type="text" autoFocus value={nbName} placeholder="Notebook name" aria-label="Notebook name" maxLength={60}
+          <input type="text" autoFocus onFocus={(e) => e.target.select()} value={nbName} placeholder="Notebook name" aria-label="Notebook name" maxLength={60}
             onChange={(e) => { setNbName(e.target.value); setNameTaken(''); }} />
         </label>
         {nameTaken ? <p className="lib-taken" role="alert">You already have a notebook called {nameTaken}.</p> : null}

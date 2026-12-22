@@ -44,7 +44,7 @@
    hides controls should disable them instead.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { takeFocusReturn, focusPlace, pageHeading, focusHeading } from '../utils/focus-return.js';
+import { takeFocusReturn, offerFocusReturn, focusPlace, pageHeading, focusHeading } from '../utils/focus-return.js';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -148,6 +148,11 @@ export function useFocusTrap(active, opts) {
       // somewhere (an Answers topic's Contents jump) closes AFTER it scrolled, and a plain focus()
       // scrolled its trigger at the top back into view, so every jump snapped back to the top.
       const ask = returnRef.current;
+      // A menu's choice that opens the next sheet (a bookmark's Rename): that sheet's field has the caret already, and
+      // giving focus back took it away, so the first letters typed went nowhere. The next sheet gives it back.
+      const cur = document.activeElement;
+      const next = cur && !root.contains(cur) ? cur.closest('[aria-modal="true"]') : null;
+      if (next && !_trapStack.some((r) => r === next || r.contains(next))) { offerFocusReturn(prev && prev !== document.body && prev.isConnected ? prev : offered); return; }
       const to = (typeof ask === 'function' && ask()) || prev;
       if (to && to !== document.body && to.isConnected && document.contains(to)) {
         try { to.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }

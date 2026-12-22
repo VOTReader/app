@@ -165,7 +165,8 @@ export const BookmarkStore = extendStore(
 
     /**
      * Patch an existing bookmark — typically used to update label/thought.
-     * No-op when id is unknown. Bumps updated.
+     * No-op when id is unknown. A bookmark moved to another place is dated now; a new name or thought
+     * keeps its date and its place in the list (the stamp moves 1 ms, to win the save-time merge).
      * @param {string} id
      * @param {Partial<Bookmark>} patch
      * @returns {void}
@@ -175,7 +176,8 @@ export const BookmarkStore = extendStore(
       var data = this._load();
       var idx = data.findIndex(function(b) { return !!b && b.id === id; });
       if (idx < 0) return;
-      data[idx] = Object.assign({}, data[idx], patch, { updated: Date.now() });
+      var was = data[idx];
+      data[idx] = Object.assign({}, was, patch, { updated: patch && patch.hlKey ? Date.now() : (was.updated || was.created || 0) + 1 });
       this._save();
       this._bump();
     },

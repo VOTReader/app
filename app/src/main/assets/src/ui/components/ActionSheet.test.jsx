@@ -49,6 +49,22 @@ describe('ActionSheet', () => {
     fireEvent.click(del); expect(ok).toHaveBeenCalled();
   });
 
+  it('Enter in a one-line field is the sheet’s button: not while the button is off, never when it deletes', () => {
+    const close = vi.fn(); const ok = vi.fn();
+    const sheet = (more) => (
+      <ActionSheet open onClose={close} title="Rename bookmark" confirm={{ label: 'Save', onConfirm: ok, ...more }}>
+        <input type="text" aria-label="Name" defaultValue="For Dad" />
+      </ActionSheet>);
+    const { container, rerender } = render(sheet({ disabled: true }));
+    const press = () => fireEvent.keyDown(container.querySelector('input'), { key: 'Enter' });
+    press();
+    rerender(sheet({ danger: true })); press();
+    expect(ok).not.toHaveBeenCalled();
+    rerender(sheet({})); press();
+    expect(ok).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it('the backdrop closes it, and it registers as the open modal', () => {
     const close = vi.fn();
     const { container } = render(<ActionSheet open onClose={close} title="T" actions={[{ id: 'a', label: 'A', onSelect() {} }]} />);
