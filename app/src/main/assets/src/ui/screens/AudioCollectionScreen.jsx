@@ -17,6 +17,7 @@
 import { OfflineCollectionMark, OfflineNote, rowOnPhone, useOfflineAudio, useOnline } from '../components/OfflineAudioControls.jsx';
 import { CollectionDownload } from '../components/CollectionDownload.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
+import { useListView } from '../components/LibraryList.jsx';
 import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel, Segmented, UiButton, readMark } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { editionName, editionReading } from './AudioBibleScreen.jsx';
@@ -163,19 +164,23 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   // Downloads to the phone (item 8): the store where downloads are possible (the Android app, or a browser: cf1), else null; and the signal.
   const offline = useOfflineAudio();
   const online = useOnline();
-  // One book's chapters, disclosed. Rendered only while open — a Bible edition
-  // lists 66 books and Psalms alone would put 150 rows on the page uninvited.
-  const [openChapters, setOpenChapters] = React.useState(/** @type {string | null} */ (null));
-  // A book's chapters past the first seven wait behind "Show all N chapters" (listen.html au-chapters).
-  const [allChapters, setAllChapters] = React.useState(/** @type {string | null} */ (null));
   // The Old / New Testament switch (au-books): the half the playing book is in, or the one Continue goes on with, else the Old.
-  const [half, setHalf] = React.useState(() => {
+  const [start] = React.useState(() => {
     const st = AudioPlayer.getState();
     const store = audioLibraryStore();
     const now = (Array.isArray(st.queue) ? st.queue[st.qi] : null) || (store && typeof store.place === 'function' ? store.place(volKey) : null);
     const id = now && typeof now.key === 'string' && now.key.indexOf(volKey + ':') === 0 ? now.key.slice(volKey.length + 1) : '';
     return id && bookHalf(id) === 'nt' ? 'nt' : 'ot';
   });
+  // The half he chose, the one book whose chapters are open (never uninvited: Psalms alone has 150 rows), and the book whose
+  // chapters past the first seven are shown ("Show all N chapters", au-chapters). Kept with the tab, so a book opened to
+  // read comes Back to its row; the chosen half until the listening has moved to the other one.
+  const [kept, setKept] = useListView('audio-library-collection', { of: '', start: '', half: '', book: /** @type {string | null} */ (null), all: /** @type {string | null} */ (null) });
+  const mine = kept.of === volKey;
+  const half = mine && kept.start === start && kept.half ? kept.half : start;
+  const openChapters = mine ? kept.book : null, allChapters = mine ? kept.all : null;
+  /** @param {{ half?: string, book?: string | null, all?: string | null }} patch */
+  const show = (patch) => setKept({ of: volKey, start, half, book: openChapters, all: allChapters, ...patch });
 
   const { label, items, col } = resolveSource(volKey);
   const playable = items.filter((item) => item && item.id && AudioPlayer.hasAudio(srcKey, item.id));
@@ -337,7 +342,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
           </div>
         ) : null}
         {split && halves ? (
-          <Segmented label="Testament" value={half} onChange={(v) => setHalf(v)}
+          <Segmented label="Testament" value={half} onChange={(v) => show({ half: v })}
             options={[{ id: 'ot', label: 'Old Testament · ' + halves.ot }, { id: 'nt', label: 'New Testament · ' + halves.nt }]} />
         ) : null}
 
@@ -421,7 +426,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                     onSelect: () => AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label, startId: item.id, startReader: r.reader }),
                   })),
                   ...(chapters ? [{ id: 'chapters', icon: 'list', label: chaptersOpen ? 'Hide the chapters' : 'Show the ' + chapters.length + ' chapters',
-                    onSelect: () => setOpenChapters(chaptersOpen ? null : item.id) }] : []),
+                    onSelect: () => show({ book: chaptersOpen ? null : item.id }) }] : []),
                 ],
               };
               return (
@@ -429,7 +434,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                   <ListRow
                     className={'listen-rec' + (unavailable ? ' is-unavailable' : '') + (chapters ? ' listen-book' : '') + (chaptersOpen ? ' is-open' : '')}
                     // A book opens its chapters; a letter's title plays it, as Up next's rows do (walk #17).
-                    onClick={chapters ? () => setOpenChapters(chaptersOpen ? null : item.id) : unavailable ? undefined : () => playFrom(item)} chevron={!!chapters}
+                    onClick={chapters ? () => show({ book: chaptersOpen ? null : item.id }) : unavailable ? undefined : () => playFrom(item)} chevron={!!chapters}
                     ariaLabel={chapters ? (chaptersOpen ? 'Hide the chapters of ' : 'Show the chapters of ') + name : undefined}
                     current={isCurrent}
                     lead={<RowPlay label={(rowPlaying ? 'Pause ' : 'Play ') + (item.title || 'this recording')} playing={rowPlaying} onClick={() => playFrom(item)} />}
@@ -453,7 +458,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                         );
                       })}
                       {allChapters !== item.id && chapters.length > CHAPTERS_SHOWN ? (
-                        <button type="button" className="ui-link listen-chapters-all" onClick={() => setAllChapters(item.id)}>
+                        <button type="button" className="ui-link listen-chapters-all" onClick={() => show({ all: item.id })}>
                           {'Show all ' + chapters.length + ' chapters'}
                         </button>
                       ) : null}

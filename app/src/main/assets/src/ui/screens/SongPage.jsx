@@ -18,6 +18,7 @@ import { useOnline } from '../components/OfflineAudioControls.jsx';
 import { SongVotePair, SongVoteAsk } from '../components/SongVoteParts.jsx';
 import { ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
 import { SongFileRow } from '../components/SongFilesParts.jsx';
+import { useListView } from '../components/LibraryList.jsx';
 import { SongFiles } from '../../utils/song-files.js';
 import { songLyricsFoot, useSongLyrics } from '../components/SongParts.jsx';
 
@@ -71,8 +72,11 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   const cat = SongCatalog;
   const fam = cat.familyById(familyId);
   const versions = fam ? cat.versionsOf(fam) : [];
-  const [allVersions, setAllVersions] = React.useState(false);
-  const [lyricsOpen, setLyricsOpen] = React.useState(false);
+  // Kept with the tab: the letter a song is from, and back, or a reload in the middle of the lyrics, finds them open.
+  const [kept, setKept] = useListView('song', { of: '', versions: false, lyrics: false });
+  const { versions: allVersions, lyrics: lyricsOpen } = kept.of === familyId ? kept : { versions: false, lyrics: false };
+  /** @param {{ versions?: boolean, lyrics?: boolean }} patch */
+  const show = (patch) => setKept({ of: familyId, versions: allVersions, lyrics: lyricsOpen, ...patch });
   const lead = versions[0] || null;
   // The lyrics preview reads the first version that has words.
   const worded = versions.find((s) => s.lyr > 0) || null;
@@ -144,9 +148,9 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
           {letter ? (
             <ListRow noLead over={cat.songLetterOver(lead)} title={letter.title || 'Open the letter'} meta={letter.colLabel || null} onClick={openLetter} />
           ) : null}
-          {instrumental ? <ListRow noLead title="Lyrics" meta="Instrumental" /> : lines.length ? (
-            <ListRow noLead title="Lyrics" meta={cat.isWordOnly(worded) ? 'Word for word · lyrics transcribed' : songLyricsFoot(wordsVerbatim, letter)}
-              ariaLabel={(lyricsOpen ? 'Hide the lyrics of ' : 'Show the lyrics of ') + fam.t} onClick={() => setLyricsOpen(!lyricsOpen)} />
+          {instrumental ? <ListRow icon="quote" title="Lyrics" meta="Instrumental" /> : lines.length ? (
+            <ListRow icon="quote" title="Lyrics" meta={cat.isWordOnly(worded) ? 'Word for word · lyrics transcribed' : songLyricsFoot(wordsVerbatim, letter)}
+              ariaLabel={(lyricsOpen ? 'Hide the lyrics of ' : 'Show the lyrics of ') + fam.t} onClick={() => show({ lyrics: !lyricsOpen })} />
           ) : null}
           {sounds.length ? <ListRow noLead over="Sound" title={sounds.join(' · ')} onClick={() => onPush({ k: 'hub', st: lead.g })} /> : null}
           {canFile ? <SongFileRow song={lead} /> : null}
@@ -182,7 +186,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
             })}
           </div>
           {versions.length > VERSIONS_SHOWN && !allVersions ? (
-            <UiButton kind="text" className="song-page-more" onClick={() => setAllVersions(true)}>Show all {versions.length} versions</UiButton>
+            <UiButton kind="text" className="song-page-more" onClick={() => show({ versions: true })}>Show all {versions.length} versions</UiButton>
           ) : null}
         </section>
       ) : null}

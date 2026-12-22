@@ -7,6 +7,8 @@ import * as ReactDOM from 'react-dom';
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { AudioCollectionScreen } from './AudioCollectionScreen.jsx';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
 import * as Shelf from '../components/AudioShelf.jsx';
 import * as AudioTrack from '../../utils/audio-track.js';
 import * as AudioCoverage from '../../utils/audio-coverage.js';
@@ -378,6 +380,33 @@ describe('AudioCollectionScreen -- a Bible edition', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'New Testament · 1' }));
     expect(screen.getByText('Mark')).toBeTruthy();
     expect(screen.queryByText('Jonah')).toBeNull();
+  });
+
+  // 12-22: "Open the book" and Back found the Old Testament again, its chapters shut.
+  it('comes back to the Testament and the chapters he had open; once the listening has moved to the other half, to that one', () => {
+    globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:jonah': perChapter('jonah', 2), 'bible-brm-kjv:mark': perChapter('mark', 9), 'bible-nkjv:jonah': perChapter('jonah', 2) };
+    globalThis.BIBLE_AUDIO_BOOKS = [...Array.from({ length: 38 }, (_v, i) => ['ot' + i, 'OT ' + i]), ['jonah', 'Jonah'], ['mark', 'Mark']];
+    _forgetViewsForTests(); setReadingHost({ tab: () => ({ id: 't1' }), patch: () => {} });
+    try {
+      renderScreen('bible-brm-kjv');
+      fireEvent.click(screen.getByRole('radio', { name: 'New Testament · 1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Show the chapters of Mark' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Show all 9 chapters' }));
+      cleanup();
+      renderScreen('bible-brm-kjv');
+      expect(screen.getByText('Mark')).toBeTruthy();
+      expect(screen.getByText('Chapter 9')).toBeTruthy();
+      fireEvent.click(screen.getByRole('radio', { name: 'Old Testament · 1' }));
+      cleanup();
+      renderScreen('bible-brm-kjv');
+      expect(screen.getByText('Jonah')).toBeTruthy();
+      cleanup();
+      globalThis.AudioLibraryStore = AudioLibraryStore;
+      AudioLibraryStore._resetForTests({ forceLoaded: true });
+      AudioLibraryStore.recordPlayed({ key: 'bible-brm-kjv:mark', title: 'Mark 1', sub: 'KJV', url: BURL('brm1_mark_001'), readerCode: '', partLabel: 'Chapter 1' });
+      renderScreen('bible-brm-kjv');
+      expect(screen.getByText('Mark')).toBeTruthy();
+    } finally { setReadingHost(null); _forgetViewsForTests(); delete globalThis.AudioLibraryStore; }
   });
 
   it('offers Open the book on a Bible book, keyed like every other row', () => {

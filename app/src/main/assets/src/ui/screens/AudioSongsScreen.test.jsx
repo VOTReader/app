@@ -22,6 +22,8 @@ vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player, AUDIO_TOAST
 import { AudioSongsScreen } from './AudioSongsScreen.jsx';
 import { RouteFocusContext } from '../../hooks/use-route-focus.js';
 import * as Shelf from '../components/AudioShelf.jsx';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
 import * as Parts from '../components/SongParts.jsx';
 import * as KeepParts from '../components/SongKeepParts.jsx';
 import { SongKeep, formatSongBytes } from '../../utils/song-keep.js';
@@ -350,6 +352,16 @@ describe('AudioSongsScreen -- the song page (final-03)', () => {
     expect(within(screen.getByRole('region', { name: 'Lyrics of Come, Love Awaits You' })).getByText('Come, love awaits you')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Hide the lyrics of Come, Love Awaits You' }));
     expect(screen.queryByRole('region', { name: 'Lyrics of Come, Love Awaits You' })).toBeNull();
+  });
+  it('the lyrics he was reading are open when he comes back from its letter', async () => {
+    setReadingHost({ tab: () => ({ id: 't1' }), patch: () => {} });
+    try {
+      renderScreen([{ k: 'hub' }, { k: 'song', v: 'fam-a' }]);
+      fireEvent.click(await screen.findByRole('button', { name: 'Show the lyrics of Come, Love Awaits You' }));
+      cleanup();
+      renderScreen([{ k: 'hub' }, { k: 'song', v: 'fam-a' }]);
+      expect(await screen.findByRole('region', { name: 'Lyrics of Come, Love Awaits You' })).toBeTruthy();
+    } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
   // listen item 3: the star on the row saves it; its menu does not say Save a second time.
