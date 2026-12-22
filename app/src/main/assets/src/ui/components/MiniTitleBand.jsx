@@ -22,12 +22,18 @@
      shows once what is left of the hero would sit behind it. It writes no scrollTop.
    - It steps aside while the page is read down (12-22: with the bar it kept 132 px of a phone covered for as long as
      one read; before the band there was only the bar). A landing shows it, and so does a small move back up. What
-     moves the page when its content above grows (a letter's song pill comes in late) is not reading.
+     moves the page when its content above grows (a letter's song pill comes in late) is not reading, and nor is the
+     app's own way to a landing (`vot:landing`: a shared link, a search hit), smooth or at once, until it stands still or
+     the reader takes over. It took that for reading, so every such landing named no page.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** How far the page moves down before the band steps aside, and back up before it returns: past a resting finger's drift. */
 const READ_DOWN = 12;
 const LOOK_BACK = 24;
+/** A landing's scroll is over when the column has stood still this long. */
+const LANDED = 200;
+/** The reader's own hand on the page. */
+const HAND = /** @type {const} */ (['touchstart', 'pointerdown', 'wheel', 'keydown']);
 
 /**
  * @param {{ heroRef: { current: Element | null }, eyebrow?: string, title?: string, pageKey?: string }} props
@@ -50,11 +56,16 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' 
     let at = root.scrollTop;
     let run = 0;   // how far the column has moved one way, down above zero
     let tall = root.scrollHeight;
+    /** @type {any} */ let landing = null;   // the app is on its way to a landing
+    const landed = () => { clearTimeout(landing); landing = null; };
+    const stillLanding = () => { clearTimeout(landing); landing = setTimeout(landed, LANDED); };
+    const land = () => { run = 0; setReading(false); stillLanding(); };
     const moved = () => {
       const by = root.scrollTop - at;
       const grew = root.scrollHeight !== tall;
       at = root.scrollTop;
       tall = root.scrollHeight;
+      if (landing != null) { stillLanding(); return; }
       if (!by || grew) return;   // grown: the browser held the text still under the reader
       run = by > 0 === run > 0 ? run + by : by;
       if (run > READ_DOWN) setReading(true);
@@ -81,8 +92,16 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '' 
     };
     place();
     root.addEventListener('vot:placed', place);
+    root.addEventListener('vot:landing', land);
     root.addEventListener('scroll', moved, { passive: true });
-    return () => { root.removeEventListener('vot:placed', place); root.removeEventListener('scroll', moved); };
+    HAND.forEach((t) => root.addEventListener(t, landed, { passive: true }));
+    return () => {
+      landed();
+      root.removeEventListener('vot:placed', place);
+      root.removeEventListener('vot:landing', land);
+      root.removeEventListener('scroll', moved);
+      HAND.forEach((t) => root.removeEventListener(t, landed));
+    };
   }, [heroRef, pageKey]);
   React.useEffect(() => {
     const band = bandRef.current;

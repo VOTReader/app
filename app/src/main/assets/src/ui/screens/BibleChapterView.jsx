@@ -8,6 +8,7 @@ import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { scrollLandingIntoView } from '../../utils/landing-mark.js';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { bibleHlKey } from '../../utils/hl-keys.js';
@@ -124,7 +125,7 @@ export function BibleChapterView(props) {
     if (!visitShown || !visit || visitCentredRef.current === visit) return;
     visitCentredRef.current = visit;
     const el = bodyRef.current ? /** @type {HTMLElement | null} */ (bodyRef.current.querySelector('#v-' + visit.verse)) : null;
-    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: /** @type {ScrollBehavior} */ ('instant'), block: 'center' });
+    if (el && typeof el.scrollIntoView === 'function') scrollLandingIntoView(el, null, 'instant');
   }, [visitShown, visit]);
   /* "Book · Chapter N" is what the narrator announces before verse 1: the
      read-along's lead-in sits there (ReadAlongHighlight, 2026-09-22). */
@@ -163,7 +164,7 @@ export function BibleChapterView(props) {
     setHighlightedVerses(vs);
     const timer = setTimeout(() => {
       const el = bodyRef.current && bodyRef.current.querySelector('#v-' + vs[0]);   // this page's own verse: its neighbours have a verse 1 too
-      if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+      if (el) scrollLandingIntoView(el, null, scrollBehavior());
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
     // v01-02: the cleanup cancels the fade, so it must also clear the flash: the

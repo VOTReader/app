@@ -68,3 +68,12 @@ export function placeTarget(el, saved) {
 export function announcePlaced(el) {
   try { if (el && typeof Event === 'function') el.dispatchEvent(new Event('vot:placed')); } catch (_e) { /* never block a restore */ }
 }
+
+/**
+ * Tell the column that the app itself is about to move it to a landing (a shared link's words, a search hit): what moves
+ * now is not the reader reading down. Synchronous, just before the scroll, which may be a smooth one.
+ * @param {Element | null | undefined} el  the landing, or anything in its column
+ */
+export function announceLanding(el) {
+  try { const col = el && el.closest('.screen-scroll'); if (col && typeof Event === 'function') col.dispatchEvent(new Event('vot:landing')); } catch (_e) { /* never block a landing */ }
+}

@@ -16,6 +16,7 @@ import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { wtlbHlKey, wtlbHlPrefix, blockId, blockIndexOf } from '../../utils/hl-keys.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { announceLanding } from '../../utils/scroll-place.js';
 import { AnswersTopic, answersHeadCover, answersHlDomChanged } from '../components/AnswersTopic.jsx';
 import { useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { passageTextBefore } from '../../utils/answers-contents.js';
@@ -123,6 +124,7 @@ export function WtlbEntryView(props) {
     } else {
       // past the "Back to" row and the mini title band under it (search200 UX B10)
       el.style.scrollMarginTop = (stickyCover(el) + 16) + 'px';
+      announceLanding(el);
       el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
     }
     setLandedPara(index);

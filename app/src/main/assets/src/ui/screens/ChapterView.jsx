@@ -9,6 +9,7 @@ import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { scrollLandingIntoView } from '../../utils/landing-mark.js';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { getEchoesForVerse, getNotesForVerse } from '../../utils/scripture-parse.js';
 import { studyHlKey } from '../../utils/hl-keys.js';
@@ -56,7 +57,7 @@ export function ChapterView(props) {
     setHighlightedVerses(vs);
     const timer = setTimeout(() => {
       const el = bodyRef.current && bodyRef.current.querySelector('#v-' + vs[0]);   // this page's own verse: its neighbours have a verse 1 too
-      if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+      if (el) scrollLandingIntoView(el, null, scrollBehavior());
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
     // v01-02: the cleanup cancels the fade, so it must also clear the flash: the

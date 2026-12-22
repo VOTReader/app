@@ -1,7 +1,38 @@
-import { describe, it, expect } from 'vitest';
-import { landingRange } from './landing-mark.js';
+import { describe, it, expect, vi } from 'vitest';
+import { landingRange, scrollLandingIntoView } from './landing-mark.js';
 
 const block = (html) => { const el = document.createElement('p'); el.innerHTML = html; return el; };
+
+describe('scrollLandingIntoView: the words a link or a search hit points to', () => {
+  const page = (top, height) => {
+    document.body.innerHTML = '<div class="screen-scroll"><p id="w">words</p></div>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll'));
+    const el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    sc.getBoundingClientRect = () => ({ top: 66, bottom: 866, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 66 + top, bottom: 66 + top + height, height });
+    sc.scrollTo = vi.fn(); el.scrollIntoView = vi.fn();
+    return { sc, el };
+  };
+
+  it('stays at the top of the page, under its title, when the words show whole there', () => {
+    const { sc, el } = page(420, 300);
+    scrollLandingIntoView(el, null, 'instant');
+    expect(sc.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+    expect(el.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('centres words further down, and tells the column first that a landing is on its way', () => {
+    const { sc, el } = page(620, 300);
+    const order = [];
+    sc.addEventListener('vot:landing', () => order.push('landing'));
+    el.scrollIntoView = vi.fn(() => order.push('scroll'));
+    scrollLandingIntoView(el, null, 'smooth');
+    expect(order).toEqual(['landing', 'scroll']);
+    expect(el.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    expect(sc.scrollTo).not.toHaveBeenCalled();
+  });
+});
 
 describe('landingRange: the landed sentence in a block\'s DOM text', () => {
   it('finds the words across text nodes, past a footnote number, in the squashed domain', () => {

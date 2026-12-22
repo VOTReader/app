@@ -15,7 +15,11 @@
    whitespace as it maps each character back to its text node.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { announceLanding } from './scroll-place.js';
+
 const HIGHLIGHT = 'vot-landing';
+/** Kept free under a landing shown with its page's head. */
+const FOOT = 24;
 
 /** Heads tried when the whole sentence is not in the block's text, longest first (excerpt-landing's ladder). */
 const HEADS = [40, 24, 12];
@@ -65,13 +69,20 @@ export function landingRange(el, text) {
 /**
  * Bring a landed block into view: a block taller than most of the screen is
  * centred on the landed words, any other block on itself. The one-shot landing
- * scroll the views always made, aimed at the words.
+ * scroll the views always made, aimed at the words. Words that show whole with the
+ * page at its top are shown there, under the page's own title (newcomer, 12-22: a link
+ * to a letter's first words opened just past the title and "From The Lord").
  * @param {Element} el @param {Range | null} range @param {ScrollBehavior} [behavior]
  */
 export function scrollLandingIntoView(el, range, behavior) {
   const sc = el.closest('.screen-scroll');
-  const tall = !!(sc && range) && el.getBoundingClientRect().height > 0.6 * sc.clientHeight;
+  announceLanding(el);
+  const box = el.getBoundingClientRect();
+  const tall = !!(sc && range) && box.height > 0.6 * sc.clientHeight;
   const r = tall && range ? range.getBoundingClientRect() : null;
+  const words = r && r.height ? r : box;
+  if (sc && words.height && typeof sc.scrollTo === 'function'
+    && sc.scrollTop + words.bottom - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT) { sc.scrollTo({ top: 0, behavior }); return; }
   if (!sc || !r || !r.height) { el.scrollIntoView({ behavior, block: 'center' }); return; }
   const top = sc.scrollTop + (r.top + r.height / 2) - (sc.getBoundingClientRect().top + sc.clientHeight / 2);
   sc.scrollTo({ top: Math.max(0, top), behavior });

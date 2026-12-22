@@ -2,7 +2,7 @@
 /* MiniTitleBand — the band itself (search200 UX B10, item 1): what it watches, when it
    shows, and what it covers (a jump to a paragraph clears it as it clears the "Back to" row). */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import { MiniTitleBand, stickyCover } from './MiniTitleBand.jsx';
 
@@ -88,6 +88,31 @@ describe('MiniTitleBand', () => {
     expect(isShown()).toBe(true);
     act(() => { col.dispatchEvent(new Event('scroll')); });   // the scroll event of that same write
     expect(isShown()).toBe(true);
+  });
+
+  it('names the page after the app\'s own way to a landing, smooth or at once, until the reader reads on', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Page />);
+      const col = document.querySelector('.screen-scroll');
+      const to = (y) => act(() => { col.scrollTop = y; col.dispatchEvent(new Event('scroll')); });
+      const isShown = () => band().classList.contains('shown');
+      act(() => { col.dispatchEvent(new Event('vot:landing')); });
+      to(300); to(900);                      // a smooth scroll, frame by frame
+      act(() => FakeIO.all[0].fire({ isIntersecting: false, boundingClientRect: { top: -900, bottom: -700 } }));
+      to(1500); to(1833);
+      expect(isShown()).toBe(true);
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(isShown()).toBe(true);
+      to(1900);                              // the reader reads on
+      expect(isShown()).toBe(false);
+      act(() => { col.dispatchEvent(new Event('vot:landing')); });   // the next hit, in the same page
+      to(2600);
+      expect(isShown()).toBe(true);
+      act(() => { col.dispatchEvent(new Event('touchstart')); });    // a finger before it stood still
+      to(2660);
+      expect(isShown()).toBe(false);
+    } finally { vi.useRealTimers(); }
   });
 
   it('stays when the page is moved by what loads in above the text, not by the reader', () => {
