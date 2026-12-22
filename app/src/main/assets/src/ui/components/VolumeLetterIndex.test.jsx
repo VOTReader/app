@@ -79,7 +79,10 @@ describe('VolumeLetterIndex — "~N min" reading-time chip', () => {
     renderIndex({ letters: [ENTRY_B], noun: 'entry' });
     const row = document.querySelector('.ui-group .sty-row');
     expect(row.querySelector('.ui-row-over')).toBeNull();
-    expect(row.querySelector('.ui-row-meta').textContent).toBe('Entry 11 · ~1 min');
+    expect(row.querySelector('.ui-row-num').textContent).toBe('Entry 11');
+    // no dates in this list: the time stands at the row's end, and the row is one line
+    expect(row.querySelector('.ui-row-meta')).toBeNull();
+    expect(row.querySelector('.ui-row-value').textContent).toBe('~1 min');
   });
 });
 
@@ -101,12 +104,25 @@ describe('VolumeLetterIndex — read marks', () => {
 
 describe('VolumeLetterIndex — the kit page (vot-ui 2026-11-15)', () => {
   const B = { id: 'b', num: 2, title: 'The Seventh Day', date: '4/18/05' };
-  it('a row is the name and one meta line: "Letter N · date in words · time"', () => {
+  it('a row is its number in the gutter, the name, and one line: "date in words · time"', () => {
     const { container } = renderIndex({ letters: [LETTER_A] });
     const row = container.querySelector('.ui-group .sty-row');
     expect(row.querySelector('.ui-row-over')).toBeNull();
     expect(row.querySelector('.ui-row-title').textContent).toBe('The Wide Path');
-    expect(row.querySelector('.ui-row-meta').textContent).toMatch(/^Letter 1 · March 28, 2005/);
+    expect(row.querySelector('.ui-row-meta').textContent).toMatch(/^March 28, 2005/);
+    expect(row.querySelector('.ui-row-num').textContent).toBe('Letter 1');
+    expect(row.querySelector('.ui-row-num .sr-only').textContent).toBe('Letter ');
+  });
+  it('the preface keeps the column and has no number in it; past 99 the column is three digits wide', () => {
+    const { container } = renderIndex({ letters: [LETTER_A], preface: { id: 'p', title: 'Preface to it' } });
+    const row = container.querySelector('.ui-group .sty-row');
+    expect(row.querySelector('.ui-row-text').classList.contains('has-num')).toBe(true);
+    expect(row.querySelector('.ui-row-num')).toBeNull();
+    expect(row.querySelector('.ui-row-meta').textContent).toMatch(/^Preface/);
+    expect(container.querySelector('.ui-group').classList.contains('is-num-3')).toBe(false);
+    cleanup();
+    const long = Array.from({ length: 120 }, (_, i) => ({ ...LETTER_A, id: 'l' + i, num: i + 1 }));
+    expect(renderIndex({ letters: long }).container.querySelector('.ui-group').classList.contains('is-num-3')).toBe(true);
   });
   it('nothing read, or all of it: no card, for the first row already says where to start', () => {
     const picked = [];

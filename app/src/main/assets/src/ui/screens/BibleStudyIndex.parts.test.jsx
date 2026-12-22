@@ -58,11 +58,12 @@ describe('BibleStudyIndex: the hero', () => {
 });
 
 describe('BibleStudyIndex: the list', () => {
-  it('is one group: the preface, then a row for each part with its gold label, title and facts', () => {
+  it('is one group: the preface, then a row for each part with its number, title and facts', () => {
     render(<BibleStudyIndex {...common} />);
     expect(all('.ui-group').length).toBe(1);
     expect(rows().map((r) => text(r, '.ui-row-title'))).toEqual(['Preface', 'The Call', 'The Answer']);
-    expect(text(part(0), '.ui-eyebrow')).toBe('Part 1');
+    expect(text(part(0), '.ui-row-num')).toBe('Part 1');
+    expect(text(rows()[0], '.ui-row-num')).toBeNull();   // the preface has no number, its title still stands with the others
     expect(text(part(0), '.ui-row-meta')).toBe('Who is called · 2 sections');
     expect(q('.ui-row-chev', part(0))).not.toBeNull();
     expect(text(document, '.ui-label-aside')).toBe('2 parts');
@@ -78,6 +79,9 @@ describe('BibleStudyIndex: the list', () => {
     expect(subs.map((r) => text(r, '.ui-row-title'))).toEqual(['The First', 'Two']);
     expect(text(subs[0], '.ui-row-over')).toBe('Section One');
     expect(q('.ui-row-over', subs[1])).toBeNull();
+    // "Section One" counts itself; the one that does not wears its number
+    expect(text(subs[0], '.ui-row-num')).toBeNull();
+    expect(text(subs[1], '.ui-row-num')).toBe('Part 2');
     fireEvent.click(subs[0]);
     expect(common.onSelect).toHaveBeenCalledWith('ch1');
     fireEvent.click(part(0));
@@ -89,7 +93,7 @@ describe('BibleStudyIndex: the list', () => {
     const single = rows()[2];
     expect(single.className).not.toContain('sty-part');
     expect(single.hasAttribute('aria-expanded')).toBe(false);
-    expect(text(single, '.ui-eyebrow')).toBe('Part 2');
+    expect(text(single, '.ui-row-num')).toBe('Part 2');
     fireEvent.click(single);
     expect(common.onSelect).toHaveBeenCalledWith('ch3');
   });
@@ -106,6 +110,7 @@ describe('BibleStudyIndex: the list', () => {
     render(<BibleStudyIndex {...common} study={flat} />);
     expect(rows().map((r) => text(r, '.ui-row-title'))).toEqual(['Purity is Important to God', 'Part 2']);
     expect(text(rows()[0], '.ui-row-over')).toBe('Part One');
+    expect(q('.ui-row-num')).toBeNull();   // titles that count themselves have no second number
     expect(text(document, '.ui-label-aside')).toBe('2 parts');
   });
 });

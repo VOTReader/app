@@ -55,16 +55,18 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
   /** A read chapter's one mark (the kit's readMark). */
   const readMark = (ch) => readMarkOf(read(ch));
 
-  const chapterRow = (ch) => {
+  /** A section's number in the gutter ('' for one without: the preface). A list whose titles count themselves
+      ("Section One: ...", "Part One: ...", or untitled ones named "Part 2") has no gutter. */
+  const counts = (ch) => !ch.title || /^(Section|Part) /.test(names(ch).over);
+  const numOf = (ch, list) => (list.every((c) => counts(c) || !(c.num > 0)) ? undefined : (counts(ch) || !(ch.num > 0) ? '' : ch.num));
+  const chapterRow = (ch, list) => {
     if (!ch) return null;
     const t = names(ch);
     return (
-      <ListRow key={ch.id} noLead className="sty-row" over={t.over || null} title={t.name} meta={minChip(ch)} mark={readMark(ch)}
+      <ListRow key={ch.id} noLead className="sty-row" num={numOf(ch, list)} numLabel="Part" over={t.over || null} title={t.name} meta={minChip(ch)} mark={readMark(ch)}
         current={ch.id === currentChapter} onClick={() => onSelect(ch.id)} />
     );
   };
-
-  const partLabel = (part) => <span className="ui-eyebrow">{'Part ' + part.num}</span>;
 
   const partRows = (part) => {
     const partChapters = part.chapterIds.map(resolveChapter).filter(Boolean);
@@ -73,7 +75,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       const ch = partChapters[0];
       const chip = minChip(ch);
       return (
-        <ListRow key={'p' + part.num} noLead className="sty-row" over={partLabel(part)} title={part.title}
+        <ListRow key={'p' + part.num} noLead className="sty-row" num={part.num} numLabel="Part" title={part.title}
           meta={part.subtitle || chip ? <>{part.subtitle}{part.subtitle && chip ? ' · ' : null}{chip}</> : null}
           mark={readMark(ch)} current={ch.id === currentChapter} onClick={() => onSelect(ch.id)} />
       );
@@ -83,9 +85,9 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
     const facts = [part.subtitle, countOf(partChapters.length, 'section'), done ? done + ' read' : ''].filter(Boolean).join(' · ');
     return (
       <React.Fragment key={'p' + part.num}>
-        <ListRow noLead className="sty-row sty-part" over={partLabel(part)} title={part.title} meta={facts}
+        <ListRow noLead className="sty-row sty-part" num={part.num} numLabel="Part" title={part.title} meta={facts}
           expanded={isOpen} onClick={() => setExpandedPart(isOpen ? null : part.num)} />
-        {isOpen ? <div className="root-sublist">{partChapters.map(chapterRow)}</div> : null}
+        {isOpen ? <div className="root-sublist">{partChapters.map((ch) => chapterRow(ch, partChapters))}</div> : null}
       </React.Fragment>
     );
   };
@@ -132,10 +134,10 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
           aside={readN > 0 ? readN + ' of ' + order.length + ' read' : countOf(study.parts ? study.parts.length : order.length, 'part')}>
           {study.parts ? (
             <>
-              {study.prefaceId ? chapterRow(resolveChapter(study.prefaceId)) : null}
+              {study.prefaceId ? chapterRow(resolveChapter(study.prefaceId), study.parts) : null}
               {study.parts.map(partRows)}
             </>
-          ) : chapters.map(chapterRow)}
+          ) : chapters.map((ch) => chapterRow(ch, chapters))}
         </ListGroup>
       </div>
     </ScreenLayout>

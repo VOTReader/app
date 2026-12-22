@@ -7,10 +7,8 @@
    2026-11-15): the contents hero with the book's Listen, the card that says
    where the reader is, every chapter's number at once for a longer book (12-22;
    it was a strip to push sideways, 150 circles for Psalms), then the
-   chapters by name. A row is the chapter's heading over one line of facts
-   ("Chapter 5 · ~5 min"); the one mark says it has been read. The old page
-   (a gold number column, hairline rows, .chapter-card* and .vol-index*) is
-   gone with its CSS. */
+   chapters by name. A row is the chapter's number in gold down the left edge, its
+   heading, and one line of facts ("~5 min"); the one mark says it has been read. */
 
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
@@ -74,18 +72,19 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     const on = parts.filter(Boolean);
     return on.length ? on.map((p, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{p}</React.Fragment>) : null;
   };
-  /** "Chapter 5" leads the facts when a heading is the row's name; an untitled row is named "Chapter 5" itself. */
+  /** The next card's "Chapter 5" when a heading is its name; an untitled chapter is named "Chapter 5" itself. */
   const where = (ch) => (titleOf(ch) ? 'Chapter ' + ch.num : null);
   const bookmark = (ch) => (hasBookmark(ch.num)
     ? <span className="sty-bm"><UiIcon name="mark" size="sm" filled /><span className="sr-only">Bookmarked</span></span>
     : null);
 
-  /** A row's facts: the bookmark mark, then "Chapter 5 · ~5 min · 12 notes" (null when there are none). */
+  /** A row's facts: the bookmark mark, then "~5 min · 12 notes" (null when there are none). Its number is in the gutter. */
   const rowFacts = (ch) => {
-    const bm = bookmark(ch), f = facts([where(ch), minChip(ch), noteChip(ch)]);
+    const bm = bookmark(ch), f = facts([minChip(ch), noteChip(ch)]);
     return bm || f ? <>{bm}{f}</> : null;
   };
   const chapters = book.chapters;
+  const named = chapters.some((ch) => !!titleOf(ch));
   const read = (ch) => !!(markAsReadEnabled && ch && isRead && isRead(ch.num));
   const readN = chapters.filter(read).length;
   const byId = chapters.map((ch) => ({ id: ch.num, ch }));
@@ -124,10 +123,10 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
             </nav>
           </>
         ) : null}
-        <ListGroup label={numbers ? 'By name' : 'Chapters'} aside={numbers ? undefined : howFar}>
+        <ListGroup label={numbers ? 'By name' : 'Chapters'} aside={numbers ? undefined : howFar} numbers={chapters.length}>
           {chapters.map((ch) => (
             <ListRow key={ch.num} noLead className="sty-row" title={titleOf(ch) || 'Chapter ' + ch.num}
-              meta={rowFacts(ch)}
+              num={titleOf(ch) ? ch.num : named ? '' : undefined} numLabel="Chapter" meta={rowFacts(ch)}
               mark={readMark(read(ch))}
               current={ch.num === currentChapter} onClick={() => onSelect(ch.num)} />
           ))}

@@ -7,10 +7,10 @@
 
    Built from the UI pass's parts as a study's contents page is (vot-ui,
    2026-11-15): the contents hero with Play all in it, the card that says where
-   the reader is (once a letter has been read), then one grouped list. A row is the letter's name over one line of facts,
-   date and reading time under it; the one mark says it has been read. The old
-   page (a number column, hairline rows, serif caps labels, two columns for
-   Words To Live By) is gone with its CSS. */
+   the reader is (once a letter has been read), then one grouped list. A row is the letter's number in gold down the left edge
+   (12-22: it was words in the meta line, and a list of 60 could not be scanned for one), its name, and one line of
+   facts under it, the date and the reading time; the one mark says it has been read. A collection without dates
+   (Words To Live By, 149 and 203 entries) has its reading time at the row's end, so a row is one line. */
 
 import { AudioSectionChips } from './AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from './ReadingMinChip.jsx';
@@ -57,12 +57,14 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
     if (!date && !chip) return null;
     return <>{date}{date && chip ? ' · ' : null}{chip}</>;
   };
-  /** A row's one meta line and the next card's, worded alike (hub 11-15: one row is a title and one meta line,
-   * so a screen holds six or more): "Letter 12 · April 18, 2005 · ~7 min", "Preface · ~1 min". */
+  /** The next card's line: "Letter 12 · April 18, 2005 · ~7 min". */
   const nextFacts = (item) => {
     const o = overOf(item), f = factsOf(item);
     return o || f ? <>{o}{o && f ? ' · ' : null}{f}</> : null;
   };
+  const dated = letters.some((l) => !!letterDate(l.date));
+  /** A row's line: its number is in the gutter, so the date and the time, and "Preface" for the one without a number. */
+  const rowFacts = (item) => (overOf(item) && item.num == null || item === preface ? nextFacts(item) : factsOf(item));
   const open = (item) => (item === preface ? (onSelectPreface && onSelectPreface(item.id)) : onSelect(item.id));
 
   return (
@@ -80,9 +82,12 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
       {sections && onPlaySection ? <AudioSectionChips sections={sections} onPlay={onPlaySection} /> : null}
       {/* A collection's own extras under its title (Holy Days' two playlists). */}
       {headerExtra || null}
-      <ListGroup label="Contents" aside={readN > 0 ? readN + ' of ' + order.length + ' read' : countOf(letters.length, noun)}>
+      <ListGroup label="Contents" aside={readN > 0 ? readN + ' of ' + order.length + ' read' : countOf(letters.length, noun)}
+        numbers={letters.length}>
         {order.map((item) => (
-          <ListRow key={item.id} noLead className="sty-row" title={item.title} meta={nextFacts(item)}
+          <ListRow key={item.id} noLead one={!dated} className="sty-row" title={item.title}
+            num={item === preface || item.num == null ? '' : item.num} numLabel={cap(noun)}
+            meta={dated || item === preface ? rowFacts(item) : null} value={dated || item === preface ? null : minChip(item)}
             mark={readMark(read(item))}
             current={item.id === currentLetter} onClick={() => open(item)} />
         ))}

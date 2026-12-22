@@ -2163,19 +2163,16 @@
       .songs-row.is-unavailable .song-play, .songs-row.is-unavailable .songs-row-copy strong,
       .song-version.is-unavailable > button, .reading-row.is-unavailable > button { opacity: .45; }
       .song-version.is-unavailable > button, .reading-row.is-unavailable > button { cursor: default; }
-      .audio-sec-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+      .audio-sec-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); margin-top: var(--sp-4); }
       .audio-sec-chip {
-        display: inline-flex; align-items: center; gap: 0.4em;
-        padding: 0.35em 0.7em; border-radius: 8px;
-        background: linear-gradient(180deg, var(--gold-faint), transparent);
-        border: 1px solid var(--gold-border); color: var(--gold); cursor: pointer;
-        font-family: var(--font-ui); font-size: var(--fs-11);
-        letter-spacing: 0.08em; line-height: 1.2;
-        transition: border-color 0.18s, background 0.18s;
+        position: relative; display: inline-flex; align-items: center; gap: 6px;
+        min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--r-pill);
+        background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-meta); cursor: pointer;
       }
-      .audio-sec-chip svg { width: 1.05em; height: 1.05em; flex-shrink: 0; }
-      @media (hover: hover) { .audio-sec-chip:hover { border-color: var(--gold); } }
-      .audio-sec-chip:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+      .audio-sec-chip::after { content: ''; position: absolute; inset: -5px 0; }
+      .audio-sec-chip:active { background: var(--surface-2); }
+      .audio-sec-chip svg { width: 0.9em; height: 0.9em; flex-shrink: 0; color: var(--accent); }
+      .audio-sec-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       /* Placement rows: the pill sits under the hero ornament, or under a
          collection index header with its chips wrapping below. */
       .hero-play-row { margin-top: 1.1rem; display: flex; justify-content: center; }
@@ -3113,6 +3110,7 @@
     /* a count of up to three digits keeps its place at the right: alone under the words, "2" says nothing */
     .vot-large-text .ui-row:has(> .ui-row-value.is-count) { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "lead text val chev"; }
     .vot-large-text .ui-row > .ui-row-value.is-count { justify-self: end; }
+    .vot-large-text .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: calc(var(--num-w) + 12px); }   /* under its title, not its number */
     .vot-large-text .ui-seg { display: flex; flex-wrap: wrap; }
     .vot-large-text .ui-seg-item { flex: 1 1 auto; padding: 0 10px; }
     .vot-large-text .rd-tiles, .vot-large-text .rd-tiles.is-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3155,6 +3153,14 @@
     .ui-row-lead.is-play svg { width: 13px; height: 13px; margin-left: 1px; }
     .ui-row-lead.is-cover { border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--lead-fill); font-size: var(--fs-15); font-weight: 500; }
     .ui-row-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    /* a contents list's numbers (12-22): gold, down the left edge, each on its title's first line, so one can be found by running
+       an eye down them; two digits wide, three where the list goes past 99 */
+    .ui-row-text.has-num { display: grid; grid-template-columns: var(--num-w) minmax(0, 1fr); column-gap: 12px; }
+    .ui-group { --num-w: calc(1.15 * var(--ts-headline)); }
+    .ui-group.is-num-3 { --num-w: calc(1.7 * var(--ts-headline)); }
+    .ui-row-text.has-num > * { grid-column: 2; }
+    .ui-row-text.has-num > .ui-row-num { grid-column: 1; grid-row: 1; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); font-variant-numeric: tabular-nums; text-align: right; }
+    .ui-row-text.has-num:has(> .ui-row-over) > .ui-row-num { grid-row: 2; }
     .ui-row-title { color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ui-row-meta { margin-top: 1px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* Fix list #20: a value beside a row (a notebook's name, a count) left the words no room and cut them ('Move to a notebo…');
@@ -4157,6 +4163,9 @@
     @container vot-rows (max-width: 9.5rem) {
       :is(.ui-row, .ui-row-main) > span.ui-row-lead[aria-hidden="true"] { display: none; }
       .ui-row-chev:not(.is-expander) { display: none; }
+      .ui-row-text.has-num { display: flex; }
+      .ui-row-text.has-num > .ui-row-num { text-align: left; }
+      .vot-large-text .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: 0; }
       .ui-row:has(> span.ui-row-lead[aria-hidden="true"], > .ui-row-main > span.ui-row-lead[aria-hidden="true"]) { padding-left: var(--card-pad); }
       :is(.root-row, .ui-row) + .ui-row::before { left: var(--card-pad); }
       /* a large-text grid row (lead | text | chev over its value) keeps no gutters for the parts that stepped aside */

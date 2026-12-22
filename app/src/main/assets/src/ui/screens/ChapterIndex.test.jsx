@@ -94,12 +94,15 @@ describe('ChapterIndex — current-chapter marker', () => {
     expect([...rows].map((r) => r.getAttribute('aria-current'))).toEqual([null, 'true', null]);
   });
 
-  it('names a row by its heading over one line of facts, and an untitled one by its number', () => {
+  it('names a row by its number and heading, and an untitled one "Chapter 4"', () => {
     setupGlobals();
     renderIndex({ book: { ...BOOK, chapters: [...BOOK.chapters, { num: 4, title: '' }] } });
     const rows = [...document.querySelectorAll('.ui-group .sty-row')];
     expect(rows[0].querySelector('.ui-row-title').textContent).toBe('Blessed Is the Man');
-    expect(rows[0].querySelector('.ui-row-meta').textContent).toBe('Chapter 1');
+    expect(rows[0].querySelector('.ui-row-num').textContent).toBe('Chapter 1');
+    expect(rows[0].querySelector('.ui-row-num .sr-only').textContent).toBe('Chapter ');
+    expect(rows[0].querySelector('.ui-row-meta')).toBeNull();
+    expect(rows[3].querySelector('.ui-row-num')).toBeNull();
     expect(rows[3].querySelector('.ui-row-title').textContent).toBe('Chapter 4');
     expect(rows[3].querySelector('.ui-row-meta')).toBeNull();
   });

@@ -126,14 +126,15 @@ export function SectionLabel({ children, aside, onAside, asideLabel, asideLive =
   );
 }
 
-/** One surface card holding rows, with its section label above. `inset`: a group inside a card or sheet.
- * @param {{ label?: any, aside?: any, onAside?: () => void, asideLabel?: string, inset?: boolean, children: any, className?: string, ariaLabel?: string }} props */
-export function ListGroup({ label, aside, onAside, asideLabel, inset = false, children, className = '', ariaLabel }) {
+/** One surface card holding rows, with its section label above. `inset`: a group inside a card or sheet. `numbers`: the
+ * highest `num` its rows wear, which sets how wide the number column is.
+ * @param {{ label?: any, aside?: any, onAside?: () => void, asideLabel?: string, inset?: boolean, children: any, className?: string, ariaLabel?: string, numbers?: number }} props */
+export function ListGroup({ label, aside, onAside, asideLabel, inset = false, children, className = '', ariaLabel, numbers = 0 }) {
   const labelId = React.useId();
   return (
     <>
       {label ? <SectionLabel aside={aside} onAside={onAside} asideLabel={asideLabel} id={labelId}>{label}</SectionLabel> : null}
-      <div className={cx('ui-group', inset && 'is-inset', className)} role="group"
+      <div className={cx('ui-group', inset && 'is-inset', numbers > 99 && 'is-num-3', className)} role="group"
         aria-labelledby={label ? labelId : undefined} aria-label={label ? undefined : ariaLabel}>{children}</div>
     </>
   );
@@ -151,14 +152,16 @@ export function ListGroup({ label, aside, onAside, asideLabel, inset = false, ch
  *   star     the row's one button besides its menu (rule 12): { on, label, onClick }, a Save star (listen.html au-coll)
  *   remove   a visible × in the menu's place (Recently played, au-root): { label, onClick }
  *   over     a small line above the title ("From the letter" over the letter's name, au-song)
+ *   num      its place in a contents list, in gold down the left edge ('' holds the column for a row without one); numLabel
+ *            says what is counted to a screen reader ("Letter"). Its ListGroup takes `numbers`, the highest one.
  * @param {{ icon?: string, lead?: any, over?: any, title: any, meta?: any, value?: any, valueNone?: boolean,
  *   mark?: { label: string, icon?: string, tick?: boolean } | null, menu?: { label: string, onClick: () => void } | null,
  *   star?: { on: boolean, label: string, onClick: () => void } | null, remove?: { label: string, onClick: () => void } | null, switchOn?: boolean,
  *   onClick?: () => void, chevron?: boolean, one?: boolean, noLead?: boolean, ariaLabel?: string, className?: string,
- *   current?: boolean, expanded?: boolean }} props  (expanded: the row shows or hides a list under it, aria-expanded)
+ *   current?: boolean, expanded?: boolean, num?: any, numLabel?: string }} props  (expanded: the row shows or hides a list under it, aria-expanded)
  */
 export function ListRow({ icon, lead, over, title, meta, value, valueNone = false, mark = null, menu = null, star = null, remove = null, switchOn, onClick, chevron,
-  one = false, noLead = false, ariaLabel, className = '', current = false, expanded = undefined }) {
+  one = false, noLead = false, ariaLabel, className = '', current = false, expanded = undefined, num, numLabel = '' }) {
   const leading = noLead ? null : (lead || (icon ? <span className="ui-row-lead" aria-hidden="true"><UiIcon name={icon} /></span> : null));
   const showChev = chevron === undefined ? !!onClick && !menu && !remove : chevron;
   // Fix list 28: a Play lead is a button of its own, so with a tappable row it sits beside the row's button, never in it.
@@ -166,7 +169,8 @@ export function ListRow({ icon, lead, over, title, meta, value, valueNone = fals
   const body = (
     <>
       {split ? null : leading}
-      <span className="ui-row-text">
+      <span className={cx('ui-row-text', num !== undefined && 'has-num')}>
+        {num !== undefined && num !== '' ? <span className="ui-row-num">{numLabel ? <span className="sr-only">{numLabel} </span> : null}{num}</span> : null}
         {over ? <span className="ui-row-over">{over}</span> : null}
         <span className="ui-row-title">{title}</span>
         {meta ? <span className="ui-row-meta">{meta}</span> : null}
