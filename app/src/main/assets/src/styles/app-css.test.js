@@ -602,12 +602,12 @@ describe('app.css — the Answers A–Z letters are full-finger targets', () => 
 
 /* Footnotes (the overhaul of 2026-12-22): the number is a bare raised numeral, so what a finger lands on is its ::after. */
 describe('app.css: the footnote number and its card', () => {
-  it('a number adds nothing to its line, stays on its word\'s line, and takes a finger 36 px round', () => {
+  it('a number adds nothing to its line, stays on its word\'s line, and takes a finger 14 px past it all round', () => {
     const num = ruleBlock(CSS, '.fn-ref {');
     expect(num).toMatch(/line-height:\s*0/);
     expect(num).toMatch(/display:\s*inline;/);   // inline-block would let the line break before it, word joiner or not
     expect(ruleBlock(CSS, '.fn-ref::before {')).toContain("content:'\\2060'");
-    expect(ruleBlock(CSS, '.fn-ref::after {')).toMatch(/width:max\(36px, 2\.6em\); height:max\(36px, 2\.6em\)/);
+    expect(ruleBlock(CSS, '.fn-ref::after {')).toMatch(/width:calc\(100% \+ 28px\); aspect-ratio:1/);
   });
   it('the card keeps clear of the player and the keyboard, and its words scroll inside it', () => {
     const card = ruleBlock(CSS, '.note-card {');

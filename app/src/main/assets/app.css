@@ -2560,15 +2560,16 @@
        The number: a raised gold numeral, sized in em of the words it follows. No ring: a page of nineteen of them stays a page
        of words. It takes no height of its own (line-height 0), so its line is no taller than the next; the word joiner
        before it (drawn, so never in the text that is copied or measured) keeps it on its word's line. ::after is what a
-       finger lands on, 36 px round (tools/smoke-ci.js probes it), and the disc that lights while its note is open. */
-    .fn-ref { position:relative; z-index:0; top:-0.42em; display:inline; margin:0; padding:0 0.18em; color:var(--accent); font-family:var(--font-ui); font-size:0.7em; font-style:normal; font-weight:600; font-variant-numeric:tabular-nums lining-nums; line-height:0; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+       finger lands on, 14 px past the number all round (tools/smoke-ci.js probes it), and the disc that lights while its note
+       is open: --disc is its radius, a hair past the numeral, so it stays off the letters beside it. */
+    .fn-ref { --disc:min(0.68em, 100% - 14px + 0.13em); position:relative; z-index:0; top:-0.42em; display:inline; margin:0; padding:0 0.18em; color:var(--accent); font-family:var(--font-ui); font-size:0.7em; font-style:normal; font-weight:600; font-variant-numeric:tabular-nums lining-nums; line-height:0; letter-spacing:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .fn-ref::before { content:'\2060'; }
-    .fn-ref::after { content:''; position:absolute; z-index:-1; top:50%; left:50%; width:max(36px, 2.6em); height:max(36px, 2.6em); border-radius:50%; transform:translate(-50%, -50%); }
+    .fn-ref::after { content:''; position:absolute; z-index:-1; top:50%; left:50%; width:calc(100% + 28px); aspect-ratio:1; border-radius:50%; transform:translate(-50%, -50%); }
     .fn-ref[data-note-open] { color:var(--accent-ink); }
-    .fn-ref[data-note-open]::after { background:radial-gradient(circle, var(--accent) 0.68em, transparent calc(0.68em + 1px)); }
+    .fn-ref[data-note-open]::after { background:radial-gradient(closest-side, var(--accent) var(--disc), transparent calc(var(--disc) + 1px)); }
     .fn-ref:focus-visible { outline:none; }
-    .fn-ref:focus-visible:not([data-note-open])::after { background:radial-gradient(circle, transparent 0.66em, var(--accent) calc(0.66em + 0.5px), var(--accent) calc(0.66em + 1.5px), transparent calc(0.66em + 2px)); }
-    @media (hover: hover) { .fn-ref:not([data-note-open]):hover::after { background:radial-gradient(circle, var(--accent-soft) 0.68em, transparent calc(0.68em + 1px)); } }
+    .fn-ref:focus-visible:not([data-note-open])::after { background:radial-gradient(closest-side, transparent var(--disc), var(--accent) calc(var(--disc) + 0.5px), var(--accent) calc(var(--disc) + 1.5px), transparent calc(var(--disc) + 2px)); }
+    @media (hover: hover) { .fn-ref:not([data-note-open]):hover::after { background:radial-gradient(closest-side, var(--accent-soft) var(--disc), transparent calc(var(--disc) + 1px)); } }
     .hl-mark .fn-ref:not([data-note-open]) { color:inherit; }
     /* a reference in the words, and a row of the list, lit the same way */
     :is(.inline-scrip-ref, .wtlb-cite)[data-note-open] { border-radius:4px; background:var(--accent-soft); color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
@@ -2577,7 +2578,7 @@
     /* The card. It floats a finger's width inside the screen's edges, over the player where one is open; the page behind
        it is not dimmed, but no cut-off line of it shows in the gap under the card (the second shadow). It is in the
        page only while it is open or on its way out (NoteCard.jsx, LEAVE_MS). */
-    .note-card { --under:calc(max(var(--dock-sys), var(--keyboard-height, 0px)) + 8px); --away:calc(100% + var(--under) + var(--dock-player) + 24px); position:fixed; z-index:201; left:8px; right:8px; bottom:calc(var(--under) + var(--dock-player)); display:flex; flex-direction:column; box-sizing:border-box; max-width:560px; max-height:calc(58vh - var(--dock-player)); margin:0 auto; overflow:hidden; border:1px solid var(--line); border-radius:var(--r-sheet); background:var(--sheet); color:var(--text-1); box-shadow:var(--shadow-float), 0 var(--under) 0 0 var(--bg); outline:none; transform:translateY(var(--away)); transition:transform 0.24s cubic-bezier(0.32,0,0.67,0); }
+    .note-card { --under:calc(max(var(--dock-sys), var(--keyboard-height, 0px)) + 8px); --away:calc(100% + var(--under) + var(--dock-player) + 24px); position:fixed; z-index:201; left:8px; right:8px; bottom:calc(var(--under) + var(--dock-player)); display:flex; flex-direction:column; box-sizing:border-box; max-width:calc(var(--col-max) - 16px); max-height:calc(58vh - var(--dock-player)); margin:0 auto; overflow:hidden; border:1px solid var(--line); border-radius:var(--r-sheet); background:var(--sheet); color:var(--text-1); box-shadow:var(--shadow-float), 0 var(--under) 0 0 var(--bg); outline:none; transform:translateY(var(--away)); transition:transform 0.24s cubic-bezier(0.32,0,0.67,0); }
     .note-card.open { transform:none; animation:note-up 0.3s cubic-bezier(0.32,0.72,0,1); }
     @keyframes note-up { from { transform:translateY(var(--away)); } }
     body.audio-bar-open .note-card { box-shadow:var(--shadow-float), 0 8px 0 0 var(--bg); }
@@ -2616,7 +2617,8 @@
     .note-act svg { flex:none; width:20px; height:20px; color:var(--accent); }
     .note-act::after { content:none; }
     .note-act:active, .note-act[aria-expanded="true"] { color:var(--accent); }
-    .note-acts:has(> :nth-child(3)) .note-act { flex-direction:column; gap:4px; min-height:56px; padding:8px 2px; }
+    .note-acts:has(> :nth-child(3)) .note-act { flex-direction:column; justify-content:flex-start; gap:4px; min-height:56px; padding:8px 2px; }
+    @media (min-width: 600px) { .note-card:not(.rail) .note-acts:has(> :nth-child(3)) .note-act { flex-direction:row; justify-content:center; gap:8px; min-height:48px; padding:6px 4px; } }
     .note-card-picks { display:flex; flex-wrap:wrap; gap:8px; padding:12px 12px 4px; }
 
     /* a prose note's own markers [A], the lines they point at, its references and its source letter (share-fn, FootnoteNoteText.jsx) */
@@ -2639,7 +2641,7 @@
     .sc-compare-part { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); font-weight:500; }
     .sc-compare-vn { font-size:0.7em; color:var(--text-3); margin-right:0.15em; }
     .sc-compare-wait, .sc-compare-none, .sc-compare-note { color:var(--text-2); }
-    .sc-compare-note { margin:0; padding:12px 0; box-shadow:inset 0 1px 0 var(--hairline); font-family:var(--font-ui); font-size:var(--ts-meta); text-align:center; }
+    .sc-compare-note { margin:0; padding:6px 0; line-height:2.4; box-shadow:inset 0 1px 0 var(--hairline); font-family:var(--font-ui); font-size:var(--ts-meta); text-align:center; }
 
     /* From 1640 px it stands beside the page, in the margin at the right (pairs with RAIL_MIN_WIDTH_PX, hooks/use-rail-mode.js). */
     @media (min-width: 1640px) {

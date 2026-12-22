@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { editionVerse } from '../data/translations.js';
 import { editionBookId } from '../data/scripture-resolution.js';
 import { bibleReady, compareParts, compareText, compareEditions, readCompare, parseEditionFile, _resetCompareForTests } from './edition-compare.js';
@@ -30,6 +30,7 @@ const BOOKS_STUB = {
 const FILES = {
   web: 'var BIBLE_WEB = {"daniel":{"7":[{"n":13,"text":"WEB 7:13"},{"n":14,"text":"WEB 7:14"}]},"matthew-plain":{"19":[{"n":14,"text":"WEB Matthew 19:14"}]}};',
   kjv: 'var BIBLE_KJV = {"daniel":{"7":[{"n":13,"text":"KJV 7:13"},{"n":14,"text":"KJV 7:14"}]}};',
+  hnv: 'var BIBLE_HNV = {"daniel":{"7":[{"n":13,"text":"HNV 7:13"}]}};',
   rkjv: '/* overlay */\nvar BIBLE_RKJV = {\n"mark":{"1":[{"n":1,"text":"RKJV Mark 1:1"}]}\n};\n',
   rnkjv: '/* overlay */\nvar BIBLE_RNKJV = {\n"mark":{"1":[{"n":1,"text":"RNKJV Mark 1:1"}]}\n};\n',
 };
@@ -104,11 +105,25 @@ describe('EditionCompare', () => {
     await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
     await waitFor(() => expect(screen.getAllByText('KJV 7:13')).toHaveLength(2)); // KJV, and KJV-R over it
     expect(screen.getByText('NKJV 7:13')).toBeTruthy(); // NKJV-R, silent here, reads the NKJV
-    expect(screen.getByText('Not downloaded: HNV')).toBeTruthy();
+    expect(document.querySelector('.sc-compare-note').textContent).toBe('Not downloaded: HNV. Download (5 MB)');
     const labels = [...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent);
     expect(labels).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R']);
     expect(fetched.map((u) => /bible-([a-z]+)\.js$/.exec(u)[1]).sort()).toEqual(['rkjv', 'rnkjv', 'web']);
     expect(window.BIBLE_WEB).toBeUndefined(); // read and let go, never put on window
+  });
+
+  it('downloads the missing one from its own line, and shows it beside the rest', async () => {
+    const match = caches.match;
+    let kept = false;
+    vi.stubGlobal('caches', { match: vi.fn(async (url) => (kept && url === editionUrl('hnv') ? {} : match(url))) });
+    const get = fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url) => { if (url === editionUrl('hnv')) kept = true; return get(url); }));
+    render(<EditionCompare cite="Daniel 7:13" />);
+    await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Download (5 MB)' }));
+    await waitFor(() => expect(screen.getByText('HNV 7:13')).toBeTruthy());
+    expect(screen.getByText('WEB 7:13')).toBeTruthy();
+    expect(document.querySelector('.sc-compare-note')).toBeNull();
   });
 
   it("reads Matthew from each edition's plain Matthew, not the study book id (Corbin 10-24: every edition 'Not in this edition' on Matthew 19:14)", async () => {
