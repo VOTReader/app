@@ -869,11 +869,11 @@
       button:focus:not(:focus-visible), a:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible),
       [role="tab"]:focus:not(:focus-visible), [role="switch"]:focus:not(:focus-visible),
       [role="radio"]:focus:not(:focus-visible), [role="slider"]:focus:not(:focus-visible),
-      [role="combobox"]:focus:not(:focus-visible), h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+      [role="combobox"]:focus:not(:focus-visible), h1[tabindex="-1"]:focus:not(:focus-visible), h1[data-turned]:focus { outline: none; }
       button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
       [role="tab"]:focus-visible, [role="switch"]:focus-visible,
       [role="radio"]:focus-visible, [role="slider"]:focus-visible,
-      [role="combobox"]:focus-visible, h1[tabindex="-1"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
+      [role="combobox"]:focus-visible, h1[tabindex="-1"]:not([data-turned]):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
       /* Native text selection in the app's own gold, everywhere (the picker used to paint Chrome's
          blue, the reader whatever the engine chose). Text over the band is forced to the theme's body
          ink so the gold description text keeps AA: computed on the blended band, dark #4a3d1a white
@@ -966,7 +966,7 @@
          A strip of whole pages side by side in the box under the top bar. Only the strip moves, by its transform
          (page-engine.js); each page stands at its own place on it and scrolls on its own. The strip keeps its layer at
          rest too: none is made as a finger comes down, none dropped as a page lands. */
-      .pager-viewport { position: relative; flex: 1 1 0%; min-height: 0; overflow: hidden; }
+      .pager-viewport { position: relative; flex: 1 1 0%; min-height: 0; overflow: hidden; overflow: clip; }   /* clip: nothing (a focus, a scrollIntoView) can scroll it sideways to a page beside */
       .pager-strip { position: absolute; inset: 0; will-change: transform; }
       .pager-page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); contain: strict; }
       .page-col { flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; position: relative; }
@@ -3686,7 +3686,7 @@
        plan's own tint (dark: the lead card's hue, a step up; light: the slate), and the page a panel inside it with a gold
        hairline: known at a glance at any scroll place. The frame stands still; the pages turn inside it. ── */
     .screen-layout[data-list="plan"] { background: var(--pl-frame); }
-    .screen-layout[data-list="plan"] > .pager-viewport { margin: 3px 6px 0; width: auto; border: 1px solid var(--pl-frame-line); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--bg); overflow: hidden; }
+    .screen-layout[data-list="plan"] > .pager-viewport { margin: 3px 6px 0; width: auto; border: 1px solid var(--pl-frame-line); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--bg); }
     .top-nav.pm-bar { background: var(--pl-frame); color: var(--pl-frame-ink); padding-left: var(--sp-1); padding-right: var(--sp-1); }
     .top-nav.pm-bar :is(.bar-action, .nav-more-btn) { color: var(--pl-frame-gold); }
     .pm-day, .pm-back { display: flex; align-items: center; flex: 1; min-width: 0; height: 100%; min-height: var(--tap); margin: 0; padding: 0; border: 0; background: none; color: var(--pl-frame-gold); font-family: var(--font-ui); cursor: pointer; }

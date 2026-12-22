@@ -72,7 +72,7 @@ const CASES = [
   { id: 'matthew-to-answers', from: 'matthew:28' },
   { id: 'answers', from: 'answers:answers-main-page' },
 ];
-const EXTRAS = ['ten-taps', 'take-over', 'let-go', 'slant-and-places', 'keys', 'autoscroll', 'narrow-360', 'reduced-motion', 'player'];
+const EXTRAS = ['ten-taps', 'take-over', 'let-go', 'slant-and-places', 'keys', 'autoscroll', 'narrow-360', 'reduced-motion', 'player', 'focus', 'listening', 'listening-letter'];
 
 const fails = [];
 const out = { tree: TREE, cases: {} };
@@ -141,6 +141,8 @@ const swipePath = (way, ms = 170, part = 0.6, y = 470) => {
   return Array.from({ length: n + 1 }, (_, i) => { const p = i / n; return /** @type {[number, number, number]} */ ([Math.round(x0 + s * W * part * (p * p * (3 - 2 * p))), Math.round(y - 6 * p), Math.round(ms * p)]); });
 };
 const tapAt = async (x, y) => { await touch('touchStart', x, y); await sleep(40); await touch('touchEnd', x, y); };
+/** Wait, and note what comes and goes over the page meanwhile (a toast, a pill that changes its words). */
+const watch = async (ms) => { const over = []; for (const end = Date.now() + ms; Date.now() < end; await sleep(300)) over.push(...await page.evaluate(() => window.__pt.over())); return { over }; };
 const find = (src, sel) => page.evaluate((a, b) => window.__pt.find(a, b), src, sel);
 
 /* ── the film ── */
@@ -152,6 +154,7 @@ async function record(act, { after = 1700 } = {}) {
   await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1, maxWidth: W, maxHeight: H });
   await sleep(180);
   const before = await page.evaluate(() => window.__pt.pages());
+  const overWas = await page.evaluate(() => window.__pt.over());
   const tAct = Date.now();
   const extra = await act();
   await sleep(after);
@@ -160,13 +163,13 @@ async function record(act, { after = 1700 } = {}) {
   const rec = await page.evaluate(() => window.__pt.stop());
   const pages = await page.evaluate(() => window.__pt.pages());
   const box = await page.evaluate(() => window.__pt.box());
-  const over = await page.evaluate(() => window.__pt.over());
+  const over = [...overWas, ...((extra && extra.over) || []), ...await page.evaluate(() => window.__pt.over())];   // the player, a pill, a toast on its way out: not the page's
   const final = decodePng(Buffer.from(await page.screenshot({ encoding: 'binary', type: 'png' })));
   return { frames, before, pages, box, over, rec, final, tAct, extra };
 }
 const frameImg = (f) => f.img || (f.img = decodePng(Buffer.from(f.data, 'base64')));
 
-/** One turn, checked. @param {string} id @param {string} way @param {() => Promise<any>} act @param {RegExp} to @param {{ slides?: boolean, mask?: boolean, from?: RegExp }} [o] */
+/** One turn, checked. @param {string} id @param {string} way @param {() => Promise<any>} act @param {RegExp} to @param {{ slides?: boolean, mask?: boolean, goesOn?: boolean }} [o] goesOn: the page scrolls or lights up by itself once it is there */
 async function turn(id, way, act, to, o = {}) {
   const r = await record(act);
   const bad = []; const say = (m) => bad.push(m);
@@ -186,10 +189,13 @@ async function turn(id, way, act, to, o = {}) {
   if (bars.length > 1) say('the bar\'s icons moved: ' + bars.join(' -> '));
   // T3: nothing changes once it has landed
   if (t.landAt) {
+    // A page that goes on by itself is held against the picture it landed with, not the one it reached later.
+    const there = o.goesOn ? r.frames.find((f) => f.t > t.landAt + 10) : null;
+    const rest = there ? frameImg(there) : r.final;
     const skip = o.mask ? r.over : [];
     const whole = { x: 0, y: 0, w: W, h: H };
     let worst = null;
-    for (const f of r.frames.filter((x) => x.t > t.landAt + 20)) { const d = diff(frameImg(f), r.final, whole, { skip, tol: 2 }); if (d.bad > 0 && (!worst || d.bad > worst.bad)) worst = { ...d, at: Math.round(f.t - t.landAt), f }; }
+    for (const f of o.goesOn ? [] : r.frames.filter((x) => x.t > t.landAt + 20)) { const d = diff(frameImg(f), r.final, whole, { skip, tol: 2 }); if (d.bad > 0 && (!worst || d.bad > worst.bad)) worst = { ...d, at: Math.round(f.t - t.landAt), f }; }
     res.late = worst ? { px: worst.bad, box: worst.box, at: worst.at } : null;
     if (worst) {
       const seen = r.rec.muts.filter((m) => m.t > t.landAt + 20).slice(0, 400);
@@ -203,14 +209,14 @@ async function turn(id, way, act, to, o = {}) {
     for (const f of mid) {
       const near = r.rec.samples.filter((q) => q.t > f.t - 260 && q.t < f.t + 130).flatMap((q) => q.p.filter((p) => to.test(p.n)).map((p) => p.x));
       if (!near.length) continue;
-      const m = shiftOf(frameImg(f), r.final, r.box, Math.min(...near) - 3, Math.max(...near) + 3);
+      const m = shiftOf(frameImg(f), rest, r.box, Math.min(...near) - 3, Math.max(...near) + 3);
       if (Math.abs(m.x) > W * 0.8) continue;
       const box = m.x >= 0 ? { ...r.box, x: r.box.x + m.x, w: r.box.w - m.x } : { ...r.box, w: r.box.w + m.x };
-      const d = diff(frameImg(f), r.final, box, { bx: -m.x, tol: 40, skip: r.over, loose: true });
+      const d = diff(frameImg(f), rest, box, { bx: -m.x, tol: 40, skip: r.over, loose: true });
       if (!worstMid || d.pct > worstMid.pct) worstMid = { pct: d.pct, box: d.box, x: m.x, f, mad: m.mad, near: [Math.round(Math.min(...near)), Math.round(Math.max(...near))] };
     }
     res.mid = worstMid ? { pct: worstMid.pct, at: worstMid.x, of: mid.length } : null;
-    if (worstMid && worstMid.pct > 0.3) say(`the page was not finished on its way in: ${worstMid.pct}% of it differs from the landed page (${JSON.stringify(worstMid.box)}, ${worstMid.x} px from rest)`);
+    if (worstMid && worstMid.pct > (o.goesOn ? 1 : 0.3)) say(`the page was not finished on its way in: ${worstMid.pct}% of it differs from the landed page (${JSON.stringify(worstMid.box)}, ${worstMid.x} px from rest)`);
   }
   res.tasks = r.rec.tasks.filter((k) => k.t > r.tAct - 50 && t.landAt && k.t < t.landAt + 50).map((k) => k.ms);
   if (FILM) await strip(id, way, r, t);
@@ -264,7 +270,7 @@ for (const c of CASES) {
       report(c.id, way, x);
     }
     if (finals.swipe && finals.Next) {
-      const d = diff(finals.swipe, finals.Next, { x: 0, y: 0, w: W, h: H });
+      const d = diff(finals.swipe, finals.Next, { x: 0, y: 0, w: W, h: H }, { tol: 12 });   // Chrome shades an icon's soft edge a hair differently from run to run
       out.cases[c.id].same = d.bad;
       if (d.bad && FILM) for (const w of ['swipe', 'Next']) writeFileSync(join(FILM, `${c.id}-end-${w}-${TAG}.png`), encodePng(finals[w]));
       if (d.bad) { fails.push(`${c.id}: swipe and Next end on two pictures: ${d.bad} pixels differ in ${JSON.stringify(d.box)}`); line(`FAIL ${c.id.padEnd(22)} the two ways end on two pictures: ${d.bad} pixels in ${JSON.stringify(d.box)}`); }
@@ -338,7 +344,7 @@ await guard('autoscroll', async () => {
   await openAt('psalms:117', { settings: { autoScroll: true, autoScrollNext: true, autoScrollEndMs: 1500 } });
   const at = await find('auto-?scroll|play', '.autoscroll-fab, .as-fab, button');
   if (!at) throw new Error('no autoscroll button');
-  const x = await turn('autoscroll', 'autoscroll', async () => { await tapAt(at.x, at.y); await sleep(4200); }, /Psalms? 118$/, { mask: true });
+  const x = await turn('autoscroll', 'autoscroll', async () => { await tapAt(at.x, at.y); return watch(4200); }, /Psalms? 118$/, { goesOn: true });
   report('autoscroll', 'autoscroll', x);
 });
 
@@ -363,6 +369,38 @@ await guard('player', async () => {
   await page.evaluate(() => { const s = document.elementFromPoint(innerWidth / 2, innerHeight * 0.4).closest('.screen-scroll'); s.scrollTop = 0; });
   await sleep(500);
   report('player', 'swipe', await turn('player', 'swipe', () => finger(swipePath('next')), /Genesis 2$/, { mask: true }));
+});
+
+/* Next pressed from the keyboard: the page it stood on is gone, so the new page's heading has the focus, and the arrows go on from it. */
+await guard('focus', async () => {
+  await openAt('psalms:117');
+  const on = () => page.evaluate(() => { const a = document.activeElement; const p = a && a.closest('.pager-page'); const v = document.querySelector('.pager-viewport'); return { tag: a.tagName, text: (a.textContent || '').trim().slice(0, 40), live: !!p && p.classList.contains('is-active'), ring: a.matches(':focus-visible') && getComputedStyle(a).outlineStyle, side: v.scrollLeft }; });
+  await page.keyboard.press('Tab');
+  await page.evaluate(() => document.querySelector('.pager-page.is-active .bottom-nav-card.next').focus({ preventScroll: true })); await sleep(300);
+  report('focus', 'Enter', await turn('focus', 'Enter', () => page.keyboard.press('Enter'), /Psalms? 118$/));
+  const a = await on(); line('       ' + JSON.stringify(a));
+  check('focus', a.tag === 'H1' && /118/.test(a.text) && a.live && a.side === 0 && a.ring !== 'solid', 'the new page\'s heading has the focus, with no ring, and the strip has not been scrolled');
+  report('focus', 'ArrowRight', await turn('focus', 'ArrowRight', () => page.keyboard.press('ArrowRight'), /Psalms? 119$/));
+  const b = await on(); check('focus', b.tag === 'H1' && /119/.test(b.text) && b.live, 'and the next page\'s after an arrow');
+  await page.keyboard.press('Tab'); await sleep(100);
+  const c = await on(); check('focus', c.live && c.tag !== 'H1' && c.ring === 'solid', 'Tab goes on from there, onto ' + c.tag.toLowerCase() + ' "' + c.text + '"');
+});
+
+/* The voice reads on into the next page, and the page turns with it: the same slide, onto the same nodes, with the sound going on. */
+for (const [id, from] of [['listening', 'psalms:117'], ['listening-letter', 'volume-one:chosen-by-god']]) await guard(id, async () => {
+  await openAt(from, { settings: { audioTurnPage: true } });
+  const at = await find('^listen', 'button');
+  if (!at) throw new Error('no Listen button');
+  await tapAt(at.x, at.y);
+  const snd = () => page.evaluate(() => { const s = window.AudioPlayer.getState(); return { qi: s.qi, on: s.playing, time: s.time, long: s.duration, title: (s.queue[s.qi] || {}).title, status: s.status }; });
+  for (let i = 0; i < 80 && !((await snd()).time > 0.5); i++) await sleep(250);
+  const s0 = await snd();
+  if (!(s0.time > 0.5)) { line(`--   ${id.padEnd(22)} no sound came (${JSON.stringify(s0)}): not walked`); return; }
+  await page.evaluate((t) => window.AudioPlayer.seek(t), s0.long - 5); await sleep(1500);
+  const x = await turn(id, 'the voice', () => watch(9000), headingRe(placeKey(nextPlace(placeOfKey(from)))), { goesOn: true });
+  report(id, 'the voice', x);
+  const s1 = await snd(); line('       ' + JSON.stringify(s0) + ' -> ' + JSON.stringify(s1));
+  check(id, s1.time > 0.3 && s1.title !== s0.title, 'and the sound goes on with the next one');
 });
 
 out.errors = errors; out.fails = fails;

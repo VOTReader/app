@@ -17,6 +17,9 @@
    A tap or a finger that comes sooner mounts it at once. The text it needs is fetched two pages ahead.
 
    WHERE IT OPENS (Corbin's lead, 12-22): at its top, unless the reader was on it earlier in this sitting: then where he left it.
+   THE FOCUS goes along: when the page left behind held it (its Next card pressed by keyboard or a screen reader), the new page's
+   heading takes it once the strip is at rest, with no ring drawn. Focus in the bar, or anywhere else, stays where it is.
+
    A page keeps its own scroller, so its place is simply where it stands; hooks/use-scroll-memory.js writes the places down
    and puts back only pages the app itself opened (`votPlaced` on a column says it already stands where it belongs).
    ═══════════════════════════════════════════════════════════════════════ */
@@ -29,7 +32,7 @@ import { scrollKeyForTab } from '../../utils/tabs.js';
 import { placeKey } from '../../utils/reading-order.js';
 import { readingHost, readingOf, stepFrom, turnPatch, pageKey, tabNavOf } from '../../utils/reading-list.js';
 import { setPageEngine } from '../../utils/page-turn.js';
-import { movedInPlace } from '../../hooks/use-route-focus.js';
+import { movedInPlace, focusQuietly, routeHeading } from '../../hooks/use-route-focus.js';
 import { AutoScrollControl } from '../components/AutoScrollControl.jsx';
 import { PageContext } from './page-context.js';
 import { pageEnds } from './page-ends.js';
@@ -130,6 +133,8 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     // A page that is not the list's own is a side trip's while one is on (reading-list.js placesUnder).
     return places[scrollKeyForTab({ ...t, ...tabNavOf(p.place), ...(p.list ? { listId: p.list, listAt: placeKey(p.place) } : null) })] || null;
   };
+  /** What held the focus on the page a turn left, until the strip is at rest. */
+  const held = React.useRef(/** @type {any} */ (null));
   const leaving = React.useRef(/** @type {(m: Mounted, forward: boolean) => void} */ (() => {}));
   /** Since when nothing has moved; once something does, which page had been at rest, and for how long. */
   const still = React.useRef({ since: Date.now(), id: '', ms: 0 });
@@ -140,6 +145,17 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
       if (atOnce) ReactDOM.flushSync(() => setWin((x) => mounted(x, m))); else React.startTransition(() => setWin((x) => mounted(x, m)));
     };
     /** @type {any} */ let eng = null;
+    /** The focus the page left behind held: onto the new page's heading, or back where it was when the reader came back. */
+    const refocus = () => {
+      const was = held.current;
+      if (!was || !still.current.since || now.current.live.slot !== eng.at()) return;   // still on its way, or the app has not drawn the turn yet
+      held.current = null;
+      const a = document.activeElement; if (a && a !== document.body && a.isConnected) return;   // it has gone elsewhere since
+      const el = els.get(now.current.live.id);
+      const to = el && (el.contains(was) ? was : routeHeading(el));
+      if (to && to !== was) to.setAttribute('data-turned', '');   // no ring round the title at every turn (app.css); the next Tab shows its own
+      if (to) focusQuietly(to);
+    };
     const io = {
       strip: () => strip.current,
       width: () => (strip.current ? strip.current.getBoundingClientRect().width : window.innerWidth),   // the box inside a plan's frame, to the fraction
@@ -156,6 +172,9 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
         const to = pageAt(now.current.w, slot); const host = readingHost(); const from = now.current.live;
         if (!to || !host) return;
         leaving.current(from, slot > from.slot);
+        // The page left goes inert: the focus lets go of it first, and lands on the new page at rest.
+        const el = els.get(from.id); const f = /** @type {any} */ (document.activeElement);
+        if (el && f && el.contains(f)) { held.current = f; f.blur(); }
         // The reader moves on in place: no entry for the browser's Back, no page opened for the focus.
         if (typeof suppressNextHistoryPush === 'function') suppressNextHistoryPush();
         movedInPlace();
@@ -177,10 +196,11 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
         if (on && s.since) still.current = { since: 0, id: now.current.live.id, ms: Date.now() - s.since };
         else if (!on) still.current = { since: Date.now(), id: '', ms: 0 };
         if (view.current) view.current.classList.toggle('is-moving', on);
+        if (!on) refocus();
       },
     };
     eng = createPageEngine(io);
-    return Object.assign(eng, { add });
+    return Object.assign(eng, { add, refocus });
   });
 
   // A new strip (or a new count) stands at 0 in the frame it is drawn.
@@ -189,6 +209,7 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     now.current = { w, tab, deps, live };
     if (strips.current.open !== w.open) { strips.current = { open: w.open, count: w.count }; engine.reset(); } else if (strips.current.count !== w.count) { strips.current.count = w.count; engine.recount(); }
     seen.add(key);
+    engine.refocus();
   });
 
   React.useLayoutEffect(() => {

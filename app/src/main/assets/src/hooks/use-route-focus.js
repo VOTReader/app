@@ -10,8 +10,9 @@
      names through useRouteSubpage(), plus the reading it shows (its unit: the letter, the book and chapter, the
      study's chapter; routeUnit() below). Every Bible chapter is one screen id, so without the unit Genesis 1 >
      Search > a result in John 4 was taken for Back to Genesis 1 (hub review 12-03). A unit that changes on the
-     same screen (a chapter turn, the audio turning the page, Next letter) is the same page moved in place: no
-     focus moves and nothing is pushed, as before.
+     same screen (a chapter turn, the audio turning the page, Next letter) is the same page moved in place:
+     nothing is pushed, and this moves no focus. The reader itself gives the new page's heading the focus when
+     the page left behind held it (ui/pager/ReaderPager.jsx).
    - Open: focus goes to the new page's heading (its top bar's <h1>, given tabindex=-1), else its Back button.
    - Back: to the control that opened the page we left, found again by its name and place among controls of
      the same name, when it is still there; else the heading. "Back" is a return to the page just before
@@ -26,7 +27,7 @@
      switcher is open. (The pages of its cards are documents of their own: no query here finds them.)
    - Switching tabs moves nothing while focus still sits on something
      alive; only focus that fell to <body> goes to the new tab's heading. Swiping between chapters is not a
-     page change here (the screen stays), so focus stays put.
+     page change here (the screen stays).
    ═══════════════════════════════════════════════════════════════════════ */
 
 
@@ -142,7 +143,7 @@ export function routeHeading(root) {
 
 /** Focus without moving anything: no scroll, and a heading takes focus only by script (tabindex -1).
  * @param {HTMLElement} el */
-function focusQuietly(el) {
+export function focusQuietly(el) {
   if (!el.matches(ROUTE_FOCUSABLE) && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
   try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
 }

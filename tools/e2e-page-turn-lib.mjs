@@ -83,7 +83,7 @@ export function diff(a, b, box, o = {}) {
     for (let x = box.x; x < box.x + box.w; x += step) {
       const xa = x + ax, xb = x + bx;
       if (xa < 0 || xb < 0 || xa >= a.w || xb >= b.w) continue;
-      if (skip.some((s) => xa >= s.x && xa < s.x + s.w && y >= s.y && y < s.y + s.h)) continue;
+      if (skip.some((s) => y >= s.y && y < s.y + s.h && ((xa >= s.x && xa < s.x + s.w) || (xb >= s.x && xb < s.x + s.w)))) continue;   // over either picture
       const i = (y * a.w + xa) * 4, j = (y * b.w + xb) * 4;
       let m = Math.max(Math.abs(a.d[i] - b.d[j]), Math.abs(a.d[i + 1] - b.d[j + 1]), Math.abs(a.d[i + 2] - b.d[j + 2]));
       if (loose && m > tol && xb > 0 && xb < b.w - 1) { m = 0; for (let c = 0; c < 3; c++) { const p = b.d[j - 4 + c], q = b.d[j + c], r = b.d[j + 4 + c], v = a.d[i + c]; m = Math.max(m, Math.min(p, q, r) - v, v - Math.max(p, q, r)); } }
@@ -116,7 +116,8 @@ export function probe() {
     /* the box pages slide in, and what is drawn over it that is not the page (mini player, pill, toast) */
     box: () => { const c = live(); if (!c) return null; const r = c.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; },
     over: () => { const c = live(); const r = c ? c.getBoundingClientRect() : null; const out = []; if (!r) return out;
-      for (const el of document.querySelectorAll('body *')) { if (el.closest('.screen-layout')) continue; const cs = getComputedStyle(el); if (cs.position !== 'fixed' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || b.bottom <= r.top || b.top >= r.bottom || b.width * b.height > 0.5 * r.width * r.height) continue; out.push({ x: Math.floor(b.left), y: Math.floor(b.top), w: Math.ceil(b.width) + 1, h: Math.ceil(b.height) + 1, c: path(el) }); }
+      for (const el of document.querySelectorAll('body *')) { if (el.closest('.screen-layout')) continue; const cs = getComputedStyle(el); if (cs.position !== 'fixed' || cs.visibility === 'hidden' || +cs.opacity === 0) continue; const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || b.bottom <= r.top || b.top >= r.bottom || b.width * b.height > 0.5 * r.width * r.height) continue; const g = cs.boxShadow === 'none' ? 0 : 28;   // its shadow falls on the page
+        out.push({ x: Math.floor(b.left) - g, y: Math.floor(b.top) - g, w: Math.ceil(b.width) + 1 + 2 * g, h: Math.ceil(b.height) + 1 + 2 * g, c: path(el) }); }
       return out; },
     start: () => {
       const s = rec = { samples: [], muts: [], shifts: [], tasks: [], on: true };

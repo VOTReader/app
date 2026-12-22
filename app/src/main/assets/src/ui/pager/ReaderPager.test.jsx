@@ -1,0 +1,125 @@
+// @ts-nocheck - stub pages on the app's globals
+/* The reader with React: what a reader would see wrong if it failed is a page that is drawn a second time when he lands on it, a
+   strip that stays on the old page after a link, a plan's bar that goes missing, or a keyboard left on a page that is gone. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { act, render, cleanup } from '@testing-library/react';
+import { registerReadingList, setReadingHost } from '../../utils/reading-list.js';
+import { turnPage } from '../../utils/page-turn.js';
+import { placeOfKey, nextPlace, prevPlace } from '../../utils/reading-order.js';
+import { PageContext } from './page-context.js';
+import { pageEnds } from './page-ends.js';
+import { ReaderStill } from './reader-frame.jsx';
+import { ReaderPager } from './ReaderPager.jsx';
+
+vi.mock('./beside.js', () => ({ besideDeps: (deps, tab, page) => ({ ...deps, place: page.place }), needText: () => {}, textReady: () => true }));
+vi.mock('./use-page-end.js', () => ({ usePageEnd: () => () => {} }));
+vi.mock('../components/TopBar.jsx', () => ({ TopBar: () => <nav className="top-nav"><button>Search</button></nav> }));
+vi.mock('../components/AutoScrollControl.jsx', () => ({ AutoScrollControl: () => null }));
+
+const G = globalThis;
+const kept = {};
+const stub = (name, value) => { kept[name] = G[name]; G[name] = value; };
+const TAB = { screen: 'bible-ch', bookId: 'genesis', chapterNum: 5, scrollPositions: {}, fromLetterStack: [] };
+
+/** One chapter, as a reading view draws it. */
+function Page({ place }) {
+  const { frame } = React.useContext(PageContext);
+  React.useLayoutEffect(() => { frame({ className: 'chapter' }); }, [frame]);
+  return <div className="screen-scroll"><h1>{place.bookId + ' ' + place.chapter}</h1><button>Next card</button></div>;
+}
+const routes = (place) => ({ 'bible-ch': () => <Page place={place} /> });
+const build = (deps) => routes(deps.place);
+
+let tab; let draw;
+function App() {
+  const [t, set] = React.useState(tab); draw = set; tab = t;
+  const place = placeOfKey(t.bookId + ':' + t.chapterNum);
+  return <ReaderPager tab={t} epoch="tab 1" deps={{ place }} routes={routes(place)} build={build} />;
+}
+/** Idle moments enough for both neighbours: each is mounted in one of its own. */
+const quiet = async () => { for (let i = 0; i < 4; i++) await act(async () => { await new Promise((r) => setTimeout(r, 15)); }); };
+const page = (key) => document.querySelector('.pager-page[data-page$="' + key + '"]');
+const live = () => document.querySelector('.pager-page.is-active');
+const open = async (t = TAB) => { tab = t; render(<App />); await quiet(); };
+
+beforeEach(() => {
+  stub('ErrorBoundary', ({ children }) => children);
+  stub('StickyChapterNav', () => null);
+  stub('COL_BY_LETTER_SC', new Map());
+  stub('suppressNextHistoryPush', () => {});
+  window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });   // no slide: jsdom draws none
+  setReadingHost({ tab: () => tab, patch: (p) => draw((t) => ({ ...t, ...(typeof p === 'function' ? p(t) : p) })) });
+});
+afterEach(() => { cleanup(); setReadingHost(null); registerReadingList('trial', () => null); for (const k of Object.keys(kept)) { if (kept[k] === undefined) delete G[k]; else G[k] = kept[k]; delete kept[k]; } });
+
+describe('ReaderPager', () => {
+  it('lands on the very nodes that waited beside the page', async () => {
+    await open();
+    const next = page('genesis:6'); const words = next.querySelector('h1');
+    expect(next.hasAttribute('inert')).toBe(true); expect(next.getAttribute('aria-hidden')).toBe('true'); expect(page('genesis:4')).toBeTruthy();
+    act(() => { turnPage('next'); }); await quiet();
+    expect(live()).toBe(next); expect(live().querySelector('h1')).toBe(words);
+    expect(next.hasAttribute('inert')).toBe(false); expect(next.hasAttribute('aria-hidden')).toBe(false); expect(tab.chapterNum).toBe(6);
+    expect(page('genesis:5').hasAttribute('inert')).toBe(true); expect(page('genesis:7')).toBeTruthy();
+  });
+
+  it('a link to another page starts a new strip there', async () => {
+    await open(); const old = live();
+    act(() => { draw((t) => ({ ...t, bookId: 'psalms', chapterNum: 100 })); }); await quiet();
+    expect(live().querySelector('h1').textContent).toBe('psalms 100'); expect(old.isConnected).toBe(false);
+    expect([...document.querySelectorAll('.pager-page h1')].map((h) => h.textContent).sort()).toEqual(['psalms 100', 'psalms 101', 'psalms 99']);
+  });
+
+  it('gives the new page\'s heading the focus when the page left behind held it', async () => {
+    await open(); live().querySelector('button').focus();
+    act(() => { turnPage('next'); }); await quiet();
+    expect(document.activeElement).toBe(live().querySelector('h1')); expect(document.activeElement.textContent).toBe('genesis 6');
+  });
+
+  it('leaves the focus alone where it stands in the bar, or nowhere', async () => {
+    await open(); const search = document.querySelector('.top-nav button'); search.focus();
+    act(() => { turnPage('next'); }); await quiet();
+    expect(document.activeElement).toBe(search);
+    search.blur(); act(() => { turnPage('next'); }); await quiet();
+    expect(document.activeElement).toBe(document.body); expect(tab.chapterNum).toBe(7);
+  });
+
+  it('reads on in a list, under the list\'s own bar', async () => {
+    const Bar = ({ at, of }) => <nav className="trial-bar">{at + ' of ' + of}</nav>;
+    const list = { id: 'trial:1', next: (p) => (p.chapter < 7 ? nextPlace(p) : null), prev: (p) => (p.chapter > 5 ? prevPlace(p) : null), position: (p) => ({ at: p.chapter - 4, of: 3 }), Bar };
+    registerReadingList('trial', () => list);
+    await open({ ...TAB, listId: 'trial:1', listAt: 'genesis:5' });
+    const frame = document.querySelector('.screen-layout.reader'); const bar = document.querySelector('.trial-bar');
+    expect(frame.dataset.list).toBe('trial'); expect(bar.textContent).toBe('1 of 3'); expect(document.querySelector('.top-nav')).toBeNull();
+    expect(page('genesis:4')).toBeNull();   // the list begins here
+    act(() => { turnPage('next'); }); await quiet();
+    expect(document.querySelector('.trial-bar')).toBe(bar); expect(bar.textContent).toBe('2 of 3'); expect(tab.listAt).toBe('genesis:6');
+  });
+});
+
+describe('ReaderStill', () => {
+  it('is the page and its bar, with nothing beside it and nothing that acts', async () => {
+    let seen = null;
+    function Still() { seen = React.useContext(PageContext); return <Page place={placeOfKey('genesis:5')} />; }
+    render(<ReaderStill tab={TAB} build={() => ({ 'bible-ch': () => <Still /> })} />); await quiet();
+    expect(document.querySelectorAll('.pager-page')).toHaveLength(1); expect(live().querySelector('h1').textContent).toBe('genesis 5');
+    expect(document.querySelector('.screen-layout.reader').classList.contains('chapter')).toBe(true); expect(document.querySelector('.top-nav')).toBeTruthy();
+    expect(seen.active).toBe(false);
+  });
+});
+
+describe('pageEnds', () => {
+  const at = (key, list = null) => pageEnds({ place: placeOfKey(key), list });
+  it('says the reading order\'s names', () => {
+    expect(at('genesis:5')).toMatchObject({ prev: { label: 'Previous chapter', title: 'Genesis 4' }, next: { label: 'Next chapter', title: 'Genesis 6' } });
+    expect(at('genesis:50').next.label).toBe('Next book');
+  });
+  it('says a list\'s own names, and never "Next book" inside one', () => {
+    const list = { id: 'trial:1', next: nextPlace, prev: prevPlace, nameOf: (p) => (p.bookId === 'genesis' ? { title: 'Reading ' + p.chapter, label: 'Up next' } : null) };
+    registerReadingList('trial', () => list);
+    expect(at('genesis:5', 'trial:1').next).toMatchObject({ label: 'Up next', title: 'Reading 6' });
+    expect(at('genesis:50', 'trial:1').next).toMatchObject({ label: 'Next', title: 'Exodus 1' });
+    registerReadingList('trial', () => ({ ...list, next: () => null }));
+    expect(at('genesis:5', 'trial:1').next).toBeNull();
+  });
+});
