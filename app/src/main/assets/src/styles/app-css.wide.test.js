@@ -1,0 +1,41 @@
+/* app-css.wide.test.js — VOTReader in a big window (ov-wide, 2026-12-22), a mouse in hand.
+   #1 The box that scrolls runs the whole window; only the words stand in a column. The wheel, a finger and Space were dead
+      beside the column (40 % of a 1440 window) and the scroll bar stood in the middle of it.
+   jsdom computes no layout: this reads app.css. Seen in Chrome at 1440, 1920, 960 and on both ways of an iPad. */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const RAW = readFileSync(resolve(here, '..', '..', 'app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\r\n/g, '\n');
+/** The body of the at-rule that starts at `head`. */
+function block(head) {
+  const i = RAW.indexOf(head);
+  if (i < 0) return '';
+  let n = 0;
+  for (let j = RAW.indexOf('{', i); j < RAW.length; j++) { if (RAW[j] === '{') n++; if (RAW[j] === '}' && !--n) return RAW.slice(i, j); }
+  return '';
+}
+const WIDE = block('@media (min-width: 768px) {\n        :root { --col-max');
+const RAIL = block('@media (min-width: 1024px) {\n      body.tabbar-on');
+
+describe('#1 the whole window scrolls', () => {
+  it('nothing caps or shifts the shell: neither the column nor the rail', () => {
+    expect(WIDE).not.toBe('');
+    expect(RAIL).not.toBe('');
+    expect(WIDE + RAIL).not.toMatch(/\.screen-layout \{/);
+  });
+  it('the bar and the scroller keep the column free on both sides, clear of the rail', () => {
+    expect(WIDE).toMatch(/--side: max\(var\(--tabbar-rail, 0px\), calc\(\(100% - var\(--col-max\)\) \/ 2\)\)/);
+    expect(WIDE).toMatch(/\.screen-layout > \.top-nav \{ margin-left: var\(--side\); margin-right: /);
+    expect(WIDE).toMatch(/\.screen-scroll \{ padding-left: var\(--side\); padding-right: /);
+  });
+  it('a mouse: the scroll bar takes as much room at the left as at the right, so the column stays under its bar', () => {
+    const both = '@media (min-width: 768px) and (hover: hover) { .screen-scroll, .pager-viewport .screen-scroll { scrollbar-gutter: stable both-edges; } }';
+    expect(RAW.indexOf(both)).toBeGreaterThan(RAW.indexOf('.pager-viewport .screen-scroll { scrollbar-gutter: stable; }'));
+  });
+  it('a phone on its side stays as it was: the shell itself is the column', () => {
+    expect(RAW).toContain('@media (min-width: 768px) and (max-width: 1023.98px) and (max-height: 499.98px) { .screen-layout { max-width: var(--col-max); margin: 0 auto; } }');
+  });
+});

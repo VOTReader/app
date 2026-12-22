@@ -993,18 +993,21 @@
       }
 
       /* ── W4.1 DESKTOP COLUMN ──
-         On wide screens, constrain the app to a centered phone-like column
-         so line length stays readable and the layout doesn't sprawl. The
-         mobile flex layout below 768px is untouched. .screen-layout is the
-         flex shell (nav + scroll in one column), so centering IT centers
-         everything inside; .sh-banner is position:fixed, so it's re-centered
-         to match the column width. */
+         On wide screens the words stand in a centered column so line length
+         stays readable; below 768px nothing here applies. The column is made
+         by the bar's margin and the scroller's padding, never by the shell:
+         .screen-layout and the box that scrolls run the whole window, so the
+         wheel, a finger and Space work beside the column too, and the scroll
+         bar stands at the window's edge (2026-12-22: they were dead over 40 %
+         of a 1440 window). Both sides are --side: half of what the column
+         leaves, never less than the left rail where there is one. The column
+         is so centered on the WINDOW, with the rail or without: a list and the
+         page it opens, the sheets and the player all share one middle. */
       @media (min-width: 768px) {
         :root { --col-max: 760px; }
-        .screen-layout {
-          max-width: var(--col-max);
-          margin: 0 auto;
-        }
+        .screen-layout > .top-nav, .screen-scroll { --side: max(var(--tabbar-rail, 0px), calc((100% - var(--col-max)) / 2)); }
+        .screen-layout > .top-nav { margin-left: var(--side); margin-right: max(0px, calc(100% - var(--col-max) - var(--side))); }
+        .screen-scroll { padding-left: var(--side); padding-right: max(0px, calc(100% - var(--col-max) - var(--side))); }
         .sh-banner {
           left: 50%; right: auto;
           transform: translateX(-50%);
@@ -1024,6 +1027,10 @@
         /* (.link-sidebar's matching column-pin lives NEXT TO its base rule —
            same specificity, so it must come after it in the cascade.) */
       }
+      /* A mouse's scroll bar takes room: as much at the left as at the right, so the column stays under its bar. */
+      @media (min-width: 768px) and (hover: hover) { .screen-scroll, .pager-viewport .screen-scroll { scrollbar-gutter: stable both-edges; } }
+      /* A phone on its side keeps the shell itself at the column's width (--side comes to 0 in it). */
+      @media (min-width: 768px) and (max-width: 1023.98px) and (max-height: 499.98px) { .screen-layout { max-width: var(--col-max); margin: 0 auto; } }
       /* Wider desktops: widen the column AND scale the base type with it —
          composed with --font-scale so the reader's own Text Size setting
          still multiplies on top (chrome stays px-pinned and never scales).
@@ -3026,7 +3033,7 @@
     body.nav-tabbed .top-nav .nav-home { margin-right: auto; }
     body.nav-tabbed .top-nav .nav-home ~ .nav-home { margin-right: 0; }
 
-    /* ── Wide screens (1024 css px and up): the three tabs are a left rail, and every page moves right of it. ── */
+    /* ── Wide screens (1024 css px and up): the three tabs are a left rail in the empty margin; the page stays in the window's middle (--side). ── */
     @media (min-width: 1024px) {
       body.tabbar-on { --tabbar-rail: 96px; --dock-tabbar: 0px; --dock-floor: max(1.4rem, calc(var(--dock-sys) + 0.4rem)); }
       body.tabbar-on .tabbar {
@@ -3035,8 +3042,7 @@
         padding: calc(var(--dock-nav-bottom) + 12px) 0 var(--dock-sys);
         border-top: 0; border-right: 1px solid var(--border);
       }
-      body.tabbar-on .screen-layout { padding-left: var(--tabbar-rail); box-sizing: border-box; }
-      body.tabbar-on .audio-bar { left: calc(var(--tabbar-rail) + 8px); bottom: 0; padding-bottom: calc(var(--dock-sys) + min(0.5rem, 8px)); border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; }
+      body.tabbar-on .audio-bar { bottom: 0; padding-bottom: calc(var(--dock-sys) + min(0.5rem, 8px)); border-bottom: 0; border-radius: var(--r-card) var(--r-card) 0 0; }
     }
 
     /* ── THE BARS (12-22): 56 high, no edge at rest, the title at 22 / 500 in the ink, every icon a thin 24 px line in --bar-ink

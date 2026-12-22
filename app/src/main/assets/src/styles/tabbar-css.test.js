@@ -56,6 +56,6 @@ describe('the tab bar CSS', () => {
     const block = css.slice(i, css.indexOf('\n    }', i));
     expect(block).toMatch(/--dock-tabbar: 0px/);
     expect(block).toMatch(/width: var\(--tabbar-rail\)/);
-    expect(block).toMatch(/\.screen-layout \{ padding-left: var\(--tabbar-rail\)/);
+    expect(css).toMatch(/--side: max\(var\(--tabbar-rail, 0px\), /);   // the page keeps clear of it (app-css.wide.test.js)
   });
 });
