@@ -80,8 +80,9 @@ afterEach(() => {
 
 /* ── COLLECTION REGISTRY ──────────────────────────────────────── */
 describe('COLLECTIONS registry', () => {
-  it('has 16 collections, each with the load-bearing keys', () => {
-    expect(COLLECTIONS.length).toBe(16);
+  it('every collection has the load-bearing keys, and a name of its own', () => {
+    expect(COLLECTIONS.length).toBeGreaterThanOrEqual(16);
+    expect(new Set(COLLECTIONS.map((c) => c.volKey)).size).toBe(COLLECTIONS.length);
     for (const c of COLLECTIONS) {
       expect(typeof c.volKey).toBe('string');
       expect(typeof c.globalName).toBe('string');
@@ -115,8 +116,8 @@ describe('COLLECTIONS registry', () => {
     expect(COL_BY_KEY.get('wtlb1').shortFromOutside).toBe('Words To Live By');
     expect(COL_BY_KEY.get('one').shortFromOutside).toBeNull();
   });
-  it('READING_CHAIN covers 14 collections (Hidden Manna excluded)', () => {
-    expect(READING_CHAIN.length).toBe(14);
+  it('READING_CHAIN is every collection but Answers, which comes after the studies, and Hidden Manna', () => {
+    expect(READING_CHAIN).toEqual(COLLECTIONS.map((c) => c.volKey).filter((k) => k !== 'answers' && k !== 'hm'));
     expect(READING_CHAIN).not.toContain('hm');
   });
   it('COL_NAV_ICON + _NAV_ICONS map every collection to a 2-char badge', () => {
