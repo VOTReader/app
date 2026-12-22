@@ -65,6 +65,8 @@ describe('the shipped lexicon (search-lexicon.json)', () => {
     for (const w of ['dessert', 'manager', 'parish', 'whine', 'hoarse', 'crater', 'cannon', 'warship', 'plaque', 'prefect', 'morale']) expect(has(w), w).toBe(false);
     // The same: "christian prosecution", "sea of galileo", "wheat and chafe"; a name of praise spelled another way; two words written as one.
     for (const w of ['prosecution', 'galileo', 'chafe', 'mediation', 'prostate', 'hallelujah', 'hellfire', 'afterlife', 'childlike']) expect(has(w), w).toBe(false);
+    // Another form of a word the texts hold: "repentant" finds repentance.
+    for (const w of ['repentant', 'doctrinal', 'everlastingly', 'obediently', 'sufferer', 'unwritten', 'christianity']) expect(has(w), w).toBe(false);
     for (const w of ['police', 'president', 'gambling', 'virus', 'adore', 'steak']) expect(has(w), w).toBe(true);
   });
 });

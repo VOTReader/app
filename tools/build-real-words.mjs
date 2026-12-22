@@ -17,7 +17,8 @@
      held by a letter, a study or an Answers topic, title or text (every edition's index has those, so it is found);
      another spelling of a word some text holds: a WordNet synonym at most two letters away (colour, color);
      a name heard as a word some text holds: the same first letter and consonants, three or more (shepard, shepherd);
-     typed here for a word the texts hold (MIXED_UP below): "dessert" is a slip of desert, "manager" of manger.
+     typed here for a word the texts hold, or another form of it (real-words-as-before.json): "dessert" is a slip of
+       desert, "repentant" a form of repentance.
    A word only the Bible holds stays on the list: which verses are indexed depends on the edition, and a word the index
    holds is found before the list is asked.
    Deterministic: sorted, every step a fixed order.
@@ -47,17 +48,9 @@ const { joinApostropheS } = await mod('ranking.js');
 const NEWER = ['android', 'biden', 'bitcoin', 'chatgpt', 'coronavirus', 'covid', 'cryptocurrency', 'fentanyl', 'iphone', 'lgbtq',
   'livestream', 'netflix', 'putin', 'selfie', 'selfies', 'smartphone', 'smartphones', 'tiktok', 'transgender', 'vape',
   'vaping', 'zelensky', 'zoom'];
-/** Words that are the usual slip, or another spelling, of one the texts hold (desert, manger, persecution, Halleluyah), picked by
- *  hand from the 4,848 whose nearest word would else be searched; and words the texts write as two (hell fire, after life). */
-const MIXED_UP = new Set(['dessert', 'manager', 'parish', 'parishes', 'whine', 'hoarse', 'crater', 'cannon', 'warship', 'warships',
-  'plaque', 'plaques', 'prefect', 'morale',
-  'aisles', 'allusion', 'braking', 'capitol', 'chafe', 'chef', 'chefs', 'cubic', 'diner', 'discrete', 'elisa', 'ernest',
-  'exultation', 'fiend', 'formally', 'galileo', 'gory', 'hallelujah', 'heather', 'holly', 'knight', 'knights', 'lyon',
-  'massage', 'mediation', 'ordnance', 'pirate', 'posture', 'prosecute', 'prosecuted', 'prosecution', 'prostate',
-  'rupture', 'seep', 'sward', 'untie', 'vary', 'waive', 'waived', 'wrenched',
-  'afterlife', 'childlike', 'earthbound', 'faraway', 'freshwater', 'godforsaken', 'godlike', 'haircut', 'handmade',
-  'hellfire', 'lifelike', 'lifelong', 'lifespan', 'runaway', 'saltwater', 'seagull', 'snowfall', 'someplace',
-]);
+/** Words searched as the nearest one the texts hold, as before: slips, words written as two, other forms of it. */
+const AS_BEFORE = JSON.parse(fs.readFileSync(new URL('./real-words-as-before.json', import.meta.url), 'utf8'));
+const MIXED_UP = new Set([...AS_BEFORE.slips, ...AS_BEFORE.two, ...AS_BEFORE.forms]);
 
 const POS = ['noun', 'verb', 'adj', 'adv'];
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(DICT, f), 'latin1').split('\n');
