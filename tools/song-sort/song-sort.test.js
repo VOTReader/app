@@ -77,17 +77,17 @@ describe('the texts', () => {
 describe('what a song sounds like', () => {
   const TRAP = { 'Hip Hop---Trap': 0.7, 'Hip Hop---Pop Rap': 0.4 };
   it('is sure when the maker\'s words and the music agree', () => {
-    expect(genreOf(TRAP, 'melodic trap, hard 808s')).toMatchObject({ g: 'hiphop', sure: 2 });
+    expect(genreOf(TRAP, 'melodic trap, hard 808s')).toMatchObject({ g: 'hip-hop', sure: 2 });
   });
   it('goes by what is heard when the tag says something else', () => {
-    expect(genreOf(TRAP, '', ['cinematic'])).toMatchObject({ g: 'hiphop' });
+    expect(genreOf(TRAP, '', ['cinematic'])).toMatchObject({ g: 'hip-hop' });
     expect(genreOf(TRAP, '', ['cinematic']).sure).toBeLessThan(2);
   });
   it('voices alone are what the maker asked for, whatever the model makes of them', () => {
-    expect(genreOf({ 'Pop---Indie Pop': 0.4 }, 'Worship, A Capella Vocals, Emotive').g).toBe('acappella');
+    expect(genreOf({ 'Pop---Indie Pop': 0.4 }, 'Worship, A Capella Vocals, Emotive').g).toBe('a-cappella');
   });
   it('a style that is ruled out is not named', () => {
-    expect(wordScores('soft folk, no rap, no drums')).not.toHaveProperty('hiphop');
+    expect(wordScores('soft folk, no rap, no drums')).not.toHaveProperty('hip-hop');
   });
   it('is nothing when nobody has listened and nobody has said', () => {
     expect(genreOf(undefined, '', [])).toBeNull();

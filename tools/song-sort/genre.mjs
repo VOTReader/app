@@ -1,9 +1,9 @@
 // What a song sounds like, from two witnesses: a music model that heard it (listen.py) and the maker's own words for the
 // style it was made in. Where they agree the genre is sure; where only one speaks, or they differ, it says so.
 
-/** The style names a genre is heard by ('Group---Style', or 'Group---' for the whole group) with how much each says, and the words a maker writes for it. */
+/** By the app's own style keys (song-sort.js GENRES). The style names a genre is heard by ('Group---Style', or 'Group---' for the whole group) with how much each says, and the words a maker writes for it. */
 export const GENRES = {
-  acappella: { sound: {}, words: /\ba ?-?cap+el+a\b/ },
+  'a-cappella': { sound: {}, words: /\ba ?-?cap+el+a\b/ },
   worship: { sound: { 'Folk, World, & Country---Gospel': 1, 'Funk / Soul---Gospel': 1, 'Non-Music---Religious': 1 },
     words: /\b(?:worship (?:ballad|music|songs?|anthem|rock|pop|vibe|track|style|sound|band|feel)|(?:christian|modern|contemporary|acoustic|intimate|spontaneous|country|folk) worship|worship|gospel|ccm|hymns?|praise (?:song|music|and worship)|hillsong|bethel|christian (?:contemporary|pop|rock)|contemporary christian|devotional)\b/ },
   folk: { sound: { 'Folk, World, & Country---Folk': 1, 'Rock---Acoustic': 0.8, 'Rock---Folk Rock': 1, 'Folk, World, & Country---Celtic': 0.8, 'Rock---Folk Metal': 0.3, 'Pop---Chanson': 0.3 },
@@ -18,11 +18,11 @@ export const GENRES = {
     words: /\b(?:metal|metalcore|nu[- ]metal|deathcore|hardcore punk|post[- ]hardcore|djent|thrash)\b/ },
   pop: { sound: { 'Pop---': 0.5, 'Pop---Indie Pop': 0.7, 'Pop---Europop': 0.6, 'Pop---K-pop': 0.8, 'Pop---Chanson': 0.2, 'Rock---Pop Rock': 0.5, 'Electronic---Synth-pop': 0.4, 'Electronic---Dance-pop': 0.4, 'Rock---Soft Rock': 0.3, 'Pop---Light Music': 0.2, 'Pop---Karaoke': 0.1, 'Pop---Parody': 0.2, 'Pop---Novelty': 0.2 },
     words: /\b(?:pop|k-?pop|synth-?pop|radio ready|ballad)\b/ },
-  hiphop: { sound: { 'Hip Hop---': 1, 'Hip Hop---RnB/Swing': 0.3, 'Hip Hop---Trip Hop': 0.3, 'Hip Hop---Electro': 0.3, 'Electronic---Hip Hop': 0.8, 'Hip Hop---Instrumental': 0.5 },
+  'hip-hop': { sound: { 'Hip Hop---': 1, 'Hip Hop---RnB/Swing': 0.3, 'Hip Hop---Trip Hop': 0.3, 'Hip Hop---Electro': 0.3, 'Electronic---Hip Hop': 0.8, 'Hip Hop---Instrumental': 0.5 },
     words: /\b(?:hip[- ]?hop|rap|raps|rapper|rapped|trap|drill|boom[- ]?bap|808s?|grime|phonk)\b/ },
   rnb: { sound: { 'Funk / Soul---': 1, 'Funk / Soul---Gospel': 0.4, 'Hip Hop---RnB/Swing': 0.9, 'Funk / Soul---Disco': 0.6, 'Blues---': 0.9, 'Rock---Blues Rock': 0.5, 'Jazz---': 0.9, 'Jazz---Easy Listening': 0.3 },
     words: /\b(?:r ?& ?b|rnb|blues|bluesy|jazz|jazzy|big band|ragtime|soul|neo[- ]soul|motown|funk|funky|doo[- ]wop)\b/ },
-  electronic: { sound: { 'Electronic---': 1, 'Electronic---Dance-pop': 0.7, 'Electronic---Synth-pop': 0.6, 'Electronic---Downtempo': 0, 'Electronic---Ambient': 0, 'Electronic---Chillwave': 0, 'Electronic---New Age': 0, 'Electronic---Hip Hop': 0.1,
+  dance: { sound: { 'Electronic---': 1, 'Electronic---Dance-pop': 0.7, 'Electronic---Synth-pop': 0.6, 'Electronic---Downtempo': 0, 'Electronic---Ambient': 0, 'Electronic---Chillwave': 0, 'Electronic---New Age': 0, 'Electronic---Hip Hop': 0.1,
       'Electronic---Modern Classical': 0, 'Electronic---Trip Hop': 0.2, 'Electronic---Experimental': 0.3, 'Electronic---Latin': 0.3, 'Electronic---Dub': 0.2, 'Electronic---Berlin-School': 0.3, 'Electronic---Drone': 0, 'Electronic---Dark Ambient': 0 },
     words: /\b(?:edm|electronic|electro|dance|house|techno|trance|dubstep|drum (?:and|&|n) bass|synthwave|eurodance|hardstyle|future bass|club|rave|disco|bass drops?|electronica)\b/ },
   ambient: { sound: { 'Electronic---Ambient': 1.1, 'Electronic---Downtempo': 0.8, 'Electronic---Chillwave': 0.8, 'Electronic---New Age': 1.1, 'Electronic---Trip Hop': 0.5, 'Electronic---Drone': 1, 'Electronic---Dark Ambient': 1, 'Rock---Dream Pop': 0.3, 'Rock---Ethereal': 0.6 },
@@ -67,7 +67,7 @@ export function wordScores(text) {
     let sum = 0;
     for (const m of t.matchAll(new RegExp(words.source, 'g'))) {
       const at = m.index / Math.max(120, t.length);
-      const w = g === 'acappella' ? 2.5 : !WEAK.test(m[0]) ? 1 : m.index < 4 ? 0.9 : 0.3;
+      const w = g === 'a-cappella' ? 2.5 : !WEAK.test(m[0]) ? 1 : m.index < 4 ? 0.9 : 0.3;
       sum += w * (1 - 0.6 * at);
     }
     if (sum) out[g] = 1 - Math.exp(-sum);
@@ -99,7 +99,7 @@ export function genreOf(heard, style, tags = []) {
   const k = !ear ? 0 : !any ? 1 : own ? HEARD : HEARD_OVER_TAG;
   const rank = (/** @type {Record<string, number>} */ o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
   // Voices alone is something a maker asks for and the model has no name for: his word decides it.
-  if (ear && (said.acappella || 0) >= 0.6) ear.acappella = 1;
+  if (ear && (said['a-cappella'] || 0) >= 0.6) ear['a-cappella'] = 1;
   const all = rank(Object.fromEntries(GENRE_IDS.map((g) => [g, k * (ear ? ear[g] : 0) + (1 - k) * (said[g] || 0)])));
   const [[g, top], [next, second]] = all;
   const heardBest = ear ? rank(ear).slice(0, 2).map((x) => x[0]) : [];
@@ -109,4 +109,4 @@ export function genreOf(heard, style, tags = []) {
   return { g, g2: second >= SECOND * top && second >= SECOND_MIN ? next : '', sure: agree ? 2 : top >= 0.4 && clear ? 1 : 0, heard: heardBest[0] || '', said: own ? saidBest[0] || '' : '' };
 }
 /** Neighbours: calling one the other is no mistake. */
-const KIN = [['rock', 'metal'], ['folk', 'country'], ['ambient', 'cinematic'], ['ambient', 'electronic'], ['pop', 'rock'], ['pop', 'electronic'], ['worship', 'pop'], ['latin', 'reggae'], ['rnb', 'hiphop'], ['worship', 'rock'], ['world', 'folk'], ['rnb', 'pop']];
+const KIN = [['rock', 'metal'], ['folk', 'country'], ['ambient', 'cinematic'], ['ambient', 'dance'], ['pop', 'rock'], ['pop', 'dance'], ['worship', 'pop'], ['latin', 'reggae'], ['rnb', 'hip-hop'], ['worship', 'rock'], ['world', 'folk'], ['rnb', 'pop']];

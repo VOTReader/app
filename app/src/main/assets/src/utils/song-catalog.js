@@ -24,6 +24,7 @@
 import { OWN_LETTER_COLS } from '../data/scripture-resolution.js';
 import { SONG_KEY_PREFIX, isSongId, isSongKey, isSongUrl, songIdOfKey } from './audio-track.js';
 import { NetStatus, isNetworkError } from './net-status.js';
+import { GENRES, basesOf, isGenre, songSort } from './song-sort.js';
 
 export { isSongKey };
 
@@ -61,7 +62,8 @@ const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
  * @typedef {{ k: string, id: string, c: string }} SongSource
  * @typedef {{ id: string, t: string, f: string, v: string, st: string[], dl: string, lang: string | null,
  *   src: SongSource, d: number, b: number, sh: number, cr: string | null, lyr: number, rd: string | null,
- *   fs: string, hid: boolean, dup: string | null, vb: number | null, vs: boolean, bs: string, bs2: string, dv: string }} Song
+ *   fs: string, hid: boolean, dup: string | null, vb: number | null, vs: boolean, bs: string, bs2: string, dv: string,
+ *   w: string, k: string, g: string, g2: string }} Song  w, k, g, g2: song-sort.js
  * @typedef {{ id: string, t: string, feat: string, n: number, col: string, src: SongSource, lb: string,
  *   vs: boolean, vfeat: string, nvs: number }} SongFamily
  * @typedef {{ key: string, song: string | null, d: number }} SongReading
@@ -137,15 +139,22 @@ function _shown(src) { return src.k !== 'none' && !!src.id && (src.c === 'h' || 
 function _song(raw) {
   if (!raw || typeof raw !== 'object' || !isSongId(raw.id)) return null;
   const sh = Number(raw.sh);
+  const st = Array.isArray(raw.st) ? raw.st.filter((s) => typeof s === 'string' && s).slice(0, 16) : [];
+  const vb = typeof raw.vb === 'number' && raw.vb >= 0 && raw.vb <= 1 ? raw.vb : null;
+  const lang = _str(raw.lang, 12) || null;
+  const src = _source(raw.src);
+  // What its words were proved to be, and how it sounds (song-sort.js). The proof decides the bases every list reads.
+  const { w, k, g, g2, from } = songSort(raw, st);
+  const bases = basesOf(w, k, BASES.indexOf(raw.bs) >= 0 ? raw.bs : '', BASES.indexOf(raw.bs2) >= 0 ? raw.bs2 : '', vb);
   return {
     id: raw.id,
     t: _str(raw.t, 240) || 'Untitled song',
     f: _str(raw.f, 160),
     v: _str(raw.v, 120),
-    st: Array.isArray(raw.st) ? raw.st.filter((s) => typeof s === 'string' && s).slice(0, 16) : [],
+    st,
     dl: DELIVERIES.indexOf(raw.dl) >= 0 ? raw.dl : 'sung',
-    lang: _str(raw.lang, 12) || null,
-    src: _source(raw.src),
+    lang,
+    src: from && src.k === 'none' ? { k: 'letter', id: from, c: 'h' } : src,
     d: _num(raw.d),
     b: _num(raw.b),
     sh: Number.isInteger(sh) && sh > 0 ? sh : 0,
@@ -157,15 +166,17 @@ function _song(raw) {
     dup: isSongId(raw.dup) ? raw.dup : null,
     // The verbatim gate (catalog-schema.md): the song sings the letter's or the scripture's own words. Only a
     // literal `true` passes, so an older cached catalog without `vs` offers no "Hear it sung" and makes no claim.
-    vb: typeof raw.vb === 'number' && raw.vb >= 0 && raw.vb <= 1 ? raw.vb : null,
-    vs: raw.vs === true,
+    // A song proved to say the Word only passes, but for one in Spanish: "Hear it sung" on an English page plays English.
+    vb,
+    vs: w ? w === 'only' && lang !== 'es' && !from : raw.vs === true,
     // songs-sort (catalog 2026-11-27.2157.2): the song's basis and delivery. '' when the catalog has none or a value
     // this build does not know, so an older catalog makes no claim (basisOf and isSpokenSong read them).
-    bs: BASES.indexOf(raw.bs) >= 0 ? raw.bs : '',
+    bs: bases.bs,
     // A hybrid (songs-sort 11-28, catalog 2166): `bs` the words it quotes, `bs2` the inspired basis beside them. A
     // known sorted basis different from `bs`, else '' (an older catalog, or a value this build does not read).
-    bs2: BASES.indexOf(raw.bs2) >= 0 && raw.bs2 !== 'unsorted' && raw.bs2 !== raw.bs && BASES.indexOf(raw.bs) >= 0 ? raw.bs2 : '',
+    bs2: bases.bs2 !== 'unsorted' && bases.bs2 !== bases.bs && bases.bs ? bases.bs2 : '',
     dv: typeof raw.dv === 'string' && /^[a-z-]{1,24}$/.test(raw.dv) ? raw.dv : '',
+    w, k, g, g2,
   };
 }
 
@@ -218,12 +229,18 @@ export function normalizeSongCatalog(value) {
     if (!famById.has(song.f)) famById.set(song.f, { id: song.f, t: song.t, feat: '', n: 0, col: '', src: song.src, lb: '', vs: false, vfeat: '', nvs: 0 });
     const list = versions.get(song.f);
     if (list) list.push(song); else versions.set(song.f, [song]);
+    // A song that turned out to say a Letter nobody had linked it to takes its family to that Letter.
+    const fam = /** @type {SongFamily} */ (famById.get(song.f));
+    if ((fam.src.k === 'none' || !fam.col) && song.src.k === 'letter' && song.w === 'only') { fam.src = song.src; fam.col = song.src.id.split(':')[0]; }
   }
+  // The sounds the songs have, by the app's own names, then what a catalog names beside them (Spanish, Instrumental).
+  const sounds = new Set(songs.filter(_visible).map((s) => s.g));
   /** @type {Record<string, string>} */
   const styles = {};
   if (raw.styles && typeof raw.styles === 'object') {
-    for (const k of Object.keys(raw.styles)) { const label = _str(raw.styles[k], 60); if (label) styles[k] = label; }
+    for (const k of Object.keys(raw.styles)) { const label = _str(raw.styles[k], 60); if (label && !isGenre(k)) styles[k] = label; }
   }
+  for (const k of Object.keys(GENRES)) if (sounds.has(k)) styles[k] = GENRES[k];
   /** @type {Record<string, string>} */
   const bases = {};
   if (raw.bases && typeof raw.bases === 'object') {
@@ -531,10 +548,20 @@ export function normalizeSongFilter(value) {
   return out;
 }
 
+/**
+ * Does a song sound like this: one of its two sounds, or (Spanish, Instrumental, and the tags an older build saved in a
+ * queue) what its tags, its language or its delivery say.
+ * @param {Song} s @param {string} style
+ */
+export function songSounds(s, style) {
+  if (isGenre(style)) return s.g === style || s.g2 === style;
+  return s.st.indexOf(style) >= 0 || s.dl === style || (style === 'spanish' && s.lang === 'es');
+}
+
 /** Song-level predicates of a filter (style, letter, language, delivery). @param {Song} s @param {SongFilter} f */
 function _songMatches(s, f) {
   if (!_visible(s)) return false;
-  if (f.style && s.st.indexOf(f.style) < 0 && s.dl !== f.style && !(f.style === 'spanish' && s.lang === 'es')) return false;
+  if (f.style && !songSounds(s, f.style)) return false;
   if (f.letter && !(s.src.k === 'letter' && s.src.id === f.letter && _shown(s.src))) return false;
   if (f.lang && s.lang !== f.lang) return false;
   if (f.dl && s.dl !== f.dl) return false;
@@ -644,6 +671,7 @@ export function isSpokenSong(song) {
  *   prayers    the flock's prayers (bs prayer)
  *   unsorted   nothing decided it yet (bs unsorted): never shown as any of the above, and not offered on the hub
  *   maker:<cr> one maker's credited songs, closest to the Word first
+ * and 'only', which is words, spoken and scripture together: the Lord's Word only, nothing added.
  */
 export const SONG_SETS = Object.freeze(['words', 'spoken', 'scripture', 'partly', 'about', 'inspired', 'passage', 'originals', 'prayers', 'unsorted']);
 /** Sets an older build offered, still read for a playlist kept then or a ?songs= link shared then, never offered or
@@ -653,6 +681,11 @@ const LEGACY_SETS = Object.freeze(['bible']);
 const BASIS_SET = Object.freeze({ 'letter-inspired': 'about', inspired: 'inspired', 'bible-inspired': 'passage',
   original: 'originals', prayer: 'prayers', unsorted: 'unsorted' });
 const MAKER = 'maker:';
+/** The Lord's Word only: the sets whose every word is a Letter's or Scripture's (HollyluYah, 2026-12-03: "How do we find
+ *  Letter song's that are The Lord's Word only?"). A set to open, play, keep and share; no zip of its own, for its three
+ *  parts have theirs. */
+const WORD_ONLY = 'only';
+const ONLY_SETS = Object.freeze(['words', 'spoken', 'scripture']);
 
 /** Is this basis the Word's own words, a Letter's or Scripture's? @param {string} b */
 const _isWord = (b) => b === 'letter-words' || b === 'bible-words';
@@ -680,7 +713,7 @@ export function songTier(song) {
 
 /** Is this a set this build knows: one of SONG_SETS, an older build's, or 'maker:<name>'? @param {unknown} name @returns {boolean} */
 export function isSongSet(name) {
-  return typeof name === 'string' && (SONG_SETS.indexOf(name) >= 0 || LEGACY_SETS.indexOf(name) >= 0
+  return typeof name === 'string' && (SONG_SETS.indexOf(name) >= 0 || name === WORD_ONLY || LEGACY_SETS.indexOf(name) >= 0
     || (name.indexOf(MAKER) === 0 && name.length > MAKER.length && name.length <= 90));
 }
 
@@ -704,6 +737,7 @@ export function zipOf(key) {
 /** Is a song in set `name`? Its tier, its maker, or (an older build's 'bible') either Bible basis. @param {string} name @param {Song} s */
 function _inSet(name, s) {
   if (name.indexOf(MAKER) === 0) return s.cr === name.slice(MAKER.length);
+  if (name === WORD_ONLY) return ONLY_SETS.indexOf(songTier(s)) >= 0;
   if (name === 'bible') return [basisOf(s), s.bs2].some((b) => b === 'bible-words' || b === 'bible-inspired');
   return songTier(s) === name;
 }
@@ -947,6 +981,16 @@ export function joinedSince(list, at) {
   return list.filter((s) => !!s.fs && s.fs.slice(0, 10) > day);
 }
 
+/** What a song sounds like, in a word: "Rock". '' when nobody knows. @param {Song | null | undefined} song @returns {string} */
+export function songSound(song) {
+  return song && isGenre(song.g) ? GENRES[song.g] : '';
+}
+
+/** Is every word of this song the Lord's, a Letter's or Scripture's, nothing added? @param {Song | null | undefined} song */
+export function isWordOnly(song) {
+  return !!song && ONLY_SETS.indexOf(songTier(song)) >= 0;
+}
+
 /** The catalog's own words for a basis (its `bases` table), or ''. @param {string} basis */
 export function basisLabel(basis) {
   return (_catalog && _catalog.bases[basis]) || '';
@@ -994,7 +1038,7 @@ export function songShelfLabel(song) {
  * @param {Song | null | undefined} song @returns {string}
  */
 export function songLetterOver(song) {
-  if (isVerbatimSong(song)) return 'From the letter';
+  if (isVerbatimSong(song) || (song && song.w === 'only')) return 'From the letter';
   return song && song.bs === 'unsorted' ? 'Linked to the letter' : 'Inspired by the letter';
 }
 
@@ -1224,6 +1268,9 @@ export const SongCatalog = {
   songTier,
   rankFamilies,
   songMixLabel,
+  songSounds,
+  songSound,
+  isWordOnly,
   isSpokenSong,
   isVerbatimSong,
   songAlbumLabel,
