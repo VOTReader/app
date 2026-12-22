@@ -30,3 +30,33 @@ describe('takePicture of the reader', () => {
     expect(takePicture(r)?.tree.querySelector('.strip')).toBeNull();
   });
 });
+
+/* Safari writes no WebP: toDataURL('image/webp') hands back a PNG, and one journal photo made a tab's kept picture 634 KB
+   where Chrome's is about 20. A drawing with no clear pixel is written as JPEG there; one with a clear pixel stays a PNG. */
+describe('a drawing in a kept picture', () => {
+  /** @param {string[]} writes the kinds this browser can write @param {number} alpha the one pixel's alpha */
+  const browser = (writes, alpha) => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation((k) => 'data:' + (writes.includes(String(k)) ? k : 'image/png') + ';base64,AA');
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(/** @type {any} */ ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray([1, 2, 3, 255, 1, 2, 3, alpha]) }) }));
+  };
+  const kept = async () => {
+    vi.resetModules();                                    // each browser is asked for the first time
+    const m = await import('./page-picture.js');
+    const tree = document.createElement('div'); tree.innerHTML = '<canvas width="2" height="1" class="web"></canvas>';
+    return /** @type {any} */ (m.pictureRow({ v: 1, tree, page: [], w: 1, h: 1, at: 0 })).html;
+  };
+  it.each([
+    ['Chrome', ['image/webp', 'image/jpeg'], 255, 'image/webp'],
+    ['Chrome, see-through', ['image/webp', 'image/jpeg'], 0, 'image/webp'],
+    ['Safari', ['image/jpeg'], 255, 'image/jpeg'],
+    ['Safari, see-through', ['image/jpeg'], 0, 'image/png'],
+  ])('%s', async (_n, writes, alpha, kind) => {
+    browser(writes, alpha);
+    expect(await kept()).toBe('<div><img class="web" src="data:' + kind + ';base64,AA"></div>');
+  });
+  it('an empty drawing stays as empty as it was', async () => {
+    browser([], 255);
+    vi.mocked(HTMLCanvasElement.prototype.toDataURL).mockReturnValue('data:,');
+    expect(await kept()).toContain('src="data:,"');
+  });
+});

@@ -96,7 +96,7 @@ function carry(live, copy) {
   else if (tag === 'IMG') {
     copy.setAttribute('loading', 'eager'); copy.setAttribute('decoding', 'sync');
     // a photo from the reader's own journal is a blob address that dies with its page
-    if (/^blob:/.test(live.currentSrc || live.src)) { const c = still(live, live.clientWidth, live.clientHeight); if (c) copy.setAttribute('src', c.toDataURL('image/webp', 0.8)); }
+    if (/^blob:/.test(live.currentSrc || live.src)) { const c = still(live, live.clientWidth, live.clientHeight); if (c) copy.setAttribute('src', asImage(c, 0.8)); }
   } else if (tag === 'CANVAS') {
     const c = still(live, live.clientWidth, live.clientHeight);
     if (c) { copy.width = c.width; copy.height = c.height; const g = copy.getContext('2d'); if (g) g.drawImage(c, 0, 0); }
@@ -112,6 +112,22 @@ function still(src, w, h) {
     g.drawImage(src, 0, 0, c.width, c.height);
     return c;
   } catch (_e) { return null; }
+}
+
+let noWebp = false;
+/** A bitmap as the address of a small image. Safari writes no WebP and hands back a PNG, some twenty times the size for a
+ *  photo: there a bitmap with no clear pixel is written as JPEG. @param {HTMLCanvasElement} c @param {number} q */
+function asImage(c, q) {
+  if (!noWebp) { const u = c.toDataURL('image/webp', q); noWebp = u.startsWith('data:image/png'); if (!noWebp) return u; }
+  return c.toDataURL(opaque(c) ? 'image/jpeg' : 'image/png', q);
+}
+
+/** @param {HTMLCanvasElement} c */
+function opaque(c) {
+  const d = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data;
+  if (!d) return false;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 255) return false;
+  return true;
 }
 
 /** An element and everything in it. @param {Element} el */
@@ -257,7 +273,7 @@ export function pictureRow(pic) {
   for (const c of /** @type {HTMLCanvasElement[]} */ ([...t.querySelectorAll('canvas')])) {
     const i = document.createElement('img');
     for (const a of [...c.attributes]) if (a.name !== 'width' && a.name !== 'height') i.setAttribute(a.name, a.value);
-    try { i.setAttribute('src', c.toDataURL('image/webp', 0.82)); } catch (_e) { /* an unreadable drawing leaves its box */ }
+    try { i.setAttribute('src', asImage(c, 0.82)); } catch (_e) { /* an unreadable drawing leaves its box */ }
     c.replaceWith(i);
   }
   const { tree: _tree, ...rest } = pic;
