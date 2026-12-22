@@ -17,6 +17,8 @@ export const GARDEN_CRAWL_DELAY = 500;
 const MAX_ZOOM = 5;
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_ZOOM = 2.5;
+/** How long after a turn its page is said (Android drops words that come in the moment of the press). */
+const SAY_MS = 400;
 
 /** One picture on the strip: itself, "Loading page N…" until it is there, and a way to ask again when it did not come.
  *  @param {{ page: number, slot: number, tier: string, on: boolean, imgRef: any, onFailed: (failed: boolean) => void }} props
@@ -318,6 +320,33 @@ export function GardenView({ page, onPageChange, onBack, tier, after = null }) {
   const closeJump = React.useCallback(() => { setJumpMode(false); setJumpInput(""); }, []);
   // Full screen (mock g-page): the bars step aside for the picture; one small button brings them back.
   const [bare, setBare] = React.useState(false);
+  // The button that was pressed goes with its bar: the one that takes it back has the focus then, and the other way about.
+  const fullRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const unbareRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const wasBare = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (wasBare.current === bare) return;
+    wasBare.current = bare;
+    const to = bare ? unbareRef.current : fullRef.current;
+    if (to) to.focus({ preventScroll: true });
+  }, [bare]);
+
+  // A turned page is said ("Page 2 of 209"), a beat after the press, when the voice has done with the button, and gone
+  // again so it is no stop of its own. Not while the page pill has the focus: that says it by its name.
+  const pillRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const [said, setSaid] = React.useState('');
+  const saidPage = React.useRef(page);
+  React.useLayoutEffect(() => {
+    if (saidPage.current === page) return undefined;
+    saidPage.current = page;
+    // Previous on the first page and Next on the last go out under the reader's finger: the pill has the focus then.
+    const on = document.activeElement;
+    if (on instanceof HTMLButtonElement && on.disabled && pillRef.current) pillRef.current.focus({ preventScroll: true });
+    setSaid('');
+    const say = setTimeout(() => { if (document.activeElement !== pillRef.current) setSaid(`Page ${page} of ${GARDEN_TOTAL}`); }, SAY_MS);
+    const unsay = setTimeout(() => setSaid(''), SAY_MS + 3000);
+    return () => { clearTimeout(say); clearTimeout(unsay); };
+  }, [page]);
 
   const handleJump = () => {
     const n = parseInt(jumpInput, 10);
@@ -523,12 +552,12 @@ export function GardenView({ page, onPageChange, onBack, tier, after = null }) {
           <UiIcon name="back" />
         </button>
         <h1 className="garden-title">A Return to The Garden</h1>
-        <button className="garden-back-btn garden-full-btn" onClick={() => setBare(true)} title="Full screen" aria-label="Full screen">
+        <button ref={fullRef} className="garden-back-btn garden-full-btn" onClick={() => setBare(true)} title="Full screen" aria-label="Full screen">
           <UiIcon name="full" />
         </button>
       </div>
       {bare ? (
-        <button className="garden-unbare-btn" onClick={() => setBare(false)} title="Leave full screen" aria-label="Leave full screen">
+        <button ref={unbareRef} className="garden-unbare-btn" onClick={() => setBare(false)} title="Leave full screen" aria-label="Leave full screen">
           <UiIcon name="full" size="sm" />
         </button>
       ) : null}
@@ -545,13 +574,14 @@ export function GardenView({ page, onPageChange, onBack, tier, after = null }) {
         </div>
       </div>
 
+      <div className="ws1-sr-only" aria-live="polite">{said}</div>
       <div className="garden-bottom-bar">
         {after ? <button type="button" className="garden-after" onClick={after.onClick}><span className="garden-after-words"><small>{after.label}</small>{after.title}</span><UiIcon name="chev" size="sm" /></button> : null}
         <div className="garden-ctl">
           <button className="garden-arrow-btn" onClick={goPrev} disabled={page <= 1} title="Previous page" aria-label="Previous page">
             <UiIcon name="back" />
           </button>
-          <button className="garden-page-counter" onClick={openJump} aria-label={`Page ${page} of ${GARDEN_TOTAL}: go to a page`}>
+          <button ref={pillRef} className="garden-page-counter" onClick={openJump} aria-label={`Page ${page} of ${GARDEN_TOTAL}: go to a page`}>
             {`Page ${page} of ${GARDEN_TOTAL}`}
             <UiIcon name="down" size="sm" className="garden-page-chevron" />
           </button>

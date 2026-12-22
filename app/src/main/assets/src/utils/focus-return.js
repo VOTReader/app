@@ -58,16 +58,17 @@ export function takeFocusReturn() {
   return el && fresh ? el : null;
 }
 
-/** The live page's heading: the top bar's named <h1> of the first .screen-layout not drawn off stage (a page
- *  beside it, a dialog's copy), else its first named <h1>. Where focus goes when nothing better is left:
+/** The live page's heading: the top bar's named <h1> of the first page not drawn off stage (a page
+ *  beside it, a dialog's copy), else its first named <h1>; the Scripture Web is its own. Where focus goes when nothing better is left:
  *  never <body>, which TalkBack reads as "Webview" (lw-check-7). The same choice as use-route-focus's
  *  routeHeading(liveRouteRoot()), kept here because this file rides bundle-b and that one bundle-d.
  * @param {Document} [doc] @returns {HTMLElement | null} */
 export function pageHeading(doc = document) {
   const off = '[inert], [aria-hidden="true"], [role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"]';
-  const roots = doc.querySelectorAll('.screen-layout');
+  const roots = doc.querySelectorAll('.screen-layout, .garden-fullscreen, .sw-root, .sw-fallback');
   for (let i = 0; i < roots.length; i++) {
     if (roots[i].closest(off)) continue;
+    if (roots[i].matches('.sw-root')) return /** @type {HTMLElement} */ (roots[i]);
     for (const scope of [roots[i].querySelector('.top-nav'), roots[i]]) {
       const h = scope && scope.querySelector('h1');
       if (h && (h.textContent || '').trim()) return /** @type {HTMLElement} */ (h);

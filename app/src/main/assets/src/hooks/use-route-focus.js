@@ -90,9 +90,13 @@ const nameOf = (el) => ((el.getAttribute('aria-label') || el.textContent || '').
 /** @param {Element} el */
 const signature = (el) => el.tagName + '|' + (el.getAttribute('role') || '') + '|' + nameOf(el);
 
-/** The live screen's layout: the first .screen-layout that is not drawn off stage. @param {Document} doc */
+/** Every screen's layout, and the pages drawn without it: the Garden and the Scripture Web (2026-12-22: both opened with
+ *  the voice and the keyboard on nothing, the web's own keys dead until somebody tapped it). focus-return.js holds the same list. */
+const PAGES = '.screen-layout, .garden-fullscreen, .sw-root, .sw-fallback';
+
+/** The live screen's layout: the first page that is not drawn off stage. @param {Document} doc */
 export function liveRouteRoot(doc) {
-  const all = doc.querySelectorAll('.screen-layout');
+  const all = doc.querySelectorAll(PAGES);
   for (let i = 0; i < all.length; i++) if (!all[i].closest(OFFSTAGE)) return all[i];
   return null;
 }
@@ -130,10 +134,12 @@ export function findOpener(desc, root) {
   return /** @type {HTMLElement | null} */ (best && bestLen >= need && !tie ? best : null);
 }
 
-/** The page's heading (its top bar's named <h1>, else the first named <h1>), else its Back button.
+/** The page's heading (its top bar's named <h1>, else the first named <h1>), else its Back button. The Scripture Web is
+ *  its own: it carries its name and its help, and its keys are its keys only while it has the focus itself.
  * @param {Element | null} root @returns {HTMLElement | null} */
 export function routeHeading(root) {
   if (!root) return null;
+  if (root.matches('.sw-root')) return /** @type {HTMLElement} */ (root);
   const nav = root.querySelector('.top-nav');
   for (const scope of [nav, root]) {
     if (!scope) continue;
@@ -222,7 +228,7 @@ export function createRouteFocus(doc, opts = {}) {
       // Its Back button stands in for a heading only once the page has had its time to draw: a plan's page names itself
       // in its body, a moment after its bar.
       const head = !opener || last ? routeHeading(root) : null;
-      const target = found || (head && (last || head.tagName === 'H1') ? head : null);
+      const target = found || (head && (last || head === root || head.tagName === 'H1') ? head : null);
       if (target) { focusQuietly(target); return; }
       if (!last) raf(attempt);
     };

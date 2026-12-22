@@ -10,6 +10,7 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener, routeUnit, openRouteFresh } from './use-route-focus.js';
 import { RouteSlot } from '../components/RouteSlot.jsx';
+import { pageHeading } from '../utils/focus-return.js';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { utilityNav, rootNavStart } from '../ui/components/RootNav.jsx';
 
@@ -85,7 +86,8 @@ const ROUTES = {
       <input aria-label="Search" autoFocus />
     </Layout>
   ),
-  'no-layout': () => <div className="sw-root"><h1>A screen that keeps its own focus</h1></div>,
+  web: () => <div className="sw-root" role="application" aria-label="The Scripture Web" tabIndex={0}><button type="button" onClick={() => api.go('home')}>Back</button><h1>The Scripture Web</h1></div>,
+  garden: () => <div className="garden-fullscreen"><button type="button" onClick={() => api.go('home')}>Back</button><h1>A Return to The Garden</h1></div>,
   results: () => <ResultsLike />,
   /* An Answers entry opened at a section (WtlbEntryView's jumpToPara): the page focuses that heading itself. */
   anchored: () => <Anchored />,
@@ -349,13 +351,23 @@ describe('invisible to a touch or mouse reader, and never a thief', () => {
     expect(active()).toBe(named(/^Search$/)[0]);
   });
 
-  it('a screen without the shared layout (the Scripture Web) is left to its own focus', async () => {
+  /* 2026-12-22: both opened with focus on <body>. The web's keys are its own only while it has the focus itself (use-web-keys.js),
+     so it takes it, with its name and its help; the Garden's title takes it as any page's does. */
+  it('the pages drawn without the shared layout: the Scripture Web itself, the Garden\'s title, and Back to what opened them', async () => {
     await boot();
     press(named(/^Settings$/)[0]);
     await frames();
-    act(() => api.go('no-layout'));
-    await frames(1100);
-    expect(active().tagName).not.toBe('H1');
+    act(() => api.go('web'));
+    await frames();
+    expect(active().className).toBe('sw-root');
+    expect(pageHeading(), 'a sheet over the web closes onto the web').toBe(active());
+    const back = [...document.querySelectorAll('.sw-root button')][0];
+    press(back);
+    await frames();
+    act(() => api.go('garden'));
+    await frames();
+    expect(desc(active())).toBe('H1:A Return to The Garden');
+    expect(pageHeading()).toBe(active());
   });
 
   it('the scroll place is never written: no scrollTop change, every focus with preventScroll', async () => {

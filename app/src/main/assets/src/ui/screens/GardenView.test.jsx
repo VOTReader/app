@@ -343,6 +343,52 @@ describe('GardenView — accessible names (Wave 0)', () => {
   });
 });
 
+/* 2026-12-22, eyes closed: Next was pressed and nothing said a page had come; Full screen took its own button away and left
+   the keyboard on nothing, and so did Previous on the way back to page 1. */
+describe('GardenView — where am I, without looking', () => {
+  afterEach(() => { vi.useRealTimers(); cleanup(); GLOBALS.forEach((k) => { delete globalThis[k]; }); });
+  const live = () => document.querySelector('.garden-fullscreen > [aria-live]').textContent;
+  const at = () => computeAccessibleName(document.activeElement);
+  const Turning = ({ from }) => {
+    const [page, setPage] = React.useState(from);
+    return <GardenView page={page} onPageChange={setPage} onBack={() => {}} theme="dark" onThemeChange={() => {}} tier="std" />;
+  };
+  const press = (name) => { const b = screen.getByRole('button', { name }); b.focus(); fireEvent.click(b); };
+
+  it('a turned page is said a beat after the press, once, and is no stop afterwards', () => {
+    vi.useFakeTimers();
+    setupGardenGlobals(mkPos());
+    render(<Turning from={5} />);
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(live(), 'opening says nothing: the title has the focus').toBe('');
+    press('Next page');
+    expect(live()).toBe('');
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(live()).toBe('Page 6 of 209');
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(live()).toBe('');
+  });
+
+  it('Previous onto page 1 goes out under the reader: the page pill has the focus, and says the page itself', () => {
+    vi.useFakeTimers();
+    setupGardenGlobals(mkPos());
+    render(<Turning from={2} />);
+    press('Previous page');
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(at()).toBe('Page 1 of 209: go to a page');
+    expect(live()).toBe('');
+  });
+
+  it('Full screen gives the focus to the way back, and that gives it to Full screen again', () => {
+    setupGardenGlobals(mkPos());
+    render(<Turning from={5} />);
+    press('Full screen');
+    expect(at()).toBe('Leave full screen');
+    press('Leave full screen');
+    expect(at()).toBe('Full screen');
+  });
+});
+
 describe('GardenView — pinch must not leak into the swipe test (gap-garden-viewer-and-image-cache-5)', () => {
   // g.tapStartX/Y is written only by onTouchStart's single-finger branch and
   // was never invalidated once a second finger arrives and the gesture
