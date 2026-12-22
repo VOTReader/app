@@ -227,7 +227,8 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   const isLoading = state.status === 'loading';
   const active = isPlaying || isLoading;
   // Continue listening: what is in the player, else the newest recording played.
-  const resume = current || recent[0] || null;
+  // A recording heard to its end goes on with the one after it in its volume (AudioPlayer.goesOnWith).
+  const resume = current || (recent[0] && AudioPlayer.goesOnWith(recent[0])) || recent[0] || null;
   const kept = !current && resume && audioPositionsStore() ? audioPositionsStore().getPosition(resume) : null;
   const left = current ? minutesLeft(state.time, state.duration) : kept ? minutesLeft(kept.t, kept.d) : '';
   const failLine = current ? playerFailLine(state) : null;

@@ -341,6 +341,13 @@ describe('lw-data-20: a full Saved recordings shelf in the file never pushes off
     expect(urls.has(rec('f39', 0).url)).toBe(false);
     expect(saved.map((/** @type {any} */ r) => r.savedAt)).toEqual(saved.map((/** @type {any} */ r) => r.savedAt).slice().sort((a, b) => b - a));
   });
+  it('where a volume\'s listening has come to is the later of the two, and a volume only one side heard stays', () => {
+    const at = (/** @type {string} */ id, /** @type {number} */ t) => ({ key: 'one:' + id, url: 'https://x/' + id + '.mp3', title: id, at: t, heard: false });
+    const phone = { 'vot-audio-library': { places: { one: at('a', 9), two: at('b', 1) } } };
+    const file = { 'vot-audio-library': { places: { one: at('c', 5), two: at('d', 7), three: at('e', 2) } } };
+    const places = mergeBackup(phone, file).stores['vot-audio-library'].places;
+    expect([places.one.title, places.two.title, places.three.title]).toEqual(['a', 'd', 'e']);
+  });
   it('a recording on both sides keeps its later save time and counts once', () => {
     const phone = { 'vot-audio-library': { saved: [rec('a', 5), rec('b', 4)] } };
     const file = { 'vot-audio-library': { saved: [rec('a', 50), rec('c', 3)] } };

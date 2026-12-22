@@ -40,7 +40,40 @@ afterEach(async () => { if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync
 
 describe('AudioLibraryStore — normalized metadata', () => {
   it('starts with a conservative empty library and normal playback speed', () => {
-    expect(AudioLibraryStore.get()).toEqual({ v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [] });
+    expect(AudioLibraryStore.get()).toEqual({ v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [], places: {} });
+  });
+
+  /* 12-22: a volume's Listen page goes on where the listening in it has come to. */
+  it('each volume keeps its own place, and says once that it was heard to its end', () => {
+    const inVol = (vol, n) => ({ ...track(n), key: vol + ':letter-' + n });
+    AudioLibraryStore.recordPlayed(inVol('one', 1));
+    AudioLibraryStore.recordPlace(inVol('one', 2), null);
+    AudioLibraryStore.recordPlayed(inVol('two', 9));
+    expect(AudioLibraryStore.place('one')).toMatchObject({ key: 'one:letter-2', url: track(2).url, heard: false });
+    expect(AudioLibraryStore.place('two')).toMatchObject({ key: 'two:letter-9' });
+    expect(AudioLibraryStore.place('three')).toBeNull();
+    AudioLibraryStore.recordHeard(inVol('one', 1));   // left long ago: not the place
+    expect(AudioLibraryStore.place('one').heard).toBe(false);
+    AudioLibraryStore.recordHeard(inVol('one', 2));
+    expect(AudioLibraryStore.place('one').heard).toBe(true);
+    AudioLibraryStore.recordPlace(inVol('one', 2), null);   // played again
+    expect(AudioLibraryStore.place('one').heard).toBe(false);
+    AudioLibraryStore.clearRecent();
+    expect(AudioLibraryStore.place('one'), 'the list is cleared, not where the listener is').toMatchObject({ key: 'one:letter-2' });
+  });
+
+  it('a library from before places were kept answers from its shelf, the newest row of the volume', () => {
+    const row = (vol, n, playedAt) => ({ ...track(n), key: vol + ':letter-' + n, savedAt: 0, playedAt });
+    AudioLibraryStore.replaceAll({ v: 1, saved: [], recent: [row('one', 1, 10), row('two', 5, 30), row('one', 3, 20)], rate: 1 });
+    expect(AudioLibraryStore.place('one')).toMatchObject({ key: 'one:letter-3', at: 20, heard: false });
+  });
+
+  it('an imported place must be a recording of the volume it is filed under', () => {
+    const good = { ...track(1), key: 'one:letter-1', at: 5, heard: true };
+    const places = normalizeAudioLibrary({ places: { one: good, two: good, three: { key: 'three:x', url: 'https://example.test/x.mp3' }, four: 7 } }).places;
+    expect(Object.keys(places)).toEqual(['one']);
+    expect(places.one).toMatchObject({ at: 5, heard: true });
+    expect(normalizeAudioLibrary({ places: [good] }).places).toEqual({});
   });
 
   it('recordPlace puts where a run has come to on top, in place of the row it leaves', () => {
@@ -172,7 +205,7 @@ describe('normalizeAudioLibrary — import boundary', () => {
       recent: [{ ...track(2), url: 'javascript:alert(1)', playedAt: 30 }],
       rate: 2,
     });
-    expect(data).toEqual({ v: 1, saved: [], recent: [], rate: 2, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [] });
+    expect(data).toEqual({ v: 1, saved: [], recent: [], rate: 2, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [], places: {} });
   });
 
   it('bounds an imported plays counter', () => {
@@ -497,7 +530,7 @@ describe('AudioLibraryStore — guards and junk input (tests-7 item 8)', () => {
   const song = (n) => ({ key: 'song:' + sid(n), title: 'Song ' + n, sub: null, url: 'https://votreader.github.io/songs-1/' + sid(n) + '.mp3', readerCode: '', partLabel: 'Pop' });
 
   it('normalizeAudioLibrary answers the empty library for anything that is not a record', () => {
-    const empty = { v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [] };
+    const empty = { v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [], places: {} };
     expect(normalizeAudioLibrary(null)).toEqual(empty);
     expect(normalizeAudioLibrary('a library, honest')).toEqual(empty);
     expect(normalizeAudioLibrary([track(1)])).toEqual(empty);

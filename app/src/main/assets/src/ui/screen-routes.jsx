@@ -677,6 +677,20 @@ export function buildScreenRoutes({
     setActiveReadKey('vol:' + volKey, () => setLastReadForVol(volKey, id));
     setScreen(collection.letterScreen);
   };
+  /** Read, or heard to its end, on a volume's Listen page: the same marks its contents page and the player's credit
+   *  (useMarkAsRead) use. A Bible edition asks by chapter. */
+  const _audioItemRead = (volKey, id, chapterNum) => {
+    if (volKey.indexOf('bible-') === 0) {
+      const bid = id === 'matthew' && volKey !== 'bible-tsot-matthew' ? 'matthew-plain' : id;
+      return !!chapterNum && isRead(bid, chapterNum);
+    }
+    if (volKey.indexOf('study:') === 0) {
+      const s = getStudyById(volKey.slice(6));
+      return !!s && isRead(studyReadKey(s.slug), id);
+    }
+    const col = COL_BY_KEY.get(volKey);
+    return !!(col && col.readKey) && isRead(col.readKey, id);
+  };
   // The listening desk (AudioManagerSheet) renders outside the routed tree,
   // so it reaches the opener through this bridge — reassigned every build so
   // the closure always carries the CURRENT screen for the back pill.
@@ -1627,6 +1641,7 @@ export function buildScreenRoutes({
           : navOrigin && navOrigin.screen === 'audio-library-bible' ? 'Back to The Bible'
           : 'Back to Listen'}
         onOpenText={(track) => _openAudioText(track, 'audio-library-collection')}
+        isItemRead={settings.markAsRead ? (id, chapterNum) => _audioItemRead(audioColKey, id, chapterNum) : null}
         onSearch={searchDoor}
         onHistory={goHistory}
         onSettings={goSettings}

@@ -349,6 +349,10 @@ function mergeAudioLibrary(phone, file, full) {
     if (full) full.playlists += leftOut(out.songSets, arr(F.songSets).filter((s) => s && typeof s.k === 'string'), (s) => s.k);
   }
   for (const f of ['plays', 'completions']) if (f in P || f in F) out[f] = Math.max(num(P[f]), num(F[f]));
+  if ('places' in P || 'places' in F) {   // where each volume's listening has come to: the later of the two
+    out.places = Object.assign({}, copy(obj(F.places)), copy(obj(P.places)));
+    for (const [k, v] of Object.entries(obj(F.places))) if (num(v && v.at) > num(obj(P.places)[k] && obj(P.places)[k].at)) out.places[k] = copy(v);
+  }
   // downloads and the reader's speed are this phone's (rule 9)
   out.songKept = copy(arr(P.songKept));
   if ('rate' in P) out.rate = P.rate; else delete out.rate;

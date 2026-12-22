@@ -2,7 +2,7 @@
 /* audio-player/queue — building queues: the play* entry points, the forward-only horizon, the site
    order a spent unit continues into (w-audio-continue), and the listener's queue edits. */
 
-import { normalizeAudioTrack, songIdOfKey } from '../audio-track.js';
+import { AUDIO_RESUME_END_FRACTION, normalizeAudioTrack, songIdOfKey } from '../audio-track.js';
 import { songById } from '../song-catalog.js';
 import {
   bibleChapterStart,
@@ -23,6 +23,7 @@ import {
   _g,
   _isBibleVol,
   _isSong,
+  _library,
   late,
   LOAD_FAIL_MSG,
   _mapFor,
@@ -303,6 +304,43 @@ export function playSection(volKey, index, collectionLabel) {
   // Section compilations (the 2-hour WTLB parts) are the best resume case of
   // all — same consult as every other entry point.
   _startAt(_resumeAt);
+}
+
+/**
+ * Where the listening goes on from a recording the Listening Library names: that recording while it was left part-way,
+ * the one after it in its volume (the next part, chapter or letter) once it was heard to its end, null when nothing
+ * comes after it there. playTrack plays what this returns.
+ *
+ * @param {Track} track
+ * @returns {Track | null}
+ */
+export function goesOnWith(track) {
+  if (!_heardOut(track)) return track;
+  const at = _locateTrack(track);
+  if (!at) return null;
+  const bible = at.bible;
+  const items = bible
+    ? (_g().BIBLE_AUDIO_BOOKS || []).map((/** @type {any} */ b) => ({ id: b[0], title: b[1] }))
+    : _collectionItems(at.volKey, at.id) || [];
+  const i = items.findIndex((/** @type {any} */ item) => item && item.id === at.id);
+  if (i < 0) return null;
+  const own = renditionsFor(at.volKey, items[i], track.sub).find((r) => bible || r.reader === at.reader);
+  if (own && own.tracks[at.partIndex + 1]) return own.tracks[at.partIndex + 1];
+  for (const item of items.slice(i + 1)) {
+    const next = item && item.id ? playbackTracks(at.volKey, item, track.sub) : [];
+    if (next.length) return next[0];
+  }
+  return null;
+}
+
+/** Heard to its end: the library says so of the recording its volume has come to, or the clock was left in its tail. @param {Track} track */
+function _heardOut(track) {
+  const library = _library();
+  const place = library && typeof library.place === 'function' ? library.place(_volKeyOf(track.key)) : null;
+  if (place && place.heard && place.url === track.url) return true;
+  const store = _positions();
+  const left = store && typeof store.getPosition === 'function' ? store.getPosition(track.url) : null;
+  return !!left && left.d > 0 && left.t >= left.d * AUDIO_RESUME_END_FRACTION;
 }
 
 /**

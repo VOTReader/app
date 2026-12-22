@@ -1229,6 +1229,11 @@ describe('mergeForRestore: the stores no restore test reached yet (votreader-tes
     expect(lib.songRecent).toEqual(['r1', 'r2']);
   });
 
+  it('audio library: each volume\'s place is the later of the two', () => {
+    const p = (at) => ({ key: 'one:l' + at, url: 'https://x/' + at + '.mp3', at });
+    const lib = mergeForRestore('vot-audio-library', { places: { one: p(5) } }, { places: { one: p(3), two: p(4) } });
+    expect(lib.places).toEqual({ one: p(5), two: p(4) });
+  });
   it('audio library: kept playlists (songSets) union by key, this phone\'s choice first', () => {
     const lib = mergeForRestore('vot-audio-library',
       { songSets: [{ k: 'words', all: false, grow: false, at: 2 }] },

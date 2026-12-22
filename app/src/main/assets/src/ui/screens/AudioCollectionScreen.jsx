@@ -17,7 +17,7 @@
 import { OfflineCollectionMark, OfflineNote, rowOnPhone, useOfflineAudio, useOnline } from '../components/OfflineAudioControls.jsx';
 import { CollectionDownload } from '../components/CollectionDownload.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel, Segmented, UiButton } from '../components/UiParts.jsx';
+import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel, Segmented, UiButton, readMark } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { editionName, editionReading } from './AudioBibleScreen.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -32,7 +32,7 @@ import { queueTime } from '../components/PlayerSheets.jsx';
 import { WAITING_LINE } from '../components/player-open.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
-import { itemNoun } from '../../utils/item-noun.js';
+import { itemNoun, itemNumber } from '../../utils/item-noun.js';
 import { useSyncedSections } from '../components/AudioPlayButton.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 
@@ -132,9 +132,10 @@ export function recordingsLine(col, items, playable, preface) {
  *   onSettings: () => void,
  *   theme: any,
  *   onThemeChange: (theme: any) => void,
- * }} props
+ *   isItemRead?: ((itemId: string, chapterNum?: number) => boolean) | null,
+ * }} props isItemRead: read or heard to the end (one mark for both); null while the reader keeps no marks
  */
-export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Listen', onOpenText }) {
+export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Listen', onOpenText, isItemRead = null }) {
   // Not the 1 Hz clock: nothing here draws it (s18.3).
   React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), AudioPlayer.getShape);
   useAudioPositions();
@@ -179,10 +180,11 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   const [openChapters, setOpenChapters] = React.useState(/** @type {string | null} */ (null));
   // A book's chapters past the first seven wait behind "Show all N chapters" (listen.html au-chapters).
   const [allChapters, setAllChapters] = React.useState(/** @type {string | null} */ (null));
-  // The Old / New Testament switch (au-books): the half the playing book is in, else the Old.
+  // The Old / New Testament switch (au-books): the half the playing book is in, or the one Continue goes on with, else the Old.
   const [half, setHalf] = React.useState(() => {
     const st = AudioPlayer.getState();
-    const now = Array.isArray(st.queue) ? st.queue[st.qi] : null;
+    const store = audioLibraryStore();
+    const now = (Array.isArray(st.queue) ? st.queue[st.qi] : null) || (store && typeof store.place === 'function' ? store.place(volKey) : null);
     const id = now && typeof now.key === 'string' && now.key.indexOf(volKey + ':') === 0 ? now.key.slice(volKey.length + 1) : '';
     return id && bookHalf(id) === 'nt' ? 'nt' : 'ot';
   });
@@ -257,6 +259,22 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   const split = !!(halves && halves.ot && halves.nt);
   const shownItems = split ? playable.filter((item) => bookHalf(item.id) === half) : playable;
 
+  // The gold button goes on where the listening in this volume has come to; Play all from the top is what a volume
+  // not begun offers, or one heard to its end (its first row still plays it all again).
+  const here = (/** @type {any} */ track) => {
+    const id = track && typeof track.key === 'string' && track.key.indexOf(srcKey + ':') === 0 ? track.key.slice(srcKey.length + 1) : '';
+    return id ? items.find((item) => item && item.id === id) || null : null;
+  };
+  const inPlayer = here(current);
+  const place = !inPlayer && library && typeof library.place === 'function' ? library.place(srcKey) : null;
+  const goesOn = place && here(place) ? AudioPlayer.goesOnWith(place) : null;
+  const goOn = inPlayer ? current : goesOn && (online || !offline || offline.isSaved(goesOn.url)) ? goesOn : null;
+  const goOnItem = here(goOn);
+  // "Continue Letter 4", "Continue Genesis 12"; an unnumbered piece (a preface) is only "Continue".
+  const goOnName = goOnItem ? (bible ? goOn.title : itemNumber(col, goOnItem.num)) : null;
+  const goOnLabel = inPlayer && live ? 'Pause' : 'Continue' + (goOnName ? ' ' + goOnName : '');
+  const wholeOnPhone = !!offline && !bible && playable.every((item) => { const own = ownTracks(item); return own.length > 0 && own.every((t) => offline.isSaved(t.url)); });
+
   const playFrom = (item) => {
     if (current && current.key === srcKey + ':' + item.id) { AudioPlayer.toggle(); return; }
     if (bible) AudioPlayer.playBibleBook({ volKey, bookId: item.id, label });
@@ -306,7 +324,12 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
             {saveFirst ? (
               <UiButton kind="primary" icon="dl" onClick={() => openDownloads('choose')}>Choose what to download</UiButton>
             ) : (
-              <UiButton kind="primary" icon="play" onClick={() => AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label })}>{playAllLabel}</UiButton>
+              <UiButton kind="primary" icon={inPlayer && live ? 'pause' : 'play'} ariaLabel={goOnItem && !bible ? goOnLabel + ': ' + (goOnItem.title || label) : undefined}
+                onClick={() => {
+                  if (inPlayer) AudioPlayer.toggle();
+                  else if (goOn) AudioPlayer.playTrack(goOn);
+                  else AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label });
+                }}>{goOn ? goOnLabel : playAllLabel}</UiButton>
             )}
             {/* The one Download for the whole collection (Corbin 11-11): no single letter has one. A Bible edition
                 downloads from Downloads, by edition, testament or book. */}
@@ -351,20 +374,25 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const secs = reading ? tracksSeconds(reading.tracks) : 0;
               // A Bible book's "parts" ARE its chapters; its length in hours and minutes, never "215:01" (X lengths).
               const length = secs ? (bible ? queueTime(secs) : formatClock(secs)) : null;
-              const meta = [parts > 1 ? parts + (bible ? ' chapters' : ' parts') : null, reader, length].filter(Boolean).join(' · ');
+              const remaining = reading ? renditionRemainingLabel(reading.tracks) : '';
+              // Begun, a row says what is left of it and not its length too ("7:24 · 6:48 left" ran onto a second line); a
+              // Bible book's rest is one chapter's, so its length stays.
+              const meta = [parts > 1 ? parts + (bible ? ' chapters' : ' parts') : null, reader, remaining && parts === 1 ? null : length].filter(Boolean).join(' · ');
               // A Bible book whose read-along ships before every chapter is aligned says how far it goes (Corbin 10-23).
               const partly = bible ? bibleBookPartialDetail(volKey, item.id) : null;
-              const remaining = reading ? renditionRemainingLabel(reading.tracks) : '';
               const own = offline ? plays : [];
               // No signal and not on the phone: the row cannot play (item 8).
               const unavailable = !!offline && !online && !(own.length && own.every((/** @type {any} */ t) => offline.isSaved(t.url)));
               const chapters = bible && parts > 1 ? primary.tracks : null;
               const chaptersOpen = !!chapters && openChapters === item.id;
-              // State only (rule 12): a tick once it is on the phone; a book part on it says how much.
+              // State only (rule 12), in words: the check on a row is what was read or heard. A volume wholly on the phone
+              // says so once, on its Download button.
               const held = offline ? rowOnPhone(offline, own) : null;
-              const heldLine = held && held.state === 'part' ? held.saved + ' of ' + held.count + deviceCopy(' on this phone') : '';
+              const heldLine = held && held.state === 'part' ? held.saved + ' of ' + held.count + deviceCopy(' on this phone')
+                : held && held.state === 'saved' && !wholeOnPhone ? deviceCopy('On this phone') : '';
+              const read = !bible && !!isItemRead && isItemRead(item.id);
               // RC.5: the one playing from its buffer says so, not 'Not on this phone'.
-              const line = unavailable ? (rowPlaying ? (state.waiting ? WAITING_LINE : 'Playing now') : deviceCopy('Not on this phone')) : [meta, heldLine, remaining].filter(Boolean).join(' · ');
+              const line = unavailable ? (rowPlaying ? (state.waiting ? WAITING_LINE : 'Playing now') : deviceCopy('Not on this phone')) : [meta, remaining, heldLine].filter(Boolean).join(' · ');
               const opensText = canOpenText && hasTextDestination({ key });
               const openText = () => onOpenText(current && current.key === key ? current : { key });
               const starTrack = plays[0] || (primary && primary.tracks[0]) || null;
@@ -405,8 +433,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                     current={isCurrent}
                     lead={<RowPlay label={(rowPlaying ? 'Pause ' : 'Play ') + (item.title || 'this recording')} playing={rowPlaying} onClick={() => playFrom(item)} />}
                     title={<>{!bible && item.num ? <span className="listen-rec-num">{item.num}</span> : null}{item.title}</>}
-                    meta={<>{line}{partly ? <CoverageBadge state={COVERAGE_READ_ALONG} detail={partly} /> : null}</>}
-                    mark={!unavailable && held && held.state === 'saved' ? { tick: true, label: deviceCopy('On this phone') } : null}
+                    meta={<>{read ? <span className="listen-read"><UiIcon name="check" size="sm" /><span className="sr-only">Read. </span></span> : null}{line}{partly ? <CoverageBadge state={COVERAGE_READ_ALONG} detail={partly} /> : null}</>}
                     star={starTrack && !bible ? { on: starred, label: starred ? 'Remove ' + name + ' from Saved' : 'Save ' + name, onClick: toggleStar } : null}
                     menu={{ label: 'More for ' + name, onClick: () => setMenuFor(item.id) }}
                   />
@@ -420,7 +447,8 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                           <ListRow key={track.url} current={playingThis}
                             lead={<RowPlay label={'Play ' + name + ' ' + chapterNum} onClick={() => AudioPlayer.playBibleBook({ volKey, bookId: item.id, label, chapterNum })} />}
                             title={track.partLabel || ('Chapter ' + chapterNum)} meta={chapterTitleOf(track) || null}
-                            value={secondsOf(track.url) ? formatClock(secondsOf(track.url)) : ''} />
+                            value={secondsOf(track.url) ? formatClock(secondsOf(track.url)) : ''}
+                            mark={readMark(!!isItemRead && isItemRead(item.id, chapterNum))} />
                         );
                       })}
                       {allChapters !== item.id && chapters.length > CHAPTERS_SHOWN ? (

@@ -144,6 +144,62 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
     expect(queueUrls()).toEqual([URL_OF('idA'), URL_OF('idC1'), URL_OF('idC2')]);
   });
 
+  /* 12-22: the one big button was "Play all" from the top, also for somebody in letter 12, and no row said what was heard. */
+  describe('a volume that was begun', () => {
+    const track = (id, title, asset) => ({ key: 'one:' + id, title, sub: 'Volume One', url: URL_OF(asset), readerCode: 'B', partLabel: null });
+    beforeEach(() => { AudioLibraryStore._resetForTests({ forceLoaded: true }); globalThis.AudioLibraryStore = AudioLibraryStore; });
+    afterEach(() => { delete globalThis.AudioLibraryStore; });
+
+    it('its gold button goes on where the listening has come to', () => {
+      AudioLibraryStore.recordPlayed(track('letter-c', 'Letter C', 'idC2'));
+      renderScreen('one');
+      expect(screen.queryByRole('button', { name: /Play all/ })).toBeNull();
+      const go = screen.getByRole('button', { name: 'Continue Letter 3: Letter C' });
+      expect(go.textContent).toBe('Continue Letter 3');
+      fireEvent.click(go);
+      expect(queueUrls()).toEqual([URL_OF('idC2')]);
+    });
+
+    it('goes on with the letter after one heard to its end, and offers Play all once the last was heard', () => {
+      AudioLibraryStore.recordPlayed(track('letter-a', 'Letter A', 'idA'));
+      AudioLibraryStore.recordHeard(track('letter-a', 'Letter A', 'idA'));
+      const view = renderScreen('one');
+      expect(screen.getByRole('button', { name: 'Continue Letter 3: Letter C' })).toBeTruthy();   // letter 2 has no recording
+      view.unmount();
+      AudioLibraryStore.recordPlayed(track('letter-c', 'Letter C', 'idC2'));
+      AudioLibraryStore.recordHeard(track('letter-c', 'Letter C', 'idC2'));
+      renderScreen('one');
+      expect(screen.getByRole('button', { name: /Play all/ })).toBeTruthy();
+    });
+
+    it('while this volume plays it is Pause, and Continue once paused: it never starts the volume over', () => {
+      renderScreen('one');
+      fireEvent.click(screen.getByRole('button', { name: 'Play Letter C' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Pause: Letter C/ }));
+      expect(AudioPlayer.getState().status).toBe('paused');
+      expect(screen.getByRole('button', { name: 'Continue Letter 3: Letter C' })).toBeTruthy();
+      expect(queueUrls()).toEqual([URL_OF('idC1'), URL_OF('idC2')]);
+    });
+
+    it('a Bible edition continues at the chapter by name, and opens on that Testament', () => {
+      globalThis.BIBLE_AUDIO_BOOKS = [['genesis', 'Genesis'], ...Array.from({ length: 38 }, (_, i) => ['ot' + i, 'OT ' + i]), ['jude', 'Jude']];
+      globalThis.BIBLE_AUDIO_MANIFEST = { 'bible-brm-kjv:genesis': [['brm1_genesis_001', '', 'Chapter 1'], ['brm1_genesis_002', '', 'Chapter 2']], 'bible-brm-kjv:jude': [['brm1_jude_001', '', 'Chapter 1']] };
+      AudioLibraryStore.recordPlayed({ key: 'bible-brm-kjv:jude', title: 'Jude 1', sub: 'KJV', url: BURL('brm1_jude_001'), readerCode: '', partLabel: 'Chapter 1' });
+      renderScreen('bible-brm-kjv');
+      expect(screen.getByRole('button', { name: 'Continue Jude 1' })).toBeTruthy();
+      expect([...document.querySelectorAll('.listen-rec .ui-row-title')].map((e) => e.textContent)).toEqual(['Jude']);
+    });
+
+    it('a letter read or heard to its end has the check; without marks no row has one', () => {
+      const view = renderScreen('one', { isItemRead: (id) => id === 'letter-a' });
+      expect(metas()[0]).toMatch(/^Read\. /);
+      expect(document.querySelectorAll('.listen-rec .listen-read')).toHaveLength(1);
+      view.unmount();
+      renderScreen('one', { isItemRead: null });
+      expect(document.querySelector('.listen-read')).toBeNull();
+    });
+  });
+
   // listen item 3: the row's star saves it, so its menu does not say Save a second time.
   it('the row menu is a sheet: Open the letter first (walk #17), Play next, Add to the end of Up next, the other voice', () => {
     renderScreen('one');
@@ -386,14 +442,22 @@ describe('a recordings screen in the phone app: downloads', () => {
     expect(window.__openDownloads).toHaveBeenCalledWith({ tab: 'choose', focus: 'one' }, 'Volume One');
   });
 
-  it('once all of it is kept the button reads On this phone, and each kept row carries the tick', () => {
+  it('once all of it is kept the button reads On this phone and the rows stay quiet; kept in part, each kept row says so', () => {
     const store = fakeStore();
     store.isSaved = () => true;
     store.statusOf = () => 'saved';
     store.sizeOf = () => 3e6;
     renderScreen('one');
     expect(screen.getByRole('button', { name: 'On this phone: Volume One' })).toBeTruthy();
-    expect(document.querySelectorAll('.listen-rec .ui-row-mark.is-tick')).toHaveLength(2);
+    expect(document.querySelector('.listen-rec .ui-row-mark')).toBeNull();   // a check on a row is what was read or heard
+    expect(metas().join()).not.toContain('On this phone');
+    cleanup();
+    const saved = new Set([URL_OF('idA')]);
+    store.isSaved = (u) => saved.has(u);
+    store.statusOf = (u) => (saved.has(u) ? 'saved' : 'none');
+    renderScreen('one');
+    expect(metas()[0]).toContain('On this phone');
+    expect(metas()[1]).not.toContain('On this phone');
   });
 
   it('a Bible edition has no collection Download (it downloads from Downloads by edition or book)', () => {

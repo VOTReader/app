@@ -198,6 +198,14 @@ Display strings are also bounded and copied before use.
 - A run has a second row, the recording it has come to (`recordPlace`, 12-22), so Continue listening offers the
   place a run was stopped in rather than its first recording, heard to the end. The one row moves along with the
   run and stays behind only for a recording left part-way: an evening of Genesis is two rows.
+- `places` (12-22) keeps, by volKey, the recording the listening has come to in each volume, Bible edition or study,
+  and `heard` once it played to its end; the 30-row shelf cannot say it for a volume left weeks ago. A volume's Listen
+  page has one gold button: "Continue Letter 4" where it was begun, "Pause" while it plays, "Play all" when nothing was
+  played there or the last recording was heard. `AudioPlayer.goesOnWith(place)` answers which recording that is: the
+  place itself, or the next part, chapter or letter after one heard out. "Clear recently played" leaves the places, as
+  it leaves the clocks in `vot-audio-positions`. An older record has no `places` and answers from its shelf.
+- A check on a row there means read or heard to its end (the same marks as the volume's contents page). What is on the
+  phone is said in words, and not at all once the whole volume is there: its Download button says so.
 - Both lists deduplicate by immutable release URL and retain the newest event.
 - The record participates in Settings export/import. Nested contents are
   normalized again on import, not merely trusted because the outer backup had

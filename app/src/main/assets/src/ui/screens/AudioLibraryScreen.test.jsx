@@ -13,6 +13,7 @@ const { player, setPlayerState } = vi.hoisted(() => {
     readerLabel: () => null,
     toggle: vi.fn(),
     playTrack: vi.fn(),
+    goesOnWith: vi.fn((t) => t),
     prev: vi.fn(),
     next: vi.fn(),
     seek: vi.fn(),
@@ -119,6 +120,15 @@ describe('AudioLibraryScreen -- the Listen root', () => {
     expect(saved.querySelector('.ui-row-value').textContent).toBe('1');
     fireEvent.click(saved);
     expect(onOpenSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('a recording heard to its end is not offered again: the card has the one after it', () => {
+    const after = { ...recentTrack, title: 'The Next Letter', url: recentTrack.url.replace('.mp3', 'n.mp3') };
+    player.goesOnWith.mockReturnValueOnce(after);
+    renderScreen();
+    expect(screen.getByRole('heading', { name: 'The Next Letter' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Play: The Next Letter' }));
+    expect(player.playTrack).toHaveBeenLastCalledWith(after);
   });
 
   // PL-LISTEN (REVIEW-listen 7): the row says "Recordings and songs you starred" and counted recordings only.

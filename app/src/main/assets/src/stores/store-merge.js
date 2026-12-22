@@ -778,6 +778,7 @@ export function mergeAudioLibraryStore(base, ours, theirs) {
     songRecent: _mergeStringSet(B.songRecent, O.songRecent, T.songRecent).slice(0, SONG_RECENT_CAP),
     songKept: _mergeStringSet(B.songKept, O.songKept, T.songKept).slice(0, SONG_KEPT_CAP),
     songSets: _mergeSongSets(B.songSets, O.songSets, T.songSets).slice(0, SONG_SETS_CAP),
+    places: mergeMapByKey(B.places, O.places, T.places, _positionMerge),
   });
 }
 

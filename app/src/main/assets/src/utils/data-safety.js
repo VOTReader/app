@@ -790,6 +790,7 @@ export function mergeForRestore(name, live, snap, opts) {
       });
       if (Array.isArray(L.songSets) || Array.isArray(S.songSets)) out.songSets = _unionBy(arr(L.songSets), arr(S.songSets), (e) => e && e.k);
       for (const k of ['songSaved', 'songRecent']) if (Array.isArray(L[k]) || Array.isArray(S[k])) out[k] = _unionBy(arr(L[k]), arr(S[k]), (e) => (typeof e === 'string' ? e : e && (e.key || e.id || e.url)));
+      if (L.places || S.places) out.places = _newerByTime(obj(S.places), obj(L.places), _audioAt);
       if (Array.isArray(L.songKept) || Array.isArray(S.songKept)) out.songKept = [...new Set([...arr(L.songKept), ...arr(S.songKept)])];
       for (const k of ['plays', 'completions']) if (typeof L[k] === 'number' || typeof S[k] === 'number') out[k] = Math.max(+L[k] || 0, +S[k] || 0);
       if (wiped && 'rate' in S) out.rate = S.rate;            // the reader's speed, not the default

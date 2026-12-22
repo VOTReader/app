@@ -8853,11 +8853,14 @@ body.light .install-ask-go { color: #fff; }
        buttons; only what the family adds lives here. Delete with the screens, not one by one. ─────────────────────── */
     .listen-screen, .dl-screen { padding-top: var(--sp-1); }
     .listen-sum { margin: var(--sp-1) 2px var(--sp-4); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-    .listen-coll-actions { margin-bottom: var(--sp-4); }
-    .listen-coll-actions .ui-btn:only-child { grid-column: 1 / -1; }
+    /* Two even halves; "Continue Genesis 12" takes the width its words need, and Download the next line where both do not fit. */
+    .listen-coll-actions { display: flex; flex-wrap: wrap; margin-bottom: var(--sp-4); }
+    .listen-coll-actions > .ui-btn { flex: 1 1 0; min-width: max-content; }
     .listen-coll-sections { margin-bottom: var(--sp-4); }
     .listen-coll-sections .ui-chip .ui-i { color: var(--accent); }
     .listen-rec-num { margin-right: .45em; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); font-variant-numeric: tabular-nums; }
+    .listen-read { display: inline-flex; margin-right: 5px; color: var(--accent); vertical-align: -2px; }
+    .listen-read svg { width: 14px; height: 14px; stroke-width: 2.4; }
     .listen-rec.is-unavailable .ui-row-title { color: var(--text-2); }
     /* Studies pass 3: a recording's name takes two lines before it is cut, as a song's does (task-1720): '1 I Am The Passo...'
        named nothing. The star and the menu keep their 44 px. The bar's title takes two lines too (56 px bar). */
@@ -8891,7 +8894,8 @@ body.light .install-ask-go { color: #fff; }
       :root:not(.vot-large-text) .listen-coll .listen-rec > .ui-row-star + .ui-row-menu { margin-left: calc(-1 * (var(--tap) - 8px + 14px)); }
     }
     /* An engine without flex-basis: min-content keeps the rows as they were. */
-    .vot-large-text :is(.listen-coll-actions, .songs-list-actions) { grid-template-columns: minmax(0, 1fr); }   /* 11-18: the Songs list's Play all + Shuffle ran off the right edge at 2.0 */
+    .vot-large-text .listen-coll-actions > .ui-btn { flex-basis: 100%; min-width: 0; }
+    .vot-large-text .songs-list-actions { grid-template-columns: minmax(0, 1fr); }   /* 11-18: the Songs list's Play all + Shuffle ran off the right edge at 2.0 */
     .screen-layout:has(> .screen-scroll .listen-coll) > .top-nav > .bar-title { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 2px; }
     .listen-rec .ui-row-meta .coverage-badge { margin-left: var(--sp-2); }
     .ui-row-star { flex: none; display: flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); margin: -6px -4px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-3); cursor: pointer; }

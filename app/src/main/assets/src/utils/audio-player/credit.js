@@ -62,6 +62,7 @@ export function _notifyListened() {
     if (!track || !track.key) return;
     const divider = track.key.indexOf(':');
     if (divider <= 0) return;
+    _recordHeard(track);
     const volKey = track.key.slice(0, divider);
     const itemId = track.key.slice(divider + 1);
     const perTrack = _isBibleVol(volKey);
@@ -78,6 +79,20 @@ export function _notifyListened() {
     // space (bookId + chapter), which is where a chapter read is recorded.
     g.__votAudioListened(volKey, itemId, perTrack ? _chapterOfTrack(track) : 0);
   } catch (_e) { /* listen counting must never interfere with queue advance */ }
+}
+
+/**
+ * This recording was heard to its end, so its volume goes on with the one after it (AudioLibraryStore.recordHeard).
+ * Heard again, it is the place once more: _recordPlace files it afresh.
+ * @param {any} track @returns {void}
+ */
+function _recordHeard(track) {
+  try {
+    const library = _library();
+    if (!library || typeof library.recordHeard !== 'function') return;
+    library.recordHeard(track);
+    if (_placeUrl === track.url) _placeUrl = null;
+  } catch (_e) { /* the shelf must never interfere with the queue advance */ }
 }
 
 /**

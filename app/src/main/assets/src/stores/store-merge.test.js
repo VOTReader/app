@@ -430,6 +430,17 @@ describe('h1104-16 — the listening library and the places in recordings', () =
     expect(mergeAudioLibraryStore(base, ours, JSON.parse(JSON.stringify(base)))).toBe(ours);
   });
 
+  it('library: where each volume\'s listening has come to, the later of the two tabs', () => {
+    const p = (n, at, heard = false) => ({ key: 'one:l' + n, title: 'T' + n, sub: null, url: U(n), readerCode: 'B', partLabel: null, at, heard });
+    const base = lib({ places: { one: p(1, 1) } });
+    const ours = lib({ places: { one: p(2, 20, true) } });
+    const theirs = lib({ places: { one: p(3, 30), two: { ...p(9, 5), key: 'two:l9' } } });
+    const out = mergeAudioLibraryStore(base, ours, theirs);
+    expect(out.places.one).toMatchObject({ url: U(3), at: 30 });
+    expect(out.places.two).toMatchObject({ url: U(9) });
+    expect(mergeAudioLibraryStore(base, ours, lib({ plays: 2, places: { one: p(1, 1) } })).places.one).toMatchObject({ url: U(2), heard: true });
+  });
+
   it('library: a recording saved, a song kept and plays counted in each tab all stay; a removal is honoured', () => {
     const base = lib({ saved: [saved(1, 1), saved(2, 2)], recent: [played(1, 10)], plays: 4, completions: 1, songSaved: ['s1'], songKept: ['k1'] });
     const ours = lib({ saved: [saved(3, 30), saved(1, 1)], recent: [played(3, 31), played(1, 10)], plays: 5, completions: 2, rate: 1.25, songSaved: ['s1', 's2'], songKept: ['k1'] });   // saved 3, removed 2, played 3

@@ -30,6 +30,8 @@ export const MAX_KEPT_SONGS = 5000;
 export const MAX_SAVED_SONGS = MAX_KEPT_SONGS;
 /** Kept playlists (songs-sort slice 2): more than anyone keeps; the bound is for a hostile import. */
 export const MAX_SONG_SETS = 200;
+/** Places kept, one for each volume, Bible edition and study kind: more than there are; the bound is for a hostile import. */
+export const MAX_LISTENING_PLACES = 100;
 
 /**
  * @typedef {{
@@ -46,8 +48,9 @@ export const MAX_SONG_SETS = 200;
 /** @typedef {SavedAudioTrack & { playedAt: number }} RecentAudioTrack */
 
 /**
- * @typedef {{ v: 1, saved: SavedAudioTrack[], recent: RecentAudioTrack[], rate: number, plays: number, completions: number, songSaved: string[], songRecent: string[], songKept: string[], songSets: SongSetKept[] }} AudioLibraryData
+ * @typedef {{ v: 1, saved: SavedAudioTrack[], recent: RecentAudioTrack[], rate: number, plays: number, completions: number, songSaved: string[], songRecent: string[], songKept: string[], songSets: SongSetKept[], places: Record<string, ListeningPlace> }} AudioLibraryData
  * @typedef {{ k: string, all: boolean, grow: boolean, at: number }} SongSetKept
+ * @typedef {{ key: string | null, title: string, sub: string | null, url: string, readerCode: string, partLabel: string | null, at: number, heard: boolean }} ListeningPlace
  */
 
 /** Lifetime counters are monotonic and bounded — one ceiling for both. */
@@ -72,7 +75,10 @@ function _empty() {
   // `songSets` (2026-11-27, songs-sort slice 2): the sorted sets kept as playlists, newest first, each by its key
   // ('words', 'maker:<name>', 'col:<vol>:words' ...) with the keeper's two choices: every version or one of each
   // (`all`), and keep its new songs as they join (`grow`). Additive to v1: an older record has none.
-  return { v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [] };
+  // `places` (2026-12-22): the recording the listening has come to in each volume, Bible edition or study, by volKey,
+  // and whether it was heard to its end. The 30-row shelf cannot say it: a week of Genesis pushes Volume Three off.
+  // Additive to v1: an older record has none, and place() reads its shelf instead.
+  return { v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [], places: {} };
 }
 
 /** A kept playlist's key: 1-120 characters, no control characters. @param {unknown} k @returns {k is string} */
@@ -97,6 +103,35 @@ function _songSets(value) {
     if (out.length >= MAX_SONG_SETS) break;
   }
   return out;
+}
+
+/** The volKey of a recording's key ("one:letter-a" → "one"), or ''. @param {string | null} key @returns {string} */
+function _volKeyOf(key) { return key ? key.slice(0, Math.max(0, key.indexOf(':'))) : ''; }
+
+/**
+ * Stored or imported places: a real recording of the volume it is filed under, never a song, the newest first kept.
+ * @param {unknown} value @returns {Record<string, ListeningPlace>}
+ */
+function _places(value) {
+  /** @type {Record<string, ListeningPlace>} */
+  const out = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  const raw = /** @type {Record<string, any>} */ (value);
+  const rows = Object.keys(raw)
+    .map((volKey) => ({ volKey, track: normalizeAudioTrack(raw[volKey]), at: _timestamp(raw[volKey] && raw[volKey].at), heard: !!raw[volKey] && raw[volKey].heard === true }))
+    .sort((a, b) => b.at - a.at);
+  for (const { volKey, track, at, heard } of rows) {
+    if (!track || !volKey || _volKeyOf(track.key) !== volKey || songIdOfKey(track.key)) continue;
+    out[volKey] = { ...track, at, heard };
+    if (Object.keys(out).length >= MAX_LISTENING_PLACES) break;
+  }
+  return out;
+}
+
+/** The listening in a recording's volume has come to it. @param {AudioLibraryData} data @param {any} track normalized */
+function _setPlace(data, track) {
+  const volKey = _volKeyOf(track.key);
+  if (volKey) data.places[volKey] = { ...track, at: Date.now(), heard: false };
 }
 
 /**
@@ -208,6 +243,7 @@ export function normalizeAudioLibrary(value) {
     songRecent: _songIds(raw.songRecent, MAX_RECENT_SONGS),
     songKept: _songIds(raw.songKept, MAX_KEPT_SONGS),
     songSets: _songSets(raw.songSets),
+    places: _places(raw.places),
   };
 }
 
@@ -393,6 +429,7 @@ export const AudioLibraryStore = extendStore(
       data.recent = data.recent.filter((item) => item.url !== normalized.url);
       data.recent.unshift({ ...normalized, savedAt: 0, playedAt: Date.now() });
       data.recent = data.recent.slice(0, MAX_RECENT_AUDIO_TRACKS);
+      _setPlace(data, normalized);
       this._cache = data;
       this._save();
       this._bump();
@@ -415,9 +452,47 @@ export const AudioLibraryStore = extendStore(
       data.recent = data.recent.filter((item) => item.url !== normalized.url && item.url !== leaving);
       data.recent.unshift({ ...normalized, savedAt: 0, playedAt: Date.now() });
       data.recent = data.recent.slice(0, MAX_RECENT_AUDIO_TRACKS);
+      _setPlace(data, normalized);
       this._cache = data;
       this._save();
       this._bump();
+    },
+
+    /**
+     * A recording was heard to its end: the listening in its volume goes on with the one after it (AudioPlayer.goesOnWith).
+     * Only the recording the place names; anything else ended somewhere the listener has left since.
+     *
+     * @param {unknown} track
+     * @returns {void}
+     */
+    recordHeard(track) {
+      const normalized = normalizeAudioTrack(track);
+      if (!normalized || !_volKeyOf(normalized.key) || songIdOfKey(normalized.key)) return;
+      if (this._shouldDefer('recordHeard', normalized)) return;
+      const data = _writeableData(this);
+      const place = data.places[_volKeyOf(normalized.key)];
+      if (!place || place.url !== normalized.url || place.heard) return;
+      place.heard = true;
+      this._cache = data;
+      this._save();
+      this._bump();
+    },
+
+    /**
+     * Where the listening in a volume, a Bible edition or the studies has come to, or null when nothing was played there.
+     * A library from before places were kept answers from its shelf: the newest row of that volume.
+     *
+     * @param {string} volKey
+     * @returns {ListeningPlace | null}
+     */
+    place(volKey) {
+      if (!volKey) return null;
+      const data = _readView(this);
+      if (Object.prototype.hasOwnProperty.call(data.places, volKey)) return { ...data.places[volKey] };
+      const row = data.recent.find((item) => _volKeyOf(item.key) === volKey);
+      if (!row) return null;
+      const { key, title, sub, url, readerCode, partLabel, playedAt } = row;
+      return { key, title, sub, url, readerCode, partLabel, at: playedAt, heard: false };
     },
 
     /**
