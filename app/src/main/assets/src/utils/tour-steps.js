@@ -192,10 +192,10 @@ const STOPS = [
     primary: 'Next',
   },
   /* READING PLANS GET A STOP (mw18 C8, the hub 2026-10-23): after the Journal, the other Library stop, so the tour
-     goes there with one navigation. Rings what there is to read on the start page (a reader with no plan lands on it). */
+     goes there with one navigation. Rings what there is to read on the start page (a reader with no plan lands on it), or the plan's own day. */
   {
     id: 'plans', screen: 'reading-plans', enter: 'goReadingPlans',
-    target: { selector: '.pl-pick' }, act: null,
+    target: { selector: '.pl-pick, .pl-today, .plans-screen .ui-row' }, act: null,
     label: 'Reading plans',
     title: 'Read a little each day',
     text: 'Reading plans are in the Library. Choose what to read and how much a day. Each day\'s reading then waits for you there.',
