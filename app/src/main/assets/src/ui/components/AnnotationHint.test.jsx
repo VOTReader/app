@@ -50,11 +50,15 @@ describe('AnnotationHintItem', () => {
   });
 
   it('on a page of verses says what a tap does; a page waiting beside it does not count', () => {
-    const { unmount } = render(<><div inert=""><div className="verses-block" /></div><AnnotationHintItem onDone={() => {}} /></>);
+    const page = document.body.appendChild(document.createElement('div'));
+    page.innerHTML = '<div inert=""><div class="verses-block"></div></div>';
+    render(<AnnotationHintItem onDone={() => {}} />);
     expect(row().textContent).toContain('Press and hold');
-    unmount();
-    render(<><div className="verses-block" /><AnnotationHintItem onDone={() => {}} /></>);
+    cleanup();
+    page.innerHTML = '<div class="verses-block"></div>';
+    render(<AnnotationHintItem onDone={() => {}} />);
     expect(row().textContent).toContain('Tap a verse to highlight it');
+    page.remove();
   });
 
   it('is never drawn over the text: it is a menu row, not a fixed pill', () => {
