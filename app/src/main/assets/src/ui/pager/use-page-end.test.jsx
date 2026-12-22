@@ -49,6 +49,13 @@ describe('usePageEnd', () => {
     see(true); pass(1100);
     expect(onEnd.mock.calls.map((c) => c[0].chapter)).toEqual([1, 2]);
   });
+  it('the first page a reader opens, its text still on the way: its end is found when it comes', () => {
+    const onEnd = vi.fn(), empty = { current: null };
+    renderHook((p) => usePageEnd(p), { initialProps: { at: { inList: true, list: { id: 'plan:r1:0', onEnd }, place: PLACE }, id: 'a', column: empty, still: { current: { id: '', ms: 0 } } } });
+    pass(600); expect(see).toBeNull();
+    empty.current = column().current; pass(1500);
+    see(true); pass(1100); expect(onEnd).toHaveBeenCalledTimes(1);
+  });
   it('reading outside a list tells nobody and watches nothing', () => {
     const { onEnd, still, leave } = mount({ inList: false });
     expect(see).toBeNull(); still.current = { id: 'a', ms: 900 }; leave('a', true); expect(onEnd).not.toHaveBeenCalled();

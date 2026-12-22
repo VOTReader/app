@@ -1020,6 +1020,16 @@ class AppInterfaceTest {
     }
 
     @Test
+    fun `setLightStatusIcons posts to UI thread`() {
+        val host = FakeBridgeHost().apply { executePostedImmediately = false }
+        val (app, _, _) = newSubject(host = host)
+
+        app.setLightStatusIcons(false)
+
+        assertEquals(1, host.postedActions.size)
+    }
+
+    @Test
     fun `setImmersiveMode posts to UI thread`() {
         val host = FakeBridgeHost().apply { executePostedImmediately = false }
         val (app, _, _) = newSubject(host = host)

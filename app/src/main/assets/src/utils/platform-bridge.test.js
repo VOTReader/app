@@ -21,6 +21,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
  */
 const METHODS = [
   'setLightStatusBar',
+  'setStatusBarTint',
   'setKeepScreenOn',
   'onAppReady',
   'requestMicPermission',
@@ -139,7 +140,17 @@ describe('PlatformBridge — Android impl (passthrough)', () => {
     delete (/** @type {any} */ (globalThis.window).AndroidBridge);
   });
 
-  it('exposes exactly the 39 expected keys', () => {
+  it('a dark frame under the status bar lights its icons, and an app without that call keeps the theme\'s', () => {
+    const calls = [];
+    window.AndroidBridge.setLightStatusBar = (/** @type {boolean} */ l) => { calls.push('bars ' + l); };
+    window.AndroidBridge.setLightStatusIcons = (/** @type {boolean} */ l) => { calls.push('icons ' + l); };
+    bridge.setLightStatusBar(true); bridge.setStatusBarTint('--pl-frame'); bridge.setStatusBarTint(null);
+    expect(calls).toEqual(['bars true', 'bars true', 'icons false', 'bars true']);
+    delete window.AndroidBridge.setLightStatusIcons;
+    expect(() => bridge.setStatusBarTint('--pl-frame')).not.toThrow();
+    bridge.setStatusBarTint(null);
+  });
+  it('exposes exactly the 40 expected keys', () => {
     const actual = Object.keys(bridge).sort();
     const expected = [...METHODS].sort();
     expect(actual).toEqual(expected);
@@ -278,7 +289,7 @@ describe('PlatformBridge — Web impl (placeholders)', () => {
     warnSpy.mockRestore();
   });
 
-  it('exposes the same 39 keys as Android impl (uniform shape)', () => {
+  it('exposes the same 40 keys as Android impl (uniform shape)', () => {
     const actual = Object.keys(bridge).sort();
     const expected = [...METHODS].sort();
     expect(actual).toEqual(expected);
@@ -310,6 +321,25 @@ describe('PlatformBridge — Web impl (placeholders)', () => {
       expect(warnSpy).not.toHaveBeenCalled();
     } finally {
       meta.remove();
+    }
+  });
+  // Reading inside a plan: the frame's tint reaches up into the status bar, in either theme, and goes with the frame.
+  it('setStatusBarTint lays a frame\'s colour over the theme\'s, and gives it back', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.appendChild(meta);
+    document.body.style.setProperty('--pl-frame', '#1b2d2f');
+    try {
+      bridge.setLightStatusBar(true);
+      bridge.setStatusBarTint('--pl-frame');
+      expect(meta.content).toBe('#1b2d2f');
+      bridge.setLightStatusBar(false);   // the theme turned while the frame stands
+      expect(meta.content).toBe('#1b2d2f');
+      bridge.setStatusBarTint(null);
+      expect(meta.content).toBe('#000000');
+    } finally {
+      meta.remove();
+      document.body.style.removeProperty('--pl-frame');
     }
   });
   it('setLightStatusBar with no meta theme-color is a quiet no-op', () => {

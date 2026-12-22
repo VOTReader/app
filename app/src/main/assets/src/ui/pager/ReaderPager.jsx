@@ -127,7 +127,8 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     if (!seen.has(pageKey(p))) return null;
     const t = now.current.tab;
     const places = t.scrollPositions || {};
-    return places[scrollKeyForTab({ ...t, ...tabNavOf(p.place), listId: p.list, listAt: placeKey(p.place) })] || null;
+    // A page that is not the list's own is a side trip's while one is on (reading-list.js placesUnder).
+    return places[scrollKeyForTab({ ...t, ...tabNavOf(p.place), ...(p.list ? { listId: p.list, listAt: placeKey(p.place) } : null) })] || null;
   };
   const leaving = React.useRef(/** @type {(m: Mounted, forward: boolean) => void} */ (() => {}));
   /** Since when nothing has moved; once something does, which page had been at rest, and for how long. */

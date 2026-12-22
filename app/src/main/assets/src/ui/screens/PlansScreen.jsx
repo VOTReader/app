@@ -16,7 +16,8 @@ import { planNow } from '../../utils/plan-now.js';
 import { changeContents } from '../../utils/plan-edit.js';
 import { usePlans, useNow, saveRun } from '../../utils/plan-runs.js';
 import { planStore } from '../../utils/plan-mode.js';
-import { usePlanNav, planNavMounted, pushPlanView, popPlanView, resetPlanViews } from '../../utils/plan-nav.js';
+import { usePlanNav, planNavMounted, pushPlanView, popPlanView, resetPlanViews, keptHere } from '../../utils/plan-nav.js';
+import { announcePlaced } from '../../utils/scroll-place.js';
 import { picksOfRun, picksName, picksTracks, picksWhole } from '../../data/plan-builder.js';
 import { runName } from '../../data/plan-catalog.js';
 
@@ -47,11 +48,31 @@ export function PlansScreen({ onBack, backLabel = 'Library', isRead, audio = tru
   const [draft, setDraft] = React.useState(newDraft);
   const [picks, setPicks] = React.useState(/** @type {import('../../data/plan-builder.js').Pick[] | null} */ (null));
   const store = planStore();
-  let view = /** @type {any} */ (stack[stack.length - 1]);
-  if (view.v === 'home') view = running.length === 1 ? { v: 'plan', id: running[0].id } : running.length ? { v: 'list' } : { v: 'start' };
+  const shown = (/** @type {any} */ x) => (x.v !== 'home' ? x : running.length === 1 ? { v: 'plan', id: running[0].id } : running.length ? { v: 'list' } : { v: 'start' });
+  let view = /** @type {any} */ (shown(stack[stack.length - 1]));
   const run = /** @type {PlanRun | null} */ (view.id && store ? store.get(view.id) : null);
   if (view.id && !run) view = { v: 'list' };   // a plan removed meanwhile (another tab, a restore)
-  const back = () => { setPicks(null); if (!popPlanView()) onBack(); };
+  // A plan's page over a bottom page that is the same plan (Home's row, a plan just started) is the bottom page.
+  const under = stack.length === 2 ? shown(stack[0]) : null;
+  const inner = stack.length > 1 && !(under && under.v === view.v && under.id === view.id);
+  const back = () => { setPicks(null); if (!inner || !popPlanView()) onBack(); };
+  // The phone's Back goes back one page here, as the bar's does (hooks/use-android-back.js).
+  React.useEffect(() => {
+    if (!inner) return undefined;
+    const fn = () => { setPicks(null); return popPlanView(); };
+    window.__screenBack = fn;
+    return () => { if (window.__screenBack === fn) window.__screenBack = null; };
+  }, [inner]);
+  const at = view.v + ':' + (view.id || ''), kept = keptHere(at);
+  // Each page's own place (utils/plan-nav.js), set before the first paint: the app's one place for the screen is not for these.
+  React.useLayoutEffect(() => {
+    const el = /** @type {any} */ (typeof __scrollEl === 'undefined' ? null : __scrollEl);
+    if (!el) return undefined;
+    el.votPlaced = true; el.scrollTop = kept.top; announcePlaced(el);
+    const keep = () => { kept.top = el.scrollTop; };
+    el.addEventListener('scroll', keep, { passive: true });
+    return () => el.removeEventListener('scroll', keep);
+  }, [at, stack.length]);   // eslint-disable-line react-hooks/exhaustive-deps -- a page's own mount; kept is that page's
   const started = (/** @type {string} */ id) => resetPlanViews([{ v: 'home' }, { v: 'plan', id }]);
 
   /** @type {any} */ let body = null, foot = null, title = '';
@@ -89,8 +110,8 @@ export function PlansScreen({ onBack, backLabel = 'Library', isRead, audio = tru
     body = <PlansList running={running} earlier={earlier} now={now} />;
   }
   return (
-    <ScreenLayout key={view.v + ':' + (view.id || '') + ':' + stack.length} className="plans-screen"
-      utility={{ title, onBack: back, backLabel: stack.length > 1 ? 'Back' : backLabel, actions }}>
+    <ScreenLayout key={at + ':' + stack.length} className="plans-screen"
+      utility={{ title, onBack: back, backLabel: inner ? 'Back' : backLabel, actions }}>
       {body}{foot}
     </ScreenLayout>
   );

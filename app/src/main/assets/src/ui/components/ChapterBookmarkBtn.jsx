@@ -12,7 +12,11 @@ import { placeInView } from './bookmark-place.js';
    (the sheet is the rename sheet now, from Edit). A page holding any bookmark, at its own key or below it (old line
    bookmarks too), lights the ribbon; the tap then opens the popover with them and the place in view, for Move here.
    The top bar never adds a second bookmark to a page that has one. */
-/** Whether the page is bookmarked, and what a press does: adds one, or opens the one there. @param {{ hlKey: string, label: string } | null} chapterBookmark */
+/**
+ * Whether the page is bookmarked, and what a press does: adds one, or opens the one there.
+ * @param {{ hlKey: string, label: string } | null} chapterBookmark
+ * @returns {{ isBookmarked: boolean, press: (el: Element | null) => void } | null} press: el is the control pressed; the one there opens beside it
+ */
 export function useChapterBookmark(chapterBookmark) {
   // Subscribe to BookmarkStore mutations. Guard with typeof check —
   // BookmarkStore is a cross-bundle global that may not be defined yet
@@ -26,11 +30,10 @@ export function useChapterBookmark(chapterBookmark) {
   if (!hlKey || typeof BookmarkStore === 'undefined') return null;
   const isBookmarked = existing.length > 0;
 
-  const onClick = (e) => {
-    e.stopPropagation();
+  const press = (/** @type {Element | null} */ el) => {
     if (isBookmarked) {
       // The popover near the button: Edit, Delete, and Move here when the paragraph in view is not a bookmark's own.
-      const rect = e.currentTarget.getBoundingClientRect();
+      const rect = el ? el.getBoundingClientRect() : { left: 0, width: window.innerWidth, bottom: 0 };
       const ids = existing.map(b => b.id);
       const here = placeInView(hlKey) || { key: hlKey, words: '' };
       if (window.__openBookmarkPopover) {
@@ -59,15 +62,17 @@ export function useChapterBookmark(chapterBookmark) {
     showUndoToast('vot-toast-bookmark-added', 'Bookmarked this place. In Library, under Bookmarks.', () => BookmarkStore.remove(rec.id));
   };
 
-  return { isBookmarked, onClick };
+  return { isBookmarked, press };
 }
 
 export function ChapterBookmarkBtn({ chapterBookmark }) {
-  const { isBookmarked, onClick } = useChapterBookmark(chapterBookmark);
+  const mark = useChapterBookmark(chapterBookmark);
+  const isBookmarked = !!mark && mark.isBookmarked;
+  if (!mark) return null;
   return (
     <button
       className={"nav-bookmark-btn" + (isBookmarked ? " nav-bookmark-btn-active" : "")}
-      onClick={onClick}
+      onClick={(e) => { e.stopPropagation(); mark.press(e.currentTarget); }}
       title={isBookmarked ? "Open bookmark options" : "Bookmark this place"}
       aria-label={isBookmarked ? "Open bookmark options" : "Bookmark this place"}
     >

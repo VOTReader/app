@@ -336,7 +336,8 @@ export function useAndroidBack({
       // routing below so a visible pill wins.
       // A study index opened from the Listening Library's Studies screen
       // (item 4b, 2026-09-24) shows the same pill: back matches it too.
-      if ((s === "bible-ch" || s === "matthew-ch" || s === "bible-study-index") && backActiveRef.current) {
+      // A plan day's last page (ui/components/PlanMode.jsx) leaves the plan the same way.
+      if ((s === "bible-ch" || s === "matthew-ch" || s === "bible-study-index" || s === "plan-end") && backActiveRef.current) {
         tapThroughBackRef.current();
         return "true";
       }

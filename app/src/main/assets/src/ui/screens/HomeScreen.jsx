@@ -156,7 +156,8 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
         action={{ label: 'Continue', onClick: () => onContinue && onContinue(newest), ariaLabel: 'Continue: ' + place.title + (where ? ', ' + where : '') }} />
     );
   } else if (planLeads && plan) {
-    lead = <LeadCard id="home-now" label="Your reading plan" name={plan.title} facts={plan.sub} action={{ label: plan.done ? 'Open' : 'Read', onClick: plan.open, ariaLabel: (plan.done ? 'Open: ' : 'Read: ') + plan.title + ', ' + plan.sub }} />;
+    lead = <LeadCard id="home-now" label="Your reading plan" name={plan.title} facts={plan.sub} open={plan.read ? { onClick: plan.open, ariaLabel: 'Open the plan' } : null}
+      action={{ label: plan.read ? 'Read' : 'Open', onClick: plan.read || plan.open, ariaLabel: (plan.read ? 'Read: ' : 'Open: ') + plan.title + ', ' + plan.sub }} />;
   } else if (nothingRead && onStartHere) {
     lead = <LeadCard id="home-now" label="Start here" name="Chosen by God" facts="Volume One · Letter 1" action={{ label: 'Begin', onClick: onStartHere, ariaLabel: 'Begin: Chosen by God, Volume One, Letter 1' }} />;
   }

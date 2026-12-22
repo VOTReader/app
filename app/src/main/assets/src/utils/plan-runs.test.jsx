@@ -58,7 +58,7 @@ describe('usePlanKeeper', () => {
 describe('planLine: Home\'s own row for the plan', () => {
   const line = (...ids) => planLine(ids.map((id) => clone(R[id])), NOW);
   it('says what waits, what is left, or that today is done', () => {
-    expect(line('ontrack')).toEqual({ id: 'st-ontrack', label: 'Reading plan · Day 6', title: 'Genesis 17-20', sub: 'Bible in a Year · 15 min', done: false });
+    expect(line('ontrack')).toEqual({ id: 'st-ontrack', label: 'Reading plan · Day 6', title: 'Genesis 17-20', sub: 'Bible in a Year · 15 min', done: false, next: { day: 5, k: 'genesis:17' } });
     expect(line('partway')).toMatchObject({ title: 'Matthew 10', sub: 'The Gospels · 4 min left' });
     expect(line('donetoday')).toEqual({ id: 'st-donetoday', label: 'Reading plan', title: 'Day 7 is done', sub: 'Psalms · tomorrow Psalms 36-40', done: true });
     expect(line('paused')).toMatchObject({ label: 'Reading plan · Paused', title: 'Matthew 9', sub: 'New Testament' });
@@ -68,6 +68,13 @@ describe('planLine: Home\'s own row for the plan', () => {
   it('of several, the one whose reading waits', () => {
     expect(line('donetoday', 'paused', 'ontrack').id).toBe('st-ontrack');
     expect(line('paused', 'donetoday').id).toBe('st-donetoday');
+  });
+  it('reads on in one tap: the next reading of today, and nothing when today is done', () => {
+    ReadingPlanStore.replaceAll([clone(R.partway)]);
+    const { result } = renderHook(() => usePlanLine());
+    expect([typeof result.current.read, result.current.next.k]).toEqual(['function', 'matthew-plain:10']);
+    act(() => ReadingPlanStore.replaceAll([clone(R.donetoday)]));
+    expect(result.current.read).toBe(null);
   });
   it('opens the plan\'s own page', () => {
     ReadingPlanStore.replaceAll([clone(R.ontrack)]);

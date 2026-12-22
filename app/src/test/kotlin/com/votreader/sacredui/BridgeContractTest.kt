@@ -26,6 +26,8 @@ class BridgeContractTest {
     // method name → parameter count. The single source of truth for the bridge.
     private val expectedContract = mapOf(
         "setLightStatusBar" to 1,
+        // Reached through setStatusBarTint, which guards for an app installed before it (utils/platform-bridge.js).
+        "setLightStatusIcons" to 1,
         "setKeepScreenOn" to 1,
         // setAudioActive is called DIRECTLY (guarded window.AndroidBridge) by
         // src/utils/audio-player.js, not via platform-bridge.js — PlatformBridge

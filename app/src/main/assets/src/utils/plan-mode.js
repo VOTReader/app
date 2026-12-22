@@ -40,9 +40,9 @@ import { runName } from '../data/plan-catalog.js';
 /**
  * What the app does for a plan (ui/screen-routes.jsx hands it over at each render).
  * @typedef {{ markRead: (bid: string, cid: any) => void, unmarkRead: (bid: string, cid: any) => void, isRead: (bid: string, cid: any) => boolean,
- *   openPlans: (views: any[]) => void, leave: () => void, search?: () => void,
+ *   openPlans: (views: any[]) => void, leave: () => boolean, search?: () => void,
  *   listen: (refs: { bid: string, cid: any }[], label: string, runId: string) => boolean }} PlanHost
- *   listen: false when none of the readings has a recording
+ *   leave: back to where the reading was opened from, false when there is no way back; listen: false when none of the readings has a recording
  */
 
 /** @type {PlanHost | null} */

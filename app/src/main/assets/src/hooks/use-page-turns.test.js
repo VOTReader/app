@@ -47,6 +47,16 @@ describe('a page in a list keeps to itself', () => {
     renderHook(() => useScrollMemory({ ...nav, activeTab: tab, activeTabIdx: 0, updateActiveTab: () => {}, surpriseAnchor: null, tabsOverviewOpen: false, listId: tab.listId }));
     expect(el.scrollTop).toBe(300); el.remove();
   });
+  it('a side trip from it keeps to itself too: its place is the trip\'s, not the reader\'s own', () => {
+    const from = inPlan(), to = { screen: 'bible-ch', bookId: 'exodus', chapterNum: 3, letterId: null, studyId: null, studyChapterId: null };
+    const entry = { sourceScreen: 'bible-ch', sourceBookId: 'genesis', sourceChapterNum: 16, sourceLetterId: null, sourceStudyId: null, sourceStudyChapterId: null, destSnapshot: to };
+    const trip = /** @type {any} */ ({ ...from, ...to, fromLetterStack: [entry] });
+    expect(scrollKeyForTab(trip)).toBe('plan:r1:6/side/exodus-3');
+    const h = renderHook(() => usePageTurns({ activeTab: trip, updateActiveTab: () => {} }));
+    expect([h.result.current.sideTrip, h.result.current.under]).toEqual([true, 'plan:r1:6/side']);
+    const gone = renderHook(() => usePageTurns({ activeTab: { ...trip, fromLetterStack: [] }, updateActiveTab: () => {} }));
+    expect(gone.result.current.under).toBe('');
+  });
   it('writes no History row', () => {
     /** @type {any} */ (window).BOOKS = { genesis: { title: 'Genesis', chapters: [{ num: 16, title: 'x' }] } };
     const add = vi.fn(); const args = { ...nav, addToHistory: add, _findLetter: () => null, getStudyById: () => null, getStudyChapter: () => null };

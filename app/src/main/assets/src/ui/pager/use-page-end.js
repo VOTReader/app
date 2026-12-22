@@ -1,5 +1,5 @@
 /* use-page-end — tells a list that the reader has come to the end of one of its pages: once per visit, when the end has been on screen
-   for a second with the app in view, or when he turns on from a page he had come to rest on. Pages that fly past do not count. */
+   (or passed, down among the footnotes) for a second with the app in view, or when he turns on from a page he had come to rest on. Pages that fly past do not count. */
 
 /**
  * @param {{ at: ReturnType<typeof import('../../utils/reading-list.js').readingOf>, id: string, column: { current: any }, still: { current: { id: string, ms: number } } }} p
@@ -13,15 +13,22 @@ export function usePageEnd({ at, id, column, still }) {
   const sayRef = React.useRef(say); sayRef.current = say;
   React.useEffect(() => { visit.current = { id, said: false }; }, [id]);
   React.useEffect(() => {
-    const col = list ? column.current : null;
-    const end = col ? col.querySelector('.reading-end') || col.querySelector('.bottom-nav') : null;
-    if (!end || typeof IntersectionObserver !== 'function') return undefined;
-    let timer = /** @type {any} */ (0); let there = false;
+    if (!list || typeof IntersectionObserver !== 'function') return undefined;
+    let timer = /** @type {any} */ (0), tries = 0; let there = false;
     const look = () => { clearTimeout(timer); if (there && document.visibilityState === 'visible') timer = setTimeout(() => sayRef.current(), 1000); };
-    const io = new IntersectionObserver((es) => { there = es[es.length - 1].isIntersecting; look(); }, { root: col });
-    io.observe(end);
-    document.addEventListener('visibilitychange', look);
-    return () => { clearTimeout(timer); io.disconnect(); document.removeEventListener('visibilitychange', look); };
+    let io = /** @type {IntersectionObserver | null} */ (null);
+    // The first page a reader opens may still wait for its text file: its end is looked for until it is there (two minutes at most).
+    const watch = () => {
+      const col = column.current;
+      const end = col ? col.querySelector('.reading-end') || col.querySelector('.bottom-nav') : null;
+      if (!end) { if (tries++ < 30) timer = setTimeout(watch, Math.min(5000, 250 * tries)); return; }
+      // On the screen or above it: a reader already down among the footnotes has passed it.
+      io = new IntersectionObserver((es) => { there = es[es.length - 1].isIntersecting; look(); }, { root: col, rootMargin: '1000000px 0px 0px 0px' });
+      io.observe(end);
+      document.addEventListener('visibilitychange', look);
+    };
+    watch();
+    return () => { clearTimeout(timer); if (io) io.disconnect(); document.removeEventListener('visibilitychange', look); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one watch per page of a list
   }, [id, !!list]);
   return (from, forward) => {

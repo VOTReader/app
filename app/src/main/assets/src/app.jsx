@@ -84,7 +84,7 @@ function App() {
   ═══════════════════════════════════════════════════════════════ */
   const tabState = useTabs({ saved });
   const { tabField, activeTab, tabs, activeTabIdx, updateActiveTab } = tabState;
-  const { inList, epoch, reads } = usePageTurns({ activeTab, updateActiveTab, tabs, activeTabIdx }); // what Next means here (utils/reading-list.js)
+  const { under, epoch, reads } = usePageTurns({ activeTab, updateActiveTab, tabs, activeTabIdx }); // what Next means here (utils/reading-list.js)
 
   const [screen, setScreen] = tabField('screen');
   const [bookId, setBookId] = tabField('bookId');
@@ -304,7 +304,7 @@ function App() {
     activeTab, activeTabIdx,
     updateActiveTab,
     surpriseAnchor,
-    setTabs: tabState.setTabs, tabs, listId: inList ? activeTab.listId : null,
+    setTabs: tabState.setTabs, tabs, listId: under || null,
   });
 
   /* useReadingDwell — the resume cursor (commits IMMEDIATELY at arm,
@@ -349,7 +349,7 @@ function App() {
     setLetterId, setBookId, setChapterNum, setScreen, setGenreId,
     setActiveReadKey,
     setLastReadLetterMap, setLastReadChapters,
-    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList,
+    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: !!under,
   });
 
   /* Tap-through openers (P7f). goToLetterFromMatthew + openInAppLetter
@@ -578,7 +578,7 @@ function App() {
      have to live below the Bible Studies block for the same TDZ reason. */
   useNavHistoryTracking({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    addToHistory, _findLetter, getStudyById, getStudyChapter, inList,
+    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: !!under,
   });
 
   /* ── Ephesians / Hebrews ── */

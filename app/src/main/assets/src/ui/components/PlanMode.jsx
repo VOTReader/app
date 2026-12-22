@@ -15,6 +15,7 @@
      says "Back to Genesis 17".
    - after the last reading comes the day's own page (PlanDayPage), an
      ordinary page of the pager: what was read, what tomorrow holds, Done.
+   - the phone's status bar wears the frame's tint while it stands.
 
    utils/reading-list.js mounts all this; utils/plan-mode.js is the day as a
    list, and what counts.
@@ -29,8 +30,9 @@ import { planNow, dayOf, finishedFacts, planDaysView, count } from '../../utils/
 import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, openReading, checkOff, listenInPlan } from '../../utils/plan-mode.js';
 import { useNow, usePlanVersion, saveRun } from '../../utils/plan-runs.js';
 import { usePageMenu } from '../../utils/page-menu.js';
-import { registerReadingList, readingHost } from '../../utils/reading-list.js';
-import { registerPageKind } from '../../utils/page-turn.js';
+import { registerReadingList } from '../../utils/reading-list.js';
+import { registerPageKind, turnPage } from '../../utils/page-turn.js';
+import { openPlanNav, planNavKept } from '../../utils/plan-nav.js';
 import { placeKey, placeName, MATTHEW_STUDY } from '../../utils/reading-order.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { runName } from '../../data/plan-catalog.js';
@@ -48,12 +50,13 @@ function bookmarkOf(place) {
   return { hlKey: (col && (col.kind === 'wtlb' || col.kind === 'blessed') ? 'wtlb:' : 'letter:') + place.id, label: title };
 }
 
-/** Leave the plan: back where the reader came from; a plan with no way back (opened by a restart) shows its own page. */
+/** Leave the plan: back where the reader came from, which is this plan's page unless something else opened the reading. */
 function leavePlan() {
-  const host = planHost(), at = planOnScreen(), tab = /** @type {any} */ (readingHost())?.tab();
-  if (!host) return;
-  if (at && !(tab && Array.isArray(tab.fromLetterStack) && tab.fromLetterStack.length)) host.openPlans([{ v: 'home' }, { v: 'plan', id: at.runId }]);
-  else host.leave();
+  const host = planHost(), at = planOnScreen();
+  if (!host || !at) return;
+  const views = [{ v: /** @type {'home'} */ ('home') }, { v: /** @type {'plan'} */ ('plan'), id: at.runId }];
+  if (!planNavKept()) openPlanNav(views);   // the app was closed meanwhile: Reading plans no longer knows which page it showed
+  if (!host.leave()) host.openPlans(views);
 }
 
 /**
@@ -70,9 +73,17 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
   const day = pos ? pos.day : at ? at.day : 0, parts = run ? dayOf(run, day) : null;
   const mark = useChapterBookmark(place ? bookmarkOf(place) : null);
   const host = planHost(), reading = !sideTrip && !!pos && !!place && place.kind !== 'plan-end';
-  const press = React.useRef(/** @type {any} */ (null)); press.current = mark && mark.onClick;
+  const press = React.useRef(/** @type {any} */ (null)); press.current = mark && mark.press;
+  const bar = React.useRef(/** @type {HTMLElement | null} */ (null));
+  // The status bar is part of the frame. Not from a tab's picture.
+  const framed = !drawn && !!run && !!parts;
+  React.useLayoutEffect(() => {
+    if (!framed || typeof PlatformBridge === 'undefined' || !PlatformBridge.setStatusBarTint) return undefined;
+    PlatformBridge.setStatusBarTint('--pl-frame');
+    return () => PlatformBridge.setStatusBarTint(null);
+  }, [framed]);
   usePageMenu(React.useMemo(() => drawn ? null : /** @type {any[]} */ ([
-    mark ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark this place', icon: 'mark', onSelect: () => press.current() } : null,
+    mark ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark this place', icon: 'mark', onSelect: () => press.current(bar.current && bar.current.querySelector('.nav-more-btn')) } : null,
     reading ? { key: 'plan-listen', label: 'Listen from here to the end of the day', icon: 'head', onSelect: () => { listenInPlan(); } } : null,
     host && host.search ? { key: 'plan-search', label: 'Search', icon: 'search', onSelect: () => { const h = planHost(); if (h && h.search) h.search(); } } : null,
   ].filter(Boolean)), [drawn, place && placeKey(place), mark && mark.isBookmarked, reading, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
@@ -81,13 +92,13 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
   const left = parts.readings.filter((r) => !r.done), words = itemsWords(dayItems(run, day).filter((it) => left.some((r) => r.k === it.k)));
   return (
     <>
-      <nav className="top-nav pm-bar" aria-label="Reading plan">
+      <nav className="top-nav pm-bar" aria-label="Reading plan" ref={bar}>
         {sideTrip ? (
           <button type="button" className="pm-back" onClick={onReturn}><UiIcon name="back" /><span>{homeName ? 'Back to ' + homeName : 'Back to the plan'}</span></button>
         ) : (<>
           <button type="button" className="bar-action" aria-label="Leave the plan" onClick={leavePlan}><UiIcon name="x" /></button>
           <button type="button" className="pm-day" aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={runName(run) + ', ' + (pos ? pos.label : '') + '. The day’s readings'}>
-            <span className="pm-mid"><span className="pm-name">{runName(run)}</span><span className="pm-where">{pos && pos.done ? <UiIcon name="check" size="sm" /> : null}{pos ? pos.label : ''}</span></span>
+            <span className="pm-mid"><span className={'pm-name' + (runName(run).length > 20 ? ' is-long' : '')}>{runName(run)}</span><span className="pm-where">{pos && pos.done ? <UiIcon name="check" size="sm" /> : null}{pos ? pos.label : ''}</span></span>
             <UiIcon name="plan" />
           </button>
         </>)}
@@ -127,7 +138,7 @@ export function PlanDayPage({ place, active }) {
   );
   const facts = last ? finishedFacts(run, now) : null;
   return (
-    <div className="pm-page">
+    <ScreenLayout className="pm-page">
       <div className="pm-page-in">
         <h1 className="pm-title">{last ? 'You finished it' : d.done ? 'Day ' + (place.day + 1).toLocaleString('en-US') + ' is done' : 'The end of ' + day}</h1>
         <Ornament />
@@ -140,10 +151,10 @@ export function PlanDayPage({ place, active }) {
         </>) : (<>
           <button type="button" className="ui-btn is-primary is-wide" onClick={leavePlan}>Done</button>
           {last ? <button type="button" className="ui-link pm-under" onClick={() => { if (host) host.openPlans([{ v: 'home' }, { v: 'start' }]); }}>Start another plan</button>
-            : v.state !== 'finished' && next ? <p className="pm-quiet">or turn the page and keep reading</p> : null}
+            : v.state !== 'finished' && next ? <button type="button" className="ui-link pm-under" onClick={() => turnPage('next')}>Keep reading</button> : null}
         </>)}
       </div>
-    </div>
+    </ScreenLayout>
   );
 }
 

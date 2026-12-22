@@ -22,7 +22,8 @@
      side trip     it is another page, opened from the list's page by a link, and Back still leads there: the bar stays
                    (sideTrip) and onReturn goes back;
      neither       no way back to the list's page is left: the reader has gone on, and the list is over (listIsOver).
-   A page read in a list has its own saved place (under the list's id) and writes no Continue reading and no history row.
+   A page read in a list has its own saved place (under the list's id) and writes no Continue reading and no history row, and
+   neither does a page of a side trip (placesUnder).
 
    Bundled in bundle-d only (it reads the order, and it holds the registry).
    ═══════════════════════════════════════════════════════════════════════ */
@@ -112,6 +113,12 @@ export function readingOf(tab) {
     page: place ? { place, list: inList ? tab.listId : null } : null,
     bar: (inList || sideTrip) && own && own.Bar ? own : null,
   };
+}
+
+/** The name a page's saved place is kept under when it is not the reader's own reading: a list's page, a side trip from one; '' in ordinary reading. @param {any} tab */
+export function placesUnder(tab) {
+  const at = tab && tab.listId ? readingOf(tab) : null;
+  return !at ? '' : at.inList ? tab.listId : at.sideTrip ? tab.listId + '/side' : '';
 }
 
 /** Has the reader left the list for good: not on its page, and no way back to it? @param {any} tab */

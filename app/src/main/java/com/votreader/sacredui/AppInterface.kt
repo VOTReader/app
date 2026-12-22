@@ -121,6 +121,17 @@ class AppInterface(
     }
 
     /**
+     * The status bar's icons alone, light or dark, when the page draws something of its own colour up there (reading
+     * inside a plan: a dark frame over a light page). setLightStatusBar puts both bars back.
+     */
+    @JavascriptInterface
+    fun setLightStatusIcons(light: Boolean) {
+        host.postToUi {
+            WindowInsetsControllerCompat(host.activityWindow, host.activityWindow.decorView).isAppearanceLightStatusBars = light
+        }
+    }
+
+    /**
      * Streaming audio-letter keep-alive: JS flips this on playback start/stop
      * (audio-player.js calls window.AndroidBridge.setAudioActive directly —
      * deliberately NOT via PlatformBridge, whose module state must not be

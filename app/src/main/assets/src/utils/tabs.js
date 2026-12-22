@@ -13,7 +13,7 @@ import { ANSWERS_GROUP_SHORT, ANSWERS_OTHER_LABEL } from './answers-site.js';
 import { answersRetiredPlace } from './answers-retired.js';
 import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
-import { readingOf } from './reading-list.js';
+import { placesUnder } from './reading-list.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -244,7 +244,7 @@ export function tabHasProgressBar(tab) {
 
 /** The scroll-position key for a tab: useScrollMemory's own (utils/scroll-key.js), so a card reads the place where
  *  it was saved, journal entries and Songs frames included (lw-check-fix-11). */
-export function scrollKeyForTab(/** @type {TabState} */ tab) { return (tab && tab.listId && readingOf(tab).inList ? tab.listId + '/' : '') + scrollKeyForTabWith(tab, COL_BY_LETTER_SC); }
+export function scrollKeyForTab(/** @type {TabState} */ tab) { const under = placesUnder(tab); return (under ? under + '/' : '') + scrollKeyForTabWith(tab, COL_BY_LETTER_SC); }
 
 
 /**

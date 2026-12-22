@@ -17,6 +17,7 @@ import { saveRun, goOn, startAgain } from '../../utils/plan-runs.js';
 import { toggleCheck, openReading } from '../../utils/plan-mode.js';
 import { countsAnywhere, startToday } from '../../data/plan-engine.js';
 import { countChoice } from '../../data/plan-catalog.js';
+import { useKept } from '../../utils/plan-nav.js';
 
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 
@@ -41,7 +42,7 @@ export function CountsSheet({ run, open, onClose }) {
 
 /** One day of the list: tap it and its readings open in place. @param {{ run: PlanRun, day: number, when: string, label: string, done: boolean, now: Date }} props */
 function DayRow({ run, day, when, label, done, now }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = useKept('day-' + day, false);
   const d = open ? dayOf(run, day) : null;
   return (
     <li className={'pl-day' + (open ? ' is-open' : '')}>
@@ -56,7 +57,7 @@ function DayRow({ run, day, when, label, done, now }) {
 /** @param {{ run: PlanRun, now: Date, onAll: () => void, onStarted: (id: string) => void }} props */
 export function PlanPage({ run, now, onAll, onStarted }) {
   const v = planNow(run, now), days = React.useMemo(() => planDaysView(run, now), [run, now]);
-  const [pastOpen, setPastOpen] = React.useState(false), [allOpen, setAllOpen] = React.useState(false), [counts, setCountsOpen] = React.useState(false);
+  const [pastOpen, setPastOpen] = useKept('past', false), [allOpen, setAllOpen] = useKept('all', false), [counts, setCountsOpen] = React.useState(false);
   const open = (/** @type {string} */ k) => openReading(run.id, readDay, k);
   // The day the card's button reads: the one shown, or after a day done the next one.
   const readDay = v.state === 'done' ? (days.nextDay ?? v.day) : v.day;

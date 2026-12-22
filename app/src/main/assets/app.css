@@ -3552,8 +3552,8 @@
        pl-* the plan pages (ui/screens/Plan*.jsx, PlansScreen.jsx, ui/components/PlanParts.jsx), pm-* reading inside a plan
        (ui/components/PlanMode.jsx). Built on the shared parts; a card is .ui-card / .ui-group, a button .ui-btn. One tint:
        a row that is open or chosen wears the lead card's own warm fill (--pl-warm), in dark and in light. ── */
-    :root { --pl-warm: #1a130a; --pl-frame: #2b2010; --pl-frame-2: #1f170b; --pl-frame-ink: #ece6db; --pl-frame-dim: #c9bfab; --pl-frame-gold: #d6b35f; --pl-frame-line: rgba(214,179,95,0.45); --pl-frame-track: rgba(214,179,95,0.26); }
-    body.light { --pl-warm: #ead9b8; --pl-frame: #1b2d2f; --pl-frame-2: #152325; --pl-frame-ink: #f5ecdb; --pl-frame-dim: #cdc7b7; --pl-frame-gold: #dcbb6d; --pl-frame-line: rgba(134,96,31,0.55); --pl-frame-track: rgba(245,236,219,0.26); }
+    :root { --pl-warm: #1a130a; --pl-frame: #2b2010; --pl-frame-ink: #ece6db; --pl-frame-dim: #c9bfab; --pl-frame-gold: #d6b35f; --pl-frame-line: rgba(214,179,95,0.45); --pl-frame-track: rgba(214,179,95,0.22); --pl-frame-here: rgba(214,179,95,0.62); }
+    body.light { --pl-warm: #ead9b8; --pl-frame: #1b2d2f; --pl-frame-ink: #f5ecdb; --pl-frame-dim: #cdc7b7; --pl-frame-gold: #dcbb6d; --pl-frame-line: rgba(134,96,31,0.55); --pl-frame-track: rgba(245,236,219,0.2); --pl-frame-here: rgba(220,187,109,0.62); }
     .pl-page { padding-bottom: 40px; font-family: var(--font-ui); }
     .pl-page > .pl-seg { margin-top: 12px; }
     .pl-page > .ui-btn { margin-top: 12px; }
@@ -3685,27 +3685,33 @@
     /* ── PLAN MODE (Corbin 12-22: "a self-contained container while they are reading"). The bar and a thin frame in the
        plan's own tint (dark: the lead card's hue, a step up; light: the slate), and the page a panel inside it with a gold
        hairline: known at a glance at any scroll place. The frame stands still; the pages turn inside it. ── */
-    .screen-layout[data-list="plan"] { background: var(--pl-frame-2); }
+    .screen-layout[data-list="plan"] { background: var(--pl-frame); }
     .screen-layout[data-list="plan"] > .pager-viewport { margin: 3px 6px 0; width: auto; border: 1px solid var(--pl-frame-line); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--bg); overflow: hidden; }
-    .top-nav.pm-bar { background: var(--pl-frame-2); color: var(--pl-frame-ink); padding-left: var(--sp-1); padding-right: var(--sp-1); }
+    .top-nav.pm-bar { background: var(--pl-frame); color: var(--pl-frame-ink); padding-left: var(--sp-1); padding-right: var(--sp-1); }
     .top-nav.pm-bar :is(.bar-action, .nav-more-btn) { color: var(--pl-frame-gold); }
     .pm-day, .pm-back { display: flex; align-items: center; flex: 1; min-width: 0; height: 100%; min-height: var(--tap); margin: 0; padding: 0; border: 0; background: none; color: var(--pl-frame-gold); font-family: var(--font-ui); cursor: pointer; }
     .pm-day > svg { flex: none; width: 24px; height: 24px; margin: 0 10px; }
-    .pm-mid { flex: 1; min-width: 0; padding-left: 40px; text-align: center; line-height: 1.15; }
+    /* the name stands in the middle of the bar; a long one takes the room kept free on its left before it is cut */
+    .pm-day::before { content: ''; flex: 0 1000 40px; min-width: 0; }
+    .pm-mid { flex: 1 1 auto; min-width: 0; text-align: center; line-height: 1.15; }
     .pm-name, .pm-where { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pm-name { font-size: var(--fsc-17); font-weight: 500; letter-spacing: 0.02em; }
+    .pm-name.is-long { font-size: var(--fsc-15); letter-spacing: 0; line-height: 1.3; }
     .pm-where { margin-top: 1px; color: var(--pl-frame-dim); font-size: var(--fsc-14); }
     .pm-where > svg { display: inline-block; width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; color: var(--pl-frame-gold); stroke-width: 2.4; }
     .pm-back { justify-content: flex-start; gap: 4px; padding-left: 8px; font-size: var(--fsc-17); font-weight: 500; text-align: left; }
     .pm-back > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pm-parts { flex: none; display: flex; align-items: center; gap: 4px; height: 9px; padding: 0 14px; background: var(--pl-frame-2); }
+    .pm-parts { flex: none; display: flex; align-items: center; gap: 4px; height: 9px; padding: 0 14px; background: var(--pl-frame); }
     .pm-parts > i { flex: 1; height: 3px; border-radius: 2px; background: var(--pl-frame-track); }
-    .pm-parts > i[data-state="here"] { background: linear-gradient(to right, var(--pl-frame-gold) 45%, var(--pl-frame-track) 45%); }
+    /* here: lit, not full. A part-filled one said how far down the page the reader was, and was wrong. */
+    .pm-parts > i[data-state="here"] { background: var(--pl-frame-here); }
     .pm-parts > i[data-state="done"] { background: var(--pl-frame-gold); }
+    /* A plan checks its own readings, and its bar is the only one: no button for the first, no second name over the second. */
+    .screen-layout[data-list="plan"]:not([data-side]) .mark-read-row, .screen-layout[data-list="plan"] > .ans-runhead { display: none; }
     .pm-sheet .pl-read + .pl-read { border-top: 1px solid var(--hairline); }
     /* the day's own page, in the middle of the panel; it scrolls when it is taller */
-    .pm-page { display: flex; min-height: 100%; padding: 24px 24px 40px; box-sizing: border-box; font-family: var(--font-ui); }
-    .pm-page-in { width: 100%; max-width: 30rem; margin: auto; }
+    .pm-page > .screen-scroll { display: flex; }
+    .pm-page-in { width: 100%; max-width: 33rem; margin: auto; padding: 24px 24px 40px; box-sizing: border-box; font-family: var(--font-ui); }
     .pm-title { margin: 0; color: var(--text-1); font-size: var(--fs-36); font-weight: 500; line-height: 1.15; text-align: center; text-wrap: balance; }
     .pm-page .pl-orn { margin-bottom: 18px; }
     .pm-page .pl-reads { border-top: 1px solid var(--hairline); }
@@ -3716,7 +3722,6 @@
     .pm-facts { margin: 14px 0 0; color: var(--text-1); font-size: var(--fs-17); font-style: italic; line-height: 1.4; text-align: center; text-wrap: balance; }
     .pm-page .ui-btn { margin-top: 22px; }
     .pm-under { display: block; margin: 12px auto 0; }
-    .pm-quiet { margin: 14px 0 0; color: var(--text-2); font-size: var(--fs-16); font-style: italic; text-align: center; }
     /* ══ end READING PLANS ══ */
     /* My Progress's fact tiles at large text: one to a row, the number whole and its label beside it, wrapping (large-text-n5). */
     .vot-large-text .prg-tiles { grid-template-columns: minmax(0, 1fr); }

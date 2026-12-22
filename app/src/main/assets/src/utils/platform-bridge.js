@@ -43,6 +43,7 @@ import { DiagnosticLog } from './diagnostic-log.js';
 /**
  * @typedef {Object} PlatformBridgeShape
  * @property {(light: boolean) => void} setLightStatusBar
+ * @property {(cssVar: string | null) => void} setStatusBarTint a dark colour of app.css ('--pl-frame') the bar wears while a frame of that colour stands under it; null: the theme's own
  * @property {(enabled: boolean) => void} setKeepScreenOn
  * @property {() => void} onAppReady
  * @property {(immersive: boolean) => void} setImmersiveMode
@@ -111,14 +112,27 @@ function mergeCrashLog(nativeJson) {
   return JSON.stringify(merged);
 }
 
+// The status bar: the theme says light or dark, and a frame that reaches up to it (reading inside a plan) lays its own
+// dark tint over that while it stands. Both callers keep their own half, so neither undoes the other's.
+let _barLight = false;
+let _barTint = /** @type {string | null} */ (null);
+
 // ── Android impl: pure passthrough to window.AndroidBridge ────────────
 // Each method delegates 1:1 to the native bridge.
 // The /** @type {any} */ cast on window is needed because TS doesn't know
 // about AndroidBridge until lint:globals regenerates globals.generated.d.ts;
 // inside this file we accept the cast because we ARE the detection layer.
+/** The page draws under the bar here, so only the bar's icons follow a tint: light ones on the dark frame, while the navigation bar below keeps the theme's. */
+function paintStatusIcons() {
+  const b = /** @type {any} */ (window).AndroidBridge;
+  b.setLightStatusBar(_barLight);
+  if (_barTint && typeof b.setLightStatusIcons === 'function') b.setLightStatusIcons(false);
+}
+
 /** @type {PlatformBridgeShape} */
 const androidImpl = {
-  setLightStatusBar: (light) => /** @type {any} */ (window).AndroidBridge.setLightStatusBar(light),
+  setLightStatusBar: (light) => { _barLight = light; paintStatusIcons(); },
+  setStatusBarTint: (cssVar) => { _barTint = cssVar; paintStatusIcons(); },
   setKeepScreenOn: (enabled) => /** @type {any} */ (window).AndroidBridge.setKeepScreenOn(enabled),
   onAppReady: () => /** @type {any} */ (window).AndroidBridge.onAppReady(),
   setImmersiveMode: (immersive) => /** @type {any} */ (window).AndroidBridge.setImmersiveMode(immersive),
@@ -916,15 +930,20 @@ function webNativeRecordCancel() {
   _webRecorderCleanup();
 }
 
+function paintThemeColor() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  const tint = _barTint ? getComputedStyle(document.body).getPropertyValue(_barTint).trim() : '';
+  meta.setAttribute('content', tint || (_barLight ? '#f5ecdb' : '#000000'));
+}
+
 /** @type {PlatformBridgeShape} */
 const webImpl = {
   // Category 1 — genuine no-ops on web
   // pwa-bars: CSS body.light paints the page; an installed PWA paints the phone's status + gesture bars from
   // meta theme-color, so keep it in step (the bar black on dark, the light theme's --bg on light).
-  setLightStatusBar: (light) => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', light ? '#f5ecdb' : '#000000');
-  },
+  setLightStatusBar: (light) => { _barLight = light; paintThemeColor(); },
+  setStatusBarTint: (cssVar) => { _barTint = cssVar; paintThemeColor(); },
   onAppReady: () => {},          // #1: web has no native splash to release
   startAudioSession: () => {},   // Browser handles audio session natively
   endAudioSession: () => {},

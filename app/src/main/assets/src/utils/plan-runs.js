@@ -16,7 +16,7 @@ import { planNow, settle, lastRead, readingsLabel } from './plan-now.js';
 import { withNewLetters } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
 import { openPlanNav } from './plan-nav.js';
-import { planHost, planStore } from './plan-mode.js';
+import { planHost, planStore, openReading } from './plan-mode.js';
 
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
 
@@ -95,7 +95,7 @@ export function startAgain(run, now) {
  * Home's plan row, or null when no plan is followed: the plan whose reading waits, else the one read last. Always a row
  * of its own, never the Continue card (Corbin 12-22).
  * @param {PlanRun[]} running @param {Date} now
- * @returns {{ id: string, label: string, title: string, sub: string, done: boolean } | null}
+ * @returns {{ id: string, label: string, title: string, sub: string, done: boolean, next?: { day: number, k: string } } | null} next: today's next reading
  */
 export function planLine(running, now) {
   const views = running.map((r) => ({ r, v: planNow(r, now) }));
@@ -104,16 +104,18 @@ export function planLine(running, now) {
   const { r, v } = pick, id = r.id;
   if (v.state === 'done') return { id, label: 'Reading plan', title: v.label, sub: v.name + (v.title ? ' · ' + v.when.toLowerCase().replace(/^(?!tomorrow)./, (c) => c.toUpperCase()) + ' ' + v.title : ''), done: true };
   const left = r.tracks.length ? readingsLabel(r.tracks.flatMap((t) => t.items).filter((it) => v.readings.some((x) => x.k === it.k && !x.done))) : '';
-  if (v.state === 'today') return { id, label: 'Reading plan · Day ' + v.of.toLocaleString('en-US'), title: left || v.title, sub: v.name + ' · ' + v.right, done: false };
+  if (v.state === 'today') return { id, label: 'Reading plan · Day ' + v.of.toLocaleString('en-US'), title: left || v.title, sub: v.name + ' · ' + v.right, done: false, ...(v.next ? { next: { day: v.day, k: v.next.k } } : {}) };
   if (v.state === 'paused') return { id, label: 'Reading plan · Paused', title: v.title, sub: v.name, done: false };
   return { id, label: 'Reading plan', title: v.title, sub: v.name + ' · ' + v.when, done: false };
 }
 
-/** planLine for a component, with its tap: the plan's own page. */
+/** planLine for a component, with its two taps: open, the plan's own page; read, today's next reading, in the plan (null: none waits). */
 export function usePlanLine() {
   const now = useNow(), { running } = usePlans();
   const line = planLine(running, now);
-  return line ? { ...line, open: () => { const h = planHost(); if (h) h.openPlans([{ v: 'home' }, { v: 'plan', id: line.id }]); } } : null;
+  if (!line) return null;
+  const { id, next } = line;
+  return { ...line, open: () => { const h = planHost(); if (h) h.openPlans([{ v: 'home' }, { v: 'plan', id }]); }, read: next ? () => openReading(id, next.day, next.k) : null };
 }
 
 /**

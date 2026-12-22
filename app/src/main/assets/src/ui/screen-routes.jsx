@@ -382,12 +382,18 @@ export function buildScreenRoutes({
   // What a reading plan asks of the app (utils/plan-mode.js): the read record, the plans pages, the way out, and Listen,
   // which plays the readings it is given as one queue that stops with the last of them, each in its own recording (one with
   // none is passed over). A build for an off-screen draw (bgDraw) hands over nothing: it is not the screen the reader is on.
-  const _openPlansAt = (/** @type {any[]} */ views) => { openPlanNav(views); setNavOrigin({ screen: 'library', returnOrigin: null }); setScreen('reading-plans'); };
-  const _back = () => { if (typeof window.handleAndroidBack === 'function') window.handleAndroidBack(); else goNavOrigin(); };
+  // Back from a plan's page: Home when Home opened it; from inside a reading of it, where its page led before; else Library.
+  const _openPlansAt = (/** @type {any[]} */ views) => {
+    openPlanNav(views);
+    const host = readingHost(), inList = !!host && readingOf(host.tab()).inList;
+    if (!(inList && navOrigin)) setNavOrigin({ screen: screen === 'home' ? 'home' : 'library', returnOrigin: null });
+    setScreen('reading-plans');
+  };
+  const _leaveList = () => { if (!backActive) return false; tapThroughBack(); return true; };
   if (!bgDraw) {
     const host = readingHost(), at = host ? readingOf(host.tab()) : null, inPlan = !!at && at.inList && at.list.id.startsWith('plan:');
     setPlanHost({
-      markRead, unmarkRead, isRead, openPlans: _openPlansAt, leave: _back, search: searchDoor,
+      markRead, unmarkRead, isRead, openPlans: _openPlansAt, leave: _leaveList, search: searchDoor,
       listen: (refs, label, runId) => {
         const items = planPortion(refs), store = planStore();
         if (!items.length || AudioPlayer.playPortion({ items, label }) === false) return false;
