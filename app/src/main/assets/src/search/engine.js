@@ -103,6 +103,12 @@ const DESCRIBED = /^\s*(?:the\s+|a\s+)?(?:letter|passage|part|entry|verse|sectio
    led a text where the Lord speaks and tithing is named in passing (the sealed2 red team, rt3-30..33). A speaking word
    and "about" (of, on, concerning, regarding), up to three words in, tell a subject: the query is searched as typed. */
 const SUBJECT_TOLD = /^(?:\S+\s+){0,3}?(?:speaks?|spoke|speaking|talks?|talked|talking|teach(?:es)?|taught|writes?|wrote|tells?|told|explains?|explained|warns?|warned|discuss(?:es)?|discussed)\s+(?:about|of|on|concerning|regarding)\s+\S/i;
+/* A LETTER ASKED FOR BY ITS SUBJECT (2026-12-22). "letter about marriage" kept its opening (DESCRIBED wants two words
+   after it), and "letters about ..." was no opening at all: "letter" and "about" were words to find, and Esther 9:29
+   ("this second letter about Purim") came up for hurricanes, Christmas and marriage. A letter or letters about (on,
+   regarding, concerning) something is searched as that something, one word or more. A subject still being typed (under
+   three letters, or a small word: "letter about the") leaves the query as typed, so the list does not empty under it. */
+const LETTER_ABOUT = /^\s*(?:(?:the|a|any|all)\s+)?letters?\s+(?:about|on|regarding|concerning)\s+(?=\S{3}|\S+\s+\S)/i;
 /* A QUESTION OR A DESCRIPTION IS NO QUOTE (search200 sweep). originalsFirst gives a reprint's place (an Answers topic,
    a Words To Live By entry) to its original, which serves a reader remembering a line. A reader's question ("what
    happens if we ...", "why does god ...": a wh-word and an auxiliary, or an auxiliary first, in a reader's voice) or a
@@ -115,10 +121,11 @@ const READER_VOICE = /\b(?:i|im|ive|id|we|us|our|ourselves|god|gods|lord|lords|j
 const DESCRIBED_ONE = /^\s*(?:the|that|this)\s+(?:\S+\s+){0,2}?one\s+(?:about|where|with|that|which|saying|says|on|when|of)\s+\S/i;
 /** A reader's question or a "the … one about …" description (no quote typed; see the block above). */
 const askedNotQuoted = (/** @type {string} */ q) => (ASKED_OPEN.test(q) && READER_VOICE.test(q.replace(/['’]/g, ''))) || DESCRIBED_ONE.test(q);
-/** A query with its describing opening left off (DESCRIBED), unless what follows tells a subject (SUBJECT_TOLD). */
+/** A query with its describing opening left off (DESCRIBED, LETTER_ABOUT), unless what follows tells a subject (SUBJECT_TOLD)
+    or is small words alone. */
 const undescribed = (/** @type {string} */ q) => {
-  const rest = q.replace(DESCRIBED, '');
-  return rest !== q && SUBJECT_TOLD.test(rest) ? q : rest;
+  const rest = q.replace(DESCRIBED.test(q) ? DESCRIBED : LETTER_ABOUT, '');
+  return rest !== q && (SUBJECT_TOLD.test(rest) || isStopTerm(rest)) ? q : rest;
 };
 
 /* Typo tolerance is a FALLBACK (2026-09-22). MiniSearch rounds fuzzy 0.2 to ONE edit
@@ -2801,6 +2808,14 @@ const docKey = (d) => (d.kind === 'verse' ? 'v|' + (d.bookId === 'matthew-plain'
 /** A title's words, lower case, apostrophes off. @param {string} t */
 const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
 
+/** "Letters about the end times" asks for letters: the verses found come after every other text (LETTER_ABOUT, 2026-12-22).
+ * @template {{ results: any[] }} R @param {string} query @param {R} found @returns {R} */
+function lettersFirst(query, found) {
+  if (!LETTER_ABOUT.test(query)) return found;
+  const verse = (/** @type {any} */ e) => e.doc.kind === 'verse';
+  return { ...found, results: found.results.filter((e) => !verse(e)).concat(found.results.filter(verse)) };
+}
+
 /**
  * Execute a search: the words (searchWords), and a book or collection named beside them read as where they are.
  * @param {string} query
@@ -2808,7 +2823,7 @@ const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '')
  * @returns {ReturnType<typeof searchWords>}
  */
 async function search(query, options) {
-  const plain = await searchWords(query, options);
+  const plain = lettersFirst(query, await searchWords(query, options));
   const front = frontPageFirst(query, options, plain);
   if (front) return front;
   const o = options || {};

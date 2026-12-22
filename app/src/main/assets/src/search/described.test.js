@@ -21,12 +21,14 @@ const GLOBALS = {
   BOOKS: {
     proverbs: { id: 'proverbs', title: 'Proverbs', chapters: [
       { num: 30, sections: [{ heading: '', verses: Array.from({ length: 200 }, (_, i) => ({ n: i + 1, text: 'The ant and the rock badger turn in the house of kings ' + i + '.' })) }] },
+      { num: 31, sections: [{ heading: '', verses: [{ n: 1, text: 'They wrote to confirm this second letter about the feast.' }, { n: 2, text: 'Marriage is held in honor, marriage and the marriage bed.' }] }] },
     ] },
   },
   LETTERS_V4: [
     // servants and watchmen are words many letters say
     ...[1, 2, 3, 4, 5, 6].map((n) => ({ id: 'watch-' + n, num: n, title: 'Keep Watch ' + n, blocks: [para(filler(2) + 'My servants and My watchmen keep the walls by night. ' + filler(2))] })),
     // a letter saying "letter" and "saying" again and again, with the time and the trumpet
+    { id: 'wed', num: 40, title: 'Bride and Groom', blocks: [para(filler(2) + 'Let marriage be kept holy among you. ' + filler(2))] },
     { id: 'letter-letter', num: 30, title: 'The Letter Sent', blocks: [para('A letter went out saying: the time is near. The letter came saying: sound the trumpet. Saying this, the letter ended. ' + filler(2))] },
   ],
   WTLB_TWO: [
@@ -61,6 +63,25 @@ describe('a text described, not quoted (sealed2)', () => {
     // Lord speaks and tithing is named in passing, over the letter titled Tithing
     const r = await E.search('the letter where the lord speaks about tithing');
     expect(r.parsedTerms).toContain('letter');
+  });
+
+  it('"letter about marriage": the letters about it, the word "letter" searched for nowhere (2026-12-22)', async () => {
+    for (const q of ['letter about marriage', 'letters about marriage', 'the letter regarding marriage', 'any letters on marriage', 'a letter concerning marriage']) {
+      const r = await E.search(q);
+      expect(r.parsedTerms, q).toEqual(['marriage']);
+      expect(ids(r), q).not.toContain('Proverbs 31:1');   // "this second letter about the feast"
+      expect(ids(r), q).not.toContain('letter-letter');
+      expect(ids(r), q).toEqual(['wed', 'Proverbs 31:2']);   // the letter before the verse that says it more
+    }
+    expect(ids(await E.search('marriage'))[0]).toBe('Proverbs 31:2');
+  });
+
+  it('a subject still being typed leaves "letter about" as typed: the list does not empty between two letters', async () => {
+    for (const q of ['letter about', 'letter about m', 'letter about ma', 'letter about the']) {
+      const r = await E.search(q);
+      expect(r.parsedTerms, q).toContain('letter');
+      expect(r.results.length, q).toBeGreaterThan(0);
+    }
   });
 
   it('a text\'s kind typed with no telling word is searched as typed', async () => {
