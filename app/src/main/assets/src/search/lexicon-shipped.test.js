@@ -63,5 +63,8 @@ describe('the shipped lexicon (search-lexicon.json)', () => {
     for (const w of ['begining', 'recieve', 'shephard', 'isreal', 'shepard', 'phillip', 'colour', 'theatre', 'marriage', 'lord']) expect(has(w), w).toBe(false);
     // Words too, but here the slip of another: "forty years in the dessert", "away in a manager", "water into whine".
     for (const w of ['dessert', 'manager', 'parish', 'whine', 'hoarse', 'crater', 'cannon', 'warship', 'plaque', 'prefect', 'morale']) expect(has(w), w).toBe(false);
+    // The same: "christian prosecution", "sea of galileo", "wheat and chafe"; a name of praise spelled another way; two words written as one.
+    for (const w of ['prosecution', 'galileo', 'chafe', 'mediation', 'prostate', 'hallelujah', 'hellfire', 'afterlife', 'childlike']) expect(has(w), w).toBe(false);
+    for (const w of ['police', 'president', 'gambling', 'virus', 'adore', 'steak']) expect(has(w), w).toBe(true);
   });
 });

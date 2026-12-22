@@ -47,9 +47,17 @@ const { joinApostropheS } = await mod('ranking.js');
 const NEWER = ['android', 'biden', 'bitcoin', 'chatgpt', 'coronavirus', 'covid', 'cryptocurrency', 'fentanyl', 'iphone', 'lgbtq',
   'livestream', 'netflix', 'putin', 'selfie', 'selfies', 'smartphone', 'smartphones', 'tiktok', 'transgender', 'vape',
   'vaping', 'zelensky', 'zoom'];
-/** Words that are the usual slip of one the texts hold: desert, manger, perish, wine, horse, creator, canon, worship, plague, perfect, moral. */
+/** Words that are the usual slip, or another spelling, of one the texts hold (desert, manger, persecution, Halleluyah), picked by
+ *  hand from the 4,848 whose nearest word would else be searched; and words the texts write as two (hell fire, after life). */
 const MIXED_UP = new Set(['dessert', 'manager', 'parish', 'parishes', 'whine', 'hoarse', 'crater', 'cannon', 'warship', 'warships',
-  'plaque', 'plaques', 'prefect', 'morale']);
+  'plaque', 'plaques', 'prefect', 'morale',
+  'aisles', 'allusion', 'braking', 'capitol', 'chafe', 'chef', 'chefs', 'cubic', 'diner', 'discrete', 'elisa', 'ernest',
+  'exultation', 'fiend', 'formally', 'galileo', 'gory', 'hallelujah', 'heather', 'holly', 'knight', 'knights', 'lyon',
+  'massage', 'mediation', 'ordnance', 'pirate', 'posture', 'prosecute', 'prosecuted', 'prosecution', 'prostate',
+  'rupture', 'seep', 'sward', 'untie', 'vary', 'waive', 'waived', 'wrenched',
+  'afterlife', 'childlike', 'earthbound', 'faraway', 'freshwater', 'godforsaken', 'godlike', 'haircut', 'handmade',
+  'hellfire', 'lifelike', 'lifelong', 'lifespan', 'runaway', 'saltwater', 'seagull', 'snowfall', 'someplace',
+]);
 
 const POS = ['noun', 'verb', 'adj', 'adv'];
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(DICT, f), 'latin1').split('\n');
