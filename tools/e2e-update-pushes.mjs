@@ -505,12 +505,14 @@ try {
   // the ask gives that write up to 1.5 s.
   /** Library > Journal > New entry, a line typed; resolves the new entry's id (null when the bench got lost). */
   const newEntry = async (pg, n, line) => {
+    // the app may open on the entry the arm before was writing (it comes back after an update or a restart)
+    for (const re of [/^Done$/, /^Back to Journal$/]) { if (await tapIn(pg, re, 'button')) await sleep(1200); }
     for (const re of [/Continue/, /Begin Reading/, /^Maybe later$/]) { if (await tapIn(pg, re)) await sleep(800); }
     if (!(await pg.evaluate(() => !!document.querySelector('.tabbar-tab')))) { await tapIn(pg, /^Home$/, 'button[title="Home"], button[aria-label="Home"]'); await sleep(1200); }
     await tapIn(pg, /^Maybe later$/);
     let ok = (await tapWait(pg, /^Library$/, '.tabbar-tab, button')) && (await tapWait(pg, /^Journal/, '.lib-row, button, [role=button]')) && (await tapWait(pg, /New entry|Write your first entry/, 'button'));
     if (ok) ok = !!(await pg.waitForSelector('textarea.jrn-block-textarea', { timeout: 8000 }).catch(() => null));
-    if (!ok) { fail(`${n}: the bench never got a new journal entry open (Library > Journal > New entry)`); return null; }
+    if (!ok) { fail(`${n}: the bench never got a new journal entry open (Library > Journal > New entry); buttons: ` + (await pg.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => (b.textContent || b.getAttribute('aria-label') || b.title || '').trim().slice(0, 24)).join(' | ')))); return null; }
     await pg.type('textarea.jrn-block-textarea', line);
     await sleep(1800);   // the debounced save: the entry is in the store
     const id = await pg.evaluate((l) => { const e = /** @type {any} */ (window).JournalStore.all().find((x) => (x.blocks || []).some((b) => (b.text || '') === l)); return e ? e.id : null; }, line);

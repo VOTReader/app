@@ -120,7 +120,7 @@ try {
   need(out.clock.shifted || CLOCK.offset === 0, `K0 the page clock did not move: ${out.clock.now}`);
   // Group headers are upper-cased by CSS (innerText carries it); a row reads 'Chapter N | Book'.
   const at = (re) => { const m = re.exec(t); return m ? m.index : -1; };
-  const today = at(/(^|\| )today \|/i), yest = at(/\| yesterday \|/i), john = t.indexOf('Chapter 3 | John'), romans = t.indexOf('Chapter 8 | Romans');
+  const today = at(/(^|\| )today \|/i), yest = at(/\| yesterday \|/i), john = t.indexOf('| John 3 |'), romans = t.indexOf('| Romans 8 |');
   need(today >= 0 && john > today && (yest < 0 || john < yest), `K1 John 3 (a minute ago) is not under Today: ${t.slice(0, 300)}`);
   need(yest >= 0 && romans > yest, `K1 last evening's Romans 8 (${seeded.yest}) is not open under Yesterday: ${t.slice(0, 400)}`);
   need(t.includes(`| ${seeded.oldYear} |`), `K1 no ${seeded.oldYear} group for the 400-day-old visit: ${t.slice(0, 600)}`);
