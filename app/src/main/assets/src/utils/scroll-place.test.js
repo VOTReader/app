@@ -189,6 +189,41 @@ describe('placeTarget', () => {
     expect(placeTarget(el, { y: 80, anchorKey: 'k1', anchorOff: '5' })).toEqual({ y: 250, anchored: true });
   });
 
+  describe('a text of another size than when the place was saved', () => {
+    /** One long paragraph from the column's top, and a page that goes on `rest` px after it. */
+    const letter = (height, rest = 0) => {
+      const el = column();
+      child(el, 'k1', 50, 100, height);            // aTop (50 - 100) + 50 = 0
+      Object.defineProperty(el, 'scrollHeight', { value: height + rest });
+      Object.defineProperty(el, 'clientHeight', { value: 800 });
+      return el;
+    };
+    const half = { y: 1000, anchorKey: 'k1', anchorOff: 1000, anchorH: 2000 };
+
+    it('deep in a long paragraph: the same share of it', () => {
+      expect(placeTarget(letter(3000), half)).toEqual({ y: 1500, anchored: true });
+    });
+
+    it('the same size: the exact pixel', () => {
+      expect(placeTarget(letter(2000), half)).toEqual({ y: 1000, anchored: true });
+    });
+
+    it('a place saved before the height was kept: the pixel, as it always was', () => {
+      expect(placeTarget(letter(3000), { y: 1000, anchorKey: 'k1', anchorOff: 1000 })).toEqual({ y: 1000, anchored: true });
+    });
+
+    it('past the text: the same share of what comes after it', () => {
+      const end = { y: 2300, anchorKey: 'k1', anchorOff: 2300, anchorH: 2000, anchorTail: 1200 };
+      expect(placeTarget(letter(3000, 1800), end)).toEqual({ y: 3450, anchored: true });
+      expect(placeTarget(letter(2000, 1200), end)).toEqual({ y: 2300, anchored: true });
+    });
+
+    it('past the text, with what comes after it not drawn yet: not there yet', () => {
+      const end = { y: 2300, anchorKey: 'k1', anchorOff: 2300, anchorH: 2000, anchorTail: 1200 };
+      expect(placeTarget(letter(2000, 0), end)).toEqual({ y: 2300, anchored: false });
+    });
+  });
+
   it('returns y 0 when saved is an object without y', () => {
     const el = column();
     expect(placeTarget(el, {})).toEqual({ y: 0, anchored: false });

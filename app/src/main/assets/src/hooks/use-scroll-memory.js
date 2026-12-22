@@ -136,7 +136,7 @@ export const SCROLL_RUN_DISK_MS = 15000;
  *
  * @param {object | undefined} map
  * @param {string} key
- * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number }} record
+ * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number }} record
  * @returns {object}
  */
 function mergeScrollPosition(map, key, record) {
@@ -196,8 +196,15 @@ function captureAnchor(el) {
     if (r.bottom > top) { found = j; foundRect = r; hi = mid - 1; }
     else { lo = j + 1; }
   }
-  if (found < 0) return { anchorKey: null, anchorOff: 0 }; // scrolled past the last one
-  return { anchorKey: list[found].getAttribute('data-hl-key'), anchorOff: Math.round(cRect.top - foundRect.top) };
+  // Past the last one (the footnotes, Mark as read, the end of the page): by the last one, and what is left of the page.
+  var past = found < 0;
+  for (var k = n - 1; past && k >= 0 && !foundRect; k--) {
+    var last = list[k].getBoundingClientRect();
+    if (hasBox(last)) { found = k; foundRect = last; }
+  }
+  if (!foundRect) return { anchorKey: null, anchorOff: 0 };
+  var at = { anchorKey: list[found].getAttribute('data-hl-key'), anchorOff: Math.round(cRect.top - foundRect.top), anchorH: Math.round(foundRect.height) };
+  return past ? { ...at, anchorTail: Math.round(el.scrollHeight - el.scrollTop + cRect.top - foundRect.bottom) } : at;
 }
 
 // The scroller's position AS IT STANDS: pixel y, fraction, and the content anchor.
@@ -208,14 +215,17 @@ function liveScrollRecord() {
   const { scrollTop, scrollHeight, clientHeight } = __scrollEl;
   const max = Math.max(scrollHeight - clientHeight, 1);
   const a = captureAnchor(__scrollEl);
-  return { y: scrollTop, pct: Math.max(0, Math.min(1, scrollTop / max)), anchorKey: a.anchorKey, anchorOff: a.anchorOff };
+  return { y: scrollTop, pct: Math.max(0, Math.min(1, scrollTop / max)), ...a };
 }
+
+/** The record to keep, without the key it is kept under. @param {any} live */
+function recordOf({ key: _key, ...rec }) { return rec; }
 
 // anchorContentTop / isFirstContent / the header rule: utils/scroll-place.js (placeTarget), shared with the swipe
 // neighbour so the page that slides in sits where this restore then puts it (TABS2).
 
 // Land a saved position on the current __scrollEl. Returns a cleanup fn.
-// Accepts the full saved record { y, pct, anchorKey, anchorOff }, a legacy plain
+// Accepts the full saved record { y, pct, anchorKey, anchorOff, anchorH, anchorTail }, a legacy plain
 // number, or null. PREFERS the content anchor; falls back to the saved pixel y.
 //
 // PERF4 × exact restore: .letter-para / .section-block are content-visibility:
@@ -346,7 +356,7 @@ export function useScrollMemory({
   // window (tap "next letter" mid-momentum) used to lose the final position
   // (the pending timeout fired after scrollKeyRef had moved to the new key).
   // This stash is what the restore effect commits for the key being left.
-  const liveScrollRef = React.useRef(/** @type {{key: string, y: number, pct: number, anchorKey: string|null, anchorOff: number} | null} */ (null));
+  const liveScrollRef = React.useRef(/** @type {{key: string, y: number, pct: number, anchorKey: string|null, anchorOff: number, anchorH?: number, anchorTail?: number} | null} */ (null));
   // The nav-time commit is for IN-TAB nav only; a tab switch commits the stash into the tab being LEFT (below).
   // heart-3: a switch is told from an in-tab nav by tab OBJECT identity, never by index: an in-tab nav replaces the
   // active tab object (a fresh one, in no earlier tabs array), a switch shows an object that was already there or
@@ -411,9 +421,9 @@ export function useScrollMemory({
         // layout holds, so a nav mid-scroll still commits the exact place.
         const prev = liveScrollRef.current;
         const a = prev && prev.key === scrollKeyRef.current && prev.anchorKey
-          ? { anchorKey: prev.anchorKey, anchorOff: prev.anchorOff + (y - prev.y) }
+          ? { ...recordOf(prev), anchorOff: prev.anchorOff + (y - prev.y) }
           : captureAnchor(currentEl);
-        liveScrollRef.current = { key: scrollKeyRef.current, y, pct: Math.max(0, Math.min(1, y / max)), anchorKey: a.anchorKey, anchorOff: a.anchorOff };
+        liveScrollRef.current = { ...a, key: scrollKeyRef.current, y, pct: Math.max(0, Math.min(1, y / max)) };
         liveDirtyRef.current = true;
         // lw-check-1: armed here, not in the settle, which never fires while autoscroll keeps the events coming.
         armDisk(Date.now() - lastInputAt < SCROLL_DISK_MS ? SCROLL_DISK_MS : SCROLL_RUN_DISK_MS);
@@ -526,7 +536,7 @@ export function useScrollMemory({
       if (!u || !Array.isArray(u.tabs)) return u;
       const i = typeof u.activeTabIdx === 'number' ? u.activeTabIdx : 0;
       if (!u.tabs[i] || u.tabs[i] !== prevTabRef.current) return u;
-      const rec = { y: live.y, pct: live.pct, anchorKey: live.anchorKey, anchorOff: live.anchorOff };
+      const rec = recordOf(live);
       return { ...u, tabs: u.tabs.map((/** @type {any} */ t, /** @type {number} */ j) => (j === i
         ? { ...t, scrollPositions: mergeScrollPosition(t.scrollPositions, key, rec) }
         : t)) };
@@ -554,7 +564,7 @@ export function useScrollMemory({
     const live = liveScrollRef.current;
     if (switched && liveDirtyRef.current && left && live && live.key === scrollKeyRef.current && typeof setTabsRef.current === 'function') {
       const prevKey = live.key;
-      const rec = { y: live.y, pct: live.pct, anchorKey: live.anchorKey, anchorOff: live.anchorOff };
+      const rec = recordOf(live);
       setTabsRef.current((/** @type {any[]} */ prev) => prev.map((t) => (t === left
         ? { ...t, scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec) }
         : t)));
@@ -594,7 +604,7 @@ export function useScrollMemory({
     const live = liveScrollRef.current;
     if (!switchedRef.current && prevKey !== key && live && live.key === prevKey) {
       updateActiveTab((t) => ({
-        scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, { y: live.y, pct: live.pct, anchorKey: live.anchorKey, anchorOff: live.anchorOff })
+        scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, recordOf(live))
       }));
       liveDirtyRef.current = false;
     }

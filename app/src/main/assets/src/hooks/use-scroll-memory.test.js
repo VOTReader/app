@@ -747,7 +747,7 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     expect(saved.anchorOff).toBe(20);
   });
 
-  it('capture past the last laid-out paragraph, with only hidden ones below, saves no anchor', () => {
+  it('capture past the last laid-out paragraph goes by that one, never by the hidden ones below it', () => {
     stubContainerRect(0);
     addAnchor('v0', 0);
     addHidden('v1');
@@ -755,7 +755,25 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
     settleRestoreRaf();
     act(() => { scrollTo(300); vi.advanceTimersByTime(150); hidePage(); });
-    expect(tab.scrollPositions['letter-alpha'].anchorKey).toBe(null);
+    // 40 px tall at the top: 300 px down is past its end, with the rest of the page still to come.
+    expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 300, anchorKey: 'v0', anchorOff: 300, anchorH: 40, anchorTail: el.scrollHeight - 40 });
+  });
+
+  it('a place past the text waits for the page to be long enough, and lands at the same share of it', () => {
+    stubContainerRect(0);
+    addAnchor('v0', 0);                               // the text ends at 40; it ended at 40 when the place was saved too
+    const tall = Object.getOwnPropertyDescriptor(el, 'scrollHeight');
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 640 });
+    tab.scrollPositions['letter-beta'] = { y: 900, pct: 1, anchorKey: 'v0', anchorOff: 900, anchorH: 40, anchorTail: 1500 };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    rerender(baseProps({ letterId: 'beta' }));
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(document.body.classList.contains('scroll-restoring')).toBe(true);   // the footnotes are not drawn yet
+    if (tall) Object.defineProperty(el, 'scrollHeight', tall); else Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 1540 });
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(el.scrollTop).toBe(900);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
   });
 
   it('restore ignores an anchor that is hidden now (collapsed card) and uses the pixel y', () => {

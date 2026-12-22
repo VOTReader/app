@@ -12,8 +12,9 @@
    element) wins: the same verse or paragraph goes back to the top, whatever reflowed above it. A NEGATIVE offset on
    the FIRST content element means the top sat in the header (hero, meta), whose height at capture need not be its
    height now, so the pixel y wins there. No anchor element (not rendered yet, or gone): the pixel y.
-   A place within TOP_PX of the top IS the top: a nudge left it there, and it cut the page's title in half under the
-   bar on every return (the cut top, 2026-12-22).
+   The offset is in the pixels of the day it was saved. A paragraph that has another height now (the text size, the font,
+   the phone turned) carries the same share of it, or a place deep in a long paragraph lands lines away; past the last
+   paragraph (the footnotes, Mark as read) it is the same share of the rest of the page (anchorH, anchorTail, 12-22).
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** Less than this far down is the top (px): Home's title stands in its first 34, twice that at the largest text. */
@@ -24,16 +25,20 @@ const orTop = (y) => (y < TOP_PX ? 0 : y);
 /** @param {{ width: number, height: number }} r */
 export function hasBox(r) { return r.width > 0 || r.height > 0; }
 
+/** @param {any} el @param {string | null} anchorKey */
+function boxOf(el, anchorKey) {
+  const anchor = el.querySelector('[data-hl-key="' + String(anchorKey).replace(/"/g, '\\"') + '"]');
+  return anchor && anchor.getBoundingClientRect();
+}
+
 /**
  * Content-coordinate y of an anchor element's top, or null when it is not in the column or has no box now.
  * @param {Element | null} el @param {string | null} anchorKey @returns {number | null}
  */
 export function anchorContentTop(el, anchorKey) {
   if (!el || !anchorKey) return null;
-  const anchor = el.querySelector('[data-hl-key="' + String(anchorKey).replace(/"/g, '\\"') + '"]');
-  if (!anchor) return null;
-  const r = anchor.getBoundingClientRect();
-  if (!hasBox(r)) return null;
+  const r = boxOf(el, anchorKey);
+  if (!r || !hasBox(r)) return null;
   return (r.top - el.getBoundingClientRect().top) + el.scrollTop;
 }
 
@@ -50,9 +55,20 @@ export function isFirstContent(el, anchorKey) {
 }
 
 /**
- * The scrollTop a saved place gives this column now, and whether the content anchor decided it.
+ * A saved offset into its paragraph, as it is at the paragraph's height now.
+ * @param {number} off @param {any} saved @param {number} height  the paragraph's, now @param {number} rest  from its end to the page's
+ */
+function offsetNow(off, saved, height, rest) {
+  const was = saved.anchorH;
+  if (!(off > 0) || !(was > 0) || Math.abs(height - was) <= 1) return off;
+  return off <= was ? off * height / was : height + (off - was) * (saved.anchorTail > 0 ? rest / saved.anchorTail : 1);
+}
+
+/**
+ * The scrollTop a saved place gives this column now, and whether the content anchor decided it (past the last paragraph:
+ * once the page is long enough to stand there; what comes after the text is drawn late).
  * @param {Element | null} el
- * @param {any} saved  { y, anchorKey, anchorOff } | number | null
+ * @param {any} saved  { y, anchorKey, anchorOff, anchorH, anchorTail } | number | null
  * @returns {{ y: number, anchored: boolean }}
  */
 export function placeTarget(el, saved) {
@@ -61,8 +77,10 @@ export function placeTarget(el, saved) {
   const anchorOff = saved && typeof saved === 'object' && typeof saved.anchorOff === 'number' ? saved.anchorOff : 0;
   const aTop = anchorContentTop(el, anchorKey);
   if (aTop != null) {
-    if (anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: orTop(legacyY), anchored: true };
-    return { y: orTop(Math.round(aTop + anchorOff)), anchored: true };
+    if (anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: legacyY, anchored: true };
+    const height = boxOf(el, anchorKey).height, page = /** @type {Element} */ (el);
+    const y = Math.max(0, Math.round(aTop + offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height)));
+    return { y, anchored: !saved.anchorTail || y <= page.scrollHeight - page.clientHeight + 2 };
   }
   return { y: orTop(legacyY), anchored: false };
 }
