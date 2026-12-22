@@ -30,6 +30,7 @@ const GLOBALS = ['HomeBtn', 'NavButtons', 'ThemeBtn'];
 globalThis.HomeBtn = HomeBtn;
 globalThis.NavButtons = NavButtons;
 globalThis.ThemeBtn = ThemeBtn;
+globalThis.ChapterBookmarkBtn = () => null;   // on every reading page (it keeps its place); one test below draws it
 
 afterEach(() => { cleanup(); });
 afterAll(() => { GLOBALS.forEach((k) => { delete globalThis[k]; }); });
@@ -175,7 +176,7 @@ describe('reading arrows', () => {
     expect(without.querySelector('.nav-bookmark-btn')).toBeNull();
     const { container: with_ } = nav({ chapterBookmark: { hlKey: 'letter:x', label: 'X' } });
     expect(with_.querySelector('.nav-bookmark-btn')).toBeTruthy();
-    delete globalThis.ChapterBookmarkBtn;
+    globalThis.ChapterBookmarkBtn = () => null;
   });
 });
 

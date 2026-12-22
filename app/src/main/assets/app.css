@@ -2247,7 +2247,7 @@
         letter-spacing: var(--track-label); text-transform: uppercase;
         color: var(--label);
         transition: all 0.2s ease;
-        animation: heroRestoreIn 0.28s ease both;
+        opacity: 0.9;   /* no entrance: a page has it from the start, before it slides in */
         -webkit-tap-highlight-color: transparent;
       }
       button.hero-subtitle-restore:active {
@@ -2255,10 +2255,6 @@
       }
       @media (hover: hover) {
         button.hero-subtitle-restore:hover { border-color: var(--gold-dim); color: var(--gold); }
-      }
-      @keyframes heroRestoreIn {
-        from { opacity: 0; transform: translateY(-2px); }
-        to   { opacity: 0.9; transform: translateY(0); }
       }
       /* Tappable hero title (66-book flow) — the button sits inside the h1 so
          heading navigation and native control semantics both remain intact. */
@@ -6271,9 +6267,12 @@
       color: var(--gold-dim);
       padding: 15px;   /* 18 px flag in a 48 x 48 box (L3, 2026-10-05; was 34 x 30 plus a 38 x 44 halo) */
       -webkit-tap-highlight-color: transparent;
-      transition: color 0.15s, transform 0.15s;
+      transition: color 0.15s, transform 0.15s, opacity 0.16s;
       position: relative;
     }
+    .nav-bookmark-btn.is-away { opacity: 0; pointer-events: none; }
+    .nav-bookmark-btn path { fill: currentColor; fill-opacity: 0; transition: fill-opacity 0.16s; }
+    .nav-bookmark-btn-active path { fill-opacity: 1; }
     /* The box itself is the target now, so no halo paints over a neighbour; tools/e2e-phone-fit.mjs (W2)
        checks the reading top bar still fits 360 px with every top-bar button on. */
     .nav-bookmark-btn:active { color: var(--gold); transform: scale(1.08); }

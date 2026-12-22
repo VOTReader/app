@@ -115,4 +115,12 @@ describe('top-bar bookmark: saves the place on the tap', () => {
     const { container } = render(<ChapterBookmarkBtn chapterBookmark={BTN} />);
     expect(container.querySelector('.nav-bookmark-btn').getAttribute('aria-label')).toBe('Bookmark this place');
   });
+
+  it('a reading page with nothing to bookmark keeps the button\'s place, and offers nothing there', () => {
+    const { container, rerender } = render(<ChapterBookmarkBtn chapterBookmark={null} room />);
+    const el = container.querySelector('.nav-bookmark-btn');
+    expect(el.classList.contains('is-away')).toBe(true); expect(el.disabled).toBe(true); expect(el.getAttribute('aria-hidden')).toBe('true');
+    rerender(<ChapterBookmarkBtn chapterBookmark={null} />);
+    expect(container.querySelector('.nav-bookmark-btn')).toBeNull();
+  });
 });

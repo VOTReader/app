@@ -65,10 +65,13 @@ export function useChapterBookmark(chapterBookmark) {
   return { isBookmarked, press };
 }
 
-export function ChapterBookmarkBtn({ chapterBookmark }) {
+/** @param {{ chapterBookmark: { hlKey: string, label: string } | null, room?: boolean }} props
+ *    room: on a reading page with nothing to bookmark (the Garden's door) its place is kept, so the icons beside it stand still as the pages turn */
+export function ChapterBookmarkBtn({ chapterBookmark, room = false }) {
   const mark = useChapterBookmark(chapterBookmark);
   const isBookmarked = !!mark && mark.isBookmarked;
-  if (!mark) return null;
+  if (!mark && !room) return null;
+  if (!mark) return <button className="nav-bookmark-btn is-away" disabled aria-hidden="true" tabIndex={-1}>{ribbon()}</button>;
   return (
     <button
       className={"nav-bookmark-btn" + (isBookmarked ? " nav-bookmark-btn-active" : "")}
@@ -76,9 +79,14 @@ export function ChapterBookmarkBtn({ chapterBookmark }) {
       title={isBookmarked ? "Open bookmark options" : "Bookmark this place"}
       aria-label={isBookmarked ? "Open bookmark options" : "Bookmark this place"}
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill={isBookmarked ? "currentColor" : "none"} />
-      </svg>
+      {ribbon()}
     </button>
   );
 }
+
+/** The ribbon. Its fill comes and goes with the button's class (app.css), softly: as a page turns, the bar says what the new page has. */
+const ribbon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+  </svg>
+);

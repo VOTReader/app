@@ -10,7 +10,8 @@
  *       same DOM nodes before the turn and after it;
  *   T2  both ways slide (the page is seen on its way in), and both end on the same picture, pixel for pixel;
  *   T3  nothing on the whole screen changes between the landing frame and 1.5 s later;
- *   T4  the page is complete on its way in: a frame taken mid-slide shows what the landed page shows.
+ *   T4  the page is complete on its way in: a frame taken mid-slide shows what the landed page shows;
+ *   T5  the frame round the pages stands still: no icon of the top bar moves, comes or goes.
  * And, once each:
  *   Q1  ten quick taps on Next land ten pages on, never stuck, never short;
  *   Q2  a second swipe during a slide takes over from where the page is (no jump back, no lost turn);
@@ -30,7 +31,7 @@ import puppeteer from 'puppeteer';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodePng, diff, probe, putReader, markPage, readTurn, seenEverything, serveTree, shiftOf, sleep } from './e2e-page-turn-lib.mjs';
+import { decodePng, diff, encodePng, probe, putReader, markPage, readTurn, seenEverything, serveTree, shiftOf, sleep } from './e2e-page-turn-lib.mjs';
 import { placeName, placeOfKey, navOfPlace, nextPlace, placeKey } from '../app/src/main/assets/src/utils/reading-order.js';
 
 const argv = process.argv.slice(2);
@@ -180,6 +181,9 @@ async function turn(id, way, act, to, o = {}) {
   // T2: it slid
   if (o.slides !== false && t.steps < 4) say(`no slide: the page was seen at ${t.steps} places on its way in`);
   if (o.slides === false && t.steps > 0) say(`it slid (${t.steps} places) where it should be still`);
+  // T5: the frame stands still: no icon of the bar moves, comes or goes
+  const bars = [...new Set(r.rec.samples.map((s) => s.bar).filter(Boolean))];
+  if (bars.length > 1) say('the bar\'s icons moved: ' + bars.join(' -> '));
   // T3: nothing changes once it has landed
   if (t.landAt) {
     const skip = o.mask ? r.over : [];
@@ -197,13 +201,13 @@ async function turn(id, way, act, to, o = {}) {
     const mid = r.frames.filter((f) => f.t > (t.first || 0) && f.t < t.landAt - 4);
     let worstMid = null;
     for (const f of mid) {
-      const near = r.rec.samples.filter((q) => q.t > f.t - 130 && q.t < f.t + 70).flatMap((q) => q.p.filter((p) => to.test(p.n)).map((p) => p.x));
+      const near = r.rec.samples.filter((q) => q.t > f.t - 260 && q.t < f.t + 130).flatMap((q) => q.p.filter((p) => to.test(p.n)).map((p) => p.x));
       if (!near.length) continue;
       const m = shiftOf(frameImg(f), r.final, r.box, Math.min(...near) - 3, Math.max(...near) + 3);
       if (Math.abs(m.x) > W * 0.8) continue;
       const box = m.x >= 0 ? { ...r.box, x: r.box.x + m.x, w: r.box.w - m.x } : { ...r.box, w: r.box.w + m.x };
       const d = diff(frameImg(f), r.final, box, { bx: -m.x, tol: 40, skip: r.over, loose: true });
-      if (!worstMid || d.pct > worstMid.pct) worstMid = { pct: d.pct, box: d.box, x: m.x };
+      if (!worstMid || d.pct > worstMid.pct) worstMid = { pct: d.pct, box: d.box, x: m.x, f, mad: m.mad, near: [Math.round(Math.min(...near)), Math.round(Math.max(...near))] };
     }
     res.mid = worstMid ? { pct: worstMid.pct, at: worstMid.x, of: mid.length } : null;
     if (worstMid && worstMid.pct > 0.3) say(`the page was not finished on its way in: ${worstMid.pct}% of it differs from the landed page (${JSON.stringify(worstMid.box)}, ${worstMid.x} px from rest)`);
@@ -262,6 +266,7 @@ for (const c of CASES) {
     if (finals.swipe && finals.Next) {
       const d = diff(finals.swipe, finals.Next, { x: 0, y: 0, w: W, h: H });
       out.cases[c.id].same = d.bad;
+      if (d.bad && FILM) for (const w of ['swipe', 'Next']) writeFileSync(join(FILM, `${c.id}-end-${w}-${TAG}.png`), encodePng(finals[w]));
       if (d.bad) { fails.push(`${c.id}: swipe and Next end on two pictures: ${d.bad} pixels differ in ${JSON.stringify(d.box)}`); line(`FAIL ${c.id.padEnd(22)} the two ways end on two pictures: ${d.bad} pixels in ${JSON.stringify(d.box)}`); }
       else line(`ok   ${c.id.padEnd(22)} both ways end on the same picture`);
     }

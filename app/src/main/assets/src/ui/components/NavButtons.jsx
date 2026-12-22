@@ -47,7 +47,7 @@ export function NavButtons({ onSettings, onHistory, onSearch, theme, onThemeChan
         </svg>
       </button>
       )}
-      {chapterBookmark && <ChapterBookmarkBtn chapterBookmark={chapterBookmark} />}
+      {(chapterBookmark || reading) && <ChapterBookmarkBtn chapterBookmark={chapterBookmark} room={!!reading} />}
       {off('theme') ? null : <ThemeBtn theme={theme} onThemeChange={onThemeChange} />}
     </>
   );

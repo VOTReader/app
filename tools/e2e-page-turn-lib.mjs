@@ -120,7 +120,8 @@ export function probe() {
       return out; },
     start: () => {
       const s = rec = { samples: [], muts: [], shifts: [], tasks: [], on: true };
-      const tick = () => { if (!s.on) return; s.samples.push({ t: wall(), p: columns().map((c) => { const r = c.getBoundingClientRect(); return { id: idOf(c), n: nameOf(c), x: +r.left.toFixed(2), y: Math.round(c.scrollTop) }; }) }); requestAnimationFrame(tick); };
+      const icons = () => [...document.querySelectorAll('.screen-layout .top-nav button')].filter((b) => !b.closest(OFF) && b.getClientRects().length).map((b) => Math.round(b.getBoundingClientRect().left)).join(' ');
+      const tick = () => { if (!s.on) return; s.samples.push({ t: wall(), bar: icons(), p: columns().map((c) => { const r = c.getBoundingClientRect(); return { id: idOf(c), n: nameOf(c), x: +r.left.toFixed(2), y: Math.round(c.scrollTop) }; }) }); requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
       s.mo = new MutationObserver((ms) => { const t = wall(); for (const m of ms) { if (s.muts.length > 6000) return; const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (!el || el.closest('.audio-bar, .audio-manager-sheet, script, style')) continue;
         const was = m.type === 'attributes' ? m.oldValue : null, now = m.type === 'attributes' ? m.target.getAttribute(m.attributeName) : null; if (m.type === 'attributes' && was === now) continue;
