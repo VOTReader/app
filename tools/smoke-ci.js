@@ -75,14 +75,21 @@ function startServer() {
 async function auditCompactReadingNav(page) {
   await page.setViewport({ width: 360, height: 800 });
   const clickButton = async (pattern) => {
-    const clicked = await page.evaluate((source) => {
-      const re = new RegExp(source, 'i');
-      const button = Array.from(document.querySelectorAll('button')).find((el) => re.test((el.textContent || '').trim()));
-      if (!button) return false;
-      button.click();
-      return true;
-    }, pattern.source);
-    if (!clicked) throw new Error(`compact-nav route button not found: ${pattern}`);
+    let clicked = false;
+    for (let i = 0; i < 25 && !clicked; i++) {   // a contents page may still be arriving
+      if (i) await new Promise((r) => setTimeout(r, 200));
+      clicked = await page.evaluate((source) => {
+        const re = new RegExp(source, 'i');
+        const button = Array.from(document.querySelectorAll('button')).find((el) => re.test((el.textContent || '').trim()));
+        if (!button) return false;
+        button.click();
+        return true;
+      }, pattern.source);
+    }
+    if (!clicked) {
+      const there = await page.evaluate(() => Array.from(document.querySelectorAll('.screen-layout button')).slice(0, 12).map((b) => (b.textContent || '').trim().slice(0, 40)));
+      throw new Error(`compact-nav route button not found: ${pattern}; the page has ${JSON.stringify(there)}`);
+    }
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 550));
   };
 
@@ -98,7 +105,7 @@ async function auditCompactReadingNav(page) {
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 550));
   }
   await clickButton(/Prophetic Letters/);
-  await clickButton(/Words To Live By:\s*Part One/);
+  await clickButton(/^Words To Live By:\s*Part One/);   // the row: a "Continue" card names the collection too, and opens the entry
   // The first entry's row: its name, then its meta line "Entry 1 · ..." (a contents row is a name and one meta line).
   await clickButton(/^Introduction\s*Entry 1\b/);
 
@@ -266,7 +273,10 @@ async function auditPhoneTapTargets(page) {
   if (!letter.probed) throw new Error('tap-target walk: probed nothing on the letter');
 
   await goHome();
-  await clickText(/^Search (library|the letters and the Bible)/);
+  // Home's search is the bar's own button now: a glass, named "Search" for a screen reader.
+  const searching = await page.evaluate(() => { const b = document.querySelector('.nav-search-btn'); if (b) b.click(); return !!b; });
+  if (!searching) throw new Error('tap-target walk: no Search button in the bar');
+  await pause(600);
   const typed = await page.evaluate(() => {
     const box = document.querySelector('input[type="search"], .srch-input, input');
     if (!box) return false;

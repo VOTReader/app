@@ -122,7 +122,7 @@
       'SrchSnippet', 'SrchCard', 'SrchGroup',
       'LinkIcon', 'LinkCard',
       'ChapterIndex', 'BibleStudyIndex', 'GardenView',
-      'ScripturesHome', 'ScriptureGenre',
+      'ScripturesHome',
       // P5c sheets — these are now the entire annotation/link/note UI surface
       'AnnotationActionChip', 'SelectionToolbar', 'NoteSheet',
       'NotebookPickerSheet', 'LinkPicker', 'LinkSidebar',
@@ -382,7 +382,7 @@
         } },
       { screen: 'audio-library', label: 'Listen tab',
         open: async function () { await goHome(); return openTab('Listen'); },
-        there: function () { return /Recordings and songs you starred/.test(document.body.textContent || ''); } },
+        there: function () { return !!document.querySelector('.listen-root'); } },
       { screen: 'settings', label: 'the gear → Settings',
         open: async function () { await goHome(); return openSettings(); },
         there: function () { return /TEXT & TRANSLATION|READING EXPERIENCE|Your Data|Your data/.test(document.body.textContent || ''); } },
@@ -596,8 +596,8 @@
       await goHome();
       openTab('Listen'); await sleep(360);
       const body = document.body.textContent || '';
-      // The Listen tab's own furniture: the saved doorway + one doorway per source.
-      return /Recordings and songs you starred/.test(body) && /The Volumes of Truth/.test(body) && /The Bible/.test(body);
+      // The Listen tab's own furniture: the saved row (its line differs once something is starred) + one doorway per source.
+      return /Recordings and songs you starred|What you star is kept here/.test(body) && /The Volumes of Truth/.test(body) && /The Bible/.test(body);
     });
     await step('Listening → The Volumes', async function () {
       await goHome();
