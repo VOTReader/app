@@ -29,6 +29,9 @@ export function getScrollKey(scr, bid, cnum, lid, sid, scid, jid, gid, byLetter)
   if (scr === "answers-group") return scr + '-' + (lid || '');
   var _sc = byLetter && typeof byLetter.get === 'function' ? byLetter.get(scr) : null;
   if (_sc) {
+    // Both parts of Words To Live By begin with an "introduction"; one place for the two opened Part Two where Part One was
+    // left. Part One keeps the old name. (reading-order.test.js: no two pages share a place.)
+    if (_sc.volKey === 'wtlb2' && lid === 'introduction') return 'wtlb2-introduction';
     var pfx = _sc.kind === 'holy-days' ? 'holyday' : _sc.kind === 'letter' ? 'letter' : _sc.kind;
     return pfx + '-' + lid;
   }

@@ -256,8 +256,8 @@ export function readRefOf(place) {
 /**
  * A page's one name as a string: "genesis:17", "volume-one:chosen-by-god", "bible-study-purity:purity-ch1", "matthew:5"
  * (the study), "garden-door", "garden:12". For a page that can be read it is the read record's own key (without its "v1:") and a plan
- * item's `k`, so the three never need translating. It is NOT the key a scroll place is saved under: that one is shared by
- * the two Introductions of Words To Live By (scrollKeyOfPlace).
+ * item's `k`, so the three never need translating. It is NOT the key a scroll place is saved under: that one goes by
+ * names of its own (scrollKeyOfPlace).
  * @param {Place | null} place @returns {string | null}
  */
 export function placeKey(place) {

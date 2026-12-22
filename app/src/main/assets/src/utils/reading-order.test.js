@@ -202,6 +202,15 @@ describe('a page and its other names', () => {
     expect(wrong.map(placeKey)).toEqual([]);
   });
 
+  /* Words To Live By opens both its parts with a page called Introduction, and both were saved as wtlb-introduction: Part
+     Two's opened where Part One's had been left. Part One keeps the name, so a place saved before this still opens there. */
+  it('every page has a scroll place of its own, and a place saved under the old name is still Part One\'s', () => {
+    const seen = new Map();
+    for (const p of order) { const k = scrollKeyOfPlace(p); seen.set(k, (seen.get(k) || []).concat(placeKey(p))); }
+    expect([...seen].filter(([, pages]) => pages.length > 1)).toEqual([]);
+    expect(seen.get('wtlb-introduction')).toEqual(['wtlb-one:introduction']);
+  });
+
   it('a plan\'s own page is a place with a key, and stands in no order', () => {
     const end = { kind: 'plan-end', runId: 'rp1_bible-year_2026-11-01', day: 6 };
     expect(placeOfKey(placeKey(end))).toEqual(end);
