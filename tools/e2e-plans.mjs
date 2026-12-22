@@ -252,14 +252,17 @@ const CASES = {
   },
 
   async side() {
-    await reader({ runs: [old('volumes')] }); await intoPlan(); const home = (await d.where()).h1;
+    await reader({ runs: [old('volumes')] }); await intoPlan(); const home = (await d.where()).h1, had = Object.keys((await d.runs())[0].ticks);
+    const checked = async () => Object.keys((await d.runs())[0].ticks).filter((k) => !had.includes(k));
     await d.tap('Footnote 3'); await d.tap('Read chapter'); await sleep(800); const away = await on('a footnote\'s chapter opens beside the plan', { side: true }); await shot('chapter');
     check(/^Back to /.test(await d.text('.pm-bar') || '') || await d.has('Back to'), 'with one way back in the bar', away.bar);
     await d.read(); await ownStays('a chapter read on a side trip');
     await d.tap('Back to'); await sleep(600); await on('back to the letter, in the plan', { h1: home });
     await d.tap('Regarding the Second', '.related-link'); await sleep(900); await on('a related letter opens beside it', { side: true });
+    await d.read(1500); const beside = await checked(); check(!beside.length, 'nothing read beside the plan is checked off in it', beside);
     await d.back(); await sleep(300); await on('the phone\'s Back returns', { h1: home });
-    check(Object.keys((await d.runs())[0].ticks).length === Object.keys(oldRun('volumes').ticks).length, 'nothing read beside the plan was checked off in it');
+    // The link stands under the letter's end, so Back lands there: a moment later the letter itself is read, and only it.
+    await sleep(1500); const own2 = await checked(); check(own2.length === 1 && own2[0] === (await d.where()).listAt, 'the letter whose end he came back to is, and only it', own2);
     await ownStays('side trips');
     await reader({ runs: [old('partway')] }); await intoPlan(); await d.tap('Read with study notes'); await sleep(1000); await on('the study notes are a side trip', { side: true, screen: 'matthew-ch' }); await shot('notes');
     await d.back(); await sleep(300); await on('and Back returns', { bar: /Day 5/, h1: 'Matthew 10' }); await ownStays('the study notes');
