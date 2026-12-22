@@ -66,11 +66,13 @@ import { AnswersSaved } from './screens/AnswersSaved.jsx';
 import { readAnswersPath, writeAnswersPath } from './components/AnswersParts.jsx';
 import { isAnswersGroupKey } from '../utils/answers-retired.js';
 import { answersSectionAnchor } from '../utils/answers-sections.js';
-import { GARDEN_DEFAULT_TIER } from '../utils/garden.js';
+import { GARDEN_DEFAULT_TIER, GARDEN_TOTAL } from '../utils/garden.js';
+import { GardenDoor } from './screens/GardenDoor.jsx';
+import { studiesInOrder } from './screens/StudiesHome.jsx';
 import { searchBackActive, isSearchLook, RESULTS_LABEL } from '../utils/search-visit.js';
 import { PANEL_MODES } from './scripture-web/use-web-selection.js';
-import { holyDaysLetter } from './components/pager-preview.jsx';
-import { bibleChapterEdges } from '../utils/bible-chapter-edges.js';
+import { MATTHEW_STUDY, navOfPlace, pageEnds, placeOfNav, readRefOf } from '../utils/reading-order.js';
+import { warmAhead } from '../utils/reading-text.js';
 import { openYourData } from '../utils/your-data-link.js';
 import { readKind, countedReads } from '../utils/read-kind.js';
 
@@ -96,7 +98,7 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {import('../hooks/use-tabs.js').Tab['letterId']} letterId
  * @property {import('../hooks/use-tabs.js').TabSetter<'letterId'>} setLetterId
  * @property {import('../hooks/use-tabs.js').Tab['studyId']} studyId
- * @property {import('../hooks/use-tabs.js').TabSetter<'studyId'>} [setStudyId]
+ * @property {import('../hooks/use-tabs.js').TabSetter<'studyId'>} setStudyId
  * @property {import('../hooks/use-tabs.js').Tab['studyChapterId']} studyChapterId
  * @property {import('../hooks/use-tabs.js').TabSetter<'studyChapterId'>} setStudyChapterId
  * @property {import('../hooks/use-tabs.js').Tab['fromStudies']} fromStudies
@@ -182,14 +184,9 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {(id: any) => any} getStudyById
  * @property {(study: any, chId: any) => any} getStudyChapter
  * @property {(slug: any) => string} studyReadKey
- * @property {(slug: any) => any} prevChainEntry
- * @property {(slug: any) => any} nextChainEntry
- * @property {(slug: any) => () => void} goToChainEntryFirst
- * @property {(slug: any) => () => void} goToChainEntryLast
  * @property {boolean} studiesLoading
  * @property {boolean} studiesError
  * @property {() => void} retryStudies
- * @property {any[]} UNIFIED_CHAIN
  * @property {*} searchQuery
  * @property {*} setSearchQuery
  * @property {*} searchScope
@@ -209,12 +206,6 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {import('../hooks/use-tabs.js').TabSetter<'navOrigin'>} setNavOrigin
  * @property {*} setNoteSheetTarget
  * @property {*} setNotebookPickerTarget
- * @property {*} bcvPrevBook
- * @property {*} bcvNextBook
- * @property {() => void} bcvOnPrevBook
- * @property {() => void} bcvOnNextBook
- * @property {*} bcvPrevBoundaryTitle
- * @property {*} bcvNextBoundaryTitle
  * @property {{ current: any; }} prophecyCardStatesRef
  * @property {() => void} saveProphecyCardStates
  * @property {{ current: { chapterNum: number; }; }} fromMatthewChRef
@@ -227,7 +218,6 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {string | null} searchLanding
  * @property {boolean} [fromSearchIndex]
  * @property {(v: boolean) => void} [setFromSearchIndex]
- * @property {(volKey: string, entry: any) => any} boundaryConfig
  * @property {import('../hooks/use-tabs.js').Tab['gardenPage']} gardenPage
  * @property {import('../hooks/use-tabs.js').TabSetter<'gardenPage'>} setGardenPage
  * @property {boolean} [bgDraw] true when the routes are built to draw another tab off screen (TabStage)
@@ -264,9 +254,7 @@ export function buildScreenRoutes({
   screen, setScreen,
   bookId, setBookId, chapterNum, setChapterNum,
   letterId, setLetterId,
-  // (setStudyId is intentionally NOT destructured — History onSelect now
-  //  routes study entries through navigateToLink, which owns that setter.)
-  studyId, studyChapterId, setStudyChapterId,
+  studyId, setStudyId, studyChapterId, setStudyChapterId,
   fromStudies, setFromStudies,
   fromSearch, setFromSearch, setFromSurprise,
   mode, setMode, showStudy, setShowStudy,
@@ -299,10 +287,9 @@ export function buildScreenRoutes({
   handleSelect, handleSurprise, handleScriptureSelect, handleVolumeSelect,
   handleSearchSelect, handleSearchCommand,
   selectMatthewCh, selectBibleCh, selectStudy, selectStudyChapter,
-  // ── Bible Studies + chain nav ──
+  // ── Bible Studies ──
   getStudyById, getStudyChapter, studyReadKey,
-  prevChainEntry, nextChainEntry, goToChainEntryFirst, goToChainEntryLast,
-  studiesLoading, studiesError, retryStudies, UNIFIED_CHAIN,
+  studiesLoading, studiesError, retryStudies,
   // ── Search ──
   searchQuery, setSearchQuery, searchScope, setSearchScope, searchContext,
   // ── Journal ──
@@ -311,9 +298,6 @@ export function buildScreenRoutes({
   openInAppLetter, openLinkSidebar, navigateToLink, pushFromLetter,
   backHint, backAt, tapThroughBack, goToLetterFromMatthew, retargetTop,
   setNavOrigin, setNoteSheetTarget, setNotebookPickerTarget,
-  // ── Bible chapter boundary props (from useReadingChainNav) ──
-  bcvPrevBook, bcvNextBook, bcvOnPrevBook, bcvOnNextBook,
-  bcvPrevBoundaryTitle, bcvNextBoundaryTitle,
   // ── Reading position ──
   prophecyCardStatesRef, saveProphecyCardStates,
   // ── Matthew-Hidden-Manna tap-through tracking (for hm-letter back nav) ──
@@ -323,8 +307,6 @@ export function buildScreenRoutes({
   // ── Back to results from a search hit (search200 UX B1) ──
   fromWtlb, fromSurprise, backActive, fromLetterRef, searchLanding,
   fromSearchIndex = false, setFromSearchIndex = undefined,
-  // ── Boundary computation (from useReadingChainNav; sees per-volume context) ──
-  boundaryConfig,
   // ── Garden ──
   gardenPage, setGardenPage,
   // ── A build for another tab's card picture (TabStage): it must change nothing in the app ──
@@ -507,9 +489,7 @@ export function buildScreenRoutes({
   const colReadNavProps = (volKey, clearSurprise) => {
     const rk = COL_BY_KEY.get(volKey).readKey;
     return {
-      volKey, // lets the reading view resolve neighbor content for the swipe peek
-      // TABS2: a neighbour's own reading-chain edges (its end cards), for the swipe peek drawn as that page will be
-      boundaryFor: boundaryConfig,
+      volKey, // the reading view's collection
       onMarkRead: (payload) => markRead(rk, letterId, payload),
       // Same key markRead's stats record uses — the tracker's frontier
       // reports and the completion's frontier-clear must share one space.
@@ -641,7 +621,34 @@ export function buildScreenRoutes({
       ...(col && !at.bookId ? { isRead: (/** @type {string} */ id) => isRead(col.readKey, id) } : null),
     };
   };
+  /* ONE way from a page to the next (2026-12-22). utils/reading-order.js says which page that is, whatever kind it is;
+     every reading screen's Next and Previous, its arrows, its keys and its swipe open it through here. It moves the reader
+     in place: no way back is pushed, and the marks a volume or a book keeps of where he is move along. */
+  const _openPlace = (/** @type {import('../utils/reading-order.js').Place} */ place) => {
+    const to = navOfPlace(place);
+    if (!to) return;
+    const ref = readRefOf(place);
+    setSurpriseAnchor(null);
+    if (place.kind === 'letter') setActiveReadKey('vol:' + place.col, () => setLastReadForVol(place.col, place.id));
+    else if (ref) setActiveReadKey(ref.bid, () => setLastReadChapters((prev) => ({ ...prev, [ref.bid]: ref.cid })));
+    if (to.bookId) { setBookId(to.bookId); setChapterNum(to.chapterNum); }
+    if (to.letterId) setLetterId(to.letterId);
+    if (to.studyId) { setStudyId(to.studyId); setStudyChapterId(to.studyChapterId); }
+    // The way up from the Matthew Study Bible is Studies when a page turn led into it, the Bible when its book did; a
+    // letter reached by a page turn goes up to its own volume, not back to the study an earlier link came from.
+    // Out of the Garden by its last picture: the way back in that its Back would have used is spent.
+    if (screen === 'garden-view' && navOrigin && /** @type {any} */ (navOrigin).garden) setNavOrigin(/** @type {any} */ (navOrigin).returnOrigin || null);
+    if (to.screen !== screen) setFromStudies(place.kind === 'study' && place.studyId === MATTHEW_STUDY);
+    setScreen(to.screen);
+  };
+  const endsFor = (/** @type {import('../utils/reading-order.js').Place | null} */ place) => pageEnds(place, _openPlace);
+  const _here = placeOfNav({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, gardenPage });
+  const ends = endsFor(_here);
+  // The words of the pages ahead are asked for while this one is read, so no Next opens on "Loading" (Revelation 21 asks
+  // for the letters). The loaders are idempotent and tell the app later, never in this render (_corpusView's contract).
+  if (!bgDraw) warmAhead(_here);
   const sharedViewProps = {
+    ends, endsFor,
     onSearch: searchDoor, onSettings: goSettings, onHistory: goHistory,
     theme, onThemeChange: setTheme, surpriseAnchor,
     onInAppLink: openInAppLetter, backHint: _readerBackHint, navBack: _navBack,
@@ -1283,9 +1290,9 @@ export function buildScreenRoutes({
     // ── Letter screens (10) and WTLB / Blessed entry screens (3), data-guarded: one route each
     //    from LETTER_VIEW_ROUTES / ENTRY_VIEW_ROUTES above (heart-6). ──
     ...Object.fromEntries(LETTER_VIEW_ROUTES.map(([route, k, volumeLabel]) => [route,
-      () => _wrapVot(actL(k) && <LetterView {...sharedViewProps} {...colReadNavProps(k, true)} {...boundaryConfig(k, actL(k))} letter={actL(k)} volumeLabel={volumeLabel} />, k)])),
+      () => _wrapVot(actL(k) && <LetterView {...sharedViewProps} {...colReadNavProps(k, true)} letter={actL(k)} volumeLabel={volumeLabel} />, k)])),
     ...Object.fromEntries(ENTRY_VIEW_ROUTES.map(([route, k, partLabel]) => [route,
-      () => _wrapVot(actL(k) && <WtlbEntryView {...sharedViewProps} {...colReadNavProps(k)} {...boundaryConfig(k, actL(k))} entry={actL(k)} partLabel={partLabel} onNavToChapter={_navToChapter} />, k)])),
+      () => _wrapVot(actL(k) && <WtlbEntryView {...sharedViewProps} {...colReadNavProps(k)} entry={actL(k)} partLabel={partLabel} onNavToChapter={_navToChapter} />, k)])),
 
     // ── AppShell / settings / search / home / library (P8b — 20 medium
     //    prop-threading screens folded in; same pattern as P8a). ──
@@ -1842,7 +1849,7 @@ export function buildScreenRoutes({
     },
     'studies-home': () => (
       <StudiesHome
-        studies={UNIFIED_CHAIN}
+        studies={studiesInOrder(getStudyById)}
         studiesLoading={studiesLoading}
         studiesError={studiesError}
         onRetry={retryStudies}
@@ -1907,12 +1914,11 @@ export function buildScreenRoutes({
         bibleAudio={bibleAudioFor(book.id)}
         bibleAudioFor={bibleAudioFor}
         onIndex={_fromSearchIndex ? _backToIndex(goBibleIdx) : book?.chapters.length === 1 ? genreId ? () => setScreen('scripture-genre') : goScripturesHome : goBibleIdx}
-        onNavigate={(num) => { setSurpriseAnchor(null); selectBibleCh(num); }}
+        ends={ends} endsFor={endsFor}
         onMarkRead={(payload) => markRead(bookId, chapterNum, payload)}
         readTrackKey={getReadKey(bookId, chapterNum)}
         markAsReadEnabled={_readerMarkAsRead}
         pagePropsFor={pagePropsFor}
-        bibleEdgesFor={bibleChapterEdges}
         translation={settings.translation}
         restoredNames={settings.restoredNames}
         showChapterTitle={settings.showChapterTitle !== false}
@@ -1921,12 +1927,6 @@ export function buildScreenRoutes({
         setTitleFocusHidden={setTitleFocusHidden}
         headingsFocusHidden={headingsFocusHidden}
         setHeadingsFocusHidden={setHeadingsFocusHidden}
-        prevBook={bcvPrevBook}
-        nextBook={bcvNextBook}
-        onPrevBook={bcvOnPrevBook}
-        onNextBook={bcvOnNextBook}
-        prevBoundaryTitle={bcvPrevBoundaryTitle}
-        nextBoundaryTitle={bcvNextBoundaryTitle}
         onSearch={searchDoor}
         onSettings={goSettings}
         onHistory={goHistory}
@@ -1969,18 +1969,15 @@ export function buildScreenRoutes({
       return (
         <MatthewChapterView
           chapter={chapter} chapterNum={chapterNum} mode={mode} showStudy={showStudy}
-          fromStudies={fromStudies} settings={settings}
+          settings={settings}
           bibleAudio={bibleAudioFor(MATTHEW.id)}
           readAlongOn={sharedViewProps.readAlongOn}
           readAlongFollow={sharedViewProps.readAlongFollow}
           titleFocusHidden={titleFocusHidden} setTitleFocusHidden={setTitleFocusHidden}
-          prevChainEntry={prevChainEntry} nextChainEntry={nextChainEntry}
-          goToChainEntryFirst={goToChainEntryFirst} goToChainEntryLast={goToChainEntryLast}
-          setSurpriseAnchor={setSurpriseAnchor} setFromStudies={setFromStudies}
+          ends={ends} endsFor={endsFor}
           setMode={setMode} setShowStudy={setShowStudy}
           markRead={markRead}
           getReadKey={getReadKey}
-          selectMatthewCh={selectMatthewCh}
           goMatthewIdx={_fromSearchIndex ? _backToIndex(goMatthewIdx) : goMatthewIdx} goSearch={searchDoor} goSettings={goSettings} goHistory={goHistory}
           goToLetterFromMatthew={goToLetterFromMatthew}
           theme={theme} setTheme={setTheme} surpriseAnchor={surpriseAnchor}
@@ -2031,10 +2028,6 @@ export function buildScreenRoutes({
           getStudyById={getStudyById}
           getStudyChapter={getStudyChapter}
           studiesLoading={studiesLoading}
-          prevChainEntry={prevChainEntry}
-          nextChainEntry={nextChainEntry}
-          goToChainEntryFirst={goToChainEntryFirst}
-          goToChainEntryLast={goToChainEntryLast}
           setStudyChapterId={setStudyChapterId}
           setScreen={setScreen}
           setFromStudies={setFromStudies}
@@ -2071,11 +2064,10 @@ export function buildScreenRoutes({
       if (!_votReady) return _wrapVot(null);
       const hdEntry = actL('holydays');
       if (!hdEntry) return _deadLetter('holydays');   // navigation-tabs-4
-      const bc = boundaryConfig('holydays', hdEntry);
       if (hdEntry.type === 'wtlb') {
-        return <WtlbEntryView {...sharedViewProps} {...colReadNavProps('holydays')} {...bc} entry={hdEntry} partLabel="Regarding The Holy Days" onNavToChapter={_navToChapter} footnotesMode={true} />;
+        return <WtlbEntryView {...sharedViewProps} {...colReadNavProps('holydays')} entry={hdEntry} partLabel="Regarding The Holy Days" onNavToChapter={_navToChapter} footnotesMode={true} />;
       }
-      return <LetterView {...sharedViewProps} {...colReadNavProps('holydays')} {...bc} letter={holyDaysLetter(hdEntry)} volumeLabel="Regarding The Holy Days" />;
+      return <LetterView {...sharedViewProps} {...colReadNavProps('holydays')} letter={hdEntry} volumeLabel="Regarding The Holy Days" />;
     },
 
     // ── Answers Only God Can Give ──
@@ -2108,12 +2100,11 @@ export function buildScreenRoutes({
       if (typeof window.__loadBibleCorpus === 'function') window.__loadBibleCorpus();
       const ansEntry = actL('answers');
       if (!ansEntry) return _deadLetter('answers');   // navigation-tabs-4
-      const bc = boundaryConfig('answers', ansEntry);
       const ansRead = colReadNavProps('answers');
       // A topic read to its end is the reading path's new place (the landing's Continue).
       const onMarkRead = (payload) => { ansRead.onMarkRead(payload); if (_answersPathOn) writeAnswersPath(letterId); };
       // One cite style on a topic: inline (Book X:Y) only, no footnote bubbles (U6).
-      return <WtlbEntryView {...sharedViewProps} {...ansRead} onMarkRead={onMarkRead} {...bc} entry={ansEntry} partLabel="Answers" onNavToChapter={_navToChapter}
+      return <WtlbEntryView {...sharedViewProps} {...ansRead} onMarkRead={onMarkRead} entry={ansEntry} partLabel="Answers" onNavToChapter={_navToChapter}
         footnotesMode={false} fontScale={settings.fontScale} answers={_answersTopicNav(ANSWERS, ansEntry.title, ansRead.onNavigate)} />;
     })),
 
@@ -2121,7 +2112,6 @@ export function buildScreenRoutes({
       if (!_votReady) return _wrapVot(null); // see 'holy-days-entry'
       const hmEntry = actL('hm');
       if (!hmEntry) return _deadLetter('hm');   // navigation-tabs-4
-      const letterShim = { ...hmEntry, prevLetter: null, nextLetter: null };
       // Returning home from HM goes back to the Matthew chapter that led here.
       const goHomeFromHM = () => {
         if (fromMatthewChRef.current) {
@@ -2134,14 +2124,27 @@ export function buildScreenRoutes({
       // The ‹ names where it goes: Hidden Manna has no index (its letter is reached from a Matthew card), so
       // "Back to Hidden Manna", the label every letter's ‹ takes from its collection, named nowhere (2026-11-04).
       const hmBack = { onBack: goHomeFromHM, label: fromMatthewChRef.current ? 'Matthew ' + fromMatthewChRef.current.chapterNum : 'Home' };
-      return <LetterView {...sharedViewProps} {...colReadNavProps('hm')} letter={letterShim} volumeLabel="Hidden Manna" onHome={goHomeFromHM} navBack={hmBack} onNavigate={(id) => { setLetterId(id); }} />;
+      return <LetterView {...sharedViewProps} {...colReadNavProps('hm')} letter={hmEntry} volumeLabel="Hidden Manna" onHome={goHomeFromHM} navBack={hmBack} />;
     },
+
+    // The Garden's one page in the reading order; the pictures open over it, and Back returns here (goGardenBack).
+    'garden-door': () => (
+      <GardenDoor
+        ends={ends}
+        onOpen={() => { setNavOrigin({ screen: 'garden-door', garden: true, returnOrigin: navOrigin || null }); handleVolumeSelect('garden'); }}
+        onBack={goVolumesHome}
+        onSearch={searchDoor} onSettings={goSettings} onHistory={goHistory}
+        theme={theme} onThemeChange={setTheme}
+      />
+    ),
 
     'garden-view': () => (
       <GardenView
         page={gardenPage}
         onPageChange={(p) => setGardenPage(p)}
         onBack={goGardenBack}
+        // Out past the last picture the order goes on (the first study); the way back in is that page's Previous.
+        after={gardenPage >= GARDEN_TOTAL ? ends.next : null}
         theme={theme} onThemeChange={setTheme}
         tier={settings.gardenTier || GARDEN_DEFAULT_TIER}
       />

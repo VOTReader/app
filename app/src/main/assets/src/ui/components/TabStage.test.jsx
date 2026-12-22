@@ -24,14 +24,14 @@ describe('bgRouteDeps', () => {
     const setScreen = vi.fn(); const goHome = vi.fn(); const markRead = vi.fn();
     const isRead = vi.fn(() => true);
     const deps = { screen: 'home', bookId: null, chapterNum: null, letterId: 'x', setScreen, goHome, markRead, isRead,
-      backHint: { label: 'Back' }, backActive: true, settings: { a: 1 }, bcvPrevBook: { id: 'gen' } };
+      backHint: { label: 'Back' }, backActive: true, settings: { a: 1 } };
     const out = bgRouteDeps(deps, { screen: 'bible-ch', bookId: 'john', chapterNum: 12, letterId: null });
     expect(out.screen).toBe('bible-ch'); expect(out.bookId).toBe('john'); expect(out.chapterNum).toBe(12); expect(out.letterId).toBeNull();
     out.setScreen('x'); out.goHome(); out.markRead('a', 'b');
     expect(setScreen).not.toHaveBeenCalled(); expect(goHome).not.toHaveBeenCalled(); expect(markRead).not.toHaveBeenCalled();
     expect(out.isRead).toBe(isRead);
     expect(out.settings).toBe(deps.settings);
-    expect(out.backHint).toBeNull(); expect(out.backActive).toBe(false); expect(out.bcvPrevBook).toBeNull();
+    expect(out.backHint).toBeNull(); expect(out.backActive).toBe(false);
     expect(deps.screen).toBe('home');   // the app's own deps are untouched
   });
 });
@@ -68,15 +68,14 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
   // Every dep is classified by a person: a reader (BG_READERS, runs in the drawing) or not (a value, or an action
   // the drawing no-ops). A dep added to app.jsx without a decision fails here instead of silently going inert.
   const NOT_READERS = new Set([
-    'UNIFIED_CHAIN', 'activeLetter', 'activeReadKey', 'activeVolKey', 'audioColKey', 'backActive', 'backAt',
-    'backHint', 'bcvNextBook', 'bcvNextBoundaryTitle', 'bcvOnNextBook', 'bcvOnPrevBook', 'bcvPrevBook',
-    'bcvPrevBoundaryTitle', 'book', 'bookId', 'chapter', 'chapterNum', 'clearAllProgress', 'clearHistory',
+    'activeLetter', 'activeReadKey', 'activeVolKey', 'audioColKey', 'backActive', 'backAt',
+    'backHint', 'book', 'bookId', 'chapter', 'chapterNum', 'clearAllProgress', 'clearHistory',
     'clearReadForBook', 'createAndEditJournal', 'fromLetterRef', 'fromMatthewChRef', 'fromSearch', 'fromSearchIndex',
     'fromStudies', 'fromSurprise', 'fromWtlb', 'gardenPage', 'genreId', 'goAbout', 'goBibleIdx', 'goBookmarksIndex',
     'goColIdx', 'goGardenBack', 'goHighlightsIndex', 'goHistory', 'goHome', 'goJournalEditor', 'goJournalHub', 'goJournalViewer',
     'goLinksIndex', 'goMatthewIdx', 'goNavOrigin', 'goNotesIndex', 'goProgress', 'goReadingPlans', 'goScriptureGenre',
-    'goScripturesHome', 'goSearch', 'goSearchOrigin', 'goSettings', 'goStudiesHome', 'goToChainEntryFirst',
-    'goToChainEntryLast', 'goToLetterFromMatthew', 'goVolumesHome', 'handleScriptureSelect', 'handleSearchCommand',
+    'goScripturesHome', 'goSearch', 'goSearchOrigin', 'goSettings', 'goStudiesHome',
+    'goToLetterFromMatthew', 'goVolumesHome', 'handleScriptureSelect', 'handleSearchCommand',
     'handleSearchSelect', 'handleSelect', 'handleSurprise', 'handleVolumeSelect', 'headingsFocusHidden',
     'journalEntryId', 'lastReadChapters', 'lastReadLetterMap', 'letterId', 'markRead', 'mode', 'navOrigin',
     'navigateToLink', 'openGardenFromHome', 'openInAppLetter', 'openLinkSidebar', 'prophecyCardStatesRef', 'pushFromLetter', 'readHistory',

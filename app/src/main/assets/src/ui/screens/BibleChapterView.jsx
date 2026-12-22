@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { savedScrollFor } from '../components/pager-preview.jsx';
+import { NO_ENDS } from '../../utils/reading-order.js';
 import { AudioPlayer, AUDIO_TOAST_ID } from '../../utils/audio-player.js';
 import { showToast } from '../../utils/toast.js';
 import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
@@ -24,7 +25,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 let pickedOver = '';
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, onNavigate, prevBook, nextBook, onPrevBook, onNextBook, nextBoundaryTitle, prevBoundaryTitle, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, inert: inertProp = false, restoreScroll = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, bibleAudioFor = null } = props;
+  const { book, chapter, onIndex, ends = NO_ENDS, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, inert: inertProp = false, restoreScroll = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, bibleAudioFor = null } = props;
   // Drawn off screen for its card (TabStage), the screen is inert as a swipe neighbour is.
   const bgDraw = React.useContext(BgDrawContext);
   const inert = inertProp || !!bgDraw;
@@ -170,14 +171,13 @@ export function BibleChapterView(props) {
   // v01-02: a landing belongs to the chapter it landed in, even on a way of moving
   // that leaves the anchor set.
   React.useEffect(() => () => { setHighlightedVerses([]); setVisit(null); }, [book.id, chapter.num]);
-  const prevCh = book.chapters.find((c) => c.num === chapter.num - 1);
-  const nextCh = book.chapters.find((c) => c.num === chapter.num + 1);
+  const { prev: prevEnd, next: nextEnd } = ends;
   // Inside a plan sitting the ways back and forward go between the day's readings only (Corbin 11-19).
   const planNav = usePlanSessionNav(book.id, chapter.num, inert);
-  const goPrevCh = planNav ? planNav.goPrev : () => prevCh ? onNavigate(prevCh.num) : onPrevBook && onPrevBook();
-  const goNextCh = planNav ? planNav.goNext : () => nextCh ? onNavigate(nextCh.num) : onNextBook && onNextBook();
-  const prevOff = planNav ? !planNav.prev : !prevCh && !prevBook;
-  const nextOff = planNav ? false : !nextCh && !nextBook;
+  const goPrevCh = planNav ? planNav.goPrev : () => { if (prevEnd) prevEnd.go(); };
+  const goNextCh = planNav ? planNav.goNext : () => { if (nextEnd) nextEnd.go(); };
+  const prevOff = planNav ? !planNav.prev : !prevEnd;
+  const nextOff = planNav ? false : !nextEnd;
 
   // Visible finger-follow page swipe (ScreenLayout `pager`). Same neighbors the
   // nav arrows + bottom-nav use: a same-book chapter peeks full verse content,
@@ -197,13 +197,12 @@ export function BibleChapterView(props) {
   // resolves to the recording's edition, "to match the recording" line and all.
   // TABS2: this page's own props with only the chapter swapped (see LetterView's _letterPeek), so the page under the
   // finger is drawn as the page it becomes: its Listen pill, recording line, mark-as-read and end cards. A chapter of
-  // another book gets that book's own recording and edges (BIBLE_BOOK_LIST order; the far edge is not drawn this deep).
+  // another book gets that book's own recording.
   const _versesPeek = (bk, ch) => {
     const same = bk.id === book.id;
-    // TABS3: the neighbour's OWN book edges (a first or last chapter's end card and arrow state, Revelation 22's
-    // Volume One bridge) and the route's own values for it (mark-as-read under a plan or a search look).
+    // TABS3: the neighbour's OWN ends and the route's own values for it (mark-as-read under a plan or a search look).
     const other = {
-      ...(props.bibleEdgesFor ? props.bibleEdgesFor(bk, ch.num) : null),
+      ends: props.endsFor ? props.endsFor({ kind: 'bible', bookId: bk.id, chapter: ch.num }) : NO_ENDS,
       ...(same ? null : { bibleAudio: bibleAudioFor ? bibleAudioFor(bk.id) : null }),
       ...(props.pagePropsFor ? props.pagePropsFor({ bookId: bk.id, chapterNum: ch.num }) : null),
     };
@@ -213,14 +212,6 @@ export function BibleChapterView(props) {
         restoreScroll={savedScrollFor(bk.id + '-' + ch.num)} scrollKey={bk.id + '-' + ch.num} onStudyNotes={same ? onStudyNotes : null} />,
     };
   };
-  // A BOOK boundary peeks the REAL neighbor book's first/last chapter
-  // (2026-07-19, owner-directed "native feel") — prevBook/nextBook are full
-  // BIBLE_BOOK_LIST book objects from the same loaded corpus, so the peek is
-  // exactly the in-book chapter peek pointed at the neighbor book, and the
-  // commit (goNextCh → onNextBook) reconciles the SAME component in place —
-  // no remount, no flash. The lone pseudo-book (Revelation's "Volume One"
-  // bridge — a cross-corpus, cross-component edge) has no `id` and keeps
-  // the boundary card.
   // A plan neighbour that is a Bible chapter drags in as the real page; a letter is named on a card.
   const _planReal = (ref) => {
     const bk = typeof BOOKS !== 'undefined' ? BOOKS[ref.bid] : null;
@@ -230,13 +221,14 @@ export function BibleChapterView(props) {
   const pager = {
     onPrev: goPrevCh,
     onNext: goNextCh,
-    peek: planNav ? (side) => planNav.peek(side, _planReal) : (side) => side === 'next'
-      ? (nextCh ? _versesPeek(book, nextCh)
-        : (nextBook && nextBook.id) ? _versesPeek(nextBook, nextBook.chapters[0])
-          : nextBook ? { kind: 'boundary', eyebrow: 'Next book', title: nextBoundaryTitle || `${nextBook.title} 1` } : null)
-      : (prevCh ? _versesPeek(book, prevCh)
-        : (prevBook && prevBook.id) ? _versesPeek(prevBook, prevBook.chapters[prevBook.chapters.length - 1])
-          : prevBook ? { kind: 'boundary', eyebrow: 'Previous book', title: prevBoundaryTitle || `${prevBook.title} ${prevBook.chapters[prevBook.chapters.length - 1].num}` } : null),
+    // The next or the previous chapter is the real page, in this book or the next one: the same view, swapped in place.
+    // A page another view draws (Volume One after Revelation) is named on a card.
+    peek: planNav ? (side) => planNav.peek(side, _planReal) : (side) => {
+      const end = side === 'next' ? nextEnd : prevEnd;
+      if (!end) return null;
+      return (end.place.kind === 'bible' ? _planReal({ bid: end.place.bookId, cid: end.place.chapter }) : null)
+        || { kind: 'boundary', eyebrow: end.label, title: end.title };
+    },
   };
 
   /* U04.7 / U07.3: a chapter landed on mid-way (a shared verse link, a search hit) named nothing once its hero had
@@ -447,11 +439,7 @@ export function BibleChapterView(props) {
           <div className="reading-end" />
           <div className="reading-end-gap" aria-hidden="true" />
           <PlanRibbon bid={book.id} cid={chapter.num} inert={inert} />
-          {planNav ? null : <EndNav
-            prev={prevCh ? { label: 'Previous chapter', title: `${book.title} ${prevCh.num}`, onClick: () => onNavigate(prevCh.num) }
-              : prevBook ? { label: 'Previous book', title: prevBoundaryTitle || `${prevBook.title} ${prevBook.chapters[prevBook.chapters.length - 1].num}`, onClick: onPrevBook } : null}
-            next={nextCh ? { label: 'Next chapter', title: `${book.title} ${nextCh.num}`, onClick: () => onNavigate(nextCh.num) }
-              : nextBook ? { label: 'Next book', title: nextBoundaryTitle || `${nextBook.title} 1`, onClick: onNextBook } : null} />}
+          {planNav ? null : <EndNav prev={prevEnd} next={nextEnd} />}
         </div>
       </div>
       {/* Find in this chapter (idea 160): the ⋯ menu's field and the find pill, over the chapter's verses only.

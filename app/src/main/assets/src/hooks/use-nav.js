@@ -50,7 +50,6 @@
      - goMatthewIdx        clear chapter + setScreen
      - goStudiesHome       setScreen
      - goBibleIdx          clear chapter + setScreen
-     - goToGardenFirst     setGardenPage(1) + setScreen
 
    DOES NOT OWN (deferred to a follow-up P7c "useComplexNav" or kept
    inline as App-local helpers — they have wider dependency surfaces
@@ -87,8 +86,7 @@
                               going Home means breaking out of any
                               tap-through / search-result chain),
                            setJournalEntryId (set by goJournalViewer/
-                             Editor),
-                           setGardenPage (reset to 1 by goToGardenFirst).
+                             Editor).
 
    RETURNS: { 20 helpers — see OWNED HELPERS above }
 
@@ -126,8 +124,7 @@
  *   setFromSurprise?: (v: boolean) => void,
  *   setFromStudies?: (v: boolean) => void,
  *   setFromMatthewCh?: (v: { chapterNum: number | null } | null) => void,
- *   setJournalEntryId: (v: any) => void,
- *   setGardenPage: (v: any) => void
+ *   setJournalEntryId: (v: any) => void
  * }} args
  * @returns {{
  *   goHome: () => void,
@@ -151,7 +148,6 @@
  *   goMatthewIdx: () => void,
  *   goStudiesHome: () => void,
  *   goBibleIdx: () => void,
- *   goToGardenFirst: () => void
  * }}
  */
 import { COL_BY_KEY } from '../data/scripture-resolution.js';
@@ -161,7 +157,7 @@ export function useNav({
   setScreen, setBookId, setChapterNum, setGenreId,
   setNavOrigin, setFromSearch, setFromWtlb, setFromLetterStack, setFromSurprise,
   setFromStudies, setFromMatthewCh,
-  setJournalEntryId, setGardenPage,
+  setJournalEntryId,
 }) {
   // Snapshot the current reading position so "Back" from the destination
   // restores it. Used by the 8 navOrigin-pattern helpers below. Snapshot
@@ -226,13 +222,12 @@ export function useNav({
   const goMatthewIdx    = () => { setChapterNum(null); setScreen('matthew-idx'); };
   const goStudiesHome   = () => { setScreen('studies-home'); };
   const goBibleIdx      = () => { setChapterNum(null); setScreen('bible-idx'); };
-  const goToGardenFirst = () => { setGardenPage(1); setScreen('garden-view'); };
 
   return {
     goHome, goScripturesHome, goScriptureGenre, goVolumesHome,
     goSettings, goHistory, goAbout, goLibrary, goProgress, goReadingPlans,
     goJournalHub, goJournalViewer, goJournalEditor,
     goNotesIndex, goLinksIndex, goBookmarksIndex, goHighlightsIndex,
-    goColIdx, goMatthewIdx, goStudiesHome, goBibleIdx, goToGardenFirst,
+    goColIdx, goMatthewIdx, goStudiesHome, goBibleIdx,
   };
 }

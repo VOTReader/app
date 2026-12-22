@@ -40,6 +40,7 @@ import { answersFragmentStart } from '../../utils/answers-links.js';
 import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
+import { NO_ENDS } from '../../utils/reading-order.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { answersCardFor, answersShownText, answersCardWords, answersLinkOnly, ANSWERS_CARD_MAX_WORDS } from '../../utils/answers-extras.js';
 import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
@@ -341,11 +342,11 @@ function writeFold(id, on) {
 /**
  * @param {{ entry: any, entries: any[] | null, meta: any, metaAll: any, metaFailed?: boolean, site: any, ready: boolean, inert?: boolean,
  *   ts2: boolean, landedPara: number, mainRef: any, isRead: (id: string) => boolean, pathOn: boolean, findOn: boolean,
- *   act: AnswersTopicActions, nav: any }} props
+ *   act: AnswersTopicActions, nav: any, ends?: import('../../utils/reading-order.js').PageEnds }} props
  *   nav, the route's hand-offs: { openTopic(id, anchor), openGroup(key), openLanding(), openStudy(id, url),
  *   searchLibrary(q), goToRef(ref) }
  */
-export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, isRead, pathOn, findOn, act, nav }) {
+export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, isRead, pathOn, findOn, act, nav, ends = NO_ENDS }) {
   const heroRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const [sheet, setSheet] = React.useState(/** @type {any} */ (null));
   const [cur, setCur] = React.useState(0);
@@ -743,7 +744,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
           {/* Reading-end sentinel: end of body text, before the foot. */}
           <div className="reading-end" />
           {ready && entries ? (
-            <Foot entry={entry} entries={entries} meta={meta} metaAll={metaAll} byId={byId} isRead={isRead} pathOn={pathOn} nav={nav} onShelf={openShelf}
+            <Foot entry={entry} entries={entries} meta={meta} metaAll={metaAll} byId={byId} isRead={isRead} pathOn={pathOn} nav={nav} ends={ends} onShelf={openShelf}
               onLetter={act.letter} tc={tcBody} />
           ) : null}
           {ready && site ? (
@@ -836,7 +837,7 @@ function KRow({ kicker, title, sub, onClick, prev, href }) {
 
 const RELATED_SHOWN = 6;
 
-function Foot({ entry, entries, meta, metaAll, byId, isRead, pathOn, nav, onShelf, onLetter, tc }) {
+function Foot({ entry, entries, meta, metaAll, byId, isRead, pathOn, nav, ends, onShelf, onLetter, tc }) {
   const [all, setAll] = React.useState(false);
   React.useEffect(() => { setAll(false); }, [entry.id]);
   const topicSub = (id) => {
@@ -909,14 +910,18 @@ function Foot({ entry, entries, meta, metaAll, byId, isRead, pathOn, nav, onShel
       const main = entry.id === ANSWERS_MAIN_PAGE_ID;
       const rows = [];
       // WA2 (a-end): "Keep reading", the next topic as a card, then worded Previous topic | All answers
+      // The topics are in the site's order; past the first and the last stands the page the reading order puts there.
       const step = [];
-      if (sn && sn.next && byId.has(sn.next)) {
-        const nx = byId.get(sn.next);
-        rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(sn.next)} onClick={() => nav.go(sn.next)} />);
+      const topicAt = (/** @type {import('../../utils/reading-order.js').PageEnd | null} */ end) => (end && end.place.kind === 'letter' && end.place.col === 'answers' && byId.get(end.place.id)) || null;
+      const nx = topicAt(ends.next) || (sn && sn.next ? byId.get(sn.next) : null);
+      if (nx && !(sn && sn.end)) {
+        rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={() => nav.go(nx.id)} />);
       }
-      if (sn && sn.prev && byId.has(sn.prev)) {
-        const pv = byId.get(sn.prev);
-        step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={'Previous topic: ' + pv.title} onClick={() => nav.go(sn.prev)}><AnsIcon name="left" />Previous topic</button>);
+      const pv = topicAt(ends.prev) || (sn && sn.prev ? byId.get(sn.prev) : null);
+      if (pv) {
+        step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={'Previous topic: ' + pv.title} onClick={() => nav.go(pv.id)}><AnsIcon name="left" />Previous topic</button>);
+      } else if (ends.prev) {
+        step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={ends.prev.label + ': ' + ends.prev.title} onClick={ends.prev.go}><AnsIcon name="left" />{ends.prev.title}</button>);
       }
       if (sn && sn.end && sn.proceed) {
         const pr = sn.proceed;

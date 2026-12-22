@@ -4001,6 +4001,19 @@
     .garden-gate-wifi .garden-gate-note { margin:0; }
     .garden-gate-foot { margin-top:var(--sp-2); }
     /* ═══ end WS6 garden ═══ */
+
+    /* ═══ READING ORDER (chain, 2026-12-22): the Garden's page between the Holy Days and the studies, and the way on
+       from its last picture ═══ */
+    .garden-door { display:flex; flex-direction:column; align-items:center; gap:var(--sp-5); width:100%; max-width:var(--read-w, 40rem); margin:0 auto; padding:0 var(--gutter) var(--sp-8); box-sizing:border-box; }
+    .garden-door-cover { display:block; width:min(68vw, 300px, 46vh); padding:0; border:0; border-radius:var(--r-card); overflow:hidden; background:var(--surface-1); cursor:pointer; }
+    .garden-door-cover img { display:block; width:100%; height:auto; }
+    .garden-door > .ui-btn { width:min(100%, 300px); }
+    .garden-door-note { margin:calc(-1 * var(--sp-2)) 0 var(--sp-2); color:var(--text-2); font-family:var(--font-serif); font-style:italic; font-size:var(--ts-control); text-align:center; }
+    .garden-door > .bottom-nav { width:100%; }
+    .garden-after { display:flex; align-items:center; gap:var(--sp-2); width:100%; min-height:var(--tap); margin-bottom:var(--sp-2); padding:0 var(--sp-4); border:0; border-radius:var(--r-pill); background:rgba(20,20,20,0.92); color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); text-align:left; cursor:pointer; }
+    .garden-after span { flex:none; color:var(--text-2); }
+    .garden-after .ui-icon, .garden-after svg { margin-left:auto; flex:none; }
+    /* ═══ end READING ORDER ═══ */
     /* Genre sub-screen: compact hero, top-aligned */
     /* Larger book cards for small groups */
       /* Inline Surprise Me button — sits below the last home card, in the

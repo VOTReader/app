@@ -149,6 +149,7 @@ export function describeTab(tab) {
   }
 
   // Meta
+  if (s === 'garden-door') return { title: 'A Return to The Garden', subtitle: 'The Garden', resolved: true };
   if (s === 'garden-view') return { title: `The Garden · Page ${tab.gardenPage ?? 1}`, subtitle: 'A Return to The Garden', resolved: true };
   if (s === 'search') return { title: tab.searchQuery ? `"${tab.searchQuery}"` : 'Search', subtitle: 'Full-text search', resolved: true };
   if (s === 'history') return { title: 'History', subtitle: 'Recently visited', resolved: true };

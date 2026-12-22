@@ -39,7 +39,6 @@ declare const usePersistedState: any;
 declare const useRailMode: any;
 declare const useReadProgress: any;
 declare const useReadTracker: any;
-declare const useReadingChainNav: any;
 declare const useReadingDwell: any;
 declare const useReadingPositionNav: any;
 declare const useRefMirror: any;

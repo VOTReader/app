@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-f5efcde589';
+const CACHE_VERSION = 'v1.0.2-1f9d44147e';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'd2455a01a42d';
+const WORKER_FINGERPRINT = '64bee5d0c50f';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -107,6 +107,7 @@ const CORE_ASSETS = [
   './icons/icon-180.png',
   './icons/icon-32.png',
   './icons/icon-16.png',
+  './garden-cover.jpg',   // the Garden's page in the reading order (ui/screens/GardenDoor.jsx)
   './study-cover-mtam.jpg',
   './study-cover-lamb.jpg',
   './study-title-part-one-title.jpg',
@@ -325,11 +326,11 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': 'd7a295e0f394e3f20424f6dc2642129992aa7e074c91d912ede4e53456af520b',
-  './dist/app.min.css': 'a04d2887c87373db046cdd9991ff90737f7cadcf2254a04497f56f963a8bacb5',
+  './dist/app.min.css': '2fe9a0158bcb7711f53081fdfc073aafe3487d836ba7e483c0a080e558c1dfe1',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'b3be92a98ddd1105f9bcd1f7e23057c1f3a8d5ddfe5c316160e87ec5d9fbda0b',
+  './dist/bundle-b.js': '3aed7220371b3a2d50b4b03d177bbe48daf6e6f7bdc3350484b796863fb2f14f',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': 'b845d9b48446f71c4e40d56ced9c1f5e55b0f93cf5a66bf6599dd01ba59819d9',
+  './dist/bundle-d.js': '6c549e896b5f576e5afbdc5d4cab32f58bf550bbac688d7d16f5ef54474385a6',
   './dist/bundle-w.js': '2220e19cff0a7c53220106fe1add654add06e361f5e714725070a6e7807dfc0d',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -415,6 +416,7 @@ const ASSET_REVISIONS = {
   './fonts/reading/vollkorn-latin-wght-italic.woff2': '9994058df2f712d8a46363ec5d99d5eaa71736a5773b5d85aa5a248652d3a0cd',
   './fonts/reading/vollkorn-latin-wght-normal.woff2': '40a805a97fee6022c92d8e8741da3a229c70fcc59babe427603604e640e4bc4f',
   './fonts/vot-glyphs.woff2': '8902e799825d00e497601220a3ae1739544ea6cf1f0bb11437056c903631bdd1',
+  './garden-cover.jpg': '62472d17b571c4ece87f0fb84588397b3872617cb0a9f1f8d9a3123293a11220',
   './icons/icon-16.png': '21d405b51c61d6897dee0ef0ee1b08002e0b9f8d9e0dc21f3edb384645572b84',
   './icons/icon-180.png': '2b481c13a85b5b76ae4ac3db59e4a276c7e45d3efb73f1389d219290bc8cf9d2',
   './icons/icon-192-maskable.png': '30db2fd74f893d6313290562ad8d3a60a152e6ae198da6fa1fcbb55803378256',

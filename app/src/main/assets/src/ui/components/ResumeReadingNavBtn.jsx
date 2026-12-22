@@ -55,7 +55,7 @@ function placeName(place) {
 // you're already reading (letter screens via LETTER_SCREEN_SET, bible/
 // matthew chapters) or on a utility surface where "resume" is noise.
 const DOT_HIDDEN_SCREENS = new Set([
-  'matthew-ch', 'bible-ch', 'search', 'garden-view', 'settings', 'history',
+  'matthew-ch', 'bible-ch', 'search', 'garden-door', 'garden-view', 'settings', 'history',
   'library', 'my-progress', 'notes-index', 'links-index', 'bookmarks-index',
   'highlights-index', 'journal-home', 'journal-viewer', 'journal-editor',
   'about',

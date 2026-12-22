@@ -7,6 +7,7 @@
 import { h, Fragment } from '../jsx-h.js';
 import { inertAttr } from '../../utils/inert-attr.js';
 import { resolveNeighborLetter, savedScrollFor, letterScrollKey } from '../components/pager-preview.jsx';
+import { NO_ENDS } from '../../utils/reading-order.js';
 import { splitFormatBInline } from '../../utils/format-b-inline.js';
 import { formatBOffsetMap, formatBRefScan } from '../../utils/format-b-dom-text.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -42,8 +43,11 @@ function _prettyBookId(id) {
   return String(id).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
+/** What the reader's bar calls each part (screen-routes passes the same for the page itself). @type {Record<string, string>} */
+const WTLB_PART_LABELS = { wtlb1: 'Part One', wtlb2: 'Part Two', blessed: 'The Blessed' };
+
 export function WtlbEntryView(props) {
-  const { entry, volKey, partLabel, onHome, onNavigate, onSearch, onSettings, onHistory, onNavToChapter, prevBoundary, onPrevBoundary, nextBoundary, onNextBoundary, theme, onThemeChange, onMarkRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, readAlongOn = true, readAlongFollow = true, showSongs = true, inert: inertProp = false, restoreScroll = null, surpriseAnchor = null, fontScale = '1', answers = null } = props;
+  const { entry, volKey, partLabel, onHome, ends = NO_ENDS, onSearch, onSettings, onHistory, onNavToChapter, theme, onThemeChange, onMarkRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, readAlongOn = true, readAlongFollow = true, showSongs = true, inert: inertProp = false, restoreScroll = null, surpriseAnchor = null, fontScale = '1', answers = null } = props;
   // Drawn off screen for its card (TabStage), the screen is inert as a swipe neighbour is.
   const bgDraw = React.useContext(BgDrawContext);
   const inert = inertProp || !!bgDraw;
@@ -295,63 +299,39 @@ export function WtlbEntryView(props) {
     }
   }, [highlightedFn, entry.id]);
 
-  const prevEntry = entry.prevEntry;
-  const nextEntry = entry.nextEntry;
+  const { prev: prevEnd, next: nextEnd } = ends;
   // Inside a plan sitting the ways back and forward go between the day's readings only (Corbin 11-19).
   const _planCol = !isAns && typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(volKey) : null;
   const planNav = usePlanSessionNav(_planCol ? _planCol.readKey : '', entry.id, inert);
-  const goPrev = planNav ? planNav.goPrev : () => prevEntry ? onNavigate(prevEntry.id) : onPrevBoundary && onPrevBoundary();
-  const goNext = planNav ? planNav.goNext : () => nextEntry ? onNavigate(nextEntry.id) : onNextBoundary && onNextBoundary();
-  const prevOff = planNav ? !planNav.prev : !prevEntry && !prevBoundary;
-  const nextOff = planNav ? false : !nextEntry && !nextBoundary;
+  const goPrev = planNav ? planNav.goPrev : () => { if (prevEnd) prevEnd.go(); };
+  const goNext = planNav ? planNav.goNext : () => { if (nextEnd) nextEnd.go(); };
+  const prevOff = planNav ? !planNav.prev : !prevEnd;
+  const nextOff = planNav ? false : !nextEnd;
 
-  // Visible finger-follow page swipe (ScreenLayout `pager`). The neighbor page
-  // that drags in is the REAL WtlbEntryView rendered inert (ScreenLayout `inert`
-  // + PagerPeek kind:'screen') — identical component → identical UI, width,
-  // wrapping, inline scripture cites, and annotation icons before and after the
-  // swipe commits. A boundary (no in-collection neighbor) still peeks a card.
-  const _entryPeek = (nb) => {
-    const full = resolveNeighborLetter(volKey, nb.id);
-    // FORMAT GATE. Holy Days is a MIXED collection: its ghost entries carry
-    // type 'wtlb' (Format B, `paragraphs`) or 'letter' (Format A, `blocks`),
-    // and the route branches on that. A neighbor of the OTHER format resolves
-    // fine here but has no `paragraphs`, so rendering it through this
-    // component threw on arrival (`entry.paragraphs.forEach`). Peek the
-    // boundary card instead — which is what a cross-format neighbor showed
-    // before real screen peeks existed.
-    if (!full || !full.paragraphs) return { kind: 'boundary', eyebrow: 'Continue', title: nb.title };
-    // TABS2: this page's own props with only the entry swapped (see LetterView's _letterPeek): drawn as it will be.
-    const sk = letterScrollKey(volKey, full.id);
+  // Visible finger-follow page swipe (ScreenLayout `pager`): the page that drags in is the REAL WtlbEntryView rendered
+  // inert, with this page's own props, only the entry swapped, its own ends and, across a collection's edge, that
+  // collection's key and part label (see LetterView's _peek, which says why). A page another view draws is named on a card.
+  const _peek = (/** @type {import('../../utils/reading-order.js').PageEnd | null} */ end) => {
+    if (!end) return null;
+    const at = /** @type {any} */ (end.place);
+    const col = at.kind === 'letter' && typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(at.col) : null;
+    // Another family's page is another look (an Answers topic draws its own page, Holy Days keeps footnote bubbles), so
+    // it is drawn from here only inside its own collection or between Words To Live By and The Blessed.
+    const kin = !!col && (at.col === volKey || (_isWtlbFamily(col) && _isWtlbFamily(COL_BY_KEY.get(volKey))));
+    const full = kin ? resolveNeighborLetter(at.col, at.id) : null;
+    // FORMAT GATE. Holy Days is a MIXED collection: an entry of the other format has no `paragraphs`, and drawing it
+    // here threw on arrival (`entry.paragraphs.forEach`).
+    if (!full || !full.paragraphs) return { kind: 'boundary', eyebrow: end.label, title: end.title };
+    const sk = letterScrollKey(at.col, full.id);
     return {
       kind: 'screen',
-      el: <WtlbEntryView {...props} {...(props.boundaryFor ? props.boundaryFor(volKey, full) : null)} {...(props.pagePropsFor ? props.pagePropsFor({ volKey: volKey, letterId: full.id }) : null)} entry={full} surpriseAnchor={null} inert={true} restoreScroll={savedScrollFor(sk)} scrollKey={sk} />,
-    };
-  };
-  // Cross-COLLECTION neighbor along the reading chain (2026-07-19): when the
-  // destination is another WTLB-family collection (wtlb/blessed — also
-  // rendered by THIS component), peek its REAL first/last entry exactly like
-  // an in-collection neighbor. Different-component destinations (the VOT
-  // letters on either side of the WTLB run) keep the boundary card. The
-  // partLabel mirrors what screen-routes passes for each collection.
-  const WTLB_PART_LABELS = { wtlb1: 'Part One', wtlb2: 'Part Two', blessed: 'The Blessed' };
-  const _chainPeek = (b, side) => {
-    const card = { kind: 'boundary', eyebrow: b.short ? `${side === 'next' ? 'Next' : 'Previous'} \xB7 ${b.short}` : (side === 'next' ? 'Next' : 'Previous'), title: b.title };
-    const destCol = (b.volKey && typeof COL_BY_KEY !== 'undefined') ? COL_BY_KEY.get(b.volKey) : null;
-    if (!destCol || !_isWtlbFamily(destCol) || !b.letterId) return card;
-    const full = resolveNeighborLetter(b.volKey, b.letterId);
-    if (!full || !full.paragraphs) return card; // format gate — see _entryPeek
-    const sk = letterScrollKey(b.volKey, full.id);
-    return {
-      kind: 'screen',
-      el: <WtlbEntryView {...props} entry={full} volKey={b.volKey} partLabel={WTLB_PART_LABELS[b.volKey] || partLabel} {...(props.boundaryFor ? props.boundaryFor(b.volKey, full) : { prevBoundary: null, nextBoundary: null })} {...(props.pagePropsFor ? props.pagePropsFor({ volKey: b.volKey, letterId: full.id }) : null)} surpriseAnchor={null} inert={true} restoreScroll={savedScrollFor(sk)} scrollKey={sk} />,
+      el: <WtlbEntryView {...props} {...(at.col === volKey ? null : { volKey: at.col, partLabel: WTLB_PART_LABELS[at.col] || partLabel })} ends={props.endsFor ? props.endsFor(at) : NO_ENDS} {...(props.pagePropsFor ? props.pagePropsFor({ volKey: at.col, letterId: full.id }) : null)} entry={full} surpriseAnchor={null} inert={true} restoreScroll={savedScrollFor(sk)} scrollKey={sk} />,
     };
   };
   const pager = {
     onPrev: goPrev,
     onNext: goNext,
-    peek: planNav ? (side) => planNav.peek(side) : (side) => side === 'next'
-      ? (nextEntry ? _entryPeek(nextEntry) : nextBoundary ? _chainPeek(nextBoundary, 'next') : null)
-      : (prevEntry ? _entryPeek(prevEntry) : prevBoundary ? _chainPeek(prevBoundary, 'prev') : null),
+    peek: planNav ? (side) => planNav.peek(side) : (side) => _peek(side === 'next' ? nextEnd : prevEnd),
   };
 
   const _attrCollectionLabel = (volStr) => {
@@ -501,7 +481,7 @@ export function WtlbEntryView(props) {
       ready={ansReady} inert={inert} ts2={answersLayoutClass(fontScale, false).includes('ans-ts2')} landedPara={landedPara}
       mainRef={wtlbMainRef} isRead={(answers && answers.isRead) || (() => false)} pathOn={!!(answers && answers.pathOn)}
       findOn={!!(surpriseAnchor && surpriseAnchor.find && surpriseAnchor.letterId === entry.id)}
-      nav={answers || {}}
+      nav={answers || {}} ends={ends}
       act={{
         cite: (ref, note) => openSheetForRef(ref, note),
         jump: jumpToPara,
@@ -631,11 +611,7 @@ export function WtlbEntryView(props) {
               <LetterSongsCard volKey={volKey} letterId={entry.id} letterTitle={entry.title} showSongs={showSongs} unit="entry" />
             </div>
 
-            {planNav ? null : <EndNav
-              prev={prevEntry ? { label: 'Previous entry', title: prevEntry.title, onClick: () => onNavigate(prevEntry.id) }
-                : prevBoundary ? { label: prevBoundary.short ? `Previous · ${prevBoundary.short}` : 'Previous book', title: prevBoundary.title, onClick: onPrevBoundary } : null}
-              next={nextEntry ? { label: 'Next entry', title: nextEntry.title, onClick: () => onNavigate(nextEntry.id) }
-                : nextBoundary ? { label: nextBoundary.short ? `Next · ${nextBoundary.short}` : 'Next book', title: nextBoundary.title, onClick: onNextBoundary } : null} />}
+            {planNav ? null : <EndNav prev={prevEnd} next={nextEnd} />}
           </div>
         </div>
       </div>

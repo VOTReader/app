@@ -118,7 +118,6 @@ import { useJournalMutations } from '../hooks/use-journal-mutations.js';
 import { useTapThrough } from '../hooks/use-tap-through.js';
 import { useReadingPositionNav } from '../hooks/use-reading-position-nav.js';
 import { useAudioFollow } from '../hooks/use-audio-follow.js';
-import { useReadingChainNav } from '../hooks/use-reading-chain-nav.js';
 import { useSurprise } from '../hooks/use-surprise.js';
 import { useTranslationLoader } from '../hooks/use-translation-loader.js';
 import { useJournalMediaSweep } from '../hooks/use-journal-media-sweep.js';
@@ -270,7 +269,6 @@ Object.assign(window, {
   useTapThrough,
   useReadingPositionNav,
   useAudioFollow,
-  useReadingChainNav,
   useSurprise,
   useTranslationLoader,
   useJournalMediaSweep,

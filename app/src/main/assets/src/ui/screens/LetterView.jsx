@@ -3,7 +3,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { inertAttr } from '../../utils/inert-attr.js';
-import { resolveNeighborLetter, savedScrollFor, letterScrollKey, holyDaysLetter } from '../components/pager-preview.jsx';
+import { resolveNeighborLetter, savedScrollFor, letterScrollKey } from '../components/pager-preview.jsx';
+import { NO_ENDS } from '../../utils/reading-order.js';
 import { answersEndpointForUrl, answersLinkForUrl, openAnswersLink } from '../../utils/answers-links.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
@@ -79,7 +80,7 @@ function MarkReadRow({ read, onMark, onUndo }) {
 }
 
 export function LetterView(props) {
-  const { letter, volKey, onHome, onNavigate, prevBoundary, onPrevBoundary, nextBoundary, onNextBoundary, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, onUnmark, isRead, markAsReadEnabled, volumeLabel, studyMode, onLetterClick, onInAppLink, onNavigateToLink, backHint, onBack, navBack = null, prophecyCardStatesRef, saveProphecyCardStates, onLinkOpen: _onLinkOpen, readAlongOn = true, readAlongFollow = true, showSongs = true, inert: inertProp = false, restoreScroll = null, resolvePeek = null } = props;
+  const { letter, volKey, onHome, onNavigate, ends = NO_ENDS, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, onUnmark, isRead, markAsReadEnabled, volumeLabel, studyMode, onLetterClick, onInAppLink, onNavigateToLink, backHint, onBack, navBack = null, prophecyCardStatesRef, saveProphecyCardStates, onLinkOpen: _onLinkOpen, readAlongOn = true, readAlongFollow = true, showSongs = true, inert: inertProp = false, restoreScroll = null, resolvePeek = null } = props;
   // Drawn off screen for its card (TabStage), the screen is inert as a swipe neighbour is.
   const bgDraw = React.useContext(BgDrawContext);
   const inert = inertProp || !!bgDraw;
@@ -148,81 +149,47 @@ export function LetterView(props) {
   // Inside a plan sitting the ways back and forward go between the day's readings only (Corbin 11-19).
   const _planCol = !studyMode && typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(volKey) : null;
   const planNav = usePlanSessionNav(_planCol ? _planCol.readKey : '', letter.id, inert);
-  const goPrev = planNav ? planNav.goPrev : () => letter.prevLetter ? onNavigate(letter.prevLetter.id) : onPrevBoundary && onPrevBoundary();
-  const goNext = planNav ? planNav.goNext : () => letter.nextLetter ? onNavigate(letter.nextLetter.id) : onNextBoundary && onNextBoundary();
-  const prevOff = planNav ? !planNav.prev : !letter.prevLetter && !prevBoundary;
-  const nextOff = planNav ? false : !letter.nextLetter && !nextBoundary;
+  const { prev: prevEnd, next: nextEnd } = ends;
+  const goPrev = planNav ? planNav.goPrev : () => { if (prevEnd) prevEnd.go(); };
+  const goNext = planNav ? planNav.goNext : () => { if (nextEnd) nextEnd.go(); };
+  const prevOff = planNav ? !planNav.prev : !prevEnd;
+  const nextOff = planNav ? false : !nextEnd;
 
-  // Visible finger-follow page swipe (ScreenLayout `pager`). The neighbor page
-  // that drags in is the REAL LetterView rendered inert (ScreenLayout `inert` +
-  // PagerPeek kind:'screen') — the identical component the nav arrows commit to,
-  // so its UI, width, wrapping, hero, footnote bubbles, and inline annotation
-  // icons are pixel-identical before and after release (the document-wide
-  // annotation paint keys per-element by data-hl-key, so it paints the clone in
-  // isolation, already done before the user lets go). A same-volume neighbor
-  // resolves to its full corpus entry; a reading-chain boundary (no in-volume
-  // neighbor) still peeks the lightweight card. Same commit path as the arrows.
-  const _letterPeek = (nb) => {
-    // A host screen not backed by a VOT collection supplies its own resolver
-    // (BibleStudyChapterView renders LetterView over a letter-shaped study-
-    // chapter shim): resolvePeek(nb) → { letter, scrollKey } | null. The
-    // default resolver only knows the COL_BY_KEY collections, so without the
-    // override a same-study neighbor degraded to a generic boundary card.
-    const custom = resolvePeek ? resolvePeek(nb) : null;
-    const found = custom ? custom.letter : resolveNeighborLetter(volKey, nb.id);
-    // A Holy Days ghost's neighbours, read as its own route reads them (holyDaysLetter).
-    const full = !custom && volKey === 'holydays' && found && found.blocks ? holyDaysLetter(found) : found;
-    // FORMAT GATE. Holy Days is a MIXED collection: its ghost entries carry
-    // type 'letter' (Format A, `blocks`) or 'wtlb' (Format B, `paragraphs`),
-    // and the route branches on that. A neighbor of the OTHER format resolves
-    // fine here but has no `blocks`, so rendering it through this component
-    // threw on arrival. Peek the boundary card instead. (Study-chapter shims
-    // from `resolvePeek` are letter-shaped by construction and pass.)
-    if (!full || !full.blocks) return { kind: 'boundary', eyebrow: 'Continue', title: nb.title };
-    // TABS2: the neighbour gets THIS page's own props (the route's, which it keeps after the turn: mark-as-read, the
-    // footnote links, the related cards, the back pill) with only the letter swapped, so the page under the finger is
-    // drawn exactly as the page it becomes. A peek is inert, so the callbacks only decide what is drawn.
-    const sk = custom ? custom.scrollKey : letterScrollKey(volKey, full.id);
+  // Visible finger-follow page swipe (ScreenLayout `pager`). The page that drags in is the REAL LetterView rendered
+  // inert (ScreenLayout `inert` + PagerPeek kind:'screen'): the component the arrows commit to, so its width, wrapping,
+  // hero, footnote bubbles and annotation icons are the same before and after release (the document-wide annotation
+  // paint keys per element by data-hl-key, so it paints the clone in isolation). A page another view draws (an entry, a
+  // chapter, the Garden), or one whose text has not loaded, is named on a card.
+  // TABS2: the neighbour gets THIS page's own props (the route's, which it keeps after the turn: mark-as-read, the
+  // footnote links, the related cards, the back pill) with only the letter swapped, its own ends, and across a volume
+  // edge that volume's key and label, so the page under the finger is drawn exactly as the page it becomes.
+  const _peek = (/** @type {import('../../utils/reading-order.js').PageEnd | null} */ end) => {
+    if (!end) return null;
+    const at = /** @type {any} */ (end.place);
+    // A host whose pages are not a collection's letters (BibleStudyChapterView draws a study chapter through this view)
+    // finds its own neighbour: resolvePeek(place) → { letter, scrollKey } | null.
+    const own = resolvePeek ? resolvePeek(at) : null;
+    const col = at.kind === 'letter' && typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(at.col) : null;
+    const full = own ? own.letter : col ? resolveNeighborLetter(at.col, at.id) : null;
+    // FORMAT GATE. Holy Days is a MIXED collection: an entry carries `blocks` (Format A, this view) or `paragraphs`
+    // (Format B, WtlbEntryView). One of the other format has no `blocks`, and drawing it here threw on arrival.
+    if (!full || !full.blocks) return { kind: 'boundary', eyebrow: end.label, title: end.title };
+    const key = own ? volKey : at.col;
+    const sk = own ? own.scrollKey : letterScrollKey(key, full.id);
     return {
       kind: 'screen',
-      el: <LetterView {...props} {...(props.boundaryFor ? props.boundaryFor(volKey, full) : null)} {...(props.pagePropsFor ? props.pagePropsFor({ volKey: volKey, letterId: full.id }) : null)} letter={full} surpriseAnchor={null} resolvePeek={null} inert={true} restoreScroll={savedScrollFor(sk)} scrollKey={sk} />,
-    };
-  };
-  // Cross-VOLUME neighbor along the reading chain (2026-07-19, owner-directed
-  // "native feel"): when the destination is another LetterView collection
-  // (kind 'letter') and its letter resolves from the loaded corpus, peek the
-  // REAL first/last letter of that volume — identical to the in-volume peek
-  // (annotations painted, saved scroll, exact typography) — so a volume
-  // boundary looks and commits exactly like an ordinary page turn. Only a
-  // different-COMPONENT destination (WTLB/Blessed/Garden/Bible edges) keeps
-  // the boundary card. boundaryConfig supplies volKey + letterId naming the
-  // exact page its own commit handler lands on.
-  // A neighbour's small line. A study's short name is its title, so naming it there too read "Previous · Purity"
-  // over "Purity": a study says "Previous study" and lets the title carry the name (studies pass 3).
-  const edgeLabel = (side, b, bare) => {
-    const word = side === 'next' ? 'Next' : 'Previous';
-    if (b.short && b.short !== b.title) return word + ' \xB7 ' + b.short;
-    return b.short && studyMode ? word + ' study' : bare;
-  };
-  const _chainPeek = (b, side) => {
-    const card = { kind: 'boundary', eyebrow: edgeLabel(side, b, side === 'next' ? 'Next' : 'Previous'), title: b.title };
-    const destCol = (b.volKey && typeof COL_BY_KEY !== 'undefined') ? COL_BY_KEY.get(b.volKey) : null;
-    if (!destCol || destCol.kind !== 'letter' || !b.letterId) return card;
-    const full = resolveNeighborLetter(b.volKey, b.letterId);
-    if (!full || !full.blocks) return card; // format gate — see _letterPeek
-    // Another volume: its own key, label and edges.
-    const sk = letterScrollKey(b.volKey, full.id);
-    return {
-      kind: 'screen',
-      el: <LetterView {...props} letter={full} volKey={b.volKey} volumeLabel={destCol.label} {...(props.boundaryFor ? props.boundaryFor(b.volKey, full) : { prevBoundary: null, nextBoundary: null })} {...(props.pagePropsFor ? props.pagePropsFor({ volKey: b.volKey, letterId: full.id }) : null)} surpriseAnchor={null} resolvePeek={null} inert={true} restoreScroll={savedScrollFor(sk)} scrollKey={sk} />,
+      el: <LetterView {...props} {...(key === volKey ? null : { volKey: key, volumeLabel: col.label })} ends={props.endsFor ? props.endsFor(at) : NO_ENDS} {...(props.pagePropsFor ? props.pagePropsFor({ volKey: key, letterId: full.id }) : null)} letter={full} surpriseAnchor={null} resolvePeek={null} inert={true} restoreScroll={savedScrollFor(sk)} scrollKey={sk} />,
     };
   };
   const pager = {
     onPrev: goPrev,
     onNext: goNext,
-    peek: planNav ? (side) => planNav.peek(side) : (side) => side === 'next'
-      ? (letter.nextLetter ? _letterPeek(letter.nextLetter) : nextBoundary ? _chainPeek(nextBoundary, 'next') : null)
-      : (letter.prevLetter ? _letterPeek(letter.prevLetter) : prevBoundary ? _chainPeek(prevBoundary, 'prev') : null),
+    peek: planNav ? (side) => planNav.peek(side) : (side) => _peek(side === 'next' ? nextEnd : prevEnd),
+  };
+  /** A neighbour of this volume (or study), by id: the read-along warms its timings. */
+  const _nearId = (/** @type {import('../../utils/reading-order.js').PageEnd | null} */ end) => {
+    const at = /** @type {any} */ (end && end.place);
+    return at && at.kind === 'letter' && at.col === volKey ? at.id : at && at.kind === 'study' && studyMode ? String(at.chapterId) : null;
   };
 
   // An inert clone (a swipe peek) must never claim the single __onReadingComplete
@@ -394,8 +361,8 @@ export function LetterView(props) {
       pager={inert ? undefined : pager}
       placeKey={(volKey || '') + ':' + (letter && letter.id)}
       stickyNav={<StickyChapterNav
-        onPrev={() => letter.prevLetter ? onNavigate(letter.prevLetter.id) : onPrevBoundary && onPrevBoundary()}
-        onNext={() => letter.nextLetter ? onNavigate(letter.nextLetter.id) : onNextBoundary && onNextBoundary()}
+        onPrev={goPrev}
+        onNext={goNext}
         prevDisabled={prevOff}
         nextDisabled={nextOff}
         prevLabel={"Previous " + unit.toLowerCase()}
@@ -707,14 +674,7 @@ export function LetterView(props) {
 
             {/* U01.3: the letter ends on Next letter. Related, songs, audio and videos sit above it, and the install
                 offer is one line under it. */}
-            {planNav ? null : <EndNav
-              prev={letter.prevLetter ? { label: 'Previous ' + String(unit).toLowerCase(), title: letter.prevLetter.title, onClick: () => onNavigate(letter.prevLetter.id) }
-                : prevBoundary ? { label: edgeLabel('prev', prevBoundary, 'Previous book'), title: prevBoundary.title, onClick: onPrevBoundary }
-                : null}
-              next={letter.nextLetter ? { label: 'Next ' + String(unit).toLowerCase(), title: letter.nextLetter.title, onClick: () => onNavigate(letter.nextLetter.id) }
-                : nextBoundary ? { label: edgeLabel('next', nextBoundary, 'Next book'), title: nextBoundary.title, onClick: onNextBoundary }
-                : letter.nextLetterExternal ? { label: 'Next ' + String(unit).toLowerCase(), title: letter.nextLetterExternal.title, href: letter.nextLetterExternal.url }
-                : null} />}
+            {planNav ? null : <EndNav prev={prevEnd} next={nextEnd} />}
           </div>
         </div>
       </div>
@@ -727,7 +687,7 @@ export function LetterView(props) {
       {/* Opened from search: every place the words appear, marked, and the pill
           that steps between them. Live pane only, like the read-along. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={letter.id} mainRef={mainRef} noun={unit.toLowerCase()} keyPrefix={letterHlPrefix(letter.id)} />}
-      {!inert && <ReadAlongHighlight volKey={volKey} letterId={letter.id} mainRef={mainRef} onListen={AudioPlayer.hasAudio(volKey, letter.id) ? () => AudioPlayer.playLetter({ volKey, letter, collectionLabel: volumeLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} seekTo={surpriseBlockKey} seekOffset={surpriseBlockOff} nearIds={[letter.prevLetter ? letter.prevLetter.id : null, letter.nextLetter ? letter.nextLetter.id : null]} />}
+      {!inert && <ReadAlongHighlight volKey={volKey} letterId={letter.id} mainRef={mainRef} onListen={AudioPlayer.hasAudio(volKey, letter.id) ? () => AudioPlayer.playLetter({ volKey, letter, collectionLabel: volumeLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} seekTo={surpriseBlockKey} seekOffset={surpriseBlockOff} nearIds={[_nearId(prevEnd), _nearId(nextEnd)]} />}
 
       {/* Interactive chrome (bottom sheets + the prophecy expand FAB) portals
           to <body>, so an inert peek rendering it would put a DUPLICATE,

@@ -4,14 +4,14 @@
    The study-chapter screen — extracted from the inline `bible-study-chapter`
    ROUTES entry in app.jsx (Phase 2 P9a). Wraps LetterView with study-
    specific transforms: letterShim construction (chapter→study fallback
-   for resource fields), chain-aware boundaries (heavy→light prev/next
-   across studies + Matthew), and the cross-study/in-app letter handlers.
+   for resource fields) and the cross-study/in-app letter handlers. Its
+   ends come with sharedViewProps, from the reading order.
 
    Renders nothing (null) when studyId/studyChapterId aren't set, or when
    the study/chapter lookup fails. Shows a centered "Loading…" placeholder
    when studiesLoading is true and the lookup hasn't resolved yet.
 
-   Free-variable references (COL_BY_LETTER_SC, studyShortTitle, LetterView)
+   Free-variable references (COL_BY_LETTER_SC, LetterView)
    resolve from window at call time — same convention as the rest of this
    cluster.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -19,10 +19,8 @@
 export function BibleStudyChapterView({
   // Identity
   studyId, studyChapterId,
-  // Study lookup + chain nav (from useBibleStudies + useReadingChainNav)
+  // Study lookup (from useBibleStudies)
   getStudyById, getStudyChapter, studiesLoading,
-  prevChainEntry, nextChainEntry,
-  goToChainEntryFirst, goToChainEntryLast,
   // Tab-state setters (study + Matthew + letter handoff)
   setStudyChapterId, setScreen,
   setFromStudies, setLetterId, setActiveReadKey, setSurpriseAnchor,
@@ -60,13 +58,6 @@ export function BibleStudyChapterView({
   const study = getStudyById(studyId);
   const ch = getStudyChapter(study, studyChapterId);
   if (!study || !ch) return studiesLoading ? <div className="sc-sheet-loading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>Loading…</div> : null;
-  const idx = study.chapters.findIndex((c) => c.id === studyChapterId);
-  const prevCh = idx > 0 ? study.chapters[idx - 1] : null;
-  const nextCh = idx < study.chapters.length - 1 ? study.chapters[idx + 1] : null;
-  // Chain-aware boundary: crosses into the next/prev entry in the
-  // unified heavy→light chain, which includes the Matthew Study Bible.
-  const prevEntry = !prevCh ? prevChainEntry(studyId) : null;
-  const nextEntry = !nextCh ? nextChainEntry(studyId) : null;
 
   // Build the letter-shaped object expected by LetterView — for the CURRENT
   // chapter, and (via resolvePeek below) for a swipe-peeked neighbor.
@@ -78,61 +69,37 @@ export function BibleStudyChapterView({
     if (Array.isArray(chVal)) return chVal.length ? chVal : studyVal || empty;
     return chVal;
   };
-  // `c` is the chapter object, `chIdx` its index in study.chapters (-1 for a
-  // preface chapter living outside the array — same neighbor arithmetic as
-  // before: prev null, next chapters[0]).
-  const shimFor = (c, chIdx) => {
-    const pc = chIdx > 0 ? study.chapters[chIdx - 1] : null;
-    const nc = chIdx < study.chapters.length - 1 ? study.chapters[chIdx + 1] : null;
-    return {
-      id: c.id,
-      title: c.title,
-      subtitle: c.subtitle || null,
-      num: c.num,
-      date: null, from: null, spoken: null, forLine: null,
-      preamble: c.part ? `Part ${c.part}` : null,
-      // A02.10: the Studies list counts a study's units as Parts, or, when it is grouped in parts, as chapters
-      unitWord: study.parts ? 'Chapter' : 'Part',
-      blocks: c.blocks || [],
-      sectionIntro: c.sectionIntro || null,
-      footnotes: c.footnotes || {},
-      nkjv: c.nkjv || {},
-      prevLetter: pc ? { id: pc.id, title: pc.title } : null,
-      nextLetter: nc ? { id: nc.id, title: nc.title } : null,
-      relatedTopics: pick(c.relatedTopics, study.relatedTopics, []),
-      bibleStudies: pick(c.bibleStudies, study.bibleStudies, []),
-      videos: pick(c.videos, study.videos, []),
-      audioUrl: pick(c.audioUrl, study.audioUrl, null),
-      soundcloudUrl: pick(c.soundcloudUrl, study.soundcloudUrl, null),
-      videoVoiceUrl: pick(c.videoVoiceUrl, study.videoVoiceUrl, null),
-      videoVoiceLabel: pick(c.videoVoiceLabel, study.videoVoiceLabel, null),
-      videoMusicUrl: pick(c.videoMusicUrl, study.videoMusicUrl, null),
-      addendum: pick(c.addendum, study.addendum, null),
-    };
-  };
-  const letterShim = shimFor(ch, idx);
+  const shimFor = (/** @type {any} */ c) => ({
+    id: c.id,
+    title: c.title,
+    subtitle: c.subtitle || null,
+    num: c.num,
+    date: null, from: null, spoken: null, forLine: null,
+    preamble: c.part ? `Part ${c.part}` : null,
+    // A02.10: the Studies list counts a study's units as Parts, or, when it is grouped in parts, as chapters
+    unitWord: study.parts ? 'Chapter' : 'Part',
+    blocks: c.blocks || [],
+    sectionIntro: c.sectionIntro || null,
+    footnotes: c.footnotes || {},
+    nkjv: c.nkjv || {},
+    relatedTopics: pick(c.relatedTopics, study.relatedTopics, []),
+    bibleStudies: pick(c.bibleStudies, study.bibleStudies, []),
+    videos: pick(c.videos, study.videos, []),
+    audioUrl: pick(c.audioUrl, study.audioUrl, null),
+    soundcloudUrl: pick(c.soundcloudUrl, study.soundcloudUrl, null),
+    videoVoiceUrl: pick(c.videoVoiceUrl, study.videoVoiceUrl, null),
+    videoVoiceLabel: pick(c.videoVoiceLabel, study.videoVoiceLabel, null),
+    videoMusicUrl: pick(c.videoMusicUrl, study.videoMusicUrl, null),
+    addendum: pick(c.addendum, study.addendum, null),
+  });
+  const letterShim = shimFor(ch);
 
-  // Swipe-peek resolver for LetterView's pager: a same-study neighbor renders
-  // as the REAL study-chapter page (the neighbor's shim through the same
-  // inert-LetterView path the VOT letters use) instead of the generic
-  // "Continue" boundary card the default VOT-collection resolver degraded to.
-  // The scroll key mirrors useScrollMemory's 'study-<studyId>-<chapterId>'
-  // branch, so the peek opens at the neighbor's saved reading position.
-  const resolvePeek = (nb) => {
-    const i = study.chapters.findIndex((c) => c.id === nb.id);
-    if (i < 0) return null;
-    return { letter: shimFor(study.chapters[i], i), scrollKey: 'study-' + studyId + '-' + nb.id };
-  };
-
-  // The edge cards of a neighbour drawn under the finger (LetterView spreads this over the peek's props): the first
-  // part's "Previous" study and the last part's "Next" study, as that part shows them once it is the page.
-  const edge = (e) => (e ? { short: studyShortTitle(e.title), title: studyShortTitle(e.title) } : null);
-  const boundaryFor = (_volKey, l) => {
-    const i = study.chapters.findIndex((c) => c.id === l.id);
-    return {
-      prevBoundary: i > 0 ? null : edge(prevChainEntry(studyId)),
-      nextBoundary: i < study.chapters.length - 1 ? null : edge(nextChainEntry(studyId)),
-    };
+  // Swipe-peek resolver for LetterView's pager: a part of this study renders as the REAL study page (its shim through
+  // the inert-LetterView path the letters use). The scroll key mirrors useScrollMemory's 'study-<studyId>-<chapterId>'
+  // branch, so the peek opens at the neighbour's saved reading position.
+  const resolvePeek = (/** @type {any} */ at) => {
+    const c = at.kind === 'study' && at.studyId === studyId ? study.chapters.find((/** @type {any} */ x) => x.id === at.chapterId) : null;
+    return c ? { letter: shimFor(c), scrollKey: 'study-' + studyId + '-' + c.id } : null;
   };
 
   // Where a link tapped in THIS chapter came from, for the back-pill.
@@ -169,14 +136,9 @@ export function BibleStudyChapterView({
       readTrackKey={getReadKey ? getReadKey(studyReadKey(study.slug), studyChapterId) : undefined}
       onUnmark={() => unmarkRead(studyReadKey(study.slug), studyChapterId)}
       isRead={(id) => isRead(studyReadKey(study.slug), id)}
-      prevBoundary={edge(prevEntry)}
-      onPrevBoundary={prevEntry ? goToChainEntryLast(prevEntry.slug) : null}
-      nextBoundary={edge(nextEntry)}
-      onNextBoundary={nextEntry ? goToChainEntryFirst(nextEntry.slug) : null}
       prophecyCardStatesRef={prophecyCardStatesRef}
       saveProphecyCardStates={saveProphecyCardStates}
       resolvePeek={resolvePeek}
-      boundaryFor={boundaryFor}
     />
   );
 }

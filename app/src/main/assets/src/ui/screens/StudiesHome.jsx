@@ -15,6 +15,21 @@ import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { coverageCopy } from '../../utils/audio-coverage.js';
 import { studyTitleParts, studyReadingOrder } from '../../utils/study-titles.js';
+import { MATTHEW_STUDY, readingSections } from '../../utils/reading-order.js';
+import { _matthew } from '../../data/scripture-resolution.js';
+
+/**
+ * The studies as the page lists them: in reading order (what Next opens after one is the row under it), the Matthew Study
+ * Bible among them. A study whose text has not loaded yet is left out until it has.
+ * @param {(id: string) => any} getStudyById @returns {any[]}
+ */
+export function studiesInOrder(getStudyById) {
+  return readingSections().filter((s) => s.part === 'studies').map((s) => (s.id !== MATTHEW_STUDY ? getStudyById(s.id) : {
+    id: MATTHEW_STUDY, slug: MATTHEW_STUDY, isMatthewStudy: true,
+    title: 'The Volumes of Truth New Testament Study Bible - The Book of Matthew',
+    chapters: (_matthew() || {}).chapters || [],
+  })).filter(Boolean);
+}
 
 export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, onSearch, markAsReadEnabled = false, isStudyChapterRead = null }) {
   // Q8.2: pre-fire the Matthew Study Bible corpus load. By the time the
@@ -25,8 +40,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
       window.__loadMatthewCorpus().catch((e) => console.warn('Matthew corpus pre-load failed', e));
     }
   }, []);
-  // `studies` is the pre-ordered UNIFIED_CHAIN from App — heavy → light,
-  // Matthew Study Bible already inserted at its weighted position.
+  // `studies` is studiesInOrder's list, the Matthew Study Bible in it.
   // studiesLoading is true while bible-studies.js is fetched the first time.
   const list = studies || [];
 

@@ -314,7 +314,7 @@ function App() {
     initialActiveReadKey: saved.activeReadKey || null,
   });
 
-  /* Bible Studies domain — STUDIES + UNIFIED_CHAIN + lookups + study
+  /* Bible Studies domain — STUDIES + lookups + study
      nav. Called HERE (right after useReadingDwell, so setActiveReadKey
      is in scope) so its returned getStudyById / selectStudy /
      selectStudyChapter are available as PARAMS for useReadingPositionNav
@@ -324,12 +324,9 @@ function App() {
   const {
     getStudyById, getStudyChapter, studyReadKey,
     selectStudy, selectStudyChapter,
-    UNIFIED_CHAIN, prevChainEntry, nextChainEntry,
-    goToChainEntryFirst, goToChainEntryLast,
   } = useBibleStudies({
-    setScreen, setBookId, setChapterNum,
-    setStudyId, setStudyChapterId,
-    setActiveReadKey, setLastReadChapters, setFromStudies,
+    setScreen, setStudyId, setStudyChapterId,
+    setActiveReadKey, setLastReadChapters,
   });
 
   /* Reading-cursor coordination (P7h). Owns setLastReadForVol +
@@ -398,12 +395,12 @@ function App() {
     goSettings, goHistory, goAbout, goLibrary, goProgress, goReadingPlans,
     goJournalHub, goJournalViewer, goJournalEditor,
     goNotesIndex, goLinksIndex, goBookmarksIndex, goHighlightsIndex,
-    goColIdx, goMatthewIdx, goStudiesHome, goBibleIdx, goToGardenFirst,
+    goColIdx, goMatthewIdx, goStudiesHome, goBibleIdx,
   } = useNav({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
     setScreen, setBookId, setChapterNum, setGenreId,
     setNavOrigin, setFromSearch, setFromWtlb, setFromLetterStack, setFromSurprise,
-    setFromStudies, setFromMatthewCh, setJournalEntryId, setGardenPage,
+    setFromStudies, setFromMatthewCh, setJournalEntryId,
   });
   // "Show me around" (review-tutorial): the tour's five navigation verbs, kept current every render.
   useTour({ goHome, goLibrary, goJournalHub, goReadingPlans, goSettings, setScreen, setLetterId, setBookId, setChapterNum });
@@ -443,23 +440,6 @@ function App() {
 
   const { createAndEditJournal } = useJournalMutations({
     setJournalEntryId, setScreen,
-  });
-
-  /* Reading-chain boundary navigation (P7i). Cross-volume chain
-     (Revelation → V1 → ... → Garden) + within-Bible book prev/next.
-     The Revelation → Volume One bridge is the load-bearing intersection
-     (Bible side's `next from Rev last` → chain side's `Volume One first`).
-     The place + tab fields let a jump that waits for the VOT letters drop
-     if the reader moved meanwhile (sweep v013). setActiveReadKey (useReadingDwell),
-     setLastReadForVol (useReadingPositionNav), goToGardenFirst (useNav). */
-  const {
-    boundaryConfig,
-    bcvPrevBook, bcvOnPrevBook, bcvPrevBoundaryTitle,
-    bcvNextBook, bcvOnNextBook, bcvNextBoundaryTitle,
-  } = useReadingChainNav({
-    book, chapter, bookId, screen, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
-    activeTabIdx, tabCount: tabs.length, setBookId, setChapterNum, setScreen, setLetterId,
-    setActiveReadKey, setLastReadForVol, goToGardenFirst,
   });
 
   const goNavOrigin = () => {
@@ -651,19 +631,15 @@ function App() {
     handleSearchSelect, handleSearchCommand,
     selectMatthewCh, selectBibleCh, selectStudy, selectStudyChapter,
     getStudyById, getStudyChapter, studyReadKey,
-    prevChainEntry, nextChainEntry, goToChainEntryFirst, goToChainEntryLast,
-    studiesLoading, studiesError, retryStudies: loadStudies, UNIFIED_CHAIN,
+    studiesLoading, studiesError, retryStudies: loadStudies,
     searchQuery, setSearchQuery, searchScope, setSearchScope, searchContext,
     journalEntryId, createAndEditJournal,
     openInAppLetter, openLinkSidebar, navigateToLink, pushFromLetter,
     backHint, backAt, tapThroughBack, goToLetterFromMatthew, retargetTop,
     setNavOrigin, setNoteSheetTarget, setNotebookPickerTarget,
-    bcvPrevBook, bcvNextBook, bcvOnPrevBook, bcvOnNextBook,
-    bcvPrevBoundaryTitle, bcvNextBoundaryTitle,
     prophecyCardStatesRef, saveProphecyCardStates,
     fromMatthewChRef, setFromMatthewCh,
     setFromWtlb, fromWtlb, fromSurprise, backActive, fromLetterRef, searchLanding, fromSearchIndex, setFromSearchIndex, // search200 UX B1 + Track D: the reader's back to results
-    boundaryConfig,
     gardenPage, setGardenPage,
   }; const ROUTES = buildScreenRoutes(_routeDeps);
 

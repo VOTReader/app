@@ -52,7 +52,7 @@ export const BG_LIST_SCREENS = new Set([
   'bible-idx', 'matthew-idx', 'bible-study-index', 'holy-days-index',
   'vot-index', 'vot-one-index', 'vot-three-index', 'vot-four-index', 'vot-five-index', 'vot-six-index',
   'vot-seven-index', 'vot-timothy-index', 'vot-flock-index', 'vot-rebuke-index',
-  'wtlb-one-index', 'wtlb-two-index', 'blessed-index',
+  'wtlb-one-index', 'wtlb-two-index', 'blessed-index', 'garden-door',
   'answers-group', 'answers-media', 'answers-saved',
   'history', 'my-progress', 'highlights-index', 'links-index', 'bookmarks-index', 'journal-home',
 ]);
@@ -79,15 +79,14 @@ const TAB_FIELDS = ['screen', 'bookId', 'chapterNum', 'letterId', 'studyId', 'st
  * 2026-11-23: this was a regex of action verbs, and every function it did not match, whatever it did, ran from the
  * drawing.) TabStage.test.jsx holds this list against the real deps in app.jsx.
  */
-export const BG_READERS = new Set(['isRead', 'getReadKey', 'getStudyById', 'getStudyChapter', 'studyReadKey',
-  'prevChainEntry', 'nextChainEntry', 'boundaryConfig']);
+export const BG_READERS = new Set(['isRead', 'getReadKey', 'getStudyById', 'getStudyChapter', 'studyReadKey']);
 const NOOP = () => {};
 /** No tap-through back pill on a drawn page (backAt reads the active tab's stack). */
 const NO_BACK = () => ({ backHint: null, backActive: false });
 
 /**
- * The app's route deps, turned to another tab: its fields, its resolved letter/book/chapter, every action a no-op, no
- * tap-through back pill (that rides the active tab's history) and no book-edge cards of the active chapter.
+ * The app's route deps, turned to another tab: its fields, its resolved letter/book/chapter, every action a no-op and no
+ * tap-through back pill (that rides the active tab's history). Its end cards are its own: they come from its place.
  * @param {Record<string, any>} deps the deps App builds its own routes from
  * @param {any} tab
  * @returns {any}
@@ -106,7 +105,6 @@ export function bgRouteDeps(deps, tab) {
   // place and host, the plan pages' kept place).
   out.bgDraw = true;
   out.fromMatthewChRef = { current: tab.fromMatthewCh || null };
-  out.bcvPrevBook = null; out.bcvNextBook = null; out.bcvPrevBoundaryTitle = null; out.bcvNextBoundaryTitle = null;
   return out;
 }
 

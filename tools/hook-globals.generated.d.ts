@@ -41,7 +41,6 @@ declare const usePersistedState: typeof import('../app/src/main/assets/src/hooks
 declare const useRailMode: typeof import('../app/src/main/assets/src/hooks/use-rail-mode.js').useRailMode;
 declare const useReadProgress: typeof import('../app/src/main/assets/src/hooks/useMarkAsRead.js').useReadProgress;
 declare const useReadTracker: typeof import('../app/src/main/assets/src/hooks/use-read-tracker.js').useReadTracker;
-declare const useReadingChainNav: typeof import('../app/src/main/assets/src/hooks/use-reading-chain-nav.js').useReadingChainNav;
 declare const useReadingDwell: typeof import('../app/src/main/assets/src/hooks/use-reading-dwell.js').useReadingDwell;
 declare const useReadingPositionNav: typeof import('../app/src/main/assets/src/hooks/use-reading-position-nav.js').useReadingPositionNav;
 declare const useRefMirror: typeof import('../app/src/main/assets/src/hooks/use-ref-mirror.js').useRefMirror;

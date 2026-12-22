@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   useBibleStudies — Bible Studies domain + UNIFIED_CHAIN (P7d)
+   useBibleStudies — Bible Studies domain (P7d)
    ═══════════════════════════════════════════════════════════════════════
    Global-scope module. Bundled into dist/bundle-b.js.
 
@@ -27,18 +27,6 @@
 
    - STUDIES                  Result of _studies() (cross-bundle global)
                               — the array of all Bible Letter Studies.
-   - MATTHEW_CHAIN_ENTRY      Virtual entry that lets the Matthew Study
-                              Bible appear inline alongside the 7 Bible
-                              Letter Studies in StudiesHome / chain nav.
-                              Reads _matthew() (cross-bundle global).
-   - CHAIN_ORDER              The display order across the 8 entries
-                              (7 studies + Matthew), tuned heavy → light
-                              by content weight.
-   - UNIFIED_CHAIN            CHAIN_ORDER → resolved entries (skipping
-                              missing/locked studies, KEEPING Matthew
-                              even though it has no isLocked flag).
-   - chainIdx                 UNIFIED_CHAIN.findIndex helper (internal —
-                              not returned; consumers use prev/next).
 
    ## OWNED HELPERS (pure data / lookup) ##
 
@@ -49,8 +37,7 @@
                               Used both internally AND by 5 render-tree
                               consumers (last-read lookups, isRead, etc.)
                               so it's returned.
-   - prevChainEntry(slug)     → adjacent UNIFIED_CHAIN entry or null.
-   - nextChainEntry(slug)     → same.
+   What comes before and after a study is the reading order's to say (utils/reading-order.js).
 
    ## OWNED HELPERS (side-effects — call nav setters) ##
 
@@ -64,11 +51,6 @@
    - selectStudyChapter(sid,  Direct chapter selection. Sets studyId,
                        chId)  studyChapterId, activeReadKey, screen.
                               Early-returns when study not found.
-   - goToChainEntryFirst(slug) Returns a curried () → void that nav into
-                              a chain entry's first chapter. Special-cases
-                              'matthew-study' (sets fromStudies + book/
-                              chapter/screen for the Matthew Study Bible).
-   - goToChainEntryLast(slug)  Same shape, last chapter.
 
    ## DOES NOT OWN ##
 
@@ -82,43 +64,32 @@
 
    ## PARAMS (single object, flat) ##
 
-   - setScreen, setBookId, setChapterNum  Standard nav setters.
+   - setScreen                            Standard nav setter.
    - setStudyId, setStudyChapterId        Study-specific nav setters.
    - setActiveReadKey                     From useReadingDwell — sets the
                                           dwell-timer's active key + a
                                           last-read commit callback.
    - setLastReadChapters                  App() useState — the
                                           per-collection chapter cursor
-                                          map. selectStudy + chain
-                                          helpers write through this.
-   - setFromStudies                       From useTabs tabField — set
-                                          true when nav reaches the
-                                          Matthew Study Bible via the
-                                          chain (so back-from-matthew
-                                          knows to return to studies).
+                                          map. selectStudy and
+                                          selectStudyChapter write it.
 
    ## RETURNS ##
 
    {
      getStudyById, getStudyChapter, studyReadKey,
      selectStudy, selectStudyChapter,
-     UNIFIED_CHAIN, prevChainEntry, nextChainEntry,
-     goToChainEntryFirst, goToChainEntryLast,
    }
 
    ## READS FROM GLOBAL SCOPE (cross-bundle) ##
 
    - _studies()    Function returning the (lazy-loaded) Bible Studies
                    array. Bundled in cluster A.
-   - _matthew()    Function returning the Matthew Study Bible data.
-                   Bundled in cluster A.
-   - MATTHEW       Module-global Matthew Study Bible data — used directly
-                   for the last-chapter lookup in goToChainEntryLast.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /**
- * Bible Studies domain hook. Owns STUDIES + UNIFIED_CHAIN data + the
- * lookup / nav helpers around them. Defining these as a hook (rather
+ * Bible Studies domain hook. Owns the STUDIES data + the lookup / nav
+ * helpers around it. Defining these as a hook (rather
  * than const arrows in App()) lifts the TDZ ordering constraint that
  * previously forced useAndroidBack / useNavHistoryTracking / useSearch
  * to sit below the Bible Studies block — the structural blocker that
@@ -126,33 +97,24 @@
  *
  * @param {{
  *   setScreen: (v: any) => void,
- *   setBookId: (v: any) => void,
- *   setChapterNum: (v: any) => void,
  *   setStudyId: (v: any) => void,
  *   setStudyChapterId: (v: any) => void,
  *   setActiveReadKey: (key: string, commitFn?: (() => void) | null) => void,
- *   setLastReadChapters: (updater: (prev: any) => any) => void,
- *   setFromStudies: (v: any) => void
+ *   setLastReadChapters: (updater: (prev: any) => any) => void
  * }} args
  * @returns {{
  *   getStudyById: (id: string) => any,
  *   getStudyChapter: (study: any, chId: string) => any,
  *   studyReadKey: (slug: string) => string,
  *   selectStudy: (id: string) => void,
- *   selectStudyChapter: (sid: string, chId: string) => void,
- *   UNIFIED_CHAIN: any[],
- *   prevChainEntry: (slug: string) => any,
- *   nextChainEntry: (slug: string) => any,
- *   goToChainEntryFirst: (slug: string) => () => void,
- *   goToChainEntryLast: (slug: string) => () => void
+ *   selectStudyChapter: (sid: string, chId: string) => void
  * }}
  */
-import { _matthew, _studies } from '../data/scripture-resolution.js';
+import { _studies } from '../data/scripture-resolution.js';
 
 export function useBibleStudies({
-  setScreen, setBookId, setChapterNum,
-  setStudyId, setStudyChapterId,
-  setActiveReadKey, setLastReadChapters, setFromStudies,
+  setScreen, setStudyId, setStudyChapterId,
+  setActiveReadKey, setLastReadChapters,
 }) {
   // ── Data ──────────────────────────────────────────────────────────────
   const STUDIES = _studies();
@@ -190,81 +152,8 @@ export function useBibleStudies({
     setScreen('bible-study-chapter');
   };
 
-  // ─── UNIFIED STUDY CHAIN ──────────────────────────────────────────────
-  // Includes the 7 Bible Letter Studies AND the Matthew Study Bible as a
-  // virtual entry, ordered heavy → light by content weight. Matthew is
-  // ~389 KB so it lands at position 2 (after More Than a Man). Cross-chain
-  // prev/next, StudiesHome rendering, and matthew-ch boundary nav all
-  // consume this one list so everything stays in sync.
-  const MATTHEW_CHAIN_ENTRY = {
-    id: 'matthew-study', slug: 'matthew-study',
-    title: 'The Volumes of Truth New Testament Study Bible - The Book of Matthew',
-    isMatthewStudy: true,
-    chapters: (_matthew() || {}).chapters || [],
-  };
-  const CHAIN_ORDER = [
-    'more-than-a-man',
-    'matthew-study',
-    'purity',
-    'state-of-the-dead',
-    'grace-and-the-law',
-    'lamb-of-god',
-    'trinity-exposed',
-    'odds-chart',
-  ];
-
-  const UNIFIED_CHAIN = CHAIN_ORDER.
-    map((slug) => slug === 'matthew-study' ? MATTHEW_CHAIN_ENTRY : STUDIES.find((s) => s.id === slug)).
-    filter((e) => e && (e.isMatthewStudy || !e.locked && e.chapters && e.chapters.length > 0));
-
-  const chainIdx = (slug) => UNIFIED_CHAIN.findIndex((e) => e.slug === slug);
-  const prevChainEntry = (slug) => { const i = chainIdx(slug); return i > 0 ? UNIFIED_CHAIN[i - 1] : null; };
-  const nextChainEntry = (slug) => { const i = chainIdx(slug); return i >= 0 && i < UNIFIED_CHAIN.length - 1 ? UNIFIED_CHAIN[i + 1] : null; };
-
-  // ── Chain entry navigation ───────────────────────────────────────────
-  // Returns a curried () → void so the render tree can wire these as
-  // onPrevBoundary / onNextBoundary directly (no extra arrow at the
-  // call site). Special-cases 'matthew-study' to route into the
-  // Matthew Study Bible's bible-ch screen rather than via
-  // selectStudyChapter (which would route to bible-study-chapter, the
-  // wrong renderer for Matthew).
-  const goToChainEntryFirst = (slug) => () => {
-    if (slug === 'matthew-study') {
-      setFromStudies(true);
-      setBookId('matthew'); setChapterNum(1); setScreen('matthew-ch');
-      setActiveReadKey('matthew', () => setLastReadChapters((prev) => ({ ...prev, matthew: 1 })));
-      return;
-    }
-    const s = getStudyById(slug);
-    if (!s || !s.chapters?.length) return;
-    selectStudyChapter(slug, s.chapters[0].id);
-  };
-  const goToChainEntryLast = (slug) => () => {
-    if (slug === 'matthew-study') {
-      // Q8.2: MATTHEW is lazy-loaded via bundle-a-matthew. Bare MATTHEW
-      // ref would throw ReferenceError if this handler fires before
-      // __loadMatthewCorpus resolves (race: saved-tab cold-boot inside
-      // a different study chain → user taps "go to last chapter" before
-      // HomeScreen / StudiesHome's pre-fire effect resolved). Use the
-      // window-prefixed access so the typeof check is safe; silently
-      // no-op until the corpus loads (the user can retry).
-      const _MATTHEW = (typeof window !== 'undefined') ? window.MATTHEW : null;
-      if (!_MATTHEW) return;
-      setFromStudies(true);
-      const lastNum = _MATTHEW.chapters[_MATTHEW.chapters.length - 1].num;
-      setBookId('matthew'); setChapterNum(lastNum); setScreen('matthew-ch');
-      setActiveReadKey('matthew', () => setLastReadChapters((prev) => ({ ...prev, matthew: lastNum })));
-      return;
-    }
-    const s = getStudyById(slug);
-    if (!s || !s.chapters?.length) return;
-    selectStudyChapter(slug, s.chapters[s.chapters.length - 1].id);
-  };
-
   return {
     getStudyById, getStudyChapter, studyReadKey,
     selectStudy, selectStudyChapter,
-    UNIFIED_CHAIN, prevChainEntry, nextChainEntry,
-    goToChainEntryFirst, goToChainEntryLast,
   };
 }

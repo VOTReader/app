@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { savedScrollFor } from '../components/pager-preview.jsx';
+import { NO_ENDS } from '../../utils/reading-order.js';
 import { EndNav } from '../components/EndNav.jsx';
 import { ListLink } from '../components/UiParts.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -18,7 +19,7 @@ import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
 
 export function ChapterView(props) {
-  const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, onNavigate, prevBoundary, onPrevBoundary, nextBoundary, onNextBoundary, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, inert: inertProp = false, restoreScroll = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
+  const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, ends = NO_ENDS, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, inert: inertProp = false, restoreScroll = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
   // Drawn off screen for its card (TabStage), the screen is inert as a swipe neighbour is.
   const bgDraw = React.useContext(BgDrawContext);
   const inert = inertProp || !!bgDraw;
@@ -75,10 +76,9 @@ export function ChapterView(props) {
   // v01-02: a landing belongs to the chapter it landed in, even on a way of moving
   // that leaves the anchor set.
   React.useEffect(() => () => setHighlightedVerses([]), [book.id, chapter.num]);
-  const prevCh = book.chapters.find((c) => c.num === chapter.num - 1);
-  const nextCh = book.chapters.find((c) => c.num === chapter.num + 1);
-  const goPrevCh = () => prevCh ? onNavigate(prevCh.num) : onPrevBoundary && onPrevBoundary();
-  const goNextCh = () => nextCh ? onNavigate(nextCh.num) : onNextBoundary && onNextBoundary();
+  const { prev: prevEnd, next: nextEnd } = ends;
+  const goPrevCh = () => { if (prevEnd) prevEnd.go(); };
+  const goNextCh = () => { if (nextEnd) nextEnd.go(); };
   const verses = chapter.verses || [];
 
   // Visible finger-follow page swipe (ScreenLayout `pager`). The neighbor page
@@ -94,13 +94,16 @@ export function ChapterView(props) {
     kind: 'screen',
     el: <ChapterView {...props} {...(props.pagePropsFor ? props.pagePropsFor(ch) : null)} chapter={ch} surpriseAnchor={null} inert={true} restoreScroll={savedScrollFor(book.id + '-' + ch.num)} scrollKey={book.id + '-' + ch.num} />,
   });
-  const _boundaryPeek = (b, dir) => b ? { kind: 'boundary', eyebrow: b.short ? `${dir} \xB7 ${b.short}` : (dir === 'Next' ? 'Next book' : 'Previous book'), title: b.title } : null;
   const pager = {
     onPrev: goPrevCh,
     onNext: goNextCh,
-    peek: (side) => side === 'next'
-      ? (nextCh ? _chPeek(nextCh) : _boundaryPeek(nextBoundary, 'Next'))
-      : (prevCh ? _chPeek(prevCh) : _boundaryPeek(prevBoundary, 'Previous')),
+    // The next chapter of this study Bible is the real page; what lies past its first or last chapter is named on a card.
+    peek: (side) => {
+      const end = side === 'next' ? nextEnd : prevEnd;
+      if (!end) return null;
+      const ch = end.place.kind === 'study' ? book.chapters.find((c) => c.num === Number(/** @type {any} */ (end.place).chapterId)) : null;
+      return ch ? _chPeek(ch) : { kind: 'boundary', eyebrow: end.label, title: end.title };
+    },
   };
 
   // An inert clone (a swipe peek) must never claim __onReadingComplete.
@@ -138,8 +141,8 @@ export function ChapterView(props) {
       stickyNav={<StickyChapterNav
         onPrev={goPrevCh}
         onNext={goNextCh}
-        prevDisabled={!prevCh && !prevBoundary}
-        nextDisabled={!nextCh && !nextBoundary}
+        prevDisabled={!prevEnd}
+        nextDisabled={!nextEnd}
         prevLabel="Previous chapter"
         nextLabel="Next chapter"
       />}
@@ -149,8 +152,8 @@ export function ChapterView(props) {
         onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : book.title,
         arrows: {
           onPrev: goPrevCh, onNext: goNextCh,
-          prevDisabled: !prevCh && !prevBoundary,
-          nextDisabled: !nextCh && !nextBoundary,
+          prevDisabled: !prevEnd,
+          nextDisabled: !nextEnd,
           prevLabel: 'Previous chapter', nextLabel: 'Next chapter',
         },
         reading: true,
@@ -274,11 +277,7 @@ export function ChapterView(props) {
             </div>
           )}
 
-          <EndNav
-            prev={prevCh ? { label: 'Previous chapter', title: chapterRef(prevCh.num), onClick: () => onNavigate(prevCh.num) }
-              : prevBoundary ? { label: prevBoundary.short ? `Previous · ${prevBoundary.short}` : 'Previous book', title: prevBoundary.title, onClick: onPrevBoundary } : null}
-            next={nextCh ? { label: 'Next chapter', title: chapterRef(nextCh.num), onClick: () => onNavigate(nextCh.num) }
-              : nextBoundary ? { label: nextBoundary.short ? `Next · ${nextBoundary.short}` : 'Next book', title: nextBoundary.title, onClick: onNextBoundary } : null} />
+          <EndNav prev={prevEnd} next={nextEnd} />
         </div>
       </div>
 
