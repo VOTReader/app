@@ -217,7 +217,8 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
   const select = (/** @type {string} */ id) => {
     const i = now.current.tabs.findIndex((t) => t.id === id);
     if (i < 0) return;
-    grow(id, i === now.current.activeTabIdx ? undefined : () => now.current.actions.switchToTab(i));
+    // Its place is asked for as it is shown: a card closed just before may have gone by then.
+    grow(id, i === now.current.activeTabIdx ? undefined : () => { const at = now.current.tabs.findIndex((t) => t.id === id); if (at >= 0) now.current.actions.switchToTab(at); });
   };
   const openNew = () => {
     if (e.busy) return;
@@ -294,7 +295,8 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     const commit = () => {
       const at = now.current.tabs.findIndex((t) => t.id === id); if (at < 0) return;
       const held = !!c && c.contains(document.activeElement);
-      note(); now.current.actions.closeTab(at);
+      // Drawn at once: a card tapped or closed in the same frame counts its place in the list as it is now.
+      note(); ReactDOM.flushSync(() => now.current.actions.closeTab(at));
       if (held) afterPaint(() => { const n = cards()[Math.min(at, cards().length - 1)]; const b = n && /** @type {HTMLElement | null} */ (n.querySelector('.tab-tile-open')); if (b) b.focus({ preventScroll: true }); });
     };
     if (a) a.finished.then(commit, commit); else commit();
@@ -302,6 +304,8 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
 
   /* ── hold and move ────────────────────────────────────────────────────── */
   const press = React.useRef(/** @type {any} */ (null));
+  /** The card a finger went down on: the list may close up under it before it lifts. */
+  const under = React.useRef('');
   if (!press.current) {
     /** @param {any} g @param {number} x @param {number} y */
     const follow = (g, x, y) => {
@@ -338,7 +342,9 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       onEngage: (/** @type {any} */ g) => {
         if (e.busy) return;
         const S = /** @type {HTMLElement} */ (scroller.current); const list = cards();
-        const top = S.scrollTop;
+        const top = S.scrollTop; const at = list.findIndex((c) => c.dataset.tab === under.current);
+        if (at < 0) return;
+        g.idx = g.targetIdx = at;
         Object.assign(g.data, { id: list[g.idx].dataset.tab, card: list[g.idx], cards: list, scroll0: top, x0: g.lastX, y0: g.lastY, x: g.lastX, y: g.lastY, moved: false,
           slots: list.map((c) => { const r = c.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }) });
         setLifted(g.data.id);
@@ -396,6 +402,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
 
   const onDown = (/** @type {any} */ ev, /** @type {number} */ i, /** @type {string} */ id) => {
     if (e.busy || ev.isPrimary === false || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    under.current = id;
     press.current.start(i, ev.clientX, ev.clientY, ev.pointerId);
     startSwipe(ev, id);
   };

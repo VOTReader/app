@@ -1,0 +1,78 @@
+/* TabSwitcher - cards closed and tapped quicker than the app draws: every close and every tap keeps to its own tab. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import ReactDOM from 'react-dom';
+import { HOLD_MS, TabSwitcher } from './TabSwitcher.jsx';
+import { useTabActions } from '../../hooks/use-tab-actions.js';
+import { setTabsOpen } from '../../utils/tab-switcher-state.js';
+import { _resetToasts } from '../../utils/toast.js';
+
+// The switcher reads its tabs' names from utils/tabs.js, whose real one needs the app's collections.
+vi.mock('../../utils/tabs.js', async (real) => ({ .../** @type {any} */ (await real()), tabContentKey: (/** @type {any} */ t) => t.id, tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + t.id, subtitle: '' }) }));
+
+/** What is moving, ended by hand. @type {Array<{ el: Element, ms: number, end: () => void }>} */
+let moving = [];
+/** Frames waiting. @type {any[]} */
+let frames = [];
+/** @type {any} */ let app = null;
+
+function Tabs({ ids }) {
+  const [tabs, setTabs] = React.useState(() => [...ids].map((id) => ({ id, screen: 'letter', letterId: id })));
+  const [activeTabIdx, setActiveTabIdx] = React.useState(0);
+  const actions = useTabActions({ tabState: { tabs, activeTabIdx, setTabs, setActiveTabIdx }, cancelDwell: () => {} });
+  app = { tabs: tabs.map((t) => t.id).join(''), on: tabs[activeTabIdx].id };
+  return <TabSwitcher tabs={tabs} activeTabIdx={activeTabIdx} look="" actions={actions} />;
+}
+const settled = () => act(async () => { await Promise.resolve(); });
+/** One frame of the browser: motions that are over end, then the frame's own work. @param {(m: any) => boolean} [over] */
+const frame = (over = () => false) => act(async () => {
+  moving.filter(over).forEach((m) => m.end());
+  await new Promise((r) => { setTimeout(r, 0); });
+  const now = frames; frames = [];
+  now.forEach((f) => f(performance.now()));
+});
+const goes = (/** @type {any} */ m) => m.el.matches('.tab-tile') && !m.over;
+
+beforeEach(() => {
+  vi.stubGlobal('ReactDOM', ReactDOM);
+  vi.stubGlobal('TabsContext', React.createContext({ enabled: true, count: 3, onOpen: () => {} }));
+  vi.stubGlobal('tabLabel', (/** @type {any} */ t) => ({ title: 'Page ' + t.id, subtitle: '' }));
+  vi.stubGlobal('tabContentKey', (/** @type {any} */ t) => t.id);
+  vi.stubGlobal('requestAnimationFrame', (/** @type {any} */ f) => frames.push(f));
+  /** @type {any} */ (Element.prototype).animate = function animate() {
+    const m = /** @type {any} */ ({ el: this, over: false });
+    const finished = new Promise((r) => { m.end = () => { m.over = true; r(m); }; });
+    moving.push(m);
+    return { finished, ready: Promise.resolve(), cancel() {}, reverse() {} };
+  };
+});
+afterEach(() => {
+  act(() => setTabsOpen(false)); cleanup(); _resetToasts();
+  delete (/** @type {any} */ (Element.prototype).animate);
+  moving = []; frames = []; app = null; vi.unstubAllGlobals();
+});
+
+describe('quicker than the app draws', () => {
+  it('two cards closed one after the other are both gone, and only they', async () => {
+    render(<Tabs ids="abcde" />); act(() => setTabsOpen(true)); await settled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close Page b' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close Page c' }));
+    await frame(goes);   // a slow phone: both have gone by the next frame it draws
+    expect(app.tabs).toBe('ade');
+  });
+  it('a card tapped while the one before it goes opens its own page', async () => {
+    render(<Tabs ids="abcde" />); act(() => setTabsOpen(true)); await settled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close Page b' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Page c/ }));
+    await frame(); await frame(goes); await frame(); await frame();
+    expect(app).toEqual({ tabs: 'acde', on: 'c' });
+  });
+  it('a card held while the one before it goes is the one that lifts', async () => {
+    const { container } = render(<Tabs ids="abcde" />); act(() => setTabsOpen(true)); await settled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close Page b' }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: /^Page c/ }), { pointerId: 1, clientX: 10, clientY: 10, button: 0, isPrimary: true });
+    await frame(goes);
+    await act(async () => { await new Promise((r) => { setTimeout(r, HOLD_MS + 40); }); });
+    expect([...container.querySelectorAll('.is-lifted')].map((c) => c.getAttribute('data-tab'))).toEqual(['c']);
+  });
+});
