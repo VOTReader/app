@@ -930,3 +930,13 @@ describe('app.css — the Garden page pill leaves room for both arrows at large 
     expect(b).toMatch(/padding:\s*0 var\(--sp-2\)/);
   });
 });
+
+/* safari (2026-12-22): a type=search field kept the system's own look in WebKit 16.4, which paints over background:none:
+   Search and every Library list had a white box with pale words in it in dark. No appearance, no system paint. */
+describe('app.css — a search field is painted by the app alone', () => {
+  it('every input[type="search"] drops the system look', () => {
+    const b = ruleBlock(CSS, '\n      input[type="search"] {');
+    expect(b).toMatch(/-webkit-appearance:\s*none/);
+    expect(b).toMatch(/[^-]appearance:\s*none/);
+  });
+});
