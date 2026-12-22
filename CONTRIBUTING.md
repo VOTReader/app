@@ -248,6 +248,11 @@ code and still succeeds.
 
 ## 6. Editing corpus data
 
+- **What is new on the two websites comes in by one command**, `node tools/site-sync/sync.mjs run`: new, edited, renamed
+  and moved letters, Words To Live By, The Blessed and the Answers, each page proved against the website, then everything
+  made from the text (reading order, search, Scripture Web, read-along places, What's new), the gates and the commit.
+  `look` says what is new and writes nothing. What it does not know it leaves alone and writes to `odd.md`. Its header has
+  the options; by hand only for what it hands over (a study, a chart, a new collection, a letter taken away).
 - After any edit to a file in `src/data/`: `python check_balance.py` (needs `pip install esprima`) catches the
   three black-screen classes (JS parse errors, smart quotes used as delimiters, non-ASCII dashes in verse ranges);
   `npm run validate:data` catches schema errors (missing fields, orphaned footnotes, broken prev/next chains).
