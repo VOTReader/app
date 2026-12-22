@@ -1232,6 +1232,26 @@ describe('offline-audio-web: a recording uploaded again', () => {
     expect(gets()).toEqual([]);   // asking is not downloading
   });
 
+  it('the same sound without the picture in front of it is not an update', async () => {
+    // The letter recordings carried a 4 MB picture (an ID3 tag) before the first sound; the release has them without.
+    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+    const tagged = new Uint8Array(5000);
+    tagged.set([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0x17, 0x62]);   // "ID3", then 0x17 << 7 | 0x62 = 3042 bytes after these ten
+    for (const id of ['t1', 't2']) {
+      await cache.put(URL_OF(id), new Response(tagged, { headers: { 'Content-Type': 'audio/mpeg', 'X-Vot-Key': 'k', 'X-Vot-Title': 'T', 'X-Vot-Bytes': '5000', 'X-Vot-Saved-At': '1700000000000' } }));
+    }
+    await ready();
+    await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('t2'))).toBe(true));
+    relay({ t1: 5000 - 3052, t2: 1900 });
+    OfflineAudio.checkForUpdates();
+    await vi.waitFor(() => expect(OfflineAudio.items().find((it) => it.url === URL_OF('t2')).stale).toBe(true));   // other sound
+    expect(OfflineAudio.items().find((it) => it.url === URL_OF('t1')).stale).toBe(false);
+    WebOfflineAudio._reset(); OfflineAudio._reset();                  // the next opening: remembered, not asked again
+    fetchMock.mockClear();
+    await ready();
+    expect(OfflineAudio.items().find((it) => it.url === URL_OF('t1')).stale).toBe(false);
+  });
+
   it('Update fetches the new bytes; the old copy plays until the new one is whole, then it is not marked', async () => {
     await saveAll(['u3']);
     relay({ u3: 6200 }, { u3: 6200 });

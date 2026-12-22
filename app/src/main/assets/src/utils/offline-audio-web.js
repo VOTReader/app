@@ -248,6 +248,19 @@ function _stale(it) {
   return !!r && r[0] > 0 && it.bytes > 0 && r[0] !== it.bytes;
 }
 
+/**
+ * The bytes a saved copy carries before its sound: its ID3 tag. The letter recordings were uploaded with a picture of
+ * over 4 MB in it, all of which a phone had to fetch before the first word; the release has them without one since
+ * 2026-12 (tools/slim-audio-release.py). @param {string} url @returns {Promise<number>}
+ */
+async function _tagBytes(url) {
+  const res = await (await caches.open(OFFLINE_AUDIO_CACHE)).match(url);
+  if (!res) return 0;
+  const h = new Uint8Array(await (await res.blob()).slice(0, 10).arrayBuffer());
+  if (h.length < 10 || h[0] !== 0x49 || h[1] !== 0x44 || h[2] !== 0x33) return 0;   // "ID3"
+  return 10 + (h[6] << 21 | h[7] << 14 | h[8] << 7 | h[9]);
+}
+
 /** Write what is saved to the index (after every change, and once the cache has been read). */
 function _writeIndex() {
   try { localStorage.setItem(INDEX_KEY, JSON.stringify([..._items.values()])); } catch (_e) { /* storage off or full */ }
@@ -1094,7 +1107,10 @@ export const WebOfflineAudio = {
             const r = await fetch(/** @type {string} */ (relayUrl(u)), { method: 'HEAD', credentials: 'omit' });
             const n = Number(r.headers.get('Content-Length'));
             // An answer without a size (a 404: the release no longer names it) marks nothing and is not asked for 6 h.
-            _remote.set(u, [r.ok && n > 0 ? n : 0, Date.now()]);
+            // Nor does the same sound without the picture this copy still carries: there is nothing new to hear.
+            const it = _items.get(u);
+            const same = !r.ok || !(n > 0) || (!!it && n < it.bytes && n === it.bytes - await _tagBytes(u));
+            _remote.set(u, [same ? 0 : n, Date.now()]);
           } catch (_e) { /* no signal: asked again at the next opening */ }
         }
       };

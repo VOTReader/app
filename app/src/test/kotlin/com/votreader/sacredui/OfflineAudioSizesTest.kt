@@ -169,6 +169,22 @@ class OfflineAudioSizesTest {
     }
 
     @Test
+    fun `the same sound without the picture in front of it is not an update`() {
+        // "ID3", its version and flags, then 0x17 shl 7 or 0x62 = 3042 bytes after these ten: 3052 before the sound
+        val tagged = ByteArray(5000) { 1 }.also { byteArrayOf(0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0x17, 0x62).copyInto(it) }
+        var listed = 5000L - 3052L
+        val s = savingStore(lister = { mapOf("one-christmas-B.mp3" to listed) }, body = { tagged })
+        s.enqueue(listOf(OfflineAudioStore.Item(a1, "one:christmas", "Christmas")))
+        now += 7L * 3600 * 1000
+        s.checkSaved()
+        assertEquals(false, staleOf(s, a1))
+        listed = 1900L                                  // other sound
+        now += 7L * 3600 * 1000
+        s.checkSaved()
+        assertEquals(true, staleOf(s, a1))
+    }
+
+    @Test
     fun `a stored index without the new field reads as before, and no listing means not stale`() {
         val s = savingStore(lister = { null }, body = { ByteArray(10) { 3 } })
         s.enqueue(listOf(OfflineAudioStore.Item(a1, "one:christmas", "Christmas")))

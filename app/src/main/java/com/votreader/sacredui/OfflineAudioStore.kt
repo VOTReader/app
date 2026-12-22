@@ -275,12 +275,28 @@ class OfflineAudioStore(
     /**
      * A recording on the phone is stale when its release's listing names the asset at another size than the bytes on
      * the phone: the asset was uploaded again. Size is the test (a trim or a re-encode changes it); an asset the
-     * listing does not name, or no listing, is never called stale.
+     * listing does not name, or no listing, is never called stale. Nor is the same sound without the tag this copy
+     * still carries before it ([tagBytes]): there is nothing new to hear. Called under [lock].
      */
     private fun isStale(url: String, e: Entry, listings: Map<String, Map<String, Long>>): Boolean {
         val (tag, asset) = splitRelease(url) ?: return false
         val size = listings[tag]?.get(asset) ?: return false
-        return size > 0L && size != e.bytes
+        return size > 0L && size != e.bytes && !(size < e.bytes && size == e.bytes - tagBytes(e))
+    }
+
+    /** [tagBytes] as read, by file and size: the state is built again at every step of a download. Under [lock]. */
+    private val tagsRead = HashMap<String, Long>()
+
+    /**
+     * The bytes a downloaded copy carries before its sound: its ID3 tag. The letter recordings were uploaded with a
+     * picture of over 4 MB in it, all of which a phone had to fetch before the first word; the release has them
+     * without one since 2026-12 (tools/slim-audio-release.py).
+     */
+    private fun tagBytes(e: Entry): Long = tagsRead.getOrPut("${e.file}:${e.bytes}") {
+        val h = ByteArray(TAG_HEADER)
+        val n = try { File(dir, e.file).inputStream().use { it.read(h) } } catch (_: IOException) { 0 }
+        if (n < TAG_HEADER || h[0] != 'I'.code.toByte() || h[1] != 'D'.code.toByte() || h[2] != '3'.code.toByte()) return@getOrPut 0L
+        (6..9).fold(0L) { sum, i -> (sum shl 7) or (h[i].toLong() and 0x7F) } + TAG_HEADER
     }
 
     /**
@@ -1552,6 +1568,7 @@ class OfflineAudioStore(
         }
         private const val PART = ".part"
         private const val MIME = "audio/mpeg"
+        private const val TAG_HEADER = 10   // an ID3v2 tag's: "ID3", version, flags, the size in four 7-bit bytes
         private const val PREFIX = "https://github.com/VOTReader/votreader-assets/releases/download/"
         private val TAG_RE = Regex("^audio-[a-z0-9-]+$")
         private val ASSET_RE = Regex("^[A-Za-z0-9_-]+\\.mp3$")
