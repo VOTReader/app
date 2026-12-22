@@ -1162,7 +1162,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     const said = directEntries.map((d) => d.__label + '.');
     if (topic && !bookOrder) said.push('Answers Only God Can Give: ' + (topic.entry.doc.title || '') + '.');
     if (state.results.length > 0) {
-      if (state.corrections.length > 0) said.push('Showing results for ' + correctedQuery(query, state.corrections) + '.');
+      if (state.corrections.length > 0) said.push('Showing results for ' + correctedQuery(answered, state.corrections) + '.');
       if (absentLine) said.push(absentWords + '. ' + (insteadOffer ? 'Search ' + insteadFix + ' instead.' : 'Showing results for the other words.'));
       said.push(countText + '.');
     }
@@ -1403,8 +1403,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             No results for {state.corrections.map((c, i) => (
               <React.Fragment key={c.from}>{i > 0 ? ', ' : ''}“{c.from}”</React.Fragment>
             ))}. Showing results for{' '}
-            <button type="button" className="srch-corrected-link" onClick={() => onQueryChange(correctedQuery(query, state.corrections))}>
-              {correctedQuery(query, state.corrections)}
+            <button type="button" className="srch-corrected-link" onClick={() => onQueryChange(correctedQuery(answered, state.corrections))}>
+              {correctedQuery(answered, state.corrections)}
             </button>.
           </div>
         )}
