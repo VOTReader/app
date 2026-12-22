@@ -31,7 +31,7 @@ export function gardenSwipeDir(dx, dy) {
 
 /**
  * @param {{ page: number, onPageChange: (page: number) => void, onBack: () => void, theme?: any, onThemeChange?: any, tier: string,
- *   after?: import('../../utils/reading-order.js').PageEnd | null }} props
+ *   after?: import('../pager/page-ends.js').End | null }} props
  *   after  on the last picture: the page the reading order goes on to
  */
 export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeChange: _onThemeChange, tier, after = null }) {
@@ -214,7 +214,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
     if (jumpMode && jumpRef.current) jumpRef.current.focus();
   }, [jumpMode]);
 
-  const goNext = () => {if (page < GARDEN_TOTAL) onPageChange(page + 1); else if (after) after.go();};
+  const goNext = () => {if (page < GARDEN_TOTAL) onPageChange(page + 1); else if (after) after.onClick();};
   const goPrev = () => {if (page > 1) onPageChange(page - 1);};
 
   // UX: Garden is the app's ONE network feature — a failed page must not
@@ -364,7 +364,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
               if (dir) {
                 const nx = pageRef.current + dir;
                 if (nx >= 1 && nx <= GARDEN_TOTAL) onPageChangeRef.current(nx);
-                else if (nx > GARDEN_TOTAL && afterRef.current) afterRef.current.go();
+                else if (nx > GARDEN_TOTAL && afterRef.current) afterRef.current.onClick();
               }
             }
           }
@@ -490,7 +490,7 @@ export function GardenView({ page, onPageChange, onBack, theme: _theme, onThemeC
       </div>
 
       <div className="garden-bottom-bar">
-        {after ? <button type="button" className="garden-after" onClick={after.go}><span>{after.label}</span>{after.title}<UiIcon name="chev" size="sm" /></button> : null}
+        {after ? <button type="button" className="garden-after" onClick={after.onClick}><span>{after.label}</span>{after.title}<UiIcon name="chev" size="sm" /></button> : null}
         <div className="garden-ctl">
           <button className="garden-arrow-btn" onClick={goPrev} disabled={page <= 1} title="Previous page" aria-label="Previous page">
             <UiIcon name="back" />

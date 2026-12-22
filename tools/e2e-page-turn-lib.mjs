@@ -73,10 +73,11 @@ export function encodePng({ w, h, d }) {
  * How two pictures differ inside a box: the share of pixels that are not the same, the mean difference (0-255), and the
  * box around what differs. `ax`/`bx` shift the columns read from each (a page part-way through its slide).
  * @param {{ w: number, h: number, d: Uint8Array }} a @param {{ w: number, h: number, d: Uint8Array }} b
- * @param {{ x: number, y: number, w: number, h: number }} box @param {{ ax?: number, bx?: number, step?: number, skip?: { x: number, y: number, w: number, h: number }[], tol?: number }} [o]
+ * @param {{ x: number, y: number, w: number, h: number }} box @param {{ ax?: number, bx?: number, step?: number, skip?: { x: number, y: number, w: number, h: number }[], tol?: number, loose?: boolean }} [o]
+ *   loose: a pixel counts as the same when it lies between b's own pixels beside it (a page drawn between two pixels mid-slide)
  */
 export function diff(a, b, box, o = {}) {
-  const { ax = 0, bx = 0, step = 1, skip = [], tol = 0 } = o;
+  const { ax = 0, bx = 0, step = 1, skip = [], tol = 0, loose = false } = o;
   let n = 0, bad = 0, sum = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
   for (let y = Math.max(0, box.y); y < Math.min(a.h, b.h, box.y + box.h); y += step) {
     for (let x = box.x; x < box.x + box.w; x += step) {
@@ -84,7 +85,8 @@ export function diff(a, b, box, o = {}) {
       if (xa < 0 || xb < 0 || xa >= a.w || xb >= b.w) continue;
       if (skip.some((s) => xa >= s.x && xa < s.x + s.w && y >= s.y && y < s.y + s.h)) continue;
       const i = (y * a.w + xa) * 4, j = (y * b.w + xb) * 4;
-      const m = Math.max(Math.abs(a.d[i] - b.d[j]), Math.abs(a.d[i + 1] - b.d[j + 1]), Math.abs(a.d[i + 2] - b.d[j + 2]));
+      let m = Math.max(Math.abs(a.d[i] - b.d[j]), Math.abs(a.d[i + 1] - b.d[j + 1]), Math.abs(a.d[i + 2] - b.d[j + 2]));
+      if (loose && m > tol && xb > 0 && xb < b.w - 1) { m = 0; for (let c = 0; c < 3; c++) { const p = b.d[j - 4 + c], q = b.d[j + c], r = b.d[j + 4 + c], v = a.d[i + c]; m = Math.max(m, Math.min(p, q, r) - v, v - Math.max(p, q, r)); } }
       n++; sum += m;
       if (m > tol) { bad++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     }
@@ -130,7 +132,7 @@ export function probe() {
     },
     stop: () => { const s = rec; rec = null; if (!s) return null; s.on = false; s.mo.disconnect(); s.po.forEach((o) => o && o.disconnect()); return { samples: s.samples, muts: s.muts, shifts: s.shifts, tasks: s.tasks }; },
     /* bring a control to the middle of its own column and say where it is, for a real finger to press */
-    find: (src, sel) => { const re = new RegExp(src, 'i'); const root = live() ? live().closest('.screen-layout') : document; const all = [...root.querySelectorAll(sel || 'button, a, [role="button"]')].filter((b) => b.getClientRects().length && !b.closest('[inert]') && !b.disabled && re.test((b.getAttribute('aria-label') || '') + ' ' + b.textContent)); const b = all[all.length - 1]; if (!b) return null; b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, words: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) }; },
+    find: (src, sel) => { const re = new RegExp(src, 'i'); const all = [...document.querySelectorAll(sel || 'button, a, [role="button"]')].filter((b) => b.getClientRects().length && !b.closest('[inert]') && !b.disabled && re.test((b.getAttribute('aria-label') || '') + ' ' + b.textContent)); const b = all[all.length - 1]; if (!b) return null; b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, words: b.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) }; },
   };
 }
 
@@ -173,7 +175,7 @@ export async function markPage(s) {
 export function readTurn(samples, to) {
   const at = samples.map((s) => { const c = s.p.filter((p) => to.test(p.n)).sort((a, b) => Math.abs(a.x) - Math.abs(b.x))[0]; return c ? { t: s.t, x: c.x, id: c.id } : { t: s.t, x: null, id: 0 }; });
   let land = -1;
-  for (let i = at.length - 1; i >= 0 && at[i].x !== null && Math.abs(at[i].x) < 0.5; i--) land = i;
+  for (let i = at.length - 1; i >= 0 && at[i].x !== null && Math.abs(at[i].x) < 0.05; i--) land = i;
   if (land < 0) return { landed: false, landAt: null, steps: 0, ids: [], first: null };
   // the slide: every place it was drawn at between its parked spot and rest
   const parked = at[0].x; const path = [];
@@ -182,11 +184,11 @@ export function readTurn(samples, to) {
   return { landed: true, landAt: at[land].t, steps: new Set(path.map((p) => Math.round(p.x))).size, path, ids, first: path.length ? path[0].t : at[land].t };
 }
 
-/** Where a page `b` (at rest) stands in a frame `a` taken mid-slide: the shift that matches best, on a coarse grid. */
-export function shiftOf(a, b, box) {
+/** Where a page `b` (at rest) stands in a frame `a` taken mid-slide: the shift that matches best between two bounds. */
+export function shiftOf(a, b, box, from = -box.w + 24, to = box.w - 24) {
   let best = { x: 0, mad: Infinity };
-  const band = { x: box.x, y: box.y + 40, w: box.w, h: Math.min(260, box.h - 60) };
-  for (let x = -box.w + 24; x <= box.w - 24; x++) {
+  const band = { x: box.x, y: box.y + 40, w: box.w, h: Math.min(560, box.h - 60) };
+  for (let x = Math.max(-box.w + 24, Math.floor(from)); x <= Math.min(box.w - 24, Math.ceil(to)); x++) {
     const part = x >= 0 ? { ...band, x: box.x + x, w: box.w - x } : { ...band, w: box.w + x };
     const r = diff(a, b, part, { bx: x >= 0 ? -x : -x, step: 3 });
     if (r.n > 200 && r.mad < best.mad) best = { x, mad: r.mad };

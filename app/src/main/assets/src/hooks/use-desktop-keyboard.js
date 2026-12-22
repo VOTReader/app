@@ -16,10 +16,8 @@
      /  or  Ctrl/Cmd+F   → open the app's full-text search (window.__goSearch)
      ArrowLeft/Right     → previous/next chapter
 
-   The arrow keys don't reimplement chapter navigation — they activate the
-   reading view's existing StickyChapterNav arrows (.chapter-nav-sticky-arrow,
-   prev then next), reusing whatever onPrev/onNext that view already wired.
-   No-op on screens without chapter nav. Decoupled from App() entirely.
+   The arrow keys turn the page as a swipe does: window.__turnPage
+   (utils/page-turn.js). No-op off the reader. Decoupled from App() entirely.
 
    Mount-only; no params, no return.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -55,19 +53,14 @@ export function useDesktopKeyboard() {
         return;
       }
 
-      // Plain Left/Right → prev/next chapter via the existing sticky-nav
-      // arrows. Modified arrows (selection etc.) are left alone.
+      // Plain Left/Right → the page before or after, turned as a swipe turns it
+      // (utils/page-turn.js). Modified arrows (selection etc.) are left alone.
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
           !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
         if (inside(_OWNS_ARROWS)) return;
-        const nav = document.querySelector('.chapter-nav-sticky');
-        if (!nav) return;
-        const arrows = nav.querySelectorAll('.chapter-nav-sticky-arrow');
-        const btn = /** @type {any} */ (e.key === 'ArrowLeft' ? arrows[0] : arrows[1]);
-        if (btn && !btn.disabled) {
-          e.preventDefault();
-          btn.click();
-        }
+        if (!document.querySelector('.reader')) return;   // the Garden and the web have arrows of their own
+        const turn = /** @type {any} */ (window).__turnPage;
+        if (typeof turn === 'function' && turn(e.key === 'ArrowLeft' ? 'prev' : 'next')) e.preventDefault();
       }
     };
 

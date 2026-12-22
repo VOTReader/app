@@ -835,7 +835,7 @@
       }
       .more-menu-step button:disabled, .more-menu-step button[aria-disabled="true"] { opacity: 0.35; cursor: default; }
       .more-menu-step-value { min-width: 5.2em; text-align: center; font-size: var(--fsc-15); font-variant-numeric: tabular-nums; }
-      html { scroll-behavior: smooth; }
+      html { scroll-behavior: smooth; overscroll-behavior: none; }
       html { overflow-x: hidden; }
       /* WL1 — global text-size scale. --font-scale (default 1) multiplies the
          root font-size so every rem/em-based size scales uniformly for the
@@ -962,55 +962,23 @@
       .screen-scroll::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
       @media (hover: hover) { .screen-scroll::-webkit-scrollbar-thumb:hover { background: var(--gold); } }
 
-      /* ── Pager: visible finger-follow page swipe (ScreenLayout `pager` prop) ──
-         Present only on reading screens. The live page lives in .pager-track
-         (transform set/cleared imperatively by usePagerGesture). Both neighbor
-         peeks (.pager-peek-prev / -next) are always mounted, parked off-screen
-         at ±100%; the gesture drives the active one into view. .chapter-nav-sticky
-         (z-index:55) sits ABOVE .pager-peek (z-index:50) so nav arrows are always
-         visible during and after a swipe; usePagerGesture promotes .pager-track to
-         a compositing layer only for the duration of an active horizontal gesture. */
-      .pager-viewport { position: relative; flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-      /* Reserve the scrollbar gutter ALWAYS on reading screens (live + peek)
-         so content width — and therefore text wrapping — is byte-identical
-         whether or not the page overflows. Without this, a short non-scrolling
-         page (no scrollbar) is ~10px wider than its longer scrolling neighbor
-         (scrollbar present), shifting wrapping at the moment the peek reveals or
-         a swipe commits. Applies to both `.pager-viewport > .screen-scroll`
-         (live) and `.pager-peek .screen-scroll` (the inert clone). */
+      /* ── THE READER (ui/pager/ReaderPager.jsx) ──
+         A strip of whole pages side by side in the box under the top bar. Only the strip moves, by its transform
+         (page-engine.js); each page stands at its own place on it and scrolls on its own. The strip keeps its layer at
+         rest too: none is made as a finger comes down, none dropped as a page lands. */
+      .pager-viewport { position: relative; flex: 1 1 0%; min-height: 0; overflow: hidden; }
+      .pager-strip { position: absolute; inset: 0; will-change: transform; }
+      .pager-page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); contain: strict; }
+      .page-col { flex: 1 1 0%; min-height: 0; display: flex; flex-direction: column; position: relative; }
+      /* The gutter is kept whether or not a page overflows, so its words break the same on every page. */
       .pager-viewport .screen-scroll { scrollbar-gutter: stable; }
-      .pager-peek {
-        position: absolute; inset: 0; z-index: 50; overflow: hidden;
-        pointer-events: none; background: var(--bg);
-        transform: translateX(100%); will-change: transform;
-      }
-      .pager-peek-prev { transform: translateX(-100%); }
-      .pager-peek-next { transform: translateX(100%); }
-      .pager-peek-scroll { height: 100%; overflow: hidden; }
-      .pager-peek-boundary { height: 100%; display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
-      .pager-peek-boundary .bottom-nav-card { max-width: 360px; width: 100%; }
-      /* Reading content renders at REAL heights on BOTH panes of the pager — the
-         live page (`.pager-track`) AND the inert peek (`.pager-peek`). The peek
-         needs it to paint while parked off-screen (content-visibility:auto would
-         skip an off-viewport element entirely → it'd pop in as it slides). The
-         LIVE page needs it so its scrollbar is accurate + STABLE from the first
-         paint: with content-visibility:auto (PERF4) the off-screen blocks report
-         ESTIMATED heights, so the live scrollbar thumb is approximate and snaps as
-         real heights resolve — and at swipe-commit you'd jump from the peek's
-         accurate scrollbar to the live's estimated one (a visible flash). Since
-         the pager already pre-renders both full neighbors, the PERF4 estimate buys
-         nothing on the pager reading screens — so lift it here and the two panes
-         match exactly. (BibleStudyChapterView renders through LetterView inside
-         `.pager-track`, so these selectors cover it too; PERF4 stays active only
-         on reading content outside any pager.) */
-      .pager-track .letter-para,
-      .pager-track .letter-poetry,
-      .pager-track .section-block,
-      .pager-track .songs-list > .songs-row,
-      .pager-peek .songs-list > .songs-row,
-      .pager-peek .letter-para,
-      .pager-peek .letter-poetry,
-      .pager-peek .section-block { content-visibility: visible; }
+      /* A page is laid out whole before it is seen: true heights, so its place and its scrollbar are exact and nothing
+         is drawn late as it slides in. */
+      .pager-page :is(.letter-para, .letter-poetry, .section-block, .songs-list > .songs-row) { content-visibility: visible; }
+      /* The line under the top bar is the page's own, once it has scrolled: it slides with it. */
+      .page-edge { position: absolute; top: 0; left: 0; right: 0; height: 1px; z-index: 6; pointer-events: none; background: var(--hairline); opacity: 0; transition: opacity 160ms ease; }
+      .page-edge.is-scrolled { opacity: 1; }
+      .reader > .top-nav.is-scrolled { box-shadow: none; }
 
       .scroll-notch-marker {
         position: absolute; right: 0; width: 10px; height: 3px;

@@ -55,7 +55,9 @@ const bareKey = (k) => String(k || '').split('#')[0];
    the stack: the door that opens it says so here, and the next landing on that screen (within FRESH_MS) is a new
    open. Kept in sharedState: goSearch (bundle b) and the route focus may be separate bundled copies. */
 const FRESH_MS = 2000;
-const fresh = sharedState('use-route-focus', () => ({ screen: '', at: 0 }));
+const fresh = sharedState('use-route-focus', () => ({ screen: '', at: 0, moved: 0 }));
+/** A page turn says so: whatever screen the next page is, it is the same page moved in place (a chapter turned to a letter). */
+export function movedInPlace() { fresh.moved = Date.now(); }
 /** The door that opens `screen` as a new page (not Back to it) says so first. @param {string} screen */
 export function openRouteFresh(screen) { fresh.screen = screen || ''; fresh.at = Date.now(); }
 /** @param {string} s */
@@ -229,7 +231,8 @@ export function createRouteFocus(doc, opts = {}) {
     if (overlay) return; // the tab switcher owns focus; the change counts once it closes
     if (key === lastKey && tab === lastTab) return;
     const stack = stacks.get(tab) || [];
-    if (tab === lastTab && bareKey(key) === bareKey(lastKey)) {
+    const moved = Date.now() - fresh.moved < FRESH_MS; fresh.moved = 0;
+    if (tab === lastTab && (moved || bareKey(key) === bareKey(lastKey))) {
       // The same page moved to another reading in place (a chapter turn): it keeps its place on the stack.
       const top = stack[stack.length - 1];
       if (top && top.key === lastKey) top.key = key;

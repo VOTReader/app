@@ -65,7 +65,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-NtVQjywB5H+iTGeM4tQsDQHSW7Bp/MuzZ06jGMdqiBI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-krJg4PRGUrd8KWA/ZM2r5tvAdcufgh1Sg/3qV67DaYY=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mVFaYx3hYgq+BE122eIC///tnxLW+k3SIt59lDw6Nww=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-krJg4PRGUrd8KWA/ZM2r5tvAdcufgh1Sg/3qV67DaYY=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -562,6 +562,7 @@ const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep
 const READING_SCREENS = new Set([
 ...LETTER_SCREEN_SET,
 'matthew-ch', 'bible-ch',
+'garden-door', 'plan-end',
 'garden-view']
 );
 

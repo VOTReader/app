@@ -1172,15 +1172,9 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     tabsArr[1] = {};
     activeIdxForUpdater = 1;
     renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ activeTab: tabsArr[1], activeTabIdx: 1 }) });
-    expect(/** @type {any} */ (window).__scrollPositions).toEqual({});
     settleRestoreRaf();
     act(() => { scrollTo(900); vi.advanceTimersByTime(150); hidePage(); });
     expect(tabsArr[1].scrollPositions['letter-alpha']).toMatchObject({ y: 900 });
-  });
-
-  it('no active tab publishes an empty position map for the pager peek', () => {
-    renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ activeTab: null }) });
-    expect(/** @type {any} */ (window).__scrollPositions).toEqual({});
   });
 
   it('a laid-out screen with no anchor elements saves pixels only', () => {

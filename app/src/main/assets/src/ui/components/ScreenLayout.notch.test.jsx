@@ -3,23 +3,19 @@
    ═══════════════════════════════════════════════════════════════════════
    C2-C [C4]. The notch is a reading aid behind Settings → Reading
    ("Show scroll notch"), mirrored onto `body.scroll-notch` by use-settings.
-   Its marker needs a ResizeObserver plus a 500 ms interval that re-attaches
-   that observer whenever __scrollEl is swapped for a new screen's container.
+   Its marker needs a ResizeObserver.
 
-   THE DEFECT: both were built unconditionally, on every screen, for every
-   reader. The body-class check lived INSIDE the interval callback's update()
-   — so with the notch off (the default) the timer still fired twice a second
-   forever, did its property check, set opacity 0 and returned. A 2 Hz timer
-   whose entire job was to discover it had no job.
-
-   The gate moved to the effect: the class is watched with a MutationObserver
-   (event-driven, silent while idle) and the interval only exists while the
+   THE DEFECT: it (and once a 500 ms interval beside it) was built
+   unconditionally, on every screen, for every reader, to discover twice a
+   second that it had no job. The class is watched with a MutationObserver
+   (event-driven, silent while idle) and the observer only exists while the
    notch is on. These tests count the real constructions.
 */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import { ScreenLayout } from './ScreenLayout.jsx';
+import { OnStrip } from '../pager/test-utils.jsx';
 
 const SL = /** @type {any} */ (ScreenLayout);
 
@@ -72,7 +68,7 @@ describe('ScreenLayout — scroll-notch machinery is gated on the setting [C4]',
     document.body.classList.add('scroll-notch');
     mount();
     expect(roCount).toBe(1);
-    expect(intervals500).toBe(2);   // the read-tracker sweep + the notch poll
+    expect(intervals500).toBe(1);   // the read-tracker's sweep: the mark itself needs no timer
   });
 
   // MutationObserver delivers on a microtask, so the class flips below are
@@ -101,11 +97,10 @@ describe('ScreenLayout — scroll-notch machinery is gated on the setting [C4]',
     expect(roCount).toBe(1);
   });
 
-  it('leaves an inert pager peek out of it entirely', () => {
+  it('a page beside the one being read has its mark before it slides in, and still claims nothing', () => {
     document.body.classList.add('scroll-notch');
-    render(<SL hideTabsBtn inert navChildren={null}>peek</SL>);
-    expect(roCount).toBe(0);
-    // A clone must claim none of the live screen's singletons.
+    render(<OnStrip active={false}><SL navChildren={null}>beside</SL></OnStrip>);
+    expect(roCount).toBe(1);
     expect(/** @type {any} */ (globalThis).__scrollEl).toBe(null);
   });
 

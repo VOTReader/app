@@ -26,6 +26,7 @@ import { TabSwitcher } from './ui/components/TabSwitcher.jsx';
 import { setTabsOpen } from './utils/tab-switcher-state.js';
 import { lookOf } from './utils/tab-pictures.js';
 import { resolveActiveContent } from './utils/active-content.js';
+import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
 
 const { useState, useEffect } = React;
@@ -83,7 +84,7 @@ function App() {
   ═══════════════════════════════════════════════════════════════ */
   const tabState = useTabs({ saved });
   const { tabField, activeTab, tabs, activeTabIdx, updateActiveTab } = tabState;
-  const { inList } = usePageTurns({ activeTab, updateActiveTab }); // what Next means here (utils/reading-list.js)
+  const { inList, epoch, reads } = usePageTurns({ activeTab, updateActiveTab, tabs, activeTabIdx }); // what Next means here (utils/reading-list.js)
 
   const [screen, setScreen] = tabField('screen');
   const [bookId, setBookId] = tabField('bookId');
@@ -197,7 +198,7 @@ function App() {
   const [journalEntryId, setJournalEntryId] = tabField('journalEntryId');
   const {
     setFromLetterStack, pushFromLetter,
-    tapThroughBack, fromLetterRef, backHint, backActive, backAt, retargetTop,
+    tapThroughBack, fromLetterRef, backHint, backActive, backAt,
   } = useFromLetterStack({
     tabField,
     screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
@@ -404,8 +405,8 @@ function App() {
   });
   // "Show me around" (review-tutorial): the tour's five navigation verbs, kept current every render.
   useTour({ goHome, goLibrary, goJournalHub, goReadingPlans, goSettings, setScreen, setLetterId, setBookId, setChapterNum });
-  // The reading pane moves with the audio at each unit boundary (w-audio-continue; live-pane rule in the hook), carrying the tap-through back entry along (retargetTop, sweep v041).
-  useAudioFollow({ enabled: settings.audioTurnPage !== false, screen, letterId, bookId, chapterNum, studyId, studyChapterId, setLetterId, setBookId, setChapterNum, setScreen, setStudyId, setStudyChapterId, retargetTop });
+  // The reading page turns with the audio at each unit boundary (w-audio-continue; live-pane rule in the hook).
+  useAudioFollow({ enabled: settings.audioTurnPage !== false, screen, letterId, bookId, chapterNum, studyId, studyChapterId });
 
   /* W1.5(b) — History API sync. Watches the per-active-tab nav-key tuple
      and pushes an empty-state history entry on every change. Required
@@ -685,7 +686,9 @@ function App() {
           renders null — a permanently blank, unrecoverable screen (blank ≠ crash, so
           E4 recovery never fires). Fall back to home (authoritative — the real ROUTES,
           no drift) so the app is always navigable. */}
-      <RouteFocusScope screen={screen} tab={activeTab.id} unit={routeUnit({ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId })}><ErrorBoundary key={screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary></RouteFocusScope>
+      <RouteFocusScope screen={screen} tab={activeTab.id} unit={routeUnit({ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId })}>{reads
+        ? <ErrorBoundary key="reader"><ReaderPager tab={activeTab} epoch={epoch} deps={_routeDeps} routes={ROUTES} build={buildScreenRoutes} /></ErrorBoundary>
+        : <ErrorBoundary key={screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary>}</RouteFocusScope>
       {/* Audio mini-player (null while idle): after the screen, so Tab and screen readers meet it last (W66). */}
       <ErrorBoundary fallback={null} resetKey={screen}><AudioPlayerBar hidden={screen === 'audio-library'} /></ErrorBoundary>
       {/* Read / Listen / Library (utils/app-sections.js decides where it shows): a tab opens its root, fresh. */}

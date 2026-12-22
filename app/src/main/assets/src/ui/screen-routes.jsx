@@ -71,8 +71,7 @@ import { GardenDoor } from './screens/GardenDoor.jsx';
 import { studiesInOrder } from './screens/StudiesHome.jsx';
 import { searchBackActive, isSearchLook, RESULTS_LABEL } from '../utils/search-visit.js';
 import { PANEL_MODES } from './scripture-web/use-web-selection.js';
-import { MATTHEW_STUDY, navOfPlace, pageEnds, placeOfNav, readRefOf } from '../utils/reading-order.js';
-import { warmAhead } from '../utils/reading-text.js';
+import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
 import { readKind, countedReads } from '../utils/read-kind.js';
 
@@ -98,7 +97,7 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {import('../hooks/use-tabs.js').Tab['letterId']} letterId
  * @property {import('../hooks/use-tabs.js').TabSetter<'letterId'>} setLetterId
  * @property {import('../hooks/use-tabs.js').Tab['studyId']} studyId
- * @property {import('../hooks/use-tabs.js').TabSetter<'studyId'>} setStudyId
+ * @property {import('../hooks/use-tabs.js').TabSetter<'studyId'>} [setStudyId]
  * @property {import('../hooks/use-tabs.js').Tab['studyChapterId']} studyChapterId
  * @property {import('../hooks/use-tabs.js').TabSetter<'studyChapterId'>} setStudyChapterId
  * @property {import('../hooks/use-tabs.js').Tab['fromStudies']} fromStudies
@@ -252,7 +251,7 @@ export function buildScreenRoutes({
   screen, setScreen,
   bookId, setBookId, chapterNum, setChapterNum,
   letterId, setLetterId,
-  studyId, setStudyId, studyChapterId, setStudyChapterId,
+  studyId, studyChapterId, setStudyChapterId,
   fromStudies, setFromStudies,
   fromSearch, setFromSearch, setFromSurprise,
   mode, setMode, showStudy, setShowStudy,
@@ -294,7 +293,7 @@ export function buildScreenRoutes({
   journalEntryId, createAndEditJournal,
   // ── Tap through / linking / overlays ──
   openInAppLetter, openLinkSidebar, navigateToLink, pushFromLetter,
-  backHint, backAt, tapThroughBack, goToLetterFromMatthew,
+  backHint, tapThroughBack, goToLetterFromMatthew,
   setNavOrigin, setNoteSheetTarget, setNotebookPickerTarget,
   // ── Reading position ──
   prophecyCardStatesRef, saveProphecyCardStates,
@@ -548,59 +547,7 @@ export function buildScreenRoutes({
   const _markAsReadAt = (/** @type {any} */ at, /** @type {boolean} */ look) => (look ? false : settings.markAsRead === false && _planHoldsOpen(at) ? true : settings.markAsRead);
   const _readerMarkAsRead = _markAsReadAt(screen === 'bible-ch' || screen === 'matthew-ch'
     ? { bookId: screen === 'matthew-ch' ? 'matthew' : bookId, chapterNum } : { volKey: activeVolKey, letterId }, _searchLook);
-  // TABS3: what the route decides for ONE page, asked for a swipe neighbour, so the peek is drawn with the neighbour's
-  // own values and not the page it hangs from: a search landing's look (mark-as-read off) and a plan page's mark-as-read
-  // are this page's. A neighbour is never the landing (leaving the landing retires it), so it is never a look.
-  // The back pill is the place's too: a tap-through pill belongs to the page the link opened (useFromLetterStack's
-  // backAt), and "Back to results" follows from that.
-  const pagePropsFor = (/** @type {any} */ at) => {
-    const col = at.volKey ? COL_BY_KEY.get(at.volKey) : null;
-    const place = at.bookId === 'matthew' ? { screen: 'matthew-ch', chapterNum: at.chapterNum }
-      : at.bookId ? { screen: 'bible-ch', bookId: at.bookId, chapterNum: at.chapterNum }
-      : at.letterId ? (col && col.letterScreen ? { screen: col.letterScreen, letterId: at.letterId } : screen === 'bible-study-chapter' ? { studyChapterId: at.letterId } : { letterId: at.letterId }) : {};
-    const b = backAt ? backAt(place) : { backHint, backActive };
-    const sb = searchBackActive({
-      screen: place.screen || screen, fromSearch, fromSurprise, fromWtlb,
-      fromMatthewCh: fromMatthewChRef ? fromMatthewChRef.current : null,
-      stackLength: fromLetterRef && Array.isArray(fromLetterRef.current) ? fromLetterRef.current.length : 0,
-      backActive: b.backActive, fromSearchIndex: _fromSearchIndex,
-    });
-    return {
-      markAsReadEnabled: _markAsReadAt(at, false),
-      backHint: sb ? { title: RESULTS_LABEL, volumeLabel: null, plain: true } : b.backHint,
-      navBack: sb ? { onBack: _backToResults, label: RESULTS_LABEL } : null,
-      // a letter or entry asks ITS volume's read record: a neighbour across a volume edge is not this volume's
-      ...(col && !at.bookId ? { isRead: (/** @type {string} */ id) => isRead(col.readKey, id) } : null),
-    };
-  };
-  /* ONE way from a page to the next (2026-12-22). utils/reading-order.js says which page that is, whatever kind it is;
-     every reading screen's Next and Previous, its arrows, its keys and its swipe open it through here. It moves the reader
-     in place: no way back is pushed, and the marks a volume or a book keeps of where he is move along. */
-  const _openPlace = (/** @type {import('../utils/reading-order.js').Place} */ place) => {
-    const to = navOfPlace(place);
-    if (!to) return;
-    const ref = readRefOf(place);
-    setSurpriseAnchor(null);
-    if (place.kind === 'letter') setActiveReadKey('vol:' + place.col, () => setLastReadForVol(place.col, place.id));
-    else if (ref) setActiveReadKey(ref.bid, () => setLastReadChapters((prev) => ({ ...prev, [ref.bid]: ref.cid })));
-    if (to.bookId) { setBookId(to.bookId); setChapterNum(to.chapterNum); }
-    if (to.letterId) setLetterId(to.letterId);
-    if (to.studyId) { setStudyId(to.studyId); setStudyChapterId(to.studyChapterId); }
-    // The way up from the Matthew Study Bible is Studies when a page turn led into it, the Bible when its book did; a
-    // letter reached by a page turn goes up to its own volume, not back to the study an earlier link came from.
-    // Out of the Garden by its last picture: the way back in that its Back would have used is spent.
-    if (screen === 'garden-view' && navOrigin && /** @type {any} */ (navOrigin).garden) setNavOrigin(/** @type {any} */ (navOrigin).returnOrigin || null);
-    if (to.screen !== screen) setFromStudies(place.kind === 'study' && place.studyId === MATTHEW_STUDY);
-    setScreen(to.screen);
-  };
-  const endsFor = (/** @type {import('../utils/reading-order.js').Place | null} */ place) => pageEnds(place, _openPlace);
-  const _here = placeOfNav({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, gardenPage });
-  const ends = endsFor(_here);
-  // The words of the pages ahead are asked for while this one is read, so no Next opens on "Loading" (Revelation 21 asks
-  // for the letters). The loaders are idempotent and tell the app later, never in this render (_corpusView's contract).
-  if (!bgDraw) warmAhead(_here);
   const sharedViewProps = {
-    ends, endsFor,
     onSearch: searchDoor, onSettings: goSettings, onHistory: goHistory,
     theme, onThemeChange: setTheme, surpriseAnchor,
     onInAppLink: openInAppLetter, backHint: _readerBackHint, navBack: _navBack,
@@ -608,7 +555,6 @@ export function buildScreenRoutes({
     onLinkOpen: openLinkSidebar,
     onBack: _navBack ? _navBack.onBack : () => window.handleAndroidBack && window.handleAndroidBack(),
     markAsReadEnabled: _readerMarkAsRead,
-    pagePropsFor,
     // Read-along (ui/components/ReadAlongHighlight.jsx). Two independent
     // gates: the sentence wash, and the follow-scroll that writes scrollTop
     // under the lease. Both default ON — an absent key must not silently
@@ -1817,13 +1763,10 @@ export function buildScreenRoutes({
         onTranslation={(/** @type {string} */ v) => updateSetting('translation', v)}
         book={book} chapter={chapter}
         bibleAudio={bibleAudioFor(book.id)}
-        bibleAudioFor={bibleAudioFor}
         onIndex={_fromSearchIndex ? _backToIndex(goBibleIdx) : book?.chapters.length === 1 ? genreId ? () => setScreen('scripture-genre') : goScripturesHome : goBibleIdx}
-        ends={ends} endsFor={endsFor}
         onMarkRead={(payload) => markRead(bookId, chapterNum, payload)}
         readTrackKey={getReadKey(bookId, chapterNum)}
         markAsReadEnabled={_readerMarkAsRead}
-        pagePropsFor={pagePropsFor}
         translation={settings.translation}
         restoredNames={settings.restoredNames}
         showChapterTitle={settings.showChapterTitle !== false}
@@ -1879,7 +1822,6 @@ export function buildScreenRoutes({
           readAlongOn={sharedViewProps.readAlongOn}
           readAlongFollow={sharedViewProps.readAlongFollow}
           titleFocusHidden={titleFocusHidden} setTitleFocusHidden={setTitleFocusHidden}
-          ends={ends} endsFor={endsFor}
           setMode={setMode} setShowStudy={setShowStudy}
           markRead={markRead}
           getReadKey={getReadKey}
@@ -1888,7 +1830,6 @@ export function buildScreenRoutes({
           theme={theme} setTheme={setTheme} surpriseAnchor={surpriseAnchor}
           backHint={_readerBackHint} tapThroughBack={_navBack ? _navBack.onBack : tapThroughBack} navBack={_navBack}
           markAsReadEnabled={_readerMarkAsRead}
-          pagePropsFor={pagePropsFor}
           openLinkSidebar={openLinkSidebar}
           onNavigateToLink={navigateToLink}
         />
@@ -2035,7 +1976,6 @@ export function buildScreenRoutes({
     // The Garden's one page in the reading order; the pictures open over it, and Back returns here (goGardenBack).
     'garden-door': () => (
       <GardenDoor
-        ends={ends}
         onOpen={() => { setNavOrigin({ screen: 'garden-door', garden: true, returnOrigin: navOrigin || null }); handleVolumeSelect('garden'); }}
         onBack={goVolumesHome}
         onSearch={searchDoor} onSettings={goSettings} onHistory={goHistory}
@@ -2049,7 +1989,7 @@ export function buildScreenRoutes({
         onPageChange={(p) => setGardenPage(p)}
         onBack={goGardenBack}
         // Out past the last picture the order goes on (the first study); the way back in is that page's Previous.
-        after={gardenPage >= GARDEN_TOTAL ? ends.next : null}
+        after={gardenPage >= GARDEN_TOTAL ? pageEnds({ place: { kind: 'garden', page: gardenPage }, list: null }).next : null}
         theme={theme} onThemeChange={setTheme}
         tier={settings.gardenTier || GARDEN_DEFAULT_TIER}
       />

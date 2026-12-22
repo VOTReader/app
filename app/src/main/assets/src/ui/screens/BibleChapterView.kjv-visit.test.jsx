@@ -9,6 +9,7 @@ import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 import { BibleChapterView } from './BibleChapterView.jsx';
+import { OnStrip } from '../pager/test-utils.jsx';
 
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
@@ -120,8 +121,8 @@ describe('BibleChapterView — the KJV for this visit (idea A)', () => {
     expect(calls.length).toBe(landed + 1);
   });
 
-  it('a swipe peek (inert) never takes the visit', () => {
-    render(at(20, { type: 'verse', verses: [13], edition: 'kjv' }, { inert: true }));
+  it('a page beside the one being read never takes the visit', () => {
+    render(<OnStrip active={false}>{at(20, { type: 'verse', verses: [13], edition: 'kjv' })}</OnStrip>);
     expect(verse(13)).toContain('You shall not murder.');
     expect(row()).toBeNull();
   });

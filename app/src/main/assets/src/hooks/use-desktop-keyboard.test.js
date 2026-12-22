@@ -59,46 +59,31 @@ describe('useDesktopKeyboard — search', () => {
 });
 
 describe('useDesktopKeyboard — chapter arrows', () => {
-  function mountStickyNav() {
-    const nav = document.createElement('div');
-    nav.className = 'chapter-nav-sticky';
-    const prev = document.createElement('button');
-    const next = document.createElement('button');
-    prev.className = next.className = 'chapter-nav-sticky-arrow';
-    prev.click = vi.fn();
-    next.click = vi.fn();
-    nav.append(prev, next);
-    document.body.appendChild(nav);
-    return { prev, next };
+  /** A reading page on screen, and the page-turn engine's one call. */
+  function mountReader(turns = true) {
+    const reader = document.createElement('div');
+    reader.className = 'screen-layout reader';
+    document.body.appendChild(reader);
+    const turn = vi.fn(() => turns);
+    /** @type {any} */ (window).__turnPage = turn;
+    return turn;
   }
+  afterEach(() => { delete /** @type {any} */ (window).__turnPage; });
 
-  it('ArrowRight clicks the next arrow', () => {
-    const { prev, next } = mountStickyNav();
+  it('the arrows turn the page, right to the next and left to the one before', () => {
+    const turn = mountReader();
     mount();
     press('ArrowRight');
-    expect(next.click).toHaveBeenCalledTimes(1);
-    expect(prev.click).not.toHaveBeenCalled();
-  });
-
-  it('ArrowLeft clicks the prev arrow', () => {
-    const { prev, next } = mountStickyNav();
-    mount();
     press('ArrowLeft');
-    expect(prev.click).toHaveBeenCalledTimes(1);
-    expect(next.click).not.toHaveBeenCalled();
+    expect(turn.mock.calls).toEqual([['next'], ['prev']]);
   });
 
-  it('does not click a disabled arrow', () => {
-    const { next } = mountStickyNav();
-    next.disabled = true;
+  it('off the reading pages (the Garden and the web have arrows of their own) nothing turns', () => {
+    const turn = mountReader();
+    /** @type {any} */ (document.querySelector('.reader')).remove();
     mount();
     press('ArrowRight');
-    expect(next.click).not.toHaveBeenCalled();
-  });
-
-  it('no-ops when there is no chapter nav on screen', () => {
-    mount();
-    expect(() => press('ArrowRight')).not.toThrow();
+    expect(turn).not.toHaveBeenCalled();
   });
 
   // W42 (sweep 2026-10-13): the arrows turned the chapter behind an open sheet or
@@ -108,30 +93,30 @@ describe('useDesktopKeyboard — chapter arrows', () => {
     afterEach(() => { modalRegistry._reset(); });
 
     it('an open sheet or menu (modal registry) keeps the arrows and "/" from acting behind it', () => {
-      const { next } = mountStickyNav();
+      const turn = mountReader();
       modalRegistry.register({ id: 'note-sheet', dismiss: vi.fn() });
       mount();
       press('ArrowRight');
       press('/');
       press('f', { ctrlKey: true });
-      expect(next.click).not.toHaveBeenCalled();
+      expect(turn).not.toHaveBeenCalled();
       expect(window.__goSearch).not.toHaveBeenCalled();
     });
 
     it('a key a control already handled (defaultPrevented) is left alone', () => {
-      const { next } = mountStickyNav();
+      const turn = mountReader();
       const btn = document.createElement('button');
       document.body.appendChild(btn);
       btn.addEventListener('keydown', (e) => e.preventDefault());
       mount();
       press('ArrowRight', { target: btn });
       press('/', { target: btn });
-      expect(next.click).not.toHaveBeenCalled();
+      expect(turn).not.toHaveBeenCalled();
       expect(window.__goSearch).not.toHaveBeenCalled();
     });
 
     it.each(['dialog', 'menu', 'radiogroup', 'tablist', 'listbox'])('arrows inside a %s move within it, not the chapter', (role) => {
-      const { next } = mountStickyNav();
+      const turn = mountReader();
       const group = document.createElement('div');
       group.setAttribute('role', role);
       const item = document.createElement('button');
@@ -139,16 +124,16 @@ describe('useDesktopKeyboard — chapter arrows', () => {
       document.body.appendChild(group);
       mount();
       press('ArrowRight', { target: item });
-      expect(next.click).not.toHaveBeenCalled();
+      expect(turn).not.toHaveBeenCalled();
     });
 
-    it('with nothing open, the arrows still turn the chapter from a plain button', () => {
-      const { next } = mountStickyNav();
+    it('with nothing open, the arrows still turn the page from a plain button', () => {
+      const turn = mountReader();
       const btn = document.createElement('button');
       document.body.appendChild(btn);
       mount();
       press('ArrowRight', { target: btn });
-      expect(next.click).toHaveBeenCalledTimes(1);
+      expect(turn).toHaveBeenCalledTimes(1);
     });
   });
 });

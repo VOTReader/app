@@ -2,9 +2,7 @@
    ChapterView — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { savedScrollFor } from '../components/pager-preview.jsx';
-import { NO_ENDS } from '../../utils/reading-order.js';
-import { EndNav } from '../components/EndNav.jsx';
+import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { ListLink } from '../components/UiParts.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
@@ -16,13 +14,14 @@ import { getEchoesForVerse, getNotesForVerse } from '../../utils/scripture-parse
 import { studyHlKey } from '../../utils/hl-keys.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
-import { BgDrawContext } from '../components/bg-draw.js';
+import { usePageActive } from '../pager/page-context.js';
+import { pageArrows } from '../pager/page-ends.js';
 
 export function ChapterView(props) {
-  const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, ends = NO_ENDS, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, inert: inertProp = false, restoreScroll = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
-  // Drawn off screen for its card (TabStage), the screen is inert as a swipe neighbour is.
-  const bgDraw = React.useContext(BgDrawContext);
-  const inert = inertProp || !!bgDraw;
+  const { book, chapter, mode, showStudy, showEchoes, showChapterTitle, titleFocusHidden, setTitleFocusHidden, onIndex, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, onVotLetterClick, onLinkOpen, backHint, onTapThroughBack, heroExtra = null, navBack = null, onNavigateToLink, bibleAudio = null, readAlongOn = true, readAlongFollow = true } = props;
+  // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
+  const inert = !usePageActive();
+  const ends = usePageEnds();
   const bodyRef = React.useRef(null);
   /* The eyebrow ("Book · Chapter N") is what the narrator says before verse 1:
      the read-along's lead-in (ReadAlongHighlight, 2026-09-22). */
@@ -63,7 +62,7 @@ export function ChapterView(props) {
     const vs = surpriseAnchor.verses;
     setHighlightedVerses(vs);
     const timer = setTimeout(() => {
-      const el = document.getElementById(`v-${vs[0]}`);
+      const el = bodyRef.current && bodyRef.current.querySelector('#v-' + vs[0]);   // this page's own verse: its neighbours have a verse 1 too
       if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
@@ -76,37 +75,9 @@ export function ChapterView(props) {
   // v01-02: a landing belongs to the chapter it landed in, even on a way of moving
   // that leaves the anchor set.
   React.useEffect(() => () => setHighlightedVerses([]), [book.id, chapter.num]);
-  const { prev: prevEnd, next: nextEnd } = ends;
-  const goPrevCh = () => { if (prevEnd) prevEnd.go(); };
-  const goNextCh = () => { if (nextEnd) nextEnd.go(); };
   const verses = chapter.verses || [];
 
-  // Visible finger-follow page swipe (ScreenLayout `pager`). The neighbor page
-  // that drags in is the REAL ChapterView rendered inert (ScreenLayout `inert` +
-  // PagerPeek kind:'screen'): identical component → identical verse layout,
-  // study notes, echoes, section headings, and inline highlight/link/bookmark
-  // icons, before and after the swipe commits (no more "study notes pop in after
-  // release"). A study boundary peeks a card. Render-affecting settings (mode,
-  // showStudy/Echoes, chapter-title visibility) are threaded so the clone
-  // matches exactly what the committed chapter will show.
-  // TABS2: this page's own props with only the chapter swapped (see LetterView's _letterPeek): drawn as it will be.
-  const _chPeek = (ch) => ({
-    kind: 'screen',
-    el: <ChapterView {...props} {...(props.pagePropsFor ? props.pagePropsFor(ch) : null)} chapter={ch} surpriseAnchor={null} inert={true} restoreScroll={savedScrollFor(book.id + '-' + ch.num)} scrollKey={book.id + '-' + ch.num} />,
-  });
-  const pager = {
-    onPrev: goPrevCh,
-    onNext: goNextCh,
-    // The next chapter of this study Bible is the real page; what lies past its first or last chapter is named on a card.
-    peek: (side) => {
-      const end = side === 'next' ? nextEnd : prevEnd;
-      if (!end) return null;
-      const ch = end.place.kind === 'study' ? book.chapters.find((c) => c.num === Number(/** @type {any} */ (end.place).chapterId)) : null;
-      return ch ? _chPeek(ch) : { kind: 'boundary', eyebrow: end.label, title: end.title };
-    },
-  };
-
-  // An inert clone (a swipe peek) must never claim __onReadingComplete.
+  // Only the page being read counts as read.
   useMarkAsRead(inert ? false : markAsReadEnabled, onMarkRead, readTrackKey);
   const hasLinks = chapter.links && chapter.links.length > 0;
   // The verse key builder read-along paints through (sweep v025). Memoized for
@@ -133,29 +104,12 @@ export function ChapterView(props) {
 
   return (
     <ScreenLayout
-      inert={inert}
-      restoreScroll={restoreScroll}
-      scrollKey={props.scrollKey}
-      pager={inert ? undefined : pager}
       placeKey={(book && book.id) + '-' + (chapter && chapter.num)}
-      stickyNav={<StickyChapterNav
-        onPrev={goPrevCh}
-        onNext={goNextCh}
-        prevDisabled={!prevEnd}
-        nextDisabled={!nextEnd}
-        prevLabel="Previous chapter"
-        nextLabel="Next chapter"
-      />}
       navChildren={LibraryNav({
         // onIndex — NOT onBack. onBack is the in-content back-hint pill.
         // navBack (search200 UX B1): from a search hit the ‹ returns to the results.
         onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : book.title,
-        arrows: {
-          onPrev: goPrevCh, onNext: goNextCh,
-          prevDisabled: !prevEnd,
-          nextDisabled: !nextEnd,
-          prevLabel: 'Previous chapter', nextLabel: 'Next chapter',
-        },
+        arrows: pageArrows(ends),
         reading: true,
         // Derive from book.id like the verse keys two blocks below — the old
         // literal 'matthew-' would silently mis-key any future non-Matthew use.
@@ -277,7 +231,7 @@ export function ChapterView(props) {
             </div>
           )}
 
-          <EndNav prev={prevEnd} next={nextEnd} />
+          <EndNav />
         </div>
       </div>
 

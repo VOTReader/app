@@ -67,31 +67,13 @@
    the reading zone rather than halting at the bottom edge. Pressing play
    again scrolls on through the footnotes to true bottom.
 
-   AUTO-ADVANCE turns the page wherever a swipe would (Corbin 2026-09-24:
-   auto-scroll carries on into the next book or volume the way a swipe
-   does). It reads the pager's own neighbor descriptor, so the policy is
-   the swipe's rather than a second one:
-     peek('next') === null        → dead end, cannot advance
-     desc.kind === 'screen'       → advance; the same screen reconciles in
-                                    place (the next chapter, the next book,
-                                    the next volume of letters)
-     desc.kind === 'boundary'     → advance too, across an edge into another
-                                    screen (Revelation into Volume One, a
-                                    Holy Days entry of the other format, a
-                                    volume into WTLB or a study); a swipe
-                                    commits these instantly
-   The navigation runs through commitReadingNav (the same atomic
-   flushSync + annotation-apply contract the swipe commit uses), so the
-   new page is painted WITH its highlights before the first frame of
-   resumed motion. Across a boundary the page is another screen with its
-   own controller, so this one hands its run over (`carried`, below): the
-   new screen's controller picks it up where this one's advance left off.
-
-   NO skipRestore PLUMBING. After an advance the controller waits out
-   body.scroll-restoring and then RESYNCS its accumulator from whatever
-   scrollTop the app's own scroll memory landed on. That respects the
-   existing resume contract, needs no new flag threaded through nav, and
-   is robust to the restore doing something we didn't predict.
+   AUTO-ADVANCE turns the page as a swipe does (turnPage, utils/page-turn.js):
+   the same slide, onto the same page, in the same order, a book or a volume
+   further too (Corbin 2026-09-24). One controller serves the whole reader:
+   the column it scrolls is whichever page is being read. After a turn it
+   waits for the slide to come to rest (and out body.scroll-restoring, when the
+   app itself puts a page at its place), then RESYNCS its accumulator from
+   whatever scrollTop that page stands at.
 
    RUNAWAY GUARDS (a phone in a pocket must not read the whole Bible):
      - MIN_PAGE_MS floors time-on-page, so a run of short WTLB entries or
@@ -99,7 +81,7 @@
      - MAX_CHAIN caps consecutive advances with zero user interaction.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { commitReadingNav } from './use-pager-gesture.js';
+import { turnPage } from '../utils/page-turn.js';
 
 // A stall or background tab must lose motion, not bank it.
 const MAX_DT = 50;
@@ -266,7 +248,6 @@ function smoothstep(t) {
  *   endDwellMs: () => number,
  *   canAdvance: () => boolean,
  *   advance: (chain?: number) => void,
- *   onAdvanced?: () => void,
  *   isRestoring: () => boolean,
  *   isModalOpen: () => boolean,
  *   hasSelection: () => boolean,
@@ -521,7 +502,6 @@ export function createAutoScroll(io) {
         if (timedOut) trace('post-advance restore did not settle within ' + SETTLE_MAX_MS + 'ms');
         resetForPage(el);
         beginRunning();
-        try { if (io.onAdvanced) io.onAdvanced(); } catch (_e) { /* bookkeeping only */ }
         return;
       }
       if (!el && timedOut) { setState('ended', 'no-container'); return; }
@@ -610,19 +590,6 @@ export function createAutoScroll(io) {
       if (io.isModalOpen() || io.hasSelection()) { setState('paused', 'blocked'); return; }
       chain = 0;
       beginRunning();
-    },
-    /**
-     * Pick up a run the previous screen's controller was advancing when the
-     * page it turned to is another screen (a boundary: the next book, volume
-     * or study). Waits out that screen's scroll restore like any advance, and
-     * keeps the run's chain count so the runaway cap still holds.
-     * @param {number} n - the advances already chained
-     */
-    resumeAdvance(n) {
-      if (destroyed || state === 'running' || state === 'advancing') return;
-      chain = n > 0 ? n : 0;
-      setState('advancing');
-      waitForSettle();
     },
     /** Deliberate stop — this one decelerates. */
     stop() {
@@ -729,26 +696,11 @@ export function createAutoScroll(io) {
 }
 
 /**
- * A run handed across a boundary: the controller that advanced sets it just
- * before the page turns, and the controller mounting on the new screen picks
- * it up. Only for CARRY_MS, so a stale hand-over never starts motion on a page
- * the reader opened by hand later.
- * @type {{ at: number, chain: number } | null}
- */
-let carried = null;
-const CARRY_MS = 3000;
-
-/** The pager's next neighbor, or null (no pager, a dead end, a peek that throws). @param {any} p */
-function peekNext(p) {
-  if (!p || typeof p.peek !== 'function') return null;
-  try { return p.peek('next') || null; } catch (_e) { return null; }
-}
-
-/**
  * React wrapper. Owns the listeners and the browser-side I/O; the
  * controller owns every decision.
  *
- * @param {{current:any}} scrollRef  the live `.screen-scroll` element ref
+ * @param {{current:any}} scrollRef  the `.screen-scroll` of the page being read, whichever that is now
+ * @param {{current:any}} viewRef    the box the pages turn in: a touch anywhere in it takes over
  * @param {{
  *   enabled: boolean,
  *   speedLpm: number,
@@ -756,10 +708,10 @@ function peekNext(p) {
  *   endDwellMs: number,
  *   keepScreenOnPref: boolean,
  *   placeKey: string,
- *   pager: any
+ *   canTurn: boolean
  * }} opts
  */
-export function useAutoScroll(scrollRef, opts) {
+export function useAutoScroll(scrollRef, viewRef, opts) {
   const optsRef = React.useRef(opts);
   optsRef.current = opts;
   const ctrlRef = React.useRef(null);
@@ -770,7 +722,7 @@ export function useAutoScroll(scrollRef, opts) {
   const enabled = !!opts.enabled;
 
   React.useEffect(() => {
-    const el = scrollRef.current;
+    const el = viewRef.current;
     if (!el || !enabled) return undefined;
 
     const ctrl = createAutoScroll({
@@ -788,27 +740,12 @@ export function useAutoScroll(scrollRef, opts) {
       getSpeedLpm: () => optsRef.current.speedLpm,
       autoNext: () => !!optsRef.current.autoNext,
       endDwellMs: () => optsRef.current.endDwellMs,
-      // Wherever a swipe turns the page, so does auto-scroll: any next
-      // neighbor, a boundary card included (see AUTO-ADVANCE in the header).
-      canAdvance: () => !!peekNext(optsRef.current.pager),
-      advance: (chain) => {
-        const p = optsRef.current.pager;
-        if (!p || !p.onNext) return;
-        selfNavRef.current = true;
-        // A boundary's page is another screen: this controller unmounts with
-        // this one, so the run is handed to the controller that mounts there.
-        const desc = peekNext(p);
-        carried = desc && desc.kind === 'boundary' ? { at: Date.now(), chain: chain || 0 } : null;
-        // Same atomic contract as the swipe commit: the new DOM plus its
-        // annotation layers land in ONE task, so motion never resumes over
-        // an unmarked page that then reflows as note icons inject.
-        commitReadingNav(() => p.onNext());
-      },
-      // This controller outlived its advance (the page reconciled in place):
-      // nothing is waiting to be picked up on another screen.
-      onAdvanced: () => { carried = null; },
-      isRestoring: () => typeof document !== 'undefined'
-        && !!document.body && document.body.classList.contains('scroll-restoring'),
+      // Wherever a swipe turns the page, so does auto-scroll.
+      canAdvance: () => !!optsRef.current.canTurn,
+      advance: () => { selfNavRef.current = turnPage('next'); },
+      // Somebody else is placing the page: a slide on its way, or the app's own scroll restore.
+      isRestoring: () => typeof document !== 'undefined' && !!document.body
+        && (document.body.classList.contains('scroll-restoring') || !!(viewRef.current && viewRef.current.classList.contains('is-moving'))),
       isModalOpen: () => {
         try { return typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen(); }
         catch (_e) { return false; }
@@ -852,14 +789,6 @@ export function useAutoScroll(scrollRef, opts) {
     });
     ctrlRef.current = ctrl;
 
-    // The screen before advanced across a boundary into this one: carry on.
-    const hand = carried;
-    carried = null;
-    if (hand && Date.now() - hand.at < CARRY_MS) {
-      selfNavRef.current = true;   // the first placeKey pass below is that advance, not the reader's own nav
-      ctrl.resumeAdvance(hand.chain);
-    }
-
     const onDown = () => ctrl.pointerDown();
     const onUp = (/** @type {any} */ e) => { if (touchLiftEnds(e)) ctrl.pointerUp(); }; // W45: not while a finger is still down
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
@@ -886,7 +815,7 @@ export function useAutoScroll(scrollRef, opts) {
       ctrl.destroy();
       ctrlRef.current = null;
     };
-  }, [scrollRef, enabled]);
+  }, [scrollRef, viewRef, enabled]);
 
   // A navigation we did not initiate is a hard stop. Our own auto-advance
   // sets selfNavRef first, so it passes through without stopping itself.

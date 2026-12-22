@@ -16,12 +16,9 @@
    <main className="letter-body"> become divs — nested mains are the same axe
    failure wearing the other face (landmark-no-duplicate-main).
 
-   TWO CLONES MUST NOT COUNT. The inert pager peek renders its own
-   `.screen-scroll` (a throwaway visual copy of the neighbor page). It stays a
-   <div>: PagerPeek marks it aria-hidden + inert so axe ignores it, but the
-   document should not contain a second main element for a swipe preview
-   either — the clone owns none of the live screen's singletons, and the
-   landmark is one of them.
+   A PAGE BESIDE MUST NOT COUNT. The reader's strip holds the pages before and after the one being read, whole
+   (ui/pager/ReaderPager.jsx). They are aria-hidden and inert, and the landmark moves with the turn: a role on the
+   column, since the element itself stays the same.
 */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -30,6 +27,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ScreenLayout } from './ScreenLayout.jsx';
+import { OnStrip } from '../pager/test-utils.jsx';
 
 const SL = /** @type {any} */ (ScreenLayout);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -61,20 +59,12 @@ describe('ScreenLayout — the one main landmark', () => {
     expect(mains[0].classList.contains('screen-scroll')).toBe(true);
   });
 
-  it('renders the same one <main> on a reading screen (the pager branch)', () => {
-    const pager = { peek: () => null };
-    const { container } = render(<SL hideTabsBtn navChildren={null} pager={pager}>body</SL>);
-    const mains = container.querySelectorAll('main');
-    expect(mains.length).toBe(1);
-    expect(mains[0].classList.contains('screen-scroll')).toBe(true);
-    // The pager branch still nests its track inside that container.
-    expect(mains[0].querySelector('.pager-track')).toBeTruthy();
-  });
-
-  it('gives the inert peek clone NO main — a swipe preview is not the content', () => {
-    const { container } = render(<SL inert>neighbor</SL>);
-    expect(container.querySelectorAll('main').length).toBe(0);
-    expect(container.querySelector('.screen-scroll')).toBeTruthy();
+  it('on a reading page the page being read is the one main landmark, and a page beside it is none', () => {
+    const at = (active) => <OnStrip active={active}><SL>body</SL></OnStrip>;
+    const { container, rerender } = render(at(false));
+    expect(container.querySelectorAll('main, [role="main"]').length).toBe(0);
+    rerender(at(true));
+    expect(container.querySelector('.screen-scroll').getAttribute('role')).toBe('main');
   });
 
   /* a11y (axe landmark-no-duplicate-main / landmark-unique, 2026-09-27): the

@@ -48,18 +48,18 @@ describe('readingRange', () => {
     expect(keys(readingRange(range(words(15), words(15).length, words(16), 4)))).toEqual([KEY(16)]);
   });
 
-  it('a number alone is its verse; a number of a swipe preview, or no reading text, is nothing', () => {
+  it('a number alone is its verse; a number of a page beside, or no reading text, is nothing', () => {
     const res = readingRange(range(num(16), 0, num(16), 2));
     expect(keys(res)).toEqual([KEY(16)]);
     expect(res.range.toString()).toBe('Words of verse 16.');
     expect(readingRange(range(wrap.querySelector('h3').firstChild, 0, wrap.querySelector('h3').firstChild, 3))).toBe(null);
-    const peek = document.createElement('div');
-    peek.className = 'pager-peek';
-    peek.innerHTML = '<span class="verse"><span class="verse-num">4</span><span data-hl-key="bible:john:4:4">Next chapter.</span></span>';
-    document.body.appendChild(peek);
-    const n = peek.querySelector('.verse-num').firstChild;
+    const beside = document.createElement('div');
+    beside.setAttribute('inert', '');
+    beside.innerHTML = '<span class="verse"><span class="verse-num">4</span><span data-hl-key="bible:john:4:4">Next chapter.</span></span>';
+    document.body.appendChild(beside);
+    const n = beside.querySelector('.verse-num').firstChild;
     expect(readingRange(range(n, 0, n, 1))).toBe(null);
-    peek.remove();
+    beside.remove();
   });
 
   it('the live selection is never changed: the result is a new range', () => {
@@ -122,14 +122,14 @@ describe('readingRange (tests-9 item 2: the uncovered edges)', () => {
     expect(clipped.toString()).toBe('rds of ');
   });
 
-  it('a block inside a swipe preview is not a reading block', () => {
-    const peek = document.createElement('div');
-    peek.className = 'pager-peek';
-    peek.innerHTML = '<span class="verse"><span class="verse-num">4</span><span data-hl-key="bible:john:4:4">Next chapter.</span></span>';
-    document.body.appendChild(peek);
-    const w = peek.querySelector('[data-hl-key]').firstChild;
+  it('a block inside a page beside is not a reading block', () => {
+    const beside = document.createElement('div');
+    beside.setAttribute('inert', '');
+    beside.innerHTML = '<span class="verse"><span class="verse-num">4</span><span data-hl-key="bible:john:4:4">Next chapter.</span></span>';
+    document.body.appendChild(beside);
+    const w = beside.querySelector('[data-hl-key]').firstChild;
     expect(readingBlocksIn(range(w, 0, w, 4))).toEqual([]);
     expect(readingRange(range(w, 0, w, 4))).toBe(null);
-    peek.remove();
+    beside.remove();
   });
 });

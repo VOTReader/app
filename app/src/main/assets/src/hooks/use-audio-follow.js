@@ -28,18 +28,16 @@
    goes through window.__openAudioText (screen-routes.jsx) — pure navigation
    that raises the standard "‹ Back to …" pill, right for a jump the reader
    chose from wherever they were; it is labelled "Open the reading". The
-   follower's move is different in kind: IN PLACE. openReading() below is the
-   tour's own recipe (use-tour.js attachNav: letters setLetterId +
-   setScreen(col.letterScreen); Bible setBookId + setChapterNum +
-   setScreen('bible-ch', or 'matthew-ch' for Matthew)), no pill, and wrapped in suppressNextHistoryPush()
-   (use-history-sync.js, the handshake use-android-back uses) so no history
-   entry is pushed per reading the audio walks: one Back from the followed
-   reading goes where one Back from the original would have gone, never back
-   through every chapter. A reading reached by a tap-through (a note in My
-   Notes, the desk's "Open the reading") carries a back-stack entry naming
-   that reading; the follow hands it on with useFromLetterStack's retargetTop,
-   so its pill (if it had one) and hardware Back's target survive the move
-   instead of being pruned as stale (sweep v041).
+   follower's move is different in kind: IN PLACE, through the page-turn engine
+   (window.__openInPlace, utils/page-turn.js): the page beside slides in as a swipe
+   brings it, any other opens at once. No pill, and wrapped in
+   suppressNextHistoryPush() (use-history-sync.js, the handshake use-android-back
+   uses) so no history entry is pushed per reading the audio walks: one Back from
+   the followed reading goes where one Back from the original would have gone,
+   never back through every chapter. A reading reached by a tap-through (a note in
+   My Notes, the desk's "Open the reading") carries a back-stack entry naming that
+   reading; the turn hands it on (utils/reading-list.js turnPatch), so its pill (if
+   it had one) and hardware Back's target survive the move (sweep v041).
 
    The player is reached by the BARE global `AudioPlayer` that _entry-d.js
    attaches — never by import: this module rides bundle-b and the player rides
@@ -150,37 +148,21 @@ function bibleScreenFor(bookId) {
 }
 
 /**
- * Open a unit's reading screen — the tour's own recipes (use-tour.js attachNav).
- * Returns where it put the pane, in the back-stack's destSnapshot shape
- * (use-from-letter-stack.js; an absent field = don't care), or null when it
- * could not open the unit and nothing moved.
- *
- * @param {any} pane
+ * The nav fields of a unit's reading page, or null when it has none.
  * @param {Unit} unit
  * @returns {{ screen: string, letterId?: string, bookId?: string, chapterNum?: number, studyId?: string, studyChapterId?: string } | null}
  */
-function openReading(pane, unit) {
+function navOfUnit(unit) {
   if (unit.kind === 'letter') {
     const col = colOf(unit.volKey);
-    if (!col || !col.letterScreen) return null;
-    if (typeof pane.setLetterId === 'function') pane.setLetterId(unit.id);
-    if (typeof pane.setScreen === 'function') pane.setScreen(col.letterScreen);
-    return { screen: col.letterScreen, letterId: unit.id };
+    return col && col.letterScreen ? { screen: col.letterScreen, letterId: unit.id } : null;
   }
   if (unit.kind === 'study') {
-    // BibleStudyChapterView's own recipe (selectStudyChapter): the study AND the chapter.
     const sid = studyIdOf(unit.id);
-    if (!sid) return null;
-    if (typeof pane.setStudyId === 'function') pane.setStudyId(sid);
-    if (typeof pane.setStudyChapterId === 'function') pane.setStudyChapterId(unit.id);
-    if (typeof pane.setScreen === 'function') pane.setScreen('bible-study-chapter');
-    return { screen: 'bible-study-chapter', studyId: sid, studyChapterId: unit.id };
+    return sid ? { screen: 'bible-study-chapter', studyId: sid, studyChapterId: unit.id } : null;
   }
   // Matthew's corpus is its own lazy bundle (navigateToLink kicks it the same way).
   if (unit.bookId === 'matthew' && typeof /** @type {any} */ (globalThis).__loadMatthewCorpus === 'function') /** @type {any} */ (globalThis).__loadMatthewCorpus();
-  if (typeof pane.setBookId === 'function') pane.setBookId(unit.bookId);
-  if (typeof pane.setChapterNum === 'function') pane.setChapterNum(unit.chapter);
-  if (typeof pane.setScreen === 'function') pane.setScreen(bibleScreenFor(unit.bookId));
   return { screen: bibleScreenFor(unit.bookId), bookId: unit.bookId, chapterNum: unit.chapter };
 }
 
@@ -192,10 +174,7 @@ function heldByOverlay() {
 /**
  * @param {{ enabled?: boolean, screen: string, letterId?: string | null, bookId?: string | null, chapterNum?: number | null,
  *   studyId?: string | null, studyChapterId?: string | null,
- *   setLetterId?: Function, setBookId?: Function, setChapterNum?: Function, setScreen?: Function,
- *   setStudyId?: Function, setStudyChapterId?: Function,
- *   retargetTop?: (dest: any) => void }} p
- *   retargetTop — useFromLetterStack's: carries a live tap-through back entry to the reading the follow opens.
+ * }} p
  * @returns {void}
  */
 export function useAudioFollow(p) {
@@ -217,15 +196,11 @@ export function useAudioFollow(p) {
       if (pane.enabled === false) return;      // the row is off: the audio goes on, the screen stays
       if (!from || !paneShows(pane, from)) return;   // the live-pane rule
       if (heldByOverlay()) { held = from; return; }
+      const nav = navOfUnit(cur);
+      // The page turns as a swipe turns it (the next page) or opens in place (any other), and the reader's way back
+      // comes along (utils/page-turn.js openInPlace; sweep v041: it was pruned as "navigated away").
       suppressNextHistoryPush();
-      const dest = openReading(pane, cur);
-      // The reader's way back rides along (sweep v041): a tap-through entry
-      // whose destSnapshot names the reading just left would otherwise be
-      // pruned as "navigated away", taking the pill and hardware Back's
-      // target with it. Both updates land in one render (createRoot batches
-      // this callback), so the prune effect sees the moved pane and the
-      // carried entry together.
-      if (dest && typeof pane.retargetTop === 'function') pane.retargetTop(dest);
+      const dest = !!nav && typeof /** @type {any} */ (window).__openInPlace === 'function' && /** @type {any} */ (window).__openInPlace(nav);
       // s02.7: the page moved under the reader; say where to (narration went from Letter 2 into Christmas silently).
       if (dest) {
         const st = player.getState();

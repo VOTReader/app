@@ -34,7 +34,8 @@ describe('app-sections', () => {
     expect(keys.length).toBeGreaterThan(60);
     const missing = keys.filter((k) => !Object.prototype.hasOwnProperty.call(SECTIONS, k));
     expect(missing, 'screens with no entry in SECTIONS').toEqual([]);
-    const extra = Object.keys(SECTIONS).filter((k) => !keys.includes(k));
+    // 'plan-end' is drawn by its registered kind (utils/page-turn.js registerPageKind), not by a route.
+    const extra = Object.keys(SECTIONS).filter((k) => !keys.includes(k) && k !== 'plan-end');
     expect(extra, 'SECTIONS entries with no route').toEqual([]);
     // Each one belongs to exactly one tab, keeps the tab you came from, or is a full-height page (no bar).
     for (const k of keys) {

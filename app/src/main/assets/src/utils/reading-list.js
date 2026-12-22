@@ -5,15 +5,17 @@
    autoscroll, the audio moving on. The answer is the reading order (utils/reading-order.js) unless the tab is reading
    in a list of its own: a plan day, for one. The turning engine does not know what a plan is.
 
-   A LIST  { id, next(place), prev(place), position?(place), onEnd?(place), Bar? }
+   A LIST  { id, next(place), prev(place), position?(place), nameOf?(place), onEnd?(place), Bar? }
      id        its name in the tab, 'plan:<runId>:<day>'. The tab keeps only this text, so after a restart the list is asked
                for again: registerReadingList('plan', (id) => list | null). Null: it is gone, and the page reads on in order.
      next/prev a place, or { place, list } when that page belongs to another list (the plan's next day), or null at an end.
                Asked for neighbours and while a finger drags: keep them quick and without effects.
      position  { at, of } for the bar.
-     onEnd     once per visit, when the reader has come to the end of a page or turned forward from it (hooks/use-page-end.js).
+     nameOf    { title, label? } what an end card calls one of its pages; without it, the reading order's words.
+     onEnd     once per visit, when the reader has come to the end of a page or turned forward from it (ui/pager/use-page-end.js).
      Bar       a component. While the tab reads in the list it stands where the reader's top bar stands, at its height, and
-               does not move while the pages turn: { place, at, of, sideTrip, onReturn }.
+               does not move while the pages turn: { list (its id), place, home (where a side trip goes back to), at, of,
+               sideTrip, onReturn, drawn (it stands in a tab's picture: it offers the app nothing) }.
 
    WHERE A TAB STANDS (readingOf). Two tab fields: listId, and listAt, the placeKey of the list's page the reader is on.
      in the list   the page on screen is listAt;
@@ -25,13 +27,14 @@
    Bundled in bundle-d only (it reads the order, and it holds the registry).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { nextPlace, prevPlace, placeKey, placeOfKey, placeOfNav, navOfPlace } from './reading-order.js';
+import { nextPlace, prevPlace, placeKey, placeOfKey, placeOfNav, navOfPlace, MATTHEW_STUDY } from './reading-order.js';
 
 /**
  * @typedef {import('./reading-order.js').Place} Place
  * @typedef {{ place: Place, list?: string | null }} Step  a page, and the list it is read in (left out: the same list)
  * @typedef {{ id: string, next: (place: Place) => Place | Step | null, prev: (place: Place) => Place | Step | null,
- *   position?: (place: Place) => { at: number, of: number } | null, onEnd?: (place: Place) => void, Bar?: any }} ReadingList
+ *   position?: (place: Place) => { at: number, of: number } | null, nameOf?: (place: Place) => { title: string, label?: string } | null,
+ *   onEnd?: (place: Place) => void, Bar?: any }} ReadingList
  * @typedef {{ place: Place, list: string | null }} Page  one page as it is read: the same chapter in a plan and out of one are two
  * @typedef {'next' | 'prev'} Way
  */
@@ -135,18 +138,22 @@ export function stepFrom(page, way) {
  * What a turn onto `page` changes in the tab: one patch, so the app draws the new page once. In a list and on a side trip
  * the way back comes along (the top entry of the tap-through stack is moved to the new page), so the one Back still goes
  * where the reader came from; in ordinary reading a turned page leaves the link that opened the last one behind.
- * @param {any} tab @param {Page} page
+ * @param {any} tab @param {Page} page @param {boolean} [keepWay] carry it whatever the reading (the audio moved the page, not the reader)
  */
-export function turnPatch(tab, page) {
+export function turnPatch(tab, page, keepWay = false) {
   const nav = tabNavOf(page.place);
   const from = readingOf(tab);
   const stack = Array.isArray(tab.fromLetterStack) ? tab.fromLetterStack : [];
   const top = stack[stack.length - 1];
   const here = placeKey(from.place);
   const live = top && top.destSnapshot && placeKey(placeOfTab(top.destSnapshot)) === here;
-  const carry = (from.inList || from.sideTrip) && live;
+  const carry = (keepWay || from.inList || from.sideTrip) && live;
   return {
     ...nav, surpriseAnchor: null, searchLanding: null,
+    // The way up from the Matthew Study Bible is Studies when a page turn led into it, the Bible when its book did; a letter
+    // reached by a turn goes up to its own volume. Out of the Garden past its last picture, the way back in is spent.
+    ...(nav.screen !== tab.screen ? { fromStudies: page.place.kind === 'study' && page.place.studyId === MATTHEW_STUDY } : null),
+    ...(tab.screen === 'garden-view' && tab.navOrigin && tab.navOrigin.garden ? { navOrigin: tab.navOrigin.returnOrigin || null } : null),
     ...(page.list ? { listId: page.list, listAt: placeKey(page.place) } : null),
     ...(carry ? { fromLetterStack: [...stack.slice(0, -1), { ...top, destSnapshot: { screen: nav.screen, bookId: nav.bookId, chapterNum: nav.chapterNum, letterId: nav.letterId, studyId: nav.studyId, studyChapterId: nav.studyChapterId } }] } : null),
   };

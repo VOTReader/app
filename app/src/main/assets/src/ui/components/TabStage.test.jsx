@@ -13,7 +13,8 @@ beforeAll(() => {
 
 describe('canDrawInBackground', () => {
   it('draws the reading screens and the plain lists, never a screen with app-wide side effects', () => {
-    for (const s of ['bible-ch', 'vot-one-letter', 'hm-letter', 'answers-entry', 'home', 'history', 'library']) expect(canDrawInBackground({ screen: s })).toBe(true);
+    for (const t of [{ screen: 'bible-ch', bookId: 'john', chapterNum: 3 }, { screen: 'vot-one-letter', letterId: 'chosen-by-god' }, { screen: 'hm-letter', letterId: 'x' }, { screen: 'answers-entry', letterId: 'answers-main-page' },
+      { screen: 'home' }, { screen: 'history' }, { screen: 'library' }]) expect(canDrawInBackground(t), t.screen).toBe(true);
     for (const s of ['settings', 'search', 'journal-editor', 'about', 'scripture-web', 'garden-view', 'audio-library']) expect(canDrawInBackground({ screen: s })).toBe(false);
     expect(bgReading('garden-view')).toBe(false);
   });

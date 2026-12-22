@@ -27,8 +27,8 @@
 
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
 
-/** The swipe previews: inert clones of the neighbour pages (ScreenLayout). */
-export const OFF_PAGE = '[inert], .pager-peek';
+/** The pages beside the one being read (ui/pager/ReaderPager.jsx). */
+export const OFF_PAGE = '[inert]';
 /** A verse number: the Bible reader's gutter number and a sheet's gold superscript. */
 export const VERSE_NUMBER = '.verse-num, .verse-sup';
 /** The gutter number beside a verse's block (BibleChapterView, ChapterView). */

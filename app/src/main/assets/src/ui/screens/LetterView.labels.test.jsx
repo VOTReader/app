@@ -24,6 +24,7 @@ import * as ReactDOM from 'react-dom';
 import { LetterView } from './LetterView.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
+import { OnStrip } from '../pager/test-utils.jsx';
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons',
   'LibraryNav', 'FootnoteSheet', 'useMarkAsRead', 'useModalRegistry', 'Segments',
@@ -71,8 +72,8 @@ const LETTER = {
   blocks: [], footnotes: {}, nkjv: {}, prevLetter: null, nextLetter: null,
 };
 
-const renderLetter = (props = {}, letter = LETTER) => render(
-  <LetterView
+const renderLetter = (props = {}, letter = LETTER, active = true) => render(
+  <OnStrip active={active}><LetterView
     letter={letter}
     volKey="two"
     theme="dark"
@@ -80,7 +81,7 @@ const renderLetter = (props = {}, letter = LETTER) => render(
     onNavigate={() => {}}
     onHome={() => {}}
     {...props}
-  />,
+  /></OnStrip>,
 );
 
 const backBtn = () => document.querySelector('.nav-back-icon');
@@ -213,10 +214,10 @@ describe('LetterView — a study chapter\'s recording gets the Listen pill (ruli
     expect(document.querySelector('.hero-play-row')).toBeNull();
   });
 
-  it('control: an inert study peek does not prewarm', () => {
+  it('control: a page beside the one being read does not prewarm', () => {
     const warmed = [];
     AudioPlayer.prewarm = (v, id) => { warmed.push([v, id]); };
-    renderLetter({ ...STUDY_PROPS, inert: true }, STUDY_CH);
+    renderLetter(STUDY_PROPS, STUDY_CH, false);
     expect(warmed).toEqual([]);
   });
 });

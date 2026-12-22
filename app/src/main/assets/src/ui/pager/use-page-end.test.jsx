@@ -1,0 +1,56 @@
+// @ts-nocheck - fake IntersectionObserver
+/* use-page-end: a plan's reading is checked off by this call, so it must come when the reader reached the end and never
+   because a page flew past or was only opened. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { renderHook, act, cleanup } from '@testing-library/react';
+import { usePageEnd } from './use-page-end.js';
+
+let see; const PLACE = { kind: 'bible', bookId: 'genesis', chapter: 1 };
+beforeEach(() => {
+  vi.useFakeTimers();
+  see = null;
+  vi.stubGlobal('IntersectionObserver', class { constructor(cb) { see = (on) => act(() => cb([{ isIntersecting: on }])); } observe() {} disconnect() { see = null; } });
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+const column = () => { const c = document.createElement('div'); c.innerHTML = '<p>words</p><div class="reading-end"></div>'; return { current: c }; };
+function mount(over = {}) {
+  const onEnd = vi.fn(); const still = { current: { id: '', ms: 0 } };
+  const at = (chapter = 1) => ({ inList: true, list: { id: 'plan:r1:0', onEnd }, place: { ...PLACE, chapter }, ...over });
+  const hook = renderHook((p) => usePageEnd(p), { initialProps: { at: at(), id: 'a', column: column(), still } });
+  return { onEnd, still, hook, at, leave: (id, forward) => act(() => hook.result.current({ id }, forward)) };
+}
+const pass = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+
+describe('usePageEnd', () => {
+  it('says so once the end has been on screen for a second, once per visit', () => {
+    const { onEnd } = mount();
+    see(true); pass(900); expect(onEnd).not.toHaveBeenCalled();
+    pass(200); expect(onEnd).toHaveBeenCalledWith(PLACE);
+    see(false); see(true); pass(3000); expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+  it('an end that only passed by does not count, nor one behind another app', () => {
+    const { onEnd } = mount();
+    see(true); pass(400); see(false); pass(3000); expect(onEnd).not.toHaveBeenCalled();
+    const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    see(true); pass(3000); expect(onEnd).not.toHaveBeenCalled();
+    vis.mockRestore();
+  });
+  it('turning on from a page he rested on counts; a page that flew past, and turning back, do not', () => {
+    const { onEnd, still, leave } = mount();
+    leave('a', true); expect(onEnd).not.toHaveBeenCalled();                      // it never came to rest
+    still.current = { id: 'a', ms: 900 }; leave('a', false); expect(onEnd).not.toHaveBeenCalled();
+    leave('a', true); expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+  it('the next page is a visit of its own', () => {
+    const { onEnd, hook, at } = mount();
+    see(true); pass(1100);
+    hook.rerender({ at: at(2), id: 'b', column: column(), still: { current: { id: '', ms: 0 } } });
+    see(true); pass(1100);
+    expect(onEnd.mock.calls.map((c) => c[0].chapter)).toEqual([1, 2]);
+  });
+  it('reading outside a list tells nobody and watches nothing', () => {
+    const { onEnd, still, leave } = mount({ inList: false });
+    expect(see).toBeNull(); still.current = { id: 'a', ms: 900 }; leave('a', true); expect(onEnd).not.toHaveBeenCalled();
+  });
+});

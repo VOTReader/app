@@ -214,14 +214,14 @@ describe('readingEdges and liveColumnOf', () => {
   it('the reading text shows under the top bands and above the mini player', () => {
     expect(readingEdges(col)).toEqual({ top: COL_TOP, bottom: BAR_TOP, left: 0, right: WIDTH });
   });
-  it('a swipe preview is no live column; the toast after the app is in none', () => {
+  it('a page beside is no live column; the toast after the app is in none', () => {
     expect(liveColumnOf(textOn(10))).toBe(col);
     expect(liveColumnOf(toastText)).toBe(null);
-    const peek = document.createElement('div');
-    peek.className = 'pager-peek';
-    peek.innerHTML = '<div class="screen-scroll"><p>John 4</p></div>';
-    document.body.appendChild(peek);
-    expect(liveColumnOf(/** @type {Node} */ (peek.querySelector('p')?.firstChild))).toBe(null);
+    const beside = document.createElement('div');
+    beside.setAttribute('inert', '');
+    beside.innerHTML = '<div class="screen-scroll"><p>John 4</p></div>';
+    document.body.appendChild(beside);
+    expect(liveColumnOf(/** @type {Node} */ (beside.querySelector('p')?.firstChild))).toBe(null);
   });
 });
 
@@ -524,12 +524,12 @@ describe('a handle drag on a phone', () => {
     expect(sel.sets).toBe(0);
   });
 
-  it('a selection outside a live column (a swipe preview) is left alone', () => {
-    const peek = document.createElement('div');
-    peek.className = 'pager-peek';
-    peek.innerHTML = '<div class="screen-scroll"><p>John 4 one</p><p>John 4 two</p></div>';
-    document.body.appendChild(peek);
-    const [a, b] = [...peek.querySelectorAll('p')].map((p) => /** @type {Text} */ (p.firstChild));
+  it('a selection outside a live column (a page beside) is left alone', () => {
+    const beside = document.createElement('div');
+    beside.setAttribute('inert', '');
+    beside.innerHTML = '<div class="screen-scroll"><p>John 4 one</p><p>John 4 two</p></div>';
+    document.body.appendChild(beside);
+    const [a, b] = [...beside.querySelectorAll('p')].map((p) => /** @type {Text} */ (p.firstChild));
     browserSelects(a, 0, a, 4);
     clock += 300;
     browserMovesEnd(b, 3);

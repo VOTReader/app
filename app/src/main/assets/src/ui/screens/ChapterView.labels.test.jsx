@@ -2,7 +2,7 @@
 /* ChapterView — the screen stops asserting "Matthew" (C2-C [C2]).
    ═══════════════════════════════════════════════════════════════════════
    ChapterView renders whatever `book` it is handed. It said "Matthew" in
-   five places — the hero eyebrow and BOTH bottom-nav cards unconditionally,
+   five places — the hero eyebrow and (then its own) end cards unconditionally,
    plus two `book.title || 'Matthew'` fallbacks feeding the chapter bookmark
    label and the "Back to …" pill of anything the study's scripture sheet
    navigates to. Today it only ever hosts the Matthew Study Bible, so nothing
@@ -74,22 +74,18 @@ const renderCh = (bk = book(), chapterNum = 2, props = {}) => render(
 );
 
 const eyebrow = () => document.querySelector('.hero-eyebrow').textContent;
-const navTitles = () => [...document.querySelectorAll('.bottom-nav-title')].map((t) => t.textContent);
 
 describe('ChapterView — every label follows the book it was handed', () => {
   it('names Matthew when Matthew is the book (unchanged behaviour)', () => {
     renderCh();
     expect(eyebrow()).toBe('Matthew Study Bible');   // r-study (W2h): the number is in the title, "Matthew 2"   // A02.2: the study edition, not plain Matthew
-    expect(navTitles()).toEqual(['Matthew 1', 'Matthew 3']);
     expect(bookmarkProps.label).toBe('Matthew 2 (Study)');
   });
 
   it('names a DIFFERENT book instead of saying Matthew', () => {
-    // Pre-fix: eyebrow "Matthew · Chapter 2", nav cards "Matthew 1"/"Matthew 3",
-    // bookmark "Matthew 2 (Study)" — on a screen showing Mark.
+    // Pre-fix: eyebrow "Matthew · Chapter 2", bookmark "Matthew 2 (Study)" — on a screen showing Mark.
     renderCh(book({ id: 'mark', title: 'Mark' }));
     expect(eyebrow()).toBe('Mark Study Bible');
-    expect(navTitles()).toEqual(['Mark 1', 'Mark 3']);
     expect(bookmarkProps.label).toBe('Mark 2 (Study)');
     expect(document.body.textContent).not.toContain('Matthew');
   });
@@ -97,7 +93,6 @@ describe('ChapterView — every label follows the book it was handed', () => {
   it('drops the book half rather than inventing one when the book has no title', () => {
     renderCh(book({ id: 'unknown', title: undefined }));
     expect(eyebrow()).toBe('Study Bible');
-    expect(navTitles()).toEqual(['Chapter 1', 'Chapter 3']);
     expect(bookmarkProps.label).toBe('Chapter 2 (Study)');
     expect(document.body.textContent).not.toContain('undefined');
   });

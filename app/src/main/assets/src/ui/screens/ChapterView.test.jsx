@@ -5,22 +5,17 @@
    C2-D [D6]. ChapterView.labels.test.jsx covers the C2-C mislabel fix and
    nothing else; this is the rest of the screen's contract.
 
-   The two that matter most are both about the INERT CLONE. This screen
-   renders its own neighbour chapter as a swipe peek — the real component,
-   rendered inert — which means every effect and every global claim runs
-   TWICE per swipe unless it is gated. `window.__onReadingComplete` is a
-   single global slot: a peek that claims it would hand "reading complete"
-   to the chapter the reader is swiping AWAY from. And the scripture sheet
-   portals to <body>, so an ungated clone would put a second copy of a
-   fixed-position sheet in the document.
+   The one that matters most is about THE PAGE BESIDE. This screen is mounted on the reader's strip before it is read
+   (ui/pager/ReaderPager.jsx), so every effect and every global claim must wait until it is. `window.__onReadingComplete`
+   is a single global slot: a page beside that claims it would hand "reading complete" to the chapter the reader is still
+   on. And the scripture sheet portals to <body>, so a second page's would put a second fixed-position sheet there.
 
-   The rest: boundary navigation (the last chapter of a book must not
-   dead-end), the surprise-anchor flash and its 4s fade, and the
-   Escape/back registration for the sheet. */
+   The rest: the surprise-anchor flash and its 4s fade, and the Escape/back registration for the sheet. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, cleanup, act } from '@testing-library/react';
 import { ChapterView } from './ChapterView.jsx';
+import { OnStrip } from '../pager/test-utils.jsx';
 
 const GLOBALS = ['ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HomeBtn', 'NavButtons',
   'ChapterBookmarkBtn', 'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'InlineEcho',
@@ -28,16 +23,13 @@ const GLOBALS = ['ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HomeBtn', 'N
   'useModalRegistry', 'getNotesForVerse', 'getEchoesForVerse'];
 
 /** What the screen handed each collaborator on the last render. */
-let markReadCalls; let modalCalls; let sheetProps; let layoutProps;
+let markReadCalls; let modalCalls; let sheetProps;
 /** jsdom's own scrollIntoView (absent today), restored after each test. */
 let priorScrollIntoView;
 
 beforeEach(() => {
-  markReadCalls = []; modalCalls = []; sheetProps = null; layoutProps = null;
-  globalThis.ScreenLayout = (props) => {
-    layoutProps = props;
-    return <div data-testid="screen">{props.navChildren}{props.children}</div>;
-  };
+  markReadCalls = []; modalCalls = []; sheetProps = null;
+  globalThis.ScreenLayout = (props) => <div data-testid="screen">{props.navChildren}{props.children}</div>;
   globalThis.StickyChapterNav = () => null;
   globalThis.LibraryNav = () => null;
   globalThis.HomeBtn = () => null;
@@ -80,107 +72,36 @@ const CH = (num) => ({
 });
 const book = (over = {}) => ({ id: 'matthew', title: 'Matthew', chapters: [CH(1), CH(2), CH(3)], ...over });
 
-const renderCh = (props = {}, chapterNum = 2, bk = book()) => render(
-  <ChapterView
+const renderCh = (props = {}, chapterNum = 2, bk = book(), active = true) => render(
+  <OnStrip active={active}><ChapterView
     book={bk}
     chapter={bk.chapters.find((c) => c.num === chapterNum)}
     mode="pdf" theme="dark" markAsReadEnabled={false}
     onNavigate={() => {}} onIndex={() => {}}
     {...props}
-  />,
+  /></OnStrip>,
 );
 
-const navCards = () => [...document.querySelectorAll('.bottom-nav-card')];
+/* ── the page beside the one being read ───────────────────────────── */
 
-/* ── the inert clone ──────────────────────────────────────────────── */
-
-describe('ChapterView — the inert swipe clone claims nothing', () => {
+describe('ChapterView — beside the page being read it claims nothing', () => {
   it('never claims the reading-complete bridge, even when asked to', () => {
-    // The peek is the same component with markAsReadEnabled forced false, but
-    // the gate lives HERE so a caller that forgets cannot hand "you finished
-    // reading" to the chapter being swiped away from.
-    renderCh({ inert: true, markAsReadEnabled: true, onMarkRead: () => {}, readTrackKey: 'v1:matthew:2' });
+    renderCh({ markAsReadEnabled: true, onMarkRead: () => {}, readTrackKey: 'v1:matthew:2' }, 2, book(), false);
     expect(markReadCalls[0].enabled).toBe(false);
   });
 
-  it('passes the enable flag straight through when it is NOT a clone', () => {
+  it('passes the enable flag straight through on the page being read', () => {
     const onMarkRead = () => {};
     renderCh({ markAsReadEnabled: true, onMarkRead, readTrackKey: 'v1:matthew:2' });
     expect(markReadCalls[0]).toMatchObject({ enabled: true, cb: onMarkRead, key: 'v1:matthew:2' });
   });
 
   it('does not mount a second scripture sheet into the document', () => {
-    // ScriptureSheet portals to <body>; a clone's copy would be a duplicate
-    // fixed-position sheet the reader could see through the peek.
-    renderCh({ inert: true });
+    renderCh({}, 2, book(), false);
     expect(document.querySelector('[data-testid="sheet"]')).toBeNull();
     cleanup();
     renderCh();
     expect(document.querySelector('[data-testid="sheet"]')).not.toBeNull();
-  });
-
-  it('hands the pager to the layout only when it is not a clone', () => {
-    renderCh({ inert: true });
-    expect(layoutProps.pager).toBeUndefined();
-    expect(layoutProps.inert).toBe(true);
-    cleanup();
-    renderCh();
-    expect(typeof layoutProps.pager.onPrev).toBe('function');
-  });
-});
-
-/* ── chapter + book boundaries ────────────────────────────────────── */
-
-describe('ChapterView — the last chapter does not dead-end', () => {
-  it('navigates within the book when a neighbouring chapter exists', () => {
-    const onNavigate = vi.fn();
-    renderCh({ onNavigate }, 2);
-    const [prev, next] = navCards();
-    fireEvent.click(prev); expect(onNavigate).toHaveBeenCalledWith(1);
-    fireEvent.click(next); expect(onNavigate).toHaveBeenCalledWith(3);
-  });
-
-  it('falls through to the BOOK boundary at each end, naming the book it crosses to', () => {
-    const onPrevBoundary = vi.fn(); const onNextBoundary = vi.fn();
-    renderCh({ onPrevBoundary, onNextBoundary, prevBoundary: { title: 'Malachi' } }, 1);
-    const [prev] = navCards();
-    expect(prev.textContent).toContain('Malachi');
-    fireEvent.click(prev);
-    expect(onPrevBoundary).toHaveBeenCalled();
-    cleanup();
-
-    renderCh({ onNextBoundary, nextBoundary: { title: 'Mark' } }, 3);
-    const next = navCards()[1];
-    expect(next.textContent).toContain('Mark');
-    fireEvent.click(next);
-    expect(onNextBoundary).toHaveBeenCalled();
-  });
-
-  it('draws no card on a side with no chapter and no boundary: Next is the only card', () => {
-    renderCh({}, 1);
-    const cards = navCards();
-    expect(cards).toHaveLength(1);              // no dimmed dead card on the Previous side
-    expect(cards[0].className).toBe('bottom-nav-card next');
-    expect(cards[0].tagName).toBe('BUTTON');
-  });
-
-  it('disables the sticky arrows at a true end and leaves them live at a boundary', () => {
-    renderCh({}, 1);
-    expect(layoutProps.stickyNav.props.prevDisabled).toBe(true);
-    cleanup();
-    renderCh({ prevBoundary: { title: 'Malachi' } }, 1);
-    expect(layoutProps.stickyNav.props.prevDisabled).toBe(false);
-  });
-
-  it('peeks the neighbouring CHAPTER as a screen and the book edge as a card', () => {
-    renderCh({ nextBoundary: { title: 'Mark', short: 'Mark' } }, 2);
-    expect(layoutProps.pager.peek('next').kind).toBe('screen');
-    cleanup();
-    renderCh({ nextBoundary: { title: 'Mark', short: 'Mark' } }, 3);
-    const edge = layoutProps.pager.peek('next');
-    expect(edge.kind).toBe('boundary');
-    expect(edge.title).toBe('Mark');
-    expect(edge.eyebrow).toContain('Next');
   });
 });
 

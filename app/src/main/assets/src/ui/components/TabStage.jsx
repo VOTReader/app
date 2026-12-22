@@ -37,7 +37,8 @@ import { TabBarView } from './TabBar.jsx';
 import { ReadingDotContext } from './ResumeReadingNavBtn.jsx';
 import { RouteSlot } from '../../components/RouteSlot.jsx';
 import { COL_BY_KEY as COLS, READING_CHAIN as VOLUMES } from '../../data/scripture-resolution.js';
-import { paintAnnotations } from '../../hooks/use-pager-gesture.js';
+import { paintAnnotations } from '../../utils/paint-annotations.js';
+import { ReaderStill, readsHere } from '../pager/reader-frame.jsx';
 import { resolveActiveContent } from '../../utils/active-content.js';
 import { barShown, litTab, sectionOf } from '../../utils/app-sections.js';
 import { onIdle } from '../../utils/on-idle.js';
@@ -50,13 +51,13 @@ import { scrollKeyForTab, tabContentKey } from '../../utils/tabs.js';
 /** Plain list screens drawn off screen (reading screens come from READING_SCREENS). */
 export const BG_LIST_SCREENS = new Set([
   'home', 'library', 'volumes-home', 'scriptures-home', 'scripture-genre', 'studies-home',
-  'bible-idx', 'matthew-idx', 'bible-study-index', 'garden-door',
+  'bible-idx', 'matthew-idx', 'bible-study-index',
   ...VOLUMES.map((k) => COLS.get(k).indexScreen),
   'answers-group', 'answers-media', 'answers-saved',
   'history', 'my-progress', 'highlights-index', 'links-index', 'bookmarks-index', 'journal-home',
 ]);
 
-/** True for a reading screen (drawn in the live pager's boxes). @param {string} screen */
+/** True for a reading screen (drawn as one page of the reader, standing still). @param {string} screen */
 export function bgReading(screen) {
   return typeof READING_SCREENS !== 'undefined' && READING_SCREENS.has(screen) && screen !== 'garden-view';
 }
@@ -64,7 +65,7 @@ export function bgReading(screen) {
 /** True when this tab's picture may be drawn off screen. @param {any} tab */
 export function canDrawInBackground(tab) {
   const s = tab && (tab.screen || 'home');
-  return !!s && (bgReading(s) || BG_LIST_SCREENS.has(s));
+  return !!s && (bgReading(s) ? readsHere(tab) : BG_LIST_SCREENS.has(s));
 }
 
 /** The tab fields the route deps carry under the same name (use-tabs Tab). */
@@ -211,7 +212,7 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
           host.appendChild(root); paintAnnotations(); body.appendChild(root);
           // The tab's saved place, by the live restore's rule, now that the page's real heights are in.
           scroller.scrollTop = placeTarget(scroller, latest.current.saved).y;
-          const nav = root.querySelector('.top-nav'); if (nav) nav.classList.toggle('is-scrolled', scroller.scrollTop > 2);
+          for (const e of root.querySelectorAll('.top-nav, .page-edge')) e.classList.toggle('is-scrolled', scroller.scrollTop > 2);
           picture = takePicture({ root, classes: body.classList, box: { x: 0, y: 0, w, h } });
         } catch (e) { try { console.warn('[tabs] a page could not be drawn', e); } catch (_e) { /* ignore */ } }
         done(picture);
@@ -232,13 +233,13 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
     const screen = tab.screen || 'home';
     const saved = tab.scrollPositions ? tab.scrollPositions[scrollKeyForTab(tab)] : null;
     latest.current.saved = saved == null ? null : saved;
-    const route = buildRoutes(bgRouteDeps(deps, tab))[screen];
+    const routes = () => buildRoutes(bgRouteDeps(deps, tab));
     page = ReactDOM.createPortal(
-      <BgDrawContext.Provider value={{ restore: latest.current.saved, pager: bgReading(screen) }}>
+      <BgDrawContext.Provider value={{ restore: latest.current.saved }}>
         <ReadingDotContext.Consumer>{(dot) => (
           <ReadingDotContext.Provider value={dot ? { ...dot, screen } : dot}>
             <ErrorBoundary fallback={null} resetKey={cur.id} onCatch={() => { tried.current.set(cur.id, stampOf(tab, look)); setCur(null); }}>
-              <RouteSlot route={route || null} />
+              {bgReading(screen) ? <ReaderStill tab={tab} build={routes} /> : <RouteSlot route={routes()[screen] || null} />}
               {barShown({ screen }) ? <TabBarView lit={litTab(screen, null)} /> : null}
             </ErrorBoundary>
           </ReadingDotContext.Provider>

@@ -1,16 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════
    AutoScrollControl — Cluster D (esbuild bundle-d.js)
    ───────────────────────────────────────────────────────────────────────
-   The on-screen transport for hands-free reading. ScreenLayout renders it
-   on reading screens only (`pager` is passed exclusively by the four
-   reading screens) and never inside an inert pager peek — the inert branch
-   returns before this point, so a peek can never portal a second control
-   onto the live viewport (the duplicate-FAB class of bug).
+   The on-screen transport for hands-free reading. The reader draws one
+   (ui/pager/ReaderPager.jsx), for whichever page is being read.
 
-   PORTALED TO <body>. A position:fixed element rendered inside
-   .pager-track is displaced by the swipe-settle transform — a transformed
-   ancestor becomes the containing block for fixed descendants. Same fix,
-   same reason, as ScriptureSheet / FootnoteSheet / ProphecyExpandToggle.
+   PORTALED TO <body>, as the sheets are: a fixed element inside the strip of
+   pages would move with it.
 
    DESIGN NOTES:
    - Adjusting speed must never interrupt reading, so ± sit ON the pill.
@@ -38,7 +33,7 @@ import { onIdle } from '../../utils/on-idle.js';
 
 /**
  * Reading-transport configuration, provided by App (ReadingChromeProvider).
- * Screen wiring (the scroll container, the pager) arrives as props instead —
+ * Screen wiring (the page being read) arrives as props instead —
  * config is app-wide, wiring is per-screen.
  */
 export const AutoScrollContext = React.createContext(null);
@@ -113,18 +108,19 @@ export function measureWordsPerLine(el) {
   return lines > 0 ? words / lines : 0;
 }
 
-export function AutoScrollControl({ scrollRef, pager, placeKey }) {
+/** @param {{ scrollRef: { current: any }, viewRef: { current: any }, canTurn: boolean, placeKey: string }} props  the page being read (its column), the box the pages turn in, whether there is a next page */
+export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   const cfg = React.useContext(AutoScrollContext);
   const enabled = !!(cfg && cfg.enabled);
 
-  const auto = useAutoScroll(scrollRef, {
+  const auto = useAutoScroll(scrollRef, viewRef, {
     enabled,
     speedLpm: cfg ? cfg.speedLpm : 16,
     autoNext: cfg ? cfg.autoNext : false,
     endDwellMs: cfg ? cfg.endDwellMs : 2500,
     keepScreenOnPref: cfg ? cfg.keepScreenOnPref : true,
     placeKey,
-    pager,
+    canTurn,
   });
 
   const { state, running, advanceAt, start, stop, getProgress } = auto;
@@ -134,10 +130,10 @@ export function AutoScrollControl({ scrollRef, pager, placeKey }) {
   // .autoscroll-running, which the controller toggles per motion.
   React.useEffect(() => {
     if (typeof document === 'undefined' || !document.body) return undefined;
-    const on = enabled && !!pager;
+    const on = enabled;
     document.body.classList.toggle('autoscroll-on', on);
     return () => document.body.classList.remove('autoscroll-on');
-  }, [enabled, pager]);
+  }, [enabled]);
 
   // ── Idle fade ────────────────────────────────────────────────────────
   const [dim, setDim] = React.useState(false);
@@ -195,7 +191,7 @@ export function AutoScrollControl({ scrollRef, pager, placeKey }) {
   // ── Dwell row ────────────────────────────────────────────────────────
   const [dwellOpen, setDwellOpen] = React.useState(false);
 
-  if (!enabled || !pager) return null;
+  if (!enabled) return null;
   if (typeof document === 'undefined' || !document.body) return null;
 
   const speed = clampLpm(cfg.speedLpm);

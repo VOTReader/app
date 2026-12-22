@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   readingOrder, readingSections, orderFrom, nextPlace, prevPlace, indexOfPlace, sectionOf, placeKey, placeOfKey, samePlace,
-  placeOfNav, navOfPlace, placeName, readRefOf, scrollKeyOfPlace, textOfPlace, endName, pageEnds, MATTHEW_STUDY, GARDEN_DOOR,
+  placeOfNav, navOfPlace, placeName, readRefOf, scrollKeyOfPlace, textOfPlace, endName, MATTHEW_STUDY, GARDEN_DOOR,
 } from './reading-order.js';
 import { COLLECTIONS, COL_BY_LETTER_SC, READING_CHAIN, NOT_IN_READING_ORDER } from '../data/scripture-resolution.js';
 import { READING_INDEX } from '../data/reading-index.js';
@@ -248,7 +248,7 @@ describe('names, in the words the app uses', () => {
   ])('%s', (key, want) => { expect(line(key)).toEqual(want); });
 
   it('the cards at a page\'s end say what they lead to', () => {
-    const say = (key) => { const p = placeOfKey(key), end = pageEnds(p, () => {}); return [end.prev, end.next].map((x) => x && x.label + ' | ' + x.title); };
+    const say = (key) => { const p = placeOfKey(key); return /** @type {const} */ ([['prev', prevPlace(p)], ['next', nextPlace(p)]]).map(([way, to]) => { const x = to && endName(way, p, to); return x && x.label + ' | ' + x.title; }); };
     expect(say('genesis:1')).toEqual([null, 'Next chapter | Genesis 2']);
     expect(say('genesis:50')).toEqual(['Previous chapter | Genesis 49', 'Next book | Exodus 1']);
     expect(say('revelation:22')).toEqual(['Previous chapter | Revelation 21', 'Next \xB7 Volume One | A Word of Warning']);

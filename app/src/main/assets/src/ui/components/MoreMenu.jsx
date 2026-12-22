@@ -97,8 +97,7 @@ export function MoreMenuBtn() {
   // The screen's own items (utils/page-menu.js, id-datasafe 122), read as the menu opens.
   const [pageItems, setPageItems] = React.useState(/** @type {any[]|null} */ (null));
   const [pickOpen, setPickOpen] = React.useState(false);
-  // Whether this bar's screen is a page that can auto-scroll (ScreenLayout mounts the transport only with a pager,
-  // drawn as .pager-viewport), read as the menu opens: elsewhere the row would switch the setting on and do nothing.
+  // Whether this bar's screen is a page that can auto-scroll (the reader, ui/pager/reader-frame.jsx), read as the menu opens: elsewhere the row would switch the setting on and do nothing.
   const [canAutoScroll, setCanAutoScroll] = React.useState(false);
   const closePick = React.useCallback(() => setPickOpen(false), []);
   const btnRef = React.useRef(/** @type {HTMLButtonElement|null} */ (null));
@@ -121,7 +120,7 @@ export function MoreMenuBtn() {
     setPage(here);
     setPageItems(pageMenu());
     const layout = btnRef.current.closest('.screen-layout');
-    setCanAutoScroll(!!(layout && layout.querySelector(':scope > .pager-viewport')));
+    setCanAutoScroll(!!(layout && layout.classList.contains('reader')));
   }, [open]);
 
   // Focus the first item once the menu exists: it mounts one commit after `open`

@@ -391,9 +391,11 @@ describe('tabs: the Tabs overview\'s drawn cards and a tab switch', () => {
 });
 
 describe('wired once, at the route level', () => {
-  it('app.jsx: one manager, the provider around the keyed live RouteSlot only', () => {
+  it('app.jsx: one manager, the provider around the live screen only', () => {
     const app = src('app.jsx');
-    expect(app).toMatch(/<RouteFocusScope screen=\{screen\} tab=\{activeTab\.id\} unit=\{routeUnit\(\{ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId \}\)\}><ErrorBoundary key=\{screen\}><RouteSlot route=\{ROUTES\[screen\] \|\| ROUTES\.home\} \/><\/ErrorBoundary><\/RouteFocusScope>/);
+    const scope = app.slice(app.indexOf('<RouteFocusScope '), app.indexOf('</RouteFocusScope>'));
+    expect(scope).toMatch(/screen=\{screen\} tab=\{activeTab\.id\} unit=\{routeUnit\(\{ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId \}\)\}/);
+    expect(scope.match(/<RouteSlot |<ReaderPager /g), 'the reader, or a keyed screen, and nothing else').toEqual(['<ReaderPager ', '<RouteSlot ']);
     expect(app.match(/<RouteFocusScope /g), 'one scope, one manager').toHaveLength(1);
     expect(src('ui/components/TabStage.jsx')).not.toMatch(/RouteFocus/);
   });

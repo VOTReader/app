@@ -347,7 +347,7 @@ catalogued yet, rather than silently incomplete:
 
 - `__votController0`, `__votSwTookOver` — `index.html:110`, `sw-register.js:70` (service-worker takeover flag)
 - `__historyReady` — `use-history-sync.js:171` (back-nav gate)
-- `__scrollPositions`, `__scrollEl`, `__scrollLiftPending` — `use-scroll-memory.js:474`, `ScreenLayout.jsx` (per-tab scroll restore)
+- `__scrollEl`, `__scrollLiftPending` — `ScreenLayout.jsx` (the column of the screen on show; a finger lifting from a scroll)
 - `__nativeTapAnnotation` — `SelectionToolbar.jsx:653` (Android native-tap routing)
 - `__votAudioListened` — `useMarkAsRead.js:243` (audio completion → read credit)
 - `__votMediaCommand` — `audio-player.js:416` (system transport taps back in)
@@ -365,6 +365,11 @@ Next docs pass: give each the full Setter/Cleanup/Consumers treatment used above
 - **Setter:** `src/utils/page-turn.js` (bundle-d, at load): `turnPage('next' | 'prev')`, the one way a page turns. True when a page turned.
 - **Cleanup:** none (page lifetime).
 - **Consumers:** the hooks of bundle-b that move the reader on (`use-desktop-keyboard.js`, `use-audio-follow.js`); bundle-d imports the function.
+
+### `__openInPlace`
+- **Setter:** `src/utils/page-turn.js` (bundle-d, at load): `openInPlace(nav)` brings the reader to the page these nav fields show, in place: by a turn when it is the page beside this one, else at once, the way back carried along. True when it moved.
+- **Cleanup:** none (page lifetime).
+- **Consumers:** `use-audio-follow.js` (bundle-b): the page turns with the recording.
 
 ### `__votShared`
 - **Setter:** `src/utils/shared-state.js` — `sharedState(name, make)` creates `window.__votShared` (a null-prototype object) on first call and `window.__votShared[name] = make()` once per name.

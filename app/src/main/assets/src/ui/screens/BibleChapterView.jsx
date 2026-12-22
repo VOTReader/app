@@ -2,32 +2,34 @@
    BibleChapterView — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { savedScrollFor } from '../components/pager-preview.jsx';
-import { NO_ENDS } from '../../utils/reading-order.js';
 import { AudioPlayer, AUDIO_TOAST_ID } from '../../utils/audio-player.js';
 import { showToast } from '../../utils/toast.js';
 import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { EndNav } from '../components/EndNav.jsx';
+import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { bibleHlKey } from '../../utils/hl-keys.js';
 import { translateVerse, loadTranslation, translationLabel, translationLang, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
 import { recordingTranslationFor, textForRecording } from '../../utils/audio-text-edition.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
-import { BgDrawContext } from '../components/bg-draw.js';
+import { usePageActive } from '../pager/page-context.js';
+import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+
+/** Books set in lines, not in paragraphs. */
+const POETIC_BOOKS = new Set(['psalms', 'proverbs', 'songofsolomon', 'lamentations', 'ecclesiastes']);
 
 /** FIXC: the loaded recording (book:edition) over which the reader picked his own translation here; '' for none. */
 let pickedOver = '';
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, ends = NO_ENDS, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, inert: inertProp = false, restoreScroll = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, bibleAudioFor = null } = props;
-  // Drawn off screen for its card (TabStage), the screen is inert as a swipe neighbour is.
-  const bgDraw = React.useContext(BgDrawContext);
-  const inert = inertProp || !!bgDraw;
+  const { book, chapter, onIndex, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null } = props;
+  // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
+  const inert = !usePageActive();
+  const ends = usePageEnds();
   const bodyRef = React.useRef(null);
   // The words on screen match the voice (critique 2026-10-05 #6): while this
   // book's recording is loaded, the chapter shows the recording's translation
@@ -157,7 +159,7 @@ export function BibleChapterView(props) {
     // idea A: the edition the search found the verse in, for this visit of this chapter
     setVisit(surpriseAnchor.edition ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null);
     const timer = setTimeout(() => {
-      const el = document.getElementById(`v-${vs[0]}`);
+      const el = bodyRef.current && bodyRef.current.querySelector('#v-' + vs[0]);   // this page's own verse: its neighbours have a verse 1 too
       if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
@@ -170,63 +172,7 @@ export function BibleChapterView(props) {
   // v01-02: a landing belongs to the chapter it landed in, even on a way of moving
   // that leaves the anchor set.
   React.useEffect(() => () => { setHighlightedVerses([]); setVisit(null); }, [book.id, chapter.num]);
-  const { prev: prevEnd, next: nextEnd } = ends;
-  const goPrevCh = () => { if (prevEnd) prevEnd.go(); };
-  const goNextCh = () => { if (nextEnd) nextEnd.go(); };
-  const prevOff = !prevEnd;
-  const nextOff = !nextEnd;
-
-  // Visible finger-follow page swipe (ScreenLayout `pager`). Same neighbors the
-  // nav arrows + bottom-nav use: a same-book chapter peeks full verse content,
-  // a book boundary peeks a card.
-  const POETIC_BOOKS = new Set(['psalms', 'proverbs', 'songofsolomon', 'lamentations', 'ecclesiastes']);
   const isPoetry = POETIC_BOOKS.has(book.id);
-  // The neighbor page that drags in is the REAL BibleChapterView rendered inert
-  // (ScreenLayout `inert` + PagerPeek kind:'screen'): identical component →
-  // identical section headings, translation/restored-name chrome, poetry layout,
-  // and inline highlight/link/bookmark icons before and after the swipe commits
-  // (no more "section headings pop in after release"). Render-affecting settings
-  // are threaded so the clone matches exactly what the committed chapter shows.
-  // The clone gets the READER's translation, not this page's resolved one: it
-  // works out its own recording match for its own book (sweep v068). Handed
-  // the resolved KJV of Genesis's recording, a peek into Exodus stayed KJV and
-  // switched to NKJV the moment the swipe settled; a same-book peek still
-  // resolves to the recording's edition, "to match the recording" line and all.
-  // TABS2: this page's own props with only the chapter swapped (see LetterView's _letterPeek), so the page under the
-  // finger is drawn as the page it becomes: its Listen pill, recording line, mark-as-read and end cards. A chapter of
-  // another book gets that book's own recording.
-  const _versesPeek = (bk, ch) => {
-    const same = bk.id === book.id;
-    // TABS3: the neighbour's OWN ends and the route's own values for it (mark-as-read under a plan or a search look).
-    const other = {
-      ends: props.endsFor ? props.endsFor({ kind: 'bible', bookId: bk.id, chapter: ch.num }) : NO_ENDS,
-      ...(same ? null : { bibleAudio: bibleAudioFor ? bibleAudioFor(bk.id) : null }),
-      ...(props.pagePropsFor ? props.pagePropsFor({ bookId: bk.id, chapterNum: ch.num }) : null),
-    };
-    return {
-      kind: 'screen',
-      el: <BibleChapterView {...props} {...other} book={bk} chapter={ch} surpriseAnchor={null} inert={true}
-        restoreScroll={savedScrollFor(bk.id + '-' + ch.num)} scrollKey={bk.id + '-' + ch.num} onStudyNotes={same ? onStudyNotes : null} />,
-    };
-  };
-  // A neighbour that is a Bible chapter drags in as the real page.
-  const _biblePeek = (ref) => {
-    const bk = typeof BOOKS !== 'undefined' ? BOOKS[ref.bid] : null;
-    const ch = bk && Array.isArray(bk.chapters) ? bk.chapters.find((c) => c.num === ref.cid) : null;
-    return ch ? _versesPeek(bk, ch) : null;
-  };
-  const pager = {
-    onPrev: goPrevCh,
-    onNext: goNextCh,
-    // The next or the previous chapter is the real page, in this book or the next one: the same view, swapped in place.
-    // A page another view draws (Volume One after Revelation) is named on a card.
-    peek: (side) => {
-      const end = side === 'next' ? nextEnd : prevEnd;
-      if (!end) return null;
-      return (end.place.kind === 'bible' ? _biblePeek({ bid: end.place.bookId, cid: end.place.chapter }) : null)
-        || { kind: 'boundary', eyebrow: end.label, title: end.title };
-    },
-  };
 
   /* U04.7 / U07.3: a chapter landed on mid-way (a shared verse link, a search hit) named nothing once its hero had
      gone: the top bar shows only icons. It names itself in the band the letters have (MiniTitleBand), pinned under
@@ -237,15 +183,11 @@ export function BibleChapterView(props) {
     <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} eyebrow={book.title + ' · Chapter ' + chapter.num} title={heroTitle || ''} />
   );
 
-  // An inert clone (a swipe peek) must never claim __onReadingComplete.
+  // Only the page being read counts as read.
   useMarkAsRead(inert ? false : markAsReadEnabled, onMarkRead, readTrackKey);
 
   return (
     <ScreenLayout
-      inert={inert}
-      restoreScroll={restoreScroll}
-      scrollKey={props.scrollKey}
-      pager={inert ? undefined : pager}
       /* placeKey is the VISIT identity: useReadTracker resets its whole
          measurement on a change, and AutoScrollControl re-measures
          words-per-line. Translation and restored-names both swap the verse
@@ -255,25 +197,12 @@ export function BibleChapterView(props) {
          WPM describing the PREVIOUS translation. They are part of the
          identity of what is on screen. */
       placeKey={(book && book.id) + '-' + (chapter && chapter.num) + '-' + (translation || 'nkjv') + (restoredNames ? '-r' : '')}
-      stickyNav={<StickyChapterNav
-        onPrev={goPrevCh}
-        onNext={goNextCh}
-        prevDisabled={prevOff}
-        nextDisabled={nextOff}
-        prevLabel="Previous chapter"
-        nextLabel="Next chapter"
-      />}
       navChildren={LibraryNav({
         // onIndex — NOT onBack. onBack is the in-content back-hint pill.
         // navBack (search200 UX B1): from a search hit the ‹ returns to the results
         // in one tap, not to the book index (which took a second).
         onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : book.title,
-        arrows: {
-          onPrev: goPrevCh, onNext: goNextCh,
-          prevDisabled: prevOff,
-          nextDisabled: nextOff,
-          prevLabel: 'Previous chapter', nextLabel: 'Next chapter',
-        },
+        arrows: pageArrows(ends),
         reading: true,
         chapterBookmark: (book && chapter) ? { hlKey: 'bible:' + book.id + ':' + chapter.num, label: (book.title || book.id) + ' ' + chapter.num } : null,
         onSettings, onHistory, onSearch, theme, onThemeChange,
@@ -434,7 +363,7 @@ export function BibleChapterView(props) {
           {/* Reading-end sentinel: end of verses, before the gap and nav. text-plain D05: no ✦ divider (Corbin 2026-11-26). */}
           <div className="reading-end" />
           <div className="reading-end-gap" aria-hidden="true" />
-          <EndNav prev={prevEnd} next={nextEnd} />
+          <EndNav />
         </div>
       </div>
       {/* Find in this chapter (idea 160): the ⋯ menu's field and the find pill, over the chapter's verses only.

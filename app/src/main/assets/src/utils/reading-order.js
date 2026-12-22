@@ -58,10 +58,6 @@ import { titleSlug } from './title-slug.js';
  * @typedef {{ kind: 'plan-end', runId: string, day: number }} PlanEndPlace
  * @typedef {BiblePlace | LetterPlace | StudyPlace | GardenDoorPlace | GardenPlace | PlanEndPlace} Place
  *
- * The page a page leads to, as its card says it: `label` the small line, `title` the page's name, `go` opens it.
- * @typedef {{ place: Place, label: string, title: string, go: () => void }} PageEnd
- * @typedef {{ prev: PageEnd | null, next: PageEnd | null }} PageEnds
- *
  * The app's nav fields for a page (use-tabs.js Tab).
  * @typedef {{ screen: string, bookId: string | null, chapterNum: number | null, letterId: string | null,
  *   studyId: string | null, studyChapterId: string | null, gardenPage: number | null }} PlaceNav
@@ -78,8 +74,6 @@ const ANSWERS = 'answers';
 const GARDEN_NAME = 'A Return to The Garden';
 /** The Garden's page in the order; its pictures are behind it. @type {GardenDoorPlace} */
 export const GARDEN_DOOR = Object.freeze({ kind: 'garden-door' });
-/** A page with nowhere to go: Hidden Manna's, or one drawn on its own. @type {PageEnds} */
-export const NO_ENDS = Object.freeze({ prev: null, next: null });
 /** A study's read key is this and its id (use-bible-studies.js studyReadKey). */
 const STUDY_READ = 'bible-study-';
 
@@ -199,10 +193,10 @@ export function nextPlace(place) { return step(place, 1); }
 export function prevPlace(place) { return step(place, -1); }
 
 /** What a page's own collection counts it as: "letter", "entry", "chapter", "part", "topic". @param {Place} p */
-function unitOf(p) {
+export function unitOf(p) {
   if (p.kind === 'letter') return p.col === ANSWERS ? 'topic' : itemNoun(COL_BY_KEY.get(p.col), 1);
   if (p.kind === 'study' && p.studyId !== MATTHEW_STUDY) { const s = studyRow(p.studyId); return s && !s[3] ? 'part' : 'chapter'; }
-  return p.kind === 'garden' ? 'page' : 'chapter';
+  return p.kind === 'bible' || p.kind === 'study' ? 'chapter' : 'page';
 }
 
 /** The book, collection or study a page belongs to. @param {Place} p */
@@ -228,16 +222,6 @@ export function endName(way, from, to) {
   const where = to.kind === 'letter' ? (to.col === ANSWERS ? 'Answers' : _boundaryShort(from.kind === 'letter' ? COL_BY_KEY.get(from.col) : null, COL_BY_KEY.get(to.col)))
     : to.kind === 'bible' ? name.collection : '';
   return { label: where && !name.title.startsWith(where) ? word + ' \xB7 ' + where : word, title: name.title };
-}
-
-/**
- * The two ways on from a page, as its end shows them: null at the two true ends, and both null for a page in no order.
- * @param {Place | null} place @param {(to: Place) => void} open @returns {PageEnds}
- */
-export function pageEnds(place, open) {
-  if (!place) return NO_ENDS;
-  const side = (/** @type {'prev' | 'next'} */ way, /** @type {Place | null} */ to) => (to ? { place: to, ...endName(way, place, to), go: () => open(to) } : null);
-  return { prev: side('prev', prevPlace(place)), next: side('next', nextPlace(place)) };
 }
 
 /**

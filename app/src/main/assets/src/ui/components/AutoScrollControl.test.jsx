@@ -2,13 +2,13 @@
    ─────────────────────────────────────────────────────────────────
    The controller's own contract is pinned in hooks/use-autoscroll.test.js
    against a manual clock. This suite covers what the COMPONENT owes:
-   render gating, the portal (a fixed pill inside .pager-track would be
-   displaced by the swipe-settle transform), the speed controls, and the
+   render gating, the portal (a fixed pill inside the pages would be
+   carried off by their slide), the speed controls, and the
    body-class handshake that lets colliding chrome + thumbnail capture
    stand down. */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { AutoScrollControl, AutoScrollContext, measureWordsPerLine } from './AutoScrollControl.jsx';
 
@@ -29,7 +29,6 @@ function makeCfg(overrides = {}) {
   };
 }
 
-const PAGER = { peek: () => null, onNext: vi.fn(), onPrev: vi.fn() };
 
 const LH = 20; // px per line in the fixture
 
@@ -63,7 +62,7 @@ function mount(cfg, props = {}) {
   if (spans) paintSpans(scrollRef.current, spans);
   const utils = render(
     <AutoScrollContext.Provider value={cfg}>
-      <AutoScrollControl scrollRef={scrollRef} pager={PAGER} placeKey="psalms-23" {...rest} />
+      <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-23" {...rest} />
     </AutoScrollContext.Provider>
   );
   return { ...utils, scrollRef };
@@ -86,11 +85,6 @@ describe('render gating', () => {
     expect(document.querySelector('.ascroll-pill')).toBeNull();
   });
 
-  it('renders nothing on a screen with no pager (non-reading screens)', () => {
-    mount(makeCfg(), { pager: null });
-    expect(document.querySelector('.ascroll-pill')).toBeNull();
-  });
-
   it('renders the pill when enabled on a reading screen', () => {
     mount(makeCfg());
     expect(document.querySelector('.ascroll-pill')).not.toBeNull();
@@ -99,9 +93,8 @@ describe('render gating', () => {
 });
 
 describe('portal', () => {
-  it('mounts to <body>, NOT inside the pager track', () => {
-    // A position:fixed element inside .pager-track resolves against the
-    // track's transform during a swipe settle and slides off-screen with it.
+  it('mounts to <body>, NOT inside the reader', () => {
+    // A position:fixed element inside the strip of pages stands on the strip and slides off with it.
     const { container } = mount(makeCfg());
     const pill = document.querySelector('.ascroll-pill');
     expect(pill).not.toBeNull();
@@ -195,7 +188,7 @@ describe('measured reading rate', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('~80 wpm'));
     rerender(
       <AutoScrollContext.Provider value={makeCfg({ speedLpm: 30 })}>
-        <AutoScrollControl scrollRef={scrollRef} pager={PAGER} placeKey="psalms-23" />
+        <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-23" />
       </AutoScrollContext.Provider>
     );
     expect(screen.getByRole('status').textContent).toBe('~120 wpm · 30 lines/min');
@@ -255,7 +248,7 @@ describe('dwell control', () => {
     expect(screen.getByLabelText('Longer pause before the next page')).toBeTruthy();
     rerender(
       <AutoScrollContext.Provider value={makeCfg({ autoNext: false })}>
-        <AutoScrollControl scrollRef={scrollRef} pager={PAGER} placeKey="psalms-23" />
+        <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-23" />
       </AutoScrollContext.Provider>
     );
     expect(screen.queryByLabelText('Longer pause before the next page')).toBeNull();
@@ -304,53 +297,11 @@ describe('auto-next across a book or volume edge', () => {
 
   it('counts down to the next page at a boundary card, as a swipe would turn it', async () => {
     const pager = { peek: () => BOUNDARY, onNext: vi.fn(), onPrev: vi.fn() };
-    mount(makeCfg({ autoNext: true, endDwellMs: 2500 }), { pager });
+    mount(makeCfg({ autoNext: true, endDwellMs: 2500 }), { canTurn: !!pager.peek() });
     fireEvent.click(screen.getByLabelText('Start auto-scroll'));
     await waitFor(() => expect(screen.getByLabelText('Cancel auto-advance')).toBeTruthy());
   });
 
-  it('turns into the next screen and keeps reading there', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'requestAnimationFrame', 'cancelAnimationFrame'] });
-    try {
-      const cfg = makeCfg({ autoNext: true, endDwellMs: 0 });
-      const refA = { current: document.createElement('div') };
-      const refB = { current: document.createElement('div') };
-      document.body.append(refA.current, refB.current);
-      // Revelation 22's page is empty, so it ends on its first frame; Volume One's is a long letter, so a run
-      // that carried on is still running when the test looks.
-      Object.defineProperty(refB.current, 'scrollHeight', { configurable: true, value: 5000 });
-      Object.defineProperty(refB.current, 'clientHeight', { configurable: true, value: 800 });
-      const nextB = vi.fn();
-      // Two different screen components, as Revelation 22 and Volume One are: turning the page unmounts the one
-      // and mounts the other, each with its own control and controller.
-      function Revelation({ turn }) {
-        const pager = React.useMemo(() => ({ peek: () => BOUNDARY, onNext: turn, onPrev: () => {} }), [turn]);
-        return <section><AutoScrollControl scrollRef={refA} pager={pager} placeKey="bible:revelation:22" /></section>;
-      }
-      function VolumeOne() {
-        const pager = React.useMemo(() => ({ peek: () => null, onNext: nextB, onPrev: () => {} }), []);
-        return <article><AutoScrollControl scrollRef={refB} pager={pager} placeKey="letter:vol1:1" /></article>;
-      }
-      function App() {
-        const [page, setPage] = React.useState('rev');
-        const turn = React.useCallback(() => setPage('vol1'), []);
-        return (
-          <AutoScrollContext.Provider value={cfg}>
-            {page === 'rev' ? <Revelation turn={turn} /> : <VolumeOne />}
-          </AutoScrollContext.Provider>
-        );
-      }
-      render(<App />);
-      fireEvent.click(screen.getByLabelText('Start auto-scroll'));
-      // the empty page ends on its first frame; the minimum time on a page (4 s) runs out; the page turns
-      await act(async () => { vi.advanceTimersByTime(4200); });
-      await act(async () => { vi.advanceTimersByTime(100); });
-      expect(screen.getByLabelText('Pause auto-scroll')).toBeTruthy();   // Volume One's own control, running
-      expect(document.body.classList.contains('autoscroll-running')).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 });
 
 describe('accessibility', () => {

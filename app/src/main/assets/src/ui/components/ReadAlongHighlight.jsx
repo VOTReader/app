@@ -1018,9 +1018,8 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   }, [needLetterSync, key, playerVersion]);
 
   // TABS4: the wash on a swipe neighbour. While the recording plays the chapter next to this one (the reader swiped
-  // off it), its verse is washed in that chapter's pager peek too, so the page that slides in under the thumb already
-  // has the wash the turn would paint (measured: the wash arriving at release was the last difference, mad 1.8).
-  // Drawing only: no follow, no hold, no pill; the peek is the same markup, so the same block key.
+  // off it), its verse is washed on that chapter too, which stands beside this one, so the page that slides in under the
+  // thumb already has the wash. Drawing only: no follow, no hold, no pill.
   const nearCh = chapter && loaded && readAlongOn && track && track.key ? AudioPlayer.bibleChapterOfTrack(track) : 0;
   const nearRows = nearCh && nearCh !== chapter && Math.abs(nearCh - chapter) === 1 ? _bibleRowsFor(letterId, nearCh, paintVolKey) : null;
   const nearAt = nearRows ? fragmentAt(nearRows, st.time) : -1;
@@ -1028,17 +1027,16 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     if (!nearRows || nearAt < 0 || typeof document === 'undefined') return;
     const H = /** @type {any} */ (globalThis).Highlight;
     const reg = typeof CSS !== 'undefined' ? /** @type {any} */ (CSS).highlights : null;
-    const el = document.querySelector('.screen-layout > .pager-viewport > .pager-peek [data-hl-key="bible:' + letterId + ':' + nearCh + ':' + nearRows[nearAt][1] + '"]');
+    const el = document.querySelector('.pager-page:not(.is-active) [data-hl-key="bible:' + letterId + ':' + nearCh + ':' + nearRows[nearAt][1] + '"]');
     if (!el || typeof H !== 'function' || !reg) return;
     const r = document.createRange();
     try { r.selectNodeContents(el); } catch (_e) { return; }
     reg.set(HL_NAME, new H(r));
   }, [nearRows, nearAt, nearCh, letterId, st.time]);
   // TABS5: the same for a letter. While the letter next to this one plays (same collection; a page with no offset map,
-  // so the peek's clause offsets are the row's own), its clause is washed in that letter's peek, from the frame clock
-  // the live pane paints by, so the clause under the thumb at release is the one the turn paints.
-  // Only a swipe neighbour (`nearIds`, the page's previous and next letter) has a peek to wash: any other letter of the
-  // volume ran this frame loop, and a document query in it, for as long as it played.
+  // so its clause offsets are the row's own), its clause is washed on that letter's page too, from the frame clock the live
+  // pane paints by. Only the letters beside this one (`nearIds`) have a page to wash: any other letter of the volume ran
+  // this frame loop, and a document query in it, for as long as it played.
   const nearTrackId = !chapter && !offsetMapFn && readAlongOn && track && typeof track.key === 'string'
     && track.key !== key && track.key.indexOf(volKey + ':') === 0 ? track.key.slice(volKey.length + 1) : '';
   const nearLetterId = nearTrackId && Array.isArray(nearIds) && nearIds.indexOf(nearTrackId) >= 0 ? nearTrackId : '';
@@ -1062,8 +1060,8 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       const i = fragmentAt(nearLetterFrags, AudioPlayer.getPreciseTime() + LEAD_S);
       if (i < 0) return;
       const f = nearLetterFrags[i];
-      const el = document.querySelector('.screen-layout > .pager-viewport > .pager-peek [data-hl-key="' + hlKeyFn(nearLetterId, f[1]) + '"]');
-      if (!el || (i === last && el === lastEl)) return;   // no peek drawn yet: the next frame asks again
+      const el = document.querySelector('.pager-page:not(.is-active) [data-hl-key="' + hlKeyFn(nearLetterId, f[1]) + '"]');
+      if (!el || (i === last && el === lastEl)) return;   // its page is not mounted yet: the next frame asks again
       let r = null;
       if (f[3] === -1) { r = document.createRange(); try { r.selectNodeContents(el); } catch (_e) { return; } } else r = rangeIn(el, f[2], f[3]);
       if (!r) return;

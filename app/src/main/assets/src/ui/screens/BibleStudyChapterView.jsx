@@ -4,14 +4,13 @@
    The study-chapter screen — extracted from the inline `bible-study-chapter`
    ROUTES entry in app.jsx (Phase 2 P9a). Wraps LetterView with study-
    specific transforms: letterShim construction (chapter→study fallback
-   for resource fields) and the cross-study/in-app letter handlers. Its
-   ends come with sharedViewProps, from the reading order.
+   for resource fields) and the cross-study/in-app letter handlers.
 
    Renders nothing (null) when studyId/studyChapterId aren't set, or when
    the study/chapter lookup fails. Shows a centered "Loading…" placeholder
    when studiesLoading is true and the lookup hasn't resolved yet.
 
-   Free-variable references (COL_BY_LETTER_SC, LetterView)
+   Free-variable references (COL_BY_LETTER_SC, studyShortTitle, LetterView)
    resolve from window at call time — same convention as the rest of this
    cluster.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -58,9 +57,7 @@ export function BibleStudyChapterView({
   const study = getStudyById(studyId);
   const ch = getStudyChapter(study, studyChapterId);
   if (!study || !ch) return studiesLoading ? <div className="sc-sheet-loading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>Loading…</div> : null;
-
-  // Build the letter-shaped object expected by LetterView — for the CURRENT
-  // chapter, and (via resolvePeek below) for a swipe-peeked neighbor.
+  // Build the letter-shaped object expected by LetterView.
   // Resource fields (audio/video/relatedTopics/etc.) fall back from
   // chapter → study, so the study can declare them once and every
   // chapter inherits. Chapter-level values override when present.
@@ -69,7 +66,8 @@ export function BibleStudyChapterView({
     if (Array.isArray(chVal)) return chVal.length ? chVal : studyVal || empty;
     return chVal;
   };
-  const shimFor = (/** @type {any} */ c) => ({
+  const c = ch;
+  const letterShim = {
     id: c.id,
     title: c.title,
     subtitle: c.subtitle || null,
@@ -91,15 +89,6 @@ export function BibleStudyChapterView({
     videoVoiceLabel: pick(c.videoVoiceLabel, study.videoVoiceLabel, null),
     videoMusicUrl: pick(c.videoMusicUrl, study.videoMusicUrl, null),
     addendum: pick(c.addendum, study.addendum, null),
-  });
-  const letterShim = shimFor(ch);
-
-  // Swipe-peek resolver for LetterView's pager: a part of this study renders as the REAL study page (its shim through
-  // the inert-LetterView path the letters use). The scroll key mirrors useScrollMemory's 'study-<studyId>-<chapterId>'
-  // branch, so the peek opens at the neighbour's saved reading position.
-  const resolvePeek = (/** @type {any} */ at) => {
-    const c = at.kind === 'study' && at.studyId === studyId ? study.chapters.find((/** @type {any} */ x) => x.id === at.chapterId) : null;
-    return c ? { letter: shimFor(c), scrollKey: 'study-' + studyId + '-' + c.id } : null;
   };
 
   // Where a link tapped in THIS chapter came from, for the back-pill.
@@ -138,7 +127,6 @@ export function BibleStudyChapterView({
       isRead={(id) => isRead(studyReadKey(study.slug), id)}
       prophecyCardStatesRef={prophecyCardStatesRef}
       saveProphecyCardStates={saveProphecyCardStates}
-      resolvePeek={resolvePeek}
     />
   );
 }

@@ -19,9 +19,10 @@
    container + document, so they can only be exercised by rendering the
    component and dispatching real events. */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, act, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, cleanup, act } from '@testing-library/react';
 import { ScreenLayout } from './ScreenLayout.jsx';
+import { OnStrip } from '../pager/test-utils.jsx';
 
 beforeEach(() => {
   // `__scrollEl` is a bundle-level global (index.html `let`); the ref callback
@@ -96,9 +97,10 @@ describe('ScreenLayout scroll-lift click suppression', () => {
 });
 
 describe('ScreenLayout touchend propagation vs the pager (horizontal-swipe settle)', () => {
-  // The capture-phase suppressor lives on .screen-scroll; the pager's end()
-  // listens in the BUBBLE phase on the SAME element. If the suppressor
-  // stopPropagation's the touchend, the pager never settles → the page freezes
+  // The capture-phase suppressor lives on .screen-scroll; the pager's end once
+  // listened in the bubble phase on the same element (it is on the document's
+  // capture phase now). If the suppressor stopPropagation's the touchend, a
+  // listener further in never hears it: then the pager never settled → the page froze
   // mid-swipe ("holds part-way", worst on Matthew where dense study-note buttons
   // make almost every swipe start on an interactive target). A horizontal swipe
   // must therefore pass its touchend through; a vertical scroll-lift must still
@@ -175,63 +177,33 @@ describe('ScreenLayout scroll-target registration (trackScroll)', () => {
   });
 });
 
-describe('ScreenLayout pager wiring', () => {
-  const pager = { peek: () => ({ kind: 'screen', el: <span className="screen-scroll">peek</span> }), onPrev: () => {}, onNext: () => {} };
+describe('ScreenLayout on a reading page (ui/pager/ReaderPager.jsx)', () => {
+  const bar = <button data-testid="own-bar">bar</button>;
+  const page = (/** @type {boolean} */ active, /** @type {any} */ frame = undefined) => <OnStrip active={active} frame={frame}><SL navChildren={bar}><p>body</p></SL></OnStrip>;
 
-  it('wraps children in .pager-track inside a .pager-viewport when a pager is passed', () => {
-    const { container } = render(<SL hideTabsBtn navChildren={null} pager={pager}><span data-testid="c">body</span></SL>);
-    expect(container.querySelector('.pager-viewport')).toBeTruthy();
-    const track = container.querySelector('.screen-scroll .pager-track');
-    expect(track).toBeTruthy();
-    expect(track.querySelector('[data-testid="c"]')).toBeTruthy(); // children live in the track
+  it('draws its column only, and hands its bar to the reader, which stands still while the pages turn', () => {
+    const frame = vi.fn();
+    const { container } = render(page(true, frame));
+    expect(container.querySelector('.screen-scroll').textContent).toBe('body');
+    expect(container.querySelector('.top-nav')).toBeNull();
+    expect(frame).toHaveBeenLastCalledWith(expect.objectContaining({ navChildren: bar }));
   });
 
-  it('still registers .screen-scroll as __scrollEl on the pager path', () => {
-    const { container } = render(<SL hideTabsBtn navChildren={null} pager={pager}>x</SL>);
-    expect(/** @type {any} */ (globalThis).__scrollEl).toBe(container.querySelector('.screen-scroll'));
+  it('beside the page being read it leaves the scroll target alone; read, the same column takes it', () => {
+    const reading = document.createElement('div');
+    /** @type {any} */ (globalThis).__scrollEl = reading;
+    const { container, rerender } = render(page(false));
+    const col = container.querySelector('.screen-scroll');
+    expect(/** @type {any} */ (globalThis).__scrollEl).toBe(reading);
+    rerender(page(true));
+    expect(container.querySelector('.screen-scroll'), 'the same node').toBe(col);
+    expect(/** @type {any} */ (globalThis).__scrollEl).toBe(col);
   });
 
-  it('draws no first-run tip over the text (W2d r-letter: it is a More-menu row now)', () => {
-    render(<SL hideTabsBtn navChildren={null} pager={pager} placeKey="answers:a">x</SL>);
-    expect(document.querySelector('.ann-hint-pill')).toBeNull();
-  });
-
-  it('draws both peeks after the page has painted, not in its first render (TABS4)', async () => {
-    const { container } = render(<SL hideTabsBtn navChildren={null} pager={pager} placeKey="v:a">x</SL>);
-    // The page's own render carries no neighbour: two more screens would hold its first paint up.
-    expect(container.querySelector('.pager-peek')).toBeNull();
-    // A frame and an idle moment later both are there, parked off-screen at CSS ±100%, before any swipe.
-    await waitFor(() => expect(container.querySelector('.pager-peek-prev')).toBeTruthy());
-    expect(container.querySelector('.pager-peek-next')).toBeTruthy();
-  });
-
-  it('draws the peeks at once when a finger comes down before they are there (TABS4)', () => {
-    const { container } = render(<SL hideTabsBtn navChildren={null} pager={pager} placeKey="v:b">x</SL>);
-    expect(container.querySelector('.pager-peek')).toBeNull();
-    const sc = container.querySelector('.screen-scroll');
-    const ev = new Event('touchstart', { bubbles: true });
-    Object.defineProperty(ev, 'touches', { value: [{ identifier: 1, clientX: 300, clientY: 400 }] });
-    act(() => { sc.dispatchEvent(ev); });
-    // in the touchstart task itself, so the first drag frame has its neighbour
-    expect(container.querySelector('.pager-peek-prev')).toBeTruthy();
-    expect(container.querySelector('.pager-peek-next')).toBeTruthy();
-  });
-
-  it('a touch after a plain re-render does not redraw neighbours that are already there (android 5)', async () => {
-    // Every reader hands a fresh pager object on each render; the neighbours it describes are the same ones.
-    let drawn = 0;
-    const Peek = () => { drawn++; return <span className="screen-scroll">peek</span>; };
-    const mk = () => ({ peek: () => ({ kind: 'screen', el: <Peek /> }), onPrev: () => {}, onNext: () => {} });
-    const ui = (p) => <SL hideTabsBtn navChildren={null} pager={p} placeKey="v:c">x</SL>;
-    const { container, rerender } = render(ui(mk()));
-    await waitFor(() => expect(container.querySelector('.pager-peek-next')).toBeTruthy());
-    rerender(ui(mk()));
-    const before = drawn;
-    const sc = container.querySelector('.screen-scroll');
-    const ev = new Event('touchstart', { bubbles: true });
-    Object.defineProperty(ev, 'touches', { value: [{ identifier: 1, clientX: 300, clientY: 400 }] });
-    act(() => { sc.dispatchEvent(ev); });
-    expect(drawn).toBe(before);
+  it('its line under the bar is there before it slides in, when the page stands scrolled', () => {
+    const put = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true, get: () => 300, set() {} });
+    try { expect(render(page(false)).container.querySelector('.page-edge').className).toBe('page-edge is-scrolled'); } finally { Object.defineProperty(Element.prototype, 'scrollTop', /** @type {any} */ (put)); }
   });
 });
 

@@ -15,8 +15,8 @@
    - sheets (NoteSheet, SelectionToolbar, LinkPicker, …)
    - utility modules (hl-keys, dates, garden, nav-index, …)
    - screen-routes.jsx, the search engine (search/engine.js,
-     recent-searches.js, search-data.js) and two hooks (use-autoscroll,
-     use-pager-gesture)
+     recent-searches.js, search-data.js), the page-turning engine (ui/pager/)
+     and use-autoscroll
    - thumb-store + translations (late stores/data that load after the
      stores cluster's stores — kept here historically because they're
      called by App code only, never by the modules in B/C)
@@ -179,7 +179,6 @@ import { ReadingDotContext, ResumeReadingNavBtn } from './components/ResumeReadi
 import { AutoScrollContext, AutoScrollControl } from './components/AutoScrollControl.jsx';
 import { ReadingChromeProvider, clampEndDwell } from './components/ReadingChromeProvider.jsx';
 import { createAutoScroll, useAutoScroll, clampLpm, measureLineHeight, computeEndTarget } from '../hooks/use-autoscroll.js';
-import { commitReadingNav } from '../hooks/use-pager-gesture.js';
 import { LibraryNav } from './components/LibraryNav.jsx';
 import { FootnoteListSection } from './components/FootnoteListSection.jsx';
 import { StickyChapterNav } from './components/StickyChapterNav.jsx';
@@ -377,7 +376,6 @@ Object.assign(window, {
   HomeBtn, TabsNavBtn, ReadingDotContext, ResumeReadingNavBtn, LibraryNav,
   AutoScrollContext, AutoScrollControl, ReadingChromeProvider, clampEndDwell,
   createAutoScroll, useAutoScroll, clampLpm, measureLineHeight, computeEndTarget,
-  commitReadingNav,
   FootnoteListSection, StickyChapterNav, ClearProgressRow, ConfirmStrip,
   SrchCard, SrchSnippet, SrchGroup,
   SettingsRow, SelectField, FontPickerRow, VolumeLetterIndex, HistoryEntryCard,

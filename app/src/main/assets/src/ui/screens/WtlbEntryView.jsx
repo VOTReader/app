@@ -6,15 +6,13 @@
 
 import { h, Fragment } from '../jsx-h.js';
 import { inertAttr } from '../../utils/inert-attr.js';
-import { resolveNeighborLetter, savedScrollFor, letterScrollKey } from '../components/pager-preview.jsx';
-import { NO_ENDS } from '../../utils/reading-order.js';
 import { splitFormatBInline } from '../../utils/format-b-inline.js';
 import { formatBOffsetMap, formatBRefScan } from '../../utils/format-b-dom-text.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
 import { landingRange, scrollLandingIntoView, markLanding, clearLanding } from '../../utils/landing-mark.js';
 import { LetterListenRow, LetterSongsCard } from '../components/LetterSongs.jsx';
-import { EndNav } from '../components/EndNav.jsx';
+import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { wtlbHlKey, wtlbHlPrefix, blockId, blockIndexOf } from '../../utils/hl-keys.js';
@@ -27,7 +25,8 @@ import { highlightExcerptInDom } from '../../utils/highlight.jsx';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
 import { EditionCompare } from '../components/EditionCompare.jsx';
-import { BgDrawContext } from '../components/bg-draw.js';
+import { usePageActive } from '../pager/page-context.js';
+import { pageArrows } from '../pager/page-ends.js';
 
 /** The key of the paragraph at position `index` (address stage: a key names the paragraph's id, not its place).
  * @param {{ id: string, paragraphs?: any[] }} entry @param {number} index */
@@ -42,14 +41,11 @@ function _prettyBookId(id) {
   return String(id).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
-/** What the reader's bar calls each part (screen-routes passes the same for the page itself). @type {Record<string, string>} */
-const WTLB_PART_LABELS = { wtlb1: 'Part One', wtlb2: 'Part Two', blessed: 'The Blessed' };
-
 export function WtlbEntryView(props) {
-  const { entry, volKey, partLabel, onHome, ends = NO_ENDS, onSearch, onSettings, onHistory, onNavToChapter, theme, onThemeChange, onMarkRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, readAlongOn = true, readAlongFollow = true, showSongs = true, inert: inertProp = false, restoreScroll = null, surpriseAnchor = null, fontScale = '1', answers = null } = props;
-  // Drawn off screen for its card (TabStage), the screen is inert as a swipe neighbour is.
-  const bgDraw = React.useContext(BgDrawContext);
-  const inert = inertProp || !!bgDraw;
+  const { entry, volKey, partLabel, onHome, onSearch, onSettings, onHistory, onNavToChapter, theme, onThemeChange, onMarkRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, readAlongOn = true, readAlongFollow = true, showSongs = true, surpriseAnchor = null, fontScale = '1', answers = null } = props;
+  // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
+  const inert = !usePageActive();
+  const ends = usePageEnds();
   // An Answers topic (AOGCG f07-f11) draws its own page (AnswersTopic.jsx) from its sidecar, plain
   // until ANSWERS_META lands: the body waits up to 300 ms for it, then paints plain and is decorated
   // in place when it arrives.
@@ -64,7 +60,10 @@ export function WtlbEntryView(props) {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per entry; the sidecar's arrival ends the wait
   }, [entry.id, isAns]);
-  const ansReady = !isAns || inert || !!ansMetaAll || ansWaited;
+  // Drawn once, it stays drawn: a page beside is whole at once, and does not wait again when it becomes the page being read.
+  const ansDrawn = React.useRef(false);
+  const ansReady = !isAns || inert || !!ansMetaAll || ansWaited || ansDrawn.current;
+  ansDrawn.current = ansDrawn.current || (isAns && ansReady);
   const ansDecorated = !!ansMetaAll;
   // the body's keyed paragraphs mount late (and again decorated): the annotation pass re-runs over them
   React.useEffect(() => {
@@ -199,13 +198,13 @@ export function WtlbEntryView(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.paragraphs is corpus data; entry.id identifies the entry (same contract as the refAnalysis memo above)
   }, [surpriseAnchor, entry.id, ansReady]);
   React.useEffect(() => {
-    const pending = window.navHandoff.peek('pendingHighlight');
+    const pending = inert ? null : window.navHandoff.peek('pendingHighlight');
     if (!pending || pending.letterId !== entry.id || !pending.excerpt) return;
     window.navHandoff.clear('pendingHighlight');
     const excerpt = pending.excerpt;
     const t = setTimeout(() => highlightExcerptInDom(wtlbMainRef.current, excerpt), 80);
     return () => clearTimeout(t);
-  }, [entry.id]);
+  }, [entry.id, inert]);
 
   // Pre-scan paragraphs for scripture refs (shared with the link excerpt
   // picker, which has to render the same footnote numbers).
@@ -275,18 +274,17 @@ export function WtlbEntryView(props) {
     openSheetForRef(ref);
   };
 
-  // An inert clone (a swipe peek) must never claim __onReadingComplete.
+  // Only the page being read counts as read.
   useMarkAsRead(inert ? false : markAsReadEnabled, onMarkRead, readTrackKey);
 
   // Warm the stream pipe for this entry's track (see LetterView's prewarm note).
   React.useEffect(() => {
     if (!inert) AudioPlayer.prewarm(volKey, entry.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.id is the identity; volKey/inert are fixed per mount site
-  }, [entry.id]);
+  }, [volKey, entry.id, inert]);
   const railMode = useRailMode();   // companion rail — inline scripture sheet docks too
   const scripTrapRef = useFocusTrap(!!scriptureRef, { modal: !railMode });  // dialog semantics — see LetterView
 
-  React.useEffect(() => { setScriptureRef(null); setHighlightedFn(null); }, [entry.id]);
+  React.useEffect(() => { setScriptureRef(null); setHighlightedFn(null); }, [entry.id, inert]);   // a page left behind keeps nothing open
 
   React.useEffect(() => {
     const root = wtlbMainRef.current;
@@ -297,38 +295,6 @@ export function WtlbEntryView(props) {
       if (el) el.classList.add('active');
     }
   }, [highlightedFn, entry.id]);
-
-  const { prev: prevEnd, next: nextEnd } = ends;
-  const goPrev = () => { if (prevEnd) prevEnd.go(); };
-  const goNext = () => { if (nextEnd) nextEnd.go(); };
-  const prevOff = !prevEnd;
-  const nextOff = !nextEnd;
-
-  // Visible finger-follow page swipe (ScreenLayout `pager`): the page that drags in is the REAL WtlbEntryView rendered
-  // inert, with this page's own props, only the entry swapped, its own ends and, across a collection's edge, that
-  // collection's key and part label (see LetterView's _peek, which says why). A page another view draws is named on a card.
-  const _peek = (/** @type {import('../../utils/reading-order.js').PageEnd | null} */ end) => {
-    if (!end) return null;
-    const at = /** @type {any} */ (end.place);
-    const col = at.kind === 'letter' && typeof COL_BY_KEY !== 'undefined' ? COL_BY_KEY.get(at.col) : null;
-    // Another family's page is another look (an Answers topic draws its own page, Holy Days keeps footnote bubbles), so
-    // it is drawn from here only inside its own collection or between Words To Live By and The Blessed.
-    const kin = !!col && (at.col === volKey || (_isWtlbFamily(col) && _isWtlbFamily(COL_BY_KEY.get(volKey))));
-    const full = kin ? resolveNeighborLetter(at.col, at.id) : null;
-    // FORMAT GATE. Holy Days is a MIXED collection: an entry of the other format has no `paragraphs`, and drawing it
-    // here threw on arrival (`entry.paragraphs.forEach`).
-    if (!full || !full.paragraphs) return { kind: 'boundary', eyebrow: end.label, title: end.title };
-    const sk = letterScrollKey(at.col, full.id);
-    return {
-      kind: 'screen',
-      el: <WtlbEntryView {...props} {...(at.col === volKey ? null : { volKey: at.col, partLabel: WTLB_PART_LABELS[at.col] || partLabel })} ends={props.endsFor ? props.endsFor(at) : NO_ENDS} {...(props.pagePropsFor ? props.pagePropsFor({ volKey: at.col, letterId: full.id }) : null)} entry={full} surpriseAnchor={null} inert={true} restoreScroll={savedScrollFor(sk)} scrollKey={sk} />,
-    };
-  };
-  const pager = {
-    onPrev: goPrev,
-    onNext: goNext,
-    peek: (side) => _peek(side === 'next' ? nextEnd : prevEnd),
-  };
 
   const _attrCollectionLabel = (volStr) => {
     if (!volStr) return null;
@@ -477,7 +443,7 @@ export function WtlbEntryView(props) {
       ready={ansReady} inert={inert} ts2={answersLayoutClass(fontScale, false).includes('ans-ts2')} landedPara={landedPara}
       mainRef={wtlbMainRef} isRead={(answers && answers.isRead) || (() => false)} pathOn={!!(answers && answers.pathOn)}
       findOn={!!(surpriseAnchor && surpriseAnchor.find && surpriseAnchor.letterId === entry.id)}
-      nav={answers || {}} ends={ends}
+      nav={answers || {}}
       act={{
         cite: (ref, note) => openSheetForRef(ref, note),
         jump: jumpToPara,
@@ -497,19 +463,7 @@ export function WtlbEntryView(props) {
   return (
     <ScreenLayout
       className={isAns ? answersLayoutClass(fontScale, true) : undefined}
-      inert={inert}
-      restoreScroll={restoreScroll}
-      scrollKey={props.scrollKey}
-      pager={inert ? undefined : pager}
       placeKey={(volKey || '') + ':' + (entry && entry.id)}
-      stickyNav={<StickyChapterNav
-        onPrev={goPrev}
-        onNext={goNext}
-        prevDisabled={prevOff}
-        nextDisabled={nextOff}
-        prevLabel="Previous entry"
-        nextLabel="Next entry"
-      />}
       navChildren={LibraryNav({
         // onHome — NOT onBack. onBack is the in-content back-hint pill.
         // C2-C [C3]: the label names the REAL destination like every sibling
@@ -522,12 +476,7 @@ export function WtlbEntryView(props) {
         backLabel: ansBack ? ansBack.label : navBack ? navBack.label : (partLabel || 'Index'),
         // WA2 (mock v2 a-end): an Answers topic's bar has no Home; the tab bar and Back go there
         showHome: !isAns,
-        arrows: {
-          onPrev: goPrev, onNext: goNext,
-          prevDisabled: prevOff,
-          nextDisabled: nextOff,
-          prevLabel: 'Previous entry', nextLabel: 'Next entry',
-        },
+        arrows: pageArrows(ends),
         reading: true,
         chapterBookmark: entry ? { hlKey: 'wtlb:' + entry.id, label: entry.title || (partLabel ? partLabel + ' — Entry ' + entry.num : 'Bookmark') } : null,
         onSettings, onHistory, onSearch, theme, onThemeChange,
@@ -605,7 +554,7 @@ export function WtlbEntryView(props) {
               <LetterSongsCard volKey={volKey} letterId={entry.id} letterTitle={entry.title} showSongs={showSongs} unit="entry" />
             </div>
 
-            <EndNav prev={prevEnd} next={nextEnd} />
+            <EndNav />
           </div>
         </div>
       </div>

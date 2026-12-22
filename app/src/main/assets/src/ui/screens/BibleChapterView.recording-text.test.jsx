@@ -28,6 +28,7 @@ vi.mock('../../data/translations.js', async (importOriginal) => {
    module's life), and translations.js its loaded editions and holds; so each test imports both afresh, and a pick
    one test made over John's recording is not still standing in the next. */
 let BibleChapterView;
+let OnStrip;
 let releaseTranslationsExcept;
 let _translationLoaded;
 
@@ -41,6 +42,7 @@ let priorScrollIntoView;
 beforeEach(async () => {
   vi.resetModules();
   ({ BibleChapterView } = await import('./BibleChapterView.jsx'));
+  ({ OnStrip } = await import('../pager/test-utils.jsx'));
   ({ releaseTranslationsExcept, _translationLoaded } = await import('../../data/translations.js'));
   recording = 'kjv';
   globalThis.ReactDOM = ReactDOM;
@@ -148,10 +150,10 @@ describe('BibleChapterView — the edition switch is announced (RC.12)', () => {
     expect(toast()).toBeNull();
   });
 
-  it('a swipe peek never speaks', async () => {
+  it('a page beside the one being read never speaks', async () => {
     render(
-      <BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark"
-        markAsReadEnabled={false} inert={true} />,
+      <OnStrip active={false}><BibleChapterView book={JOHN} chapter={JOHN.chapters[0]} translation="nkjv" theme="dark"
+        markAsReadEnabled={false} /></OnStrip>,
     );
     await landKjv();
     expect(toast()).toBeNull();

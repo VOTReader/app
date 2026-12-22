@@ -606,6 +606,9 @@ export function useScrollMemory({
     const songsPush = !!songsPlace && typeof prevKey === 'string' && prevKey.lastIndexOf(SONGS_SCREEN_NAME + '|', 0) === 0 &&
       key.lastIndexOf(prevKey + '>', 0) === 0;
     const saved = songsPush ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
+    // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
+    if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
+
     // Hand the full saved record to startRestore — it prefers the content anchor
     // (robust to reflow / font-size / content-visibility), falls back to the
     // pixel y, and handles the legacy plain-number + null shapes. It also owns
@@ -615,16 +618,6 @@ export function useScrollMemory({
     return startRestore(saved);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs; tabSwitchCount re-runs it for a switch at the same index and key (a close, Undo's Reopen). surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
   }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, inList, activeTabIdx, tabSwitchCount]);
-
-  // ── Effect 4: publish saved positions for the pager's inert neighbor peek ─
-  // The finger-follow swipe's neighbor peek (ScreenLayout `inert`) renders the
-  // neighbor already scrolled to ITS saved offset, so a swipe lands exactly where
-  // the live screen restores to on commit — no top-then-jump. Each reading screen
-  // reads this when it builds its peek (savedScrollFor in pager-preview.jsx).
-  // Cross-bundle (bundle-b → bundle-d) via window — the established bridge.
-  React.useEffect(() => {
-    window.__scrollPositions = (activeTab && activeTab.scrollPositions) || {};
-  }, [activeTab]);
 
   // ── Return ─────────────────────────────────────────────────────────────
   return { flushScrollToActiveTab };

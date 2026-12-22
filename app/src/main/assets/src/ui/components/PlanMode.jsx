@@ -26,12 +26,12 @@ import { Ornament, ReadingRow } from './PlanParts.jsx';
 import { MoreMenuBtn } from './MoreMenu.jsx';
 import { useChapterBookmark } from './ChapterBookmarkBtn.jsx';
 import { planNow, dayOf, finishedFacts, planDaysView, count } from '../../utils/plan-now.js';
-import { planHost, planStore, planOnScreen, planListId, planDayList, toggleCheck, openReading, checkOff, listenInPlan } from '../../utils/plan-mode.js';
+import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, openReading, checkOff, listenInPlan } from '../../utils/plan-mode.js';
 import { useNow, usePlanVersion, saveRun } from '../../utils/plan-runs.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { registerReadingList, readingHost } from '../../utils/reading-list.js';
 import { registerPageKind } from '../../utils/page-turn.js';
-import { placeKey, placeOfKey, placeName, MATTHEW_STUDY } from '../../utils/reading-order.js';
+import { placeKey, placeName, MATTHEW_STUDY } from '../../utils/reading-order.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { runName } from '../../data/plan-catalog.js';
 import { minutesFor, itemsWords, dayItems, totalDays } from '../../data/plan-engine.js';
@@ -58,24 +58,26 @@ function leavePlan() {
 
 /**
  * The plan's bar (the reading list's Bar, mounted by the page-turn engine in the reader bar's place).
- * @param {{ place: Place, sideTrip?: boolean, onReturn?: () => void }} props
+ * @param {{ list: string, place: Place, home?: Place | null, sideTrip?: boolean, onReturn?: () => void, drawn?: boolean }} props
+ *   list: the plan day's list id; place: the page on screen; home: the plan's page a side trip goes back to; drawn: it stands in a
+ *   tab's picture (TabStage.jsx) and offers the app nothing
  */
-export function PlanBar({ place, sideTrip = false, onReturn }) {
+export function PlanBar({ list: id, place, home = null, sideTrip = false, onReturn, drawn = false }) {
   usePlanVersion();
   const now = useNow(), [open, setOpen] = React.useState(false);
-  const at = planOnScreen(), store = planStore(), run = at && store ? store.get(at.runId) : null;
+  const at = planOfList(id), store = planStore(), run = at && store ? store.get(at.runId) : null;
   const list = at ? planDayList(planListId(at.runId, at.day)) : null, pos = list && !sideTrip ? list.position(place) : null;
   const day = pos ? pos.day : at ? at.day : 0, parts = run ? dayOf(run, day) : null;
   const mark = useChapterBookmark(place ? bookmarkOf(place) : null);
   const host = planHost(), reading = !sideTrip && !!pos && !!place && place.kind !== 'plan-end';
-  const press = React.useRef(mark.onClick); press.current = mark.onClick;
-  usePageMenu(React.useMemo(() => /** @type {any[]} */ ([
-    place && place.kind !== 'plan-end' ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark this place', icon: 'mark', onSelect: () => press.current() } : null,
+  const press = React.useRef(/** @type {any} */ (null)); press.current = mark && mark.onClick;
+  usePageMenu(React.useMemo(() => drawn ? null : /** @type {any[]} */ ([
+    mark ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark this place', icon: 'mark', onSelect: () => press.current() } : null,
     reading ? { key: 'plan-listen', label: 'Listen from here to the end of the day', icon: 'head', onSelect: () => { listenInPlan(); } } : null,
     host && host.search ? { key: 'plan-search', label: 'Search', icon: 'search', onSelect: () => { const h = planHost(); if (h && h.search) h.search(); } } : null,
-  ].filter(Boolean)), [place && placeKey(place), mark.isBookmarked, reading, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
+  ].filter(Boolean)), [drawn, place && placeKey(place), mark && mark.isBookmarked, reading, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
   if (!run || !parts) return null;
-  const here = placeKey(place), home = sideTrip ? placeOfKey(/** @type {any} */ (readingHost()).tab().listAt) : null, homeName = home ? placeName(home).title : '';
+  const here = placeKey(place), homeName = sideTrip && home ? placeName(home).title : '';
   const left = parts.readings.filter((r) => !r.done), words = itemsWords(dayItems(run, day).filter((it) => left.some((r) => r.k === it.k)));
   return (
     <>

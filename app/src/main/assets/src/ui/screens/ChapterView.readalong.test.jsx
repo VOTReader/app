@@ -26,6 +26,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
+import { OnStrip } from '../pager/test-utils.jsx';
 
 /** Every ReadAlongHighlight the screen mounted, with the props it was given. */
 let mounts;
@@ -71,12 +72,12 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-const show = (props) => render(
-  <ChapterView
+const show = (props, active = true) => render(
+  <OnStrip active={active}><ChapterView
     book={MATTHEW} chapter={CHAPTER} mode="pdf" showStudy={false} showEchoes={false}
     showChapterTitle bibleAudio={BRM} readAlongOn readAlongFollow
     {...props}
-  />
+  /></OnStrip>
 );
 
 describe('ChapterView — the read-along mount (§5.2)', () => {
@@ -145,11 +146,11 @@ describe('ChapterView — the read-along mount (§5.2)', () => {
     expect(mounts.length).toBe(0);
   });
 
-  it('mounts nothing in the inert swipe clone', () => {
-    // The peek renders a REAL ChapterView. Two live mounts fight over the
+  it('mounts nothing on a page beside the one being read', () => {
+    // Two live mounts fight over the
     // single global ::highlight(vot-reading) registration — the same contract
     // BibleChapterView and LetterView already keep.
-    show({ inert: true });
+    show({}, false);
     expect(mounts.length).toBe(0);
   });
 

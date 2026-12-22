@@ -9,6 +9,7 @@ import { BibleChapterView } from './BibleChapterView.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 import { findPlaces } from '../../search/snippet.js';
 import { pageMenu } from '../../utils/page-menu.js';
+import { OnStrip } from '../pager/test-utils.jsx';
 
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
@@ -78,8 +79,8 @@ describe('BibleChapterView — Find in this chapter (idea 160)', () => {
     expect(marks.sort()).toEqual(['condemn', 'condemnation', 'condemned']);
   });
 
-  it('an inert peek offers nothing', () => {
-    render(<BibleChapterView book={JOHN} chapter={CH} translation="nkjv" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} surpriseAnchor={null} inert />);
+  it('a page beside the one being read offers nothing', () => {
+    render(<OnStrip active={false}><BibleChapterView book={JOHN} chapter={CH} translation="nkjv" theme="dark" markAsReadEnabled={false} onNavigate={() => {}} surpriseAnchor={null} /></OnStrip>);
     expect(pageMenu()).toBeNull();
   });
 });

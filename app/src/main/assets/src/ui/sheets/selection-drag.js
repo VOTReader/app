@@ -82,7 +82,7 @@ export const LEASE_MS = 8000;
 export const NO_MENU_LEASE_MS = 1200;
 
 /** The swipe previews: inert clones of the neighbour pages (ScreenLayout). */
-const OFF_PAGE = '[inert], .pager-peek';
+const OFF_PAGE = '[inert]';
 /** Words inside the column that are not reading text: a press there is no place for an end. */
 const NOT_TEXT = 'button, input, textarea, [contenteditable]:not([contenteditable="false"]), .mini-title, .back-hint-row, .bottom-nav, .sel-toolbar';
 

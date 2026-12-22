@@ -13,9 +13,10 @@ import {
   useAutoScroll,
 } from './use-autoscroll.js';
 
-// The hook hands the page turn to the pager's own commit; the nav itself is
+// The hook hands the page turn to the page-turn engine; the nav itself is
 // another module's contract, so the hook tests drive it through a passthrough.
-vi.mock('./use-pager-gesture.js', () => ({ commitReadingNav: (fn) => fn() }));
+const turner = vi.hoisted(() => ({ go: /** @type {null | (() => void)} */ (null) }));
+vi.mock('../utils/page-turn.js', () => ({ turnPage: () => { if (!turner.go) return false; turner.go(); return true; } }));
 
 // ── Harness ────────────────────────────────────────────────────────────
 function makeEl({ scrollHeight = 5000, clientHeight = 800, endTop = null, lineHeight = 24 } = {}) {
@@ -364,7 +365,7 @@ describe('end of page', () => {
     // to a boundary card the way a swipe commits one (AutoScrollControl.test.jsx).
     const { io, state } = makeIo();
     state.autoNext = true;
-    state.canAdv = false; // peek('next') returned null: the end of the reading chain
+    state.canAdv = false; // nothing after this page: the end of the reading order
     state.el = makeEl({ scrollHeight: 5000, clientHeight: 800, endTop: 900 });
     state.lpm = 40;
     const ctrl = createAutoScroll(io);
@@ -376,12 +377,10 @@ describe('end of page', () => {
     ctrl.destroy();
   });
 
-  // as1 (Corbin 2026-09-24): auto-scroll carries on into the next book or volume. When that page is another
-  // screen, its controller is a new one; the run is handed over and picked up there.
-  it('an advance tells the wrapper its chain count, and reports when this controller carried on itself', () => {
+  // as1 (Corbin 2026-09-24): auto-scroll carries on into the next book or volume. The reader stays up, so one controller does.
+  it('at the end of a page it asks for one turn, with the count of pages it has carried on over', () => {
     const got = [];
-    let carriedOn = 0;
-    const { io, state } = makeIo({ advance: (n) => { got.push(n); }, onAdvanced: () => { carriedOn += 1; } });
+    const { io, state } = makeIo({ advance: (n) => { got.push(n); } });
     state.autoNext = true;
     state.el = makeEl({ scrollHeight: 5000, clientHeight: 800, endTop: 900 });
     const ctrl = createAutoScroll(io);
@@ -389,26 +388,6 @@ describe('end of page', () => {
     runFrames(state, 900, 50);
     runTimers(state, 6000);
     expect(got).toEqual([1]);
-    expect(carriedOn).toBe(0);   // still waiting out the restore
-    runFrames(state, 1);
-    expect(carriedOn).toBe(1);   // the page reconciled in place and this controller runs on
-    ctrl.destroy();
-  });
-
-  it("a run handed over from the screen before resumes once this screen's restore settles, chain and all", () => {
-    const { io, state } = makeIo();
-    state.el = makeEl({ scrollHeight: 5000, clientHeight: 800, endTop: 900 });
-    state.restoring = true;
-    const ctrl = createAutoScroll(io);
-    ctrl.resumeAdvance(3);
-    expect(ctrl.getState().state).toBe('advancing');
-    expect(state.runningClass[state.runningClass.length - 1]).toBe(true);
-    runFrames(state, 5);
-    expect(ctrl.getState().state).toBe('advancing');   // the scroll restore still owns scrollTop
-    state.restoring = false;
-    runFrames(state, 2);
-    expect(ctrl.getState().state).toBe('running');
-    expect(ctrl._internals().chain).toBe(3);             // the runaway cap still counts the pages before
     ctrl.destroy();
   });
 
@@ -568,21 +547,6 @@ describe('end of page', () => {
     ctrl.destroy();
   });
 
-  it('a finger down while a handed-over run waits for its restore yields too', () => {
-    const { io, state } = makeIo();
-    state.el = makeEl({ scrollHeight: 5000, clientHeight: 800, endTop: 900 });
-    state.restoring = true;
-    const ctrl = createAutoScroll(io);
-    ctrl.resumeAdvance(3);
-    runFrames(state, 2);
-    ctrl.pointerDown();
-    state.restoring = false;
-    runFrames(state, 10);
-    expect(ctrl.getState().state).toBe('paused');
-    expect(ctrl.getState().pauseReason).toBe('touch');
-    expect(state.el.scrollTop).toBe(0);
-    ctrl.destroy();
-  });
 });
 
 // ── Side effects ───────────────────────────────────────────────────────
@@ -802,7 +766,7 @@ describe('W45: footnotes, an open menu, a second finger', () => {
 // The draft's 75.43% was the tests-5 FULL-SUITE figure: other suites exercise
 // this file incidentally. This file alone measures 58.29% (204/350), so 13a
 // raises the controller + pure helpers through this file's own harness; 13b
-// (next tick) takes the React hook useAutoScroll + peekNext (762-921), which
+// (next tick) takes the React hook useAutoScroll (762-921), which
 // needs renderHook. The item target stays >=82% on this file's Check.
 describe('tests-6 item 13a: helper branches', () => {
   it('clampEndDwell clamps into range and survives junk', () => {
@@ -1207,20 +1171,6 @@ describe('tests-6 item 13a: controller branches', () => {
     ctrl.destroy();
   });
 
-  it('resumeAdvance ignores a running controller and takes a zero chain', () => {
-    const { io } = makeIo();
-    const ctrl = createAutoScroll(io);
-    ctrl.start();
-    ctrl.resumeAdvance(3);                               // already running: no-op
-    expect(ctrl._internals().chain).toBe(0);
-    ctrl.destroy();
-    const ctrl2 = createAutoScroll(io);
-    ctrl2.resumeAdvance(0);                              // chain 0: a fresh run, no carry
-    expect(ctrl2._internals().chain).toBe(0);
-    expect(ctrl2.getState().state).toBe('advancing');
-    ctrl2.destroy();
-  });
-
   it('a throwing advance is reported even with no trace or state sink', () => {
     const { io, state } = makeIo({
       advance: () => { throw new Error('boom'); },
@@ -1239,7 +1189,7 @@ describe('tests-6 item 13a: controller branches', () => {
   });
 });
 
-// ── React hook useAutoScroll + peekNext (13b) ───────────────────────────
+// ── React hook useAutoScroll (13b) ───────────────────────────
 // The controller tests above drive createAutoScroll directly; these drive
 // the React wrapper — its effects, its DOM listeners, and the I/O closures
 // it builds from opts — through renderHook with fake timers and a real
@@ -1274,20 +1224,20 @@ describe('useAutoScroll hook', () => {
     return el;
   }
 
-  function makePager({ kind = 'screen', onNext = vi.fn() } = {}) {
-    return { peek: vi.fn(() => ({ kind })), onNext };
-  }
-
   function baseOpts(overrides = {}) {
     return {
       enabled: true, speedLpm: 40, autoNext: false, endDwellMs: 0,
-      keepScreenOnPref: false, placeKey: 'p1', pager: null, ...overrides,
+      keepScreenOnPref: false, placeKey: 'p1', turn: null, ...overrides,   // turn: what turnPage does; null = no page after this one
     };
   }
 
   function mountHook(el, opts) {
     const ref = { current: el };
-    const hook = renderHook(({ r, o }) => useAutoScroll(r, o), {
+    const hook = renderHook(({ r, o }) => {
+      const { turn, ...rest } = /** @type {any} */ (o);
+      turner.go = turn;
+      return useAutoScroll(r, r, { ...rest, canTurn: !!turn });
+    }, {
       initialProps: { r: ref, o: opts },
     });
     return { hook, ref };
@@ -1634,14 +1584,9 @@ describe('useAutoScroll hook', () => {
     hook.unmount();
   });
 
-  it.each([
-    ['no pager', null],
-    ['a pager with no peek', {}],
-    ['a peek that throws', { peek: () => { throw new Error('nope'); }, onNext: vi.fn() }],
-    ['a peek with no next page', { peek: () => null, onNext: vi.fn() }],
-  ])('ends at a boundary when there is %s', (_label, pager) => {
+  it('ends at a boundary when there is no page after this one', () => {
     const el = makeScrollEl();
-    const { hook } = mountHook(el, baseOpts({ autoNext: true, pager }));
+    const { hook } = mountHook(el, baseOpts({ autoNext: true }));
     act(() => { hook.result.current.start(); });
     timers(100);
     expect(hook.result.current.state).toBe('ended');
@@ -1651,13 +1596,12 @@ describe('useAutoScroll hook', () => {
 
   it('advances at the end of the page, and a dwell edit mid-countdown re-arms', () => {
     const onNext = vi.fn();
-    const pager = makePager({ kind: 'screen', onNext });
     const el = makeScrollEl();
-    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, pager }));
+    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(hook);
     const firstAdvanceAt = hook.result.current.advanceAt;
     act(() => {
-      hook.rerender({ r: ref, o: baseOpts({ autoNext: true, pager, endDwellMs: 9000 }) });
+      hook.rerender({ r: ref, o: baseOpts({ autoNext: true, turn: onNext, endDwellMs: 9000 }) });
     });
     expect(hook.result.current.advanceAt).toBeGreaterThan(firstAdvanceAt);
     timers(5000);
@@ -1669,98 +1613,29 @@ describe('useAutoScroll hook', () => {
     hook.unmount();
   });
 
-  it('carries a boundary run to the next screen, and only while fresh', () => {
+  it('an advance with no page left at fire time turns nothing', () => {
     const onNext = vi.fn();
-    const pager = makePager({ kind: 'boundary', onNext });
     const el = makeScrollEl();
-    const first = mountHook(el, baseOpts({ autoNext: true, pager }));
-    driveToDwell(first.hook);
-    // Stop just past the dwell: the advance fired, but the settle step (16ms
-    // later) has not — in the app the page turns here and this controller
-    // unmounts, so `carried` survives for the next screen.
-    timers(3900);
-    expect(onNext).toHaveBeenCalledTimes(1);
-    expect(first.hook.result.current.state).toBe('advancing');
-    first.hook.unmount();
-    // Fresh hand-over (well inside CARRY_MS): the new screen resumes unprompted.
-    const second = mountHook(el, baseOpts({ autoNext: true, pager }));
-    timers(20);
-    expect(second.hook.result.current.state).toBe('running');
-    second.hook.unmount();
-    // Re-drive the first screen so `carried` is set again, then let it age.
-    const third = mountHook(el, baseOpts({ autoNext: true, pager }));
-    driveToDwell(third.hook);
-    timers(3900);
-    expect(onNext).toHaveBeenCalledTimes(2);
-    expect(third.hook.result.current.state).toBe('advancing');
-    third.hook.unmount();
-    timers(3100);
-    const fourth = mountHook(el, baseOpts({ autoNext: true, pager }));
-    timers(100);
-    expect(fourth.hook.result.current.state).toBe('idle');
-    fourth.hook.unmount();
-  });
-
-  it('an advance with no pager at fire time turns nothing', () => {
-    const onNext = vi.fn();
-    const pager = makePager({ kind: 'screen', onNext });
-    const el = makeScrollEl();
-    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, pager }));
+    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(hook);
     act(() => {
-      hook.rerender({ r: ref, o: baseOpts({ autoNext: true, pager: null }) });
+      hook.rerender({ r: ref, o: baseOpts({ autoNext: true }) });
     });
     timers(4100);
     expect(onNext).not.toHaveBeenCalled();
-    // The no-op advance still settles and runs again — and with the pager
-    // gone the second end is a boundary, not another dwell.
+    // The no-op advance still settles and runs again — and with no page
+    // after it the second end is a boundary, not another dwell.
     expect(hook.result.current.state).toBe('ended');
     expect(hook.result.current.pauseReason).toBe('boundary');
     hook.unmount();
-  });
-
-  it('an advance whose pager lost onNext at fire time turns nothing', () => {
-    const pager = makePager({ kind: 'screen', onNext: vi.fn() });
-    const el = makeScrollEl();
-    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, pager }));
-    driveToDwell(hook);
-    const noNext = { peek: pager.peek };
-    act(() => {
-      hook.rerender({ r: ref, o: baseOpts({ autoNext: true, pager: noNext }) });
-    });
-    timers(4100);
-    expect(pager.onNext).not.toHaveBeenCalled();
-    expect(hook.result.current.state).toBe('enddwell');
-    hook.unmount();
-  });
-
-  it('an advance whose peek went dead at fire time still turns the page but carries nothing', () => {
-    const onNext = vi.fn();
-    const pager = { peek: vi.fn(() => ({ kind: 'boundary' })), onNext };
-    const el = makeScrollEl();
-    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, pager }));
-    driveToDwell(hook);
-    const deadPeek = { peek: vi.fn(() => null), onNext };
-    act(() => {
-      hook.rerender({ r: ref, o: baseOpts({ autoNext: true, pager: deadPeek }) });
-    });
-    timers(4100);
-    expect(onNext).toHaveBeenCalledTimes(1);
-    hook.unmount();
-    // Nothing was carried: the next screen does not resume.
-    const next = mountHook(el, baseOpts({ autoNext: true, pager }));
-    timers(100);
-    expect(next.hook.result.current.state).toBe('idle');
-    next.hook.unmount();
   });
 
   it('a throwing advance is traced, and a missing log sink never wedges it', () => {
     const error = vi.fn();
     vi.stubGlobal('DiagnosticLog', { error });
     const onNext = vi.fn(() => { throw new Error('boom'); });
-    const pager = makePager({ kind: 'screen', onNext });
     const el = makeScrollEl();
-    const { hook } = mountHook(el, baseOpts({ autoNext: true, pager }));
+    const { hook } = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(hook);
     timers(4100);
     expect(hook.result.current.state).toBe('ended');
@@ -1770,7 +1645,7 @@ describe('useAutoScroll hook', () => {
 
     // No error sink at all: the same failure still lands cleanly.
     vi.stubGlobal('DiagnosticLog', {});
-    const second = mountHook(el, baseOpts({ autoNext: true, pager }));
+    const second = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(second.hook);
     timers(4100);
     expect(second.hook.result.current.state).toBe('ended');
@@ -1779,7 +1654,7 @@ describe('useAutoScroll hook', () => {
 
     // A throwing sink is swallowed too.
     vi.stubGlobal('DiagnosticLog', { error: () => { throw new Error('log boom'); } });
-    const third = mountHook(el, baseOpts({ autoNext: true, pager }));
+    const third = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(third.hook);
     timers(4100);
     expect(third.hook.result.current.state).toBe('ended');

@@ -30,6 +30,7 @@ import { AnsSheet, ChartViewer, CommandmentSheet } from '../sheets/AnswersSheets
 import { SEP, NBSP, pl, answersCopiedOn, isDateHead, answersRowSub, answersPlaceOf, answersLeadSplit, answersTopSections, answersShelfByKey, answersBrowseShelves, ANSWERS_FD_INDEX_SHORT } from '../../utils/answers-browse.js';
 import { ANSWERS_MAIN_PAGE_ID, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
+import { usePageEnds } from './EndNav.jsx';
 import {
   answersEyebrow, answersLongTitle, answersHeroMeta, answersTocRows, answersTocRowAt,
   answersRunTitle, answersFootOrder, answersRelated, answersFootMedia, answersMediaKindSub, answersMediaLabel,
@@ -40,7 +41,6 @@ import { answersFragmentStart } from '../../utils/answers-links.js';
 import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
-import { NO_ENDS } from '../../utils/reading-order.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { answersCardFor, answersShownText, answersCardWords, answersLinkOnly, ANSWERS_CARD_MAX_WORDS } from '../../utils/answers-extras.js';
 import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
@@ -342,11 +342,11 @@ function writeFold(id, on) {
 /**
  * @param {{ entry: any, entries: any[] | null, meta: any, metaAll: any, metaFailed?: boolean, site: any, ready: boolean, inert?: boolean,
  *   ts2: boolean, landedPara: number, mainRef: any, isRead: (id: string) => boolean, pathOn: boolean, findOn: boolean,
- *   act: AnswersTopicActions, nav: any, ends?: import('../../utils/reading-order.js').PageEnds }} props
+ *   act: AnswersTopicActions, nav: any }} props
  *   nav, the route's hand-offs: { openTopic(id, anchor), openGroup(key), openLanding(), openStudy(id, url),
  *   searchLibrary(q), goToRef(ref) }
  */
-export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, isRead, pathOn, findOn, act, nav, ends = NO_ENDS }) {
+export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, isRead, pathOn, findOn, act, nav }) {
   const heroRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const [sheet, setSheet] = React.useState(/** @type {any} */ (null));
   const [cur, setCur] = React.useState(0);
@@ -744,7 +744,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
           {/* Reading-end sentinel: end of body text, before the foot. */}
           <div className="reading-end" />
           {ready && entries ? (
-            <Foot entry={entry} entries={entries} meta={meta} metaAll={metaAll} byId={byId} isRead={isRead} pathOn={pathOn} nav={nav} ends={ends} onShelf={openShelf}
+            <Foot entry={entry} entries={entries} meta={meta} metaAll={metaAll} byId={byId} isRead={isRead} pathOn={pathOn} nav={nav} onShelf={openShelf}
               onLetter={act.letter} tc={tcBody} />
           ) : null}
           {ready && site ? (
@@ -837,7 +837,8 @@ function KRow({ kicker, title, sub, onClick, prev, href }) {
 
 const RELATED_SHOWN = 6;
 
-function Foot({ entry, entries, meta, metaAll, byId, isRead, pathOn, nav, ends, onShelf, onLetter, tc }) {
+function Foot({ entry, entries, meta, metaAll, byId, isRead, pathOn, nav, onShelf, onLetter, tc }) {
+  const ends = usePageEnds();
   const [all, setAll] = React.useState(false);
   React.useEffect(() => { setAll(false); }, [entry.id]);
   const topicSub = (id) => {
@@ -910,19 +911,12 @@ function Foot({ entry, entries, meta, metaAll, byId, isRead, pathOn, nav, ends, 
       const main = entry.id === ANSWERS_MAIN_PAGE_ID;
       const rows = [];
       // WA2 (a-end): "Keep reading", the next topic as a card, then worded Previous topic | All answers
-      // The topics are in the site's order; past the first and the last stands the page the reading order puts there.
       const step = [];
-      const topicAt = (/** @type {import('../../utils/reading-order.js').PageEnd | null} */ end) => (end && end.place.kind === 'letter' && end.place.col === 'answers' && byId.get(end.place.id)) || null;
-      const nx = topicAt(ends.next) || (sn && sn.next ? byId.get(sn.next) : null);
-      if (nx && !(sn && sn.end)) {
-        rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={() => nav.go(nx.id)} />);
-      }
-      const pv = topicAt(ends.prev) || (sn && sn.prev ? byId.get(sn.prev) : null);
-      if (pv) {
-        step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={'Previous topic: ' + pv.title} onClick={() => nav.go(pv.id)}><AnsIcon name="left" />Previous topic</button>);
-      } else if (ends.prev) {
-        step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={ends.prev.label + ': ' + ends.prev.title} onClick={ends.prev.go}><AnsIcon name="left" />{ends.prev.title}</button>);
-      }
+      // What is before and after the topic is the reading order's, as on every page (the site's own order, topic by topic).
+      const topicAt = (/** @type {any} */ end) => (end && end.place.kind === 'letter' && end.place.col === 'answers' && byId.get(end.place.id)) || null;
+      const nx = topicAt(ends.next), pv = topicAt(ends.prev);
+      if (nx && !(sn && sn.end)) rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={ends.next.onClick} />);
+      if (ends.prev) step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={(pv ? 'Previous topic: ' : 'Previous: ') + ends.prev.title} onClick={ends.prev.onClick}><AnsIcon name="left" />{pv ? 'Previous topic' : 'Previous page'}</button>);
       if (sn && sn.end && sn.proceed) {
         const pr = sn.proceed;
         rows.push(

@@ -1,0 +1,30 @@
+/* use-page-end — tells a list that the reader has come to the end of one of its pages: once per visit, when the end has been on screen
+   for a second with the app in view, or when he turns on from a page he had come to rest on. Pages that fly past do not count. */
+
+/**
+ * @param {{ at: ReturnType<typeof import('../../utils/reading-list.js').readingOf>, id: string, column: { current: any }, still: { current: { id: string, ms: number } } }} p
+ *   still: the page that had been at rest when the strip last began to move, and for how long
+ * @returns {(from: any, forward: boolean) => void} called as a page is turned away from
+ */
+export function usePageEnd({ at, id, column, still }) {
+  const visit = React.useRef({ id: '', said: false });
+  const list = at.inList && at.list.onEnd ? at.list : null;
+  const say = () => { if (!visit.current.said && list && at.place) { visit.current.said = true; /** @type {any} */ (list).onEnd(at.place); } };
+  const sayRef = React.useRef(say); sayRef.current = say;
+  React.useEffect(() => { visit.current = { id, said: false }; }, [id]);
+  React.useEffect(() => {
+    const col = list ? column.current : null;
+    const end = col ? col.querySelector('.reading-end') || col.querySelector('.bottom-nav') : null;
+    if (!end || typeof IntersectionObserver !== 'function') return undefined;
+    let timer = /** @type {any} */ (0); let there = false;
+    const look = () => { clearTimeout(timer); if (there && document.visibilityState === 'visible') timer = setTimeout(() => sayRef.current(), 1000); };
+    const io = new IntersectionObserver((es) => { there = es[es.length - 1].isIntersecting; look(); }, { root: col });
+    io.observe(end);
+    document.addEventListener('visibilitychange', look);
+    return () => { clearTimeout(timer); io.disconnect(); document.removeEventListener('visibilitychange', look); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one watch per page of a list
+  }, [id, !!list]);
+  return (from, forward) => {
+    if (forward && from.id === visit.current.id && still.current.id === from.id && still.current.ms > 400) sayRef.current();
+  };
+}

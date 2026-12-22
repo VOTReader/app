@@ -31,7 +31,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePng, diff, probe, putReader, markPage, readTurn, seenEverything, serveTree, shiftOf, sleep } from './e2e-page-turn-lib.mjs';
-import { placeName, placeOfKey, navOfPlace, nextPlace, scrollKeyOfPlace } from '../app/src/main/assets/src/utils/reading-order.js';
+import { placeName, placeOfKey, navOfPlace, nextPlace, placeKey } from '../app/src/main/assets/src/utils/reading-order.js';
 
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
@@ -44,7 +44,6 @@ const MEASURE = argv.includes('--measure');
 if (FILM) mkdirSync(FILM, { recursive: true });
 
 const H = 915;
-const REBUKE_LONG = 'lords-rebuke:the-cup-of-the-wrath-of-my-fury-is-come-to-the-full';
 
 /* Every kind of neighbour there is, by the page before it. `marks`: the neighbour is highlighted, noted, bookmarked. */
 const CASES = [
@@ -64,7 +63,7 @@ const CASES = [
   { id: 'blessed-to-flock', from: 'the-blessed:blessed-are-those-who-serve-me-as-i-have-loved-them' },
   { id: 'holy-days', from: 'holy-days:consider-my-love' },
   { id: 'holy-days-to-garden', from: 'holy-days:the-feasts-of-the-lord' },
-  { id: 'garden-to-study', from: 'garden:209' },
+  { id: 'garden-to-study', from: 'garden-door' },
   { id: 'study', from: 'bible-study-purity:purity-ch1' },
   { id: 'study-to-study', from: 'bible-study-odds-chart:odds-chart-ch1' },
   { id: 'study-to-matthew', from: 'bible-study-purity:purity-ch6' },
@@ -102,10 +101,9 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /* the heading a place carries on the glass. The words come from the reading order; quotes and dashes are left loose. */
 const headingRe = (key) => {
   const p = placeOfKey(key); const n = placeName(p);
-  if (p.kind === 'garden') return /Garden/i;
+  if (p.kind === 'garden' || p.kind === 'garden-door') return /Garden/i;
   return new RegExp(esc(words(n.title)).replace(/["'\u2018\u2019\u201c\u201d]/g, '.').replace(/ /g, '\\s'), 'i');
 };
-const liveName = () => page.evaluate(() => { const l = window.__pt && window.__pt.live(); return l ? l.name : ''; });
 
 /** Seed the reader onto a page and wait until it is on the glass and quiet. @param {string} key @param {any} [o] */
 async function openAt(key, o = {}) {
@@ -199,14 +197,16 @@ async function turn(id, way, act, to, o = {}) {
     const mid = r.frames.filter((f) => f.t > (t.first || 0) && f.t < t.landAt - 4);
     let worstMid = null;
     for (const f of mid) {
-      const m = shiftOf(frameImg(f), r.final, r.box);
+      const near = r.rec.samples.filter((q) => q.t > f.t - 130 && q.t < f.t + 70).flatMap((q) => q.p.filter((p) => to.test(p.n)).map((p) => p.x));
+      if (!near.length) continue;
+      const m = shiftOf(frameImg(f), r.final, r.box, Math.min(...near) - 3, Math.max(...near) + 3);
       if (Math.abs(m.x) > W * 0.8) continue;
       const box = m.x >= 0 ? { ...r.box, x: r.box.x + m.x, w: r.box.w - m.x } : { ...r.box, w: r.box.w + m.x };
-      const d = diff(frameImg(f), r.final, box, { bx: -m.x, tol: 60, skip: r.over });
+      const d = diff(frameImg(f), r.final, box, { bx: -m.x, tol: 40, skip: r.over, loose: true });
       if (!worstMid || d.pct > worstMid.pct) worstMid = { pct: d.pct, box: d.box, x: m.x };
     }
     res.mid = worstMid ? { pct: worstMid.pct, at: worstMid.x, of: mid.length } : null;
-    if (worstMid && worstMid.pct > 0.8) say(`the page was not finished on its way in: ${worstMid.pct}% of it differs from the landed page (${JSON.stringify(worstMid.box)}, ${worstMid.x} px from rest)`);
+    if (worstMid && worstMid.pct > 0.3) say(`the page was not finished on its way in: ${worstMid.pct}% of it differs from the landed page (${JSON.stringify(worstMid.box)}, ${worstMid.x} px from rest)`);
   }
   res.tasks = r.rec.tasks.filter((k) => k.t > r.tAct - 50 && t.landAt && k.t < t.landAt + 50).map((k) => k.ms);
   if (FILM) await strip(id, way, r, t);
@@ -243,10 +243,10 @@ function report(id, way, x) {
 /* ── every kind of neighbour ── */
 for (const c of CASES) {
   if (ONLY && !ONLY.test(c.id)) continue;
-  const toKey = nextPlace(placeOfKey(c.from)); const to = headingRe((await import('../app/src/main/assets/src/utils/reading-order.js')).placeKey(toKey));
+  const toKey = nextPlace(placeOfKey(c.from)); const to = headingRe(placeKey(toKey));
   const finals = {};
   try {
-    if (c.marks) await setMarks((await import('../app/src/main/assets/src/utils/reading-order.js')).placeKey(toKey));
+    if (c.marks) await setMarks(placeKey(toKey));
     for (const way of ['swipe', 'Next']) {
       await openAt(c.from, c);
       let x;
@@ -366,4 +366,3 @@ if (opt('--json')) writeFileSync(resolve(opt('--json')), JSON.stringify(out, nul
 await browser.close(); server.close();
 line(fails.length ? `\n${fails.length} FAILED` : '\nPASS: every turn is one slide of the page it lands on');
 process.exit(fails.length && !MEASURE ? 1 : 0);
-void scrollKeyOfPlace;
