@@ -37,7 +37,7 @@ if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 const failures = [];
 const fail = (m) => { failures.push(m); console.log('FAIL ' + m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const LETTER = /^Regarding the Celebration of Christmas/; // a long letter (Volume One, Letter 12)
+const LETTER = /^(Letter 12)?Regarding the Celebration of Christmas/; // a long letter (Volume One, Letter 12)
 const BACK = /^(Back|Back to .+|Home)$/;
 const SCROLLER = '.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll';
 let exitCode = 0;
@@ -191,7 +191,8 @@ try {
     return name;
   };
   await leaveAndBack('Search from the letter\'s bar, then the bar\'s Back', openBy(/^Search$/), /^INPUT:/);
-  await leaveAndBack('a footnote\'s Go to Hosea 4:6, then Back to the letter', openBy(/^Go to Hosea 4:6$/), /^H1:/, /^Back to Volume One · Regarding/); // the from-letter pill
+  await openBy(/^Footnote 2, Hosea 4:6$/)();   // the row in the list of footnotes opens in place
+  await leaveAndBack('a footnote\'s Read chapter (Hosea 4:6), then Back to the letter', openBy(/^Read chapter$/), /^H1:/, /^Back to Volume One · Regarding/); // the from-letter pill
   await kbd(BACK);
   await expectAt('Back to the volume: the letter row', new RegExp('^BUTTON:' + letterName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').slice(0, 20)));
   if (shotsDir) await page.screenshot({ path: resolve(shotsDir, 'keyboard-back-to-row.png') });
