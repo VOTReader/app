@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    scroll-place — where a saved reading place puts a column (TABS2, 2026-11-11)
    ═══════════════════════════════════════════════════════════════════════
-   Global-scope module, bundled where it is imported (use-scroll-memory, ReaderPager).
+   Global-scope module, bundled where it is imported (use-scroll-memory, ReaderPager, use-inner-place).
 
    ONE rule for the two things that put a page at its saved place: the live restore (use-scroll-memory startRestore)
    and the page beside, before it slides in (ui/pager/ReaderPager.jsx).
@@ -100,6 +100,57 @@ export function placeTarget(el, saved) {
     return { y, anchored: !saved.anchorTail || y <= page.scrollHeight - page.clientHeight + 2 };
   }
   return { y: orTop(legacyY), anchored: false };
+}
+
+// The topmost reading-content element at/under the viewport top → { anchorKey,
+// anchorOff }. anchorOff = px the viewport top sits below that element's top
+// (sub-element precision; negative if the element starts just below the top,
+// e.g. a study note occupies the very top). We BINARY-SEARCH the data-hl-key
+// elements (verses / paragraphs — document-ordered, so vertically monotonic)
+// for the first whose bottom is below the viewport top. elementFromPoint is NOT
+// used: on the Matthew Study Bible the exact top pixel is often a study note or
+// a sticky chapter-nav arrow (neither carries data-hl-key), so a point hit-test
+// finds no anchor — the search finds the nearest verse regardless. Empty key on
+// screens with no data-hl-key (Garden / Settings) → caller falls back to y/pct.
+// Paragraphs inside a collapsed prophecy card (display:none) have an all-zero
+// rect and no place in the order: a probe that lands on one steps to the next
+// laid-out element (sweep mw13: read as 'above the viewport', they sent the
+// search to the first paragraph after the card, far below the reader).
+/** @param {any} el @returns {{ anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number }} */
+export function captureAnchor(el) {
+  if (!el) return { anchorKey: null, anchorOff: 0 };
+  var cRect = el.getBoundingClientRect();
+  if (!cRect.height) return { anchorKey: null, anchorOff: 0 };
+  var list = el.querySelectorAll(PLACES);
+  var n = list.length;
+  if (!n) return { anchorKey: null, anchorOff: 0 };
+  var top = cRect.top + 1;
+  var lo = 0, hi = n - 1, found = -1, foundRect = null;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1;
+    var j = mid, r = list[j].getBoundingClientRect();
+    while (!hasBox(r) && j < hi) { j++; r = list[j].getBoundingClientRect(); }
+    if (!hasBox(r)) { hi = mid - 1; continue; } // mid..hi all hidden
+    if (r.bottom > top) { found = j; foundRect = r; hi = mid - 1; }
+    else { lo = j + 1; }
+  }
+  // Past the last one (the footnotes, Mark as read, the end of the page): by the last one, and what is left of the page.
+  var past = found < 0;
+  for (var k = n - 1; past && k >= 0 && !foundRect; k--) {
+    var last = list[k].getBoundingClientRect();
+    if (hasBox(last)) { found = k; foundRect = last; }
+  }
+  if (!foundRect) return { anchorKey: null, anchorOff: 0 };
+  // Two rows of a list may share a name (two songs of one title), and a name two rows have finds the wrong one: the next.
+  for (var own = found; !past && own < n && own < found + 9; own++) {
+    var r2 = list[own].getBoundingClientRect();
+    if (!hasBox(r2) || !onlyPlace(el, list[own])) continue;
+    found = own; foundRect = r2;
+    break;
+  }
+  if (!onlyPlace(el, list[found])) return { anchorKey: null, anchorOff: 0 };
+  var at = { anchorKey: placeKey(list[found]), anchorOff: Math.round(cRect.top - foundRect.top), anchorH: Math.round(foundRect.height) };
+  return past ? { ...at, anchorTail: Math.round(el.scrollHeight - el.scrollTop + cRect.top - foundRect.bottom) } : at;
 }
 
 /**

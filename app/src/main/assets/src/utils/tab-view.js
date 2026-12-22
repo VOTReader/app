@@ -61,12 +61,16 @@ export function viewOf(screen) {
   return isRecord(v) ? v : null;
 }
 
-/** Keep what the screen shows now; null: it starts plain next time. @param {string} screen @param {Record<string, any> | null} view */
+/** The record of the places of the pages under the one on show (hooks/use-inner-place.js). @param {string} screen */
+export const underOf = (screen) => screen + '/under';
+
+/** Keep what the screen shows now; null: it starts plain next time, its pages at their tops. @param {string} screen @param {Record<string, any> | null} view */
 export function keepView(screen, view) {
   if (!tabNow()) return;
   const views = mine();
+  if (!view && views[underOf(screen)]) keepView(underOf(screen), null);
   if (JSON.stringify(views[screen] || null) === JSON.stringify(view)) return;
-  const { [screen]: _was, ...rest } = views;
+  const { [screen]: _was, ...rest } = mine();
   live.set(tabOnScreen(), view ? { ...rest, [screen]: view } : rest);
   saveSoon(tabOnScreen());
 }
@@ -82,14 +86,14 @@ export function leadsBackTo(tab, screen) {
 /** Screens a visit starts from. */
 export const FRESH = new Set(['home', 'library']);
 /**
- * The records the reader is done with, by name: Settings opens on its first page unless he comes back to it; the Bible on
- * the testament of his last chapter, and Answers on its first page, once he has been Home. @param {any} tab @returns {string}
+ * The records the reader is done with, by name: Settings and About open on their first page unless he comes back to them;
+ * the Bible on the testament of his last chapter, and Answers on its first page, once he has been Home. @param {any} tab @returns {string}
  */
 export function viewsOver(tab) {
   const v = tab && tab.views;
   if (!isRecord(v)) return '';
   const over = [];
-  if (v.settings && tab.screen !== 'settings' && (FRESH.has(tab.screen) || !leadsBackTo(tab, 'settings'))) over.push('settings');
+  for (const s of ['settings', 'about']) if (v[s] && tab.screen !== s && (FRESH.has(tab.screen) || !leadsBackTo(tab, s))) over.push(s);
   if (FRESH.has(tab.screen)) for (const s of ['scriptures-home', 'answers-home']) if (v[s]) over.push(s);
   return over.join(' ');
 }

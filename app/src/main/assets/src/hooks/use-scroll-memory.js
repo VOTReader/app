@@ -99,7 +99,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
-import { hasBox, placeTarget, announcePlaced, PLACES, placeKey, onlyPlace } from '../utils/scroll-place.js';
+import { captureAnchor, placeTarget, announcePlaced } from '../utils/scroll-place.js';
 import { lineToKeep } from '../utils/page-line.js';
 import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
@@ -166,55 +166,7 @@ function mergeScrollPosition(map, key, record) {
 // A list names its rows too (data-place, 12-22: UiParts' ListRow by its title, Search
 // by its cards), for rows above change height and number between visits as well.
 
-// The topmost reading-content element at/under the viewport top → { anchorKey,
-// anchorOff }. anchorOff = px the viewport top sits below that element's top
-// (sub-element precision; negative if the element starts just below the top,
-// e.g. a study note occupies the very top). We BINARY-SEARCH the data-hl-key
-// elements (verses / paragraphs — document-ordered, so vertically monotonic)
-// for the first whose bottom is below the viewport top. elementFromPoint is NOT
-// used: on the Matthew Study Bible the exact top pixel is often a study note or
-// a sticky chapter-nav arrow (neither carries data-hl-key), so a point hit-test
-// finds no anchor — the search finds the nearest verse regardless. Empty key on
-// screens with no data-hl-key (Garden / Settings) → caller falls back to y/pct.
-// Paragraphs inside a collapsed prophecy card (display:none) have an all-zero
-// rect and no place in the order: a probe that lands on one steps to the next
-// laid-out element (sweep mw13: read as 'above the viewport', they sent the
-// search to the first paragraph after the card, far below the reader).
-function captureAnchor(el) {
-  if (!el) return { anchorKey: null, anchorOff: 0 };
-  var cRect = el.getBoundingClientRect();
-  if (!cRect.height) return { anchorKey: null, anchorOff: 0 };
-  var list = el.querySelectorAll(PLACES);
-  var n = list.length;
-  if (!n) return { anchorKey: null, anchorOff: 0 };
-  var top = cRect.top + 1;
-  var lo = 0, hi = n - 1, found = -1, foundRect = null;
-  while (lo <= hi) {
-    var mid = (lo + hi) >> 1;
-    var j = mid, r = list[j].getBoundingClientRect();
-    while (!hasBox(r) && j < hi) { j++; r = list[j].getBoundingClientRect(); }
-    if (!hasBox(r)) { hi = mid - 1; continue; } // mid..hi all hidden
-    if (r.bottom > top) { found = j; foundRect = r; hi = mid - 1; }
-    else { lo = j + 1; }
-  }
-  // Past the last one (the footnotes, Mark as read, the end of the page): by the last one, and what is left of the page.
-  var past = found < 0;
-  for (var k = n - 1; past && k >= 0 && !foundRect; k--) {
-    var last = list[k].getBoundingClientRect();
-    if (hasBox(last)) { found = k; foundRect = last; }
-  }
-  if (!foundRect) return { anchorKey: null, anchorOff: 0 };
-  // Two rows of a list may share a name (two songs of one title), and a name two rows have finds the wrong one: the next.
-  for (var own = found; !past && own < n && own < found + 9; own++) {
-    var r2 = list[own].getBoundingClientRect();
-    if (!hasBox(r2) || !onlyPlace(el, list[own])) continue;
-    found = own; foundRect = r2;
-    break;
-  }
-  if (!onlyPlace(el, list[found])) return { anchorKey: null, anchorOff: 0 };
-  var at = { anchorKey: placeKey(list[found]), anchorOff: Math.round(cRect.top - foundRect.top), anchorH: Math.round(foundRect.height) };
-  return past ? { ...at, anchorTail: Math.round(el.scrollHeight - el.scrollTop + cRect.top - foundRect.bottom) } : at;
-}
+// captureAnchor (utils/scroll-place.js, 12-22) reads which element that is.
 
 /** Is the page where a resize put it, not scrolled since? Its place is still the one it had before. @param {any} el */
 function heldAt(el) { return !!el.votHeld && Math.abs(el.votHeld.y - el.scrollTop) < 1; }
@@ -714,11 +666,10 @@ export function useScrollMemory({
     // it was left last week, with what was just made out of sight. The way back from what was opened in it restores;
     // the Journal's way back from the editor is from a new entry, which stands at the top.
     const listAnew = !switchedRef.current && ((prevKey === 'library' || prevKey === 'my-progress') && OWN_LISTS.has(key)
-      || key === 'journal-home' && String(prevKey).lastIndexOf('journal-editor', 0) === 0);
-    const anew = songsPush || listAnew || homeAnew;
-    const saved = anew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
-    // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
-    if (anew) { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; }
+      || key === 'journal-home' && String(prevKey).lastIndexOf('journal-editor', 0) === 0
+      // Settings and About, when it is no way back: the tab keeps no record of them then (utils/tab-view.js, viewsOver).
+      || (key === 'settings' || key === 'about') && prevKey !== key && !(activeTab && activeTab.views && activeTab.views[key]));
+    const saved = songsPush || listAnew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
 

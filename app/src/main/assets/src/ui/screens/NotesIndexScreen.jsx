@@ -21,6 +21,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { ListGroup, ListRow, Segmented, UiButton, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { LongList } from '../components/LongList.jsx';
+import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 
 /** The notebook every unfiled note is in, said one way everywhere (data/notebook-label.js). */
@@ -124,6 +125,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
     drilledNbId: /** @type {string | null} */ ((_notesRet && _notesRet.drilledNbId) || null), searchQuery: '', allNotesSort: 'newest', drilledSort: 'newest',
   }, !!(_notesRet && _notesRet.anew));
   const { drilledNbId, searchQuery, allNotesSort, drilledSort } = view;
+  useInnerPlace('notes-index', drilledNbId || '');
   /** @param {string} q */
   const setSearchQuery = (q) => setView({ searchQuery: q });
   /** @param {string | null} id */

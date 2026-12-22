@@ -36,6 +36,7 @@ import { fillPct } from '../../utils/progress-stats.js';
 import { mediaWords, describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
+import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
@@ -869,7 +870,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const [kept] = React.useState(() => (initialGroups ? null : viewOf('settings')) || {});
   const [openGroups, setOpenGroups] = React.useState(() => new Set(initialGroups || (Array.isArray(kept.open) ? kept.open.filter((id) => GROUP_TITLES[id]) : [])));
   const [settingsQuery, setSettingsQuery] = React.useState(typeof kept.find === 'string' ? kept.find : '');
-  React.useEffect(() => { keepView('settings', openGroups.size || settingsQuery ? { open: [...openGroups], find: settingsQuery } : null); }, [openGroups, settingsQuery]);
+  React.useEffect(() => { keepView('settings', { open: [...openGroups], find: settingsQuery }); }, [openGroups, settingsQuery]);
   const settingsFindRef = React.useRef(null);
   const queryWords = typedWords(settingsQuery);
   const searching = queryWords.length > 0;
@@ -892,6 +893,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const screenTitle = mode === 'screen' ? GROUP_TITLES[[...openGroups][0]] || 'Settings' : 'Settings';
   // A group screen is a page of its own to the reader's focus: its heading on open, its row again on Back (lw-ui-10).
   useRouteSubpage(mode === 'screen' ? [...openGroups][0] : null);
+  useInnerPlace('settings', mode === 'screen' ? [...openGroups][0] : '');
   const goUp = () => {
     if (mode === 'screen') { setOpenGroups(openGroups.has('autoscroll') && openGroups.size === 1 ? new Set(['reading']) : new Set()); return; }
     if (typeof onBack === 'function') onBack();

@@ -52,7 +52,7 @@ describe('Settings shows one group screen at a time', () => {
       act(() => { /** @type {any} */ (window).__screenBack(); });
       expect(openIds()).not.toContain('reading');
       await act(() => new Promise((r) => setTimeout(r, 330)));
-      expect(tab.views.settings).toBeUndefined();
+      expect(tab.views.settings.open).toEqual([]);
     } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 

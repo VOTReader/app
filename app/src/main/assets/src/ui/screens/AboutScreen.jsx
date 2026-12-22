@@ -36,6 +36,8 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { useBuildInfo, versionWords, LinkRow, tourMeta } from '../components/about-parts.jsx';
 import { openWhatsNew } from '../../utils/whats-new.js';
 import { markFirstRunSession } from '../../utils/unasked.js';
+import { useInnerPlace } from '../../hooks/use-inner-place.js';
+import { keepView, useTabView } from '../../utils/tab-view.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 const LIBRARY_POINTS = [
@@ -100,7 +102,10 @@ function useInnerBack(up) {
 /* WS3 settings (ab-about, ab-credits): About reached from Settings is a page of rows, with Credits and privacy and
    What you can do as pages of their own. The first run is the one-page welcome below. */
 function AboutHome({ onBack, onYourData }) {
-  const [page, setPage] = React.useState('about');
+  const [{ page }, setView] = useTabView('about', { page: 'about' });
+  const setPage = (/** @type {string} */ to) => setView({ page: to });
+  useInnerPlace('about', page === 'about' ? '' : page);
+  React.useEffect(() => { keepView('about', { page }); }, [page]);
   const [buildInfo, refresh] = useBuildInfo();
   const v = versionWords(buildInfo);
   const tour = typeof TourController !== 'undefined' ? TourController : null;
