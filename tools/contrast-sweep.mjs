@@ -132,8 +132,8 @@ try {
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][1]; b && b.click(); }); await sleep(900);
   await stop('letter');
   await click('Home'); await click('Holy Scripture'); await stop('scriptures');
-  await click('Gospels'); await stop('gospels');
-  await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(600);
+  await click('New Testament'); await stop('gospels');
+  await page.evaluate(() => { const b = document.querySelector('.book-cell'); b && b.click(); }); await sleep(600);
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(900);
   await stop('bible-chapter');
   await click('Home'); await click('Personal Study'); await stop('library');

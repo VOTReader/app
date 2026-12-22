@@ -49,26 +49,8 @@ describe('a segmented control keeps every label whole', () => {
     expect(b).toMatch(/overflow-wrap:\s*break-word/);
   });
 
-  it('the Scriptures\' Groups / All books switch, sized to its labels, keeps its two equal halves below large text', () => {
-    // flex: none, width: auto there, so a flex track would size each half to its own word; the grid gives both the wider one
-    expect(rule(':where(:root:not(.vot-large-text)) .rd-bindex-tools .ui-seg')).toMatch(/display:\s*grid/);
-    expect(rule(':where(:root:not(.vot-large-text)) .rd-bindex-tools .ui-seg-item')).toMatch(/padding:\s*0 6px/);
-  });
-
   it('large text keeps its own wrap rules', () => {
     expect(rule('.vot-large-text .ui-seg')).toMatch(/flex-wrap:\s*wrap/);
     expect(rule('.vot-large-text .ui-seg-item')).toMatch(/flex:\s*1 1 auto/);
-  });
-});
-
-describe('the Scriptures\' Groups / All books switch at large text (colour-seg fix, 11-30)', () => {
-  it('may shrink to its row, so its own wrap moves a segment down instead of running past the screen', () => {
-    // flex: none kept it one row as wide as both labels: 362 px in a 320 px column at 300 %, 360 px wide
-    expect(rule('.rd-bindex-tools .ui-seg')).toMatch(/flex:\s*none/);
-    const b = rule('.vot-large-text .rd-bindex-tools .ui-seg');
-    expect(b).not.toBeNull();
-    expect(b).toMatch(/flex:\s*0 1 auto/);
-    expect(b).toMatch(/min-width:\s*0/);
-    expect(b).toMatch(/max-width:\s*100%/);
   });
 });

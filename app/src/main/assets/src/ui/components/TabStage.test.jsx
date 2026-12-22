@@ -73,7 +73,7 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
     'clearReadForBook', 'createAndEditJournal', 'fromLetterRef', 'fromMatthewChRef', 'fromSearch', 'fromSearchIndex',
     'fromStudies', 'fromSurprise', 'fromWtlb', 'gardenPage', 'genreId', 'goAbout', 'goBibleIdx', 'goBookmarksIndex',
     'goColIdx', 'goGardenBack', 'goHighlightsIndex', 'goHistory', 'goHome', 'goJournalEditor', 'goJournalHub', 'goJournalViewer',
-    'goLinksIndex', 'goMatthewIdx', 'goNavOrigin', 'goNotesIndex', 'goProgress', 'goReadingPlans', 'goScriptureGenre',
+    'goLinksIndex', 'goMatthewIdx', 'goNavOrigin', 'goNotesIndex', 'goProgress', 'goReadingPlans',
     'goScripturesHome', 'goSearch', 'goSearchOrigin', 'goSettings', 'goStudiesHome',
     'goToLetterFromMatthew', 'goVolumesHome', 'handleScriptureSelect', 'handleSearchCommand',
     'handleSearchSelect', 'handleSelect', 'handleSurprise', 'handleVolumeSelect', 'headingsFocusHidden',

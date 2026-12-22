@@ -5,11 +5,12 @@
    centred hero the Studies list has, then three grouped lists, The Seven
    Volumes, the Collections, and A Return to The Garden. A row is the name
    in the serif and its facts in the sans; a collection with nothing in it
-   is dimmed and opens nothing (hub 11-15: no new words on it). Before, two columns of bordered
-   tiles under an ornament, all one weight. */
+   is dimmed and opens nothing (hub 11-15: no new words on it). A row says how many of its letters have been read
+   once one has (12-22), and the letter the reader left open stands first. */
 
 import { GARDEN_TOTAL } from '../../utils/garden.js';
-import { HeroTitle, ListGroup, ListRow } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, readMark } from '../components/UiParts.jsx';
+import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { COL_BY_KEY as COLS, READING_CHAIN } from '../../data/scripture-resolution.js';
@@ -25,7 +26,11 @@ const WHAT = {
 /** The two whose count says enough, until it is in. */
 const UNTIL_COUNTED = { flock: 'Personal Instruction', timothy: "A Servant's Pen" };
 
-export function VolumesHome({ onSelect, onBack, onSearch }) {
+/**
+ * @param {{ onSelect: (id: string) => void, onBack: () => void, onSearch?: () => void, history?: any[] | null, onContinue?: (entry: any) => void,
+ *   isLetterRead?: ((col: any, letter: any) => boolean) | null, [k: string]: any }} props  isLetterRead: null with Mark as read off
+ */
+export function VolumesHome({ onSelect, onBack, onSearch, history = null, onContinue, isLetterRead = null }) {
   // Q8.3: VOT corpus is lazy. Subscribe + pre-fire on mount so the
   // letter-count details fill in once bundle-a-vot.js loads. Use
   // colLetterArr (lazy-safe) for all collections — returns [] when
@@ -43,10 +48,12 @@ export function VolumesHome({ onSelect, onBack, onSearch }) {
   // Once loaded, `locked` reflects actual content state (a collection with 0
   // letters is locked: dimmed, no button).
   const _locked = (k) => _votReady && _cnt(k) === 0;
-  /** Its facts: how many it holds, then what it is; before the corpus lands, only what it is. */
+  /** How many of its letters have been read. @param {string} k */
+  const readIn = (k) => { const col = COLS.get(k); return isLetterRead ? colLetterArr(col).filter((l) => isLetterRead(col, l)).length : 0; };
+  /** Its facts: how many it holds ("5 of 29 read" once one is), then what it is; before the corpus lands, only what it is. */
   const facts = (c) => {
-    const n = _cnt(c.volKey), what = WHAT[c.volKey] || VOLUME_YEARS[c.volKey] || (n ? '' : UNTIL_COUNTED[c.volKey]);
-    return [n > 0 ? countOf(n, itemNoun(c, 1)) : '', what].filter(Boolean).join(' · ');
+    const n = _cnt(c.volKey), done = readIn(c.volKey), what = WHAT[c.volKey] || VOLUME_YEARS[c.volKey] || (n ? '' : UNTIL_COUNTED[c.volKey]);
+    return [done > 0 && done < n ? done + ' of ' + n + ' read' : n > 0 ? countOf(n, itemNoun(c, 1)) : '', what].filter(Boolean).join(' · ');
   };
   // Every collection with a card, as the registry has them: a new one stands here by itself.
   const cards = READING_CHAIN.map((k) => { const c = COLS.get(k); return { id: c.cardId, k, title: c.label, sub: facts(c) }; });
@@ -55,20 +62,18 @@ export function VolumesHome({ onSelect, onBack, onSearch }) {
   /** One row; a locked one is dimmed and opens nothing. */
   const row = (v) => (
     <ListRow key={v.id} noLead className={'sty-row' + (_locked(v.k) ? ' is-locked' : '')} title={v.title} meta={v.sub}
+      mark={readMark(_cnt(v.k) > 0 && readIn(v.k) >= _cnt(v.k))}
       onClick={_locked(v.k) ? undefined : () => onSelect(v.id)} />
   );
 
   return (
     <ScreenLayout utility={{
-      title: '', onBack, backLabel: 'Back to Home',
+      title: '', heroTitle: 'The Volumes of Truth', onBack, backLabel: 'Back to Home',
       actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null],
     }}>
       <div className="sty">
-        <header className="sty-hero">
-          <div className="root-eyebrow">Prophetic Letters</div>
-          <HeroTitle>The Volumes of Truth</HeroTitle>
-          <p>Letters from The Lord, Our God and Savior</p>
-        </header>
+        <ContentsHero label="Prophetic Letters" title="The Volumes of Truth" line="Letters from The Lord, Our God and Savior" />
+        <PlaceContinue place="volumes" history={history} onOpen={onContinue} />
         <ListGroup label="The Seven Volumes">{cards.filter(isVolume).map(row)}</ListGroup>
         <ListGroup label="Collections">{cards.filter((v) => !isVolume(v)).map(row)}</ListGroup>
         <ListGroup label="A Visual Journey">

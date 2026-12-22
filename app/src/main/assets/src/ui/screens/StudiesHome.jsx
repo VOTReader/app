@@ -10,7 +10,8 @@
    Truth has. A row is the study's name, the rest of its title under it, and
    one line of facts: how big it is and whether it can be read along with. */
 
-import { HeroTitle, ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
+import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { coverageCopy } from '../../utils/audio-coverage.js';
@@ -31,7 +32,7 @@ export function studiesInOrder(getStudyById) {
   })).filter(Boolean);
 }
 
-export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, onSearch, markAsReadEnabled = false, isStudyChapterRead = null }) {
+export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, onSearch, markAsReadEnabled = false, isStudyChapterRead = null, history = null, onContinue }) {
   // Q8.2: pre-fire the Matthew Study Bible corpus load. By the time the
   // user picks a study from the list, the 618 KB corpus is already
   // downloading in parallel.
@@ -82,16 +83,13 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
   return (
     // The utility bar as Volumes has (rule 11): Back, Search, Tabs; the hero names the page, so the bar title is blank.
     <ScreenLayout utility={{
-      title: '', onBack, backLabel: 'Back to Home',
+      title: '', heroTitle: 'Studies', onBack, backLabel: 'Back to Home',
       actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null],
     }}>
       <div className="sty">
-        <header className="sty-hero">
-          <div className="root-eyebrow">In-Depth Bible Studies</div>
-          <HeroTitle>Studies</HeroTitle>
-          {/* intuit-fix #65: plain words, no slashes or "VOT" */}
-          <p>Studies of the Bible and the Letters, and the Matthew Study Bible</p>
-        </header>
+        {/* intuit-fix #65: plain words, no slashes or "VOT" */}
+        <ContentsHero label="In-Depth Bible Studies" title="Studies" line="Studies of the Bible and the Letters, and the Matthew Study Bible" />
+        <PlaceContinue place="studies" history={history} onOpen={onContinue} />
         {list.length === 0 && studiesLoading && (
           <div className="sty-note" role="status">Loading studies…</div>
         )}
@@ -99,7 +97,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
           <div className="sty-note">Letter Studies coming soon.</div>
         )}
         {list.length > 0 && (
-          <ListGroup label="All studies" aside={String(list.length)}>
+          <ListGroup label="All studies">
             {list.map((s) => {
               const t = studyTitleParts(s.title, s.subtitle);
               return (

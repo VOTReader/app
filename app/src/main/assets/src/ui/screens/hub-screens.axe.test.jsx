@@ -21,7 +21,6 @@ import { NavButtons } from '../components/NavButtons.jsx';
 import { HomeScreen } from './HomeScreen.jsx';
 import { VolumesHome } from './VolumesHome.jsx';
 import { ScripturesHome } from './ScripturesHome.jsx';
-import { ScriptureGenre } from './ScriptureGenre.jsx';
 import { StudiesHome } from './StudiesHome.jsx';
 import { AboutScreen } from './AboutScreen.jsx';
 import { PlansScreen } from './PlansScreen.jsx';
@@ -120,31 +119,22 @@ describe('axe — Volumes, Scriptures, a genre, Studies', () => {
     put('SCRIPTURE_GENRES', GENRES);
     put('BOOKS', { genesis: { chapters: new Array(50) }, exodus: { chapters: new Array(40) }, matthew: { chapters: new Array(28) } });
     put('CANON_SUBTITLES', { genesis: 'In the Beginning' });
-    put('SCRIPTURE_LAYOUT_OPTIONS', [{ id: 'genre', label: 'Genre Grid' }, { id: 'compact', label: 'Compact List' }, { id: 'grid', label: 'Book Grid' }, { id: 'canonical', label: 'Canonical Scroll' }]);
     put('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }, { id: 'kjv', label: 'KJV', desc: 'King James Version' }]);
     window.__bibleCorpus = { subscribe: () => () => {}, getVersion: () => 1, loaded: true };
     window.__loadBibleCorpus = () => Promise.resolve();
   };
 
-  it.each(['genre', 'compact', 'grid', 'canonical'])('Scriptures, the %s layout', async (layout) => {
+  it('the Bible page', async () => {
     bible();
-    render(<ScripturesHome onSelect={noop} onGenre={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop}
-      theme="dark" onThemeChange={noop} onCycleLayout={noop} translation="nkjv" onTranslation={noop} layout={layout} />);
+    render(<ScripturesHome onSelect={noop} onBack={noop} onSearch={noop} translation="nkjv" onTranslation={noop} />);
     await check();
   });
 
   it('Scriptures, the translation picker open', async () => {
     bible();
-    const { getByRole } = render(<ScripturesHome onSelect={noop} onGenre={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop}
-      theme="dark" onThemeChange={noop} onCycleLayout={noop} translation="nkjv" onTranslation={noop} layout="genre" />);
+    const { getByRole } = render(<ScripturesHome onSelect={noop} onBack={noop} onSearch={noop} translation="nkjv" onTranslation={noop} />);
     act(() => { fireEvent.click(getByRole('button', { name: /Bible translation/ })); });
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-    await check();
-  });
-
-  it('a genre', async () => {
-    bible();
-    render(<ScriptureGenre genreId="law" onSelect={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
     await check();
   });
 

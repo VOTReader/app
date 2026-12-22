@@ -31,7 +31,6 @@
                            studies + matthew-ch breadcrumbs and the scroll
                            bridges, sets screen=home + bookId/chapter=null
      - goScripturesHome    setScreen + clear book/chapter/genre
-     - goScriptureGenre    setGenreId + setScreen
      - goVolumesHome       setScreen
      - goSettings          _captureOrigin + setScreen
      - goHistory           _captureOrigin + setScreen
@@ -129,7 +128,6 @@
  * @returns {{
  *   goHome: () => void,
  *   goScripturesHome: () => void,
- *   goScriptureGenre: (gid: string) => void,
  *   goVolumesHome: () => void,
  *   goSettings: () => void,
  *   goHistory: () => void,
@@ -187,7 +185,6 @@ export function useNav({
     setChapterNum(null);
   };
   const goScripturesHome = () => { setScreen('scriptures-home'); setBookId(null); setChapterNum(null); setGenreId(null); };
-  const goScriptureGenre = (gid) => { setGenreId(gid); setScreen('scripture-genre'); };
   const goVolumesHome = () => { setScreen('volumes-home'); };
 
   // ── navOrigin-pattern helpers (10 of them) ───────────────────────────
@@ -224,7 +221,7 @@ export function useNav({
   const goBibleIdx      = () => { setChapterNum(null); setScreen('bible-idx'); };
 
   return {
-    goHome, goScripturesHome, goScriptureGenre, goVolumesHome,
+    goHome, goScripturesHome, goVolumesHome,
     goSettings, goHistory, goAbout, goLibrary, goProgress, goReadingPlans,
     goJournalHub, goJournalViewer, goJournalEditor,
     goNotesIndex, goLinksIndex, goBookmarksIndex, goHighlightsIndex,

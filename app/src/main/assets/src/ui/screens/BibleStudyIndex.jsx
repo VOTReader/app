@@ -7,7 +7,7 @@
    says where to go next, and one grouped list as The Scriptures of Truth
    has. A part is a row that opens its sections under it. */
 
-import { HeroTitle, ListGroup, ListRow, NextCard, UiButton, readMark as readMarkOf } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard, UiButton, readMark as readMarkOf } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
@@ -64,7 +64,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
     );
   };
 
-  const partLabel = (part) => <span className="root-eyebrow">{'Part ' + part.num}</span>;
+  const partLabel = (part) => <span className="ui-eyebrow">{'Part ' + part.num}</span>;
 
   const partRows = (part) => {
     const partChapters = part.chapterIds.map(resolveChapter).filter(Boolean);
@@ -92,7 +92,8 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
 
   /** The card under the hero: where to go next, and how far through the study the reader is. */
   const nextCard = () => {
-    if (!next) return null;
+    // none read ("Start here") or all read ("Read again"): the first row says the same
+    if (!next || (next.k !== 'Continue' && next.k !== 'Up next')) return null;
     const t = names(next.ch);
     const part = study.parts ? study.parts.find((p) => p.chapterIds.includes(next.ch.id)) : null;
     const where = [part ? 'Part ' + part.num : '', t.over].filter(Boolean).join(' · ');
@@ -106,7 +107,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
   return (
     // The utility bar as a volume's contents page has (rule 11): Back to Studies, Search, Tabs; a blank title.
     <ScreenLayout utility={{
-      title: '', onBack, backLabel: 'Back to Studies',
+      title: '', heroTitle: head, onBack, backLabel: 'Back to Studies',
       actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null],
     }}>
       {/* Opened as a tap-through (the Listening Library's Studies screen opens a
@@ -121,14 +122,12 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
         </div>
       )}
       <div className="sty">
-        <header className="sty-hero">
-          <div className="root-eyebrow">{/* intuit-fix #65: plain words, no slash */}{extensive ? 'An extensive study of the Bible and the Letters' : 'A study of the Bible and the Letters'}</div>
-          <HeroTitle>{head}</HeroTitle>
-          {tail ? <p>{tail}</p> : null}
-        </header>
+        {/* intuit-fix #65: plain words, no slash */}
+        <ContentsHero label={extensive ? 'An extensive study of the Bible and the Letters' : 'A study of the Bible and the Letters'} title={head} line={tail}>
+          {/* A study with a recording: what Listen > Studies > this study opens. */}
+          {onListen ? <div className="hero-play-row"><UiButton small icon="head" onClick={onListen}>Listen</UiButton></div> : null}
+        </ContentsHero>
         {nextCard()}
-        {/* A study with a recording: what Listen > Studies > this study opens. */}
-        {onListen ? <UiButton wide icon="head" onClick={onListen}>Listen</UiButton> : null}
         <ListGroup label="Contents"
           aside={readN > 0 ? readN + ' of ' + order.length + ' read' : countOf(study.parts ? study.parts.length : order.length, 'part')}>
           {study.parts ? (

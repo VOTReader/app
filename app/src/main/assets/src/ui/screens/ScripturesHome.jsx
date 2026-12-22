@@ -1,24 +1,39 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   ScripturesHome — Cluster D (esbuild bundle-d.js)
+   ScripturesHome — the Bible's own page. Cluster D (bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   r-bindex (W2h, mock v2 readers.html): the utility bar (Back, "The Bible", Search; no gear, rule 11), then the
-   translation pill (code + name, opens "Bible translation") and a Groups | All books switch, then grouped lists. The
-   switch writes settings.scriptureLayout: Groups = 'genre'; All books = 'canon' (the old 'compact' and 'grid' read as
-   All books). */
+   Its hero like every other place's (the translation is picked there), the
+   chapter the reader left open, then every book of one testament under its
+   group's name: any book is one tap, two across the testaments. Until 12-22
+   this was a switch between groups (a tap more to every book) and one long
+   list of 66; settings.scriptureLayout chose, and is no longer read.
+
+   The testament on show is the one of the chapter last read, until the
+   reader picks the other; it holds while the app runs.
+   ═══════════════════════════════════════════════════════════════════════ */
 
 import { TranslationPill } from '../components/TranslationPill.jsx';
-import { ListGroup, ListRow, Segmented } from '../components/UiParts.jsx';
+import { ContentsHero, Segmented } from '../components/UiParts.jsx';
+import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
-import { countOf } from '../../utils/download-tree.js';
-import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 
-export function ScripturesHome({ onSelect, onGenre, onBack, onSearch, layout, onCycleLayout, translation, onTranslation }) {
+/** @type {'ot' | 'nt' | null} the reader's own pick */
+let picked = null;
+/** For tests. */
+export function forgetTestament() { picked = null; }
+
+/** The testament a book is in. @param {any} bookId @returns {'ot' | 'nt'} */
+const testamentOf = (bookId) => (SCRIPTURE_GENRES.nt.some((g) => g.books.some((b) => b.id === bookId)) ? 'nt' : 'ot');
+
+/**
+ * @param {{ onSelect: (id: string, clearGenre?: boolean) => void, onBack: () => void, onSearch?: () => void, translation?: string,
+ *   onTranslation?: (id: string) => void, history?: any[] | null, onContinue?: (entry: any) => void, group?: string | null }} props
+ *   history: null with History switched off; group: the group a tab from before 12-22 was left on
+ */
+export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTranslation, history = null, onContinue, group = null }) {
   // Q8: pre-trigger the Bible corpus load when this screen mounts so the
-  // user's likely next action (tap a genre tile or book) doesn't pay the
-  // full ~7 MB download wait. The subscription re-renders this component
-  // when BOOKS becomes defined, replacing skeleton "—" counts with real
-  // chapter totals. Idempotent — second mount returns the cached Promise.
-  useStoreVersionByName('__bibleCorpus');
+  // user's likely next action (tap a book) doesn't pay the full ~7 MB
+  // download wait. Every book answers at once, loaded or not: onSelect opens
+  // the "Loading Bible…" view until the text lands.
   React.useEffect(() => {
     if (typeof window.__loadBibleCorpus === 'function') {
       window.__loadBibleCorpus().catch((e) => console.warn('Bible corpus pre-load failed', e));
@@ -26,61 +41,35 @@ export function ScripturesHome({ onSelect, onGenre, onBack, onSearch, layout, on
     // (s22.2: the Matthew Study Bible loads when it is opened, from plain Matthew's "Read with study notes" or
     // Studies; this screen no longer offers it, so it no longer downloads it on every visit.)
   }, []);
-  const bibleLoaded = typeof window.__bibleCorpus !== 'undefined' && window.__bibleCorpus.loaded;
 
-  // Every row answers at once, loaded or not. A genre needs no BOOKS; a book
-  // goes through onSelect (useReadingPositionNav's selectScriptureBook), which
-  // opens the "Loading Bible…" view until the text lands.
-  const handleTile = (group) => {
-    if (group.single) {onSelect(group.books[0].id, true);} else
-    onGenre(group.id);
-  };
-  const handleBook = (id) => onSelect(id);
-
+  const last = Array.isArray(history) ? history.find((e) => e && e.type === 'chapter' && e.bookId) : null;
+  const [half, setHalf] = React.useState(() => (group ? (SCRIPTURE_GENRES.nt.some((g) => g.id === group) ? 'nt' : 'ot')
+    : picked || (last ? testamentOf(last.bookId) : 'ot')));
+  /** @param {any} id */
+  const pick = (id) => { picked = id; setHalf(id); };
   const canPick = typeof onTranslation === 'function'
     && typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) && TRANSLATION_OPTIONS.length > 1;
-  const allBooks = layout && layout !== 'genre';
-  const utility = {
-    title: 'The Bible', onBack, backLabel: 'Back to Home',
-    actions: [
-      onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null,
-    ],
-  };
-
-  const tools = (
-    <div className="rd-bindex-tools">
-      <TranslationPill translation={translation} onTranslation={canPick ? onTranslation : null} />
-      {typeof onCycleLayout === 'function' ? (
-        <Segmented label="Show" options={[{ id: 'genre', label: 'Groups' }, { id: 'canon', label: 'All books' }]}
-          value={allBooks ? 'canon' : 'genre'} onChange={(v) => onCycleLayout(v)} />
-      ) : null}
-    </div>
-  );
-
-  const chapters = (books) => (bibleLoaded
-    ? countOf(books.reduce((s, b) => s + (BOOKS[b.id]?.chapters.length || 0), 0), 'chapter')
-    : '— chapters');
-  const sections = [
-    { label: 'Old Testament', genres: SCRIPTURE_GENRES.ot },
-    { label: 'New Testament', genres: SCRIPTURE_GENRES.nt },
-  ];
 
   return (
-    <ScreenLayout utility={utility} className="rd-bindex-screen">
-      <div className={`home-screen scriptures-landing rd-bindex${allBooks ? '' : ' is-groups'}`}>
-        {tools}
-        {sections.map((sec) => (
-          <ListGroup key={sec.label} label={sec.label}>
-            {allBooks
-              ? sec.genres.flatMap((g) => g.books).map((b) => (
-                <ListRow key={b.id} noLead one title={b.title} value={String(b.detail || '').toLowerCase()} onClick={() => handleBook(b.id)} />
-              ))
-              : sec.genres.map((g) => (
-                <ListRow key={g.id} noLead one title={g.label} value={countOf(g.books.length, 'book') + ' · ' + chapters(g.books)}
-                  onClick={() => handleTile(g)} />
-              ))}
-          </ListGroup>
-        ))}
+    <ScreenLayout utility={{ title: '', heroTitle: 'The Bible', onBack, backLabel: 'Back to Home',
+      actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
+      <div className="sty bible-home">
+        <ContentsHero label="Holy Scripture" title="The Bible" line="Genesis to Revelation">
+          <div className="hero-play-row"><TranslationPill translation={translation} onTranslation={canPick ? onTranslation : null} /></div>
+        </ContentsHero>
+        <PlaceContinue place="bible" history={history} onOpen={onContinue} />
+        <Segmented label="Testament" options={[{ id: 'ot', label: 'Old Testament' }, { id: 'nt', label: 'New Testament' }]} value={half} onChange={pick} />
+        <div className="ui-group book-groups">
+          {SCRIPTURE_GENRES[half].map((g) => (
+            <section key={g.id} aria-label={g.label}>
+              {/* Acts and Revelation are groups of one: the book says it */}
+              {g.books.length > 1 ? <h2 className="ui-eyebrow">{g.label}</h2> : null}
+              <div className="book-grid">
+                {g.books.map((b) => <button key={b.id} type="button" className="book-cell" onClick={() => onSelect(b.id, true)}>{b.title}</button>)}
+              </div>
+            </section>
+          ))}
+        </div>
       </div>
     </ScreenLayout>
   );

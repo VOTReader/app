@@ -15,7 +15,7 @@ function rule(sel) {
   return m ? m[2] : null;
 }
 
-const WORDS = ':where(:root:not(.vot-large-text) :has(> :is(.ui-row-value, .root-row-count)):not(.rd-bindex *)) > :is(.ui-row-text, .root-row-text)';
+const WORDS = ':where(:root:not(.vot-large-text) :has(> :is(.ui-row-value, .root-row-count))) > :is(.ui-row-text, .root-row-text)';
 
 describe('a row beside a long value keeps its words whole', () => {
   it('below large text the words\' floor is the lesser of their longest word and half the row (width 50% + min-width auto)', () => {
@@ -27,9 +27,6 @@ describe('a row beside a long value keeps its words whole', () => {
     // the words keep flex 1 (basis 0), so a row that fits is laid out as before, and a name with no space cannot
     // become the basis and push the value off the row
     expect(b).not.toMatch(/em\b|flex|calc-size|min-content/);
-  });
-  it('the Scripture index, whose words size from their content, is left out', () => {
-    expect(WORDS).toContain(':not(.rd-bindex *)');
   });
   it('below large text the value may shrink, wrapping at its spaces, right-aligned', () => {
     const b = rule(':where(:root:not(.vot-large-text)) :is(.ui-row-value, .root-row-count)');

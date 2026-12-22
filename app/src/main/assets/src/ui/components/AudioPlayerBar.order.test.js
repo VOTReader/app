@@ -106,7 +106,6 @@ const STUBS = {
   useNav: () => ({
     goHome: noop,
     goScripturesHome: noop,
-    goScriptureGenre: noop,
     goVolumesHome: noop,
     goSettings: noop,
     goHistory: noop,

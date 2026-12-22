@@ -358,7 +358,7 @@ async function runTheme(theme) {
   // the Bible, a study
   await step('bible', async () => {
     await tab('Read'); await tap('^(the )?(holy scripture|holy bible|bible|scriptures)'); await stop('bible-landing');
-    await tap('^the law'); await tap('^genesis'); await sleep(600); await stop('bible-book');
+    await tap('^old testament'); await tap('^genesis'); await sleep(600); await stop('bible-book');
     await ev(() => { const b = [...document.querySelectorAll('.screen-scroll button, .screen-scroll [role="button"]')].find((x) => /^(chapter )?1$/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (!b) throw new Error('no chapter 1'); b.click(); }); await sleep(1500); await top(); await stop('bible-chapter');
   });
   await step('study', async () => { await tab('Read'); await tap('^(bible )?stud(y|ies)'); await stop('studies'); await ev(() => { const r = document.querySelectorAll('.ui-row-press, .ui-row'); if (r[0]) r[0].click(); }); await sleep(1500); await top(); await stop('study'); });

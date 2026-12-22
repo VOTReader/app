@@ -508,8 +508,8 @@ export function useSearch({
     // breadcrumb left from earlier outranks fromSearch in the letter screens' Back
     // and sent it Home instead.
     if (typeof setFromSurprise === 'function') setFromSurprise(false);
-    // Wave 0 (sticky genreId): genreId is set ONLY by goScriptureGenre and
-    // consulted by the bible-idx / matthew-idx / single-chapter back
+    // Wave 0 (sticky genreId): genreId (a tab kept from before 12-22, when a group's
+    // books had a screen of their own) is consulted by the bible-idx / matthew-idx / single-chapter back
     // branches, but goHome doesn't clear it — so it can outlive the genre
     // visit that set it. Every search-result dispatch is a non-genre entry
     // into the corpus; clear it here (once, top-level) so a later

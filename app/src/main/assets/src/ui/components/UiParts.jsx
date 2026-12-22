@@ -12,7 +12,9 @@
                 column (opens a place) · SectionLabel · ListGroup + ListRow
      to press   UiButton (primary = the filled one; secondary = outline;
                 text) · Chip · Segmented · Switch · Stepper · ValueTool
-     to say     EmptyState · Notice · NextCard · readMark
+     a contents page (Volumes, a volume, the Bible, a book, Studies, a study): ContentsHero, then NextCard (where the
+                reader is in it), then its lists
+     to say     EmptyState · Notice · readMark
      elsewhere  the bars: RootNav.jsx (a root's, utilityNav for an inner page,
                 BarAction, BarTextAction) · sheets: SelectField.jsx (SelectSheet,
                 ActionSheet) · icons: UiIcon.jsx · toasts: utils/toast.js
@@ -271,7 +273,7 @@ export function UiButton({ kind = 'secondary', small = false, danger = false, wi
   return (
     <button type={type} disabled={disabled} onClick={onClick} aria-label={ariaLabel}
       className={cx('ui-btn', kind === 'primary' && 'is-primary', kind === 'text' && 'is-text', small && 'is-small', danger && 'is-danger', wide && 'is-wide', className)}>
-      {icon ? <UiIcon name={icon} size={small ? 'sm' : 'md'} /> : null}
+      {icon ? <UiIcon name={icon} size={small ? 'sm' : 'md'} filled={icon === 'play' || icon === 'pause'} /> : null}
       {children}
     </button>
   );
@@ -383,16 +385,34 @@ export function Notice({ tone = 'info', icon, title, text, actions = [], onDismi
 }
 
 /**
- * The "where to go next" card under a contents page's hero (a study, a volume): the step's word in gold ("Start here",
- * "Continue", "Up next", "Read again"), the name, one line of facts, and how far through the reader is.
+ * The top of a contents page, one for all of them: the small gold label, the name, one italic line, then whatever the page
+ * plays or picks (`children`: Listen, Play all, the translation), closed by Home's rule. Home's light stands behind it.
+ * The page hands its name to the bar too (utility.heroTitle), where it fades in once this one has scrolled away.
+ * @param {{ label: any, title: any, line?: any, children?: any }} props
+ */
+export function ContentsHero({ label, title, line, children }) {
+  return (
+    <header className="sty-hero">
+      <div className="ui-eyebrow">{label}</div>
+      <HeroTitle>{title}</HeroTitle>
+      {line ? <p>{line}</p> : null}
+      {children}
+      <div className="ui-rule" aria-hidden="true"><i /></div>
+    </header>
+  );
+}
+
+/**
+ * Where the reader is in this place, under a contents page's hero: "Continue" (left open) or "Up next", the name, one line
+ * of facts, and how far through. A page nothing has been read in shows none: its first row says the same.
  * @param {{ step: string, title: any, meta?: any, done?: number, total?: number, onClick: () => void }} props
  */
 export function NextCard({ step, title, meta, done = 0, total = 0, onClick }) {
   return (
-    <button type="button" className="ui-card ui-row-press sty-next" onClick={onClick}>
+    <button type="button" className="ui-card is-lead ui-row-press sty-next" onClick={onClick}>
       <span className="sty-next-main">
         <span className="ui-row-text">
-          <span className="root-eyebrow">{step}</span>
+          <span className="ui-eyebrow">{step}</span>
           <span className="ui-row-title">{title}</span>
           {meta ? <span className="ui-row-meta">{meta}</span> : null}
         </span>

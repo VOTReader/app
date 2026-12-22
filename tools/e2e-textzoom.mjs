@@ -311,8 +311,8 @@ try {
     await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][1]; b && b.click(); }); await sleep(900); await setScale();
     await stop('letter');
     await tab('Read'); await click('Holy Scripture'); await stop('scriptures');
-    await click('Gospels'); await stop('gospels');
-    await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(600); await setScale();
+    await click('New Testament'); await stop('gospels');
+    await page.evaluate(() => { const b = document.querySelector('.book-cell'); b && b.click(); }); await sleep(600); await setScale();
     await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(900); await setScale();
     await stop('bible-chapter');
     // Back to the book's contents with a chapter part read, so its Next card ('Continue', 'Chapter 1 · N% read · ~M min

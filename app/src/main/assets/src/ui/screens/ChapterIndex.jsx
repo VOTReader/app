@@ -4,9 +4,10 @@
    A Bible book's chapters (bible-idx) and the Matthew study's (matthew-idx).
 
    Built from the UI pass's parts as a volume's contents page is (vot-ui,
-   2026-11-15): a centred hero with the book's Listen, the card that says
-   where to go next, the strip of chapter numbers for a long book, then one
-   grouped list. A row is the chapter's heading over one line of facts
+   2026-11-15): the contents hero with the book's Listen, the card that says
+   where the reader is, every chapter's number at once for a longer book (12-22;
+   it was a strip to push sideways, 150 circles for Psalms), then the
+   chapters by name. A row is the chapter's heading over one line of facts
    ("Chapter 5 · ~5 min"); the one mark says it has been read. The old page
    (a gold number column, hairline rows, .chapter-card* and .vol-index*) is
    gone with its CSS. */
@@ -16,10 +17,13 @@ import { countOf } from '../../utils/download-tree.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
-import { HeroTitle, ListGroup, ListRow, NextCard, readMark } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard, SectionLabel, readMark } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { studyNextStep } from '../../utils/study-titles.js';
+
+/** From this many chapters on, the numbers stand above the names: below it the names all fit on a screen. */
+const NUMBERS_FROM = 8;
 
 export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, noteWeights = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -89,36 +93,38 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
   // The card shows only once there is progress (Continue / Up next): at zero it repeated row 1 word for word and, at
   // text 2.0, pushed every chapter row off the first screen; all read ('Read again') leaves the list to speak.
   const next = step && (step.k === 'Continue' || step.k === 'Up next') ? step.ch.ch : null;
+  const numbers = chapters.length >= NUMBERS_FROM;
+  const howFar = readN > 0 ? readN + ' of ' + chapters.length + ' read' : undefined;
 
   return (
     <ScreenLayout
-      utility={{ title: '', onBack, backLabel: 'Back to ' + backDest,
+      utility={{ title: '', heroTitle: book.title, onBack, backLabel: 'Back to ' + backDest,
         actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}
     >
       <div className="sty" ref={pageRef}>
-        <header className="sty-hero">
-          <div className="root-eyebrow">{eyebrow || 'The Holy Bible'}</div>
-          <HeroTitle>{book.title}</HeroTitle>
-          <p>{book.subtitle ? book.subtitle + ' · ' : ''}{countOf(chapters.length, 'chapter')}</p>
+        <ContentsHero label={eyebrow || 'The Holy Bible'} title={book.title} line={(book.subtitle ? book.subtitle + ' · ' : '') + countOf(chapters.length, 'chapter')}>
           {/* The recorded edition (null = Settings 'Off'): the book from its first chapter, auto-advance carrying
               on; a book the edition's manifest does not carry hides it. */}
           {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, book.id) ? <HeroListen {...bibleHero(bibleAudio, book)} /> : null}
-        </header>
+        </ContentsHero>
         {next ? (
           <NextCard step={step.k} title={titleOf(next) || 'Chapter ' + next.num}
             meta={facts([where(next), minChip(next)])}
             done={readN} total={chapters.length} onClick={() => onSelect(next.num)} />
         ) : null}
-        {chapters.length > 1 ? (
-          <nav className="rd-book-strip" aria-label="Chapters">
-            {chapters.map((ch) => (
-              <button key={ch.num} type="button" className={'rd-book-num' + (ch.num === currentChapter ? ' is-current' : '')}
-                aria-label={'Chapter ' + ch.num} aria-current={ch.num === currentChapter ? 'true' : undefined}
-                onClick={() => onSelect(ch.num)}>{ch.num}</button>
-            ))}
-          </nav>
+        {numbers ? (
+          <>
+            <SectionLabel aside={howFar}>Chapters</SectionLabel>
+            <nav className="ch-grid" aria-label="Chapter numbers">
+              {chapters.map((ch) => (
+                <button key={ch.num} type="button" className={'ch-num' + (read(ch) ? ' is-read' : '')}
+                  aria-label={'Chapter ' + ch.num + (read(ch) ? ', read' : '')} aria-current={ch.num === currentChapter ? 'true' : undefined}
+                  onClick={() => onSelect(ch.num)}>{ch.num}</button>
+              ))}
+            </nav>
+          </>
         ) : null}
-        <ListGroup label="Chapters" aside={readN > 0 ? readN + ' of ' + chapters.length + ' read' : countOf(chapters.length, 'chapter')}>
+        <ListGroup label={numbers ? 'By name' : 'Chapters'} aside={numbers ? undefined : howFar}>
           {chapters.map((ch) => (
             <ListRow key={ch.num} noLead className="sty-row" title={titleOf(ch) || 'Chapter ' + ch.num}
               meta={rowFacts(ch)}

@@ -124,7 +124,6 @@ describe('StudiesHome -- the row (second studies pass, 2026-11-12)', () => {
     const locked = rowOf('Soon');
     expect(locked.tagName).toBe('DIV');
     expect(locked.querySelector('.ui-row-meta').textContent).toBe('Coming soon');
-    expect(document.querySelector('.ui-label-aside').textContent).toBe('2');
   });
 });
 

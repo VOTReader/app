@@ -20,7 +20,6 @@ import { fileURLToPath } from 'url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const RAW = readFileSync(resolve(here, '..', '..', 'app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const JSX = readFileSync(resolve(here, '..', 'ui', 'screens', 'ScripturesHome.jsx'), 'utf8');
 
 function rule(sel, src = RAW) {
   const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -35,38 +34,15 @@ function block(head) {
 }
 
 describe('Scriptures in Android\'s serif (lw-ui-14)', () => {
-  it('#2: the index\'s bar title wraps to two balanced lines instead of an ellipsis', () => {
-    const r = rule('.rd-bindex-screen .top-nav > .bar-title');
-    expect(r).toMatch(/white-space:\s*normal/);
-    expect(r).toMatch(/text-wrap:\s*balance/);
-    expect(r).toMatch(/-webkit-line-clamp:\s*2/);
-  });
-
   it("every clamped bar title keeps 2 px above and below: Noto's ascent and descent pass the 1.15 line, so a -webkit-box clip shaved 2 px (hub 09:39)", () => {
     for (const sel of ['.vot-large-text :where(.top-nav > .bar-title)',
       '.screen-layout:has(> .screen-scroll .songs-screen) > .top-nav > .bar-title',
-      '.screen-layout:has(> .screen-scroll .listen-coll) > .top-nav > .bar-title',
-      '.rd-bindex-screen .top-nav > .bar-title']) {
+      '.screen-layout:has(> .screen-scroll .listen-coll) > .top-nav > .bar-title']) {
       const r = rule(sel);
       expect(r, sel).toMatch(/-webkit-line-clamp/);
       expect(r, sel).toMatch(/padding-block:\s*2px/);
     }
   });
-  it('the index is a size container, and the Groups list is marked so it can take its own width', () => {
-    expect(RAW).toMatch(/(^|[{}])\s*\.rd-bindex\s*\{[^}]*container:\s*vot-bindex(\s+[\w-]+)*\s*\/\s*inline-size/);
-    expect(JSX).toMatch(/rd-bindex\$\{allBooks \? '' : ' is-groups'\}/);
-  });
-
-  for (const [what, rem, sel] of [['a book list', '17.25rem', ':where(:root:not(.vot-large-text)) .rd-bindex .ui-row:has(> .ui-row-value)'], ['the Groups list', '19.5rem', ':where(:root:not(.vot-large-text)) .rd-bindex.is-groups .ui-row:has(> .ui-row-value)']]) {
-    it('#1/#7: below ' + rem + ' ' + what + ' puts the count under the name, the chevron beside both', () => {
-      const body = block(new RegExp('@container\\s+vot-bindex\\s*\\(max-width:\\s*' + rem.replace('.', '\\.') + '\\)\\s*\\{'));
-      expect(body).not.toBe('');
-      const r = rule(sel, body);
-      expect(r).toMatch(/display:\s*grid/);
-      expect(r).toMatch(/grid-template-areas:\s*"text chev"\s*"val chev"/);
-    });
-  }
-
   it('#3-#6: --tight is 8 px down to 12.6 rem of screen and 0 below; gutter, card padding and the kit row are built on it', () => {
     expect(RAW).toMatch(/--tight:\s*clamp\(0px,\s*100vw - 12\.6rem,\s*8px\)/);
     expect(RAW).toMatch(/--gutter:\s*calc\(12px \+ var\(--tight\)\)/);   // 20 px
@@ -126,11 +102,10 @@ describe('lw-ui-14d: what a Pixel draws at 320 px below the large-text class (lw
 
 describe('lw-ui-15: a row title breaks only when its word is wider than the whole row (lw-engine-12 #8, 300 %)', () => {
   // At 411/427 px / 300 % in Noto Serif, 'SoundCloud' (321 px) broke in a 291 px title beside its icon chip and chevron
-  // while the row's line was 359. Under 9.5 rem of contents page, letter-end group, Library group or Scriptures index
+  // while the row's line was 359. Under 9.5 rem of contents page, letter-end group, or Library group
   // the chip and the go-to chevron step aside; 320 px at 180 % is 10.3 rem, so no ledgered stop moves.
-  it('the four places are named vot-rows containers (the Scriptures index keeps its own name too)', () => {
+  it('the places are named vot-rows containers', () => {
     expect(rule('.sty, :is(.related-section, .library-root) .ui-group')).toMatch(/container:\s*vot-rows\s*\/\s*inline-size/);
-    expect(RAW).toMatch(/(^|[{}])\s*\.rd-bindex\s*\{[^}]*container:\s*vot-bindex vot-rows\s*\/\s*inline-size/);
   });
   it('under 9.5 rem the decorative chip and the chevron go, an expander and a Play lead stay', () => {
     const body = block(/@container\s+vot-rows\s*\(max-width:\s*9\.5rem\)\s*\{/);

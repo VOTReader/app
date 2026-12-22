@@ -19,7 +19,6 @@ import { NavButtons } from '../components/NavButtons.jsx';
 import { HomeScreen } from './HomeScreen.jsx';
 import { VolumesHome } from './VolumesHome.jsx';
 import { ScripturesHome } from './ScripturesHome.jsx';
-import { ScriptureGenre } from './ScriptureGenre.jsx';
 import { StudiesHome } from './StudiesHome.jsx';
 import { AboutScreen } from './AboutScreen.jsx';
 import { PlansScreen } from './PlansScreen.jsx';
@@ -110,24 +109,18 @@ describe('leaks — Volumes, Scriptures, a genre, Studies', () => {
     put('SCRIPTURE_GENRES', GENRES);
     put('BOOKS', { genesis: { chapters: new Array(50) }, exodus: { chapters: new Array(40) }, matthew: { chapters: new Array(28) } });
     put('CANON_SUBTITLES', { genesis: 'In the Beginning' });
-    put('SCRIPTURE_LAYOUT_OPTIONS', [{ id: 'genre', label: 'Genre Grid' }, { id: 'compact', label: 'Compact List' }, { id: 'grid', label: 'Book Grid' }, { id: 'canonical', label: 'Canonical Scroll' }]);
     put('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }, { id: 'kjv', label: 'KJV', desc: 'King James Version' }]);
     window.__bibleCorpus = corpus();
     window.__loadBibleCorpus = () => Promise.resolve();
   };
-  const scriptures = (layout) => render(<ScripturesHome onSelect={noop} onGenre={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop}
-    theme="dark" onThemeChange={noop} onCycleLayout={noop} translation="nkjv" onTranslation={noop} layout={layout} />);
-  it.each(['genre', 'canonical'])('Scriptures, the %s layout', async (layout) => {
+  const scriptures = () => render(<ScripturesHome onSelect={noop} onBack={noop} onSearch={noop} translation="nkjv" onTranslation={noop} />);
+  it('the Bible page', async () => {
     bible();
-    await leakFree('ScripturesHome ' + layout, () => scriptures(layout));
+    await leakFree('ScripturesHome', () => scriptures());
   });
   it('Scriptures with the translation picker open at unmount', async () => {
     bible();
-    await leakFree('ScripturesHome + picker', () => scriptures('genre'), (r) => { fireEvent.click(r.getByRole('button', { name: /Bible translation/ })); });
-  });
-  it('a genre', async () => {
-    bible();
-    await leakFree('ScriptureGenre', () => render(<ScriptureGenre genreId="law" onSelect={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />));
+    await leakFree('ScripturesHome + picker', () => scriptures(), (r) => { fireEvent.click(r.getByRole('button', { name: /Bible translation/ })); });
   });
   it('Studies', async () => {
     put('studyCoverage', studyCoverage);

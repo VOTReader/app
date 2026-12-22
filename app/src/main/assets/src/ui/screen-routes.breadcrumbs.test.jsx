@@ -26,7 +26,6 @@ const STUBS = {
   VolumeLetterIndex: () => null,
   VolumesHome: () => null,
   ScripturesHome: () => null,
-  ScriptureGenre: () => null,
   StudiesHome: () => null,
   ChapterIndex: () => null,
   BibleStudyIndex: () => null,
@@ -124,9 +123,9 @@ describe('a book or a study opened from the Scriptures, genre or Studies screens
     expect(find(routes['scriptures-home'](), G.ScripturesHome).props.onMatthewStudy).toBeUndefined();
   });
 
-  it('a genre screen: a book clears both flags, then opens', () => {
+  it('a group\'s screen kept in a tab from before 12-22 is the Bible page: a book clears both flags, then opens', () => {
     const { routes, props } = makeRoutes({ genreId: 'gospels', handleScriptureSelect: vi.fn() });
-    const genre = find(routes['scripture-genre'](), G.ScriptureGenre);
+    const genre = find(routes['scripture-genre'](), G.ScripturesHome);
     expect(genre, 'the genre screen did not render - this measured nothing').toBeTruthy();
     genre.props.onSelect('mark');
     expect(props.setFromSearch).toHaveBeenCalledWith(false);

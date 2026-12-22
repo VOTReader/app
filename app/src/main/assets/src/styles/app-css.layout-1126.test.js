@@ -127,9 +127,6 @@ describe('look-3: the Listen, Answers and Bible index pages use the page gutter'
     expect(decls('.ans-landing .ans-tabs').margin).toBe('18px calc(-1 * var(--gutter)) 0');
     expect(decls('.ans-landing .ans-az-strip').margin).toBe('0 calc(-1 * var(--gutter))');
   });
-  it('the Bible landing and its genre pages pad by the gutter', () => {
-    expect(decls('.rd-bindex')).toMatchObject({ 'padding-left': 'var(--gutter)', 'padding-right': 'var(--gutter)' });
-  });
 });
 
 /* look-9: the Settings root's group heads padded 16 px a side with a 12 px gap while the kit row beside them

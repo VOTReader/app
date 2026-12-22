@@ -59,9 +59,37 @@ export function RootGear({ onSettings }) {
    two are drawn and the rest dropped, loudly in development. */
 export const UTILITY_MAX_ACTIONS = 2;
 
-/** `lead` (a worded action such as the journal editor's Done) takes Back's place.
- * @param {{ title: string, onBack?: () => void, backLabel?: string, actions?: any[], lead?: any, titleId?: string }} props */
-export function utilityNav({ title, onBack, backLabel = 'Back', actions = [], lead = null, titleId = undefined }) {
+/**
+ * A contents page's name in the bar, once the one in its hero (.sty-hero h1) has scrolled up behind the bar: the reader
+ * always sees where he is, and never the same name twice. Drawn only (the h1 is the heading a screen reader has).
+ * @param {{ title: string }} props
+ */
+function HeroBarTitle({ title }) {
+  const ref = React.useRef(/** @type {HTMLSpanElement | null} */ (null));
+  const [on, setOn] = React.useState(false);
+  const watch = React.useRef(/** @type {{ name: any, io: any }} */ ({ name: null, io: null }));
+  // After every render, not once: the hero arrives after the bar on a page whose letters are still loading.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- it ends at once unless the heading is another one than before
+  React.useEffect(() => {
+    const bar = ref.current && ref.current.closest('.top-nav');
+    const page = bar && bar.parentElement;
+    const name = page && page.querySelector('.sty-hero h1');
+    if (!bar || name === watch.current.name || typeof IntersectionObserver !== 'function') return;
+    if (watch.current.io) watch.current.io.disconnect();
+    watch.current = { name, io: null };
+    if (!name) { setOn(false); return; }
+    const io = watch.current.io = new IntersectionObserver((seen) => { const e = seen[seen.length - 1]; setOn(!e.isIntersecting && e.boundingClientRect.top < bar.getBoundingClientRect().bottom); },
+      { rootMargin: -Math.round(bar.getBoundingClientRect().height) + 'px 0px 0px 0px' });
+    io.observe(name);
+  });
+  React.useEffect(() => () => { if (watch.current.io) watch.current.io.disconnect(); }, []);
+  return <span ref={ref} className={'bar-title is-hero' + (on ? ' is-on' : '')} aria-hidden="true">{title}</span>;
+}
+
+/** `lead` (a worded action such as the journal editor's Done) takes Back's place; `heroTitle` is the name of a page whose
+ * own heading is its hero (HeroBarTitle).
+ * @param {{ title: string, heroTitle?: string, onBack?: () => void, backLabel?: string, actions?: any[], lead?: any, titleId?: string }} props */
+export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', actions = [], lead = null, titleId = undefined }) {
   const list = (Array.isArray(actions) ? actions : [actions]).filter(Boolean);
   // lw-check-6: a place's name ("Genesis · Ch. 1", what Settings and History are handed) is read as "Back to" it;
   // TalkBack said only "Genesis · Ch. 1, Button".
@@ -76,7 +104,7 @@ export function utilityNav({ title, onBack, backLabel = 'Back', actions = [], le
           <UiIcon name="back" />
         </button>
       ) : null}
-      {title ? <h1 className="bar-title" id={titleId}>{title}</h1> : <span className="bar-title" aria-hidden="true" />}
+      {title ? <h1 className="bar-title" id={titleId}>{title}</h1> : heroTitle ? <HeroBarTitle title={heroTitle} /> : <span className="bar-title" aria-hidden="true" />}
       {list.slice(0, UTILITY_MAX_ACTIONS).map((a, i) => <React.Fragment key={i}>{a}</React.Fragment>)}
     </>
   );

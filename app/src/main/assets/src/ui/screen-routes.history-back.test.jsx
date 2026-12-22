@@ -368,12 +368,12 @@ describe('screen-routes — bible-idx onBack consumes fromSearch', () => {
 });
 
 describe('screen-routes — the Listening Library returns to its actual origin', () => {
-  it('is the Listen tab root: no Back of its own (system Back goes to Read); Letter voice sets the one letterReader key', () => {
+  it('is the Listen tab root: no Back of its own (system Back goes to Read); Letter voice, on the Volumes page, sets the one letterReader key', () => {
     const { routes, props } = makeRoutes();
     const audio = routes['audio-library']();
     expect(audio.props.onBack).toBeUndefined();
     expect(audio.props.backLabel).toBeUndefined();
-    audio.props.onSetLetterReader('B');
+    routes['audio-library-volumes']().props.onSetLetterReader('B');
     expect(props.updateSetting).toHaveBeenCalledWith('letterReader', 'B');
   });
 

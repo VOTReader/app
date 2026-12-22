@@ -1337,16 +1337,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 onToggle={() => onToggle("restoredNames")}
               />
             )}
-            <SelectField
-              eyebrow="Reading"
-              title="How books are listed"
-              label="How books are listed"
-              desc="On the Bible's book list. The switch at its top changes this too."
-              find="genre grid list layout books scripture browser groups order"
-              value={settings.scriptureLayout && settings.scriptureLayout !== "genre" ? "canon" : "genre"}
-              options={SCRIPTURE_LAYOUT_OPTIONS}
-              onChange={(v) => onSetting("scriptureLayout", v)}
-            />
           </SettingsSection>
           <SettingsSection label="The page">
             <SelectField

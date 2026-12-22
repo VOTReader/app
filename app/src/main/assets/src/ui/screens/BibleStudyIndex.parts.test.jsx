@@ -40,14 +40,14 @@ const text = (el, sel) => (q(sel, el) ? q(sel, el).textContent : null);
 describe('BibleStudyIndex: the hero', () => {
   it('sets the name as the heading and the tag as the label; the title’s tag is not said twice', () => {
     render(<BibleStudyIndex {...common} />);
-    expect(text(document, '.sty-hero .root-eyebrow')).toBe('A study of the Bible and the Letters');   // intuit-fix #65: no slash
+    expect(text(document, '.sty-hero .ui-eyebrow')).toBe('A study of the Bible and the Letters');   // intuit-fix #65: no slash
     expect(text(document, '.sty-hero h1')).toBe('Purity');
     expect(q('.sty-hero p')).toBeNull();
   });
   it('a long title: the name, the rest under it, and "Extensive" in the label; every word is still on the page', () => {
     const title = 'YAHUSHUA More Than a Man: YahuShua Is The Fulfillment of All Messianic Prophecy (Extensive Bible/Letter Study)';
     render(<BibleStudyIndex {...common} study={{ ...STUDY, title }} />);
-    expect(text(document, '.sty-hero .root-eyebrow')).toBe('An extensive study of the Bible and the Letters');
+    expect(text(document, '.sty-hero .ui-eyebrow')).toBe('An extensive study of the Bible and the Letters');
     expect(text(document, '.sty-hero h1')).toBe('YAHUSHUA More Than a Man');
     expect(text(document, '.sty-hero p')).toBe('YahuShua Is The Fulfillment of All Messianic Prophecy');
   });
@@ -62,7 +62,7 @@ describe('BibleStudyIndex: the list', () => {
     render(<BibleStudyIndex {...common} />);
     expect(all('.ui-group').length).toBe(1);
     expect(rows().map((r) => text(r, '.ui-row-title'))).toEqual(['Preface', 'The Call', 'The Answer']);
-    expect(text(part(0), '.root-eyebrow')).toBe('Part 1');
+    expect(text(part(0), '.ui-eyebrow')).toBe('Part 1');
     expect(text(part(0), '.ui-row-meta')).toBe('Who is called · 2 sections');
     expect(q('.ui-row-chev', part(0))).not.toBeNull();
     expect(text(document, '.ui-label-aside')).toBe('2 parts');
@@ -89,7 +89,7 @@ describe('BibleStudyIndex: the list', () => {
     const single = rows()[2];
     expect(single.className).not.toContain('sty-part');
     expect(single.hasAttribute('aria-expanded')).toBe(false);
-    expect(text(single, '.root-eyebrow')).toBe('Part 2');
+    expect(text(single, '.ui-eyebrow')).toBe('Part 2');
     fireEvent.click(single);
     expect(common.onSelect).toHaveBeenCalledWith('ch3');
   });
@@ -157,17 +157,16 @@ describe('BibleStudyIndex: the minute chip', () => {
 
 describe('BibleStudyIndex: the card that says where to go next', () => {
   const card = () => q('.sty-next');
-  it('a study not begun: "Start here", the first chapter, and no progress bar', () => {
+  it('a study not begun, or read to its end, has no card: the first row says where to start', () => {
     render(<BibleStudyIndex {...common} />);
-    expect(text(card(), '.root-eyebrow')).toBe('Start here');
-    expect(text(card(), '.ui-row-title')).toBe('Preface');
-    expect(q('.ui-progress', card())).toBeNull();
-    fireEvent.click(card());
-    expect(common.onSelect).toHaveBeenCalledWith('pre');
+    expect(card()).toBeNull();
+    cleanup();
+    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={() => true} />);
+    expect(card()).toBeNull();
   });
   it('a chapter left open and not yet read: "Continue", with its part and label', () => {
     render(<BibleStudyIndex {...common} currentChapter="ch1" />);
-    expect(text(card(), '.root-eyebrow')).toBe('Continue');
+    expect(text(card(), '.ui-eyebrow')).toBe('Continue');
     expect(text(card(), '.ui-row-title')).toBe('The First');
     expect(text(card(), '.ui-row-meta')).toBe('Part 1 · Section One');
     fireEvent.click(card());
@@ -175,28 +174,23 @@ describe('BibleStudyIndex: the card that says where to go next', () => {
   });
   it('the open chapter is read: "Up next" is the first unread one after it, with the study’s progress under it', () => {
     render(<BibleStudyIndex {...common} markAsReadEnabled currentChapter="ch1" isRead={(id) => id === 'pre' || id === 'ch1'} />);
-    expect(text(card(), '.root-eyebrow')).toBe('Up next');
+    expect(text(card(), '.ui-eyebrow')).toBe('Up next');
     expect(text(card(), '.ui-row-title')).toBe('Two');
     expect(q('.ui-progress > span', card()).style.width).toBe('50%');
-  });
-  it('everything read: "Read again" from the start', () => {
-    render(<BibleStudyIndex {...common} markAsReadEnabled isRead={() => true} />);
-    expect(text(card(), '.root-eyebrow')).toBe('Read again');
-    expect(text(card(), '.ui-row-title')).toBe('Preface');
   });
 });
 
 describe('BibleStudyIndex: Listen', () => {
-  it('a study with a recording shows a Listen button under the card, and it opens the recordings', () => {
+  it('a study with a recording shows a Listen button in its hero, and it opens the recordings', () => {
     const onListen = vi.fn();
     render(<BibleStudyIndex {...common} onListen={onListen} />);
-    const btn = q('.sty > .ui-btn');
+    const btn = q('.sty-hero .ui-btn');
     expect(btn.textContent).toBe('Listen');
     fireEvent.click(btn);
     expect(onListen).toHaveBeenCalledTimes(1);
   });
   it('a study with none shows no button', () => {
     render(<BibleStudyIndex {...common} />);
-    expect(q('.sty > .ui-btn')).toBeNull();
+    expect(q('.sty-hero .ui-btn')).toBeNull();
   });
 });

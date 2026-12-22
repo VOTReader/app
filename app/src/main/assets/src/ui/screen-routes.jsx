@@ -155,7 +155,6 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {() => void} goGardenBack  the Garden's Back: Home when Home's Explore door opened it, else Volumes (walk #76)
  * @property {() => void} openGardenFromHome  Home's Explore door to the Garden (walk #76)
  * @property {() => void} goScripturesHome
- * @property {(gid: any) => void} goScriptureGenre
  * @property {() => void} goBibleIdx
  * @property {() => void} goMatthewIdx
  * @property {() => void} goStudiesHome
@@ -275,7 +274,7 @@ export function buildScreenRoutes({
   book, chapter,
   // ── Nav helpers ──
   goHome, goNavOrigin, navOrigin, goSearch, goHistory, goSettings, goAbout,
-  goVolumesHome, goScripturesHome, goScriptureGenre, goBibleIdx, goMatthewIdx,
+  goVolumesHome, goScripturesHome, goBibleIdx, goMatthewIdx,
   goStudiesHome, goGardenBack, openGardenFromHome,
   goNotesIndex, goLinksIndex, goBookmarksIndex, goJournalHub, goHighlightsIndex,
   goProgress,
@@ -361,6 +360,25 @@ export function buildScreenRoutes({
     if (typeof window.__loadVotCorpus === 'function') await window.__loadVotCorpus();
     const col = COL_BY_KEY.get(first.volKey);
     AudioPlayer.playCollection({ volKey: first.volKey, items: colLetterArr(col), collectionLabel: col.label, startId: first.id });
+  };
+  // What the places' own Continue reads (PlaceContinue): nothing with History switched off.
+  const _placeHistory = settings.historyEnabled !== false ? readHistory : null;
+  // The Bible's page. 'scripture-genre', one group's books on a screen of their own, went into it on 12-22; a tab kept
+  // from before opens the page on that group's testament.
+  const _bibleHome = () => (
+    <ScripturesHome
+      onSelect={(/** @type {[id: string, clearGenre?: boolean]} */ ...a) => { _startNewTrail(); handleScriptureSelect(...a); }}
+      group={genreId} onBack={goHome}
+      onSearch={searchDoor}
+      history={_placeHistory} onContinue={_openHistoryEntry}
+      translation={settings.translation}
+      onTranslation={(/** @type {string} */ v) => updateSetting('translation', v)}
+    />
+  );
+  /** The group a book stands in ("The Law"), the small line over its name. @param {any} id */
+  const _groupOf = (id) => {
+    const g = typeof SCRIPTURE_GENRES === 'undefined' ? null : [...SCRIPTURE_GENRES.ot, ...SCRIPTURE_GENRES.nt].find((x) => x.books.some((b) => b.id === id));
+    return g && !(g.books.length === 1) ? g.label : null;
   };
   // What a reading plan asks of the app (utils/plan-mode.js): the read record, the plans pages, the way out, and Listen,
   // which plays the readings it is given as one queue that stops with the last of them, each in its own recording (one with
@@ -493,9 +511,9 @@ export function buildScreenRoutes({
     theme, onThemeChange: setTheme,
   });
   // The contents pages' utility bar (U rule 11, vot-ui 2026-11-15): Back to Volumes and Search; the page's hero
-  // carries the title, so the bar's is blank as on About's second page.
+  // carries the name, which the bar takes over once the hero has scrolled away.
   const _idxBar = () => ({
-    title: '', onBack: goVolumesHome, backLabel: 'Back to Volumes',
+    title: '', heroTitle: ([...COL_BY_KEY.values()].find((col) => col && col.indexScreen === screen) || {}).label || '', onBack: goVolumesHome, backLabel: 'Back to Volumes',
     actions: [searchDoor ? <BarAction key="s" icon="search" label="Search" onClick={searchDoor} /> : null],
   });
   // Back to results (search200 UX B1). From a search hit the reader's ‹ went to the
@@ -1542,39 +1560,8 @@ export function buildScreenRoutes({
         theme={theme} onThemeChange={setTheme}
       />
     ),
-    'scriptures-home': () => (
-      <ScripturesHome
-        onSelect={(/** @type {[id: string, clearGenre?: boolean]} */ ...a) => { _startNewTrail(); handleScriptureSelect(...a); }}
-        onGenre={goScriptureGenre}
-        onBack={goHome}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        onSettings={goSettings}
-        theme={theme} onThemeChange={setTheme}
-        layout={settings.scriptureLayout}
-        onCycleLayout={(nextId) => updateSetting('scriptureLayout', nextId)}
-        translation={settings.translation}
-        onTranslation={(/** @type {string} */ v) => updateSetting('translation', v)}
-      />
-    ),
-    'scripture-genre': () => (!genreId || (typeof SCRIPTURE_GENRES !== 'undefined' && SCRIPTURE_GENRES
-      && ![...(SCRIPTURE_GENRES.ot || []), ...(SCRIPTURE_GENRES.nt || [])].some((g) => g && g.id === genreId)))
-      // s21.2: a stale genreId said nothing at all (a blank screen); now it says so and goes back.
-      ? _fallbackView({
-        say: 'This group of books is no longer available.', label: 'Back to the Bible', onGo: goScripturesHome,
-        nav: _navTo(goScripturesHome, 'The Bible'),
-      })
-      : (
-      <ScriptureGenre
-        genreId={genreId}
-        onSelect={(/** @type {[id: string, clearGenre?: boolean]} */ ...a) => { _startNewTrail(); handleScriptureSelect(...a); }}
-        onBack={goScripturesHome}
-        onSearch={searchDoor}
-        onHistory={goHistory}
-        onSettings={goSettings}
-        theme={theme} onThemeChange={setTheme}
-      />
-    ),
+    'scriptures-home': _bibleHome,
+    'scripture-genre': _bibleHome,
     'volumes-home': () => (
       <VolumesHome
         onSelect={(id) => {
@@ -1585,9 +1572,8 @@ export function buildScreenRoutes({
         }}
         onBack={goHome}
         onSearch={searchDoor}
-        onHistory={goHistory}
-        onSettings={goSettings}
-        theme={theme} onThemeChange={setTheme}
+        history={_placeHistory} onContinue={_openHistoryEntry}
+        isLetterRead={settings.markAsRead ? (col, letter) => isRead(col.readKey, letter.id) : null}
       />
     ),
     'audio-library': () => (
@@ -1784,6 +1770,7 @@ export function buildScreenRoutes({
         onSearch={searchDoor}
         // intuit-fix #40: each row's progress, by the keys the study's own page reads (Matthew by chapter number)
         markAsReadEnabled={settings.markAsRead}
+        history={_placeHistory} onContinue={_openHistoryEntry}
         isStudyChapterRead={(s, ch) => (s.isMatthewStudy ? isRead('matthew', ch.num) : isRead(studyReadKey(s.slug), ch.id))}
       />
     ),
@@ -1799,7 +1786,7 @@ export function buildScreenRoutes({
       if (book) return (
         <ChapterIndex
           book={book}
-          eyebrow={_idxGenre ? _idxGenre.label : 'The Holy Bible'}
+          eyebrow={_groupOf(bookId) || 'The Holy Bible'}
           bibleAudio={bibleAudioFor(book.id)}
           onSelect={(num) => { _pickFromIndex(); selectBibleCh(num); }}
           onBack={fromSearch ? _backToResults : genreId ? () => setScreen('scripture-genre') : goScripturesHome}

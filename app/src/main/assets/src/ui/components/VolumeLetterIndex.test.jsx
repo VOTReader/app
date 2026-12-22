@@ -108,13 +108,14 @@ describe('VolumeLetterIndex — the kit page (vot-ui 2026-11-15)', () => {
     expect(row.querySelector('.ui-row-title').textContent).toBe('The Wide Path');
     expect(row.querySelector('.ui-row-meta').textContent).toMatch(/^Letter 1 · March 28, 2005/);
   });
-  it('nothing read: the card says Start here and opens the first letter', () => {
+  it('nothing read, or all of it: no card, for the first row already says where to start', () => {
     const picked = [];
     const { container } = renderIndex({ letters: [LETTER_A, B], onSelect: (id) => picked.push(id) });
-    const card = container.querySelector('.sty-next');
-    expect(card.textContent).toContain('Start here');
-    card.click();
+    expect(container.querySelector('.sty-next')).toBeNull();
+    container.querySelector('.ui-group .sty-row').click();
     expect(picked).toEqual(['the-wide-path']);
+    cleanup();
+    expect(renderIndex({ letters: [LETTER_A, B], markAsReadEnabled: true, isRead: () => true }).container.querySelector('.sty-next')).toBeNull();
   });
   it('one read: the card says Up next and the group says 1 of 2 read', () => {
     const { container } = renderIndex({ letters: [LETTER_A, B], markAsReadEnabled: true, isRead: (id) => id === 'the-wide-path' });

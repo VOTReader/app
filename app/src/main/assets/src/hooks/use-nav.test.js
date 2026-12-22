@@ -129,13 +129,6 @@ describe('useNav — pure screen-switchers (no navOrigin capture)', () => {
     expect(setters.setNavOrigin).not.toHaveBeenCalled();
   });
 
-  it('goScriptureGenre → setGenreId(arg) + setScreen("scripture-genre")', () => {
-    const { result, setters } = setup();
-    result.current.goScriptureGenre('the-law');
-    expect(setters.setGenreId).toHaveBeenCalledWith('the-law');
-    expect(setters.setScreen).toHaveBeenCalledWith('scripture-genre');
-  });
-
   it('goMatthewIdx → clear chapterNum + setScreen("matthew-idx")', () => {
     const { result, setters } = setup();
     result.current.goMatthewIdx();

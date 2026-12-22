@@ -220,7 +220,6 @@ import { VolumesHome } from './screens/VolumesHome.jsx';
 import { AboutScreen } from './screens/AboutScreen.jsx';
 import { HomeScreen } from './screens/HomeScreen.jsx';
 import { ChapterIndex } from './screens/ChapterIndex.jsx';
-import { ScriptureGenre } from './screens/ScriptureGenre.jsx';
 import { ScripturesHome } from './screens/ScripturesHome.jsx';
 // What the always-present app shell mounts (BookmarksScreen is imported below
 // with the other screens you go to).
@@ -393,7 +392,7 @@ Object.assign(window, {
   VolumesHome, AboutScreen,
   HomeScreen,
   ChapterIndex,
-  ScriptureGenre, ScripturesHome,
+  ScripturesHome,
   _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkSourcePlace, BookmarkPopover,
   // Sheets
   MultiNotePopover,

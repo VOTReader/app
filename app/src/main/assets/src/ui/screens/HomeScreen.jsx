@@ -28,6 +28,7 @@ import { entryReadRef, historyEntryWords } from '../components/HistoryEntryCard.
 import { readingChipWpm, readingProgress } from '../components/ReadingMinChip.jsx';
 import { DoorCard, LeadCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { chapterTitleParts, studyTitleParts } from '../../utils/study-titles.js';
 
 /** The four doors, in their default order. */
 export const READ_TILES = Object.freeze(['volumes', 'scriptures', 'answers', 'studies']);
@@ -40,6 +41,10 @@ export function continueLabel(entry) {
   if (entry.type === 'letter' || entry.type === 'study-chapter') {
     if (entry.type === 'letter' ? !entry.letterTitle : !entry.studyTitle) return null;
     const w = historyEntryWords(entry);
+    if (entry.type === 'study-chapter') {   // the study by its own name ("Purity", not History's short "PURITY — STUDY"), its part without it
+      const study = studyTitleParts(entry.studyTitle).head;
+      return { title: w.title ? chapterTitleParts(w.title, study).name : w.fallback, place: [study, w.title ? w.num : null].filter(Boolean).join(', ') };
+    }
     const title = w.title || w.fallback;
     return { title, place: [w.label, w.title ? w.num : null].filter((p) => p && p !== title).join(', ') };
   }
@@ -53,7 +58,7 @@ export function continueWhere(entry, lab) {
 }
 
 /** The end of the card's facts line: what is left of the place. @param {{ left: number | null, done: boolean } | null} at */
-const leftWords = (at) => (!at ? null : at.done ? 'Read' : at.left ? at.left + ' min left' : null);
+export const leftWords = (at) => (!at ? null : at.done ? 'Read' : at.left ? at.left + ' min left' : null);
 
 /**
  * The doors in the reader's saved order: the four READ ids as HomeOrderStore holds them, any it lacks after.
@@ -164,7 +169,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
           <p className="home-head-1">The Volumes of Truth</p>
           <p className="home-head-amp">&amp;</p>
           <p className="home-head-2">The Scriptures of Truth</p>
-          <div className="home-rule" aria-hidden="true"><i /></div>
+          <div className="ui-rule" aria-hidden="true"><i /></div>
         </div>
         <div className="ui-doors">
           {lead}

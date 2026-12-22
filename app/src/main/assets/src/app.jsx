@@ -391,7 +391,7 @@ function App() {
      goNavOrigin / goSearch / goSearchOrigin stay below (P7c).
      journalEntryId state lives up at useScrollMemory (per-entry keys). */
   const {
-    goHome, goScripturesHome, goScriptureGenre, goVolumesHome,
+    goHome, goScripturesHome, goVolumesHome,
     goSettings, goHistory, goAbout, goLibrary, goProgress, goReadingPlans,
     goJournalHub, goJournalViewer, goJournalEditor,
     goNotesIndex, goLinksIndex, goBookmarksIndex, goHighlightsIndex,
@@ -620,7 +620,7 @@ function App() {
     activeLetter, activeVolKey,
     book, chapter,
     goHome, goNavOrigin, navOrigin, goSearch, goHistory, goSettings, goAbout,
-    goVolumesHome, goScripturesHome, goScriptureGenre, goBibleIdx, goMatthewIdx,
+    goVolumesHome, goScripturesHome, goBibleIdx, goMatthewIdx,
     goStudiesHome, goGardenBack, openGardenFromHome,
     goNotesIndex, goLinksIndex, goBookmarksIndex, goJournalHub, goHighlightsIndex,
     goProgress,
