@@ -8956,3 +8956,24 @@ body.light .install-ask-go { color: #fff; }
     /* Where the player is a panel at the right (900 px up), its Speed, Sleep and Up next rise in the panel, over the buttons that open them. */
     @media (min-width: 900px) and (min-height: 500px) { .np-sheet { left: auto; right: 0; width: 440px; transform: none; animation: roomIn 0.14s ease-out; } }
     @keyframes roomIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    /* ── A MOUSE: what can be clicked answers the pointer. A row, a cell or a round button takes the ground it takes while
+       pressed (a card its outline too), a link its underline, a gold button a little more light, and a mark shows the hand.
+       What is already chosen stays as it is. A finger has no pointer, so a phone and a tablet see none of this. ── */
+    @media (hover: hover) and (pointer: fine) {
+      body { --hover: var(--surface-2); }
+      [role="dialog"], [role="menu"] { --hover: var(--surface-3); }   /* a sheet's rows lie on the step below already */
+      mark.hl-mark { cursor: pointer; }
+      :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool:not(.is-link), .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .ch-num, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
+        .srch-songs-row, .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card):hover:not(:active, :disabled, .is-primary, .is-text,
+        .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background-color: var(--hover); }
+      .ui-row:has(> .ui-row-main:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
+      :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn):hover { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
+      :is(.note-row, .jrn-card, .ch-num, .ui-card.sty-next, .songs-sound, .songs-mine-tile, .songs-col-card, .search-screen .srch-top-results > button.srch-card):hover { border-color: var(--btn-line); }
+      .tab-tile-open:hover ~ .tab-tile-pic { box-shadow: 0 0 0 1px var(--btn-line); }
+      .pl-check:hover > span { border-color: var(--accent); }
+      .ui-btn.is-primary:hover:not(:active, :disabled) { filter: brightness(1.08); }
+      :is(.ui-link, .bar-text-action, .ui-tool.is-link, .ui-btn.is-text, .ans-head-link, .ans-textbtn, .srch-more-link, .srch-sort-btn, .srch-corrected-link, .note-row-source-seg):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+      :is(.srch-also-toggle, .srch-places-toggle):hover { color: var(--gold-bright); }
+      .ans-q:hover { text-decoration-color: var(--accent); }
+    }

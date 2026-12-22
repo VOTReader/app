@@ -57,3 +57,15 @@ describe('#3 a mouse can turn the page', () => {
     for (const rule of css.split('\n').slice(1).filter((l) => l.includes('{'))) expect(rule).toContain('body.arrows-off');   // his own choice of a place stands
   });
 });
+
+describe('#7 what can be clicked answers the mouse', () => {
+  const MOUSE = block('@media (hover: hover) and (pointer: fine) {\n      body { --hover');
+  it('a mark shows the hand, a row its ground, a link its underline', () => {
+    expect(MOUSE).toContain('mark.hl-mark { cursor: pointer; }');
+    expect(MOUSE).toMatch(/\.book-cell[\s\S]*:hover:not\([\s\S]*\{ background-color: var\(--hover\); \}/);
+    expect(MOUSE).toMatch(/\.ui-link[^{]*:hover[^{]*\{ text-decoration: underline/);
+  });
+  it('what is chosen already keeps its look', () => {
+    for (const on of ['.is-on', '.selected', '[aria-checked="true"]', '[aria-selected="true"]', '[aria-pressed="true"]']) expect(MOUSE).toContain(on);
+  });
+});
