@@ -96,7 +96,7 @@ describe('AudioSongsScreen -- the hub', () => {
   it('Shuffle all plays one version of every song, shuffled', () => {
     const { props } = renderScreen();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Songs of the Letters');   // the bar's title
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Read' }));
     expect(props.onBack).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: /^Shuffle all/i }));
     expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ filter: {}, shuffle: true, onePerFamily: true }));

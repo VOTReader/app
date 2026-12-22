@@ -36,7 +36,7 @@ describe('About: Check for updates', () => {
   it('holds Checking… for the press, then says the check is fresh, and only looks', async () => {
     const { container, getByText } = render(<AboutScreen firstRun={false} onBack={() => {}} onContinue={() => {}} />);
     await act(async () => {});
-    expect(status(container)).toBe('Up to date with the published version');
+    expect(status(container)).toBe('You have the newest version');
     vi.useFakeTimers();
     fireEvent.click(getByText('Check for updates'));
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -44,24 +44,24 @@ describe('About: Check for updates', () => {
     await act(async () => { vi.advanceTimersByTime(300); });
     expect(status(container)).toBe('Checking…');
     await act(async () => { vi.advanceTimersByTime(400); });
-    expect(status(container)).toBe('Up to date with the published version · checked just now');
+    expect(status(container)).toBe('You have the newest version · checked just now');
     expect(globalThis.fetchServerBuildVersion).toHaveBeenCalledTimes(2);
     expect(reg.update).not.toHaveBeenCalled();
   });
 
   it('says it could not reach the server when the fetch failed, never Up to date', () => {
-    expect(versionWords({ state: 'ok', running: RUN, server: null, checkedAt: 1 }).line).toBe('Could not reach the server to compare · tried just now');
+    expect(versionWords({ state: 'ok', running: RUN, server: null, checkedAt: 1 }).line).toBe('Couldn’t check for an update · tried just now');
   });
 
   it('names a waiting worker as an update that is ready', async () => {
     reg.waiting = {};
     const { container } = render(<AboutScreen firstRun={false} onBack={() => {}} onContinue={() => {}} />);
     await act(async () => {});
-    expect(status(container)).toBe('An update is ready. Reopen the app to apply it.');
+    expect(status(container)).toBe('An update is ready. Close the app and open it again to get it.');
   });
 
   it('a newer published build still reads as available', () => {
     expect(versionWords({ state: 'ok', running: RUN, server: { cacheVersion: 'v1.0.2-aaaaaaaaaa' }, checkedAt: 1 }).line)
-      .toBe('An update is available. Reopen the app to apply it.');
+      .toBe('There is an update. Close the app and open it again to get it.');
   });
 });

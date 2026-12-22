@@ -38,19 +38,20 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { useBuildInfo, versionWords, LinkRow, tourMeta } from '../components/about-parts.jsx';
 import { openWhatsNew } from '../../utils/whats-new.js';
 import { markFirstRunSession } from '../../utils/unasked.js';
+import { deviceCopy } from '../../utils/device-word.js';
 
 const LIBRARY_POINTS = [
   'Every volume and letter of The Volumes of Truth.',
-  'The entire Bible in eleven translations, including two custom Restored Name editions and the Spanish Reina-Valera 1960.',
-  'Every PDF, Bible study, and letter study.',
+  'The whole Bible in eleven translations, with two Restored Name editions and the Spanish Reina-Valera 1960.',
+  'Every PDF, Bible study and letter study.',
   'The Letters and the Bible, read aloud.',
 ];
 const TOOL_POINTS = [
-  'Highlight, underline, bookmark, and note, anywhere.',
-  'A private journal with photos and voice notes, kept on your device.',
-  'Full-text search across the entire library.',
-  'Reading plans: the Bible in a year, the letters, or any mix you build.',
-  'Reading works offline. Listening needs a connection unless you download it. Your notes never leave this device.',
+  'Highlights, underlines, bookmarks and notes, anywhere you read.',
+  'A private journal, with photos and voice notes.',
+  'Search every word of the whole library.',
+  'Reading plans: the Bible in a year, the letters, or any mix you choose.',
+  deviceCopy('Reading works offline, and so does listening to what you download. Your notes stay on this phone.'),
 ];
 
 /** Credits and privacy (ab-credits): privacy first. Shared by About and the first run's Credits and privacy page.
@@ -61,8 +62,8 @@ function CreditsBody({ makers }) {
       {/* Privacy first (ab-credits); pp1: the public privacy policy (the page Google Play links to). */}
       <SectionLabel>Privacy</SectionLabel>
       <div className="ui-card ws3-credit">
-        <p className="ws3-credit-title">No accounts, and nothing you write leaves this device.</p>
-        <p className="ws3-credit-text">Listen streams each recording, and the Garden images load as you view them, unless you saved them to this phone.</p>
+        <p className="ws3-credit-title">{deviceCopy('No account. What you write stays on this phone and in your own backups.')}</p>
+        <p className="ws3-credit-text">{deviceCopy('Recordings and the Garden’s pictures come from the internet as you open them, unless they are downloaded to this phone.')}</p>
         <p className="ws3-credit-text"><a className="ws3-credit-link" href="https://votreader.github.io/app/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>
       </div>
       {/* CC-BY obligation for the Scripture Web's cross-reference dataset (AboutScreen.test.jsx pins the first-run copy). */}
@@ -78,7 +79,7 @@ function CreditsBody({ makers }) {
         <p className="ws3-credit-text">AI songs made by members of the flock with Suno (suno.com), from the words of The Volumes of Truth. Shared freely, never sold.</p>
         {makers.length ? <p className="ws3-credit-text">With songs by {makers.join(', ')}, and others of the flock.</p> : null}
       </div>
-      <SectionLabel>Bible editions</SectionLabel>
+      <SectionLabel>Bible translations</SectionLabel>
       <div className="ui-card ws3-credit">
         <p className="ws3-credit-title">The Restored Name editions</p>
         <p className="ws3-credit-text">NKJV-R and KJV-R were prepared with AI assistance and machine-checked against the Greek.</p>
@@ -123,7 +124,7 @@ function AboutHome({ onBack, onYourData }) {
             <div className="ui-group">
               <LinkRow href="https://www.thevolumesoftruth.com" icon="out" title="thevolumesoftruth.com" meta="The canonical text, audio, video and PDFs" />
               {typeof onYourData === 'function' ? (
-                <ListRow icon="data" title="Your notes stay on this phone" meta="Notes, journal and highlights. Back them up in Your data." onClick={onYourData} />
+                <ListRow icon="data" title={deviceCopy('Your notes stay on this phone')} meta="Your journal and highlights too. Back them up in Your data." onClick={onYourData} />
               ) : null}
             </div>
             <SectionLabel>This app</SectionLabel>
@@ -175,7 +176,7 @@ const WELCOME_POINTS = [
   ['pen', 'Made for personal study.', 'This reader was made by a disciple; it is not the canonical source.'],
   ['out', 'The source.', 'For the canonical text, audio, video, and PDFs, visit thevolumesoftruth.com.'],
 ];
-const WELCOME_KEEP = ['Yours stays yours.', 'Your notes, journal, and highlights stay on this device. Back them up from Settings › Your data.'];
+const WELCOME_KEEP = ['Yours stays yours.', deviceCopy('Your notes, journal and highlights stay on this phone. To back them up, open Settings, then Your data.')];
 /* What the app holds, in one line, from LIBRARY_POINTS (newcomer; the hub cleared the wording 2026-11-27). */
 const WELCOME_HOLDS = 'Every letter of The Volumes of Truth, the whole Bible in eleven translations, the studies, and the Letters and the Bible read aloud.';
 

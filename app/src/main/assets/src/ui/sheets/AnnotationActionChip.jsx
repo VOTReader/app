@@ -13,7 +13,7 @@ import { passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 
-const STYLES = [['highlight', 'Highlight', 'Highlighter'], ['underline', 'Underline', 'Underline'], ['squiggle', 'Squiggle underline', 'Squiggle']];
+const STYLES = [['highlight', 'Highlight', 'Highlighter'], ['underline', 'Underline', 'Underline'], ['squiggle', 'Wavy underline', 'Wavy']];
 
 export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const [confirming, setConfirming] = React.useState(false);
@@ -75,8 +75,8 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   /** @param {'copy' | 'share'} action */
   const textFor = (action) => sharedText(words, passageSourceFor(markKeys.length > 1 ? [markKeys[0], markKeys[markKeys.length - 1]] : markKeys,
     words.split(' … ').map((l) => l.split(/\s+/))), { action });
-  const copy = () => { onClose(); copyToClipboard(textFor('copy')).then((r) => toast(r === 'copied' ? 'Copied' : 'Could not copy')); };
-  const share = () => { onClose(); shareText(textFor('share')).then((r) => { if (r === 'copied-instead') toast('Copied'); else if (r === 'failed') toast('Could not share'); }); };
+  const copy = () => { onClose(); copyToClipboard(textFor('copy')).then((r) => toast(r === 'copied' ? 'Copied' : 'Couldn’t copy')); };
+  const share = () => { onClose(); shareText(textFor('share')).then((r) => { if (r === 'copied-instead') toast('Copied'); else if (r === 'failed') toast('Couldn’t share'); }); };
 
   const convertToNote = () => {
     // Attach a note to this mark, keeping its style + colour; record it as the next note's default.
@@ -132,7 +132,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
             </div>
             {/* Destructive action LAST, in red, so a tap aimed at the common actions can't land on it. */}
             <div className="rd-tiles is-4">
-              {!isNote && <button type="button" className="rd-tile ann-chip-btn" onClick={convertToNote} title="Add note" aria-haspopup="dialog"><UiIcon name="note" /><span>Add note</span></button>}
+              {!isNote && <button type="button" className="rd-tile ann-chip-btn" onClick={convertToNote} title="Add a note" aria-haspopup="dialog"><UiIcon name="note" /><span>Add note</span></button>}
               <button type="button" className="rd-tile ann-chip-btn" onClick={copy} title="Copy"><UiIcon name="copy" /><span>Copy</span></button>
               <button type="button" className="rd-tile ann-chip-btn" onClick={share} title="Share"><UiIcon name="share" /><span>Share</span></button>
               <button type="button" className="rd-tile ann-chip-btn is-danger" onClick={() => setConfirming(true)} title="Remove"><UiIcon name="trash" /><span>Remove</span></button>

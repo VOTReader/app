@@ -123,7 +123,7 @@ describe('StudiesHome -- the row (second studies pass, 2026-11-12)', () => {
     expect(onSelectStudy).toHaveBeenCalledWith('a');
     const locked = rowOf('Soon');
     expect(locked.tagName).toBe('DIV');
-    expect(locked.querySelector('.ui-row-meta').textContent).toBe('Coming soon');
+    expect(locked.querySelector('.ui-row-meta').textContent).toBe('Not ready yet');
   });
 });
 

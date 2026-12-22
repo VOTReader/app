@@ -31,7 +31,7 @@ function copyWords(/** @type {string} */ text) {
     const show = /** @type {any} */ (globalThis).showToast;
     if (typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: m });
   };
-  copyNow('“' + text.replace(/^“|”$/g, '') + '”').then((r) => say(r === 'copied' ? 'Copied' : 'Could not copy'));
+  copyNow('“' + text.replace(/^“|”$/g, '') + '”').then((r) => say(r === 'copied' ? 'Copied' : 'Couldn’t copy'));
 }
 
 /**
@@ -83,8 +83,8 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
             </div>
           </section>
         ) : null}
-        {sum ? <p className="ans-saved-note">{sum + ', in the site’s order. They also sit with your other highlights in the Library.'}</p> : marked.length ? null : (
-          <EmptyState icon="mark" title="No saved answers yet" text="Tap the bookmark at the top of an answer, or hold a line and pick a color. Both are kept here."
+        {sum ? <p className="ans-saved-note">{sum + ', in the site’s order. They are also in the Library, with your other highlights.'}</p> : marked.length ? null : (
+          <EmptyState icon="mark" title="No saved answers yet" text="Tap the bookmark at the top of an answer, or press and hold a line and tap a color. You find both here."
             action={{ label: 'Open the “Start here” page', onClick: () => onOpenTopic(ANSWERS_MAIN_PAGE_ID, null, 'Saved answers') }} />
         )}
         {sum || marked.length ? null : <button type="button" className="ans-textbtn ans-saved-surprise" onClick={surprise}>Surprise me</button>}
@@ -122,7 +122,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
           { id: 'remove', icon: 'trash', label: 'Remove', danger: true, onSelect: () => { const m = menu; setMenu(null); setToRemove(m.it); } },
         ] : []} />
       <ActionSheet open={!!toRemove} onClose={closeRemove} title="Remove this highlight?"
-        sub={toRemove && toRemove.note ? 'Its note goes with it. The words stay in the answer.' : 'The words stay in the answer.'}
+        sub={toRemove && toRemove.note ? 'Its note is deleted too. The words stay in the answer.' : 'The words stay in the answer.'}
         confirm={{ label: 'Remove', danger: true, onConfirm: () => remove(toRemove) }} />
     </ScreenLayout>
   );

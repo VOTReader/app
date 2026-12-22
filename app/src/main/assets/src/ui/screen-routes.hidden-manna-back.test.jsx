@@ -55,7 +55,7 @@ describe('Hidden Manna: the ‹ names its real destination', () => {
 
   it('reached any other way (a restored tab): "Home", and it goes Home', () => {
     const { el, props } = hmRoute(null);
-    expect(el.props.navBack.label).toBe('Home');
+    expect(el.props.navBack.label).toBe('Read');
     el.props.navBack.onBack();
     expect(props.goHome).toHaveBeenCalled();
     expect(props.setScreen).not.toHaveBeenCalledWith('matthew-ch');

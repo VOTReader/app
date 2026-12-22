@@ -32,7 +32,7 @@ describe('the load error (item 24)', () => {
   });
 
   it('a fetch that failed is told as the connection, in plain words', () => {
-    expect(loadErrorWords(FETCH_FAILED)).toBe('The cross-reference data didn’t arrive. Check your connection, then try again.');
+    expect(loadErrorWords(FETCH_FAILED)).toBe('The cross-reference data didn’t arrive. Go online, then try again.');
   });
 
   it('anything else is told plainly too, never as the raw message', () => {

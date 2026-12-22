@@ -252,7 +252,7 @@ export function BibleChapterView(props) {
               <h1 className="hero-title">{book.title} {chapter.num}</h1>
               {titleText ? (titleIsTappable ? (
                 <button type="button" className="hero-title-action rd-hero-sub"
-                  onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Tap to hide chapter title">
+                  onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(true))} title="Hide the chapter title">
                   {titleText}
                 </button>
               ) : <p className="rd-hero-sub">{titleText}</p>) : null}
@@ -260,9 +260,9 @@ export function BibleChapterView(props) {
                 <button
                   className="hero-subtitle-restore"
                   onClick={tapToggle(() => setTitleFocusHidden && setTitleFocusHidden(false))}
-                  title="Show chapter title"
-                  aria-label="Show chapter title"
-                >+ Show chapter title</button>
+                  title="Show the chapter title"
+                  aria-label="Show the chapter title"
+                >+ Show the chapter title</button>
               )}
               {/* Recorded Bible edition (comment corrected 2026-08-10): every
                   shipped edition is one track per CHAPTER, so this pill starts
@@ -296,9 +296,9 @@ export function BibleChapterView(props) {
             <button
               className="hero-subtitle-restore headings-restore"
               onClick={tapToggle(() => setHeadingsFocusHidden && setHeadingsFocusHidden(false))}
-              title="Show section headings"
-              aria-label="Show section headings"
-            >+ Show section headings</button>
+              title="Show the section headings"
+              aria-label="Show the section headings"
+            >+ Show the section headings</button>
           )}
 
           {(() => {

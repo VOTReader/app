@@ -52,7 +52,7 @@ describe('AnnotationActionChip style switcher', () => {
     render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);
     expect(screen.getByRole('button', { name: 'Highlight' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('button', { name: 'Underline' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Squiggle underline' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Wavy underline' }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('colour swatches say which colour is current', () => {
@@ -75,7 +75,7 @@ describe('AnnotationActionChip style switcher', () => {
     setupStores(ann);
     const onClose = vi.fn();
     render(<AnnotationActionChip chip={chipProps} onClose={onClose} onNoteRequest={() => {}} />);
-    fireEvent.click(screen.getByTitle('Squiggle underline'));
+    fireEvent.click(screen.getByTitle('Wavy underline'));
     expect(window.AnnotationStore.convertGroup).toHaveBeenCalledWith('g1', 'squiggle');
     expect(onClose).toHaveBeenCalled();
   });
@@ -85,7 +85,7 @@ describe('AnnotationActionChip style switcher', () => {
     render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);
     expect(screen.getByTitle('Underline').className).toContain('active');
     expect(screen.getByTitle('Highlight').className).not.toContain('active');
-    expect(screen.getByTitle('Squiggle underline').className).not.toContain('active');
+    expect(screen.getByTitle('Wavy underline').className).not.toContain('active');
   });
 
   it('restyling a NOTE updates the last-used note default (mirrors the sheet)', () => {

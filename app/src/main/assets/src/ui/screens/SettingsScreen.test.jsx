@@ -1073,13 +1073,13 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
       return vi.spyOn(OfflineAudio, 'remove').mockImplementation(() => {});
     };
     afterEach(() => { vi.restoreAllMocks(); });
-    const sw = () => screen.queryByRole('switch', { name: /^Downloaded audio/ });
+    const sw = () => screen.queryByRole('switch', { name: /^Downloaded recordings/ });
 
     it('with nothing downloaded there is no switch', () => {
       downloads(false);
       openWipeDialog();
       expect(sw()).toBeNull();
-      expect(screen.getByRole('dialog').textContent).not.toMatch(/Downloaded audio/);
+      expect(screen.getByRole('dialog').textContent).not.toMatch(/Downloaded recordings/);
     });
 
     it('with downloads it is on by default, names their size, and the words say they go', async () => {
@@ -1087,8 +1087,8 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
       openWipeDialog();
       expect(sw()).toBeTruthy();
       expect(sw().checked).toBe(true);
-      expect(screen.getByRole('dialog').textContent).toContain('Downloaded audio · 1.2 GB');
-      expect(screen.getByRole('dialog').textContent).toContain('Downloaded audio goes too.');
+      expect(screen.getByRole('dialog').textContent).toContain('Downloaded recordings · 1.2 GB');
+      expect(screen.getByRole('dialog').textContent).toContain('Downloaded recordings go too.');
       fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } });
       fireEvent.click(screen.getByText('Delete everything'));
       await vi.waitFor(() => expect(remove).toHaveBeenCalledWith(['*']));
@@ -1099,7 +1099,7 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
       openWipeDialog();
       fireEvent.click(sw());
       expect(sw().checked).toBe(false);
-      expect(screen.getByRole('dialog').textContent).toContain('Downloaded audio stays and keeps playing.');
+      expect(screen.getByRole('dialog').textContent).toContain('Downloaded recordings stay and keep playing.');
       fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } });
       fireEvent.click(screen.getByText('Delete everything'));
       await vi.waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));

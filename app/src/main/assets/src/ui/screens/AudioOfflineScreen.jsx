@@ -483,7 +483,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
             </>
           ) : (
             <EmptyState icon="phone" title={deviceCopy("Nothing is on this phone yet")}
-              text="In Choose, tick what you want, then tap Download. It then plays offline too."
+              text="In Choose, tap what you want, then tap Download. It then plays offline too."
               action={off ? { label: 'Choose downloads', onClick: () => setTab('choose') } : null} />
           )}
           {/* hub 09:56: Settings' Downloads row and the screen itself open here, so the switches are here too. */}

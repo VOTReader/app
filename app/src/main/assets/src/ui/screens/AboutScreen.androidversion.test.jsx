@@ -59,7 +59,7 @@ describe('the version row on Android (About VOTReader)', () => {
     setGlobals({ isAndroid: false, getBuildVersion: () => Promise.resolve({ ...APK }) });
     const text = await versionText();
     expect(text).toContain('60a64a8486');
-    expect(text).toContain('Up to date with the published version');
+    expect(text).toContain('You have the newest version');
   });
 
   it('a BROWSER with no controlling service worker is still told that, not handed the server version', async () => {
@@ -67,7 +67,7 @@ describe('the version row on Android (About VOTReader)', () => {
     setGlobals({ isAndroid: false });
     const text = await versionText();
     expect(typeof globalThis.getBuildVersion).not.toBe('function');
-    expect(text).toContain('Not yet kept offline on this device');
+    expect(text).toContain('It doesn’t open offline yet.');
     expect(text).not.toContain('60a64a8486');                 // ...and no version was invented
   });
 
@@ -75,7 +75,7 @@ describe('the version row on Android (About VOTReader)', () => {
     const text = await versionText();
     expect(text).toContain('Installed on this phone');
     expect(text).not.toContain('Could not reach the server');
-    expect(text).not.toContain('Up to date with the published version');
+    expect(text).not.toContain('You have the newest version');
     expect(text).not.toContain('An update is available');
   });
 });

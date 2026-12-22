@@ -160,12 +160,12 @@ describe('axe — Volumes, Scriptures, a genre, Studies', () => {
     studies();
     const loading = render(<StudiesHome studies={[]} studiesLoading studiesError={null} onRetry={noop} onSelectStudy={noop}
       onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
-    expect(loading.getByRole('status').textContent).toBe('Loading studies…');
+    expect(loading.getByRole('status').textContent).toBe('Loading the studies…');
     await check();
     cleanup();
     const failed = render(<StudiesHome studies={[]} studiesLoading={false} studiesError="x" onRetry={noop} onSelectStudy={noop}
       onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
-    expect(failed.getByRole('alert').textContent).toBe('Couldn’t load studies.');
+    expect(failed.getByRole('alert').textContent).toBe('Couldn’t load the studies.');
     await check();
   });
 });
@@ -257,7 +257,7 @@ describe('axe — the Garden', () => {
     put('GardenPosStore', { getState: () => 'loaded', get: () => 0, set: noop, subscribe: () => () => {} });
     const { container, getByRole } = render(<GardenView page={3} onPageChange={noop} onBack={noop} theme="dark" onThemeChange={noop} tier="std" />);
     fireEvent.error(container.querySelector('.garden-page-img'));
-    expect(getByRole('status').textContent).toMatch(/Page \d+ did not load/);  // WS6: the empty state (mock g-fail), a polite live region
+    expect(getByRole('status').textContent).toMatch(/Page \d+ didn’t load/);  // WS6: the empty state (mock g-fail), a polite live region
     await check();
   });
 });

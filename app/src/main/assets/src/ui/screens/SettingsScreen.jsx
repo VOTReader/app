@@ -1399,7 +1399,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {/* AOGCG (2026-10-22): off hides the path's ticks, counts and Continue and keeps what is stored (U16). */}
             <SettingsRow
               label="Answers progress"
-              desc="Ticks and Continue on the Answers screen"
+              desc="Check marks and Continue on the Answers screen"
               find="answers reading path progress"
               checked={settings.answersReadingPath !== false}
               onToggle={() => onToggle("answersReadingPath")}
@@ -1937,7 +1937,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <div className="settings-card">
             <SettingsRow
               label="Mark as read"
-              desc="A chapter or letter gets its tick once you have read it, not when you only scroll to the end."
+              desc="A chapter or letter gets its check mark once you have read it, not when you only scroll to the end."
               find="progress read marks checked"
               checked={settings.markAsRead}
               onToggle={() => onToggle("markAsRead")}

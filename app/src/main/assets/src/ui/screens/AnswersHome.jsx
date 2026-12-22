@@ -222,7 +222,7 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
     const close = answersClosest(entries, q, answersShortTitle);
     return (
       <div className="ans-results" role="status">
-        <p className="ans-empty">Nothing in Answers speaks of “{q}”.</p>
+        <p className="ans-empty">Nothing in Answers for “{q}”.</p>
         {close.length ? (
           <>
             <h2 className="ans-label">Closest topics</h2>
@@ -544,7 +544,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
 
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, true)}
-      utility={{ title: '', heroTitle: 'Answers', onBack: handleNavBack, backLabel: backClears ? 'Answers' : carried !== null ? 'Search' : 'Home',
+      utility={{ title: '', heroTitle: 'Answers', onBack: handleNavBack, backLabel: backClears ? 'Answers' : carried !== null ? 'Search' : 'Read',
         field: asking ? field : null,
         actions: [onSearch && !asking ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className={'ans-page ans-landing' + (isQuery || recentMode ? ' is-query' : '') + (asking ? ' is-asking' : '')} ref={pageRef}>

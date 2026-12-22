@@ -51,7 +51,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     const displayCount = s.parts ? s.parts.length : chCount;
     if (s.isMatthewStudy) return countOf(chCount, 'chapter') + ' · Inline commentary';
     if (s.singlePage) return 'Reference';
-    return displayCount > 0 ? countOf(displayCount, 'part') : 'Coming soon';
+    return displayCount > 0 ? countOf(displayCount, 'part') : 'Not ready yet';
   };
 
   /* Hub order 2026-09-22: the row says whether it can be read along with
@@ -68,7 +68,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
   };
 
   const factsOf = (s) => {
-    if (s.locked) return 'Coming soon';
+    if (s.locked) return 'Not ready yet';
     const coverage = studyCoverage(s);
     const copy = coverageCopy(coverage.state);
     const detail = studyCoverageDetail(coverage, s.parts ? 'chapters' : 'parts');
@@ -83,7 +83,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
   return (
     // The utility bar as Volumes has (rule 11): Back, Search, Tabs; the hero names the page, so the bar title is blank.
     <ScreenLayout utility={{
-      title: '', heroTitle: 'Studies', onBack, backLabel: 'Back to Home',
+      title: '', heroTitle: 'Studies', onBack, backLabel: 'Back to Read',
       actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null],
     }}>
       <div className="sty">
@@ -91,10 +91,10 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
         <ContentsHero label="In-Depth Bible Studies" title="Studies" line="Studies of the Bible and the Letters, and the Matthew Study Bible" />
         <PlaceContinue place="studies" history={history} onOpen={onContinue} />
         {list.length === 0 && studiesLoading && (
-          <div className="sty-note" role="status">Loading studies…</div>
+          <div className="sty-note" role="status">Loading the studies…</div>
         )}
         {list.length === 0 && !studiesLoading && !studiesError && (
-          <div className="sty-note">Letter Studies coming soon.</div>
+          <div className="sty-note">The Letter Studies aren’t ready yet.</div>
         )}
         {list.length > 0 && (
           <ListGroup label="All studies">
@@ -111,7 +111,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
         )}
         {studiesError && !studiesLoading && (
           <div className="sty-note">
-            <div role="alert">{list.length === 0 ? "Couldn’t load studies." : "Some studies couldn’t load."}</div>
+            <div role="alert">{list.length === 0 ? "Couldn’t load the studies." : "Some studies couldn’t load."}</div>
             <UiButton onClick={onRetry}>Try again</UiButton>
           </div>
         )}

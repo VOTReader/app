@@ -26,9 +26,9 @@ const SRCH_CMD_UI = /** @type {Record<string, [string, string]>} */ ({
   'Go to scriptures': ['book', 'The Bible'],
   'Go to volumes': ['note', 'The Volumes of Truth'],
   'Clear search history': ['trash', 'Clear recent searches'],
-  'Clear current search': ['x', 'Clear current search'],
+  'Clear current search': ['x', 'Clear this search'],
   'Show search help': ['help', 'Search help'],
-  'Rebuild search index': ['reset', 'Rebuild search index'],
+  'Rebuild search index': ['reset', 'Repair search'],
 });
 /* FA2 (s-slash): "/" alone lists the shortcuts in the mock's order; Clear current search (the field's x) and Rebuild
    search index stay, found as they are typed. Display order only: what the engine offers is unchanged. */
@@ -191,7 +191,7 @@ export function useImeHideBlur(inputRef) {
   }, []);
 }
 
-export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, backLabel = 'Home', searchScope, searchContext, onToggleScope, onCommand, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null, onOpenJournal = null }) {
+export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, backLabel = 'Read', searchScope, searchContext, onToggleScope, onCommand, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null, onOpenJournal = null }) {
   // Songs of the Letters (L8): ONE shortcut row at the top when the LOADED song catalog matches the query — a
   // pure in-memory filter (findSongFamilies, bundle-d). Songs never join the MiniSearch index, so a daily catalog
   // change never forces the index rebuild; a catalog not yet loaded shows nothing and is not fetched from here.
@@ -242,7 +242,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     const E = pickEngine();
     if (!E) {
       // Wave-0: was "…Check browser console." — dev-speak facing the user.
-      setBuildInfo({ ready: false, building: false, progress: null, error: "Search couldn't start. Try closing and reopening the app — your data is safe." });
+      setBuildInfo({ ready: false, building: false, progress: null, error: "Search couldn’t start. Close the app and open it again. Nothing of yours is lost." });
       return undefined;
     }
     if (engineReady(E, translation)) {setBuildInfo((b) => (b.ready && !b.building && !b.progress && !b.error ? b : { ready: true, building: false, progress: null }));return undefined;}
@@ -951,7 +951,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           )}
         </>
       )}
-      <h2 className="srch-section-label">Quick picks</h2>
+      <h2 className="srch-section-label">Try one of these</h2>
       <div className="srch-quick-row">
         {SRCH_QUICK_PICKS.map((q) => (
           <button key={q} className="srch-quick-chip" onClick={() => onQueryChange(q.toLowerCase())}>{q}</button>
@@ -963,7 +963,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   /* FA2 (s-none): nothing found offers a short list of picks, no Recent (the mock's) */
   const nonePicks = (
     <>
-      <h2 className="srch-section-label">Quick picks</h2>
+      <h2 className="srch-section-label">Try one of these</h2>
       <div className="srch-quick-row">
         {SRCH_QUICK_PICKS.slice(0, 8).map((q) => (
           <button key={q} className="srch-quick-chip" onClick={() => onQueryChange(q.toLowerCase())}>{q}</button>
@@ -1124,7 +1124,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   let liveText = '';
   if (qTrim && !/[\p{L}\p{N}]/u.test(qTrim)) liveText = 'Type a word, a title or a reference to search.';
   else if (qTrim && buildInfo.ready && (state.phase === 'searching' || pending)) liveText = 'Searching…';
-  else if (isDone && state.error) liveText = 'Error: ' + state.error;
+  else if (isDone && state.error) liveText = 'Search didn’t work: ' + state.error;
   else if (isDone) {
     const said = directEntries.map((d) => d.__label + '.');
     if (topic && !bookOrder) said.push('Answers Only God Can Give: ' + (topic.entry.doc.title || '') + '.');
@@ -1201,7 +1201,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             stays so the reader can always get back to All. */}
         {(qTrim && !qTrim.startsWith('/') && !(engineNav && directEntries.length > 0) && !(isDone && state.results.length === 0))
           || (settings.searchCorpus || 'all') !== 'all' ? (
-        <div className="srch-corpus-row" role="tablist" aria-label="Search corpus">
+        <div className="srch-corpus-row" role="tablist" aria-label="Where to search">
           {[
             { k: 'all', label: 'All' },
             { k: 'scriptures', label: 'Bible' },   // intuit-fix #3: the app's own name for it (Listen and Home say Bible)
@@ -1247,13 +1247,13 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {buildInfo.building && !buildInfo.progress && (
           <div className="srch-progress">
-            <span>Building search index…</span>
+            <span>Getting search ready…</span>
           </div>
         )}
 
         {buildInfo.building && buildInfo.progress && (
           <div className="srch-progress">
-            <span>Building search index… {buildInfo.progress.done.toLocaleString()} / {buildInfo.progress.total.toLocaleString()}</span>
+            <span>Getting search ready… {buildInfo.progress.done.toLocaleString()} of {buildInfo.progress.total.toLocaleString()}</span>
             <div className="srch-progress-bar">
               <div className="srch-progress-bar-fill" style={{ width: 100 * buildInfo.progress.done / Math.max(1, buildInfo.progress.total) + '%' }} />
             </div>
@@ -1263,7 +1263,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         {suggestOpen && (
           <div className="srch-suggest-anchor">
             {suggestions.every((s) => s.kind === 'command') ? (
-              <div className="srch-suggest-head" aria-hidden="true"><span>Shortcuts</span><span>Type the word or tap</span></div>
+              <div className="srch-suggest-head" aria-hidden="true"><span>Shortcuts</span><span>Tap one, or type it</span></div>
             ) : null}
             <div className="srch-suggest" id="srch-suggest-list" role="listbox" aria-label="Suggestions" ref={suggestRef}>
             {suggestions.map((s, i) => (
@@ -1292,7 +1292,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           </div></div>
         )}
 
-        {state.error && <div className="srch-error">Error: {state.error}</div>}
+        {state.error && <div className="srch-error">Search didn’t work: {state.error}</div>}
 
         {!query && buildInfo.ready && (
           <>
@@ -1326,7 +1326,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {didYouMean && (
           <div className="srch-did-you-mean">
-            No results for “{didYouMean.original}” — did you mean <button onClick={() => onQueryChange(didYouMean.rewrite)}>{didYouMean.suggestion}</button>?
+            No results for “{didYouMean.original}”. Did you mean <button onClick={() => onQueryChange(didYouMean.rewrite)}>{didYouMean.suggestion}</button>?
           </div>
         )}
 
@@ -1463,7 +1463,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         {!bookOrder && bestRow.length > 0 && (
           <div className="srch-top-results">
             {/* The row's heading stays for moving by headings (B9); on screen the Relevance button already names it. */}
-            <h2 className="sr-only">Best Matches</h2>
+            <h2 className="sr-only">Best matches</h2>
             {bestRow.map((c, i) => (
               <SrchCard key={'top' + i} entry={c.entry} also={c.also.length ? c.also : undefined} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where="best" />
             ))}

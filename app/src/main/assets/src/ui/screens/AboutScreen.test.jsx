@@ -65,7 +65,7 @@ describe('AboutScreen — the one-page welcome', () => {
       'Made for personal study. This reader was made by a disciple; it is not the canonical source.',
       'The source. For the canonical text, audio, video, and PDFs, visit thevolumesoftruth.com.',
     ]);
-    expect(container.textContent).not.toMatch(/What you can do|Highlight, underline|Full-text search/);
+    expect(container.textContent).not.toMatch(/What you can do|Highlights, underlines|Search every word/);
   });
 
   it('offers the tour once, as a quiet link under Begin reading', () => {
@@ -106,16 +106,16 @@ describe('About — What you can do describes the app that actually shipped', ()
   it('no longer claims the Garden images are the only thing fetched', () => {
     const text = features();
     expect(text).not.toMatch(/nothing is downloaded/i);
-    expect(text).toMatch(/Listening needs a connection/i);
+    expect(text).toMatch(/Reading works offline, and so does listening to what you download/i);
   });
 
   // Downloads brief 2026-10-23, section 7 item 21: it said only "Tapping Listen streams that recording".
   it('says a downloaded recording plays with no connection', () => {
-    expect(features()).toMatch(/needs a connection unless you download it/i);
+    expect(features()).toMatch(/so does listening to what you download/i);
   });
 
   it('still promises the reader that their own data stays on the device', () => {
-    expect(features()).toMatch(/your notes never leave this device/i);
+    expect(features()).toMatch(/Your notes stay on this (phone|computer|tablet)/i);
   });
 
   it('names listening among what the library holds', () => {
@@ -131,7 +131,7 @@ describe('About — What you can do describes the app that actually shipped', ()
 
   // A08.6 / U02.3, moved with its words: the backup path Settings really has.
   it('carries "Yours stays yours" word for word, with the backup path Settings really has', () => {
-    expect(features()).toContain('Yours stays yours. Your notes, journal, and highlights stay on this device. Back them up from Settings › Your data.');
+    expect(features()).toMatch(/Yours stays yours\. Your notes, journal and highlights stay on this (phone|computer|tablet)\. To back them up, open Settings, then Your data\./);
   });
 });
 

@@ -121,7 +121,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
     if (surprisePending.current) return;
     surprisePending.current = true;
     setSurpriseBusy(true);
-    setHomeStatus('Preparing a reading…');
+    setHomeStatus('Finding something to read…');
     const w = /** @type {any} */ (window);
     try {
       await Promise.all([
@@ -130,7 +130,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
       ].filter((load) => typeof load === 'function').map((load) => load()));
       if (mounted.current) { setHomeStatus(''); onSurprise(); }
     } catch (_e) {
-      if (mounted.current) setHomeStatus('Could not prepare a reading. Check your connection and try Surprise me again.');
+      if (mounted.current) setHomeStatus('Couldn’t open a reading. Go online, then tap Surprise me again.');
     } finally {
       surprisePending.current = false;
       if (mounted.current) setSurpriseBusy(false);
@@ -186,7 +186,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
                 if (moved) saveOrder(moved.order, id, moved.up);
               }} />
           ))}
-          <span id="home-reorder-hint" className="sr-only">To move this card, hold it and drag, or press Alt with an arrow key.</span>
+          <span id="home-reorder-hint" className="sr-only">To move this card, press and hold it, then drag. Or press Alt with an arrow key.</span>
           {onScriptureWeb || onGarden ? <h2 className="sr-only">Explore</h2> : null}
           {onScriptureWeb ? <DoorCard className="home-web" icon="arcs" name="Scripture Web" onClick={onScriptureWeb} /> : null}
           {onGarden ? <DoorCard className="home-garden" icon="flower" name="The Garden" onClick={onGarden} /> : null}
@@ -195,7 +195,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
             what the button does. */}
         {showSurprise ? (
           <button type="button" className="home-surprise surprise-btn" onClick={openSurprise} disabled={surpriseBusy} aria-busy={surpriseBusy}
-            title="Surprise me — open a random chapter or letter" aria-label="Surprise me — open a random chapter or letter">
+            title="Surprise me: open any chapter or letter" aria-label="Surprise me: open any chapter or letter">
             <UiIcon name="surprise" /><span aria-hidden="true">Surprise me</span>
           </button>
         ) : null}

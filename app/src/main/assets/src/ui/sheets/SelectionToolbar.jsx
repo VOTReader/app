@@ -35,7 +35,7 @@ import { ANNOTATION_CHROME } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, offerUndoAdded } from '../../utils/annotation-undo.js';
 
 /** The Undo toast's word for a new mark (U06.2). @param {string} kind */
-const markedLabel = (kind) => (kind === 'underline' ? 'Underlined' : kind === 'squiggle' ? 'Squiggled' : 'Highlighted');
+const markedLabel = (kind) => (kind === 'underline' ? 'Underlined' : kind === 'squiggle' ? 'Wavy underline added' : 'Highlighted');
 
 /** True when `n`'s nearest ancestor inside `container` is footnote/note/link/
     bookmark decoration chrome (marker digit or icon glyph), not reading text.
@@ -122,7 +122,7 @@ function webDoorOf(selInfo) {
   if (/^(letter|wtlb):/.test(key)) {
     // r-sel: half the pair row; it reads for a letter and an Answers topic alike. intuit-fix #47: "Scriptures it cites"
     // says what opens (was "Its Scriptures")
-    return open('this-letter', { check: true }) ? { start: 'this-letter', label: 'Scriptures it cites' } : null;
+    return open('this-letter', { check: true }) ? { start: 'this-letter', label: 'Scriptures it quotes' } : null;
   }
   return null;
 }
@@ -1182,7 +1182,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         }));
         return;
       }
-      if (outcome === 'copied-instead') confirmCopied('Copied instead. Paste the passage where you want to share it.');
+      if (outcome === 'copied-instead') confirmCopied('Copied. Paste it where you want to share it.');
     });
   }, [selInfo, confirmCopied]);
 
@@ -1359,7 +1359,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       {confirmingRemove ? (
         <ConfirmStrip
           question={[removeNoteCount > 0
-            ? `Remove this highlight and ${removeNoteCount === 1 ? 'its note' : removeNoteCount + ' notes'}? The note text will be deleted.`
+            ? `Remove this highlight and ${removeNoteCount === 1 ? 'its note' : removeNoteCount + ' notes'}? What you wrote is deleted too.`
             : 'Remove this highlight?',
           // RC.11: a mark the removed ones covered comes back.
           uncoveredLine([...selectionGroups()], AnnotationStore)].filter(Boolean).join(' ')}
@@ -1376,7 +1376,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
           <div className="ui-seg rd-seg sel-toolbar-styles" role="group" aria-label="Style">
             {styleBtn('highlight', 'Highlight', 'Highlighter')}
             {styleBtn('underline', 'Underline', 'Underline')}
-            {styleBtn('squiggle', 'Squiggle underline', 'Squiggle')}
+            {styleBtn('squiggle', 'Wavy underline', 'Wavy')}
           </div>
           <div className="rd-colors sel-toolbar-colors">
             {HL_COLORS.map(c => {
@@ -1414,7 +1414,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
           onPointerLeave={onShareRelease}
           onPointerCancel={onShareRelease}
           onContextMenu={onShareMenu}
-          title={canHoldShare ? 'Share (hold or right-click for more choices)' : 'Share'}
+          title={canHoldShare ? 'Share (press and hold for more choices)' : 'Share'}
         ><UiIcon name="share" /><span>Share</span></button>
         {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile */}
         {window.__searchOff !== true ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}

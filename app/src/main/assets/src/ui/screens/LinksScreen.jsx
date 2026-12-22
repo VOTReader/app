@@ -312,8 +312,8 @@ export function LinksScreen(props) {
               <Notice tone="warn" icon="link" className="links-broken"
                 title={brokenLinks.length === 1 ? '1 link no longer works' : brokenLinks.length + ' links no longer work'}
                 text={(brokenLinks.length === 1
-                  ? 'What it joined was deleted.'
-                  : 'What they joined was deleted.') + ' You can delete it in its menu.'} />
+                  ? 'What it linked to was deleted.'
+                  : 'What they linked to was deleted.') + ' You can delete it in its menu.'} />
             )}
             <ListLine count={displayLinks.length} of={allLinks.length} noun="link" sort={sortMode} onSort={setSortMode} options={LINK_SORTS} />
             {displayLinks.length === 0

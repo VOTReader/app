@@ -453,7 +453,7 @@ describe('AnswersHome — search (f06)', () => {
     const onSearchLibrary = vi.fn();
     render(<AnswersHome {...base} onSearchLibrary={onSearchLibrary} />);
     fireEvent.change(field(), { target: { value: 'xyzzy' } });
-    expect(screen.getByText('Nothing in Answers speaks of “xyzzy”.')).toBeTruthy();
+    expect(screen.getByText('Nothing in Answers for “xyzzy”.')).toBeTruthy();
     expect(document.querySelectorAll('.ans-results .ans-chip').length).toBe(6);
     fireEvent.click(screen.getByText(/Search the whole library for “xyzzy”/));
     expect(onSearchLibrary).toHaveBeenCalledWith('xyzzy');
@@ -462,7 +462,7 @@ describe('AnswersHome — search (f06)', () => {
   it('a typo finds its closest topics', () => {
     render(<AnswersHome {...base} />);
     fireEvent.change(field(), { target: { value: 'sabath' } });
-    expect(screen.getByText('Nothing in Answers speaks of “sabath”.')).toBeTruthy();
+    expect(screen.getByText('Nothing in Answers for “sabath”.')).toBeTruthy();
     expect(screen.getByText('Closest topics')).toBeTruthy();
     expect(texts('.ans-results .ans-row-title')).toContain('God Speaks About The Sabbath');
   });
@@ -498,12 +498,12 @@ describe('AnswersHome — opened from the Or ask row of Search (PL-SEARCH 2)', (
     expect(navProps.backLabel).toBe('Search');
   });
 
-  it('entering from Home forgets Search: Back is Home again', () => {
+  it('entering from Home forgets Search: Back is Read again', () => {
     openAnswersLandingFromSearch('sabbath');
     resetAnswersLanding();
     render(<AnswersHome {...base} />);
     expect(field().value).toBe('');
-    expect(navProps.backLabel).toBe('Home');
+    expect(navProps.backLabel).toBe('Read');
   });
 });
 
@@ -616,7 +616,7 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
       const status = () => document.querySelector('.ans-page [role="status"]');
       expect(status().textContent).toBe('Loading…');
       await act(async () => { await vi.advanceTimersByTimeAsync(3100); });   // the hook's two tries, 3 s apart
-      expect(status().textContent).toBe('Couldn’t load the list of charts and videos. Try again');
+      expect(status().textContent).toBe('Couldn’t load the charts and videos. Try again');
       window.ANSWERS_META = meta;
       await act(async () => { fireEvent.click(status().querySelector('button')); await vi.advanceTimersByTimeAsync(0); });
       expect(status()).toBeNull();

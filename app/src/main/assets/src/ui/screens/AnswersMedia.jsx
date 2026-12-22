@@ -105,7 +105,7 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpe
           </>
         ) : failed ? (
           <p className="ans-meta" role="status">
-            {'Couldn’t load the list of charts and videos. '}
+            {'Couldn’t load the charts and videos. '}
             <button type="button" className="ans-textbtn" onClick={retry}>Try again</button>
           </p>
         ) : <p className="ans-meta" role="status">Loading…</p>}

@@ -639,7 +639,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     expect(groups.map((g) => g.getAttribute('data-open'))).toEqual(['false', 'false', 'false']);
     // ... under the five best hits, which lead in the Volumes corpus as in All.
     const best = document.querySelector('.srch-top-results');
-    expect(best, 'Best Matches').toBeTruthy();
+    expect(best, 'Best matches').toBeTruthy();
     expect([...best.querySelectorAll('.stub-card')].map((c) => c.textContent)).toEqual(['seven-0', 'seven-1', 'seven-2', 'seven-3', 'seven-4']);
     vi.useRealTimers();
   });
@@ -787,7 +787,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const groups = () => [...document.querySelectorAll('.stub-group')];
     // Relevance: Best Matches leads, the 37 results open as a closed contents list.
     expect(orderNow()).toBe('Relevance');
-    expect(document.querySelector('.srch-top-results'), 'Best Matches').toBeTruthy();
+    expect(document.querySelector('.srch-top-results'), 'Best matches').toBeTruthy();
     // One sort label (search200 audit 144): the lit Relevance button says the order; no note or visible heading repeats it.
     // WA3: the old .srch-sort-note is gone; the order's note (Book order only) is text in .srch-syn-line.
     expect(document.querySelector('.srch-sort-note')).toBeNull();
@@ -1062,7 +1062,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     E.init = () => new Promise(() => {});   // the build never ends here
     E.suggest = () => [{ query: 'psalm 23', label: 'Psalm 23', kind: 'passage' }];
     await typeAndWait(baseProps(), 'psa');
-    expect(screen.getByText(/Building search index/)).toBeTruthy();
+    expect(screen.getByText(/Getting search ready/)).toBeTruthy();
     expect(document.querySelector('.srch-suggest-item'), 'the list, open over the build').toBeTruthy();
     vi.useRealTimers();
   });
@@ -2185,7 +2185,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     searchReturns({ results: letters('v7', 30).concat(letters('v1', 10, 30)) });
     await typeIn(baseProps(), 'headed results');
     // WA3: more than one group heads the list with "Where it appears", the first child of .srch-groups
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Best Matches', 'Where it appears 2 sections']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Best matches', 'Where it appears 2 sections']);
     const where = document.querySelector('h2.srch-section-label.srch-where');
     expect(where.parentElement.classList.contains('srch-groups')).toBe(true);
     expect(where.parentElement.firstElementChild).toBe(where);
@@ -2205,7 +2205,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
   it('B9: the empty screen is headed too: the hero, Recent and Quick picks', () => {
     /** @type {any} */ (window).getRecentSearches = () => ['mercy'];
     render(<SearchScreen {...baseProps()} settings={{ historyEnabled: true }} />);
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Search everything', 'Recent', 'Quick picks', 'Go to']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Search everything', 'Recent', 'Try one of these', 'Go to']);
   });
 
   /* B5 (copy): the placeholder "Search scriptures, volumes, studies…" was cut off on a 360 px phone, and nothing

@@ -137,7 +137,7 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
         {about ? (
           <ul className="sw-guide-list">
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="info" /></span>
-              <span>The threads are the cross-references of <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The gold ticks and the Volumes&rsquo; citations come from the letters themselves.</span></li>
+              <span>The threads are the cross-references of <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The gold marks and the Volumes&rsquo; citations come from the letters themselves.</span></li>
           </ul>
         ) : mode === 'personal' ? (
           <ul className="sw-guide-list">
@@ -151,7 +151,7 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Each thread joins two verses.</b> The farther apart they sit in the Bible, the taller the arch.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Tap a thread</b> to read both ends. A number marks threads that meet: tap it to fan them out.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="plus" /></span><span><b>Zoom with + and &minus;</b>, or pinch, down to each verse&rsquo;s words. Drag to move, drag down to look higher.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>Bold names</b> are the major books. A gold tick marks a verse the Volumes cite.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>Bold names</b> are the major books. A gold mark shows a verse the Volumes cite.</span></li>
           </ul>
         )}
       </div>

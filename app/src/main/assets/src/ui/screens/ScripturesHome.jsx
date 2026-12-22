@@ -51,7 +51,7 @@ export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTran
     && typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) && TRANSLATION_OPTIONS.length > 1;
 
   return (
-    <ScreenLayout utility={{ title: '', heroTitle: 'The Bible', onBack, backLabel: 'Back to Home',
+    <ScreenLayout utility={{ title: '', heroTitle: 'The Bible', onBack, backLabel: 'Back to Read',
       actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className="sty bible-home">
         <ContentsHero label="Holy Scripture" title="The Bible" line="Genesis to Revelation">

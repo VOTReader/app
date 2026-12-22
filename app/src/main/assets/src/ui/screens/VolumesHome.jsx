@@ -72,7 +72,7 @@ export function VolumesHome({ onSelect, onBack, onSearch, history = null, onCont
 
   return (
     <ScreenLayout utility={{
-      title: '', heroTitle: 'The Volumes of Truth', onBack, backLabel: 'Back to Home',
+      title: '', heroTitle: 'The Volumes of Truth', onBack, backLabel: 'Back to Read',
       actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null],
     }}>
       <div className="sty">

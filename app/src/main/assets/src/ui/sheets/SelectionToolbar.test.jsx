@@ -754,7 +754,7 @@ describe('SelectionToolbar — P1-11a accessible names', () => {
     const tb = await raiseToolbar();
     const names = () => [...tb.querySelectorAll('.sel-style-btn')].map((b) => b.getAttribute('aria-label'));
     // All three previously announced as bare "A" (the visible glyph).
-    expect(names()).toEqual(['Highlight', 'Underline', 'Squiggle underline']);
+    expect(names()).toEqual(['Highlight', 'Underline', 'Wavy underline']);
     // Default style is highlight — pressed there, not on the others.
     expect(tb.querySelector('.sel-style-btn')?.getAttribute('aria-pressed')).toBe('true');
     expect(tb.querySelector('.sel-style-btn-underline')?.getAttribute('aria-pressed')).toBe('false');
@@ -1865,7 +1865,7 @@ describe('SelectionToolbar — the Scripture Web door', () => {
     const c = readingContainer('letter:the-wide-path:4', 'Enter by the narrow gate');
     mount();
     const btn = door(await raise(c, 0, 9));
-    expect(btn.textContent.trim()).toBe('Scriptures it cites');
+    expect(btn.textContent.trim()).toBe('Scriptures it quotes');
     act(() => { btn.click(); });
     expect(open).toHaveBeenCalledWith('this-letter');
   });
@@ -1984,7 +1984,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
       mount();
       const tb = await raise(c, 0, 22);
       const web = /** @type {HTMLButtonElement} */ (tb.querySelector('[data-door="web"]'));
-      expect(web.textContent.trim()).toBe('Scriptures it cites');
+      expect(web.textContent.trim()).toBe('Scriptures it quotes');
       act(() => { web.click(); });
       expect(open).toHaveBeenCalledWith('this-letter');
     } finally { delete /** @type {any} */ (window).__openScriptureWeb; }

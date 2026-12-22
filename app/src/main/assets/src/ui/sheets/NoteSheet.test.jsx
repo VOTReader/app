@@ -379,7 +379,7 @@ describe('NoteSheet edit-mode style and colour buttons', () => {
     render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
     expect(screen.getByRole('button', { name: 'Highlight' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'Underline' }).getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByRole('button', { name: 'Squiggle underline' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Wavy underline' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('button', { name: 'yellow' }).getAttribute('aria-pressed')).toBe('true');
   });
 });

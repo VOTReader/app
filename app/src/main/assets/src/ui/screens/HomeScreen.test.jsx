@@ -170,7 +170,7 @@ describe('HomeScreen — hold a door to move it', () => {
 });
 
 describe('HomeScreen — Surprise me', () => {
-  const NAME = 'Surprise me — open a random chapter or letter';
+  const NAME = 'Surprise me: open any chapter or letter';
 
   it('says what it does: the name opens with the visible caption (label-in-name), and the tooltip is the same string', () => {
     setupGlobals();
@@ -214,7 +214,7 @@ describe('HomeScreen — Surprise me', () => {
     renderHome({ onSurprise });
     const button = screen.getByRole('button', { name: NAME });
     await act(async () => { fireEvent.click(button); });
-    expect(screen.getByRole('status').textContent).toContain('try Surprise me again');
+    expect(screen.getByRole('status').textContent).toContain('tap Surprise me again');
     expect(button.disabled).toBe(false);
     await act(async () => { fireEvent.click(button); });
     expect(onSurprise).toHaveBeenCalledTimes(1);

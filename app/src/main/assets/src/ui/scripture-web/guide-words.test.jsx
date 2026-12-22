@@ -58,7 +58,7 @@ describe('How to read this web: four short points about controls that exist', ()
     const text = lines(guide()).join(' ');
     expect(text).toMatch(/zoom with \+ and −, or pinch/i);
     expect(text).toMatch(/tap a thread/i);
-    expect(text).toMatch(/gold ticks?\b[^.]*\bVolumes\b/i);
+    expect(text).toMatch(/gold marks?\b[^.]*\bVolumes\b/i);
     expect(text).not.toMatch(/\bReset\b/);
   });
 

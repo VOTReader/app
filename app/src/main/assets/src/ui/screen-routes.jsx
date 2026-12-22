@@ -612,7 +612,7 @@ export function buildScreenRoutes({
       return typeof fn === 'function' ? fn(frames[frames.length - 1], /** @type {any} */ (globalThis).AudioLibraryStore) : 'Songs of the Letters';
     }
     if (typeof sourceScreen === 'string' && sourceScreen.indexOf('audio-library') === 0) return 'Listen';
-    if (sourceScreen === 'home') return 'Home';
+    if (sourceScreen === 'home') return 'Read';
     const title = typeof document !== 'undefined' ? String(document.title || '').replace(/\s+[—-]\s+VOTReader$/, '').trim() : '';
     return title && title !== 'VOTReader' ? title : 'Back';
   };
@@ -821,7 +821,7 @@ export function buildScreenRoutes({
     title: '', onBack, backLabel: 'Back to ' + backLabel,
     actions: [searchDoor ? <BarAction key="s" icon="search" label="Search" onClick={searchDoor} /> : null],
   });
-  const _corpusView = (corpus, loadFn, loadingLabel, nav = _navTo(goHome, 'Home'), bar = null) => {
+  const _corpusView = (corpus, loadFn, loadingLabel, nav = _navTo(goHome, 'Read'), bar = null) => {
     if (corpus && corpus.error) {
       return _fallbackView({
         say: 'Couldn’t load this section.', label: 'Try again', role: 'alert', nav, bar,
@@ -875,7 +875,7 @@ export function buildScreenRoutes({
     if (!failed && (studiesLoading || typeof BIBLE_STUDIES === 'undefined')) {
       return _fallbackView({ say: 'Loading…', role: 'status', nav: _navTo(goStudiesHome, 'Studies') });
     }
-    const say = failed ? 'Couldn’t load studies.' : partGone ? 'This part is no longer available.' : 'This study is no longer available.';
+    const say = failed ? 'Couldn’t load the studies.' : partGone ? 'This part is no longer available.' : 'This study is no longer available.';
     const label = failed ? 'Try again' : partGone ? 'Back to the study' : 'Back to Studies';
     const go = failed ? retryStudies : partGone ? () => setScreen('bible-study-index') : goStudiesHome;
     return _fallbackView({ say, label, onGo: go, role: failed ? 'alert' : undefined, nav: _navTo(goStudiesHome, 'Studies') });
@@ -1262,7 +1262,7 @@ export function buildScreenRoutes({
         onSettings={goSettings}
         onSearch={searchDoor}
         onContinue={_openHistoryEntry}
-        onStartHere={() => _openFirstLetter('Home')}
+        onStartHere={() => _openFirstLetter('Read')}
         onScriptureWeb={() => {
           // Read > Explore is the Scripture Web's one way in (the layout pass, 2026-11-10): Home is its origin.
           setNavOrigin({ screen: 'home', returnOrigin: navOrigin || null });
@@ -1646,7 +1646,7 @@ export function buildScreenRoutes({
         onReplaceTop={(frame) => setAudioColKey((key) => replaceSongsTop(key, frame))}
         onBack={_songsBack}
         rootBackLabel={navOrigin && navOrigin.label ? navOrigin.label
-          : !navOrigin || navOrigin.screen === 'home' ? 'Home'
+          : !navOrigin || navOrigin.screen === 'home' ? 'Read'
           : navOrigin.screen === 'audio-library' ? 'Listen'
           : navOrigin.screen === 'search' ? 'Search'
           : 'Back'}
@@ -1976,7 +1976,7 @@ export function buildScreenRoutes({
       };
       // The ‹ names where it goes: Hidden Manna has no index (its letter is reached from a Matthew card), so
       // "Back to Hidden Manna", the label every letter's ‹ takes from its collection, named nowhere (2026-11-04).
-      const hmBack = { onBack: goHomeFromHM, label: fromMatthewChRef.current ? 'Matthew ' + fromMatthewChRef.current.chapterNum : 'Home' };
+      const hmBack = { onBack: goHomeFromHM, label: fromMatthewChRef.current ? 'Matthew ' + fromMatthewChRef.current.chapterNum : 'Read' };
       return <LetterView {...sharedViewProps} {...colReadNavProps('hm')} letter={hmEntry} volumeLabel="Hidden Manna" onHome={goHomeFromHM} navBack={hmBack} />;
     },
 

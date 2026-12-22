@@ -56,7 +56,7 @@ describe('Saved answers (O5)', () => {
     const onOpenTopic = vi.fn();
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
     expect(document.querySelector('h1').textContent).toBe('Saved answers');
-    expect(NB(document.querySelector('.ans-saved-note').textContent)).toBe('3 highlights and notes in 2 topics, in the site’s order. They also sit with your other highlights in the Library.');
+    expect(NB(document.querySelector('.ans-saved-note').textContent)).toBe('3 highlights and notes in 2 topics, in the site’s order. They are also in the Library, with your other highlights.');
     expect([...document.querySelectorAll('.ans-sechead .ans-h2')].map((n) => n.textContent)).toEqual(['THERE IS NO OTHER', 'God Speaks About The Sabbath']);
     const hits = [...document.querySelectorAll('.ans-hit')];
     expect(hits.map((h) => h.querySelector('.ans-hit-snip').textContent)).toEqual(['“there is no other”', '“Thus says The Lord”', '“My Sabbaths”']);
@@ -148,7 +148,7 @@ describe('Saved answers (O5)', () => {
     const s = stores({});
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
     expect(screen.getByText('No saved answers yet')).toBeTruthy();
-    expect(screen.getByText('Tap the bookmark at the top of an answer, or hold a line and pick a color. Both are kept here.')).toBeTruthy();   // intuit-fix #27
+    expect(screen.getByText('Tap the bookmark at the top of an answer, or press and hold a line and tap a color. You find both here.')).toBeTruthy();   // intuit-fix #27
     expect(screen.getByRole('button', { name: 'Open the “Start here” page' })).toBeTruthy();
     expect(document.querySelector('.ans-saved-note')).toBeNull();
     act(() => s.set({ 'wtlb:there-is-no-other:5': [mark('g2', 0, 'there is no other')] }));
@@ -294,7 +294,7 @@ describe('Saved answers lists bookmarked topics (intuit-fix #27)', () => {
     stores({});
     const b = bookmarks([]);
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
-    expect(screen.getByText('Tap the bookmark at the top of an answer, or hold a line and pick a color. Both are kept here.')).toBeTruthy();
+    expect(screen.getByText('Tap the bookmark at the top of an answer, or press and hold a line and tap a color. You find both here.')).toBeTruthy();
     act(() => b.set([bkm('wtlb:there-is-no-other', 'x', 5)]));
     expect(screen.getByRole('region', { name: 'Bookmarked answers' })).toBeTruthy();
   });
