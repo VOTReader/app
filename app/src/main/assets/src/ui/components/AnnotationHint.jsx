@@ -9,6 +9,7 @@
    tip is no longer a pill over the text. It is the first row of the reader's
    More menu (MoreMenu.jsx), saying the tour's own words for the gesture
    (TourController.highlightWords(), tour-steps.js), so the two cannot drift.
+   On a page of verses a tap is enough (verse-tap.js), and the row says that.
 
    - Shown ONLY while the reader has ZERO highlights, notes AND bookmarks, and
      has not set the durable flag AnnHintDismissedFlagStore (bundle-b, IDB
@@ -52,6 +53,8 @@ const HAND = (
   </svg>
 );
 
+const VERSE_WORDS = 'Tap a verse to highlight it, write a note, copy it, or see the verses and letters related to it.';
+
 /**
  * The tip as a More-menu row. `onDone` closes the menu.
  * @param {{ onDone: () => void }} props
@@ -59,12 +62,13 @@ const HAND = (
 export function AnnotationHintItem({ onDone }) {
   const wanted = useAnnotationHintWanted();
   if (!wanted) return null;
+  const verses = [...document.querySelectorAll('.verses-block')].some((el) => !el.closest('[inert]'));
   return (
     <button type="button" role="menuitem" className="more-menu-item more-menu-hint"
       onClick={() => { AnnHintDismissedFlagStore.set(); onDone(); }}>
       {HAND}
       <span className="more-menu-item-text">
-        <span>{TourController.highlightWords()}</span>
+        <span>{verses ? VERSE_WORDS : TourController.highlightWords()}</span>
         <span className="more-menu-item-sub">Got it</span>
       </span>
     </button>

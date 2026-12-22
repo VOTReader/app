@@ -1825,10 +1825,10 @@ describe('dockTop: the toolbar measures its room below the selection against the
 
 /* The Scripture Web's door (the navigation stream, w3; the digest's A2 "doors in from reading").
    The app's routes register window.__openScriptureWeb(start, { check }) (screen-routes.jsx): a
-   selection in a Bible chapter offers "Show in Scripture Web" (the web opens on its first verse),
-   one in a letter, entry or study chapter "See this letter's scriptures" (letter mode), in its own
-   full-width row under the six actions (as a seventh action the grid of three laid out 3/3/1: the
-   review of 2026-10-18). The routes say whether the page has a door (check); no bridge, no row. */
+   selection in a letter, entry or study chapter offers "Scriptures it quotes" (letter mode), in its own
+   full-width row under the actions (as a seventh action the grid of three laid out 3/3/1: the
+   review of 2026-10-18). A verse's own door stands under its related verses (VerseSheet, 12-22).
+   The routes say whether the page has a door (check); no bridge, no row. */
 describe('SelectionToolbar — the Scripture Web door', () => {
   afterEach(() => { delete /** @type {any} */ (window).__openScriptureWeb; });
 
@@ -1843,20 +1843,11 @@ describe('SelectionToolbar — the Scripture Web door', () => {
   }
   const door = (tb) => /** @type {HTMLButtonElement | null} */ (tb.querySelector('[data-door="web"]'));
 
-  it('a Bible verse: "Show in Scripture Web", opening the web on that verse', async () => {
-    const open = vi.fn(() => true);
-    /** @type {any} */ (window).__openScriptureWeb = open;
+  it('a Bible verse has no door of its own in the sheet: it stands under Related verses', async () => {
+    /** @type {any} */ (window).__openScriptureWeb = vi.fn(() => true);
     const c = readingContainer('bible:john:3:16', 'For God so loved the world');
     mount();
-    const tb = await raise(c, 0, 10);
-    const btn = door(tb);
-    expect(btn).not.toBeNull();
-    // the row has the room to say it: its words are its name
-    expect(btn.textContent.trim()).toBe('Show in Scripture Web');
-    expect(open).toHaveBeenCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16 } }, { check: true });
-    act(() => { btn.click(); });
-    expect(open, 'went: the start alone, no check').toHaveBeenCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16 } });
-    expect(document.querySelector('.sel-toolbar')).toBeNull();
+    expect(door(await raise(c, 0, 10))).toBeNull();
   });
 
   it('a letter: "Scriptures it cites", for the page\'s own letter (intuit-fix #47)', async () => {
@@ -1872,9 +1863,9 @@ describe('SelectionToolbar — the Scripture Web door', () => {
 
   it('the pair row under the six actions, which stay two rows of three', async () => {
     /** @type {any} */ (window).__openScriptureWeb = vi.fn(() => true);
-    const c = readingContainer('bible:john:3:16', 'For God so loved the world');
+    const c = readingContainer('letter:the-wide-path:4', 'Enter by the narrow gate');
     mount();
-    const tb = await raise(c, 0, 10);
+    const tb = await raise(c, 0, 9);
     const btn = door(tb);
     const row = btn.closest('.rd-pair');
     expect(row).not.toBeNull();

@@ -133,8 +133,16 @@ export function translationTag(key) {
   const p = String(key || '').split(':');
   if (p[0] !== 'bible' || !p[1] || !isTranslatedBook(p[1])) return '';
   if (typeof StateStore === 'undefined' || !StateStore) return '';
+  const code = editionOf(key);
+  const opts = typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : [];
+  const found = opts.find((o) => o.id === code);
+  return ' (' + (found ? citedLabel(found.label) : 'NKJV') + ')';
+}
+
+/** The edition a verse on the page is shown in ('kjv'), else the reader's own from Settings. @param {string} key */
+export function editionOf(key) {
   let code = null;
-  try { const s = StateStore.get(); code = s && s.settings ? s.settings.translation : null; } catch (_e) { code = null; }
+  try { const s = typeof StateStore !== 'undefined' && StateStore ? StateStore.get() : null; code = s && s.settings ? s.settings.translation : null; } catch (_e) { code = null; }
   // rs1: the words copied are the ones on the page. While a recording plays, the chapter shows the recording's
   // edition ("KJV text, to match the recording"), and BibleChapterView names it on the chapter body.
   try {
@@ -142,9 +150,7 @@ export function translationTag(key) {
     const shown = el && el.closest('[data-translation]');
     if (shown) code = shown.getAttribute('data-translation') || code;
   } catch (_e) { /* the page's edition unknown: the reader's */ }
-  const opts = typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) ? TRANSLATION_OPTIONS : [];
-  const found = opts.find((o) => o.id === (code || 'nkjv'));
-  return ' (' + (found ? citedLabel(found.label) : 'NKJV') + ')';
+  return String(code || 'nkjv');
 }
 
 /** cite-r (Corbin 2026-10-26): "When copy pasting, nkjv r and KJV R should drop

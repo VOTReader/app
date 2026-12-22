@@ -181,6 +181,58 @@ export function parseTsk(text, table) {
   return { pairs, stats };
 }
 
+/** How many related verses one verse keeps (src/data/verse-related.js). */
+export const RELATED_MAX = 8;
+/** The top bit of a related verse's word: the passage goes on, and the next word says by how many verses. */
+export const RELATED_RUN = 0x8000;
+
+/**
+ * Each verse's related verses, what readers found nearest first (utils/verse-about.js, the reader's "Related verses").
+ * The web keeps one line per pair and only the strong ones, so it is silent on four verses in ten; here every verse has
+ * its own list, a passage keeps its last verse ("Isaiah 53:4-6"), and a verse few others are given for takes the ones
+ * that name it. Left out: a verse beside this one (it is on the page already) and a passage that overlaps one above it.
+ * @param {string} text cross_references.txt @param {object} table buildVerseTable output
+ * @returns {{ counts: string, words: number[] }} counts: a digit per verse (base 36); words: verse id, then the run's length
+ */
+export function relatedVerses(text, table) {
+  /** @type {Array<Array<[number, number, number]>>} per verse: [first, last, votes] */
+  const own = Array.from({ length: table.total }, () => []);
+  const naming = Array.from({ length: table.total }, () => []);
+  for (const line of text.split('\n').slice(1)) {
+    const cols = line.split('\t');
+    const votes = Number(cols[2]);
+    if (cols.length < 3 || !(votes > 0)) continue;
+    const [firstRef, lastRef] = [cols[1].split('-')[0], cols[1].split('-')[1] || cols[1]].map(parseTskRef);
+    const fromRef = parseTskRef(cols[0]);
+    if (!fromRef || !firstRef || !lastRef) continue;
+    const from = verseIdOf(fromRef, table), first = verseIdOf(firstRef, table);
+    if (from < 0 || first < 0) continue;
+    const last = Math.max(first, verseIdOf(lastRef, table));
+    own[from].push([first, last, votes]);
+    naming[first].push([from, from, votes]);
+  }
+  const words = [];
+  let counts = '';
+  for (let v = 0; v < table.total; v++) {
+    const kept = [];
+    for (const list of [own[v], naming[v]]) {
+      list.sort((a, b) => b[2] - a[2] || a[0] - b[0]);
+      for (const [first, last] of list) {
+        if (kept.length >= RELATED_MAX) break;
+        if (first <= v + 2 && last >= v - 2) continue;
+        if (kept.some((k) => first <= k[1] && last >= k[0])) continue;
+        kept.push([first, last]);
+      }
+    }
+    counts += kept.length.toString(36);
+    for (const [first, last] of kept) {
+      words.push(last > first ? first | RELATED_RUN : first);
+      if (last > first) words.push(last - first);
+    }
+  }
+  return { counts, words };
+}
+
 /** Span-bucket index for a pair. */
 export function bucketOf(a, b) {
   const span = Math.abs(b - a);

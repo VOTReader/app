@@ -2652,7 +2652,19 @@
 
     /* n166 the other editions (EditionCompare.jsx), under the words: a row each on hairlines */
     .sc-compare { margin-top:14px; }
-    .sc-compare-row { display:grid; grid-template-columns:3.4rem 1fr; column-gap:10px; padding:10px 0; box-shadow:inset 0 1px 0 var(--hairline); }
+    /* The verse's own sheet (12-22, VerseSheet): one height for its three lists, which scroll under the head. */
+    .select-sheet.verse-sheet { display:flex; flex-direction:column; height:75vh; padding-bottom:0; overflow:hidden; }
+    .verse-sheet > * { flex:none; }
+    .verse-sheet > .verse-sheet-list { flex:1; min-height:0; margin:8px calc(-1 * var(--gutter)) 0; padding:0 var(--gutter) calc(var(--dock-sys) + var(--sp-6)); overflow-y:auto; overscroll-behavior:contain; }
+    .verse-sheet .sc-compare { margin-top:0; }
+    .verse-sheet .ui-seg-item { flex:1 1 auto; }
+    .vot-large-text .verse-sheet .sc-compare-row { grid-template-columns:1fr; }
+    .vot-large-text .verse-sheet .sc-compare-body { grid-column:1; }
+    .verse-sheet .ui-row { width:calc(100% + 2 * var(--card-pad)); margin:0 calc(-1 * var(--card-pad)); }
+    .verse-sheet .ui-row + .ui-row::before { left:var(--card-pad); right:var(--card-pad); }
+    .verse-sheet-row .ui-row-title { color:var(--accent); white-space:normal; overflow-wrap:break-word; }
+    .verse-sheet-row .ui-row-meta { margin-top:3px; color:var(--text-1); font-family:var(--font-body); font-size:var(--ts-control); line-height:1.5; white-space:normal; }
+    .sc-compare-row { display:grid; grid-template-columns:4rem 1fr; column-gap:8px; padding:10px 0; box-shadow:inset 0 1px 0 var(--hairline); }
     .sc-compare-ed { padding-top:0.2rem; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-label); font-weight:500; letter-spacing:var(--track-label); overflow-wrap:anywhere; }
     .sc-compare-row > .sc-compare-text, .sc-compare-body { grid-column:2; min-width:0; }
     .sc-compare-text { margin:0; font-family:var(--font-body); font-size:var(--ts-control); line-height:1.5; color:var(--text-1); }
@@ -4675,6 +4687,13 @@
     .sel-toolbar-actions > .rd-tile:last-child:nth-child(3n+1) { grid-column: span 6; }
     .sel-toolbar-actions > .rd-tile:last-child:nth-child(3n+2),
     .sel-toolbar-actions > .rd-tile:nth-last-child(2):nth-child(3n+1) { grid-column: span 3; }
+    /* What stands around a verse (12-22): related verses, letters, compare. */
+    .sel-verse-tiles { grid-template-columns: 1.25fr 1fr 1fr; margin-top: 8px; }
+    .sel-verse-tiles > .rd-tile:disabled { color: var(--text-2); cursor: default; }
+    .sel-verse-tiles > .rd-tile:disabled svg { opacity: 0.45; }
+    .vot-large-text .sel-verse-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vot-large-text .sel-verse-tiles > .rd-tile:first-child { grid-column: span 2; }
+    .vot-large-text .sel-toolbar.rd-sheet { max-height: 60vh; }   /* the words it is for stay in sight above it; the rest scrolls */
     /* All of them in one row where their names fit it (12-22): up to about 112 % text at 360 px, 130 % at 412. */
     .sel-toolbar.rd-sheet { container: sel-sheet / inline-size; }
     @container sel-sheet (min-width: 18.2rem) {

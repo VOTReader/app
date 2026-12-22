@@ -136,7 +136,7 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 ### `__openScriptureWeb`
 - **Setter:** `ui/screen-routes.jsx` (`buildScreenRoutes`, reassigned every build like `__openSongs`: `(start, opts) => boolean`). `start` is the Scripture Web's start prop (CONTRACTS.md section 8 of the w3 rebuild: `{ verse: { bookId, chapter, verse } }`, `{ book, chapter? }`, `{ letterKey }`), or `'this-letter'` for the page's own letter, entry or study chapter (`activeVolKey/activeLetter.id`, or `study:<studyId>/<studyChapterId>`; none on Hidden Manna). It writes the navHandoff slot `webStart`, makes the page the navOrigin (chaining the one there), and opens `scripture-web`; the web's route hands `webStart` to the screen as `start` while the web is up, and every build on another screen clears it, so the web opened later from the Library opens where it was. `opts.check` answers whether there is a door here without going. `opts.mine` (no start) writes the navHandoff slot `webMine` instead, so the web opens in My Web (the reader's own links). Returns false when there is nothing to open, and for a letter while the web's panel has no letter mode (`ui/scripture-web/use-web-selection.js` `PANEL_MODES.letter`, false until the panel stream lands it), so the letter door stays hidden rather than open the web at its old place
 - **Cleanup:** none — the next build overwrites it
-- **Consumers:** `ui/sheets/SelectionToolbar.jsx` (the "Scripture Web" action: "Show in Scripture Web" on a Bible verse selection, "See this letter's scriptures" on a letter, entry or study chapter); `utils/web-doors.js` (the note card's "Scripture Web", its reference read by `utils/scripture-web/ref-parse.js` `webStartOfRef`); `ui/sheets/LinkSidebar.jsx` ("Links here": each link's My Web, `(null, { mine: true })`)
+- **Consumers:** `ui/sheets/SelectionToolbar.jsx` ("Scriptures it quotes" on a letter, entry or study chapter; a verse's door is "See it in the Scripture Web", under its related verses in `ui/sheets/VerseSheet.jsx`); `utils/web-doors.js` (the note card's "Scripture Web", its reference read by `utils/scripture-web/ref-parse.js` `webStartOfRef`); `ui/sheets/LinkSidebar.jsx` ("Links here": each link's My Web, `(null, { mine: true })`)
 
 ---
 
@@ -331,7 +331,7 @@ catalogued yet, rather than silently incomplete:
 - `__votController0`, `__votSwTookOver` — `index.html:110`, `sw-register.js:70` (service-worker takeover flag)
 - `__historyReady` — `use-history-sync.js:171` (back-nav gate)
 - `__scrollEl`, `__scrollLiftPending` — `ScreenLayout.jsx` (the column of the screen on show; a finger lifting from a scroll)
-- `__nativeTapAnnotation` — `SelectionToolbar.jsx:653` (Android native-tap routing)
+- `__nativeTapAnnotation` — `SelectionToolbar.jsx` (Android native-tap routing: a mark's chip, a verse chosen)
 - `__votAudioListened` — `useMarkAsRead.js:243` (audio completion → read credit)
 - `__votMediaCommand` — `audio-player.js:416` (system transport taps back in)
 - `__votUpdateToastResume` — `audio-player.js:2774`, `update-toast.js` (SW-update prompt resume ordering)

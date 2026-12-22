@@ -7,10 +7,13 @@ import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { copyNow, shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from './CopyFallbackSheet.jsx';
 import { AnswersCardSheet } from './AnswersCardSheet.jsx';
+import { VerseSheet } from './VerseSheet.jsx';
+import { partsOf } from '../../utils/verse-about.js';
+import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { answersIsTopicKey, answersCardFor, answersCardWords } from '../../utils/answers-extras.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
-import { isVerseKey, passageCopy, passageLabel, passageSourceFor } from '../../utils/passage-copy.js';
+import { isVerseKey, passageCopy, passageLabel, passageSourceFor, editionOf } from '../../utils/passage-copy.js';
 import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom, repeatTarget, startRepeat, REPEAT_TIMES } from '../../utils/listen-from.js';
@@ -24,6 +27,7 @@ import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, p
 import { verseAt, versesOfMark } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { countOf } from '../../utils/download-tree.js';
 
 /** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
  *  Link sheet opens; the sheet's focus trap gives focus back here, not to <body> (TalkBack said only "Webview").
@@ -108,8 +112,9 @@ function datedSource(selInfo) {
   return card && card.date && card.cite.includes(src.title) ? { ...src, citation: src.citation + ' · ' + card.date } : src;
 }
 
-/** The verses a selection is in: "John 3:16", "John 3:16-18"; `whole`: every word of them. Null off Scripture.
-    @param {any} selInfo @returns {{ label: string, first: string, last: string, whole: boolean } | null} */
+/** The verses a selection is in: "John 3:16", "John 3:16-18"; `parts`: the same, a part per chapter; `whole`: every
+    word of them. Null off Scripture.
+    @param {any} selInfo @returns {{ label: string, first: string, parts: import('../../utils/verse-about.js').VersePart[], whole: boolean } | null} */
 function versesOf(selInfo) {
   const spans = !selInfo ? [] : selInfo.hlKey ? [{ key: selInfo.hlKey, start: selInfo.start, end: selInfo.end }] : selInfo.multiSpans || [];
   const verses = spans.filter((/** @type {any} */ s) => isVerseKey(s.key));
@@ -117,12 +122,12 @@ function versesOf(selInfo) {
   const a = verses[0], b = verses[verses.length - 1];
   const box = b.container || document.querySelector('[data-hl-key="' + CSS.escape(b.key) + '"]');
   const whole = verses.length === spans.length && a.start === 0 && !!box && !(box.textContent || '').slice(b.end).trim();
-  return { label: passageLabel(a.key, b.key), first: a.key, last: b.key, whole };
+  return { label: passageLabel(a.key, b.key), first: a.key, parts: partsOf(verses.map((/** @type {any} */ s) => s.key)), whole };
 }
 
 /** The Scripture Web's door for a selection (the navigation stream, w3; the digest's A2): a Bible
-    verse opens the web on the selection's first verse ("Show in Scripture Web"), a letter, entry
-    or study chapter opens its scriptures ("See this letter's scriptures", letter mode). The routes
+    verse opens the web on the selection's first verse (at the foot of its related verses, VerseSheet), a letter,
+    entry or study chapter opens its scriptures (letter mode). The routes
     say whether the page has one (window.__openScriptureWeb's check, screen-routes.jsx); null when
     it has none, or nothing registered the bridge.
     @param {any} selInfo
@@ -134,7 +139,7 @@ function webDoorOf(selInfo) {
   const m = /^bible:([^:]+):(\d+):(\d+)$/.exec(key);
   if (m) {
     const start = { verse: { bookId: m[1], chapter: Number(m[2]), verse: Number(m[3]) } };
-    return open(start, { check: true }) ? { start, label: 'Show in Scripture Web' } : null;
+    return open(start, { check: true }) ? { start, label: '' } : null;
   }
   if (/^(letter|wtlb):/.test(key)) {
     // r-sel: half the pair row; it reads for a letter and an Answers topic alike. intuit-fix #47: "Scriptures it cites"
@@ -289,7 +294,9 @@ function recolourExactGroups(groupIds, planned, kind, color) {
   return restyled;
 }
 
-export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
+/** `onNavigate` opens a place named by an endpoint (use-navigate-to-link.js); without it a verse has no lists around it.
+ *  @param {{ onLinkRequest: any, onNoteRequest: any, onNavigate?: (endpoint: any, meta: any) => void }} props */
+export function SelectionToolbar({ onLinkRequest, onNoteRequest, onNavigate }) {
   const [visible, setVisible] = React.useState(false);
   // cp1 sweep: true while a RAISED toolbar's selection is being changed — the
   // toolbar fades out of the way until the selection settles (SETTLE_MS).
@@ -315,6 +322,10 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   const [copyFallback, setCopyFallback] = React.useState(/** @type {{ text: string, verb: 'copy' | 'share' } | null} */ (null));
   // AOGCG O6: the share card a passage of an Answers topic became, its sheet open once the toolbar has closed.
   const [card, setCard] = React.useState(/** @type {import('../../utils/answers-extras.js').AnswersCard | null} */ (null));
+  // What stands around the verses that were chosen (VerseSheet), open once the toolbar has closed.
+  const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, web: any } | null} */ (null));
+  const verses = React.useMemo(() => versesOf(selInfo), [selInfo]);
+  const { letters: quoting } = useLettersCiting(visible && verses ? verses.parts : null);
   // cp2: holding Share (or right-clicking it, or its context-menu key) offers
   // the website link too; a tap sends the app's.
   const [choosingLink, setChoosingLink] = React.useState(false);
@@ -1412,6 +1423,14 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     /** @type {any} */ (window).__openScriptureWeb(d.start);
   }, [selInfo]);
 
+  const openAbout = (/** @type {string} */ tab) => {
+    if (!verses) return;
+    offerFocusReturn(selectionPlace(selInfo));
+    setAbout({ tab, label: verses.label, parts: verses.parts, edition: editionOf(verses.first), web: webDoor && webDoor.start });
+    window.getSelection().removeAllRanges();
+    setVisible(false);
+  };
+
   // AOGCG O6, Share as a card: offered on a passage of an Answers topic. Its citation and date are the
   // passage's own (the source line that closes it, the header that dates it: answers-extras.js).
   // Not on a selection with no words in it (only marks or a cite's brackets): a card would have nothing to show.
@@ -1462,6 +1481,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   // margin icon, popover and list row (dom-bookmarks.js, BookmarksScreen).
 
   if (card) return <AnswersCardSheet card={card} onClose={() => setCard(null)} />;
+  if (about) {
+    return (
+      <VerseSheet {...about} onTab={(tab) => setAbout({ ...about, tab })} onClose={() => setAbout(null)} onNavigate={onNavigate}
+        onWeb={about.web ? () => { setAbout(null); /** @type {any} */ (window).__openScriptureWeb(about.web); } : null} />
+    );
+  }
   if (copyFallback) {
     return (
       <CopyFallbackSheet
@@ -1511,9 +1536,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       />
     );
   };
-  const verses = versesOf(selInfo);
   const closeSheet = () => { window.getSelection().removeAllRanges(); setVisible(false); };
-  const hasPair = selInfo.listen || webDoor || cardKey || selInfo.existingHl || mvHasExisting;
+  const hasPair = selInfo.listen || (webDoor && !verses) || cardKey || selInfo.existingHl || mvHasExisting;
   return (
     <div
       ref={toolbarRef}
@@ -1624,8 +1648,17 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
             searched for: its own words would find it. */}
         {window.__searchOff !== true && !(verses && verses.whole) ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
       </div>
-      {/* The pair row: Listen from here (only on text with a recording) and its Repeat, the
-          Scripture Web's door, an Answers card, and Remove when the words already carry a mark. */}
+      {/* What stands around a verse: each opens its list in one sheet (VerseSheet). */}
+      {verses && onNavigate && (
+        <div className="rd-tiles sel-verse-tiles">
+          <button type="button" className="rd-tile" onClick={() => openAbout('related')} aria-haspopup="dialog"><UiIcon name="arcs" /><span>Related verses</span></button>
+          <button type="button" className="rd-tile" onClick={() => openAbout('letters')} aria-haspopup="dialog" disabled={!!quoting && !quoting.length}>
+            <UiIcon name="letters" /><span>{!quoting ? 'Letters' : quoting.length ? countOf(quoting.length, 'letter') : 'No letters'}</span></button>
+          <button type="button" className="rd-tile" onClick={() => openAbout('compare')} aria-haspopup="dialog" aria-label="Compare translations"><UiIcon name="list" /><span>Compare</span></button>
+        </div>
+      )}
+      {/* The pair row: Listen from here (only on text with a recording) and its Repeat, a letter's
+          door to its scriptures, an Answers card, and Remove when the words already carry a mark. */}
       {hasPair && (
         <div className="rd-pair">
           {selInfo.listen && (
@@ -1634,7 +1667,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
           {selInfo.listen && selInfo.repeat && (
             <button type="button" className="rd-pair-btn sel-repeat-btn" onClick={handleRepeat} aria-label={'Repeat this passage ' + REPEAT_TIMES + ' times'}><UiIcon name="repeat" /><span>{'Play ' + REPEAT_TIMES + ' times'}</span></button>
           )}
-          {webDoor && (
+          {webDoor && !verses && (
             <button type="button" className="rd-pair-btn sel-web-btn" data-door="web" onClick={handleWeb}><UiIcon name="web" /><span>{webDoor.label}</span></button>
           )}
           {cardKey && (

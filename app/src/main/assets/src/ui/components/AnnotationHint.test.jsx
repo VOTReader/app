@@ -49,6 +49,14 @@ describe('AnnotationHintItem', () => {
     expect(row().textContent).toContain('Got it');
   });
 
+  it('on a page of verses says what a tap does; a page waiting beside it does not count', () => {
+    const { unmount } = render(<><div inert=""><div className="verses-block" /></div><AnnotationHintItem onDone={() => {}} /></>);
+    expect(row().textContent).toContain('Press and hold');
+    unmount();
+    render(<><div className="verses-block" /><AnnotationHintItem onDone={() => {}} /></>);
+    expect(row().textContent).toContain('Tap a verse to highlight it');
+  });
+
   it('is never drawn over the text: it is a menu row, not a fixed pill', () => {
     render(<AnnotationHintItem onDone={() => {}} />);
     expect(document.querySelector('.ann-hint-pill')).toBeNull();

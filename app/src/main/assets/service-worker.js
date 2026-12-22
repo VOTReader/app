@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-0ccd0e0ca6';
+const CACHE_VERSION = 'v1.0.2-19a30bce8d';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '46278074b42b';
+const WORKER_FINGERPRINT = 'f548d88a1fc5';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -184,6 +184,9 @@ const CORPUS_PRECACHE = [
   // with it by gen-scripture-web.mjs; injected the first time a Bible reference result shows. Joined by
   // --rebaseline like answers.js (a new file changes no byte a client holds); a later edit is a bump.
   './src/data/verse-cites.js',
+  // A verse's "Related verses" (2026-12-22), ~724 KB, written in the same run: injected the first time a reader asks.
+  // Joined by --rebaseline as verse-cites.js did; a later edit is a bump.
+  './src/data/verse-related.js',
   // Answers Only God Can Give (2026-09-22) — raw-injected by
   // utils/sync-loaders.js the first time a reader opens Answers, ~2.5 MB of
   // topic pages. Precached like Bible Studies: Answers is a Home card, and a
@@ -333,11 +336,11 @@ const firstInstall = () => !(self.registration && self.registration.active);
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': 'be9d3216be50ed24d7023fad3b914b4a5a585b070c452775bbce5bf9a41ea777',
-  './dist/app.min.css': '484e6462f070bd26bde2396bbe3d0628c2b7e1bb180a98e8c5de0e3bb9e44b23',
+  './dist/app.min.css': 'ec4f3acb16bfa028799788a6b687d4f43515663e06c03c0cd2f66d925c5c156e',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '6cbc6d14175d2a4ddbf8e1e1c949dc8ba2c6337b3712fbbb999b739e4d1171bf',
   './dist/bundle-c.js': 'e63250fee907cc3756d0903514b8da0992dd1c836169399087df0408d8570d36',
-  './dist/bundle-d.js': '7d36b950284a233856e014e4b28e31ccac89de9752e89d5ce085d23e9b0df18e',
+  './dist/bundle-d.js': 'aa36357d4b194a2ec2980fe8dfa5043605bb7f8656f0447a1aa24e98ccef2094',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -454,6 +457,7 @@ const ASSET_REVISIONS = {
   './src/data/bible-ylt.js': 'b6069acf40f8a8cc847390d7e8ee1af7c5b5d83d7e77c40c4bf612715c1acdf8',
   './src/data/scripture-web-data.js': '14283a463608cc27ff79626c50db248b23d79958b3cb7dbc4e8e76c2830ce910',
   './src/data/verse-cites.js': '9dc189bf6a700fcc931f66008b859b73f7694800faef18e750df0f0202835000',
+  './src/data/verse-related.js': '372a101f46a6180974237576c5f28a09e2babf6ea7b3453a9dbba6005f13e455',
   './study-chart-chronology.jpg': '61013f42aee0e01fb088f0704d00b40f4db90a32742ccad5e617035175801f50',
   './study-cover-lamb.jpg': 'f5d01352c5d83ed33851bdf674a2ddd2b839b4b5dc75b0e09140769ad90ac7ca',
   './study-cover-mtam.jpg': 'b0775896d907f7f8302b02d6f2ecdb6db9bfa0ed09715bda954f96b71c0d65ce',

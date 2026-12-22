@@ -25,7 +25,9 @@ const OPTIONS = [
 const BOOKS_STUB = {
   daniel: { id: 'daniel', title: 'Daniel', chapters: [{ num: 7, sections: [{ verses: [{ n: 13, text: 'NKJV 7:13' }, { n: 14, text: 'NKJV 7:14' }] }] }] },
   romans: { id: 'romans', title: 'Romans', chapters: [{ num: 16, sections: [{ verses: [{ n: 25, text: 'NKJV 16:25' }] }] }] },
-  matthew: { id: 'matthew', title: 'Matthew', chapters: [{ num: 19, sections: [{ verses: [{ n: 14, text: 'NKJV Matthew 19:14' }] }] }] },
+  // As on the page: 'matthew' is the study's Matthew, the NKJV's is 'matthew-plain'.
+  matthew: { id: 'matthew', title: 'Matthew', votEdition: true, chapters: [{ num: 19, sections: [{ verses: [{ n: 14, text: 'VOT Matthew 19:14' }] }] }] },
+  'matthew-plain': { id: 'matthew-plain', title: 'Matthew', chapters: [{ num: 19, sections: [{ verses: [{ n: 14, text: 'NKJV Matthew 19:14' }] }] }] },
 };
 const FILES = {
   web: 'var BIBLE_WEB = {"daniel":{"7":[{"n":13,"text":"WEB 7:13"},{"n":14,"text":"WEB 7:14"}]},"matthew-plain":{"19":[{"n":14,"text":"WEB Matthew 19:14"}]}};',
@@ -152,6 +154,27 @@ describe('bibleReady', () => {
     expect(bibleReady()).toBe(true);
     vi.unstubAllGlobals();
     expect(bibleReady()).toBe(false);
+  });
+});
+
+describe('the NKJV beside the others', () => {
+  const parts = [{ label: 'Matthew 19:14', bookId: 'matthew', chapter: 19, from: 14, to: 14 }];
+
+  it('is the NKJV of Matthew, never the study’s words, by itself and where an edition is silent', () => {
+    const nkjv = [{ label: 'Matthew 19:14', verses: [{ n: 14, text: 'NKJV Matthew 19:14' }] }];
+    expect(compareText(parts, 'nkjv')).toEqual(nkjv);
+    expect(compareText(parts, 'rnkjv', { rnkjv: {} })).toEqual(nkjv);
+  });
+
+  it('stands first where asked for, and nowhere else (a note that already gives the verse)', async () => {
+    const { unmount } = render(<EditionCompare cite="Daniel 7:13" nkjv />);
+    await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
+    const names = () => [...document.querySelectorAll('.sc-compare-ed')].map((n) => n.firstChild.textContent);
+    expect(names()).toEqual(['NKJV', 'NKJV-R', 'WEB', 'KJV', 'KJV-R']);
+    unmount();
+    render(<EditionCompare cite="Daniel 7:13" />);
+    await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
+    expect(names()).toEqual(['NKJV-R', 'WEB', 'KJV', 'KJV-R']);
   });
 });
 

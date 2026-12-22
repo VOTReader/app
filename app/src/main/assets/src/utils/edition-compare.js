@@ -17,7 +17,7 @@ import { OfflineEditions, editionCodes, editionUrl } from './offline-editions.js
 import { editionBookId, findBook, splitCompoundRef } from '../data/scripture-resolution.js';
 
 /** The most verses one comparison reads per part (a whole-chapter cite is not compared). */
-const MAX_VERSES = 12;
+export const MAX_VERSES = 12;
 
 /**
  * @typedef {{ label: string, bookId: string, chapter: number, from: number, to: number }} ComparePart
@@ -56,7 +56,9 @@ export function compareParts(cite) {
 /** @param {string} bookId @param {number} chapter @param {number} n @returns {string | null} */
 function _nkjvVerse(bookId, chapter, n) {
   const books = _books();
-  const book = books && books[bookId];
+  // Matthew's own id is the study's Matthew; the NKJV's is 'matthew-plain' (lw-feat-6: every gap an edition left was
+  // filled with the study's words under the NKJV's name).
+  const book = books && books[editionBookId(bookId)];
   const ch = book && (book.chapters || []).find((/** @type {any} */ c) => c.num === chapter);
   if (!ch) return null;
   const verses = ch.sections ? ch.sections.flatMap((/** @type {any} */ s) => s.verses || []) : (ch.verses || []);
@@ -65,7 +67,7 @@ function _nkjvVerse(bookId, chapter, n) {
 }
 
 /**
- * The parts' verses in one edition.
+ * The parts' verses in one edition ('nkjv' is the Bible on the page).
  * @param {ComparePart[]} parts
  * @param {string} code
  * @param {Record<string, any>} [dataOf]
@@ -75,7 +77,8 @@ export function compareText(parts, code, dataOf) {
   return parts.map((p) => {
     const verses = [];
     for (let n = p.from; n <= p.to; n++) {
-      verses.push({ n, text: editionVerse(editionBookId(p.bookId), p.chapter, n, code, dataOf, _nkjvVerse(p.bookId, p.chapter, n)) });
+      const nkjv = _nkjvVerse(p.bookId, p.chapter, n);
+      verses.push({ n, text: code === 'nkjv' ? nkjv : editionVerse(editionBookId(p.bookId), p.chapter, n, code, dataOf, nkjv) });
     }
     return { label: p.label, verses };
   });

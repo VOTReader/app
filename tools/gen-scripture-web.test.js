@@ -17,7 +17,7 @@ import {
   TSK_BOOK_IDS, CANON_ORDER, CANON_ABBREVS, SPAN_BUCKETS, BUCKET_SEGMENTS,
   DENSITY_TIERS, CHUNK_SIZE, buildVerseTable, parseTskRef, verseIdOf,
   parseTsk, bucketOf, layoutPairs, deltaEncode, deltaDecode,
-  toBase64, fromBase64,
+  toBase64, fromBase64, relatedVerses, RELATED_MAX, RELATED_RUN,
 } from './scripture-web-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -276,5 +276,41 @@ describe('delta encoding', () => {
       expect(dfrom[i]).toBeLessThanOrEqual(0xffff);
       expect(span[i]).toBeLessThanOrEqual(0xffff);
     }
+  });
+});
+
+describe('relatedVerses: each verse\u2019s own few (src/data/verse-related.js)', () => {
+  const table = corpusTable();
+  const id = (b, c, v) => table.chapterStart.get(b + ':' + c).start + v - 1;
+  /** A verse's list, read back as "book c:v" or "+n" runs. */
+  const listOf = (out, at) => {
+    let p = 0;
+    for (let i = 0; i < at; i++) for (let k = parseInt(out.counts[i], 36); k > 0; k--) p += out.words[p] & RELATED_RUN ? 2 : 1;
+    const list = [];
+    for (let k = parseInt(out.counts[at], 36); k > 0; k--) {
+      const w = out.words[p++];
+      list.push([w & ~RELATED_RUN, w & RELATED_RUN ? out.words[p++] : 0]);
+    }
+    return list;
+  };
+  const HEAD = 'From Verse\tTo Verse\tVotes\n';
+
+  it('strongest first; a passage keeps its length; a voted-down pair, one next door and one inside another are left out', () => {
+    const out = relatedVerses(HEAD + [
+      'John.3.16\tJohn.3.15\t900', 'John.3.16\t1John.4.9-1John.4.10\t300', 'John.3.16\tRom.5.8\t500',
+      'John.3.16\t1John.4.10\t200', 'John.3.16\tActs.1.1\t-3',
+    ].join('\n'), table);
+    expect(listOf(out, id('john', 3, 16))).toEqual([[id('romans', 5, 8), 0], [id('1john', 4, 9), 1]]);
+    expect(out.counts).toHaveLength(table.total);
+  });
+
+  it('a verse given few of its own takes the ones that name it, after its own', () => {
+    const out = relatedVerses(HEAD + 'Rom.5.8\tJohn.3.16\t500\nJohn.3.16\tJohn.10.28\t7', table);
+    expect(listOf(out, id('john', 3, 16))).toEqual([[id('john', 10, 28), 0], [id('romans', 5, 8), 0]]);
+  });
+
+  it('never more than RELATED_MAX', () => {
+    const rows = Array.from({ length: 30 }, (_, i) => 'John.3.16\tPs.119.' + (i * 3 + 1) + '\t' + (i + 1));
+    expect(listOf(relatedVerses(HEAD + rows.join('\n'), table), id('john', 3, 16))).toHaveLength(RELATED_MAX);
   });
 });

@@ -1,0 +1,100 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   VerseSheet — Cluster D (esbuild bundle-d.js)
+   ═══════════════════════════════════════════════════════════════════════
+   What stands around the verse just chosen on the page (SelectionToolbar's
+   second row of tiles): the verses related to it, written out in the edition
+   he is reading; the letters that quote it, each opening where it does; and
+   the verse in every other translation on this device. One sheet with three
+   lists, since whoever looks at one often wants the next. A verse or letter
+   opened from here has "Back to John 3:16" over it.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { ListRow, Segmented, EmptyState } from '../components/UiParts.jsx';
+import { EditionCompare, VerseWords } from '../components/EditionCompare.jsx';
+import { ensureVerseRelated, relatedVerses, partLabel } from '../../utils/verse-about.js';
+import { bibleReady, compareText, MAX_VERSES } from '../../utils/edition-compare.js';
+import { isTranslationLoaded, translationLabel } from '../../data/translations.js';
+import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
+import { useLettersCiting } from '../../hooks/use-letters-citing.js';
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { countOf } from '../../utils/download-tree.js';
+
+/** A related passage longer than this is written out this far, then "…". */
+const VERSES_SHOWN = 4;
+
+/** @typedef {import('../../utils/verse-about.js').VersePart} VersePart */
+
+/** @param {{ parts: VersePart[], label: string, edition: string, onOpen: (endpoint: any) => void, onWeb: (() => void) | null }} props */
+function Related({ parts, label, edition, onOpen, onWeb }) {
+  const [data, setData] = React.useState(/** @type {any} */ (window).VERSE_RELATED || null);
+  const [failed, setFailed] = React.useState(false);
+  const load = () => {
+    setFailed(false);
+    ensureVerseRelated().then((d) => { if (d) setData(d); else setFailed(true); });
+  };
+  React.useEffect(() => { if (!data) load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once
+  // The words are the Bible's; on a study's page it may still be on its way.
+  useStoreVersionByName('__bibleCorpus');
+  React.useEffect(() => { if (!bibleReady() && window.__loadBibleCorpus) window.__loadBibleCorpus().catch(() => { /* the references stand without their words */ }); }, []);
+  const rows = React.useMemo(() => (data ? relatedVerses(data, parts) : []), [data, parts]);
+  if (failed) return <EmptyState title="Couldn’t load the related verses" text="Check your connection, then try again." action={{ label: 'Try again', onClick: load }} />;
+  if (!data) return <p className="sc-compare-note">Loading…</p>;
+  const code = isTranslationLoaded(edition) ? edition : 'nkjv';
+  return (
+    <>
+      {rows.map((r) => {
+        const to = Math.min(r.verseEnd, r.verse + VERSES_SHOWN - 1);
+        const verses = bibleReady() ? compareText([{ label: r.label, bookId: r.bookId, chapter: r.chapter, from: r.verse, to }], code)[0].verses : [];
+        return (
+          <ListRow key={r.label} className="verse-sheet-row" title={r.label} meta={verses.length ? <><VerseWords verses={verses} />{to < r.verseEnd ? ' …' : null}</> : null} chevron={false}
+            onClick={() => onOpen({ type: 'bible', bookId: r.bookId, chapter: r.chapter, verse: r.verse, verseEnd: r.verseEnd })} />
+        );
+      })}
+      {!rows.length ? <p className="sc-compare-note">{'No related verses for ' + label + '.'}</p> : null}
+      {onWeb ? <ListRow icon="web" one title="See it in the Scripture Web" onClick={onWeb} /> : null}
+      {rows.length ? <p className="sc-compare-note">{translationLabel(code) + ' · Cross references © OpenBible.info (CC BY)'}</p> : null}
+    </>
+  );
+}
+
+/** @param {{ parts: VersePart[], label: string, onOpen: (endpoint: any) => void }} props */
+function Letters({ parts, label, onOpen }) {
+  const { letters } = useLettersCiting(parts);
+  if (!letters) return <p className="sc-compare-note">Loading…</p>;
+  if (!letters.length) return <p className="sc-compare-note">{'No letter quotes ' + label + '.'}</p>;
+  return letters.map((l) => (
+    <ListRow key={l.letterKey} className="verse-sheet-row" over={l.collectionName + (l.places > 1 ? ' · ' + countOf(l.places, 'place') : '')}
+      title={l.title} meta={l.first.excerpt} chevron={false} onClick={() => onOpen(endpointFor(l.first))} />
+  ));
+}
+
+/**
+ * @param {{ tab: string, label: string, parts: VersePart[], edition: string, onTab: (tab: string) => void, onClose: () => void,
+ *   onNavigate: (endpoint: any, meta: any) => void, onWeb: (() => void) | null }} props
+ */
+export function VerseSheet({ tab, label, parts, edition, onTab, onClose, onNavigate, onWeb }) {
+  const trapRef = useFocusTrap(true);
+  useModalRegistry({ id: 'verse-sheet', dismiss: onClose });
+  const listRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  React.useEffect(() => { if (listRef.current) listRef.current.scrollTop = 0; }, [tab]);
+  const open = (/** @type {any} */ endpoint) => { onClose(); onNavigate(endpoint, { sourceLetterTitle: label }); };
+  // A long passage is compared by its first verses, and says which.
+  const compared = parts.map((p) => partLabel({ ...p, verseEnd: Math.min(p.verseEnd, p.verse + MAX_VERSES - 1) })).join('; ');
+  return ReactDOM.createPortal(
+    <>
+      <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
+      <div className="select-sheet verse-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="verse-sheet-title">
+        <SheetHandle onClose={onClose} />
+        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{tab === 'compare' ? compared : label}</h2></div>
+        <Segmented label="Show" value={tab} onChange={onTab}
+          options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }]} />
+        <div className="verse-sheet-list" ref={listRef}>
+          {tab === 'related' ? <Related parts={parts} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
+          {tab === 'letters' ? <Letters parts={parts} label={label} onOpen={open} /> : null}
+          {tab === 'compare' ? <EditionCompare cite={compared} nkjv /> : null}
+        </div>
+      </div>
+    </>,
+    document.body
+  );
+}

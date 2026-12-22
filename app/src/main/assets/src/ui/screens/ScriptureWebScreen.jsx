@@ -163,7 +163,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // Taken once per mount (a ref survives StrictMode's second render; the module slot does not).
   // A start wins over it (a door in from the reader): the mode, the camera and the open card all
   // start fresh on the canon, and the resume point is spent either way. Seeding the mode from it
-  // opened My Web from a verse's "Show in Scripture Web" (w4 interaction hunt).
+  // opened My Web from a verse's door to the web (w4 interaction hunt).
   const resumeRef = React.useRef(/** @type {any} */ (undefined));
   if (resumeRef.current === undefined) { resumeRef.current = start ? null : (resumeWeb || readSavedSpot(0)); resumeWeb = null; }
   // A door straight into My Web (the Library's Links: "See in My Web", "Open My Web"; W2 2026-11-11): navHandoff

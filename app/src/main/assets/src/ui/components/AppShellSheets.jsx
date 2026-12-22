@@ -155,6 +155,7 @@ export function AppShellSheets({
       <SelectionToolbar
         onLinkRequest={openLinkPicker}
         onNoteRequest={openNoteSheet}
+        onNavigate={navigateToLink}
       />
       {annChip && (
         <AnnotationActionChip

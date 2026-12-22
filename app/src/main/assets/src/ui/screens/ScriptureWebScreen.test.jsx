@@ -2133,7 +2133,7 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
   });
 });
 
-/* w4 interaction hunt: a reader door ("Show in Scripture Web" on a verse, a footnote's) opened My
+/* w4 interaction hunt: a reader door (a verse's, a footnote's) opened My
    Web when the reader had last left the web from My Web, because the mode was seeded from the
    resume point even with a `start` given. go() then dropped the canon's verse panel, lit set and
    edge chips onto My Web's dual rail. The props doc says a start wins over the resume point. */

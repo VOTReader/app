@@ -1,9 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
    EditionCompare: a reference in every other edition (n166)
    ═══════════════════════════════════════════════════════════════════════
-   Under a note card's verse, once its "Compare" is pressed: the same
-   reference in every other edition on this device, each under its short
-   name, then one dim line naming the editions not downloaded, with the
+   Under a note card's verse, once its "Compare" is pressed, and in the
+   sheet of a verse chosen on the page (VerseSheet, `nkjv`: with the NKJV as
+   the first row, since no verse stands above it): the same reference in
+   every other edition on this device, each under its short name, then one dim line naming the editions not downloaded, with the
    download. The text is never cut. Nothing is fetched until it is drawn,
    and nothing is downloaded unasked: utils/edition-compare.js reads only
    what is in memory or already on the device.
@@ -13,33 +14,36 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { translationLabel, translationName, translationLang } from '../../data/translations.js';
 import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
-import { bibleReady, compareEditions, compareParts, readCompare } from '../../utils/edition-compare.js';
+import { bibleReady, compareEditions, compareParts, compareText, readCompare } from '../../utils/edition-compare.js';
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
+
+/** Verses one after another, numbered when the passage has more than one. @param {{ verses: { n: number, text: string | null }[] }} props */
+export function VerseWords({ verses }) {
+  return (
+    <>
+      {verses.filter((v) => v.text).map((v, i) => (
+        <React.Fragment key={v.n}>
+          {i ? ' ' : null}
+          {verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null}
+          {v.text}
+        </React.Fragment>
+      ))}
+    </>
+  );
+}
 
 /** @param {{ text: CompareText }} props */
 function CompareVerses({ text }) {
   const many = text.length > 1;
   return (
     <>
-      {text.map((part) => {
-        const shown = part.verses.filter((v) => v.text);
-        const range = part.verses.length > 1;
-        return (
-          <p key={part.label} className="sc-compare-text">
-            {many ? <span className="sc-compare-part">{part.label + ' '}</span> : null}
-            {shown.length
-              ? shown.map((v, i) => (
-                <React.Fragment key={v.n}>
-                  {i ? ' ' : null}
-                  {range ? <sup className="sc-compare-vn">{v.n}</sup> : null}
-                  {v.text}
-                </React.Fragment>
-              ))
-              : <span className="sc-compare-none">Not in this translation</span>}
-          </p>
-        );
-      })}
+      {text.map((part) => (
+        <p key={part.label} className="sc-compare-text">
+          {many ? <span className="sc-compare-part">{part.label + ' '}</span> : null}
+          {part.verses.some((v) => v.text) ? <VerseWords verses={part.verses} /> : <span className="sc-compare-none">Not in this translation</span>}
+        </p>
+      ))}
     </>
   );
 }
@@ -64,8 +68,8 @@ function CompareMissing({ missing, alone }) {
   );
 }
 
-/** @param {{ cite: string | null | undefined }} props */
-export function EditionCompare({ cite }) {
+/** @param {{ cite: string | null | undefined, nkjv?: boolean }} props */
+export function EditionCompare({ cite, nkjv = false }) {
   const [seen, setSeen] = React.useState(NOTHING);
   useStoreVersion(OfflineEditions);
   const held = OfflineEditions.getState().have.length;   // one more on the device: read again, keeping what is shown
@@ -85,13 +89,13 @@ export function EditionCompare({ cite }) {
       const parts = compareParts(cite);
       const { shown, missing } = compareEditions();
       if (!parts.length) { setSeen({ ...NOTHING, cite, phase: 'ready', none: true }); return; }
-      setSeen((s) => ({ ...s, phase: 'ready', shown, missing, none: false }));
+      setSeen((s) => ({ ...s, phase: 'ready', missing, none: false, ...(nkjv ? { shown: ['nkjv', ...shown], rows: { ...s.rows, nkjv: compareText(parts, 'nkjv') } } : { shown }) }));
       await readCompare(cite, parts, shown, (code, text) => {
         setSeen((s) => ({ ...s, rows: { ...s.rows, [code]: text } }));
       }, isLive);
     })();
     return () => { live = false; };
-  }, [cite, held]);
+  }, [cite, held, nkjv]);
   const state = seen.cite === cite ? seen : NOTHING;
 
   if (!cite) return null;
@@ -110,7 +114,7 @@ export function EditionCompare({ cite }) {
           </div>
         );
       })}
-      {state.phase === 'ready' && !state.none ? <CompareMissing missing={state.missing} alone={!state.shown.length} /> : null}
+      {state.phase === 'ready' && !state.none ? <CompareMissing missing={state.missing} alone={state.shown.length <= (nkjv ? 1 : 0)} /> : null}
     </div>
   );
 }
