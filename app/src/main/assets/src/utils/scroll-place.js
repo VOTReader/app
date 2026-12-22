@@ -18,13 +18,13 @@
    the page (anchorH, anchorTail). 12-22.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { lineNow } from './page-line.js';
+import { BLOCKS, lineNow } from './page-line.js';
 
 /** @param {{ width: number, height: number }} r */
 export function hasBox(r) { return r.width > 0 || r.height > 0; }
 
 /** What a place is kept by: a verse or paragraph (its annotation key), or a row of a list drawn anew (data-place). */
-export const PLACES = '[data-hl-key], [data-place]';
+export const PLACES = BLOCKS + ', [data-place]';
 
 /** @param {Element} el @returns {string | null} */
 export function placeKey(el) { return el.getAttribute('data-hl-key') || el.getAttribute('data-place'); }

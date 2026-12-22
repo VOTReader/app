@@ -18,12 +18,9 @@
    for as long as the reader has not scrolled, so it ends where it began, at the very end of a page as well.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { firstLine, boxAt } from './page-line.js';
+import { BLOCKS, firstLine, boxAt } from './page-line.js';
 
 /** @typedef {import('./page-line.js').Line} Line */
-
-/** The blocks a reader's place is found again by when the text was drawn anew: the reading text's own blocks. */
-const BLOCKS = '[data-hl-key]';
 
 /**
  * Where a column stands: its first line, and the blocks from its top down to that line (for a text drawn anew).

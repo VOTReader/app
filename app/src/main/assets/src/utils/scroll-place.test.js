@@ -3,7 +3,7 @@
    rect is stubbed per test. querySelector('[data-hl-key="..."]') runs against
    real jsdom DOM. */
 import { describe, it, expect } from 'vitest';
-import { hasBox, anchorContentTop, isFirstContent, placeTarget, announcePlaced } from './scroll-place.js';
+import { hasBox, anchorContentTop, captureAnchor, isFirstContent, placeTarget, announcePlaced } from './scroll-place.js';
 
 function rect(top, width = 100, height = 20) {
   return { top, left: 0, width, height, right: width, bottom: top + height, x: 0, y: top, toJSON: () => ({}) };
@@ -44,6 +44,31 @@ describe('hasBox', () => {
 
   it('is false for a zero box', () => {
     expect(hasBox({ width: 0, height: 0 })).toBe(false);
+  });
+});
+
+describe('captureAnchor', () => {
+  // A note's icon sits in its paragraph and carries the paragraph's key: a place kept by the icon came back by the
+  // paragraph, up to a paragraph's height away, in every letter with a note or a bookmark in it.
+  it('keeps a place by the paragraph, never by a note or bookmark icon in it', () => {
+    const el = column();
+    stubRect(el, rect(100, 300, 500));
+    const p = child(el, 'letter:x:0', -700, 300, 790);   // its last lines are above the top
+    child(el, 'letter:x:1', 95, 300, 400);
+    const icon = document.createElement('span');
+    icon.setAttribute('data-hl-key', 'letter:x:0'); icon.setAttribute('role', 'button');
+    stubRect(icon, rect(80, 14, 14)); p.appendChild(icon);
+    expect(captureAnchor(el)).toMatchObject({ anchorKey: 'letter:x:1', anchorOff: 5 });
+  });
+
+  it('past the last paragraph too', () => {
+    const el = column();
+    stubRect(el, rect(100, 300, 500));
+    const p = child(el, 'letter:x:0', -700, 300, 680);
+    const icon = document.createElement('span');
+    icon.setAttribute('data-hl-key', 'letter:x:0'); icon.setAttribute('role', 'button');
+    stubRect(icon, rect(-30, 14, 14)); p.appendChild(icon);
+    expect(captureAnchor(el)).toMatchObject({ anchorKey: 'letter:x:0', anchorOff: 800, anchorH: 680 });
   });
 });
 

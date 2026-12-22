@@ -6,6 +6,10 @@
    (utils/keep-line.js) and a saved place (utils/scroll-place.js, hooks/use-scroll-memory.js).
    ═══════════════════════════════════════════════════════════════════════ */
 
+/** The blocks of a reading text, each by its own key. A note's or a bookmark's icon inside one carries the key too, and is a
+ *  button: a place kept by the icon came back the height of its paragraph away. */
+export const BLOCKS = '[data-hl-key]:not([role="button"])';
+
 /** @typedef {{ node: Text | Element, at: number, off: number }} Line  the character a line starts with (or a thing with no text), and how far below the scroller's top it sits */
 
 /** The line that character `at` of a text stands on, or a thing's own box. @param {Text | Element} node @param {number} at @returns {DOMRect | undefined} */
