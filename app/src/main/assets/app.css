@@ -3152,7 +3152,7 @@
     .vot-large-text .note-row-anchor { line-height: 1.35; }
     .vot-large-text .ans-media-page .ans-gallery { grid-template-columns: minmax(0, 1fr); }
     /* pressed: the surface goes one step up for --press; hover (a mouse) does the same */
-    :is(.ui-row-press, .ui-btn, .ui-chip, .ui-tool, .bottom-nav-card, .ui-door):active { background: var(--surface-2); }
+    :is(.ui-row-press, .ui-btn, .ui-chip, .bottom-nav-card, .ui-door):active { background: var(--surface-2); }
     .ui-btn.is-primary:active { background: var(--btn-press); }
     .ui-btn.is-text:active { background: transparent; color: var(--text-1); }
     @media (hover:hover) { :is(.ui-row-press, .ui-door):hover { background: var(--surface-2); } }
@@ -3385,8 +3385,6 @@
     .ui-check.is-radio[data-state="on"] { background: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
     .ui-check.is-radio[data-state="on"]::after { content: ''; width: 10px; height: 10px; border-radius: var(--r-round); background: var(--accent); }
     .ui-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .ui-switch-btn { display: inline-grid; place-items: center; flex: none; width: var(--tap); height: var(--tap); padding: 0; border: 0; background: none; cursor: pointer; }
-    .ui-switch-btn:disabled { opacity: 0.45; cursor: default; }
     /* the stepper: less | value | more in one hairline */
     .ui-stepper { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line); border-radius: var(--r-field); }
     .ui-stepper > button { display: grid; place-items: center; width: var(--tap); height: 42px; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; }
@@ -3414,24 +3412,12 @@
     .ui-seg-item { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--seg-h); padding: 0 4px; border: 0; border-radius: var(--r-chip); background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; flex: 1 1 0; min-width: min-content; white-space: normal; text-align: center; text-wrap: balance; overflow-wrap: break-word; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
     .ui-seg-item::after { content: ''; position: absolute; inset: -4px 0; }
     .ui-seg-item:is([aria-checked="true"], [aria-selected="true"]) { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-ring); }
-    /* a tool that shows its value (rule 14): the icon, its name, what it is set to. Tiles in a row of up to four, or a chip. */
-    .ui-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--sp-2); }
-    .ui-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 10px 2px 9px; border: 1px solid var(--line); border-radius: var(--r-field); background: none; color: var(--text-1); font-family: var(--font-ui); text-align: center; cursor: pointer; }
-    .ui-tool svg { color: var(--accent); width: 22px; height: 22px; }
-    .ui-tool-name { font-size: var(--ts-meta); font-weight: 500; line-height: 1.3; }
-    .ui-tool-value { color: var(--text-2); font-size: var(--ts-label); line-height: 1.3; white-space: nowrap; }
-    .ui-tool.is-on, .ui-tool[aria-pressed="true"] { border-color: var(--accent-ring); background: var(--accent-soft); }
-    .ui-tool.is-chip { flex-direction: row; gap: 7px; min-height: var(--chip-h); padding: 0 14px; border-radius: var(--r-pill); }
-    .ui-tool.is-chip .ui-tool-name { font-size: var(--ts-value); font-weight: 400; }
-    .ui-tool.is-chip .ui-tool-value { color: var(--accent); font-size: var(--ts-value); font-weight: 500; }
-    .ui-tool.is-chip svg { width: var(--icon-sm); height: var(--icon-sm); }
-    .ui-tool.is-link { position: relative; min-height: 34px; padding: 0 9px 0 13px; border-radius: var(--r-pill); flex-direction: row; gap: 5px; }
-    .ui-tool.is-link::after { content: ''; position: absolute; inset: -6px -2px; }
-    .ui-tool.is-link .ui-tool-name { display: none; }
-    .ui-tool.is-link .ui-tool-value { color: var(--accent); font-size: var(--ts-meta); font-weight: 500; }
-    .ui-tool.is-link svg { width: 16px; height: 16px; order: 2; }
+    /* a tool that shows its value (rule 14): the sort above a list, in gold with a down chevron */
+    .ui-tool { display: flex; align-items: center; justify-content: center; gap: 3px; min-height: 32px; padding: 0 2px; border: 0; border-radius: var(--r-field); background: none; color: var(--text-1); font-family: var(--font-ui); text-align: center; cursor: pointer; }
+    .ui-tool svg { color: var(--accent); width: 16px; height: 16px; order: 2; }
+    .ui-tool-value { color: var(--accent); font-size: var(--ts-meta); font-weight: 500; line-height: 1.3; white-space: nowrap; }
     /* keyboard focus on every component: a 2 px gold ring, 2 px out */
-    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .ui-door, .home-surprise, .ui-switch-btn, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool, .ui-row-press, .ui-row-main, .ui-row-menu, .ui-link, .bar-action, .bar-text-action, .ui-door, .home-surprise, .ui-stepper > button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* the empty state: a thin gold icon, the title, one sentence on how it fills, one button that goes there */
     .ui-empty { display: flex; flex-direction: column; align-items: center; padding: 64px var(--gutter) 0; text-align: center; } #dl-tabpanel > .ui-empty { padding-top: 44px; }
     .ui-empty .ui-btn { max-width: 100%; height: auto; min-height: var(--btn-h); white-space: normal; }
@@ -9027,7 +9013,7 @@ body.light .install-ask-go { color: #fff; }
       body { --hover: var(--surface-2); scrollbar-color: var(--gold-border) transparent; }
       [role="dialog"], [role="menu"] { --hover: var(--surface-3); }   /* a sheet's rows lie on the step below already */
       mark.hl-mark { cursor: pointer; }
-      :is(.ui-btn, .ui-chip, .ui-seg-item, .ui-tool:not(.is-link), .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .ch-num, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
+      :is(.ui-btn, .ui-chip, .ui-seg-item, .hlx-row, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .ch-num, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
         .srch-songs-row, .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .songs-sound, .songs-mine-tile, .songs-col-card):hover:not(:active, :disabled, .is-primary, .is-text,
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .dl-row-main:hover, :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
@@ -9036,7 +9022,7 @@ body.light .install-ask-go { color: #fff; }
       .tab-tile-open:hover ~ .tab-tile-pic { box-shadow: 0 0 0 1px var(--btn-line); }
       .pl-check:hover > span { border-color: var(--accent); }
       .ui-btn.is-primary:hover:not(:active, :disabled) { filter: brightness(1.08); }
-      :is(.ui-link, .bar-text-action, .ui-tool.is-link, .ui-btn.is-text, .ans-head-link, .ans-textbtn, .srch-more-link, .srch-sort-btn, .srch-corrected-link, .note-row-source-seg):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+      :is(.ui-link, .bar-text-action, .ui-tool, .ui-btn.is-text, .ans-head-link, .ans-textbtn, .srch-more-link, .srch-sort-btn, .srch-corrected-link, .note-row-source-seg):hover:not(:disabled) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
       :is(.srch-also-toggle, .srch-places-toggle):hover { color: var(--gold-bright); }
       .ans-q:hover { text-decoration-color: var(--accent); }
     }

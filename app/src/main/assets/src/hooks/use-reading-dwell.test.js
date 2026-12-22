@@ -85,7 +85,7 @@ describe('useReadingDwell → ReadingStreakStore (the dwell-gated half)', () => 
   });
 
   /* Settings hunt (2026-11-04): Settings reads a dwellMs that is not a positive number as the default
-     ("A day counts ... after 20 seconds", SettingsScreen _dwellWords), but this timer turned it into
+     ("A day counts ... after 20 seconds"), but this timer turned it into
      NaN and fired at once, so the day counted the moment a page opened. Settings are restorable from a
      backup file, so any value can arrive here. Both readers now agree: 20 s. */
   it.each([['abc'], [-5], ['0'], [Infinity]])('a dwellMs of %j counts the day after the default 20 s, as Settings says', (bad) => {

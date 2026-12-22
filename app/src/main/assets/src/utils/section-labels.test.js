@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import { relabelSections } from './section-labels.js';
+import { relabelOrNull } from './section-labels.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const load = (file, expr) => { const ctx = {}; runInNewContext(readFileSync(resolve(DATA, file), 'utf8') + ';this.X=' + expr + ';', ctx); return ctx.X; };
@@ -16,9 +16,9 @@ const ENTRIES = { wtlb1: load('wtlb-one.js', 'WTLB_ONE'), wtlb2: load('wtlb-two.
 const entriesOf = (vk) => ENTRIES[vk] || null;
 const labels = (secs) => secs.map((s) => s[0]);
 
-describe('relabelSections — a compilation names the entries its file reads', () => {
+describe('relabelOrNull — a compilation names the entries its file reads', () => {
   it('Part Two: each section is labelled from its synced rows, contiguous to the last entry', () => {
-    const out = relabelSections(SECTIONS.wtlb2, SYNC, entriesOf);
+    const out = relabelOrNull(SECTIONS.wtlb2, SYNC, entriesOf);
     expect(labels(out)).toEqual([
       'Section 1 · Intro–30', 'Section 2 · 31–58', 'Section 3 · 59–86', 'Section 4 · 87–114',
       'Section 5 · 115–142', 'Section 6 · 143–172', 'Section 7 · 173–' + ENTRIES.wtlb2[ENTRIES.wtlb2.length - 1].num,
@@ -28,12 +28,12 @@ describe('relabelSections — a compilation names the entries its file reads', (
   });
 
   it('Part One already agrees, so it is returned as it is (an unproved entry, 125, does not move a boundary)', () => {
-    expect(relabelSections(SECTIONS.wtlb1, SYNC, entriesOf)).toBe(SECTIONS.wtlb1);
+    expect(relabelOrNull(SECTIONS.wtlb1, SYNC, entriesOf)).toBe(SECTIONS.wtlb1);
   });
 
-  it('keeps the hand labels until the timings or the entries are there', () => {
-    expect(relabelSections(SECTIONS.wtlb2, null, entriesOf)).toBe(SECTIONS.wtlb2);
-    expect(relabelSections(SECTIONS.wtlb2, SYNC, () => null)).toBe(SECTIONS.wtlb2);
-    expect(relabelSections(SECTIONS.wtlb2, {}, entriesOf)).toBe(SECTIONS.wtlb2);
+  it('says nothing until the timings and the entries are there', () => {
+    expect(relabelOrNull(SECTIONS.wtlb2, null, entriesOf)).toBeNull();
+    expect(relabelOrNull(SECTIONS.wtlb2, SYNC, () => null)).toBeNull();
+    expect(relabelOrNull(SECTIONS.wtlb2, {}, entriesOf)).toBeNull();
   });
 });

@@ -164,24 +164,6 @@ export function bibleBookPartialDetail(volKey, bookId) {
   return p && p.timed ? p.timed + ' of ' + p.total + ' chapters' : null;
 }
 
-/** The edition row's note when some of its books are partly timed: the book by
- *  name when there is one ("Joshua 10 of 24 chapters"), else how many.
- *  @param {string} volKey  @returns {string | null} */
-export function bibleEditionPartialDetail(volKey) {
-  const partial = manifest('BIBLE_SYNC_PARTIAL');
-  if (!partial) return null;
-  const books = Object.keys(partial)
-    .filter((key) => key.slice(0, key.indexOf(':')) === volKey)
-    .map((key) => key.slice(key.indexOf(':') + 1))
-    .filter((bookId) => bibleBookPartial(volKey, bookId));
-  if (!books.length) return null;
-  if (books.length > 1) return books.length + ' books in part';
-  const g = /** @type {any} */ (globalThis);
-  const row = Array.isArray(g.BIBLE_AUDIO_BOOKS) ? g.BIBLE_AUDIO_BOOKS.find((b) => b && b[0] === books[0]) : null;
-  const p = /** @type {{ timed: number, total: number }} */ (bibleBookPartial(volKey, books[0]));
-  return (row ? row[1] + ' ' : '') + p.timed + ' of ' + p.total + ' chapters';
-}
-
 /** Every chapter id a study holds, in either shape it ships in (a flat
  *  `chapters` list, or `parts` of `chapterIds` with an optional preface). */
 function studyChapterIds(study) {

@@ -2,7 +2,7 @@
    PUBLIC corpus key and nothing else: never the reader's journal, notes,
    playback or backup. These pin the key rule, the address and the round trip. */
 import { describe, it, expect } from 'vitest';
-import { PUBLIC_APP_URL, publicPassageKey, passageLinkFor, sharedPassageKey, withPassageLink } from './passage-link.js';
+import { PUBLIC_APP_URL, publicPassageKey, passageLinkFor, sharedPassageKey } from './passage-link.js';
 
 describe('passage-link: which keys may travel', () => {
   it('accepts the canonical public keys (utils/hl-keys.js)', () => {
@@ -56,17 +56,5 @@ describe('passage-link: the address', () => {
     expect(sharedPassageKey('?x=1')).toBeNull();
     expect(sharedPassageKey('?p=journal%3Aabc%3A0')).toBeNull();
     expect(sharedPassageKey('?p=%E0%A4%A')).toBeNull();
-  });
-});
-
-describe('passage-link: what Share sends', () => {
-  it('adds the link alone under the quote (Corbin 2026-11-11: "Append only the link itself")', () => {
-    expect(withPassageLink('For God so loved the world', 'bible:john:3:16', 'John 3:16'))
-      .toBe('For God so loved the world\n\nhttps://votreader.github.io/app/?p=bible%3Ajohn%3A3%3A16');
-  });
-
-  it('sends the quote alone when the passage may not travel', () => {
-    expect(withPassageLink('my own words', 'journal:abc:0', 'Journal')).toBe('my own words');
-    expect(withPassageLink('no key', null, null)).toBe('no key');
   });
 });

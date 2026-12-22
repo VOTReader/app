@@ -26,7 +26,6 @@ import { studiesSummary } from './AudioStudiesScreen.jsx';
 import { useOfflineAudio, formatBytes, OfflineNote, useOnline } from '../components/OfflineAudioControls.jsx';
 import { stripModel } from '../components/DownloadStrip.jsx';
 import { showUndoToast } from '../../utils/toast.js';
-import { secondsOf } from '../../utils/audio-lengths.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
 import { voiceOptions, AUTOMATIC_VOICE } from '../components/VoicePicker.jsx';
 import { DoorCard, LeadCard, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
@@ -52,19 +51,6 @@ function offlineShelfLine(off) {
   return 'You’re offline. ' + (n === 1 ? deviceCopy('1 recording on this phone still plays.') : n + deviceCopy(' recordings on this phone still play.'));
 }
 
-/**
- * The length under the scrubber (RC.7): the recording's own once it loads, the build's baked length before that,
- * and offline with neither, why. Never 'Streaming', which is not a length.
- * @param {any} state @returns {string}
- */
-export function lengthText(state) {
-  if (state.duration) return clock(state.duration);
-  const track = Array.isArray(state.queue) ? state.queue[state.qi] : null;
-  const baked = track ? secondsOf(track.url) : null;
-  if (baked) return clock(baked);
-  return typeof navigator !== 'undefined' && navigator.onLine === false ? 'Go online to listen' : '–:––';
-}
-
 /** Clear history, with a 5 s Undo (s18.8: it emptied the list at one tap with no way back). @param {any} library */
 function clearHistory(library) {
   if (!library) return;
@@ -72,14 +58,6 @@ function clearHistory(library) {
   if (Array.isArray(gone) && gone.length && typeof library.restoreRecent === 'function') {
     showUndoToast('vot-toast-history-cleared', 'History cleared', () => library.restoreRecent(gone));
   }
-}
-
-/** @param {number} value @returns {string} */
-function clock(value) {
-  const seconds = Math.max(0, Math.floor(Number(value) || 0));
-  const mins = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  return mins + ':' + (rest < 10 ? '0' : '') + rest;
 }
 
 /** Books this Bible edition actually ships, counted off the manifest rather

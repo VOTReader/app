@@ -11,7 +11,7 @@
      the page   DoorCard in a .ui-doors column (opens a place) · LeadCard (a door
                 that plays: Continue listening) · SectionLabel · ListGroup + ListRow
      to press   UiButton (primary = the filled one; secondary = outline;
-                text) · Chip · Segmented · Switch · Stepper · ValueTool
+                text) · Chip · Segmented · ValueTool
      a contents page (Volumes, a volume, the Bible, a book, Studies, a study): ContentsHero, then NextCard (where the
                 reader is in it), then its lists
      to say     EmptyState · Notice
@@ -96,29 +96,6 @@ export function DoorCard({ icon, label, name, line, onClick, btnRef, className =
       </span>
       <UiIcon name="chev" className="ui-door-chev" />
     </button>
-  );
-}
-
-/** The switch, alone (ListRow's `switchOn` draws the same one in a row). @param {{ on: boolean, label: string, onChange: (on: boolean) => void, disabled?: boolean }} props */
-export function Switch({ on, label, onChange, disabled = false }) {
-  return (
-    <button type="button" role="switch" aria-checked={!!on} aria-label={label} disabled={disabled} className="ui-switch-btn" onClick={() => onChange(!on)}>
-      <span className={cx('ui-switch', on && 'is-on')} aria-hidden="true" />
-    </button>
-  );
-}
-
-/**
- * The stepper: less, the value, more. `value` is what it reads ("15 min"); a button at its end is disabled, never gone.
- * @param {{ label: string, value: any, onLess: () => void, onMore: () => void, lessDisabled?: boolean, moreDisabled?: boolean, lessLabel?: string, moreLabel?: string }} props
- */
-export function Stepper({ label, value, onLess, onMore, lessDisabled = false, moreDisabled = false, lessLabel, moreLabel }) {
-  return (
-    <span className="ui-stepper" role="group" aria-label={label}>
-      <button type="button" onClick={onLess} disabled={lessDisabled} aria-label={lessLabel || 'Less: ' + label}><UiIcon name="minus" size="sm" /></button>
-      <span className="ui-stepper-value" aria-live="polite">{value}</span>
-      <button type="button" onClick={onMore} disabled={moreDisabled} aria-label={moreLabel || 'More: ' + label}><UiIcon name="plus" size="sm" /></button>
-    </span>
   );
 }
 
@@ -329,25 +306,17 @@ export function Segmented({ label, options, value, onChange, className = '' }) {
 }
 
 /**
- * A tool that says what it is set to (rule 14): "Speed 1×", "Sleep Off", "Up next 8 left", "Newest first".
- * variant 'tile' (icon over name over value; in a .ui-tools row of up to four), 'chip' (one pill), 'link' (the value
- * alone in gold with a down chevron, for a sort above a list). It is always named "name: value" for a screen reader.
- * @param {{ icon?: string, name: string, value: any, onClick: () => void, on?: boolean, variant?: 'tile' | 'chip' | 'link' }} props
+ * A tool that says what it is set to (rule 14), in gold with a down chevron: "Newest first", the sort above a list.
+ * It is always named "name: value" for a screen reader.
+ * @param {{ name: string, value: any, onClick: () => void }} props
  */
-export function ValueTool({ icon, name, value, onClick, on, variant = 'tile' }) {
-  const cls = cx('ui-tool', variant === 'chip' && 'is-chip', variant === 'link' && 'is-link', on && 'is-on');
+export function ValueTool({ name, value, onClick }) {
   return (
-    <button type="button" className={cls} onClick={onClick} aria-label={name + ': ' + value} aria-haspopup="dialog">
-      {variant === 'link' ? <UiIcon name="down" /> : (icon ? <UiIcon name={icon} /> : null)}
-      <span className="ui-tool-name">{name}</span>
+    <button type="button" className="ui-tool" onClick={onClick} aria-label={name + ': ' + value} aria-haspopup="dialog">
+      <UiIcon name="down" />
       <span className="ui-tool-value">{value}</span>
     </button>
   );
-}
-
-/** A row of up to four value tools. @param {{ children: any, label?: string }} props */
-export function ToolRow({ children, label }) {
-  return <div className="ui-tools" role="group" aria-label={label}>{children}</div>;
 }
 
 /**

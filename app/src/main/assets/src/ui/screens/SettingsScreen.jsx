@@ -689,23 +689,11 @@ function ClearAllMarks({ canClear, onClearAll }) {
 
 const _daysAgo = (/** @type {number} */ at) => daysAgo(at);
 
-/** The live streak dwell in words ("20 seconds", "1 minute"), from settings.dwellMs (A09.12). @param {unknown} ms */
-function _dwellWords(ms) {
-  const n = Number(ms);
-  const secs = Math.round((Number.isFinite(n) && n > 0 ? n : 20000) / 1000);
-  if (secs === 60) return '1 minute';
-  return secs + (secs === 1 ? ' second' : ' seconds');
-}
-
 /** datasafe 10-05: when this device last finished an export (backup-flow.js LAST_EXPORT_KEY). */
 function _lastBackupAt() {
   let at = 0;
   try { at = Number(localStorage.getItem('vot-last-export')) || 0; } catch (_e) { /* no storage */ }
   return at;
-}
-function _lastBackupText() {
-  const at = _lastBackupAt();
-  return at ? 'Backed up ' + _daysAgo(at) : deviceCopy('Not backed up from this phone yet');
 }
 
 /** @param {{ where: string | null, count: number, newestAt: number, tooBig?: number }} st */

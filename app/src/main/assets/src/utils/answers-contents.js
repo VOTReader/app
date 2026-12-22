@@ -91,18 +91,6 @@ export function answersContents(entry) {
 }
 
 /**
- * "5 sections · 54 passages", "54 passages", "1 passage" — the line under a topic's title.
- * Sections are counted only when the site names more than one.
- * @param {Contents} c
- * @returns {string}
- */
-export function contentsSummary(c) {
-  const named = c.sections.filter((s) => s.title).length;
-  const p = c.passages === 1 ? '1 passage' : c.passages + ' passages';
-  return named > 1 ? `${named} sections · ${p}` : p;
-}
-
-/**
  * A source line's parts: "~ [From “Pentecost” ~ Volume 6]" → { title: 'Pentecost',
  * collection: 'Volume 6' }; null for any other paragraph.
  * @param {unknown} text

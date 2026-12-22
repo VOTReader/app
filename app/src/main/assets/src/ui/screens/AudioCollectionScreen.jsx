@@ -112,15 +112,6 @@ export function tracksSeconds(tracks) {
   return total;
 }
 
-/** The hero's count line, from the list the Read tile counts (colLetterArr): letters counted as letters and the
- *  preface named on its own. It said 'All 30 letters have recordings' for Volume One, whose Read tile says
- *  '29 Letters' - the preface counted as a letter (zones L4, 2026-10-05; VolumesHome.parity.test.jsx). */
-export function recordingsLine(col, items, playable, preface) {
-  const n = items.length - (preface ? 1 : 0);
-  const heard = playable.length - (preface && playable.indexOf(preface) >= 0 ? 1 : 0);
-  return (heard === n ? 'All ' + n : heard + ' of ' + n) + ' ' + itemNoun(col, n) + (heard < playable.length ? ' and the preface' : '') + ' have recordings';
-}
-
 /**
  * @param {{
  *   volKey: string,

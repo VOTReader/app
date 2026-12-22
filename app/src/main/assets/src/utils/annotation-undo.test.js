@@ -1,6 +1,6 @@
 // A06.6 / U06.2 (ideas audit n85, n343): a removed mark or link comes back with Undo; a new mark comes off with it.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { snapshotGroups, restoreGroups, offerUndoRemoved, offerUndoAdded, offerUndoLinkRemoved, removeBookmarkWithUndo, removeLinkWithUndo } from './annotation-undo.js';
+import { snapshotGroups, restoreGroups, offerUndoRemoved, offerUndoAdded, removeBookmarkWithUndo, removeLinkWithUndo } from './annotation-undo.js';
 import { _resetToasts } from './toast.js';
 
 const G = /** @type {any} */ (globalThis);
@@ -53,13 +53,6 @@ describe('annotation undo', () => {
     expect(document.getElementById('vot-toast-mark-added').textContent).toBe('HighlightedUndo');
   });
 
-  it('Undo after a link removal adds the same link back', () => {
-    G.LinkStore = { add: vi.fn() };
-    const link = { id: 'l1', source: {}, target: {} };
-    offerUndoLinkRemoved(link);
-    undo('vot-toast-link-removed').click();
-    expect(G.LinkStore.add).toHaveBeenCalledWith(link);
-  });
 });
 
 describe('bookmark delete Undo (0610)', () => {
@@ -196,11 +189,4 @@ describe('annotation undo — branch coverage (tests-6 item 6)', () => {
     expect(links.map((l) => l.id)).toEqual(['l1', 'l2']);
   });
 
-  it('offerUndoLinkRemoved with no link or no store offers nothing', () => {
-    offerUndoLinkRemoved(null);
-    expect(document.getElementById('vot-toast-link-removed')).toBeNull();
-    delete G.LinkStore;
-    offerUndoLinkRemoved({ id: 'l1' });
-    expect(document.getElementById('vot-toast-link-removed')).toBeNull();
-  });
 });

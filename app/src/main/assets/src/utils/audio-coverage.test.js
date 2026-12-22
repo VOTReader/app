@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   COVERAGE_LISTENING_ONLY, COVERAGE_NONE, COVERAGE_READ_ALONG,
-  bibleBookPartial, bibleBookPartialDetail, bibleEditionCoverage, bibleEditionPartialDetail, coverageCopy,
+  bibleBookPartial, bibleBookPartialDetail, bibleEditionCoverage, coverageCopy,
   studyCoverage, studyCoverageDetail,
 } from './audio-coverage.js';
 
@@ -57,15 +57,6 @@ describe('partly timed Bible books -- labelled N of M chapters (Corbin 2026-10-2
     globalThis.BIBLE_SYNC_PARTIAL = { 'bible-wop-nkjv:joshua': [1, 2] };
     expect(bibleBookPartialDetail('bible-wop-nkjv', 'ruth')).toBeNull();
     expect(bibleBookPartialDetail('bible-brm-kjv', 'joshua')).toBeNull();
-  });
-
-  it('names the one partial book on the edition row, and counts several', () => {
-    joshua();
-    globalThis.BIBLE_SYNC_PARTIAL = { 'bible-wop-nkjv:joshua': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
-    expect(bibleEditionPartialDetail('bible-wop-nkjv')).toBe('Joshua 10 of 24 chapters');
-    globalThis.BIBLE_SYNC_PARTIAL['bible-wop-nkjv:ruth'] = [1];
-    expect(bibleEditionPartialDetail('bible-wop-nkjv')).toBe('2 books in part');
-    expect(bibleEditionPartialDetail('bible-brm-kjv')).toBeNull();
   });
 
   it('a recorded book with no timed chapter is listening only, not read-along on 0', () => {

@@ -21,7 +21,6 @@
                           so the exact word always outranks its expansions.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { kjvEncode } from './tokenize.js';
 import { lemma } from './passage.js';
 
 /**
@@ -352,26 +351,3 @@ export function popcount(mask) {
   return n;
 }
 
-/**
- * Does `text` contain `qTokens` as a contiguous run? Tokenized via kjvEncode, so
- * it's punctuation- AND archaic-immune ("be still, and know" matches the query
- * "be still and know"; "thou art" matches "you are").
- * @param {string} text
- * @param {string[]} qTokens
- * @returns {boolean}
- */
-export function phraseTokenMatch(text, qTokens) {
-  if (!text || !qTokens || qTokens.length < 2) return false;
-  const toks = kjvEncode(text);
-  const n = toks.length;
-  const m = qTokens.length;
-  if (m > n) return false;
-  for (let i = 0; i + m <= n; i++) {
-    let ok = true;
-    for (let j = 0; j < m; j++) {
-      if (toks[i + j] !== qTokens[j]) { ok = false; break; }
-    }
-    if (ok) return true;
-  }
-  return false;
-}

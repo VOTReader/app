@@ -146,7 +146,7 @@ export function ListLine({ count, noun, of, sort, onSort, options = SORT_OPTIONS
       <span className="lib-qline-count">{words}</span>
       {onSort && sort ? (
         <>
-          <ValueTool variant="link" name="Sort" value={sortLabel(sort, options)} onClick={() => setPicking(true)} />
+          <ValueTool name="Sort" value={sortLabel(sort, options)} onClick={() => setPicking(true)} />
           <SelectSheet open={picking} onClose={() => setPicking(false)} title="Sort" value={sort}
             options={[...options]} onChange={onSort} portal />
         </>

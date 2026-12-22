@@ -108,7 +108,7 @@ export function useReadingDwell({ dwellMs, initialActiveReadKey }) {
   const dwellMsRef = React.useRef(dwellMs);
   dwellMsRef.current = dwellMs;
   // A value that is not a positive finite number is the 20 s default, the way Settings describes it
-  // (SettingsScreen _dwellWords). It used to become NaN here, and a NaN timeout fires at once
+  // (SettingsScreen). It used to become NaN here, and a NaN timeout fires at once
   // (settings hunt, 2026-11-04: settings arrive from backup files too).
   const DWELL_MS = () => {
     const n = Number(dwellMsRef.current);

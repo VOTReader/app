@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { KIND_BOOST, coverageMultiplier, popcount, phraseTokenMatch, PHRASE_BOOST, SYNONYM_DEMOTION, nearPhrase, titleMatch, TITLE_EXACT_BOOST, BM25_PARAMS } from './ranking.js';
+import { KIND_BOOST, coverageMultiplier, popcount, PHRASE_BOOST, SYNONYM_DEMOTION, nearPhrase, titleMatch, TITLE_EXACT_BOOST, BM25_PARAMS } from './ranking.js';
 import { kjvEncode } from './tokenize.js';
 
 describe('KIND_BOOST', () => {
@@ -40,30 +40,6 @@ describe('constants', () => {
   it('exposes the phrase boost and synonym demotion factors', () => {
     expect(PHRASE_BOOST).toBe(6);
     expect(SYNONYM_DEMOTION).toBe(0.5);
-  });
-});
-
-describe('phraseTokenMatch', () => {
-  it('matches a contiguous token run', () => {
-    expect(phraseTokenMatch('The Lord is my shepherd', kjvEncode('lord is my'))).toBe(true);
-  });
-
-  it('is punctuation-immune', () => {
-    expect(phraseTokenMatch('Be still, and know that I am God', kjvEncode('be still and know'))).toBe(true);
-  });
-
-  it('is archaic-immune (thou art ↔ you art)', () => {
-    expect(phraseTokenMatch('Thou art holy', kjvEncode('you art'))).toBe(true);
-  });
-
-  it('rejects a scattered (non-contiguous) match', () => {
-    expect(phraseTokenMatch('lord of the shepherd flock', kjvEncode('lord shepherd'))).toBe(false);
-  });
-
-  it('returns false for <2 query tokens or oversized query', () => {
-    expect(phraseTokenMatch('hello world', kjvEncode('hello'))).toBe(false);
-    expect(phraseTokenMatch('short', kjvEncode('a much longer query here'))).toBe(false);
-    expect(phraseTokenMatch('', kjvEncode('a b'))).toBe(false);
   });
 });
 

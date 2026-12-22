@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import { answersContents, contentsSummary, passageTextBefore, answersSource, passageSource, isQuotedWords } from './answers-contents.js';
+import { answersContents, passageTextBefore, answersSource, passageSource, isQuotedWords } from './answers-contents.js';
 
 const P = (text, align = 'justify') => ({ text, align });
 
@@ -44,7 +44,6 @@ describe('answersContents', () => {
     ] });
     expect(c.sections.map((s) => s.title)).toEqual(['', 'Section']);
     expect(c.sections[0].passages[0]).toEqual({ index: 0, title: 'Hear', collection: "The Lord's Rebuke" });
-    expect(contentsSummary(c)).toBe('2 passages');          // one named section: sections not counted
   });
 
   it('a bold-italic line closing a poem is the poem\'s words, not a section (Corbin 2026-10-21: "The Only Truth 0")', () => {
@@ -68,10 +67,6 @@ describe('answersContents', () => {
     expect(answersContents({ paragraphs: [P(''), null, P('✦', 'center')] })).toEqual({ sections: [], passages: 0 });
   });
 
-  it('summary: sections are named only when the site names more than one', () => {
-    expect(contentsSummary({ sections: [{ title: 'A' }, { title: 'B' }], passages: 54 })).toBe('2 sections · 54 passages');
-    expect(contentsSummary({ sections: [{ title: '' }], passages: 1 })).toBe('1 passage');
-  });
 });
 
 describe('on the real corpus', () => {

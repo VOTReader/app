@@ -9,7 +9,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import {
-  ANSWERS_SIDEBAR, ANSWERS_FD_INDEX_ID, ANSWERS_FD_INDEX_TEXT, ANSWERS_END_CARD, ANSWERS_GROUP_NOTE, ANSWERS_NOT_IN_MENU,
+  ANSWERS_SIDEBAR, ANSWERS_FD_INDEX_ID, ANSWERS_FD_INDEX_TEXT, ANSWERS_END_CARD, ANSWERS_NOT_IN_MENU,
   answersSiteShelves, answersSiteShelfOf, answersSiteOrder, answersSiteNav,
 } from './answers-site.js';
 import { ANSWERS_COMMANDMENTS, ANSWERS_SUBJECTS, ANSWERS_MAIN_PAGE_ID } from './answers-shelves.js';
@@ -326,7 +326,6 @@ describe('answersSiteNav', () => {
 describe('the shared words', () => {
   it('carries the site\'s wording and ours where each shows', () => {
     expect(ANSWERS_FD_INDEX_TEXT).toBe('False Doctrines Within the Churches (Index)');
-    expect(ANSWERS_GROUP_NOTE).toBe('The site numbers these groups; the short names are ours.');
     expect(ANSWERS_NOT_IN_MENU).toBe('Not in the site’s menu');
   });
 

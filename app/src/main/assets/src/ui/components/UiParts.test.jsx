@@ -1,7 +1,7 @@
 /* The UI pass's shared parts (W1, 2026-11-11): each pattern keeps its rule (U rules 12, 14, 15 and the notice style). */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
-import { ListGroup, ListRow, RowPlay, SectionLabel, UiButton, Chip, Segmented, ValueTool, ToolRow, EmptyState, Notice, LeadCard, DoorCard, Switch, Stepper } from './UiParts.jsx';
+import { ListGroup, ListRow, RowPlay, SectionLabel, UiButton, Chip, Segmented, ValueTool, EmptyState, Notice, LeadCard, DoorCard } from './UiParts.jsx';
 import { UiIcon, UI_ICONS } from './UiIcon.jsx';
 
 afterEach(cleanup);
@@ -37,26 +37,6 @@ describe('the card that plays and the doors (12-22)', () => {
     expect([full.getAttribute('data-tile'), ref.current === full]).toEqual(['bible', true]);
     expect(slim.textContent).toBe('Scripture Web');
     fireEvent.click(slim); expect(go).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('the switch and the stepper alone (12-22)', () => {
-  it('a switch says its name and state, and hands back the other one', () => {
-    const set = vi.fn();
-    const { getByRole } = render(<Switch on={false} label="Count reading elsewhere" onChange={set} />);
-    const s = getByRole('switch', { name: 'Count reading elsewhere' });
-    expect(s.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(s); expect(set).toHaveBeenCalledWith(true);
-  });
-
-  it('a stepper is a named group; its value is announced; a button at its end is disabled, never gone', () => {
-    const less = vi.fn(); const more = vi.fn();
-    const { getByRole, container } = render(<Stepper label="Minutes a day" value="5 min" onLess={less} onMore={more} lessDisabled />);
-    expect(getByRole('group', { name: 'Minutes a day' }).querySelectorAll('button').length).toBe(2);
-    expect(container.querySelector('.ui-stepper-value').getAttribute('aria-live')).toBe('polite');
-    expect(getByRole('button', { name: 'Less: Minutes a day' }).hasAttribute('disabled')).toBe(true);
-    fireEvent.click(getByRole('button', { name: 'More: Minutes a day' }));
-    expect([less.mock.calls.length, more.mock.calls.length]).toEqual([0, 1]);
   });
 });
 
@@ -169,17 +149,9 @@ describe('buttons, chips and the segmented control', () => {
 });
 
 describe('a tool shows its value (rule 14)', () => {
-  it('names itself "name: value" in every variant', () => {
-    const { container } = render(<ToolRow label="Player tools">
-      <ValueTool icon="clock" name="Speed" value="1×" onClick={() => {}} />
-      <ValueTool icon="moon" name="Sleep" value="Off" variant="chip" onClick={() => {}} />
-      <ValueTool name="Sort" value="Newest first" variant="link" onClick={() => {}} />
-    </ToolRow>);
-    const tools = [...container.querySelectorAll('.ui-tool')];
-    expect(tools.map((t) => t.getAttribute('aria-label'))).toEqual(['Speed: 1×', 'Sleep: Off', 'Sort: Newest first']);
-    expect(tools[0].querySelector('.ui-tool-value').textContent).toBe('1×');
-    expect(tools[1].className).toContain('is-chip');
-    expect(tools[2].className).toContain('is-link');
+  it('names itself "name: value" and shows the value', () => {
+    const { getByRole } = render(<ValueTool name="Sort" value="Newest first" onClick={() => {}} />);
+    expect(getByRole('button', { name: 'Sort: Newest first' }).textContent).toBe('Newest first');
   });
 });
 

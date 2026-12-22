@@ -126,9 +126,3 @@ export function removeLinkWithUndo(id) {
   showUndoToast('vot-toast-link-removed', 'Link deleted', () => (typeof store.restore === 'function' ? store.restore(rec, index) : store.add(rec)));
 }
 
-/** "Link deleted · Undo". @param {any} link */
-export function offerUndoLinkRemoved(link) {
-  const store = /** @type {any} */ (globalThis).LinkStore;
-  if (!link || !store) return;
-  showUndoToast('vot-toast-link-removed', 'Link deleted', () => store.add(link));
-}

@@ -46,9 +46,6 @@ export const ANSWERS_FD_INDEX_ID = 'false-doctrines-within-the-churches-of-men-r
 export const ANSWERS_FD_INDEX_TEXT = 'False Doctrines Within the Churches (Index)';
 /** Flat Earth's "Next topic:" on the site, the end of the topics. */
 export const ANSWERS_END_CARD = 'This ends Answers Only God Can Give - Topics';
-/** The short-names line. 0125 C moved it off the screens into About's own words (AnswersSheets AboutSheet), so no
- *  screen draws this constant; kept for the site test that pins the wording (fix list 39). */
-export const ANSWERS_GROUP_NOTE = 'The site numbers these groups; the short names are ours.';
 /** 0125 C: the app's name for the site's "Other Topics" (a name like the twelve groups' short names; the site's own
     label stays in the About sheet). */
 export const ANSWERS_OTHER_LABEL = 'The Lord and His Word';

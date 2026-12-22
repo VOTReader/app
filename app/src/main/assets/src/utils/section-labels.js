@@ -10,16 +10,6 @@
    (the table not landed, an entry not found) keeps the hand label. Pure, so any bundle may import it. */
 
 /**
- * @param {ReadonlyArray<any[]>} secs [label, assetId, reader] as AUDIO_SECTIONS holds them, in file order
- * @param {Record<string, Record<string, any>> | null | undefined} table AUDIO_SYNC_SECTIONS
- * @param {(volKey: string) => any[] | null | undefined} entriesOf the collection's entries, each with id and num
- * @returns {ReadonlyArray<any[]>} the same array when nothing changes, else a relabelled copy
- */
-export function relabelSections(secs, table, entriesOf) {
-  return relabelOrNull(secs, table, entriesOf) || secs;
-}
-
-/**
  * relabelSections, but null when the labels cannot be worked out yet (no timings, or a collection's entries not
  * loaded), so a caller can tell "nothing to change" (the same array) from "not known yet" (null).
  * @param {ReadonlyArray<any[]>} secs

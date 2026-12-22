@@ -1,17 +1,12 @@
 // @ts-nocheck — free-var globals installed on window, same shape as VolumesHome.counts.test.jsx
-/* Read and Listen say the same thing about every collection (zones L4, 2026-10-05).
-   ═══════════════════════════════════════════════════════════════════════
-   The redesign critique ($SWARM/lanes/hub/out/critique-2026-10-05/report-synthesis.md item 10) found
-   the two tabs disagreeing: Volume One 29 vs 30, Volume Seven 67 vs 68, Little Flock 61 vs 62, Timothy
-   14 vs 15, Rebuke 30 vs 31, and "Little Flock" vs "Lord's Little Flock". The extra one was the preface:
-   Listen's count line counted it as a letter ("All 30 letters have recordings") while the Read tile
-   counts the letters ("29 Letters"). Both now read ONE list (colLetterArr, the preface apart via
-   colPreface), and this gate holds them together for every collection, from the REAL registry: the
-   Read tile's title is the collection's label, and its number and noun are the ones Listen states. */
+/* A Read tile says what its collection holds (zones L4, 2026-10-05). The two tabs once disagreed (Volume One
+   29 vs 30: the preface counted as a letter; "Little Flock" vs "Lord's Little Flock"). Both read ONE list
+   (colLetterArr, the preface apart via colPreface) and ONE noun (utils/item-noun.js); this gate holds the tile to
+   them for every collection, from the REAL registry. */
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { VolumesHome } from './VolumesHome.jsx';
-import { recordingsLine } from './AudioCollectionScreen.jsx';
+import { itemNoun } from '../../utils/item-noun.js';
 import { COLLECTIONS } from '../../data/scripture-resolution.js';
 
 const TILED = COLLECTIONS.filter((c) => c.cardId);
@@ -19,7 +14,6 @@ const GLOBALS = ['COL_BY_KEY', 'colLetterArr', 'ScreenLayout', 'LibraryNav', '__
 // A distinct letter count per collection, so a tile reading a neighbour's list cannot pass.
 const countOf = (col) => 20 + TILED.indexOf(col);
 const lettersOf = (col) => Array.from({ length: countOf(col) }, (_, i) => ({ id: col.volKey + '-' + i }));
-const prefaceOf = (col) => (col.prefaceGlobal ? { id: col.volKey + '-preface' } : null);
 
 function install() {
   window.COL_BY_KEY = new Map(TILED.map((c) => [c.volKey, c]));
@@ -29,7 +23,6 @@ function install() {
   window.LibraryNav = () => null;
   window.__votCorpus = { subscribe: () => () => {}, getVersion: () => 1, loaded: true };
   window.__loadVotCorpus = () => Promise.resolve();
-  return lists;
 }
 afterEach(() => { cleanup(); for (const g of GLOBALS) delete window[g]; });
 
@@ -46,40 +39,19 @@ function readTiles() {
     });
 }
 
-describe('Read and Listen agree on every collection', () => {
-  it('DERIVED: each Read tile is its collection by name, and states the letter count and noun Listen states', () => {
-    const lists = install();
+describe('a Read tile and its collection', () => {
+  it('DERIVED: each tile is its collection by name, and states its letters, the preface apart', () => {
+    install();
     const tiles = readTiles();
     expect(tiles.length, 'a tile per tiled collection').toBe(TILED.length);
     const wrong = [];
     for (const col of TILED) {
       const tile = tiles.find((t) => t.title === col.label);
       if (!tile) { wrong.push(`${col.label}: no Read tile carries this name`); continue; }
-      const preface = prefaceOf(col);
-      const items = preface ? [preface, ...lists.get(col)] : lists.get(col);
-      const listen = recordingsLine(col, items, items, preface);
-      const m = listen.match(/^All (\d+) (\w+)/);
-      if (!m || Number(m[1]) !== tile.n || m[2] !== tile.noun) {
-        wrong.push(`${col.label}: Read says ${tile.n} ${tile.noun}, Listen says "${listen}"`);
-      }
-      if (Number(m && m[1]) !== countOf(col)) wrong.push(`${col.label}: Listen counts ${m && m[1]}, the list holds ${countOf(col)}`);
+      const noun = itemNoun(col, countOf(col));
+      if (tile.n !== countOf(col) || tile.noun !== noun) wrong.push(`${col.label}: the tile says ${tile.n} ${tile.noun}, the list holds ${countOf(col)} ${noun}`);
     }
     expect(wrong).toEqual([]);
   });
 
-  it('the preface is named on its own, never counted as a letter (Volume One: 29 letters + preface)', () => {
-    const one = TILED.find((c) => c.volKey === 'one');
-    const preface = { id: 'pref' };
-    const letters = Array.from({ length: 29 }, (_, i) => ({ id: 'l' + i }));
-    const items = [preface, ...letters];
-    expect(recordingsLine(one, items, items, preface)).toBe('All 29 letters and the preface have recordings');
-    expect(recordingsLine(one, items, letters.slice(0, 27), preface)).toBe('27 of 29 letters have recordings');
-    expect(recordingsLine(one, items, [preface, ...letters.slice(0, 27)], preface)).toBe('27 of 29 letters and the preface have recordings');
-  });
-
-  it('CONTROL: a collection with no preface reads as before', () => {
-    const two = TILED.find((c) => c.volKey === 'two');
-    const letters = Array.from({ length: 29 }, (_, i) => ({ id: 'l' + i }));
-    expect(recordingsLine(two, letters, letters, null)).toBe('All 29 letters have recordings');
-  });
 });
