@@ -52,6 +52,7 @@ export const ON_PURPOSE = {
   'src/ui/screens/search-model.js NUMBERED_LETTERS': [ENTRIES, 'their pieces are entries, so "letter 55" does not mean them'],
   'src/utils/nav-index.js NAV_ALIAS_BASES': ['one two three four five six seven', 'the Volumes are found by their number (VOL_NUM beside it)'],
   'src/utils/scripture-web/personal-build.js FAMILY': ['rebuke blessed flock timothy holydays', 'only collections that shorten their names together; the others stand alone'],
+  'src/utils/scripture-web/personal-build.js LESS': ['rebuke blessed flock timothy holydays', 'only the numbered ones have a shorter form in words; the others fall back on their badge'],
   'tools/audio-fragments-lib.mjs A': [ENTRIES, 'the entries follow it in lists of their own'],
   'tools/audit-footnotes.js FILES': ['wtlb1 wtlb2 blessed', 'Words To Live By and The Blessed carry no footnotes'],
   'tools/site-sync/corpus.mjs SHELVES': [ENTRIES, 'Words To Live By and The Blessed are one page each, in the list after it; The Holy Days holds copies'],
