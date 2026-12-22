@@ -13,9 +13,14 @@
  *               first, so a 780 px phone still says which color is near and which is far; the rest give way,
  *               and Filters holds them as toggles (app.css .sw-cues-1, .sw-cues-2)
  *   'cues-off'  no cue fits: the count and the credit stay, as they do on a zoomed-in phone (.sw-cues-off)
+ *   'legend-up' a phone too short even for the credit's longest word (an iPhone in Safari, 664 px, with a verse open):
+ *               the credit ran under Whole web; it stands in one line just above the bar (.sw-legend-up)
  */
 
-/** @typedef {'bar' | 'row' | 'cues-2' | 'cues-1' | 'cues-off'} LegendPlace */
+/** @typedef {'bar' | 'row' | 'cues-2' | 'cues-1' | 'cues-off' | 'legend-up'} LegendPlace */
+
+/** The least room the wrapped credit needs: "OpenBible.info" at its 11 px, less what its own margins forgive. */
+const CREDIT_MIN = 70;
 
 /**
  * @param {{ bar: number, pills: number, end: number, cues: number[], between?: number, gap?: number, compact: boolean }} m
@@ -23,6 +28,7 @@
  * @returns {LegendPlace}
  */
 export function legendPlace({ bar, pills, end, cues, between = 14, gap = 8, compact }) {
+  if (compact && bar > 0 && pills + gap + CREDIT_MIN + gap + end > bar + 0.5) return 'legend-up';
   if (!(bar > 0) || !(lineNatural(cues, between) > 0)) return 'bar';
   const fits = (/** @type {number} */ n) => pills + gap + lineNatural(cues.slice(0, n), between) + gap + end <= bar + 0.5;
   if (fits(cues.length)) return 'bar';

@@ -7732,6 +7732,7 @@
        (visibility, not display) so the measure still reads them; the count and the credit stay. */
     .sw-root.sw-legend-row .sw-wbot .sw-legend { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); align-self: auto; }
     .sw-root.sw-legend-row .sw-wbot .sw-legend-line { flex-wrap: wrap; row-gap: 6px; max-width: calc(100% + 14px); }
+    .sw-root.sw-legend-up .sw-wbot .sw-legend { position: absolute; left: 0; right: 0; bottom: calc(100% + 2px); align-self: auto; }
     .sw-root.sw-cues-off .sw-wbot .sw-legend-line { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
     .sw-root.sw-cues-1 .sw-wbot .sw-legend-line > :nth-child(n + 2),
     .sw-root.sw-cues-2 .sw-wbot .sw-legend-line > :nth-child(n + 3) { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
