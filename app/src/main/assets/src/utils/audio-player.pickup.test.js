@@ -113,6 +113,21 @@ describe('audio-player — where Play picks up', () => {
     expect(main().currentTime).toBe(0);
   });
 
+  it('Pause while it is still loading keeps the place it was going to', async () => {
+    AudioPlayer.toggle();
+    await boot();
+    AudioPlayer.toggle();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(st()).toMatchObject({ status: 'loading', time: 300 });
+    AudioPlayer.toggle();
+    main().dispatchEvent(new Event('timeupdate'));   // the pause algorithm fires one (the HTML spec): nothing is loaded, it reads 0
+    expect(st()).toMatchObject({ status: 'paused', time: 300 });
+    expect(JSON.parse(localStorage.getItem('vot-audio-pos')).time).toBe(300);
+    AudioPlayer.toggle();
+    sounds();
+    expect(main().currentTime).toBe(300);
+  });
+
   it('the bar a restart left does the same, unless a place was chosen on it', async () => {
     AudioPlayer.toggle();
     const saved = localStorage.getItem('vot-audio-pos');

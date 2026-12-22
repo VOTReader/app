@@ -211,6 +211,9 @@ function _ensureEl() {
   el.addEventListener('seeking', () => _setSecLastT(-1));
   el.addEventListener('timeupdate', () => {
     if (_state.waiting) return;   // a try's src swap reads 0: the place is what the listener waits at
+    // A src swap and a pause fire one too (the HTML spec): with nothing loaded its 0 is no place, and the clock keeps
+    // the one asked for. Pause in a slow load lost the listener's place, in the bar and in what the next visit reads.
+    if (el.readyState < 1 && !el.currentTime) return;
     _state.time = el.currentTime || 0;
     if (el.duration) _state.duration = el.duration;
     // The place to come back to follows the recording that sounded (its queue too: an edit or an extension
