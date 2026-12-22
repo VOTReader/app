@@ -29,11 +29,24 @@ export function findWordsOf(text) {
   return out;
 }
 
+/** Words that say nothing about which setting is meant ("how do I turn off the streaks"). */
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'can', 'change', 'do', 'does', 'for', 'get', 'how', 'i', 'in', 'is', 'it', 'make', 'me', 'my', 'of', 'off', 'on',
+  'set', 'setting', 'settings', 'the', 'to', 'turn', 'want', 'where', 'with', 'you', 'your']);
+
+/** What was typed, as the words the rows are asked for: small words drop unless nothing else was typed.
+ * @param {string} query @returns {string[]} */
+export function typedWords(query) {
+  const all = String(query || '').toLowerCase().replace(/[’'“”"?!.,]/g, '').trim().split(/[\s-]+/).filter(Boolean);
+  const telling = all.filter((w) => !SMALL_WORDS.has(w));
+  return telling.length ? telling : all;
+}
+
 /** True when every typed word starts one of the row's words (s23.3: a raw substring let "a" light every row).
+ * A plural finds the word itself: "streaks" is typed, "streak" is written.
  * @param {string[]} typed @param {string} text */
 export function findMatches(typed, text) {
   const words = findWordsOf(text);
-  return typed.every((q) => words.some((w) => w.startsWith(q)));
+  return typed.every((q) => words.some((w) => w.startsWith(q) || (q.length > 4 && q.endsWith('s') && w === q.slice(0, -1))));
 }
 
 /** A row's verdict: show it, and the place to draw above its name while finding (null outside the find).
@@ -55,10 +68,11 @@ export function SettingsSection({ label, children, className = '' }) {
 }
 
 /** Anything that is not a row (the Theme control, the text size card) hides unless its words match.
- * @param {{ text: string, children: any }} props */
-export function Findable({ text, children }) {
-  const f = useSettingsFind(text);
+ * `label`: its name, drawn while finding (its section label, which carries the name on its own screen, hides then).
+ * @param {{ text: string, label?: string, children: any }} props */
+export function Findable({ text, label = '', children }) {
+  const f = useSettingsFind(label + ' ' + text);
   if (!f.show) return null;
   if (!f.place) return children;
-  return <div className="ws2-found" data-found=""><span className="ws2-place">{f.place}</span>{children}</div>;
+  return <div className="ws2-found" data-found=""><span className="ws2-place">{f.place}</span>{label ? <span className="settings-row-label ws2-found-name">{label}</span> : null}{children}</div>;
 }

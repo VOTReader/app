@@ -122,7 +122,7 @@ describe('settings filter and lazy progress', () => {
     const onSearchLibrary = vi.fn();
     renderSettings({}, { onSearchLibrary }, { expandGroups: false });
     findSettings('mercy');
-    fireEvent.click(screen.getByRole('button', { name: /^Search the books and letters for “mercy”/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Search for “mercy”/ }));
     expect(onSearchLibrary).toHaveBeenCalledWith('mercy');
   });
 

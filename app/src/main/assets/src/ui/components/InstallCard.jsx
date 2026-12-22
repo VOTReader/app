@@ -13,7 +13,7 @@
 
 import { want, claim, canShow, finishedReadings, readOnEarlierDay, isFirstRunSession, subscribeUnasked, unaskedVersion } from '../../utils/unasked.js';
 import { installFlow, shouldOffer, earned, noteShown, dismiss, seemsInstalled, markStandalone, hasInstallPrompt, wasInstalled, subscribeInstall, promptInstall } from '../../utils/install-offer.js';
-import { UiIcon } from './UiIcon.jsx';
+import { ListRow } from './UiParts.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 
 const STATE_KEY = 'vot-install-offer';
@@ -190,12 +190,10 @@ const PROMPT_FALLBACK = () => (/Android/.test((typeof navigator !== 'undefined' 
  * stays: a second tap shows the steps by hand. On a computer the install is done when Chrome says so, and the
  * row goes.
  *
- * `Row` (the Settings root passes UiParts' ListRow) draws it as a root row. The Help group this row was born in
- * is not a screen the root opens (st-root, 2026-11-11), so from that day until this prop no reader could reach
- * it: the tests mounted Settings with every group open and never saw the root without it.
+ * A list row on the Settings root; while finding a setting, the Row the find draws.
  * @param {{ Row?: any }} props
  */
-export function InstallRow({ Row = null }) {
+export function InstallRow({ Row = ListRow }) {
   React.useSyncExternalStore(subscribeInstall, hasInstallPrompt);
   const installed = React.useSyncExternalStore(subscribeInstall, wasInstalled);
   const [stepsFor, setStepsFor] = React.useState(/** @type {string | null} */ (null));
@@ -213,14 +211,7 @@ export function InstallRow({ Row = null }) {
   const meta = /^in-app/.test(flow) ? 'Open in your browser first' : computer ? 'Put it on this computer' : 'Put it on your home screen';
   return (
     <>
-      {Row ? (
-        <Row icon="phone" title="Install VOTReader" meta={meta} onClick={onTap} className="settings-help-install" />
-      ) : (
-        <button type="button" className="settings-help-about settings-help-install" onClick={onTap}>
-          <span>Install VOTReader</span>
-          <UiIcon name="chev" size="sm" className="settings-select-chev" />
-        </button>
-      )}
+      <Row icon="phone" title="Install VOTReader" meta={meta} onClick={onTap} className="settings-help-install" />
       {stepsFor && STEPS[/** @type {keyof typeof STEPS} */ (stepsFor)] && (
         <InstallSteps flow={/** @type {keyof typeof STEPS} */ (stepsFor)} onDone={() => setStepsFor(null)} onClose={() => setStepsFor(null)} />
       )}

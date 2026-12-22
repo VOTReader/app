@@ -5761,8 +5761,9 @@
     .ws1-find input { flex:1; min-width:0; border:0; background:none; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); outline:none; }
     .ws1-find input::-webkit-search-cancel-button { display:none; }
     .ws1-find-clear { display:grid; place-items:center; width:var(--tap); height:var(--tap); margin-right:calc(-1 * var(--sp-3)); border:0; background:none; color:var(--text-2); }
-    .ws1-find-status { margin:var(--sp-3) var(--sp-1) 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-label); letter-spacing:var(--track-label); text-transform:uppercase; }
-    .ws1-root-card { margin-bottom:var(--sp-6); }
+    .ws1-find-status { margin:var(--sp-3) var(--sp-1); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
+    .ws1-find-status.ui-label { margin-bottom:0; color:var(--text-2); font-size:var(--ts-label); }
+    .ws1-root-card { margin-bottom:var(--grid-gap); }
     .ws1-settings .settings-section.is-root { margin:0; }
     .settings-group-head.ui-row { min-height:var(--row-h); margin:0; padding:var(--sp-3) calc(4px + var(--tight)) var(--sp-3) calc(6px + var(--tight)); gap:calc(6px + var(--tight)); border:0; border-radius:inherit; background:none; box-shadow:none; transform:none; text-align:left; }
     /* MERGE2b (mock st-root .t): a group's name is the shared row title, serif --ts-headline at --fw-name. */
@@ -5813,6 +5814,8 @@
     /* ── WS2 settings (st-find rows, st-read sections, st-font, st-restored, st-arrows, st-quality, st-listen, st-auto, st-tools, st-share) ── */
     .ws2-place { display:block; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); }
     .ws2-place-pad, .ws2-found > .ws2-place { padding:var(--sp-3) var(--card-pad) 0; }
+    .ws2-found > .ws2-found-name { padding:0 var(--card-pad); }
+    .ws2-found > .ui-seg { width:auto; margin:var(--sp-2) var(--card-pad) var(--sp-3); }
     .ws1-settings .settings-section.is-search { margin:0; }
     .ws1-settings .settings-section.is-search .ui-label, .ws1-settings .settings-section.is-search .ws1-note { display:none; }
     .ws1-settings .settings-card:empty { display:none; }
@@ -6010,8 +6013,13 @@
     .ws4-found-card:not(:has([data-found])) { display:none; }
     .ws4-found-card.is-first { margin-bottom:0; }
     .ws4-found-card.is-last { margin-top:0; }
-    .ws4-found-card .settings-card, .ws4-found-card .ws2-found { margin:0 0 var(--apart); }
-    .ws1-settings ::highlight(ws4-find) { color:#d6b35f; }
+    .ws4-found-card.is-first:has(~ .ws4-found-card [data-found]) { border-bottom:0; border-bottom-left-radius:0; border-bottom-right-radius:0; }
+    .ws4-found-card.is-first:has([data-found]) ~ .ws4-found-card { border-top-color:var(--hairline); border-top-left-radius:0; border-top-right-radius:0; }
+    .ws4-found-card :is(.settings-card, .ws2-found) { margin:0; border:0; border-radius:0; background:none; overflow:visible; }
+    .ws4-found-card .settings-group-body { margin:0; }
+    .ws4-found-card .settings-row, .ws4-found-card .ws2-found { border-bottom:0; border-top:1px solid var(--hairline); margin-top:-1px; }
+    .ws4-found-card .ws2-found .settings-row { border-top:0; }
+    .ws1-settings ::highlight(ws4-find) { background-color:rgba(214,179,95,0.15); color:#d6b35f; }
     body.light .ws1-settings ::highlight(ws4-find) { background-color:rgba(128,87,15,0.12); color:#75500d; }
     .ws4-rn-quote { margin:0 0 var(--sp-1); color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-style:italic; }
     .ws2-more-page .ws4-rn-src { margin:0 0 var(--sp-3); }
@@ -6508,7 +6516,6 @@
     .vot-large-text .ws1-settings .settings-row-head { flex-wrap: wrap; }
     .vot-large-text .ws1-settings .settings-row-head > .settings-row-text { min-width: 55%; }
     .vot-large-text .settings-row-text .settings-row-desc { padding-left: 0; padding-right: 0; overflow-wrap: anywhere; }
-    .vot-large-text .settings-help-body { padding: 12px; }
     .txtsize-preview {
       margin: 10px 0.95rem 0; padding: 10px 12px;
       border: 1px solid var(--gold-border); border-radius: 8px;
@@ -8076,19 +8083,6 @@
       .tour-inline .tour-row { position: static; display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; background: none; justify-content: flex-start; }
       .tour-inline .tour-btn { font-size: min(var(--fs-14), 18px); }
       /* ── end WS5 tour ── */
-      .settings-help-btn {
-        font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500;
-        min-height: 48px; padding: 0 16px; border-radius: var(--r-pill); width: 100%;
-        border: 1px solid var(--btn-edge); background: var(--btn); color: var(--btn-ink); cursor: pointer;
-      }
-      .settings-help-note { font-family: var(--font-ui); font-size: var(--fs-14); color: var(--cream-muted); margin: 8px 0 0; line-height: 1.4; }
-      /* A08.4: the Help body sits on the same 0.95rem inset as every settings row. */
-      .settings-help-body { padding: 0.95rem; }
-      .settings-help-about {
-        display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 44px;
-        margin: 12px 0 0; padding: 0.35rem 0.75rem; border: 1px solid var(--gold-border); border-radius: 10px;
-        background: var(--gold-faint); color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-15); cursor: pointer; text-align: left;
-      }
 
 /* ── ANSWERS ONLY GOD CAN GIVE (AnswersHome.jsx, AnswersShelf.jsx, AnswersMedia.jsx, AnswersSheets.jsx, AnswersTopic.jsx,
    AnswersContents.jsx) · final design 2026-10-19, round 2 2026-10-20 ──

@@ -23,7 +23,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ListRow, Segmented, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
 import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows } from '../components/SettingsRow.jsx';
-import { settingsFindContext, SettingsSection, Findable, findMatches, useSettingsFind } from '../components/settings-find.jsx';
+import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow } from '../components/InstallCard.jsx';
 import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { canReadPhoneTextScale } from '../../utils/phone-text-scale.js';
@@ -308,7 +308,7 @@ function AudioRateRow() {
       title="Speed"
       label="Speed"
       desc="Same as the speed in the player"
-      find="default rate playback fast slow"
+      find="default rate playback fast faster slow slower"
       value={String(current)}
       options={listed.map((rate) => ({
         id: String(rate),
@@ -347,7 +347,7 @@ function SkipStepRow({ value, onChange }) {
   };
   const lo = clamp(0);
   const hi = clamp(1e9);
-  const f = useSettingsFind('skip length seconds back forward jump buttons lock screen headphones');
+  const f = useSettingsFind('skip length seconds back forward rewind fast jump buttons lock screen headphones');
   if (!f.show) return null;
   return (
     <div className="settings-row" data-found={f.place ? '' : undefined}>
@@ -435,14 +435,25 @@ function DownloadsStorageRow() {
 
 /* WS3 settings (st-data, st-data2): one Your data row: the name, one plain line, then a value, a pill or a button. */
 /* FSET (st-root): the About row says the facts, "Version 1.0.2 · up to date · What's new". Its own component, so the
-   build check runs only while the root is showing. @param {{ onAbout: () => void }} props */
-function AboutRootRow({ onAbout }) {
+   build check runs only while the root is showing, or a find is on. @param {{ onAbout: () => void, Row?: any }} props */
+function AboutRootRow({ onAbout, Row = ListRow }) {
   const [buildInfo] = useBuildInfo();
   const v = versionWords(buildInfo);
   const verdict = buildInfo.state !== 'ok' || !buildInfo.server ? null
     : buildInfo.server.cacheVersion === (buildInfo.running && buildInfo.running.cacheVersion) ? 'up to date' : 'update ready';
   const meta = [v.title !== 'Version' ? v.title : 'Version', verdict, 'What’s new'].filter(Boolean).join(' · ');
-  return <ListRow icon="info" title="About VOTReader" meta={meta} onClick={onAbout} />;
+  return <Row icon="info" title="About VOTReader" meta={meta} onClick={onAbout} />;
+}
+
+/** The root's three Help rows as settings rows, so Find finds each by its own words (by icon: the tour, install, About). */
+const HELP_WORDS = {
+  help: 'help guide tutorial learn how it works tips hints tricks new start introduction',
+  phone: 'install download app icon home screen add put computer phone',
+  info: 'about version update updates new changes changed what whats credits privacy policy source website canonical official who made this',
+};
+/** @param {{ icon: 'help' | 'phone' | 'info', title: string, meta: string, onClick: () => void }} props */
+function HelpRow({ icon, title, meta, onClick }) {
+  return <SettingsNavRow icon={icon} label={title} desc={meta} find={HELP_WORDS[icon]} onClick={onClick} />;
 }
 
 /* The Growth row's line (BACKLOG [30]: the sentence is the feature). The mock draws the line and the size, no bars. */
@@ -788,7 +799,7 @@ function SharePreviewSample({ text }) {
     onSetting: (k: string, v: any) => void, preview: boolean }} props */
 function ShareEndingSection({ action, settings, onSetting, preview }) {
   const heading = action === 'copy' ? 'When I copy' : 'When I share';
-  const verb = action === 'copy' ? 'copy copied clipboard' : 'share shared send';
+  const verb = action === 'copy' ? 'copy copied clipboard paste' : 'share shared send friend message email whatsapp facebook';
   return (
     <SettingsSection label={heading}>
       <SelectField eyebrow={heading} label="From the Bible" heard={heading + ', from the Bible'} desc="A Bible passage"
@@ -840,8 +851,16 @@ function arrowOptions() {
 /* WS2 settings (st-find): the group topic table that opened whole groups is gone; each row is found by its own name,
    line and a few synonyms (the `find` words on the row), utils in components/settings-find.jsx. */
 const BACKUP_WORDS = 'keep backup back up export save copy safe restore';
+/** What people look for in Settings and is somewhere else: its name, the place, the words it is asked for with, and the
+    prop that opens it (none: the row only says where it is). Shown under Also while finding. */
+const ELSEWHERE = [
+  { icon: 'cal', title: 'Reading plans', where: 'In the Library', opens: 'onOpenPlans', find: 'reading plans plan schedule daily year reminder remind notification notifications alarm' },
+  { icon: 'clock', title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
+  { icon: 'moon', title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
+  { icon: 'pen', title: 'Highlight colors', where: 'Press and hold words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
+];
 
-export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onSearch: _onSearch, onHistory: _onHistory, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
+export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onSearch: _onSearch, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
   const bibleVer = useStoreVersionByName('__bibleCorpus');
   const votVer = useStoreVersionByName('__votCorpus');
   // The Studies rows count Matthew and the Bible studies (mw17 A09.3).
@@ -860,7 +879,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const [openGroups, setOpenGroups] = React.useState(() => new Set(initialGroups || []));
   const [settingsQuery, setSettingsQuery] = React.useState('');
   const settingsFindRef = React.useRef(null);
-  const queryWords = settingsQuery.toLowerCase().replace(/[’'“”"]/g, '').trim().split(/[\s-]+/).filter(Boolean);
+  const queryWords = typedWords(settingsQuery);
   const searching = queryWords.length > 0;
   const mode = searching ? 'search' : (openGroups.size ? 'screen' : 'root');
   // WS2 settings (st-find): while finding, every group draws its matching rows; the rows decide (settings-find.jsx).
@@ -906,6 +925,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     return () => { if (window.__screenBack === fn) window.__screenBack = null; };
   });
   const backupHit = searching && findMatches(queryWords, BACKUP_WORDS);
+  const doors = /** @type {Record<string, (() => void) | null>} */ ({ onOpenPlans, onHistory: settings.historyEnabled !== false ? onHistory : null });
+  const elsewhere = searching ? ELSEWHERE.filter((e) => (!e.opens || doors[e.opens]) && findMatches(queryWords, e.title + ' ' + e.find)) : [];
   const progressOpen = !searching && openGroups.has('progress');
   // Only the progress table needs the corpora. Changing a font or exporting
   // a backup must not parse the whole library as a side effect.
@@ -933,6 +954,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     () => (_tour ? _tour.getVersion() : 0)
   );
   const startTour = () => { if (typeof TourController !== 'undefined') TourController.start('settings'); };
+  // The counts come from the tour; with no controller on the page the line states no number rather than a stale one.
+  const tourLine = 'A short tour: ' + (_tour && typeof _tour.stopsWord === 'function' && typeof _tour.minutesWord === 'function'
+    ? `${_tour.stopsWord()} stops, about ${_tour.minutesWord()} minutes` : 'a few stops, a few minutes');
   const _tourGroup = _tour ?(() => { const t = _tour.getState(); return t.active && t.step && t.step.settingsGroup; })() : null;
   React.useEffect(() => {
     // One screen at a time: the stop's group replaces the one showing (PL-SETTINGS 1).
@@ -1256,14 +1280,15 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <input ref={settingsFindRef} id="settings-find-input" type="search" placeholder="Find a setting" value={settingsQuery} onChange={(e) => changeSettingsQuery(e.target.value)} />
               {settingsQuery && <button type="button" className="ws1-find-clear" aria-label="Clear the search" onClick={() => { changeSettingsQuery(''); settingsFindRef.current?.focus(); }}><UiIcon name="x" size="sm" /></button>}
             </div>
-            {searching && <p role="status" className={'ws1-find-status' + (foundCount ? ' ui-label' : '')}>{foundCount ? foundCount + (foundCount === 1 ? ' setting' : ' settings') : 'No settings found. Try another word, like font, voice or backup.'}</p>}
+            {searching && <p role="status" className={'ws1-find-status' + (foundCount ? ' ui-label' : '')}>{foundCount ? foundCount + (foundCount === 1 ? ' setting' : ' settings')
+              : elsewhere.length ? 'That is not in Settings. It is here:' : 'No settings found. Try another word, like font, voice or backup.'}</p>}
           </div>
         )}
 
         <RootCard mode={mode}>
         <SettingsGroup sub={glance.appearance} {...groupProps('appearance')}>
           {/* WS1 settings (st-look): Theme is Dark | Light (X-hidden 1 "theme"), then text size, then the font. */}
-          <Findable text="theme dark light mode night day look colour color">
+          <Findable label="Theme" text="dark light mode night day look colour color black white bright brightness background">
             <SectionLabel>Theme</SectionLabel>
             <Segmented label="Theme" className="ws1-theme" options={[{ id: 'dark', label: <><UiIcon name="moon" size="sm" />Dark</> }, { id: 'light', label: <><UiIcon name="sun" size="sm" />Light</> }]}
               value={theme === 'light' ? 'light' : 'dark'} onChange={(v) => { if (v !== theme) onThemeChange(v); }} />
@@ -1272,7 +1297,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               it default, looks better anyway") — pure-black surfaces are
               now the dark theme's own tokens in app.css. A persisted
               settings.trueBlack key is an ignored orphan. */}
-          <Findable text="text size font bigger smaller zoom letters scale">
+          <Findable label="Text size" text="font bigger smaller larger large small big print zoom letters scale hard to read see eyes glasses">
             <SectionLabel>Text size</SectionLabel>
             <div className="settings-card">
               <TextSizeSliderRow
@@ -1310,7 +1335,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               line="The words of the Bible, wherever you read it"
               moreTitle="The Restored Name editions"
               moreLabel="NKJV-R · KJV-R"
-              find="version edition restored name yahushua"
+              find="version edition restored name yahushua language spanish español"
               value={settings.translation || "nkjv"}
               valueLabel={editionShownLabel(settings.translation || "nkjv")}
               options={TRANSLATION_OPTIONS.map((/** @type {any} */ o) => ({ ...o, desc: String(o.desc || '').replace(/\s—\s/g, ', ') }))}
@@ -1347,7 +1372,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               title="Previous and next arrows"
               label="Previous and next arrows"
               desc="Where they sit on a chapter or letter"
-              find="chapter letter arrows layout left right handed top bar"
+              find="chapter letter arrows layout left right handed top bar swipe swiping turning page turn buttons"
               value={settings.arrowLayout || "split"}
               options={arrowOptions()}
               sheetFoot={deviceWord() === 'computer' ? 'The ← and → keys turn the page with any of these.' : 'Swiping sideways turns the page with any of these.'}
@@ -1361,7 +1386,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SettingsRow
               label="Keep screen on while reading"
               desc="The screen doesn’t dim or lock while the app is open"
-              find="awake dim lock battery"
+              find="awake dim lock battery sleep dark black timeout"
               checked={settings.keepScreenOn !== false}
               onToggle={() => onToggle("keepScreenOn")}
             />
@@ -1410,7 +1435,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               title="Count a streak day after"
               label="Count a streak day after"
               desc="Reading one chapter or letter this long counts that day toward your reading streak"
-              find="dwell time seconds reading streak"
+              find="dwell time seconds reading streak days in a row"
               value={settings.dwellMs || "20000"}
               options={[
                 { id: "3000",  label: "3 seconds" },
@@ -1456,7 +1481,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               /* FSET (st-listen): the chosen edition is the line under the name, as the mock draws it. */
               desc={bibleAudioShown || 'Who reads the Bible aloud'}
               valueStyle={bibleAudioShown ? { display: 'none' } : null}
-              find="voice reader recording bible audio edition the recorded voice for listen on bible chapters off hides the button"
+              find="voice reader narrator man recording bible audio edition the recorded voice for listen on bible chapters off hides the button"
               value={settings.bibleAudio || "brm-kjv"}
               options={[
                 /* Registry source of truth: utils/audio-track.js
@@ -1513,7 +1538,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               title="Letter voice"
               label="Letter voice"
               desc="Who reads the Letters aloud, where there is a choice"
-              find="voice reader recording automatic"
+              find="voice reader narrator man woman recording automatic"
               value={settings.letterReader || "auto"}
               /* One list with the Listen tab's Letter voice row (AudioLibraryScreen letterVoiceOptions: Automatic, then
                  utils/audio-track.js AUDIO_READERS in the app's reader rank), in the one voice sheet (listen item 1). */
@@ -1653,6 +1678,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SettingsRow
               label="History"
               desc="A list of the chapters and letters you have opened. Turning it off also hides Continue on the Read tab and your recent searches."
+              find="recently read last read visited"
               checked={settings.historyEnabled !== false}
               onToggle={() => onToggle("historyEnabled")}
             />
@@ -1735,7 +1761,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </Findable>}
           <div className="settings-card">
             <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick a .votbak file. It can add what is missing here or replace what is here; you choose.")}
-              find="import restore votbak load" disabled={backupBusy} onClick={() => { _runBackupOperation(importPersonalData); }} />
+              find="import restore votbak load lost lose missing gone deleted notes undo recover get back bring back" disabled={backupBusy} onClick={() => { _runBackupOperation(importPersonalData); }} />
             <SettingsNavRow icon="check" label="Check a backup file" desc={deviceCopy("Tells you what is in it and whether it is good. Nothing on this phone changes.")}
               find="verify check test votbak" disabled={backupBusy} onClick={() => { setVerifyReport(null); _runLockedBackupOperation(verifyBackupFile); }} />
           </div>
@@ -1750,7 +1776,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 <UiButton small className="ws2-pill-btn" onClick={() => { toggleWeekly(); }}>{weekly.on ? 'Turn off' : 'Turn on'}</UiButton>
               </DataRow>
             ) : null}
-            <DataRow label="Protection" desc={protection.line} value={protection.pill} pill find="persist persistence storage cleanup protect">
+            <DataRow label="Protection" desc={protection.line} value={protection.pill} pill find="persist persistence storage cleanup protect privacy private safe secure account login sign password who sees">
               {showProtectButton ? <UiButton small className="ws2-pill-btn" onClick={() => { storageInfo.requestPersist(); }}>Protect now</UiButton> : null}
             </DataRow>
           </SettingsSection>
@@ -1787,14 +1813,14 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </div>
           <SettingsSection label="If something goes wrong">
             {/* NK5c: the diagnostic log, always shown now (st-data2), with its count or "Empty". */}
-            <DataRow label="Problem log" find="log errors crash diagnostic warnings"
+            <DataRow label="Problem log" find="log errors error crash crashed bug broken wrong not working report problem diagnostic warnings"
               desc={'What went wrong and when, to help find a fault. It goes into your next backup.'
                 + (diagnosticLog.length ? ' Last entry ' + new Date(diagnosticLog[diagnosticLog.length - 1].t).toLocaleString() + '.' : '')}
               value={diagnosticLog.length ? (diagnosticLog.length === 1 ? '1 entry' : diagnosticLog.length + ' entries') : 'Empty'} />
             <DataRow label="Running on" desc="Where you are using the app" value={_platformLabel(StorageHealth.getPlatform())} find="platform browser android" />
           </SettingsSection>
           <SettingsSection label="Start over">
-            <DataRow label="Delete all my data" className="ws3-danger" find="clear wipe erase reset delete everything personal"
+            <DataRow label="Delete all my data" className="ws3-danger" find="clear wipe erase reset delete everything personal start over again factory fresh"
               desc={'Every note, highlight, journal entry, bookmark, link, read mark and tab, and the automatic copies'
                 + (weekly && weekly.supported ? ' (the weekly copies in Downloads/VOTReader too)' : '') + '. Settings go back to how they came.'}>
               <UiButton small danger className="ws3-danger-btn" ariaLabel="Delete all my data" disabled={backupBusy}
@@ -1939,12 +1965,12 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <SettingsRow
               label="Mark as read"
               desc="A chapter or letter gets its check mark once you have read it, not when you only scroll to the end."
-              find="progress read marks checked"
+              find="progress read unread marks checked tick"
               checked={settings.markAsRead}
               onToggle={() => onToggle("markAsRead")}
             />
             {typeof onOpenProgress === 'function' ? (
-              <SettingsNavRow icon="chart" label="See your progress" desc="In the Library" find="progress totals streaks library" onClick={onOpenProgress} />
+              <SettingsNavRow icon="chart" label="See your progress" desc="In the Library" find="progress totals streaks statistics stats days in a row library" onClick={onOpenProgress} />
             ) : null}
           </div>
           {settings.markAsRead && !searching && (
@@ -1998,6 +2024,14 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             </>
           )}
         </SettingsGroup>
+        {/* The same three doors while finding, each found by its own words (they were one lump, found whole). */}
+        {mode !== 'root' && <SettingsGroup sub={glance.help} {...groupProps('help')}>
+          <div className="settings-card">
+            <HelpRow icon="help" title="Show me around" meta={tourLine} onClick={startTour} />
+            <InstallRow Row={HelpRow} />
+            {typeof onAbout === 'function' ? <AboutRootRow Row={HelpRow} onAbout={onAbout} /> : null}
+          </div>
+        </SettingsGroup>}
         </RootCard>
 
         {/* WS1 settings (st-root): Show me around and About VOTReader are rows of their own on the root. The
@@ -2005,11 +2039,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         {mode === 'root' && (
           <section className="settings-section is-root open" data-settings-group="help">
             <div className="ui-group ws1-root-card">
-              <ListRow icon="help" title="Show me around" onClick={startTour}
-                meta={'A short tour: ' + (_tour && typeof _tour.stopsWord === 'function' && typeof _tour.minutesWord === 'function' ? `${_tour.stopsWord()} stops, about ${_tour.minutesWord()} minutes` : 'a few stops, a few minutes')} />
+              <ListRow icon="help" title="Show me around" onClick={startTour} meta={tourLine} />
               {/* PO2 19: the one place to install. It lived only in the Help group below, which the root never
                   opens, so since st-root (2026-11-11) no reader could reach it (found 2026-11-20). */}
-              <InstallRow Row={ListRow} />
+              <InstallRow />
               {typeof onAbout === 'function' ? (
                 <AboutRootRow onAbout={onAbout} />
               ) : null}
@@ -2018,35 +2051,15 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </section>
         )}
 
-        {/* review-tutorial: the tour is re-openable from here, whatever the Home strip decided. */}
-        {mode !== 'root' && <SettingsGroup sub={glance.help} {...groupProps('help')}>
-          <Findable text="show me around tour guide help welcome about votreader version credits install home screen app">
-          <div className="settings-card settings-help-body">
-            <button type="button" className="settings-help-btn" onClick={startTour}>Show me around</button>
-            {/* The count comes from the tour (bundle-b's TourController, ambient here); with no
-                controller on the page the note states no number rather than a stale one. */}
-            <p className="settings-help-note">A short tour of the app: {_tour && typeof _tour.stopsWord === 'function' && typeof _tour.minutesWord === 'function' ? `${_tour.stopsWord()} stops, about ${_tour.minutesWord()} minutes` : 'a few stops, a few minutes'}. You can leave it at any time.</p>
-            {/* PO2 19: the one place to install (never in the reading flow); drawn only while the app can be installed. */}
-            <InstallRow />
-            {/* A09.10: the group's summary promises About; this is it (the same screen Home's ⓘ opens). */}
-            {typeof onAbout === 'function' ? (
-              <button type="button" className="settings-help-about" onClick={onAbout}>
-                <span>About VOTReader</span>
-                <UiIcon name="chev" className="ui-row-chev" />
-              </button>
-            ) : null}
-          </div>
-          </Findable>
-        </SettingsGroup>}
         {searching && (
           <>
-            <SectionLabel>Also</SectionLabel>
+            {foundCount || !elsewhere.length ? <SectionLabel>Also</SectionLabel> : null}
             <div className="ui-group ws2-also">
-              {backupHit ? <ListRow className="ws4-backup-hit" noLead title="Back up now" meta="In Your data" onClick={() => { changeSettingsQuery(''); openScreen('data'); }} /> : null}
+              {backupHit ? <ListRow className="ws4-backup-hit" icon="data" title="Back up now" meta="In Your data" onClick={() => { changeSettingsQuery(''); openScreen('data'); }} /> : null}
+              {elsewhere.map((e) => <ListRow key={e.title} icon={e.icon} title={e.title} meta={e.where} onClick={(e.opens && doors[e.opens]) || undefined} />)}
               {typeof onSearchLibrary === 'function'
-                ? <ListRow noLead title={'Search the books and letters for “' + settingsQuery.trim() + '”'} onClick={() => onSearchLibrary(settingsQuery.trim())} /> : null}
+                ? <ListRow icon="search" title={'Search for “' + settingsQuery.trim() + '”'} meta="In the books and letters" onClick={() => onSearchLibrary(settingsQuery.trim())} /> : null}
             </div>
-            <p className="ws1-note">You can change any of these right here.</p>
           </>
         )}
         </div>
