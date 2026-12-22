@@ -212,13 +212,12 @@ function screenContentPart(tab, screen) {
 
 /**
  * Build the dedup key for a tab — used by `deduplicateTabs` to fold tabs
- * whose visible content matches into a single entry, by the Tabs overview's
- * duplicate count, and as the tab's thumbnail id (use-thumbnails.js).
+ * whose visible content matches into a single entry, by the tab switcher's
+ * duplicate count, and as the page a tab's picture shows (tab-pictures.js).
  * Pipe-separated field concatenation; unset numerics serialize as empty
  * (`?? ''`), so chapter=0 ('0') and an unset chapter ('') stay distinct
  * (chapters are 1-indexed anyway). A screen whose content lives elsewhere appends it as a last
- * segment (screenContentPart), newlines folded to spaces: use-thumbnails joins
- * the live keys with newlines.
+ * segment (screenContentPart), newlines folded to spaces.
  *
  * @param {TabState} tab
  * @returns {string}
@@ -256,4 +255,19 @@ export function scrollKeyForTab(/** @type {TabState} */ tab) { return (tab && ta
 export function navOriginLabel(origin) {
   if (!origin || !origin.screen) return 'Home';
   try { return describeTab(origin).title || 'Home'; } catch (_e) { return 'Home'; }
+}
+
+/**
+ * A tab's name and collection, as the switcher and its notices say them. The reader's own name for it comes first; then
+ * the page's, or, while its text file has not loaded this session, the one remembered from the last visit
+ * (useTabTitleMemo), so a tab never falls back to "Reading".
+ * @param {any} tab
+ * @returns {{ title: string, subtitle: string }}
+ */
+export function tabLabel(tab) {
+  const d = describeTab(tab);
+  return {
+    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || d.title)) || 'Home'),
+    subtitle: String((d.resolved ? d.subtitle : (tab.subtitle || d.subtitle)) || ''),
+  };
 }

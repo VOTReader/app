@@ -393,9 +393,9 @@ describe('tabs: the Tabs overview\'s drawn cards and a tab switch', () => {
 describe('wired once, at the route level', () => {
   it('app.jsx: one manager, the provider around the keyed live RouteSlot only', () => {
     const app = src('app.jsx');
-    expect(app).toMatch(/<RouteFocusScope screen=\{screen\} tab=\{String\(activeTabIdx\)\} overlayOpen=\{tabsOverviewOpen\} unit=\{routeUnit\(\{ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId \}\)\}><ErrorBoundary key=\{screen\}><RouteSlot route=\{ROUTES\[screen\] \|\| ROUTES\.home\} \/><\/ErrorBoundary><\/RouteFocusScope>/);
+    expect(app).toMatch(/<RouteFocusScope screen=\{screen\} tab=\{activeTab\.id\} unit=\{routeUnit\(\{ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId \}\)\}><ErrorBoundary key=\{screen\}><RouteSlot route=\{ROUTES\[screen\] \|\| ROUTES\.home\} \/><\/ErrorBoundary><\/RouteFocusScope>/);
     expect(app.match(/<RouteFocusScope /g), 'one scope, one manager').toHaveLength(1);
-    expect(src('ui/components/TabSnapDrawer.jsx')).not.toMatch(/RouteFocus/);
+    expect(src('ui/components/TabStage.jsx')).not.toMatch(/RouteFocus/);
   });
   it('no screen focuses itself on open: the one place is the hook', () => {
     expect(src('ui/screen-routes.jsx')).not.toMatch(/\.focus\(/);

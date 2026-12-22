@@ -8,9 +8,8 @@
    `tabField(key)` so every `screen`/`setScreen`-style call site in App()
    keeps working unchanged. This hook is the STATE + accessor core; the
    tab open/close/switch OPERATIONS live in useTabActions (P6k Commit B) —
-   they are a later composition point (they also consume useReadingDwell /
-   useThumbnails / useScrollMemory), so they cannot live here, which runs
-   near the very top of App().
+   they are a later composition point (they also consume useReadingDwell),
+   so they cannot live here, which runs near the very top of App().
 
    ┌─ CRITICAL INVARIANT 1 — cached per-key setter identity ───────────────┐
    │ `tabField('X')[1]` MUST return the SAME function instance for key X   │
@@ -32,10 +31,8 @@
    └───────────────────────────────────────────────────────────────────────┘
 
    OWNS:
-     - DEFAULT_TAB              the 24-field tab shape (module const, also
-                                  returned for the P6k Commit-A→B window —
-                                  useTabActions imports it directly once B
-                                  lands; App() drops it from the destructure)
+     - DEFAULT_TAB, newTab()    the tab shape, and a new one with its own id
+                                  (useTabActions makes every new tab with it)
      - tabs / activeTabIdx      the tab array + active index (useState)
      - activeTab                derived: tabs[activeTabIdx] || tabs[0] —
                                   the SOLE accessor; nothing reads tabs[idx]
@@ -77,6 +74,7 @@ import { AboutSeenFlagStore } from '../stores/app-flag-stores.js';
  * One tab's reading state: what tabField(key) reads and writes (v15-code-health-09).
  * The object-valued fields carry small ad-hoc shapes their owners define.
  * @typedef {Object} Tab
+ * @property {string} id  its own name for life: its picture is kept under it (utils/tab-pictures.js), the switcher keys its card by it
  * @property {string} screen
  * @property {string | null} bookId
  * @property {number | null} chapterNum
@@ -114,6 +112,7 @@ import { AboutSeenFlagStore } from '../stores/app-flag-stores.js';
 
 /** @type {Tab} */
 export const DEFAULT_TAB = {
+  id: '',   // newTab() gives each its own; '' only here
   screen: 'home',
   bookId: null, chapterNum: null, letterId: null,
   studyId: null, studyChapterId: null,
@@ -146,6 +145,22 @@ export const DEFAULT_TAB = {
   // once it's been viewed. Persisted with the tab, so it survives app restart.
   title: null, subtitle: null
 };
+
+const tabId = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/** A new tab, on Home, with an id of its own. @param {Partial<Tab>} [over] @returns {Tab} */
+export const newTab = (over = {}) => ({ ...DEFAULT_TAB, id: tabId(), ...over });
+
+/** The stored tabs, each with an id: one saved before 2026-12-22 has none and gets one here; a second tab with the same
+ *  id (it cannot happen by the app's own hand) gets its own. @param {any[]} list @returns {Tab[]} */
+export function withIds(list) {
+  const seen = new Set();
+  return list.map((t) => {
+    const id = t && typeof t.id === 'string' && t.id && !seen.has(t.id) ? t.id : tabId();
+    seen.add(id);
+    return { ...DEFAULT_TAB, ...t, id };
+  });
+}
 
 /**
  * The setter tabField(key) returns: a value, or an updater of the current one.
@@ -183,11 +198,10 @@ export const DEFAULT_TAB = {
 export function useTabs({ saved }) {
   const [tabs, setTabs] = React.useState(() => {
     if (Array.isArray(saved.tabs) && saved.tabs.length > 0) {
-      return saved.tabs.map((t) => ({ ...DEFAULT_TAB, ...t }));
+      return withIds(saved.tabs);
     }
     // Migration: seed tab 0 from legacy single-screen state
-    return [{
-      ...DEFAULT_TAB,
+    return [newTab({
       screen: saved.screen || (!AboutSeenFlagStore.is() ? 'about' : 'home'),
       bookId: saved.bookId || null,
       chapterNum: saved.chapterNum != null ? saved.chapterNum : null,
@@ -199,7 +213,7 @@ export function useTabs({ saved }) {
       mode: saved.mode || 'pdf',
       showStudy: saved.showStudy !== false,
       gardenPage: saved.gardenPage || 1
-    }];
+    })];
   });
   const [activeTabIdx, setActiveTabIdx] = React.useState(() => {
     // navigation-tabs-5: clamp to the RESTORED array, not to a magic 998.

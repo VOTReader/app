@@ -1,10 +1,10 @@
 // @ts-nocheck -- node:fs reads app.jsx, which the browser typecheck has no types for
-/* TabSnapDrawer (TABS6): which tabs are drawn off screen, and the route deps they are drawn from. */
+/* TabStage: which tabs are drawn off screen, and the route deps they are drawn from. */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bgRouteDeps, canDrawInBackground, bgReading, BG_READERS } from './TabSnapDrawer.jsx';
+import { bgRouteDeps, canDrawInBackground, bgReading, BG_READERS } from './TabStage.jsx';
 
 beforeAll(() => {
   /** @type {any} */ (globalThis).READING_SCREENS = new Set(['bible-ch', 'vot-one-letter', 'hm-letter', 'answers-entry', 'garden-view']);
@@ -92,7 +92,7 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
   ]);
   it('every dep of App is classified as a reader or not; a new one fails here until someone decides', () => {
     const unclassified = keys.filter((k) => !BG_READERS.has(k) && !NOT_READERS.has(k));
-    expect(unclassified, 'new _routeDeps keys: add each to BG_READERS (TabSnapDrawer.jsx) if it only reads, else to NOT_READERS here').toEqual([]);
+    expect(unclassified, 'new _routeDeps keys: add each to BG_READERS (TabStage.jsx) if it only reads, else to NOT_READERS here').toEqual([]);
     expect([...NOT_READERS].filter((k) => !keys.includes(k)), 'NOT_READERS names a dep app.jsx no longer has').toEqual([]);
     expect([...BG_READERS].filter((k) => NOT_READERS.has(k)), 'a dep in both lists').toEqual([]);
   });

@@ -65,7 +65,7 @@ import {
   GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled, GARDEN_CACHE_MAX,
   getGardenTier, gardenUrl, gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
 } from '../utils/garden.js';
-import { describeTab, tabContentKey, tabHasProgressBar, scrollKeyForTab } from '../utils/tabs.js';
+import { describeTab, tabContentKey, tabHasProgressBar, tabLabel, scrollKeyForTab } from '../utils/tabs.js';
 import { createPressDrag } from '../utils/press-drag.js';
 import {
   buildNavIndex, searchNavIndex, navItemPreview, navItemToEndpoint, buildSourceEndpoint,
@@ -228,8 +228,6 @@ import { _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkSourcePlace } f
 import { BookmarkPopover } from './sheets/BookmarkPopover.jsx';
 
 // ── Sheets ──────────────────────────────────────────────────────────────
-import { TabsOverview } from './sheets/TabsOverview.jsx';
-import { TabActionSheet } from './sheets/TabActionSheet.jsx';
 import { MultiNotePopover } from './sheets/MultiNotePopover.jsx';
 import { NotebookPickerSheet } from './sheets/NotebookPickerSheet.jsx';
 import { NoteSheet } from './sheets/NoteSheet.jsx';
@@ -323,7 +321,7 @@ Object.assign(window, {
   scrollBehavior, readingChipWpm, readingMinChip, onIdle, normalizeExcerptDisplay,
   GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled, GARDEN_CACHE_MAX,
   getGardenTier, gardenUrl, gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
-  describeTab, tabContentKey, tabHasProgressBar, scrollKeyForTab,
+  describeTab, tabContentKey, tabHasProgressBar, tabLabel, scrollKeyForTab,
   createPressDrag,
   buildNavIndex, searchNavIndex, navItemPreview, navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,
@@ -398,7 +396,7 @@ Object.assign(window, {
   ScriptureGenre, ScripturesHome,
   _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkSourcePlace, BookmarkPopover,
   // Sheets
-  TabsOverview, TabActionSheet, MultiNotePopover,
+  MultiNotePopover,
   NotebookPickerSheet, NoteSheet,
   LetterExcerptPickerScreen, VersePickerScreen,
   LinkPicker, LinkSidebar,

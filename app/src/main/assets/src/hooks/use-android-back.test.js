@@ -42,13 +42,13 @@ function baseProps(overrides) {
   return {
     screen: 'home', bookId: null, genreId: null,
     fromSearch: false, fromStudies: false, fromMatthewCh: null, studyId: null, fromWtlb: null, fromSurprise: false,
-    tabsOverviewOpen: false, journalEntryId: null, fromLetterRef: { current: [] },
+    journalEntryId: null, fromLetterRef: { current: [] },
     tapThroughBack: vi.fn(), backActive: false,
     setScreen: vi.fn(), setBookId: vi.fn(), setChapterNum: vi.fn(), setLetterId: vi.fn(),
     setStudyId: vi.fn(), setStudyChapterId: vi.fn(), setJournalEntryId: vi.fn(),
     setFromLetterStack: vi.fn(), setFromSearch: vi.fn(), setFromStudies: vi.fn(),
     setFromWtlb: vi.fn(), setFromMatthewCh: vi.fn(), setFromSurprise: vi.fn(),
-    setTabsOverviewOpen: vi.fn(), setSurpriseAnchor: vi.fn(),
+    setSurpriseAnchor: vi.fn(),
     cancelDwell: vi.fn(), goNavOrigin: vi.fn(), goHome: vi.fn(), goSearchOrigin: vi.fn(),
     goScripturesHome: vi.fn(), goStudiesHome: vi.fn(), goVolumesHome: vi.fn(), goJournalViewer: vi.fn(),
     getStudyById: vi.fn(),
@@ -503,23 +503,23 @@ describe('useAndroidBack — history-push suppress flag (navigation-tabs-2)', ()
     };
   }
 
-  it('closing the Tabs overview does not strand the flag onto the next real navigation', () => {
-    const sync = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('library') } });
-    const booted = _pushCalls.length; // the W38 boot seed (library is not Home)
-    const props = baseProps({ screen: 'library', tabsOverviewOpen: true });
-    renderHook(() => useAndroidBack(props));
-
-    // Escape/popstate handshake: arm, then consume a press that closes the
-    // overview only — none of the 8 watched fields move.
+  it('Back in a tab just opened goes to the tab it came from; when that one is on Home too the flag is cleared', () => {
+    const sync = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('home') } });
+    const booted = _pushCalls.length;
+    const leaveNewTab = vi.fn(() => 'home');
+    renderHook(() => useAndroidBack({ ...baseProps({ screen: 'home' }), leaveNewTab }));
     suppressNextHistoryPush();
-    const result = window.handleAndroidBack();
-    expect(result).toBe('true');
-    expect(props.setTabsOverviewOpen).toHaveBeenCalledWith(false);
+    expect(window.handleAndroidBack()).toBe('true');
+    expect(leaveNewTab).toHaveBeenCalledTimes(1);
+    // A LATER, real navigation must push its entry
+    sync.rerender({ k: navKey('library') });
+    expect(_pushCalls.length).toBe(booted + 1);
+  });
 
-    // A LATER, real navigation must still push — the flag must not have
-    // stranded onto it.
-    sync.rerender({ k: navKey('home') });
-    expect(_pushCalls.length - booted).toBe(1);
+  it('Back on Home in any other tab still leaves the app', () => {
+    const leaveNewTab = vi.fn(() => null);
+    renderHook(() => useAndroidBack({ ...baseProps({ screen: 'home' }), leaveNewTab }));
+    expect(window.handleAndroidBack()).toBe('false');
   });
 
   it('a registered modal dismiss does not strand the flag either', () => {

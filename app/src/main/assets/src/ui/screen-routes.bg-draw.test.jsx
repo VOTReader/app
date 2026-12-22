@@ -1,13 +1,13 @@
 // @ts-nocheck
 /* An off-screen draw changes nothing in the app (REVIEW2-data item 1, 2026-11-12).
-   To draw another tab's card, TabSnapDrawer builds that tab's routes. The build used to tell the plan session what
+   To draw another tab's card, TabStage builds that tab's routes. The build used to tell the plan session what
    "the screen shows" (a Home or Library tab shows none of the day's items, so a running session ended one tick
    later), hand the session a host whose mark-read did nothing, and drop the plan pages' kept place. Routes built
    from bgRouteDeps do none of that. */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
-import { bgRouteDeps } from './components/TabSnapDrawer.jsx';
+import { bgRouteDeps } from './components/TabStage.jsx';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { startCatalogPlan } from '../data/plan-catalog.js';
 import { beginPlanSession, planSession, planSessionHost, sessionKeyOf, _resetPlanSessionForTests } from '../utils/plan-session.js';

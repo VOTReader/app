@@ -80,7 +80,7 @@ function MarkReadRow({ read, onMark, onUndo }) {
 
 export function LetterView(props) {
   const { letter, volKey, onHome, onNavigate, prevBoundary, onPrevBoundary, nextBoundary, onNextBoundary, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, onUnmark, isRead, markAsReadEnabled, volumeLabel, studyMode, onLetterClick, onInAppLink, onNavigateToLink, backHint, onBack, navBack = null, prophecyCardStatesRef, saveProphecyCardStates, onLinkOpen: _onLinkOpen, readAlongOn = true, readAlongFollow = true, showSongs = true, inert: inertProp = false, restoreScroll = null, resolvePeek = null } = props;
-  // TABS6: drawn off screen for its Tabs card (TabSnapDrawer), the screen is inert as a swipe neighbour is.
+  // Drawn off screen for its card (TabStage), the screen is inert as a swipe neighbour is.
   const bgDraw = React.useContext(BgDrawContext);
   const inert = inertProp || !!bgDraw;
   const wrappedInAppLink = onInAppLink ? (link) => onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel }) : null;

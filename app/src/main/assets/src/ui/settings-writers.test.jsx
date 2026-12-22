@@ -61,14 +61,6 @@ describe('settings writers outside the hook record touched', () => {
         <AppShellOverlays
           {...hook}
           screen="home"
-          tabsOverviewOpen={false} setTabsOverviewOpen={noop}
-          tabs={[]} activeTabIdx={0} tabThumbnails={{}} MAX_TABS={9}
-          switchToTab={noop} closeTab={noop} openNewTab={noop}
-          closeOtherTabs={noop} closeTabsToTheRight={noop} closeAllTabs={noop}
-          deduplicateTabs={noop} reorderTabs={noop} renameTab={noop} togglePinTab={noop}
-          tabActionIdx={null} setTabActionIdx={noop}
-          lastTabCloseStrikesRef={{ current: 0 }}
-          disableTabsPromptOpen={false} setDisableTabsPromptOpen={noop}
           gardenWarningOpen={true} setGardenWarningOpen={noop}
           setScreen={noop}
         />

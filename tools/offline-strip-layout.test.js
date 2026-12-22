@@ -52,7 +52,7 @@ describe('the offline-library strip takes layout space (b5l)', () => {
   });
 
   it('opens its own height of room under the page nav (not under the tabs overview, which covers it)', () => {
-    const room = blocks('body.offline-strip-open :not(.tabs-overview-layer) > .screen-layout > .top-nav')[0];
+    const room = blocks('body.offline-strip-open .screen-layout > .top-nav')[0];
     expect(room, 'the room rule is missing from app.css').toBeTruthy();
     expect(room).toMatch(/margin-bottom:\s*var\(--offline-strip-h, 0px\)/);
   });

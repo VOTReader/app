@@ -24,8 +24,8 @@ import { LinkSidebar } from './LinkSidebar.jsx';
 import { MultiNotePopover } from './MultiNotePopover.jsx';
 import { AnnotationActionChip } from './AnnotationActionChip.jsx';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
-import { TabActionSheet } from './TabActionSheet.jsx';
-import { TabsOverview } from './TabsOverview.jsx';
+import { TabSwitcher } from '../components/TabSwitcher.jsx';
+import { setTabsOpen } from '../../utils/tab-switcher-state.js';
 import { VersePickerScreen } from './VersePickerScreen.jsx';
 import { LetterExcerptPickerScreen } from './LetterExcerptPickerScreen.jsx';
 import { AppShellOverlays } from '../components/AppShellOverlays.jsx';
@@ -43,6 +43,8 @@ import { TourController } from '../../utils/tour-controller.js';
 import { TourDoneFlagStore } from '../../stores/app-flag-stores.js';
 import { showToast, showUndoToast, _resetToasts } from '../../utils/toast.js';
 import * as RootExit from '../../utils/root-exit-toast.js';
+// The switcher reads its tabs' names from utils/tabs.js, whose real one needs the app's collections.
+vi.mock('../../utils/tabs.js', async (real) => ({ .../** @type {any} */ (await real()), tabContentKey: (/** @type {any} */ t) => 'k' + t.title, tabLabel: (/** @type {any} */ t) => ({ title: t.customTitle || t.title, subtitle: 'Place' }), scrollKeyForTab: () => 'k' }));
 
 const g = globalThis;
 const noop = () => {};
@@ -404,39 +406,43 @@ function tabGlobals() {
   });
 }
 const TABS = [
-  { screen: 'letter', title: 'The Wide Path', scrollPositions: { k: { pct: 0.4 } }, pinned: true },
-  { screen: 'bible', title: 'Genesis 1', scrollPositions: {} },
-  { screen: 'home', title: 'Home', scrollPositions: {} },
+  { id: 'a', screen: 'letter', title: 'The Wide Path', scrollPositions: { k: { pct: 0.4 } }, pinned: true },
+  { id: 'b', screen: 'bible', title: 'Genesis 1', scrollPositions: {} },
+  { id: 'c', screen: 'home', title: 'Home', scrollPositions: {} },
 ];
 
-describe('axe — TabsOverview + TabActionSheet', () => {
-  it('three tabs in the overview dialog; each card’s buttons name their tab', async () => {
+/** The switcher as App mounts it, open. */
+const switcher = (tabs = TABS) => {
+  stub({ TabsContext: React.createContext({ enabled: true, count: tabs.length, onOpen: noop }) });
+  setTabsOpen(true);
+  return <TabSwitcher tabs={tabs} activeTabIdx={1} look="" actions={{ MAX_TABS: 50, closeTab: noop, switchToTab: noop, reorderTabs: noop, renameTab: noop, togglePinTab: noop, closeAllTabs: noop, closeOtherTabs: noop, deduplicateTabs: noop, openNewTab: noop }} />;
+};
+
+describe('axe — the tab switcher', () => {
+  afterEach(() => act(() => setTabsOpen(false)));
+  it('three tabs; each card and each of its buttons names its tab', async () => {
     tabGlobals();
-    render(
-      <div role="dialog" aria-modal="true" aria-label="Tabs">
-        <TabsOverview tabs={TABS} activeTabIdx={1} onSelect={noop} onClose={noop} onNewTab={noop} onMenu={noop}
-          onReorder={noop} onClearAll={noop} onDedupe={noop} MAX_TABS={9} thumbnails={null} clearAsk onClearAsk={noop} />
-      </div>,
-    );
-    expect(screen.getByText('Close 2 tabs? Pinned tabs stay open.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Close tab: Genesis 1' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Tab actions: Home' }).getAttribute('aria-haspopup')).toBe('dialog');
-    expect(screen.getByRole('img', { name: 'Pinned' })).toBeTruthy();
+    render(switcher());
+    expectModal('Tabs');
+    expect(screen.getByRole('button', { name: /^Genesis 1.*Tab 2 of 3/ }).getAttribute('aria-current')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Close Genesis 1' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^The Wide Path.*pinned/ })).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
   });
 
-  it('the tab action sheet, then renaming (a named field)', async () => {
-    render(<TabActionSheet idx={1} total={3} tabs={TABS} tab={TABS[1]} onCloseOthers={noop} onCloseToRight={noop}
-      onRename={noop} onTogglePin={noop} onMove={noop} onDismiss={noop} />);
-    expectModal('Tab actions');
+  it('a tab\u2019s actions, then its name (a named field)', async () => {
+    tabGlobals();
+    render(switcher());
+    fireEvent.click(screen.getByRole('button', { name: 'Move, pin or name Genesis 1' }));
+    expect(screen.getByRole('dialog', { name: 'Genesis 1' })).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
-    fireEvent.click(screen.getByText('Rename tab…'));
-    expect(screen.getByRole('textbox', { name: 'Tab name' })).toBeTruthy();
+    fireEvent.click(screen.getByText('Give it a name'));
+    expect(await screen.findByRole('textbox', { name: 'Name' })).toBeTruthy();
     expect(await seriousViolations(document)).toEqual([]);
   });
 });
 
-/* ── AppShellOverlays: the disable-tabs prompt and the Garden warning ──── */
+/* ── AppShellOverlays: the Garden warning ──── */
 
 function overlayGlobals() {
   stub({
@@ -449,23 +455,10 @@ function overlayGlobals() {
 }
 const overlayProps = {
   settings: { tabsEnabled: true, gardenTier: 'standard' }, updateSetting: noop, screen: 'home',
-  tabsOverviewOpen: false, setTabsOverviewOpen: noop,
-  tabs: [], activeTabIdx: 0, tabThumbnails: {}, MAX_TABS: 9,
-  switchToTab: noop, closeTab: noop, openNewTab: noop, closeOtherTabs: noop, closeTabsToTheRight: noop,
-  closeAllTabs: noop, deduplicateTabs: noop, reorderTabs: noop, renameTab: noop, togglePinTab: noop,
-  tabActionIdx: null, setTabActionIdx: noop, lastTabCloseStrikesRef: { current: 0 },
-  disableTabsPromptOpen: false, setDisableTabsPromptOpen: noop,
   gardenWarningOpen: false, setGardenWarningOpen: noop, setScreen: noop,
 };
 
 describe('axe — AppShellOverlays', () => {
-  it('the disable-tabs prompt', async () => {
-    overlayGlobals();
-    render(<AppShellOverlays {...overlayProps} disableTabsPromptOpen />);
-    expectModal('Disable tabs?');
-    expect(await seriousViolations(document)).toEqual([]);
-  });
-
   it('the Garden warning, its quality options a named group', async () => {
     overlayGlobals();
     render(<AppShellOverlays {...overlayProps} gardenWarningOpen />);

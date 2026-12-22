@@ -72,7 +72,7 @@
                                    `delete` cleanup (invariant 6).
      - 9 useRefMirror refs the handler reads at call time (screen, bookId,
        genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb,
-       tabsOverviewOpen). They are created HERE from the value params —
+       backActive). They are created HERE from the value params —
        App() no longer carries the 8 that were handleAndroidBack-only;
        it keeps its own fromMatthewChRef (still used elsewhere) and this
        hook just makes a second, private mirror of the same value.
@@ -113,7 +113,8 @@
                                         index, not past it to the results.
                                         Mirrored like the rest; absent (older
                                         callers, tests) reads as false.
-     tabsOverviewOpen                 — App()-local state; also mirrored.
+     leaveNewTab                      — from useTabActions: closes a tab just
+                                        opened and returns the screen it came from
      journalEntryId                   — App()-local useState; mirrored (the
                                         journalEntryIdRef fix — see above).
      fromLetterRef                    — useFromLetterStack (already a ref).
@@ -133,7 +134,6 @@
                                         source-restore needs it now that
                                         journalEntryId is a tracked field.
      setFromLetterStack               — useFromLetterStack.
-     setTabsOverviewOpen              — App()-local state setter.
      cancelDwell                      — useReadingDwell.
      goNavOrigin, goHome, goSearchOrigin, goScripturesHome, goStudiesHome,
        goVolumesHome, goJournalViewer — App()-local nav-helper glue.
@@ -228,10 +228,10 @@ const BACK_BY_SCREEN = {
 export function useAndroidBack({
   screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
   fromSearchIndex = false, setFromSearchIndex = undefined,
-  tabsOverviewOpen, journalEntryId, fromLetterRef, tapThroughBack, backActive,
+  journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab = null,
   setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
   setFromLetterStack, setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
-  setTabsOverviewOpen, setSurpriseAnchor,
+  setSurpriseAnchor,
   cancelDwell, goNavOrigin, goHome, goSearchOrigin, goScripturesHome,
   goStudiesHome, goVolumesHome, goJournalViewer,
   goGardenBack = undefined, // walk #76: Home when Home's Explore door opened the Garden, else Volumes
@@ -252,7 +252,6 @@ export function useAndroidBack({
   const fromWtlbRef = useRefMirror(fromWtlb);
   const fromSurpriseRef = useRefMirror(fromSurprise);
   const fromSearchIndexRef = useRefMirror(fromSearchIndex);
-  const tabsOverviewOpenRef = useRefMirror(tabsOverviewOpen);
   const journalEntryIdRef = useRefMirror(journalEntryId);
   // The cross-screen back target + its handler, mirrored so the mount-only
   // handler reads the CURRENT one at back-press time. backActive is true
@@ -298,11 +297,6 @@ export function useAndroidBack({
       if (modalRegistry.isAnyOpen()) {
         const top = modalRegistry.peek();
         if (top && typeof top.dismiss === 'function') { top.dismiss('back'); clearSuppressNextHistoryPush(); return "true"; }
-      }
-      if (tabsOverviewOpenRef.current) {
-        setTabsOverviewOpen(false);
-        clearSuppressNextHistoryPush();
-        return "true";
       }
       cancelDwell();
       const s = screenRef.current;
@@ -416,6 +410,12 @@ export function useAndroidBack({
       // Index screens go back to volumes-home; the garden through the app's goGardenBack (walk #76), else there too
       if (s === "garden-view") {if (typeof goGardenBack === "function") goGardenBack();else goVolumesHome();return "true";}
       if (COL_BY_INDEX_SC.has(s)) {goVolumesHome();return "true";}
+      // A tab just opened, still on Home: Back returns to the tab it came from and closes this one (use-tab-actions).
+      // When that tab is on Home too no nav key moves, so the armed flag is cleared here (navigation-tabs-2 above).
+      if (s === "home" && typeof leaveNewTab === "function") {
+        const to = leaveNewTab();
+        if (to) { if (to === "home") clearSuppressNextHistoryPush(); return "true"; }
+      }
       // UX3: home is the only true root — return "false" so the platform handles
       // Back there (native finish() / web root-exit toast). Any OTHER unlisted
       // screen falls back to Home rather than exiting the app from a stray screen.
@@ -423,7 +423,7 @@ export function useAndroidBack({
       goHome();return "true";
     };
     return () => {delete window.handleAndroidBack;};
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: handler reads ALL nav state through useRefMirror refs (screenRef/bookIdRef/genreIdRef/fromSearchRef/fromStudiesRef/fromMatthewChRef/studyIdRef/fromWtlbRef/fromSurpriseRef/fromSearchIndexRef/tabsOverviewOpenRef/journalEntryIdRef/backActiveRef/tapThroughBackRef + getStudyByIdRef (W37) + fromLetterRef from useFromLetterStack — all 16 read via .current inside the handler, call-time fresh); useState setters are stable; nav-helper params (goHome/goNavOrigin/goSearchOrigin/goScripturesHome/goStudiesHome/goVolumesHome/goJournalViewer) close only over stable setters and refs (audited app.jsx:509-905); cancelDwell same shape. Re-running on dep changes would pointlessly re-wire window.handleAndroidBack. See file header §"Call-time mirrors".
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: handler reads ALL nav state through useRefMirror refs (screenRef/bookIdRef/genreIdRef/fromSearchRef/fromStudiesRef/fromMatthewChRef/studyIdRef/fromWtlbRef/fromSurpriseRef/fromSearchIndexRef/journalEntryIdRef/backActiveRef/tapThroughBackRef + getStudyByIdRef (W37) + fromLetterRef from useFromLetterStack — all 16 read via .current inside the handler, call-time fresh); useState setters are stable; nav-helper params (goHome/goNavOrigin/goSearchOrigin/goScripturesHome/goStudiesHome/goVolumesHome/goJournalViewer) close only over stable setters and refs (audited app.jsx:509-905); cancelDwell same shape. Re-running on dep changes would pointlessly re-wire window.handleAndroidBack. See file header §"Call-time mirrors".
   }, []);
 
   /* ═══════════════════════════════════════════════════════════════════════

@@ -82,28 +82,21 @@ describe('Scriptures in Android\'s serif (lw-ui-14)', () => {
   });
 });
 
-describe('lw-ui-14c: the Tabs sheet card keeps its title whole (lw-engine-13 F1, F5)', () => {
-  // A two-column card grid leaves a card's title about 124 px beside the close button: "The Seventh Day" lost 34 px at
-  // 360 px and 54 at 320 at 100 % in a Pixel's serif, and "Volume Two" clipped from 165 %. Two lines, never mid-word.
-  // lw-ui-15: at 320 px the title has ~84 px and 'The Seventh' no longer fits one line, so 'The / Seventh / Day' needs
-  // three (it ended '... Seventh…' at two): the title takes up to three lines.
-  it('title takes up to three lines, subtitle up to two, neither breaks inside a word', () => {
-    for (const [sel, n] of [['.tab-card-title', 3], ['.tab-card-subtitle', 2]]) {
+describe('a tab\u2019s card keeps its name whole (lw-engine-13 F1)', () => {
+  // Under a card at 360 px a name has about 120 px beside the close button, in a Pixel's serif. It takes the lines it needs.
+  it('the name and the collection wrap, are never clamped, and break inside a word only when the word alone is too long', () => {
+    for (const sel of ['.tab-tile-title', '.tab-tile-sub']) {
       const r = rule(sel);
-      expect(r).not.toMatch(/white-space:\s*nowrap/);
-      expect(r).toMatch(new RegExp('-webkit-line-clamp:\\s*' + n + ';'));
-      expect(r).toMatch(/overflow-wrap:\s*normal/);
+      expect(r).not.toMatch(/white-space:\s*nowrap|line-clamp|text-overflow/);
+      expect(r).toMatch(/overflow-wrap:\s*break-word/);
     }
-    // the close button draws 36 px and keeps a 44 px press; no gap beside it
-    expect(rule('.tab-card-close')).toMatch(/width:\s*36px/);
-    expect(rule('.tab-card-close::before')).toMatch(/inset:\s*0 0 0 -8px/);
-    expect(rule('.tab-card-body')).toMatch(/gap:\s*0;/);
+    expect(rule('.tab-tile-x')).toMatch(/width:\s*44px;\s*height:\s*44px/);
   });
   it('F4: a Listen recording row\'s reader and length wrap instead of clipping', () => {
     expect(rule('.listen-recs .ui-row-meta')).toMatch(/white-space:\s*normal/);
   });
-  it('the card grid is two columns only while each holds 8.25 rem (every phone at 100 %), never three below 780 px', () => {
-    expect(rule('.tabs-overview-grid')).toMatch(/grid-template-columns:\s*repeat\(auto-fit, minmax\(max\(8\.25rem, calc\(\(100% - var\(--grid-gap\)\) \/ 2 - 1px\)\), 1fr\)\)/);
+  it('two cards a row on every phone', () => {
+    expect(rule('.tab-grid')).toMatch(/grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
   });
 });
 

@@ -83,7 +83,7 @@ import { announceLibraryChange, heldByOtherTab } from '../utils/other-tabs.js';
 
 // ── Platform bridge (W1.1) ──────────────────────────────────────────────
 // Single source of truth for platform-conditional behavior. Lives in
-// bundle-b so bundle-b hooks (use-settings, use-thumbnails) can import
+// bundle-b so bundle-b hooks (use-settings) can import
 // it directly; bundle-d screens/sheets reach it via the window global
 // added below. NEVER access window.AndroidBridge outside this module.
 import { PlatformBridge } from '../utils/platform-bridge.js';
@@ -93,7 +93,6 @@ import { useMarkAsRead, useReadProgress } from '../hooks/useMarkAsRead.js';
 import { _validateTabState, useSavedState } from '../hooks/use-saved-state.js';
 import { useRefMirror } from '../hooks/use-ref-mirror.js';
 import { useHistory } from '../hooks/use-history.js';
-import { useThumbnails } from '../hooks/use-thumbnails.js';
 import { useScrollMemory } from '../hooks/use-scroll-memory.js';
 import { useReadingDwell } from '../hooks/use-reading-dwell.js';
 import { useSettings } from '../hooks/use-settings.js';
@@ -244,7 +243,6 @@ Object.assign(window, {
   _validateTabState, useSavedState,
   useRefMirror,
   useHistory,
-  useThumbnails,
   useScrollMemory,
   useReadingDwell,
   useSettings,

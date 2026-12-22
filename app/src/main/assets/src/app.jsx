@@ -21,7 +21,10 @@
 import { buildScreenRoutes } from './ui/screen-routes.jsx';
 import { RouteSlot } from './components/RouteSlot.jsx';
 import { RouteFocusScope, routeUnit } from './hooks/use-route-focus.js';
-import { TabSnapDrawer } from './ui/components/TabSnapDrawer.jsx';
+import { TabStage } from './ui/components/TabStage.jsx';
+import { TabSwitcher } from './ui/components/TabSwitcher.jsx';
+import { setTabsOpen } from './utils/tab-switcher-state.js';
+import { lookOf } from './utils/tab-pictures.js';
 import { resolveActiveContent } from './utils/active-content.js';
 import { usePageTurns } from './hooks/use-page-turns.js';
 
@@ -37,7 +40,7 @@ function App() {
      render-prep block where ROUTES can use them. */
 
   /* ═══════════════════════════════════════════════════════════════════
-     HOOK CALL-ORDER DAG (P6 decomposition) — 13 hooks, in call order.
+     HOOK CALL-ORDER DAG (P6 decomposition) — 12 hooks, in call order.
      THIS COMMENT IS THE SINGLE SOURCE OF TRUTH for hook call order. If it
      ever disagrees with CLAUDE.md or any other doc, TRUST THIS COMMENT and
      fix the doc — never "correct" this block to match a stale doc.
@@ -53,18 +56,17 @@ function App() {
         5. useSettings            ← saved
         6. useFullscreenGesture   ← settings (5); paused on GardenView
         7. useHistory             ← settings.historyEnabled (5)
-        8. useThumbnails          ← tabs/activeTab (2), settings (5)
-        9. useScrollMemory        ← activeTab + updateActiveTab (2)
-       10. useReadingDwell        ← settings.dwellMs (5), saved.activeReadKey
-       11. useTabActions          ← tabState (2), cancelDwell (10), setTabThumbnails (8)
-       12. usePersistedState      ← tabs (2), activeReadKey (10), settings (5)
-       13. useNavigateToLink      ← closeLinkSidebar (3), pushFromLetter (4)
+        8. useScrollMemory        ← activeTab + updateActiveTab (2)
+        9. useReadingDwell        ← settings.dwellMs (5), saved.activeReadKey
+       10. useTabActions          ← tabState (2), cancelDwell (9)
+       11. usePersistedState      ← tabs (2), activeReadKey (9), settings (5)
+       12. useNavigateToLink      ← closeLinkSidebar (3), pushFromLetter (4)
                                     + App-local: must follow setJournalEntryId.
-       14. useAndroidBack         ← cancelDwell (10), fromLetterRef (4), + every
+       13. useAndroidBack         ← cancelDwell (9), leaveNewTab (10), fromLetterRef (4), + every
                                     go* nav helper + App-local: HARD-LAST —
                                     must follow goStudiesHome, defined deep
                                     in App().
-     The other 2 of the 15 P6 hooks are not in this sequence: useMarkAsRead
+     The other 2 of the P6 hooks are not in this sequence: useMarkAsRead
      is called by the 4 reading views; useRefMirror is called inline ~15×.
      ═══════════════════════════════════════════════════════════════════ */
   const saved = useSavedState();
@@ -74,8 +76,8 @@ function App() {
      accessor + CRITICAL INVARIANT 1 (cached stable per-key setters) +
      the stability probe → src/hooks/use-tabs.js (P6k Commit A). The
      tab open/close/switch OPERATIONS → src/hooks/use-tab-actions.js
-     (P6k Commit B), called further down once its cross-hook deps
-     (cancelDwell, setTabThumbnails) exist. `tabState` is the whole
+     (P6k Commit B), called further down once its cross-hook dep
+     (cancelDwell) exists. `tabState` is the whole
      useTabs return — useTabActions consumes setTabs/setActiveTabIdx
      from it, so App() does not destructure those loose.
   ═══════════════════════════════════════════════════════════════ */
@@ -164,19 +166,9 @@ function App() {
      only that null leaf, not all of App() (U5). It reads noteSheetTarget +
      setNoteSheetTarget from useSheetOrchestration, passed down as props. */
 
-  /* TAB MANAGEMENT — openNewTab / switchToTab / closeTab / closeOtherTabs
-     / closeTabsToTheRight / closeAllTabs / deduplicateTabs + the 4 tab-UI
-     state slots (tabActionIdx, disableTabsPromptOpen, lastTabCloseStrikes)
-     → src/hooks/use-tab-actions.js (P6k Commit B).
-     The useTabActions() call is further down, after useReadingDwell —
-     it needs cancelDwell + setTabThumbnails. tabsOverviewOpen stays here
-     (useThumbnails consumes it as a param, before useTabActions runs). */
-  // Tabs Overview is an app-level overlay, not a per-tab screen.
-  // That way, switching tabs unmounts the overview cleanly and the
-  // individual tabs never carry a stale "tabs" screen.
-  const [tabsOverviewOpen, setTabsOverviewOpen] = useState(false);
-  // (Effect closing overview when tabs are disabled lives further down —
-  // it needs `settings`, which is declared after this block.)
+  /* TABS — the verbs → src/hooks/use-tab-actions.js (called further down, it needs cancelDwell); the switcher over the
+     page → ui/components/TabSwitcher.jsx, whose open state is its own (utils/tab-switcher-state.js), so opening it draws
+     nothing here. */
   const [lastReadChapters, setLastReadChapters] = useState(saved.lastReadChapters || {});
   const [lastReadLetterMap, setLastReadLetterMap] = useState(() => {
     const map = { ...(saved.lastReadLetterMap || {}) };
@@ -248,11 +240,6 @@ function App() {
     markAsReadEnabled: settings.markAsRead,
   });
 
-  // Close tabs overview when tabs get disabled (relies on `settings`)
-  useEffect(() => {
-    if (!settings.tabsEnabled && tabsOverviewOpen) setTabsOverviewOpen(false);
-  }, [settings.tabsEnabled, tabsOverviewOpen]);
-
   // Lazy-load the active translation and sweep the editions left behind
   // (hooks/use-translation-loader.js — the effect and its reasons live there).
   useTranslationLoader(settings.translation, setTranslationTick);
@@ -304,26 +291,18 @@ function App() {
   // State + mutators extracted to useHistory(); auto-track effect stays
   // below (depends on tab-local nav state).
   const { readHistory, addToHistory, clearHistory } = useHistory(settings.historyEnabled);
-  /* useThumbnails — tab card thumbnail capture + IDB persistence + GC.
-     Extracted to src/hooks/use-thumbnails.js (P6d). */
-  const { tabThumbnails, setTabThumbnails, captureActiveTabThumbnail, storeTabSnap } = useThumbnails({
-    tabs, activeTabIdx, activeTab,
-    tabsEnabled: settings.tabsEnabled,
-    tabsOverviewOpen, theme,
-  });
   const navOriginRef = useRefMirror(navOrigin);
 
   /* useScrollMemory — per-tab/per-screen scroll position capture +
      restore (P6e). The journal viewer/editor scroll keys are PER-ENTRY —
      one shared key made every entry restore the previous entry's offset —
      so journalEntryId (declared up at useFromLetterStack) is threaded in; genreId keys the genre page (v119). */
-  const { flushScrollToActiveTab } = useScrollMemory({
+  useScrollMemory({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
     journalEntryId, genreId,
     activeTab, activeTabIdx,
     updateActiveTab,
     surpriseAnchor,
-    tabsOverviewOpen,
     setTabs: tabState.setTabs, tabs, listId: inList ? activeTab.listId : null,
   });
 
@@ -389,16 +368,9 @@ function App() {
   });
 
   /* useTabActions — tab open/close/switch operations (P6k Commit B).
-     Called here, after useReadingDwell + useThumbnails, so cancelDwell
-     and setTabThumbnails are in scope as plain params. See
-     src/hooks/use-tab-actions.js. */
-  const {
-    openNewTab, switchToTab, closeTab, closeOtherTabs,
-    closeTabsToTheRight, closeAllTabs, deduplicateTabs, reorderTabs, renameTab, togglePinTab,
-    tabActionIdx, setTabActionIdx,
-    disableTabsPromptOpen, setDisableTabsPromptOpen,
-    lastTabCloseStrikes, MAX_TABS,
-  } = useTabActions({ tabState, cancelDwell, setTabThumbnails });
+     Called here, after useReadingDwell, so cancelDwell is in scope as a
+     plain param. See src/hooks/use-tab-actions.js. */
+  const tabActions = useTabActions({ tabState, cancelDwell });
 
   /* vot-state persistence sink → src/hooks/use-persisted-state.js (P6k+1).
      8 params: tabs/activeTabIdx (useTabs), activeReadKey (useReadingDwell),
@@ -419,7 +391,7 @@ function App() {
   const { book, chapter, findLetter: _findLetter, activeLetter, activeVolKey } = resolveActiveContent({ screen, bookId, chapterNum, letterId });
 
   /* App-shell nav surface (20 helpers) → src/hooks/use-nav.js (P7b).
-     goTabs / goNavOrigin / goSearch / goSearchOrigin stay below (P7c).
+     goNavOrigin / goSearch / goSearchOrigin stay below (P7c).
      journalEntryId state lives up at useScrollMemory (per-entry keys). */
   const {
     goHome, goScripturesHome, goScriptureGenre, goVolumesHome,
@@ -490,13 +462,6 @@ function App() {
     setActiveReadKey, setLastReadForVol, goToGardenFirst,
   });
 
-  // Tabs overview — overlay; back closes it without touching per-tab screen.
-  const goTabs = () => {
-    if (!settings.tabsEnabled) return;
-    flushScrollToActiveTab(); // capture current scroll before overlay mounts
-    captureActiveTabThumbnail({ urgent: true }); // the user is about to look at this card — bypass the calm gate
-    setTabsOverviewOpen(true);
-  };
   const goNavOrigin = () => {
     const o = navOriginRef.current;
     setNavOrigin(o && o.returnOrigin ? o.returnOrigin : null);
@@ -618,10 +583,10 @@ function App() {
      after every nav helper it threads (goStudiesHome is the last one). */
   useAndroidBack({
     screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
-    tabsOverviewOpen, journalEntryId, fromLetterRef, tapThroughBack, backActive,
+    journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab: tabActions.leaveNewTab,
     setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
     setFromLetterStack, setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
-    setTabsOverviewOpen, setSurpriseAnchor, fromSearchIndex, setFromSearchIndex, // Track D: a chapter picked from a hit's index backs to it
+    setSurpriseAnchor, fromSearchIndex, setFromSearchIndex, // Track D: a chapter picked from a hit's index backs to it
     cancelDwell, goNavOrigin, goHome, goSearchOrigin, goScripturesHome,
     goStudiesHome, goVolumesHome, goJournalViewer, goGardenBack,
     getStudyById,
@@ -641,10 +606,8 @@ function App() {
     enabled: !!settings.tabsEnabled,
     count: tabs.length,
     activeIdx: activeTabIdx,
-    onOpen: goTabs,
-    isOnTabsScreen: tabsOverviewOpen
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- goTabs is an App()-local nav helper (line 554) whose body only calls state setters + reads stable values; adding it to deps would force this useMemo to rebuild on every parent render (since goTabs identity changes per render), defeating the memoization. The TabsContext consumers only need a fresh value when the LISTED deps change.
-  }), [settings.tabsEnabled, tabs.length, activeTabIdx, tabsOverviewOpen]);
+    onOpen: () => setTabsOpen(true),
+  }), [settings.tabsEnabled, tabs.length, activeTabIdx]);
 
   // ── ROUTES — built by src/ui/screen-routes.jsx ──────────────────────
   // The 53-entry dispatch table that decides which screen renders.
@@ -713,21 +676,9 @@ function App() {
     <ReadingChromeProvider screen={screen} dotEnabled={!!(settings.showReadingDot && activeReadKey)} onGo={goToLastRead} dotPlace={activeReadKey ? lastReadPlace() : null} settings={settings} updateSetting={updateSetting} nav={{ theme, onThemeChange: setTheme, onSettings: goSettings, onHistory: goHistory, onPlans: goReadingPlans }}>
       {null}
 
-      {/* All 4 ephemeral overlays (welcome modal, tabs overview +
-          TabActionSheet, disable-tabs prompt, garden warning) \u2014 see
-          AppShellOverlays.jsx. Renders in the same DOM order as
-          before, so z-index stacking and click-through behavior are
-          preserved. */}
+      {/* The app's own notices and the Garden's gate: see AppShellOverlays.jsx. */}
       <AppShellOverlays
         settings={settings} updateSetting={updateSetting}
-        tabsOverviewOpen={tabsOverviewOpen} setTabsOverviewOpen={setTabsOverviewOpen}
-        tabs={tabs} activeTabIdx={activeTabIdx} tabThumbnails={tabThumbnails} MAX_TABS={MAX_TABS}
-        switchToTab={switchToTab} closeTab={closeTab} openNewTab={openNewTab}
-        closeOtherTabs={closeOtherTabs} closeTabsToTheRight={closeTabsToTheRight}
-        closeAllTabs={closeAllTabs} deduplicateTabs={deduplicateTabs} reorderTabs={reorderTabs}
-        renameTab={renameTab} togglePinTab={togglePinTab} tabActionIdx={tabActionIdx} setTabActionIdx={setTabActionIdx}
-        lastTabCloseStrikesRef={lastTabCloseStrikes}
-        disableTabsPromptOpen={disableTabsPromptOpen} setDisableTabsPromptOpen={setDisableTabsPromptOpen}
         gardenWarningOpen={gardenWarningOpen} setGardenWarningOpen={setGardenWarningOpen}
         setScreen={setScreen} goSettings={goSettings}
         screen={screen}
@@ -758,12 +709,14 @@ function App() {
           renders null — a permanently blank, unrecoverable screen (blank ≠ crash, so
           E4 recovery never fires). Fall back to home (authoritative — the real ROUTES,
           no drift) so the app is always navigable. */}
-      <RouteFocusScope screen={screen} tab={String(activeTabIdx)} overlayOpen={tabsOverviewOpen} unit={routeUnit({ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId })}><ErrorBoundary key={screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary></RouteFocusScope>
-      {settings.tabsEnabled && tabsOverviewOpen ? <ErrorBoundary fallback={null}><TabSnapDrawer tabs={tabs} activeTabIdx={activeTabIdx} thumbnails={tabThumbnails} deps={_routeDeps} buildRoutes={buildScreenRoutes} onSnap={storeTabSnap} /></ErrorBoundary> : null}{/* TABS6: cards without a picture get theirs */}
+      <RouteFocusScope screen={screen} tab={activeTab.id} unit={routeUnit({ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId })}><ErrorBoundary key={screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary></RouteFocusScope>
       {/* Audio mini-player (null while idle): after the screen, so Tab and screen readers meet it last (W66). */}
       <ErrorBoundary fallback={null} resetKey={screen}><AudioPlayerBar hidden={screen === 'audio-library'} /></ErrorBoundary>
       {/* Read / Listen / Library (utils/app-sections.js decides where it shows): a tab opens its root, fresh. */}
-      <ErrorBoundary fallback={null} resetKey={screen}><TabBar screen={screen} overviewOpen={tabsOverviewOpen} onOpen={(t, root) => { if (t === 'read') goHome(); else { setNavOrigin(null); setScreen(root); } }} /></ErrorBoundary>
+      <ErrorBoundary fallback={null} resetKey={screen}><TabBar screen={screen} onOpen={(t, root) => { if (t === 'read') goHome(); else { setNavOrigin(null); setScreen(root); } }} /></ErrorBoundary>
+      {/* Tabs: the pages of tabs that have no picture, drawn out of sight; and the switcher over everything above. */}
+      {settings.tabsEnabled ? <ErrorBoundary fallback={null} resetKey={screen}><TabStage tabs={tabs} activeTabIdx={activeTabIdx} look={lookOf(settings)} deps={_routeDeps} buildRoutes={buildScreenRoutes} /></ErrorBoundary> : null}
+      {settings.tabsEnabled ? <ErrorBoundary fallback={null} resetKey={screen} onCatch={() => setTabsOpen(false)}><TabSwitcher tabs={tabs} activeTabIdx={activeTabIdx} look={lookOf(settings)} actions={tabActions} /></ErrorBoundary> : null}
       <AnnotationDomSync
         screen={screen}
         letterId={letterId} studiesLoading={studiesLoading}

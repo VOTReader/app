@@ -89,11 +89,6 @@ describe('ScreenLayout — the one main landmark', () => {
     expect(container.querySelector('.screen-layout > div.screen-scroll')).toBeTruthy();
   });
 
-  it('the Tabs overview passes landmarks={false}', () => {
-    const src = readFileSync(resolve(UI, 'components/AppShellOverlays.jsx'), 'utf-8');
-    expect(src).toMatch(/<ScreenLayout trackScroll=\{false\} landmarks=\{false\}/);
-  });
-
   it('is the ONLY product component in src/ui that writes a <main> element', () => {
     const offenders = uiSources()
       // ScreenLayout names the element as a string (`landmarks ? 'main' : 'div'`)

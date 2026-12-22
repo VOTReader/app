@@ -307,7 +307,7 @@ function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
  *   activeTabIdx: number,
  *   updateActiveTab: (patchOrFn: any) => void,
  *   surpriseAnchor: any,
- *   tabsOverviewOpen: boolean,
+ *   tabsOverviewOpen?: boolean,
  *   setTabs?: (updater: any) => void,
  *   tabs?: any[],
  *   listId?: string | null
@@ -322,7 +322,7 @@ export function useScrollMemory({
   activeTabIdx,
   updateActiveTab,
   surpriseAnchor,
-  tabsOverviewOpen,
+  tabsOverviewOpen = false,
   setTabs,
   tabs,
   listId = null,

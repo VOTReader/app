@@ -6,7 +6,7 @@
 // _entry.js (renderer), index.html top-level decls + window.X = …,
 // src/data/*.js top-level UPPER_CASE_DECL, plus a hand-maintained
 // VENDOR list inside the generator script.
-// Total: 639 distinct identifiers.
+// Total: 637 distinct identifiers.
 
 export const projectGlobals = {
   ALL_WEEK: "readonly",
@@ -307,11 +307,9 @@ export const projectGlobals = {
   THUMB_DB: "readonly",
   THUMB_STORE: "readonly",
   TRANSLATION_OPTIONS: "readonly",
-  TabActionSheet: "readonly",
   TabBar: "readonly",
   TabsContext: "readonly",
   TabsNavBtn: "readonly",
-  TabsOverview: "readonly",
   TextIcon: "readonly",
   ThemeBtn: "readonly",
   ThumbDownIcon: "readonly",
@@ -577,6 +575,7 @@ export const projectGlobals = {
   suppressNextHistoryPush: "readonly",
   tabContentKey: "readonly",
   tabHasProgressBar: "readonly",
+  tabLabel: "readonly",
   tallyGroup: "readonly",
   timeAgo: "readonly",
   trackMeta: "readonly",
@@ -634,7 +633,6 @@ export const projectGlobals = {
   useTabTitleMemo: "readonly",
   useTabs: "readonly",
   useTapThrough: "readonly",
-  useThumbnails: "readonly",
   useTour: "readonly",
   useTranslationLoader: "readonly",
   useUnsavedNotesRestore: "readonly",

@@ -51,7 +51,7 @@ const _descKind = (d) => (d ? d.kind + ':' + (d.kind === 'boundary' ? d.title : 
  *   ignored in this mode.
  */
 export function ScreenLayout({ navChildren, children, hideTabsBtn, trackScroll = true, pager, stickyNav, inert: inertProp = false, restoreScroll: restoreProp = null, scrollKey = '', placeKey = '', landmarks = true, className = '', root = false, navEnd = null, utility = null }) {
-  // TABS6: a tab drawn off screen for its Tabs card (TabSnapDrawer) is inert like a swipe neighbour, at its saved place.
+  // A tab drawn off screen for its card (TabStage.jsx) is inert like a swipe neighbour, at its saved place.
   const bgDraw = React.useContext(BgDrawContext);
   const inert = inertProp || !!bgDraw;
   const restoreScroll = restoreProp || (bgDraw ? bgDraw.restore : null);
@@ -132,16 +132,16 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, trackScroll =
   }, [peeks.n]);
   const ref = React.useCallback((el) => {
     // __scrollEl is a mutable `let` GLOBAL declared in index.html (line ~515),
-    // read by use-scroll-memory + use-thumbnails. It is a lexical global, NOT a
+    // read by use-scroll-memory. It is a lexical global, NOT a
     // window property, so it must be assigned by bare name (window.__scrollEl
     // would be a different binding the readers never see). The auto-generated
     // globals.d.ts declares every global `const`, so this legitimate
     // reassignment trips a false TS2588 — suppress just this line.
     //
     // trackScroll gates this: ONLY the primary screen container (the one in the
-    // ROUTES slot) is the scroll-memory / thumbnail target. An OVERLAY that
-    // reuses ScreenLayout for its chrome while a real screen is still mounted
-    // underneath (the Tabs overview) passes trackScroll={false} — otherwise it
+    // ROUTES slot) is the scroll-memory target. An OVERLAY that reuses
+    // ScreenLayout for its chrome while a real screen is still mounted
+    // underneath passes trackScroll={false} — otherwise it
     // hijacks __scrollEl on open and, worse, NULLS it on unmount (the screen
     // underneath never re-registers its ref), silently killing scroll recording
     // on that screen until the next navigation. Default true: every real screen.
@@ -377,13 +377,7 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, trackScroll =
   // pager-viewport (a clone never nests its own peeks), no scroll-notch marker.
   // The `.pager-peek` parent (PagerPeek) is position:absolute with a fixed
   // height, so height:100% sizes this without a flex parent.
-  // TABS6: drawn off screen for a Tabs card, the column sits in the live screen's own boxes (no bar), so the copy
-  // tab-snap takes of it has the same shape and widths as one taken of the live page.
-  if (bgDraw) {
-    const col = <div className="screen-scroll" ref={inertScrollRef}>{bgDraw.pager ? <div className="pager-track">{children}</div> : children}</div>;
-    return <div className={className ? 'screen-layout ' + className : 'screen-layout'}>{bgDraw.pager ? <div className="pager-viewport">{col}</div> : col}</div>;
-  }
-  if (inert) {
+  if (inert && !bgDraw) {
     // data-scroll-key: the pager re-places the peek from it as a drag begins (pager-preview placePeek).
     return <div className="screen-scroll" style={{ height: '100%' }} ref={inertScrollRef} data-scroll-key={scrollKey || undefined}>{children}</div>;
   }
@@ -396,14 +390,12 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, trackScroll =
   // above stays a <div>: a swipe preview is aria-hidden + inert, and a second
   // main element is exactly the duplicate the audit fails on next.
   //
-  // `landmarks={false}`: a layout drawn OVER the live screen inside a dialog (the
-  // Tabs overview) keeps the same boxes and classes but no <nav>/<main> — the
+  // `landmarks={false}`: a layout drawn OVER the live screen inside a dialog keeps the same boxes and classes but no <nav>/<main> — the
   // live screen's are the document's, and a second pair is axe's
   // landmark-no-duplicate-main / landmark-unique. No CSS selects the elements.
   const Nav = landmarks ? 'nav' : 'div';
   const Main = landmarks ? 'main' : 'div';
-  return (
-    <div className={className ? 'screen-layout ' + className : 'screen-layout'}>
+  const bar = (
       <NavGearHost.Provider value={root || utility ? null : gearCtx}>
         {utility ? (
           <Nav className="top-nav top-nav-utility" ref={navRef}>
@@ -421,6 +413,16 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, trackScroll =
           </Nav>
         )}
       </NavGearHost.Provider>
+  );
+  // Drawn off screen for a tab's card (TabStage.jsx): the whole frame in the live screen's own boxes, bar and footer
+  // included, and the one page. Every listener, timer and singleton above is off (`inert`).
+  if (bgDraw) {
+    const col = <main className="screen-scroll" ref={inertScrollRef}>{bgDraw.pager ? <div className="pager-track">{children}</div> : children}</main>;
+    return <div className={className ? 'screen-layout ' + className : 'screen-layout'}>{bar}{bgDraw.pager ? <div className="pager-viewport">{col}</div> : col}{stickyNav}</div>;
+  }
+  return (
+    <div className={className ? 'screen-layout ' + className : 'screen-layout'}>
+      {bar}
       {pager ? (
         <div className="pager-viewport">
           <Main className="screen-scroll" ref={ref}>

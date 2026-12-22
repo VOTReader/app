@@ -57,7 +57,6 @@ declare const useTabActions: any;
 declare const useTabTitleMemo: any;
 declare const useTabs: any;
 declare const useTapThrough: any;
-declare const useThumbnails: any;
 declare const useTour: any;
 declare const useTranslationLoader: any;
 declare const useUnsavedNotesRestore: any;

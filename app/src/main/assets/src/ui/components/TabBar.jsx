@@ -53,10 +53,28 @@ function scrollPageTop() {
   el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
 }
 
+/** The bar as it looks with `lit` on, and nothing else (TabStage.jsx draws it into a tab's picture).
+ * @param {{ lit: string | null, onTab?: (tab: 'read' | 'listen' | 'library') => void }} props */
+export function TabBarView({ lit, onTab = () => {} }) {
+  return (
+    <nav className="tabbar" aria-label="Sections">
+      {TABS.map((tab) => (
+        <button key={tab} type="button" className={'tabbar-tab' + (tab === lit ? ' is-on' : '')} aria-current={tab === lit ? 'page' : undefined}
+          onClick={() => onTab(tab)}>
+          {/* the lit tab's icon is solid, the others are lines (UiIcon PLACE_ICONS); books on a shelf for Library, so the
+              ribbon means only "bookmark" (walk #5) */}
+          <UiIcon name={tab === lit ? tab + '-on' : tab} />
+          <span className="tabbar-label">{TAB_LABELS[tab]}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 /**
- * @param {{ screen: string, overviewOpen?: boolean, onOpen: (tab: 'read' | 'listen' | 'library', root: string) => void }} props
+ * @param {{ screen: string, onOpen: (tab: 'read' | 'listen' | 'library', root: string) => void }} props
  */
-export function TabBar({ screen, overviewOpen = false, onOpen }) {
+export function TabBar({ screen, onOpen }) {
   const g = /** @type {any} */ (globalThis);
   const tour = typeof g.TourController !== 'undefined' ? g.TourController : null;
   const about = typeof g.AboutSeenFlagStore !== 'undefined' ? g.AboutSeenFlagStore : null;
@@ -67,7 +85,7 @@ export function TabBar({ screen, overviewOpen = false, onOpen }) {
   const tourSt = tour ? tour.getState() : null;
   const tourOn = !!(tourSt && tourSt.active && tourSt.index !== 0);
   const firstRunAbout = screen === 'about' && !!about && typeof about.is === 'function' && !about.is();
-  const shown = barShown({ screen, firstRunAbout, overviewOpen, tourOn, keyboardUp });
+  const shown = barShown({ screen, firstRunAbout, tourOn, keyboardUp });
   const tabbed = sectionOf(screen).bar;
   // Search, Settings and About keep the tab you came from lit.
   const lastTab = React.useRef(/** @type {any} */ (null));
@@ -84,17 +102,5 @@ export function TabBar({ screen, overviewOpen = false, onOpen }) {
   }, [tabbed]);
 
   if (!shown) return null;
-  return (
-    <nav className="tabbar" aria-label="Sections">
-      {TABS.map((tab) => (
-        <button key={tab} type="button" className={'tabbar-tab' + (tab === lit ? ' is-on' : '')} aria-current={tab === lit ? 'page' : undefined}
-          onClick={() => { if (tabTap(tab, screen) === 'top') scrollPageTop(); else onOpen(tab, TAB_ROOTS[tab]); }}>
-          {/* the lit tab's icon is solid, the others are lines (UiIcon PLACE_ICONS); books on a shelf for Library, so the
-              ribbon means only "bookmark" (walk #5) */}
-          <UiIcon name={tab === lit ? tab + '-on' : tab} />
-          <span className="tabbar-label">{TAB_LABELS[tab]}</span>
-        </button>
-      ))}
-    </nav>
-  );
+  return <TabBarView lit={lit} onTab={(tab) => { if (tabTap(tab, screen) === 'top') scrollPageTop(); else onOpen(tab, TAB_ROOTS[tab]); }} />;
 }

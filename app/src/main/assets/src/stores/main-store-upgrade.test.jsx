@@ -71,7 +71,7 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 /** The settings keys the overhaul retired on purpose (use-settings.js RETIRED_SETTINGS, the three tabs, 2026-11-10). */
 const RETIRED_BY_OVERHAUL = ['compactTopBar', 'showThemeBtn', 'historyInNav', 'showSettingsGear'];
 /** Screen states main kept whose screens the overhaul replaced: nothing reads them now; they stay in storage. */
-const LS_NO_LONGER_READ = ['vot-audio-recent-open', 'vot-plan-ribbon-hidden'];
+const LS_NO_LONGER_READ = ['vot-audio-recent-open', 'vot-plan-ribbon-hidden', 'vot-tabs-hint-seen'];
 
 const fromJson = (v) => {
   if (v && typeof v === 'object' && v.__blob === true) return new Blob([Buffer.from(v.b64, 'base64')], { type: v.type });

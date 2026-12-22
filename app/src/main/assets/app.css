@@ -159,7 +159,7 @@
          tapped: the notice's own padding (12px x2) around a small kit button, plus the strip's padding. Its Retry and x
          are the Notice's own kit parts (38px button with a 44px press, 44px x). */
       .sh-banner.offline-library-banner { min-height: calc(var(--btn-h-sm) + 24px + 2 * var(--sp-2)); }
-      body.offline-strip-open :not(.tabs-overview-layer) > .screen-layout > .top-nav { margin-bottom: var(--offline-strip-h, 0px); }
+      body.offline-strip-open .screen-layout > .top-nav { margin-bottom: var(--offline-strip-h, 0px); }
       /* ═══ end WS6 notices ═══ */
 
       .sh-modal-backdrop {
@@ -672,7 +672,7 @@
       /* lw-check-12: while a bottom sheet is open a toast (Storage is full) takes the top lane over the dimmed page,
          never the sheet's Discard / Save row. Full-screen layers keep the bottom lane; the tour and selection-bar
          lanes below still win (:where keeps this rule at body weight, under body.tour-open). */
-      body:has(:where([aria-modal="true"]:not(.tabs-overview-layer, .picker-screen, .plan-daydone))) { --dock-toast-bottom: auto; --dock-toast-top: calc(var(--inset-top, 0px) + 8px); }
+      body:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen, .plan-daydone))) { --dock-toast-bottom: auto; --dock-toast-top: calc(var(--inset-top, 0px) + 8px); }
       /* While the tour card is up a toast sits beside it, never over its Back (TourOverlay sets the two lengths). */
       body.tour-open { --dock-toast-bottom: var(--tour-toast-bottom, var(--dock-message)); --dock-toast-top: var(--tour-toast-top, auto); }
       /* While the selection bar is up (it fills the bottom), a toast (Highlighted · Undo) sits 12 px above the sheet's top edge,
@@ -750,7 +750,7 @@
       }
       /* LIGHT1: one scrim on parchment. These sheets drew the dark theme's near-black wash in light too (a dirty
          grey over cream); --scrim is the warm one the reader menu already uses. */
-      body.light :is(.sh-modal-backdrop, .audio-manager-backdrop, .fn-sheet-backdrop, .select-sheet-backdrop, .disable-tabs-overlay,
+      body.light :is(.sh-modal-backdrop, .audio-manager-backdrop, .fn-sheet-backdrop, .select-sheet-backdrop,
         .link-picker-overlay, .note-sheet-overlay, .nb-picker-overlay, .multinote-overlay, .install-steps-backdrop) { background: var(--scrim); }
       body.light :is(.coverage-badge-no-recording, .idx-min-chip) { opacity: 1; }   /* the dark gold faded read 3.2-3.7:1 */
       /* words drawn in the tertiary ink: --text-3 is a 3:1 ink on parchment; text takes --text-2 */
@@ -1121,11 +1121,6 @@
       /* Sits inside the scroll container so it sticks to the top of the
          visible area just below the nav bar. Buttons are large, premium,
          and split left/right for thumb-friendly one-handed nav. */
-      /* (The body.capturing-thumb hide block that lived here is RETIRED —
-         it visibility-hid the floating chrome on the LIVE page during every
-         thumbnail capture, blinking the dice/dot/arrows/pill for a split
-         second on every scroll-stop. A tab picture now copies the reading
-         area only, never this chrome: utils/tab-snap.js.) */
       /* Floating — pinned to the viewport just under the top nav. Takes zero
          layout space, so the hero tucks flush under the nav bar with no gap.
          Top offset = inset-top + --bar-h (the 44px row + 2 x 6px padding, no
@@ -4685,158 +4680,56 @@
     .tabs-nav-btn:active .tabs-nav-btn-box { background:var(--gold-faint); border-color:var(--accent); }
     @media (hover:hover) { .tabs-nav-btn:hover .tabs-nav-btn-box { border-color:var(--accent); } }
 
-    /* ── TABS: overview layer ─────────────────────────────────────── */
-    .tabs-overview-layer {
-      position:fixed; inset:0; z-index:400;
-      background:var(--bg);
-    }
-    /* Top/bottom padding uses calc(<design> + <inset>) so the tab-management
-       chrome clears the status bar / camera cutout AND the gesture bar /
-       system nav on every device. */
-    /* ── W2h readers (r-tabs): the Tabs screen. The bar (AppShellOverlays) holds the title and Close all; one plain
-       line, then two columns of cards (picture, title, place, x) and a New tab tile the same size. ── */
-    .tabs-overview { max-width:55rem; margin:0 auto; padding:calc(var(--sp-1) + var(--inset-top, 0px)) var(--gutter) calc(5rem + var(--inset-bottom, 0px)); }
-    .tabs-overview-line { display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); min-height:32px; margin:0 0 var(--sp-3); }
-    .tabs-overview-meta { margin:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-    /* Close all asks where he is looking: the question stays at the top of the scrolled list (PL-SETTINGS 4). */
-    .tabs-overview > .ui-confirm { position:sticky; top:0; z-index:3; margin:0 0 var(--sp-3); background:var(--bg); }
-    .tabs-overview-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(max(8.25rem, calc((100% - var(--grid-gap)) / 2 - 1px)), 1fr)); gap:var(--grid-gap); width:100%; }
-    /* lw-ui-14c (lw-engine-13 F1; hub 12-03 06:09: an overview of up to 50 tabs keeps two cards a row on a phone): two a row
-       while each holds 8.25 rem (every phone at 100 %, 320 px included), one from 130 % at 360 px and at large text, where a
-       word no longer fits half a row. The column's floor is half the row, so never three below 780 px. */
-    @media (min-width:780px) { .tabs-overview-grid { grid-template-columns:repeat(3, 1fr); } }
-    .tab-card {
-      position:relative; display:flex; flex-direction:column; overflow:hidden;
-      background:var(--surface-1); border:1px solid var(--hairline); border-radius:var(--r-card);
-      cursor:pointer; text-align:left; color:var(--text-1); transition:border-color var(--press), background-color var(--press);
-      -webkit-tap-highlight-color:transparent;
-      /* pan-y: the overview scrolls under a finger; the long-press drag locks it. No native long-press menu or drag. */
-      touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-user-drag:none;
-    }
-    .tab-card:active { background:var(--surface-2); }
-    .tab-card.active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
-    .tab-card-thumb-wrap { position:relative; height:150px; flex:none; overflow:hidden; background:var(--surface-2); }
-    /* Fix list #50: the card's ⋯ (top 6px, 32px) sat on the picture's search field and cut its words; the picture now
-       starts under a band the ⋯ owns, its top still the page's top. */
-    .tab-card-thumb-wrap > .tab-snap { top:44px; }
-    .tab-card-thumb-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:var(--surface-2); }
-    .tab-card-thumb-sigil { color:var(--text-3); font-size:var(--fs-24); }
-    /* TABS1: a card's picture is the tab's own page (SnapBox, utils/tab-snap.js): the copy laid out at the live
-       column's width by this stylesheet (so in the current theme and text size), scaled to the card. */
-    .tab-snap { position:absolute; inset:0; overflow:hidden; pointer-events:none; background:var(--bg); contain:strict; }
-    .tab-snap-page { position:absolute; left:0; top:0; transform-origin:0 0; }
-    .tab-snap-page .screen-layout { height:auto; min-height:0; max-width:none; margin:0; border:0; overflow:visible; }
-    .tab-snap-page .pager-viewport { flex:none; overflow:visible; }
-    .tab-snap-page .screen-scroll { flex:none; height:var(--snap-h); }
-    .tab-snap-page .pager-track { transform:none !important; will-change:auto !important; }
-    /* content-visibility:auto (PERF4) would draw a fresh copy's blocks one frame late at a guessed height: a copy is
-       one screen, so it renders whole. */
-    .tab-snap-page * { content-visibility:visible !important; }
-    .tab-snap-page *, .tab-snap-page *::before, .tab-snap-page *::after { animation-duration:0s !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition:none !important; }
-    /* TABS6: a tab whose picture is not drawn yet waits on its page colour, nothing else (an older build's JPEG is
-       never drawn). TabSnapDrawer draws it out of sight, under the Tabs screen, in the live column's box (no bar). */
-    .tab-snap-wait { background:var(--bg); }
-    .tab-bg-draw { position:fixed; left:0; top:0; z-index:-1; visibility:hidden; pointer-events:none; overflow:hidden; contain:strict; }
-    .tab-bg-draw .screen-layout { height:100%; }
-    .tab-bg-draw * { content-visibility:visible !important; }
-    .tab-bg-draw *, .tab-bg-draw *::before, .tab-bg-draw *::after { animation-duration:0s !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition:none !important; }
-    /* The card's keyboard / screen-reader control: above the picture (z 1), under the body (z 2) and buttons (z 3). */
-    .tab-card-open { position:absolute; inset:0; z-index:1; margin:0; padding:0; border:0; background:transparent; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .tab-card .tab-card-open:focus-visible { outline-offset:-2px; border-radius:var(--r-card); }
-    .tab-card-body { position:relative; z-index:2; display:flex; align-items:center; gap:0; min-height:58px; padding:var(--sp-2) 0 var(--sp-2) var(--sp-3); pointer-events:none; }
-    .tab-card-text { flex:1; min-width:0; }
-    .tab-card-title { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-control); font-weight:500; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:normal; }   /* lw-ui-14c: ~124 px beside the close button cut 'The Seventh Day' at 360 px / 100 % in a Pixel's serif, so it wraps. lw-ui-15: at 320 px the title has ~84 px and 'The Seventh' (~95 px of Noto Serif Bold) no longer fits one line, so 'The / Seventh / Day' needs three: three lines, then the ellipsis (a short title never ends in one) */
-    .tab-card-subtitle { margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:normal; }
-    .tab-card-pin { width:12px; height:12px; vertical-align:-1px; margin-right:var(--sp-1); color:var(--accent); }
-    .tab-card-progress { height:2px; margin-top:6px; overflow:hidden; border-radius:1px; background:var(--hairline); }
-    .tab-card-progress-fill { height:100%; background:var(--accent); transition:width 0.35s ease; }
-    .tab-card-close, .tab-card-menu {
-      display:flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:var(--r-pill);
-      cursor:pointer; pointer-events:auto; z-index:3; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
-    }
-    .tab-card-close { position:relative; flex:none; width:36px; height:var(--tap); background:none; color:var(--text-2); }
-    .tab-card-close::before { content:''; position:absolute; inset:0 0 0 -8px; }   /* lw-ui-14c: 36 px drawn, the 44 px press kept (reaching left: the card clips anything past its right edge): 8 px back for a title of two lines */
-    .tab-card-close:active { background:var(--surface-2); }
-    /* Tab actions: a quiet chip on the picture's corner, away from the x. */
-    .tab-card-menu { position:absolute; top:6px; right:6px; width:32px; height:32px; background:var(--surface-1); color:var(--text-1); box-shadow:var(--shadow-float); }
-    .tab-card-menu::before { content:''; position:absolute; inset:-6px; }
-    .tab-card-menu:active { background:var(--surface-2); }
-    /* [7] inline rename editor inside the TabActionSheet. */
-    /* n196: Move earlier / Move later side by side in the tab action sheet. */
-    .tab-move-row { display:flex; gap:0.5rem; }
-    .tab-move-row .select-sheet-option { flex:1; }
-    .tab-move-btn:disabled { opacity:0.42; cursor:not-allowed; }
-    /* vot-ui 1e: the rename row is a kit field (surface-2 on the sheet) and two kit small buttons. */
-    .tab-rename-row { display:flex; gap:var(--sp-2); align-items:center; padding:var(--sp-1) 0; }
-    .tab-rename-row .tab-rename-field { flex:1; min-width:0; background:var(--surface-2); color:var(--text-1); }
-    /* New tab: a tile the size of a card. */
-    .tab-card-new { min-height:208px; align-items:center; justify-content:center; gap:var(--sp-2); font:inherit; color:var(--text-2); }
-    .tab-card-new-plus { display:flex; color:var(--text-2); }
-    .tab-card-new-label { font-family:var(--font-ui); font-size:var(--ts-value); }
-    /* ── TABS: drag-to-reorder (mirrors Home long-press drag) ── */
-    .tab-card.pressing { border-color:var(--accent); }
-    /* Hold-progress bar fills along the bottom edge over ~1s */
-    .tab-card.pressing::after { content:''; position:absolute; left:0; bottom:0; height:2px; width:0%; background:var(--accent); animation:tabPressFill 1s linear forwards; z-index:4; }
-    @keyframes tabPressFill { to { width:100%; } }
-    /* Ghost: the original holds its grid slot, invisible, while the clone flies */
-    .tab-card.dragging { opacity:0 !important; pointer-events:none; }
-    .tab-card.drag-flying { border-color:var(--accent); border-radius:var(--r-card); cursor:grabbing; box-shadow:var(--shadow-float), 0 0 0 1px var(--accent); }
-    /* ── end W2h readers (r-tabs) ── */
+    .tabs-nav-btn.is-open .tabs-nav-btn-box { background:var(--gold-faint); border-color:var(--accent); }
 
-    /* ── TABS: disable-tabs 3-strike dialog ─────────────────────── */
-    .disable-tabs-overlay {
-      position:fixed; inset:0; z-index:600;
-      background:rgba(0,0,0,0.68); backdrop-filter:blur(3px);
-      display:flex; align-items:center; justify-content:center;
-      /* Per-edge padding uses max(<design>, <inset>) so the design's
-         1.5rem ergonomic gutter is preserved on devices with no
-         cutouts, but expands automatically on phones with notches /
-         gesture bars / open keyboards. */
-      padding: max(1.5rem, var(--inset-top, 0px)) 1.5rem max(1.5rem, max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)));
-      transition: padding-bottom 0.18s ease;
-      animation:selectSheetBackdropIn 0.22s ease;
-    }
-    .disable-tabs-dialog {
-      max-width:460px; width:100%;
-      /* Same unscrollable-when-tall guard as .garden-warning-modal. */
-      max-height:100%; overflow-y:auto;
-      background:var(--bg3); border:1px solid var(--gold-border); border-radius:14px;
-      padding:1.8rem 1.6rem 1.4rem;
-      text-align:center;
-      animation:selectSheetSlideUp 0.28s cubic-bezier(0.32,0.72,0,1) both;
-    }
-    .disable-tabs-eyebrow {
-      font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label);
-      text-transform:uppercase; color: var(--label); margin-bottom:0.5rem;
-    }
-    .disable-tabs-title {
-      font-family: var(--font-ui); font-size:var(--fs-30);
-      color:var(--gold-bright); margin:0 0 0.95rem; line-height:1.15;
-    }
-    .disable-tabs-body {
-      font-family:var(--font-ui); font-size:var(--fs-16); line-height:1.55;
-      color:var(--cream-dim); margin-bottom:1.5rem;
-      max-width:40ch; margin-left:auto; margin-right:auto;
-    }
-    .disable-tabs-actions { display:flex; gap:0.7rem; justify-content:center; flex-wrap:wrap; }
-    .disable-tabs-btn {
-      font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label);
-      text-transform:uppercase; padding:0.7rem 1.15rem;
-      border-radius:8px; cursor:pointer; transition:all 0.18s ease;
-      -webkit-tap-highlight-color:transparent; min-width:11ch;
-    }
-    .disable-tabs-btn.secondary {
-      background:transparent; border:1px solid var(--gold-border); color:var(--gold);
-    }
-    .disable-tabs-btn.secondary:active { background:var(--gold-faint); border-color:var(--gold); }
-    .disable-tabs-btn.primary {
-      background: var(--btn); border:1px solid var(--gold); color: var(--btn-ink);
-    }
-    .disable-tabs-btn.primary:active { background:var(--btn-press); border-color:var(--gold-bright); }
-    @media (hover:hover) {
-      .disable-tabs-btn.secondary:hover { border-color:var(--gold-dim); color:var(--gold-bright); }
-      .disable-tabs-btn.primary:hover { background:var(--btn-press); }
-    }
+    /* ── the tab switcher (TabSwitcher.jsx): every tab as a card in the screen's own shape ── */
+    .tab-switcher { position:fixed; inset:0; z-index:400; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .tab-switcher-bar { flex:none; position:relative; z-index:2; }
+    .tab-switcher-scroll { flex:1; min-height:0; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none; }
+    .tab-switcher-scroll::-webkit-scrollbar { display:none; }
+    .tab-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:22px 16px; box-sizing:border-box; width:100%; max-width:64rem; margin:0 auto; padding:14px var(--gutter) calc(112px + var(--inset-bottom, 0px)); list-style:none; }
+    @media (min-width:600px) { .tab-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:26px 22px; } }
+    @media (min-width:900px) { .tab-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+    .tab-grid.is-one { grid-template-columns:minmax(0, 1fr); max-width:min(66vw, 20rem); padding-inline:0; }
+
+    .tab-tile { position:relative; display:flex; flex-direction:column; min-width:0; touch-action:pan-y; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+    .tab-tile-open { position:absolute; inset:0; z-index:1; margin:0; padding:0; border:0; border-radius:14px; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .tab-tile-pic { position:relative; display:block; width:100%; aspect-ratio:var(--glass-w, 412) / var(--glass-h, 915); overflow:hidden; border-radius:14px; background:var(--bg); box-shadow:0 0 0 1px var(--gold-border); transition:box-shadow var(--press) ease; }
+    .tab-tile-open:active ~ .tab-tile-pic { box-shadow:0 0 0 1px var(--accent); }
+    .tab-tile.is-on .tab-tile-pic { box-shadow:0 0 0 2px var(--accent); }
+    /* A page of its own (utils/page-picture.js): everything in it is drawn by the app's stylesheet inside its shadow root. */
+    .page-picture { position:absolute; inset:0; display:block; overflow:hidden; contain:strict; pointer-events:none; }
+    /* No picture yet: the page's name on a quiet page, never an empty card. */
+    .tab-tile-name { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:12px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--fsc-12); line-height:1.35; text-align:center; overflow-wrap:anywhere; }
+    .tab-tile-name b { color:var(--text-1); font-size:var(--fsc-15); font-weight:600; }
+    .tab-tile-pic.has-picture .tab-tile-name { visibility:hidden; }
+
+    .tab-tile-foot { display:flex; align-items:flex-start; min-height:44px; padding-top:2px; }
+    .tab-tile-text { flex:1; min-width:0; padding-top:7px; }
+    .tab-tile-title { display:block; color:var(--text-1); font-family:var(--font-ui); font-size:var(--fsc-15); font-weight:600; line-height:1.25; overflow-wrap:break-word; text-wrap:pretty; }
+    .tab-tile-title svg { width:13px; height:13px; margin-right:4px; vertical-align:-1px; color:var(--accent); }
+    .tab-tile.is-on .tab-tile-title { color:var(--accent); }
+    .tab-tile-sub { display:block; margin-top:2px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--fsc-12); line-height:1.3; overflow-wrap:break-word; }
+    .tab-tile-x { position:relative; z-index:2; flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:-2px -12px 0 -6px; padding:0; border:0; border-radius:50%; background:none; color:var(--text-2); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .tab-tile-x:active { color:var(--text-1); background:var(--gold-faint); }
+    /* What a held card opens, for a keyboard and a screen reader: there for them, seen only while it has focus. */
+    .tab-tile-more { position:absolute; z-index:3; left:0; bottom:0; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .tab-tile-more:focus-visible { width:auto; height:auto; min-height:44px; padding:0 14px; clip-path:none; border:1px solid var(--accent); border-radius:10px; background:var(--bg); color:var(--accent); font-family:var(--font-ui); font-size:var(--fsc-14); }
+
+    .tab-tile.is-swiped, .tab-tile.is-lifted { z-index:5; }
+    .tab-tile.is-lifted .tab-tile-pic { box-shadow:0 0 0 2px var(--accent), var(--shadow-float); }
+
+    /* What moves between the page and its card: the picture at full size, above everything. */
+    .tab-hero { position:absolute; left:0; top:0; z-index:10; overflow:hidden; transform-origin:0 0; background:var(--bg); will-change:transform, opacity; }
+
+    .tab-switcher-foot { position:absolute; left:0; right:0; bottom:0; z-index:3; display:flex; justify-content:center; padding:28px var(--gutter) calc(20px + var(--inset-bottom, 0px)); background:linear-gradient(to top, var(--bg) 45%, transparent); pointer-events:none; }
+    .tab-switcher-foot > * { pointer-events:auto; }
+    .tab-switcher-new { min-width:11rem; }
+    /* What was closed is said above the New tab button, never over it. */
+    #root:has(> .tab-switcher) ~ .vot-toast { bottom:calc(88px + var(--inset-bottom, 0px)); top:auto; }
+
+    /* A tab's page drawn out of sight for its card (TabStage.jsx). */
+    .tab-stage { position:fixed; left:0; top:0; z-index:-1; width:100%; height:100%; overflow:hidden; opacity:0; contain:strict; pointer-events:none; }
 
     /* Suppress native Android text-selection toolbar on highlightable
        containers — our SelectionToolbar replaces it. */
@@ -7067,7 +6960,7 @@
        pickers, tests) ignore user-select entirely. */
     button, .top-nav, .sheet-handle-row, .fn-sheet-num-row, .sc-sheet-tag,
     .settings-section-label, .bottom-nav-card,
-    .back-hint-row, .mini-title, .tabs-overview-meta,
+    .back-hint-row, .mini-title,
     .audio-bar, .audio-bar-pull, .ascroll-pill, .find-pill, .chapter-nav-sticky, .vot-toast, .scroll-notch-marker,
     .install-card-sentinel {
       user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;

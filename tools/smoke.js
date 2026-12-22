@@ -99,8 +99,6 @@
       'useRefMirror',
       // P6c: useHistory — App-global reading-history state + mutators
       'useHistory',
-      // P6d: useThumbnails — tab-card thumbnail capture + IDB persistence + GC
-      'useThumbnails',
       // P6e: useScrollMemory — per-tab/per-screen scroll position capture + restore
       'useScrollMemory',
       // P6f: useReadingDwell — dwell-timer mark-as-read tracking
@@ -129,7 +127,7 @@
       'AnnotationActionChip', 'SelectionToolbar', 'NoteSheet',
       'NotebookPickerSheet', 'LinkPicker', 'LinkSidebar',
       'VersePickerScreen', 'LetterExcerptPickerScreen',
-      'MultiNotePopover', 'TabActionSheet', 'TabsOverview'
+      'MultiNotePopover'
     ]
   };
 
@@ -854,17 +852,18 @@
       else localStorage.setItem('vot-state', snap);
     }
     function fail(msg) { restore(); return { ok: false, error: msg, restored: true }; }
-    // Open the Tabs Overview via the nav button (present on every screen,
-    // including home, once tabs are enabled). Resolves true once the
-    // .tabs-overview overlay is on screen.
+    // Open the tab switcher via the nav button (present on every screen,
+    // including home, once tabs are enabled). Resolves true once it is up;
+    // switcherGone waits for it to have grown back into the page.
     async function openOverview() {
-      if (document.querySelector('.tabs-overview')) return true;
+      if (document.querySelector('.tab-switcher')) return true;
       var nb = document.querySelector('button.tabs-nav-btn');
       if (!nb) return false;
       nb.click();
       await sleep(450);
-      return !!document.querySelector('.tabs-overview');
+      return !!document.querySelector('.tab-switcher');
     }
+    async function switcherGone() { return (await waitUntil(function () { return !document.querySelector('.tab-switcher'); }, 5000)) >= 0; }
     try {
       // 1. Enable Tabs via the Settings UI (idempotent — skip if already on).
       await goHome(); await sleep(200);
@@ -883,21 +882,23 @@
         return fail('tabs-nav-btn did not appear after enabling Tabs');
 
       // 2. Open tab X, then navigate it to the Volumes index (a known screen).
-      if (!(await openOverview())) return fail('Tabs Overview did not open (tab X)');
-      var realCardsBefore = document.querySelectorAll('.tab-card:not(.tab-card-new)').length;
-      var newBtnX = document.querySelector('button.tab-card-new');
+      if (!(await openOverview())) return fail('The tab switcher did not open (tab X)');
+      var realCardsBefore = document.querySelectorAll('.tab-tile').length;
+      var newBtnX = document.querySelector('button.tab-switcher-new');
       if (!newBtnX) return fail('New Tab button not found (tab X)');
       newBtnX.click();             // openNewTab appends + activates → tab X
+      await switcherGone();
       await waitUntil(onHome, 4000);   // a fresh tab starts on Home; read it once the grid is there
       var xIdx = realCardsBefore;  // the appended tab is the new last index
       clickByText(/Prophetic Letters/); await sleep(500);
       var xLanded = /Volume One/.test(document.body.textContent || '') && !isCrashed();
 
       // 3. Open tab Y (a second fresh tab — starts on home).
-      if (!(await openOverview())) return fail('Tabs Overview did not open (tab Y)');
-      var newBtnY = document.querySelector('button.tab-card-new');
+      if (!(await openOverview())) return fail('The tab switcher did not open (tab Y)');
+      var newBtnY = document.querySelector('button.tab-switcher-new');
       if (!newBtnY) return fail('New Tab button not found (tab Y)');
       newBtnY.click();
+      await switcherGone();
       var yOnHome = (await waitUntil(onHome, 4000)) >= 0;   // same rule: the grid, once it is there
 
       // 4. Run the full 13-screen walk inside tab Y.
@@ -906,11 +907,11 @@
       var walkUnreached = walk.filter(function (s) { return !s.reached && !s.crashed; }).length;
 
       // 5. Switch back to tab X; it must still hold the Volumes index.
-      if (!(await openOverview())) return fail('Tabs Overview did not open (switch back)');
-      var cards = [].slice.call(document.querySelectorAll('.tab-card:not(.tab-card-new)'));
+      if (!(await openOverview())) return fail('The tab switcher did not open (switch back)');
+      var cards = [].slice.call(document.querySelectorAll('.tab-tile-open'));
       if (!cards[xIdx]) return fail('tab X card (idx ' + xIdx + ') missing — ' + cards.length + ' cards present');
       cards[xIdx].click();
-      await sleep(550);
+      await switcherGone(); await sleep(250);
       var xHeld = /Volume One/.test(document.body.textContent || '') && !onHome() && !isCrashed();
 
       restore();

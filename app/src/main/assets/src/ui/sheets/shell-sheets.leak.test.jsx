@@ -9,7 +9,7 @@
    way shell-sheets.axe.test.jsx stubs them; the stores' subscribe really adds
    and removes, so what stays subscribed is counted. */
 import { describe, it, beforeEach, afterEach, vi } from 'vitest';
-import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, render, cleanup, fireEvent, screen } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { installLeakHarness, expectNoLeaks } from '../leak/leak-harness.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
@@ -18,14 +18,16 @@ import { BookmarkCreateSheet } from './BookmarkCreateSheet.jsx';
 import { LinkPicker } from './LinkPicker.jsx';
 import { MultiNotePopover } from './MultiNotePopover.jsx';
 import { AnnotationActionChip } from './AnnotationActionChip.jsx';
-import { TabActionSheet } from './TabActionSheet.jsx';
-import { TabsOverview } from './TabsOverview.jsx';
+import { TabSwitcher } from '../components/TabSwitcher.jsx';
+import { setTabsOpen } from '../../utils/tab-switcher-state.js';
 import { AppShellOverlays } from '../components/AppShellOverlays.jsx';
 import { TourOverlay } from '../components/TourOverlay.jsx';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { TourController } from '../../utils/tour-controller.js';
 import { TourDoneFlagStore } from '../../stores/app-flag-stores.js';
 import { _resetToasts } from '../../utils/toast.js';
+// The switcher reads its tabs' names from utils/tabs.js, whose real one needs the app's collections.
+vi.mock('../../utils/tabs.js', async (real) => ({ .../** @type {any} */ (await real()), tabContentKey: (/** @type {any} */ t) => 'k' + t.title, tabLabel: (/** @type {any} */ t) => ({ title: t.customTitle || t.title, subtitle: 'Place' }), scrollKeyForTab: () => 'k' }));
 
 const g = globalThis;
 const noop = () => {};
@@ -135,49 +137,40 @@ describe('leaks — reader tabs', () => {
     tabHasProgressBar: () => true,
     scrollKeyForTab: () => 'k',
   });
-  it('the tabs overview, its Clear All confirm open', async () => {
+  /** The switcher as App mounts it, open. */
+  const switcher = () => {
+    stub({ TabsContext: React.createContext({ enabled: true, count: 3, onOpen: noop }) });
+    act(() => setTabsOpen(true));
+    return <TabSwitcher tabs={TABS.map((t, i) => ({ ...t, id: 't' + i }))} activeTabIdx={1} look="" actions={{ MAX_TABS: 50 }} />;
+  };
+  afterEach(() => act(() => setTabsOpen(false)));
+  it('the tab switcher, a card pressed (hold and swipe armed) when it closes', async () => {
     tabGlobals();
-    await leakFree('TabsOverview', () => render(
-      <div role="dialog" aria-modal="true" aria-label="Tabs">
-        <TabsOverview tabs={TABS} activeTabIdx={1} onSelect={noop} onClose={noop} onNewTab={noop} onMenu={noop}
-          onReorder={noop} onClearAll={noop} onDedupe={noop} MAX_TABS={9} thumbnails={null} clearAsk onClearAsk={noop} />
-      </div>,
-    ), () => { fireEvent.click(screen.getByText('Cancel')); });
-  });
-  it('a tab card pressed (the press-drag armed) when the overview closes', async () => {
-    tabGlobals();
-    await leakFree('TabsOverview press', () => render(
-      <TabsOverview tabs={TABS} activeTabIdx={1} onSelect={noop} onClose={noop} onNewTab={noop} onMenu={noop}
-        onReorder={noop} onClearAll={noop} onDedupe={noop} MAX_TABS={9} thumbnails={null} />,
-    ), () => {
-      const card = screen.getByRole('button', { name: /Switch to Genesis 1/ });
+    await leakFree('TabSwitcher press', () => render(switcher()), () => {
+      const card = screen.getByRole('button', { name: /^Genesis 1/ });
       fireEvent.pointerDown(card, { pointerId: 1, clientX: 10, clientY: 10, button: 0, isPrimary: true });
     });
   });
-  it('the tab action sheet, renaming', async () => {
-    await leakFree('TabActionSheet', () => render(<TabActionSheet idx={1} total={3} tabs={TABS} tab={TABS[1]} onCloseOthers={noop} onCloseToRight={noop}
-      onRename={noop} onTogglePin={noop} onMove={noop} onDismiss={noop} />), () => { fireEvent.click(screen.getByText('Rename tab…')); });
+  it('the tab switcher, a tab being named', async () => {
+    tabGlobals();
+    await leakFree('TabSwitcher name', () => render(switcher()), async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Move, pin or name Genesis 1' }));
+      fireEvent.click(screen.getByText('Give it a name'));
+    });
   });
 });
 
 describe('leaks — shell overlays and the tour', () => {
   const overlayProps = {
     settings: { tabsEnabled: true, gardenTier: 'standard' }, updateSetting: noop, screen: 'home',
-    tabsOverviewOpen: false, setTabsOverviewOpen: noop,
-    tabs: [], activeTabIdx: 0, tabThumbnails: {}, MAX_TABS: 9,
-    switchToTab: noop, closeTab: noop, openNewTab: noop, closeOtherTabs: noop, closeTabsToTheRight: noop,
-    closeAllTabs: noop, deduplicateTabs: noop, reorderTabs: noop, renameTab: noop, togglePinTab: noop,
-    tabActionIdx: null, setTabActionIdx: noop, lastTabCloseStrikesRef: { current: 0 },
-    disableTabsPromptOpen: false, setDisableTabsPromptOpen: noop,
     gardenWarningOpen: false, setGardenWarningOpen: noop, setScreen: noop,
   };
   const overlayGlobals = () => stub({
     ErrorBoundary: ({ children }) => children, StorageHealthBanner: () => null, Safari7DayModal: () => null,
     IosPwaWelcomeCard: () => null, TourOverlay: () => null,
   });
-  it('the disable-tabs prompt and the Garden warning', async () => {
+  it('the Garden warning', async () => {
     overlayGlobals();
-    await leakFree('AppShellOverlays prompt', () => render(<AppShellOverlays {...overlayProps} disableTabsPromptOpen />));
     await leakFree('AppShellOverlays garden', () => render(<AppShellOverlays {...overlayProps} gardenWarningOpen />));
   });
   it('the tour\'s welcome card', async () => {

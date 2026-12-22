@@ -68,13 +68,6 @@ describe('#35 Scripture Web filter choices read as buttons', () => {
   });
 });
 
-describe('#50 a tab picture starts below its ⋯ button', () => {
-  it('the snapshot in a tab card is inset from the top by the menu band', () => {
-    const b = rule('.tab-card-thumb-wrap > .tab-snap');
-    expect(b).toMatch(/top:\s*44px/);
-  });
-});
-
 describe("#53 'Couldn't copy' is drawn with the app's sheet parts", () => {
   it('no Cinzel title or buttons, no pure-black box', () => {
     expect(rule('.copy-fallback-title')).not.toMatch(/font-cinzel|font-family/);

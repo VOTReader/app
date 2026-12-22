@@ -81,7 +81,6 @@ describe('app-sections', () => {
     expect(barShown({ screen: 'home' })).toBe(true);
     expect(barShown({ screen: 'about' })).toBe(true);
     expect(barShown({ screen: 'about', firstRunAbout: true })).toBe(false);
-    expect(barShown({ screen: 'home', overviewOpen: true })).toBe(false);
     expect(barShown({ screen: 'library', tourOn: true })).toBe(false);
     expect(barShown({ screen: 'search', keyboardUp: true })).toBe(false);
     expect(barShown({ screen: 'bible-ch' })).toBe(false);

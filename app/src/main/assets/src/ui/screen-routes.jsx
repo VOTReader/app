@@ -231,7 +231,7 @@ export function chapterIndexCurrentChapter(readKey, activeReadKey, lastReadChapt
  * @property {(volKey: string, entry: any) => any} boundaryConfig
  * @property {import('../hooks/use-tabs.js').Tab['gardenPage']} gardenPage
  * @property {import('../hooks/use-tabs.js').TabSetter<'gardenPage'>} setGardenPage
- * @property {boolean} [bgDraw] true when the routes are built to draw another tab off screen (TabSnapDrawer)
+ * @property {boolean} [bgDraw] true when the routes are built to draw another tab off screen (TabStage)
  */
 
 /** heart-6 (audit 2026-11-23): the reading routes that draw LetterView and WtlbEntryView, each named once as
@@ -328,7 +328,7 @@ export function buildScreenRoutes({
   boundaryConfig,
   // ── Garden ──
   gardenPage, setGardenPage,
-  // ── A build for another tab's card picture (TabSnapDrawer): it must change nothing in the app ──
+  // ── A build for another tab's card picture (TabStage): it must change nothing in the app ──
   bgDraw,
 }) {
   // product-3: Settings' Search switch is one rule. Off, no screen gets a way into Search: every bar, nav and view

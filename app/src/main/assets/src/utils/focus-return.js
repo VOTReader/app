@@ -39,13 +39,13 @@ export function takeFocusReturn() {
   return el && fresh ? el : null;
 }
 
-/** The live page's heading: the top bar's named <h1> of the first .screen-layout not drawn off stage (the Tabs
- *  overview's cards, a dialog's copy), else its first named <h1>. Where focus goes when nothing better is left:
+/** The live page's heading: the top bar's named <h1> of the first .screen-layout not drawn off stage (a page
+ *  beside it, a dialog's copy), else its first named <h1>. Where focus goes when nothing better is left:
  *  never <body>, which TalkBack reads as "Webview" (lw-check-7). The same choice as use-route-focus's
  *  routeHeading(liveRouteRoot()), kept here because this file rides bundle-b and that one bundle-d.
  * @param {Document} [doc] @returns {HTMLElement | null} */
 export function pageHeading(doc = document) {
-  const off = '.tab-bg-draw, [inert], [aria-hidden="true"], [role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"]';
+  const off = '[inert], [aria-hidden="true"], [role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"]';
   const roots = doc.querySelectorAll('.screen-layout');
   for (let i = 0; i < roots.length; i++) {
     if (roots[i].closest(off)) continue;

@@ -30,7 +30,6 @@ function rule(sel) {
 
 describe('gap-garden-viewer-7 — the Garden bars ignore the display cutout insets', () => {
   it('CONTROL: the Garden warning overlay and the top nav already pad by the injected insets', () => {
-    expect(rule('.tabs-overview')).toMatch(/var\(--inset-top/);
   });
 
   it('.garden-top-bar pads its top by --inset-top (the back button must clear the notch)', () => {

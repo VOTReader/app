@@ -74,12 +74,9 @@ describe('TabBar', () => {
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
   });
 
-  it('steps aside over the tabs overview, on the first-run About, while the tour runs and while the keyboard is up', async () => {
-    const { rerender } = render(<TabBar screen="home" overviewOpen onOpen={vi.fn()} />);
-    expect(document.querySelector('.tabbar')).toBeNull();
-
+  it('steps aside on the first-run About, while the tour runs and while the keyboard is up', async () => {
     globalThis.AboutSeenFlagStore = { is: () => false, subscribe: () => () => {}, getVersion: () => 0 };
-    rerender(<TabBar screen="about" onOpen={vi.fn()} />);
+    render(<TabBar screen="about" onOpen={vi.fn()} />);
     expect(document.querySelector('.tabbar')).toBeNull();
     cleanup();
     globalThis.AboutSeenFlagStore = { is: () => true, subscribe: () => () => {}, getVersion: () => 1 };

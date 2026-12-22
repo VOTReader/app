@@ -757,7 +757,7 @@ describe('bottom dock stack (cz1)', () => {
      While a bottom sheet is open the toast takes the top lane, over the dimmed page; full-screen layers keep the bottom
      lane, and the tour and selection-bar lanes (written after this rule) still win. */
   it('a toast waits above an open sheet, never over its action row', () => {
-    const sel = 'body:has(:where([aria-modal="true"]:not(.tabs-overview-layer, .picker-screen, .plan-daydone))) {';
+    const sel = 'body:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen, .plan-daydone))) {';
     expect(decl(sel, '--dock-toast-bottom')).toBe('auto');
     expect(decl(sel, '--dock-toast-top')).toBe('calc(var(--inset-top, 0px) + 8px)');
     const at = bare.indexOf(sel);

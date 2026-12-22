@@ -22,10 +22,9 @@
      pops up), nothing before the reader's first key or touch (boot, an update reload), and the ring is
      :focus-visible only (app.css). It writes no scrollTop: .screen-scroll keeps its five sanctioned writers
      (use-autoscroll.js, THE SCROLLTOP LEASE).
-   - It never takes focus from an open sheet or dialog or from a field being typed in, and never from inside
-     the Tabs overview: its drawn cards (TabSnapDrawer, .tab-bg-draw) sit outside the provider and are never
-     the live page.
-   - Switching tabs (the tab pager, the Tabs overview) moves nothing while focus still sits on something
+   - It never takes focus from an open sheet or dialog or from a field being typed in, nor while the tab
+     switcher is open. (The pages of its cards are documents of their own: no query here finds them.)
+   - Switching tabs moves nothing while focus still sits on something
      alive; only focus that fell to <body> goes to the new tab's heading. Swiping between chapters is not a
      page change here (the screen stays), so focus stays put.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -34,12 +33,13 @@
 export const ROUTE_FOCUSABLE = 'a[href], button, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], '
   + '[role="menuitem"], [role="option"], [role="radio"], [tabindex]:not([tabindex="-1"])';
 import { sharedState } from '../utils/shared-state.js';
+import { useTabsOpen } from '../utils/tab-switcher-state.js';
 
 const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
 /** A sheet, a dialog or a popup menu over the page (Quick settings and the More menus are role="menu"). */
 const DIALOG = '[role="dialog"], [role="alertdialog"], [aria-modal="true"], [role="menu"]';
-/** A screen layout inside any of these is not the live page (the Tabs overview's drawn cards, a dialog's copy). */
-const OFFSTAGE = '.tab-bg-draw, [inert], [aria-hidden="true"], ' + DIALOG;
+/** A screen layout inside any of these is not the live page (a page beside it, a dialog's copy). */
+const OFFSTAGE = '[inert], [aria-hidden="true"], ' + DIALOG;
 const STACK_CAP = 40;
 /** How long to wait for the opener (or a heading) to draw before settling for the heading, in ms. */
 const DRAW_MS = 500;
@@ -171,7 +171,7 @@ export function createRouteFocus(doc, opts = {}) {
   const onFocusIn = (e) => {
     const t = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
     if (!t || lastKey === null) return;
-    if (t.closest(DIALOG) || t.closest('.tab-bg-draw')) return; // a sheet over the page: keep what opened it
+    if (t.closest(DIALOG)) return; // a sheet over the page: keep what opened it
     const root = liveRouteRoot(doc);
     const key = lastKey; const tb = lastTab;
     const rec = { key, desc: root && root.contains(t) ? describeOpener(t, root) : null };
@@ -226,7 +226,7 @@ export function createRouteFocus(doc, opts = {}) {
     if (!attached) return;
     const key = pageKey();
     if (lastKey === null) { lastKey = key; lastTab = tab; pageRoot = liveRouteRoot(doc); stacks.set(tab, [{ key, opener: null }]); return; }
-    if (overlay) return; // the Tabs overview owns focus; the change counts once it closes
+    if (overlay) return; // the tab switcher owns focus; the change counts once it closes
     if (key === lastKey && tab === lastTab) return;
     const stack = stacks.get(tab) || [];
     if (tab === lastTab && bareKey(key) === bareKey(lastKey)) {
@@ -302,7 +302,7 @@ export function createRouteFocus(doc, opts = {}) {
 
 /** @typedef {ReturnType<typeof createRouteFocus>} RouteFocus */
 
-/** The live screen's manager; null outside App's screen mount (the Tabs overview's drawn cards, tests). */
+/** The live screen's manager; null outside App's screen mount (a page drawn for a tab's card, tests). */
 export const RouteFocusContext = React.createContext(/** @type {RouteFocus | null} */ (null));
 
 /**
@@ -322,9 +322,11 @@ export function useRouteFocus({ screen, tab, overlayOpen = false, unit = null })
 
 /**
  * App's screen mount (app.jsx, around the keyed RouteSlot and nothing else): the manager for the live screen.
- * @param {{ screen: string, tab: string, overlayOpen?: boolean, unit?: string | null, children?: any }} p
+ * It listens for the tab switcher itself, so App is not drawn again when that opens.
+ * @param {{ screen: string, tab: string, unit?: string | null, children?: any }} p
  */
-export function RouteFocusScope({ screen, tab, overlayOpen = false, unit = null, children }) {
+export function RouteFocusScope({ screen, tab, unit = null, children }) {
+  const overlayOpen = useTabsOpen();
   const mgr = useRouteFocus({ screen, tab, overlayOpen, unit });
   return React.createElement(RouteFocusContext.Provider, { value: mgr }, children);
 }

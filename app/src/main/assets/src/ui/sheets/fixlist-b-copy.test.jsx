@@ -19,14 +19,6 @@ describe('#22 Link to… hints name the chips the reader sees', () => {
   });
 });
 
-describe('#26 Pin tab names the button the Tabs bar has', () => {
-  it('says Close all, not Clear All', () => {
-    const s = src('TabActionSheet.jsx');
-    expect(s).not.toMatch(/Close other tabs and Clear All/);
-    expect(s).toMatch(/Close other tabs and Close all/);
-  });
-});
-
 describe('#23 empty Bookmarks: Start reading opens Letter 1 like Notes, Links, History and Highlights', () => {
   it('the bookmarks route hands the screen onStartReading', () => {
     const s = src('../screen-routes.jsx');

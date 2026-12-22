@@ -88,11 +88,11 @@ export function litTab(screen, previous = null) {
 
 /**
  * Whether the bar shows right now.
- * @param {{ screen: string, firstRunAbout?: boolean, overviewOpen?: boolean, tourOn?: boolean, keyboardUp?: boolean }} s
+ * @param {{ screen: string, firstRunAbout?: boolean, tourOn?: boolean, keyboardUp?: boolean }} s
  * @returns {boolean}
  */
-export function barShown({ screen, firstRunAbout = false, overviewOpen = false, tourOn = false, keyboardUp = false }) {
-  if (firstRunAbout || overviewOpen || tourOn || keyboardUp) return false;
+export function barShown({ screen, firstRunAbout = false, tourOn = false, keyboardUp = false }) {
+  if (firstRunAbout || tourOn || keyboardUp) return false;
   return sectionOf(screen).bar;
 }
 
