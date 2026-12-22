@@ -40,7 +40,6 @@ import {
 import { answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
 import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ranked.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { UiIcon } from '../components/UiIcon.jsx';
 import { ContentsHero } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsIcon, AnsRow, Chev, LeadTitle, ReadMark, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
@@ -358,12 +357,8 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
               <AnsRow title={ANSWERS_FD_INDEX_TEXT} sub={(fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : 'Categories') + ', each answered by The Truth'}
                 onClick={() => openTopic(ANSWERS_FD_INDEX_ID)} />
             ) : null}
-            <button type="button" className="ans-row ans-icon-row" onClick={() => onOpenMedia && onOpenMedia()} aria-label={mediaLabel}>
-              <UiIcon name="film" size="sm" /><span className="ans-row-body"><span className="ans-row-title">Charts and videos</span></span><Chev />
-            </button>
-            <button type="button" className="ans-row ans-icon-row" onClick={() => onOpenSaved && onOpenSaved()} aria-label={savedLabel}>
-              <UiIcon name="mark" size="sm" /><span className="ans-row-body"><span className="ans-row-title">Saved answers</span></span><Chev />
-            </button>
+            <AnsRow one title="Charts and videos" label={mediaLabel} onClick={() => onOpenMedia && onOpenMedia()} />
+            <AnsRow one title="Saved answers" label={savedLabel} onClick={() => onOpenSaved && onOpenSaved()} />
           </div>
           {site ? (
             <p className="ans-credit">
