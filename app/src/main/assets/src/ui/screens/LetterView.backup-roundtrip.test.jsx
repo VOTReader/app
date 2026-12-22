@@ -57,7 +57,7 @@ beforeEach(() => {
   globalThis.FootnoteListSection = () => null;
   globalThis.useMarkAsRead = () => {};
   globalThis.useModalRegistry = () => {};
-  globalThis.useFocusTrap = () => {};
+  globalThis.useFocusTrap = () => ({ current: null });
   globalThis.SheetHandle = () => null;
   globalThis.Segments = Segments;
   globalThis.renderTextWithScripRefs = renderTextWithScripRefs;
