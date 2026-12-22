@@ -46,6 +46,7 @@ import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { SelectSheet } from './SelectField.jsx';
 import { translationName, translationSheetOptions } from '../../data/translations.js';
 import { pageMenu } from '../../utils/page-menu.js';
+import { useUnderButton } from './near.js';
 import { AnnotationHintItem } from './AnnotationHint.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { QuickSettingsRows, QuickSettingsLive, stepFontScale } from './QuickSettings.jsx';
@@ -90,7 +91,6 @@ function toast(text) {
 export function MoreMenuBtn() {
   const ctx = React.useContext(NavMenuContext);
   const [open, setOpen] = React.useState(false);
-  const [pos, setPos] = React.useState(/** @type {{top:number,right:number}|null} */ (null));
   // The page on screen's website link, read as the menu opens (cp2).
   const [page, setPage] = React.useState(/** @type {{link:string,reference:string}|null} */ (null));
   const [fallback, setFallback] = React.useState(/** @type {string|null} */ (null));
@@ -102,6 +102,7 @@ export function MoreMenuBtn() {
   const closePick = React.useCallback(() => setPickOpen(false), []);
   const btnRef = React.useRef(/** @type {HTMLButtonElement|null} */ (null));
   const menuRef = React.useRef(/** @type {HTMLDivElement|null} */ (null));
+  const pos = useUnderButton(btnRef, open);
 
   const close = React.useCallback((/** @type {boolean} */ refocus) => {
     setOpen(false);
@@ -113,8 +114,6 @@ export function MoreMenuBtn() {
 
   React.useLayoutEffect(() => {
     if (!open || !btnRef.current) return;
-    const r = btnRef.current.getBoundingClientRect();
-    setPos({ top: Math.round(r.bottom + 6), right: Math.max(8, Math.round(window.innerWidth - r.right)) });
     let here = null;
     try { here = pageSiteLink(); } catch (_e) { here = null; }   // a menu never breaks on a page it cannot name
     setPage(here);
@@ -140,18 +139,11 @@ export function MoreMenuBtn() {
       if (btnRef.current && btnRef.current.contains(t)) return;
       close(false);
     };
-    // A resize re-anchors rather than closes: mobile browsers resize as their URL bar
-    // slides, and a rotation keeps the same bar, so the menu follows its button.
-    const onResize = () => {
-      if (!btnRef.current) return;
-      const r = btnRef.current.getBoundingClientRect();
-      setPos({ top: Math.round(r.bottom + 6), right: Math.max(8, Math.round(window.innerWidth - r.right)) });
-    };
     // The READER's scroll closes it, not a 'scroll' event: the app writes .screen-scroll's
     // scrollTop on its own (read-along's follow glide every frame, a text-size step's
     // reflow re-seat, the autoscroll), and a 'scroll' listener shut the menu on each of
     // those (sweep v022). A wheel or a touch drag is the reader; a press already closes
-    // it above. A ctrl+wheel zooms, and the resize re-anchors the menu instead.
+    // it above. A ctrl+wheel zooms, and useUnderButton re-anchors the menu instead.
     const onUserScroll = (/** @type {Event} */ e) => {
       if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
       if (e.type === 'wheel' && /** @type {WheelEvent} */ (e).ctrlKey) return;
@@ -159,12 +151,10 @@ export function MoreMenuBtn() {
     };
     const passive = { capture: true, passive: true };
     document.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('resize', onResize);
     document.addEventListener('wheel', onUserScroll, passive);
     document.addEventListener('touchmove', onUserScroll, passive);
     return () => {
       document.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('resize', onResize);
       document.removeEventListener('wheel', onUserScroll, true);
       document.removeEventListener('touchmove', onUserScroll, true);
     };
@@ -227,12 +217,13 @@ export function MoreMenuBtn() {
       </button>
       {open && pos ? ReactDOM.createPortal(
         <>
-        {/* r-menu (the UI pass, mock v2 readers): one bottom sheet of worded rows in three groups: the page's own
+        {/* r-menu (the UI pass, mock v2 readers): one sheet (under its button in a window with room, near.js) of worded rows in three groups: the page's own
             things (Find, Copy website link, Auto-scroll, Full screen), the look (Text size, Theme), and the doors out
             (History, Reading plans, Settings). Still a role=menu: arrows, Home/End and Tab work as before. */}
         <div className="rd-menu-scrim" aria-hidden="true" />
         <div
           className="more-menu rd-menu-sheet"
+          style={pos}
           role="menu"
           aria-label="More"
           ref={menuRef}

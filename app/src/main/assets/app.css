@@ -4593,7 +4593,7 @@
     /* Color row inside the chip (replaces buttons when 🎨 is tapped). */
 
     /* ── W2e readers (mock v2 r-sel, r-mark): the reader's action sheet. The selection's bar and a
-       tapped mark's chip are one bottom sheet docked at the foot (never placed against the words, so it
+       tapped mark's chip are one bottom sheet docked at the foot on a phone (never placed against the words, so it
        never moves the page): style switch, ten colours in a row, worded tiles, then a pair row. ── */
     .rd-sheet {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000;
@@ -8925,3 +8925,23 @@ body.light .install-ask-go { color: #fff; }
     .ui-switch.is-on::after { transform: translateX(18px); background: var(--accent-ink); }
     @media (prefers-reduced-motion: reduce) { .ui-switch, .ui-switch::after { transition: none; } }
     .dl-auto { margin-bottom: var(--sp-2); }
+
+    /* ── A WINDOW WITH ROOM: a computer, a tablet (500 px of height keeps a phone on its side out; pairs with ROOM in
+       ui/components/near.js). What rises from the foot of a phone, by the thumb, is there the far end of the window from the
+       click that opened it. So a menu drops from its button, the sheet of a selection or a mark stands by the words, and a
+       sheet to pick from, write in or answer stands in the middle. The pull handle is a finger's: gone here, its room kept. ── */
+    @media (min-width: 768px) and (min-height: 500px) {
+      .more-menu.rd-menu-sheet { top: var(--near-top, 60px); right: var(--near-right, 8px); bottom: auto; left: auto; width: min(24rem, calc(100vw - 16px)); max-height: calc(100vh - var(--near-top, 60px) - 12px); margin: 0; padding: 8px; }
+      .rd-menu-scrim { background: none; }
+      .rd-sheet { top: var(--near-top, auto); left: var(--near-left, 0); right: auto; bottom: auto; width: min(28rem, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin: 0; padding: var(--sp-4); }
+      .note-sheet-overlay, .nb-picker-overlay, .link-sidebar-overlay, .link-picker-overlay { align-items: center; }
+      .select-sheet { top: 0; bottom: var(--keyboard-height, 0px); height: fit-content; max-height: min(80vh, 48rem); max-width: 36rem; margin: auto; padding-bottom: var(--sp-6); transform: none; }
+      .link-picker-sheet { max-height: min(80vh, 48rem); }
+      .select-sheet-option.has-code { grid-template-columns: 4rem 1fr; }   /* "NKJV-R" broke in two at the larger words */
+      .more-menu.rd-menu-sheet, .rd-sheet, .select-sheet, .note-sheet, .rd-nb-sheet, .link-sidebar, .link-picker-sheet { border: 1px solid var(--line); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); animation: roomIn 0.14s ease-out; }
+      .rd-menu-sheet::before, .rd-sheet::before, .rd-form-sheet::before { content: none; }
+      :is(.select-sheet, .rd-nb-sheet, .link-sidebar) .sheet-handle-grab { visibility: hidden; }
+    }
+    /* Where the player is a panel at the right (900 px up), its Speed, Sleep and Up next rise in the panel, over the buttons that open them. */
+    @media (min-width: 900px) and (min-height: 500px) { .np-sheet { left: auto; right: 0; width: 440px; transform: none; animation: roomIn 0.14s ease-out; } }
+    @keyframes roomIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

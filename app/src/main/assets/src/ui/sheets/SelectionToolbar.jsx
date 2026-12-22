@@ -18,6 +18,7 @@ import { listenFromTarget, startListenFrom, repeatTarget, startRepeat, REPEAT_TI
 import { startSelectionDrag, selectionDragging, liveColumnOf } from './selection-drag.js';
 import { hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { hasRoom, useNearWords } from '../components/near.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 
 /** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
@@ -314,7 +315,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   // and unmounts with the selection.
   React.useEffect(() => {
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
-    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    if (!el || typeof ResizeObserver === 'undefined' || hasRoom()) return undefined;   // by the words, not at the foot
     const set = () => { document.body.style.setProperty('--sel-sheet-h', Math.max(0, Math.round(window.innerHeight - el.getBoundingClientRect().top)) + 'px'); };
     set();
     const ro = new ResizeObserver(set);
@@ -424,7 +425,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     if (p) { p.col.style.paddingBottom = p.was; padRef.current = null; }
   }, []);
   React.useLayoutEffect(() => {
-    if (!visible || !selInfo) { unpad(); return; }
+    if (!visible || !selInfo || hasRoom()) { unpad(); return; }   // with room the sheet stands clear of the words itself
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
     const h = el ? el.offsetHeight : 0;
     if (!h) return;
@@ -457,6 +458,12 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     } catch (_e) { /* the selection went mid-frame: nothing to clear */ }
   }, [visible, selInfo, findHlContainer, unpad]);
   React.useEffect(() => unpad, [unpad]);
+  // In a window with room the sheet stands by the words instead, and goes with them as the page scrolls (near.js).
+  useNearWords(toolbarRef, visible, () => {
+    const sel = window.getSelection();
+    const r = sel && !sel.isCollapsed && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+    return r && (r.width || r.height) ? r : null;
+  });
 
 
   // EDGE AUTO-SCROLL and the drag guard (rs1, 2026-10-22): selection-drag.js keeps a dragged end in the

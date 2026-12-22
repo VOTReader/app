@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    AnnotationActionChip — Cluster D (esbuild bundle-d.js)
    r-mark (the UI pass, mock v2 readers): a tapped mark opens the selection's
-   sheet docked at the foot: its words, the style switch, the ten colours, then
+   sheet docked at the foot (by the mark itself in a window with room): its words, the style switch, the ten colours, then
    Add note, Copy, Share and Remove. A style or colour tap applies and closes.
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -12,6 +12,15 @@ import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.j
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { useNearWords } from '../components/near.js';
+
+/** The box around a mark on the page (all its lines), or the spot that was tapped. @param {any} chip */
+function markBox(chip) {
+  const marks = [...document.querySelectorAll('mark[data-group-id="' + CSS.escape(chip.groupId) + '"]')].map((m) => m.getBoundingClientRect()).filter((r) => r.width);
+  if (!marks.length) return { top: chip.y, bottom: chip.y, left: chip.x, right: chip.x };
+  return { top: Math.min(...marks.map((r) => r.top)), bottom: Math.max(...marks.map((r) => r.bottom)),
+    left: Math.min(...marks.map((r) => r.left)), right: Math.max(...marks.map((r) => r.right)) };
+}
 
 const STYLES = [['highlight', 'Highlight', 'Highlighter'], ['underline', 'Underline', 'Underline'], ['squiggle', 'Wavy underline', 'Wavy']];
 
@@ -29,6 +38,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   // BookmarkPopover): scrim + Escape already existed; this adds the
   // focus/semantics half. Must run before the early returns (hooks rule).
   const trapRef = useFocusTrap(!!chip);
+  useNearWords(trapRef, !!chip, () => markBox(chip));
   if (!chip) return null;
   const { hlKey, groupId } = chip;
   const ann = (AnnotationStore.get(hlKey) || []).find(h => h.groupId === groupId);

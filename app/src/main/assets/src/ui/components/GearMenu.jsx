@@ -9,7 +9,8 @@
 
    The sheet is the reader sheet's frame (.more-menu.rd-menu-sheet over
    .rd-menu-scrim), so it looks the same and the Theme switch sits the same
-   distance from the bottom edge. Theme and Text size apply at once behind it
+   distance from the bottom edge (in a window with room both drop from their
+   button instead, near.js). Theme and Text size apply at once behind it
    and keep it open; a door out closes it, then goes.
 
    Behaviour:
@@ -24,6 +25,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { NavMenuContext } from './MoreMenu.jsx';
+import { useUnderButton } from './near.js';
 import { QuickSettingsRows, QuickSettingsLive } from './QuickSettings.jsx';
 
 const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
@@ -47,6 +49,7 @@ export function GearMenuBtn({ className, onSettings = null }) {
   const [open, setOpen] = React.useState(false);
   const btnRef = React.useRef(/** @type {HTMLButtonElement|null} */ (null));
   const menuRef = React.useRef(/** @type {HTMLDivElement|null} */ (null));
+  const place = useUnderButton(btnRef, open);
 
   const close = React.useCallback((/** @type {boolean} */ refocus) => {
     setOpen(false);
@@ -116,7 +119,7 @@ export function GearMenuBtn({ className, onSettings = null }) {
       {open ? ReactDOM.createPortal(
         <>
           <div className="rd-menu-scrim" aria-hidden="true" />
-          <div className="more-menu rd-menu-sheet quick-settings-sheet" role="menu" aria-label={QUICK_SETTINGS_LABEL}
+          <div className="more-menu rd-menu-sheet quick-settings-sheet" style={place || undefined} role="menu" aria-label={QUICK_SETTINGS_LABEL}
             ref={menuRef} onKeyDown={onKeyDown}>
             <QuickSettingsRows ctx={ctx} go={go} onSettings={onSettings} />
           </div>
