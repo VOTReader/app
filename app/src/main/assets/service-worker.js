@@ -53,7 +53,7 @@ const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: t
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'd9cf5e42259c';
+const WORKER_FINGERPRINT = '879b632dd960';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -425,7 +425,7 @@ const ASSET_REVISIONS = {
   './icons/icon-512-maskable.png': 'c953729a8a01888086eb21c4f87ed859392a700777e43a11be8137f4536afd13',
   './icons/icon-512.png': 'c1a735e2d7a9d211d711288cd60a90f5a8fe7de5db63dc4a86c371673130ed15',
   './src/data/answers-meta.js': 'db8fd22e41504b46ab12460879f42b6bdd6123455a1b7ef7556313039848ecc8',
-  './src/data/answers.js': 'd8cf9fac6e14fc7a9314888f6b67a02f2ebc71ad40a5daa28ad3aacae2fa67ae',
+  './src/data/answers.js': '9a2795a0e8bb72b53c36383bbf79aed94373b652d88e2fea01b797c10929a2b1',
   './src/data/audio-lengths.js': 'c0476aeafb8e2e5a892d63b072943ad1b6dd4648b8f9b1d5cefb29ccb510055a',
   './src/data/audio-sync-sections.js': 'a48bd0c2f2352ca5ef21b903fe0f5dc9a6048f0b0492b6cf15d845edd54547ac',
   './src/data/audio-sync.js': '3b82dcd4f6961b856dee28168b409b5ef16b769edb579f82d9c8ab051537d675',

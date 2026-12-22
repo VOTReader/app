@@ -195,6 +195,32 @@ class RefusalRule(unittest.TestCase):
         self.assertEqual(problems, [])
 
 
+    def test_a_blocks_id_is_not_a_change(self):
+        _write_answers(self.path, [dict(_entry('t', []), paragraphs=[{'align': 'left', 'text': 'x', 'bid': 7}])])
+        now = [dict(_entry('t', []), paragraphs=[{'align': 'left', 'text': 'x'}])]
+        self.assertEqual(fa.text_changes(self.path, now)[:2], ([], []))
+
+
+class OnlyTheChangedPages(unittest.TestCase):
+    """--changed: a change is taken in a listed topic, refused in any other, and a topic gone is always refused."""
+
+    def test_a_listed_topic_may_change_and_no_other(self):
+        problems = ['TEXT a:3\n      was x\n      now y', 'LEN a 3 -> 4', 'NEW b (only x may be added)']
+        self.assertEqual(fa.outside({'a', 'b'}, [('a', 1, ['John 3:16'])], problems, [('a', 1, 2, 5)]), [])
+        self.assertEqual(fa.outside({'b'}, [('a', 1, ['John 3:16'])], problems, [('a', 1, 2, 5)]),
+                         ['TEXT a:3', 'LEN a 3 -> 4', 'MOVED a', 'REF a:1'])
+        self.assertEqual(fa.outside({'a'}, [], ['GONE a'], []), ['GONE a'])
+
+
+class BarePageNames(unittest.TestCase):
+    def test_a_bare_page_is_the_letter_whatever_the_collections_order(self):
+        """An entry of Words To Live By has no page of its own, so /Devotion is the letter "Devotion"."""
+        row = lambda key, kind: {'volKey': key, 'label': key, 'registryLabel': key, 'kind': kind, 'entries': [{'id': 'devotion', 'title': 'Devotion'}]}
+        m = fa.Matcher([row('wtlb1', 'wtlb'), row('flock', 'letters')])
+        self.assertEqual(m.match('https://www.thevolumesoftruth.com/Devotion')['volKey'], 'flock')
+        self.assertEqual(m.match('https://www.thevolumesoftruth.com/Words_To_Live_By:_Part_One#Devotion')['volKey'], 'wtlb1')
+
+
 class LocateTokens(unittest.TestCase):
     def test_every_span_holds_its_own_words(self):
         tokens = [('t', 'Hear ', ''), ('t', 'My_words', 'b'), ('ref', 'John 3:16'), ('t', ' and\nmore  here', ''),
