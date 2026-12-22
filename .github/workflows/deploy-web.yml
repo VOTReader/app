@@ -406,6 +406,15 @@ jobs:
           curl -fsS --max-time 20 https://votreader.github.io/app/whats-new.json -o "$RUNNER_TEMP/prev-whats-new.json" || echo '{}' > "$RUNNER_TEMP/prev-whats-new.json"
           BASE="$base" HEAD="$(git rev-parse HEAD)" node tools/whats-new.mjs --compare --prev "$RUNNER_TEMP/prev-whats-new.json" --out _site/whats-new.json
 
+      - name: First words (the page a shared link names, one small file each, for a phone still loading the app)
+        # newcomer (2026-12-22): somebody taps a link to one letter; on a slow line the app took 14 s to bring it and the
+        # letter alone is 4 KB. tools/first-words.mjs drives the staged site in headless Chrome and writes _site/first/;
+        # index.html shows that page until the app is ready. About 2,100 pages, 2 minutes. Without them a link opens
+        # under the splash, so nothing here ever stops the deploy.
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node tools/first-words.mjs --site _site
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:

@@ -135,7 +135,12 @@ function openKey(win, key, navigateToLink, final) {
   };
   const ask = (/** @type {boolean} */ again) => {
     Promise.resolve(typeof load === 'function' ? load(again) : null).then(() => Promise.resolve(studiesToo()).then(go), () => {
-      const told = failOpening({ text: 'Couldn’t load these words. Check your connection.', button: 'Try again', onTap: () => ask(true) }, win);
+      const told = failOpening({
+        text: 'Couldn’t load these words. Check your connection.',
+        under: 'VOTReader did not finish loading. Check the connection and try again.',   // index.html's mount script says the same
+        button: 'Try again',
+        onTap: () => ask(true),
+      }, win);
       if (told) return;
       settled();
       say('Couldn’t load these words. Check your connection, then open the link again.', 6000);

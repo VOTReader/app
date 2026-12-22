@@ -70,7 +70,7 @@ import { LinkStore } from '../stores/link-store.js';
 import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
-import { landingRange, scrollLandingIntoView } from '../utils/landing-mark.js';
+import { landingRange, scrollLandingIntoView, fillsPage } from '../utils/landing-mark.js';
 
 /** @typedef {{ key: string, place: string, stop: () => void }} ScrollWait */
 
@@ -164,6 +164,7 @@ const FLASH_MS = 8400;
 /** @param {Element} el */
 function flashBlock(el) {
   try {
+    if (fillsPage(el)) return;
     el.classList.add('letter-highlight', 'shared-flash');
     setTimeout(() => { el.classList.remove('letter-highlight', 'shared-flash'); }, FLASH_MS);
   } catch (_e) { /* the jump itself already happened */ }

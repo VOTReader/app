@@ -159,7 +159,7 @@ describe('openSharedPassage', () => {
   });
 
   /* The page index.html lays over the app for a link (utils/opening.js). */
-  const cover = () => { const o = { kind: 'p', after: [], el: document.createElement('div'), wait: vi.fn(), close: () => { o.el = null; o.after.splice(0).forEach((f) => f()); } }; return o; };
+  const cover = () => { const o = { kind: 'p', after: [], el: document.createElement('div'), words: null, moved: 0, say: (t, b, fn) => { const d = document.createElement('div'); d.append(t); const btn = document.createElement('button'); btn.textContent = b; btn.onclick = fn; d.append(btn); o.el.replaceChildren(d); }, close: () => { o.el = null; o.after.splice(0).forEach((f) => f()); } }; return o; };
   const winOf = (search, load, extra) => ({ ...fakeWin(search, { __loadBibleCorpus: load, document, setTimeout, requestAnimationFrame: (f) => setTimeout(f, 0), ...extra }) });
 
   it('under the opening page: no toast, and the address keeps the link until the words are there', async () => {

@@ -408,8 +408,12 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 
 ### Page globals
 
+### `__votFirst`
+- **Setter:** `index.html`'s head — only for a `?p=` link on a first visit by the web: `{ key, page }`, `page` a promise of `first/<kind>/<id>.json` (`{ html }`, written at the deploy by `tools/first-words.mjs`) or null
+- **Consumers:** `index.html`'s opening script, which shows it over the app until the app stands on the same words
+
 ### `__votOpening`
-- **Setter:** `index.html` — only where the address is a link somebody sent (`?p=`, `?songs=`): the page over the app until it stands on what the link names. `{ el, kind: 'p' | 'songs', after: [], wait(), close() }`; `el` is null once it has gone
+- **Setter:** `index.html` — only where the address is a link somebody sent (`?p=`, `?songs=`): the page over the app until it stands on what the link names. `{ el, kind: 'p' | 'songs', after: [], words, held, moved, wait(), say(text, button, onTap), close() }`; `el` is null once it has gone; `words` is the column of the page `__votFirst` brought, once it shows, `held`/`moved` the reader's finger on it and its last scroll
 - **Consumers:** `src/utils/opening.js` (the only reader: `openingUp`, `whenOpened`, `landOpening`, `failOpening`, `closeOpening`); `index.html`'s mount script closes it when the app did not arrive
 
 ### `__finishBibleInit`

@@ -49,7 +49,7 @@ describe('?songs=', () => {
   });
 
   it('under the opening page: it goes once the songs are open; a link cut short says so and opens Songs on a tap', async () => {
-    const cover = () => { const o = { kind: 'songs', after: [], el: document.createElement('div'), wait: vi.fn(), close: () => { o.el = null; o.after.splice(0).forEach((f) => f()); } }; return o; };
+    const cover = () => { const o = { kind: 'songs', after: [], el: document.createElement('div'), say: (t, b, fn) => { const d = document.createElement('div'); d.append(t); const btn = document.createElement('button'); btn.textContent = b; btn.onclick = fn; d.append(btn); o.el.replaceChildren(d); }, close: () => { o.el = null; o.after.splice(0).forEach((f) => f()); } }; return o; };
     for (const q of ['?songs=words', '?songs=bad%20key!']) {
       const o = cover(); const open = vi.fn();
       const win = { ...fakeWin(q, open), document, __votOpening: o, requestAnimationFrame: (f) => setTimeout(f, 0) };

@@ -66,6 +66,12 @@ export function landingRange(el, text) {
   return r;
 }
 
+/** A block taller than the page it stands on: a mark on it says nothing, and its middle is no place to begin. @param {Element} el */
+export function fillsPage(el) {
+  const sc = el.closest('.screen-scroll');
+  return !!sc && sc.clientHeight > 0 && el.getBoundingClientRect().height > sc.clientHeight;
+}
+
 /**
  * Bring a landed block into view: a block taller than most of the screen is
  * centred on the landed words, any other block on itself. The one-shot landing
@@ -83,6 +89,14 @@ export function scrollLandingIntoView(el, range, behavior) {
   const words = r && r.height ? r : box;
   if (sc && words.height && typeof sc.scrollTo === 'function'
     && sc.scrollTop + words.bottom - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT) { sc.scrollTo({ top: 0, behavior }); return; }
+  if (sc && !r && fillsPage(el) && typeof sc.scrollTo === 'function') {
+    // A whole Blessed entry is one block, many screens tall: a link to it opened in its middle. Its beginning, under
+    // the page's title, or the page itself where it begins on the first screen.
+    const from = sc.scrollTop + box.top - sc.getBoundingClientRect().top;
+    const band = /** @type {HTMLElement | null} */ (sc.querySelector('.mini-title'));
+    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - (band ? band.offsetHeight : 0) - 16, behavior });
+    return;
+  }
   if (!sc || !r || !r.height) { el.scrollIntoView({ behavior, block: 'center' }); return; }
   const top = sc.scrollTop + (r.top + r.height / 2) - (sc.getBoundingClientRect().top + sc.clientHeight / 2);
   sc.scrollTo({ top: Math.max(0, top), behavior });

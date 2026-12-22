@@ -65,7 +65,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-v6OP8QGENs0wQnLMZzj3ZEC8p45HlNur4XsG1cXAhPo=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mlj2tqml/SE+X2PfaX3EuiaLfxqt3HPdZcGELcaxkCI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-8rsBqZEVUOHDtTo8eKNd+m8h7kKQgqNAB4fGmHQ2dEQ=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-h/P9NCyYM9GgdlsXJCUUw2gzV34FiCGJei9EhFdO2YM=' 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-b4DrG/oH4G/4EN0quqqdPSPRaNl1a0bcywofPsK7X2U=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-mlj2tqml/SE+X2PfaX3EuiaLfxqt3HPdZcGELcaxkCI=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-NoOXlCfn/01sxImnOjDbKjmvfX4AmlCAaDYYC9HsYRU=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -116,6 +116,20 @@
     @font-face { font-family: 'EB Garamond'; font-weight: 400 800; font-style: normal; src: url('fonts/eb-garamond-latin-wght-normal.woff2') format('woff2'); font-display: swap; }
     @font-face { font-family: 'EB Garamond'; font-weight: 400 800; font-style: italic; src: url('fonts/eb-garamond-latin-wght-italic.woff2') format('woff2'); font-display: swap; }
   </style>
+  <!-- FIRST WORDS (newcomer, 12-22): a link to a passage asks for that passage's page at once, before the stylesheet: a few
+       KB (tools/first-words.mjs writes them at the deploy), shown by the opening script under #root while the app is
+       still loading. Not where the app is here already (its worker, the phone app), nor for a Bible chapter where a reader
+       may have picked another translation. No such file: the splash waits for the app, as before. -->
+  <script>
+(function () {
+  var m = /[?&]p=([^&#]+)/.exec(location.search), k = [];
+  try { k = decodeURIComponent(m[1]).split(':'); } catch (e) { return; }
+  var bible = k[0] === 'bible', key = k.slice(0, bible ? 4 : 3).join(':');
+  if (!/^(bible:[\w-]+:\d+:\d+|(letter|wtlb|study):[\w.-]+:[\w-]+)$/.test(key) || !window.fetch || location.hostname === 'appassets.androidplatform.net') return;
+  try { if ((navigator.serviceWorker && navigator.serviceWorker.controller) || (bible && localStorage.getItem('vot-state'))) return; } catch (e) { /* no storage: a first visit */ }
+  window.__votFirst = { key: key, page: fetch('first/' + k[0] + '/' + k[1] + (bible ? '-' + k[2] : '') + '.json').then(function (r) { return r.ok ? r.json() : null; })['catch'](function () { return null; }) };
+})();
+  </script>
   <link rel="stylesheet" href="dist/app.min.css" />
   <script>
     /* Resource-load error capture — feeds tools/smoke.js so the harness
@@ -186,7 +200,10 @@
   <div id="root"><div class="hydration-loading" role="status" aria-live="polite"><div class="hydration-loading-text">VOTReader</div></div></div>
   <!-- A LINK SOMEBODY SENT (?p= a passage, ?songs= a set of songs): this page lies over the app from before the app has
        loaded until the app stands on what the link names, so he never sees another page first (newcomer, 12-22;
-       src/utils/opening.js is the app's side of it). -->
+       src/utils/opening.js is the app's side of it). A passage's own page is small (window.__votFirst, in the head), so
+       its words stand here long before the app does: the app's markup under the app's stylesheet, at the block the
+       link names, and the app takes over at the line he is reading. Written for the oldest browsers: where the app
+       cannot run at all, the words still show. tools/first-words.test.js, src/utils/opening.test.js. -->
   <script>
 (function () {
   var m = /[?&](p|songs)=[^&#]/.exec(location.search);
@@ -195,9 +212,63 @@
   el.id = 'opening';
   document.body.appendChild(el);
   root.inert = true;
+  /* the phone's own text size, as utils/phone-text-scale.js reads and rounds it: only where the reader has chosen none */
+  function phoneSize() {
+    var css = window.CSS && CSS.supports, d = document.createElement('div'), n;
+    try { var s = JSON.parse(localStorage.getItem('vot-state') || '{}'); if (s.settings && s.settings.fontScale) return; } catch (e) { /* no storage: he has chosen none */ }
+    if (!css) return;
+    var apple = CSS.supports('font', '-apple-system-body'), env = 'calc(100px * env(preferred-text-scale, 1))';
+    if (!apple && !CSS.supports('width', env)) return;
+    d.style.cssText = 'position:absolute;visibility:hidden;height:0;overflow:hidden;' + (apple ? 'font:-apple-system-body' : 'width:' + env);
+    document.body.appendChild(d);
+    n = parseFloat(apple ? getComputedStyle(d).fontSize : getComputedStyle(d).width) / (apple ? 17 : 100);
+    d.parentNode.removeChild(d);
+    if (n > 0) document.documentElement.style.setProperty('--font-scale', String(Math.round(Math.min(3, Math.max(0.8, Math.round(n * 1000) / 1000)) / 0.1 + 1e-9) / 10));
+  }
+  function show(html, key) {
+    var c = document.body.classList, sc, hero, band, at, start = null, own = false;
+    if (!c.contains('arrows-nav')) c.add('arrows-off');   /* the app's own default: use-settings.js */
+    phoneSize();
+    if (parseFloat(document.documentElement.style.getPropertyValue('--font-scale')) >= 1.8) document.documentElement.classList.add('vot-large-text');   /* use-settings.js LARGE_TEXT_SCALE */
+    el.innerHTML = '<div class="screen-layout reader"><div class="top-nav opening-bar">VOTReader</div><div class="pager-viewport"><div class="pager-strip"><div class="pager-page is-active"><div class="screen-scroll" tabindex="0">' + html + '</div></div></div></div></div>';
+    sc = el.querySelector('.screen-scroll'); hero = sc.querySelector('.hero'); band = sc.querySelector('.mini-title'); at = sc.querySelector('[data-k="' + key + '"]');
+    function mark() { if (band && hero) band.classList.toggle('shown', hero.getBoundingClientRect().bottom < sc.getBoundingClientRect().top + band.offsetHeight && sc.scrollTop < start + 12); }
+    /* utils/landing-mark.js scrollLandingIntoView: at the top of the page where the words show whole there, else in the middle */
+    function land() {
+      if (own) return;
+      var h = sc.clientHeight, r = at ? at.getBoundingClientRect() : null, top = r ? r.top - sc.getBoundingClientRect().top + sc.scrollTop : 0;
+      sc.scrollTop = !r || top + r.height <= h - 24 || (r.height > h && top < h / 2) ? 0 : r.height > h ? top - (band ? band.offsetHeight : 0) - 16 : top + r.height / 2 - h / 2;
+      start = sc.scrollTop;
+      mark();
+    }
+    land();
+    if (at && at.offsetHeight <= sc.clientHeight) at.className += ' letter-highlight shared-flash';
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(land);
+    ['touchstart', 'touchend', 'touchcancel', 'wheel', 'keydown', 'mousedown'].forEach(function (t) {
+      sc.addEventListener(t, function (e) { own = true; o.held = !!(e.touches && e.touches.length); o.moved = Date.now(); }, { passive: true });
+    });
+    sc.addEventListener('scroll', function () { o.moved = Date.now(); mark(); }, { passive: true });
+    o.words = sc;
+  }
   var o = window.__votOpening = {
-    el: el, kind: m[1], after: [],
-    wait: function () { if (o.el) o.el.innerHTML = splash; },
+    el: el, kind: m[1], after: [], words: null, held: false, moved: 0,
+    wait: function () {
+      if (!o.el) return;
+      var note = el.querySelector('.opening-note');
+      if (!o.words) el.innerHTML = splash; else if (note) note.parentNode.removeChild(note);
+    },
+    /* what went wrong, with one button or none: in the splash's place, or in one line under the words he already has */
+    say: function (text, button, onTap) {
+      if (!o.el) return;
+      o.wait();
+      var box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
+      box.setAttribute('role', 'alert');
+      box.className = o.words ? 'opening-note' : 'hydration-loading boot-failed';
+      if (!o.words) { var name = document.createElement('div'); name.className = 'hydration-loading-text'; name.textContent = 'VOTReader'; box.appendChild(name); }
+      p.className = 'boot-failed-text'; p.textContent = text; box.appendChild(p);
+      if (button) { b.type = 'button'; b.className = 'boot-failed-retry'; b.textContent = button; b.addEventListener('click', function () { o.wait(); onTap(); }); box.appendChild(b); }
+      if (o.words) el.firstChild.appendChild(box); else { el.innerHTML = ''; el.appendChild(box); }
+    },
     close: function () {
       if (!o.el) return;
       root.inert = false;
@@ -207,6 +278,8 @@
     }
   };
   o.wait();
+  var first = window.__votFirst;
+  if (first) first.page.then(function (d) { if (d && d.html && o.el && !o.landed && !el.querySelector('.boot-failed')) show(d.html, first.key); });
 })();
   </script>
   <!-- Cluster A: vendor + (most) corpus + search engine (26 files, ~4.6 MB).
@@ -801,8 +874,13 @@ const SRCH_QUICK_PICKS = [
 const root = typeof App === "undefined" ? null : ReactDOM.createRoot(document.getElementById("root"));
 if (root) root.render(/*#__PURE__*/React.createElement(ErrorBoundary, null, /*#__PURE__*/React.createElement(HydrationGate, null, /*#__PURE__*/React.createElement(App, null))));
 else (function () {
-  var old = false;
+  var old = false, o = window.__votOpening;
   try { new RegExp("(?<=a)b"); } catch (e) { old = true; }
+  var why = old
+    ? "This browser is too old to open VOTReader. On an iPhone or iPad, update to iOS 16.4 or later; on anything else, update the browser or open the site in another one."
+    : "VOTReader did not finish loading. Check the connection and try again.";
+  function reload() { location.reload(); }
+  if (o && o.el) { o.say(why, old ? "" : "Try again", reload); return; }   /* a link's words stay, the line under them */
   var box = document.createElement("div");
   box.className = "hydration-loading boot-failed";
   box.setAttribute("role", "alert");
@@ -811,9 +889,7 @@ else (function () {
   name.textContent = "VOTReader";
   var say = document.createElement("p");
   say.className = "boot-failed-text";
-  say.textContent = old
-    ? "This browser is too old to open VOTReader. On an iPhone or iPad, update to iOS 16.4 or later; on anything else, update the browser or open the site in another one."
-    : "VOTReader did not finish loading. Check the connection and try again.";
+  say.textContent = why;
   box.appendChild(name);
   box.appendChild(say);
   if (!old) {
@@ -821,10 +897,9 @@ else (function () {
     again.type = "button";
     again.className = "boot-failed-retry";
     again.textContent = "Try again";
-    again.addEventListener("click", function () { location.reload(); });
+    again.addEventListener("click", reload);
     box.appendChild(again);
   }
-  if (window.__votOpening) window.__votOpening.close();
   var host = document.getElementById("root");
   host.textContent = "";
   host.appendChild(box);

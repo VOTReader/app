@@ -157,6 +157,16 @@ describe('deploy-web.yml - the deploy waits for green CI (v12-01)', () => {
     expect(code(WF)).not.toMatch(/cancel-in-progress:\s*true/);
   });
 
+  it('the first words of shared links are written into the staged site, and can never stop a deploy (newcomer, 12-22)', () => {
+    const build = jobs().build;
+    const step = build.slice(build.indexOf('- name: First words'), build.indexOf('- name: Upload Pages artifact'));
+    expect(build.indexOf('- name: Stage web-facing files into _site/')).toBeGreaterThan(-1);
+    expect(build.indexOf('- name: First words')).toBeGreaterThan(build.indexOf('- name: Stage web-facing files into _site/'));
+    expect(step).toMatch(/run: node tools\/first-words\.mjs --site _site/);
+    expect(step).toMatch(/continue-on-error: true/);
+    expect(step).toMatch(/timeout-minutes: \d+/);
+  });
+
   it('checks out exactly the SHA the gate picked, without leaving a token in .git', () => {
     const build = code(jobs().build || '');
     expect(build).toMatch(/ref: \$\{\{ needs\.gate\.outputs\.sha \}\}/);

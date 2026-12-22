@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { landingRange, scrollLandingIntoView } from './landing-mark.js';
+import { landingRange, scrollLandingIntoView, fillsPage } from './landing-mark.js';
 
 const block = (html) => { const el = document.createElement('p'); el.innerHTML = html; return el; };
 
@@ -31,6 +31,27 @@ describe('scrollLandingIntoView: the words a link or a search hit points to', ()
     expect(order).toEqual(['landing', 'scroll']);
     expect(el.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
     expect(sc.scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('a block taller than the page (a whole Blessed entry is one block)', () => {
+  const tall = (top) => {
+    document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll'));
+    const el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.mini-title'), 'offsetHeight', { value: 50 });
+    sc.getBoundingClientRect = () => ({ top: 66, bottom: 866, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 66 + top, bottom: 66 + top + 8000, height: 8000 });
+    sc.scrollTo = vi.fn(); el.scrollIntoView = vi.fn();
+    scrollLandingIntoView(el, null, 'instant');
+    expect(el.scrollIntoView).not.toHaveBeenCalled();
+    expect(fillsPage(el)).toBe(true);
+    return sc.scrollTo.mock.calls[0][0].top;
+  };
+  it('opens at its beginning, not in its middle: the page itself where it begins on the first screen', () => {
+    expect(tall(250)).toBe(0);
+    expect(tall(1200)).toBe(1200 - 50 - 16);
   });
 });
 

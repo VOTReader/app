@@ -16,6 +16,12 @@
       .hydration-loading { flex-direction: column; gap: 1rem; }
       /* The page over the app while a link's words are on their way (index.html, utils/opening.js). */
       #opening { position: fixed; inset: 0; z-index: 10000; background: var(--bg); }
+      .top-nav.opening-bar { justify-content: center; font-family: var(--font-ui); font-size: var(--fsc-18); letter-spacing: 0.05em; color: var(--gold); }
+      .opening-bar::after { content: ''; width: 0; height: 54px; }   /* the room its buttons will take */
+      #opening .letter-highlight { animation-iteration-count: 1; }
+      #opening .screen-scroll { outline: none; padding-bottom: 60vh; }   /* the room of all that follows the words, so a landing near their end stands where the app's does */
+      .opening-note { flex: none; display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); background: var(--bg); }
+      .opening-note .boot-failed-text { flex: 1 1 11rem; padding: 0; text-align: start; }
       /* The app's mark, the launcher icon's book and flame (ic_launcher_foreground.xml), one picture for the splash and Home's
          bar. Drawn from the stylesheet, so the splash in index.html and HydrationGate's cannot differ. */
       .app-mark, .hydration-loading-text::before { content: ''; display: block; flex: none; width: 32px; height: 37px; background: var(--app-mark) center / contain no-repeat; }
