@@ -1,0 +1,128 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   NoteParts: a note's words, and what can be done with it
+   ═══════════════════════════════════════════════════════════════════════
+   The card a number opens (NoteCard.jsx) and a note opened in the list at
+   the page's end (FootnoteListSection.jsx) are the same note: this makes
+   the parts, each of them lays them out.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { sheetReference } from '../../utils/passage-copy.js';
+import { refHeading, versePassages } from '../../utils/note-view.js';
+import { noteFace, linkedPassage, inAppLinkForTitle, openInAppPage } from '../../utils/note-links.js';
+import { webDoorsOf } from '../../utils/web-doors.js';
+import { useGoToRef, warmBible } from '../../hooks/use-go-to-ref.js';
+import { EditionCompare } from './EditionCompare.jsx';
+import { FootnoteNoteText } from './FootnoteNoteText.jsx';
+import { VerseWithNumbers } from './VerseWithNumbers.jsx';
+import { UiIcon } from './UiIcon.jsx';
+
+/** The Bible is read into memory after the note has opened, not under its motion. */
+const WARM_AFTER_MS = 500;
+
+/** @param {{ icon: string, label: string, name?: string, onClick?: (e: any) => void, open?: boolean, href?: string }} props */
+export function NoteAct({ icon, label, name, onClick, open, href }) {
+  const inside = <><UiIcon name={icon} /><span>{label}</span></>;
+  return href
+    ? <a className="note-act" href={href} target="_blank" rel="noopener noreferrer">{inside}</a>
+    : <button type="button" className="note-act" aria-label={name} aria-expanded={open} onClick={onClick}>{inside}</button>;
+}
+
+/** The word on a linked page's door. @param {any} link */
+function openWord(link) {
+  if (link.answers || link.collection === 'Answers Only God Can Give') return 'Open topic';
+  if (link.study) return 'Open study';
+  const cols = typeof COLLECTIONS !== 'undefined' && Array.isArray(COLLECTIONS) ? COLLECTIONS : [];
+  const col = cols.find((c) => c && c.registryLabel === link.collection);
+  return !col || col.kind === 'letter' ? 'Read letter' : 'Read entry';
+}
+
+/**
+ * @param {{ fn: any, ref?: string, open?: boolean, lookup: (ref: string) => string | null, onRef: (ref: string) => void, onLeave?: () => void,
+ *   onInAppLink?: ((link: any) => void) | null, onGoToRef?: ((endpoint: any) => void) | null }} props
+ *   fn: the footnote; ref: a Bible reference shown instead of it; open: false for a note folded in the list, which
+ *   has its words and nothing to press; onRef: a reference tapped inside the note's words; onLeave: the Scripture
+ *   Web is about to open over the page
+ */
+export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, onLeave, onInAppLink = null, onGoToRef = null }) {
+  const face = fn ? noteFace(fn) : noteFace(null);
+  const ref = given || face.ref;
+  const [panel, setPanel] = React.useState('');   // 'compare' under the words, 'read' or 'web' (which passage?) over the actions
+  const toggle = (/** @type {string} */ name) => setPanel(panel === name ? '' : name);
+  const goToRef = useGoToRef(onGoToRef);
+
+  const verse = ref ? lookup(ref) : null;
+  const [, reread] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => {
+    if (!ref || !open) return undefined;
+    let live = true;
+    const t = setTimeout(() => { const loading = warmBible(); if (loading) loading.then(() => { if (live) reread(); }, () => {}); }, verse ? WARM_AFTER_MS : 0);
+    return () => { live = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each reference shown; the words arriving is what it waits for
+  }, [ref, open]);
+
+  const heading = ref ? refHeading(ref) : null;
+  const passages = ref && verse ? versePassages(verse, ref) : [];
+  const many = passages.length > 1;
+  const quote = fn && face.link && !ref ? linkedPassage(fn, face.link) : [];
+  const doorOf = (/** @type {string} */ label) => (open && label && onGoToRef && typeof splitCompoundRef === 'function' ? splitCompoundRef(label)[0] : null);
+  const openTitle = onInAppLink ? (/** @type {string} */ t, /** @type {string} */ excerpt) => { const l = inAppLinkForTitle(t); if (l) onInAppLink(excerpt ? { ...l, excerpt } : l); } : null;
+
+  const words = (
+    <>
+      {ref && !verse ? <p className="note-card-none">The words of this passage are not on this device.</p> : null}
+      {passages.map((p, i) => {
+        const door = many ? doorOf(p.label) : null;
+        return (
+          <div key={i} className="note-card-words" data-copy-ref={sheetReference(many && p.label ? p.label + (heading && heading.edition ? ' (' + heading.edition + ')' : '') : ref)}>
+            {!many || !p.label ? null : door
+              ? <button type="button" className="note-card-passage" aria-label={'Read ' + p.label + ' in its chapter'} onClick={() => goToRef(door)}>{p.label}<UiIcon name="chev" size="sm" /></button>
+              : <span className="note-card-passage">{p.label}</span>}
+            <VerseWithNumbers text={p.text} refStr={p.label || ref} />
+          </div>
+        );
+      })}
+      {!ref && face.text ? (
+        <div className={face.title ? 'note-card-words is-aside' : 'note-card-words'}>
+          {open ? <FootnoteNoteText text={face.text} onRef={onRef} onLetter={openTitle} canOpenLetter={(t) => !!inAppLinkForTitle(t)} /> : face.text}
+        </div>
+      ) : null}
+      {quote.length ? <div className="note-card-words is-quote">{quote.map((p, i) => <p key={i}>{p}</p>)}</div> : null}
+    </>
+  );
+  const parts = {
+    ref, words, panel, acts: /** @type {any[]} */ ([]), picks: /** @type {any} */ (null), extra: /** @type {any} */ (null),
+    title: heading ? heading.name : face.title, tag: heading ? heading.edition : face.tag, count: many ? passages.length : 0,
+    closePanel: () => setPanel(''),
+  };
+  if (!open) return parts;
+
+  if (!given && fn && fn.seeAlso && onInAppLink) parts.extra = (
+    <p className="note-card-line">Also see <button type="button" className="note-card-link" onClick={() => onInAppLink({ collection: fn.seeAlso.collection, letterTitle: fn.seeAlso.letterTitle, excerpt: fn.seeAlso.excerpt })}>{fn.seeAlso.label || fn.seeAlso.letterTitle}</button></p>
+  );
+  const pages = ref && typeof splitCompoundRef === 'function' ? splitCompoundRef(ref) : [];
+  const doors = ref ? webDoorsOf(ref) : [];
+  const openPage = () => { if (onInAppLink) { if (face.page) openInAppPage(face.page, face.url, onInAppLink); else onInAppLink(face.link); } };
+  const openWeb = (/** @type {any} */ start) => { if (onLeave) onLeave(); /** @type {any} */ (window).__openScriptureWeb(start); };
+  if (ref) {
+    // several passages: each one's own name opens its chapter
+    if (!many && pages.length && onGoToRef) parts.acts.push(<NoteAct key="read" icon="book" label="Read chapter" open={pages.length > 1 ? panel === 'read' : undefined} onClick={() => (pages.length > 1 ? toggle('read') : goToRef(pages[0]))} />);
+    if (pages.length) parts.acts.push(<NoteAct key="compare" icon="list" label="Compare" name="Compare editions" open={panel === 'compare'} onClick={() => toggle('compare')} />);
+    if (doors.length) parts.acts.push(<NoteAct key="web" icon="web" label="Scripture Web" open={doors.length > 1 ? panel === 'web' : undefined} onClick={() => (doors.length > 1 ? toggle('web') : openWeb(doors[0].start))} />);
+  } else {
+    if (face.link && onInAppLink) parts.acts.push(<NoteAct key="open" icon="note" label={openWord(face.link)} onClick={openPage} />);
+    if (face.url && !face.link) parts.acts.push(<NoteAct key="site" icon="out" label="Open the web page" href={face.url} />);
+  }
+  const picks = panel === 'read' ? pages.map((/** @type {any} */ p) => ({ ref: p.ref, go: () => goToRef(p) }))
+    : panel === 'web' ? doors.map((d) => ({ ref: d.ref, go: () => openWeb(d.start) })) : [];
+  if (picks.length) parts.picks = (
+    <div className="note-card-picks" role="group" aria-label={panel === 'web' ? 'Which passage to show in the Scripture Web' : 'Which passage to read'}>
+      {picks.map((p) => <button key={p.ref} type="button" className="ui-chip" onClick={p.go}>{p.ref}</button>)}
+    </div>
+  );
+  return parts;
+}
+
+/** The editions side by side, when "Compare" is on. @param {{ note: ReturnType<typeof useNoteParts> }} props */
+export function NoteCompare({ note }) {
+  return note.panel === 'compare' ? <EditionCompare cite={note.ref} /> : null;
+}

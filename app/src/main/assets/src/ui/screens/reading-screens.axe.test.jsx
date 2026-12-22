@@ -214,10 +214,12 @@ describe('axe — LetterView', () => {
     await clean();
   });
 
-  it('a list row is a button of its own, and opens the same card', async () => {
+  it('with the notes at the page\'s end open', async () => {
     renderLetter();
-    act(() => { fireEvent.click(document.querySelector('.footnote-list-num')); });
-    expectCard('Footnote 1');
+    act(() => { fireEvent.click(document.querySelector('.footnote-list-item')); });
+    act(() => { const all = document.querySelector('.footnote-list-all'); if (all) fireEvent.click(all); });
+    expect(document.querySelectorAll('.footnote-list-item:not([data-open])')).toHaveLength(0);
+    expect(document.querySelectorAll('.footnote-list-more .note-act').length).toBeGreaterThan(0);
     await clean();
   });
 });

@@ -5,7 +5,7 @@
    live: the reader reads the sentence and its note together. This keeps the
    two together:
 
-     - the number, reference or list row the card was opened from is lit
+     - the number or reference the card was opened from is lit
        (data-note-open, an attribute React does not own) while it is open;
      - it is never under the card: the page glides just enough to lift it
        clear, again when the card grows;
@@ -27,7 +27,7 @@
 import { scrollBehavior } from '../utils/reduced-motion.js';
 
 /** What opens a note. */
-const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline-note-scripture, .footnote-list-item';
+const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline-note-scripture';
 /** What a tap in the page can mean besides "put it away". */
 const LIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], .letter-link-ref, .tap-ref,'
   + ' .verse-link-icon, .inline-bookmark-icon, .inline-link-icon, .hl-note-icon, mark.hl-mark';
@@ -57,14 +57,24 @@ export function rowOfNote(num) {
 }
 
 /**
+ * One jump of the page, to a place in it: the middle of what is free between the top bar and `foot`.
+ * @param {HTMLElement | null} el @param {number} [foot]
+ */
+export function bringToMiddle(el, foot = window.innerHeight) {
+  const page = el ? el.closest('.screen-scroll') : null;
+  if (!el || !page) return;
+  const top = page.getBoundingClientRect().top + UNDER_BAR;
+  const at = el.getBoundingClientRect();
+  page.scrollBy({ top: (at.top + at.bottom) / 2 - Math.max(top + 24, (top + foot) / 2), behavior: scrollBehavior() });
+}
+
+/**
  * @param {{
- *   item: { num?: string | number | null, ref?: string } | null,
+ *   item: { num?: string | number | null, ref?: string, from?: 'list' } | null,
  *   cardRef: { current: HTMLElement | null },
  *   rail: boolean,
  *   onClose: () => void,
- * }} opts  item: what the card shows; a new object is a new tap
- * @returns {{ goTo: (el: HTMLElement | null) => void }}  goTo: light another place and bring it to the middle of what
- *   the card leaves free
+ * }} opts  item: what the card shows; a new object is a new tap. From the list, the page goes to the number first
  */
 export function useNotePlace({ item, cardRef, rail, onClose }) {
   const tapRef = React.useRef(/** @type {{ el: HTMLElement, at: number } | null} */ (null));
@@ -110,9 +120,10 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     const tap = tapRef.current;
     const fresh = tap && tap.el.isConnected && performance.now() - tap.at < TAP_MS ? tap.el : null;
     light(fresh || numberInText(item.num));
-    if (!rail) keepClear();
+    if (item.from === 'list') bringToMiddle(anchorRef.current, rail || !cardRef.current ? undefined : cardRef.current.offsetTop);
+    else if (!rail) keepClear();
     return () => light(null);
-  }, [item, rail, light, keepClear]);
+  }, [item, rail, cardRef, light, keepClear]);
 
   const open = !!item;
   React.useEffect(() => {
@@ -156,16 +167,4 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
       if (grown) grown.disconnect();
     };
   }, [open, rail, cardRef, keepClear]);
-
-  const goTo = (/** @type {HTMLElement | null} */ el) => {
-    const card = cardRef.current;
-    const page = el ? el.closest('.screen-scroll') : null;
-    if (!el || !page) return;
-    light(el);
-    const top = page.getBoundingClientRect().top + UNDER_BAR;
-    const foot = rail || !card ? window.innerHeight : card.offsetTop;
-    const at = el.getBoundingClientRect();
-    page.scrollBy({ top: (at.top + at.bottom) / 2 - Math.max(top + 24, (top + foot) / 2), behavior: scrollBehavior() });
-  };
-  return { goTo };
 }

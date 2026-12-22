@@ -51,7 +51,7 @@ function Page({ onInAppLink = () => {}, onGoToRef = () => {}, start = null, onLi
         <a href="#x" className="a-link" onClick={(e) => { e.preventDefault(); onLink(); }}>a link</a>
         <span className="inline-scrip-ref" onClick={() => setItem({ ref: 'Acts 17:30' })}>Acts 17:30</span>
       </p>
-      <div className="footnote-list-item" data-fn-row="1" onClick={() => setItem({ num: '1', from: 'list' })}>row</div>
+      <div className="footnote-list-item" data-fn-row="1"><button onClick={() => setItem({ num: '1', from: 'list' })}>In the text</button></div>
       <NoteCard id="t-note" item={item} footnotes={NOTES} lookup={(r) => VERSES[r] || null} onClose={close} onInAppLink={onInAppLink} onGoToRef={onGoToRef} />
     </div>
   );
@@ -189,17 +189,19 @@ describe('the card and the page', () => {
     expect(card()).not.toBeNull();
     delete window.__scrollLiftPending;
   });
-  it('from the list: "In the text" goes to the number and "Back to list" returns', () => {
+  it('"In the text", from the list, brings the number into view with its note, and "Back to list" returns', () => {
     render(<Page />);
-    fireEvent.click($('.footnote-list-item'));
-    expect($('.footnote-list-item').hasAttribute('data-note-open')).toBe(true);
-    press('In the text');
+    const page = $('.screen-scroll');
+    page.scrollBy = vi.fn();
+    fireEvent.click($('.footnote-list-item button'));
     expect(num(1).hasAttribute('data-note-open')).toBe(true);
+    expect(page.scrollBy).toHaveBeenCalledTimes(1);
     press('Back to list');
-    expect($('.footnote-list-item').hasAttribute('data-note-open')).toBe(true);
+    expect(card()).toBeNull();
+    expect(page.scrollBy).toHaveBeenCalledTimes(2);
     cleanup();
     open(1);
-    expect(acts()).not.toContain('In the text');   // it is there already
+    expect(acts()).not.toContain('Back to list');
   });
   it('its words stay on it while it slides away, then it is out of the page', () => {
     vi.useFakeTimers();

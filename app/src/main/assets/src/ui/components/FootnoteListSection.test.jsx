@@ -1,59 +1,134 @@
-/* FootnoteListSection.test.jsx: the list at a page's end. A row is one paragraph; the card a tap opens has the rest. */
-import { describe, it, expect, vi, afterEach } from 'vitest';
+/* FootnoteListSection.test.jsx: the list at a page's end. A tap opens a note where it stands; the reader's own folding is kept. */
+import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { FootnoteListSection } from './FootnoteListSection.jsx';
+import { splitCompoundRef } from '../../data/scripture-resolution.js';
 
+/** @type {Record<string, any>} */
 const NOTES = {
   1: { type: 'scripture', ref: 'John 3:16' },
   2: { type: 'scripture', ref: 'Matthew 19:14 (CJB)' },
-  3: { type: 'note', text: 'A word on the word.' },
+  3: { type: 'note', text: 'A word on the word, as in Acts 17:30.' },
   4: { type: 'scripture', ref: 'Joel 2:28, Acts 2:17' },
 };
 const VERSES = {
   'John 3:16': 'For God so loved the world.', 'Matthew 19:14 (CJB)': 'Let the children come.',
   'Joel 2:28, Acts 2:17': 'Joel 2:28 — And it shall come. | Acts 2:17 — In the last days.',
 };
-const mount = (/** @type {Record<string, any>} */ footnotes = NOTES) => {
-  const onOpen = vi.fn();
-  const r = render(<FootnoteListSection footnotes={footnotes} lookup={(ref) => VERSES[ref] || null} onOpen={onOpen} />);
-  return { ...r, onOpen, rows: [...r.container.querySelectorAll('.footnote-list-item')] };
+const w = /** @type {any} */ (globalThis);
+/** @type {any[]} */
+let before;
+beforeAll(async () => {   // a classic script: the reference parser's book names
+  before = [w.VotSearchData, w.splitCompoundRef];
+  // @ts-ignore: it has no types
+  await import('../../../search-data.js');
+  w.splitCompoundRef = splitCompoundRef;
+});
+afterAll(() => { [w.VotSearchData, w.splitCompoundRef] = before; });
+let pages = 0;
+const mount = ({ footnotes = NOTES, page = 'p' + (pages += 1) } = {}) => {
+  const did = { onRef: vi.fn(), onSeeInText: vi.fn(), onGoToRef: vi.fn(), onInAppLink: vi.fn() };
+  const r = render(
+    <div className="screen-scroll">
+      <p>Words<span className="fn-ref" data-fn-num="1">1</span></p>
+      <FootnoteListSection page={page} footnotes={footnotes} lookup={(ref) => VERSES[ref] || null} {...did} />
+    </div>);
+  return { ...r, ...did, page, rows: [...r.container.querySelectorAll('.footnote-list-item')] };
 };
+const isOpen = (row) => row.hasAttribute('data-open');
+const head = (row) => row.querySelector('.footnote-list-head');
+const words = (row) => row.querySelector('.footnote-list-words');
+const acts = (row) => [...row.querySelectorAll('.note-act')].map((b) => b.textContent);
+const press = (row, label) => fireEvent.click([...row.querySelectorAll('.note-act')].find((b) => b.textContent === label));
 afterEach(() => { cleanup(); document.getSelection().removeAllRanges(); });
 
 describe('FootnoteListSection', () => {
-  it('a row is its number, what it is and the words; only an edition that is not the NKJV is named', () => {
+  it('folded, a note is its number, its name and its words; only an edition that is not the NKJV is named', () => {
     const { rows } = mount();
-    expect(rows.map((r) => r.textContent)).toEqual([
-      '1John 3:16 For God so loved the world.',
-      '2Matthew 19:14 CJB Let the children come.',
-      '3A word on the word. ',
-      '4Joel 2:28 And it shall come. Acts 2:17 In the last days. ',
+    expect(rows.map((r) => [head(r).textContent, words(r).textContent])).toEqual([
+      ['1John 3:16', 'For God so loved the world.'],
+      ['2Matthew 19:14 CJB', 'Let the children come.'],
+      ['3', 'A word on the word, as in Acts 17:30.'],
+      ['4Joel 2:28, Acts 2:17', 'Joel 2:28And it shall come.Acts 2:17In the last days.'],
     ]);
+    // one control a note while it is folded: nothing to land on by keyboard that is out of sight
+    rows.forEach((r) => expect(r.querySelectorAll('button, a, [role="link"], [tabindex]')).toHaveLength(1));
   });
-  it('a tap on the row, or Enter or Space on its number, opens that note', () => {
-    const { rows, onOpen, getByRole } = mount();
-    fireEvent.click(rows[1]);
-    const num = getByRole('button', { name: 'Footnote 3' });
-    fireEvent.keyDown(num, { key: 'Enter' });
-    fireEvent.keyDown(num, { key: ' ' });
-    fireEvent.keyDown(num, { key: 'a' });
-    expect(onOpen.mock.calls).toEqual([['2'], ['3'], ['3']]);
-  });
-  it('a click that ends a selection copies; it opens nothing', () => {
-    const { rows, onOpen } = mount();
-    document.getSelection().selectAllChildren(rows[0].querySelector('.footnote-list-words'));
-    fireEvent.click(rows[0]);
-    expect(onOpen).not.toHaveBeenCalled();
-  });
-  it('the number is the only control in a row (axe nested-interactive), and a copied verse names itself', () => {
+  it('a tap anywhere on a folded note opens it in place; its name folds it, its words never do', () => {
     const { rows } = mount();
-    rows.forEach((r) => expect(r.querySelectorAll('button, a, [role="button"], [tabindex]')).toHaveLength(1));
-    expect(rows[1].querySelector('.footnote-list-words').getAttribute('data-copy-ref')).toContain('Matthew 19:14');
-    expect(rows[2].querySelector('.footnote-list-words').hasAttribute('data-copy-ref')).toBe(false);
+    fireEvent.click(words(rows[1]));
+    expect(rows.map(isOpen)).toEqual([false, true, false, false]);
+    fireEvent.click(words(rows[0]));
+    expect(rows.map(isOpen)).toEqual([true, true, false, false]);   // each on its own
+    fireEvent.click(words(rows[1]));
+    expect(isOpen(rows[1])).toBe(true);
+    fireEvent.click(head(rows[1]).querySelector('.footnote-list-name'));
+    expect(rows.map(isOpen)).toEqual([true, false, false, false]);
   });
-  it('one note is a "Footnote"; none is nothing at all', () => {
-    expect(mount({ 1: NOTES[1] }).getByRole('heading').textContent).toBe('Footnote');
+  it('the arrow is the control: it says which note, and whether it is open', () => {
+    const { rows, getByRole } = mount();
+    const fold = getByRole('button', { name: 'Footnote 1, John 3:16' });
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(fold);
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    expect(isOpen(rows[0])).toBe(true);
+    fireEvent.click(fold);
+    expect(isOpen(rows[0])).toBe(false);
+    expect(getByRole('button', { name: 'Footnote 3' })).toBeTruthy();
+  });
+  it('open, it has what the card has, and the way to its number where the text has one', () => {
+    const { rows, onSeeInText, onRef } = mount();
+    expect(acts(rows[0])).toEqual([]);
+    rows.forEach((r) => fireEvent.click(r));
+    expect(acts(rows[0])).toEqual(expect.arrayContaining(['Read chapter', 'Compare', 'In the text']));
+    expect(acts(rows[1])).not.toContain('In the text');
+    press(rows[0], 'In the text');
+    expect(onSeeInText).toHaveBeenCalledWith('1');
+    expect(isOpen(rows[0])).toBe(true);
+    fireEvent.click(rows[2].querySelector('.fn-note-ref'));   // a reference inside a note's words
+    expect(onRef).toHaveBeenCalledWith('Acts 17:30');
+    expect(rows[3].querySelectorAll('button.note-card-passage')).toHaveLength(2);   // each passage opens its own chapter
+  });
+  it('"Expand all" opens every note, then collapses them; one note has no such button', () => {
+    const { rows, container } = mount();
+    const all = () => container.querySelector('.footnote-list-all');
+    fireEvent.click(rows[0]);
+    expect(all().textContent).toBe('Expand all');
+    fireEvent.click(all());
+    expect(rows.every(isOpen)).toBe(true);
+    expect(all().textContent).toBe('Collapse all');
+    fireEvent.click(all());
+    expect(rows.some(isOpen)).toBe(false);
     cleanup();
-    expect(mount({}).container.innerHTML).toBe('');
+    const one = mount({ footnotes: { 1: NOTES[1] } });
+    expect(one.getByRole('heading').textContent).toBe('Footnote');
+    expect(one.container.querySelector('.footnote-list-all')).toBeNull();
+    cleanup();
+    expect(mount({ footnotes: {} }).container.querySelector('.footnote-list')).toBeNull();
+  });
+  it('coming back to the page finds the notes as they were left; another page has its own', () => {
+    const { rows, page } = mount();
+    fireEvent.click(rows[2]);
+    cleanup();
+    expect(mount({ page }).rows.map(isOpen)).toEqual([false, false, true, false]);
+    cleanup();
+    expect(mount().rows.some(isOpen)).toBe(false);
+  });
+  it('a click that ends a selection copies; it opens nothing. A copied verse names itself', () => {
+    const { rows } = mount();
+    document.getSelection().selectAllChildren(words(rows[0]));
+    fireEvent.click(rows[0]);
+    expect(isOpen(rows[0])).toBe(false);
+    expect(rows[1].querySelector('.note-card-words').getAttribute('data-copy-ref')).toContain('Matthew 19:14');
+    expect(rows[2].querySelector('.note-card-words').hasAttribute('data-copy-ref')).toBe(false);
+  });
+  it('only a note that would hide something is cut, and an open one is measured again when it folds', () => {
+    const tall = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function () { return this.textContent.startsWith('For God') ? 300 : 0; });
+    const { rows } = mount();
+    // jsdom has no ResizeObserver unless a test brings one: the fold itself measures
+    fireEvent.click(rows[0]); fireEvent.click(head(rows[0]));
+    fireEvent.click(rows[1]); fireEvent.click(head(rows[1]));
+    expect(rows.map((r) => words(r).hasAttribute('data-long'))).toEqual([true, false, false, false]);
+    tall.mockRestore();
   });
 });

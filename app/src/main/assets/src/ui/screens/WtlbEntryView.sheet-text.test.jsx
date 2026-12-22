@@ -102,7 +102,8 @@ describe('WtlbEntryView scripture sheet text — follows the lazy Bible corpus (
     fireEvent.click(document.querySelector('.fn-ref, a.wtlb-cite'));
     bibleLoaded = true;
     rerender(view(true));
-    expect(document.querySelector('.footnote-list-words').textContent).toBe(REF + ' ' + VERSE);
+    expect(document.querySelector('.footnote-list-name').textContent).toBe(REF);
+    expect(document.querySelector('.footnote-list-words').textContent).toBe(VERSE);
     expect(sheetVerse()).toBe(VERSE);
   });
 

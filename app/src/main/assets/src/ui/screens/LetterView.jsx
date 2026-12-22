@@ -255,6 +255,12 @@ export function LetterView(props) {
     onNavigateToLink(endpoint, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null });
   } : null;
 
+  // A page a note links to. share-fn: the push names the footnote the card shows, so Back opens it again.
+  const openNoteLink = onInAppLink ? (/** @type {any} */ link) => {
+    setNote(null);
+    onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel, sourceFootnote: note ? note.num : null });
+  } : null;
+
   const fnProps = { onFnClick: openFn, onScripClick: openRef, onLetterClick, onInAppLink: wrappedInAppLink, studyMode, footnotes: studyMode ? letter.footnotes : null, highlightText: highlightExcerpt };
 
   const hasFn = letter.footnotes ? Object.keys(letter.footnotes).length > 0 : false;
@@ -497,7 +503,7 @@ export function LetterView(props) {
             ) : null}
             {!studyMode && markAsReadEnabled && isRead ? <ReadingTip unitKey={letter.id} finished={!!isRead(letter.id)} inert={inert} /> : null}
 
-            {hasFn && <FootnoteListSection footnotes={letter.footnotes} lookup={lookupVerse} onOpen={(num) => setNote({ num, from: 'list' })} />}
+            {hasFn && <FootnoteListSection key={letter.id} page={letter.id} footnotes={letter.footnotes} lookup={lookupVerse} onRef={openRef} onSeeInText={(num) => setNote({ num, from: 'list' })} onInAppLink={openNoteLink} onGoToRef={goToScriptureRef} />}
 
             {/* vot-ui 11-15: the related groups are kit list groups. A row that stays in the app ends on a chevron; one that
                 opens the website ends on the out arrow; which one follows the row's real target (the branches below). */}
@@ -575,12 +581,7 @@ export function LetterView(props) {
       {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
       {!inert && (
         <NoteCard id="letter-note" item={note} footnotes={letter.footnotes} lookup={lookupVerse} onClose={() => setNote(null)}
-          onInAppLink={onInAppLink ? (link) => {
-            setNote(null);
-            // share-fn: the push names this footnote, so Back opens it again.
-            onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel, sourceFootnote: note ? note.num : null });
-          } : null}
-          onGoToRef={goToScriptureRef} />
+          onInAppLink={openNoteLink} onGoToRef={goToScriptureRef} />
       )}
     </ScreenLayout>
   );

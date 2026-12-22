@@ -2555,7 +2555,7 @@
     .bold-italic { font-weight:600; font-style:italic; }
     .italic-text { font-style:italic; color:var(--cream-dim); }
     /* ═══ FOOTNOTES ═══ the number in the text, the card a tap opens, the list at the page's end.
-       Mechanism: hooks/use-note-place.js and ui/components/NoteCard.jsx, FootnoteListSection.jsx.
+       Mechanism: hooks/use-note-place.js and ui/components/NoteCard.jsx, FootnoteListSection.jsx, NoteParts.jsx.
 
        The number: a raised gold numeral, sized in em of the words it follows. No ring: a page of nineteen of them stays a page
        of words. It takes no height of its own (line-height 0), so its line is no taller than the next; the word joiner
@@ -2573,7 +2573,7 @@
     .hl-mark .fn-ref:not([data-note-open]) { color:inherit; }
     /* a reference in the words, and a row of the list, lit the same way */
     :is(.inline-scrip-ref, .wtlb-cite)[data-note-open] { border-radius:4px; background:var(--accent-soft); color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
-    :is(.footnote-list-item, .scripture-ref, .inline-note-scripture)[data-note-open] { background:var(--accent-soft); }
+    :is(.scripture-ref, .inline-note-scripture)[data-note-open] { background:var(--accent-soft); }
 
     /* The card. It floats a finger's width inside the screen's edges, over the player where one is open; the page behind
        it is not dimmed, but no cut-off line of it shows in the gap under the card (the second shadow). It is in the
@@ -2651,24 +2651,46 @@
     }
     @media print { .note-card { display:none; } }
 
-    /* The list. A row is one paragraph, three lines of it at most; the card a tap opens has the whole. */
-    .footnote-list { margin-top:var(--label-above); }
-    .footnote-list-header { font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); font-weight:500; letter-spacing:var(--track-label); text-transform:uppercase; color:var(--label); margin-bottom:var(--label-below); }
-    .footnote-list-card { overflow:hidden; border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
-    .footnote-list-item { display:flex; gap:8px; padding:12px 14px; scroll-margin-top:80px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-    .footnote-list-item + .footnote-list-item { box-shadow:inset 0 1px 0 var(--hairline); }
-    .footnote-list-item:active { background:var(--surface-2); }
-    .footnote-list-num { position:relative; flex:none; min-width:1.35em; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:600; font-variant-numeric:tabular-nums lining-nums; line-height:1.55; }
-    .footnote-list-num::after { content:''; position:absolute; inset:-10px -8px -10px -14px; }
-    .footnote-list-num:focus-visible { outline:none; }
-    .footnote-list-item:has(> .footnote-list-num:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px; border-radius:var(--r-card); }
-    .footnote-list-words { display:-webkit-box; flex:1 1 auto; min-width:0; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:3; color:var(--text-2); font-size:var(--ts-value); line-height:1.55; overflow-wrap:break-word; }
-    .footnote-list-words b { color:var(--text-1); font-family:var(--font-serif); font-weight:600; }
-    .footnote-list-words i { font-family:var(--font-ui); font-size:var(--ts-meta); font-style:normal; }
-    /* at large text there is little page left to keep in sight, and three lines are nine words */
+    /* The list. Folded, a note is its number, its name and its first lines, which fade where they stop; [data-open], the whole
+       of it and what can be done with it. --fold: the lines a long note shows ([data-long], FootnoteListSection.jsx). */
+    .footnote-list { --fold:3; margin-top:var(--label-above); }
+    .footnote-list-top { display:flex; align-items:center; justify-content:space-between; min-height:var(--tap); }
+    .footnote-list-header { font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); font-weight:500; letter-spacing:var(--track-label); text-transform:uppercase; color:var(--label); }
+    .footnote-list-all { display:inline-flex; align-items:center; gap:var(--sp-1); min-height:var(--tap); margin:0; padding:0 var(--sp-1); border:0; background:none; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); font-weight:500; cursor:pointer; }
+    .footnote-list-card { border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
+    .footnote-list-item { display:grid; grid-template-columns:2em minmax(0, 1fr) 24px; overflow:clip; padding:18px 16px 20px; font-size:var(--ts-control); line-height:1.55; scroll-margin-top:80px; -webkit-tap-highlight-color:transparent; }
+    .footnote-list-item + .footnote-list-item { border-top:1px solid var(--hairline); }
+    .footnote-list-item:not([data-open]), .footnote-list-head { cursor:pointer; }
+    .footnote-list-head { display:contents; }
+    .footnote-list-num { grid-area:1 / 1; color:var(--accent); font-family:var(--font-ui); font-weight:600; font-variant-numeric:tabular-nums lining-nums; }
+    .footnote-list-name { grid-area:1 / 2; color:var(--text-1); font-family:var(--font-serif); font-weight:600; overflow-wrap:break-word; }
+    .footnote-list-fold { position:relative; grid-area:1 / 3; display:flex; align-items:center; justify-content:flex-end; height:1.55em; margin:0; padding:0; border:0; background:none; color:var(--text-2); font-size:inherit; cursor:pointer; }
+    .footnote-list-fold::after { content:''; position:absolute; inset:-14px -16px -14px -14px; }
+    .footnote-list-fold svg { transition:transform 0.24s cubic-bezier(0.2, 0, 0, 1); }
+    .footnote-list-fold[aria-expanded="true"] svg { transform:rotate(-180deg); }
+    .footnote-list-words { grid-area:2 / 2 / auto / -1; margin-top:4px; max-height:calc((var(--fold) + 2) * 1.55em); overflow:clip; color:var(--text-2); transition:color 0.24s; }
+    .footnote-list-item.is-plain > .footnote-list-words { grid-area:1 / 2; margin-top:0; }
+    .footnote-list-words[data-long] { max-height:calc(var(--fold) * 1.55em); -webkit-mask:linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.55em) no-repeat, linear-gradient(90deg, #000 45%, transparent 96%) 0 100% / 100% 1.55em no-repeat; mask:linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.55em) no-repeat, linear-gradient(90deg, #000 45%, transparent 96%) 0 100% / 100% 1.55em no-repeat; }
+    [data-open] > .footnote-list-words { max-height:none; -webkit-mask:none; mask:none; color:var(--text-1); }
+    .footnote-list-words :is(.note-card-words, .note-card-none) { font-size:inherit; line-height:inherit; }
+    .footnote-list-words .note-card-words + .note-card-words { margin-top:10px; }
+    .footnote-list-item:not([data-open]) .note-card-words { margin-top:0; }   /* the fold falls between two lines */
+    .footnote-list-item:not([data-open]) .note-card-passage { min-height:0; font-size:inherit; line-height:inherit; }
+    .footnote-list-more { grid-column:1 / -1; }
+    .footnote-list-more .note-acts { margin:12px -10px -12px; }
+    .footnote-list-more .note-card-picks { padding:12px 0 0; }
+    .footnote-list-fold:focus-visible { outline:none; }
+    .footnote-list-item:has(> .footnote-list-head > .footnote-list-fold:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px; border-radius:var(--r-card); }
+    /* at large text there is little page left to keep in sight, three lines are nine words, and the number's column is a word */
     .vot-large-text .note-card { max-height:calc(68vh - var(--dock-player)); }
-    .vot-large-text .footnote-list-words { -webkit-line-clamp:5; }
-    @media print { .footnote-list-words { display:block; overflow:visible; } }
+    .vot-large-text .note-acts:has(> :nth-child(4)) { display:grid; grid-template-columns:auto auto; }
+    .vot-large-text .note-acts:has(> :nth-child(4)) .note-act { flex-direction:row; justify-content:flex-start; gap:8px; min-height:48px; padding:6px 10px; text-align:left; }
+    .vot-large-text .footnote-list { --fold:5; }
+    .vot-large-text .footnote-list-item > .footnote-list-words { grid-area:2 / 1 / auto / -1; margin-top:4px; }
+    @media print {
+      .footnote-list-words, .footnote-list-words[data-long] { max-height:none; -webkit-mask:none; mask:none; }
+      .footnote-list-fold, .footnote-list-all, .footnote-list-more { display:none; }
+    }
     /* ═══ end FOOTNOTES ═══ */
     /* ── THE BOTTOM SHEET (What's new; the footnotes had it first, and are the note card now) ── */
     .fn-sheet-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:200; backdrop-filter:blur(3px); }

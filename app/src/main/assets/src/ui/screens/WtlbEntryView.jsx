@@ -478,7 +478,7 @@ export function WtlbEntryView(props) {
             {/* Reading-end sentinel: end of body text, before footnotes/nav. */}
             <div className="reading-end" />
 
-            {footnotesMode && <FootnoteListSection footnotes={footnotes} lookup={lookupVerse} onOpen={(num) => setNote({ num, from: 'list' })} />}
+            {footnotesMode && <FootnoteListSection key={entry.id} page={entry.id} footnotes={footnotes} lookup={lookupVerse} onRef={openCite} onSeeInText={(num) => setNote({ num, from: 'list' })} onGoToRef={goToScriptureRef} />}
 
             {/* text-plain D05: no ✦ divider; the gap keeps its space (Corbin 2026-11-26) */}
             <div className="reading-end-gap" aria-hidden="true" />
