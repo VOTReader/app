@@ -227,6 +227,31 @@ describe('useDomAnnotationSync — apply pass', () => {
     document.body.removeChild(el);
   });
 
+  it('a block taller than the screen lands on the marked words, not on its middle', () => {
+    // A Blessed or WTLB entry is one block: The Blessed 3 is 6,669 px on a phone.
+    const sc = document.createElement('div');
+    sc.className = 'screen-scroll';
+    sc.innerHTML = '<p data-hl-key="k2">Blessed are those who never lost their faith, <mark>But held it close</mark> their whole life</p>';
+    const el = /** @type {HTMLElement} */ (sc.firstChild);
+    el.scrollIntoView = vi.fn();
+    Object.defineProperty(sc, 'clientHeight', { value: 600 });
+    sc.scrollTo = /** @type {any} */ (vi.fn());
+    sc.getBoundingClientRect = () => /** @type {any} */ ({ top: 0, height: 600 });
+    el.getBoundingClientRect = () => /** @type {any} */ ({ top: 0, height: 6669 });
+    const had = Range.prototype.getBoundingClientRect;
+    Range.prototype.getBoundingClientRect = function () { return /** @type {any} */ ({ top: this.toString() === 'But held it close' ? 1000 : 0, height: 20 }); };
+    document.body.appendChild(sc);
+    navHandoff.set('pendingScrollHlKey', 'k2');
+    navHandoff.set('pendingScrollText', 'But held it close');
+    renderHook(() => useDomAnnotationSync(baseProps()));
+    act(() => { vi.advanceTimersByTime(80); });
+    expect(el.scrollIntoView).not.toHaveBeenCalled();
+    expect(sc.scrollTo).toHaveBeenCalledWith({ top: 710, behavior: undefined });
+    expect(navHandoff.peek('pendingScrollText')).toBe(null);
+    if (had) Range.prototype.getBoundingClientRect = had; else delete (/** @type {any} */ (Range.prototype)).getBoundingClientRect;
+    document.body.removeChild(sc);
+  });
+
   describe('pendingScrollHlKey on a cold corpus (sweep v010)', () => {
     /** The mark's block, as the verse DOM renders it once the corpus lands. */
     const mountMark = (key) => {

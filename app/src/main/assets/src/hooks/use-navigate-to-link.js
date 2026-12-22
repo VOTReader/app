@@ -276,6 +276,7 @@ export function useNavigateToLink({
       // the loader and navigate when it resolves — never drop the intent.
       const goBible = () => {
         window.navHandoff.set('pendingScrollHlKey', scrollKey);
+        window.navHandoff.set('pendingScrollText', endpoint.text || null);
         pushFromLetter(backEntry);
         setBookId(endpoint.bookId);
         setChapterNum(endpoint.chapter);
@@ -314,6 +315,7 @@ export function useNavigateToLink({
       return;
     }
     window.navHandoff.set('pendingScrollHlKey', scrollKey);
+    window.navHandoff.set('pendingScrollText', endpoint.text || null);
     pushFromLetter(backEntry);
     if (endpoint.type === 'study' || (endpoint.type === 'bible' && endpoint.bookId === 'matthew')) {
       // MATTHEW lives in bundle-a-matthew — same lazy-corpus race the bible

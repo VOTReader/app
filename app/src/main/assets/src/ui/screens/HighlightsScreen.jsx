@@ -245,7 +245,7 @@ export function HighlightsScreen(props) {
 
   function navigate(m) {
     var ep = (typeof _bookmarkSourceEndpoint === 'function') ? _bookmarkSourceEndpoint(m.hlKey) : null;
-    if (ep && onNavigateToSource) onNavigateToSource(ep, { sourceLetterTitle: 'Highlights' });
+    if (ep && onNavigateToSource) onNavigateToSource(Object.assign({}, ep, { text: m.segs[0].text }), { sourceLetterTitle: 'Highlights' });
   }
 
   // s19.5: an empty filtered list names what filtered it and offers the way back.

@@ -53,6 +53,9 @@ export function placeOf(key) {
   return p || _bookmarkSourceLabel(key) || '';
 }
 
+/** A record's place with its marked words, so a long entry opens at them. @param {any} endpoint @param {string | undefined} text */
+const at = (endpoint, text) => (endpoint && text ? Object.assign({}, endpoint, { text }) : endpoint);
+
 /**
  * @typedef {{ kind: 'bookmark' | 'note' | 'journal', id: string, title: string, where: string, ts: number,
  *   endpoint?: any, entryId?: string }} YoursRow
@@ -74,14 +77,14 @@ export function findYours(query, kept) {
     const label = String(b.label).trim();
     const src = _bookmarkSourceLabel(b.hlKey) || '';
     const where = [src && fold(src) !== fold(label) ? src : '', placeOf(b.hlKey)].filter(Boolean).join(' · ');
-    rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: _bookmarkSourceEndpoint(b.hlKey) });
+    rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: at(_bookmarkSourceEndpoint(b.hlKey), b.text) });
   }
   for (const n of kept.notes || []) {
     if (!n || !n.body) continue;
     const line = matchedLine(n.body, q);
     if (!line) continue;
     const key = (n.keys && n.keys[0]) || '';
-    rows.push({ kind: 'note', id: n.groupId, title: line, where: 'Note' + (key ? ' · ' + placeOf(key) : ''), ts: n.updated || n.created || 0, endpoint: key ? _bookmarkSourceEndpoint(key) : null });
+    rows.push({ kind: 'note', id: n.groupId, title: line, where: 'Note' + (key ? ' · ' + placeOf(key) : ''), ts: n.updated || n.created || 0, endpoint: key ? at(_bookmarkSourceEndpoint(key), n.fullText) : null });
   }
   for (const e of kept.journal || []) {
     if (!e) continue;

@@ -170,7 +170,9 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
     // user to the exact list they tapped from (consumed on next mount), and
     // the live "Back to <source>" pill with the origin its tap leads to.
     window.navHandoff.set('notesReturnCtx', { tab: tab, drilledNbId: drilledNbId, backPill: backPill && { title: backPill.title, origin: navOrigin } });
-    onNavigateToSource(nav, { sourceLetterTitle: currentSourceTitle() });
+    // the noted words, for the block the note begins in
+    const text = note.keys && nav.key === note.keys[0] ? note.fullText : '';
+    onNavigateToSource(Object.assign({}, nav, { text: text || '' }), { sourceLetterTitle: currentSourceTitle() });
   };
 
   const onRowTap = (note) => {

@@ -70,6 +70,7 @@ import { LinkStore } from '../stores/link-store.js';
 import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
+import { landingRange, scrollLandingIntoView } from '../utils/landing-mark.js';
 
 /** @typedef {{ key: string, place: string, stop: () => void }} ScrollWait */
 
@@ -84,7 +85,7 @@ const READER_SCROLL = ['wheel', 'touchmove'];
  * @returns {void}
  */
 function endScrollWait(sk, missRef) {
-  if (window.navHandoff.peek('pendingScrollHlKey') === sk) window.navHandoff.clear('pendingScrollHlKey');
+  if (window.navHandoff.peek('pendingScrollHlKey') === sk) { window.navHandoff.clear('pendingScrollHlKey'); window.navHandoff.clear('pendingScrollText'); }
   const miss = missRef.current;
   missRef.current = null;
   if (miss) miss.stop();
@@ -147,7 +148,8 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   } catch (_e) { /* DOM access — selector unsupported */ }
   if (el) {
     if (!waiting || loaded) {
-      try { el.scrollIntoView({ block: 'center' }); } catch (_e) { /* scrollIntoView unsupported */ }
+      // A whole Blessed or WTLB entry is one block, many screens tall: its middle is not the mark.
+      try { scrollLandingIntoView(el, landingRange(el, window.navHandoff.peek('pendingScrollText'))); } catch (_e) { /* scrollIntoView unsupported */ }
     }
     if (window.navHandoff.peek('pendingScrollFlash') === sk) { window.navHandoff.clear('pendingScrollFlash'); flashBlock(el); }
     endScrollWait(sk, missRef);

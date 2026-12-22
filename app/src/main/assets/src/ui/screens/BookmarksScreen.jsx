@@ -182,7 +182,7 @@ export function BookmarksScreen(props) {
     var endpoint = srcEndpoint(bkm.hlKey);
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
-      onNavigateToSource(endpoint, { sourceLetterTitle: 'Bookmarks' });
+      onNavigateToSource(Object.assign({}, endpoint, { text: bkm.text || '' }), { sourceLetterTitle: 'Bookmarks' });
     }
   };
 

@@ -573,12 +573,14 @@ export var JournalHelpers = (function() {
     if (kind === 'bookmark') {
       var b = (typeof BookmarkStore !== 'undefined') ? BookmarkStore.get(rest) : null;
       if (!b || typeof _bookmarkSourceEndpoint !== 'function') return null;
-      return _bookmarkSourceEndpoint(b.hlKey);
+      var bkmAt = _bookmarkSourceEndpoint(b.hlKey);
+      return bkmAt && b.text ? Object.assign({}, bkmAt, { text: b.text }) : bkmAt;
     }
     if (kind === 'note') {
       var n = (typeof NoteStore !== 'undefined') ? NoteStore.get(rest) : null;
       if (!n || typeof noteSourceNav !== 'function') return null;
-      return noteSourceNav(n);
+      var noteAt = noteSourceNav(n);
+      return noteAt && n.fullText ? Object.assign({}, noteAt, { text: n.fullText }) : noteAt;
     }
     if (kind === 'scripture') {
       // No clean nav for an arbitrary scripture ref — caller can show the

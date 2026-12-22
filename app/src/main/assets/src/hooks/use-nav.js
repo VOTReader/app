@@ -180,6 +180,7 @@ export function useNav({
     if (typeof setFromMatthewCh === 'function') setFromMatthewCh(null);
     window.navHandoff.clear('pendingHighlight');
     window.navHandoff.clear('pendingScrollHlKey');
+    window.navHandoff.clear('pendingScrollText');
     setScreen('home');
     setBookId(null);
     setChapterNum(null);

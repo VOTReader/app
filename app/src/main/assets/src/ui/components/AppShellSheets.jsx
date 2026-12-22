@@ -351,7 +351,7 @@ export function AppShellSheets({
             // Navigate to the bookmark's source. Mirror BookmarkPopover's nav path.
             const endpoint = (typeof _bookmarkSourceEndpoint === 'function') ? _bookmarkSourceEndpoint(bkm.hlKey) : null;
             setBookmarkCreatePending(null);
-            if (endpoint) navigateToLink(endpoint, { sourceLetterTitle: 'Bookmark' });
+            if (endpoint) navigateToLink(Object.assign({}, endpoint, { text: bkm.text || '' }), { sourceLetterTitle: 'Bookmark' });
           }}
         />
       )}

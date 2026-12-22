@@ -34,6 +34,10 @@
                 clears the slot once the mark is found, so a corpus still
                 loading keeps it, or when the reader leaves that page first)
         cleared by: use-nav (goHome)
+     pendingScrollText  string (the marked words, when the opener knows them) | null
+        writer: use-navigate-to-link, beside pendingScrollHlKey
+        reader: use-dom-annotation-sync (a block taller than the screen lands on these words)
+        cleared by: with pendingScrollHlKey
      pendingSearchQuery string | null
         writer: SelectionToolbar (Search action on a selection)
         reader: use-search (take → pre-fill the search box once)
