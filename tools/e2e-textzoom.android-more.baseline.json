@@ -1,8 +1,13 @@
 [
+  "1.3|360:tabs-sheet|overlap|The Seventh Day, Volume Tw × Close The Seventh Day",
+  "1.3|411:tabs-sheet|overlap|The Seventh Day, Volume Tw × Close The Seventh Day",
   "1.8|360:note-sheet|For the sixth day is ending, y",
-  "1.8|360:player-speed|Text-to-speech",
-  "1.8|360:player|Text-to-speech",
-  "cut|360|1.3|listen-root|spill|Automatic",
+  "1.8|360:tabs-sheet|overlap|The Seventh Day, Volume Tw × Close The Seventh Day",
+  "1.8|411:tabs-sheet|overlap|The Seventh Day, Volume Tw × Close The Seventh Day",
+  "cut|360|1.3|tabs-sheet|spill|Move, pin or name The Seventh Day",
+  "cut|360|1.8|letter-more|broke|TheVolumesofTruth.com [TheVolumesofTruth.com]",
   "cut|360|1.8|note-sheet|clip|For the sixth day is ending, yet not as ",
-  "cut|411|1.3|listen-root|spill|Automatic"
+  "cut|360|1.8|tabs-sheet|spill|Move, pin or name The Seventh Day",
+  "cut|411|1.3|tabs-sheet|spill|Move, pin or name The Seventh Day",
+  "cut|411|1.8|tabs-sheet|spill|Move, pin or name The Seventh Day"
 ]
