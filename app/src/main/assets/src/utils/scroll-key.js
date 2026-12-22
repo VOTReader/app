@@ -80,8 +80,9 @@ export function scrollKeyOf(scr, bid, cnum, lid, sid, scid, jid, songsPlace, gen
 export function landingMade(tab, byLetter) {
   const t = /** @type {any} */ (tab), a = t && t.surpriseAnchor;
   if (!a || a.landed || !t.scrollPositions) return tab;
-  const key = (t.listId ? t.listId + '/' : '') + scrollKeyForTabWith(t, byLetter);
-  return t.scrollPositions[key] == null ? tab : { ...t, surpriseAnchor: { ...a, landed: true } };
+  // Read from a plan, the page's place is the plan's, or that of a page opened from it (reading-list.js placesUnder).
+  const key = scrollKeyForTabWith(t, byLetter), under = t.listId ? [t.listId + '/', t.listId + '/side/'] : [''];
+  return under.every((u) => t.scrollPositions[u + key] == null) ? tab : { ...t, surpriseAnchor: { ...a, landed: true } };
 }
 
 /** The tab's landing once Back leaves the page a link opened: the link's own goes with that page (Acts 2, left at verse 11
