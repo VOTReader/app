@@ -388,7 +388,10 @@ export function JournalHubScreen(props) {
         {(tab === 'all' || allEntries.length === 0) && renderEntries(allEntries, false)}
         {tab === 'pinned' && allEntries.length > 0 && renderEntries(pinnedEntries, true)}
         {showPill ? (
-          <button className="jrn-fab jrn-fab-newentry" onClick={function() { onCreateEntry(); }} aria-label="New entry">
+          <button className="jrn-fab jrn-fab-newentry" onClick={function() {
+            setView({ tab: 'all', query: '', sortNewest: true });   // Back shows the list with the new entry in it, on top
+            onCreateEntry();
+          }} aria-label="New entry">
             <UiIcon name="pen" />
             <span className="jrn-fab-newentry-label">New entry</span>
           </button>

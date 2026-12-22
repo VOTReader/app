@@ -107,6 +107,21 @@ describe('JournalHubScreen search reads the whole entry (W36)', () => {
   });
 });
 
+describe('New entry from a searched list', () => {
+  it('lets the search go, so the way back shows the list the new entry stands in', () => {
+    const onCreateEntry = vi.fn();
+    const hub = <JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} onCreateEntry={onCreateEntry} />;
+    const { container, unmount } = render(hub);
+    type(container, 'dawn');
+    fireEvent.click(screen.getByLabelText('New entry'));
+    expect(onCreateEntry).toHaveBeenCalledTimes(1);
+    unmount();
+    const back = render(hub).container;
+    expect(/** @type {HTMLInputElement} */ (back.querySelector('.jrn-search input')).value).toBe('');
+    expect(titles(back).length).toBe(2);
+  });
+});
+
 describe('JournalHubScreen card keyboard (W36)', () => {
   it('Enter on the options button does not open the entry', () => {
     const onOpenEntry = vi.fn();

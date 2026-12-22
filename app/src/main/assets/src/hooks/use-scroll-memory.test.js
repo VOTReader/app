@@ -870,6 +870,23 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
     expect(el.scrollTop).toBe(0); // the newest is in sight
   });
 
+  it('the Journal shows an entry just written, at the top, however far down the list "New entry" was tapped', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: idx({ screen: 'journal-home' }) });
+    settleRestoreRaf();
+    act(() => { scrollTo(700); vi.advanceTimersByTime(150); });
+    rerender(idx({ screen: 'journal-viewer', journalEntryId: 'old' }));
+    settleRestoreRaf();
+    rerender(idx({ screen: 'journal-home' }));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(700);   // read one, and back where it was
+
+    rerender(idx({ screen: 'journal-editor', journalEntryId: 'new' }));
+    settleRestoreRaf();
+    rerender(idx({ screen: 'journal-home' }));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(0);
+  });
+
   it('each study index keeps its own place', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), {
       initialProps: idx({ screen: 'bible-study-index', studyId: 'purity' }),

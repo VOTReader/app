@@ -613,8 +613,10 @@ export function useScrollMemory({
     const songsPush = !!songsPlace && typeof prevKey === 'string' && prevKey.lastIndexOf(SONGS_SCREEN_NAME + '|', 0) === 0 &&
       key.lastIndexOf(prevKey + '>', 0) === 0;
     // One of the reader's own lists, opened anew from the Library or Progress: newest first, from the top. It opened where
-    // it was left last week, with what was just made out of sight. The way back from what was opened in it restores.
-    const listAnew = !switchedRef.current && (prevKey === 'library' || prevKey === 'my-progress') && OWN_LISTS.has(key);
+    // it was left last week, with what was just made out of sight. The way back from what was opened in it restores;
+    // the Journal's way back from the editor is from a new entry, which stands at the top.
+    const listAnew = !switchedRef.current && ((prevKey === 'library' || prevKey === 'my-progress') && OWN_LISTS.has(key)
+      || key === 'journal-home' && String(prevKey).lastIndexOf('journal-editor', 0) === 0);
     const saved = songsPush || listAnew ? null : activeTab && activeTab.scrollPositions && activeTab.scrollPositions[key];
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
