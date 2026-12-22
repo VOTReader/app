@@ -2,18 +2,19 @@
    A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
 
    READS ctx.unheard / ctx.heard / ctx.heardOwn / ctx.unitOpts (stage-match.js), ctx.navAlso, ctx.keyword,
-   ctx.spent / ctx.pause, ctx.eng (searchCorrected, formMisspelt).
+   ctx.spent / ctx.pause, ctx.wanted (the words as typed), ctx.eng (searchCorrected, slipOf, formMisspelt).
    WRITES ctx.corrections ({ from, to } per word corrected), ctx.nearWords (a near spelling not used, to offer), ctx.absent (the real words no text
-   holds, never corrected) and adds what each corrected word finds to the score tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
+   holds, never corrected), ctx.instead (the held word one of those may be a slip of, to offer) and adds what each corrected word finds to the score tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
    Returns null to go on, or what the search returns when a page's turn stopped it. */
 
 import { kjvEncode } from './tokenize.js';
+import { joinApostropheS } from './ranking.js';
 import { accumulate } from './stage-match.js';
 
 /** Search each word nothing of its own found as its nearest spelling. @param {any} ctx */
 export async function typoFallback(ctx) {
   const { units, unheard, heard, heardOwn, unitOpts, navAlso, keyword, spent, pause } = ctx;
-  const { searchCorrected, formMisspelt, isStopTerm } = ctx.eng;
+  const { searchCorrected, slipOf, formMisspelt, isStopTerm } = ctx.eng;
   /* THE TYPO FALLBACK WAITS FOR THE WHOLE FAMILY (2026-09-26). A typed word that
      finds nothing as typed but whose forms or synonyms do is a real word this
      corpus happens to inflect differently ("prays", where the text says pray and
@@ -40,6 +41,11 @@ export async function typoFallback(ctx) {
      beside a word that is lost it counts with it ("solos" in a Spanish line). */
   /** @type {string[]} */
   const absent = [];
+  /* ...BUT IT IS NO DEAD END EITHER (2026-12-22). "sea of galileo", "christian prosecution" and "dessert" are slips that
+     land on a real word. The held word it may be a slip of (engine.js slipOf) comes back beside it, for the reader to
+     choose: the results are still what the other words found. */
+  /** @type {Array<{from: string, to: string}>} */
+  const instead = [];
   for (let u = 0; u < (navAlso ? 0 : unheard.length); u++) {
     const unit = unheard[u];
     if (heardOwn[unit.origin]) continue;
@@ -77,6 +83,14 @@ export async function typoFallback(ctx) {
     for (const { typed, fixed } of found) if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) nearWords.push({ from: typed[0], to: fixed.to });
   }
   ctx.nearWords = nearWords;
+  const line = absent.length && slipOf ? joinApostropheS(kjvEncode(ctx.wanted || '')) : [];
+  for (const word of absent) {
+    if (spent()) { const r = await pause(); if (r) return r; }
+    const at = line.indexOf(word);
+    const to = slipOf && slipOf(word, line.slice(0, Math.max(at, 0)), at < 0 ? [] : line.slice(at + 1), unitOpts({ literal: true }));
+    if (to) instead.push({ from: word, to });
+  }
   ctx.absent = absent;
+  ctx.instead = instead;
   return null;
 }

@@ -2244,6 +2244,29 @@ describe('SearchScreen (search200 UX, track B)', () => {
     expect(screen.getByRole('status').textContent).toBe('No text has the word “pork”.');
   });
 
+  it('a real word that may be a slip of a held one: one line offers the line put right, and a tap searches it', async () => {
+    const onQueryChange = vi.fn();
+    searchReturns({ results: letters('v7', 2), absent: ['prosecution'], instead: [{ from: 'prosecution', to: 'persecution' }] });
+    const one = await typeIn({ ...baseProps(), onQueryChange }, 'christian prosecution');
+    expect([...document.querySelectorAll('.srch-corrected')].map((e) => e.textContent)).toEqual(['No text has the word “prosecution”. Search christian persecution instead.']);
+    expect(screen.getByRole('status').textContent).toBe('No text has the word “prosecution”. Search christian persecution instead. Found 2 matches across 1 section.');
+    act(() => { screen.getByRole('button', { name: 'christian persecution' }).click(); });
+    expect(onQueryChange).toHaveBeenCalledWith('christian persecution');
+    one.unmount();
+    // alone: the title says it, the offer stands under it
+    searchReturns({ results: [], absent: ['dessert'], instead: [{ from: 'dessert', to: 'desert' }] });
+    const two = await typeIn({ ...baseProps(), onQueryChange }, 'dessert');
+    const none = document.querySelector('.search-no-results');
+    expect(none.querySelector('.srch-none-title').textContent).toBe('No text has the word “dessert”');
+    expect(none.querySelector('.srch-near-fix').textContent).toBe('Search desert instead.');
+    expect(screen.getByRole('status').textContent).toBe('No text has the word “dessert”. Search desert instead.');
+    two.unmount();
+    // beside a word the search did correct: the offer is the whole line put right
+    searchReturns({ results: letters('v7', 2), corrections: [{ from: 'shephard', to: 'shepherd' }], absent: ['dessert'], instead: [{ from: 'dessert', to: 'desert' }] });
+    await typeIn(baseProps(), 'shephard dessert');
+    expect(screen.getByRole('button', { name: 'shepherd desert' })).toBeTruthy();
+  });
+
   /* B9: the results had no headings to move by: the section labels were divs and a group's header a bare button. */
   it('B9: the results are headed: each section an h2, each group an h3 over its own open-close button', async () => {
     /** @type {any} */ (globalThis).srchGroupKey = (doc) => doc.g;

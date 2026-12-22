@@ -432,7 +432,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         try { const p = E.parse(q, { corpus: 'all' }); if (p && REF_CARD_KINDS.indexOf(p.kind) >= 0) refParsed = p; } catch { /* words, then */ }
       }
       // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
-      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [], absent: r.absent || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater };
+      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [], absent: r.absent || [], instead: r.instead || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater };
       /* WHAT IS SHOWN STAYS WHERE IT IS (lead 2026-12-22). A model that came late used to swap the list under the
          reader: the list keeps its order, and the texts the meaning adds come under it (`late`). */
       const shown = quiet && lastSearch && lastSearch.memo === memo && lastSearch.state.results.length ? lastSearch.state : null;
@@ -1102,7 +1102,13 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   /* "Did you mean zorbplex faith?" (search W6, P10): a near spelling the engine did not use (nearWords), offered where
      the search found nothing close; one tap puts the query with it into the box. */
   const nearFix = state.nearWords && state.nearWords.length ? correctedQuery(answered, state.nearWords) : '';
-  const nearOffer = nearFix && nearFix !== answered ? (
+  /* "Search desert instead" (2026-12-22): the held word an absent word may be a slip of (`instead`), never searched for
+     the reader, one tap away. It is the whole line put right, so it takes the place of the offer above. */
+  const insteadFix = state.instead && state.instead.length ? correctedQuery(answered, state.instead.concat(state.corrections || [], state.nearWords || [])) : '';
+  const insteadOffer = insteadFix && insteadFix !== answered ? (
+    <>Search <button type="button" className="srch-more-link" onClick={() => onQueryChange(insteadFix)}>{insteadFix}</button> instead</>
+  ) : null;
+  const nearOffer = insteadOffer ? null : nearFix && nearFix !== answered ? (
     <span className="srch-fewer srch-near-fix">
       Did you mean <button type="button" className="srch-more-link" onClick={() => onQueryChange(nearFix)}>{nearFix}</button>?
     </span>
@@ -1111,7 +1117,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      what the other words found, or, when every word typed is such a word, as the empty page's title. */
   const absent = /** @type {string[]} */ (state.absent || []);
   const absentWords = absent.length ? 'No text has the word' + (absent.length > 1 ? 's ' : ' ') + absent.map((w) => '“' + w + '”').join(' or ') : '';
-  const absentLine = absentWords && state.results.length > 0 ? absentWords + '. Showing results for the other words.' : '';
+  const absentLine = !absentWords || !state.results.length ? null : insteadOffer ? <>{absentWords}. {insteadOffer}.</> : <>{absentWords}. Showing results for the other words.</>;
   const allAbsent = !!absentWords && state.results.length === 0 && absent.length === answered.split(/\s+/).length;
   const pending = isDone && answered !== qTrim && qTrim.replace(/[^\p{L}\p{N}]/gu, '').length >= 2;
 
@@ -1157,7 +1163,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (topic && !bookOrder) said.push('Answers Only God Can Give: ' + (topic.entry.doc.title || '') + '.');
     if (state.results.length > 0) {
       if (state.corrections.length > 0) said.push('Showing results for ' + correctedQuery(query, state.corrections) + '.');
-      if (absentLine) said.push(absentLine);
+      if (absentLine) said.push(absentWords + '. ' + (insteadOffer ? 'Search ' + insteadFix + ' instead.' : 'Showing results for the other words.'));
       said.push(countText + '.');
     }
     if (letterRefMissing) said.push(letterRefMissing);
@@ -1166,6 +1172,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       else if (state.stopWordsOnly) said.push('“' + answered + '” is in nearly every verse and letter. Add another word to search.');
       else if (searchScope && conflict) said.push(scopeLabel + ' is in ' + conflict.home + ', and the ' + conflict.tab + ' tab is on.');
       else said.push(allAbsent ? absentWords + '.' : 'No results for “' + answered + '”' + scopeIn + '.');
+      if (insteadOffer) said.push((allAbsent ? '' : absentWords + '. ') + 'Search ' + insteadFix + ' instead.');
       if (nearOffer && !didYouMean && !state.stopWordsOnly) said.push('Did you mean ' + nearFix + '?');
       if (help && help.fewer) said.push('Try fewer words: ' + help.fewer + '.');
       if (help && help.nearest.length) said.push(help.nearest.length + (help.nearest.length === 1 ? ' text' : ' texts') + ' nearest by meaning.');
@@ -1542,6 +1549,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
                   <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
                   <h3 className="srch-none-title">Nothing for “{answered}”{scopeIn}</h3>
                   {nearOffer}
+                  {insteadOffer ? <span className="srch-fewer srch-near-fix">{absentWords}. {insteadOffer}.</span> : null}
                   {/* The fewer words and the way out of the tab or scope, as one line of links (G's pick). */}
                   <span className="srch-fewer">
                     Try fewer words:{' '}
@@ -1555,6 +1563,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
                   <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
                   <h3 className="srch-none-title">{allAbsent ? absentWords : <>Nothing for “{answered}”{scopeIn}</>}</h3>
                   {nearOffer}
+                  {insteadOffer ? <span className="srch-fewer srch-near-fix">{allAbsent ? null : absentWords + '. '}{insteadOffer}.</span> : null}
                   {allAbsent ? null : searchScope ? <>{' '}<button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button></> :
                     tabName ? <>{' '}<button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></> : null}
                 </>

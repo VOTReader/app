@@ -47,6 +47,13 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 - Real words no text holds (`words` in `search-lexicon.json`): `node tools/build-real-words.mjs <wordnet dict dir>`. A
   typed word on the list is never searched as another ("york" as "work"); the page says no text holds it. A word a new
   letter brings is found before the list is asked, so an old list does no harm.
+  - A slip that lands on a real word is offered, never searched: "No text has the word “dessert”. Search desert
+    instead." The words typed beside it decide first (`slipOf`: "pontius pirate" is Pilate, "away in a manager" is
+    manger), then the word the list names (`dessert>desert`). `result.instead` holds it.
+  - Another form of a held word is not on the list, so it is searched as that word without a question (repentant,
+    repentance).
+  - Read what the tool decided with `SHOW=1`: a line for each form left out and each slip. There is no list of
+    exceptions; a wrong pair is put right in the rules.
 - Any corpus edit also needs a `CORPUS_VERSION` bump (CLAUDE.md).
 
 ## Tried and failed (2026-12-02): don't repeat without new evidence

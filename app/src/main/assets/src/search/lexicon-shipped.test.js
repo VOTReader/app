@@ -7,6 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseLexicon } from './lexicon.js';
 import { lemma } from './passage.js';
+import { realWord } from './near-word.js';
 
 const FILE = resolve(dirname(fileURLToPath(import.meta.url)), '../../search-lexicon.json');
 const J = JSON.parse(readFileSync(FILE, 'utf8'));
@@ -53,20 +54,24 @@ describe('the shipped lexicon (search-lexicon.json)', () => {
     for (const m of LEX.values()) expect(m.has('not')).toBe(false);
   });
 
-  it('knows real words no letter, study or topic holds (tools/build-real-words.mjs), and no slip, other spelling or name heard as a held word', () => {
-    expect(J.words).toMatch(/^( [a-z]{3,})+ $/);
-    const words = J.words.trim().split(' ');
+  it('knows real words no letter, study or topic holds (tools/build-real-words.mjs), and no slip, other spelling, other form or name heard as a held word', () => {
+    expect(J.words).toMatch(/^( [a-z]{3,}(>[a-z]{3,})?)+ $/);
+    const words = J.words.trim().split(' ').map((/** @type {string} */ w) => w.split('>')[0]);
     expect(words).toEqual([...new Set(words)].sort());
     expect(words.length).toBeGreaterThan(15000);
-    const has = (/** @type {string} */ w) => J.words.includes(' ' + w + ' ');
+    const has = (/** @type {string} */ w) => realWord(J.words, w) !== null;
     for (const w of ['york', 'pork', 'cancel', 'pizza', 'covid', 'vaccine', 'flawed']) expect(has(w), w).toBe(true);
     for (const w of ['begining', 'recieve', 'shephard', 'isreal', 'shepard', 'phillip', 'colour', 'theatre', 'marriage', 'lord']) expect(has(w), w).toBe(false);
-    // Words too, but here the slip of another: "forty years in the dessert", "away in a manager", "water into whine".
-    for (const w of ['dessert', 'manager', 'parish', 'whine', 'hoarse', 'crater', 'cannon', 'warship', 'plaque', 'prefect', 'morale']) expect(has(w), w).toBe(false);
-    // The same: "christian prosecution", "sea of galileo", "wheat and chafe"; a name of praise spelled another way; two words written as one.
-    for (const w of ['prosecution', 'galileo', 'chafe', 'mediation', 'prostate', 'hallelujah', 'hellfire', 'afterlife', 'childlike']) expect(has(w), w).toBe(false);
+    // A name of praise spelled another way; two words written as one, which the engine reads as the two whatever the list says.
+    for (const w of ['hallelujah', 'galileo']) expect(has(w), w).toBe(false);
     // Another form of a word the texts hold: "repentant" finds repentance.
     for (const w of ['repentant', 'doctrinal', 'everlastingly', 'obediently', 'sufferer', 'unwritten', 'christianity']) expect(has(w), w).toBe(false);
     for (const w of ['police', 'president', 'gambling', 'virus', 'adore', 'steak']) expect(has(w), w).toBe(true);
+  });
+
+  it('names the held word a listed one is most often a slip of, and none for a word meant as typed', () => {
+    const slips = { dessert: 'desert', prosecution: 'persecution', whine: 'wine', hoarse: 'horse', crater: 'creator', warship: 'worship', prefect: 'perfect', fiend: 'friend', capitol: 'capital', holly: 'holy', mediation: 'meditation' };
+    for (const [w, to] of Object.entries(slips)) expect(realWord(J.words, w), w).toBe(to);
+    for (const w of ['york', 'pork', 'police', 'policing', 'president', 'gambling', 'virus', 'steak', 'marital', 'hello', 'jazz', 'vaccine']) expect(realWord(J.words, w), w).toBe('');
   });
 });

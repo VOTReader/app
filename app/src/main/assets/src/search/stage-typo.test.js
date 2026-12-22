@@ -166,6 +166,21 @@ describe('typoFallback', () => {
     );
   });
 
+  it('asks what an absent word may be a slip of with the words typed beside it, and adds nothing to the scores', async () => {
+    /** @type {any} */ const ctx = makeCtx({ unheard: [{ term: 'pirate', origin: 1, literal: true }], keyword: 'pontius pirate spoke', wanted: 'Pontius pirate spoke' });
+    ctx.eng.searchCorrected.mockReturnValue({ res: [], to: null, real: true });
+    ctx.eng.slipOf = vi.fn(() => 'pilate');
+    expect(await typoFallback(ctx)).toBeNull();
+    expect(ctx.eng.slipOf.mock.calls[0].slice(0, 3)).toEqual(['pirate', ['pontius'], ['spoke']]);
+    expect(ctx.absent).toEqual(['pirate']);
+    expect(ctx.instead).toEqual([{ from: 'pirate', to: 'pilate' }]);
+    expect(ctx.corrections).toEqual([]);
+    expect(ctx.scoreMap).toEqual(Object.create(null));
+    ctx.eng.slipOf = vi.fn(() => null);
+    await typoFallback(ctx);
+    expect(ctx.instead).toEqual([]);
+  });
+
   /* "fe" read "Showing results for few" (lw-check-5, 2026-12-03): a word of one or two letters is most often a word
      still being typed, and one slip from it is half the word. It is searched as typed and never corrected. */
   it('corrects no word shorter than three letters: "fe" is not "few"', async () => {

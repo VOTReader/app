@@ -85,6 +85,27 @@ describe('a correction only where it is plausible', () => {
       expect((await VotSearchMini.search('sleep')).absent).toEqual([]);
     } finally { VotSearchMini.setAlignLexicon(null); }
   });
+  it('the held word an absent one may be a slip of is offered, never searched (2026-12-22)', async () => {
+    // "sleet" names sleep, "peach" names no word
+    VotSearchMini.setAlignLexicon(null, ' peach sleet>sleep ');
+    try {
+      const alone = await VotSearchMini.search('sleet');
+      expect(alone.results).toEqual([]);
+      expect(alone.absent).toEqual(['sleet']);
+      expect(alone.instead).toEqual([{ from: 'sleet', to: 'sleep' }]);
+      expect((await VotSearchMini.search('peach')).instead).toEqual([]);
+      // the words beside it say what the list does not: "lie down in peace"
+      const line = await VotSearchMini.search('lie down in peach');
+      expect(line.corrections).toEqual([]);
+      expect(line.instead).toEqual([{ from: 'peach', to: 'peace' }]);
+      expect(line.results.map((x) => x.doc.ref)).toEqual(['Psalms 4:8']);
+      // ...and nothing where they stand nowhere near it, nor for a word the list names that this index does not hold
+      expect((await VotSearchMini.search('poverty peach')).instead).toEqual([]);
+      VotSearchMini.setAlignLexicon(null, ' sleet>street ');
+      expect((await VotSearchMini.search('sleet')).instead).toEqual([]);
+      expect((await VotSearchMini.search('sleep')).instead).toEqual([]);
+    } finally { VotSearchMini.setAlignLexicon(null); }
+  });
   it('one lost word beside one near spelling: nothing guessed, the near spelling offered; two lost words: none', async () => {
     const one = await VotSearchMini.search('zorbplex tleep');
     expect(one.corrections).toEqual([]);

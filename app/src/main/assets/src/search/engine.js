@@ -53,6 +53,7 @@ import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
 import { wordForms } from './word-forms.js';
+import { slipRank, nearestWord, realWord, mayBeSlip, standsBeside } from './near-word.js';
 import { kjvEncode, kjvEncodeAt, negationOf, PRONOUN_BARE, PRONOUN_PIECE } from './tokenize.js';
 import { snippet, snippetAt, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
@@ -522,31 +523,6 @@ function termExists(term) {
 }
 
 /**
- * The slip that turns `word` into `cand`, as a rank (search audit 2026-09-27): a
- * swapped pair (0: beleive, recieve, wrold), a letter left out (1: fxed, rightousness),
- * a letter too many (2: sond), a wrong letter (3: babilon), anything further (4). A
- * swapped pair is two edits to Levenshtein, so a word of seven letters or fewer never
- * reached its word ("wrold" and "beleive" found nothing, "recieve" became "relieve");
- * and ranking the neighbours by how many texts hold them alone chose "wrath" for
- * "erath" and "earth" for "warth".
- */
-function slipRank(word, cand) {
-  const a = word.length;
-  const b = cand.length;
-  if (a === b) {
-    const diff = [];
-    for (let i = 0; i < a; i++) if (word[i] !== cand[i]) diff.push(i);
-    if (diff.length === 2 && diff[1] === diff[0] + 1 && word[diff[0]] === cand[diff[1]] && word[diff[1]] === cand[diff[0]]) return 0;
-    if (diff.length === 1) return 3;
-    return 4;
-  }
-  const inside = (/** @type {string} */ s, /** @type {string} */ l) => { let i = 0; for (let j = 0; j < l.length && i < s.length; j++) if (s[i] === l[j]) i++; return i === s.length; };
-  if (b === a + 1 && inside(word, cand)) return 1;
-  if (a === b + 1 && inside(cand, word)) return 2;
-  return 4;
-}
-
-/**
  * A word written as a compound the text spells in parts: "abednego" (Abed-Nego),
  * "mahershalalhashbaz", "immanuel" (Immanu El). The split into two to four indexed
  * words, each of two letters or more, fewest parts first; null when none.
@@ -580,9 +556,8 @@ function splitCompound(word) {
  * The typo fallback for one literal unit that found nothing as typed.
  *
  * First a compound the text spells in parts (splitCompound), searched as those words
- * in a row. Then the nearest indexed word by the slip that makes it (slipRank: a
- * swapped pair, a letter left out, one too many, a wrong one), and among words at the
- * same slip the one in the most documents (ties alphabetical). The edit budget is
+ * in a row. Then the nearest indexed word (near-word.js nearestWord: by the slip that
+ * makes it, then by how many documents hold it). The edit budget is
  * MiniSearch's own, round(0.2 x length) capped at maxFuzzy, counted the Damerau way
  * (a swapped pair is one slip). That word is then searched as if typed, exact + prefix.
  * A multi-word unit (a quoted phrase) keeps the plain fuzzy retry.
@@ -612,7 +587,7 @@ function searchCorrected(term, opts, keyword, accept) {
     return res.length ? { res, to: parts.join(' ') } : null;
   };
   if (!weakSplit && !accept) { const s = split(); if (s) return s; }
-  if (REAL_WORDS.includes(' ' + word + ' ')) return { res: [], to: null, real: true };
+  if (realWord(REAL_WORDS, word) !== null) return { res: [], to: null, real: true };
   /* A name the text splits, typed whole AND a letter off: "abednigo" (Abed-Nego) is a split
      plus a slip, beyond either alone (search benchmark, 2026-10-05). Two parts, one of them an
      indexed word and the other one slip from one, both of three letters or more. */
@@ -639,31 +614,59 @@ function searchCorrected(term, opts, keyword, accept) {
       }
     }
   }
-  const budget = Math.max(1, Math.min(MS_SEARCH_DEFAULTS.maxFuzzy, Math.round(word.length * FUZZY)));
-  // Levenshtein reach one wider than the budget, so a swapped pair (two Levenshtein
-  // edits, one slip) is in reach; slipRank then keeps what is within the budget.
-  const near = msIndex.search(word, { ...opts, prefix: false, fuzzy: Math.min(budget + 1, MS_SEARCH_DEFAULTS.maxFuzzy) }) || [];
+  const budget = slipBudget(word);
   const docs = Object.create(null);
-  for (let r = 0; r < near.length; r++) {
-    const ts = near[r].terms || [];
-    for (let t = 0; t < ts.length; t++) docs[ts[t]] = (docs[ts[t]] || 0) + 1;
-  }
-  let best = null;
-  let bestRank = 9;
-  for (const w in docs) {
-    if (w === word || (accept && !accept(w))) continue;
-    const rank = slipRank(word, w);
-    // beyond one slip for a word of seven letters or fewer, unless it is the same word by ear: the same first letter and
-    // the same three consonants or more ("shepard" is shepherd, sprd). Fewer say too little to hear a word by: "tiene" is
-    // no "then" (tn), "oiga" no "og" (g) (search W2, the UX walk's Spanish, 2026-12-02).
-    if (rank === 4 && budget < 2 && !(word[0] === w[0] && skeleton(word) === skeleton(w) && skeleton(w).length >= 3)) continue;
-    if (best === null || rank < bestRank || (rank === bestRank && (docs[w] > docs[best] || (docs[w] === docs[best] && w < best)))) {
-      best = w;
-      bestRank = rank;
-    }
-  }
+  for (const h of nearHits(word, opts, budget)) for (const t of h.terms || []) docs[t] = (docs[t] || 0) + 1;
+  const best = nearestWord(word, docs, budget, accept);
   if (best) return { res: searchUnit(best, opts, keyword), to: best };
   return (weakSplit && !accept && split()) || { res: [], to: null };
+}
+
+/** How many slips a word of its length may hold (round(0.2 x length), at least one, at most maxFuzzy). */
+const slipBudget = (/** @type {string} */ word) => Math.max(1, Math.min(MS_SEARCH_DEFAULTS.maxFuzzy, Math.round(word.length * FUZZY)));
+/** The texts holding a word near `word`, each with the words it holds (`terms`). A Levenshtein reach one wider than the
+    budget, so a swapped pair (two Levenshtein edits, one slip) is in reach; slipRank then keeps what is within it. */
+const nearHits = (/** @type {string} */ word, /** @type {any} */ opts, /** @type {number} */ budget) =>
+  msIndex.search(word, { ...opts, prefix: false, fuzzy: Math.min(budget + 1, MS_SEARCH_DEFAULTS.maxFuzzy) }) || [];
+
+/** Two texts or more, and this many times what chance gives, must have a typed word near the near word, when none has
+    it in a row: "wheat and chafe" is chaff (2 of its 22 texts), "eat steak" is not speak (2 of 736). */
+const NEAR_LIFT = 10;
+/**
+ * The held word a real word no text holds may be a slip of, for the screen to offer ("No text has the word “dessert”.
+ * Search desert instead."); null when there is none. The words typed beside it say it best: where they stand beside
+ * the near word in some text ("pontius pirate": Pontius Pilate), the one with the most of them in a row, then the
+ * nearest slip, then the largest share of its texts; only near them (wheat, chaff) counts where that is no chance
+ * (NEAR_LIFT). Else the word the list names (near-word.js realWord), when this index holds it.
+ * @param {string} word
+ * @param {string[]} before  the words typed before it, as the index tokenizes them
+ * @param {string[]} after
+ * @param {any} opts  the unit's exact + prefix options
+ * @returns {string|null}
+ */
+function slipOf(word, before, after, opts) {
+  const stop = searchData().STOP_WORDS_TRIMMED;
+  const isStop = (/** @type {string} */ w) => !!stop && stop.has(w);
+  /** @type {Map<string, {run: number, texts: number, all: number}>} */ const beside = new Map();
+  if (before.length || after.length) {
+    for (const h of nearHits(word, opts, slipBudget(word))) {
+      const near = (h.terms || []).filter((/** @type {string} */ t) => !isStop(t) && mayBeSlip(word, t));
+      const toks = near.length ? docTokens(h.id, h) : [];
+      for (const t of near) {
+        const run = standsBeside(toks, t, before, after, isStop);
+        const b = beside.get(t) || { run: 0, texts: 0, all: 0 };
+        beside.set(t, b);
+        b.all++;
+        if (run > b.run) { b.run = run; b.texts = 1; } else if (run && run === b.run) b.texts++;
+      }
+    }
+  }
+  const chance = [...new Set(before.concat(after))].reduce((n, w) => n + (isStop(w) ? 0 : docFreq(w)), 0) / (msIndex.documentCount || 1);
+  const best = [...beside].filter(([, b]) => b.run > 1 || (b.texts > 1 && b.texts >= b.all * chance * NEAR_LIFT))
+    .sort((x, y) => y[1].run - x[1].run || slipRank(word, x[0]) - slipRank(word, y[0]) || y[1].texts / y[1].all - x[1].texts / x[1].all || (x[0] < y[0] ? -1 : 1))[0];
+  if (best) return best[0];
+  const listed = realWord(REAL_WORDS, word);
+  return listed && termExists(listed) ? listed : null;
 }
 
 /** Whether a typed word that only its forms found is `to` misspelt: one word each, `to` no form of the typed word
@@ -675,11 +678,6 @@ function formMisspelt(/** @type {string[]} */ typed, /** @type {string|null} */ 
   if (mine.indexOf(to) >= 0) return false;
   const fam = new Set(mine.concat(typed[0]));
   return wordForms(to, stop).some((f) => fam.has(f));
-}
-
-/** A word's consonants as heard: vowels and h dropped, doubles single ("shepard" and "shepherd": sprd). */
-function skeleton(/** @type {string} */ w) {
-  return w.replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
 }
 
 /** @type {any} */ let msIndex = null;
@@ -1151,8 +1149,9 @@ let LEXICON_LOAD = null;
 /** The longest a text search waits for the lexicon file (the first search after a cold start; it loads with the index). */
 const LEXICON_WAIT_MS = 2000;
 /* THE REAL WORDS NO TEXT HOLDS (2026-12-22): "york" and "pork" were searched as their nearest spelling, "work". The
-   lexicon file names the English words the app's texts do not hold (its `words`, tools/build-real-words.mjs), a space
-   around each. searchCorrected never searches one as another word; the search says no text holds it (stage-typo.js). */
+   lexicon file names the English words the app's texts do not hold (its `words`, tools/build-real-words.mjs; read by
+   near-word.js realWord). searchCorrected never searches one as another word; the search says no text holds it
+   (stage-typo.js), and names the word it may be a slip of (slipOf). */
 let REAL_WORDS = '';
 /**
  * Set the lexicons directly (null: none). The file named by setAlignLexiconSource is no longer read.
@@ -2432,6 +2431,7 @@ const ENGINE = {
   prefixable,
   isStopTerm,
   searchCorrected,
+  slipOf,
   formMisspelt,
   alignOn: () => ALIGN_ON,
   alignLexicon: () => ALIGN_LEXICON,
@@ -2500,12 +2500,13 @@ const ENGINE = {
  * `_corrected` is the engine's own: this search is a corrected query's re-run.
  * `nearWords`: a near spelling the search did not use ({ from, to }), for the screen to offer as "Did you mean".
  * `absent`: each typed word that is a real word no text holds; the results are what the other words found.
+ * `instead`: for an absent word that may be a slip of a held one ({ from, to }), that word, for the screen to offer.
  * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
  * `meaningLater`: a text search the meaning model was not ready for ran on the words alone; whenMeaningReady() says when to ask again.
- * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, absent?:string[], stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean}>}
+ * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean}>}
  */
 async function searchWords(query, options) {
   options = options || {};
@@ -2789,7 +2790,7 @@ async function searchWords(query, options) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
     if (again.results && again.results.length) return { ...again, unquoted: p.phrase };
   }
-  return { parsed, results: out, parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], meaningLater };
+  return { parsed, results: out, parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], instead: ctx.instead || [], meaningLater };
 }
 
 /* A BOOK OR COLLECTION NAMED BESIDE THE WORDS (search200 sweep, scope-word.js). "malachi tithes", "faith in hebrews",
