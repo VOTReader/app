@@ -4139,6 +4139,18 @@
     .book-groups .ui-eyebrow { margin: 0 var(--card-pad) 2px; }
     .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.6rem), 1fr)); }
     .book-cell { min-height: var(--tap); padding: 6px var(--card-pad); border: 0; background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: 1.2; text-align: left; overflow-wrap: break-word; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    /* the seven volumes, two to a row (VolumesHome), the last across both; one to a row at large text */
+    .vol-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .vol-grid > .ui-row { position: relative; align-items: start; padding: 9px 4px 9px var(--card-pad); border-top: 1px solid transparent; }
+    .vol-grid > .ui-row::before { content: none; }
+    .vol-grid > .ui-row:nth-child(n + 3) { border-top-color: var(--hairline); }
+    .vol-grid > .ui-row:nth-child(even) { border-left: 1px solid var(--hairline); }
+    .vol-grid > .ui-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    /* the read tick stands in the corner of its cell, so the name keeps the whole line */
+    .vol-grid .ui-row-mark { position: absolute; right: 8px; bottom: 9px; }
+    .vol-grid .ui-row:has(.ui-row-mark) .ui-row-meta { padding-right: 28px; }
+    .vot-large-text .vol-grid { grid-template-columns: minmax(0, 1fr); }
+    .vot-large-text .vol-grid > .ui-row:nth-child(n + 2) { border-top-color: var(--hairline); border-left: 0; }
     /* a book's chapters by number (ChapterIndex): one read wears the soft gold, the one the reader is in the full gold */
     .ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(var(--tap), 2.7rem), 1fr)); gap: var(--sp-2); }
     .ch-num { min-height: var(--tap); padding: 0; border: 1px solid var(--line); border-radius: var(--r-chip); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-control); cursor: pointer; -webkit-tap-highlight-color: transparent; }
