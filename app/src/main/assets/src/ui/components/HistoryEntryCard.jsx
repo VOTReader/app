@@ -37,7 +37,9 @@ export function historyEntryWords(entry) {
     ? (typeof studyAbbrev === 'function' ? studyAbbrev(entry.studySlug, entry.studyTitle) : entry.studyTitle)
     : isLetter ? (col ? col.label : legacyVol) : entry.bookTitle) || '';
   const num = isLetter ? itemNumber(col, n) : n != null && n !== '' ? (isStudy ? 'Part ' : 'Chapter ') + n : null;
-  return { title, label, num, fallback: num || label || (isLetter ? 'Letter' : isStudy ? 'Part' : 'Chapter') };
+  // A Bible chapter without a title is named as readers name it, "John 3" (12-22; it was "Chapter 3" with "John" small under it).
+  const place = !isLetter && !isStudy && label && num ? label + ' ' + n : null;
+  return { title, label, num, fallback: place || num || label || (isLetter ? 'Letter' : isStudy ? 'Part' : 'Chapter') };
 }
 
 /**
@@ -65,10 +67,10 @@ export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null
   const words = historyEntryWords(entry);
   const title = words.title;
   const fallback = words.fallback;
-  // An untitled row whose stand-in is its collection's name does not print that name twice.
-  const cardLabel = title || fallback !== words.label ? words.label : '';
+  // An untitled row whose stand-in holds its collection's name does not print that name twice.
+  const cardLabel = title || !fallback.startsWith(words.label) ? words.label : '';
   /* Mock v2 l-hist: one row per place (rule 12): the title, then one meta line "Volume One · Letter 1 · 40% read",
-     the time at the right. An untitled row already says "Chapter 1" as its title, so it names no number twice; an
+     the time at the right. An untitled row already says "John 3" as its title, so it names no number twice; an
      unresolvable collection drops out of the line instead of printing '' (or 'undefined'). A day's repeats of a
      reading are one row (HistoryScreen folds them). Half-baked 23 (main 66daf0de7): no visit count, no time estimate;
      the chip is the tracker's "N% read" / "Read". */

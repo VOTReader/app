@@ -93,6 +93,12 @@ describe('HistoryEntryCard — chapter and study rows', () => {
     expect(title()).toBe('The Lord Is My Shepherd');
   });
 
+  it('a chapter with no title of its own is "John 3", once, on one line', () => {
+    show({ type: 'chapter', key: 'ch', bookId: 'john', bookTitle: 'John', chapterNum: 3, chapterTitle: null, ts: Date.now() });
+    expect(title()).toBe('John 3');
+    expect(document.querySelector('.ui-row-meta'), 'the book is not said a second time').toBeNull();
+  });
+
   it('never prints "undefined" for a chapter row with no book title', () => {
     show({ type: 'chapter', key: 'ch', bookId: 'psalms', chapterNum: 23, ts: Date.now() });
     expect(label()).toBeNull();

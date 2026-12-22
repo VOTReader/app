@@ -502,8 +502,8 @@ describe('HistoryScreen — repeats collapse into one row per reading per day', 
   it('one row per reading per day, at the newest visit, with no visit count; another book at the same number is its own row', () => {
     setupGlobals();
     renderScreen(REPEATS);
-    expect(cardTitles()).toEqual(['The Lord Is My Shepherd', 'Chapter 1', 'Chapter 1']);
-    expect(cardLabels()).toEqual(['Psalms', 'Psalms', 'Genesis']);
+    expect(cardTitles()).toEqual(['The Lord Is My Shepherd', 'Psalms 1', 'Genesis 1']);
+    expect(cardLabels()).toEqual(['Psalms']);
     expect(rowVisits()).toEqual(['', '', '']);   // half-baked 23: no visit count on a row
     // The day header counts places, then visits (mock v2 l-hist: "1 place · 2 visits").
     expect(document.querySelector('.history-day-count').textContent).toBe('3 places \xB7 5 visits');
@@ -534,7 +534,7 @@ describe('HistoryScreen — repeats collapse into one row per reading per day', 
     ]);
     expect(cardTitles(), 'the day is shut until tapped').toEqual([]);
     fireEvent.click(document.querySelector('.history-day-header'));
-    expect(cardTitles()).toEqual(['Chapter 1']);
+    expect(cardTitles()).toEqual(['Psalms 1']);
     expect(rowVisits()).toEqual(['']);
     expect(document.querySelector('.history-day-count').textContent).toBe('1 place \xB7 2 visits');
   });
@@ -551,7 +551,7 @@ describe('HistoryScreen — repeats collapse into one row per reading per day', 
         chapter('psalms', 'Psalms', 1, at - 1000 - 86400000),        // yesterday: default-open, like today
       ];
       renderScreen(twoDays);
-      expect(cardTitles()).toEqual(['Chapter 1', 'Chapter 1']);
+      expect(cardTitles()).toEqual(['Psalms 1', 'Psalms 1']);
       expect(document.querySelectorAll('.history-entry-visits')).toHaveLength(0);
     } finally { vi.useRealTimers(); }
   });
@@ -560,8 +560,8 @@ describe('HistoryScreen — repeats collapse into one row per reading per day', 
     setupGlobals();
     renderScreen(REPEATS);
     type('chapter 1');
-    expect(cardTitles()).toEqual(['Chapter 1', 'Chapter 1']);
-    expect(cardLabels()).toEqual(['Psalms', 'Genesis']);
+    expect(cardTitles()).toEqual(['Psalms 1', 'Genesis 1']);
+    expect(cardLabels(), 'the title has the book').toEqual([]);
     expect(rowVisits()).toEqual(['', '']);
   });
 });
@@ -592,7 +592,7 @@ describe('HistoryScreen — yesterday stays open on the 1st, when it is last mon
     const yest = dayHeader('Yesterday');
     expect(yest, 'yesterday keeps its label').toBeTruthy();
     expect(yest.getAttribute('aria-expanded')).toBe('true');
-    expect(cardTitles(), 'today\'s row, then yesterday\'s').toEqual(['Chapter 1', 'Chapter 2']);
+    expect(cardTitles(), 'today\'s row, then yesterday\'s').toEqual(['Psalms 1', 'Psalms 2']);
     // CONTROL: only yesterday opens; an older day in the same open week stays shut.
     expect(dayHeader(dayBeforeLabel).getAttribute('aria-expanded')).toBe('false');
   });
@@ -613,7 +613,7 @@ describe('HistoryScreen — a broad search in a long history', () => {
     type('psalms');
     expect(shown()).toBe(100);
     expect(document.querySelector('.history-search-count').textContent).toBe('250 visits match · newest 100 shown');
-    expect(cardTitles()[0]).toBe('Chapter 1');   // the newest visit (Psalm 1, a minute ago)
+    expect(cardTitles()[0]).toBe('Psalms 1');   // the newest visit (Psalm 1, a minute ago)
     expect(more().textContent).toBe('Show all 250 matches');
     fireEvent.click(more());
     expect(shown()).toBe(250);

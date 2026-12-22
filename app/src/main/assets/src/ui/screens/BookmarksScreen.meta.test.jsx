@@ -17,6 +17,18 @@ describe('BookmarkRow meta keeps the date whole', () => {
   });
 });
 
+/* 12-22: "Psalms 23:1 · Old Testa…": the testament said nothing after the verse's own name, and took the room. */
+describe('BookmarkRow: a Bible place', () => {
+  afterEach(() => { delete globalThis.bookCategory; });
+  const meta = (label) => {
+    globalThis.relativeDate = () => '2 days ago'; globalThis._bookmarkSourceLabel = () => 'Psalms 23:1'; globalThis.bookCategory = () => 'Old Testament';
+    const { container } = render(<BookmarkRow bkm={{ id: 'b', hlKey: 'bible:psalms:23:1', label, created: 1, updated: 1 }} />);
+    return container.querySelector('.ui-row-meta').textContent;
+  };
+  it('under the reader\'s own name for it: the verse and the date', () => { expect(meta('Still waters')).toBe('Psalms 23:1 · 2 days ago'); });
+  it('with no name of its own: the verse is the title, the testament under it', () => { expect(meta('')).toBe('Old Testament · 2 days ago'); });
+});
+
 /* feat-audit 2 (hub ruling 11-28): a bookmark below a page's top says where it opens, in the list as in the popover. */
 describe('BookmarkRow: where a bookmark opens', () => {
   it('a place half-way down a letter shows its Opens at line, and the date stays whole', () => {

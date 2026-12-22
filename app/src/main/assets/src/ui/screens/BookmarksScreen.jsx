@@ -48,7 +48,9 @@ function srcPlace(hlKey) {
 export function bookmarkWords(bkm, source) {
   var label = String(bkm.label || '').trim();
   var same = !label || label.toLowerCase() === String(source || '').trim().toLowerCase();
-  var place = srcPlace(bkm.hlKey);
+  // A Bible place says its testament only when its own name is the row's title: after "Psalms 23:1" it told a reader
+  // nothing and was cut off ("Old Testa…").
+  var place = !same && /^bible:/.test(String(bkm.hlKey)) ? '' : srcPlace(bkm.hlKey);
   return { name: same ? (source || label || 'Bookmark') : label, where: [same ? '' : source, place, _bookmarkSourceNumber(bkm.hlKey)].filter(Boolean).join(' · ') };
 }
 
