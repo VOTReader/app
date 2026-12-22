@@ -21,6 +21,8 @@ import { render, cleanup, fireEvent, within } from '@testing-library/react';
 import ReactDOM from 'react-dom';
 import { HistoryScreen } from './HistoryScreen.jsx';
 import { HistoryEntryCard } from '../components/HistoryEntryCard.jsx';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { countItemWords, readingMinutes } from '../../utils/word-count.js';
 import { bookItemsFor, READ_VERSION_ID } from '../../utils/progress-stats.js';
@@ -287,6 +289,43 @@ describe('HistoryScreen — search reaches inside collapsed groups', () => {
     type('shepherd');
     // The current-month section held only the non-matching Psalm 1.
     expect(document.querySelector('.history-current-section')).toBeNull();
+  });
+
+  // 12-22: a visit of long ago, opened from its day, came Back to that year shut again and the row out of sight.
+  it('names every heading and visit, so his place is kept by the row and not by the pixel (utils/scroll-place.js)', () => {
+    setupGlobals();
+    renderScreen(HISTORY);
+    type('ps');
+    const names = [...document.querySelectorAll('.history-screen button[aria-expanded], .history-entry-card')].map((el) => el.getAttribute('data-place'));
+    expect(names).toHaveLength(7);                       // today and its visit; the year, month, week, day and the old visit
+    expect(names.every(Boolean)).toBe(true);
+    expect(new Set(names).size).toBe(7);
+    expect(names).toContain('visit ' + OLD_TS);
+  });
+
+  it('comes back with the days he opened open, and a search as he left it', () => {
+    setReadingHost({ tab: () => ({ id: 't1' }), patch: () => {} });
+    try {
+      setupGlobals();
+      renderScreen(HISTORY);
+      const yearHead = () => document.querySelector('.history-year-header');
+      for (let i = 0; i < 6; i++) {
+        const shut = document.querySelector('.history-year-header[aria-expanded="false"], .history-month-header[aria-expanded="false"], .history-week-header[aria-expanded="false"], .history-day-header[aria-expanded="false"]');
+        if (shut) fireEvent.click(shut);
+      }
+      expect(cardTitles()).toContain('Psalms 23');
+      cleanup();
+      renderScreen(HISTORY);
+      expect(cardTitles()).toContain('Psalms 23');
+      type('shepherd');
+      fireEvent.click(yearHead());
+      expect(cardTitles()).toEqual([]);
+      cleanup();
+      renderScreen(HISTORY);
+      expect(cardTitles()).toEqual([]);                  // the search, and the year he shut in it
+      type('');
+      expect(cardTitles()).toContain('Psalms 23');       // browsing has its own
+    } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
   it('collapses back to the browsing arrangement once the query clears', () => {

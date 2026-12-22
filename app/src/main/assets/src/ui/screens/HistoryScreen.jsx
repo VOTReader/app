@@ -31,6 +31,8 @@ import { usePlans } from '../../utils/plan-runs.js';
    search opens every group holding a match, and one letter typed into a 2,000-visit history drew
    nearly all of it at once, a reading chip each. History is newest-first, so these are the newest. */
 const SEARCH_DRAW_CAP = 100;
+/** What a search starts with: every group open, its matches capped. */
+const NEW_SEARCH = { q: '', folds: /** @type {Record<string, boolean>} */ ({}), all: false };
 
 function _entrySearchText(entry) {
   if (!entry || typeof entry !== 'object') return '';
@@ -62,13 +64,16 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   // (2,000-entry cap), spread across collapsed day/week/month/year groups.
   // Filtering happens BEFORE grouping, so a group with no match doesn't
   // render at all and the ones that remain are all matches.
-  const [{ query }, setView] = useListView('history', { query: '' });
+  // folds: the groups the reader opened or closed himself; found: the same while he searches, and whether all matches are drawn.
+  const [{ query, folds, found }, setView] = useListView('history', { query: '', folds: /** @type {Record<string, boolean>} */ ({}), found: NEW_SEARCH });
   const q = typedWords(query);
+  // A search has its own folds: a year he closed while browsing would swallow its matches, and one opened for a search would
+  // stay flung open after it. A new query starts from its own defaults, no group closed by hand and capped again.
+  const search = found && found.q === q ? found : { ...NEW_SEARCH, q };
   // Each visit's search text once per history, not once per keystroke (sweep W69).
   const searchText = React.useMemo(() => new Map(history.map((/** @type {any} */ e) => [e, _entrySearchText(e)])), [history]);
   const matches = React.useMemo(() => findInList(history, q, (e) => searchText.get(e) || ''), [history, searchText, q]);
-  const [showAll, setShowAll] = React.useState(false);
-  const capped = !!q && !showAll && matches.length > SEARCH_DRAW_CAP;
+  const capped = !!q && !search.all && matches.length > SEARCH_DRAW_CAP;
   const drawn = React.useMemo(() => (capped ? matches.slice(0, SEARCH_DRAW_CAP) : matches), [matches, capped]);
 
   // Split history into:
@@ -130,22 +135,6 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   // Current-month days at top: today + yesterday default-open, others default-closed. On the 1st,
   // yesterday is last month's (on January 1, last year's) and lives in the tree as a `ymd:` day,
   // so it is default-open there too; its year/month/week are the tree's newest, so already open.
-  const [overrides, setOverrides] = React.useState({});
-  // A search's expansion state is kept SEPARATE from the browsing one, and
-  // reset whenever the query changes. Reusing one map would mean a year the
-  // reader collapsed while browsing silently swallows its own matches — and
-  // reusing it the other way would leave everything flung open after the
-  // search box is cleared.
-  const [searchOverrides, setSearchOverrides] = React.useState({});
-  // A new query starts from its own defaults: no hand-collapsed groups, and capped again. Reset
-  // while rendering (React's adjust-state-on-change pattern), not in an effect, which painted one
-  // frame of the new query under the old query's collapsed groups (sweep W69's History finding).
-  const [searchedQ, setSearchedQ] = React.useState(q);
-  if (searchedQ !== q) {
-    setSearchedQ(q);
-    setSearchOverrides((prev) => (Object.keys(prev).length ? {} : prev));
-    setShowAll(false);
-  }
   const yest = new Date(curY, curM, curD - 1);
   const yestY = yest.getFullYear(), yestM = yest.getMonth(), yestD = yest.getDate();
   const recentYearId = tree.length > 0 ? `y:${tree[0].year}` : null;
@@ -174,13 +163,13 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   // same as no match at all. The chevrons still work: an explicit toggle
   // lands in the search map and outlives only this query.
   const isOpen = (id) => {
-    if (q) return id in searchOverrides ? searchOverrides[id] : true;
-    return id in overrides ? overrides[id] : defaultOpen(id);
+    if (q) return id in search.folds ? search.folds[id] : true;
+    return id in folds ? folds[id] : defaultOpen(id);
   };
   const toggle = (id) => {
     const next = !isOpen(id);
-    if (q) setSearchOverrides((prev) => ({ ...prev, [id]: next }));
-    else setOverrides((prev) => ({ ...prev, [id]: next }));
+    if (q) setView({ found: { ...search, folds: { ...search.folds, [id]: next } } });
+    else setView({ folds: { ...folds, [id]: next } });
   };
 
   const dayLabel = (y, m, d) => {
@@ -251,7 +240,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
     return (
       <div key={dId} className="history-day-section">
         {/* C2-C [C8]: every accordion level announces its state. */}
-        <button className="history-day-header" aria-expanded={dOpen} onClick={() => toggle(dId)}>
+        <button className="history-day-header" data-place={dId} aria-expanded={dOpen} onClick={() => toggle(dId)}>
           <span className="ui-label history-day-label">{dayLabel(year, month, dg.day)}</span>
           {/* history-headers 12-01: the count and its arrow go together; at large text the pair drops under the label
               only when the header has no room for it (app.css .history-head-end). */}
@@ -311,7 +300,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
               const yOpen = isOpen(yId);
               return (
                 <div key={yg.year} className="history-year-section">
-                  <button className="history-year-header" aria-expanded={yOpen} onClick={() => toggle(yId)}>
+                  <button className="history-year-header" data-place={yId} aria-expanded={yOpen} onClick={() => toggle(yId)}>
                     <span className="history-year-rule" />
                     <span className="history-year-label">{yg.year}</span>
                     <span className="history-year-rule r" />
@@ -323,7 +312,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
                     const monthTotal = mg.weeks.reduce((s, wk) => s + wk.days.reduce((s2, d) => s2 + d.entries.length, 0), 0);
                     return (
                       <div key={mg.month} className="history-month-section">
-                        <button className="history-month-header" aria-expanded={mOpen} onClick={() => toggle(mId)}>
+                        <button className="history-month-header" data-place={mId} aria-expanded={mOpen} onClick={() => toggle(mId)}>
                           <span className="history-month-label">{MONTH_NAMES[mg.month]}</span>
                           <span className="history-head-end">
                             <span className="history-month-count">{monthTotal}</span>
@@ -337,7 +326,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
                           const wsLabel = `Week of ${MONTH_ABBR[wg.weekStart.getMonth()]} ${wg.weekStart.getDate()}`;
                           return (
                             <div key={wg.key} className="history-week-section">
-                              <button className="history-week-header" aria-expanded={wOpen} onClick={() => toggle(wId)}>
+                              <button className="history-week-header" data-place={wId} aria-expanded={wOpen} onClick={() => toggle(wId)}>
                                 <span className="history-week-label">{wsLabel}</span>
                                 <span className="history-head-end">
                                   <span className="history-week-count">{weekTotal}</span>
@@ -355,7 +344,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
               );
             })}
             {capped && (
-              <button type="button" className="history-show-all" onClick={() => setShowAll(true)}>
+              <button type="button" className="history-show-all" onClick={() => setView({ found: { ...search, all: true } })}>
                 {`Show all ${matches.length} matches`}
               </button>
             )}

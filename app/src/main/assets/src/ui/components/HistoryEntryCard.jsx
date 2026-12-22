@@ -88,7 +88,7 @@ export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null
   ].filter(Boolean);
   const meta = parts.length ? parts.flatMap((p, i) => (i ? ['\u00a0\xB7 ', p] : [p])) : null;
   return (
-    <ListRow noLead className="history-entry-card" place={null} title={title || fallback} meta={meta}
+    <ListRow noLead className="history-entry-card" place={'visit ' + entry.ts} title={title || fallback} meta={meta}
       value={timeAgo(entry.ts)} onClick={() => onSelect(entry)} chevron={false}
       remove={onRemove ? { label: 'Remove ' + (title || fallback) + ' from history', onClick: () => onRemove(title || fallback) } : null} />
   );
