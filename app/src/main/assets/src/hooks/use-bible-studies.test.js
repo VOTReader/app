@@ -126,6 +126,14 @@ describe('useBibleStudies — pure lookups', () => {
     expect(result.current.getStudyById('nonexistent')).toBeNull();
   });
 
+  it('getStudyById finds a study that arrived after the hook was drawn (Search loads them too)', () => {
+    const all = window._studies; window._studies = () => [];
+    const { result } = setup();
+    expect(result.current.getStudyById('purity')).toBeNull();
+    window._studies = all;
+    expect(result.current.getStudyById('purity')?.id).toBe('purity');
+  });
+
   it('getStudyChapter finds a chapter by id', () => {
     const { result } = setup();
     const study = result.current.getStudyById('more-than-a-man');

@@ -23,14 +23,10 @@
    done in P7d — that would mix two refactors. P7d extracts only; the
    freedom-to-move is the dividend that subsequent extractions can spend.
 
-   ## OWNS ##
-
-   - STUDIES                  Result of _studies() (cross-bundle global)
-                              — the array of all Bible Letter Studies.
-
    ## OWNED HELPERS (pure data / lookup) ##
 
-   - getStudyById(id)         → study | null. STUDIES.find by id.
+   - getStudyById(id)         → study | null, from _studies() (cross-bundle
+                              global) as it is when asked.
    - getStudyChapter(study,   → chapter | null. study.chapters.find by id.
                       chId)
    - studyReadKey(slug)       → `bible-study-${slug}` formatted read-key.
@@ -117,11 +113,11 @@ export function useBibleStudies({
   setActiveReadKey, setLastReadChapters,
 }) {
   // ── Data ──────────────────────────────────────────────────────────────
-  const STUDIES = _studies();
   const studyReadKey = (slug) => `bible-study-${slug}`;
 
   // ── Pure lookups ──────────────────────────────────────────────────────
-  const getStudyById = (id) => STUDIES.find((s) => s.id === id) || null;
+  // The list is read when it is asked: Search loads the studies too, and App does not draw again for that.
+  const getStudyById = (id) => _studies().find((s) => s.id === id) || null;
   const getStudyChapter = (study, chId) =>
     study && study.chapters ? study.chapters.find((c) => c.id === chId) : null;
 
