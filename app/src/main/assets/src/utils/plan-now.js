@@ -318,7 +318,9 @@ export function planDaysView(run, now) {
     rows.push({ day: d.day, when: d.doneOn ? dayWord(d.doneOn, now) : 'Day ' + (d.day + 1), label: readingsLabel(d.items), done: true });
   }
   if (view.state === 'today' || view.state === 'rest') gaps(todayKey(now));
-  return { past: { days: past[past.length - 1].day + 1, label: readingsLabel(past.flatMap((d) => d.items)), rows }, ahead, nextDay };
+  // Days of letters are told by how many: the first one's name says little about the rest.
+  const read = past.flatMap((d) => d.items), label = read.length > 1 && read.every((it) => it.t) ? amountOf(read) : readingsLabel(read);
+  return { past: { days: past[past.length - 1].day + 1, label, rows }, ahead, nextDay };
 }
 
 /** A day of the plan, opened: its readings, and whether all are read. @param {PlanRun} run @param {number} day */

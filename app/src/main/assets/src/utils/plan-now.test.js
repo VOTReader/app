@@ -140,6 +140,7 @@ describe('the plan today', () => {
     expect(d.past.rows.map((r) => r.gap || r.when)).toEqual(['Dec 13', 'Dec 14', 'Dec 15', 'Dec 16', 'Dec 17', 'Dec 18', 'Dec 19-21']);
     expect(d.ahead.slice(0, 7).map((r) => r.when)).toEqual(['Tomorrow', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday', 'Dec 29']);
     expect(planDaysView(R.paused, NOW).ahead[0].when).toMatch(/^Day \d+$/);
+    expect([d.past.label, planDaysView(R.volumes, NOW).past.label, planDaysView(R.mixedSide, NOW).past.label]).toEqual(['Matthew 1-12', '11 letters', 'Genesis 1-4 and 13 letters']);
   });
 
   it('knows what the reader read on his own', () => {

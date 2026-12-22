@@ -7,6 +7,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
+import { whole } from './UiParts.jsx';
 import { paceStops, nearestStop, paceDays, finishOf } from '../../utils/plan-pace.js';
 import { longDate, perDay, count, dayWord } from '../../utils/plan-now.js';
 import { itemsWords, minutesFor, dayNum } from '../../data/plan-engine.js';
@@ -19,7 +20,7 @@ export const Ornament = () => <div className="pl-orn" aria-hidden="true"><span /
 
 /** A plan page's title: the name, one italic sentence, the ornament. @param {{ name: string, line?: any }} props */
 export function PlanHead({ name, line }) {
-  return <header className="pl-head"><h1 className="pl-name">{name}</h1>{line ? <p className="pl-line">{line}</p> : null}<Ornament /></header>;
+  return <header className="pl-head"><h1 className="pl-name">{whole(name)}</h1>{line ? <p className="pl-line">{line}</p> : null}<Ornament /></header>;
 }
 
 /** When a reading was read outside the plan, as its row says it. @param {string} own @param {Date} now */

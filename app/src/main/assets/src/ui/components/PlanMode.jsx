@@ -22,6 +22,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
+import { whole } from './UiParts.jsx';
 import { ActionSheet } from './SelectField.jsx';
 import { DayReadings, Ornament } from './PlanParts.jsx';
 import { MoreMenuBtn } from './MoreMenu.jsx';
@@ -145,7 +146,7 @@ export function PlanDayPage({ place, active }) {
         <h1 className="pm-title">{last ? 'You finished it' : d.done ? 'Day ' + (place.day + 1).toLocaleString('en-US') + ' is done' : 'The end of ' + day}</h1>
         <Ornament />
         {facts ? <p className="pm-facts">{facts.amount}<br />{facts.dates}</p> : list}
-        {!facts && !left.length && next ? <p className="pm-next"><span>{next.when}</span><b>{next.label}</b></p> : null}
+        {!facts && !left.length && next ? <p className="pm-next"><span>{next.when}</span><b>{whole(next.label)}</b></p> : null}
         {left.length ? (<>
           <p className="pm-facts">{left.length === 1 ? left[0].name + ' is not read yet.' : left.length + ' of these are not read yet.'}</p>
           <button type="button" className="ui-btn is-primary is-go" onClick={() => openReading(run.id, place.day, left[0].k)}>{left[0].name.length <= 26 ? 'Read ' + left[0].name : 'Read it'}<UiIcon name="go" /></button>

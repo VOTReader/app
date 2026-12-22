@@ -9,7 +9,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from '../components/UiIcon.jsx';
-import { UiButton } from '../components/UiParts.jsx';
+import { UiButton, whole } from '../components/UiParts.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { DayReadings, PlanHead, WhatCounts } from '../components/PlanParts.jsx';
 import { planNow, planDaysView, dayOf, finishedFacts } from '../../utils/plan-now.js';
@@ -21,8 +21,8 @@ import { useKept } from '../../utils/plan-nav.js';
 
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 
-/** A button's words for a reading: its name while that is short enough to be read as one. @param {string} verb @param {{ name: string } | null} r @param {boolean} [begun] the day is read in part */
-const goText = (verb, r, begun = false) => (r && r.name.length <= 26 ? verb + ' ' + r.name : verb === 'Go on with' ? 'Go on' : begun ? 'Keep reading' : 'Start reading');
+/** A button's words for a reading: its name while that keeps to one line. @param {string} verb @param {{ name: string } | null} r @param {boolean} [begun] the day is read in part */
+const goText = (verb, r, begun = false) => (r && (verb + r.name).length <= 23 ? verb + ' ' + r.name : verb === 'Go on with' ? 'Go on' : begun ? 'Keep reading' : 'Start reading');
 
 /** Change what counts, from now on. @param {PlanRun} run @param {boolean} anywhere */
 export function setCounts(run, anywhere) {
@@ -47,7 +47,7 @@ function DayRow({ run, day, when, label, done, now }) {
   return (
     <li className={'pl-day' + (open ? ' is-open' : '')}>
       <button type="button" className="pl-day-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="pl-day-when">{when}</span><span className="pl-day-what">{label}</span>{done ? <UiIcon name="check" size="sm" className="pl-day-ok" /> : null}
+        <span className="pl-day-when">{when}</span><span className="pl-day-what">{whole(label)}</span>{done ? <UiIcon name="check" size="sm" className="pl-day-ok" /> : null}
       </button>
       {d ? <DayReadings readings={d.readings} now={now} onOpen={(r) => openReading(run.id, day, r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} /> : null}
     </li>
@@ -73,7 +73,7 @@ export function PlanPage({ run, now, onAll, onStarted }) {
       {days.past && !facts ? (
         <div className="ui-group pl-days">
           <button type="button" className="pl-day-row" aria-expanded={pastOpen} onClick={() => setPastOpen(!pastOpen)}>
-            <span className="pl-day-when">{days.past.days === 1 ? 'Day 1' : 'Days 1 to ' + days.past.days}</span><span className="pl-day-what">{days.past.label}</span>
+            <span className="pl-day-when">{days.past.days === 1 ? 'Day 1' : 'Days 1 to ' + days.past.days}</span><span className="pl-day-what">{whole(days.past.label)}</span>
             <UiIcon name="check" size="sm" className="pl-day-ok" /><UiIcon name={pastOpen ? 'up' : 'down'} size="sm" className="pl-chev" />
           </button>
           {pastOpen ? <ul className="pl-day-list">{days.past.rows.map((r) => ('gap' in r
@@ -86,7 +86,7 @@ export function PlanPage({ run, now, onAll, onStarted }) {
         {v.missed ? <p className="pl-missed">{v.missed.text}</p> : null}
         {facts ? <><p className="pl-big">{facts.amount}</p><p className="pl-today-facts"><span>{facts.dates}</span></p></> : null}
         {list ? <DayReadings key={v.day} readings={v.readings} now={now} onOpen={(r) => open(r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} />
-          : !facts && v.title ? <><p className="pl-big">{v.title}</p><p className="pl-today-facts"><span>{v.when}</span><span>{v.right}</span></p></> : null}
+          : !facts && v.title ? <><p className="pl-big">{whole(v.title)}</p><p className="pl-today-facts"><span>{v.when}</span><span>{v.right}</span></p></> : null}
         {v.state === 'today' && v.next ? <button type="button" className="ui-btn is-primary is-go" onClick={() => open(/** @type {any} */ (v.next).k)}>{goText('Read', v.next, v.readings.some((r) => r.done))}<UiIcon name="go" /></button> : null}
         {waits ? <button type="button" className="ui-btn is-primary is-go" onClick={() => go(goOn(run, new Date()))}>{goText('Go on with', v.next)}<UiIcon name="go" /></button> : null}
         {(v.state === 'done' || v.state === 'rest') && v.next ? <UiButton wide onClick={() => open(/** @type {any} */ (v.next).k)}>{v.state === 'done' ? 'Keep reading' : 'Read it now'}</UiButton> : null}
