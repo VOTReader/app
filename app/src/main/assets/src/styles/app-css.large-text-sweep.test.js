@@ -120,7 +120,11 @@ describe('Journal: the voice-note sheet keeps its buttons and timer on screen', 
 describe('Top bars: a title takes a second line at large text instead of an ellipsis', () => {
   // Scriptures at 1.8 / 320 px read 'The Scriptures of T…'.
   it('wraps to two lines under the large-text root class', () => {
-    expect(ruleBlock(CSS, '.vot-large-text :where(.top-nav > .bar-title) {')).toMatch(/white-space:\s*normal[\s\S]*-webkit-line-clamp:\s*2/);
+    expect(ruleBlock(CSS, '.vot-large-text :where(.top-nav > .bar-title:not(.is-hero)) {')).toMatch(/white-space:\s*normal[\s\S]*-webkit-line-clamp:\s*2/);
+  });
+  it('a name standing in the page keeps the bar at 56: one line, or two smaller ones when it is too wide', () => {
+    // The clamp grew the bar to 68.8 px at 1.8 for a title nobody had scrolled to yet.
+    expect(ruleBlock(CSS, '.bar-title.is-hero.is-long {')).toMatch(/font-size:\s*var\(--fsc-18\);\s*line-height:\s*1\.1;/);
   });
   it('stays at one class, so a screen\'s own bar-title rule still wins', () => {
     expect(CSS).not.toMatch(/\.vot-large-text \.top-nav > \.bar-title \{/);

@@ -54,7 +54,10 @@ try {
   await page.goto(BASE, { waitUntil: 'load' });
   await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
   await sleep(700);
-  const click = async (l) => { await page.evaluate((l) => { const b = [...document.querySelectorAll('button,[role=button]')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim().replace(/\s+/g, ' ')).startsWith(l) && b.getBoundingClientRect().width > 0); if (b) b.click(); }, l); await sleep(700); };
+  const click = async (l) => { const hit = await page.evaluate((l) => { const b = [...document.querySelectorAll('button,[role=button]')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim().replace(/\s+/g, ' ')).startsWith(l) && b.getBoundingClientRect().width > 0); if (b) b.click(); return !!b; }, l); if (!hit) throw new Error(`nothing to press is named "${l}"`); await sleep(700); };
+  // The three tabs, pressed twice: to the tab, then to its first page. Library's doors are rows by name.
+  const tab = async (l) => { for (let i = 0; i < 2; i++) { await page.evaluate((l) => { const t = [...document.querySelectorAll('.tabbar-tab')].find((b) => b.textContent.trim() === l); if (t) t.click(); }, l); await sleep(600); } };
+  const libRow = async (name) => { await page.evaluate((name) => { const t = [...document.querySelectorAll('.lib-row')].find((r) => r.querySelector('.ui-row-title').textContent === name); if (t) t.click(); }, name); await sleep(700); };
 
   const measure = (name) => page.evaluate((name, token) => {
     const parse = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map((x) => parseFloat(x)); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
@@ -131,20 +134,20 @@ try {
   await click('Volume One'); await stop('volume-index');
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][1]; b && b.click(); }); await sleep(900);
   await stop('letter');
-  await click('Home'); await click('Holy Scripture'); await stop('scriptures');
+  await tab('Read'); await click('Holy Scripture'); await stop('scriptures');
   await click('New Testament'); await stop('gospels');
   await page.evaluate(() => { const b = document.querySelector('.book-cell'); b && b.click(); }); await sleep(600);
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][0]; b && b.click(); }); await sleep(900);
   await stop('bible-chapter');
-  await click('Home'); await click('Personal Study'); await stop('library');
-  await page.evaluate(() => { const t = [...document.querySelectorAll('.library-tile')].find((t) => (t.querySelector('.library-tile-title') || {}).textContent === 'Notes'); t && t.click(); }); await sleep(700);
+  await tab('Library'); await stop('library');
+  await libRow('Notes');
   await stop('notes-index');
-  await click('Back'); await page.evaluate(() => { const t = [...document.querySelectorAll('.library-tile')].find((t) => (t.querySelector('.library-tile-title') || {}).textContent === 'Journal'); t && t.click(); }); await sleep(700);
+  await click('Back'); await libRow('Journal');
   await stop('journal');
-  await click('Home'); await click('App Configuration'); await sleep(300);
+  await tab('Read'); await click('Quick settings'); await click('Settings'); await sleep(300);
   await page.evaluate(() => { for (const h of document.querySelectorAll('.settings-group-head')) if (/Appearance|Your Data/.test(h.textContent)) h.click(); }); await sleep(500);
   await stop('settings');
-  await click('Search'); await stop('search');
+  await tab('Read'); await click('Search'); await stop('search');
   if (errors.length) { failed = true; console.log(`FAIL page errors: ${errors.slice(0, 3).join(' | ')}`); }
   await ctx.close();
 } finally { await browser.close(); server.close(); }

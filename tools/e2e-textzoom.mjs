@@ -127,7 +127,8 @@ try {
     // The app sets the root class vot-large-text with the scale from 1.8 up (use-settings LARGE_TEXT_SCALE); so does the walk.
     const setScale = () => page.evaluate((s) => { document.documentElement.style.setProperty('--font-scale', String(s)); document.documentElement.classList.toggle('vot-large-text', s >= 1.8); }, scale);
     await setScale();
-    const click = async (l) => { await page.evaluate((l) => { const b = [...document.querySelectorAll('button,[role=button]')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim().replace(/\s+/g, ' ')).startsWith(l) && b.getBoundingClientRect().width > 0); if (b) b.click(); }, l); await sleep(600); await setScale(); await sleep(150); };
+    // A control that is not there fails: a click that missed kept the walk on the page before, measured twice under two names.
+    const click = async (l) => { const hit = await page.evaluate((l) => { const b = [...document.querySelectorAll('button,[role=button]')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim().replace(/\s+/g, ' ')).startsWith(l) && b.getBoundingClientRect().width > 0); if (b) b.click(); return !!b; }, l); if (!hit) fail(`${scale} ${width}: nothing to press is named "${l}"`); await sleep(600); await setScale(); await sleep(150); };
     // The three-tab layout (Read, Listen, Library; Settings is the gear): a tab by its label, else the reader's Home.
     const tab = async (l) => { const hit = await page.evaluate((l) => { const t = [...document.querySelectorAll('.tabbar-tab')].find((b) => b.textContent.trim() === l); if (t) t.click(); return !!t; }, l); if (!hit && l === 'Read') await click('Home'); else { await sleep(600); await setScale(); await sleep(150); } };
     const libTile = async (id) => { await page.evaluate((id) => { const t = [...document.querySelectorAll('.lib-row')].find((r) => r.querySelector('.ui-row-title').textContent.toLowerCase() === id); t && t.click(); }, id); await sleep(700); await setScale(); };
@@ -333,7 +334,7 @@ try {
     await tab('Read'); await click('Quick settings'); await click('Settings'); await sleep(300);   // GEAR1: the gear opens Quick settings
     await page.evaluate(() => { for (const h of document.querySelectorAll('.settings-group-head')) if (/Appearance|Your Data/.test(h.textContent)) h.click(); }); await sleep(500); await setScale();
     await stop('settings');
-    await click('Search'); await stop('search');
+    await tab('Read'); await tab('Read'); await click('Search'); await stop('search');   // Settings has no search of its own
     }
     moreMode = true;
     if (SCREENS.has('more')) await walkMore(page, { scale, setScale, stop, key });

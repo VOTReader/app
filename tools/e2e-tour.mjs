@@ -6,16 +6,15 @@
  *   node tools/e2e-tour.mjs --shots DIR     # also write a screenshot per stop
  *
  * What it proves, at every stop, on a FRESH profile (About → Begin Reading → Letter 1 → Home):
- *   - the strip offers the tour on Home (and over the first letter, n114) and nowhere else; Maybe later hides it
- *     for three days, across reloads; Don't show this again hides it for good (survives reload);
+ *   - nothing offers the tour unasked: a fresh profile's Home has no strip, before the tour and after it (01dfed4a9);
+ *   - the welcome page's "Show me around first" starts it, and Skip goes on into the app with no card left behind;
  *   - Show me around opens the welcome card as a labelled modal dialog, with
  *     Skip and Back on the card, Back disabled only on the first card;
  *   - each teaching stop finds its control on the REAL screen: the ring wraps
  *     the control's box, the card does not cover it, the control gains
  *     aria-describedby, and the stop's screen is the one the step promised;
  *   - Tab stays inside the card; Escape means Skip;
- *   - Next on the closing card ends the tour, records the flag, and the strip
- *     does not return; Settings › Help › Show me around starts it again;
+ *   - Next on the closing card ends the tour and records the flag; Settings › Help › Show me around starts it again;
  *   - no console errors, no page errors, no horizontal overflow.
  *
  * HERMETIC: nothing is streamed. The Listen pills are pressed (that is what the
@@ -38,7 +37,6 @@ const TOUR_FIXES = [
   [/^(\S+): the ring (does not wrap|is off screen)/, (m) => `at stop ${m[1]} the ring ${m[2]}: the ring is drawn from the target's box after it scrolls into view; check the target selector in the tour steps and its scroll-into-view`],
   [/^(\S+): no ring on the control/, (m) => `stop ${m[1]} found no target to ring: the step's selector in the tour steps no longer matches the control (renamed class or label); point it at the control's new selector`],
   [/^(\S+): the card is off screen/, (m) => `at stop ${m[1]} the card is clamped off the frame: at this size the card must fit between the bars (cap its height and let its words scroll, or dock it)`],
-  [/a button (label wraps|spills out)/, 'a strip button wraps or spills at this text size: let the row wrap its buttons to a second line under the large-text class, or shorten the label'],
   [/^expected stop (\S+), the tour is at (\S+)/, (m) => `the tour went to ${m[2]} where the walk expected ${m[1]}: if the tour's steps changed on purpose, update the walk's step list; if not, a step's skip rule skipped ${m[1]}`],
   [/focus is not inside the card/, 'focus left the tour card: the card must take focus when it opens and trap Tab inside it'],
   [/dim panes/, 'the tour drew the wrong number of dim panes: the dimmer cuts four panes around the ring; check the target box it was given'],
@@ -46,7 +44,6 @@ const TOUR_FIXES = [
 
 const argv = process.argv.slice(2);
 const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
-const STRIP_ONLY = argv.includes('--strip-only');   // the strip's geometry legs alone (seconds, no tour walk)
 
 /* The harness serves its own tree on an ephemeral port. A shared fixed port (8097) let
    several preview servers bind at once with allow_reuse_address, and a green here could be
@@ -99,109 +96,37 @@ const DOCKED = TOUR_STEPS.filter((s) => s.act === 'press' || s.act === 'highligh
 const PRESS = TOUR_STEPS.filter((s) => s.act === 'press').map((s) => s.id);
 const EXPECT_SCREEN = Object.fromEntries(TOUR_STEPS.filter((s) => s.target).map((s) => [s.id, s.screen]));
 
-/* THE STRIP'S GEOMETRY (journey F1.1 + F1.2, 2026-09-12). The "New here?" strip must be as tall as
-   its words — a strip capped shorter scrolls INSIDE itself with no scrollbar on touch, and "Don't
-   show this again" is cut off or off the frame (every landscape phone at Text Size 1; a portrait
-   phone at Text Size 3) — and neither of its two buttons may break a word ("SHOW ME / AROUND" on
-   320 and 360) — nor overflow the strip sideways, which is where two unbreakable labels go when
-   the row cannot wrap (bite C, 2026-09-12: the leg was green over a 23 px overflow until it read
-   the row's scrollWidth — and green again over a 33 px spill off the START, which scrollWidth
-   cannot see, until it read every button's box and ink against the row on both sides;
-   verifier-2's finding). Read as geometry, not as CSS: a rule can be present and still not bind. */
-async function stripGeometry(page, note) {
-  // The web font decides where a label wraps; read after it has arrived (capped: a font that never
-  // comes must not hang the leg, and the read then says so through the wrap count).
-  await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 3000))]));
-  const g = await page.evaluate(() => {
-    const p = document.querySelector('.tour-prompt'); if (!p) return null;
-    // The offer is a card at the END of the Read tab (U section 4, the UI pass), in the page's flow: a reader scrolls
-    // down to it, so the walk does too before it asks whether the card and its x sit inside the frame.
-    p.scrollIntoView({ block: 'end' });
-    const r = p.getBoundingClientRect();
-    const never = p.querySelector('.tour-never'); const nr = never ? never.getBoundingClientRect() : null;
-    const row = p.querySelector('.tour-row');
-    const btns = [...p.querySelectorAll('.tour-btn')];
-    const prim = btns.find((b) => b.classList.contains('primary')); const later = btns.find((b) => !b.classList.contains('primary'));
-    // Line boxes of the label's text: one rect per line the words occupy.
-    const inkRects = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return [...rg.getClientRects()].filter((x) => x.width > 0); };
-    const lines = (el) => inkRects(el).length;
-    // The ink's extent against the row, on BOTH sides. scrollWidth sees only what spills off the
-    // END: with `justify-content: flex-end` two unbreakable buttons spill off the START, and a
-    // 360 phone showed the primary's box at -33..165 with its ink at -16 px — off the screen's
-    // left edge — while scrollWidth read 0 (verifier-2, 2026-09-12).
-    const rr = row ? row.getBoundingClientRect() : null;
-    const ink = btns.flatMap(inkRects);
-    const inkLeft = ink.length ? Math.min(...ink.map((x) => x.left)) : null;
-    const inkRight = ink.length ? Math.max(...ink.map((x) => x.right)) : null;
-    const boxLeft = btns.length ? Math.min(...btns.map((b) => b.getBoundingClientRect().left)) : null;
-    const boxRight = btns.length ? Math.max(...btns.map((b) => b.getBoundingClientRect().right)) : null;
-    return {
-      vh: innerHeight, vw: innerWidth, box: Math.round(r.height), bottom: Math.round(r.bottom),
-      scrollsInside: p.scrollHeight > p.clientHeight + 1, scrollH: p.scrollHeight, clientH: p.clientHeight,
-      neverBottom: nr ? Math.round(nr.bottom) : null,
-      neverInside: !!nr && nr.top >= r.top - 1 && nr.bottom <= r.bottom + 1 && nr.bottom <= innerHeight + 1,
-      primaryLines: prim ? lines(prim) : 0, laterLines: later ? lines(later) : 0,
-      // Two labels that never wrap can instead push the row past the strip's edge: the row's
-      // scrollWidth is the one number that sees it (a rect-inside check would too; this is cheaper).
-      rowOverflow: row ? Math.max(0, row.scrollWidth - row.clientWidth) : 0,
-      spillStart: rr && boxLeft !== null ? Math.max(0, Math.round(rr.left - Math.min(boxLeft, inkLeft))) : 0,
-      spillEnd: rr && boxRight !== null ? Math.max(0, Math.round(Math.max(boxRight, inkRight) - rr.right)) : 0,
-      inkLeft: inkLeft === null ? null : Math.round(inkLeft), inkRight: inkRight === null ? null : Math.round(inkRight),
-      rowLeft: rr ? Math.round(rr.left) : null, rowRight: rr ? Math.round(rr.right) : null,
-      fontScale: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim() || '1',
-    };
-  });
-  if (!g) { fail(`${note}: no strip to measure`); return; }
-  const where = `${note} (${g.vw}x${g.vh}, text ${g.fontScale}x)`;
-  let bad = false;
-  if (g.scrollsInside) { bad = true; fail(`${where}: the strip scrolls inside itself — ${g.scrollH} px of words in a ${g.clientH} px box`); }
-  if (!g.neverInside) { bad = true; fail(`${where}: "Don't show this again" is outside the strip or the frame (bottom ${g.neverBottom}, strip bottom ${g.bottom}, frame ${g.vh})`); }
-  if (g.primaryLines !== 1 || g.laterLines !== 1) { bad = true; fail(`${where}: a button label wraps (Show me around ${g.primaryLines} lines, Maybe later ${g.laterLines})`); }
-  if (g.rowOverflow > 1 || g.spillStart > 1 || g.spillEnd > 1) { bad = true; fail(`${where}: a button spills out of the row — ${g.spillStart} px off the start, ${g.spillEnd} px off the end (ink ${g.inkLeft}..${g.inkRight} in a row ${g.rowLeft}..${g.rowRight}; scrollWidth overflow ${g.rowOverflow})`); }
-  if (!bad) ok(`${where}: strip ${g.box} px, never-link inside at ${g.neverBottom}/${g.vh}, both labels one line`);
-}
-
-/* Strip only, no tour: About → Home, then the strip at Text Size 1 / 1.8 / 3 through the inline
-   --font-scale (the strip's type reads it through the --fs-* tokens; the tour's own walk above sets
-   the size through the app's state, which is the slower and fuller instrument). A landscape phone
-   is not a frame the tour walk drives, and this is the frame the cap cut the strip on. */
-async function stripOnly(browser, { width, height, label, scales }) {
-  console.log(`\n== ${label} ${width}x${height} strip only`);
+/* The welcome page's own door (12-22: Home offers nothing). A tour begun there is left with Skip, and the reader stands
+   in the app, on the first letter or Home, never back in front of a card. */
+async function welcomeDoor(browser, { width, height, label }) {
+  console.log(`\n== ${label} ${width}x${height} from the welcome page`);
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   await page.setViewport({ width, height, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await page.setRequestInterception(true);
-  page.on('request', (r) => { const u = r.url(); if (/github\.com\/VOTReader\/votreader-assets|\.mp3(\?|$)/.test(u)) r.respond({ status: 404, body: '' }); else r.continue(); });
   await page.goto(BASE, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
-  await sleep(600);
-  await throughFirstRun(page);
-  await page.waitForFunction(() => document.querySelector('.tour-prompt'), { timeout: 15000 });
-  await sleep(500);
-  for (const s of scales) {
-    await page.evaluate((v) => document.documentElement.style.setProperty('--font-scale', String(v)), s);
-    await sleep(300);
-    await stripGeometry(page, `${label} strip`);
-    if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${label}-strip-x${s}.png`) });
+  const door = () => page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Show me around/.test(x.textContent.trim()) && x.getClientRects().length); if (b) b.click(); return !!b; });
+  let opened = false;
+  for (let i = 0; i < 60 && !opened; i++) { opened = await door(); if (!opened) await sleep(500); }
+  if (!opened) fail(`${label}: the welcome page has no Show me around`);
+  else {
+    await page.waitForFunction(() => document.querySelector('.tour-card'), { timeout: 20000 });
+    await sleep(500);
+    if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${label}-from-welcome.png`) });
+    // The welcome card's way out reads Not now, named "leave the tour" as Skip is on every later card.
+    await page.evaluate(() => { const b = [...document.querySelectorAll('.tour-card button')].find((x) => /leave the tour/i.test(x.getAttribute('aria-label') || '')); if (b) b.click(); });
+    await sleep(1200);
+    const at = await page.evaluate(() => ({ card: !!document.querySelector('.tour-card'), app: !!document.querySelector('.home-root, .letter-body'), title: document.title }));
+    if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${label}-left-from-welcome.png`) });
+    if (at.card || !at.app) fail(`${label}: leaving the tour begun on the welcome page did not land in the app (${JSON.stringify(at)})`);
+    else ok(`${label}: a tour begun on the welcome page is left into the app (${at.title})`);
   }
-  // A tour started from Home (the strip's Show me around): Skip goes back to Home (0610).
-  await page.evaluate(() => document.documentElement.style.removeProperty('--font-scale'));
-  await sleep(300);
-  await page.evaluate(() => { const b = document.querySelector('.tour-prompt .tour-btn.primary'); if (b) b.click(); });
-  await page.waitForFunction(() => document.querySelector('.tour-card'), { timeout: 20000 });
-  await sleep(400);
-  await page.evaluate(() => { const b = [...document.querySelectorAll('.tour-card button')].find((x) => /leave the tour/i.test(x.getAttribute('aria-label') || '')); if (b) b.click(); });
-  await sleep(900);
-  const landed = await page.evaluate(() => ({ home: !!document.querySelector('.home-root'), card: !!document.querySelector('.tour-card') }));
-  if (landed.card || !landed.home) { errors.push(`Skip from a tour started on Home did not land on Home (${JSON.stringify(landed)})`); fail(`${label}: Skip from Home's tour did not go back to Home (${JSON.stringify(landed)})`); }
-  else ok(`${label}: Skip from Home's tour goes back to Home`);
-  if (shotsDir) await page.screenshot({ path: resolve(shotsDir, `${label}-skip-from-home.png`) });
   await page.close();
   await context.close();
   return errors;
 }
+
 async function run(browser, { width, height, label, light }) {
   console.log(`\n== ${label} ${width}x${height} ${light ? 'light' : 'dark'}`);
   // A fresh profile per size: the phone run's durable flags must not leak into the tablet run.
@@ -332,35 +257,9 @@ async function run(browser, { width, height, label, light }) {
   }
   await sleep(500);
   let f = await facts();
-  if (!f.prompt) fail('the strip did not appear on Home after About');
-  else ok('the strip offers the tour on Home');
-  if (f.prompt) await stripGeometry(page, `${label} strip`);
-  await shot('00-prompt');
-  await clickLabel('Prophetic Letters'); await sleep(400);
-  if ((await facts()).prompt) fail('the strip is showing off Home'); else ok('the strip is Home-only');
-  await clickLabel('Back to Home'); await sleep(400);
-  await clickLabel('Maybe later'); await sleep(200);
-  if ((await facts()).prompt) fail('Maybe later did not hide the strip'); else ok('Maybe later hides the strip');
-  // A reload brings it back (session-only), then Don't show this again ends it for good.
-  await page.reload({ waitUntil: 'load' });
-  if (SCALE !== 1) { await sleep(600); console.log(`  --font-scale after reload: ${(await facts()).fontScale} (store ${await page.evaluate(() => String((window.StateStore.get().settings || {}).fontScale))})`); }
-  // Maybe later is a three-day snooze across launches since 2026-09-25 (tour-controller TOUR_LATER_MS), no longer
-  // session-only: a reload keeps the strip away; dropping the stamp brings it back for the next check.
-  await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
-  await sleep(900);
-  if ((await facts()).prompt) fail('the strip came back on a reload inside the Maybe later snooze'); else ok('Maybe later holds across a reload');
-  await page.evaluate(() => localStorage.removeItem('vot-tour-later-at'));
-  await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => document.querySelector('.tour-prompt'), { timeout: 30000 });
-  await sleep(500);
-  await clickLabel('Don'); await sleep(300);
-  if ((await facts()).prompt) fail("Don't show this again did not hide the strip");
-  await page.reload({ waitUntil: 'load' });
-  if (SCALE !== 1) { await sleep(600); console.log(`  --font-scale after reload: ${(await facts()).fontScale} (store ${await page.evaluate(() => String((window.StateStore.get().settings || {}).fontScale))})`); }
-  await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
-  await sleep(900);
-  f = await facts();
-  if (f.prompt || !f.tourDone) fail("Don't show this again did not survive a reload"); else ok("Don't show this again is durable");
+  if (f.prompt) fail('Home offers the tour unasked'); else ok('Home offers nothing unasked');
+  if (f.tourDone) fail('a fresh profile already carries the tour flag');
+  await shot('00-home');
 
   // Start from the Settings root: Show me around is a row of its own there (WS2 settings, st-root).
   await openSettings(); await sleep(500);
@@ -577,11 +476,9 @@ async function run(browser, { width, height, label, light }) {
   if (f.sheetOpen) fail('the listening sheet is still open after Done');
   if (!f.bar) fail('no player bar after Done — the reading the closing card promised is gone');
   ok(`Done ends the tour and keeps the reading (audio ${f.audio}, bar ${f.bar ? 'up' : 'down'})`);
-  // The strip stays away: it lives on Home, which the tour no longer ends on.
   await clickLabel('Home'); await sleep(500);
   f = await facts();
-  if (f.prompt) fail('the strip came back after the tour');
-  else ok('the strip stays away');
+  if (f.prompt) fail('Home offers the tour after it was walked');
 
   // Escape means Skip (through the registry), from a fresh start.
   await openSettings(); await sleep(400);
@@ -642,14 +539,10 @@ try {
   // 320x640 first: every tour defect anyone has measured came from that frame, and neither the
   // 36 % cap nor the 55 % floor binds at 800 tall, so a two-viewport run could not see the rule
   // it was judging (the Verifier, 2026-09-10).
-  if (!STRIP_ONLY) {
-    errs.push(...await run(browser, { width: 320, height: 640, label: 'small-phone' }));
-    errs.push(...await run(browser, { width: 360, height: 800, label: 'phone' }));
-    errs.push(...await run(browser, { width: 800, height: 1280, label: 'tablet', light: true }));
-  }
-  // The strip at the sizes and the frame the tour walks do not reach (F1.1 measured on both).
-  errs.push(...await stripOnly(browser, { width: 800, height: 360, label: 'landscape-phone', scales: [1, 1.8, 3] }));
-  errs.push(...await stripOnly(browser, { width: 360, height: 800, label: 'phone', scales: [1, 1.8, 3] }));
+  errs.push(...await run(browser, { width: 320, height: 640, label: 'small-phone' }));
+  errs.push(...await run(browser, { width: 360, height: 800, label: 'phone' }));
+  errs.push(...await run(browser, { width: 800, height: 1280, label: 'tablet', light: true }));
+  errs.push(...await welcomeDoor(browser, { width: 360, height: 800, label: 'phone' }));
   const real = errs.filter((e) => !/ERR_FAILED|Failed to load resource|404|net::/.test(e));
   if (real.length) fail('browser errors:\n  ' + real.slice(0, 8).join('\n  '));
 } finally { await browser.close(); server.close(); }

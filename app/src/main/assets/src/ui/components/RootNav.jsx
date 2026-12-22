@@ -67,6 +67,7 @@ export const UTILITY_MAX_ACTIONS = 2;
 function HeroBarTitle({ title }) {
   const ref = React.useRef(/** @type {HTMLSpanElement | null} */ (null));
   const [on, setOn] = React.useState(false);
+  const [long, setLong] = React.useState(false);
   const watch = React.useRef(/** @type {{ name: any, io: any }} */ ({ name: null, io: null }));
   // After every render, not once: the hero arrives after the bar on a page whose letters are still loading.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- it ends at once unless the heading is another one than before
@@ -77,13 +78,19 @@ function HeroBarTitle({ title }) {
     if (!bar || name === watch.current.name || typeof IntersectionObserver !== 'function') return;
     if (watch.current.io) watch.current.io.disconnect();
     watch.current = { name, io: null };
+    setLong(false);
     if (!name) { setOn(false); return; }
-    const io = watch.current.io = new IntersectionObserver((seen) => { const e = seen[seen.length - 1]; setOn(!e.isIntersecting && e.boundingClientRect.top < bar.getBoundingClientRect().bottom); },
+    const io = watch.current.io = new IntersectionObserver((seen) => {
+      const e = seen[seen.length - 1];
+      // A name wider than the room between the buttons takes two smaller lines, inside the bar's own height.
+      if (ref.current && ref.current.scrollWidth > ref.current.clientWidth + 1) setLong(true);
+      setOn(!e.isIntersecting && e.boundingClientRect.top < bar.getBoundingClientRect().bottom);
+    },
       { rootMargin: -Math.round(bar.getBoundingClientRect().height) + 'px 0px 0px 0px' });
     io.observe(name);
   });
   React.useEffect(() => () => { if (watch.current.io) watch.current.io.disconnect(); }, []);
-  return <span ref={ref} className={'bar-title is-hero' + (on ? ' is-on' : '')} aria-hidden="true">{title}</span>;
+  return <span ref={ref} className={'bar-title is-hero' + (long ? ' is-long' : '') + (on ? ' is-on' : '')} aria-hidden="true">{title}</span>;
 }
 
 /** `lead` (a worded action such as the journal editor's Done) takes Back's place; `heroTitle` is the name of a page whose

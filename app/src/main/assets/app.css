@@ -3049,7 +3049,7 @@
     .root-title, .bar-title { flex: 1; min-width: 0; margin: 0; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-title); font-weight: 500; line-height: 1.2; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* lw-ui-8: at large text a bar title takes a second line before its ellipsis ('The Scriptures of T…' at 1.8 / 320 px).
        :where keeps it at one class, so a screen's own bar-title rule (the plan's three lines) still wins. */
-    .vot-large-text :where(.top-nav > .bar-title) { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 2px; }   /* 2 px: Noto Serif's ascent and descent pass the 1.15 line, so a clamped title (one line or two) clipped 2 px on a Pixel (hub 09:39) */
+    .vot-large-text :where(.top-nav > .bar-title:not(.is-hero)) { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 2px; }   /* 2 px: Noto Serif's ascent and descent pass the 1.15 line, so a clamped title (one line or two) clipped 2 px on a Pixel (hub 09:39) */
     /* GEAR1: the gear opens Quick settings (GearMenu.jsx); while its sheet is up the gear reads pressed, as ⋯ does. */
     .top-nav :is(.settings-gear-btn, .root-gear-btn, .nav-more-btn, .bar-action).open { background: var(--surface-2); }
     .root-gear-btn { display: flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); padding: 8px; border: 0; border-radius: var(--r-pill); background: none; color: var(--bar-ink); cursor: pointer; flex-shrink: 0; }
@@ -3064,6 +3064,7 @@
     .top-nav .bar-back svg { width: var(--icon); height: var(--icon); }
     .bar-title.is-hero { opacity: 0; transition: opacity 160ms ease; }
     .bar-title.is-hero.is-on { opacity: 1; }
+    .bar-title.is-hero.is-long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; padding-block: 2px; font-size: var(--fsc-18); line-height: 1.1; }
     .top-nav.top-nav-utility > .bar-title { padding-left: var(--sp-1); }
     /* The UI icon (UiIcon.jsx): a thin line icon in currentColor. The 32-grid ones (scroll, book, tablets ...) are drawn to stand
        at 32 px, 1.7 thick there; the stroke is not scaled, so a line is the same line at every size. */
@@ -5777,7 +5778,7 @@
     .ws1-txtsize .txtsize-preview { margin:0; padding:var(--card-pad) var(--card-pad) var(--sp-2); border:0; background:none; font-style:normal; font-family:var(--font-serif); color:var(--text-1); }
     .ws1-txtsize .txtsize-controls { margin:0; padding:0 var(--card-pad); }
     .ws1-a { color:var(--text-2); font-family:var(--font-serif); line-height:1; }
-    .ws1-a.is-small { font-size:var(--ts-label); }
+    .ws1-a.is-small { font-size:var(--fsc-12); }   /* the two marks keep their sizes, or the small one passes the large at 200% */
     .ws1-a.is-large { font-size:var(--ts-title); color:var(--text-1); }
     .ws1-txtsize-foot { display:flex; align-items:center; gap:var(--sp-2); padding:var(--sp-1) var(--card-pad) var(--sp-3); }
     .ws1-txtsize-foot .txtsize-value { font-family:var(--font-ui); font-size:var(--ts-value); letter-spacing:0; color:var(--text-1); }
@@ -6475,6 +6476,8 @@
     .vot-large-text .settings-select-trigger .settings-row-value { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; overflow: visible; }
     .vot-large-text .txtsize-controls { flex-wrap: wrap; padding: 0 12px; }
     .vot-large-text .txtsize-controls .txtsize-slider { flex: 1 1 100%; }
+    .vot-large-text .ws1-txtsize .txtsize-controls { flex-wrap: nowrap; }
+    .vot-large-text .ws1-txtsize .txtsize-controls .txtsize-slider { flex: 1 1 auto; }
     .vot-large-text .txtsize-preview { margin-left: 12px; margin-right: 12px; }
     /* lw-ui-13: at 320 px / 300 % "300%" and Reset (which does not shrink) did not fit one line and Reset ran past the card:
        the row wraps, and Reset keeps the right edge on its own line. */

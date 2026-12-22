@@ -35,7 +35,8 @@ function block(head) {
 
 describe('Scriptures in Android\'s serif (lw-ui-14)', () => {
   it("every clamped bar title keeps 2 px above and below: Noto's ascent and descent pass the 1.15 line, so a -webkit-box clip shaved 2 px (hub 09:39)", () => {
-    for (const sel of ['.vot-large-text :where(.top-nav > .bar-title)',
+    for (const sel of ['.vot-large-text :where(.top-nav > .bar-title:not(.is-hero))',
+      '.bar-title.is-hero.is-long',
       '.screen-layout:has(> .screen-scroll .songs-screen) > .top-nav > .bar-title',
       '.screen-layout:has(> .screen-scroll .listen-coll) > .top-nav > .bar-title']) {
       const r = rule(sel);
