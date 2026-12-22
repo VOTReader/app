@@ -18,7 +18,7 @@
      - the error fallback ({} when the read throws or the store is empty)
 
    DOES NOT OWN:
-     - _validateTabState — the screen-coercion POLICY (13 rules that
+     - _validateTabState — the screen-coercion POLICY (the rules that
        rewrite a no-longer-valid screen string to 'home' or its parent
        index). It is a pure EXPORTED helper colocated in this file, not a
        hook: useSavedState merely CALLS it — over the legacy top-level
@@ -70,7 +70,7 @@
  */
 
 /**
- * Coerce a stale screen value back to a safe default. 13 rules — each
+ * Coerce a stale screen value back to a safe default. Each
  * rule rewrites a screen string that can't be honored without supporting
  * state (e.g. matthew-ch without a chapterNum) back to 'home' or the
  * appropriate index. Mutates `s` in place AND returns it for chaining.
@@ -93,7 +93,6 @@ export function _validateTabState(s) {
   if (s.screen === "garden-view" && s.gardenPage == null) s.screen = "home";
   if (/^vot-(one|three|four|five|six|seven|timothy|flock|rebuke)-index$/.test(s.screen)) s.screen = "volumes-home";
   if ((s.screen === "matthew-idx" || s.screen === "bible-idx") && !s.bookId) s.screen = "home";
-  if (s.screen === "search") s.screen = "home";
   // s21.2: a genre that no longer exists (renamed, retired) reopens on the
   // Scriptures too. SCRIPTURE_GENRES may not exist yet at boot: only a genre
   // list that is present can reject an id.

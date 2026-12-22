@@ -10,8 +10,10 @@ import { SrchYours } from '../components/SrchYours.jsx';
 import { findYours } from './search-yours.js';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { useRouteReturn } from '../../hooks/use-route-focus.js';
-import { searchCameBack } from '../../utils/search-after-update.js';
+import { useRouteReturn, isFresh } from '../../hooks/use-route-focus.js';
+import { readingHost } from '../../utils/reading-list.js';
+import { placeTarget } from '../../utils/scroll-place.js';
+import { recall, remember } from '../components/srch-memory.js';
 import { SelectSheet } from '../components/SelectField.jsx';
 import { translationLabel } from '../../data/translations.js';
 import { cardHeads } from '../components/SrchCard.jsx';
@@ -212,11 +214,20 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const [state, setState] = React.useState(resumed ? resumed.state : { phase: 'idle', parsed: null, results: [], terms: [], error: null, total: 0, capped: [], truncated: false, corrections: [] });
   // the search this screen opened on, already on screen: not run again
   const resumedFrom = React.useRef(resumed ? memo : null);
+  /* A SEARCH COME BACK TO IS NOT A NEW ONE (12-22). A reload, a page Chrome dropped, or a tab whose search was not the
+     last one run: its words are in the tab, and its list runs again. It opens as he left it, with the tab he had picked,
+     no keyboard and no suggestions over it, and at the place he was at once the list is there. */
+  const [cameBack] = React.useState(() => {
+    if (resumed || !(query || '').trim() || isFresh('search')) return null;
+    const host = readingHost(), tab = host && host.tab();
+    return { memo, at: (tab && tab.scrollPositions && tab.scrollPositions.search) || null };
+  });
+  const keptList = recall(memo, 'list') || {};
   /* Under a card (a named passage, a book name) the words' matches stop at five, so the
      card is not buried (search-2). "resurrection" and "passover" are passages AND the
      words of hundreds of letters, and the rest were out of reach (search audit
      2026-09-27): the summary offers them, for this query only. */
-  const [allWordsFor, setAllWordsFor] = React.useState(resumed ? resumed.allWordsFor : '');
+  const [allWordsFor, setAllWordsFor] = React.useState(resumed ? resumed.allWordsFor : keptList.all ? (query || '').trim() : '');
   /* BACK TO A SEARCH KEEPS ITS PLACE (lw-check-5, 2026-12-03). On an index already ready the screen is ready from its
      first frame. It waited a frame for the effect below, so the results summary came in above a list scroll-restore
      had already placed, and the browser's scroll anchoring moved the reader 80 px down on every Back. */
@@ -280,7 +291,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (!el) return undefined;
     const first = el.value;
     restoredRef.current = first;
-    if (returning) return undefined;
+    if (returning || cameBack) return undefined;
     const take = () => {
       if (!el.isConnected) return;
       if (document.activeElement !== el) {
@@ -293,7 +304,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     take();
     const t = setTimeout(take, 80);
     return () => clearTimeout(t);
-  }, [returning]); // fixed for the screen's life (read once as it first draws)
+  }, [returning, cameBack]); // fixed for the screen's life (read once as it first draws)
 
   /* THE TAP BACK INTO A QUERY THE SCREEN CAME WITH TAKES IT WHOLE (search200 UX D3). On a phone the
      mount's focus brings no keyboard; the reader taps the box for one. A box that had let the focus go
@@ -324,7 +335,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // the query (search audit 2026-09-27).
   /* A search Back resumes opens with them closed (search200 bugcheck #1): the list it was read from is the answer,
      and the closed-for query did not survive the remount, so they opened over it. */
-  const [dismissedFor, setDismissedFor] = React.useState(/** @type {string|null} */ (resumed ? query : null));
+  const [dismissedFor, setDismissedFor] = React.useState(/** @type {string|null} */ (resumed || cameBack ? query : null));
   // The option the arrow keys are on (search200 B3), -1 for none: the box keeps the focus, and names it.
   const [activeSug, setActiveSug] = React.useState(-1);
   React.useEffect(() => {
@@ -509,14 +520,15 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const screenRef = React.useRef(/** @type {HTMLDivElement|null} */ (null));
   const landedFor = React.useRef(resumed ? memo : '');
   const landedAt = React.useRef(0);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const m = state.memo || '';
     if (!m || m === landedFor.current) return;
+    const first = !landedFor.current;
     landedFor.current = m;
     if (document.body.classList.contains('scroll-restoring')) return;
     const sc = screenRef.current && screenRef.current.closest('.screen-scroll');
-    if (sc && typeof sc.scrollTo === 'function') { landedAt.current = Date.now(); sc.scrollTo({ top: 0 }); }
-  }, [state.memo]);
+    if (sc && typeof sc.scrollTo === 'function') { landedAt.current = Date.now(); sc.scrollTo({ top: first && cameBack && cameBack.memo === m ? placeTarget(sc, cameBack.at).y : 0 }); }
+  }, [state.memo, cameBack]);
 
   /* THE SUGGESTIONS CLOSE WHEN THE RESULTS SCROLL (search200 B3): left open, the list sat
      over the controls under it and caught their taps. The landing above is not the
@@ -556,11 +568,14 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // group closed under Best Matches, the one row it never touched, so the switch
   // changed nothing a reader could see (Corbin 2026-10-14, sr12). Book order now
   // drops Best Matches (relevance's row) and opens every collection in reading order.
-  const [sortMode, setSortMode] = React.useState('relevance'); // 'relevance' | 'canonical'
+  const [sortMode, setSortMode] = React.useState(keptList.sort || 'relevance'); // 'relevance' | 'canonical'
   const [sortOpen, setSortOpen] = React.useState(false);
   // The order holds while the query is refined (search200 audit 146: each key typed dropped Book order back to
   // Relevance mid-word) and starts over once the box is cleared.
   React.useEffect(() => { if (!(query || '').trim()) setSortMode('relevance'); }, [query]);
+  React.useEffect(() => {
+    if (state.memo) remember(state.memo, 'list', { sort: sortMode, all: !!allWordsFor && allWordsFor === state.q });
+  }, [state.memo, state.q, sortMode, allWordsFor]);
   const bookOrder = sortMode === 'canonical';
   // Canonical book positions: the CONSTANT map (utils/search.js) — never
   // the lazy corpus, which usually isn't loaded on this screen (the first
@@ -884,9 +899,9 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const tabName = TAB_NAME[corpus] || null;
   const searchAll = () => onSettingsChange('searchCorpus', 'all');
   // A new visit opens on All (search walk item 4): a tab picked once stayed picked on the next search, with no sign
-  // until results came. A list resumed on Back keeps its tab (its memo names the corpus).
+  // until results came. A list resumed on Back keeps its tab (its memo names the corpus), and so does one come back to.
   React.useEffect(() => {
-    if (!searchCameBack() && !resumed && corpus !== 'all') searchAll();
+    if (!cameBack && !resumed && corpus !== 'all') searchAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
   // Everywhere is no scope AND every text: the Volumes tab kept on found nothing in Luke's words again.
@@ -1477,7 +1492,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             {/* The row's heading stays for moving by headings (B9); on screen the Relevance button already names it. */}
             <h2 className="sr-only">Best matches</h2>
             {bestRow.map((c, i) => (
-              <SrchCard key={'top' + i} entry={c.entry} also={c.also.length ? c.also : undefined} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where="best" />
+              <SrchCard key={'top' + i} entry={c.entry} also={c.also.length ? c.also : undefined} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where="best" place={'best|' + i} />
             ))}
           </div>
         )}
@@ -1552,7 +1567,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
               <div className="srch-nearest">
                 <h2 className="srch-section-label srch-nearest-label">Nearest by meaning</h2>
                 {help.nearest.map((e, i) => (
-                  <SrchCard key={'near' + i} entry={e} terms={[]} onSelect={handleSelect} memo={listMemo} where="near" why="by meaning" />
+                  <SrchCard key={'near' + i} entry={e} terms={[]} onSelect={handleSelect} memo={listMemo} where="near" place={'near|' + i} why="by meaning" />
                 ))}
               </div>
             ) : null}

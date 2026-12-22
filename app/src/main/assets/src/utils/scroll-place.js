@@ -9,7 +9,7 @@
    off the place the turn then restored, which read as the page jumping at release.
 
    A saved record is { y, pct, anchorKey, anchorOff } (or a legacy number). The content anchor (its data-hl-key
-   element) wins: the same verse or paragraph goes back to the top, whatever reflowed above it. A NEGATIVE offset on
+   element, or a list's data-place row) wins: the same verse or paragraph goes back to the top, whatever reflowed above it. A NEGATIVE offset on
    the FIRST content element means the top sat in the header (hero, meta), whose height at capture need not be its
    height now, so the pixel y wins there. No anchor element (not rendered yet, or gone): the pixel y.
    The offset is in the pixels of the day it was saved. A paragraph that has another height now (the text size, the font,
@@ -23,9 +23,16 @@ import { lineNow } from './page-line.js';
 /** @param {{ width: number, height: number }} r */
 export function hasBox(r) { return r.width > 0 || r.height > 0; }
 
+/** What a place is kept by: a verse or paragraph (its annotation key), or a row of a list drawn anew (data-place). */
+export const PLACES = '[data-hl-key], [data-place]';
+
+/** @param {Element} el @returns {string | null} */
+export function placeKey(el) { return el.getAttribute('data-hl-key') || el.getAttribute('data-place'); }
+
 /** @param {any} el @param {string | null} key @returns {Element} */
 function blockOf(el, key) {
-  return el.querySelector('[data-hl-key="' + String(key).replace(/"/g, '\\"') + '"]');
+  const is = '="' + String(key).replace(/"/g, '\\"') + '"]';
+  return el.querySelector('[data-hl-key' + is + ', [data-place' + is);
 }
 
 /**
@@ -42,13 +49,13 @@ export function anchorContentTop(el, anchorKey) {
 }
 
 /**
- * Is `anchorKey` the first laid-out data-hl-key element of the column (nothing but the header above it)?
+ * Is `anchorKey` the first laid-out place of the column (nothing but the header above it)?
  * @param {Element | null} el @param {string} anchorKey @returns {boolean}
  */
 export function isFirstContent(el, anchorKey) {
-  const list = el ? el.querySelectorAll('[data-hl-key]') : [];
+  const list = el ? el.querySelectorAll(PLACES) : [];
   for (let i = 0; i < list.length; i++) {
-    if (hasBox(list[i].getBoundingClientRect())) return list[i].getAttribute('data-hl-key') === anchorKey;
+    if (hasBox(list[i].getBoundingClientRect())) return placeKey(list[i]) === anchorKey;
   }
   return false;
 }

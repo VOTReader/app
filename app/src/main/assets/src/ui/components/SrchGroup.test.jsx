@@ -101,6 +101,15 @@ describe('SrchGroup', () => {
   });
 });
 
+/* An open group's heading stays at the top over its cards: the place in the list is kept by a card, or a closed heading. */
+it('a heading is a place to come back to only while its group is closed', () => {
+  const { container, getByRole } = render(<SrchGroup gkey="v7" items={items} terms={[]} onSelect={() => {}} defaultOpen={false} />);
+  const head = /** @type {Element} */ (container.querySelector('.srch-group-h'));
+  expect(head.getAttribute('data-place')).toBe('v7');
+  fireEvent.click(getByRole('button'));
+  expect(head.hasAttribute('data-place')).toBe(false);
+});
+
 /* Back from a result re-mounted the screen with every group closed (search audit
    2026-09-27, "flood": Volume Seven opened, a letter read, Back, the group closed). */
 describe('SrchGroup remembers, for one search, what the reader opened', () => {

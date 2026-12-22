@@ -54,7 +54,8 @@ export function SrchGroup({ gkey, items, terms, stopTyped = undefined, onSelect,
     <div className={"srch-group" + (open ? '' : ' collapsed')}>
       {/* search200 B9: each group is a heading a screen reader can move by, with its
           open-close button inside it (the ARIA accordion pattern). */}
-      <h3 className="srch-group-h">
+      {/* Open, the heading may stay at the top over its cards, so there the place is kept by the card. */}
+      <h3 className="srch-group-h" data-place={open ? undefined : gkey}>
         <button className="srch-group-header" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {/* WA3 (s-sections): the plain name, its count at the right as a value, a chevron down (up when open). */}
           <span className="srch-group-name">{meta.label}</span>
@@ -67,7 +68,7 @@ export function SrchGroup({ gkey, items, terms, stopTyped = undefined, onSelect,
       {open ? (
         <div className="srch-group-items">
           {items.slice(0, shown).map((entry, i) => (
-            <SrchCard key={cardKey(entry, i)} entry={entry} terms={terms} stopTyped={stopTyped} onSelect={onSelect} memo={memo} where={gkey} />
+            <SrchCard key={cardKey(entry, i)} entry={entry} terms={terms} stopTyped={stopTyped} onSelect={onSelect} memo={memo} where={gkey} place={gkey + '|' + i} />
           ))}
           {left > 0 ? (
             <button type="button" className="srch-group-more" onClick={() => setShown((n) => n + SRCH_GROUP_PAGE)}>

@@ -214,8 +214,9 @@ function useKjvWording(entry) {
 
 /* `also`: the reprints Best Matches folded under this card (search200 UX B10 2), offered in an
    "Also in N places" row after the snippet, each its own tap. `why`: one quiet line under the
-   snippet saying how a card that holds no typed word matched ("by meaning", search200 ideas E/G). */
-export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = '', stopTyped = undefined, also = undefined, why = '', listenRef = null, onOpenCite = null }) {
+   snippet saying how a card that holds no typed word matched ("by meaning", search200 ideas E/G).
+   `place`: what the reader's place in the list is kept by (utils/scroll-place.js PLACES). */
+export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = '', place = undefined, stopTyped = undefined, also = undefined, why = '', listenRef = null, onOpenCite = null }) {
   const doc = (!isDirect && entry && entry.doc) || null;
   const citing = useLettersCiting(isDirect && entry ? entry.ref : null);
   const citesKey = citing.key ? 'cites|' + citing.key : '';
@@ -353,7 +354,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const headSpans = named && hlTerms && hlTerms.length && smHead && typeof smHead.highlightSpans === 'function'
     ? smHead.highlightSpans(headline, hlTerms, terms) : null;
   const card = (
-    <button className="srch-card" onClick={() => onSelect(entry)}>
+    <button className="srch-card" data-place={place} onClick={() => onSelect(entry)}>
       {/* WA3 (s-results, s-scriptures): no tags. The kind is said to a screen reader; the edition, a verse's heading
           and the place are one meta line (beside a verse's reference, under a title). W0: the engine's raw
           translation id ('rnkjv') reads through the TRANSLATION_OPTIONS registry ('NKJV-R'), never uppercased. */}

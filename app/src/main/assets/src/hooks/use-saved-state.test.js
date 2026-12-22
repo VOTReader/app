@@ -166,13 +166,6 @@ describe('_validateTabState — 13 coercion rules', () => {
     });
   });
 
-  // ── Rule 9: search ALWAYS → home ─────────────────────────────────
-  describe('Rule 9: search → home (always; search state isn\'t restored)', () => {
-    it('coerces search to home unconditionally', () => {
-      expect(validate({ screen: 'search' }).screen).toBe('home');
-    });
-  });
-
   // ── Rule 10: scripture-genre requires genreId ────────────────────
   describe('Rule 10: scripture-genre + no genreId → scriptures-home', () => {
     it('coerces scripture-genre without genreId to scriptures-home', () => {
@@ -243,6 +236,7 @@ describe('_validateTabState — 13 coercion rules', () => {
       { screen: 'studies-home' },
       { screen: 'journal-home' },
       { screen: 'library' },
+      { screen: 'search', searchQuery: 'living water' },   // its words, scope and place are the tab's (12-22)
       { screen: 'settings' },
       { screen: 'history' },
       { screen: 'notes-index' },
@@ -270,7 +264,7 @@ describe('_validateTabState — 13 coercion rules', () => {
   // ── Mutation contract ─────────────────────────────────────────────
   describe('mutation contract', () => {
     it('mutates the input object AND returns it (same reference)', () => {
-      const input = { screen: 'search' };
+      const input = { screen: 'bible-idx' };
       const output = _validateTabState(input);
       expect(output).toBe(input);            // same reference
       expect(input.screen).toBe('home');     // mutated in place
@@ -322,7 +316,7 @@ describe('_validateTabState — 13 coercion rules', () => {
       // A producer that adds a new persisted field shouldn't lose it
       // just because the validator hasn't been updated yet.
       const input = /** @type {any} */ ({
-        screen: 'search',  // → home
+        screen: 'bible-idx',  // no bookId → home
         customFutureField: 'preserve me',
         nestedObject: { value: 42 },
         anArray: [1, 2, 3],
@@ -340,7 +334,7 @@ describe('_validateTabState — 13 coercion rules', () => {
       // state, then loops s.tabs.forEach(_validateTabState) for each
       // tab. This test checks the top-level call doesn't disturb tabs[].
       const input = {
-        screen: 'search',
+        screen: 'garden-view',
         tabs: [
           { screen: 'home' },
           { screen: 'matthew-ch', chapterNum: 5, bookId: 'matthew' },
@@ -429,15 +423,15 @@ describe('_validateTabState — 13 coercion rules', () => {
     });
 
     it('coerces stale screens at BOTH top-level AND inside tabs[]', () => {
-      // The critical silent-loss case: a tab persisted with screen:
-      // 'search' (unrestoreable) should be coerced to 'home', but
+      // The critical silent-loss case: a tab persisted on a screen that
+      // cannot be drawn again should be coerced to 'home', but
       // its OTHER fields must survive.
       StateStore._cache = /** @type {any} */ ({
-        screen: 'search',  // top-level stale
+        screen: 'garden-view',  // top-level stale
         bookId: 'genesis',
         tabs: [
           { screen: 'matthew-ch', chapterNum: 1 },                       // valid
-          { screen: 'search', bookId: 'preserve-me' },                   // stale → home
+          { screen: 'garden-view', bookId: 'preserve-me' },              // stale → home
           { screen: 'journal-viewer', letterId: 'preserve-me-too' },     // stale → journal-home
         ],
       });

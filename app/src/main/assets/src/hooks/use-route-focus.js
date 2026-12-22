@@ -63,8 +63,8 @@ const fresh = sharedState('use-route-focus', () => ({ screen: '', at: 0, moved: 
 export function movedInPlace() { fresh.moved = Date.now(); }
 /** The door that opens `screen` as a new page (not Back to it) says so first. @param {string} screen */
 export function openRouteFresh(screen) { fresh.screen = screen || ''; fresh.at = Date.now(); }
-/** @param {string} s */
-const isFresh = (s) => !!s && fresh.screen === s && Date.now() - fresh.at < FRESH_MS;
+/** Whether a door said so just now: `s` is being opened, not come back to (Back, another tab, a reload). @param {string} s */
+export const isFresh = (s) => !!s && fresh.screen === s && Date.now() - fresh.at < FRESH_MS;
 
 /**
  * The reading a screen shows, as part of its page (null for a screen that shows none). The tab keeps every

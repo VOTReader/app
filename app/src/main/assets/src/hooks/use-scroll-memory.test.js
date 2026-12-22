@@ -658,6 +658,19 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     expect(saved.anchorOff).toBe(-30);      // v2 starts 30px below the viewport top
   });
 
+  it('keeps a list by its row (data-place), as a page of text by its verse', () => {
+    stubContainerRect(0);
+    for (const [name, y] of /** @type {[string, number][]} */ ([['best|0', 0], ['v7|3', 900]])) {
+      const row = addAnchor('x', y);
+      row.removeAttribute('data-hl-key');
+      row.setAttribute('data-place', name);
+    }
+    renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    act(() => { scrollTo(912); vi.advanceTimersByTime(150); hidePage(); });
+    expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 912, anchorKey: 'v7|3', anchorOff: 12 });
+  });
+
   /* s04.4: the anchor query ran on every scroll event. It runs on a screen's first scroll and when a scroll settles;
      between, the carried anchor moves with the scroll, so a nav mid-scroll still commits the exact place. */
   it('measures the anchor once per scroll, not per event, and a nav mid-scroll still commits the exact place', () => {
@@ -669,7 +682,7 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     settleRestoreRaf();
     const real = el.querySelectorAll.bind(el);
     let queries = 0;
-    el.querySelectorAll = (sel) => { if (sel === '[data-hl-key]') queries++; return real(sel); };
+    el.querySelectorAll = (sel) => { if (sel.startsWith('[data-hl-key]')) queries++; return real(sel); };
     act(() => { for (let y = 900; y <= 990; y += 10) scrollTo(y); });
     expect(queries).toBe(1);                       // the first event measures; nine more carry it
     act(() => { vi.advanceTimersByTime(150); });   // settles: measured afresh, saved

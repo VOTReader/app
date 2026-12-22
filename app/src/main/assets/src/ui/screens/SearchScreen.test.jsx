@@ -20,6 +20,8 @@ import {
   expandSnippetTerms, relatedWordsFor, relatedWordsFound, matchCountLabel, useImeHideBlur, SearchScreen, SEARCH_LIMIT, groupInSiteOrder, correctedQuery, letterRefCards,
 } from './SearchScreen.jsx';
 import { isPlansQuery } from './search-model.js';
+import { openRouteFresh } from '../../hooks/use-route-focus.js';
+import { setReadingHost } from '../../utils/reading-list.js';
 import {
   srchSortCanonical as realSrchSortCanonical,
   SRCH_CANONICAL_BOOK_INDEX as realCanonIndex,
@@ -1769,6 +1771,45 @@ describe('SearchScreen (search200 UX, track B)', () => {
     }
   });
 
+  /* 12-22: a reload, a page Chrome dropped, a tab whose search was not the last one run. The words are the tab's; the
+     list runs again and opens as it was left, not as a new search. */
+  it('a search come back to is not a new one: its tab, its place, no keyboard and no suggestions', async () => {
+    const proto = /** @type {any} */ (Element.prototype);
+    const had = Object.getOwnPropertyDescriptor(proto, 'scrollTo');
+    const scrollTo = vi.fn();
+    proto.scrollTo = scrollTo;
+    const tab = { id: 't-back', scrollPositions: { search: { y: 1500 } } };
+    setReadingHost(/** @type {any} */ ({ tab: () => tab, patch: () => {} }));
+    try {
+      searchReturns({ results: letters('g', 3) });
+      const props = { ...baseProps(), settings: { searchCorpus: 'volumes' }, onSettingsChange: vi.fn() };
+      const r = render(<SearchScreen {...props} query="come back to me" />);
+      await commit();
+      expect(props.onSettingsChange, 'the tab he picked').not.toHaveBeenCalled();
+      expect(document.activeElement, 'no keyboard').toBe(document.body);
+      expect(box().getAttribute('aria-expanded'), 'no suggestions over the list').toBe('false');
+      expect(scrollTo.mock.calls, 'where he was, once the list is there').toEqual([[{ top: 1500 }]]);
+      scrollTo.mockClear();
+      r.rerender(<SearchScreen {...props} query="come back to me now" />);
+      await commit();
+      expect(scrollTo.mock.calls, 'other words are a new search').toEqual([[{ top: 0 }]]);
+    } finally {
+      setReadingHost(null);
+      if (had) Object.defineProperty(proto, 'scrollTo', had); else delete proto.scrollTo;
+    }
+  });
+
+  it('Book order is still the order when the search is come back to', async () => {
+    searchReturns({ results: letters('g', 3) });
+    const props = baseProps();
+    const r = await typeIn(props, 'the narrow gate');
+    pickOrder('Book order');
+    r.unmount();
+    render(<SearchScreen {...props} query="the narrow gate" />);
+    await commit();
+    expect(orderNow()).toMatch(/^Book order/);
+  });
+
   /* lw-check-5 (2026-12-03): Back to "faith" landed 80 px further down on each return (475, 555, 635, 715). The
      results summary waited a frame for the index's ready flag, so scroll-restore put the place back against a list
      80 px short, and the browser's scroll anchoring moved the place down when the summary came in above it. A search
@@ -2070,7 +2111,8 @@ describe('SearchScreen (search200 UX, track B)', () => {
 
   /* B3 (polish): a query restored with the screen was not selected, so typing appended to it; and the box took
      the focus 80 ms after it mounted, so a key typed at once was lost ("love" read "ove"). */
-  it('B3: a query restored with the screen is focused and selected as it mounts, so typing replaces it', () => {
+  it('B3: a query Search opens on is focused and selected as it mounts, so typing replaces it', () => {
+    openRouteFresh('search');
     render(<SearchScreen {...baseProps()} query="love your enemies" />);
     expect(document.activeElement).toBe(box());
     expect([box().selectionStart, box().selectionEnd]).toEqual([0, 17]);

@@ -101,6 +101,7 @@ import { AboutSeenFlagStore } from '../stores/app-flag-stores.js';
  * @property {Record<string, any> | null} searchOrigin
  * @property {string | null} searchScope
  * @property {any} searchContext
+ * @property {{ memo: string, opened: Record<string, any> } | null} searchOpen  what stands open in its results, and their order (ui/components/srch-memory.js)
  * @property {Record<string, any> | null} navOrigin
  * @property {number} gardenPage
  * @property {string | null} listId
@@ -133,7 +134,7 @@ export const DEFAULT_TAB = {
   // The reading place was picked from the chapter index a book-level hit opened
   // (search200 UX Track D): its back goes to that index, then the results.
   fromSearchIndex: false,
-  searchQuery: '', searchOrigin: null, searchScope: null, searchContext: null,
+  searchQuery: '', searchOrigin: null, searchScope: null, searchContext: null, searchOpen: null,
   navOrigin: null,
   gardenPage: 1,
   // The list this tab reads in ('plan:<run>:<day>') and the page of it the reader is on (utils/reading-list.js).

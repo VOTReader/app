@@ -195,7 +195,6 @@ import { kjvVisitEdition } from '../utils/kjv-visit.js';
 import { warmSearchAtLaunch } from '../search/warm-at-launch.js';
 import { noteGaveUp } from '../utils/wait-notice.js';
 import { openRouteFresh } from './use-route-focus.js';
-import { keepSearch, takeSearch } from '../utils/search-after-update.js';
 
 /* s04.6: a result whose letter, volume or kind the app cannot find no longer does nothing. */
 const cannotOpen = () => noteGaveUp('Couldn’t open that result.');
@@ -371,20 +370,6 @@ export function useSearch({
     window.__searchOff = searchEnabled === false;   // the selection toolbar drops its Search tile on this
     return () => { window.__goSearch = null; window.__searchOff = false; };
   });
-
-  // ── A search open when an app update reloads the page comes back with it (utils/search-after-update.js) ──
-  const openRef = useRefMirror(screen === 'search' && [searchQuery, searchOrigin, searchScope, searchContext]);
-  React.useEffect(() => {
-    const was = takeSearch();
-    if (was) {
-      [setSearchQuery, setSearchOrigin, setSearchScope, setSearchContext].forEach((set, i) => set(was[i])); // openRef's order
-      setScreen('search');
-    }
-    const keep = () => { if (openRef.current) keepSearch(openRef.current); };
-    window.addEventListener('vot:before-update-reload', keep);
-    return () => window.removeEventListener('vot:before-update-reload', keep);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page starts
-  }, []);
 
   // ── goSearchOrigin (back from search) ───────────────────────────────────
   const goSearchOrigin = () => {

@@ -99,7 +99,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
-import { hasBox, placeTarget, announcePlaced } from '../utils/scroll-place.js';
+import { hasBox, placeTarget, announcePlaced, PLACES, placeKey } from '../utils/scroll-place.js';
 import { lineToKeep } from '../utils/page-line.js';
 import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
@@ -163,6 +163,8 @@ function mergeScrollPosition(map, key, record) {
 // at the top, and any residual error is bounded by that ONE element instead of
 // the whole page above it. y/pct stay as the fallback (screens with no
 // data-hl-key, pre-anchor saved positions, or an element that no longer exists).
+// A list whose rows change height between visits (Search) names them itself, with
+// data-place (12-22).
 
 // The topmost reading-content element at/under the viewport top → { anchorKey,
 // anchorOff }. anchorOff = px the viewport top sits below that element's top
@@ -182,7 +184,7 @@ function captureAnchor(el) {
   if (!el) return { anchorKey: null, anchorOff: 0 };
   var cRect = el.getBoundingClientRect();
   if (!cRect.height) return { anchorKey: null, anchorOff: 0 };
-  var list = el.querySelectorAll('[data-hl-key]');
+  var list = el.querySelectorAll(PLACES);
   var n = list.length;
   if (!n) return { anchorKey: null, anchorOff: 0 };
   var top = cRect.top + 1;
@@ -202,7 +204,7 @@ function captureAnchor(el) {
     if (hasBox(last)) { found = k; foundRect = last; }
   }
   if (!foundRect) return { anchorKey: null, anchorOff: 0 };
-  var at = { anchorKey: list[found].getAttribute('data-hl-key'), anchorOff: Math.round(cRect.top - foundRect.top), anchorH: Math.round(foundRect.height) };
+  var at = { anchorKey: placeKey(list[found]), anchorOff: Math.round(cRect.top - foundRect.top), anchorH: Math.round(foundRect.height) };
   return past ? { ...at, anchorTail: Math.round(el.scrollHeight - el.scrollTop + cRect.top - foundRect.bottom) } : at;
 }
 

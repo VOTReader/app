@@ -230,17 +230,17 @@ describe('placeTarget', () => {
   });
 });
 
-describe('a few pixels down is the top', () => {
-  it('a place a nudge left is the top: the page title is never half under the bar', () => {
+describe('a list keeps its place by its row (data-place, 12-22)', () => {
+  it('the row goes back to where it was when what is above it has another height', () => {
     const el = column();
-    expect(placeTarget(el, { y: 11, anchorKey: null, anchorOff: 0 }).y).toBe(0);
-    expect(placeTarget(el, 47).y).toBe(0);
-    child(el, 'k1', 60);                               // content at 10: the anchor's own place, 25 px down the page
-    expect(placeTarget(el, { y: 25, anchorKey: 'k1', anchorOff: 15 })).toEqual({ y: 0, anchored: true });
-    expect(placeTarget(el, { y: 20, anchorKey: 'k1', anchorOff: -5 })).toEqual({ y: 0, anchored: true });
-  });
-  it('a real place is itself', () => {
-    expect(placeTarget(column(), { y: 48, anchorKey: null, anchorOff: 0 }).y).toBe(48);
+    for (const [key, top] of /** @type {[string, number][]} */ ([['best|0', 60], ['v1|4', 400]])) {
+      const row = document.createElement('button');
+      row.setAttribute('data-place', key);
+      stubRect(row, rect(top));
+      el.appendChild(row);
+    }
+    expect(placeTarget(el, { y: 700, anchorKey: 'v1|4', anchorOff: 12, anchorH: 20 })).toEqual({ y: 362, anchored: true });
+    expect(isFirstContent(el, 'best|0')).toBe(true);
   });
 });
 
