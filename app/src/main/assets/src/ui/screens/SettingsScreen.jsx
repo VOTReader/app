@@ -1939,6 +1939,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           confirm={restoreWhole ? { label: 'Restore', onConfirm: () => { _settleImportConfirm(true); return false; } } : importStep === 'replace' ? { label: 'Replace what is here', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } } : null}>
           {/* lw-engine-19 (review MED 2): a file of one session's additions says so, and offers Merge only. */}
           {importSessionOnly ? <p className="ws3-sheet-text ws3-skip-note">{SESSION_ONLY_LINE}</p> : null}
+          {/* On a phone with nothing of the reader's there is nothing to choose: the whole backup, his settings and open tabs
+              too, which "Add what is missing" leaves as the phone has them (backup-merge.js rule 9). */}
+          {restoreWhole ? <p className="ws3-sheet-text">Your settings and open tabs come too. When it is done you can still undo it.{/** @type {any} */ (importConfirm).space || ''}</p> : null}
           {importConfirm && importConfirm.summary ? (
             <>
               <BackupCounts s={importConfirm.summary} here={restoreWhole ? null : importConfirm.here || null} />
@@ -1952,9 +1955,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               ) : null}
             </>
           ) : importConfirm && importStep === 'replace' ? <p className="ws3-sheet-text">{importConfirm.message}</p> : null}
-          {/* On a phone with nothing of the reader's there is nothing to choose: the whole backup, his settings and open tabs
-              too, which "Add what is missing" leaves as the phone has them (backup-merge.js rule 9). */}
-          {restoreWhole ? <p className="ws3-sheet-text">Your settings and open tabs come too. When it is done you can still undo it.{/** @type {any} */ (importConfirm).space || ''}</p> : null}
           {importConfirm && importStep === 'choose' && !restoreWhole ? (
             <div className="ws3-restore-choice">
               <div className="ws3-restore-option">

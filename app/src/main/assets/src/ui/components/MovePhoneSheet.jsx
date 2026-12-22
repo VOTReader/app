@@ -30,7 +30,7 @@ export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = 
         </>
       )],
     ['Send the file across', (empty ? '' : 'It is where you saved it, or in Downloads. ') + 'Email it to yourself, or put it in Google Drive or iCloud.', null],
-    ['On the new ' + it, empty ? 'Save the file here, then pick it.' : 'Open VOTReader (' + ADDRESS + '). In Settings, under Your data, tap Restore from a backup and pick the file.',
+    ['On the new ' + it, empty ? 'Save the file here, then pick it.' : 'Open VOTReader (' + ADDRESS + ') and tap “I have used VOTReader before”. Past that page, restore in Settings, under Your data.',
       empty ? <UiButton kind="primary" icon="reset" disabled={busy} onClick={() => { onClose(); onRestore(); }}>Restore from a backup</UiButton> : null],
   ];
   return (
