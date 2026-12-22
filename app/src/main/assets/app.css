@@ -8873,6 +8873,7 @@ body.light .install-ask-go { color: #fff; }
     .listen-screen, .dl-screen { padding-top: var(--sp-1); }
     .listen-coll .offline-mark { margin: 0 2px var(--sp-4); }
     .listen-sum { margin: var(--sp-1) 2px var(--sp-4); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+    .listen-sum-voice { display: inline-block; }   /* it goes to the next line whole, not "text-to- / speech" */
     /* Two even halves; "Continue Genesis 12" takes the width its words need, and Download the next line where both do not fit. */
     .listen-coll-actions { display: flex; flex-wrap: wrap; margin-bottom: var(--sp-4); }
     .listen-coll-actions > .ui-btn { flex: 1 1 0; min-width: max-content; }

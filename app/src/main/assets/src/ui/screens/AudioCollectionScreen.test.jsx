@@ -198,6 +198,44 @@ describe('AudioCollectionScreen -- a VOT collection', () => {
       renderScreen('one', { isItemRead: null });
       expect(document.querySelector('.listen-read')).toBeNull();
     });
+
+    it('a read letter begun again says what is left and has no check; near its end it has the check alone', () => {
+      let t = 60;
+      globalThis.AudioPositionsStore = { getPosition: (x) => ((x.url || x) === URL_OF('idA') ? { t, d: 400 } : null) };
+      try {
+        const view = renderScreen('one', { isItemRead: () => true });
+        expect(metas()[0]).toBe('Read by Benjamin · 5:40 left');
+        expect(document.querySelectorAll('.listen-rec .listen-read')).toHaveLength(1);   // Letter C's
+        view.unmount();
+        t = 399;
+        const again = renderScreen('one', { isItemRead: () => true });
+        expect(metas()[0]).toBe('Read. Read by Benjamin');
+        again.unmount();
+        renderScreen('one', { isItemRead: () => false });
+        expect(metas()[0]).toBe('Read by Benjamin · Finished');
+      } finally { delete globalThis.AudioPositionsStore; }
+    });
+  });
+
+  describe('one voice for most of a volume (12-22)', () => {
+    const volume = (codes) => {
+      globalThis.colLetterArr = () => codes.map((_c, i) => ({ id: 'l' + i, num: i + 1, title: 'Letter ' + (i + 1) }));
+      globalThis.AUDIO_MANIFEST = Object.fromEntries(codes.map((c, i) => ['one:l' + i, [['idL' + i, c]]]));
+      renderScreen('one');
+      return document.querySelector('.listen-sum').textContent;
+    };
+    it('is named once above the list, and only another voice on its row', () => {
+      expect(volume(['V', 'V', 'V', 'T'])).toBe('4 recordings · Mostly text-to-speech');
+      expect(metas()).toEqual(['Read by Timothy']);
+      openMenu('Letter 1');
+      expect(document.querySelector('.ui-sheet-sub').textContent).toBe('Volume One · Letter 1 · Text-to-speech');
+    });
+    it('reads the whole volume: no "mostly"; an even mix names each row', () => {
+      expect(volume(['V', 'V', 'V'])).toBe('3 recordings · Text-to-speech');
+      cleanup();
+      expect(volume(['V', 'T', 'V', 'T'])).toBe('4 recordings');
+      expect(metas()[0]).toBe('Text-to-speech');
+    });
   });
 
   // listen item 3: the row's star saves it, so its menu does not say Save a second time.
