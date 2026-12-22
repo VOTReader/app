@@ -204,7 +204,10 @@ try {
      step needs, with a bounded timeout that fails loudly and names the step. */
   const waitForScreen = async (label, fn, ...args) => {
     try { await page.waitForFunction(fn, { timeout: 30000 }, ...args); }
-    catch (e) { throw new Error(`walk stalled waiting for ${label}: ${(e && e.message) || e}`); }
+    catch (e) {
+      const there = await page.evaluate(() => ((document.querySelector('.screen-layout') || document.body).innerText || '').replace(/\s+/g, ' ').slice(0, 220)).catch(() => '?');
+      throw new Error(`walk stalled waiting for ${label}: ${(e && e.message) || e}; the page says: ${there}`);
+    }
   };
   const HAS_TEXT = (src) => {
     const rx = new RegExp(src);
@@ -249,7 +252,8 @@ try {
     && !!document.querySelector('button[aria-label="Home"]'));
   await page.evaluate(() => document.querySelector('button[aria-label="Home"]').click());
   await waitThenClick('Home', /Prophetic Letters/);
-  await waitThenClick('the volumes screen', /Volume One(?!\d)/, () => page.evaluate(
+  // The volume's own row: its name, then "29 letters". The "Continue" card names the volume too, and opens the letter.
+  await waitThenClick('the volumes screen', /^Volume One\s*\d+ letters/, () => page.evaluate(
     () => { if (typeof window.__loadVotCorpus === 'function') window.__loadVotCorpus(); },
   ));
   // The one that failed on the runner: the index rows are what `opened` below
