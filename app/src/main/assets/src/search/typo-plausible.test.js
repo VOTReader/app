@@ -44,27 +44,28 @@ describe('a correction only where it is plausible', () => {
   it('another language is searched as typed: "tiene" is no "then", "oidos" no "odds", "oiga" no "og"', async () => {
     const r = await VotSearchMini.search('el que tiene oidos que oiga');
     expect(r.corrections).toEqual([]);
-    expect(r.confidence).toBe('none');
   });
   it('nonsense is searched as typed, its one near word not guessed at, and nothing is close', async () => {
     const r = await VotSearchMini.search('zorbplex quaffnim tleep');
     expect(r.corrections).toEqual([]);
     expect(r.results).toEqual([]);
-    expect(r.confidence).toBe('none');
   });
   it('a typo among real words, or alone, is still corrected', async () => {
     expect((await VotSearchMini.search('tleep')).corrections).toEqual([{ from: 'tleep', to: 'sleep' }]);
     const r = await VotSearchMini.search('a little tleep a little slumber');
     expect(r.corrections).toEqual([{ from: 'tleep', to: 'sleep' }]);
     expect(r.results[0].doc.ref).toBe('Proverbs 6:10');
-    expect(r.confidence).toBe('likely');
   });
   it('a word spelt by ear with three consonants is still heard: "shepard" is shepherd', async () => {
     const r = await VotSearchMini.search('the lord is my shepard');
     expect(r.corrections).toEqual([{ from: 'shepard', to: 'shepherd' }]);
     expect(r.results[0].doc.ref).toBe('Psalms 23:1');
   });
-  it('a quote typed right is sure', async () => {
-    expect((await VotSearchMini.search('the lord is my shepherd')).confidence).toBe('sure');
+  it('one lost word beside one near spelling: nothing guessed, the near spelling offered; two lost words: none', async () => {
+    const one = await VotSearchMini.search('zorbplex tleep');
+    expect(one.corrections).toEqual([]);
+    expect(one.nearWords).toEqual([{ from: 'tleep', to: 'sleep' }]);
+    expect((await VotSearchMini.search('zorbplex quaffnim tleep')).nearWords || []).toEqual([]);
+    expect((await VotSearchMini.search('tleep')).nearWords || []).toEqual([]);
   });
 });

@@ -9,8 +9,9 @@ node and python on one machine; no model, key or network is needed to measure a 
   (typo, align, titles, units, originals, meaning, rank, finish). It runs in the search worker (bundle w).
 - Meaning: `src/search/semantic.js` runs bge-small (int8, on the device) against one vector per passage, in
   `semantic/units-*.bin`.
-- Every result carries `result.confidence`, one of `sure`, `likely`, `weak` or `none` (`src/search/confidence.js`).
-  The page can use it to be honest when nothing is close.
+- What a reader has seen stays put (2026-12-22): a page that says "nothing" waits until the typing rests, and a
+  meaning model that comes late adds its texts under the list, never swaps it (`SearchScreen.jsx`). The benches score the
+  engine only; judge a page change by the drawn page, typed key by key.
 
 ## The benches
 
@@ -47,6 +48,10 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 
 ## Tried and failed (2026-12-02): don't repeat without new evidence
 
+- **A page that says how sure the search is (`result.confidence`, 12-03, taken out 12-22).**
+  - While typing it flashed "Nothing close to ..." at three letters in 11 of 60 searches, over hundreds of texts.
+  - "Closest by meaning" stood over the right text (first) in 188 of 352 bench searches, and in 12 of 187 new ones it
+    changed no first answer; it only cut the row from five cards to three.
 - **A learned gate deciding how far to trust meaning over words.**
   - On ladder dev it netted +6/-4 (p 0.75), and hunt lost 6.
   - Fixed meaning weights from 0.5 to 12 all lost on train.

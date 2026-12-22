@@ -68,7 +68,7 @@ const flush = async () => { for (let i = 0; i < 6; i++) await act(async () => { 
 const typeAndWait = async (/** @type {any} */ props, /** @type {string} */ q) => {
   const r = render(<SearchScreen {...props} />);
   r.rerender(<SearchScreen {...props} query={q} />);
-  act(() => { vi.advanceTimersByTime(200); });
+  act(() => { vi.advanceTimersByTime(900); });
   await flush();
   return r;
 };

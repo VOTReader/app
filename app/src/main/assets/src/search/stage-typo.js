@@ -51,23 +51,20 @@ export async function typoFallback(ctx) {
      no misspelt line of these texts (another language, nonsense): its other words are searched as typed, none guessed. */
   const content = new Set((units || []).filter((/** @type {any} */ x) => x.literal && !(isStopTerm && isStopTerm(x.term))).map((/** @type {any} */ x) => x.origin));
   const guessing = content.size >= 2 && lost.size * 2 >= content.size;
-  /* "SEARCH INSTEAD FOR shephard" (search W6, P10): the reader turned the correction down, so the words are searched
-     as typed (options.asTyped) and none is corrected. */
-  const asTyped = !!(ctx.options && ctx.options.asTyped);
   /* A WORD SHORTER THAN THREE LETTERS IS NEVER CORRECTED (lw-check-5, 2026-12-03). "fe" read "Showing results for few"
      while the reader was still typing: one slip from two letters is half the word, so it is searched as typed. */
-  for (const { unit, typed, fixed } of guessing || asTyped ? [] : found) {
+  for (const { unit, typed, fixed } of guessing ? [] : found) {
     if ([...unit.term].length < 3) continue;
     accumulate(ctx, unit, fixed.res);
     if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) corrections.push({ from: typed[0], to: fixed.to });
   }
   ctx.corrections = corrections;
-  /* "DID YOU MEAN" (search W6, P10): a near spelling not used comes back as ctx.nearWords for the screen to offer. As
-     typed, each word it would have corrected; where it guessed none, the one it dropped, when that is the only one
-     and at most one typed word is in no text ("zorbplex fiath": Did you mean zorbplex faith?). */
+  /* "DID YOU MEAN" (search W6, P10): a near spelling not used comes back as ctx.nearWords for the screen to offer:
+     where it guessed none, the one it dropped, when that is the only one and at most one typed word is in no text
+     ("zorbplex fiath": Did you mean zorbplex faith?). */
   /** @type {Array<{from: string, to: string}>} */
   const nearWords = [];
-  if (asTyped || (guessing && found.length === 1 && lost.size <= 1)) {
+  if (guessing && found.length === 1 && lost.size <= 1) {
     for (const { typed, fixed } of found) if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) nearWords.push({ from: typed[0], to: fixed.to });
   }
   ctx.nearWords = nearWords;

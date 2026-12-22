@@ -35,7 +35,7 @@ describe('SearchScreen — study notes, chapter summaries and headings', () => {
     { score: 5, doc: { kind: 'study-note', bookId: 'matthew', chapterNum: 5, verseNum: 3, heading: 'Volume Two · Meek', text: 'creation groans', ref: 'Matthew 5:3', title: 'N1' }, terms: ['creation'] },
   ];
   const commit = async () => {
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     for (let i = 0; i < 4; i++) await act(async () => { await Promise.resolve(); });
   };
   const typeIn = async (/** @type {any} */ props, /** @type {string} */ q) => {

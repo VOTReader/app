@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-f8bd65a3ac';
+const CACHE_VERSION = 'v1.0.2-7066acce13';
 const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two's two Lamb of God "Bible Study" rows gain the in-app link to the study the app ships. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'ee19af40e483';
+const WORKER_FINGERPRINT = 'd1fc7e72a11d';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -322,11 +322,11 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '3f0e8852b92f1480bcad5d481467ac8cf7c72416623f4033005f02536ffb9452',
-  './dist/app.min.css': '110e0c84cb512e781c4b6ee569d3a1f03ff9b43bfe9b2ef3e3012b37e90fd743',
+  './dist/app.min.css': '644f07cf7f286624b63df044817c1e9c21891126331c8f20a331eedbb6df1519',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'c2919721ac6125c1e6b1ab1e40a4d0b1cf3bf469937aa57e85acd8cb3c4b4059',
+  './dist/bundle-b.js': '423f5528d973568157771d7b567903ca8235e5af4fd8a69a4f029c8884bdcc27',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': 'ad28206c55083405e8b97f2c2e0a687226b563a4b547bd7e3d4fe85bb15e2f55',
+  './dist/bundle-d.js': '6a6c4e36b35c9209aeae5b469efcdd9eea11d8d92f1f10469929a8551843299d',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './index.html': '3f0e8852b92f1480bcad5d481467ac8cf7c72416623f4033005f02536ffb9452',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',

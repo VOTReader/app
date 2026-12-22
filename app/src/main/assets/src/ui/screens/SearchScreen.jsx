@@ -11,6 +11,7 @@ import { findYours } from './search-yours.js';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { useRouteReturn } from '../../hooks/use-route-focus.js';
+import { searchCameBack } from '../../utils/search-after-update.js';
 import { SelectSheet } from '../components/SelectField.jsx';
 import { translationLabel } from '../../data/translations.js';
 import { cardHeads } from '../components/SrchCard.jsx';
@@ -147,7 +148,13 @@ const SRCH_BOOK_FIRST_PAGE = 10;
    against an empty list before the results arrived ("flood": 920 px became 379).
    The last finished search is kept, and a screen opened on the same query and
    settings starts from it; what was opened in it is srch-memory's (bundle-d). */
-/** @type {{ memo: string, allWordsFor: string, asTypedFor?: string, state: any } | null} */
+/** How long the keys rest before an app update may reload the page. */
+const KEYS_REST_MS = 1500;
+/** How long the typing rests before a page says it found nothing. */
+const NOTHING_RESTS_MS = 600;
+/** Of a late model's texts, the first ones looked at for any the shown list lacks. */
+const LATE_FROM = 5;
+/** @type {{ memo: string, allWordsFor: string, state: any } | null} */
 let lastSearch = null;
 
 /**
@@ -208,8 +215,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      words of hundreds of letters, and the rest were out of reach (search audit
      2026-09-27): the summary offers them, for this query only. */
   const [allWordsFor, setAllWordsFor] = React.useState(resumed ? resumed.allWordsFor : '');
-  // "Search instead for shephard" (search W6, P10): the reader turned the engine's correction down, for this query only.
-  const [asTypedFor, setAsTypedFor] = React.useState(resumed ? resumed.asTypedFor || '' : '');
   /* BACK TO A SEARCH KEEPS ITS PLACE (lw-check-5, 2026-12-03). On an index already ready the screen is ready from its
      first frame. It waited a frame for the effect below, so the results summary came in above a list scroll-restore
      had already placed, and the browser's scroll anchoring moved the reader 80 px down on every Back. */
@@ -223,6 +228,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // search200 audit 143: true while "Clear all recent searches?" asks (the same ConfirmStrip swap).
   const [confirmClearAll, setConfirmClearAll] = React.useState(false);
   const debounceRef = React.useRef(null);
+  const restRef = React.useRef(/** @type {any} */ (null));
 
   // Build the index on mount, for the reader's edition. The engine loads every
   // corpus it reads before it builds (engine.js init, sweep W2): a query already
@@ -363,6 +369,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // cleanup runs on every dep change, marking this effect's in-flight
     // promise stale — only the latest query's resolution commits.
     let stale = false;
+    const typedAt = Date.now();
     // ...and the engine stops ranking for it at its next turn (sr7): typing a burst no longer ranks every prefix in full.
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     /* THE MEANING CAN COME AFTER THE SEARCH (sr11 S22 look, 2026-10-15). The on-device model starts when the page is
@@ -378,7 +385,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       limit: SEARCH_TOTAL_LIMIT,
       perVolume: SEARCH_LIMIT,
       allWords: allWordsFor === q,
-      asTyped: asTypedFor === q,
       signal: ctl ? ctl.signal : undefined
     }).then((r) => {
       if (stale || (quiet && r.error)) return;
@@ -413,10 +419,21 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         try { const p = E.parse(q, { corpus: 'all' }); if (p && REF_CARD_KINDS.indexOf(p.kind) >= 0) refParsed = p; } catch { /* words, then */ }
       }
       // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
-      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater, confidence: r.confidence || null };
-      if (!r.error) lastSearch = { memo, allWordsFor, asTypedFor, state: done };
-      setState(done);
-      if (r.meaningLater) rankWithMeaning();
+      const done = { phase: 'done', memo, q, parsed: r.parsed, refParsed, results: r.results || [], terms, stopTyped, related, error: r.error ? String(r.error) : null, total: (r.results || []).length, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater };
+      /* WHAT IS SHOWN STAYS WHERE IT IS (lead 2026-12-22). A model that came late used to swap the list under the
+         reader: the list keeps its order, and the texts the meaning adds come under it (`late`). */
+      const shown = quiet && lastSearch && lastSearch.memo === memo && lastSearch.state.results.length ? lastSearch.state : null;
+      const next = shown ? { ...shown, meaningLater: false, late: done.results.slice(0, LATE_FROM) } : done;
+      const commit = () => {
+        if (!r.error) lastSearch = { memo, allWordsFor, state: next };
+        setState(next);
+        if (r.meaningLater) rankWithMeaning();
+      };
+      /* A PAGE THAT SAYS "NOTHING" WAITS FOR THE TYPING TO REST. "in the" and "fe" hold nothing on the way to "in the
+         beginning" and "feast", and the whole page flashed to say so between two letters. The next key cancels it. */
+      if (quiet || done.error || done.results.length || (done.parsed && done.parsed.kind !== 'text') || refParsed) commit();
+      else if (Date.now() - typedAt >= NOTHING_RESTS_MS) commit();
+      else restRef.current = setTimeout(commit, NOTHING_RESTS_MS - (Date.now() - typedAt));
     }).catch((err) => {
       if (stale || quiet) return;
       setState({ phase: 'done', memo, q, parsed: null, results: [], terms: [], error: err?.message || String(err), total: 0, capped: [], truncated: false, corrections: [] });
@@ -425,7 +442,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const E = pickEngine();
       if (E && typeof E.whenMeaningReady === 'function') E.whenMeaningReady().then((ok) => { if (ok && !stale) run(true); });
     };
-    if (resumedFrom.current === memo && lastSearch && lastSearch.allWordsFor === allWordsFor && (lastSearch.asTypedFor || '') === asTypedFor) {
+    if (resumedFrom.current === memo && lastSearch && lastSearch.allWordsFor === allWordsFor) {
       if (lastSearch.state.meaningLater) rankWithMeaning();
       return () => { stale = true; if (ctl) ctl.abort(); };
     }
@@ -442,8 +459,19 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       stale = true;
       if (ctl) ctl.abort();
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (restRef.current) clearTimeout(restRef.current);
     };
-  }, [query, buildInfo.ready, settings.translation, settings.searchUseStopWords, settings.searchSynonyms, settings.searchCorpus, searchScope, allWordsFor, asTypedFor, memo]);
+  }, [query, buildInfo.ready, settings.translation, settings.searchUseStopWords, settings.searchSynonyms, settings.searchCorpus, searchScope, allWordsFor, memo]);
+
+  /* AN UPDATE'S RELOAD WAITS FOR THE KEYS TO REST (2026-12-22): a word half typed went with the page. Only while keys
+     come (utils/update-hold.js); the search itself comes back after the reload (use-search.js). */
+  React.useEffect(() => {
+    const hold = /** @type {any} */ (window).holdUpdateReload;
+    if (!query || typeof hold !== 'function') return undefined;
+    const release = hold('search');
+    const t = setTimeout(release, KEYS_REST_MS);
+    return () => { clearTimeout(t); release(); };
+  }, [query]);
 
   // The search the list on screen came from (see `done` above): its groups' keys and their memory.
   const listMemo = state.memo || memo;
@@ -684,24 +712,17 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // relevance, so this row is where relevance leads (only for text queries —
   // a reference the engine read already has its card; one read across every
   // tab, `refParsed`, sits above the tab's own row, search200 B2 review).
-  /* HOW SURE THE SEARCH IS (search W6, P11; search/confidence.js). 'weak': no one text holds the words, so the closest
-     three stand as equals under "Closest by meaning", over one collection too. 'none': nothing shown holds what was
-     typed (another language, nonsense), so the page says so and keeps the far matches behind one tap (farFor: the
-     search whose far matches the reader asked to see). 'sure' and 'likely' are the page as it was. */
-  const band = state.parsed && state.parsed.kind === 'text' && !(engineNav && directEntries.length > 0) ? (state.confidence || null) : null;
-  const [farFor, setFarFor] = React.useState('');
-  const nothingClose = band === 'none' && state.results.length > 0 && farFor !== (state.memo || '');
   const topCards = React.useMemo(() => {
     if (!state.results.length) return [];
     if (engineNav && directEntries.length > 0) return [];
-    if (grouped.length <= 1 && band !== 'weak') return [];
+    if (grouped.length <= 1) return [];
     // One card per text: a Holy Days entry reprints its letter word for word, and
     // both took a place in the five. A reprint of another standing whose shown passage
     // is the card's folds under it as "Also in N places" (srch-reprints.js, search200 UX
     // B10 2); a copy the fold cannot read (the same name and opening) is left out.
     const seen = new Set();
     return foldReprints(state.results, (e) => cardPassage(e, state.terms, state.stopTyped), state.terms, {
-      take: band === 'weak' ? 3 : 5,
+      take: 5,
       reach: 30,
       skip: (r) => {
         const d = r.doc || {};
@@ -711,7 +732,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         return false;
       },
     });
-  }, [state.results, state.terms, state.stopTyped, grouped.length, engineNav, directEntries.length, band]);
+  }, [state.results, state.terms, state.stopTyped, grouped.length, engineNav, directEntries.length]);
   /* A SHORT LIST SHOWS EACH RESULT ONCE (search200 B2). Thirty or fewer results open
      every group (renderGroups' defaultOpen) under Best Matches, which showed its five
      twice. The groups hold the rest, and one that gave some up counts them as "more";
@@ -724,8 +745,24 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       .map((g) => { const items = g.items.filter((e) => !inTop.has(e)); return { key: g.key, items, more: items.length < g.items.length }; })
       .filter((g) => g.items.length > 0);
   }, [bookOrder, topCards, state.results.length, visibleGroups]);
-  const bestRow = restGroups && restGroups.length === 0 ? [] : topCards;
+  const bestRow = React.useMemo(() => (restGroups && restGroups.length === 0 ? [] : topCards), [restGroups, topCards]);
   const listGroups = restGroups && restGroups.length > 0 ? restGroups : visibleGroups;
+  /* The texts a late model added (`late`, above), without those already shown first: under a full top row, else at
+     the list's end, so no card the reader has seen moves. */
+  const lateRow = React.useMemo(() => {
+    if (bookOrder || !state.late || !state.late.length) return [];
+    const key = (/** @type {any} */ e) => { const d = (e && e.doc) || {}; return [d.kind, d.volumeId, d.ref, d.letterId || d.studyChapterId || '', d.title].join('|'); };
+    const seen = new Set(bestRow.flatMap((c) => [c.entry].concat(c.also)).concat(state.results.slice(0, LATE_FROM)).map(key));
+    return state.late.filter((/** @type {any} */ e) => !seen.has(key(e))).slice(0, 3);
+  }, [bookOrder, state.late, state.results, bestRow]);
+  const lateCards = () => (lateRow.length > 0 ? (
+    <div className="srch-top-results srch-late">
+      <h2 className="srch-section-label">More, by meaning</h2>
+      {lateRow.map((/** @type {any} */ e, /** @type {number} */ i) => (
+        <SrchCard key={'late' + i} entry={e} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where="late" />
+      ))}
+    </div>
+  ) : null);
   /* A section whose results all sit in Best Matches has no header under it (search200 B2 review): "Found 21
      matches across 8 sections" stood over three for "tittle". The summary then says the matches alone. */
   const sectionsListed = !(restGroups && restGroups.length > 0 && restGroups.length < grouped.length);
@@ -846,7 +883,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // A new visit opens on All (search walk item 4): a tab picked once stayed picked on the next search, with no sign
   // until results came. A list resumed on Back keeps its tab (its memo names the corpus).
   React.useEffect(() => {
-    if (!resumed && corpus !== 'all') searchAll();
+    if (!searchCameBack() && !resumed && corpus !== 'all') searchAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
   // Everywhere is no scope AND every text: the Volumes tab kept on found nothing in Luke's words again.
@@ -1093,8 +1130,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (topic && !bookOrder) said.push('Answers Only God Can Give: ' + (topic.entry.doc.title || '') + '.');
     if (state.results.length > 0) {
       if (state.corrections.length > 0) said.push('Showing results for ' + correctedQuery(query, state.corrections) + '.');
-      said.push(nothingClose ? 'Nothing close to “' + answered + '”' + scopeIn + '.' : countText + '.');
-      if (nothingClose && nearOffer) said.push('Did you mean ' + nearFix + '?');
+      said.push(countText + '.');
     }
     if (letterRefMissing) said.push(letterRefMissing);
     else if (state.results.length === 0 && directEntries.length === 0) {
@@ -1324,21 +1360,19 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           </button>
         ) : null}
 
-        {/* A typo the engine corrected is said out loud, never done silently (search W6 P10, mockup corr-A):
-            "Showing results for shepherd" over "Search instead for shephard". The corrected query is a tap that puts
-            it in the box; the typed one searches the words as typed (asTyped), the box unchanged. */}
+        {query && state.phase === 'done' && state.results.length > 0 && nearOffer ? <div className="srch-corrected">{nearOffer}</div> : null}
+
+        {/* A typo the engine corrected is said out loud, never done silently:
+            "No results for “shephard”. Showing results for shepherd." The
+            corrected query is a tap that puts it in the box. */}
         {query && state.phase === 'done' && state.results.length > 0 && state.corrections.length > 0 && (
           <div className="srch-corrected">
-            <span className="srch-corrected-line">
-              Showing results for{' '}
-              <button type="button" className="srch-corrected-link" onClick={() => onQueryChange(correctedQuery(query, state.corrections))}>
-                <b>{correctedQuery(query, state.corrections)}</b>
-              </button>
-            </span>
-            <span className="srch-corrected-line srch-corrected-instead">
-              Search instead for{' '}
-              <button type="button" className="srch-corrected-link" onClick={() => setAsTypedFor(qTrim)}>{qTrim}</button>
-            </span>
+            No results for {state.corrections.map((c, i) => (
+              <React.Fragment key={c.from}>{i > 0 ? ', ' : ''}“{c.from}”</React.Fragment>
+            ))}. Showing results for{' '}
+            <button type="button" className="srch-corrected-link" onClick={() => onQueryChange(correctedQuery(query, state.corrections))}>
+              {correctedQuery(query, state.corrections)}
+            </button>.
           </div>
         )}
 
@@ -1375,29 +1409,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           <div className="srch-corrected">No exact match for “{state.unquoted}”. Showing results for its words.</div>
         )}
 
-        {nothingClose && isDone && (
-          /* P11 'none' (mockup $SWARM/lanes/search200/out/e2e/w6/shots/mock/none-nonsense-none-A): what was typed is in
-             no text shown, so nothing is offered as an answer; one way on, and the far matches behind one tap. */
-          <>
-            <div className="search-no-results srch-nothing-close">
-              <span className="srch-none-icon" aria-hidden="true"><UiIcon name="search" /></span>
-              <h3 className="srch-none-title">Nothing close to “{answered}”{scopeIn}</h3>
-              {nearOffer}
-              <span className="srch-no-results-tip">No text holds these words. Check the spelling, or try fewer words.</span>
-              {searchScope ? <span className="srch-fewer"><button type="button" className="srch-more-link" onClick={searchEverywhere}>Search everywhere</button></span> :
-                tabName ? <span className="srch-fewer"><button type="button" className="srch-more-link" onClick={searchAll}>Search all</button></span> : null}
-            </div>
-            <div className="srch-groups srch-far">
-              <div className="srch-group">
-                <button type="button" className="srch-group-more" onClick={() => setFarFor(state.memo || '')}>
-                  Show {matchCountLabel(state.results.length, state.capped.length > 0 || state.truncated)} distant {state.results.length === 1 ? 'match' : 'matches'}
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-
-        {!nothingClose && query && buildInfo.ready && state.phase === 'done' && state.results.length > 0 && (
+        {query && buildInfo.ready && state.phase === 'done' && state.results.length > 0 && (
           /* WA3 (s-results): the count is the section label ("312 matches"), the order switch at its right; one meta
              line under it says where (sections, or the edition on the Scriptures tab) and what else matched. */
           <div className="srch-results-summary">
@@ -1420,7 +1432,6 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             </div>
             <div className="srch-syn-line">
               {closestOnly ? <><button type="button" className="srch-more-link" onClick={() => setAllWordsFor(qTrim)}>Show all</button>{' '}</> : null}
-              {band === 'weak' && !bookOrder ? 'No text holds all of these words. ' : null}
               {bookOrder ? 'Genesis to Revelation, then Volume One onward. ' : null}
               {!closestOnly && corpus === 'scriptures' && grouped.length === 1 ? translationLabel(translation) + '. '
                 : !closestOnly && sectionsListed ? 'In ' + grouped.length + ' ' + (grouped.length === 1 ? 'section' : 'sections') + '. ' : null}
@@ -1447,20 +1458,20 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}
 
-        {!bookOrder && topic && !nothingClose ? <SrchTopicCard topic={topic} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} /> : null}
+        {!bookOrder && topic ? <SrchTopicCard topic={topic} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} /> : null}
 
-        {!bookOrder && !nothingClose && bestRow.length > 0 && (
+        {!bookOrder && bestRow.length > 0 && (
           <div className="srch-top-results">
-            {/* The row's heading stays for moving by headings (B9); on screen the Relevance button already names it.
-                A weak search (P11) shows it: the three are the closest, none of them the answer. */}
-            {band === 'weak' ? <h2 className="ui-label srch-section-label srch-band-label">Closest by meaning</h2> : <h2 className="sr-only">Best Matches</h2>}
+            {/* The row's heading stays for moving by headings (B9); on screen the Relevance button already names it. */}
+            <h2 className="sr-only">Best Matches</h2>
             {bestRow.map((c, i) => (
               <SrchCard key={'top' + i} entry={c.entry} also={c.also.length ? c.also : undefined} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect} memo={listMemo} where="best" />
             ))}
           </div>
         )}
+        {bestRow.length >= 5 ? lateCards() : null}
 
-        {nothingClose ? null : closeSplit ? (
+        {closeSplit ? (
           <>
             <h2 className="srch-section-label srch-close-label">Closest matches</h2>
             {renderGroups(closeSplit.close, 'book', false)}
@@ -1479,6 +1490,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {/* after the collections, never above one; under "No results" when no text holds the words (below) */}
         {noteItems.length > 0 && state.results.length > 0 ? renderNotes() : null}
+        {bestRow.length >= 5 ? null : lateCards()}
 
         {query && state.phase === 'done' && letterRefMissing && (
           <div className="srch-corrected">{letterRefMissing}</div>

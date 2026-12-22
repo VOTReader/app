@@ -48,8 +48,7 @@ The right text was in the top 5 for 99 100 100 100 96 95 86 62 41 20 %. How the 
 much as how they are ranked. Ideas are in rough order; each goes train, then dev, then the floors, then sealed once
 (`docs/SEARCH-MAINTENANCE.md`).
 
-1. Done 12-03: a `weak` result shows its top three as equals under "Closest by meaning" (c424d54a3). Next: measure
-   how often a weak lead is wrong against how often it is right, and widen or narrow the band to match.
+1. Tried 12-03, taken out 12-22: a page that says how sure the search is (docs/SEARCH-MAINTENANCE.md says why).
 2. Done 12-03: "Showing results for ... / Search instead for ..." (2024fc48e) and "Did you mean ...?" (e29a28e74).
    Next: offer it for a two-word slip too, judged on hunt's typo family.
 3. Reprint clusters built offline: rank a cluster once, not each copy (the level 10 near-twins live here).

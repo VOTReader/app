@@ -63,7 +63,7 @@ import { loadCached, saveCached, clearCached, dataSignature } from './cache.js';
 import { onIdle } from '../utils/on-idle.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
-import { startSemantic, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
+import { startSemantic, semanticStored, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
 import { TWIN_SEP, ORIGINAL_KINDS, sentenceSpans, nameAsPrinted, sentenceKey, eachShingle, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, citeIndex, citedIn, excerptToks } from './warm-read.js';
 import { kjvTwin, kjvTwinUrl, twinView, kjvReading, twinOnly, twinHolders, loadKjvTwin, kjvTwinReady, kjvTwinStatus, onKjvTwin, setKjvTwin, setKjvTwinSource } from './kjv-twin.js';
 import { searchWorker } from './worker-client.js';
@@ -71,7 +71,6 @@ import { indexAssembler, indexJSONParts } from './index-transfer.js';
 import { buildTitles, titleWords, nearWords } from './titles.js';
 import { parseLexicon } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
-import { confidenceOf } from './confidence.js';
 
 /**
  * The parse kinds a direct-nav card answers ALONE.
@@ -2389,12 +2388,16 @@ function init(options) {
 /** The meaning search loads once the words index is up, when the page is idle (the browser only: node callers start it).
  *  Its files are ~45 MB on the web, renamed with each meaning pack (platform-2, audit 2026-11-23): on Data Saver, mobile
  *  data or a phone that cannot tell (download-gate bulkDownloadsOk), launch starts nothing, and the first text search
- *  the model was not ready for starts it, behind that search (meaningHeld). */
+ *  the model was not ready for starts it, behind that search (meaningHeld). Files already kept on the phone cost
+ *  nothing, so they load at launch on any link: held, the first search showed a list found by its words alone and
+ *  swapped it about a second later, on every open away from Wi-Fi (S22, 2026-12-22). */
 let meaningHeld = false;
 function startMeaningWhenIdle() {
   if (typeof document === 'undefined') return;
-  if (!bulkDownloadsOk()) { meaningHeld = true; return; }
-  onIdle(() => { startSemantic(); }, { timeout: 20000, fallbackDelay: 5000 });
+  const whenIdle = () => { onIdle(() => { startSemantic(); }, { timeout: 20000, fallbackDelay: 5000 }); };
+  if (bulkDownloadsOk()) { whenIdle(); return; }
+  meaningHeld = true;
+  void semanticStored().then((kept) => { if (kept && meaningHeld) { meaningHeld = false; whenIdle(); } });
 }
 
 async function ensureReady(options) {
@@ -2478,9 +2481,8 @@ const ENGINE = {
  * "lord" 125 of 890, with no sign anything was missing. `capped` names every
  * collection that hit its cap (it may hold more), `truncated` says the total did.
  * `_corrected` is the engine's own: this search is a corrected query's re-run.
- * `asTyped`: the reader turned a correction down ("Search instead for shephard"): no typed word is corrected.
  * `nearWords`: a near spelling the search did not use ({ from, to }), for the screen to offer as "Did you mean".
- * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, asTyped?:boolean, _corrected?:boolean, _unquoted?:boolean, signal?:{aborted:boolean}}} [options]
+ * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
@@ -2789,28 +2791,12 @@ const docKey = (d) => (d.kind === 'verse' ? 'v|' + (d.bookId === 'matthew-plain'
 const nameWords = (t) => String(t || '').toLowerCase().replace(/['‘’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).join(' ');
 
 /**
- * Execute a search: the words (searchWords), and a book or collection named beside them read as where they are; the
- * result carries `confidence` (confidence.js): 'sure' | 'likely' | 'weak' | 'none', how sure the engine is that what it
- * shows is what was asked for, from the parse, the typed words each text was found by, `close` and the corrections.
- * 'none' is the screen's honest "nothing close": fewer than half of the typed words are in any text shown (another
- * language, nonsense), or nothing is shown. An aborted search carries none.
- * @param {string} query
- * @param {Parameters<typeof searchWords>[1]} [options]
- * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & {confidence?: import('./confidence.js').Confidence}>}
- */
-async function search(query, options) {
-  const r = await searchRead(query, options);
-  if (!r || r.aborted) return r;
-  return { ...r, confidence: confidenceOf(r, isStopTerm) };
-}
-
-/**
- * The words (searchWords), and a book or collection named beside them read as where they are.
+ * Execute a search: the words (searchWords), and a book or collection named beside them read as where they are.
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1]} [options]
  * @returns {ReturnType<typeof searchWords>}
  */
-async function searchRead(query, options) {
+async function search(query, options) {
   const plain = await searchWords(query, options);
   const front = frontPageFirst(query, options, plain);
   if (front) return front;

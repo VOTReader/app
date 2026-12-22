@@ -4,12 +4,13 @@
    search the model was not ready for starts it, behind that search. */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 
-const sem = vi.hoisted(() => ({ starts: 0 }));
+const sem = vi.hoisted(() => ({ starts: 0, stored: false }));
 vi.mock('./semantic.js', async (orig) => {
   const real = await orig();
   return {
     ...real,
     startSemantic: () => { sem.starts++; return Promise.resolve(false); },
+    semanticStored: async () => sem.stored,
     semanticStatus: () => ({ status: 'off', failure: null, units: 0, where: '' }),
     semanticDocs: async () => null,
     semanticReady: () => new Promise(() => {}),
@@ -52,7 +53,7 @@ describe('the meaning download waits for an unmetered link (platform-2)', () => 
     delete globalThis.LETTERS_V1;
     while (defs.length) defs.pop()();
   });
-  beforeEach(() => { sem.starts = 0; });
+  beforeEach(() => { sem.starts = 0; sem.stored = false; });
 
   it('Data Saver: the built index starts no meaning download; the first text search starts it, once', async () => {
     define(navigator, 'connection', { type: 'wifi', saveData: true });
@@ -64,6 +65,17 @@ describe('the meaning download waits for an unmetered link (platform-2)', () => 
     expect(r.meaningLater).toBe(true);
     expect(sem.starts).toBe(1);
     await VotSearchMini.search('silver cord loosed');
+    expect(sem.starts).toBe(1);
+  });
+
+  it('mobile data with the files already on the phone: launch starts the model, so the first search is not re-ranked', async () => {
+    sem.stored = true;
+    define(navigator, 'connection', { type: 'cellular', saveData: true });
+    const VotSearchMini = await freshEngine();
+    await VotSearchMini.init();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sem.starts).toBe(1);
+    await VotSearchMini.search('earth grow old garment');
     expect(sem.starts).toBe(1);
   });
 

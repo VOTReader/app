@@ -370,7 +370,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="mercy" />);
-    act(() => { vi.advanceTimersByTime(200); }); // past the 140ms debounce
+    act(() => { vi.advanceTimersByTime(900); }); // past the 140ms debounce
     expect(/** @type {any} */ (window).VotSearchMini.search).toHaveBeenCalled();
     const status = screen.getByRole('status');
     expect(status.textContent).toMatch(/Searching/i);
@@ -391,7 +391,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
      was ready ran on the words alone, and the screen kept that list until the query changed: on the S22 'stay alert
      because nobody knows when the lord will come back' led with an unrelated letter, while the engine asked again led
      with "Keep Watch". The screen now searches again, quietly, once the model is ready, and on a search it resumes. */
-  it('a search run before the meaning model was ready runs again when it is, and its order replaces the first', async () => {
+  it('a search run before the meaning model was ready runs again when it is, and adds under the list, whose order stands', async () => {
     vi.useFakeTimers();
     /** @type {any} */ (globalThis).srchGroupKey = (doc) => doc.g;
     /** @type {any} */ (globalThis).SRCH_GROUP_META = realGroupMeta();
@@ -410,14 +410,15 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const q = 'nobody knows when the lord will come back';
     const { rerender, unmount } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query={q} />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     expect(lead()).toBe('Words Only');
     expect(E.search).toHaveBeenCalledTimes(1);
     expect(E.whenMeaningReady).toHaveBeenCalledTimes(1);
     await act(async () => { ready(true); for (let i = 0; i < 5; i++) await Promise.resolve(); });
     expect(E.search).toHaveBeenCalledTimes(2);
-    expect(lead()).toBe('Keep Watch');
+    expect(lead()).toBe('Words Only');
+    expect(document.querySelector('.srch-late')?.textContent).toContain('Keep Watch');
     expect(document.querySelector('.srch-searching'), 'no "Searching" bar while it ranks again').toBeNull();
     expect(screen.getByRole('status').textContent, 'nor in the status region').not.toMatch(/Searching/);
     unmount();
@@ -430,13 +431,14 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const q2 = 'stay alert because nobody knows';
     const first = render(<SearchScreen {...props} />);
     first.rerender(<SearchScreen {...props} query={q2} />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     first.unmount();
     render(<SearchScreen {...props} query={q2} />);
     expect(lead()).toBe('Words Only');
     await act(async () => { ready(true); for (let i = 0; i < 5; i++) await Promise.resolve(); });
-    expect(lead()).toBe('Keep Watch');
+    expect(lead()).toBe('Words Only');
+    expect(document.querySelector('.srch-late')?.textContent).toContain('Keep Watch');
     vi.useRealTimers();
   });
 
@@ -451,7 +453,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="mercy" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     const summary = document.querySelector('.srch-results-summary');
     expect(summary.textContent).toContain('400+');
@@ -481,7 +483,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="shepherd" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     expect(document.querySelector('.srch-results-summary').textContent).toContain('3 sections');
     expect(document.querySelectorAll('.srch-filter-chip')).toHaveLength(0);
@@ -519,14 +521,14 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="shepherd" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(document.querySelector('.srch-sort-pick'));
     expect(document.querySelectorAll('.select-sheet-option').length).toBe(2);
     // the next search never settles: the screen is "searching", and the summary is gone
     /** @type {any} */ (window).VotSearchMini.search = vi.fn(() => new Promise(() => {}));
     rerender(<SearchScreen {...props} query="shepherds" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     expect(document.querySelector('.srch-results-summary')).toBeNull();
     expect(document.querySelectorAll('.select-sheet-option').length).toBe(2);
@@ -546,7 +548,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = { ...baseProps(), searchContext: { kind: 'volume', label: 'Volume Two', at: { letterId: 'the-wide-path', bookId: null, chapterNum: null } } };
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="grace" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     const row = () => document.querySelector('.srch-find-here .srch-row-t');
     expect(row().textContent).toBe('Find “grace” in this letter');
@@ -568,7 +570,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = { ...baseProps(), onSelect, searchContext: { kind: 'volume', label: 'Volume One', at: { letterId: 'chosen-by-god', bookId: null, chapterNum: null } } };
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="wheat and tares" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     vi.useRealTimers();
     return onSelect;
@@ -629,7 +631,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = { ...baseProps(), settings: { searchCorpus: 'volumes' } };
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="flood" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     const groups = [...document.querySelectorAll('.stub-group')];
     expect(groups.map((g) => g.getAttribute('data-key'))).toEqual(['v2', 'v7', 'wtlb1']);
@@ -654,7 +656,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
       const props = baseProps();
       const { rerender, unmount } = render(<SearchScreen {...props} />);
       rerender(<SearchScreen {...props} query="flood" />);
-      act(() => { vi.advanceTimersByTime(200); });
+      act(() => { vi.advanceTimersByTime(900); });
       await act(async () => { await Promise.resolve(); });
       const out = {
         open: [...document.querySelectorAll('.stub-group')].map((g) => g.getAttribute('data-open')),
@@ -681,7 +683,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="love" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     const opts = /** @type {any} */ (window).VotSearchMini.search.mock.calls[0][1];
     expect(opts.perVolume).toBe(SEARCH_LIMIT);
@@ -697,7 +699,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
       const props = baseProps();
       const { rerender } = render(<SearchScreen {...props} />);
       rerender(<SearchScreen {...props} query="love" />);
-      act(() => { vi.advanceTimersByTime(200); });
+      act(() => { vi.advanceTimersByTime(900); });
       await act(async () => { await Promise.resolve(); });
       const first = /** @type {any} */ (window).VotSearchMini.search.mock.calls[0][1].signal;
       expect(first && first.aborted).toBe(false);
@@ -722,7 +724,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="love" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     const capped = Object.fromEntries([...document.querySelectorAll('.stub-group')].map((g) => [g.getAttribute('data-key'), g.getAttribute('data-capped')]));
     expect(capped).toEqual({ bible: 'true', v7: 'false', matthew: 'true' });
@@ -742,7 +744,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = { ...baseProps(), settings: { searchCorpus: 'volumes' } };
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="flood" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     expect(document.querySelector('.stub-group').textContent).toBe('55,9,53,37');   // relevance
     expect(document.querySelector('.srch-sort-pick'), 'the order control shows for letters alone').toBeTruthy();
@@ -780,7 +782,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="I am the Lord and I do not change" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     const groups = () => [...document.querySelectorAll('.stub-group')];
     // Relevance: Best Matches leads, the 37 results open as a closed contents list.
@@ -839,7 +841,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="I am the Lord and I do not change" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     const groups = () => [...document.querySelectorAll('.stub-group')];
     const more = () => document.querySelector('.srch-loose-more');
@@ -889,7 +891,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
       const props = baseProps();
       const { rerender, unmount } = render(<SearchScreen {...props} />);
       rerender(<SearchScreen {...props} query={'a passage typed out ' + mark} />);
-      act(() => { vi.advanceTimersByTime(200); });
+      act(() => { vi.advanceTimersByTime(900); });
       await act(async () => { await Promise.resolve(); });
       pickOrder('Book order');
       expect([...document.querySelectorAll('.stub-group')].map((g) => g.textContent), String(mark)).toEqual(['genesis 1,john 3', 'v1#2,v1#9']);
@@ -915,7 +917,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const { rerender } = render(<SearchScreen {...props} />);
     const runQuery = async (q) => {
       rerender(<SearchScreen {...props} query={q} />);
-      act(() => { vi.advanceTimersByTime(200); });
+      act(() => { vi.advanceTimersByTime(900); });
       await act(async () => { await Promise.resolve(); });
     };
     await runQuery('faith');
@@ -940,37 +942,13 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = { ...baseProps(), onQueryChange };
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="my Shephard" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     const note = document.querySelector('.srch-corrected');
     expect(note, 'the note').toBeTruthy();
-    expect(note.textContent).toBe('Showing results for my shepherdSearch instead for my Shephard');
+    expect(note.textContent).toBe('No results for “shephard”. Showing results for my shepherd.');
     fireEvent.click(note.querySelector('.srch-corrected-link'));
     expect(onQueryChange).toHaveBeenCalledWith('my shepherd');
-    vi.useRealTimers();
-  });
-
-  /* search W6 (P10, mockup corr-A): the correction can be turned down. "Search instead for shephard" searches the
-     words as typed (asTyped), the box unchanged, and the note goes with the correction. */
-  it('a correction can be turned down: Search instead searches the words as typed', async () => {
-    vi.useFakeTimers();
-    const onQueryChange = vi.fn();
-    const search = vi.fn((q, o) => Promise.resolve(o && o.asTyped
-      ? { parsed: { kind: 'text' }, parsedTerms: ['shephard'], corrections: [], results: [] }
-      : { parsed: { kind: 'text' }, parsedTerms: [], corrections: [{ from: 'shephard', to: 'shepherd' }],
-        results: [{ score: 1, doc: { kind: 'verse', ref: 'Psalms 23:1', text: 'The LORD is my shepherd' } }] }));
-    /** @type {any} */ (window).VotSearchMini.search = search;
-    const props = { ...baseProps(), onQueryChange };
-    const { rerender } = render(<SearchScreen {...props} />);
-    rerender(<SearchScreen {...props} query="my Shephard" />);
-    act(() => { vi.advanceTimersByTime(200); });
-    await act(async () => { await Promise.resolve(); });
-    fireEvent.click(screen.getByRole('button', { name: 'my Shephard' }));
-    act(() => { vi.advanceTimersByTime(200); });
-    for (let i = 0; i < 4; i++) await act(async () => { await Promise.resolve(); });
-    expect(search).toHaveBeenLastCalledWith('my Shephard', expect.objectContaining({ asTyped: true }));
-    expect(onQueryChange).not.toHaveBeenCalled();
-    expect(document.querySelector('.srch-corrected')).toBeNull();
     vi.useRealTimers();
   });
 
@@ -989,7 +967,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="resurrection" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     const summary = document.querySelector('.srch-results-summary');
     // search200 B5: "Found 5+ matches" under the card read as a count of the passage; the five are the closest
@@ -1000,7 +978,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const direct = document.querySelector('.stub-direct');
     expect(direct.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING, 'the card before the summary').toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     expect(search.mock.calls[search.mock.calls.length - 1][1].allWords).toBe(true);
     expect(document.querySelector('.srch-results-summary .srch-count').textContent).toBe('8 matches');
@@ -1021,7 +999,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = { ...baseProps(), settings: { searchCorpus: 'volumes' } };
     const first = render(<SearchScreen {...props} />);
     first.rerender(<SearchScreen {...props} query="remembered words" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     expect(search).toHaveBeenCalledTimes(1);
     first.unmount();
@@ -1030,7 +1008,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const groups = [...document.querySelectorAll('.stub-group')];
     expect(groups.map((g) => g.getAttribute('data-key'))).toEqual(['v1', 'v7']);
     expect(groups[0].getAttribute('data-memo')).toContain('remembered words');
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     expect(search, 'not searched again').toHaveBeenCalledTimes(1);
     vi.useRealTimers();
@@ -1040,7 +1018,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
   const typeAndWait = async (props, q) => {
     const r = render(<SearchScreen {...props} />);
     r.rerender(<SearchScreen {...props} query={q} />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     return r;
   };
@@ -1055,7 +1033,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     expect(item, 'the list, open').toBeTruthy();
     fireEvent.click(item);
     r.rerender(<SearchScreen {...props} query={q} />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     expect(q).toBe('psalm 23');
     expect(document.querySelector('.srch-suggest-item'), 'closed after the pick').toBeNull();
     vi.useRealTimers();
@@ -1179,7 +1157,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="shepherd" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     expect(document.querySelector('.srch-corrected')).toBeNull();
     vi.useRealTimers();
@@ -1195,7 +1173,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="shepherd" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
     expect(document.querySelector('.srch-results-summary').textContent).toContain('1 match');
     vi.useRealTimers();
@@ -1230,7 +1208,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
       const props = baseProps();
       const { rerender } = render(<SearchScreen {...props} />);
       rerender(<SearchScreen {...props} query="numbers" />);
-      act(() => { vi.advanceTimersByTime(200); });
+      act(() => { vi.advanceTimersByTime(900); });
       await act(async () => { await Promise.resolve(); });
 
       // The group was rendered at all — otherwise the assertion below is vacuous.
@@ -1325,9 +1303,9 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="mercy" />);
-    act(() => { vi.advanceTimersByTime(200); }); // "mercy" now in flight
+    act(() => { vi.advanceTimersByTime(900); }); // "mercy" now in flight
     rerender(<SearchScreen {...props} query="grace" />);
-    act(() => { vi.advanceTimersByTime(200); }); // "grace" in flight too
+    act(() => { vi.advanceTimersByTime(900); }); // "grace" in flight too
     await act(async () => {
       pending.grace({ parsed: null, results: [{ score: 1, doc: { kind: 'verse', ref: 'Eph 2:8', text: 'grace' } }], parsedTerms: [] });
       await Promise.resolve();
@@ -1358,7 +1336,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = baseProps();
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="gen 1" />);
-    await act(async () => { vi.advanceTimersByTime(200); await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(900); await Promise.resolve(); });
 
     // The engine was ASKED, with the index nowhere near ready.
     expect(/** @type {any} */ (window).VotSearchMini.search).toHaveBeenCalled();
@@ -1381,7 +1359,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     const props = Object.assign(baseProps(), { onCommand: vi.fn() });
     const { rerender } = render(<SearchScreen {...props} />);
     rerender(<SearchScreen {...props} query="/home" />);
-    await act(async () => { vi.advanceTimersByTime(200); await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(900); await Promise.resolve(); });
 
     expect(/** @type {any} */ (window).VotSearchMini.search).toHaveBeenCalled();
     expect(initSettled).toBe(false);          // the build really did not complete
@@ -1410,7 +1388,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     };
     render(<Host />);
     act(() => host.type('/home'));
-    await act(async () => { vi.advanceTimersByTime(200); await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(900); await Promise.resolve(); });
 
     expect(onCommand).toHaveBeenCalledTimes(1);
     expect(onCommand).toHaveBeenCalledWith('home');
@@ -1422,7 +1400,7 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     // Leave Search and come back: the screen remounts on the cleared box, so the search it kept is not resumed.
     act(() => host.close());
     act(() => host.reopen());
-    await act(async () => { vi.advanceTimersByTime(200); await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(900); await Promise.resolve(); });
     expect(onCommand).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
@@ -1626,7 +1604,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
   };
   // past the 140ms debounce, then the engine's promise
   const commit = async () => {
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     await act(async () => { await Promise.resolve(); });
   };
   const typeIn = async (/** @type {any} */ props, /** @type {string} */ q) => {
@@ -2043,7 +2021,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     fireEvent.click(document.querySelectorAll('.srch-suggest-item')[1]);
     expect(q).toBe('psalm 119');
     r.rerender(<SearchScreen {...props} query={q} />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     expect(listOpen(), 'closed on the query it set').toBe(false);
     expect(document.activeElement, 'the keyboard goes down on a pick').not.toBe(box());
   });
@@ -2084,7 +2062,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(q).toBe('psalm 119');
     r.rerender(<SearchScreen {...props} query={q} />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     expect(input.getAttribute('aria-expanded')).toBe('false');
     expect(input.getAttribute('aria-activedescendant')).toBeNull();
     expect(document.activeElement, 'a pick is a search: the keyboard goes down, as on Enter').not.toBe(input);
@@ -2118,7 +2096,7 @@ describe('SearchScreen (search200 UX, track B)', () => {
     expect(status.getAttribute('aria-atomic')).toBe('true');
     expect(status.textContent, 'quiet before a search').toBe('');
     r.rerender(<SearchScreen {...props} query="still waters" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     expect(screen.getAllByRole('status'), 'one region, not one per message').toEqual([status]);
     expect(status.textContent).toBe('Searching…');
     await act(async () => { resolve({ parsed: null, parsedTerms: [], results: letters('v7', 3).concat(letters('v1', 1, 3)) }); await Promise.resolve(); });
@@ -2459,16 +2437,16 @@ describe('SearchScreen (search200 UX, track D)', () => {
     const props = baseProps();
     const r = render(<SearchScreen {...props} />);
     r.rerender(<SearchScreen {...props} query="Faith  without works " />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     expect([...document.querySelectorAll('.srch-suggest-item')].map((b) => b.textContent))
       .toEqual(['passageFaith Without Works Is DeadJames 2:26']);
     /** @type {any} */ (window).VotSearchMini.suggest = () => [
       { kind: 'passage', label: 'Faith Without Works', query: 'faith without works', hint: 'James 2' }];
     r.rerender(<SearchScreen {...props} query="faith without works" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     expect(document.querySelector('.srch-suggest'), 'nothing left to offer: no list over the card').toBeNull();
     r.rerender(<SearchScreen {...props} query="faith with" />);
-    act(() => { vi.advanceTimersByTime(200); });
+    act(() => { vi.advanceTimersByTime(900); });
     expect(document.querySelectorAll('.srch-suggest-item'), 'a name still to finish is offered').toHaveLength(1);
   });
 });

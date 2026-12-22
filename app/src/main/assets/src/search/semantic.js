@@ -250,6 +250,17 @@ async function storedCache() {
   try { return typeof caches !== 'undefined' ? await caches.open('vot-semantic-v1') : null; } catch { return null; }
 }
 
+/** Every file the pack names today is already kept on this device, so a start downloads nothing but the manifest's check. */
+export async function semanticStored() {
+  try {
+    const c = await storedCache();
+    if (!c || !(await c.match(io.url(SEM_DIR + 'manifest.json')))) return false;
+    const files = JSON.parse(new TextDecoder().decode(await io.load(SEM_DIR + 'manifest.json'))).files || [];
+    for (const f of files) if (!(await c.match(io.url(SEM_DIR + f)))) return false;
+    return files.length > 0;
+  } catch { return false; }
+}
+
 /** Drop stored files by name (bad bytes). */
 async function forget(/** @type {Array<string|false>} */ names) {
   const c = await storedCache();
