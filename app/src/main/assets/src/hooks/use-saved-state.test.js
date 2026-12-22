@@ -24,6 +24,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { _validateTabState, useSavedState } from './use-saved-state.js';
 import { StateStore } from '../stores/state-store.js';
+import { JournalStore } from '../stores/journal-store.js';
 import { RESUME_STATE_KEY, RESUME_STATE_MAX_AGE_MS } from './use-persisted-state.js';
 
 /** Run _validateTabState on a fresh copy of the input and return the result. */
@@ -215,14 +216,20 @@ describe('_validateTabState — 13 coercion rules', () => {
     });
   });
 
-  // ── Rule 13: journal-viewer/editor ALWAYS → journal-home ─────────
-  describe('Rule 13: journal-viewer / journal-editor → journal-home (the entry may be gone; an editor draft has its own recovery)', () => {
-    it('coerces journal-viewer to journal-home unconditionally', () => {
+  // ── Rule 13: journal-viewer/editor without their entry → journal-home ─────────
+  describe('Rule 13: a journal entry reopens as it was; journal-home when it is gone', () => {
+    it('an entry being written or read when the page reloads is open again', () => {
+      const get = vi.spyOn(JournalStore, 'get').mockImplementation((id) => (id === 'j_1' ? /** @type {any} */ ({ id }) : null));
+      expect(validate({ screen: 'journal-editor', journalEntryId: 'j_1' }).screen).toBe('journal-editor');
+      expect(validate({ screen: 'journal-viewer', journalEntryId: 'j_1' }).screen).toBe('journal-viewer');
+      expect(validate({ screen: 'journal-editor', journalEntryId: 'j_gone' }).screen).toBe('journal-home');
+      get.mockRestore();
+    });
+    it('coerces journal-viewer without its entry to journal-home', () => {
       expect(validate({ screen: 'journal-viewer' }).screen).toBe('journal-home');
-      // Even with entryId set, the rule fires — the comment explains why
       expect(validate({ screen: 'journal-viewer', letterId: 'some-id' }).screen).toBe('journal-home');
     });
-    it('coerces journal-editor to journal-home unconditionally', () => {
+    it('coerces journal-editor without its entry to journal-home', () => {
       expect(validate({ screen: 'journal-editor' }).screen).toBe('journal-home');
     });
   });
@@ -362,7 +369,7 @@ describe('_validateTabState — 13 coercion rules', () => {
         { screen: 'matthew-ch', chapterNum: 1 },           // valid
         { screen: 'bible-ch' },                            // stale (no chapterNum)
         { screen: 'vot-one-index' },                       // always coerces
-        { screen: 'journal-viewer', letterId: 'irrelevant' }, // always coerces
+        { screen: 'journal-viewer', letterId: 'irrelevant' }, // no entry
       ];
 
       const out = tabs.map(t => _validateTabState({ ...t }));

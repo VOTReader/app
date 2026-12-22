@@ -101,10 +101,9 @@ export function _validateTabState(s) {
     && ![...(SCRIPTURE_GENRES.ot || []), ...(SCRIPTURE_GENRES.nt || [])].some((g) => g && g.id === s.genreId)))) s.screen = "scriptures-home";
   if (s.screen === "bible-study-chapter" && (!s.studyId || !s.studyChapterId)) s.screen = "studies-home";
   if (s.screen === "bible-study-index" && !s.studyId) s.screen = "studies-home";
-  // Journal screens reopen on the hub after a reload: the tab keeps its
-  // journalEntryId (W40), but the entry may be gone and an editor's unsaved
-  // draft has its own recovery path. Bounce to hub.
-  if (s.screen === "journal-viewer" || s.screen === "journal-editor") s.screen = "journal-home";
+  // An entry being read or written reopens as it was (an update reloads the page in the middle of a sentence: the
+  // editor saves as it goes, and a draft it could not save is recovered as it mounts). The hub, when the entry is gone.
+  if ((s.screen === "journal-viewer" || s.screen === "journal-editor") && !(s.journalEntryId && JournalStore.get(s.journalEntryId))) s.screen = "journal-home";
   return s;
 }
 
@@ -112,6 +111,7 @@ import { answersRetiredPlace } from '../utils/answers-retired.js';
 import { landingMade } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 import { StateStore } from '../stores/state-store.js';
+import { JournalStore } from '../stores/journal-store.js';
 import { mergeStateStore } from '../stores/store-merge.js';
 import { takeResumeRecord, stateStoreUnloaded, markSavedStateRead } from './use-persisted-state.js';
 
