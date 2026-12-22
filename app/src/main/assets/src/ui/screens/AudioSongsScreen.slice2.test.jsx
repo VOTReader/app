@@ -101,24 +101,17 @@ beforeEach(() => { _resetSongCatalogForTests(); adoptSongCatalog(SORTED); NetSta
 afterEach(() => { cleanup(); vi.restoreAllMocks(); globalThis.fetch = realFetch; });
 
 describe('the sets on the catalog\'s basis, Word first (Corbin 2026-12-02)', () => {
-  it('The Word, the makers\' words, then the flock with By maker; Not sorted yet is not offered; More to hear is gone', async () => {
+  it('the Lord’s Word only, then the flock’s own words with By maker; Not sorted yet is not offered', async () => {
     await install();
     renderScreen([{ k: 'hub' }]);
-    const labels = [...document.querySelectorAll('.ui-label')].map((h) => h.textContent);
-    expect(labels.indexOf('The Word')).toBe(0);
-    expect(labels.indexOf('In the makers’ words')).toBeGreaterThan(labels.indexOf('The Word'));
-    expect(labels.indexOf('From the flock')).toBeGreaterThan(labels.indexOf('In the makers’ words'));
-    // songs-modern: the Word's first playlists are cards, the rest rows, in the same order. Here the one spoken song is
-    // in the maker's own words (inspired), so Spoken word has nothing to offer.
-    expect([...document.querySelectorAll('.songs-set-card-title')].map((t) => t.textContent)).toEqual(['The Letters’ words, sung']);
-    const titles = [...document.querySelectorAll('.songs-set-row .ui-row-title')].map((t) => t.textContent);
-    expect(titles).toEqual(['About a Letter', 'Inspired by the Letters', 'By maker']);
+    const titles = (sel) => [...document.querySelectorAll(sel + ' .ui-row-title')].map((t) => t.textContent);
+    // Here the one spoken song is in the maker's own words (inspired), so Spoken word has nothing to offer; the Letters
+    // read with music keep a row of their own.
+    expect(titles('.songs-word-rows')).toEqual(['The Letters, sung', 'Letters read with music']);
+    expect(titles('.songs-set-row')).toEqual([]);
+    expect(titles('.songs-sets')).toEqual(['About a Letter', 'Inspired by the Letters', 'By maker']);
     expect(leads('unsorted').length).toBeGreaterThan(0);
     expect(screen.queryByText('Not sorted yet')).toBeNull();
-    expect(screen.queryByText('More to hear')).toBeNull();
-    // with no spoken song of the Word, the Letters read with music keep a row of their own in The Word
-    expect(rowOf('The Word', 'Letters read with music')).toBeTruthy();
-    expect(document.querySelectorAll('.songs-set-card')[0].querySelectorAll('.song-cover').length).toBe(leads('words').slice(0, 4).length);
   });
 
   it('a maker\'s songs read closest to the Word first, under the hub\'s section names', async () => {
@@ -126,12 +119,11 @@ describe('the sets on the catalog\'s basis, Word first (Corbin 2026-12-02)', () 
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:maker:Sky' }]);
     const sky = SongCatalog.songsInSet('maker:Sky');
     expect(sky.length).toBeGreaterThan(0);
-    // c2 is Sky's only song here: one section, so no label repeats the page's own
-    expect([...document.querySelectorAll('.songs-section .ui-label')].map((h) => h.textContent)).toEqual([]);
+    expect([...document.querySelectorAll('.songs-section .ui-label')].map((h) => h.textContent)).toEqual(['The Lord’s Word only']);
     cleanup();
     adoptSongCatalog({ ...SORTED, version: 'sorted.2', songs: SORTED.songs.map((s) => (s.id === 'bbbbbbbbbbb1' ? { ...s, cr: 'Sky' } : s)) });
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:maker:Sky' }]);
-    expect([...document.querySelectorAll('.songs-section .ui-label')].map((h) => h.textContent)).toEqual(['The Word', 'In the makers’ words']);
+    expect([...document.querySelectorAll('.songs-section .ui-label')].map((h) => h.textContent)).toEqual(['The Lord’s Word only', 'In the flock’s own words']);
     expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent)).toEqual(['The Letter', 'Lead Me To That Place']);
   });
 
@@ -154,7 +146,7 @@ describe('a volume\'s chips', () => {
     render(<AudioSongsScreen route={[{ k: 'hub' }, { k: 'list', v: 'col:wtlb1' }]} onPush={vi.fn()} onReplaceTop={replace} onBack={vi.fn()} rootBackLabel="Home" />);
     const chips = [...document.querySelectorAll('.songs-set-chips .ui-chip')];
     expect(chips.map((c) => c.firstChild.textContent)).toEqual(['All', 'The Letter’s words', 'About the Letter']);
-    expect(chips.map((c) => c.querySelector('.songs-chip-n').textContent)).toEqual(['1', String(leads('col:wtlb1:words').length), String(leads('col:wtlb1:about').length)]);
+    expect(chips.map((c) => c.querySelector('.songs-chip-n')?.textContent || '')).toEqual(['', String(leads('col:wtlb1:words').length), String(leads('col:wtlb1:about').length)]);
     expect(chips[0].getAttribute('role')).toBe('switch');   // lw-check-7 #9: TalkBack says On/Off
     expect(chips[0].getAttribute('aria-checked')).toBe('true');
     fireEvent.click(chips[2]);
@@ -192,12 +184,12 @@ describe('the keep sheet and kept playlists', () => {
     await install({ kept: words });
     library.sets = [{ k: 'words', all: false, grow: true, at: 1 }, { k: 'col:wtlb1:about', all: false, grow: false, at: 1 }];
     const onPush = renderScreen([{ k: 'list', v: 'kept' }]);
-    const row = rowOf('Playlists', 'The Letters’ words, sung');
+    const row = rowOf('Playlists', 'The Letters, sung');
     expect(row.querySelector('.ui-row-meta').textContent).toMatch(new RegExp('^All ' + words.length + ' on this phone'));
     expect(rowOf('Playlists', 'Words to Live By, Part One · About the Letter')).toBeTruthy();
     fireEvent.click(row.querySelector('.ui-row-main'));
     expect(onPush).toHaveBeenLastCalledWith({ k: 'list', v: 'set:words' });
-    fireEvent.click(within(row).getByRole('button', { name: /^Forget The Letters’ words, sung/ }));
+    fireEvent.click(within(row).getByRole('button', { name: /^Forget The Letters, sung/ }));
     expect(library.removeSongSet).toHaveBeenCalledWith('words');
     expect(store.delete).not.toHaveBeenCalled();
   });

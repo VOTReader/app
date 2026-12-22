@@ -110,7 +110,7 @@ describe('a playlist\'s Download the files', () => {
     expect(within(sheet).getByText('Your browser may ask once to allow several downloads.')).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: dlName('Download ' + Parts.songCountLabel(songs.length), size(songs)) }));
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy.mock.calls[0].slice(0, 2)).toEqual(['words', 'The Letters’ words, sung']);
+    expect(spy.mock.calls[0].slice(0, 2)).toEqual(['words', 'The Letters, sung']);
     // The files are the songs Play all plays, in the order it plays them.
     fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
     expect(ids(spy.mock.calls[0][2])).toEqual(player.playSongs.mock.calls.at(-1)[0].ids);

@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect } from 'vitest';
-import { GENRES, basesOf, shortId, songSort } from './song-sort.js';
+import { GENRES, basesOf, shortId, songSort, versionName } from './song-sort.js';
 import { SORTED_GENRES, SORTED_WORDS } from './song-sort-table.js';
 import {
   SONG_SETS, SongCatalog, _resetSongCatalogForTests, adoptSongCatalog, familiesFor, isPlaylistKey, songById, songQueue, songsForKey, songsForLetter, songTier,
@@ -21,8 +21,14 @@ describe('what a song is', () => {
     expect(SORTED_WORDS['only:letter']).toContain(shortId('c89c7189eb8b'));
   });
   it('reads a song nobody has sorted by the tags it came with, and a value it does not know as nothing', () => {
-    expect(songSort({ id: 'aaaaaaaaaaa1', w: 'most', g: 'polka' }, ['retro', 'blues', 'pop'])).toEqual({ w: '', k: '', g: 'rnb', g2: 'pop', from: '' });
-    expect(songSort({ id: 'aaaaaaaaaaa1' }, [])).toEqual({ w: '', k: '', g: '', g2: '', from: '' });
+    expect(songSort({ id: 'aaaaaaaaaaa1', w: 'most', g: 'polka' }, ['retro', 'blues', 'pop'])).toEqual({ w: '', k: '', g: 'rnb', g2: 'pop', from: '', heard: false });
+    expect(songSort({ id: 'aaaaaaaaaaa1' }, [])).toEqual({ w: '', k: '', g: '', g2: '', from: '', heard: false });
+  });
+  it('a version is named by the sound it has, not by the folder it came from', () => {
+    expect(versionName('Main version · Hip-hop · Cinematic · Taylor', 'rock', '')).toBe('Main version · Rock · Taylor');
+    expect(versionName('Spoken · Cinematic', 'ambient', 'cinematic')).toBe('Spoken · Calm · Cinematic');
+    expect(versionName('Take 2', 'rock', '')).toBe('Take 2');
+    expect(versionName('Dance', '', '')).toBe('Dance');
   });
   it('the table names only sounds the app has', () => {
     for (const key of Object.keys(SORTED_GENRES)) for (const g of key.split(':')) expect(GENRES).toHaveProperty(g);

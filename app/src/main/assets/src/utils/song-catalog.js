@@ -24,7 +24,7 @@
 import { OWN_LETTER_COLS } from '../data/scripture-resolution.js';
 import { SONG_KEY_PREFIX, isSongId, isSongKey, isSongUrl, songIdOfKey } from './audio-track.js';
 import { NetStatus, isNetworkError } from './net-status.js';
-import { GENRES, basesOf, isGenre, songSort } from './song-sort.js';
+import { GENRES, basesOf, isGenre, songSort, versionName } from './song-sort.js';
 
 export { isSongKey };
 
@@ -144,13 +144,13 @@ function _song(raw) {
   const lang = _str(raw.lang, 12) || null;
   const src = _source(raw.src);
   // What its words were proved to be, and how it sounds (song-sort.js). The proof decides the bases every list reads.
-  const { w, k, g, g2, from } = songSort(raw, st);
+  const { w, k, g, g2, from, heard } = songSort(raw, st);
   const bases = basesOf(w, k, BASES.indexOf(raw.bs) >= 0 ? raw.bs : '', BASES.indexOf(raw.bs2) >= 0 ? raw.bs2 : '', vb);
   return {
     id: raw.id,
     t: _str(raw.t, 240) || 'Untitled song',
     f: _str(raw.f, 160),
-    v: _str(raw.v, 120),
+    v: heard ? versionName(_str(raw.v, 120), g, g2) : _str(raw.v, 120),
     st,
     dl: DELIVERIES.indexOf(raw.dl) >= 0 ? raw.dl : 'sung',
     lang,

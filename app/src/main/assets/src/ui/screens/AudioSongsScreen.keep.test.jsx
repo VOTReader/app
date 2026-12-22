@@ -179,7 +179,7 @@ describe('K3 -- kept rows, the Remove all strip, Find kept', () => {
       const onReplaceTop = vi.fn();
       render(<AudioSongsScreen route={[{ k: 'hub' }]} onPush={vi.fn()} onReplaceTop={onReplaceTop} onBack={vi.fn()} rootBackLabel="Home"
         onSearch={() => {}} onHistory={() => {}} onSettings={() => {}} theme="dark" onThemeChange={() => {}} />);
-      fireEvent.change(screen.getByPlaceholderText('Find a song, a letter, or a maker'), { target: { value: 'consider my love' } });
+      fireEvent.change(screen.getByPlaceholderText('Song, letter, or maker'), { target: { value: 'consider my love' } });
       act(() => { vi.advanceTimersByTime(600); });
       expect(onReplaceTop).toHaveBeenLastCalledWith({ k: 'hub', q: 'consider my love' });
     } finally { vi.useRealTimers(); }

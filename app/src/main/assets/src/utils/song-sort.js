@@ -52,7 +52,8 @@ const table = () => (_table || (_table = { words: read(SORTED_WORDS), genres: re
 /**
  * A song's sorting, from its raw catalog row.
  * @param {any} raw @param {string[]} tags its style tags
- * @returns {{ w: string, k: string, g: string, g2: string, from: string }} '' for what nothing says
+ * @returns {{ w: string, k: string, g: string, g2: string, from: string, heard: boolean }} '' for what nothing says; heard: the
+ *   sound came from the song itself, not from its old tags
  */
 export function songSort(raw, tags) {
   const id = String(raw.id);
@@ -63,12 +64,29 @@ export function songSort(raw, tags) {
   let g = isGenre(raw.g) ? raw.g : '';
   let g2 = g && isGenre(raw.g2) && raw.g2 !== g ? raw.g2 : '';
   if (!g) { const t = (table().genres.get(known) || '').split(':'); g = t[0]; g2 = t[1] || ''; }
+  const heard = !!g;
   if (!g) {
     const all = tags.map((t) => (isGenre(t) ? t : TAGS[t] || '')).filter(Boolean);
     g = all[0] || '';
     g2 = all.find((x) => x !== g) || '';
   }
-  return { w, k, g, g2, from: SORTED_FROM[id] || '' };
+  return { w, k, g, g2, from: SORTED_FROM[id] || '', heard };
+}
+
+/** The style names a catalog puts in a version's name. */
+const OLD_NAMES = ['pop', 'hip-hop', 'worship', 'cinematic', 'folk', 'rock', 'r&b', 'dance', 'world', 'country', 'reggae', 'a cappella', 'blues'];
+/**
+ * A version's name with the sound it has, where the catalog put the style of its folder: "Main version · Hip-hop · Taylor"
+ * of a song that sounds like rock is "Main version · Rock · Taylor".
+ * @param {string} name @param {string} g @param {string} g2 @returns {string}
+ */
+export function versionName(name, g, g2) {
+  const parts = name.split(' · ');
+  const old = (/** @type {string} */ p) => OLD_NAMES.indexOf(p.toLowerCase()) >= 0;
+  const at = parts.findIndex(old);
+  if (at < 0 || !isGenre(g)) return name;
+  const sounds = [GENRES[g]].concat(isGenre(g2) ? [GENRES[g2]] : []);
+  return parts.slice(0, at).concat(sounds, parts.slice(at).filter((p) => !old(p))).join(' · ');
 }
 
 const isWord = (/** @type {string} */ b) => b === 'letter-words' || b === 'bible-words';

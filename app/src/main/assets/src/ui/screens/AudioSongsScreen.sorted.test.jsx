@@ -1,0 +1,173 @@
+// @ts-nocheck -- classic-global screen contract is isolated here.
+/* The Songs pages over a catalog that says what each song's words are (w, k) and how it sounds (g, g2), as the sorter
+   writes them: the Lord's Word only on its own, the sounds to browse by, and a sound picked inside a set. */
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+
+/* The FakeAudio pattern (AudioSavedScreen.test): one fake player, installed in
+   the window slot the lazy screen reads across the bundle boundary. */
+const { player, setPlayerState } = vi.hoisted(() => {
+  let playerState;
+  const player = {
+    subscribe: () => () => {},
+    getVersion: () => 0,
+    getState: () => playerState,
+    toggle: vi.fn(),
+    playSongs: vi.fn(() => true),
+    playLetter: vi.fn(),
+  };
+  return { player, setPlayerState: (next) => { playerState = next; } };
+});
+
+vi.mock('../../utils/audio-player.js', () => ({ AudioPlayer: player, AUDIO_TOAST_ID: 'vot-toast-audio' }));   // the song menu's Save toasts
+
+import { AudioSongsScreen } from './AudioSongsScreen.jsx';
+import * as Shelf from '../components/AudioShelf.jsx';
+import * as Parts from '../components/SongParts.jsx';
+import * as KeepParts from '../components/SongKeepParts.jsx';
+import { SongKeep, formatSongBytes } from '../../utils/song-keep.js';
+import { SongCatalog, adoptSongCatalog, _resetSongCatalogForTests } from '../../utils/song-catalog.js';
+import { utilityNav } from '../components/RootNav.jsx';
+import * as ReactDOM from 'react-dom';
+
+let library;
+
+function installGlobals({ saved = [], recent = [] } = {}) {
+  globalThis.ReactDOM = ReactDOM;                                                     // the song menu is a portal sheet
+  // The screen draws a utility bar (W3d): Back named after the frame below, and the frame's title.
+  globalThis.ScreenLayout = ({ children, utility }) => <main>{utility ? <nav>{utilityNav(utility)}</nav> : null}{children}</main>;
+  globalThis.LibraryNav = ({ backLabel }) => <nav>{backLabel}</nav>;
+  globalThis.useModalRegistry = () => {};
+  globalThis.useFocusTrap = () => null;
+  Object.assign(globalThis, Shelf, Parts, KeepParts, { SongKeep, formatSongBytes });
+  globalThis.AudioPlayer = player;
+  globalThis.SongCatalog = SongCatalog;
+  globalThis.COL_BY_KEY = new Map([
+    ['wtlb1', { label: 'Words to Live By, Part One', volKey: 'wtlb1' }],
+    ['one', { label: 'Volume One', volKey: 'one' }],
+  ]);
+  globalThis.colLetterArr = (col) => (col.volKey === 'wtlb1' ? [{ id: 'come-love-awaits-you', title: 'Come, Love Awaits You (the letter)' }] : [{ id: 'the-letter', title: 'The Letter' }]);
+  library = {
+    subscribe: () => () => {}, getVersion: () => 0,
+    songSaved: () => saved, songRecent: () => recent, saved: () => [], recent: () => [],
+  };
+  globalThis.AudioLibraryStore = library;
+}
+
+function renderScreen(route = [{ k: 'hub' }], overrides = {}) {
+  const props = {
+    route, onPush: vi.fn(), onReplaceTop: vi.fn(), onBack: vi.fn(), rootBackLabel: 'Home',
+    onSearch: () => {}, onHistory: () => {}, onSettings: () => {}, theme: 'dark', onThemeChange: () => {},
+    ...overrides,
+  };
+  return { ...render(<AudioSongsScreen {...props} />), props };
+}
+
+const rowOf = (title) => [...document.querySelectorAll('.songs-row')].find((r) => r.querySelector('.ui-row-title').textContent === title) || null;
+const barTitle = () => document.querySelector('.bar-title').textContent;
+
+const LETTER = { k: 'letter', id: 'one:the-letter', c: 'h' };
+const idOf = (n) => String(n).padStart(12, 'a');
+const row = (n, o) => ({ id: idOf(n), t: 'Song ' + n, f: 'fam-' + n, v: 'Main version', st: ['pop'], dl: 'sung', lang: 'en',
+  src: { k: 'none', id: '', c: 'l' }, d: 180, b: 3000000, sh: 1, cr: null, lyr: 0, rd: null, fs: '2026-01-' + String(n).padStart(2, '0'), hid: false, dup: null, bs: 'original', dv: 'sung', ...o });
+/** Fourteen songs of the Letters' own words (eleven rock, three folk), one Psalm read aloud, one that quotes, one of the maker's own. */
+const SONGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => row(n, { w: 'only', k: 'letter', g: n < 12 ? 'rock' : 'folk', src: LETTER, bs: 'letter-words', vs: true, cr: 'Sky' }))
+  .concat([
+    row(15, { w: 'only', k: 'bible', g: 'ambient', bs: 'bible-words', dv: 'spoken-music' }),
+    row(16, { w: 'part', k: 'letter', g: 'rock', src: LETTER, bs: 'letter-words', vs: true }),
+    row(17, { w: 'own', g: 'rock', g2: 'folk', bs: 'inspired', cr: 'Sky' }),
+  ]);
+const CATALOG = {
+  schema: 1, version: 'sorted-pages.1', generated: '2026-12-22T00:00:00-07:00', songs: SONGS,
+  families: SONGS.map((s) => ({ id: s.f, t: s.t, feat: s.id, n: 1, col: s.w === 'only' && s.k === 'letter' ? 'one' : 'originals', src: s.src, lb: '' })),
+  shards: { 1: { base: 'https://example.org/', n: SONGS.length } },
+};
+const titles = () => [...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent);
+const labels = () => [...document.querySelectorAll('.songs-section .ui-label')].map((t) => t.textContent);
+const chip = (name) => [...document.querySelectorAll('.songs-chip-line .ui-chip')].find((b) => b.firstChild.textContent === name);
+
+beforeEach(() => {
+  _resetSongCatalogForTests();
+  adoptSongCatalog(CATALOG);
+  setPlayerState({ queue: [], qi: 0, status: 'idle', time: 0, duration: 0 });
+  player.playSongs.mockClear();
+  installGlobals();
+});
+afterEach(() => {
+  cleanup();
+  for (const key of ['ScreenLayout', 'LibraryNav', 'useModalRegistry', 'useFocusTrap', 'AudioPlayer', 'SongCatalog', 'COL_BY_KEY', 'colLetterArr', 'AudioLibraryStore']) delete globalThis[key];
+  _resetSongCatalogForTests();
+});
+
+describe('the Lord’s Word only', () => {
+  it('holds every song with nothing added, sung or read, the Letters first and then Scripture, and no other', () => {
+    renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:only' }]);
+    expect(barTitle()).toBe('The Lord’s Word only');
+    expect(screen.getByText('Every word is from a Letter or from Scripture.')).toBeTruthy();
+    expect(labels()).toEqual(['The Letters, sung', 'Spoken word']);
+    expect(titles().length).toBe(15);
+    expect(titles().at(-1)).toBe('Song 15');
+    expect(rowOf('Song 16')).toBeNull();
+    expect(rowOf('Song 17')).toBeNull();
+    expect(document.querySelector('.songs-row-only')).toBeNull();        // the whole page says it; no row repeats it
+  });
+
+  it('a song is marked where songs of every kind stand together', () => {
+    renderScreen([{ k: 'hub', q: 'song' }]);
+    expect(rowOf('Song 1').querySelector('.songs-row-only').textContent).toBe('The Word only');
+    expect(rowOf('Song 16').querySelector('.songs-row-only')).toBeNull();
+    expect(rowOf('Song 16').querySelector('.ui-row-meta').textContent).toMatch(/^Partly the Letter's words/);
+    expect(rowOf('Song 17').querySelector('.songs-row-only')).toBeNull();
+  });
+});
+
+describe('the sounds', () => {
+  it('a sound’s page puts the Lord’s Word first, then what quotes it, then the flock’s own words', () => {
+    renderScreen([{ k: 'hub' }, { k: 'hub', st: 'rock' }]);
+    expect(barTitle()).toBe('Rock');
+    expect(labels()).toEqual(['The Lord’s Word only', 'Partly the Word', 'In the flock’s own words']);
+    expect(titles()).toHaveLength(13);
+    expect(titles().slice(11)).toEqual(['Song 16', 'Song 17']);
+    fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
+    expect(player.playSongs.mock.calls.at(-1)[0].ids).toHaveLength(13);
+  });
+
+  it('picked inside a set, the list, Play all and the count are that sound; All goes back', () => {
+    const { props } = renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:words' }]);
+    expect(chip('Rock').querySelector('.songs-chip-n').textContent).toBe('11');
+    expect(chip('Folk').querySelector('.songs-chip-n').textContent).toBe('3');
+    fireEvent.click(chip('Folk'));
+    expect(props.onReplaceTop).toHaveBeenLastCalledWith({ k: 'list', v: 'set:words', st: 'folk' });
+    cleanup();
+
+    const folk = renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:words', st: 'folk' }]).props;
+    expect(chip('Folk').getAttribute('aria-checked')).toBe('true');
+    expect([...titles()].sort()).toEqual(['Song 12', 'Song 13', 'Song 14']);
+    expect(document.querySelector('.songs-list-facts .songs-intro').textContent).toMatch(/^3 songs · /);
+    fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
+    expect(player.playSongs.mock.calls.at(-1)[0]).toMatchObject({ shuffle: false, label: 'The Letters, sung · Folk' });
+    expect([...player.playSongs.mock.calls.at(-1)[0].ids].sort()).toEqual([12, 13, 14].map(idOf));
+    // Keep, Download and Share are the whole set's, so they wait for All.
+    expect(document.querySelector('.songs-set-tools')).toBeNull();
+    fireEvent.click(chip('All'));
+    expect(folk.onReplaceTop).toHaveBeenLastCalledWith({ k: 'list', v: 'set:words' });
+  });
+
+  it('a sound the set does not hold (an old link, a re-sorted song) shows the whole set', () => {
+    renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:words', st: 'reggae' }]);
+    expect(titles()).toHaveLength(14);
+    expect(chip('All').getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('the song page', () => {
+  it('says what the words are over the name, and its sound opens the songs that sound like it', () => {
+    const { props } = renderScreen([{ k: 'hub' }, { k: 'song', v: 'fam-17' }]);
+    expect(document.querySelector('.song-page-what').textContent).toBe('Inspired by the letters');
+    fireEvent.click(screen.getByRole('button', { name: /Rock · Folk/ }));
+    expect(props.onPush).toHaveBeenLastCalledWith({ k: 'hub', st: 'rock' });
+    cleanup();
+    renderScreen([{ k: 'hub' }, { k: 'song', v: 'fam-15' }]);
+    expect(document.querySelector('.song-page-what').textContent).toBe('The Lord’s Word only');
+  });
+});

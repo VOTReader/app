@@ -168,11 +168,12 @@ export function SongPlayButton({ playing, label, onClick, className = '', disabl
  * tappable "N versions ›" in its second line (44 px tall) that opens its song page. `children` sit before the ▶
  * (the Kept list's Remove). A row whose song is kept on this phone leads its second line with a quiet ⤓ "On this
  * phone" (W2-02): offline, those are the rows that play, and every other row is disabled (Corbin 2026-10-05: "Disable
- * certain features when offline"; NetStatus via useSongsOnline). The row now playing can always pause.
- * @param {{ key?: any, song: any, title: string, line?: string, versions?: number, onVersions?: () => void, len?: string,
+ * certain features when offline"; NetStatus via useSongsOnline). The row now playing can always pause. `mark`: a song
+ * whose every word is a Letter's or Scripture's says "The Word only" first, in gold (a list that holds all kinds).
+ * @param {{ key?: any, song: any, title: string, mark?: boolean, line?: string, versions?: number, onVersions?: () => void, len?: string,
  *   current?: boolean, playing?: boolean, onPlay: () => void, children?: any }} props
  */
-export function SongListRow({ song, title, line = '', versions = 0, onVersions, len = '', current = false, playing = false, onPlay, children = null }) {
+export function SongListRow({ song, title, mark = false, line = '', versions = 0, onVersions, len = '', current = false, playing = false, onPlay, children = null }) {
   // Each row hears the keep store and Saved itself: the letter card and the hub draw rows without subscribing to them.
   useStoreVersion(SongKeep);
   const library = songLibrary();
@@ -187,7 +188,10 @@ export function SongListRow({ song, title, line = '', versions = 0, onVersions, 
   // W3d (listen.html au-style): cover, title, one meta line ("maker · 4:30", "4:10 · 2 versions"), the star, one menu.
   // A hybrid says so first (hub 11-28): "Partly the Letter's words · 4:30", wherever its row shows (Partly the Word
   // holds Letter and Bible hybrids alike, so the mark tells them apart there too).
-  const meta = [SongCatalog.songMixLabel(song), line, len, versions > 1 ? versions + ' versions' : ''].filter(Boolean).join(' · ');
+  const only = mark && SongCatalog.isWordOnly(song);
+  const many = versions > 1 ? versions + '\u00a0versions' : '';
+  // With "The Word only" before it the line has room for one more thing: how many versions, else the maker, else how long.
+  const meta = only ? many || line || len : [SongCatalog.songMixLabel(song), line, len, many].filter(Boolean).join(' · ');
   const saved = !!id && !!library && typeof library.isSongSaved === 'function' && library.isSongSaved(id);
   const openPage = onVersions || (song && song.f && typeof window !== 'undefined' && typeof window.__openSongs === 'function'
     ? () => window.__openSongs([{ k: 'song', v: song.f }], '') : undefined);
@@ -200,10 +204,10 @@ export function SongListRow({ song, title, line = '', versions = 0, onVersions, 
         {current ? <SongEq on={playing} /> : null}
         <span className="ui-row-text">
           <span className="ui-row-title">{title}</span>
-          {meta || kept ? (
+          {meta || kept || only ? (
             <span className="ui-row-meta">
               {kept ? <span className="songs-row-kept" title="On this phone"><KeepIcon /><span className="sr-only">On this phone</span></span> : null}
-              {meta}
+              {only ? <span className="songs-row-only">The Word only</span> : null}{only && meta ? ' · ' : ''}{meta}
             </span>
           ) : null}
         </span>
@@ -300,8 +304,7 @@ export function ChevronRightIcon() {
 
 /**
  * A choice sheet in the app's select-sheet grammar (the Settings pickers):
- * the More styles under the hub's chips, and every version of a song in the
- * desk. `onChange` gets the chosen id; the sheet closes itself.
+ * every version of a song in the desk. `onChange` gets the chosen id; the sheet closes itself.
  * @param {{ title: string, eyebrow?: string, options: { id: string, label: string, meta?: string }[], value?: string, onChange: (id: string) => void, onClose: () => void }} props
  */
 export function ChoiceSheet({ title, eyebrow, options, value, onChange, onClose }) {

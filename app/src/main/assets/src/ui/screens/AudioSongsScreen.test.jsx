@@ -67,9 +67,11 @@ const barTitle = () => document.querySelector('.bar-title').textContent;
 /** songs-modern: one of Your songs' tiles, by its name. */
 const mineTile = (title) => [...within(screen.getByRole('group', { name: 'Your songs' })).getAllByRole('button')]
   .find((b) => b.querySelector('.songs-mine-title').textContent === title) || null;
-/** songs-modern: a volume's card on the From the letters rail, by its name. */
-const colCard = (title) => [...within(screen.getByRole('group', { name: 'From the letters' })).getAllByRole('button')]
+/** songs-modern: a volume's card on its rail, by its name. */
+const colCard = (title) => [...within(screen.getByRole('group', { name: 'From the Letters, by volume' })).getAllByRole('button')]
   .find((b) => b.querySelector('.songs-col-title').textContent === title) || null;
+/** A sound's tile on the hub, by its name. */
+const soundTile = (title) => [...document.querySelectorAll('.songs-sound')].find((b) => b.querySelector('.songs-sound-name').textContent === title) || null;
 /** A ListGroup's row by its title: the row button and its value. */
 const groupRow = (group, title) => [...within(screen.getByRole('group', { name: group })).getAllByRole('button')]
   .find((b) => b.querySelector('.ui-row-title') && b.querySelector('.ui-row-title').textContent === title) || null;
@@ -91,62 +93,58 @@ afterEach(() => {
 });
 
 describe('AudioSongsScreen -- the hub', () => {
-  it('opens on one filled Shuffle all songs that plays one version of every song, shuffled', () => {
+  it('Shuffle all plays one version of every song, shuffled', () => {
     const { props } = renderScreen();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Songs of the Letters');   // the bar's title
     fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }));
     expect(props.onBack).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: /Shuffle all songs/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Shuffle all/i }));
     expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ filter: {}, shuffle: true, onePerFamily: true }));
   });
 
-  it('a style chip opens the style as its own frame: Shuffle <style> · <songs>, only that style, All goes back', () => {
+  it('the Lord’s Word only comes first: Play and Shuffle there are its songs, its title opens them', () => {
     const { props } = renderScreen();
-    fireEvent.click(screen.getByRole('switch', { name: 'Worship' }));
+    const only = SongCatalog.leadsOf(SongCatalog.songsForKey('only', false)).map((s) => s.id);
+    expect(only.length).toBeGreaterThan(0);
+    const card = document.querySelector('.songs-word');
+    expect(card.compareDocumentPosition(document.querySelector('.songs-sounds')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Play the songs of the Lord’s Word only' }));
+    expect([...player.playSongs.mock.calls.at(-1)[0].ids].sort()).toEqual([...only].sort());
+    expect(player.playSongs.mock.calls.at(-1)[0].shuffle).toBe(false);
+    fireEvent.click(within(card).getByRole('button', { name: /^The Lord’s Word only, all / }));
+    expect(props.onPush).toHaveBeenLastCalledWith({ k: 'list', v: 'set:only' });
+  });
+
+  it('a sound opens its own page: Play all and Shuffle play that sound, its songs under what their words are', () => {
+    const { props } = renderScreen();
+    expect(soundTile('Worship').querySelector('.songs-sound-n').textContent).toBe('2 songs');   // fam-b and fam-c each have a worship version
+    fireEvent.click(soundTile('Worship'));
     expect(props.onReplaceTop).toHaveBeenCalledWith({ k: 'hub' });
     expect(props.onPush).toHaveBeenCalledWith({ k: 'hub', st: 'worship' });
     cleanup();
 
-    const style = renderScreen([{ k: 'hub' }, { k: 'hub', st: 'worship' }]).props;
+    renderScreen([{ k: 'hub' }, { k: 'hub', st: 'worship' }]);
     expect(barTitle()).toBe('Worship');
     expect(screen.getByRole('button', { name: 'Back to Songs of the Letters' })).toBeTruthy();
-    expect(screen.getByRole('switch', { name: 'Worship' }).getAttribute('aria-checked')).toBe('true');   // lw-check-7 #9
     expect(screen.getByPlaceholderText('Find a song in Worship')).toBeTruthy();
-    const button = screen.getByRole('button', { name: 'Shuffle Worship · 2 songs' });   // fam-b and fam-c each have a worship version
-    fireEvent.click(button);
-    expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ filter: { style: 'worship' }, shuffle: true }));
-    // The style lists its songs, each led by its worship version.
+    fireEvent.click(screen.getByRole('button', { name: 'Shuffle' }));
+    const played = player.playSongs.mock.calls.at(-1)[0];
+    expect(played.shuffle).toBe(true);
+    expect(played.ids.length).toBe(2);
+    expect(played.ids.every((id) => SongCatalog.songSounds(SongCatalog.songById(id), 'worship'))).toBe(true);
+    // The sound lists its songs, each led by its worship version, under what that version's words are.
+    expect([...document.querySelectorAll('.songs-section .ui-label')].map((h) => h.textContent)).toEqual(['In the flock’s own words']);
     expect(rowOf('The Letter')).toBeTruthy();
     expect(rowOf('Come, Love Awaits You')).toBeNull();
-    // Another chip takes the style's place; All goes back to the hub.
-    fireEvent.click(screen.getByRole('switch', { name: 'Pop' }));
-    expect(style.onReplaceTop).toHaveBeenCalledWith({ k: 'hub', st: 'pop' });
-    expect(style.onPush).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('switch', { name: 'All' }));
-    expect(style.onBack).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the rarer styles behind More styles, in a sheet that opens the style', () => {
-    const { props } = renderScreen();
-    expect(screen.queryByRole('switch', { name: 'Country' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /More styles/ }));
-    const sheet = screen.getByRole('dialog', { name: 'More styles' });
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Country/ }));
-    expect(props.onPush).toHaveBeenCalledWith({ k: 'hub', st: 'country' });
-    expect(screen.queryByRole('dialog')).toBeNull();
-    cleanup();
-    renderScreen([{ k: 'hub' }, { k: 'hub', st: 'country' }]);
-    expect(screen.getByRole('switch', { name: 'Country' }).getAttribute('aria-checked')).toBe('true');   // its chip stays in sight
-    expect(screen.getByRole('button', { name: 'Shuffle Country · 1 song' })).toBeTruthy();
   });
 
   it('Find filters songs in memory by title, maker or letter, and says so when nothing matches', () => {
     renderScreen();
-    const input = screen.getByPlaceholderText('Find a song, a letter, or a maker');
+    const input = screen.getByPlaceholderText('Song, letter, or maker');
     fireEvent.change(input, { target: { value: 'love awaits' } });
     expect(screen.getByText('1 song').getAttribute('aria-live')).toBe('polite');    // the count is announced (n3-11)
     const row = rowOf('Come, Love Awaits You');
-    expect(row.textContent).toContain('2 versions');
+    expect(row.querySelector('.ui-row-meta').textContent).toBe('The Word only · 2\u00a0versions');   // a list of all kinds marks the Word
     fireEvent.click(within(row).getByRole('button', { name: /Play Come, Love Awaits You/ }));
     expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ ids: ['aaaaaaaaaaa1'], startId: 'aaaaaaaaaaa1' }));
 
@@ -171,20 +169,17 @@ describe('AudioSongsScreen -- the hub', () => {
     expect(player.playSongs).not.toHaveBeenCalled();
   });
 
-  it('shows New from the flock, Your songs as tiles, the letter collections as cards and the shelves', () => {
+  it('shows New from the flock, Your songs as tiles, and the volumes as cards', () => {
     const { props } = renderScreen();
     expect(screen.getByRole('heading', { name: 'New from the flock' })).toBeTruthy();
     expect(mineTile('Saved songs').textContent).toContain('None yet');
     expect(mineTile('Recently played').textContent).toContain('None yet');
     expect(screen.queryByText(/Kept on this phone/)).toBeNull();                       // Downloads is the one place to keep songs (U 8.6)
     const col = colCard('Words to Live By, Part One');
-    expect(col.querySelector('.songs-col-n').textContent).toBe('2 songs');           // visible recordings, the hidden twin not counted
+    expect(col.querySelector('.songs-col-n').textContent).toBe('1 song');            // as its page counts: songs, not versions
     fireEvent.click(col);
     expect(props.onReplaceTop).toHaveBeenCalledWith({ k: 'hub' });
     expect(props.onPush).toHaveBeenCalledWith({ k: 'list', v: 'col:wtlb1' });
-    const more = within(screen.getByRole('group', { name: 'More to hear' })).getAllByRole('button');
-    expect(more.map((b) => b.querySelector('.ui-row-title').textContent + ' ' + b.querySelector('.ui-row-value').textContent))
-      .toEqual(['Inspired by the letters 1 song', 'Letters read with music 1 letter']);
     // fam-d's only song has no shard: nothing to hear, so no shelf that opens onto it.
     expect(screen.queryByRole('button', { name: /Flock originals and prayers/ })).toBeNull();
   });
@@ -197,18 +192,17 @@ describe('AudioSongsScreen -- the hub', () => {
     expect(props.onPush).toHaveBeenCalledWith({ k: 'list', v: 'recent' });
   });
 
-  it('leaving the hub keeps its Find box and chip, so Back returns to the same results', () => {
-    const { props } = renderScreen();
-    fireEvent.click(screen.getByRole('switch', { name: 'Pop' }));
-    fireEvent.click(screen.getByRole('switch', { name: 'All' }));
-    fireEvent.change(screen.getByPlaceholderText('Find a song, a letter, or a maker'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: /Saved songs/ }));
-    expect(props.onPush).toHaveBeenCalledWith({ k: 'list', v: 'saved' });
+  it('leaving a sound’s page keeps its Find box, so Back returns to the same results', () => {
+    const { props } = renderScreen([{ k: 'hub' }, { k: 'hub', st: 'worship' }]);
+    fireEvent.change(screen.getByPlaceholderText('Find a song in Worship'), { target: { value: 'the letter' } });
+    fireEvent.click(within(rowOf('The Letter')).getByRole('button', { name: /^More for/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /song page|versions/i }));
+    expect(props.onReplaceTop).toHaveBeenCalledWith({ k: 'hub', st: 'worship', q: 'the letter' });
   });
 
   it('a hub frame opened from Search arrives with its Find box filled', () => {
     renderScreen([{ k: 'hub', q: 'love awaits' }]);
-    expect(screen.getByPlaceholderText('Find a song, a letter, or a maker').value).toBe('love awaits');
+    expect(screen.getByPlaceholderText('Song, letter, or maker').value).toBe('love awaits');
     expect(rowOf('Come, Love Awaits You')).toBeTruthy();
   });
 });
@@ -305,7 +299,7 @@ describe('AudioSongsScreen -- the song page (final-03)', () => {
   it('a row PLAYS on a tap (W-02); its menu opens the song page; the page names its versions, its letter and its makers', async () => {
     const { props } = renderScreen([{ k: 'hub' }, { k: 'list', v: 'col:wtlb1' }]);
     const row = rowOf('Come, Love Awaits You');
-    expect(row.querySelector('.ui-row-meta').textContent).toContain('2 versions');
+    expect(row.querySelector('.ui-row-meta').textContent).toContain('2\u00a0versions');
     expect(within(row).queryByRole('button', { name: /versions/ })).toBeNull();      // no "N versions ›" link on the row
     fireEvent.click(within(row).getByRole('button', { name: 'Play Come, Love Awaits You' }));
     expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ startId: 'aaaaaaaaaaa1' }));
@@ -321,10 +315,11 @@ describe('AudioSongsScreen -- the song page (final-03)', () => {
     expect(barTitle()).toBe('Song');
     expect(screen.getByRole('button', { name: 'Back to Songs of the Letters' })).toBeTruthy();
     expect(document.querySelector('.song-page h1').textContent).toBe('Come, Love Awaits You');
-    expect(document.querySelector('.song-page-line').textContent).toBe('Words to Live By, Part One · 2 versions · made with Suno by hmarie777 and others');
+    expect(document.querySelector('.song-page-line').textContent).toBe('2 versions · made with Suno by hmarie777 and others');
     const about = screen.getByRole('group', { name: 'About this song' });
     const letterRow = within(about).getByRole('button', { name: /Come, Love Awaits You \(the letter\)/ });
     expect(letterRow.textContent).toContain('From the letter');
+    expect(letterRow.querySelector('.ui-row-meta').textContent).toBe('Words to Live By, Part One');
     fireEvent.click(letterRow);
     expect(window.__openAudioText).toHaveBeenCalledWith({ key: 'wtlb1:come-love-awaits-you', title: 'Come, Love Awaits You (the letter)' });
     expect(screen.queryByRole('button', { name: /Keep/ })).toBeNull();                // Downloads is the one place to keep songs (U 8.6)
@@ -361,10 +356,11 @@ describe('AudioSongsScreen -- the song page (final-03)', () => {
     expect(window.__openAudioText).toHaveBeenCalledWith({ key: 'wtlb1:come-love-awaits-you', title: 'Come, Love Awaits You (the letter)' });
   });
 
-  it('a song with no letter says which shelf it is from, and has no letter link', () => {
+  it('a song with no letter says what its words are, and has no letter link', () => {
     renderScreen([{ k: 'song', v: 'fam-b' }]);
     expect(barTitle()).toBe('Song');
-    expect(document.querySelector('.song-page-line').textContent).toBe('Inspired by the letters · 3:00 · made with Suno by members of the flock');
+    expect(document.querySelector('.song-page-what').textContent).toBe('Inspired by the letters');
+    expect(document.querySelector('.song-page-line').textContent).toBe('3:00 · made with Suno by members of the flock');
     expect(screen.queryByRole('button', { name: /From the letter|Inspired by the letter/ })).toBeNull();
   });
 });
@@ -464,13 +460,14 @@ describe('AudioSongsScreen -- the verbatim gate on the song page', () => {
     expect(page).not.toMatch(/Words from the letter/i);
   });
 
-  it('a verbatim song keeps From the letter and Words from the letter', async () => {
+  it('a verbatim song says the Lord’s Word only over its name, and keeps From the letter', async () => {
     renderScreen([{ k: 'hub' }, { k: 'song', v: 'come-love-awaits-you' }]);
     const { letter, lyrics } = await aboutRows('Come, Love Awaits You');
     expect(letter.querySelector('.ui-row-title').textContent).toBe('Come, Love Awaits You');
     expect(letter.querySelector('.ui-row-over').textContent).toBe('From the letter');
     expect(screen.getByText('A line the song sings')).toBeTruthy();
-    expect(lyrics.querySelector('.ui-row-meta').textContent).toBe('Words from the letter “Come, Love Awaits You” · lyrics transcribed');
+    expect(document.querySelector('.song-page-what').textContent).toBe('The Lord’s Word only');
+    expect(lyrics.querySelector('.ui-row-meta').textContent).toBe('Word for word · lyrics transcribed');
   });
 
   it('a catalog row without vs claims nothing', async () => {

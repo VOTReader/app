@@ -88,9 +88,10 @@ function setOf(name) {
   leads.sort((a, b) => READING_ORDER.indexOf(a.f) - READING_ORDER.indexOf(b.f));
   return { songs, leads, bytes: leads.reduce((a, s) => a + s.b, 0) };
 }
-// songs-modern: the first playlists are cards (.songs-set-card), the rest rows; either answers by its name.
-const TITLE = '.ui-row-title, .songs-set-card-title';
-const COUNT = '.ui-row-value, .songs-set-card-n';
+const TITLE = '.ui-row-title';
+const COUNT = '.ui-row-value';
+/** A row of the card at the hub's head. */
+const wordRow = (title) => [...document.querySelectorAll('.songs-word-rows .ui-row')].find((b) => b.querySelector(TITLE)?.textContent === title);
 const rowOf = (group, title) => within(screen.getByRole('group', { name: group })).getAllByRole('button')
   .find((b) => b.querySelector(TITLE) && b.querySelector(TITLE).textContent === title);
 
@@ -120,14 +121,12 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-describe('the hub: The Word', () => {
-  it('lists the two sets first, each with its count of songs, and opens each as a list', async () => {
+describe('the hub: The Lord’s Word only', () => {
+  it('lists its sets first, each with its count of songs, and opens each as a list', async () => {
     await install();
     const onPush = renderScreen([{ k: 'hub' }]);
-    const labels = [...document.querySelectorAll('.ui-label')].map((h) => h.textContent);
-    expect(labels[0]).toBe('The Word');
-    const words = rowOf('The Word', 'The Letters’ words, sung');
-    const spoken = rowOf('The Word', 'Spoken word');
+    const words = wordRow('The Letters, sung');
+    const spoken = wordRow('Spoken word');
     expect(words.querySelector(COUNT).textContent).toBe(Parts.songCountLabel(setOf('words').leads.length));
     expect(spoken.querySelector(COUNT).textContent).toBe(Parts.songCountLabel(setOf('spoken').leads.length));
     fireEvent.click(words);
@@ -140,8 +139,8 @@ describe('the hub: The Word', () => {
     await install();
     adoptSongCatalog({ ...WORD_FIXTURE, version: 'no-spoken', songs: WORD_FIXTURE.songs.filter((s) => s.dl !== 'spoken') });
     renderScreen([{ k: 'hub' }]);
-    expect(rowOf('The Word', 'The Letters’ words, sung')).toBeTruthy();
-    expect(rowOf('The Word', 'Spoken word')).toBeUndefined();
+    expect(wordRow('The Letters, sung')).toBeTruthy();
+    expect(wordRow('Spoken word')).toBeUndefined();
   });
 });
 
@@ -150,13 +149,13 @@ describe('a set\'s list', () => {
     await install();
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:words' }]);
     const set = setOf('words');
-    expect(document.querySelector('.bar-title').textContent).toBe('The Letters’ words, sung');
-    expect(screen.getByText('Songs that sing a Letter’s own words.')).toBeTruthy();
+    expect(document.querySelector('.bar-title').textContent).toBe('The Letters, sung');
+    expect(screen.getByText('Songs that sing a Letter, word for word.')).toBeTruthy();
     expect(screen.getByText(new RegExp('^' + Parts.songCountLabel(set.leads.length) + ' · ' + Parts.songCountLabel(set.songs.length, 'version', 'versions') + ' · '))).toBeTruthy();
     expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent)).toEqual(['The Letter', 'Come, Love Awaits You']);
     expect(set.leads.map((s) => s.id)).toEqual(['ccccccccccc2', 'aaaaaaaaaaa1']);
     fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
-    expect(player.playSongs).toHaveBeenLastCalledWith(expect.objectContaining({ ids: set.leads.map((s) => s.id), shuffle: false, label: 'The Letters’ words, sung' }));
+    expect(player.playSongs).toHaveBeenLastCalledWith(expect.objectContaining({ ids: set.leads.map((s) => s.id), shuffle: false, label: 'The Letters, sung' }));
   });
 
   it('Keep all asks in the keep sheet, keeps what Play all plays by default, and reads kept once they are all here', async () => {
@@ -195,7 +194,7 @@ describe('a set\'s list', () => {
     const onPush = renderScreen([{ k: 'hub' }, { k: 'list', v: 'set:spoken' }]);
     const set = setOf('spoken');
     expect(document.querySelector('.bar-title').textContent).toBe('Spoken word');
-    expect(screen.getByText('A Letter’s or Scripture’s own words, read aloud over music.')).toBeTruthy();
+    expect(screen.getByText('A Letter or Scripture, read aloud over music.')).toBeTruthy();
     expect([...document.querySelectorAll('.songs-row .ui-row-title')].map((t) => t.textContent))
       .toEqual(set.leads.map((s) => SongCatalog.familyById(s.f).t));
     const readings = rowOf('Whole Letters', 'Letters read with music');

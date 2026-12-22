@@ -9,7 +9,7 @@ describe('songs-route: the Songs stack in audioColKey', () => {
   });
 
   it('round-trips hub, list, song and readings frames', () => {
-    const frames = [{ k: 'hub', q: 'love awaits', st: 'worship' }, { k: 'list', v: 'col:wtlb1' }, { k: 'song', v: 'come-love-awaits-you' }, { k: 'readings' }];
+    const frames = [{ k: 'hub', q: 'love awaits', st: 'worship' }, { k: 'list', v: 'col:wtlb1' }, { k: 'list', v: 'set:only', st: 'folk' }, { k: 'song', v: 'come-love-awaits-you' }, { k: 'readings' }];
     expect(decodeSongsRoute(encodeSongsRoute(frames))).toEqual(frames);
     expect(SONGS_SCREEN).toBe('audio-library-songs');
   });

@@ -99,8 +99,8 @@ describe('a song not sorted yet names no shelf', () => {
     renderScreen([{ k: 'song', v: 'fam-b' }]);
     expect(document.querySelector('.song-page-line').textContent).not.toMatch(/Inspired/i);
     cleanup();
-    renderScreen([{ k: 'song', v: 'fam-c' }]);   // lead c2 sings the letter's words: the volume, From the letter
-    expect(document.querySelector('.song-page-line').textContent).toMatch(/^Volume One · /);
+    renderScreen([{ k: 'song', v: 'fam-c' }]);   // lead c2 sings the letter's words
+    expect(document.querySelector('.song-page-what').textContent).toBe('The Lord’s Word only');
   });
 
   it('its menu line is its length alone', async () => {

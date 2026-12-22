@@ -17,7 +17,8 @@
                              'shelf:originals', 'saved', 'recent', 'new', 'kept' (on this phone, K1), 'letter:<volKey:letterId>',
                              'sung:<volKey:letterId>' (only its verbatim songs),
                              'set:<name>' | 'set:maker:<cr>' (the sorted sets, songs-sort; SongCatalog.songsInSet),
-                             'makers' (By maker); sp?: 'words' | 'about' on 'col:' (the volume's chip)
+                             'makers' (By maker); sp?: 'words' | 'about' on 'col:' (the volume's chip);
+                             st?: the sound picked on a set's or a maker's page (song-sort.js GENRES)
      { k: 'song', v }        one song (a family id) and its versions
      { k: 'readings' }       the letters read with music
    ═══════════════════════════════════════════════════════════════════════ */
@@ -53,7 +54,11 @@ function frameOf(raw) {
   const v = str(r.v);
   if (!v) return null;
   // songs-sort: a volume's chip (the Letter's words / about the Letter) rides its list frame, so Back returns to it.
-  return r.k === 'list' && (r.sp === 'words' || r.sp === 'about') ? { k: 'list', v, sp: r.sp } : { k: r.k, v };
+  /** @type {SongsFrame} */
+  const f = { k: r.k, v };
+  if (r.k === 'list' && (r.sp === 'words' || r.sp === 'about')) f.sp = r.sp;
+  if (r.k === 'list' && str(r.st)) f.st = str(r.st);
+  return f;
 }
 
 /**

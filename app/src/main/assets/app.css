@@ -1790,7 +1790,6 @@
       .songs-find input { flex:1; min-width:0; }
       .songs-find input::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; display:none; }
       .songs-find-clear { width:44px; height:44px; margin-right:-10px; flex:none; display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; border-radius:50%; background:transparent; color:var(--text-2); cursor:pointer; }
-      .songs-chip-more { color:var(--accent); }
       .songs-section { margin-top:1.4rem; }
       /* W3d listen: a song row is a .ui-row (au-style). A list runs to 900 rows: those off screen skip layout and paint
          (n3-04, as PERF4's .letter-para); body.scroll-restoring lifts it. */
@@ -1840,16 +1839,17 @@
          two lines in the 56 px bar (two at 22 px are 51 px). The mini player's title stays one line: a second needs
          about 60 px and the bar holds about 55. */
       .songs-cols .ui-row-title { white-space:normal; overflow-wrap:break-word; text-wrap:pretty; }
-      .songs-row .ui-row-title { white-space:normal; overflow-wrap:break-word; text-wrap:pretty; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+      .songs-row .ui-row-title { white-space:normal; overflow-wrap:break-word; text-wrap:pretty; }
       .songs-row .ui-row-meta { white-space:normal; overflow-wrap:break-word; }
-      .vot-large-text .songs-row .ui-row-title { display:block; -webkit-line-clamp:unset; }   /* large text already wrapped every line; two would cut it */
       .screen-layout:has(> .screen-scroll .songs-screen) > .top-nav > .bar-title { white-space:normal; overflow-wrap:break-word; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; padding-block:2px; }
       /* W3d listen: the song page (au-song): cover, title, one line, Play | Save, the vote, From the letter and Lyrics rows. */
       .song-page { display:flex; flex-direction:column; align-items:center; padding-top:10px; text-align:center; }
       .song-page-cover { width:min(232px, 58vw); height:auto; aspect-ratio:1; border:0; border-radius:var(--r-sheet); box-shadow:0 18px 44px rgba(0,0,0,.5); }
       .song-page-cover .song-cover-note { font-size:var(--fs-48); }
-      .songs-screen .song-page h1 { margin-top:20px; text-wrap:balance; }
-      .song-page-line { margin:6px 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); line-height:var(--lh-meta); }
+      .song-page .song-page-what { margin:20px 0 0; }
+      .songs-screen .song-page h1 { margin-top:4px; text-wrap:balance; }
+      .song-page-about :is(.ui-row-title, .ui-row-meta) { white-space:normal; overflow-wrap:break-word; }
+      .song-page-line { text-wrap:balance; margin:6px 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); line-height:var(--lh-meta); }
       .song-page-actions { width:100%; margin-top:18px; }
       .song-page-actions > .ui-btn { flex:1 1 0; }
       .song-page-save.is-saved { background:var(--accent-soft); color:var(--accent); }
@@ -1943,7 +1943,7 @@
          playlist's keep and Share line, a volume's chips with counts, the keep sheet. */
       .songs-set-row .ui-row-lead.songs-set-cover { display: grid; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 12px; }
       .songs-set-what { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-      .songs-set-tools { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin-top: 10px; }
+      .songs-set-tools { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px; margin-top: 8px; }
       .songs-set-tools .song-files-action { display: grid; gap: .35rem; }
       .song-files-action p.song-keep-line > span:last-child, .song-files-action .song-keep-line-label > span:last-child { flex: 1 1 0; min-width: 0; }
       .songs-set-tools > .song-keep-note { order: 3; flex-basis: 100%; margin: 0; }
@@ -1989,26 +1989,34 @@
       .vot-large-text .songs-screen { --songs-pad: 16px; }
       /* a rail: one line that scrolls sideways and bleeds to the screen's edges, so the next card peeks */
       .songs-rail { display: flex; gap: 12px; margin: 0 calc(var(--songs-pad) * -1); padding: 2px var(--songs-pad) 4px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-left: var(--songs-pad); scrollbar-width: none; }
-      .songs-rail::-webkit-scrollbar, .songs-controls .songs-chips::-webkit-scrollbar { display: none; }
+      .songs-rail::-webkit-scrollbar, .songs-chip-line::-webkit-scrollbar { display: none; }
       .songs-rail > * { flex: none; scroll-snap-align: start; }
-      /* the style chips: one line; More styles stays in sight, pinned at the right while the rest slide under it */
-      .songs-controls .songs-chips { flex-wrap: nowrap; margin: 0 calc(var(--songs-pad) * -1); padding: 0 var(--songs-pad); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-      .songs-controls .songs-chips > .ui-chip { flex: none; }
-      .songs-controls .songs-chip-more { position: sticky; right: 0; margin-left: auto; background: var(--surface-2); box-shadow: 28px 0 0 0 var(--bg); }
-      .songs-controls .songs-chip-more::before { content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: 34px; background: linear-gradient(90deg, transparent, var(--bg) 78%); pointer-events: none; }
-      /* the hero: how many songs, whose they are, a fan of the newest covers, and the one gold button */
-      .songs-feature { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: radial-gradient(130% 150% at 100% 0%, var(--accent-soft), transparent 62%), var(--surface-1); overflow: hidden; }
-      .songs-feature-text { min-width: 0; }
-      .songs-feature-n { margin: 0; color: var(--text-1); font-family: var(--font-serif); font-size: var(--fs-24); font-weight: 500; line-height: 1.15; }
-      .songs-feature .songs-intro { margin: 6px 0 0; }
-      .songs-feature-art { position: relative; grid-column: 2; grid-row: 1; width: 118px; height: 92px; }
-      .songs-feature-art .song-cover { position: absolute; top: 8px; width: 76px; height: 76px; border: 0; border-radius: 12px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); }
-      .songs-feature-art .song-cover:nth-child(1) { left: 21px; z-index: 2; }
-      .songs-feature-art .song-cover:nth-child(2) { left: 0; transform: rotate(-9deg) scale(0.84); }
-      .songs-feature-art .song-cover:nth-child(3) { left: 42px; transform: rotate(9deg) scale(0.84); }
-      .songs-feature > .ui-btn { grid-column: 1 / -1; }
-      .vot-large-text .songs-feature { grid-template-columns: minmax(0, 1fr); }
-      .vot-large-text .songs-feature-art { display: none; }
+      /* a line of chips that slides, bleeding to the screen's edges as a rail does */
+      .songs-chips.songs-chip-line { position: relative; flex-wrap: nowrap; margin: 14px calc(var(--songs-pad) * -1) 0; padding: 4px var(--songs-pad); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+      .songs-chip-line > .ui-chip { flex: none; }
+      /* the Lord's Word only: the hub's one warm card, the lead card on top and its three sets under a hairline */
+      .ui-card.songs-word { margin-top: 14px; padding: 0; overflow: hidden; }
+      .songs-word > .ui-lead { border: 0; border-radius: 0; background: none; }
+      .songs-word-rows { border-top: 1px solid var(--line); }
+      .songs-word-rows .ui-row-title { color: var(--door); }
+      .songs-partly { margin-top: 10px; }
+      .songs-row-only { color: var(--accent); }
+      /* the sounds: two columns of small doors, each with a cover of its own */
+      .songs-sounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .songs-sound { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 60px; padding: 7px 10px 7px 7px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card-fill); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+      @media (max-width: 379.98px) { .songs-sound { gap: 9px; padding-right: 6px; } .songs-sound .song-cover.song-cover { width: 40px; height: 40px; } .songs-word .ui-lead-name { font-size: var(--fs-26); } .songs-word-rows .ui-row-title { font-size: var(--ts-body); } }
+      .songs-word .ui-lead-facts, .songs-made { text-wrap: balance; }
+      .songs-sound .song-cover { width: 46px; height: 46px; border: 0; border-radius: 9px; }
+      .songs-sound-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+      .songs-sound-name { font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; line-height: 1.2; overflow-wrap: break-word; }
+      .songs-sound-n { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); line-height: 1.3; }
+      .songs-section > .songs-sounds-more { display: flex; width: max-content; margin: 6px auto 0; }
+      .vot-large-text .songs-top-title { display: block; -webkit-line-clamp: unset; }
+      .vot-large-text .songs-top-meta { white-space: normal; overflow-wrap: break-word; }
+      .vot-large-text .songs-sounds { grid-template-columns: minmax(0, 1fr); }
+      .songs-sound-facts { margin-top: 14px; }
+      .songs-sound-facts + .songs-list-actions { margin-top: 10px; }
+      .songs-made { margin: 18px 2px 0; text-align: center; }
       /* Your songs: two columns of tiles, an icon chip and the name over its count */
       .songs-mine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .songs-mine-tile { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
@@ -2026,17 +2034,7 @@
       .songs-mosaic .song-cover:first-child:nth-last-child(2), .songs-mosaic .song-cover:first-child:nth-last-child(2) + .song-cover { grid-row: 1 / 3; }
       .songs-mosaic .song-cover:first-child:nth-last-child(3) { grid-row: 1 / 3; }
       .songs-mosaic .song-cover-note { display: none; }
-      /* Playlists: the first two as cards (the mosaic large, the count on it), the rest as rows with a 52 px mosaic */
-      .songs-set-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
-      .songs-set-cards:empty { display: none; }
-      .songs-set-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      .songs-set-card-art { display: block; width: 100%; aspect-ratio: 1.2; border-radius: 16px; overflow: hidden; background: var(--surface-2); }
-      .songs-set-card-art .songs-mosaic { width: 100%; height: 100%; border-radius: 0; }
-      .songs-set-card-n { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--surface-1); color: var(--text-1); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; line-height: 1.4; }
-      .songs-set-card-title { margin-top: 9px; font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); text-wrap: balance; }
-      .songs-set-card-line { margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-      .vot-large-text .songs-set-cards { grid-template-columns: minmax(0, 1fr); }
-      .songs-sets .ui-row + .ui-row::before { left: 80px; }
+      .songs-sets .ui-row.songs-set-row + .ui-row::before { left: 80px; }
       .songs-makers .songs-set-row .ui-row-lead.songs-set-cover { border-radius: 50%; }
       .ui-group.songs-files-all { margin-top: 12px; }
       /* a shelf's tiles ride a rail: the cover with a small gold play on it, the title, one quiet line */
@@ -2046,7 +2044,7 @@
       .songs-top-tile.is-current .songs-top-title { color: var(--accent); }
       /* From the letters: every volume with songs, in reading order, on a rail */
       .songs-col-card { display: flex; flex-direction: column; width: min(8.6rem, 40vw); padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      .songs-col-card .songs-mosaic { width: 100%; aspect-ratio: 1; border-radius: 14px; }
+      .songs-col-card .songs-col-cover { width: 100%; height: auto; aspect-ratio: 1; border: 0; border-radius: 14px; }
       .songs-col-title { margin-top: 8px; font-family: var(--font-serif); font-size: var(--fs-15); line-height: 1.25; overflow-wrap: break-word; }
       .songs-col-n { margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); }
       /* the song now playing: three bars over its cover, moving while it sounds */
@@ -2062,7 +2060,7 @@
       .songs-row .song-eq { left: 0; top: 50%; width: 52px; height: 52px; margin-top: -26px; border-radius: 10px; }
       .vot-large-text .songs-row .song-eq { display: none; }
       /* song rows: on the ground, no card, no hairlines; the one playing on a soft surface */
-      .songs-screen .ui-group.songs-list { margin: 0 -8px; border-radius: 0; background: none; overflow: visible; }
+      .songs-screen .ui-group.songs-list { margin: 0 -8px; border: 0; border-radius: 0; background: none; overflow: visible; }
       .songs-list > .songs-row { padding: 6px 8px; border-radius: var(--r-card); }
       .songs-list > .songs-row::before { display: none; }
       .songs-list > .songs-row.is-current { background: var(--surface-1); }
@@ -2070,8 +2068,7 @@
       /* a list's header: its mosaic, where it lives, what it is, how much; the first cover washed out behind it */
       /* No stacking context here: a sheet opened from the header (Keep, Download) must still rise over the tab bar.
          The wash is the header's first positioned child and everything after it is positioned too, so it paints under them. */
-      .songs-list-hero.has-art, .song-page { position: relative; }
-      .songs-list-hero.has-art > :not(.songs-backdrop), .song-page > :not(.songs-backdrop) { position: relative; }
+      .song-page, .song-page > :not(.songs-backdrop) { position: relative; }
       .songs-backdrop { position: absolute; top: calc(-0.9rem - 8px); left: calc(var(--songs-pad) * -1); right: calc(var(--songs-pad) * -1); bottom: -18px; overflow: hidden; pointer-events: none; mask-image: linear-gradient(#000 45%, transparent); }
       /* The wash sits under small grey text, so its strength is capped by the worst cover, not the usual one:
          at 0.23 a pure white cover still leaves --text-2 at 4.5:1 on the dark page, and at 0.065 a pure black
@@ -2083,6 +2080,7 @@
       /* a picked chip or a Saved button over the wash keeps a solid ground under its tint */
       .songs-list-hero .ui-chip[aria-pressed="true"], .songs-list-hero .ui-chip[aria-checked="true"], .song-page .song-page-save.is-saved { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface-1); }
       .songs-list-hero { padding-top: 6px; }
+      .songs-list-hero + .songs-section { margin-top: 0; }
       .songs-list-head { display: flex; align-items: center; gap: 16px; }
       .songs-list-art { flex: none; width: 112px; height: 112px; border-radius: 16px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
       body.light .songs-list-art { box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16); }   /* a wide shadow greys the facts beside it */
@@ -2093,14 +2091,13 @@
       .vot-large-text .songs-list-head { flex-direction: column; align-items: flex-start; }
       .songs-list-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
       .songs-list-actions > :only-child { grid-column: 1 / -1; }
-      /* a playlist's tools: Keep, Download and Share as three tiles; a keep or a download under way is a line under them */
+      /* a playlist's tools: Keep, Download and Share, one quiet line under Play all; a keep or a download under way is a line under them */
       .songs-set-tools > .song-keep-action, .songs-set-tools > .song-files-action { order: 2; flex: 1 1 100%; min-width: 0; margin: 0; }
       .songs-set-tools > .is-tile, .songs-set-tools > .songs-tool { order: 0; flex: 1 1 0; }
-      .songs-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 100%; min-width: 0; min-height: 68px; padding: 10px 4px 9px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); text-align: center; cursor: pointer; }
-      .songs-tool svg { width: 22px; height: 22px; margin-bottom: 3px; color: var(--accent); }
+      .songs-tool { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-width: 0; min-height: var(--tap); padding: 4px; border: 0; border-radius: var(--r-card); background: none; color: var(--btn-text); font-family: var(--font-ui); text-align: center; cursor: pointer; }
+      .songs-tool svg { flex: none; width: 19px; height: 19px; color: var(--accent); }
       .songs-tool-name { font-size: var(--ts-value); font-weight: 500; line-height: 1.25; }
-      .songs-tool-sub { color: var(--text-2); font-size: var(--ts-label); line-height: 1.3; }
-      .songs-tool.is-on { background: var(--accent-soft); }
+      .songs-tool-sub { display: none; }
       .songs-tool.is-on .songs-tool-name { color: var(--accent); }
       .songs-tool:disabled { opacity: 0.5; cursor: default; }
       .songs-set-tools .song-keep-line { padding: 0 2px; }
@@ -2121,7 +2118,7 @@
       .songs-top-line { margin: 12px 2px 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
       /* the song page: the cover large over its own wash, each version a card with its play first */
       .song-page-about { margin-top: 14px; }
-      .ui-group.song-versions { display: grid; gap: 8px; border-radius: 0; background: none; overflow: visible; }
+      .ui-group.song-versions { display: grid; gap: 8px; border: 0; border-radius: 0; background: none; overflow: visible; }
       .song-version-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
       .song-version .songs-row-len { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; }
       .songs-screen .song-play { width: 40px; height: 40px; }
@@ -2130,10 +2127,10 @@
       .reading-row .songs-row-len { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; }
       /* an empty list sits a little higher than a whole empty screen */
       .songs-screen .ui-empty { padding-top: 36px; }
-      .songs-mine-tile, .songs-set-card, .songs-top-tile, .songs-col-card, .songs-tool { transition: transform 0.12s ease; -webkit-tap-highlight-color: transparent; }
-      .songs-mine-tile:active, .songs-set-card:active, .songs-top-tile:active, .songs-col-card:active, .songs-tool:active { transform: scale(0.97); }
-      @media (prefers-reduced-motion: reduce) { .songs-mine-tile, .songs-set-card, .songs-top-tile, .songs-col-card, .songs-tool { transition: none; } }
-      .songs-mine-tile:focus-visible, .songs-set-card:focus-visible, .songs-col-card:focus-visible, .songs-tool:focus-visible, .songs-top-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .songs-mine-tile, .songs-sound, .songs-top-tile, .songs-col-card, .songs-tool { transition: transform 0.12s ease; -webkit-tap-highlight-color: transparent; }
+      .songs-mine-tile:active, .songs-sound:active, .songs-top-tile:active, .songs-col-card:active, .songs-tool:active { transform: scale(0.97); }
+      @media (prefers-reduced-motion: reduce) { .songs-mine-tile, .songs-sound, .songs-top-tile, .songs-col-card, .songs-tool { transition: none; } }
+      .songs-mine-tile:focus-visible, .songs-sound:focus-visible, .songs-col-card:focus-visible, .songs-tool:focus-visible, .songs-top-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
       /* Listen / Play All (AudioPlayButton): the kit's outlined button, in the text's flow, so it grows with Text Size. */
       .hero-play-pill {
@@ -3293,10 +3290,6 @@
     .listen-recs .ui-row-meta { white-space: normal; }   /* lw-ui-14c (lw-engine-13 F4): "Text-to-speech · 2:10" lost 17-20 px at 320 / 100 % in a Pixel's serif; the length takes the next line instead */
     /* -- end W3c listen */
     /* -- W3d listen: Songs (listen.html au-styles, au-songmenu, au-songs2) */
-    .songs-styles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .songs-style-cell { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--btn-h); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-field); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-control); text-align: left; cursor: pointer; }
-    .songs-style-cell[aria-pressed="true"] { border-color: var(--accent-ring); background: var(--accent-soft); color: var(--accent); }
-    .songs-style-count { color: var(--text-2); font-size: var(--ts-meta); font-variant-numeric: tabular-nums; }
     .songs-screen > .ui-label, .songs-screen .ui-label-row { margin-top: var(--label-above); }
     .song-menu-votes { margin-bottom: 10px; }
     .song-menu-votes > .ui-btn { flex: 1 1 0; }

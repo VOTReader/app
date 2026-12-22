@@ -155,7 +155,7 @@ describe('SONGS FROM THIS LETTER', () => {
     const card = document.querySelector('.letter-songs-card');
     expect(card.querySelector('.ui-label').textContent).toBe('Songs from this letter');
     const row = card.querySelector('.songs-row');
-    expect(row.textContent).toContain('2 versions');
+    expect(row.textContent).toContain('2\u00a0versions');
     fireEvent.click(within(row).getByRole('button', { name: /Play Come, Love Awaits You/ }));
     expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ startId: 'aaaaaaaaaaa1' }));
     player.playSongs.mockClear();

@@ -149,7 +149,7 @@ describe('See all: one page, two tabs', () => {
     expect(screen.getByText('Songs listeners have loved most')).toBeTruthy();
     const rows = document.querySelectorAll('.songs-top-list .songs-row');
     expect(rows.length).toBe(2);   // ids[0] is the same family as extra[1]
-    expect(rows[0].textContent).toContain('3 versions');
+    expect(rows[0].textContent).toContain('3\u00a0versions');
   });
 
   it('a tab replaces the page in place', async () => {

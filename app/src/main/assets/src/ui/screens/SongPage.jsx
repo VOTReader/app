@@ -2,11 +2,11 @@
    SongPage -- one song and its versions (README §3.4, L3; picture final-03).
 
    A frame of the Songs screen ({ k: 'song', v: <family id> }), drawn by
-   AudioSongsScreen. A centred cover; SONG · N VERSIONS; the title; "From the
-   letter: … ›" only for a medium or high link whose lead version sings the
-   letter's own words (the verbatim gate), "Inspired by the letter: … ›" for
-   an interpretation; the collection; "Made with
-   Suno · by …"; PLAY (filled) and SAVE (outlined); the KEEP card (K1); the
+   AudioSongsScreen. A centred cover; what its words are ("The Lord's Word
+   only", "Partly the Letter's words", "Inspired by the letters"); the title;
+   its sound, length and maker; "From the letter: … ›" only for a medium or
+   high link whose lead version sings the letter's own words (the verbatim
+   gate), "Inspired by the letter: … ›" for an interpretation; PLAY (filled) and SAVE (outlined); the KEEP card (K1); the
    version rows (first four, then "Show all N versions ›"); a lyrics preview;
    more songs from the same letter.
 
@@ -26,11 +26,14 @@ const VERSIONS_SHOWN = 4;
 const MORE_SHOWN = 3;
 
 /**
- * What a song is, in the words of its shelf: by its sorted basis (bs) where the catalog has one, so a song not sorted
+ * What a song is, over its title: every word His, part of them, else the words of its shelf, by its sorted basis (bs) where the catalog has one, so a song not sorted
  * yet says nothing about what it is (hub 11-28); else (an older catalog) by its family's collection.
  * @param {any} song @param {string} col @param {any} letter
  */
 function songWhat(song, col, letter) {
+  if (SongCatalog.isWordOnly(song)) return 'The Lord’s Word only';
+  const mix = SongCatalog.songMixLabel(song);
+  if (mix) return mix;
   const bs = song && song.bs;
   if (!bs) return letter ? letter.colLabel : shelfWords(col);
   if (bs === 'letter-words' || bs === 'letter-inspired') return letter ? letter.colLabel : '';
@@ -115,13 +118,17 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
   const filesHere = SongFiles.availability();
   const canFile = filesHere === 'folder' || filesHere === 'files';
   // listen.html au-song: the cover, the title, one line, Play | Save, the vote, From the letter and Lyrics, more songs.
-  const line = [songWhat(lead, fam.col, letter), cat.songMixLabel(lead), versions.length > 1 ? versions.length + ' versions' : songClock(lead.d), makersLine(versions)]
+  const what = songWhat(lead, fam.col, letter);
+  // Its sound, and the next one: the row opens every song that sounds like it.
+  const sounds = [lead.g, lead.g2].filter(Boolean).map((g) => cat.styles()[g]).filter(Boolean);
+  const line = [versions.length > 1 ? versions.length + ' versions' : songClock(lead.d), makersLine(versions)]
     .filter(Boolean).join(' · ');
 
   return (
     <div className="song-page">
       <div className="songs-backdrop is-song" aria-hidden="true"><SongCover song={lead} /></div>
       <SongCover song={lead} large className="song-page-cover" />
+      {what ? <p className={'ui-eyebrow song-page-what' + (cat.isWordOnly(lead) ? ' is-only' : '')}>{what}</p> : null}
       <h1>{fam.t}</h1>
       <p className="song-page-line">{line}</p>
       <div className="ui-btn-row song-page-actions">
@@ -132,15 +139,16 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
       </div>
       {versions.length === 1 ? <SongVoteAsk song={lead} title={fam.t} /> : null}
       {/* Download the MP3 (songs-sort 11-28) is the group's last row; the group shows for it alone too. */}
-      {letter || instrumental || lines.length || canFile ? (
+      {letter || instrumental || lines.length || sounds.length || canFile ? (
         <ListGroup ariaLabel="About this song" className="song-page-about">
           {letter ? (
-            <ListRow icon="book" over={cat.songLetterOver(lead)} title={letter.title || 'Open the letter'} onClick={openLetter} />
+            <ListRow icon="book" over={cat.songLetterOver(lead)} title={letter.title || 'Open the letter'} meta={letter.colLabel || null} onClick={openLetter} />
           ) : null}
           {instrumental ? <ListRow icon="quote" title="Lyrics" meta="Instrumental" /> : lines.length ? (
-            <ListRow icon="quote" title="Lyrics" meta={songLyricsFoot(wordsVerbatim, letter)}
+            <ListRow icon="quote" title="Lyrics" meta={cat.isWordOnly(worded) ? 'Word for word · lyrics transcribed' : songLyricsFoot(wordsVerbatim, letter)}
               ariaLabel={(lyricsOpen ? 'Hide the lyrics of ' : 'Show the lyrics of ') + fam.t} onClick={() => setLyricsOpen(!lyricsOpen)} />
           ) : null}
+          {sounds.length ? <ListRow icon="music" over="Sound" title={sounds.join(' · ')} onClick={() => onPush({ k: 'hub', st: lead.g })} /> : null}
           {canFile ? <SongFileRow song={lead} /> : null}
         </ListGroup>
       ) : null}
@@ -164,7 +172,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
                   <SongPlayButton playing={now && active} label={fam.t + ', ' + (s.v || 'version')} onClick={() => play(s)} disabled={off} />
                   <button type="button" className="song-version-main" onClick={() => play(s)} disabled={off}>
                     <span className="song-version-text">
-                      <span className="song-version-label">{s.v || 'Version'}</span>
+                      <span className="song-version-label">{s.v.split(' · ').filter((p) => p !== s.cr).join(' · ') || 'Version'}</span>
                       <span className="songs-row-len">{[s.cr, songClock(s.d)].filter(Boolean).join(' · ')}</span>
                     </span>
                   </button>
@@ -184,7 +192,7 @@ export function SongPage({ familyId, library, playingId, active, onPush, FamilyR
           <h2 className="ui-label" id="song-more">More songs from this letter</h2>
           <div className="ui-group songs-list">
             {more.slice(0, MORE_SHOWN).map((other) => (
-              <FamilyRow key={other.id} fam={other} playingId={playingId} active={active}
+              <FamilyRow key={other.id} fam={other} playingId={playingId} active={active} mark
                 onPlay={(s) => AudioPlayer.playSongs({ filter: { family: other.id }, startId: s.id, label: other.t })}
                 onOpen={() => onPush({ k: 'song', v: other.id })} />
             ))}

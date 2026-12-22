@@ -144,7 +144,7 @@ describe('Download everything', () => {
     expect(within(sheet).getByText(/Your browser may ask to allow several downloads/)).toBeTruthy();
     const list = within(sheet).getByRole('group', { name: 'The files' });
     const rows = within(list).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(rows).toEqual(['Download The Letters’ words, sung', 'Download Inspired by the Letters, part 1 of 2', 'Download Inspired by the Letters, part 2 of 2']);
+    expect(rows).toEqual(['Download The Letters, sung', 'Download Inspired by the Letters, part 1 of 2', 'Download Inspired by the Letters, part 2 of 2']);
     expect(within(sheet).getByRole('button', { name: btn('Download all 3', TOTAL) })).toBeTruthy();
   });
 
@@ -158,7 +158,7 @@ describe('Download everything', () => {
     expect(hrefs).toEqual(['https://example.org/words.zip']);
     // Part way: the sheet stays open and says which file is on its way.
     expect(within(sheet).getByRole('status').textContent).toBe('Handing file 1 of 3 to your browser…');
-    expect(within(sheet).getByRole('button', { name: 'Download The Letters’ words, sung, started' })).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Download The Letters, sung, started' })).toBeTruthy();
     await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
     expect(within(sheet).getByRole('status').textContent).toBe('Handing file 2 of 3 to your browser…');
     await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
