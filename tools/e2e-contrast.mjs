@@ -47,7 +47,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 /* Left on purpose: [stop regex, selector regex, reason, kinds it covers (default: all)]. */
 const EXCEPTIONS = [
   [/^web/, /^(canvas|div\.sw-(stage|canvas))/, 'Scripture Web draws its scene on a black canvas in both themes by design (sw-chrome-light)'],
-  [/^web/, /sw-/, 'Scripture Web chrome floats over the black canvas and keeps the dark ink in both themes (sw-chrome-light.test.js)', ['light ink', 'dark fill']],
+  [/^web/, /sw-|tabs-nav-btn/, 'Scripture Web chrome, the Tabs button in its bar with it, floats over the black canvas and keeps the dark ink in both themes (sw-chrome-light.test.js)', ['light ink', 'dark fill']],
   [/^web-guide/, /^span > b$/, 'the How-to-read card is Scripture Web chrome over the black canvas: light ink in both themes, like the sw- chrome above', ['light ink']],
   [/^garden-page/, /./, 'the Garden viewer is a dark room in both themes (photographs on black); its own tokens are set dark (.garden-fullscreen)', ['light ink', 'dark fill']],
 ];
@@ -500,7 +500,7 @@ async function runTheme(theme) {
     });
   }
   // the note editor and the journal: viewer, editor, insert sheet
-  await step('editors', async () => {
+  if (want('note-edit', 'journal-view', 'journal-edit', 'journal-insert')) await step('editors', async () => {   // they open what 'seed' wrote
     await tab('Library'); await tap('^notes'); await sleep(600); await click('button, [role="tab"]', '^all notes'); await sleep(900);
     await must(click('.screen-scroll .ui-row-menu, .screen-scroll [aria-label*="option" i], .screen-scroll [aria-label^="More" i]'), 'a note menu'); await sleep(900);
     await tap('^edit note'); await sleep(1200); await stop('note-edit'); await esc(2);
