@@ -1,6 +1,6 @@
 """gen-vot-glyphs.py - the app's own symbol glyphs (zones L1, 2026-10-05).
 
-WHY. EB Garamond, Cinzel and the Reading Fonts carry Latin text only. The UI also draws symbols (the tab
+WHY. The interface face, EB Garamond and the Reading Fonts carry Latin text only. The UI also draws symbols (the tab
 count's square, the tab card's vertical ellipsis, the clear-search cross, the ornament star, play and
 disclosure triangles, check marks, arrows), and a glyph a face lacks falls through to whatever the device
 has: Cambria Math and Segoe UI Symbol on Windows, Noto Sans Symbols on Android, nothing on a bare Linux.

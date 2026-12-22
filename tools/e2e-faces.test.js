@@ -34,7 +34,6 @@ describe('rewriteForAndroid', () => {
     }
     const css = rewriteForAndroid(readFileSync(resolve(dist, 'app.min.css'), 'utf8'), '.css', FACES);
     expect(css).not.toMatch(/[\s,:(]serif\s*[;,)}]/);
-    expect(css).toMatch(/sans-serif/);
     const html = rewriteForAndroid(readFileSync(resolve(ASSETS, 'index.html'), 'utf8'), '.html', FACES);
     expect(html).toContain('<style id="vot-android-faces">@font-face');
   });

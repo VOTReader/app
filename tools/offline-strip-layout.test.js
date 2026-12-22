@@ -78,7 +78,7 @@ describe("the offline-library strip's controls are the kit's (b5c, banner trim)"
 
   it("the kit's small button presses at 44px and the x is a 44px box", () => {
     expect(CSS).toMatch(/--tap:\s*44px/);
-    expect(CSS).toMatch(/--btn-h-sm:\s*38px/);
+    expect(CSS).toMatch(/--btn-h-sm:\s*40px/);
     expect(blocks('.ui-btn.is-small::after')[0] || '').toMatch(/inset:\s*-3px 0/);
     expect(blocks('.ui-notice-x')[0] || '').toMatch(/width:\s*var\(--tap\);\s*height:\s*var\(--tap\)/);
   });
