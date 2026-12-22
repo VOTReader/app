@@ -17,7 +17,8 @@
      - selecting words in the page puts it away too.
 
    In the companion rail (use-rail-mode.js) the card stands beside the page,
-   so only the light, and a second tap on the lit number, are left.
+   level with the lit words as far as it fits, and stays there while the page
+   moves; only the light, and a second tap on the lit number, are left.
 
    The glide is one jump for one tap, as every landing is, not a sixth
    writer of the page's place (use-autoscroll.js, the lease): an open card is
@@ -36,6 +37,9 @@ const TAP_MS = 1200;
 /** Air between the lit words and the card, and under the top bar. */
 const CLEAR = 18;
 const UNDER_BAR = 72;
+/** In the rail: under the bar and over the window's foot (app.css .note-card.rail's top and max-height). */
+const RAIL_TOP = 76;
+const RAIL_FOOT = 64;
 
 /** The scroller of the page being read: the pages beside it are in the document too. @returns {Element | null} */
 function pageScroller() {
@@ -102,6 +106,15 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (under > 0 && room > 0) page.scrollBy({ top: Math.min(under, room), behavior: scrollBehavior() });
   }, [cardRef]);
 
+  /** Beside the page: its head level with the lit words, higher only when it would run off the foot. */
+  const levelRef = React.useRef(0);
+  const standLevel = React.useCallback(() => {
+    const card = cardRef.current;
+    if (!card || !anchorRef.current) return;
+    const last = window.innerHeight - RAIL_FOOT - card.offsetHeight;
+    card.style.setProperty('--note-top', Math.round(Math.max(RAIL_TOP, Math.min(levelRef.current - CLEAR, last))) + 'px');
+  }, [cardRef]);
+
   // The tap that opens a card is remembered as it goes by: a dozen places open one, and none of them has to say where it is.
   React.useEffect(() => {
     const remember = (/** @type {Event} */ e) => {
@@ -122,8 +135,9 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     light(fresh || numberInText(item.num));
     if (item.from === 'list') bringToMiddle(anchorRef.current, rail || !cardRef.current ? undefined : cardRef.current.offsetTop);
     else if (!rail) keepClear();
+    if (rail && anchorRef.current) { levelRef.current = item.from === 'list' ? window.innerHeight / 2 : anchorRef.current.getBoundingClientRect().top; standLevel(); }
     return () => light(null);
-  }, [item, rail, cardRef, light, keepClear]);
+  }, [item, rail, cardRef, light, keepClear, standLevel]);
 
   const open = !!item;
   React.useEffect(() => {
@@ -139,7 +153,11 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
       closeRef.current();
     };
     document.addEventListener('click', onTap, true);
-    if (rail) return () => document.removeEventListener('click', onTap, true);
+    if (rail) {
+      const taller = typeof ResizeObserver === 'function' ? new ResizeObserver(standLevel) : null;   // "Compare" opens in it
+      if (taller) taller.observe(card);
+      return () => { document.removeEventListener('click', onTap, true); if (taller) taller.disconnect(); };
+    }
 
     const onSelect = () => {
       const s = document.getSelection();
@@ -166,5 +184,5 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
       document.removeEventListener('scroll', onScroll, true);
       if (grown) grown.disconnect();
     };
-  }, [open, rail, cardRef, keepClear]);
+  }, [open, rail, cardRef, keepClear, standLevel]);
 }

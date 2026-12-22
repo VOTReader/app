@@ -15,18 +15,19 @@
        focus in a persistent side panel is an a11y bug, not a feature).
      - CSS (.note-card.rail, .fn-sheet.rail): docked fixed panel in the right gutter.
 
-   THRESHOLD: 1640px CSS. At the 1600-tier column (--col-max 1040px) the
-   gutter is (100vw − 1040)/2; 1640px is where that clears ~280px — the
-   narrowest a footnote panel reads comfortably. The owner's laptop
-   (≈2048 CSS px) gets a ~420px rail. KEEP IN SYNC with the
-   `@media (min-width: 1640px)` blocks in app.css — a
+   THRESHOLD: 1420px CSS. The column is 860px there, so the gutter is
+   (1420 − 860)/2 = 280px, the narrowest a footnote panel reads comfortably;
+   it is never narrower above (280px again where the column widens to 1040,
+   at 1600). So the usual laptops (1440, 1536) have the note beside the
+   words; the owner's (≈2048 CSS px) gets a ~420px rail. KEEP IN SYNC with
+   the `@media (min-width: 1420px)` blocks in app.css — a
    test pins this constant so the pair can't drift silently.
 
    Escape/Back dismissal is unchanged in rail mode — the sheets' existing
    registrations still close them; only the MODALITY is dropped.
    ═══════════════════════════════════════════════════════════════════════ */
 
-export var RAIL_MIN_WIDTH_PX = 1640;
+export var RAIL_MIN_WIDTH_PX = 1420;
 var QUERY = '(min-width: ' + RAIL_MIN_WIDTH_PX + 'px)';
 
 /**

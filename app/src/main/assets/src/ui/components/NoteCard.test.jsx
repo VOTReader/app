@@ -231,4 +231,19 @@ describe('in the companion rail', () => {
     fireEvent.click(num(1));
     expect(card()).toBeNull();
   });
+  it('stands level with the number it was opened from, higher only where it would run off the foot', () => {
+    render(<Page />);
+    const levelAt = (/** @type {number} */ top, /** @type {number} */ height) => {
+      Object.defineProperty($('.note-card'), 'offsetHeight', { configurable: true, value: height });
+      num(1).getBoundingClientRect = () => ({ top, bottom: top + 14, left: 0, right: 9, width: 9, height: 14 });
+      fireEvent.click(num(1));
+      const at = $('.note-card').style.getPropertyValue('--note-top');
+      fireEvent.click(num(1));
+      return at;
+    };
+    window.innerHeight = 900;
+    expect(levelAt(400, 200)).toBe('382px');
+    expect(levelAt(800, 200)).toBe('636px');   // 900 - 64 - 200
+    expect(levelAt(80, 200)).toBe('76px');     // never over the bar
+  });
 });

@@ -1302,7 +1302,7 @@ So: **any effect that reads a lazy corpus (directly, or through `_findLetter` / 
 - **What it says** comes from `utils/note-view.js` (the reference's heading, its passages, a pointer's words) and `utils/note-links.js` (`noteFace`: verse, letter, topic, study, web page or plain words). A reference inside a prose note opens over it, with a Back.
 - **Its actions**: Read chapter (`hooks/use-go-to-ref.js`, retries while the lazy Bible lands), Compare (`EditionCompare`), Scripture Web (`utils/web-doors.js`), Read letter / entry, Open topic / study, Open the web page, In the text / Back to list.
 - **The list** (`FootnoteListSection`): each note's number, name and first lines (`--fold`; a note that would hide less than three more stands whole). A tap opens it where it stands, with the card's own words and actions (`NoteParts.jsx`, shared by both); its name folds it again; "Expand all" does every one. What was opened stays open while the app runs. "In the text" shows the number with its card, whose "Back to list" returns.
-- From 1640 px (`useRailMode`) the card stands beside the page and stays until it is closed.
+- From 1420 px (`useRailMode`) the card stands beside the page and stays until it is closed.
 
 ### 6.2 NKJV scripture text resolution
 

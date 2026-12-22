@@ -1,7 +1,12 @@
+// @ts-nocheck
 /* useRailMode — the one switch for the desktop companion rail. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { renderHook, act } from '@testing-library/react';
 import { useRailMode, RAIL_MIN_WIDTH_PX } from './use-rail-mode.js';
+
+const CSS = readFileSync(resolve(import.meta.dirname, '../../app.css'), 'utf8');
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -17,8 +22,15 @@ function stubMatchMedia(matches) {
 }
 
 describe('useRailMode', () => {
-  it('pins the threshold the app.css @media block must match (1640)', () => {
-    expect(RAIL_MIN_WIDTH_PX).toBe(1640);
+  it('pins the threshold, and app.css asks for the same one for the note card and What\u2019s new', () => {
+    expect(RAIL_MIN_WIDTH_PX).toBe(1420);
+    expect(CSS.split('@media (min-width: ' + RAIL_MIN_WIDTH_PX + 'px) {').length - 1).toBe(2);
+  });
+
+  it('leaves the panel 280 px of margin at each width where the column is at its widest', () => {
+    const col = (/** @type {number} */ min) => Number((CSS.match(new RegExp('@media \\(min-width: ' + min + 'px\\)[^@]*?--col-max: (\\d+)px')) || [])[1]);
+    expect((RAIL_MIN_WIDTH_PX - col(1100)) / 2).toBeGreaterThanOrEqual(280);
+    expect((1600 - col(1600)) / 2).toBeGreaterThanOrEqual(280);
   });
 
   it('false without matchMedia (jsdom default) — phones/tests keep bottom sheets', () => {

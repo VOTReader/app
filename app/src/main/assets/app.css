@@ -2640,9 +2640,9 @@
     .sc-compare-wait, .sc-compare-none, .sc-compare-note { color:var(--text-2); }
     .sc-compare-note { margin:0; padding:6px 0; line-height:2; box-shadow:inset 0 1px 0 var(--hairline); font-family:var(--font-ui); font-size:var(--ts-meta); text-align:center; }
 
-    /* From 1640 px it stands beside the page, in the margin at the right (pairs with RAIL_MIN_WIDTH_PX, hooks/use-rail-mode.js). */
-    @media (min-width: 1640px) {
-      .note-card.rail { left:calc(50vw + var(--col-max) / 2 + 16px); right:16px; top:calc(var(--inset-top, 0px) + 76px); bottom:auto; max-width:420px; max-height:calc(100vh - var(--inset-top, 0px) - 140px); margin:0; box-shadow:var(--shadow-float); transform:translateX(16px); opacity:0; transition:transform 0.25s ease, opacity 0.25s ease; }
+    /* From 1420 px it stands beside the page, in the margin at the right, level with the words it was opened from (--note-top, use-note-place.js; pairs with RAIL_MIN_WIDTH_PX, hooks/use-rail-mode.js). */
+    @media (min-width: 1420px) {
+      .note-card.rail { left:calc(50vw + var(--col-max) / 2 + 16px); right:16px; top:max(calc(var(--inset-top, 0px) + 76px), var(--note-top, 0px)); bottom:auto; max-width:420px; max-height:calc(100vh - var(--inset-top, 0px) - 140px); margin:0; box-shadow:var(--shadow-float); transform:translateX(16px); opacity:0; transition:transform 0.25s ease, opacity 0.25s ease; }
       .note-card.rail.open { transform:none; opacity:1; animation:note-in 0.25s ease; }
       @keyframes note-in { from { transform:translateX(16px); opacity:0; } }
     }
@@ -2713,7 +2713,7 @@
        hooks/use-rail-mode.js (test-pinned) — change BOTH or neither.
        Placed directly after the base .fn-sheet rules on purpose: same
        cascade-position discipline as .link-sidebar's column pin. */
-    @media (min-width: 1640px) {
+    @media (min-width: 1420px) {
       .fn-sheet.rail {
         left: calc(50vw + var(--col-max) / 2 + 16px);
         right: 16px;
@@ -8940,7 +8940,9 @@ body.light .install-ask-go { color: #fff; }
       .select-sheet-option.has-code { grid-template-columns: 4rem 1fr; }   /* "NKJV-R" broke in two at the larger words */
       .more-menu.rd-menu-sheet, .rd-sheet, .select-sheet, .note-sheet, .rd-nb-sheet, .link-sidebar, .link-picker-sheet { border: 1px solid var(--line); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); animation: roomIn 0.14s ease-out; }
       .rd-menu-sheet::before, .rd-sheet::before, .rd-form-sheet::before { content: none; }
-      :is(.select-sheet, .rd-nb-sheet, .link-sidebar) .sheet-handle-grab { visibility: hidden; }
+      .fn-sheet:not(.rail) { top: 0; bottom: 0; height: fit-content; max-height: min(80vh, 48rem); max-width: 36rem; margin: auto; border: 1px solid var(--line); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); transform: translateY(6px); opacity: 0; visibility: hidden; transition: transform 0.14s ease-out, opacity 0.14s ease-out, visibility 0.14s; }
+      .fn-sheet.open:not(.rail) { transform: none; opacity: 1; visibility: visible; }
+      :is(.select-sheet, .rd-nb-sheet, .link-sidebar, .fn-sheet) .sheet-handle-grab { visibility: hidden; }
     }
     /* Where the player is a panel at the right (900 px up), its Speed, Sleep and Up next rise in the panel, over the buttons that open them. */
     @media (min-width: 900px) and (min-height: 500px) { .np-sheet { left: auto; right: 0; width: 440px; transform: none; animation: roomIn 0.14s ease-out; } }
