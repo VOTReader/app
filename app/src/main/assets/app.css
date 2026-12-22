@@ -3255,12 +3255,7 @@
     /* Fix list 28: a Play lead sits beside the row's button, not in it; the button still takes a tap anywhere on the row. */
     .ui-row.is-split > .ui-row-main::after { content: ''; position: absolute; inset: 0; }
     .ui-row.is-split > :is(.ui-row-lead, .ui-row-star, .ui-row-menu) { position: relative; z-index: 1; }
-    .root-sublist { background: none; }
-    /* the boxes and tiles that rest on a sheet or in a card: a thin line round each */
-    :is(.navpick-context, .link-card-box, .ws2-font-preview, .ws4-rn-rules, .ws3-prog-books, .rd-field) { border: 1px solid var(--hairline); }
-    :where(.np-chips button, .np-grid button, .np-custom, .np-upnext-earlier, .reading-along, .vot-note-hm, .inline-vot-hm, .srch-kbd, .rd-seg, .rd-tile, .rd-pair-btn, .sel-link-choice-btn, .note-row-nb, .more-menu-seg button, .more-menu-step button, .nb-picker-new-btn, .rd-link-another, .link-card-web, .link-card-remove, .ws3-pill, .ws3-clear, .tour-card .tour-btn:not(.primary), .ans-seg, .ans-disc) { box-shadow: inset 0 0 0 1px var(--hairline); }
-    .root-sublist .root-row { padding-left: 26px; }
-    /* a card on the page */
+    /* a card on the page; the lead card is the one warm one (Continue), at most one a screen */
     .ui-card { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); }
     .ui-card { padding: var(--card-pad); }
     .ui-card.is-lead { background: var(--lead-fill); }
@@ -4264,7 +4259,10 @@
     }
     .sty-bm { margin-right: 6px; color: var(--accent); vertical-align: -2px; }   /* a chapter holding a bookmark (ChapterIndex) */
     .sty-note { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-6) 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); text-align: center; }
+    /* an open part's sections stand under it, set in; the part's name in gold says which is open (as the groups of Answers) */
     .root-sublist .ui-row { padding-left: 26px; }
+    .sty-row + .root-sublist::before { left: 26px; }
+    .sty-part[aria-expanded=true] .ui-row-title { color: var(--accent); }
     .root-sublist .ui-row + .ui-row::before { left: 26px; }
     .root-sublist .ui-row-title { font-size: var(--fs-16); }
     /* Resume-reading dot — lives IN the top nav (right cluster, left of the

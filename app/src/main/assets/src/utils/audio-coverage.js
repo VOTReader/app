@@ -209,11 +209,11 @@ function studyChapterIds(study) {
  * Man, Lamb of God) names its parts on the row, so its caller passes 'chapters'.
  *
  * @param {{ state: CoverageState, recorded: number, total: number }} coverage
- * @param {string} [unit] - what the counted things are called (default 'parts')
+ * @param {string} [unit] - what the counted things are called (default 'parts'; '' where the row has just named them)
  * @returns {string | null}
  */
 export function studyCoverageDetail(coverage, unit) {
   if (!coverage || coverage.state !== COVERAGE_READ_ALONG) return null;
   if (!coverage.total || coverage.recorded >= coverage.total) return null;
-  return coverage.recorded + ' of ' + coverage.total + ' ' + (unit || 'parts');
+  return coverage.recorded + ' of ' + coverage.total + (unit === '' ? '' : ' ' + (unit || 'parts'));
 }

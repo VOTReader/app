@@ -153,6 +153,32 @@ export function countItemWords(item) {
   return n;
 }
 
+/** @type {WeakMap<object, { groups: number, words: number }>} */
+const _cards = new WeakMap();
+
+/**
+ * A study chapter's prophecy cards: how many prophecies, and the words in them. For a row that says how long the chapter
+ * is (utils/study-length.js) and nothing else: {@link countItemWords}, and with it all progress, leaves the cards out.
+ *
+ * @param {any} item
+ * @returns {{ groups: number, words: number }}
+ */
+export function countCards(item) {
+  if (!item || typeof item !== 'object') return { groups: 0, words: 0 };
+  const hit = _cards.get(item);
+  if (hit) return hit;
+  const out = { groups: 0, words: 0 };
+  for (const b of Array.isArray(item.blocks) ? item.blocks : []) {
+    if (!b || b.type !== 'prophecy-group') continue;
+    out.groups++;
+    for (const part of [b.intro, b.ot && b.ot.blocks, b.nt && b.nt.blocks, b.vot && b.vot.blocks]) {
+      if (Array.isArray(part)) for (const x of part) out.words += blockWords(x);
+    }
+  }
+  _cards.set(item, out);
+  return out;
+}
+
 /**
  * Reading-time estimate in whole minutes, floored at 1. Default pace is
  * 230 wpm (adult prose average); pass the user's measured pace when

@@ -13,6 +13,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { studyTitleParts, chapterTitleParts, studyNextStep, studyReadingOrder } from '../../utils/study-titles.js';
+import { studyTime, cardChapterLength } from '../../utils/study-length.js';
 
 export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, backHint = null, onTapThroughBack, onListen = null }) {
   const [expandedPart, setExpandedPart] = React.useState(null);
@@ -41,13 +42,14 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
   const read = (ch) => !!(markAsReadEnabled && ch && isRead(ch.id));
   const next = studyNextStep(order, currentChapter, read);
 
-  // "~N min" in a row's meta line (the one shared chip). Not on a chapter holding
-  // prophecy cards: the counter leaves the cards out by rule (ProphecyCard's
-  // reading contract), so Section One, most of it cards, read "~1 min". No
-  // number beats a wrong one.
+  // "~N min" in a row's meta line (the one shared chip). A chapter holding prophecy cards says how many and its time
+  // with them (study-length.js): the shared count leaves the cards out by rule (ProphecyCard's reading contract), so
+  // Section One, most of it cards, read "~1 min", and how far in the reader is cannot be told from it.
   const _wpm = readingChipWpm();
-  const hasCards = (ch) => Array.isArray(ch.blocks) && ch.blocks.some((b) => b && b.type === 'prophecy-group');
-  const minChip = (ch) => hasCards(ch) ? null : readingMinChip(ch, progressKeyFor ? progressKeyFor(ch.id) : null, _wpm);
+  const minChip = (ch) => {
+    const cards = cardChapterLength(ch, _wpm);
+    return cards ? <span className="idx-min-chip">{cards}</span> : readingMinChip(ch, progressKeyFor ? progressKeyFor(ch.id) : null, _wpm);
+  };
 
   const names = (ch) => (ch.title ? chapterTitleParts(ch.title, head) : { over: '', name: 'Part ' + ch.num });
 
@@ -77,7 +79,8 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       );
     }
     const isOpen = expandedPart === part.num;
-    const facts = [part.subtitle, countOf(partChapters.length, 'section')].filter(Boolean).join(' · ');
+    const done = partChapters.filter(read).length;
+    const facts = [part.subtitle, countOf(partChapters.length, 'section').replace(' ', '\u00a0'), done ? done + ' read' : studyTime(partChapters, _wpm)].filter(Boolean).join(' · ');
     return (
       <React.Fragment key={'p' + part.num}>
         <ListRow noLead className="sty-row sty-part" num={part.num} numLabel="Part" title={part.title} meta={facts}
@@ -125,7 +128,8 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
           {onListen ? <div className="hero-play-row"><UiButton small icon="head" onClick={onListen}>Listen</UiButton></div> : null}
         </ContentsHero>
         {nextCard()}
-        <ListGroup label="Contents" aside={countOf(study.parts ? study.parts.length : order.length, 'part')}>
+        <ListGroup label="Contents"
+          aside={readN > 0 ? readN + ' of ' + order.length + ' read' : [countOf(study.parts ? study.parts.length : order.length, 'part'), studyTime(order, _wpm)].filter(Boolean).join(' · ')}>
           {study.parts ? (
             <>
               {study.prefaceId ? chapterRow(resolveChapter(study.prefaceId), study.parts) : null}

@@ -35,7 +35,7 @@ const all = (sel, root = document) => [...root.querySelectorAll(sel)];
 /** the list's rows, in order: the preface, the parts, and an open part's sections */
 const rows = () => all('.ui-group .sty-row');
 const part = (n) => all('.sty-part')[n];
-const text = (el, sel) => (q(sel, el) ? q(sel, el).textContent : null);
+const text = (el, sel) => (q(sel, el) ? q(sel, el).textContent.split('\u00a0').join(' ') : null);
 
 describe('BibleStudyIndex: the hero', () => {
   it('sets the name as the heading and the tag as the label; the title’s tag is not said twice', () => {
@@ -135,12 +135,14 @@ describe('BibleStudyIndex: the minute chip', () => {
     fireEvent.click(part(0));
     expect(text(all('.root-sublist .sty-row')[0], '.ui-row-meta .idx-min-chip')).toBe('~2 min');
   });
-  it('a chapter holding prophecy cards shows none (the counter leaves the cards out)', () => {
-    globalThis.countItemWords = () => 230;
-    globalThis.readingMinutes = (w) => Math.round(w / 230);
-    const chapters = STUDY.chapters.map((c) => c.id === 'ch3' ? { ...c, blocks: [{ type: 'prophecy-group', ot: { blocks: [] } }] } : c);
+  it('a chapter holding prophecy cards says how many and its time with them (studies 12-22); a part and the list, their whole time', () => {
+    const text460 = [{ type: 'para', segments: [{ t: 'text', v: Array(460).fill('word').join(' ') }] }];
+    const card = { type: 'prophecy-group', ot: { blocks: text460 }, nt: { blocks: text460 } };
+    const chapters = STUDY.chapters.map((c) => ({ ...c, blocks: c.id === 'ch3' ? [card, card] : text460 }));
     render(<BibleStudyIndex {...common} study={{ ...STUDY, chapters }} />);
-    expect(q('.idx-min-chip', rows()[2])).toBeNull();
+    expect(text(rows()[2], '.idx-min-chip')).toBe('2 prophecies · ~8 min');
+    expect(text(part(0), '.ui-row-meta')).toBe('Who is called · 2 sections · ~4 min');
+    expect(text(document, '.ui-label-aside')).toBe('2 parts · ~14 min');
   });
 });
 

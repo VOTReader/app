@@ -15,7 +15,9 @@ import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { coverageCopy } from '../../utils/audio-coverage.js';
-import { studyTitleParts } from '../../utils/study-titles.js';
+import { studyTitleParts, studyReadingOrder } from '../../utils/study-titles.js';
+import { studyTime } from '../../utils/study-length.js';
+import { readingChipWpm } from '../components/ReadingMinChip.jsx';
 import { MATTHEW_STUDY, readingSections } from '../../utils/reading-order.js';
 import { _matthew } from '../../data/scripture-resolution.js';
 
@@ -45,13 +47,14 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
   // studiesLoading is true while bible-studies.js is fetched the first time.
   const list = studies || [];
 
-  /** How big the study is, in the words its row uses. */
+  /** How big the study is, in the words its row uses: its parts and how long they take. */
+  const wpm = readingChipWpm();
   const sizeOf = (s) => {
     const chCount = s.chapters ? s.chapters.length : 0;
     const displayCount = s.parts ? s.parts.length : chCount;
-    if (s.isMatthewStudy) return countOf(chCount, 'chapter') + ' · Inline commentary';
+    if (s.isMatthewStudy) return countOf(chCount, 'chapter') + ' · Study notes';
     if (s.singlePage) return 'Reference';
-    return displayCount > 0 ? countOf(displayCount, 'part') : 'Not ready yet';
+    return displayCount > 0 ? [countOf(displayCount, 'part'), studyTime(s.chapters || [], wpm)].filter(Boolean).join(' · ') : 'Not ready yet';
   };
 
   /* Hub order 2026-09-22: the row says whether it can be read along with
@@ -62,13 +65,15 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     if (s.locked) return 'Not ready yet';
     const coverage = studyCoverage(s);
     const copy = coverageCopy(coverage.state);
-    const detail = studyCoverageDetail(coverage, s.parts ? 'chapters' : 'parts');
+    const done = progressOf(s);
+    // "16 parts · ~36 min · Listen to 14 of 16": the parts are named once, where the size stands before it
+    const detail = studyCoverageDetail(coverage, s.parts ? 'chapters' : done ? 'parts' : '');
     // Half-baked 10 (main e6a9d2638): plain words. intuit-fix #65: one audio phrase, every recorded row starts "Listen":
-    // "Listen along" (all of it, words light), "Listen to 14 of 16 parts" (part of it), "Listen" (recorded, untimed);
+    // "Listen along" (all of it, words light), "Listen to 14 of 16" (part of it), "Listen" (recorded, untimed);
     // no recording stays "Text only" (hub 09-22: the row admits it before the tap). The title keeps the sentence.
     const label = coverage.state === 'no-recording' ? 'Text only' : detail ? 'Listen to ' + detail
       : coverage.state === 'listening-only' ? 'Listen' : 'Listen along';
-    return <>{sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
+    return <>{done || sizeOf(s)}{' · '}<span className="sty-cov" title={copy.title}>{label}</span></>;
   };
 
   return (

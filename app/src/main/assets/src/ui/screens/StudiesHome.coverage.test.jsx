@@ -71,13 +71,24 @@ describe('StudiesHome -- the read-along badge', () => {
     expect(card.querySelector('.ui-row-meta').textContent).toBe('1 part \u00b7 Listen to 1 of 2 chapters');   // half-baked 10 (main e6a9d2638)
   });
 
-  it('(n6-12) a study with no parts keeps "parts", which agrees with its row', () => {
+  it('(n6-12) a study with no parts counts its parts, which agrees with its row', () => {
     window.AUDIO_MANIFEST = { 'study:trinity-ch1': [['t', 'V']] };
     const two = [{ id: 'grace', slug: 'grace', title: 'Grace', chapters: [{ id: 'grace-ch1' }, { id: 'grace-ch2' }] }];
     window.AUDIO_MANIFEST['study:grace-ch1'] = [['g', 'V']];
     render(<StudiesHome studies={two} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop} onSearch={noop} onHistory={noop} onSettings={noop} theme="dark" onThemeChange={noop} />);
     const card = rowOf('Grace');
-    expect(card.querySelector('.ui-row-meta').textContent).toBe('2 parts \u00b7 Listen to 1 of 2 parts');
+    expect(card.querySelector('.ui-row-meta').textContent).toBe('2 parts \u00b7 Listen to 1 of 2');   // the parts named once (studies 12-22)
+  });
+
+  it('a row says how long the study is, its cards in it; the Matthew Study Bible that it has study notes', () => {
+    const para = (n) => ({ type: 'para', segments: [{ t: 'text', v: Array(n).fill('word').join(' ') }] });
+    const studies = [
+      { id: 'grace', slug: 'grace', title: 'Grace', chapters: [{ id: 'g1', blocks: [para(460)] }, { id: 'g2', blocks: [{ type: 'prophecy-group', ot: { blocks: [para(460)] } }] }] },
+      { id: 'matthew-study', slug: 'matthew-study', title: 'Matthew Study Bible', isMatthewStudy: true, chapters: [{ id: 'mt-1' }, { id: 'mt-2' }] },
+    ];
+    render(<StudiesHome studies={studies} studiesLoading={false} studiesError={null} onRetry={noop} onSelectStudy={noop} onBack={noop} onSearch={noop} />);
+    expect(rowOf('Grace').querySelector('.ui-row-meta').textContent).toBe('2 parts \u00b7 ~4\u00a0min \u00b7 Text only');
+    expect(rowOf('Matthew').querySelector('.ui-row-meta').textContent).toBe('2 chapters \u00b7 Study notes \u00b7 Text only');
   });
 
   it('marks a study with no recording, so a listener knows before tapping', () => {
