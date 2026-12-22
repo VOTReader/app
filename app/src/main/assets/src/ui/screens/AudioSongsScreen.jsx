@@ -1313,7 +1313,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
         {keptList && ids.length ? (
           askingRemoveAll ? (
             // W2-05: the Downloads screen's own strip (AudioOfflineScreen), words and buttons alike.
-            <ConfirmStrip card label={deviceCopy('Remove all songs from this phone')} back={false} focus={false}
+            <ConfirmStrip card label={deviceCopy('Remove all songs from this phone')}
               // One song left reads as that song, not 'all 1 song' (vot-ui walk, 11-18).
               question={(ids.length === 1 ? 'Remove this song' : 'Remove all ' + songCountLabel(ids.length)) + ' (' + formatSongBytes(keptBytes) + deviceCopy(') from this phone?')}
               lines={[ids.length === 1 ? 'You can download it again.' : 'You can download them again.']}

@@ -141,8 +141,7 @@ export function DownloadStrip({ off, name = '', onMakeRoom }) {
         <button type="button" className="ui-btn is-small" onClick={() => setAsking(true)} aria-expanded={asking}>{canPause ? 'Cancel' : 'Cancel all'}</button>
       </div>
       {asking ? (
-        <ConfirmStrip card className="dl-cancel-ask" label="Cancel downloads" back={false} focus={false}
-          question={'Cancel ' + (n === 1 ? 'this download' : 'all ' + n.toLocaleString('en-US') + ' downloads') + '?'}
+        <ConfirmStrip card className="dl-cancel-ask" label="Cancel downloads"          question={'Cancel ' + (n === 1 ? 'this download' : 'all ' + n.toLocaleString('en-US') + ' downloads') + '?'}
           lines={[deviceCopy('What is already on this phone stays.')]}
           cancelLabel="Keep downloading" yesLabel="Cancel downloads" onCancel={() => setAsking(false)} onConfirm={stop} />
       ) : null}

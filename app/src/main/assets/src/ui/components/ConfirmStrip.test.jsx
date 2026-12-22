@@ -65,6 +65,39 @@ describe('ConfirmStrip', () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  /* 2026-12-22, heard: focus came to a bare "Cancel", and after the answer to nothing at all (<body>). */
+  function Row({ label = 'Delete', onGone = () => {} }) {
+    const [asking, setAsking] = React.useState(false);
+    return asking
+      ? <ConfirmStrip question="Delete this link?" lines={['Both ends lose it.']} onCancel={() => setAsking(false)} onConfirm={onGone} />
+      : <button type="button" onClick={() => setAsking(true)}>{label}</button>;
+  }
+
+  it('the question is said with the button focus comes to, and Cancel gives focus back to the button that asked', async () => {
+    render(<div><button type="button">Before</button><Row /></div>);
+    screen.getByText('Delete').focus();
+    fireEvent.click(screen.getByText('Delete'));
+    const cancel = screen.getByText('Cancel');
+    expect(document.activeElement).toBe(cancel);
+    expect(document.getElementById(cancel.getAttribute('aria-describedby')).textContent).toBe('Delete this link?Both ends lose it.');
+    fireEvent.click(cancel);
+    await Promise.resolve();
+    expect(document.activeElement).toBe(screen.getByText('Delete'));
+  });
+
+  it('the row went with the answer: focus is on the row that took its place', async () => {
+    function List() {
+      const [rows, setRows] = React.useState(['One', 'Two', 'Three']);
+      return <ul>{rows.map((r) => <li key={r}><Row label={r} onGone={() => setRows(rows.filter((x) => x !== r))} /></li>)}</ul>;
+    }
+    render(<List />);
+    fireEvent.click(screen.getByText('Two'));
+    screen.getByText('Yes, delete').focus();
+    fireEvent.click(screen.getByText('Yes, delete'));
+    await Promise.resolve();
+    expect(document.activeElement).toBe(screen.getByText('Three'));
+  });
+
   it('accepts a ReactNode for question', () => {
     render(
       <ConfirmStrip
@@ -121,7 +154,7 @@ describe('ConfirmStrip focus (n185)', () => {
 });
 
 /* The kit's one confirm: the Downloads boxes (Cancel downloads, the Download ask, Remove all songs from this phone) use it as a card
-   with lines, and keep the Back and focus they had (none). */
+   with lines. */
 describe('ConfirmStrip as the one confirm', () => {
   it('draws Cancel as a text button and the act as danger, or primary for a go', () => {
     const { container, rerender } = render(<ConfirmStrip question="Q?" onCancel={() => {}} onConfirm={() => {}} />);
@@ -152,18 +185,27 @@ describe('ConfirmStrip as the one confirm', () => {
     expect(/** @type {HTMLElement} */ (container.firstChild).getAttribute('role')).toBeNull();
   });
 
-  it('focus={false} leaves focus where it was', () => {
-    render(<ConfirmStrip question="Q?" focus={false} onCancel={() => {}} onConfirm={() => {}} />);
-    expect(document.activeElement).toBe(document.body);
-  });
-
-  it('back: registered for Back by default, not with back={false}', () => {
+  it('answers Back while it stands', () => {
     const reg = /** @type {any} */ (globalThis).modalRegistry;
     const before = reg.openIds().length;
     const a = render(<ConfirmStrip question="Q?" onCancel={() => {}} onConfirm={() => {}} />);
     expect(reg.openIds().length).toBe(before + 1);
     a.unmount();
-    render(<ConfirmStrip question="Q?" back={false} onCancel={() => {}} onConfirm={() => {}} />);
     expect(reg.openIds().length).toBe(before);
+  });
+
+  it('the button that asked still stands beside it (Cancel all): it has focus again after the answer', async () => {
+    function Strip() {
+      const [asking, setAsking] = React.useState(false);
+      return <div><button type="button">Pause</button><button type="button" onClick={() => setAsking(true)}>Cancel all</button>
+        {asking ? <ConfirmStrip card question="Cancel all 3 downloads?" cancelLabel="Keep downloading" onCancel={() => setAsking(false)} onConfirm={() => {}} /> : null}</div>;
+    }
+    render(<Strip />);
+    screen.getByText('Cancel all').focus();
+    fireEvent.click(screen.getByText('Cancel all'));
+    expect(document.activeElement).toBe(screen.getByText('Keep downloading'));
+    fireEvent.click(screen.getByText('Keep downloading'));
+    await Promise.resolve();
+    expect(document.activeElement).toBe(screen.getByText('Cancel all'));
   });
 });

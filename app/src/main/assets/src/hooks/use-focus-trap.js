@@ -23,6 +23,8 @@
        if absent). A root marked [data-focus-self] takes focus itself, so a
        card opened by a TAP does not open with a focus ring on its first
        control; Tab still walks into it (the Scripture Web's cards, sw1).
+       A sheet that asks marks its title [data-autofocus] tabindex -1: the
+       question is where the reader lands, and the next step is an answer.
      - Tab on the last focusable wraps to the first; Shift+Tab on the
        first wraps to the last. Focus that escaped the container (e.g.
        a programmatic .focus() elsewhere) is pulled back on the next Tab.
@@ -30,31 +32,25 @@
        when it is still in the document, or to where opts.returnFocus
        names, when the dialog knows better (the Scripture Web's go-to: a
        place chosen sends the keyboard home to the web, not back to the
-       search button that opened the box).
+       search button that opened the box). When the remembered element went
+       with what the dialog did (a deleted bookmark's row), what stands in
+       its place now takes focus (utils/focus-return.js spotOf).
 
    STACKED MODALS: a module-level stack tracks every active trap; only
    the TOPMOST trap's keydown handler acts. Without this, a dialog opened
    over another (NoteSheet → NotebookPicker) would have BOTH traps
    fighting over every Tab press.
 
-   NO VISIBILITY FILTER (deliberate): the focusable query does not probe
-   offsetParent/getClientRects — a modal's content is visible by
-   construction, and those probes read as always-hidden under jsdom,
-   which would make the trap untestable. A dialog that conditionally
-   hides controls should disable them instead.
+   WHAT IS NOT DRAWN IS NO STOP: a sheet that asks hides its × (app.css
+   ".ui-sheet.has-foot .sheet-handle-back"), and the × is its first button.
+   focus() on it did nothing, so "Delete this bookmark?" opened with the
+   reader still on the page behind, and Tab could not get them in. The two
+   ends of the Tab order are looked for among controls whose computed
+   display and visibility show them (offsetParent and getClientRects read as
+   always hidden under jsdom; getComputedStyle does not).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { takeFocusReturn, offerFocusReturn, focusPlace, pageHeading, focusHeading } from '../utils/focus-return.js';
-
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[contenteditable="true"]',
-  '[tabindex]:not([tabindex="-1"])',
-].join(', ');
+import { takeFocusReturn, offerFocusReturn, focusPlace, pageHeading, focusHeading, spotOf, isShown, FOCUSABLE_SELECTOR } from '../utils/focus-return.js';
 
 /** @type {HTMLElement[]} stack of active trap containers; last = topmost */
 const _trapStack = [];
@@ -65,6 +61,14 @@ const _trapStack = [];
  */
 function _focusables(root) {
   return Array.from(root.querySelectorAll(FOCUSABLE_SELECTOR));
+}
+
+/** The first of `items` that is drawn, from the front (or, `back`, from the end).
+ * @param {HTMLElement[]} items @param {HTMLElement} root @param {boolean} [back] @returns {HTMLElement | undefined} */
+function _edge(items, root, back) {
+  const step = back ? -1 : 1;
+  for (let i = back ? items.length - 1 : 0; i >= 0 && i < items.length; i += step) if (isShown(items[i], root)) return items[i];
+  return undefined;
 }
 
 /**
@@ -94,6 +98,7 @@ export function useFocusTrap(active, opts) {
 
     const prev = /** @type {HTMLElement | null} */ (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     if (!modal) return _returnFocusOnClose(root, prev);
+    const spot = spotOf(prev);
     // lw-check-6: an opener that goes as it opens this (the selection toolbar) offered the place it was about.
     const offered = takeFocusReturn();
     _trapStack.push(root);
@@ -109,11 +114,10 @@ export function useFocusTrap(active, opts) {
       // [data-autofocus] may mark a region (the Answers commandment sheet marks
       // its topic list): .focus() on a plain div is a silent no-op, so a
       // container that cannot take focus hands it to its first focusable.
-      if (preferred && !preferred.matches(FOCUSABLE_SELECTOR)) {
-        preferred = /** @type {HTMLElement | null} */ (preferred.querySelector(FOCUSABLE_SELECTOR));
+      if (preferred && !preferred.hasAttribute('tabindex') && !preferred.matches(FOCUSABLE_SELECTOR)) {
+        preferred = _edge(_focusables(preferred), root) || null;
       }
-      const list = _focusables(root);
-      const target = root.hasAttribute('data-focus-self') ? root : (preferred || list[0] || root);
+      const target = root.hasAttribute('data-focus-self') ? root : (preferred || _edge(_focusables(root), root) || root);
       if (target === root && !root.hasAttribute('tabindex')) root.setAttribute('tabindex', '-1');
       try { target.focus(); } catch (_e) { /* best-effort */ }
     }
@@ -124,16 +128,18 @@ export function useFocusTrap(active, opts) {
       // Stacked modals: only the topmost trap steers Tab.
       if (_trapStack[_trapStack.length - 1] !== root) return;
       const items = _focusables(root);
-      if (items.length === 0) { e.preventDefault(); try { root.focus(); } catch (_e2) { /* best-effort */ } return; }
-      const first = items[0];
-      const last = items[items.length - 1];
+      const first = _edge(items, root);
+      const last = _edge(items, root, true);
+      if (!first || !last) { e.preventDefault(); try { root.focus(); } catch (_e2) { /* best-effort */ } return; }
       const cur = document.activeElement;
       const inside = cur instanceof Node && root.contains(cur);
       // the container itself ([data-focus-self]): Tab steps in to the first, Shift+Tab to the last
       if (cur === root) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+      // a sheet's title that took focus is no Tab stop: with nothing before it, Shift+Tab goes round to the last
+      const past = (/** @type {number} */ side, /** @type {HTMLElement} */ end) => cur instanceof Node && !!(cur.compareDocumentPosition(end) & side);
       if (e.shiftKey) {
-        if (!inside || cur === first) { e.preventDefault(); last.focus(); }
-      } else if (!inside || cur === last) {
+        if (!inside || cur === first || past(Node.DOCUMENT_POSITION_FOLLOWING, first)) { e.preventDefault(); last.focus(); }
+      } else if (!inside || cur === last || past(Node.DOCUMENT_POSITION_PRECEDING, last)) {
         e.preventDefault(); first.focus();
       }
     };
@@ -159,6 +165,8 @@ export function useFocusTrap(active, opts) {
       } else if (offered) {
         // The opener is gone (or focus was nowhere): back to the place it offered, not <body> ("Webview").
         focusPlace(offered);
+      } else if (spot && spot.focus()) {
+        // The opener went with what was done here (a deleted row): the row in its place has focus now.
       } else if (!document.activeElement || document.activeElement === document.body || root.contains(document.activeElement)) {
         // Opened from nowhere (the first-run tour, a sheet the app raised): the page's heading (lw-check-7).
         focusHeading(pageHeading());

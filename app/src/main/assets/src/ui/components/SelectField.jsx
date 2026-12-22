@@ -172,9 +172,13 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
   const sheetId = id || `action-sheet-${ownId}`;
   const titleId = `action-sheet-title-${ownId}`;
   const subId = `action-sheet-sub-${ownId}`;
+  const bodyId = `action-sheet-body-${ownId}`;
   useModalRegistry({ id: sheetId, dismiss: onClose, active: open });
   const trapRef = useFocusTrap(open);
   if (!open) return null;
+  /* A sheet that asks: its title is the question, so that is where a keyboard or a voice lands (a field with autoFocus
+     keeps the caret). From there Tab, or a swipe, goes on to the answers; Enter alone answers nothing. */
+  const ask = confirm ? { tabIndex: -1, 'data-autofocus': '' } : {};
   const go = () => { if (confirm && confirm.onConfirm() !== false) onClose(); };
   /* Enter in a one-line name field (the phone keyboard's ✓) is the sheet's button; never a button that deletes. */
   const enterConfirms = (/** @type {any} */ e) => {
@@ -187,7 +191,7 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
     <>
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
       <div id={sheetId} className={'select-sheet ui-sheet' + (confirm ? ' has-foot' : '') + (className ? ' ' + className : '')} ref={trapRef} role="dialog" aria-modal="true"
-        aria-labelledby={titleId} aria-describedby={sub ? subId : undefined} onClick={(e) => e.stopPropagation()}>
+        aria-labelledby={titleId} aria-describedby={sub ? subId : confirm && typeof children === 'string' ? bodyId : undefined} onClick={(e) => e.stopPropagation()}>
         <SheetHandle onClose={onClose} />
         {/* `lead`: a small picture beside the title (the song menu's cover, listen.html au-songmenu) */}
         {lead ? (
@@ -195,18 +199,18 @@ export function ActionSheet({ id, open, onClose, title, label, sub, lead = null,
             {lead}
             <div className="ui-sheet-head-text">
               {label ? <div className="ui-sheet-label">{label}</div> : null}
-              <h2 className="ui-sheet-title" id={titleId}>{title}</h2>
+              <h2 className="ui-sheet-title" id={titleId} {...ask}>{title}</h2>
               {sub ? <div className="ui-sheet-sub" id={subId}>{sub}</div> : null}
             </div>
           </div>
         ) : (
           <div className="ui-sheet-head">
             {label ? <div className="ui-sheet-label">{label}</div> : null}
-            <h2 className="ui-sheet-title" id={titleId}>{title}</h2>
+            <h2 className="ui-sheet-title" id={titleId} {...ask}>{title}</h2>
             {sub ? <div className="ui-sheet-sub" id={subId}>{sub}</div> : null}
           </div>
         )}
-        {children != null ? <div className="ui-sheet-body" onKeyDown={enterConfirms}>{children}</div> : null}
+        {children != null ? <div className="ui-sheet-body" id={bodyId} onKeyDown={enterConfirms}>{children}</div> : null}
         {actions.length ? (
           <div className="ui-sheet-actions" role="group" aria-labelledby={titleId}>
             {actions.map((a) => (

@@ -322,7 +322,7 @@ function DownloadConfirm({ off, label, todo, count, onCancel, onGo }) {
   const known = todo.reduce((sum, t) => sum + (off.sizeOf(t.url) || 0), 0);
   const size = need ? formatBytes(need) : known ? 'at least ' + formatBytes(known) : '';
   return (
-    <ConfirmStrip card label={'Download ' + label} back={false} focus={false} act="go" disabled={noRoom}
+    <ConfirmStrip card label={'Download ' + label} act="go" disabled={noRoom}
       question={'Download ' + label + '?'}
       lines={[
         recordings + (size ? ' · ' + size : ''),

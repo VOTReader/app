@@ -49,6 +49,21 @@ describe('ActionSheet', () => {
     fireEvent.click(del); expect(ok).toHaveBeenCalled();
   });
 
+  it('a confirm takes the reader to its question; what it says is the dialog’s description', () => {
+    const { getByRole, getByText, rerender } = render(<div><button>Bookmark options</button></div>);
+    getByRole('button').focus();
+    const at = (open) => (
+      <div><button>Bookmark options</button>
+        <ActionSheet open={open} onClose={() => {}} title="Delete this bookmark?" confirm={{ label: 'Delete', onConfirm: () => {}, danger: true }}>
+          John 3 is removed from your bookmarks.
+        </ActionSheet></div>);
+    rerender(at(true));
+    expect(document.activeElement).toBe(getByText('Delete this bookmark?'));
+    expect(document.getElementById(getByRole('dialog').getAttribute('aria-describedby')).textContent).toBe('John 3 is removed from your bookmarks.');
+    rerender(at(false));
+    expect(document.activeElement).toBe(getByRole('button'));
+  });
+
   it('Enter in a one-line field is the sheet’s button: not while the button is off, never when it deletes', () => {
     const close = vi.fn(); const ok = vi.fn();
     const sheet = (more) => (

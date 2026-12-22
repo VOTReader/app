@@ -18,6 +18,25 @@
 
 import { sharedState } from './shared-state.js';
 
+/** What Tab can stop on. A tabindex of -1 takes a control out: a sheet's grab pill, a roving menu's other rows. */
+export const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[contenteditable="true"]',
+  '[tabindex]',
+].map((sel) => sel + ':not([tabindex="-1"])').join(', ');
+
+/** Whether `el` is drawn, going up as far as `root` (or the page): focus() on what is not does nothing, and says nothing.
+ * @param {Element} el @param {Element | null} [root] @returns {boolean} */
+export function isShown(el, root = null) {
+  if (getComputedStyle(el).visibility === 'hidden') return false;
+  for (let n = /** @type {Element | null} */ (el); n && n !== root; n = n.parentElement) if (getComputedStyle(n).display === 'none') return false;
+  return true;
+}
+
 /** How long an offer waits for its dialog, in ms (a sheet opens within a frame or two of the tap). */
 export const OFFER_MS = 1500;
 
@@ -95,4 +114,38 @@ export function focusPlace(el) {
   if (document.activeElement === el) return true;
   done();
   return false;
+}
+
+/** Where a control stands, kept from before it goes: a bookmark's row is deleted, a question gives its button back as a
+ *  new element. `focus()` then puts focus on what stands there now: the same control of the row that moved up, else
+ *  that row's first, else the row above when it was the last. The search stays inside the page or the dialog the control was in.
+ * @param {HTMLElement | null} el @returns {{ focus: () => boolean } | null} */
+export function spotOf(el) {
+  if (!el || el === document.body || !el.parentElement) return null;
+  /** @type {Array<{ parent: Element, at: number }>} */
+  const chain = [];
+  for (let n = /** @type {Element} */ (el); n.parentElement && !n.matches('.screen-layout, .screen-scroll, [role="dialog"], body'); n = n.parentElement) {
+    chain.push({ parent: n.parentElement, at: Array.prototype.indexOf.call(n.parentElement.children, n) });
+  }
+  const same = el.tagName + '.' + el.className;
+  const page = pageHeading();
+  const name = page && page.textContent;
+  return {
+    focus() {
+      // the page turned since ("Open" in a row's menu): its heading is the place, not whatever stands here now
+      const now = pageHeading();
+      if (name !== (now && now.textContent)) return false;
+      for (const { parent, at } of chain) {
+        if (!parent.isConnected) continue;
+        const here = parent.children[Math.min(at, parent.children.length - 1)];
+        if (!here || here.closest('[inert], [aria-hidden="true"]')) continue;
+        const all = /** @type {HTMLElement[]} */ ([here, ...here.querySelectorAll('*')].filter((n) => n.matches(FOCUSABLE_SELECTOR) && isShown(n)));
+        const to = all.find((n) => n.tagName + '.' + n.className === same) || all[0];
+        if (!to) continue;
+        try { to.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
+        if (document.activeElement === to) return true;
+      }
+      return false;
+    },
+  };
 }

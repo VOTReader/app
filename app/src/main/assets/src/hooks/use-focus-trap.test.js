@@ -91,6 +91,60 @@ describe('useFocusTrap', () => {
     hook.unmount();
   });
 
+  /* 2026-12-22: a sheet that asks hides its × (display:none) and keeps its grab pill out of the Tab order. The trap
+     called focus() on the × all the same: "Delete this bookmark?" opened with the reader still on the page behind,
+     and every Tab called it again. */
+  it('a control that is not drawn, or is out of the Tab order, is no stop: not on open, not at either end of Tab', () => {
+    const { root, buttons } = buildDialog('h');
+    const [x, cancel, del] = buttons;
+    x.style.display = 'none';
+    const pill = document.createElement('button');
+    pill.tabIndex = -1;
+    root.insertBefore(pill, cancel);
+    const tail = document.createElement('div');
+    tail.style.display = 'none';
+    tail.appendChild(document.createElement('button'));
+    root.appendChild(tail);
+    const hook = mountTrap(root);
+    expect(document.activeElement).toBe(cancel);
+    expect(pressTab(true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(del);
+    pressTab();
+    expect(document.activeElement).toBe(cancel);
+    hook.unmount();
+  });
+
+  it('a title marked [data-autofocus] tabindex -1 takes focus, and Shift+Tab from it stays inside', () => {
+    const { root, buttons } = buildDialog('q');
+    const h = document.createElement('h2');
+    h.tabIndex = -1;
+    h.setAttribute('data-autofocus', '');
+    root.insertBefore(h, buttons[0]);
+    const hook = mountTrap(root);
+    expect(document.activeElement).toBe(h);
+    expect(pressTab().defaultPrevented).toBe(false);   // the browser goes on to the first answer
+    pressTab(true);
+    expect(document.activeElement).toBe(buttons[2]);
+    hook.unmount();
+  });
+
+  it('the row the dialog was opened from is deleted: focus goes to the same control of the row in its place', () => {
+    const list = document.createElement('ul');
+    list.innerHTML = ['a', 'b', 'c'].map((n) => `<li><button class="open">${n}</button><button class="more" id="more-${n}">more</button></li>`).join('');
+    document.body.appendChild(list);
+    cleanupEls.push(list);
+    const { root } = buildDialog('del');
+    const remove = (id) => {
+      document.getElementById(id).focus();
+      const hook = mountTrap(root);
+      document.getElementById(id).closest('li').remove();
+      hook.rerender({ active: false });
+      return document.activeElement.id;
+    };
+    expect(remove('more-b')).toBe('more-c');
+    expect(remove('more-c')).toBe('more-a');   // the last row: the one above it
+  });
+
   it('Tab on the last focusable wraps to the first (and is preventDefaulted)', () => {
     const { root, buttons } = buildDialog('c');
     const hook = mountTrap(root);
