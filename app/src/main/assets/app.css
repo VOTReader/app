@@ -4154,9 +4154,11 @@
     .vol-grid > .ui-row:nth-child(n + 3) { border-top-color: var(--hairline); }
     .vol-grid > .ui-row:nth-child(even) { border-left: 1px solid var(--hairline); }
     .vol-grid > .ui-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
-    /* the read tick stands in the corner of its cell, so the name keeps the whole line */
-    .vol-grid .ui-row-mark { position: absolute; right: 8px; bottom: 9px; }
-    .vol-grid .ui-row:has(.ui-row-mark) .ui-row-meta { padding-right: 28px; }
+    /* the read tick stands beside the name; in a cell too narrow for that, beside the years, which take a line of their own there */
+    .vol-grid .ui-row-mark { position: absolute; right: 8px; top: 9px; }
+    @container vot-rows (max-width: 22.5rem) {
+      :root:not(.vot-large-text) .vol-grid .ui-row-mark { top: auto; bottom: 9px; }
+    }
     .vot-large-text .vol-grid { grid-template-columns: minmax(0, 1fr); }
     .vot-large-text .vol-grid > .ui-row:nth-child(n + 2) { border-top-color: var(--hairline); border-left: 0; }
     /* a book's chapters by number (ChapterIndex): one read wears the soft gold, the one the reader is in the full gold */
