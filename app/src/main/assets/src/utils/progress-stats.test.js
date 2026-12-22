@@ -31,7 +31,7 @@ const CORPUS_GLOBALS = [
   'BOOKS', 'LETTERS_V1', 'LETTERS', 'LETTERS_V3', 'LETTERS_V4', 'LETTERS_V5',
   'LETTERS_V6', 'LETTERS_V7', 'LETTERS_TIMOTHY', 'LETTERS_FLOCK',
   'LETTERS_FLOCK_PREFACE', 'LETTERS_REBUKE', 'LETTERS_REBUKE_PREFACE',
-  'colLetterArr', 'COL_BY_KEY', '_matthew', '_studies',
+  'WTLB_ONE', 'WTLB_TWO', 'THE_BLESSED', 'HOLY_DAYS', 'HIDDEN_MANNA', '_matthew', '_studies',
   'findEntryContext', 'BIBLE_BOOK_LIST',
 ];
 
@@ -51,21 +51,8 @@ function seedCorpora() {
   globalThis.LETTERS_FLOCK_PREFACE = null;
   globalThis.LETTERS_REBUKE = [{ id: 'r1' }];
   globalThis.LETTERS_REBUKE_PREFACE = { id: 'r0' };
-  const wtlb1 = [{ id: 'w1' }, { id: 'w2' }, { id: 'w3' }];
-  const cols = new Map([
-    ['wtlb1', { volKey: 'wtlb1', globalName: 'WTLB_ONE' }],
-    ['wtlb2', { volKey: 'wtlb2', globalName: 'WTLB_TWO' }],
-    ['blessed', { volKey: 'blessed', globalName: 'THE_BLESSED' }],
-    ['holydays', { volKey: 'holydays', globalName: 'HOLY_DAYS' }],
-    ['hm', { volKey: 'hm', globalName: 'HIDDEN_MANNA' }],
-  ]);
-  globalThis.COL_BY_KEY = cols;
-  globalThis.colLetterArr = (col) => {
-    if (!col) return [];
-    if (col.globalName === 'WTLB_ONE') return wtlb1;
-    if (col.globalName === 'HIDDEN_MANNA') return [{ id: 'woe-to-dallas' }];
-    return [];
-  };
+  globalThis.WTLB_ONE = [{ id: 'w1' }, { id: 'w2' }, { id: 'w3' }];
+  globalThis.HIDDEN_MANNA = [{ id: 'woe-to-dallas' }];
   globalThis._matthew = () => ({ chapters: new Array(28).fill({}) });
   globalThis._studies = () => [
     { slug: 'st1', title: 'Study One', locked: false, chapters: [{}, {}] },
@@ -390,7 +377,7 @@ describe('bookItemsFor — full case sweep (tests-6 item 4)', () => {
     ['LETTERS_V1', 'LETTERS', 'LETTERS_V3', 'LETTERS_V4', 'LETTERS_V5',
       'LETTERS_V6', 'LETTERS_V7', 'LETTERS_TIMOTHY', 'LETTERS_FLOCK',
       'LETTERS_FLOCK_PREFACE', 'LETTERS_REBUKE', 'LETTERS_REBUKE_PREFACE',
-      'COL_BY_KEY', 'colLetterArr'].forEach((k) => { delete globalThis[k]; });
+      'WTLB_ONE'].forEach((k) => { delete globalThis[k]; });
     for (const id of ['volume-one', 'volume-two', 'volume-three', 'volume-four',
       'volume-five', 'volume-six', 'volume-seven', 'letters-timothy',
       'little-flock', 'lords-rebuke', 'wtlb-one', 'wtlb-two', 'the-blessed', 'holy-days']) {
@@ -438,15 +425,10 @@ describe('buildProgressGroups — non-empty collections and loader edges (tests-
     globalThis.LETTERS_FLOCK = [{ id: 'f1' }];
     globalThis.LETTERS_FLOCK_PREFACE = { id: 'f0' };
     globalThis.LETTERS_REBUKE_PREFACE = null;
-    globalThis.colLetterArr = (col) => {
-      if (!col) return [];
-      if (col.globalName === 'WTLB_ONE') return [{ id: 'w1' }];
-      if (col.globalName === 'WTLB_TWO') return [{ id: 'w2a' }, { id: 'w2b' }];
-      if (col.globalName === 'THE_BLESSED') return [{ id: 'b1' }];
-      if (col.globalName === 'HOLY_DAYS') return [{ id: 'h1' }];
-      if (col.globalName === 'HIDDEN_MANNA') return [{ id: 'woe-to-dallas' }];
-      return [];
-    };
+    globalThis.WTLB_ONE = [{ id: 'w1' }];
+    globalThis.WTLB_TWO = [{ id: 'w2a' }, { id: 'w2b' }];
+    globalThis.THE_BLESSED = [{ id: 'b1' }];
+    globalThis.HOLY_DAYS = [{ id: 'h1' }];
     const volumes = groupBooks(buildProgressGroups()[0]);
     expect(volumes.find((b) => b.id === 'volume-three').total).toBe(1);
     expect(volumes.find((b) => b.id === 'volume-seven').total).toBe(1);
@@ -475,11 +457,8 @@ describe('buildProgressGroups — non-empty collections and loader edges (tests-
     seedCorpora();
     globalThis.LETTERS_REBUKE = [];
     globalThis.LETTERS_FLOCK = [{ id: 'f1' }]; // preface stays null from seed
-    globalThis.colLetterArr = (col) => {
-      if (!col) return [];
-      if (col.globalName === 'WTLB_TWO') return [{ id: 'w2a' }];
-      return []; // WTLB_ONE empty here
-    };
+    globalThis.WTLB_ONE = [];
+    globalThis.WTLB_TWO = [{ id: 'w2a' }];
     const volumes = groupBooks(buildProgressGroups()[0]);
     expect(volumes.find((b) => b.id === 'lords-rebuke')).toBeUndefined();
     expect(volumes.find((b) => b.id === 'little-flock').total).toBe(1);
@@ -522,18 +501,11 @@ describe('annotationSourceForKey — guard branches (tests-6 item 4)', () => {
     });
   });
 
-  it('Hidden Manna guard returns false when the hm collection is missing or colLetterArr is absent', () => {
+  it('the guard goes by the collection itself, so before its letters are in it holds nothing back', () => {
     seedCorpora();
-    globalThis.COL_BY_KEY = new Map(); // no 'hm' entry
-    globalThis.findEntryContext = () => ({ title: 'Woe to Dallas', collection: 'Hidden Manna' });
-    expect(annotationSourceForKey('letter:woe-to-dallas:0')).toEqual({
-      key: 'letter:woe-to-dallas', label: 'Woe to Dallas', collection: 'Hidden Manna',
-    });
-    delete globalThis.colLetterArr;
-    globalThis.COL_BY_KEY = new Map([['hm', { volKey: 'hm' }]]);
-    expect(annotationSourceForKey('letter:woe-to-dallas:0')).toEqual({
-      key: 'letter:woe-to-dallas', label: 'Woe to Dallas', collection: 'Hidden Manna',
-    });
+    delete globalThis.HIDDEN_MANNA;
+    globalThis.findEntryContext = () => ({ title: 'A Letter', collection: 'Volume One' });
+    expect(annotationSourceForKey('letter:a-letter:0')).toEqual({ key: 'letter:a-letter', label: 'A Letter', collection: 'Volume One' });
   });
 });
 

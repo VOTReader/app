@@ -15,11 +15,11 @@
    - annotationSourceForKey / mostAnnotatedSources
 
    Free-variable deps resolved from window at call time (same contract
-   as note-source.js): BOOKS + the VOT letter globals (guarded behind
-   progressCorporaReady), colLetterArr, COL_BY_KEY, _matthew, _studies,
-   findEntryContext.
+   as note-source.js): BOOKS (guarded behind progressCorporaReady),
+   _matthew, _studies, findEntryContext.
    =================================================================== */
 
+import { COL_BY_KEY, COL_BY_READ_KEY, READING_CHAIN, colLetterArr, colPreface } from '../data/scripture-resolution.js';
 import { _bookTitle } from './note-source.js';
 
 /** Key-version prefix for mark-as-read records (`v1:<bookId>:<item>`). */
@@ -38,34 +38,22 @@ export function progressCorporaReady() {
   return !!(booksReady && votReady);
 }
 
+/** The Volumes' collection a ProgressBook id names (its readKey), or null. @param {string} bookId */
+const colOf = (bookId) => { const c = COL_BY_READ_KEY.get(bookId); return c && READING_CHAIN.includes(c.volKey) ? c : null; };
+
 /**
- * The prefaces the reader can mark read, one getter per collection that has one (prefaceGlobal in COLLECTIONS),
- * each null when absent. Every collection counts its preface the same way, in its total and in its words: Flock
+ * A collection's preface, or null. Every collection counts its preface the same way, in its total and in its words: Flock
  * and Rebuke did while Volume One, Three to Seven and Timothy did not, though a preface read is counted for all of
  * them, so My Progress read "Volume One 30 of 29" and "735 of 732" (reader-behaviour-n2, audit 11-23).
- * @type {Record<string, () => any>}
+ * @param {any} col
  */
-const PREFACES = {
-  'volume-one': () => (typeof LETTERS_V1_PREFACE !== 'undefined' ? LETTERS_V1_PREFACE : null),
-  'volume-three': () => (typeof LETTERS_V3_PREFACE !== 'undefined' ? LETTERS_V3_PREFACE : null),
-  'volume-four': () => (typeof LETTERS_V4_PREFACE !== 'undefined' ? LETTERS_V4_PREFACE : null),
-  'volume-five': () => (typeof LETTERS_V5_PREFACE !== 'undefined' ? LETTERS_V5_PREFACE : null),
-  'volume-six': () => (typeof LETTERS_V6_PREFACE !== 'undefined' ? LETTERS_V6_PREFACE : null),
-  'volume-seven': () => (typeof LETTERS_V7_PREFACE !== 'undefined' ? LETTERS_V7_PREFACE : null),
-  'letters-timothy': () => (typeof LETTERS_TIMOTHY_PREFACE !== 'undefined' ? LETTERS_TIMOTHY_PREFACE : null),
-  'little-flock': () => (typeof LETTERS_FLOCK_PREFACE !== 'undefined' ? LETTERS_FLOCK_PREFACE : null),
-  'lords-rebuke': () => (typeof LETTERS_REBUKE_PREFACE !== 'undefined' ? LETTERS_REBUKE_PREFACE : null),
-};
+const prefaceOf = (col) => { const p = colPreface(col); return p && p.id ? p : null; };
 
-/** A collection's preface, or null. @param {string} bookId */
-function prefaceOf(bookId) {
-  const get = PREFACES[bookId];
-  const p = get ? get() : null;
-  return p && p.id ? p : null;
-}
-
-/** A collection's letters plus its preface, as the reader can mark them read. @param {string} bookId @param {any[]} letters */
-const withPreface = (bookId, letters) => letters.length + (prefaceOf(bookId) ? 1 : 0);
+/** One tracked source for each of these collections that holds anything, its preface counted with its letters. @param {string[]} volKeys */
+const colBooks = (volKeys) => volKeys.map((k) => COL_BY_KEY.get(k)).filter((c) => colLetterArr(c).length > 0)
+  .map((c) => ({ id: c.readKey, label: c.label, total: colLetterArr(c).length + (prefaceOf(c) ? 1 : 0) }));
+/** The seven Volumes stand by themselves; the collections after them. @param {string} volKey */
+const isVolume = (volKey) => COL_BY_KEY.get(volKey).cardId.startsWith('volume-');
 
 /**
  * One tracked source (book / volume / study) inside a progress group.
@@ -90,24 +78,8 @@ export function buildProgressGroups() {
   {
     id: "volumes", label: "The Volumes of Truth",
     genres: [
-    { label: "The Seven Volumes", books: [
-      { id: "volume-one", label: "Volume One", total: withPreface("volume-one", LETTERS_V1) },
-      { id: "volume-two", label: "Volume Two", total: LETTERS.length },
-      ...(LETTERS_V3.length > 0 ? [{ id: "volume-three", label: "Volume Three", total: withPreface("volume-three", LETTERS_V3) }] : []),
-      ...(LETTERS_V4.length > 0 ? [{ id: "volume-four", label: "Volume Four", total: withPreface("volume-four", LETTERS_V4) }] : []),
-      ...(LETTERS_V5.length > 0 ? [{ id: "volume-five", label: "Volume Five", total: withPreface("volume-five", LETTERS_V5) }] : []),
-      ...(LETTERS_V6.length > 0 ? [{ id: "volume-six", label: "Volume Six", total: withPreface("volume-six", LETTERS_V6) }] : []),
-      ...(LETTERS_V7.length > 0 ? [{ id: "volume-seven", label: "Volume Seven", total: withPreface("volume-seven", LETTERS_V7) }] : [])]
-    },
-    { label: "Books & Collections", books: [
-      ...(LETTERS_TIMOTHY.length > 0 ? [{ id: "letters-timothy", label: "Letters from Timothy", total: withPreface("letters-timothy", LETTERS_TIMOTHY) }] : []),
-      ...(LETTERS_FLOCK.length > 0 ? [{ id: "little-flock", label: "Letters to The Lord's Little Flock", total: withPreface("little-flock", LETTERS_FLOCK) }] : []),
-      ...(LETTERS_REBUKE.length > 0 ? [{ id: "lords-rebuke", label: "The Lord's Rebuke", total: withPreface("lords-rebuke", LETTERS_REBUKE) }] : []),
-      ...(colLetterArr(COL_BY_KEY.get('wtlb1')).length > 0 ? [{ id: "wtlb-one", label: "Words To Live By: Part One", total: colLetterArr(COL_BY_KEY.get('wtlb1')).length }] : []),
-      ...(colLetterArr(COL_BY_KEY.get('wtlb2')).length > 0 ? [{ id: "wtlb-two", label: "Words To Live By: Part Two", total: colLetterArr(COL_BY_KEY.get('wtlb2')).length }] : []),
-      ...(colLetterArr(COL_BY_KEY.get('blessed')).length > 0 ? [{ id: "the-blessed", label: "The Blessed", total: colLetterArr(COL_BY_KEY.get('blessed')).length }] : []),
-      ...(colLetterArr(COL_BY_KEY.get('holydays')).length > 0 ? [{ id: "holy-days", label: "Regarding The Holy Days", total: colLetterArr(COL_BY_KEY.get('holydays')).length }] : [])]
-    }]
+    { label: "The Seven Volumes", books: colBooks(READING_CHAIN.filter(isVolume)) },
+    { label: "Books & Collections", books: colBooks(READING_CHAIN.filter((k) => !isVolume(k))) }]
   },
   {
     id: "nt", label: "New Testament",
@@ -272,8 +244,6 @@ export function tallyGroup(readItems, group) {
  */
 export function bookItemsFor(bookId) {
   const L = (arr) => (arr || []).map((it) => ({ item: it, key: it.id }));
-  // Each collection's preface rides with its letters, as its total counts it (prefaceOf).
-  const P = (arr) => { const out = L(arr); const pre = prefaceOf(bookId); if (pre && arr) out.push({ item: pre, key: pre.id }); return out; };
   if (bookId === 'matthew') {
     const matthew = (typeof _matthew === 'function') ? _matthew() : null;
     return matthew && Array.isArray(matthew.chapters)
@@ -287,28 +257,15 @@ export function bookItemsFor(bookId) {
       : null;
     return study && Array.isArray(study.chapters) ? L(study.chapters) : [];
   }
-  switch (bookId) {
-    case 'volume-one':   return P(typeof LETTERS_V1 !== 'undefined' ? LETTERS_V1 : null);
-    case 'volume-two':   return L(typeof LETTERS !== 'undefined' ? LETTERS : null);
-    case 'volume-three': return P(typeof LETTERS_V3 !== 'undefined' ? LETTERS_V3 : null);
-    case 'volume-four':  return P(typeof LETTERS_V4 !== 'undefined' ? LETTERS_V4 : null);
-    case 'volume-five':  return P(typeof LETTERS_V5 !== 'undefined' ? LETTERS_V5 : null);
-    case 'volume-six':   return P(typeof LETTERS_V6 !== 'undefined' ? LETTERS_V6 : null);
-    case 'volume-seven': return P(typeof LETTERS_V7 !== 'undefined' ? LETTERS_V7 : null);
-    case 'letters-timothy': return P(typeof LETTERS_TIMOTHY !== 'undefined' ? LETTERS_TIMOTHY : null);
-    case 'little-flock': return P(typeof LETTERS_FLOCK !== 'undefined' ? LETTERS_FLOCK : null);
-    case 'lords-rebuke': return P(typeof LETTERS_REBUKE !== 'undefined' ? LETTERS_REBUKE : null);
-    case 'wtlb-one':  return L(typeof COL_BY_KEY !== 'undefined' ? colLetterArr(COL_BY_KEY.get('wtlb1')) : null);
-    case 'wtlb-two':  return L(typeof COL_BY_KEY !== 'undefined' ? colLetterArr(COL_BY_KEY.get('wtlb2')) : null);
-    case 'the-blessed': return L(typeof COL_BY_KEY !== 'undefined' ? colLetterArr(COL_BY_KEY.get('blessed')) : null);
-    case 'holy-days': return L(typeof COL_BY_KEY !== 'undefined' ? colLetterArr(COL_BY_KEY.get('holydays')) : null);
-    default: {
-      // Bible-book ids (incl. matthew-plain): chapters keyed by num.
-      const book = (typeof BOOKS !== 'undefined' && BOOKS) ? BOOKS[bookId] : null;
-      if (book && Array.isArray(book.chapters)) return book.chapters.map((ch) => ({ item: ch, key: ch.num }));
-      return [];
-    }
+  const col = colOf(bookId);
+  if (col) {
+    // Its preface rides with its letters, as its total counts it.
+    const letters = colLetterArr(col), pre = prefaceOf(col);
+    return L(pre && letters.length ? letters.concat([pre]) : letters);
   }
+  // Bible-book ids (incl. matthew-plain): chapters keyed by num.
+  const book = (typeof BOOKS !== 'undefined' && BOOKS) ? BOOKS[bookId] : null;
+  return book && Array.isArray(book.chapters) ? book.chapters.map((ch) => ({ item: ch, key: ch.num })) : [];
 }
 
 /**
@@ -356,11 +313,7 @@ export function fillPct(read, total, words) {
  * @returns {boolean}
  */
 function _isHiddenMannaId(id) {
-  if (typeof COL_BY_KEY === 'undefined' || !COL_BY_KEY.get) return false;
-  const hm = COL_BY_KEY.get('hm');
-  if (!hm) return false;
-  const arr = (typeof colLetterArr === 'function') ? colLetterArr(hm) : [];
-  return arr.some((e) => e && e.id === id);
+  return colLetterArr(COL_BY_KEY.get('hm')).some((e) => e && e.id === id);
 }
 
 /**

@@ -12,10 +12,8 @@
    Bundle-h; the player, the catalog and the song pieces are bundle-d globals.
 */
 
+import { READING_CHAIN } from '../../data/scripture-resolution.js';
 import { useOnline } from '../components/OfflineAudioControls.jsx';
-
-/** Reading order of the collections, for the list's order. */
-const CHAIN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'rebuke', 'wtlb1', 'wtlb2', 'blessed', 'flock', 'timothy'];
 
 /** @param {string} key @returns {{ volKey: string, id: string }} */
 function splitKey(key) {
@@ -57,15 +55,8 @@ export function readingLetters() {
     if (Array.isArray(rows) && rows.length && rows.every((r) => Array.isArray(r) && r[1] === 'M')) add(key, 0);
   }
   const reg = g.COL_BY_KEY;
-  // s21.3: a collection CHAIN does not name (a new one, a renamed key) comes after it, in the registry's order;
-  // only one this build does not register is left out (its letters cannot open).
-  const regKeys = reg && typeof reg.keys === 'function' ? Array.from(reg.keys()) : [];
-  const rank = (/** @type {string} */ volKey) => {
-    const c = CHAIN.indexOf(volKey);
-    if (c >= 0) return c;
-    const r = regKeys.indexOf(volKey);
-    return r >= 0 ? CHAIN.length + r : -1;
-  };
+  // In reading order; a collection this build does not register is left out (its letters cannot open).
+  const rank = (/** @type {string} */ volKey) => READING_CHAIN.indexOf(volKey);
   return keys.map((key) => {
     const { volKey, id } = splitKey(key);
     const col = reg && typeof reg.get === 'function' ? reg.get(volKey) : null;

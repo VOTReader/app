@@ -21,6 +21,7 @@
    second bundled copy would be a second catalog state.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { OWN_LETTER_COLS } from '../data/scripture-resolution.js';
 import { SONG_KEY_PREFIX, isSongId, isSongKey, isSongUrl, songIdOfKey } from './audio-track.js';
 import { NetStatus, isNetworkError } from './net-status.js';
 
@@ -683,9 +684,6 @@ export function isSongSet(name) {
     || (name.indexOf(MAKER) === 0 && name.length > MAKER.length && name.length <= 90));
 }
 
-/** The volumes a playlist key may name ('col:<vol>'). */
-const PLAYLIST_COLS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'rebuke', 'wtlb1', 'wtlb2', 'blessed', 'flock', 'timothy'];
-
 /**
  * A playlist key (what keeping, ?songs= links and ready-made zips name): a set ('words', 'maker:<cr>'), a volume
  * ('col:<vol>') or a volume's split ('col:<vol>:words' | 'col:<vol>:about').
@@ -695,7 +693,7 @@ export function isPlaylistKey(key) {
   if (typeof key !== 'string') return false;
   if (key.indexOf('col:') !== 0) return isSongSet(key);
   const [col, split, extra] = key.slice(4).split(':');
-  return PLAYLIST_COLS.indexOf(col) >= 0 && (split === undefined || split === 'words' || split === 'about') && extra === undefined;
+  return OWN_LETTER_COLS.indexOf(col) >= 0 && (split === undefined || split === 'words' || split === 'about') && extra === undefined;
 }
 
 /** A playlist's ready-made zip, or null. @param {unknown} key @returns {SongZip | null} */
@@ -789,9 +787,9 @@ function _textPos(fam, lead) {
   const head = cut > 0 ? src.id.slice(0, cut) : src.id;
   const tail = cut > 0 ? src.id.slice(cut + 1) : '';
   if (src.k === 'letter') {
-    const c = PLAYLIST_COLS.indexOf(head);
+    const c = OWN_LETTER_COLS.indexOf(head);
     const at = _letterAt(head, tail);
-    return [0, c >= 0 ? c : PLAYLIST_COLS.length, at >= 0 ? at : 1e6];
+    return [0, c >= 0 ? c : OWN_LETTER_COLS.length, at >= 0 ? at : 1e6];
   }
   const book = BIBLE_BOOKS.indexOf(head.replace(/-plain$/, ''));
   return [1, book >= 0 ? book : BIBLE_BOOKS.length, Number.parseInt(tail, 10) || 0];

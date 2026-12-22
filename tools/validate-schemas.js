@@ -25,7 +25,7 @@ import { runInNewContext } from 'vm';
 import { resolve, basename } from 'path';
 import { fileURLToPath } from 'url';
 import { parseRefRange, splitIntoVerses } from '../app/src/main/assets/src/utils/scripture-parse.js';
-import { COLLECTIONS, parseRefStr, findBook, splitCompoundRef } from '../app/src/main/assets/src/data/scripture-resolution.js';
+import { COLLECTIONS, READING_CHAIN, parseRefStr, findBook, splitCompoundRef } from '../app/src/main/assets/src/data/scripture-resolution.js';
 import { splitFormatBInline } from '../app/src/main/assets/src/utils/format-b-inline.js';
 // The graph asset's delta runs — imported, never re-derived, so the gate can
 // never drift from the encoder it is checking.
@@ -1521,8 +1521,7 @@ export function validateScriptureWeb(data, opts = {}) {
   // The Volumes' citations (votCites; encodeCites in tools/scripture-web-cites.mjs):
   // every site on a real verse with a known kind and block, a range inside its
   // own chapter, and no Hidden Manna anywhere (it is never publicly indexed).
-  const CITE_COLLECTIONS = new Set(['one', 'two', 'three', 'four', 'five', 'six', 'seven',
-    'timothy', 'flock', 'rebuke', 'wtlb1', 'wtlb2', 'blessed', 'holydays', 'studies']);
+  const CITE_COLLECTIONS = new Set([...READING_CHAIN, 'studies']);
   const PARTS = new Set(['intro', 'ot', 'nt', 'vot']);
   const chapterEnd = new Int32Array(data.total);
   for (const [, , start, verses] of data.chapters) {

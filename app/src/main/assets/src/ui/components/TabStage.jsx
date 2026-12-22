@@ -36,6 +36,7 @@ import { BgDrawContext } from './bg-draw.js';
 import { TabBarView } from './TabBar.jsx';
 import { ReadingDotContext } from './ResumeReadingNavBtn.jsx';
 import { RouteSlot } from '../../components/RouteSlot.jsx';
+import { COL_BY_KEY as COLS, READING_CHAIN as VOLUMES } from '../../data/scripture-resolution.js';
 import { paintAnnotations } from '../../hooks/use-pager-gesture.js';
 import { resolveActiveContent } from '../../utils/active-content.js';
 import { barShown, litTab, sectionOf } from '../../utils/app-sections.js';
@@ -49,10 +50,8 @@ import { scrollKeyForTab, tabContentKey } from '../../utils/tabs.js';
 /** Plain list screens drawn off screen (reading screens come from READING_SCREENS). */
 export const BG_LIST_SCREENS = new Set([
   'home', 'library', 'volumes-home', 'scriptures-home', 'scripture-genre', 'studies-home',
-  'bible-idx', 'matthew-idx', 'bible-study-index', 'holy-days-index',
-  'vot-index', 'vot-one-index', 'vot-three-index', 'vot-four-index', 'vot-five-index', 'vot-six-index',
-  'vot-seven-index', 'vot-timothy-index', 'vot-flock-index', 'vot-rebuke-index',
-  'wtlb-one-index', 'wtlb-two-index', 'blessed-index', 'garden-door',
+  'bible-idx', 'matthew-idx', 'bible-study-index', 'garden-door',
+  ...VOLUMES.map((k) => COLS.get(k).indexScreen),
   'answers-group', 'answers-media', 'answers-saved',
   'history', 'my-progress', 'highlights-index', 'links-index', 'bookmarks-index', 'journal-home',
 ]);

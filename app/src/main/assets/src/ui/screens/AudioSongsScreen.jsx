@@ -26,6 +26,7 @@ import { EmptyState, ListGroup, ListRow, SectionLabel, UiButton } from '../compo
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { SongFilesAction, SongFilesSheet, SongFilesAllRow, SongFilesAllSheet } from '../components/SongFilesParts.jsx';
+import { OWN_LETTER_COLS } from '../../data/scripture-resolution.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { shareText } from '../../utils/copy-share.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
@@ -53,8 +54,6 @@ const TOP_TABS = [
   { v: 'loved', label: 'All-time loved', line: 'Songs listeners have loved most', play: 'All-time loved' },
   { v: 'new', label: 'New', line: 'Newest songs first', play: 'New from the flock' },
 ];
-/** The letter collections, in reading order, as tiles under From the letters. */
-const LETTER_COLS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'rebuke', 'wtlb1', 'wtlb2', 'blessed', 'flock', 'timothy'];
 const SHELVES = [
   { v: 'shelf:inspired', title: 'Inspired by the letters', cols: ['inspired'] },
   { v: 'shelf:bible', title: 'Bible songs', cols: ['bible'] },
@@ -747,7 +746,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop, onB
     readings: readingLetters(),
     // Every collection with songs, in reading order (songs-modern: a rail holds them all, so none hides behind
     // "Show all"); each card wears its first songs' covers.
-    tiles: LETTER_COLS.map((col) => {
+    tiles: OWN_LETTER_COLS.map((col) => {
       const fams = volumeFamilies(col);
       return { col, fams, n: songsIn(fams), covers: fams.slice(0, 4).map((f) => cat.featuredOf(f)).filter(Boolean) };
     }).filter((t) => t.fams.length),

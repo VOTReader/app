@@ -61,6 +61,10 @@
 the lists, the counts, listening and search all read the array (`utils/reading-order.js`). No letter carries its
 neighbours; `validate:data` refuses one that does.
 
+**A new collection** needs its data file and its row in `COLLECTIONS` (`data/scripture-resolution.js`), standing where it is
+read. Then `node tools/collection-lists.js` names, with file and line, every hand-written list that still has to be told
+(the loader, the routes, the search groups, the tools); vitest fails until none is left.
+
 **Block types:** `para`, `poetry`, `closing`, `closing-fn`, `note`, `scripture`, `intro` (an opening paragraph
 with `segments`, set apart above the letter; 3 in Volume Two), `heading` (a `text` subheading; LetterView renders it)
 **`sectionIntro`** (optional, before `blocks`): an array of `heading` and `para` blocks shown as a framed lead-in above

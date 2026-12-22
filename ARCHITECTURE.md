@@ -815,6 +815,8 @@ Previous, the swipe, the arrow keys and what a page's end cards say all ask it.
 - **The Garden is one page of the line**, its door (`ui/screens/GardenDoor.jsx`); its pictures stand behind it with their
   own neighbours. Hidden Manna is in no order (`NOT_IN_READING_ORDER`, with the reason).
 - **It works before the text files have loaded**: names and neighbours come from the index (29 KB in bundle-d).
+- **A new collection** is told what it still lacks by `tools/collection-lists.js`: it finds every hand-written list of the
+  collections and names, with file and line, the ones that forgot it.
 - **Gates**: `reading-order.test.js` (every page of the corpus is in the order once and reachable both ways),
   `registry-order.corpus.test.js`, `validate:data` (no neighbour written by hand), and by hand
   `node tools/e2e-reading-chain.mjs`, which presses Next in Chrome from Genesis 1 to the end and Previous all the way back.

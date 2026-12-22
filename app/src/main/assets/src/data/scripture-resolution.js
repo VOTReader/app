@@ -80,6 +80,9 @@ COLLECTIONS.forEach(c => {
    collection added to COLLECTIONS with a card is read, listened to and listed at the place its row stands; the whole
    order, the Bible, the studies and Answers with it, is utils/reading-order.js. */
 export const READING_CHAIN = COLLECTIONS.filter((c) => c.cardId).map((c) => c.volKey);
+/** Those whose letters are their own, in the same order: The Holy Days gathers letters that stand in the others, so a song
+ *  or a playlist of a letter belongs to the collection it came from. */
+export const OWN_LETTER_COLS = READING_CHAIN.filter((k) => k !== 'holydays');
 /** The collections the reading order never holds, each with its reason (utils/reading-order.js). */
 export const NOT_IN_READING_ORDER = Object.freeze({
   hm: 'Hidden Manna is reached only from the Matthew study, never from a list, a search or a Next button (owner policy)',

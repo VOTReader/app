@@ -36,6 +36,7 @@
    {{ref:}} token removed and poetry lines joined by '\n'.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { COLLECTIONS, READING_CHAIN } from '../../data/scripture-resolution.js';
 import { segmentRenderText } from '../segment-dom-text.js';
 import { splitFormatBInline } from '../format-b-inline.js';
 import { entryHlBase, blockId } from '../hl-keys.js';
@@ -48,27 +49,15 @@ const EXCERPT_MIN = 90;
 /** Site kinds, as the asset numbers them (the order is the shipped format). */
 export const CITE_KINDS = ['footnote', 'votNote', 'wtlb', 'study'];
 
-/** Collection order for sorting and naming. READING_CHAIN order, then the
- *  Bible Studies, then Hidden Manna (never surfaced publicly, kept last). */
-export const COLLECTION_ORDER = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'rebuke',
-  'wtlb1', 'wtlb2', 'blessed', 'flock', 'timothy', 'holydays', 'studies', 'hm'];
-/** What a reader calls each collection (data/scripture-resolution.js COLLECTIONS labels). */
-export const COLLECTION_NAMES = {
-  one: 'Volume One', two: 'Volume Two', three: 'Volume Three', four: 'Volume Four',
-  five: 'Volume Five', six: 'Volume Six', seven: 'Volume Seven',
-  timothy: 'Letters from Timothy', flock: "Letters to The Lord's Little Flock",
-  rebuke: "The Lord's Rebuke", wtlb1: 'Words To Live By: Part One',
-  wtlb2: 'Words To Live By: Part Two', blessed: 'The Blessed',
-  holydays: 'Regarding The Holy Days', hm: 'Hidden Manna', studies: 'Bible Studies',
-};
-/** The reader screen each letter collection opens on (COLLECTIONS letterScreen). */
-const LETTER_SCREENS = {
-  one: 'vot-one-letter', two: 'vot-letter', three: 'vot-three-letter', four: 'vot-four-letter',
-  five: 'vot-five-letter', six: 'vot-six-letter', seven: 'vot-seven-letter',
-  timothy: 'vot-timothy-letter', flock: 'vot-flock-letter', rebuke: 'vot-rebuke-letter',
-  hm: 'hm-letter', wtlb1: 'wtlb-one-entry', wtlb2: 'wtlb-two-entry',
-  blessed: 'blessed-entry', holydays: 'holy-days-entry',
-};
+/** Every collection the web may name: all of COLLECTIONS but Answers, which it does not cite from. */
+const CITED = COLLECTIONS.filter((c) => c.volKey !== 'answers');
+/** Collection order for sorting and naming: reading order, then the Bible Studies, then Hidden Manna (never surfaced
+ *  publicly, kept last). */
+export const COLLECTION_ORDER = [...READING_CHAIN, 'studies', 'hm'];
+/** What a reader calls each collection. @type {Record<string, string>} */
+export const COLLECTION_NAMES = { ...Object.fromEntries(CITED.map((c) => [c.volKey, c.label])), studies: 'Bible Studies' };
+/** The reader screen each letter collection opens on. @type {Record<string, string>} */
+const LETTER_SCREENS = Object.fromEntries(CITED.map((c) => [c.volKey, c.letterScreen]));
 
 /** The name a reader knows a collection by; '' for an unknown key. */
 export function collectionName(volKey) {
@@ -707,20 +696,10 @@ export function endpointFor(c) {
 /* ── the reader's corpus ───────────────────────────────────────────────── */
 
 /**
- * Each public collection's globals: [letters, preface]. Held to
- * data/scripture-resolution.js COLLECTIONS by vot-citations.test.js. Hidden
- * Manna is not here: it is never cited publicly.
+ * Each public collection's globals: [letters, preface]. Hidden Manna is not here: it is never cited publicly.
  * @type {Record<string, [string, string|null]>}
  */
-export const CORPUS_GLOBALS = {
-  one: ['LETTERS_V1', 'LETTERS_V1_PREFACE'], two: ['LETTERS', null],
-  three: ['LETTERS_V3', 'LETTERS_V3_PREFACE'], four: ['LETTERS_V4', 'LETTERS_V4_PREFACE'],
-  five: ['LETTERS_V5', 'LETTERS_V5_PREFACE'], six: ['LETTERS_V6', 'LETTERS_V6_PREFACE'],
-  seven: ['LETTERS_V7', 'LETTERS_V7_PREFACE'], timothy: ['LETTERS_TIMOTHY', 'LETTERS_TIMOTHY_PREFACE'],
-  flock: ['LETTERS_FLOCK', 'LETTERS_FLOCK_PREFACE'], rebuke: ['LETTERS_REBUKE', 'LETTERS_REBUKE_PREFACE'],
-  wtlb1: ['WTLB_ONE', null], wtlb2: ['WTLB_TWO', null], blessed: ['THE_BLESSED', null],
-  holydays: ['HOLY_DAYS', null],
-};
+export const CORPUS_GLOBALS = Object.fromEntries(CITED.filter((c) => c.volKey !== 'hm').map((c) => [c.volKey, [c.globalName, c.prefaceGlobal]]));
 
 /** @type {WeakMap<object, Map<string, any>>} */
 const BY_ID = new WeakMap();

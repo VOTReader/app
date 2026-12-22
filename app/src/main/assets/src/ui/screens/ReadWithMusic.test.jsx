@@ -1,8 +1,8 @@
 // @ts-nocheck — the corpus and audio globals are stubbed per test
 /* ReadWithMusic — which letters "Letters read with music" lists (s21.3, idea sweep 2026-10-22).
    The list kept only collections a literal reading order names, so a reading in a new or renamed collection
-   vanished without a word. A collection the app registers now comes after that order, in the registry's
-   order; only one this build does not have at all is left out (its letters cannot open). */
+   vanished without a word. The order is the registry's own now (READING_CHAIN); only a collection this build
+   does not have at all is left out (its letters cannot open). */
 import { describe, it, expect, afterEach } from 'vitest';
 import { readingLetters } from './ReadWithMusic.jsx';
 
@@ -16,7 +16,7 @@ function collections(map) {
 }
 
 describe('readingLetters', () => {
-  it('keeps a registered collection the reading order does not name, after the order; drops an unknown one', () => {
+  it('lists every registered collection, The Holy Days last; drops an unknown one', () => {
     collections({
       holydays: { label: 'Holy Days', letters: [{ id: 'passover', title: 'Passover' }] },
       wtlb1: { label: 'Words to Live By, Part One', letters: [{ id: 'come', title: 'Come' }, { id: 'go', title: 'Go' }] },
