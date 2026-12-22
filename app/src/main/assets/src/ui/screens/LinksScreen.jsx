@@ -10,6 +10,8 @@
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, Notice, UiButton } from '../components/UiParts.jsx';
+import { foldLower } from '../../utils/fold-accents.js';
+import { findInList } from '../../utils/list-find.js';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
@@ -103,7 +105,7 @@ function _corpusSignature() {
 /* Build a text string for the search index from an endpoint. */
 export function _epSearchText(ep) {
   if (!ep) return '';
-  return [ep.label || '', _linkEndpointCategory(ep), ep.text || '', ep.preview || ''].join(' ').toLowerCase();
+  return foldLower([ep.label || '', _linkEndpointCategory(ep), ep.text || '', ep.preview || ''].join(' '));
 }
 
 /* ── LinkRow (mock v2 l-links): From and To, each opening its own end; a door to My Web; ONE menu ── */
@@ -201,12 +203,7 @@ export function LinksScreen(props) {
   var allLinks = LinkStore.all();
 
   var displayLinks = useMemo(function() {
-    var q = searchQuery.trim().toLowerCase();
-    var filtered = q
-      ? allLinks.filter(function(lnk) {
-          return _epSearchText(lnk.source).includes(q) || _epSearchText(lnk.target).includes(q);
-        })
-      : allLinks.slice();
+    var filtered = findInList(allLinks, searchQuery, function(lnk) { return _epSearchText(lnk.source) + '\n' + _epSearchText(lnk.target); }).slice();
 
     filtered.sort(function(a, b) {
       if (sortMode === 'oldest') return (a.created || 0) - (b.created || 0);

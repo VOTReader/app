@@ -22,6 +22,8 @@ import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { opensAtLine } from '../components/bookmark-place.js';
+import { foldLower } from '../../utils/fold-accents.js';
+import { findInList } from '../../utils/list-find.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 
 /* The bundle-d slots, guarded so that rendering this screen alone (a test,
@@ -144,20 +146,12 @@ export function BookmarksScreen(props) {
   var allBookmarks = useMemo(function() { return BookmarkStore.all().slice(); }, [bkmVer]);
   var sourceOf = useMemo(function() {
     var m = new Map();
-    allBookmarks.forEach(function(bkm) { var t = srcLabel(bkm.hlKey); m.set(bkm, { text: t, lower: t.toLowerCase() }); });
+    allBookmarks.forEach(function(bkm) { var t = srcLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
     return m;
   }, [allBookmarks]);
 
   var displayBookmarks = useMemo(function() {
-    var q = searchQuery.trim().toLowerCase();
-    var filtered = q
-      ? allBookmarks.filter(function(bkm) {
-          var label = (bkm.label || '').toLowerCase();
-          // n163: the reader's own thought on a bookmark is searchable too
-          var thought = (bkm.thought || '').toLowerCase();
-          return label.includes(q) || sourceOf.get(bkm).lower.includes(q) || thought.includes(q);
-        })
-      : allBookmarks.slice();
+    var filtered = findInList(allBookmarks, searchQuery, function(bkm) { return sourceOf.get(bkm).find; }).slice();
     // Fix list #17: Newest and Oldest read the same time (so one is the other reversed), Name sorts by the name the
     // row shows (a bookmark with no label shows its place's name, it is not first), and numbers sort as numbers.
     var byWords = function(x, y) { return x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' }); };

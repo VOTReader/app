@@ -13,6 +13,8 @@ import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { relativeDate } from '../../utils/dates.js';
+import { foldLower } from '../../utils/fold-accents.js';
+import { findInList } from '../../utils/list-find.js';
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListGroup, ListRow, Segmented, UiButton, EmptyState } from '../components/UiParts.jsx';
@@ -54,7 +56,7 @@ function ColourDots({ value, onPick }) {
 }
 
 /**
- * Case-insensitive full-text filter for the Notes index — matches a note's
+ * Full-text filter (utils/list-find.js: case, accents and curly quotes do not matter) for the Notes index — matches a note's
  * body, its anchor excerpt (fullText, display-normalized so queries match
  * what NoteRow actually renders, including legacy collapsed-line records),
  * and its source label ("Genesis 1:1-3", a letter title, "Journal · …").
@@ -75,13 +77,7 @@ export function notesShareLabel(drilled, query) {
 }
 
 export function filterNotesByQuery(notes, query) {
-  const q = (query || '').trim().toLowerCase();
-  if (!q) return notes;
-  return notes.filter(note =>
-    (note.body || '').toLowerCase().includes(q) ||
-    normalizeExcerptDisplay(note.fullText).toLowerCase().includes(q) ||
-    noteSourceLabel(note).toLowerCase().includes(q)
-  );
+  return findInList(notes, query || '', (note) => foldLower([noteSourceLabel(note), note.body, normalizeExcerptDisplay(note.fullText)].filter(Boolean).join('\n')));
 }
 
 /** localStorage: the Notes tab the reader last chose. */

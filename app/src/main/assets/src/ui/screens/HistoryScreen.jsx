@@ -10,6 +10,8 @@ import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, useListView } from '../components/LibraryList.jsx';
+import { foldLower } from '../../utils/fold-accents.js';
+import { findInList, typedWords } from '../../utils/list-find.js';
 import { countOf } from '../../utils/download-tree.js';
 import { entryReadRef, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -46,7 +48,7 @@ function _entrySearchText(entry) {
     parts.push(entry.bookTitle, entry.bookTitle + ' ' + entry.chapterNum,
       entry.chapterTitle, 'Chapter ' + entry.chapterNum, entry.bookId);
   }
-  return parts.filter((p) => typeof p === 'string' && p).join(' ').toLowerCase();
+  return foldLower(parts.filter((p) => typeof p === 'string' && p).join(' '));
 }
 
 export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, onStartReading, onClearHistory, onRemoveVisit }) {
@@ -60,13 +62,10 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   // Filtering happens BEFORE grouping, so a group with no match doesn't
   // render at all and the ones that remain are all matches.
   const [{ query }, setView] = useListView('history', { query: '' });
-  const q = query.trim().toLowerCase();
+  const q = typedWords(query);
   // Each visit's search text once per history, not once per keystroke (sweep W69).
-  const searchText = React.useMemo(() => history.map(_entrySearchText), [history]);
-  const matches = React.useMemo(
-    () => (q ? history.filter((_entry, i) => searchText[i].includes(q)) : history),
-    [history, searchText, q]
-  );
+  const searchText = React.useMemo(() => new Map(history.map((/** @type {any} */ e) => [e, _entrySearchText(e)])), [history]);
+  const matches = React.useMemo(() => findInList(history, q, (e) => searchText.get(e) || ''), [history, searchText, q]);
   const [showAll, setShowAll] = React.useState(false);
   const capped = !!q && !showAll && matches.length > SEARCH_DRAW_CAP;
   const drawn = React.useMemo(() => (capped ? matches.slice(0, SEARCH_DRAW_CAP) : matches), [matches, capped]);

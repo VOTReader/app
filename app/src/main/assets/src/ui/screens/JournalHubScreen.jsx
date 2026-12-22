@@ -4,6 +4,7 @@
 
 import { UiIcon } from '../components/UiIcon.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
+import { findInList } from '../../utils/list-find.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { Segmented, EmptyState } from '../components/UiParts.jsx';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
@@ -332,7 +333,7 @@ export function JournalHubScreen(props) {
 
   var searchQ = foldLower(query.trim()).replace(/\s+/g, ' ');
   function matching(list) {
-    return searchQ ? list.filter(function(e) { return entrySearchText(e).indexOf(searchQ) >= 0; }) : list;
+    return findInList(list, query, entrySearchText);
   }
 
   function renderEntries(list, isPinnedTab) {

@@ -9,6 +9,7 @@
 import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyReadingPlace } from '../../utils/hl-keys.js';
 import { foldLower } from '../../utils/fold-accents.js';
+import { findInList } from '../../utils/list-find.js';
 import { ListSearch, ListLine, useListView } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -191,7 +192,7 @@ export function HighlightsScreen(props) {
     var m = new Map();
     marks.forEach(function(mk) {
       var t = (typeof _bookmarkSourceLabel === 'function') ? (_bookmarkSourceLabel(mk.hlKey) || '') : '';
-      m.set(mk, { text: t, lower: foldLower(t) });
+      m.set(mk, { text: t, lower: foldLower(t + ' ' + (mk.text || '')) });
     });
     return m;
   }, [marks]);
@@ -211,11 +212,7 @@ export function HighlightsScreen(props) {
   }, [marks]);
 
   var sorted = useMemo(function() {
-    // accents off on both sides: "unigenito" finds "unigénito" (i18n-text-n4)
-    var q = foldLower(query.trim());
-    var list = q ? marks.filter(function(m) {
-      return foldLower(m.text || '').indexOf(q) >= 0 || sourceOf.get(m).lower.indexOf(q) >= 0;
-    }) : marks.slice();
+    var list = findInList(marks, query, function(m) { return sourceOf.get(m).lower; }).slice();
     if (typeFilter !== 'all') {
       list = list.filter(function(m) { return m.kind === typeFilter; });
     }

@@ -24,6 +24,9 @@ export function foldAccents(s) {
   return /[\u0080-\uFFFF]/.test(s) ? s.replace(NON_ASCII, foldChar) : s;
 }
 
-/** Lowercase, then accents off: the key a typed filter and the text it filters are compared by.
+/** Lowercase, accents off, curly quotes straight (a phone types ' where the text has ’), length kept: the key a typed
+ * filter and the text it filters are compared by.
  * @param {string} s @returns {string} */
-export function foldLower(s) { return foldAccents(String(s == null ? '' : s).toLowerCase()); }
+export function foldLower(s) {
+  return foldAccents(String(s == null ? '' : s).toLowerCase()).replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"');
+}
