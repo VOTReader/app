@@ -3,6 +3,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LetterView } from './LetterView.jsx';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 
@@ -62,6 +64,16 @@ describe('LetterView: a long Related Topics list is capped', () => {
     fireEvent.click(getByRole('button', { name: 'Show all 23 topics' }));
     expect(rows(container)).toEqual(topics(23).map((t) => t.label));
     expect(queryByRole('button', { name: /^Show all/ })).toBeNull();
+  });
+
+  it('coming back from a topic finds the opened list open', () => {
+    setReadingHost({ tab: () => ({ id: 't1' }), patch: () => {} });
+    try {
+      const letter = { ...LETTER, relatedTopics: topics(23) };
+      fireEvent.click(view({ letter }).getByRole('button', { name: 'Show all 23 topics' }));
+      cleanup();
+      expect(rows(view({ letter }).container)).toHaveLength(23);
+    } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
   it('the opened list belongs to its letter: the next letter starts capped', () => {

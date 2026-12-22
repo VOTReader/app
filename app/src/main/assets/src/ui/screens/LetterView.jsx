@@ -24,6 +24,7 @@ import { prophecyCardsOf, ProphecyPlace } from '../components/ProphecyGroup.jsx'
 import { StudyFigure, studyFigureKind } from '../components/StudyFigure.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
+import { useListView } from '../components/LibraryList.jsx';
 import { AddendumHeadLines } from '../components/AddendumHead.jsx';
 import { addendumHeadLines, closingMid } from '../../utils/closing-breaks.js';
 import { usePageActive } from '../pager/page-context.js';
@@ -115,7 +116,7 @@ export function LetterView(props) {
   }, [saveProphecyCardStates]);
   // Related Topics past RELATED_CAP wait behind 'Show all N topics' (3 letters of the corpus: 11, 12 and 23 rows); the
   // opened state belongs to one letter, so the next letter starts capped again.
-  const [topicsAllFor, setTopicsAllFor] = React.useState(null);
+  const [{ all: topicsAllFor }, setTopics] = useListView('topics', { all: '' });
   // POL1 (rule: nothing floats over a reader): Expand / Collapse all sits in the page, just above the first group.
   const firstProphecyGroup = letter.blocks.findIndex((b) => b.type === "prophecy-group");
   /* The chapter's prophecies, a list of them (the sheet an Answers topic has), and which one it was opened from (-1: from
@@ -554,7 +555,7 @@ export function LetterView(props) {
                       : <ListLink key={i} title={t.label} className="related-link" href={t.url} />;
                   })}
                   {letter.relatedTopics.length > RELATED_CAP_OVER && topicsAllFor !== letter.id ? (
-                    <button type="button" className="ui-link related-more" onClick={() => setTopicsAllFor(letter.id)}>
+                    <button type="button" className="ui-link related-more" onClick={() => setTopics({ all: letter.id })}>
                       {'Show all ' + letter.relatedTopics.length + ' topics'}
                     </button>
                   ) : null}
