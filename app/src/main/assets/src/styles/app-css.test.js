@@ -976,3 +976,12 @@ describe('app.css — a sheet’s lines and buttons are read whole on a small ph
     expect(ruleBlock(CSS, '.garden-gate>.ui-sheet-foot {')).toMatch(/position:\s*sticky/);
   });
 });
+
+/* access (12-22): Tab stopped on Home's lower cards under the player and the tab bar, where nobody sees them. */
+describe('app.css — what the keyboard goes to is not under the player or the tabs', () => {
+  it('a focused control keeps the whole dock below it', () => {
+    const r = ruleBlock(CSS, '.screen-scroll :focus-visible:not([tabindex="-1"]) {');
+    for (const part of ['--dock-floor', '--dock-player', '--dock-transport', '--dock-find']) expect(r).toContain('var(' + part + ')');
+    expect(r).toMatch(/scroll-margin/);
+  });
+});

@@ -28,7 +28,7 @@ describe('Bookmark popover: Edit and Delete, no Open on the place you are on (in
     const onClose = vi.fn();
     const onNavigate = vi.fn();
     render(<BookmarkPopover bkmIds={['b1', 'b2']} x={100} y={120} onClose={onClose} onNavigate={onNavigate} />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Edit bookmark: ./ })[1]);
     expect(window.__bookmarkEdit).toHaveBeenCalledWith('b2', { atSource: true });
     expect(onClose).toHaveBeenCalled();
     expect(onNavigate).not.toHaveBeenCalled();

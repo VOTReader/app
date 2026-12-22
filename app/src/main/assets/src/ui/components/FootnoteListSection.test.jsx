@@ -68,6 +68,7 @@ describe('FootnoteListSection', () => {
   it('the arrow is the control: it says which note, and whether it is open', () => {
     const { rows, getByRole } = mount();
     const fold = getByRole('button', { name: 'Footnote 1, John 3:16' });
+    expect(rows[0].querySelector('.footnote-list-name').getAttribute('aria-hidden')).toBe('true');   // said once, by the arrow
     expect(fold.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(fold);
     expect(fold.getAttribute('aria-expanded')).toBe('true');

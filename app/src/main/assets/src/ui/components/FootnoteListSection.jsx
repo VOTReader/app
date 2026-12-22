@@ -59,8 +59,8 @@ function ListNote({ num, fn, open, onToggle, lookup, onRef, onSeeInText, onInApp
     <div data-fn-row={num} data-open={open ? '' : undefined} className={'footnote-list-item' + (note.title ? '' : ' is-plain')} onClick={onClick}>
       <div className="footnote-list-head">
         <span className="footnote-list-num" aria-hidden="true">{num}</span>
-        {note.title ? <span className="footnote-list-name"><RefName name={note.title} />{note.tag && note.tag !== 'NKJV' ? <>{' '}<span className="note-card-tag">{note.tag}</span></> : null}</span> : null}
-        <button type="button" className="footnote-list-fold" aria-expanded={open} aria-label={'Footnote ' + num + (note.title ? ', ' + note.title : '')}><UiIcon name="down" size="sm" /></button>
+        {note.title ? <span className="footnote-list-name" aria-hidden="true"><RefName name={note.title} />{note.tag && note.tag !== 'NKJV' ? <>{' '}<span className="note-card-tag">{note.tag}</span></> : null}</span> : null}
+        <button type="button" className="footnote-list-fold" aria-expanded={open} aria-label={'Footnote ' + num + (note.title ? ', ' + note.title : '') + (note.title && note.tag && note.tag !== 'NKJV' ? ', ' + note.tag : '')}><UiIcon name="down" size="sm" /></button>
       </div>
       <div className="footnote-list-words"><div>{note.words}</div></div>
       {open ? <div className="footnote-list-more">{note.extra}<NoteCompare note={note} />{note.picks}{acts.length ? <div className="note-acts">{acts}</div> : null}</div> : null}

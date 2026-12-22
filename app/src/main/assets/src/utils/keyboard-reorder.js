@@ -16,11 +16,18 @@ export function altArrowReorder(e, order, shownIds, i) {
   if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return null;
   e.preventDefault();
   const up = e.key === 'ArrowUp';
+  const next = swapShown(order, shownIds, i, up);
+  return next && { order: next, up };
+}
+
+/** `order` with the card at `i` past its visible neighbour, or null where there is none.
+ *  @param {string[]} order @param {string[]} shownIds @param {number} i @param {boolean} up @returns {string[] | null} */
+export function swapShown(order, shownIds, i, up) {
   const targetId = shownIds[i + (up ? -1 : 1)];
   if (targetId == null) return null;
   const next = [...order];
   const from = next.indexOf(shownIds[i]), to = next.indexOf(targetId);
   if (from < 0 || to < 0) return null;
   [next[from], next[to]] = [next[to], next[from]];
-  return { order: next, up };
+  return next;
 }

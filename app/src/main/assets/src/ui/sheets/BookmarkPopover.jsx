@@ -81,6 +81,7 @@ export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone, here }) {
           var dateStr = relativeDate(bkm.created);
           var hasThought = !!(bkm.thought && bkm.thought.trim().length);
           var opens = opensAtLine(bkm);
+          var name = bkm.label || 'no name';   // the first of them is what the voice lands on
           var canMove = !!(here && here.key && here.key !== paragraphOf(bkm.hlKey));
 
           return (
@@ -98,9 +99,9 @@ export function BookmarkPopover({ bkmIds, x, y, onClose, onDeleteDone, here }) {
                     {/* intuit-fix #58: the popover opens only where its bookmarks are (the top bar's bookmark on a
                         bookmarked chapter, a verse icon carrying more than one), so Open went to the page the reader
                         was on. Edit opens the edit sheet a single bookmark's icon opens, told the reader is there. */}
-                    <button className="bkm-popover-btn" onClick={function() { onClose(); if (window.__bookmarkEdit) window.__bookmarkEdit(bkm.id, { atSource: true }); }}>Edit</button>
-                    {canMove && <button className="bkm-popover-btn" onClick={function() { moveHere(bkm); }}>Move here</button>}
-                    <button className="bkm-popover-btn bkm-popover-btn-danger" onClick={function() { setConfirmingId(bkm.id); }}>Delete</button>
+                    <button className="bkm-popover-btn" aria-label={'Edit bookmark: ' + name} onClick={function() { onClose(); if (window.__bookmarkEdit) window.__bookmarkEdit(bkm.id, { atSource: true }); }}>Edit</button>
+                    {canMove && <button className="bkm-popover-btn" aria-label={'Move here: ' + name} onClick={function() { moveHere(bkm); }}>Move here</button>}
+                    <button className="bkm-popover-btn bkm-popover-btn-danger" aria-label={'Delete bookmark: ' + name} onClick={function() { setConfirmingId(bkm.id); }}>Delete</button>
                   </div>
                 </>
               )}

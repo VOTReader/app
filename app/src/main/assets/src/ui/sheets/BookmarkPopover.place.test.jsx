@@ -44,7 +44,7 @@ describe('bookmark popover: Opens at, and Move here', () => {
   it('Move here moves the key and the words, closes, and Undo puts both back', () => {
     const onClose = vi.fn();
     render(<BookmarkPopover bkmIds={['a']} x={100} y={120} here={HERE} onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Move here' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Move here: ./ }));
     expect(BookmarkStore.update).toHaveBeenCalledWith('a', { hlKey: 'letter:x:5', text: 'Words of paragraph 5' });
     expect(onClose).toHaveBeenCalled();
     const [, text, undo] = showUndoToast.mock.calls[0];
@@ -55,12 +55,12 @@ describe('bookmark popover: Opens at, and Move here', () => {
 
   it('moving to the top of the page leaves no words behind', () => {
     render(<BookmarkPopover bkmIds={['a']} x={100} y={120} here={{ key: 'letter:x', words: '' }} onClose={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Move here' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Move here: ./ }));
     expect(BookmarkStore.update).toHaveBeenCalledWith('a', { hlKey: 'letter:x', text: undefined });
   });
 
   it('opened from a margin icon (no place handed over) there is no Move here', () => {
     render(<BookmarkPopover bkmIds={['a', 'b']} x={100} y={120} onClose={() => {}} />);
-    expect(screen.queryByRole('button', { name: 'Move here' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Move here: ./ })).toBeNull();
   });
 });
