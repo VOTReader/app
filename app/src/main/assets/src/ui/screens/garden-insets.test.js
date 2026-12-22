@@ -44,3 +44,19 @@ describe('gap-garden-viewer-7 — the Garden bars ignore the display cutout inse
     expect(decl).toMatch(/var\(--dock-sys\)/);
   });
 });
+
+/* The viewer is a dark room in both themes, and "Go to a page" opens inside it. With the ink set light here and the
+   sheet's own ground left to the theme, a reader in the light theme got white words on parchment: no title, no x,
+   no hint. Whatever ground a sheet stands on is set beside the ink. */
+describe('the Garden viewer sets a dark ground for the sheet that opens in it', () => {
+  it('.garden-fullscreen sets --sheet next to --text-1', () => {
+    const decl = rule('.garden-fullscreen');
+    expect(decl).toMatch(/--text-1:\s*rgba\(255,255,255/);
+    expect(rule('.select-sheet')).toBeTruthy();
+    expect(CSS).toMatch(/\.select-sheet \{\s*background: var\(--sheet\)/);
+    const sheet = decl.match(/--sheet:\s*#([0-9a-f]{6})/i);
+    expect(sheet).not.toBeNull();
+    const n = parseInt(sheet[1], 16);
+    expect(Math.max(n >> 16, (n >> 8) & 255, n & 255)).toBeLessThan(0x30);
+  });
+});

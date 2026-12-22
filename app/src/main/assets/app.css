@@ -3667,7 +3667,7 @@
        (the jump sheet and the failed-page empty state inside it read them). The gate is the shared sheet. */
     .garden-fullscreen { position:fixed; inset:0; z-index:100; background:#000; display:flex; flex-direction:column; color-scheme:dark;
       --text-1:rgba(255,255,255,0.92); --text-2:rgba(255,255,255,0.62); --text-3:rgba(255,255,255,0.4); --accent:var(--ink-gold); --accent-ink:#1a1407;
-      --surface-1:#1c1b18; --surface-2:#2a2824; --surface-3:#36332d; --hairline:rgba(255,255,255,0.08);
+      --sheet:#0e0a06; --surface-1:#1c1b18; --surface-2:#2a2824; --surface-3:#36332d; --hairline:rgba(255,255,255,0.08);
       --line:rgba(214,179,95,0.27); --btn:var(--ink-gold); --btn-ink:#0a0803; --btn-press:var(--ink-gold); --btn-line:rgba(214,179,95,0.5); --btn-text:var(--ink-gold); }
     .garden-image-area { flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; touch-action:none; }
     .garden-page-img { display:block; max-width:100%; max-height:100%; object-fit:contain; }
