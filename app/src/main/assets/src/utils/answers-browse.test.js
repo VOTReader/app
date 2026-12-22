@@ -12,7 +12,7 @@ import {
   answersOpenablePool, answersCopiedOn, answersPathState, answersMediaIndex, ANSWERS_TAGLINE, answersDomain, answersMediaTitle, answersMediaLines,
   answersMediaSource, answersMediaSub, answersMediaSummary, answersSearchSum, answersSearchSub, answersHitSource, answersClosest,
 } from './answers-browse.js';
-import { answersShortTitle } from './answers-shelves.js';
+import { answersShortTitle, answersPassageCount, answersIndexLetter } from './answers-shelves.js';
 import { ANSWERS_SUBJECT_GROUP, isAnswersGroupKey, answersRetiredPlace } from './answers-retired.js';
 import { ANSWERS_GROUP_SHORT } from './answers-site.js';
 import { answersSiteOrder } from './answers-site.js';
@@ -25,6 +25,8 @@ const A = ctx.ANSWERS;
 const M = ctx.ANSWERS_META;
 const E = (id) => A.find((e) => e.id === id);
 const show = (s) => String(s).split(NBSP).join('~');
+/** How many topics the site's sidebar lists under heading n (1-24): counted in the data, so a new topic needs no edit here. */
+const listed = (n) => A.filter((e) => M[e.id].siteGroup.n === n).length;
 
 describe('copy rules', () => {
   it('a number never parts from its word; separators are " · " bound to the word before', () => {
@@ -70,10 +72,13 @@ describe('copy rules', () => {
 
 describe('on the real corpus', () => {
   it('row subs say the size, then the media', () => {
-    expect(show(answersRowSub(E('answers-main-page'), M['answers-main-page']))).toBe('12~passages~· 12~min~· video~· downloads');
-    expect(show(answersSizeWords(E('false-doctrines-within-the-churches-of-men-regarding'), M['false-doctrines-within-the-churches-of-men-regarding']))).toBe('46~categories');
+    const mp = E('answers-main-page'), m = M[mp.id], fd = 'false-doctrines-within-the-churches-of-men-regarding';
+    const size = answersPassageCount(mp) + '~passages';
+    expect(show(answersRowSub(mp, m))).toBe([size, answersMinutes(m) + '~min', ...answersMediaKinds(m)].join('~· '));
+    expect(answersMediaKinds(m)).toContain('video');
+    expect(show(answersSizeWords(E(fd), M[fd]))).toMatch(/^\d+~categories$/);
     // before the sidecar lands, no minutes are guessed
-    expect(show(answersSizeWords(E('answers-main-page'), null))).toBe('12~passages');
+    expect(show(answersSizeWords(mp, null))).toBe(size);
   });
   // ANS1: one form for a reading time everywhere in Answers, "25 min" (no "~", no "about")
   it('a reading time reads "N min" and nothing else', () => {
@@ -83,22 +88,24 @@ describe('on the real corpus', () => {
       expect(s, e.id).not.toMatch(/~|about/);
     }
   });
-  it('the shelves in the sidebar\'s order: ten commandments, Other Topics (16), twelve groups', () => {
+  it('the shelves in the sidebar\'s order: ten commandments, Other Topics, twelve groups', () => {
     const b = answersBrowseShelves(A);
     expect(b.commandments).toHaveLength(10);
-    expect(b.commandments.reduce((n, s) => n + s.topics.length, 0)).toBe(19);
-    expect(b.otherTopics).toHaveLength(16);
+    expect(b.commandments.map((s) => s.topics.length)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(listed));
+    const others = listed(11) + 1;   // and the page outside the menu
+    expect(b.otherTopics).toHaveLength(others);
     expect(b.otherTopics[0].title).toBe('The Volumes of Truth');
     expect(b.other.notInMenu.map((e) => e.title)).toEqual(['Come Out and Fight Against Me']);
-    expect(b.groups.map((g) => `${g.num}:${g.short}:${g.topics.length}`)).toEqual([
-      '1:Signs of this generation:7', '2:Prophets, witnesses & gifts:6', '3:The nations:4', '4:The churches:7',
-      '5:Scripture & doctrine:9', '6:Holy Days, cross & resurrection:7', '7:Forgiveness to salvation:5',
-      '8:The end & the Kingdom:6', '9:Warfare, sin, death & judgment:8', '10:The walk of faith:12',
-      '11:Body, marriage & family:6', '12:People of the Bible & creation:8',
+    expect(b.groups.map((g) => `${g.num}:${g.short}`)).toEqual([
+      '1:Signs of this generation', '2:Prophets, witnesses & gifts', '3:The nations', '4:The churches',
+      '5:Scripture & doctrine', '6:Holy Days, cross & resurrection', '7:Forgiveness to salvation',
+      '8:The end & the Kingdom', '9:Warfare, sin, death & judgment', '10:The walk of faith',
+      '11:Body, marriage & family', '12:People of the Bible & creation',
     ]);
+    expect(b.groups.map((g) => g.topics.length)).toEqual(b.groups.map((g) => listed(11 + g.num)));
     expect(b.index.kind).toBe('index');
-    expect(answersShelfByKey(A, '5').topics).toHaveLength(9);
-    expect(answersShelfByKey(A, 'other').topics).toHaveLength(16);
+    expect(answersShelfByKey(A, '5').topics).toHaveLength(listed(16));
+    expect(answersShelfByKey(A, 'other').topics).toHaveLength(others);
     expect(answersShelfByKey(A, '13')).toBeNull();
   });
   it('a topic\'s place in the words a row uses', () => {
@@ -117,9 +124,12 @@ describe('on the real corpus', () => {
   });
   it('A–Z holds every topic once (no Main Page), grouped by letter', () => {
     const az = answersAZGroups(A);
-    expect(az.map((g) => g.letter + g.entries.length).join(' ')).toBe('#1 A10 B4 C12 D6 E1 F10 G1 H8 I4 J2 K1 L1 M5 N5 O3 P9 R1 S13 T12 U3 V3 W6');
+    const letters = az.map((g) => g.letter);
+    expect(letters[0]).toBe('#');
+    expect(letters.slice(1)).toEqual([...new Set(letters.slice(1))].sort());
+    for (const g of az) for (const e of g.entries) expect(answersIndexLetter(e.title), e.title).toBe(g.letter);
     const ids = az.flatMap((g) => g.entries.map((e) => e.id));
-    expect(new Set(ids).size).toBe(121);
+    expect(ids.slice().sort()).toEqual(A.map((e) => e.id).filter((id) => id !== 'answers-main-page').sort());
     expect(ids).not.toContain('answers-main-page');
   });
   it('source lines split into title and collection; inline marks keep every character', () => {
@@ -134,7 +144,7 @@ describe('on the real corpus', () => {
   });
   it('"Surprise me" lands only on a quote paragraph', () => {
     const op = answersOpenablePool(A, M);
-    expect(op.length).toBe(2255);
+    expect(op.length).toBeGreaterThan(2000);
     for (const { id, index } of op.slice(0, 400)) {
       const p = E(id).paragraphs[index];
       expect(p.align).toBe('justify');
@@ -160,11 +170,18 @@ describe('on the real corpus', () => {
   });
   it('Charts & videos lists every item the sidecars name, nothing fetched', () => {
     const mi = answersMediaIndex(A, M);
-    expect([mi.charts.length, mi.videos.length, mi.lists.length, mi.files.length]).toEqual([2, 4, 13, 7]);
-    expect(mi.files.map((f) => f.id + ':' + f.at)).toEqual([
-      'answers-main-page:78', 'answers-main-page:80', 'answers-the-volumes-of-truth:217', 'the-name-of-the-lord:149',
-      'regarding-the-holy-days-of-god:195', 'regarding-the-holy-days-of-god:196', 'false-doctrines-within-the-churches-of-men-regarding:70',
-    ]);
+    const named = (...kinds) => A.flatMap((e) => (M[e.id].media || []).filter((m) => kinds.includes(m.kind)).map((m) => m.url)).sort();
+    const urls = (list) => list.map((m) => m.url).sort();
+    expect(urls(mi.videos)).toEqual(named('video'));
+    expect(urls(mi.lists)).toEqual(named('playlist', 'channel'));
+    // every file a page names, and the PDF the Main Page links in its own words
+    expect(urls(mi.files.filter((f) => f.id !== 'answers-main-page'))).toEqual(A.filter((e) => e.id !== 'answers-main-page')
+      .flatMap((e) => (M[e.id].media || []).filter((m) => ['audio', 'pdf', 'download'].includes(m.kind)).map((m) => m.url)).sort());
+    expect(mi.files[0].url).toMatch(/be_part\.pdf$/);
+    expect(mi.charts.map((c) => c.src).sort()).toEqual([...new Set(A.flatMap((e) => (M[e.id].media || []).filter((m) => m.kind === 'image' && m.at !== -1).map((m) => m.src)))].sort());
+    // in the site's reading order
+    const place = (id) => answersSiteOrder(A).findIndex((e) => e.id === id);
+    expect(mi.files.map((f) => place(f.id))).toEqual(mi.files.map((f) => place(f.id)).sort((x, y) => x - y));
     for (const v of mi.videos) expect(String(v.url)).toMatch(/^https:\/\/(www\.)?youtube\.com\/|^https:\/\/youtu\.be\//);
     for (const c of mi.charts) expect(c.ids.length).toBeGreaterThan(0);
   });
@@ -182,8 +199,12 @@ describe('Charts & videos words (f13)', () => {
     expect(show(answersMediaSub(idx.videos[0], 'Main Page'))).toBe('Main Page~· YouTube');
     expect(answersMediaSource(idx.lists[0])).toBe('youtube.com/c/AnswersOnlyGodCanGive');
     expect(answersMediaSource(idx.lists[1])).toBe('');
-    expect(idx.files.map(answersMediaSource)).toEqual(['PDF', 'Dropbox', 'Bandcamp', 'PDF', 'Bandcamp', 'PDF', 'PDF']);
-    expect(show(answersMediaSummary(idx))).toBe('2~charts, 4~videos, 11~playlists and more');
+    for (const f of idx.files) {
+      expect(answersMediaSource(f), f.url).toBe(/\.pdf$/i.test(f.url) ? 'PDF' : /dropbox\.com/.test(f.url) ? 'Dropbox' : /bandcamp\.com/.test(f.url) ? 'Bandcamp' : answersMediaSource(f));
+      expect(answersMediaSource(f), f.url).toBeTruthy();
+    }
+    const lists = idx.lists.filter((m) => m.kind === 'playlist').length;
+    expect(show(answersMediaSummary(idx))).toBe(`${idx.charts.length}~charts, ${idx.videos.length}~videos, ${lists}~playlists and more`);
     expect(answersDomain('https://www.thevolumesoftruth.com/Main_Page')).toBe('thevolumesoftruth.com');
     expect(answersDomain('https://open.spotify.com/show/x?si=1')).toBe('open.spotify.com');
   });

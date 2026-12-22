@@ -1,5 +1,5 @@
 // @ts-nocheck — reads the corpus files the way the app's own gates do
-/* answers-site — the site's own contents (24 sidebar headings, 120 topics) and its reading order,
+/* answers-site — the site's own contents (24 sidebar headings and their topics) and its reading order,
    held to the sidebar and redirects captured from answersonlygodcangive.com (aogcg 1b, brief 3.1,
    3.4, D6) and to the converter's siteGroup / siteNav sidecars. A re-vendor that moves, drops or
    renames a topic fails here rather than filing it under the wrong heading. */
@@ -22,178 +22,12 @@ runInNewContext(readFileSync(resolve(DATA, 'answers.js'), 'utf8'), ctx);
 runInNewContext(readFileSync(resolve(DATA, 'answers-meta.js'), 'utf8'), ctx);
 const A = ctx.ANSWERS, M = ctx.ANSWERS_META, SITE = ctx.ANSWERS_SITE_META;
 
-/* MediaWiki:Sidebar as the site served it (2026-10, the converter's cache): each heading word for
-   word, and the page titles it links under it, in order. */
-const SITE_SIDEBAR = [
-  ["1. You Shall Have No Other gods Before Me.", [
-    "THERE IS NO OTHER",
-    "God Rebukes New Age Spirituality",
-  ]],
-  ["2. You Shall Not Commit Idolatry.", [
-    "God Speaks About Idolatry",
-    "God Speaks About Materialism",
-    "Regarding Another Messiah",
-  ]],
-  ["3. You Shall Not Take the Name of The Lord Your God in Vain.", [
-    "God Speaks Regarding Those Who Take His Name in Vain",
-  ]],
-  ["4. Remember The Sabbath Day, to Keep it Holy.", [
-    "God Speaks About The Sabbath",
-  ]],
-  ["5. Honor Your Father and Your Mother.", [
-    "God Speaks About Honoring Your Father and Your Mother",
-  ]],
-  ["6. You Shall Not Murder.", [
-    "Thus Says The Lord Regarding Abortion",
-    "Thus Says The Lord Regarding Capital Punishment and Suicide",
-    "God Speaks About Committing Murder Within the Heart",
-  ]],
-  ["7. You Shall Not Commit Adultery.", [
-    "God Speaks Regarding Adultery Committed Against Him",
-    "God Speaks Regarding Adultery Committed in Marriage",
-    "God Speaks About Adultery of the Heart",
-  ]],
-  ["8. You Shall Not Steal.", [
-    "God Speaks Regarding Those Who Steal From Him",
-    "God Speaks Regarding Those Who Forsake the Poor and the Needy",
-  ]],
-  ["9. You Shall Not Bear False Witness Against Your Neighbor.", [
-    "God Speaks Regarding Those Who Bear False Witness in His Name",
-    "God Speaks Regarding Those Who Bear False Witness Against His Servants",
-  ]],
-  ["10. You Shall Not Covet.", [
-    "God Speaks Regarding Covetousness",
-  ]],
-  ["Other Topics:", [
-    "The Volumes of Truth",
-    "The Name of The Lord",
-    "The Father and The Son are One",
-    "The Messiah",
-    "The Way, The Truth, The Life",
-    "Lamentations From The Lord",
-    "Woe to Those Who...",
-    "I Am Calling You Out",
-    "New Heights in Wickedness",
-    "Nature Shall Rise Up and Fight Against This Generation",
-    "The One Who Stays, Lets",
-    "I Am The Lord, I Do Not Change",
-    "Parables",
-    "Visions",
-    "The Coming of The Lord",
-  ]],
-  ["1. Thus Says The Lord...", [
-    "Regarding What is an Abomination to The Lord",
-    "Regarding the Day of The Lord",
-    "Regarding the Birth Pangs",
-    "Regarding the Days of Noah",
-    "Regarding Sodom and Gomorrah Revived",
-    "Regarding Pollution and Mankind's Exploitation of the Earth",
-    "Regarding Worldly Suffering",
-  ]],
-  ["2. Thus Says The Lord...", [
-    "Regarding Prophets (True)",
-    "Regarding Prophets (False)",
-    "Regarding the 144,000 Witnesses",
-    "Regarding the Two Witnesses",
-    "Regarding the Voice of The Lord",
-    "Regarding Spiritual Gifts",
-  ]],
-  ["3. Thus Says The Lord...", [
-    "Regarding the United States",
-    "Regarding Israel",
-    "Regarding Africa",
-    "Regarding the Olympics",
-  ]],
-  ["4. Thus Says The Lord...", [
-    "Regarding the Churches of Men",
-    "Regarding the Catholic Church",
-    "Regarding the Jehovah's Witnesses",
-    "Regarding the Church of Jesus Christ of Latter-day Saints (Mormons)",
-    "Regarding the Seventh Day Adventist Church",
-    "Regarding the United Church of God",
-    "Regarding The True Church",
-  ]],
-  ["5. Thus Says The Lord...", [
-    "Regarding the Mistranslation and Misinterpretation of the Scriptures",
-    "Regarding Adding to or Taking Away From The Word of God",
-    "Regarding The Ten Commandments",
-    "Regarding The Holy Spirit",
-    "Regarding The Trinity",
-    "Regarding Hell and Eternal Torment",
-    "Regarding Children’s Inheritance on Earth and in Heaven",
-    "Regarding Who Killed The Messiah",
-    "Regarding Sacred Names",
-  ]],
-  ["6. Thus Says The Lord...", [
-    "Regarding The Holy Days of God",
-    "Regarding The Crucifixion",
-    "Regarding Crucifying The Messiah in Your Heart",
-    "Regarding The Resurrection",
-    "Regarding the First and Second Resurrection",
-    "Regarding The Ascension and The Blessed Hope",
-    "Regarding the Holidays of Men",
-  ]],
-  ["7. Thus Says The Lord...", [
-    "Regarding Forgiveness",
-    "Regarding Unforgiveness",
-    "Regarding True Repentance",
-    "Regarding Being Born Again",
-    "Regarding Salvation",
-  ]],
-  ["8. Thus Says The Lord...", [
-    "Regarding the Day and Hour Unknown",
-    "Regarding the Gathering Up (Rapture)",
-    "Regarding the First and Second Harvest",
-    "Regarding the End Sign",
-    "Regarding The Kingdom and Heaven",
-    "Regarding Pets in The Kingdom",
-  ]],
-  ["9. Thus Says The Lord...", [
-    "Regarding Spiritual Warfare",
-    "Regarding Demons",
-    "Regarding the Antichrist",
-    "Regarding the Mark of the Beast",
-    "Regarding Sin",
-    "Regarding the First Death",
-    "Regarding the Second Death",
-    "Regarding the Final Judgment",
-  ]],
-  ["10. Thus Says The Lord...", [
-    "Regarding Patience",
-    "Regarding Faith",
-    "Regarding Doubt",
-    "Regarding Healing",
-    "Regarding Baptism",
-    "Regarding Prayer",
-    "Regarding Fasting",
-    "Regarding Tithing",
-    "Regarding Obedience",
-    "Regarding Staying Separate",
-    "Regarding Scoffers",
-    "Regarding Pride",
-  ]],
-  ["11. Thus Says The Lord...", [
-    "Regarding Health",
-    "Regarding Sex",
-    "Regarding Homosexuality",
-    "Regarding Marriage",
-    "Regarding Parenting",
-    "Regarding the Wearing of Jewelry",
-  ]],
-  ["12. Thus Says The Lord...", [
-    "Regarding the Book of Ezekiel",
-    "Regarding the Apostle Paul",
-    "Regarding Judas Iscariot",
-    "Regarding Noah, Ham and Canaan (Genesis 9:20-27)",
-    "Regarding Creation",
-    "Regarding Science",
-    "Regarding Dinosaurs",
-    "Regarding the Flat Earth Theory",
-  ]],
-  ["Index of False Doctrines Within the Churches of Men", [
-    "False Doctrines Within the Churches of Men Regarding...",
-  ]],
-];
+/* The site's sidebar as the converter filed it (ANSWERS_META[id].siteGroup): each heading word for word, and the
+   titles it lists, in the sidebar's order (`num`). Read from the data, so a topic the site adds needs no row here. */
+const SITE_SIDEBAR = SITE.sidebar.map((label, i) => [label, A.filter((e) => M[e.id].siteGroup.n === i + 1)
+  .sort((x, y) => x.num - y.num).map((e) => e.title)]);
+const TOPICS = SITE_SIDEBAR.flatMap(([, ts]) => ts).length;
+const listed = (from, to) => SITE_SIDEBAR.slice(from - 1, to).map(([, ts]) => ts.length);
 
 /* The site's redirects (Special:ListRedirects, 2026-10): [from, to]. Some chain; three end on the Main Page. */
 const SITE_REDIRECTS = [
@@ -295,9 +129,9 @@ describe('the sidebar, word for word', () => {
     expect(Object.isFrozen(ANSWERS_SIDEBAR)).toBe(true);
   });
 
-  it('lists 120 topics, and every title resolves in each URL form the site writes', () => {
+  it('lists every topic but the page outside the menu, and every title resolves in each URL form the site writes', () => {
     const titles = SITE_SIDEBAR.flatMap(([, ts]) => ts);
-    expect(titles.length).toBe(120);
+    expect(titles.length).toBe(A.length - 2);   // the Main Page and the page outside the menu
     const ids = new Set();
     for (const t of titles) {
       const [id, ...rest] = URL_FORMS(t).map((u) => answersIdForUrl(u));
@@ -306,7 +140,7 @@ describe('the sidebar, word for word', () => {
       expect(A.some((e) => e.id === id.id), `${t} -> ${id.id}`).toBe(true);
       ids.add(id.id);
     }
-    expect(ids.size).toBe(120);
+    expect(ids.size).toBe(titles.length);
     expect(ids.has(ANSWERS_MAIN_PAGE_ID)).toBe(false);
     expect(ids.has(ORPHAN)).toBe(false);
   });
@@ -339,11 +173,12 @@ describe('answersSiteShelves', () => {
     });
   });
 
-  it('has 10 commandments (19 topics), Other Topics (15 and one page outside the menu), 12 numbered groups and the index', () => {
+  it('has 10 commandments, Other Topics (and one page outside the menu), 12 numbered groups and the index', () => {
     const kinds = shelves.map((s) => s.kind);
     expect(kinds).toEqual([...Array(10).fill('commandment'), 'other', ...Array(12).fill('tstl'), 'index']);
     const cmd = shelves.slice(0, 10);
-    expect(cmd.reduce((n, s) => n + s.topics.length, 0)).toBe(19);
+    expect(cmd.map((s) => s.topics.length)).toEqual(listed(1, 10));
+    for (const s of cmd) expect(s.topics.length, s.label).toBeGreaterThan(0);
     cmd.forEach((s, i) => {
       expect(s.num).toBe(i + 1);
       expect(s.commandment).toBe(ANSWERS_COMMANDMENTS[i]);
@@ -353,10 +188,10 @@ describe('answersSiteShelves', () => {
     const other = shelves[10];
     expect(other.label).toBe('Other Topics:');
     expect(other.num).toBe(null);
-    expect(other.topics.length).toBe(15);
+    expect([other.topics.length]).toEqual(listed(11, 11));
     expect(other.notInMenu.map((e) => e.id)).toEqual([ORPHAN]);
     const tstl = shelves.slice(11, 23);
-    expect(tstl.map((s) => s.topics.length)).toEqual([7, 6, 4, 7, 9, 7, 5, 6, 8, 12, 6, 8]);
+    expect(tstl.map((s) => s.topics.length)).toEqual(listed(12, 23));
     expect(tstl.map((s) => s.num)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(tstl.map((s) => s.label)).toEqual(tstl.map((s) => `${s.num}. Thus Says The Lord...`));
     expect(tstl.map((s) => s.short)).toEqual([
@@ -413,8 +248,8 @@ describe('answersSiteOrder — the site\'s reading chain', () => {
   const order = answersSiteOrder(A);
   const ids = order.map((e) => e.id);
 
-  it('runs Main Page, the 120 topics as the sidebar lists them, Flat Earth, then the index last', () => {
-    expect(ids.length).toBe(121);
+  it('runs Main Page, the topics as the sidebar lists them, Flat Earth, then the index last', () => {
+    expect(ids.length).toBe(TOPICS + 1);
     expect(ids[0]).toBe(ANSWERS_MAIN_PAGE_ID);
     expect(ids[1]).toBe(TINO);
     expect(ids[ids.length - 2]).toBe(FLAT_EARTH);

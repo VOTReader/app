@@ -194,12 +194,18 @@ describe('AnswersTopic — the hero\'s "Loading contents…" ends', () => {
   });
 });
 
+/** What the Trinity page is, a page of links: counted from its own links, so the site may add one. */
+const TRINITY = (() => {
+  const links = Object.values(M['regarding-the-trinity'].links).flat();
+  return 'Answered in 1 study and ' + links.filter((l) => l.kind === 'topic').length + ' topics';
+})();
+
 describe('AnswersTopic — hero words (f07)', () => {
   it('reads the meta line in words; a page of links says where the answer is, never "0 passages"', () => {
     const NB = (s) => s.split(String.fromCharCode(160)).join(' ');
     expect(NB(answersHeroMeta(byId.get('regarding-the-holy-days-of-god'), M['regarding-the-holy-days-of-god'])))
       .toBe('31 min · 15 parts');   // 0125 D: no media in the line
-    expect(NB(answersHeroMeta(byId.get('regarding-the-trinity'), M['regarding-the-trinity']))).toBe('Answered in 1 study and 5 topics');   // 0125 E
+    expect(NB(answersHeroMeta(byId.get('regarding-the-trinity'), M['regarding-the-trinity']))).toBe(TRINITY);   // 0125 E
     expect(NB(answersHeroMeta(byId.get('answers-main-page'), M['answers-main-page'])))
       .toMatch(/^12 min( · \d+ parts)?$/);
   });
@@ -226,23 +232,24 @@ describe('AnswersTopic — 0125 E: the site’s navigation words, said plainly',
     expect(el.hasAttribute('data-sub')).toBe(false);
     expect(mp.paragraphs[i].text).toMatch(/See left column for all topics/);   // the stored line is the site's, unchanged
   });
-  it('the Trinity page: the heading says what the list is, the study is a card first, then 5 plain rows', () => {
+  it('the Trinity page: the heading says what the list is, the study is a card first, then plain rows', () => {
     const e = byId.get('regarding-the-trinity'), m = M[e.id];
     expect(answersParaPlan(e, m, 0)).toMatchObject({ kind: 'sh', title: 'The Lord’s answer is in these' });
     const h = para(e, 0, m);
     expect(h.tagName).toBe('H2');
     expect(h.textContent).toBe('The Lord’s answer is in these');
-    expect(e.paragraphs[0].text).toBe('**See:**');
+    expect(e.paragraphs[0].text).toMatch(/^\*\*See:?\*\*$/);   // the site's word, with or without its colon
     const card = para(e, 1, m);
     expect(card.classList.contains('is-card')).toBe(true);
     expect(card.getAttribute('data-sub')).toBe('Study');
     for (let i = 2; i < e.paragraphs.length; i++) {
       cleanup();
+      if (e.paragraphs[i].text.startsWith('**')) { expect(para(e, i, m).tagName).toBe('H3'); continue; }   // "Also See"
       const r = para(e, i, m);
       expect(r.classList.contains('is-plain')).toBe(true);
       expect(r.classList.contains('is-card')).toBe(false);
     }
-    expect(NB(answersSizeWords(e, m))).toBe('Answered in 1 study and 5 topics');
+    expect(NB(answersSizeWords(e, m))).toBe(TRINITY);
   });
   it('no other page has a "See:" heading or a card row (the meta is built from link kinds, not this one id)', () => {
     for (const e of A) {

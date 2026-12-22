@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   answers-shelves — how the Answers landing page files its 121 topics
+   answers-shelves — how the app files the Answers topics
    ═══════════════════════════════════════════════════════════════════════
    Two shelves:
 
@@ -10,11 +10,11 @@
    tablet label and its verse, copied verbatim from the app's NKJV (books.js,
    Exodus 20) — answers-shelves.test.js holds every verse to that text.
 
-   ANSWERS_SUBJECTS — the other 102 topics in nine subjects. THIS GROUPING IS
-   THE APP'S, NOT THE SITE'S: the site files them only as "Thus Says The
-   Lord…" (85), "Other Topics" (15), "False Doctrines" and "More Topics".
-   Move a topic by moving its id; answers-shelves.test.js fails the build if a
-   topic is placed twice, left out, or no longer exists in the data.
+   ANSWERS_SUBJECTS — nine subjects of the app's own, from the browse view the
+   site's sidebar replaced. They live on as search words only (answers-search.js
+   subjectWordsFor): a reader who types a subject's whole name finds its topics.
+   A topic the site adds needs no row here. answers-shelves.test.js fails the
+   build if a topic is placed twice or no longer exists in the data.
    ═══════════════════════════════════════════════════════════════════════ */
 
 export const ANSWERS_COMMANDMENTS = Object.freeze([
@@ -156,7 +156,7 @@ export const ANSWERS_SUBJECTS = Object.freeze([
 
 /* The site's Main Page rides in ANSWERS as its LAST entry (aogcg phase 1a,
    2026-10-19, tools/fetch-answers.py MAIN_ID): appended, so no topic's index
-   moves and every reader's marks stay put. It is not one of the 121 topics, so
+   moves and every reader's marks stay put. It is not one of the topics, so
    the lists (landing, subjects, A–Z) are built from answersTopicEntries; a link
    to the Main Page still opens it by id. */
 export const ANSWERS_MAIN_PAGE_ID = 'answers-main-page';

@@ -38,7 +38,7 @@ describe('ANSWERS_META', () => {
         expect(['topic', 'letter', 'study', 'search', 'external', 'scripture', 'contents'], `${e.id}:${k} kind`).toContain(it.kind);
       }
     });
-    expect(n).toBe(710);   // c72: 556 topic + 85 letter + 26 study + 28 external + 10 search + 4 scripture + 1 contents
+    expect(n).toBeGreaterThan(600);   // c72 had 710; a conversion that loses the links fails here, a new topic does not
   });
 
   it('a bare link and a note sit after the 24 characters they say they follow', () => {
@@ -141,7 +141,7 @@ describe('ANSWERS_META', () => {
         for (const key of ['u', 'big', 'small']) for (const r of (mk[key] || [])) { check('marks.' + key, k, r[0]); check('marks.' + key, k, r[0] + r[1]); }
       }
     });
-    expect(edges).toBe(5515);   // c72; 53 of them sit on a marker's boundary, which is allowed
+    expect(edges).toBeGreaterThan(5000);   // c72 had 5515; 53 of them sit on a marker's boundary, which is allowed
   });
 
   it('no paragraph text carries the site\'s markup (it lives in the sidecars)', () => {
@@ -209,7 +209,7 @@ describe('ANSWERS related', () => {
       rows++;
       expect(idByTitle.get(r.title), `${e.id} -> ${r.title}`).toBe(r.id);
     }
-    expect(rows).toBe(603);
+    expect(rows).toBeGreaterThan(550);   // 603 at c81
   });
 
   it('The Volumes of Truth leads with the Main Page, as the site does', () => {

@@ -104,11 +104,14 @@ export function answersHeroMeta(entry, meta) {
   return answersMinWords(meta) + (top >= 2 ? SEP + pl(top, 'part') : '');
 }
 
-/** 0125 E: the "**See:**" line that opens a page of links (the site's word; the app draws its heading). */
+/** 0125 E: the "**See:**" (or "**See**") line that opens a page of links (the site's word; the app draws its heading). */
 export function answersIsSeeHead(entry, i) {
   const p = entry && entry.paragraphs && entry.paragraphs[i];
-  return !!p && String(p.text || '').trim() === '**See:**';
+  return !!p && /^\*\*See:?\*\*$/.test(String(p.text || '').trim());
 }
+
+/** The words the site sets before a study's link. */
+const STUDY_LABEL = 'Bible/Letter Study: ';
 
 /** 0125 E: the heading the app draws for the "**See:**" line. */
 export const ANSWERS_SEE_HEAD = 'The Lord’s answer is in these';
@@ -492,9 +495,11 @@ export function answersParaPlan(entry, meta, i) {
     const L0 = rawAfter(t, chars, 2);
     // (a link's raw text may stop inside an emphasis run: compare the words, markers out)
     const linkPlain = String(L.text).split('**').join('').split('_').join('');
-    const shown = plain.slice(2).trim();
+    // a study's link may follow the site's label for it ("Bible/Letter Study: The False Doctrine of ...")
+    const label = L.kind === 'study' && plain.startsWith(STUDY_LABEL, 2) ? STUDY_LABEL.length : 0;
+    const shown = plain.slice(2 + label).trim();
     // the site's "*" footnote mark may follow the link ("Be Apart of the Trumpet Call*")
-    if (L.at <= L0 && (shown === linkPlain.trim() || shown === linkPlain.trim() + '*')) {
+    if ((label || L.at <= L0) && (shown === linkPlain.trim() || shown === linkPlain.trim() + '*')) {
       if (entry.id === ANSWERS_MAIN_PAGE_ID && L.kind === 'external') {
         const dl = (meta.media || []).some((m) => m.at === i && m.kind === 'download');
         return { kind: 'linkrow', icon: dl ? 'download' : 'doc', sub: dl ? 'Dropbox' : 'PDF', sr: pre, from: L0, L, ext: true };

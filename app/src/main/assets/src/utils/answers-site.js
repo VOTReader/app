@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    answers-site — answersonlygodcangive.com's own contents and reading order
    ═══════════════════════════════════════════════════════════════════════
-   The site files its 120 topics in the left column (MediaWiki:Sidebar) under
+   The site files its topics in the left column (MediaWiki:Sidebar) under
    24 headings, and reads them in that order: Main Page, then every topic as
    listed, ending at Regarding the Flat Earth Theory ("This ends Answers Only
    God Can Give - Topics", "Proceed to: False Doctrines Within the Churches
@@ -179,7 +179,7 @@ export function answersSiteShelfOf(entries, id) {
 }
 
 /**
- * The site's reading chain: the Main Page, then the 120 topics in sidebar
+ * The site's reading chain: the Main Page, then the topics in sidebar
  * order, Flat Earth then the False Doctrines index last. Pages outside the
  * menu are not in it. The same array comes back for the same corpus array.
  * @param {any[]} entries ANSWERS

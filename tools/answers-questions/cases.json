@@ -1,7 +1,7 @@
 {
  "made": "tools/answers-questions/build.mjs from src/data/answers.js + answers-meta.js (do not hand-edit)",
- "titles": 121,
- "headings": 287,
+ "titles": 123,
+ "headings": 295,
  "cases": [
   {
    "id": "t-there-is-no-other-words",
@@ -2853,6 +2853,72 @@
    ]
   },
   {
+   "id": "t-regarding-angels-words",
+   "kind": "title",
+   "form": "words",
+   "q": "regarding angels",
+   "targets": [
+    {
+     "id": "regarding-angels"
+    }
+   ]
+  },
+  {
+   "id": "t-regarding-angels-question",
+   "kind": "title",
+   "form": "question",
+   "q": "what does the bible say about angels",
+   "targets": [
+    {
+     "id": "regarding-angels"
+    }
+   ]
+  },
+  {
+   "id": "t-regarding-angels-short",
+   "kind": "title",
+   "form": "short",
+   "q": "angels",
+   "targets": [
+    {
+     "id": "regarding-angels"
+    }
+   ]
+  },
+  {
+   "id": "t-regarding-aliens-words",
+   "kind": "title",
+   "form": "words",
+   "q": "regarding aliens",
+   "targets": [
+    {
+     "id": "regarding-aliens"
+    }
+   ]
+  },
+  {
+   "id": "t-regarding-aliens-question",
+   "kind": "title",
+   "form": "question",
+   "q": "what does god say about aliens",
+   "targets": [
+    {
+     "id": "regarding-aliens"
+    }
+   ]
+  },
+  {
+   "id": "t-regarding-aliens-short",
+   "kind": "title",
+   "form": "short",
+   "q": "aliens",
+   "targets": [
+    {
+     "id": "regarding-aliens"
+    }
+   ]
+  },
+  {
    "id": "t-regarding-the-antichrist-words",
    "kind": "title",
    "form": "words",
@@ -4548,6 +4614,76 @@
      "id": "god-speaks-about-the-sabbath",
      "from": 94,
      "to": 117
+    }
+   ]
+  },
+  {
+   "id": "s-is-it-right-to-murder-a-child-in-the-womb-words",
+   "kind": "section",
+   "form": "words",
+   "q": "is it right to murder a child in the womb",
+   "heading": "Is it right to murder a child in the womb?",
+   "targets": [
+    {
+     "id": "thus-says-the-lord-regarding-abortion",
+     "from": 0,
+     "to": 5
+    }
+   ]
+  },
+  {
+   "id": "s-is-it-right-to-murder-a-child-in-the-womb-short",
+   "kind": "section",
+   "form": "short",
+   "q": "right murder",
+   "heading": "Is it right to murder a child in the womb?",
+   "targets": [
+    {
+     "id": "thus-says-the-lord-regarding-abortion",
+     "from": 0,
+     "to": 5
+    }
+   ]
+  },
+  {
+   "id": "s-thus-says-the-lord-words",
+   "kind": "section",
+   "form": "words",
+   "q": "thus says the lord",
+   "heading": "Thus Says The Lord",
+   "targets": [
+    {
+     "id": "thus-says-the-lord-regarding-abortion",
+     "from": 5,
+     "to": 62
+    }
+   ]
+  },
+  {
+   "id": "s-thus-says-the-lord-question",
+   "kind": "section",
+   "form": "question",
+   "q": "what does god say about thus says the lord",
+   "heading": "Thus Says The Lord",
+   "targets": [
+    {
+     "id": "thus-says-the-lord-regarding-abortion",
+     "from": 5,
+     "to": 62
+    }
+   ]
+  },
+  {
+   "id": "s-thus-says-the-lord-short",
+   "kind": "section",
+   "form": "short",
+   "q": "thus says lord",
+   "heading": "Thus Says The Lord",
+   "targets": [
+    {
+     "id": "thus-says-the-lord-regarding-abortion",
+     "from": 5,
+     "to": 62
     }
    ]
   },
@@ -8757,7 +8893,7 @@
     {
      "id": "regarding-the-day-of-the-lord",
      "from": 150,
-     "to": 194
+     "to": 199
     }
    ]
   },
@@ -8771,7 +8907,7 @@
     {
      "id": "regarding-the-day-of-the-lord",
      "from": 150,
-     "to": 194
+     "to": 199
     }
    ]
   },
@@ -8785,7 +8921,7 @@
     {
      "id": "regarding-the-day-of-the-lord",
      "from": 150,
-     "to": 194
+     "to": 199
     }
    ]
   },
@@ -8798,8 +8934,8 @@
    "targets": [
     {
      "id": "regarding-the-day-of-the-lord",
-     "from": 194,
-     "to": 199
+     "from": 199,
+     "to": 204
     }
    ]
   },
@@ -8812,8 +8948,8 @@
    "targets": [
     {
      "id": "regarding-the-day-of-the-lord",
-     "from": 194,
-     "to": 199
+     "from": 199,
+     "to": 204
     }
    ]
   },
@@ -8826,8 +8962,8 @@
    "targets": [
     {
      "id": "regarding-the-day-of-the-lord",
-     "from": 194,
-     "to": 199
+     "from": 199,
+     "to": 204
     }
    ]
   },
@@ -12352,6 +12488,114 @@
    ]
   },
   {
+   "id": "s-regarding-demons-and-spiritual-warfare-words",
+   "kind": "section",
+   "form": "words",
+   "q": "regarding demons and spiritual warfare",
+   "heading": "Regarding Demons and Spiritual Warfare",
+   "targets": [
+    {
+     "id": "regarding-demons",
+     "from": 0,
+     "to": 15
+    }
+   ]
+  },
+  {
+   "id": "s-regarding-demons-and-spiritual-warfare-question",
+   "kind": "section",
+   "form": "question",
+   "q": "what does god say about regarding demons and spiritual warfare",
+   "heading": "Regarding Demons and Spiritual Warfare",
+   "targets": [
+    {
+     "id": "regarding-demons",
+     "from": 0,
+     "to": 15
+    }
+   ]
+  },
+  {
+   "id": "s-regarding-demons-and-spiritual-warfare-short",
+   "kind": "section",
+   "form": "short",
+   "q": "regarding demons",
+   "heading": "Regarding Demons and Spiritual Warfare",
+   "targets": [
+    {
+     "id": "regarding-demons",
+     "from": 0,
+     "to": 15
+    }
+   ]
+  },
+  {
+   "id": "s-spiritual-beings-words",
+   "kind": "section",
+   "form": "words",
+   "q": "spiritual beings",
+   "heading": "Spiritual Beings",
+   "targets": [
+    {
+     "id": "regarding-demons",
+     "from": 15,
+     "to": 19
+    },
+    {
+     "id": "regarding-angels",
+     "from": 3,
+     "to": 8
+    }
+   ]
+  },
+  {
+   "id": "s-spiritual-beings-question",
+   "kind": "section",
+   "form": "question",
+   "q": "what does the bible say about spiritual beings",
+   "heading": "Spiritual Beings",
+   "targets": [
+    {
+     "id": "regarding-demons",
+     "from": 15,
+     "to": 19
+    },
+    {
+     "id": "regarding-angels",
+     "from": 3,
+     "to": 8
+    }
+   ]
+  },
+  {
+   "id": "s-satan-words",
+   "kind": "section",
+   "form": "words",
+   "q": "satan",
+   "heading": "satan",
+   "targets": [
+    {
+     "id": "regarding-demons",
+     "from": 19,
+     "to": 21
+    }
+   ]
+  },
+  {
+   "id": "s-satan-question",
+   "kind": "section",
+   "form": "question",
+   "q": "what does god say about satan",
+   "heading": "satan",
+   "targets": [
+    {
+     "id": "regarding-demons",
+     "from": 19,
+     "to": 21
+    }
+   ]
+  },
+  {
    "id": "s-more-scripture-words",
    "kind": "section",
    "form": "words",
@@ -12360,8 +12604,8 @@
    "targets": [
     {
      "id": "regarding-demons",
-     "from": 14,
-     "to": 16
+     "from": 21,
+     "to": 23
     }
    ]
   },
@@ -12369,13 +12613,83 @@
    "id": "s-more-scripture-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about more scripture",
+   "q": "what does the bible say about more scripture",
    "heading": "More Scripture",
    "targets": [
     {
      "id": "regarding-demons",
-     "from": 14,
-     "to": 16
+     "from": 21,
+     "to": 23
+    }
+   ]
+  },
+  {
+   "id": "s-angels-words",
+   "kind": "section",
+   "form": "words",
+   "q": "angels",
+   "heading": "Angels",
+   "targets": [
+    {
+     "id": "regarding-angels",
+     "from": 0,
+     "to": 3
+    }
+   ]
+  },
+  {
+   "id": "s-angels-question",
+   "kind": "section",
+   "form": "question",
+   "q": "what does god say about angels",
+   "heading": "Angels",
+   "targets": [
+    {
+     "id": "regarding-angels",
+     "from": 0,
+     "to": 3
+    }
+   ]
+  },
+  {
+   "id": "s-those-not-of-the-earth-words",
+   "kind": "section",
+   "form": "words",
+   "q": "those not of the earth",
+   "heading": "Those Not of the Earth",
+   "targets": [
+    {
+     "id": "regarding-aliens",
+     "from": 0,
+     "to": 9
+    }
+   ]
+  },
+  {
+   "id": "s-those-not-of-the-earth-question",
+   "kind": "section",
+   "form": "question",
+   "q": "what does the bible say about those not of the earth",
+   "heading": "Those Not of the Earth",
+   "targets": [
+    {
+     "id": "regarding-aliens",
+     "from": 0,
+     "to": 9
+    }
+   ]
+  },
+  {
+   "id": "s-those-not-of-the-earth-short",
+   "kind": "section",
+   "form": "short",
+   "q": "earth",
+   "heading": "Those Not of the Earth",
+   "targets": [
+    {
+     "id": "regarding-aliens",
+     "from": 0,
+     "to": 9
     }
    ]
   },
@@ -12397,7 +12711,7 @@
    "id": "s-the-mark-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about the mark",
+   "q": "what does god say about the mark",
    "heading": "The Mark",
    "targets": [
     {
@@ -12439,7 +12753,7 @@
    "id": "s-judgment-and-mercy-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about judgment and mercy",
+   "q": "what does the bible say about judgment and mercy",
    "heading": "Judgment and Mercy",
    "targets": [
     {
@@ -12481,7 +12795,7 @@
    "id": "s-on-the-day-of-judgment-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about on the day of judgment",
+   "q": "what does god say about on the day of judgment",
    "heading": "On the Day of Judgment",
    "targets": [
     {
@@ -12523,7 +12837,7 @@
    "id": "s-patience-and-faith-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about patience and faith",
+   "q": "what does the bible say about patience and faith",
    "heading": "Patience and Faith",
    "targets": [
     {
@@ -12565,7 +12879,7 @@
    "id": "s-wait-upon-the-lord-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about wait upon the lord",
+   "q": "what does god say about wait upon the lord",
    "heading": "Wait Upon The Lord",
    "targets": [
     {
@@ -12607,7 +12921,7 @@
    "id": "s-endurance-and-perseverance-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about endurance and perseverance",
+   "q": "what does the bible say about endurance and perseverance",
    "heading": "Endurance and Perseverance",
    "targets": [
     {
@@ -12649,7 +12963,7 @@
    "id": "s-trust-and-do-not-waver-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about trust and do not waver",
+   "q": "what does god say about trust and do not waver",
    "heading": "Trust and Do Not Waver",
    "targets": [
     {
@@ -12691,7 +13005,7 @@
    "id": "s-break-free-from-doubt-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about break free from doubt",
+   "q": "what does the bible say about break free from doubt",
    "heading": "Break Free from Doubt",
    "targets": [
     {
@@ -12733,7 +13047,7 @@
    "id": "s-no-longer-be-constrained-by-doubt-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about no longer be constrained by doubt",
+   "q": "what does god say about no longer be constrained by doubt",
    "heading": "No Longer Be Constrained by Doubt",
    "targets": [
     {
@@ -12775,7 +13089,7 @@
    "id": "s-doubt-is-your-enemy-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about doubt is your enemy",
+   "q": "what does the bible say about doubt is your enemy",
    "heading": "Doubt is Your Enemy",
    "targets": [
     {
@@ -12817,7 +13131,7 @@
    "id": "s-continue-on-without-hindrance-or-doubt-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about continue on without hindrance or doubt",
+   "q": "what does god say about continue on without hindrance or doubt",
    "heading": "Continue On, Without Hindrance or Doubt",
    "targets": [
     {
@@ -12859,7 +13173,7 @@
    "id": "s-resist-the-devil-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about resist the devil",
+   "q": "what does the bible say about resist the devil",
    "heading": "Resist the Devil",
    "targets": [
     {
@@ -12901,7 +13215,7 @@
    "id": "s-ask-no-more-in-doubt-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about ask no more in doubt",
+   "q": "what does god say about ask no more in doubt",
    "heading": "Ask No More in Doubt",
    "targets": [
     {
@@ -12943,7 +13257,7 @@
    "id": "s-healing-by-faith-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about healing by faith",
+   "q": "what does the bible say about healing by faith",
    "heading": "Healing by Faith",
    "targets": [
     {
@@ -12985,7 +13299,7 @@
    "id": "s-without-condition-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about without condition",
+   "q": "what does god say about without condition",
    "heading": "Without Condition",
    "targets": [
     {
@@ -13013,7 +13327,7 @@
    "id": "s-ask-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about ask",
+   "q": "what does the bible say about ask",
    "heading": "Ask",
    "targets": [
     {
@@ -13041,7 +13355,7 @@
    "id": "s-pray-for-them-beloved-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about pray for them beloved",
+   "q": "what does god say about pray for them beloved",
    "heading": "Pray for Them, Beloved",
    "targets": [
     {
@@ -13083,7 +13397,7 @@
    "id": "s-a-wise-and-prudent-servant-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about a wise and prudent servant",
+   "q": "what does the bible say about a wise and prudent servant",
    "heading": "A Wise and Prudent Servant",
    "targets": [
     {
@@ -13125,7 +13439,7 @@
    "id": "s-pray-to-your-father-in-heaven-in-the-son-s-name-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about pray to your father in heaven in the son's name",
+   "q": "what does god say about pray to your father in heaven in the son's name",
    "heading": "Pray to Your Father in Heaven, in The Son's Name",
    "targets": [
     {
@@ -13167,7 +13481,7 @@
    "id": "s-prayer-rugs-praying-to-the-dead-and-vain-repetit-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about prayer rugs praying to the dead and vain repetition",
+   "q": "what does the bible say about prayer rugs praying to the dead and vain repetition",
    "heading": "Prayer Rugs, Praying to the Dead, and Vain Repetition",
    "targets": [
     {
@@ -13209,7 +13523,7 @@
    "id": "s-i-am-the-lord-s-a-prayer-against-temptation-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about i am the lord's a prayer against temptation",
+   "q": "what does god say about i am the lord's a prayer against temptation",
    "heading": "I Am The Lord's (A Prayer Against Temptation)",
    "targets": [
     {
@@ -13251,7 +13565,7 @@
    "id": "s-a-prayer-of-timothy-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about a prayer of timothy",
+   "q": "what does the bible say about a prayer of timothy",
    "heading": "A Prayer of Timothy",
    "targets": [
     {
@@ -13293,7 +13607,7 @@
    "id": "s-introduction-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about introduction",
+   "q": "what does god say about introduction",
    "heading": "Introduction",
    "targets": [
     {
@@ -13326,7 +13640,7 @@
    "id": "s-tithing-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about tithing",
+   "q": "what does the bible say about tithing",
    "heading": "Tithing",
    "targets": [
     {
@@ -13359,7 +13673,7 @@
    "id": "s-offerings-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about offerings",
+   "q": "what does god say about offerings",
    "heading": "Offerings",
    "targets": [
     {
@@ -13387,7 +13701,7 @@
    "id": "s-obedience-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about obedience",
+   "q": "what does the bible say about obedience",
    "heading": "Obedience",
    "targets": [
     {
@@ -13415,7 +13729,7 @@
    "id": "s-slothful-servants-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about slothful servants",
+   "q": "what does god say about slothful servants",
    "heading": "Slothful Servants",
    "targets": [
     {
@@ -13443,7 +13757,7 @@
    "id": "s-obey-god-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about obey god",
+   "q": "what does the bible say about obey god",
    "heading": "Obey God",
    "targets": [
     {
@@ -13471,7 +13785,7 @@
    "id": "s-blessed-are-those-who-walk-in-my-ways-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about blessed are those who walk in my ways",
+   "q": "what does god say about blessed are those who walk in my ways",
    "heading": "Blessed Are Those Who Walk in My Ways",
    "targets": [
     {
@@ -13513,7 +13827,7 @@
    "id": "s-for-the-sake-of-pride-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about for the sake of pride",
+   "q": "what does the bible say about for the sake of pride",
    "heading": "For the Sake of Pride",
    "targets": [
     {
@@ -13555,7 +13869,7 @@
    "id": "s-pride-goes-before-a-fall-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about pride goes before a fall",
+   "q": "what does god say about pride goes before a fall",
    "heading": "Pride Goes Before a Fall",
    "targets": [
     {
@@ -13597,7 +13911,7 @@
    "id": "s-the-pride-of-man-shall-be-bowed-down-question",
    "kind": "section",
    "form": "question",
-   "q": "what does god say about the pride of man shall be bowed down",
+   "q": "what does the bible say about the pride of man shall be bowed down",
    "heading": "The Pride of Man Shall Be Bowed Down",
    "targets": [
     {
@@ -13632,6 +13946,11 @@
      "id": "regarding-sex",
      "from": 0,
      "to": 6
+    },
+    {
+     "id": "regarding-marriage",
+     "from": 11,
+     "to": 17
     }
    ]
   },
@@ -13639,13 +13958,46 @@
    "id": "s-sex-question",
    "kind": "section",
    "form": "question",
-   "q": "what does the bible say about sex",
+   "q": "what does god say about sex",
    "heading": "Sex",
    "targets": [
     {
      "id": "regarding-sex",
      "from": 0,
      "to": 6
+    },
+    {
+     "id": "regarding-marriage",
+     "from": 11,
+     "to": 17
+    }
+   ]
+  },
+  {
+   "id": "s-marriage-words",
+   "kind": "section",
+   "form": "words",
+   "q": "marriage",
+   "heading": "Marriage",
+   "targets": [
+    {
+     "id": "regarding-marriage",
+     "from": 0,
+     "to": 11
+    }
+   ]
+  },
+  {
+   "id": "s-marriage-question",
+   "kind": "section",
+   "form": "question",
+   "q": "what does the bible say about marriage",
+   "heading": "Marriage",
+   "targets": [
+    {
+     "id": "regarding-marriage",
+     "from": 0,
+     "to": 11
     }
    ]
   },

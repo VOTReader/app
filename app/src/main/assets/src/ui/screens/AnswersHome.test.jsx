@@ -13,6 +13,8 @@ import { AnswersShelf } from './AnswersShelf.jsx';
 import { AnswersMedia } from './AnswersMedia.jsx';
 import { passageCopy } from '../../utils/passage-copy.js';
 import { useFocusTrap } from '../../hooks/use-focus-trap.js';
+import { answersMediaIndex, answersShelfByKey, answersCopiedOn } from '../../utils/answers-browse.js';
+import { answersSiteOrder } from '../../utils/answers-site.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
 const ctx = {};
@@ -44,6 +46,8 @@ const READ = new Set(['god-speaks-about-the-sabbath', 'answers-the-volumes-of-tr
   'regarding-hell-and-eternal-torment', 'regarding-patience']);
 const base = { entries: ANSWERS, site: SITE, isRead: (id) => READ.has(id), pathOn: true, pathLast: 'regarding-patience',
   onBack: noop, onSearch: noop, onHistory: noop, onSettings: noop, theme: 'dark', onThemeChange: noop, onOpenTopic: noop };
+// Counted in the data, so a topic or a link the site adds needs no edit here.
+const TOPICS = ANSWERS.length - 1;   // all but the Main Page
 const texts = (sel, root = document) => [...root.querySelectorAll(sel)].map((n) => n.textContent);
 const NB = (s) => s.replace(/\u00a0/g, ' ').replace(/ {2,}/g, ' ');
 const field = () => screen.getByLabelText('Search Answers');
@@ -143,7 +147,9 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     const first = render(<AnswersHome {...base} />);
     const path = () => document.querySelector('.ans-start-row');
     expect(path().querySelector('.ans-row-title').textContent).toBe('Continue: Regarding Faith');
-    expect(NB(path().querySelector('.ans-row-sub').textContent)).toBe('95 of 120 topics · in the site’s order');
+    // where Regarding Faith stands in the site's order, the Main Page and the False Doctrines index left out
+    const order = answersSiteOrder(ANSWERS).map((e) => e.id);
+    expect(NB(path().querySelector('.ans-row-sub').textContent)).toBe(order.indexOf('regarding-faith') + ' of ' + (order.length - 1) + ' topics · in the site’s order');
     first.unmount();
     const second = render(<AnswersHome {...base} isRead={() => false} pathLast={null} />);
     expect(path().querySelector('.ans-row-title').textContent).toBe('Start here');
@@ -278,7 +284,7 @@ describe('AnswersHome — A–Z is a mode of the landing (0125 b)', () => {
     render(<AnswersHome {...base} onBack={onBack} />);
     fireEvent.click(screen.getByRole('button', { name: 'A–Z' }));
     expect(document.querySelector('.ans-browse-head .ans-h2').textContent).toBe('All topics, A–Z');
-    expect(document.querySelectorAll('#ans-panel-az .ans-row').length).toBe(121);
+    expect(document.querySelectorAll('#ans-panel-az .ans-row').length).toBe(TOPICS);
     let r;
     act(() => { r = window.__screenBack(); });
     expect(r).toBe(true);
@@ -383,7 +389,8 @@ describe('AnswersHome — the sheets (f03, f01b, f12)', () => {
       for (const at of ['aria-label', 'title', 'alt']) expect(el.getAttribute(at) || '').not.toMatch(/official/i);
     }
     expect(d.textContent).toContain('Copyright © 2004-2024 ~ All Rights Reserved.');
-    expect(d.textContent).toContain('Copied on\u00a0Oct 19, 2026');   // intuit-fix #67 (was "Captured 2026-10-19")
+    expect(answersCopiedOn(SITE.capturedAt)).toMatch(/^[A-Z][a-z]{2} \d{1,2}, 20\d\d$/);
+    expect(d.textContent).toContain('Copied on\u00a0' + answersCopiedOn(SITE.capturedAt));   // intuit-fix #67 (was "Captured 2026-10-19")
     expect(d.textContent).toContain('The words, headings and order are the site’s.');
     // 0125 C: the self-explanations the screens carried, said once here
     expect(d.textContent).toContain('the short names are ours. The site’s “Other Topics” is called The Lord and His Word here.');
@@ -533,11 +540,11 @@ describe('AnswersHome — opened from the Or ask row of Search (PL-SEARCH 2)', (
 });
 
 describe('AnswersHome — A–Z (f05)', () => {
-  it('files all 121 topics under their letters, with a 27-key strip and the empty letters off', () => {
+  it('files every topic under its letter, with a 27-key strip and the empty letters off', () => {
     render(<AnswersHome {...base} />);
     fireEvent.click(screen.getByRole('button', { name: 'A–Z' }));
     const panel = document.getElementById('ans-panel-az');
-    expect(panel.querySelectorAll('.ans-row').length).toBe(121);
+    expect(panel.querySelectorAll('.ans-row').length).toBe(TOPICS);
     const letters = texts('.ans-az-letter', panel);
     expect(letters[0]).toBe('#');
     expect(letters.slice(1)).toEqual([...letters.slice(1)].sort());
@@ -609,12 +616,14 @@ describe('AnswersShelf — a group of the site (f04, f04b)', () => {
     expect(document.querySelector('.ans-hero .ans-label').textContent).toBe('5. Thus Says The Lord...');
     expect(document.querySelector('h1').textContent).toBe('Scripture & doctrine');
     expect(document.body.textContent).not.toContain('short names are ours');   // 0125 C: said once, in About
-    expect(NB(document.querySelector('.ans-results-sum .ans-count').textContent)).toBe('9 topics · 3 read');
+    const group = answersShelfByKey(ANSWERS, '5').topics;
+    expect(NB(document.querySelector('.ans-results-sum .ans-count').textContent)).toBe(group.length + ' topics · 3 read');
     const titles = texts('.ans-row .ans-row-title');
+    const trinity = group.findIndex((e) => e.id === 'regarding-the-trinity');
     expect(titles[0]).toBe('Regarding the Mistranslation and Misinterpretation of the Scriptures');
-    expect(titles[4]).toBe('Regarding The Trinity');
-    expect(NB([...document.querySelectorAll('.ans-row .ans-row-sub')][4].textContent)).toBe('Answered in 1 study and 5 topics');   // 0125 E
-    fireEvent.click(screen.getByText('Read all 9 in order'));
+    expect(titles[trinity]).toBe('Regarding The Trinity');
+    expect(NB([...document.querySelectorAll('.ans-row .ans-row-sub')][trinity].textContent)).toMatch(/^Answered in 1 study and \d+ topics$/);   // 0125 E
+    fireEvent.click(screen.getByText('Read all ' + group.length + ' in order'));
     expect(onOpenTopic).toHaveBeenCalledWith('regarding-adding-to-or-taking-away-from-the-word-of-god', null, 'Scripture & doctrine');
     expect(navProps.backLabel).toBe('Answers');
   });
@@ -648,6 +657,7 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
   });
   it('lists every chart, video, playlist, channel, audio and PDF; only charts stay in the app', () => {
     render(<AnswersMedia {...base} />);
+    const idx = answersMediaIndex(ANSWERS, ctx.META);
     // WA2 (a-media): three eyebrow heads; three videos, then "All 4 videos"; playlists and audio open in place
     expect(texts('.ans-sechead .ans-h2')).toEqual(['Charts', 'Videos', 'Playlists, audio and PDFs']);
     expect(texts('.ans-sechead .ans-count').map(NB)).toEqual(['Open here · pinch to zoom', 'Open in your browser']);
@@ -656,9 +666,10 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^All 4.videos/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Playlists/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Audio & PDF/ }));
-    expect(texts('.ans-media-page .ans-box > .ans-row .ans-row-sub').map(NB)).toEqual(['11 playlists · 2 channels', '7 items · By topic']);
+    const of = (kind) => idx.lists.filter((m) => m.kind === kind).length;
+    expect(texts('.ans-media-page .ans-box > .ans-row .ans-row-sub').map(NB)).toEqual([of('playlist') + ' playlists · ' + of('channel') + ' channels', idx.files.length + ' items · By topic']);
     const links = [...document.querySelectorAll('a.ans-media')];
-    expect(links.length).toBe(4 + 13 + 7);
+    expect(links.length).toBe(idx.videos.length + idx.lists.length + idx.files.length);
     for (const a of links) { expect(a.getAttribute('target')).toBe('_blank'); expect(a.getAttribute('href')).toMatch(/^https?:\/\//); }
     expect(document.querySelector('iframe')).toBeNull();
     // the site's "OFFICIAL YOUTUBE CHANNEL" is a plain "YouTube channel", its address under it (Corbin 11-18)

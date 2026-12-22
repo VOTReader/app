@@ -17,6 +17,7 @@ import { runInNewContext } from 'node:vm';
 import { AnswersTopic, AnswersPara } from './AnswersTopic.jsx';
 import { answersParaPlan, answersFdLines, answersPlainOf } from '../../utils/answers-topic.js';
 import { ANSWERS_FD_INDEX_ID } from '../../utils/answers-site.js';
+import { blockId } from '../../utils/hl-keys.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
 const ctx = {};
@@ -52,7 +53,7 @@ function page(entry) {
     mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={act} nav={nav} />);
   return calls;
 }
-const paraEl = (e, i) => document.querySelector('[data-hl-key="wtlb:' + e.id + ':' + i + '"]');
+const paraEl = (e, i) => document.querySelector('[data-hl-key="wtlb:' + e.id + ':' + blockId(e.paragraphs[i], i) + '"]');
 
 /** What a tap on link L should ask for (null: it lands inside this page). */
 function expected(entry, L) {

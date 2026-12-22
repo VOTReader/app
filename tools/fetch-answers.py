@@ -1735,6 +1735,8 @@ def convert_page(title, wikitext, html_secs, ctx, main=False):
 
 
 def main():
+    for s in (sys.stdout, sys.stderr):          # the report quotes the site: a cp1252 console or log would crash it
+        s.reconfigure(encoding='utf-8')
     ap = argparse.ArgumentParser()
     ap.add_argument('--cache', required=True)
     ap.add_argument('--fetch', action='store_true')
