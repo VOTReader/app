@@ -122,13 +122,46 @@ describe('FootnoteListSection', () => {
     expect(rows[1].querySelector('.note-card-words').getAttribute('data-copy-ref')).toContain('Matthew 19:14');
     expect(rows[2].querySelector('.note-card-words').hasAttribute('data-copy-ref')).toBe(false);
   });
-  it('only a note that would hide something is cut, and an open one is measured again when it folds', () => {
+  it('only a note that would hide something is cut', () => {
     const tall = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function () { return this.textContent.startsWith('For God') ? 300 : 0; });
     const { rows } = mount();
-    // jsdom has no ResizeObserver unless a test brings one: the fold itself measures
-    fireEvent.click(rows[0]); fireEvent.click(head(rows[0]));
+    const cut = () => rows.map((r) => words(r).hasAttribute('data-long'));
+    expect(cut()).toEqual([true, false, false, false]);
     fireEvent.click(rows[1]); fireEvent.click(head(rows[1]));
-    expect(rows.map((r) => words(r).hasAttribute('data-long'))).toEqual([true, false, false, false]);
+    expect(cut()).toEqual([true, false, false, false]);
     tall.mockRestore();
+  });
+  it('nothing is measured through the motion of a note opening or folding, and a second tap takes it over', () => {
+    /** @type {any} */
+    let sized = null;
+    /** @type {any[]} */
+    const moves = [];
+    const proto = /** @type {any} */ (Element.prototype);
+    vi.stubGlobal('ResizeObserver', class { constructor(cb) { sized = cb; } observe() {} disconnect() {} });
+    proto.animate = () => { const a = { playState: 'running', cancel() { a.playState = 'idle'; } }; moves.push(a); return a; };
+    const { rows } = mount();
+    const tall = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+    fireEvent.click(rows[0]);
+    tall.mockReturnValue(0);
+    sized();   // the words inside have just been set another way
+    expect(words(rows[1]).hasAttribute('data-long')).toBe(true);
+    fireEvent.click(head(rows[0]));
+    expect(moves.map((a) => a.playState)).toEqual(['idle', 'idle', 'running', 'running']);
+    moves.forEach((a) => { a.playState = 'finished'; });
+    sized();
+    expect(words(rows[1]).hasAttribute('data-long')).toBe(false);
+    delete proto.animate; tall.mockRestore(); vi.unstubAllGlobals();
+  });
+  it('the words changing size (a late font, another text size) measures again', () => {
+    /** @type {any} */
+    let sized = null;
+    const seen = [];
+    vi.stubGlobal('ResizeObserver', class { constructor(cb) { sized = cb; } observe(el) { seen.push(el); } disconnect() {} });
+    const { rows } = mount();
+    expect(seen).toEqual(rows.map((r) => words(r).firstElementChild));   // not the box the cut resizes: that would never settle
+    const tall = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+    sized();
+    expect(rows.every((r) => words(r).hasAttribute('data-long'))).toBe(true);
+    tall.mockRestore(); vi.unstubAllGlobals();
   });
 });

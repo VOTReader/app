@@ -34,50 +34,35 @@ const UNFOLD = { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
  *   onInAppLink?: ((link: any) => void) | null, onGoToRef?: ((endpoint: any) => void) | null }} Doors
  */
 
-/** A folded note that would hide three lines or more is cut to its first ones; one that is nearly all there stands whole.
- *  Only the page can say which: its width, the reader's font and text size. @param {Element[]} words */
-function cutLong(words) {
+/** A folded note that would hide three lines or more is cut to its first ones; one that is nearly all there stands
+ *  whole. Only the page can say which: its width, the reader's font and text size. @param {Element} list */
+function cutLong(list) {
+  const words = [...list.querySelectorAll('.footnote-list-item:not([data-open]) > .footnote-list-words')];
   words.forEach((w) => w.removeAttribute('data-long'));
   words.filter((w) => w.scrollHeight > w.clientHeight + 1).forEach((w) => w.setAttribute('data-long', ''));
 }
 
-/** @param {{ num: string, fn: any, open: boolean, onToggle: (num: string) => void } & Doors} props */
+/** @param {{ num: string, fn: any, open: boolean, onToggle: (num: string, row: HTMLElement) => void } & Doors} props */
 function ListNote({ num, fn, open, onToggle, lookup, onRef, onSeeInText, onInAppLink, onGoToRef }) {
   const note = useNoteParts({ fn, open, lookup, onRef, onInAppLink, onGoToRef });
-  const rowRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  const wordsRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  /** How tall the row and its words were under the tap that is changing them. */
-  const fromRef = React.useRef(/** @type {[number, number] | null} */ (null));
-
   const onClick = (/** @type {any} */ e) => {
     const t = /** @type {Element} */ (e.target);
     if (open && !t.closest('.footnote-list-head')) return;
     const s = document.getSelection();   // a mouse that has just selected a verse here is copying it
     if (s && !s.isCollapsed && !t.closest('button')) return;
-    if (rowRef.current && wordsRef.current) fromRef.current = [rowRef.current.offsetHeight, wordsRef.current.offsetHeight];
-    onToggle(num);
+    onToggle(num, e.currentTarget);
   };
-  React.useLayoutEffect(() => {
-    const row = rowRef.current;
-    const words = wordsRef.current;
-    const from = fromRef.current;
-    fromRef.current = null;
-    if (words && from && !open) cutLong([words]);
-    if (!row || !words || !from || prefersReducedMotion() || typeof row.animate !== 'function') return;
-    row.animate([{ height: from[0] + 'px' }, { height: row.offsetHeight + 'px' }], UNFOLD);
-    words.animate([{ maxHeight: from[1] + 'px' }, { maxHeight: words.offsetHeight + 'px' }], UNFOLD);
-  }, [open]);
 
   const acts = open && numberInText(num)
     ? [...note.acts, <NoteAct key="text" icon="to-top" label="In the text" name="See it in the text" onClick={() => onSeeInText(num)} />] : note.acts;
   return (
-    <div ref={rowRef} data-fn-row={num} data-open={open ? '' : undefined} className={'footnote-list-item' + (note.title ? '' : ' is-plain')} onClick={onClick}>
+    <div data-fn-row={num} data-open={open ? '' : undefined} className={'footnote-list-item' + (note.title ? '' : ' is-plain')} onClick={onClick}>
       <div className="footnote-list-head">
         <span className="footnote-list-num" aria-hidden="true">{num}</span>
         {note.title ? <span className="footnote-list-name"><RefName name={note.title} />{note.tag && note.tag !== 'NKJV' ? <>{' '}<span className="note-card-tag">{note.tag}</span></> : null}</span> : null}
         <button type="button" className="footnote-list-fold" aria-expanded={open} aria-label={'Footnote ' + num + (note.title ? ', ' + note.title : '')}><UiIcon name="down" size="sm" /></button>
       </div>
-      <div ref={wordsRef} className="footnote-list-words">{note.words}</div>
+      <div className="footnote-list-words"><div>{note.words}</div></div>
       {open ? <div className="footnote-list-more">{note.extra}<NoteCompare note={note} />{note.picks}{acts.length ? <div className="note-acts">{acts}</div> : null}</div> : null}
     </div>
   );
@@ -88,19 +73,43 @@ export function FootnoteListSection({ page, footnotes, ...doors }) {
   const nums = Object.keys(footnotes);
   const [open, setOpen] = React.useState(() => LEFT_OPEN.get(page) || NONE);
   const leave = (/** @type {Set<string>} */ next) => { LEFT_OPEN.set(page, next); setOpen(next); };
-  const toggle = (/** @type {string} */ num) => { const next = new Set(open); if (!next.delete(num)) next.add(num); leave(next); };
   const all = nums.every((n) => open.has(n));
+  /** The row a tap is changing, and how tall it and its words were. */
+  const tappedRef = React.useRef(/** @type {{ row: HTMLElement, words: HTMLElement, from: [number, number] } | null} */ (null));
+  const toggle = (/** @type {string} */ num, /** @type {HTMLElement} */ row) => {
+    const words = /** @type {HTMLElement} */ (row.querySelector('.footnote-list-words'));
+    tappedRef.current = { row, words, from: [row.offsetHeight, words.offsetHeight] };
+    const next = new Set(open);
+    if (!next.delete(num)) next.add(num);
+    leave(next);
+  };
 
   const listRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  /** The motion under way: it holds a row to its own heights, so nothing is measured through it. */
+  const movingRef = React.useRef(/** @type {Animation[]} */ ([]));
   React.useLayoutEffect(() => {
+    movingRef.current.forEach((a) => a.cancel());
+    movingRef.current = [];
+    if (listRef.current) cutLong(listRef.current);
+    const tapped = tappedRef.current;
+    tappedRef.current = null;
+    if (!tapped || prefersReducedMotion() || typeof tapped.row.animate !== 'function') return;
+    const { row, words, from } = tapped;
+    const to = [row.offsetHeight, words.offsetHeight];
+    movingRef.current = [
+      row.animate([{ height: from[0] + 'px' }, { height: to[0] + 'px' }], UNFOLD),
+      words.animate([{ maxHeight: from[1] + 'px' }, { maxHeight: to[1] + 'px' }], UNFOLD),
+    ];
+  }, [open]);
+  React.useEffect(() => {
     const list = listRef.current;
     if (!list || typeof ResizeObserver !== 'function') return undefined;
-    const measure = () => cutLong([...list.querySelectorAll('.footnote-list-item:not([data-open]) > .footnote-list-words')]);
-    measure();   // before it is painted
-    const wide = new ResizeObserver(measure);
-    wide.observe(/** @type {Element} */ (list.firstElementChild));   // the heading: as wide as the list, and none of this changes its height
-    return () => wide.disconnect();
-  }, [open]);
+    // The words inside the cut, which it does not resize: they do when the page turns, the text size or the font changes, or
+    // a late font or corpus lands.
+    const sized = new ResizeObserver(() => { if (!movingRef.current.some((a) => a.playState === 'running')) cutLong(list); });
+    list.querySelectorAll('.footnote-list-words > div').forEach((w) => sized.observe(w));
+    return () => sized.disconnect();
+  }, []);
 
   if (!nums.length) return null;
   return (
