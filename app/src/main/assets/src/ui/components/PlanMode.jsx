@@ -56,7 +56,7 @@ function leavePlan() {
   const host = planHost(), at = planOnScreen();
   if (!host || !at) return;
   const views = [{ v: /** @type {'home'} */ ('home') }, { v: /** @type {'plan'} */ ('plan'), id: at.runId }];
-  if (!planNavKept()) openPlanNav(views);   // the app was closed meanwhile: Reading plans no longer knows which page it showed
+  if (!planNavKept()) openPlanNav(views);   // opened from Home, or from a tab saved before 12-22: no page of Reading plans is kept
   if (!host.leave()) host.openPlans(views);
 }
 

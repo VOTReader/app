@@ -2,6 +2,7 @@
    next" is answered, and ends a list once no way back to its page is left (reading on elsewhere, Home). A layout effect, so a
    list that is over never shows its bar over somebody else's page. Bundled in bundle-d. */
 import { listIsOver, readingOf, placesUnder, setReadingHost } from '../utils/reading-list.js';
+import { plansLeft } from '../utils/plan-nav.js';
 import { readsHere } from '../ui/pager/reader-frame.jsx';
 
 /**
@@ -14,12 +15,19 @@ import { readsHere } from '../ui/pager/reader-frame.jsx';
 export function usePageTurns({ activeTab, updateActiveTab, tabs = [], activeTabIdx = 0 }) {
   const now = React.useRef({ activeTab, updateActiveTab });
   now.current = { activeTab, updateActiveTab };
+  // Handed over in the first render too: the screen under App is drawn in it, and a screen that keeps its pages in the tab
+  // (Reading plans) asks for them as it mounts.
+  const host = React.useRef(/** @type {import('../utils/reading-list.js').Host | null} */ (null));
+  if (!host.current) { host.current = { tab: () => now.current.activeTab, patch: (p) => now.current.updateActiveTab(p) }; setReadingHost(host.current); }
   React.useLayoutEffect(() => {
-    setReadingHost({ tab: () => now.current.activeTab, patch: (p) => now.current.updateActiveTab(p) });
+    setReadingHost(host.current);
     return () => setReadingHost(null);
   }, []);
   const over = listIsOver(activeTab);
   React.useLayoutEffect(() => { if (over) now.current.updateActiveTab({ listId: null, listAt: null }); }, [over]);
+  // The pages of Reading plans the tab keeps for the way back there (utils/plan-nav.js) go when no way back is left.
+  const left = plansLeft(activeTab);
+  React.useLayoutEffect(() => { if (left) now.current.updateActiveTab({ plansAt: null }); }, [left]);
   // Another tab, or this one renewed? A tab's object is new on every change to it, so a switch is told as use-scroll-memory.js
   // tells it: the shown object was already in the last array, or the one shown before still is.
   const last = React.useRef({ tab: activeTab, tabs, n: 0 });

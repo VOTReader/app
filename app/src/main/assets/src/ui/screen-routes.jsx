@@ -46,7 +46,7 @@ import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
 import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planStore } from '../utils/plan-mode.js';
-import { openPlanNav, planNavOnScreen } from '../utils/plan-nav.js';
+import { openPlanNav } from '../utils/plan-nav.js';
 import { readingHost, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
 import { AudioPlayer } from '../utils/audio-player.js';
@@ -404,7 +404,6 @@ export function buildScreenRoutes({
       recorded: (ref) => planPortion([ref]).some((it) => AudioPlayer.hasAudio(it.volKey, it.item.id)),
     });
     notePlanPage(inPlan && at ? at.list.id : null);
-    planNavOnScreen(screen === 'reading-plans' || (!!at && (at.inList || at.sideTrip)));
   }
   // mw18 S6: the recordings of a plan's coming days, saved to the phone from Plan details (the same tracks Listen plays).
   const planTracks = (refs) => AudioPlayer.portionTracks(planPortion((Array.isArray(refs) ? refs : []).filter(Boolean)));
@@ -1347,7 +1346,7 @@ export function buildScreenRoutes({
     ),
     // The reading plans: one screen, a stack of pages (utils/plan-nav.js); back returns to where it was opened.
     'reading-plans': () => (
-      <PlansScreen onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} />
+      <PlansScreen key={(readingHost() ? readingHost().tab().id : '') + '-plans'} onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} />
     ),
     // The Personal Study screens.
     'my-progress': () => _kickVot(

@@ -17,7 +17,7 @@ import { changeContents } from '../../utils/plan-edit.js';
 import { usePlans, useNow, saveRun } from '../../utils/plan-runs.js';
 import { planStore } from '../../utils/plan-mode.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
-import { usePlanNav, planNavMounted, pushPlanView, popPlanView, resetPlanViews, keptHere } from '../../utils/plan-nav.js';
+import { usePlanNav, planNavMounted, pushPlanView, popPlanView, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
 import { announcePlaced } from '../../utils/scroll-place.js';
 import { picksOfRun, picksName, picksTracks, picksWhole } from '../../data/plan-builder.js';
 import { runName } from '../../data/plan-catalog.js';
@@ -44,10 +44,13 @@ function PlansList({ running, earlier, now }) {
  *   audio: this device can keep recordings for the coming week
  */
 export function PlansScreen({ onBack, backLabel = 'Library', isRead, audio = true }) {
-  React.useState(() => { planNavMounted(); return 0; });   // before the first paint: an entry from outside starts at the bottom page
+  React.useState(() => { planNavMounted(); return 0; });   // before the first paint: at the pages this tab kept, or the bottom one
+  React.useLayoutEffect(() => planNavGone, []);   // a layout effect: before use-page-turns.js looks whether the pages are still wanted
   const stack = usePlanNav(), now = useNow(), { running, earlier } = usePlans();
-  const [draft, setDraft] = React.useState(newDraft);
-  const [picks, setPicks] = React.useState(/** @type {import('../../data/plan-builder.js').Pick[] | null} */ (null));
+  const [draft, setDraft] = React.useState(() => ({ ...newDraft(), ...(keptDraft() || {}).draft }));
+  const [picks, setPicks] = React.useState(/** @type {() => import('../../data/plan-builder.js').Pick[] | null} */ (() => (keptDraft() || {}).picks || null));
+  const [asked] = React.useState({ draft, picks });
+  React.useEffect(() => { if (draft !== asked.draft || picks !== asked.picks) keepDraft({ draft, picks }); }, [draft, picks, asked]);
   const store = planStore();
   const shown = (/** @type {any} */ x) => (x.v !== 'home' ? x : running.length === 1 ? { v: 'plan', id: running[0].id } : running.length ? { v: 'list' } : { v: 'start' });
   let view = /** @type {any} */ (shown(stack[stack.length - 1]));
@@ -71,7 +74,7 @@ export function PlansScreen({ onBack, backLabel = 'Library', isRead, audio = tru
     const el = /** @type {any} */ (typeof __scrollEl === 'undefined' ? null : __scrollEl);
     if (!el) return undefined;
     el.votPlaced = true; el.scrollTop = kept.top; announcePlaced(el);
-    const keep = () => { kept.top = el.scrollTop; };
+    const keep = () => keepTop(kept, el.scrollTop);
     el.addEventListener('scroll', keep, { passive: true });
     return () => el.removeEventListener('scroll', keep);
   }, [at, stack.length]);   // eslint-disable-line react-hooks/exhaustive-deps -- a page's own mount; kept is that page's

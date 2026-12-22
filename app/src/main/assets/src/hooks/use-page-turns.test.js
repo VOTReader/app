@@ -10,7 +10,7 @@ import { useReadingPositionNav } from './use-reading-position-nav.js';
 import { useReadingDwell } from './use-reading-dwell.js';
 import { useScrollMemory } from './use-scroll-memory.js';
 import { DEFAULT_TAB } from './use-tabs.js';
-import { registerReadingList, openPatch, openReadingList } from '../utils/reading-list.js';
+import { registerReadingList, openPatch, openReadingList, readingHost } from '../utils/reading-list.js';
 import { scrollKeyForTab, tabContentKey } from '../utils/tabs.js';
 import { placeOfKey } from '../utils/reading-order.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
@@ -30,6 +30,18 @@ describe('usePageTurns', () => {
     expect(h.result.current.at.inList).toBe(true); expect(h.result.current.at.list.id).toBe('plan:r1:6');
     act(() => h.result.current.setTab((/** @type {any} */ t) => ({ ...t, screen: 'home', fromLetterStack: [] })));
     expect(h.result.current.tab.listId).toBe(null); expect(h.result.current.tab.listAt).toBe(null);
+  });
+  it('a screen drawn in the very first render already finds the tab', () => {
+    const h = renderHook(() => { usePageTurns({ activeTab: { ...DEFAULT_TAB, id: 't9' }, updateActiveTab: () => {} }); return React.useState(() => readingHost() && readingHost().tab().id)[0]; });
+    expect(h.result.current).toBe('t9');
+  });
+  it('the plan\'s page the reader left stays with the tab while he reads, and goes when he reads on elsewhere', () => {
+    const plansAt = { stack: [{ v: 'home' }, { v: 'plan', id: 'r1' }], kept: [], draft: null };
+    const h = run({ ...DEFAULT_TAB, screen: 'reading-plans', plansAt });
+    act(() => openReadingList('plan:r1:6', P('genesis:16')));
+    expect(h.result.current.tab.plansAt).toEqual(plansAt);
+    act(() => h.result.current.setTab((/** @type {any} */ t) => ({ ...t, screen: 'home', fromLetterStack: [] })));
+    expect(h.result.current.tab.plansAt).toBe(null);
   });
 });
 

@@ -11,6 +11,7 @@ import { bgRouteDeps } from './components/TabStage.jsx';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { planHost, setPlanHost } from '../utils/plan-mode.js';
 import { openPlanNav, planNavMounted, planNavStack, _resetPlanNavForTests } from '../utils/plan-nav.js';
+import { setReadingHost } from '../utils/reading-list.js';
 import { answersFromSearch, setAnswersFromSearch } from '../utils/answers-from-search.js';
 
 const GLOBALS = ['HistoryScreen', 'ChapterIndex', 'LibraryScreen', 'HomeScreen', 'MyProgressScreen', 'MATTHEW',
@@ -83,12 +84,14 @@ describe('routes built for an off-screen draw', () => {
   });
 
   it('the plan pages keep their place', () => {
-    const deps = appDeps(vi.fn());
+    const deps = appDeps(vi.fn()); let tab = { id: 'a', ...deps, fromLetterStack: [] };
+    setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
     buildScreenRoutes(deps);
     openPlanNav([{ v: 'home' }, { v: 'plan', id: 'x' }]);
     buildScreenRoutes(bgRouteDeps(deps, HOME_TAB));
     planNavMounted();
     expect(planNavStack()).toEqual([{ v: 'home' }, { v: 'plan', id: 'x' }]);
+    setReadingHost(null);
   });
 });
 

@@ -15,6 +15,7 @@ import { PLAN_KINDS, planKind, startPlan, countChoice, chapterCount, bookTitle, 
 import { picksName, picksTracks, picksWhole, wholeItems, itemId, pickItems, OLD_TESTAMENT, NEW_TESTAMENT } from '../../data/plan-builder.js';
 import { newRun, resumeAt, startFrom, dayNum, todayKey, itemsWords } from '../../data/plan-engine.js';
 import { readingName, count } from '../../utils/plan-now.js';
+import { useKept } from '../../utils/plan-nav.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 
 /** @typedef {import('../../data/plan-builder.js').Pick} Pick */
@@ -124,7 +125,7 @@ function amountText(picks, of, noun) {
 
 /** @param {{ picks: Pick[], onPicks: (change: (picks: Pick[]) => Pick[]) => void }} props onPicks takes a change, so two quick taps never undo each other */
 export function PlanChoose({ picks, onPicks }) {
-  const [open, setOpen] = React.useState(() => /** @type {Record<string, boolean>} */ ({}));
+  const [open, setOpen] = useKept('open', /** @type {Record<string, boolean>} */ ({}));
   const flip = (/** @type {string} */ k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const books = (/** @type {string[]} */ ids) => ids.map((id) => ({ t: /** @type {'b'} */ ('b'), id }));
   const testament = (/** @type {string} */ name, /** @type {string[]} */ ids) => {
