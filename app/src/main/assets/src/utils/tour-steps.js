@@ -100,9 +100,6 @@ export const HIGHLIGHT_GESTURE_WORDS = 'Hold your finger on any line for a momen
     letter stops open it, first run's Begin Reading opens it, and the tour is offered over it there. */
 export const FIRST_LETTER = Object.freeze({ volKey: 'one', id: 'chosen-by-god', screen: 'vot-one-letter' });
 
-/** The full player's ⌄ button, as the card that points at it names it (sheets close with ×; ‹ is only Back). */
-const CLOSE_GLYPH = '⌄';
-
 /* THE COUNT IS WRITTEN ONCE (2026-09-10). A stop's `number` is its position in this array and
    its eyebrow's "N of M" is built from that; the word every sentence uses to count the stops
    ("thirteen stops, about three minutes" on the welcome card, the tour strip and the Settings Help
@@ -239,19 +236,19 @@ const STOPS = [
     target: { selector: '.hero-play-pill' }, act: 'press',
     label: 'The Bible',
     title: 'The Bible too, verse by verse',
-    text: 'I opened John 3 for you: Home › The Bible › Gospels › John › 3. Press Listen and the verses light up one by one as they are read.',
+    text: 'I opened John 3 for you: Read › The Bible › New Testament › John › 3. Press Listen and the verses light up one by one as they are read.',
     after: 'Hear it? Each verse lights up as it is read. Press Next when you are ready.',
     primary: 'Next',
   },
   /* THE PLAYER (Corbin, 2026-09-12). The bar's own "Open listening controls" button is the
-     ring; the press opens the full player (pl-l2), and the ring moves to its Voice chip — the
-     Bible editions here, a letter's readers on a letter — or, on a recording with one voice, to
+     ring; the press opens the full player, and the ring moves to its Voice tile — the
+     Bible editions here ("Edition"), a letter's readers on a letter — or, on a recording with one voice, to
      the transport (first on-screen match of the comma selector). `doneIf`: the sheet
      already open (the reader tapped the bar, or Back from the next stop) is the press done. */
   {
     id: 'player', screen: 'bible-ch', enter: 'ensureListening', listening: true,
     target: { selector: '.audio-bar-summary' }, act: 'press',
-    afterTarget: { selector: '.audio-manager-voice-top, .audio-manager-transport' },
+    afterTarget: { selector: '.np-tool-voice:not(:disabled), .audio-manager-transport' },
     doneIf: { selector: '.audio-manager-sheet', present: true },
     label: 'The Player',
     title: 'Whatever is playing lives here',
@@ -259,7 +256,7 @@ const STOPS = [
     tip: 'Tap it now, or press Next and I will open it for you.',
     // Five lines of a docked card on a phone: 162 characters (tour-steps.test.js, measured 2026-09-13).
     // Leads with the teaching (the Tour Reviewer's D6): where a card is cut, the cut line must not be this one.
-    after: 'Tap the edition under the title to hear another: the chapter starts again in that voice, and the rest follow. Pause, skip or slow it here. Press Next when ready.',
+    after: 'Edition changes the voice: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Press Next when you are ready.',
     primary: 'Next',
   },
   /* BACK TO THE WORDS. The player's ⌄ (a real 48 px button, class sheet-handle-back) is the ring; the press
@@ -273,10 +270,10 @@ const STOPS = [
     doneIf: { selector: '.audio-manager-sheet', present: false },
     label: 'Back to the Words',
     title: 'Close the player, keep listening',
-    text: 'Tap ' + CLOSE_GLYPH + ' at the top of the player to put it away. The reading goes on.',
+    text: 'Tap the arrow at the top of the player to put it away. The reading goes on.',
     tip: 'Tap it now, or press Next and I will do it for you.',
     // The letters' half of Corbin's ask lives here: the same row switches a letter's reader.
-    after: 'You are back with the words, and they keep lighting up as they are read. A letter\'s reader is changed the same way. Press Next when you are ready.',
+    after: 'You are back with the words, and they keep lighting up as they are read. A letter\'s player has Voice where this one has Edition. Press Next when you are ready.',
     primary: 'Next',
   },
   /* The closing card docks over John 3 with the verses still being read: Done leaves the

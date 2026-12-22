@@ -807,7 +807,7 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
   const bibleScreen = ({ bar = true, sheet = false } = {}) => {
     document.body.innerHTML = '<div id="app"><div class="screen-scroll" style="overflow-y:auto"><main class="bible-body"><button class="hero-play-pill">Listen</button><p>In the beginning…</p></main></div>'
       + (bar ? '<div class="audio-bar"><button class="audio-bar-summary">John 3</button></div>' : '')
-      + (sheet ? '<div class="audio-manager-sheet" style="overflow-y:auto"><button class="sheet-handle-back">‹</button><div class="audio-manager-voice-top">Audio Bible</div><div class="audio-manager-transport">−15</div></div>' : '') + '</div>';
+      + (sheet ? '<div class="audio-manager-sheet" style="overflow-y:auto"><button class="sheet-handle-back">‹</button><button class="np-tool-voice">Edition</button><div class="audio-manager-transport">−15</div></div>' : '') + '</div>';
     const scroller = /** @type {HTMLElement} */ (document.querySelector('.screen-scroll'));
     scroller.getBoundingClientRect = rect(0, 56, 360, vh() - 56);
     Object.defineProperty(scroller, 'scrollHeight', { value: 4000 });
@@ -820,15 +820,15 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
     if (sheet) {
       /** @type {HTMLElement} */ (document.querySelector('.audio-manager-sheet')).getBoundingClientRect = rect(0, 60, 360, vh() - 60);
       /** @type {HTMLElement} */ (document.querySelector('.sheet-handle-back')).getBoundingClientRect = rect(8, 64, 44, 44);
-      /** @type {HTMLElement} */ (document.querySelector('.audio-manager-voice-top')).getBoundingClientRect = rect(16, 140, 328, 90);
+      /** @type {HTMLElement} */ (document.querySelector('.np-tool-voice')).getBoundingClientRect = rect(16, 140, 328, 90);
       /** @type {HTMLElement} */ (document.querySelector('.audio-manager-transport')).getBoundingClientRect = rect(16, 300, 328, 60);
     }
   };
   const openSheet = () => {
-    document.querySelector('#app').insertAdjacentHTML('beforeend', '<div class="audio-manager-sheet" style="overflow-y:auto"><button class="sheet-handle-back">‹</button><div class="audio-manager-voice-top">Audio Bible</div><div class="audio-manager-transport">−15</div></div>');
+    document.querySelector('#app').insertAdjacentHTML('beforeend', '<div class="audio-manager-sheet" style="overflow-y:auto"><button class="sheet-handle-back">‹</button><button class="np-tool-voice">Edition</button><div class="audio-manager-transport">−15</div></div>');
     /** @type {HTMLElement} */ (document.querySelector('.audio-manager-sheet')).getBoundingClientRect = rect(0, 60, 360, vh() - 60);
     /** @type {HTMLElement} */ (document.querySelector('.sheet-handle-back')).getBoundingClientRect = rect(8, 64, 44, 44);
-    /** @type {HTMLElement} */ (document.querySelector('.audio-manager-voice-top')).getBoundingClientRect = rect(16, 140, 328, 90);
+    /** @type {HTMLElement} */ (document.querySelector('.np-tool-voice')).getBoundingClientRect = rect(16, 140, 328, 90);
     /** @type {HTMLElement} */ (document.querySelector('.audio-manager-transport')).getBoundingClientRect = rect(16, 300, 328, 60);
   };
   const ringBox = () => { const r = /** @type {HTMLElement|null} */ (document.querySelector('.tour-ring')); return r ? { top: parseFloat(r.style.top), left: parseFloat(r.style.left), height: parseFloat(r.style.height) } : null; };
@@ -860,8 +860,8 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
     await settle();
     expect(TourController.getState().pressed).toBe(true);
     expect(ringBox()).toEqual({ top: 140 - 8, left: 16 - 8, height: 90 + 16 });
-    expect(described()).toEqual(['audio-manager-voice-top']);
-    expect(screen.getByText(/Tap the edition under the title/)).toBeTruthy();
+    expect(described()).toEqual(['np-tool-voice']);
+    expect(screen.getByText(/Edition changes the voice/)).toBeTruthy();
     // Not opened: the dims still frame the ring, not the reading column.
     const d = [...document.querySelectorAll('.tour-dim')].map((x) => parseFloat(/** @type {HTMLElement} */ (x).style.height));
     expect(d[0]).toBe(140 - 8);                              // the pane above the ring ends at the ring
@@ -886,7 +886,7 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
       // 260..350 — ringed 252..358 — so that jsdom's UNMEASURED card (CARD_EST_H 220; the phone's
       // compact card measures 160) has the same 14 px of room above the ring: 252 - 18 - 220. The
       // docked card (360 - 92 - 160 = 108) would cover it.
-      /** @type {HTMLElement} */ (document.querySelector('.audio-manager-voice-top')).getBoundingClientRect = rect(16, 260, 328, 90);
+      /** @type {HTMLElement} */ (document.querySelector('.np-tool-voice')).getBoundingClientRect = rect(16, 260, 328, 90);
       await settle();
       expect(TourController.getState().pressed).toBe(true);
       expect(ringBox()).toEqual({ top: 260 - 8, left: 16 - 8, height: 90 + 16 });
@@ -920,7 +920,7 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
     await settle();
     act(() => { TourController.next(); });
     openSheet();
-    document.querySelector('.audio-manager-voice-top').remove();
+    document.querySelector('.np-tool-voice').remove();
     await settle();
     expect(described()).toEqual(['audio-manager-transport']);
     expect(ringBox()).toEqual({ top: 300 - 8, left: 16 - 8, height: 60 + 16 });
@@ -934,7 +934,7 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
     act(() => { TourController.next(); });
     openSheet();
     await settle();
-    fireEvent.click(document.querySelector('.audio-manager-voice-top'));
+    fireEvent.click(document.querySelector('.np-tool-voice'));
     await settle();
     expect(TourController.getState().step.id).toBe('player');
     expect(TourController.getState().pressed).toBe(true);
@@ -946,8 +946,8 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
     render(<TourOverlay />, { container: document.body.appendChild(document.createElement('div')) });
     await settle();
     expect(TourController.getState().pressed).toBe(true);
-    expect(described()).toEqual(['audio-manager-voice-top']);
-    expect(screen.getByText(/Tap the edition under the title/)).toBeTruthy();
+    expect(described()).toEqual(['np-tool-voice']);
+    expect(screen.getByText(/Edition changes the voice/)).toBeTruthy();
   });
 
   it('the back-to-words stop: the sheet\'s ‹ ringed; once the sheet is gone — by any door — the ring goes, the words are the window', async () => {
@@ -958,7 +958,7 @@ describe('TourOverlay — the player stops ring the bar, then the voice row; the
     expect(TourController.getState().pressed).toBe(false);
     expect(ringBox()).toEqual({ top: 64 - 8, left: 8 - 8, height: 44 + 16 });
     expect(described()).toEqual(['sheet-handle-back']);
-    expect(screen.getByText(/Tap ⌄ at the top of the player/)).toBeTruthy();
+    expect(screen.getByText(/Tap the arrow at the top of the player/)).toBeTruthy();
     // The reader taps the backdrop (no click on ‹): the sheet unmounts.
     document.querySelector('.audio-manager-sheet').remove();
     await settle();

@@ -322,7 +322,7 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
     expect(p.listening).toBe(true);
     expect(p.target).toEqual({ selector: '.audio-bar-summary' });
     expect(p.act).toBe('press');
-    expect(p.afterTarget).toEqual({ selector: '.audio-manager-voice-top, .audio-manager-transport' });
+    expect(p.afterTarget).toEqual({ selector: '.np-tool-voice:not(:disabled), .audio-manager-transport' });
     expect(p.doneIf).toEqual({ selector: '.audio-manager-sheet', present: true });
     expect(p.label).toBe('The Player');
     expect(p.primary).toBe('Next');
@@ -335,9 +335,9 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
     expect(p.tip).toBe('Tap it now, or press Next and I will open it for you.');
     // Leads with the teaching (the Tour Reviewer's D6, 2026-09-13): where a card is cut, the cut line
     // was Corbin's sentence — "Pause, skip or slow the reading here. Under" and nothing more at 1.8.
-    expect(p.after).toBe('Tap the edition under the title to hear another: the chapter starts again in that voice, and the rest follow. Pause, skip or slow it here. Press Next when ready.');
-    // The full player (pl-l2) has no kicker to name: the card points at the chip by its place, under the title.
-    expect(p.after).toContain('under the title');
+    expect(p.after).toBe('Edition changes the voice: the chapter starts again in it, and the rest follow. Pause, skip or slow it here too. Press Next when you are ready.');
+    // It names the tile it rings by the tile's own word.
+    expect(p.after).toMatch(/^Edition /);
   });
 
   it('the back-to-words stop: the sheet\'s ‹, pressed; no sheet on the page counts as pressed; nothing ringed after', () => {
@@ -368,9 +368,9 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
   it('the back-to-words stop\'s words, verbatim — nothing the reader can try inside the tour and fail', () => {
     const b = at('back-to-words');
     expect(b.title).toBe('Close the player, keep listening');
-    expect(b.text).toBe('Tap ⌄ at the top of the player to put it away. The reading goes on.');
+    expect(b.text).toBe('Tap the arrow at the top of the player to put it away. The reading goes on.');
     expect(b.tip).toBe('Tap it now, or press Next and I will do it for you.');
-    expect(b.after).toBe('You are back with the words, and they keep lighting up as they are read. A letter\'s reader is changed the same way. Press Next when you are ready.');
+    expect(b.after).toBe('You are back with the words, and they keep lighting up as they are read. A letter\'s player has Voice where this one has Edition. Press Next when you are ready.');
     expect(b.text).not.toContain('anywhere above it');     // the dim panes cover that region during the stop
   });
 

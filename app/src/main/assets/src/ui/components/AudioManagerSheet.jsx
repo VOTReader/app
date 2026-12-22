@@ -506,7 +506,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
             <Tool label={sleepOn ? 'Sleep timer: ' + sleepWord : 'Sleep timer, off'} word="Sleep" value={sleepOn ? sleepWord : 'Off'} on={sleepOn} onClick={() => setSheet('sleep')}><MoonIcon /></Tool>
             {songId ? null : (
               <Tool label={voices ? (voices.kind === 'edition' ? 'Edition, ' : 'Voice, ') + voices.activeLabel :'Voice: ' + (reader || 'this recording has one')} word={voices && voices.kind === 'edition' ? 'Edition' : 'Voice'}
-                value={voiceTileWord(voices ? voices.activeLabel : reader)} disabled={!voices} onClick={() => setSheet('voice')}><UiIcon name="mic" /></Tool>
+                value={voiceTileWord(voices ? voices.activeLabel : reader)} disabled={!voices} className="np-tool-voice" onClick={() => setSheet('voice')}><UiIcon name="mic" /></Tool>
             )}
             <Tool label={'Up next' + (upcoming ? ', ' + upNextWord(queue, state.qi) : '')} word="Up next" value={upWord} onClick={() => setSheet('upnext')}><ListIcon /></Tool>
             {songId ? (
