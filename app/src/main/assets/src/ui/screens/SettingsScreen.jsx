@@ -28,7 +28,7 @@ import { InstallRow } from '../components/InstallCard.jsx';
 import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { canReadPhoneTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
-import { deviceCopy } from '../../utils/device-word.js';
+import { deviceCopy, deviceWord } from '../../utils/device-word.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
 import { mediaWords, describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
@@ -831,7 +831,8 @@ function ArrowPicture({ id }) {
 function arrowOptions() {
   const list = typeof ARROW_LAYOUT_OPTIONS !== 'undefined' && Array.isArray(ARROW_LAYOUT_OPTIONS) ? ARROW_LAYOUT_OPTIONS : [];
   return list.map((/** @type {any} */ o) => {
-    const w = ARROW_WORDS[/** @type {'off'} */ (o.id)];
+    // At a computer they are never gone, only off the words (app.css, body.arrows-off).
+    const w = o.id === 'off' && deviceWord() === 'computer' ? ['In the margins', 'Quiet, on each side of the page'] : ARROW_WORDS[/** @type {'off'} */ (o.id)];
     return { id: o.id, label: w ? w[0] : o.label, desc: w ? w[1] : o.desc, lead: <ArrowPicture id={o.id} /> };
   });
 }
@@ -1349,7 +1350,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               find="chapter letter arrows layout left right handed top bar"
               value={settings.arrowLayout || "split"}
               options={arrowOptions()}
-              sheetFoot="Swiping sideways turns the page with any of these."
+              sheetFoot={deviceWord() === 'computer' ? 'The ← and → keys turn the page with any of these.' : 'Swiping sideways turns the page with any of these.'}
               onChange={(v) => onSetting("arrowLayout", v)}
             />
             {/* st-read2: Auto-scroll is a screen inside Reading; its row says the speed it is set to. */}

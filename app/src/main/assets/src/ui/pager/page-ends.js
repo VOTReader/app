@@ -29,5 +29,7 @@ export function pageArrows(ends) {
     onPrev: () => { turnPage('prev'); }, onNext: () => { turnPage('next'); },
     prevDisabled: !ends.prev, nextDisabled: !ends.next,
     prevLabel: 'Previous ' + ends.unit, nextLabel: 'Next ' + ends.unit,
+    // what a mouse resting on one reads: where it goes, and the key that does the same
+    prevTitle: ends.prev ? ends.prev.title + ' (←)' : '', nextTitle: ends.next ? ends.next.title + ' (→)' : '',
   };
 }

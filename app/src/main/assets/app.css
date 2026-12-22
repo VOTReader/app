@@ -1145,6 +1145,15 @@
       /* Hide sticky in nav-bubble mode or off mode */
       body.arrows-nav .chapter-nav-sticky,
       body.arrows-off .chapter-nav-sticky { display: none; }
+      /* At a computer "Hidden" (the default) means off the words, not gone: a mouse cannot swipe, and the cards that turn the
+         page are at its end. The two stand in the margins, half way down, quiet until the mouse is on them; the first and
+         the last page show one. */
+      @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+        body.arrows-off .chapter-nav-sticky { display: flex; top: var(--dock-nav-bottom); bottom: 0; max-width: calc(var(--col-max) + 128px); padding: 0; }
+        body.arrows-off .chapter-nav-sticky-arrow { width: 48px; height: 96px; background: none; border: 0; border-radius: var(--r-card); box-shadow: none; color: var(--text-3); transition: background-color var(--press) ease, color var(--press) ease; }
+        body.arrows-off .chapter-nav-sticky-arrow:hover:not(:disabled) { background: var(--surface-1); color: var(--accent); }
+        body.arrows-off .chapter-nav-sticky-arrow:disabled { visibility: hidden; }
+      }
       /* Nav-bar bubbles: only visible when arrowLayout === 'nav' */
       .nav-arrows { display: none; }
       body.arrows-nav .nav-arrows { display: flex; }

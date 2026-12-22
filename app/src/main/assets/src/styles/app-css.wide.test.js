@@ -46,3 +46,14 @@ describe('#2 a list page grows with its words', () => {
     expect(RAW).toMatch(/@media \(min-width: 1100px\) \{ \.sty \{ max-width: 36rem; \} \}/);
   });
 });
+
+describe('#3 a mouse can turn the page', () => {
+  it('the two arrows stand in the margins when the reader has not put them elsewhere, for a mouse and beside a full column only', () => {
+    const at = RAW.indexOf('@media (min-width: 900px) and (hover: hover) and (pointer: fine) {');
+    expect(at).toBeGreaterThan(RAW.indexOf('body.arrows-off .chapter-nav-sticky { display: none; }'));
+    const css = RAW.slice(at, RAW.indexOf('\n      }', at));
+    expect(css).toMatch(/body\.arrows-off \.chapter-nav-sticky \{ display: flex;[^}]*max-width: calc\(var\(--col-max\) \+ 128px\)/);
+    expect(css).toMatch(/body\.arrows-off \.chapter-nav-sticky-arrow:disabled \{ visibility: hidden; \}/);
+    for (const rule of css.split('\n').slice(1).filter((l) => l.includes('{'))) expect(rule).toContain('body.arrows-off');   // his own choice of a place stands
+  });
+});
