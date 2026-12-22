@@ -8,9 +8,23 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { installLeakHarness, expectNoLeaks } from '../leak/leak-harness.js';
 import { useFrameScheduler } from './use-frame-scheduler.js';
+import { PICTURE_EVENT } from '../../utils/page-picture.js';
 
 let h;
 afterEach(() => { if (h) { h.restore(); h = null; } });
+
+describe('useFrameScheduler and a tab\'s picture', () => {
+  it('draws one frame inside the event the picture sends, so WebGL still holds it when the canvases are read; none once the web has closed', () => {
+    const drawn = [];
+    const { result, unmount } = renderHook(() => useFrameScheduler());
+    result.current.drawRef.current = () => drawn.push(1);
+    document.dispatchEvent(new Event(PICTURE_EVENT));
+    expect(drawn).toEqual([1]);
+    unmount();
+    document.dispatchEvent(new Event(PICTURE_EVENT));
+    expect(drawn).toEqual([1]);
+  });
+});
 
 describe('useFrameScheduler at unmount', () => {
   it('a frame pending when the screen closes never runs: no last draw, no after-frame callbacks', async () => {

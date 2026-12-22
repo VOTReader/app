@@ -23,6 +23,8 @@
    chips): it is placed in the same frame the web moved in, and reads the
    camera the draw just used. It returns its own unsubscribe. */
 
+import { PICTURE_EVENT } from '../../utils/page-picture.js';
+
 // r2 (Orchestrator's ruling, 2026-09-11): see live() below.
 const LIVE_HOLD_MS = 150;
 const FADE_MS = 250;
@@ -168,6 +170,14 @@ export function useFrameScheduler() {
       window.removeEventListener('focus', revive);
     };
   }, [schedule]);
+
+  // WebGL keeps no frame once it is shown, so a tab's picture of the web came out black: the picture asks for
+  // one in its own task (page-picture.js askForFrames) and reads the canvases straight after
+  React.useEffect(() => {
+    const drawNow = () => { if (aliveRef.current) drawRef.current(); };
+    document.addEventListener(PICTURE_EVENT, drawNow);
+    return () => document.removeEventListener(PICTURE_EVENT, drawNow);
+  }, []);
 
   return { drawRef, schedule, live, capFractionNow, animate, onFrame };
 }

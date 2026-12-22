@@ -29,7 +29,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
    `no-var` is configured nowhere and the directive was an unused disable — the
    third time that shape has held a branch tonight, and this one was mine. */
 const DRAWN = [];
-import { render, cleanup, act, fireEvent, screen } from '@testing-library/react';
+import { render, cleanup, act, fireEvent, screen, within } from '@testing-library/react';
 
 vi.mock('../../utils/scripture-web/decode.js', async (importOriginal) => {
   const real = await importOriginal();
@@ -1534,6 +1534,20 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(container.querySelector('.sw-list')).toBeNull();
     expect(document.activeElement).toBe(root);
+  });
+});
+
+describe('the tabs button on the web', () => {
+  it('is in the web\'s own bar while the reader has tabs, and opens them', () => {
+    window.SCRIPTURE_WEB_DATA = { ok: true, count: 2 };
+    const onOpen = vi.fn();
+    const { container } = render(
+      <TabsContext.Provider value={{ enabled: true, count: 3, onOpen, isOnTabsScreen: false }}>
+        <ScriptureWebScreen {...baseProps()} />
+      </TabsContext.Provider>,
+    );
+    fireEvent.click(within(container.querySelector('.sw-controls')).getByRole('button', { name: 'Open tabs, 3 tabs open' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
 

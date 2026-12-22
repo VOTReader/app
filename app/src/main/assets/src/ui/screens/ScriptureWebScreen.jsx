@@ -60,6 +60,7 @@ import { usePanelLayout, usePanelCover, coverOf, paintCover } from '../scripture
 import { areaOf, keepView } from '../../utils/scripture-web/web-frame.js';
 import { measureLegend } from '../scripture-web/legend-fit.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from '../scripture-web/use-web-keys.js';
 import { useJourney, pathArcsOf } from '../scripture-web/use-journey.js';
@@ -741,6 +742,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
             </button>
           ) : null}
         </div>
+        <TabsNavBtn />
         {collapse ? (
           <button type="button" ref={moreBtnRef} className={'sw-btn sw-btn-icon sw-more-btn' + (menuOpen ? ' is-on' : '')}
             aria-label="More controls" aria-expanded={menuOpen} aria-controls="sw-menu" onClick={() => setMenuOpen(!menuOpen)}>

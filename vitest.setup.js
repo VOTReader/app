@@ -18,8 +18,8 @@
 
           grep -hoE 'window\.__[A-Za-z_]+' app/src/main/assets/src/hooks/*.js | sort -u
 
-   Future setup expansion: if hook tests need TabsContext or other React
-   contexts, add a default `wrapper` component here that tests can opt
+   Future setup expansion: if hook tests need other React contexts with a
+   value in them, add a default `wrapper` component here that tests can opt
    into via the renderHook `wrapper` option.
 */
 
@@ -85,6 +85,9 @@ globalThis.useReadTracker = useReadTracker;
 //      (jsdom default) it returns false, so every existing sheet test keeps
 //      bottom-sheet modality; rail tests stub matchMedia wide.
 globalThis.useRailMode = useRailMode;
+// (1f') TabsContext — TabsNavBtn reads it as a free variable (ScreenLayout's bar and the Scripture Web's own bar
+//      both render the button). No tabs by default, so the button is not there; a test that wants it gives its own.
+globalThis.TabsContext = React.createContext(null);
 // (1g) suppressNextHistoryPush / clearSuppressNextHistoryPush — the SAME
 //      free-variable reality as the rest of this list: _entry-b.js
 //      Object.assigns them onto window, and useAndroidBack's Escape/
