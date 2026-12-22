@@ -1672,9 +1672,6 @@ export function buildScreenRoutes({
       // book-level search result lands here; P1-13), then fromStudies,
       // then the genre / Scriptures hub fallbacks that bible-idx already
       // had (matthew-idx previously skipped its parent hub to Home).
-      const _idxGenre = genreId && typeof SCRIPTURE_GENRES !== 'undefined'
-        ? [...SCRIPTURE_GENRES.ot, ...SCRIPTURE_GENRES.nt].find((g) => g.id === genreId)
-        : null;
       return (
         <ChapterIndex
           book={MATTHEW}
@@ -1683,8 +1680,8 @@ export function buildScreenRoutes({
           onSelect={(num) => { _pickFromIndex(); selectMatthewCh(num); }}
           onBack={() => { if (fromSearch) { _backToResults(); } else if (fromStudies) { setFromStudies(false); goStudiesHome(); } else if (genreId) { setScreen('scripture-genre'); } else { goScripturesHome(); } }}
           // Wave 0: label names the real destination (Search / Studies /
-          // the genre / Scriptures — never "Books").
-          backLabel={fromSearch ? RESULTS_LABEL : fromStudies ? 'Studies' : _idxGenre ? _idxGenre.label : 'The Bible'}
+          // the Bible — never "Books").
+          backLabel={fromSearch ? RESULTS_LABEL : fromStudies ? 'Studies' : 'The Bible'}
           onSearch={searchDoor}
           onHistory={goHistory}
           onSettings={goSettings}
@@ -1728,14 +1725,10 @@ export function buildScreenRoutes({
       />
     ),
     'bible-idx': () => {
-      // Wave 0: the index back goes to the GENRE screen when one is active
-      // (scripture-genre), otherwise to Scriptures — name that destination
-      // in the back tooltip + TalkBack label instead of "Books". fromSearch
+      // Wave 0: the back tooltip + TalkBack label name the destination: the
+      // Bible's page (_bibleHome, under either of its names). fromSearch
       // is consumed FIRST (a book-level search result lands here; P1-13) —
       // mirrors the bible-idx hardware-back branch in use-android-back.js.
-      const _idxGenre = genreId && typeof SCRIPTURE_GENRES !== 'undefined'
-        ? [...SCRIPTURE_GENRES.ot, ...SCRIPTURE_GENRES.nt].find((g) => g.id === genreId)
-        : null;
       if (book) return (
         <ChapterIndex
           book={book}
@@ -1743,7 +1736,7 @@ export function buildScreenRoutes({
           bibleAudio={bibleAudioFor(book.id)}
           onSelect={(num) => { _pickFromIndex(); selectBibleCh(num); }}
           onBack={fromSearch ? _backToResults : genreId ? () => setScreen('scripture-genre') : goScripturesHome}
-          backLabel={fromSearch ? RESULTS_LABEL : _idxGenre ? _idxGenre.label : 'The Bible'}
+          backLabel={fromSearch ? RESULTS_LABEL : 'The Bible'}
           onSearch={searchDoor}
           onHistory={goHistory}
           onSettings={goSettings}

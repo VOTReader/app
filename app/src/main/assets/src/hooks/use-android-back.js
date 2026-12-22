@@ -35,7 +35,7 @@
    │     · journal-editor                      → goJournalViewer           │
    │  6. library                               → goHome                   │
    │  7. search                                → goSearchOrigin            │
-   │  8. scripture-genre                       → goScripturesHome          │
+   │  8. scripture-genre (the Bible's page)    → goHome                    │
    │  9. scriptures-home / volumes-home        → goHome                    │
    │     · answers-home → goHome; answers-group/-media/-saved → the landing│
    │ 10. matthew-ch / -idx, bible-study-* ,     → context-aware (fromSearch │
@@ -221,7 +221,9 @@ const BACK_BY_SCREEN = {
   // The Listen and Library tab roots (the layout pass, 2026-11-10): Back goes to Read, whatever opened them.
   'audio-library': 'home', 'library': 'home', 'scriptures-home': 'home', 'volumes-home': 'home', 'studies-home': 'home', 'answers-home': 'home',
   'search': 'searchOrigin',
-  'scripture-genre': 'scriptures',
+  // One group's books had a screen between the Bible and Home until 12-22; it is the Bible's page now (screen-routes'
+  // _bibleHome), so Back leaves it as it leaves the Bible.
+  'scripture-genre': 'home',
   'bible-study-index': 'studies',
   'answers-group': 'answers', 'answers-media': 'answers', 'answers-saved': 'answers',
 };

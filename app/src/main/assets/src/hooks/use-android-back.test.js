@@ -685,11 +685,12 @@ describe('useAndroidBack — hub and index screens', () => {
     expect(props.goSearchOrigin).toHaveBeenCalledTimes(1);
   });
 
-  it('a scripture genre backs to the Scriptures hub', () => {
-    const props = baseProps({ screen: 'scripture-genre' });
+  it('a tab kept on one group of books shows the Bible\'s page, and Back leaves it at once, for Home', () => {
+    const props = baseProps({ screen: 'scripture-genre', genreId: 'major-prophets' });
     renderHook(() => useAndroidBack(props));
     window.handleAndroidBack();
-    expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
+    expect(props.goHome).toHaveBeenCalledTimes(1);
+    expect(props.goScripturesHome).not.toHaveBeenCalled();
   });
 
   it('a collection index screen and the garden both back to Volumes', () => {

@@ -206,13 +206,8 @@ describe('describeTab', () => {
       expect(describeTab({ screen: 'audio-library-offline' })).toEqual({ title: 'Listen', subtitle: 'Downloads', resolved: true });
     });
 
-    it('names a Scripture genre by its label, not its id (the 2026-09-25 walk)', () => {
-      const g = /** @type {any} */ (globalThis);   // a bare runtime global, not typed on globalThis
-      g.SCRIPTURE_GENRES = { ot: [{ id: 'history', label: 'History' }], nt: [{ id: 'gospels', label: 'Gospels' }] };
-      try {
-        expect(describeTab({ screen: 'scripture-genre', genreId: 'gospels' })).toEqual({ title: 'Gospels', subtitle: 'All the books', resolved: true });
-        expect(describeTab({ screen: 'scripture-genre', genreId: 'gone' })).toEqual({ title: 'The Bible', subtitle: 'All the books', resolved: false });
-      } finally { delete g.SCRIPTURE_GENRES; }
+    it('names a tab kept on one group of books after the page it opens now', () => {
+      expect(describeTab({ screen: 'scripture-genre', genreId: 'gospels' })).toEqual({ title: 'The Bible', subtitle: 'Genesis to Revelation', resolved: true });
     });
 
     it('names the Answers screens, a shelf by our short name under the site\'s label', () => {
@@ -299,15 +294,6 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
       .toEqual({ title: 'John', subtitle: 'New Testament', resolved: true });
     expect(describeTab({ screen: 'bible-idx', bookId: 'gone' }))
       .toEqual({ title: 'Book', subtitle: 'New Testament', resolved: false });
-  });
-
-  it('a genre tab before the genre table loads is unresolved, and a one-sided table still names its genres', () => {
-    expect(describeTab({ screen: 'scripture-genre', genreId: 'law' }))
-      .toEqual({ title: 'The Bible', subtitle: 'All the books', resolved: false });
-    g.SCRIPTURE_GENRES = { ot: [{ id: 'law', label: 'The Law' }] };
-    expect(describeTab({ screen: 'scripture-genre', genreId: 'law' }).title).toBe('The Law');
-    g.SCRIPTURE_GENRES = { nt: [{ id: 'gospels', label: 'Gospels' }] };
-    expect(describeTab({ screen: 'scripture-genre', genreId: 'gospels' }).title).toBe('Gospels');
   });
 
   it('an entry collection falls back to Entry, and index collections name their index', () => {

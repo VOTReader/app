@@ -86,15 +86,8 @@ export function describeTab(tab) {
     const title = book ? book.title : 'Book';
     return { title, subtitle: book && OT_BOOK_IDS && OT_BOOK_IDS.has(book.id) ? 'Old Testament' : 'New Testament', resolved: !!book };
   }
-  if (s === 'scriptures-home') return { title: 'The Bible', subtitle: 'Genesis to Revelation', resolved: true };
-  if (s === 'scripture-genre') {
-    // The genre's own name ("The Law", "Minor Prophets"), not its raw id: the
-    // window title read "history — VOTReader" (the 2026-09-25 walk).
-    const _genres = (typeof SCRIPTURE_GENRES !== 'undefined' && SCRIPTURE_GENRES)
-      ? [...(SCRIPTURE_GENRES.ot || []), ...(SCRIPTURE_GENRES.nt || [])] : [];
-    const _genre = _genres.find((g) => g.id === tab.genreId);
-    return { title: _genre ? _genre.label : 'The Bible', subtitle: 'All the books', resolved: !!_genre };
-  }
+  // 'scripture-genre': a tab from before 12-22, left on one group's books; it opens the Bible's page.
+  if (s === 'scriptures-home' || s === 'scripture-genre') return { title: 'The Bible', subtitle: 'Genesis to Revelation', resolved: true };
 
   // Answers Only God Can Give — its landing is also the collection's
   // indexScreen, so it is named here before the generic index rule.
