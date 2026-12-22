@@ -84,6 +84,16 @@ export function landingMade(tab, byLetter) {
   return t.scrollPositions[key] == null ? tab : { ...t, surpriseAnchor: { ...a, landed: true } };
 }
 
+/** The tab's landing once Back leaves the page a link opened: the link's own goes with that page (Acts 2, left at verse 11
+ *  for Ruth 2:9, opened at its own verse 9), and one the page gone back to still had was made before, so the page opens
+ *  where it was left. @param {any} anchor @param {any} entry the way-back entry that is spent @returns {any} */
+export function anchorAfterBack(anchor, entry) {
+  if (!anchor) return anchor;
+  const d = entry && entry.destSnapshot;
+  const its = !d || d.screen === 'bible-ch' || d.screen === 'matthew-ch' || (!!anchor.letterId && anchor.letterId === d.letterId);
+  return its ? null : { ...anchor, landed: true };
+}
+
 /** The scroll key a tab's place is saved under (useScrollMemory's, for the tab as it stands); 'home' for a tab with no screen.
  *  @param {{screen?: string, bookId?: any, chapterNum?: any, letterId?: any, studyId?: any, studyChapterId?: any, journalEntryId?: any, audioColKey?: any, genreId?: any}} tab
  *  @param {any} byLetter COL_BY_LETTER_SC

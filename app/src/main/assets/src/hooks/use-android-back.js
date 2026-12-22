@@ -151,6 +151,7 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { reopenFootnoteOf } from './use-from-letter-stack.js';
+import { anchorAfterBack } from '../utils/scroll-key.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import {
   arm as _rootExitArm,
@@ -313,6 +314,7 @@ export function useAndroidBack({
         const fl = stack[stack.length - 1];
         setFromLetterStack((prev) => prev.slice(0, -1));
         window.navHandoff.clear('pendingHighlight');
+        if (setSurpriseAnchor) setSurpriseAnchor((/** @type {any} */ a) => anchorAfterBack(a, fl));
         if (fl.sourceBookId !== undefined) setBookId(fl.sourceBookId);
         if (fl.sourceChapterNum !== undefined) setChapterNum(fl.sourceChapterNum);
         if (fl.sourceLetterId !== undefined) setLetterId(fl.sourceLetterId);

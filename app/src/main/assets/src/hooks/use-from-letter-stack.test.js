@@ -68,7 +68,7 @@ function setup(nav = {}) {
   const setters = {
     setScreen: vi.fn(), setBookId: vi.fn(), setChapterNum: vi.fn(),
     setLetterId: vi.fn(), setStudyId: vi.fn(), setStudyChapterId: vi.fn(),
-    setJournalEntryId: vi.fn(),
+    setJournalEntryId: vi.fn(), setSurpriseAnchor: vi.fn(),
   };
   const { result, rerender } = renderHook(
     (navProps) => {
@@ -80,6 +80,7 @@ function setup(nav = {}) {
       const tabField = (key) => {
         if (key === 'searchOrigin') return [searchOrigin, () => {}];
         if (key === 'navOrigin') return [navOrigin, () => {}];
+        if (key === 'surpriseAnchor') return [null, setters.setSurpriseAnchor];
         if (key !== 'fromLetterStack') throw new Error('unexpected tabField: ' + key);
         return [stack, setStack];
       };
@@ -145,6 +146,23 @@ describe('useFromLetterStack — tapThroughBack', () => {
     expect(setters.setJournalEntryId).toHaveBeenCalledWith('e7');
     expect(setters.setScreen).toHaveBeenCalledWith('bible-study-chapter');
     expect(result.current.fromLetterStack).toHaveLength(0);
+  });
+
+  it('the verse a link landed on goes with its page: Back opens the chapter where it was left', () => {
+    const { result, rerender, setters } = setup();
+    const back = (destSnapshot, anchor) => {
+      rerender(destSnapshot);
+      act(() => { result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'acts', sourceChapterNum: 2, destSnapshot })); });
+      act(() => { result.current.tapThroughBack(); });
+      return setters.setSurpriseAnchor.mock.calls.pop()[0](anchor);
+    };
+    const nine = { type: 'verse', verses: [9] };
+    // Acts 2, left for Ruth 2:9: the 9 is Ruth's, and Acts opened at its own verse 9
+    expect(back({ screen: 'bible-ch', bookId: 'ruth', chapterNum: 2 }, nine)).toBe(null);
+    // left for a letter, which lands by other means: the 9 is still Acts's own, made before
+    expect(back({ screen: 'letter', letterId: 'christmas' }, nine)).toEqual({ ...nine, landed: true });
+    expect(back({ screen: 'letter', letterId: 'christmas' }, { type: 'excerpt', letterId: 'christmas', text: 'x' })).toBe(null);
+    expect(back({ screen: 'letter', letterId: 'christmas' }, null)).toBe(null);
   });
 
   it('skips a field the entry never captured (undefined ≠ "restore null")', () => {

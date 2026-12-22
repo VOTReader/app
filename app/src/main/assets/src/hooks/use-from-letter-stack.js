@@ -87,6 +87,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
+import { anchorAfterBack } from '../utils/scroll-key.js';
 
 /**
  * share-fn: the footnote a tap-through left from, handed back to the page it lives on
@@ -148,6 +149,7 @@ export function useFromLetterStack({
   // Multi-level tap-through back-stack — a per-tab tabField so each tab
   // unwinds its own A → B → C tap-through chain independently.
   const [fromLetterStack, setFromLetterStack] = tabField('fromLetterStack');
+  const [, setSurpriseAnchor] = tabField('surpriseAnchor');
   // Mirror so call-time reads (tapThroughBack, App()'s handleAndroidBack)
   // always see the current stack — tabField setters run their updater fns
   // async, so a stale closure would pop the wrong entry.
@@ -165,6 +167,7 @@ export function useFromLetterStack({
     const popped = stack[stack.length - 1];
     setFromLetterStack(stack.slice(0, -1));
     window.navHandoff.clear('pendingHighlight');
+    setSurpriseAnchor((a) => anchorAfterBack(a, popped));
     if (popped.sourceBookId !== undefined) setBookId(popped.sourceBookId);
     if (popped.sourceChapterNum !== undefined) setChapterNum(popped.sourceChapterNum);
     if (popped.sourceLetterId !== undefined) setLetterId(popped.sourceLetterId);
