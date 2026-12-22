@@ -134,18 +134,18 @@ describe('_validateTabState — 13 coercion rules', () => {
     });
   });
 
-  // ── Rule 7: vot-X-index ALWAYS → volumes-home (unconditional) ────
-  describe('Rule 7: vot-X-index → volumes-home (always; no field check)', () => {
-    const indexScreens = [
+  // ── Rule 7 retired: a volume's own list of letters needs nothing beside its name, so it reopens as itself
+  // (nine of them went to the shelf of volumes, Volume Two and the rest did not; no reason was ever written down).
+  describe('a volume\'s list of letters reopens as itself', () => {
+    const indexScreens = ['vot-index', 'wtlb-one', 'holy-days',
       'vot-one-index', 'vot-three-index', 'vot-four-index', 'vot-five-index',
       'vot-six-index', 'vot-seven-index', 'vot-timothy-index', 'vot-flock-index',
       'vot-rebuke-index',
     ];
     for (const screen of indexScreens) {
-      it(`coerces ${screen} to volumes-home unconditionally`, () => {
-        expect(validate({ screen }).screen).toBe('volumes-home');
-        // Even with all the fields, the index screens always coerce
-        expect(validate({ screen, letterId: 'x', bookId: 'y' }).screen).toBe('volumes-home');
+      it(`leaves ${screen} alone`, () => {
+        expect(validate({ screen }).screen).toBe(screen);
+        expect(validate({ screen, letterId: 'x', bookId: 'y' }).screen).toBe(screen);
       });
     }
   });
@@ -362,7 +362,7 @@ describe('_validateTabState — 13 coercion rules', () => {
       const tabs = [
         { screen: 'matthew-ch', chapterNum: 1 },           // valid
         { screen: 'bible-ch' },                            // stale (no chapterNum)
-        { screen: 'vot-one-index' },                       // always coerces
+        { screen: 'garden-view' },                         // no page
         { screen: 'journal-viewer', letterId: 'irrelevant' }, // no entry
       ];
 
@@ -370,7 +370,7 @@ describe('_validateTabState — 13 coercion rules', () => {
 
       expect(out[0].screen).toBe('matthew-ch');   // passed
       expect(out[1].screen).toBe('home');         // coerced
-      expect(out[2].screen).toBe('volumes-home'); // coerced
+      expect(out[2].screen).toBe('home');         // coerced
       expect(out[3].screen).toBe('journal-home'); // coerced
     });
   });

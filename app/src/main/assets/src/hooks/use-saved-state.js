@@ -91,7 +91,6 @@ export function _validateTabState(s) {
   // now: a subject on its site group's shelf or the landing, A–Z on the landing (answers-retired.js).
   answersRetiredPlace(s);
   if (s.screen === "garden-view" && s.gardenPage == null) s.screen = "home";
-  if (/^vot-(one|three|four|five|six|seven|timothy|flock|rebuke)-index$/.test(s.screen)) s.screen = "volumes-home";
   if ((s.screen === "matthew-idx" || s.screen === "bible-idx") && !s.bookId) s.screen = "home";
   // s21.2: a genre that no longer exists (renamed, retired) reopens on the
   // Scriptures too. SCRIPTURE_GENRES may not exist yet at boot: only a genre
