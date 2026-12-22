@@ -8,12 +8,11 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 639 distinct identifiers.
+// Total: 621 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
 // The hooks are declared in hook-globals*.generated.d.ts (hook_global_types).
-declare const ALL_WEEK: any;
 declare const ANSWERS: any;
 declare const ANSWERS_META: any;
 declare const ANSWERS_SITE_META: any;
@@ -112,13 +111,10 @@ declare const DEFAULT_HOME_ORDER: any;
 declare const DEFAULT_LIBRARY_ORDER: any;
 declare const DataSafety: any;
 declare const DiagnosticLog: any;
-declare const EXPAND_THRESHOLD: any;
 declare const ErrorBoundary: any;
 declare const ExpandableText: any;
-declare const ExpandableVerse: any;
 declare const FontPickerRow: any;
 declare const FootnoteListSection: any;
-declare const FootnoteSheet: any;
 declare const GARDEN_CACHE_MAX: any;
 declare const GARDEN_CRAWL_DELAY: any;
 declare const GARDEN_DEFAULT_TIER: any;
@@ -128,7 +124,6 @@ declare const GARDEN_TOTAL: any;
 declare const GardenPosStore: any;
 declare const GardenView: any;
 declare const GardenWarningFlagStore: any;
-declare const GoToRefButton: any;
 declare const HIDDEN_MANNA: any;
 declare const HIDDEN_MANNA_TITLES: any;
 declare const HL_COLORS: any;
@@ -147,7 +142,6 @@ declare const HomeOrderStore: any;
 declare const HomeScreen: any;
 declare const HydrationGate: any;
 declare const IDBAdapter: any;
-declare const InAppLinkButton: any;
 declare const InlineEcho: any;
 declare const InlineNotes: any;
 declare const IosPwaWelcomeCard: any;
@@ -204,7 +198,6 @@ declare const LinksScreen: any;
 declare const MATTHEW: any;
 declare const MATTHEW_NKJV: any;
 declare const MATTHEW_PLAIN: any;
-declare const MIN_HIDDEN_WORDS: any;
 declare const MONTH_ABBR: any;
 declare const MONTH_NAMES: any;
 declare const MatthewChapterView: any;
@@ -215,17 +208,19 @@ declare const NT_FROM: any;
 declare const NavButtons: any;
 declare const NetStatus: any;
 declare const NextIcon: any;
+declare const NoteCard: any;
 declare const NoteDefaultStore: any;
 declare const NoteRow: any;
 declare const NoteSheet: any;
 declare const NotebookPickerSheet: any;
 declare const NotebookStore: any;
 declare const NotesIndexScreen: any;
+declare const OLD_PLANS: any;
 declare const OT_BOOK_IDS: any;
 declare const OfflineAudio: any;
 declare const OfflineSongsStore: any;
 declare const PauseIcon: any;
-declare const PlansHub: any;
+declare const PlansScreen: any;
 declare const PlayIcon: any;
 declare const PrevIcon: any;
 declare const ProphecyCard: any;
@@ -242,14 +237,12 @@ declare const ReactDOM: typeof import('react-dom') & typeof import('react-dom/cl
 declare const ReadingChromeProvider: any;
 declare const ReadingDotContext: any;
 declare const ReadingPlanStore: any;
-declare const ReadingPlansScreen: any;
 declare const ReadingStreakStore: any;
 declare const RecentIcon: any;
 declare const RecentNavStore: any;
 declare const RepeatIcon: any;
 declare const ResumeReadingNavBtn: any;
 declare const SCRIPTURE_GENRES: any;
-declare const SCRIPTURE_LAYOUT_OPTIONS: any;
 declare const SCRIPTURE_WEB_DATA: any;
 declare const SEVEN: any;
 declare const SONGS_SCREEN: any;
@@ -261,9 +254,6 @@ declare const SRCH_QUICK_PICKS: any;
 declare const STUDY_ABBREVS: any;
 declare const Safari7DayModal: any;
 declare const ScreenLayout: any;
-declare const ScriptureGenre: any;
-declare const ScriptureSheet: any;
-declare const ScriptureVerseText: any;
 declare const ScriptureWebScreen: any;
 declare const ScripturesHome: any;
 declare const SearchIcon: any;
@@ -301,11 +291,9 @@ declare const THE_BLESSED_SCRIPTURES: any;
 declare const THUMB_DB: any;
 declare const THUMB_STORE: any;
 declare const TRANSLATION_OPTIONS: any;
-declare const TabActionSheet: any;
 declare const TabBar: any;
 declare const TabsContext: any;
 declare const TabsNavBtn: any;
-declare const TabsOverview: any;
 declare const TextIcon: any;
 declare const ThemeBtn: any;
 declare const ThumbDownIcon: any;
@@ -322,7 +310,6 @@ declare const VolumeLetterIndex: any;
 declare const VolumesHome: any;
 declare const VotSearchData: any;
 declare const VotSearchMini: any;
-declare const WEEKDAYS: any;
 declare const WEEKDAY_NAMES: any;
 declare const WTLB_ONE: any;
 declare const WTLB_SCRIPTURES: any;
@@ -367,7 +354,6 @@ declare const _collectMarks: any;
 declare const _endpointResolves: any;
 declare const _epSearchText: any;
 declare const _extends: any;
-declare const _fnTextRedundantWithLink: any;
 declare const _hlColorHex: any;
 declare const _hlColorIndex: any;
 declare const _isWtlbFamily: any;
@@ -419,7 +405,6 @@ declare const clearSuppressNextHistoryPush: any;
 declare const colLetterArr: any;
 declare const colLetters: any;
 declare const colPreface: any;
-declare const commitReadingNav: any;
 declare const composeNotesExport: any;
 declare const computeEndTarget: any;
 declare const contentDocToNavItem: any;
@@ -489,8 +474,6 @@ declare const jrnRefKeyForLetter: any;
 declare const jrnRenderInline: any;
 declare const lastVerseOfFirstRange: any;
 declare const letterHlKey: any;
-declare const linkPreface: any;
-declare const linkWtlbEntries: any;
 declare const lnkId: any;
 declare const loadBibleStudies: any;
 declare const loadSongLyrics: any;
@@ -571,6 +554,7 @@ declare const summarizeBackupManifest: any;
 declare const suppressNextHistoryPush: any;
 declare const tabContentKey: any;
 declare const tabHasProgressBar: any;
+declare const tabLabel: any;
 declare const tallyGroup: any;
 declare const timeAgo: any;
 declare const trackMeta: any;
@@ -601,7 +585,6 @@ declare const wtlbHlKey: any;
 // with no index signature, reading a window property nothing sets is an error.
 // A dynamic lookup takes a cast: /** @type {any} */ (window)[name].
 interface Window {
-  ALL_WEEK: any;
   ANSWERS: any;
   ANSWERS_META: any;
   ANSWERS_SITE_META: any;
@@ -706,13 +689,10 @@ interface Window {
   DEFAULT_LIBRARY_ORDER: any;
   DataSafety: any;
   DiagnosticLog: any;
-  EXPAND_THRESHOLD: any;
   ErrorBoundary: any;
   ExpandableText: any;
-  ExpandableVerse: any;
   FontPickerRow: any;
   FootnoteListSection: any;
-  FootnoteSheet: any;
   GARDEN_CACHE_MAX: any;
   GARDEN_CRAWL_DELAY: any;
   GARDEN_DEFAULT_TIER: any;
@@ -722,7 +702,6 @@ interface Window {
   GardenPosStore: any;
   GardenView: any;
   GardenWarningFlagStore: any;
-  GoToRefButton: any;
   HIDDEN_MANNA: any;
   HIDDEN_MANNA_TITLES: any;
   HL_COLORS: any;
@@ -741,7 +720,6 @@ interface Window {
   HomeScreen: any;
   HydrationGate: any;
   IDBAdapter: any;
-  InAppLinkButton: any;
   InlineEcho: any;
   InlineNotes: any;
   IosPwaWelcomeCard: any;
@@ -802,7 +780,6 @@ interface Window {
   MATTHEW: any;
   MATTHEW_NKJV: any;
   MATTHEW_PLAIN: any;
-  MIN_HIDDEN_WORDS: any;
   MONTH_ABBR: any;
   MONTH_NAMES: any;
   MatthewChapterView: any;
@@ -813,6 +790,7 @@ interface Window {
   NavButtons: any;
   NetStatus: any;
   NextIcon: any;
+  NoteCard: any;
   NoteDefaultStore: any;
   NoteRow: any;
   NoteSheet: any;
@@ -820,11 +798,12 @@ interface Window {
   NotebookPickerSheet: any;
   NotebookStore: any;
   NotesIndexScreen: any;
+  OLD_PLANS: any;
   OT_BOOK_IDS: any;
   OfflineAudio: any;
   OfflineSongsStore: any;
   PauseIcon: any;
-  PlansHub: any;
+  PlansScreen: any;
   PlatformBridge: any;
   PlayIcon: any;
   PrevIcon: any;
@@ -842,7 +821,6 @@ interface Window {
   ReadingChromeProvider: any;
   ReadingDotContext: any;
   ReadingPlanStore: any;
-  ReadingPlansScreen: any;
   ReadingStatsStore: any;
   ReadingStreakStore: any;
   RecentIcon: any;
@@ -850,7 +828,6 @@ interface Window {
   RepeatIcon: any;
   ResumeReadingNavBtn: any;
   SCRIPTURE_GENRES: any;
-  SCRIPTURE_LAYOUT_OPTIONS: any;
   SCRIPTURE_WEB_DATA: any;
   SEVEN: any;
   SONGS_SCREEN: any;
@@ -862,9 +839,6 @@ interface Window {
   STUDY_ABBREVS: any;
   Safari7DayModal: any;
   ScreenLayout: any;
-  ScriptureGenre: any;
-  ScriptureSheet: any;
-  ScriptureVerseText: any;
   ScriptureWebScreen: any;
   ScripturesHome: any;
   SearchIcon: any;
@@ -902,11 +876,9 @@ interface Window {
   THUMB_DB: any;
   THUMB_STORE: any;
   TRANSLATION_OPTIONS: any;
-  TabActionSheet: any;
   TabBar: any;
   TabsContext: any;
   TabsNavBtn: any;
-  TabsOverview: any;
   TextIcon: any;
   ThemeBtn: any;
   ThumbDownIcon: any;
@@ -923,7 +895,6 @@ interface Window {
   VolumesHome: any;
   VotSearchData: any;
   VotSearchMini: any;
-  WEEKDAYS: any;
   WEEKDAY_NAMES: any;
   WTLB_ONE: any;
   WTLB_SCRIPTURES: any;
@@ -986,6 +957,7 @@ interface Window {
   __openAudioText: any;
   __openBookmarkPopover: any;
   __openDownloads: any;
+  __openInPlace: any;
   __openJournalInbound: any;
   __openLinkPicker: any;
   __openLinkPickerForTarget: any;
@@ -998,7 +970,6 @@ interface Window {
   __screenBack: any;
   __scrollEl: any;
   __scrollLiftPending: any;
-  __scrollPositions: any;
   __searchOff: any;
   __setBibleAudioEdition: any;
   __showAnnChip: any;
@@ -1009,6 +980,7 @@ interface Window {
   __swFly: any;
   __swGraph: any;
   __swVerse: any;
+  __turnPage: any;
   __votAudioArbiter: any;
   __votAudioListened: any;
   __votAudioPlayerRetire: any;
@@ -1023,12 +995,10 @@ interface Window {
   __votNativeMemoRecovery: any;
   __votNotificationsResult: any;
   __votOfflineAudio: any;
-  __votOpenPlanItem: any;
   __votOpenSharedPassage: any;
   __votOpenYourData: any;
   __votOtherCorpus: any;
   __votPageMenu: any;
-  __votPeeks: any;
   __votPlanReminderOpen: any;
   __votResourceErrs: any;
   __votShared: any;
@@ -1049,7 +1019,6 @@ interface Window {
   _epSearchText: any;
   _exactNextSave: any;
   _extends: any;
-  _fnTextRedundantWithLink: any;
   _hlColorHex: any;
   _hlColorIndex: any;
   _isWtlbFamily: any;
@@ -1107,7 +1076,6 @@ interface Window {
   colLetterArr: any;
   colLetters: any;
   colPreface: any;
-  commitReadingNav: any;
   composeNotesExport: any;
   computeEndTarget: any;
   contentDocToNavItem: any;
@@ -1178,8 +1146,6 @@ interface Window {
   jrnRenderInline: any;
   lastVerseOfFirstRange: any;
   letterHlKey: any;
-  linkPreface: any;
-  linkWtlbEntries: any;
   lnkId: any;
   loadBibleStudies: any;
   loadSongLyrics: any;
@@ -1260,6 +1226,7 @@ interface Window {
   suppressNextHistoryPush: any;
   tabContentKey: any;
   tabHasProgressBar: any;
+  tabLabel: any;
   tallyGroup: any;
   timeAgo: any;
   trackMeta: any;
@@ -1294,7 +1261,6 @@ interface Window {
   useRailMode: any;
   useReadProgress: any;
   useReadTracker: any;
-  useReadingChainNav: any;
   useReadingDwell: any;
   useReadingPositionNav: any;
   useRefMirror: any;
@@ -1317,7 +1283,6 @@ interface Window {
   useTabTitleMemo: any;
   useTabs: any;
   useTapThrough: any;
-  useThumbnails: any;
   useTour: any;
   useTranslationLoader: any;
   useUnsavedNotesRestore: any;

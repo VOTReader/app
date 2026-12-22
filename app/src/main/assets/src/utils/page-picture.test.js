@@ -24,6 +24,19 @@ describe('takePicture of the reader', () => {
     expect(p && p.tree.querySelector('.before, .after')).toBeNull();
   });
 
+  it('carries no address that runs something, however it is spelled, and keeps a picture (ebe7b6a21, from tab-snap)', () => {
+    const r = reader(1);
+    const here = /** @type {Element} */ (document.querySelector('.here'));
+    here.insertAdjacentHTML('beforeend', '<div class="x"><a href="java&#x0a;script:alert(1)" onclick="bad()">a</a><a class="ok" href="#v3">b</a><form action="  &#x01;javascript:bad()"><input formaction="data:text/html,1"></form><img src="data:image/png;base64,iVBOR"></div>');
+    for (const el of here.querySelectorAll('.x, .x *')) at(el, 0, 10, 100, 10);
+    const t = /** @type {Element} */ (takePicture(r)?.tree);
+    expect(t.querySelector('.x a').attributes).toHaveLength(0);
+    expect(t.querySelector('.x .ok').getAttribute('href')).toBe('#v3');
+    expect(t.querySelector('.x form').hasAttribute('action')).toBe(false);
+    expect(t.querySelector('.x input').hasAttribute('formaction')).toBe(false);
+    expect(t.querySelector('.x img').getAttribute('src')).toBe('data:image/png;base64,iVBOR');
+  });
+
   it('leaves out a placed box that is off the glass with everything in it', () => {
     const r = reader(1);
     at(/** @type {Element} */ (document.querySelector('.here')), 900, 0, 400, 800);

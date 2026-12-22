@@ -72,12 +72,21 @@ export const APP_BARS = '.audio-bar,.sh-banner';
 const dropped = (el) => DROP.has(el.tagName.toUpperCase());
 const BLOCK = /^(block|flex|grid|list-item|flow-root|inline-flex|inline-grid|inline-block)$/;
 
+const ADDRESSES = new Set(['href', 'src', 'xlink:href', 'action', 'formaction']);
+/** An address that runs something. A URL is read without its control characters and spaces, so they go first; a picture's
+ *  own src may be data:. @param {string} name @param {string} value */
+function runs(name, value) {
+  // eslint-disable-next-line no-control-regex
+  const v = value.replace(/[\u0000-\u0020]+/g, '');
+  return /^(?:javascript|vbscript):/i.test(v) || (name !== 'src' && /^data:/i.test(v));
+}
+
 /** Take off an element what a copy must not carry: handlers and script addresses. @param {Element} el */
 function scrub(el) {
   const at = el.attributes;
   for (let i = at.length - 1; i >= 0; i--) {
     const n = at[i].name.toLowerCase();
-    if (n.startsWith('on') || n === 'autofocus' || ((n === 'href' || n === 'src' || n === 'xlink:href' || n === 'action' || n === 'formaction') && /^\s*javascript:/i.test(at[i].value))) el.removeAttribute(at[i].name);
+    if (n.startsWith('on') || n === 'autofocus' || (ADDRESSES.has(n) && runs(n, at[i].value))) el.removeAttribute(at[i].name);
   }
 }
 
