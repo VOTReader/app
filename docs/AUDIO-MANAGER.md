@@ -117,7 +117,8 @@ screen's card say "Waiting for a connection". It tries again at `online` and on 
 because a phone with no usable signal still says it is online), and plays from the same place. Sound, a pause, a
 stop, a new start or a sleep timer's end is the end of the wait; after ten minutes it becomes an ordinary pause with
 "Try again", so nothing starts speaking in a pocket an hour later. In Chrome on Android the seam's silent recording
-holds the media session meanwhile, and a wait never plays over another app that took the sound. A Listen tapped with
+holds the media session meanwhile (as it does from every start to its first sound: `audio-player/seam.js`), and a wait
+never plays over another app that took the sound; back on the page, it goes on. A Listen tapped with
 no connection for something not on the phone is still refused with a notice, before anything changes.
 
 ## Ownership and module boundaries

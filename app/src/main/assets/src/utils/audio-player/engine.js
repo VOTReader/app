@@ -61,7 +61,7 @@ import {
   _setLastPersistSec,
 } from './persist.js';
 import { _maybePrefetchNext } from './prefetch.js';
-import { _seamStop, _seamTick } from './seam.js';
+import { _seamHold, _seamStop, _seamTick } from './seam.js';
 import { _followSectionLetter, _resetSectionFollow, _setSecLastT } from './sections.js';
 import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncSleepVolume } from './sleep.js';
 import { _endWait, _waitForConnection } from './wait.js';
@@ -633,6 +633,9 @@ export function _start(placeOf) {
   _lastTick = -1;
   // A start that never gets to sound is tried again from the place it was headed for.
   _errorTime = placeOf ? Number(placeOf(track)) || 0 : 0;
+  // Chrome on Android: hold the media session from here to the first sound. Next on the lock screen or a headset (the
+  // screen off) ends one recording with nothing after it yet, and so does a phone locked right after Play.
+  _seamHold();
   // A prewarm(…) already pointed the element at THIS url and buffered its
   // head — reassigning src would throw that away and restart the fetch. A warm
   // whose load FAILED (el.error set, NO_SOURCE) is re-pointed instead: nothing

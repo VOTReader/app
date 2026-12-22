@@ -36,15 +36,23 @@ function _tick() {
   if (Date.now() >= _until) { late._giveUpWait(); return; }
   _arm(_nextTry());   // first: a try that fails, or hangs, has the next one behind it
   _tries++;
-  // Another app took the sound, or the headphones came out: the silent keeper was paused with it. Not over that.
-  if (!_seamSilenced()) late._retryWait();
+  // Another app took the sound, or the headphones came out: the silent keeper was paused with it. Not over that, until
+  // the reader is here again.
+  if (_seamSilenced()) {
+    if (document.visibilityState === 'hidden') return;
+    _seamHold();
+  }
+  late._retryWait();
 }
 
-function _onOnline() {
+/** The browser says the connection is back, or the reader is back on the page: try now, and often again. */
+function _again() {
   if (!_state.waiting) return;
   _tries = 0;
   _arm(ONLINE_MS);
 }
+
+function _onShown() { if (document.visibilityState !== 'hidden') _again(); }
 
 /** Begin (or go on) waiting. The caller has the status 'loading' and the recording to wait for in queue[qi].
  *  @returns {boolean} whether this began it */
@@ -54,7 +62,8 @@ export function _waitForConnection() {
   _state.failed = null;
   _tries = 0;
   _until = Date.now() + WAIT_MAX_MS;
-  if (typeof window !== 'undefined') window.addEventListener('online', _onOnline);
+  window.addEventListener('online', _again);
+  document.addEventListener('visibilitychange', _onShown);
   _seamHold();
   _arm(_nextTry());
   return true;
@@ -65,6 +74,7 @@ export function _endWait() {
   if (_timer) { clearTimeout(_timer); _timer = null; }
   if (!_state.waiting) return false;
   _state.waiting = false;
-  if (typeof window !== 'undefined') window.removeEventListener('online', _onOnline);
+  window.removeEventListener('online', _again);
+  document.removeEventListener('visibilitychange', _onShown);
   return true;
 }

@@ -104,10 +104,9 @@ describe('audio-player — the seam on Android Chrome (rv4)', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     main().dispatchEvent(new Event('playing'));
     at(50);
-    expect(keeper()).toBe(null);            // mid-recording: nothing
-    at(98.5);
     const k = keeper();
-    expect(k).not.toBe(null);
+    expect(k.paused).toBe(true);            // mid-recording: the reading holds the session itself
+    at(98.5);
     expect(k.paused).toBe(false);           // started before the end, while the session still has the reading
     expect(k.loop).toBe(true);
     end();                                   // Part 1 ends: the player loads Part 2
@@ -138,7 +137,7 @@ describe('audio-player — the seam on Android Chrome (rv4)', () => {
   it('one silent element for the session, made once', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     main().dispatchEvent(new Event('playing'));
-    at(98.5); at(98.8); at(99.2);
+    at(1); at(98.5); at(98.8); at(99.2);
     end();
     main().dispatchEvent(new Event('playing'));
     at(0.6, 120);
@@ -147,17 +146,17 @@ describe('audio-player — the seam on Android Chrome (rv4)', () => {
     expect(FakeAudio.all).toHaveLength(2);
     expect(blobs).toHaveLength(1);
     expect(keeper().paused).toBe(false);
-    expect(keeper().plays).toBe(2);
+    expect(keeper().plays).toBe(3);         // the first start, Part 1's end, Part 2's
   });
 
   it('reading speed counts: 2 s of listening at 2x is 4 s of recording', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     main().dispatchEvent(new Event('playing'));
     at(96.5);                                // 3.5 s left at 1x: not yet
-    expect(keeper()).toBe(null);
+    expect(keeper().paused).toBe(true);
     main().playbackRate = 2;
     at(96.5);                                // 3.5 s of recording at 2x is 1.75 s of listening
-    expect(keeper()).not.toBe(null);
+    expect(keeper().paused).toBe(false);
   });
 
   it('a pause, a stop or a load error in the bridge stops the silent recording', async () => {
@@ -185,6 +184,26 @@ describe('audio-player — the seam on Android Chrome (rv4)', () => {
     expect(keeper().paused).toBe(true);
   });
 
+  it('Next with the screen off: the silent recording holds the session until the next one sounds', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
+    main().dispatchEvent(new Event('playing'));
+    at(30);
+    expect(keeper().paused).toBe(true);
+    AudioPlayer.next();                      // the lock screen's or a headset's: mid-recording, nothing bridged it
+    expect(AudioPlayer.getState()).toMatchObject({ qi: 1, status: 'loading' });
+    expect(keeper().paused).toBe(false);
+    main().dispatchEvent(new Event('playing'));
+    at(0.6, 120);
+    expect(keeper().paused).toBe(true);
+  });
+
+  it('Play, then the phone locked before a sound came: held from the tap on', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
+    expect(keeper().paused).toBe(false);
+    AudioPlayer.toggle();                    // paused before it began
+    expect(keeper().paused).toBe(true);
+  });
+
   it('the end of the order: nothing follows, the silent recording stops with the player', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     main().dispatchEvent(new Event('playing'));
@@ -207,8 +226,8 @@ describe('audio-player — the seam on Android Chrome (rv4)', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     main().dispatchEvent(new Event('playing'));
     AudioPlayer.setSleepAtTrackEnd(true);
-    at(99);
-    expect(keeper()).toBe(null);
+    at(1); at(99);
+    expect(keeper().paused).toBe(true);
   });
 
   it('not in the APK (native plays, m3), not on an iPhone (one sound at a time: it would pause the reading), not on a desktop', async () => {

@@ -55,6 +55,10 @@ function setOnline(v) {
   online = v;
   window.dispatchEvent(new Event(v ? 'online' : 'offline'));
 }
+function setVisible(v) {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (v ? 'visible' : 'hidden') });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
 /** The recording loads and sounds at wherever it was headed. */
 function sounds(d = 600) {
   const a = main();
@@ -87,6 +91,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   AudioPlayer.stop();
+  delete document.visibilityState;
   vi.useRealTimers();
   const arbiter = globalThis.__votAudioArbiter;
   if (typeof arbiter === 'function') document.removeEventListener('play', arbiter, true);
@@ -235,6 +240,7 @@ describe('audio-player — waiting for the connection', () => {
     setOnline(false);
     fails(2);
     keeper().paused = true;                // Chrome paused it with the page's audio focus
+    setVisible(false);
     const before = main().loads.length;
     setOnline(true);
     vi.advanceTimersByTime(60000);
@@ -242,5 +248,23 @@ describe('audio-player — waiting for the connection', () => {
     keeper().paused = false;               // a call that ended gives it back
     vi.advanceTimersByTime(30000);
     expect(main().loads.length).toBe(before + 1);
+  });
+
+  it('silenced with the screen off (another app, or Android refusing it): back on the page, it goes on', () => {
+    at(200);
+    setVisible(false);
+    setOnline(false);
+    fails(2);
+    keeper().paused = true;
+    setOnline(true);
+    vi.advanceTimersByTime(60000);
+    expect(st().waiting).toBe(true);
+    const before = main().loads.length;
+    setVisible(true);
+    vi.advanceTimersByTime(500);
+    expect(main().loads.length).toBe(before + 1);
+    expect(keeper().paused).toBe(false);
+    sounds();
+    expect(st()).toMatchObject({ status: 'playing', waiting: false, time: 200 });
   });
 });

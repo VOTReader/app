@@ -9,6 +9,8 @@
    (net::ERR_NAME_NOT_RESOLVED) and the player stopped on "Couldn't load this track". On Android 17 the same gap is the
    mute (no foreground service, digest A10). A silent recording that plays across the seam keeps the session: it starts in a recording's last
    seconds and stops once the next one plays (the S22 held focus through the seam with it, and dropped it without).
+   Every start holds it too, from the tap to the first sound (12-22): Next on the lock screen or a headset empties the
+   session the same way, and Chrome lost the foreground and the network 2 s after it (S22), so the next letter never came.
    Chrome on Android only: the APK plays natively (m3); an iPhone plays one sound at a time, so it would pause the
    reading; a desktop has no Doze. */
 
@@ -78,13 +80,15 @@ export function _seamTick(el) {
   _up(track);
 }
 
-/** A wait for the connection (wait.js) keeps the session the same way, for as long as it lasts: without a sound in it
- *  Chrome leaves the foreground and Android cuts the very network it is waiting for. */
+/** A start keeps the session the same way until its first sound, and a wait for the connection (wait.js) for as long as
+ *  it lasts: without a sound in it Chrome leaves the foreground and Android cuts the very network it needs. One that
+ *  was silenced goes up again: the caller is a start, or a wait the reader is looking at. */
 export function _seamHold() {
-  if (!_since) _up(_state.queue[_state.qi]);
+  if (!_since || _seamSilenced()) _up(_state.queue[_state.qi]);
 }
 
-/** The keeper was taken down by something other than us: another app's sound, the headphones pulled out.
+/** The keeper was taken down by something other than us: another app's sound, the headphones pulled out, or Android,
+ *  which lets no app without the screen begin a sound.
  *  @returns {boolean} */
 export function _seamSilenced() { return !!_since && !!_keeper && _keeper.paused; }
 
