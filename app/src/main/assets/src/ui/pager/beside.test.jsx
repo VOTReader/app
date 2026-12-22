@@ -30,7 +30,7 @@ const deps = (over = {}) => new Proxy({
   isRead: () => false, getReadKey: (rk, id) => rk + ':' + id, markRead: vi.fn(), setScreen: vi.fn(), goSearch: vi.fn(), fromLetterRef: { current: [] }, fromMatthewChRef: { current: null },
   backHint: { title: 'A note' }, backActive: true, backAt: (nav) => (nav.letterId === 'the-wide-path' ? { backHint: { title: 'A note' }, backActive: true } : { backHint: null, backActive: false }), ...over,
 }, {});
-const viewOf = (d, key, type) => { const place = placeOfKey(key); const at = besideDeps(d, TAB, { place, list: null }); return find(buildScreenRoutes(at)[at.screen](), G[type]).props; };
+const viewOf = (d, key, type) => { window.__votCorpus = { loaded: true }; const place = placeOfKey(key); const at = besideDeps(d, TAB, { place, list: null }); return find(buildScreenRoutes(at)[at.screen](), G[type]).props; };
 
 describe('besideDeps', () => {
   it('draws the neighbour from its own place, over a volume edge too, with that volume\'s own read record', () => {

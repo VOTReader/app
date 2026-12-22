@@ -73,12 +73,12 @@ afterEach(() => {
 });
 
 describe('the Listening Library hub: one doorway for the studies', () => {
-  it('shows a Bible/Letter Studies row with the honest count, and it opens the studies', () => {
+  it('shows the Studies door with the honest count, and it opens the studies', () => {
     const onOpenStudies = vi.fn();
     render(<AudioLibraryScreen onBack={noop} onOpenCollection={noop} onOpenVolumes={noop} onOpenSaved={noop} onOpenTrack={noop} onOpenStudies={onOpenStudies} {...common} />);
-    const row = screen.getByText('Studies', { selector: '.root-row-title' }).closest('button');
+    const row = /** @type {any} */ (screen.getByRole('button', { name: /^Studies/ }));
     // '2 recorded' read as two CHAPTERS (Codex critique 3): it counts studies with audio.
-    expect(row.textContent).toContain('3 studies · 2 with audio');
+    expect(row.textContent).toContain('2 of 3 read aloud');
     fireEvent.click(row);
     expect(onOpenStudies).toHaveBeenCalledTimes(1);
   });
@@ -86,7 +86,7 @@ describe('the Listening Library hub: one doorway for the studies', () => {
   it('shows no studies row while no study has a recording (a doorway to nothing to hear)', () => {
     installGlobals({ manifest: { 'one:wide-path': [['idWide', 'B']] } });
     render(<AudioLibraryScreen onBack={noop} onOpenCollection={noop} onOpenVolumes={noop} onOpenSaved={noop} onOpenTrack={noop} onOpenStudies={noop} {...common} />);
-    expect(screen.queryByText('Studies', { selector: '.root-row-title' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Studies/ })).toBeNull();
   });
 });
 

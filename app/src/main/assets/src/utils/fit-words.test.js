@@ -63,12 +63,13 @@ describe('wiring', () => {
     const css = readFileSync(resolve(here, '..', '..', 'app.css'), 'utf8');
     expect(css).toMatch(/\.sty-hero h1 \{[^}]*font-size:\s*calc\(var\(--ts-display\) \* var\(--hero-fit, 1\)\)/);
   });
-  it('every contents page hero heading is a HeroTitle', () => {
+  it('every contents page hero heading is a HeroTitle, through the one hero they share', () => {
     for (const f of ['ui/screens/VolumesHome.jsx', 'ui/screens/ChapterIndex.jsx', 'ui/components/VolumeLetterIndex.jsx', 'ui/screens/BibleStudyIndex.jsx', 'ui/screens/StudiesHome.jsx']) {
       const s = src(f);
-      const hero = s.slice(s.indexOf('className="sty-hero"'));
-      expect(hero.slice(0, 400), f).toMatch(/<HeroTitle>/);
-      expect(hero.slice(0, 400), f).not.toMatch(/<h1>/);
+      expect(s, f).toMatch(/<ContentsHero /);
+      expect(s, f).not.toMatch(/<h1>|className="sty-hero"/);
     }
+    const parts = src('ui/components/UiParts.jsx');
+    expect(parts.slice(parts.indexOf('export function ContentsHero'))).toMatch(/^[^]{0,1600}<HeroTitle>\{title\}<\/HeroTitle>/);
   });
 });

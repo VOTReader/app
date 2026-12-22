@@ -55,7 +55,7 @@ function makeRoutes(overrides = {}) {
     fromSearch: true, setFromSearch: vi.fn(),
     setFromSurprise: vi.fn(), setSurpriseAnchor: vi.fn(),
     settings: {}, activeReadKey: null, lastReadLetterMap: {}, readItems: {},
-    isRead: () => false, getReadKey: (rk, id) => `${rk}:${id}`,
+    isRead: () => false, getReadKey: (rk, id) => `${rk}:${id}`, getStudyById: () => null,
     handleVolumeSelect: vi.fn(),
     goHome: vi.fn(), goSearch: vi.fn(), goSettings: vi.fn(), goHistory: vi.fn(), goNavOrigin: vi.fn(),
     goVolumesHome: vi.fn(), goColIdx: vi.fn(),
