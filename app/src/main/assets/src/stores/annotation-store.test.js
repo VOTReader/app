@@ -321,6 +321,12 @@ describe('AnnotationStore — branch coverage (tests-6 item 6)', () => {
     expect(two.color).toBe('yellow');
   });
 
+  it('recolorGroup makes an old note-kind mark a highlight, so its new color shows', () => {
+    AnnotationStore.add('k:old', { ...ann('o1', 'g_old'), kind: 'note' });
+    AnnotationStore.recolorGroup('g_old', 'green');
+    expect(AnnotationStore.get('k:old')[0]).toMatchObject({ kind: 'highlight', color: 'green' });
+  });
+
   it('convertGroup touches only the matching group', () => {
     AnnotationStore.add('k:cv', ann('v1', 'g1'));
     AnnotationStore.add('k:cv', ann('v2', 'g2'));

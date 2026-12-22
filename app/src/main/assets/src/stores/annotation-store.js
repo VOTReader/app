@@ -169,7 +169,8 @@ export const AnnotationStore = extendStore(
 
     /**
      * Recolor every segment in a group. Single _save() for the whole
-     * batch. Bumps updated on each touched segment.
+     * batch. Bumps updated on each touched segment. An old 'note' segment, which shows no color in
+     * the text whatever its record says, becomes a highlight: the color picked for it is seen.
      * @param {string} groupId
      * @param {string} color
      * @returns {void}
@@ -179,7 +180,7 @@ export const AnnotationStore = extendStore(
       const data = this._load();
       const ts = Date.now();
       Object.keys(data).forEach(k => data[k].forEach(h => {
-        if (h.groupId === groupId) { h.color = color; h.updated = ts; }
+        if (h.groupId === groupId) { h.color = color; if (h.kind === 'note') h.kind = 'highlight'; h.updated = ts; }
       }));
       this._save();
       this._bump();

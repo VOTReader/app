@@ -97,7 +97,8 @@ describe('NoteStore — CRUD surface', () => {
     NoteStore.restore('g_1', filed);
     expect(NoteStore.get('g_1')).toEqual({ ...filed, updated: was + 2 });
     NoteStore.update('g_1', { color: 'green' });
-    expect(NoteStore.get('g_1').updated).toBe(was + 3);
+    NoteStore.update('g_1', { body: 'then' });   // Save with the words as they were
+    expect(NoteStore.get('g_1').updated).toBe(was + 4);
     NoteStore.update('g_1', { body: 'now' });
     nowSpy.mockRestore();
     expect(NoteStore.get('g_1').updated).toBe(was + 86400000);

@@ -116,7 +116,7 @@ export const NoteStore = extendStore(
       const data = this._load();
       if (!data[groupId]) return;
       const was = data[groupId];
-      data[groupId] = { ...was, ...patch, updated: patch && patch.body !== undefined ? Date.now() : (was.updated || was.created || 0) + 1 };
+      data[groupId] = { ...was, ...patch, updated: patch && patch.body !== undefined && patch.body !== was.body ? Date.now() : (was.updated || was.created || 0) + 1 };
       this._save();
       this._bumpKeys(data[groupId]);
     },
