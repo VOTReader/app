@@ -1690,7 +1690,7 @@ describe('SelectionToolbar — hold Share for the website link (cp2)', () => {
     expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\n' + SITE]);
   });
 
-  /* Timothy 12-17: a post needs the source, a direct link and the letter's date. */
+  /* A passage sent to others can carry its source, a direct link and the letter's date. */
   it('"With title and date" sends the citation over the website link, whatever the Sharing settings are', async () => {
     g.findEntryContext = () => ({ kind: 'letter', screen: 'vot-letter', collection: 'Volume Two', title: 'The Wide Path', entry: { num: 1, date: '3/28/05' } });
     const full = '"' + WORDS + '"\n\nVolume Two, Letter 1: The Wide Path · 3/28/05\n' + SITE;
@@ -1952,7 +1952,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('hold Share: "With title and date" takes the date from the passage\'s own header (Timothy 12-17)', async () => {
+  it('hold Share: "With title and date" takes the date from the passage\'s own header', async () => {
     const w = /** @type {any} */ (window);
     w.ANSWERS = [{ id: 'there-is-no-other', title: 'THERE IS NO OTHER', siteUrl: 'https://answersonlygodcangive.com/There_Is_No_Other', paragraphs: [
       { text: '_4/8/10_ From YahuShua HaMashiach, Our Lord and Savior' }, { text: 'For I am a Great King! Says The Lord.' }, { text: '~ [From “The Alarm of War” ~ Volume 7]' }] }];

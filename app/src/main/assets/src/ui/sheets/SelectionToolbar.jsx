@@ -1192,8 +1192,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
   // both, in a row above the actions (the finger stays on Share, so lifting it
   // never lands on a choice), when the passage has a page there. The click that
   // ends a hold is not a share; the next press forgets the hold.
-  // The third choice, "With title and date" (Timothy 2026-12-17: AI posts made for trumpeting need the source, a direct
-  // link and the date of the letter): Settings › Sharing's full citation for this one share, with the website's link.
+  // The third choice, "With title and date": Settings › Sharing's full citation for this one share, with the website's
+  // link, so a passage sent to others can say where it is from and when it was given.
   const shareSource = selInfo && selInfo.share ? selInfo.share.source : null;
   const canChooseLink = canSwapLink(shareSource, 'share');
   const canChooseCite = canCite(shareSource, 'share');
