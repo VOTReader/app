@@ -4645,6 +4645,14 @@
     /* cp1 sweep: while the selection is being changed (a handle drag, Shift+arrows) the sheet steps aside
        and fades back where the selection settles (SelectionToolbar SETTLE_MS). */
     .sel-toolbar.rd-sheet { transition: opacity 0.12s ease; }
+    /* Choosing words without a finger (12-22, utils/passage-pick.js): the door over a reading page and the toolbar's
+       first row are there for the voice, and drawn only while the keyboard is on them. */
+    .passage-door { position: absolute; z-index: 60; top: calc(var(--dock-nav-bottom) + 18px); left: 50%; width: max-content; max-width: calc(100% - 24px); white-space: normal; transform: translateX(-50%); background: var(--sheet); box-shadow: var(--shadow-float); }
+    .sel-toolbar:focus { outline: none; }
+    .sel-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .passage-door:focus-visible, .sel-steps > .ui-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sel-steps > .ui-btn[aria-disabled="true"] { opacity: 0.45; }
+    .passage-door:not(:focus-visible), .sel-toolbar:not(:focus-visible) > .sel-steps:not(:has(:focus-visible)) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     .sel-toolbar.is-adjusting { opacity: 0; pointer-events: none; }
     .ann-chip.rd-sheet { z-index: 3000; }
     .rd-sheet-scrim { position: fixed; inset: 0; z-index: 2999; }

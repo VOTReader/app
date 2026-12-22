@@ -15,6 +15,7 @@ import { readingOf, tabNavOf, returnToReadingList } from '../../utils/reading-li
 import { pageKind } from '../../utils/page-turn.js';
 import { StickyChapterNav } from '../components/StickyChapterNav.jsx';
 import { TopBar } from '../components/TopBar.jsx';
+import { PassageDoor } from '../components/PassageDoor.jsx';
 import { PageContext } from './page-context.js';
 import { pageEnds, pageArrows } from './page-ends.js';
 
@@ -50,6 +51,9 @@ export function createBars() {
 /** A page's bar parts, live. @template T @param {Bars} bars @param {() => T} read @returns {T} */
 export function useBars(bars, read) { return React.useSyncExternalStore(React.useCallback((cb) => bars.subscribe(cb), [bars]), read); }
 
+/** The places whose page is words to mark. */
+const READS = new Set(['bible', 'letter', 'study']);
+
 /** The bar over the pages: the list's own (a plan day), else the bar of the page being read. */
 function ReaderBar(/** @type {{ bars: Bars, id: string, at: Reading, tab: any, navRef?: any, drawn: boolean }} */ { bars, id, at, tab, navRef, drawn }) {
   const parts = useBars(bars, () => bars.get(id));
@@ -69,6 +73,7 @@ export function ReaderFrame({ bars, id, at, tab, ends, navRef = null, drawn = fa
   return (
     <div className={'screen-layout reader' + (cls ? ' ' + cls : '')} data-list={kind} data-side={at.bar && at.sideTrip ? (at.far ? 'far' : '1') : undefined}>
       <ReaderBar bars={bars} id={id} at={at} tab={tab} navRef={navRef} drawn={drawn} />
+      {drawn || !READS.has(at.place.kind) ? null : <PassageDoor kind={at.place.kind} />}
       {children}
       <StickyChapterNav arrows={pageArrows(ends)} />
     </div>

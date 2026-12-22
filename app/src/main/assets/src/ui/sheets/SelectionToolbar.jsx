@@ -20,6 +20,7 @@ import { hasWordChar, nearestWordRange } from './selection-word.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { hasRoom, useNearWords } from '../components/near.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
+import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords } from '../../utils/passage-pick.js';
 
 /** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
  *  Link sheet opens; the sheet's focus trap gives focus back here, not to <body> (TalkBack said only "Webview").
@@ -187,6 +188,32 @@ const STILL_WAITS = 15;
     sooner than Android's own long-press (about 500 ms). */
 const SHARE_HOLD_MS = 450;
 
+/** The toolbar's first row (utils/passage-pick.js): from one word to the whole verse, on to the next, and the next as
+    well. For the voice and the keyboard: drawn only while the keyboard is on it (app.css .sel-steps), since a finger
+    drags the handles. The line over it says the chosen words again after each step.
+    @param {{ info: any, said: boolean, wordsId: string, onStep: (step: 'whole' | 'next' | 'prev' | 'more') => void }} props */
+function PassageSteps({ info, said, wordsId, onStep }) {
+  const at = React.useMemo(() => { try { return passageSteps(info); } catch (_e) { return null; } }, [info]);
+  // "Whole verse" stays once it was offered: pressing it must not take the button from under the focus.
+  const part = React.useRef(false);
+  if (at && !at.whole) part.current = true;
+  const unit = passageUnit(info), words = passageWords(info);
+  if (!at) return <span id={wordsId} hidden>{words}</span>;
+  const button = (/** @type {'whole' | 'next' | 'prev' | 'more'} */ step, /** @type {string} */ label, /** @type {boolean} */ off) => (
+    <button type="button" className="ui-btn is-small" data-step={step} aria-disabled={off || undefined} onClick={off ? undefined : () => onStep(step)}>{label}</button>
+  );
+  return (
+    <div className="sel-steps" role="group" aria-label={'Choose another ' + unit}>
+      <span id={wordsId} hidden>{words}</span>
+      <span className="sr-only" role="status">{said ? words : ''}</span>
+      {part.current ? button('whole', 'Whole ' + unit, at.whole) : null}
+      {button('prev', 'Previous ' + unit, !at.prev)}
+      {button('next', 'Next ' + unit, !at.next)}
+      {button('more', 'Add the next ' + unit, !at.next)}
+    </div>
+  );
+}
+
 /** What a held Share offers, above the actions: the app's link, the website's (cp2), and the letter's title and date
     over the website's link. Each is null when this passage has no such choice. Escape and Android Back close it (the
     registry).
@@ -310,6 +337,41 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     }, 0);
     return () => clearTimeout(t);
   }, [visible]);
+  // Raised without a mouse (12-22), the toolbar takes focus: under TalkBack a double-tap-and-hold on a verse raised it
+  // without a word, at the far end of the page's order. A finger sees no difference (no ring without a keyboard). The
+  // mouse's and Shift+arrows' selections leave focus where it is.
+  const handRef = React.useRef('');                                                      // the last pointer's type
+  const takeFocusRef = React.useRef(/** @type {'' | 'sheet' | 'steps'} */ (''));
+  const raiseRef = React.useRef(/** @type {(() => void) | null} */ (null));               // computeAndShow, below
+  const wordsId = React.useId();
+  const [said, setSaid] = React.useState(false);                                          // a step was taken: say what is chosen now
+  React.useEffect(() => {
+    const how = takeFocusRef.current;
+    takeFocusRef.current = '';
+    const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
+    if (!visible) { setSaid(false); return; }
+    if (!how || !el) return;
+    const to = /** @type {HTMLElement} */ ((how === 'steps' && el.querySelector('.sel-steps [data-step="next"]:not([aria-disabled])')) || el);
+    to.focus({ preventScroll: true });
+  }, [visible]);
+  React.useEffect(() => {
+    onPassageChosen(() => { takeFocusRef.current = 'steps'; setSaid(true); if (raiseRef.current) raiseRef.current(); });
+    // Focus comes back to the verse it was about (above): Enter there raises the toolbar for it again.
+    const onEnter = (/** @type {KeyboardEvent} */ e) => {
+      const on = e.target instanceof Element ? e.target : null;
+      if (e.key !== 'Enter' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !on || on.getAttribute('role') || !on.matches('.verse[tabindex], [data-hl-key][tabindex]')) return;
+      const own = on.matches('[data-hl-key]') ? on : on.querySelector('[data-hl-key]');
+      if (openPassage(own)) e.preventDefault();
+    };
+    document.addEventListener('keydown', onEnter);
+    return () => { onPassageChosen(null); document.removeEventListener('keydown', onEnter); };
+  }, []);
+  /** @param {'whole' | 'next' | 'prev' | 'more'} step */
+  const takeStep = (step) => {
+    if (!stepPassage(step, selInfo)) return;
+    setSaid(true);
+    if (raiseRef.current) raiseRef.current();
+  };
   // The toast lane sits just above this sheet while it is up (app.css body:has(.sel-toolbar)): --sel-sheet-h is how far
   // its top edge is from the bottom of the window (hub 11-16, sweep item 4 follow-up). No effect deps: the sheet mounts
   // and unmounts with the selection.
@@ -612,6 +674,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         setSelInfo({ hlKey, start, end, text, copyText: selCopyText, shareText: selShareText, share: selShare, existingHl: existing || null, multiVerse: false, listen, repeat });
       }
       shownRangeRef.current = live.cloneRange();
+      if (!visibleRef.current && !takeFocusRef.current && handRef.current === 'touch') takeFocusRef.current = 'sheet';
       setAdjusting(false);
       setVisible(true);
       // hint1 (lw1): the reader has long-pressed, so the first-run "Hold your
@@ -622,6 +685,8 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         if (hintFlag && !hintFlag.is()) hintFlag.set();
       } catch (_e) { /* the pill's problem, not the toolbar's */ }
     };
+
+    raiseRef.current = computeAndShow;
 
     // cp1 sweep: raise the toolbar once the page is STILL. A finger scroll
     // ends in a fling, and a toolbar raised 150 ms after the lift rode the
@@ -751,6 +816,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
     let pointerDownTime = 0;
     const onPointerDown = (e) => {
       if (toolbarRef.current && toolbarRef.current.contains(e.target)) return;
+      handRef.current = e.pointerType || '';
       tapTargetRef.current = e.target;
       tapPosRef.current = { x: e.clientX || 0, y: e.clientY || 0 };
       pointerDownTime = performance.now();
@@ -1343,6 +1409,16 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
       className={'sel-toolbar rd-sheet' + (adjusting ? ' is-adjusting' : '')}
       role="toolbar"
       aria-label="Text selection actions"
+      aria-describedby={wordsId}
+      tabIndex={-1}
+      onKeyDown={(e) => {
+        const step = e.key === 'ArrowDown' ? 'next' : e.key === 'ArrowUp' ? 'prev' : null;
+        if (!step || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        const on = /** @type {Element} */ (e.target);
+        if (on !== e.currentTarget && !on.closest('.sel-steps')) return;
+        e.preventDefault();
+        takeStep(step);
+      }}
       onPointerDown={(e) => {
         e.stopPropagation();
         suppressRef.current = true;
@@ -1377,6 +1453,7 @@ export function SelectionToolbar({ onLinkRequest, onNoteRequest }) {
         />
       ) : (
       <>
+      <PassageSteps info={selInfo} said={said} wordsId={wordsId} onStep={takeStep} />
       {/* Every control carries an accessible name (P1-11a); aria-checked tracks the
           active style and the current colour; swatches announce "<colour> <style>". */}
       {showColors && (
