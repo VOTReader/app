@@ -134,6 +134,17 @@ function empty(el, r) {
   return c;
 }
 
+/** @typedef {{ t: number, b: number, l: number, r: number }} Band the glass, and a little around it */
+/** Is it wholly to one side of the glass? A page beside the one being read touches the edge and shows nothing. @param {DOMRect} r @param {Band} band */
+const aside = (r, band) => r.width > 0 && (r.right <= band.l + 1.5 || r.left >= band.r - 1.5);
+/** Does a box off the glass hold something that is on it? The reader's strip does (ui/pager): it stands a page to the left for
+ *  every page turned, and the page being read is its child. @param {Element} el @param {CSSStyleDeclaration} cs @param {Band} band */
+function reachesIn(el, cs, band) {
+  if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') return false;
+  for (const c of el.children) { const r = c.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && r.bottom >= band.t && r.top <= band.b && !aside(r, band)) return true; }
+  return false;
+}
+
 /**
  * Copy what is on screen of `live`'s children into `copy`.
  * @param {Element} live @param {Element} copy @param {{ t: number, b: number, l: number, r: number }} band
@@ -181,9 +192,9 @@ function copyChildren(live, copy, band, scroller, held) {
     if (cs.display === 'contents') { settle(); const c = shell(el); copy.appendChild(c); copyChildren(el, c, band, scroller, held); continue; }
     const lifted = cs.position === 'absolute' || cs.position === 'fixed';
     const above = r.bottom < band.t; const below = r.top > band.b;
-    if (above || below || r.right < band.l || r.left > band.r) {
-      if (lifted) continue;                               // it takes no room in the flow
-      if (BLOCK.test(cs.display)) {
+    if (above || below || r.right < band.l || r.left > band.r || (lifted && aside(r, band))) {
+      if (lifted) { if (!reachesIn(el, cs, band)) continue; }   // it takes no room in the flow
+      else if (BLOCK.test(cs.display)) {
         const side = above ? 'above' : below ? 'below' : 'beside';
         if (waiting.length && waiting[0].side !== side) settle();
         waiting.push({ el, r, side }); continue;

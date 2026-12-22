@@ -675,6 +675,27 @@ function VoicePill({ hold, onBack }) {
   return RD && typeof RD.createPortal === 'function' ? RD.createPortal(pill, document.body) : pill;
 }
 
+/**
+ * The page beside is the one being read aloud: it stands where the follow would have it, so it is at the voice before a turn
+ * brings it in. Left where the reader last had it, the page jumped to the voice in the middle of the slide (12-22). Its column
+ * is nobody's to scroll but the reader's strip's (writer 3 of the lease block), and never while the pages move.
+ *
+ * @param {Element} el the block being spoken @param {Range} range
+ * @returns {boolean} false: the pages are moving, ask again
+ */
+function _standAtVoice(el, range) {
+  const sc = el.closest('.screen-scroll');
+  if (!sc) return true;
+  if (sc.closest('.pager-viewport.is-moving')) return false;
+  if (typeof range.getBoundingClientRect !== 'function') return true;   // jsdom
+  const box = sc.getBoundingClientRect(); const rect = range.getBoundingClientRect();
+  const vis = box.height - _bottomPad(sc);
+  if (vis <= 0 || !rect.height) return true;
+  if (rect.top >= box.top + vis * 0.25 && rect.bottom <= box.top + vis * 0.6) return true;   // the follow's own band
+  sc.scrollTop += rect.top - (box.top + vis * 0.35);
+  return true;
+}
+
 /** The scroller's scroll-padding-bottom in px: the part of it something else is drawn over. */
 function _bottomPad(scroller) {
   let p = NaN;
@@ -1019,20 +1040,23 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
 
   // TABS4: the wash on a swipe neighbour. While the recording plays the chapter next to this one (the reader swiped
   // off it), its verse is washed on that chapter too, which stands beside this one, so the page that slides in under the
-  // thumb already has the wash. Drawing only: no follow, no hold, no pill.
+  // thumb already has the wash, and stands at the voice (_standAtVoice). No glide, no hold, no pill.
   const nearCh = chapter && loaded && readAlongOn && track && track.key ? AudioPlayer.bibleChapterOfTrack(track) : 0;
   const nearRows = nearCh && nearCh !== chapter && Math.abs(nearCh - chapter) === 1 ? _bibleRowsFor(letterId, nearCh, paintVolKey) : null;
   const nearAt = nearRows ? fragmentAt(nearRows, st.time) : -1;
   React.useEffect(() => {
-    if (!nearRows || nearAt < 0 || typeof document === 'undefined') return;
+    if (!nearRows || nearAt < 0 || typeof document === 'undefined') return undefined;
     const H = /** @type {any} */ (globalThis).Highlight;
     const reg = typeof CSS !== 'undefined' ? /** @type {any} */ (CSS).highlights : null;
     const el = document.querySelector('.pager-page:not(.is-active) [data-hl-key="bible:' + letterId + ':' + nearCh + ':' + nearRows[nearAt][1] + '"]');
-    if (!el || typeof H !== 'function' || !reg) return;
+    if (!el || typeof H !== 'function' || !reg) return undefined;
     const r = document.createRange();
-    try { r.selectNodeContents(el); } catch (_e) { return; }
+    try { r.selectNodeContents(el); } catch (_e) { return undefined; }
     reg.set(HL_NAME, new H(r));
-  }, [nearRows, nearAt, nearCh, letterId, st.time]);
+    if (!readAlongFollow || _standAtVoice(el, r)) return undefined;
+    const t = setTimeout(() => _standAtVoice(el, r), 600);   // once the slide is over (paused, no tick comes to ask again)
+    return () => clearTimeout(t);
+  }, [nearRows, nearAt, nearCh, letterId, st.time, readAlongFollow]);
   // TABS5: the same for a letter. While the letter next to this one plays (same collection; a page with no offset map,
   // so its clause offsets are the row's own), its clause is washed on that letter's page too, from the frame clock the live
   // pane paints by. Only the letters beside this one (`nearIds`) have a page to wash: any other letter of the volume ran
@@ -1054,27 +1078,29 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const reg = typeof CSS !== 'undefined' ? /** @type {any} */ (CSS).highlights : null;
     const H = /** @type {any} */ (globalThis).Highlight;
     if (!nearLetterFrags || !reg || typeof H !== 'function' || typeof document === 'undefined') return undefined;
-    let last = -1; let lastEl = /** @type {Element | null} */ (null);
+    let last = -1; let lastEl = /** @type {Element | null} */ (null); let owes = /** @type {Range | null} */ (null);
     let id = /** @type {number | null} */ (null); let stopped = false;
     const paint = () => {
       const i = fragmentAt(nearLetterFrags, AudioPlayer.getPreciseTime() + LEAD_S);
       if (i < 0) return;
       const f = nearLetterFrags[i];
       const el = document.querySelector('.pager-page:not(.is-active) [data-hl-key="' + hlKeyFn(nearLetterId, f[1]) + '"]');
-      if (!el || (i === last && el === lastEl)) return;   // its page is not mounted yet: the next frame asks again
-      let r = null;
+      if (!el) return;   // its page is not mounted yet: the next frame asks again
+      if (i === last && el === lastEl) { if (owes && _standAtVoice(el, owes)) owes = null; return; }
+      let r = /** @type {Range | null} */ (null);
       if (f[3] === -1) { r = document.createRange(); try { r.selectNodeContents(el); } catch (_e) { return; } } else r = rangeIn(el, f[2], f[3]);
       if (!r) return;
       last = i; lastEl = el;
       reg.set(HL_NAME, new H(r));
+      owes = readAlongFollow && !_standAtVoice(el, r) ? r : null;
     };
-    const tick = () => { id = null; paint(); if (!stopped && nearLetterPlaying && typeof requestAnimationFrame === 'function') id = requestAnimationFrame(tick); };
+    const tick = () => { id = null; paint(); if (!stopped && (nearLetterPlaying || owes) && typeof requestAnimationFrame === 'function') id = requestAnimationFrame(tick); };
     tick();
     return () => {
       stopped = true;
       if (id != null) { try { cancelAnimationFrame(id); } catch (_e) { /* frame source gone */ } }
     };
-  }, [nearLetterFrags, nearLetterPlaying, nearLetterId, hlKeyFn, st.time]);
+  }, [nearLetterFrags, nearLetterPlaying, nearLetterId, hlKeyFn, st.time, readAlongFollow]);
   const rows =(loaded && readAlongOn) ? _syncFor(key, track, chapter, paintVolKey, sectionKey) : null;
   // An alternate rendition's rows are keyed by ASSET, so they describe exactly
   // one recording and are always part 0 — the queue-position part index means

@@ -346,6 +346,24 @@ describe('ReadAlongHighlight — another letter of the volume is playing', () =>
     frame(0);
     expect(rafCbs.size).toBe(0);
   });
+  it('stands the page beside at the voice, but never while the pages move', () => {
+    mount({ nearIds: ['letter-z'] });
+    const view = document.createElement('div'); view.className = 'pager-viewport is-moving';
+    view.innerHTML = '<div class="pager-page"><div class="screen-scroll"><p data-hl-key="letter:letter-z:0">' + 'A sentence, then another one. '.repeat(4) + '</p></div></div>';
+    document.body.appendChild(view);
+    const col = /** @type {HTMLElement} */ (view.querySelector('.screen-scroll'));
+    col.getBoundingClientRect = () => /** @type {any} */ ({ top: 0, height: 800, bottom: 800 });
+    const was = Range.prototype.getBoundingClientRect;
+    Range.prototype.getBoundingClientRect = () => /** @type {any} */ ({ top: 1280, bottom: 1300, height: 20 });
+    try {
+      playOther();
+      frame(0);
+      expect(col.scrollTop).toBe(0);
+      view.classList.remove('is-moving');
+      frame(16);
+      expect(col.scrollTop).toBe(1000);   // 1280 down to 0.35 of 800
+    } finally { if (was) Range.prototype.getBoundingClientRect = was; else delete (/** @type {any} */ (Range.prototype)).getBoundingClientRect; view.remove(); }
+  });
   it('keeps the frame clock for a neighbour (its peek shows the clause the turn will paint)', () => {
     mount({ readAlongFollow: false, nearIds: ['letter-z'] });
     playOther();
