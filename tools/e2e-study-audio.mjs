@@ -217,16 +217,18 @@ try {
   const resident = await page.evaluate(() => typeof BIBLE_STUDIES !== 'undefined');
   note(`4: after reload the study corpus is ${resident ? 'RESIDENT (the walk cannot see the no-await path)' : 'not resident'}`);
   if (resident) fail('4: precondition — BIBLE_STUDIES is already loaded on Home after a reload; the no-await arm cannot be measured here');
-  // The Listening Library is the Listen tab now; the study recordings sit under its Studies row.
-  if (await tab('Listen')) { await sleep(900); if (!(await controls()).some((c) => c.startsWith('Open text for'))) await click('Studies', { contains: true, settle: 900 }); }
+  // The Listening Library is the Listen tab now: the recording being heard is its Continue card, whose second button
+  // is "Read: <its name>"; the study recordings sit under its Studies row.
+  const OPENS = ['Open text for', 'Read: '];
+  if (await tab('Listen')) { await sleep(900); if (!(await controls()).some((c) => OPENS.some((o) => c.startsWith(o)))) await click('Studies', { contains: true, settle: 900 }); }
   else await click('Listening Library', { contains: true, settle: 900 });
-  const rowOpener = (await controls()).find((c) => c.startsWith('Open text for'));
+  const rowOpener = (await controls()).find((c) => OPENS.some((o) => c.startsWith(o)));
   note(`4: library row opener ${JSON.stringify(rowOpener || null)}`);
   if (!rowOpener) fail('4: the Listening Library row has no "Open text for …" control for the study recording');
   else {
     await shot('4-library');
     const t0 = Date.now();
-    await click('Open text for', { settle: 0 });
+    await click(OPENS.find((o) => rowOpener.startsWith(o)), { settle: 0 });
     // Poll fast: the route's own Loading… surface is what a reader sees while 4.4 MB parses.
     let sawLoading = false, arrived = null;
     while (Date.now() - t0 < 30000) {

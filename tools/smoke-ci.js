@@ -106,8 +106,8 @@ async function auditCompactReadingNav(page) {
   }
   await clickButton(/Prophetic Letters/);
   await clickButton(/^Words To Live By:\s*Part One/);   // the row: a "Continue" card names the collection too, and opens the entry
-  // The first entry's row: its name, then its meta line "Entry 1 · ..." (a contents row is a name and one meta line).
-  await clickButton(/^Introduction\s*Entry 1\b/);
+  // The first entry's row: its number in the left column ("Entry" is there for a screen reader), then its name.
+  await clickButton(/^Entry\s*1\s*Introduction\b/);
 
   return page.evaluate(() => {
     const nav = document.querySelector('.top-nav');
