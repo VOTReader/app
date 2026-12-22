@@ -16,6 +16,7 @@
 
 import { UiIcon } from '../components/UiIcon.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
+import { sayNoteMoved } from '../../utils/annotation-undo.js';
 
 export function NotebookPickerSheet({ groupId, onClose }) {
   // Subscribe to both stores. The note's notebookIds list is in NoteStore;
@@ -86,7 +87,8 @@ export function NotebookPickerSheet({ groupId, onClose }) {
     // Apply the buffer as a diff through the store's existing toggle API.
     // Only ids of notebooks that still exist are added (a notebook deleted
     // while the sheet was open must not resurrect as a dangling id).
-    const valid = new Set(NotebookStore.list().map((nb) => nb.id));
+    const list = NotebookStore.list();
+    const valid = new Set(list.map((nb) => nb.id));
     const current = new Set(note.notebookIds || []);
     selected.forEach((id) => {
       if (!current.has(id) && valid.has(id)) NoteStore.toggleNotebook(groupId, id);
@@ -94,6 +96,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
     current.forEach((id) => {
       if (!selected.has(id)) NoteStore.toggleNotebook(groupId, id);
     });
+    sayNoteMoved(list.filter((nb) => selected.has(nb.id)).map((nb) => nb.name));
     onClose();
   };
 

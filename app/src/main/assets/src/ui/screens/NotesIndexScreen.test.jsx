@@ -335,7 +335,7 @@ describe('NotesIndexScreen — a note’s menu', () => {
     window.AnnotationStore = { getByGroup: (g) => marks.get(g) || [], removeGroup: (g) => marks.delete(g), add };
     window.NoteStore.get = (g) => notes.get(g) || null;
     window.NoteStore.remove = (g) => notes.delete(g);
-    window.NoteStore.set = set;
+    window.NoteStore.restore = set;
     try {
       const { getAllByRole, getByRole } = render(<NotesIndexScreen {...props} />);
       fireEvent.click(getAllByRole('button', { name: 'Note options' })[0]);
@@ -366,7 +366,7 @@ describe('NotesIndexScreen — a note’s menu', () => {
     window.AnnotationStore = { getByGroup: (g) => marks.get(g) || [], removeGroup: (g) => marks.delete(g), add: (k, a) => marks.set(a.groupId, [{ key: k, ann: a }]) };
     window.NoteStore.get = (g) => notes.get(g) || null;
     window.NoteStore.remove = (g) => notes.delete(g);
-    window.NoteStore.set = set;
+    window.NoteStore.restore = set;
     try {
       const { getAllByRole, getByRole } = render(<NotesIndexScreen {...props} />);
       fireEvent.click(getAllByRole('button', { name: 'Note options' })[0]);

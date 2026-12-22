@@ -13,7 +13,7 @@ beforeEach(() => {
     add: vi.fn((k, ann) => { (data[k] = data[k] || []).push(ann); }),
     removeGroup: vi.fn((gid) => { for (const k of Object.keys(data)) { data[k] = data[k].filter((h) => h.groupId !== gid); if (!data[k].length) delete data[k]; } }),
   };
-  G.NoteStore = { get: (gid) => (gid === 'g' ? { groupId: 'g', body: 'my words' } : null), set: vi.fn() };
+  G.NoteStore = { get: (gid) => (gid === 'g' ? { groupId: 'g', body: 'my words' } : null), restore: vi.fn() };
 });
 afterEach(() => { _resetToasts(); delete G.AnnotationStore; delete G.NoteStore; delete G.LinkStore; });
 
@@ -28,7 +28,7 @@ describe('annotation undo', () => {
     undo('vot-toast-mark-removed').click();
     expect(data.k1.map((h) => h.id)).toEqual(['a']);
     expect(data.k2.map((h) => h.id)).toEqual(['b']);
-    expect(G.NoteStore.set).toHaveBeenCalledWith('g', { groupId: 'g', body: 'my words' });
+    expect(G.NoteStore.restore).toHaveBeenCalledWith('g', { groupId: 'g', body: 'my words' });
   });
 
   it('nothing was there: no toast', () => {
@@ -127,7 +127,7 @@ describe('annotation undo — branch coverage (tests-6 item 6)', () => {
     const snap = [{ gid: 'g', segs: [{ key: 'k1', ann: data.k1[0] }], note: null }];
     restoreGroups(snap);
     expect(data.k1.map((h) => h.id)).toEqual(['a', 'a']);
-    expect(G.NoteStore.set).not.toHaveBeenCalled();
+    expect(G.NoteStore.restore).not.toHaveBeenCalled();
   });
 
   it('offerUndoRemoved without text uses the default label', () => {

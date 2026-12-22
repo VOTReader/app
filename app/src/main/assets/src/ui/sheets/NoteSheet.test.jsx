@@ -425,7 +425,7 @@ describe('NoteSheet delete: the note alone, or the note and its highlight (held4
     setupStores({ body: 'my reflection' });
     const rec = window.NoteStore.get();
     window.NoteStore.get = () => rec;
-    window.NoteStore.set = vi.fn();
+    window.NoteStore.restore = vi.fn();
     window.AnnotationStore.add = vi.fn();
     const onClose = vi.fn();
     render(<NoteSheet groupId="g1" startInEditMode={false} onClose={onClose} />);
@@ -437,7 +437,7 @@ describe('NoteSheet delete: the note alone, or the note and its highlight (held4
     const toast = document.getElementById('vot-toast-mark-removed');
     expect(toast.textContent).toMatch(/^Note deleted/);
     fireEvent.click(toast.querySelector('.vot-undo-btn'));
-    expect(window.NoteStore.set).toHaveBeenCalledWith('g1', rec);
+    expect(window.NoteStore.restore).toHaveBeenCalledWith('g1', rec);
   });
 
   it('a legacy note-kind segment stays as a plain highlight in its colour', () => {
@@ -456,7 +456,7 @@ describe('NoteSheet delete: the note alone, or the note and its highlight (held4
     window.AnnotationStore.getByGroup = () => [seg];
     const rec = window.NoteStore.get();
     window.NoteStore.get = () => rec;
-    window.NoteStore.set = vi.fn();
+    window.NoteStore.restore = vi.fn();
     window.AnnotationStore.add = vi.fn();
     render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
     openDelete();
@@ -467,7 +467,7 @@ describe('NoteSheet delete: the note alone, or the note and its highlight (held4
     expect(toast.textContent).toMatch(/^Note and highlight deleted/);
     fireEvent.click(toast.querySelector('.vot-undo-btn'));
     expect(window.AnnotationStore.add).toHaveBeenCalledWith('k', seg.ann);
-    expect(window.NoteStore.set).toHaveBeenCalledWith('g1', rec);
+    expect(window.NoteStore.restore).toHaveBeenCalledWith('g1', rec);
   });
 
   it('an icon-only note (no colour) has no highlight to keep: one Delete note, and it takes both', () => {

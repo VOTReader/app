@@ -28,7 +28,7 @@ export function restoreGroups(snaps) {
   for (const s of snaps) {
     for (const { key, ann } of s.segs) _ann().add(key, ann);
     const notes = _notes();
-    if (s.note && notes) notes.set(s.gid, s.note);
+    if (s.note && notes) notes.restore(s.gid, s.note);
   }
 }
 
@@ -70,7 +70,7 @@ export function deleteNoteWithUndo(groupId, keep) {
     showUndoToast('vot-toast-mark-removed', 'Note deleted', () => {
       // the segments as they were (a converted kind back too), then the note
       if (legacy && ann) { ann.removeGroup(groupId); restoreGroups(snaps); return; }
-      if (snaps[0].note && notes && typeof notes.set === 'function') notes.set(groupId, snaps[0].note);
+      if (snaps[0].note && notes && typeof notes.restore === 'function') notes.restore(groupId, snaps[0].note);
     });
     return;
   }
@@ -91,6 +91,13 @@ export function offerUndoAdded(groupId, text) {
 /** A new note is saved, and where it is found again: its sheet closes, and in the text only a small sign is left. */
 export function sayNoteSaved() {
   showToast({ id: 'vot-toast-note-saved', className: 'vot-toast', text: 'Note saved. In Library, under Notes.' });
+}
+
+/** Where a note went that was just put in other notebooks: out of the list it was in, it is out of sight.
+ * @param {string[]} names the notebooks it is in now */
+export function sayNoteMoved(names) {
+  const text = names.length === 1 ? 'Moved to “' + names[0] + '”' : names.length ? 'Now in ' + names.length + ' notebooks' : 'Now in no notebook';
+  showToast({ id: 'vot-toast-note-moved', className: 'vot-toast', text });
 }
 
 /** Delete a bookmark and offer "Bookmark deleted · Undo": the same record back at its old place (0610).

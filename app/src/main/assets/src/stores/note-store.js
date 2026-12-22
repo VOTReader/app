@@ -137,8 +137,23 @@ export const NoteStore = extendStore(
     },
 
     /**
+     * Undo of a delete: the note as it was, its own date too (1 ms on, to win the save-time merge).
+     * @param {string} groupId
+     * @param {Note} note
+     * @returns {void}
+     */
+    restore(groupId, note) {
+      if (!note || this._shouldDefer('restore', groupId, note)) return;
+      const data = this._load();
+      data[groupId] = { ...note, updated: (note.updated || note.created || 0) + 1 };
+      this._save();
+      this._bumpKeys(data[groupId]);
+    },
+
+    /**
      * Toggle a notebook membership on a note. No-op when the note doesn't
-     * exist. Mutates the notebookIds list in place + bumps updated.
+     * exist. Not an edit of the note: its date moves 1 ms, as in pruneNotebook, so a note
+     * filed away keeps its date and its place in the list.
      * @param {string} groupId
      * @param {string} notebookId
      * @returns {void}
@@ -151,7 +166,7 @@ export const NoteStore = extendStore(
       const ids = Array.isArray(note.notebookIds) ? note.notebookIds.slice() : [];
       const i = ids.indexOf(notebookId);
       if (i >= 0) ids.splice(i, 1); else ids.push(notebookId);
-      data[groupId] = { ...note, notebookIds: ids, updated: Date.now() };
+      data[groupId] = { ...note, notebookIds: ids, updated: (note.updated || note.created || 0) + 1 };
       this._save();
       this._bumpKeys(data[groupId]);
     },

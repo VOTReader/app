@@ -96,6 +96,20 @@ describe('NotebookPickerSheet — buffered toggles', () => {
     const calls = window.NoteStore.toggleNotebook.mock.calls.map(c => c[1]).sort();
     expect(calls).toEqual(['nb1', 'nb2']);
     expect(onClose).toHaveBeenCalled();
+    expect(document.getElementById('vot-toast-note-moved').textContent).toBe('Moved to “Psalms Study”');
+  });
+
+  it('Save says so too when the note is in several notebooks, or in none', () => {
+    setupStores({ memberIds: ['nb2'] });
+    const first = render(<NotebookPickerSheet groupId="g1" onClose={() => {}} />);
+    fireEvent.click(screen.getByText('Psalms Study'));
+    fireEvent.click(screen.getByText('Save'));
+    expect(document.getElementById('vot-toast-note-moved').textContent).toBe('Now in 2 notebooks');
+    first.unmount();
+    render(<NotebookPickerSheet groupId="g1" onClose={() => {}} />);
+    fireEvent.click(screen.getByText('Not in a notebook'));
+    fireEvent.click(screen.getByText('Save'));
+    expect(document.getElementById('vot-toast-note-moved').textContent).toBe('Now in no notebook');
   });
 
   it('Save is disabled when nothing changed', () => {

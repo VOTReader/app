@@ -85,6 +85,20 @@ describe('NoteStore — CRUD surface', () => {
     expect(NoteStore.get('g_1').keys).toEqual(['letter:vol1:0', 'letter:vol1:1']);
   });
 
+  it('a note put in a notebook, or brought back by Undo, keeps its own date', () => {
+    NoteStore.set('g_1', { body: 'then' });
+    const was = NoteStore.get('g_1').updated;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(was + 86400000);   // the next day
+    NoteStore.toggleNotebook('g_1', 'nb');
+    const filed = NoteStore.get('g_1');
+    expect(filed.notebookIds).toEqual(['nb']);
+    expect(filed.updated).toBe(was + 1);
+    NoteStore.remove('g_1');
+    NoteStore.restore('g_1', filed);
+    nowSpy.mockRestore();
+    expect(NoteStore.get('g_1')).toEqual({ ...filed, updated: was + 2 });
+  });
+
   it('update patches an existing note in place + bumps updated', () => {
     NoteStore.set('g_1', { body: 'A', color: 'green' });
     const t0 = NoteStore.get('g_1').updated;
