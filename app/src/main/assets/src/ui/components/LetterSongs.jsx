@@ -34,6 +34,7 @@
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { isSongKey, songIdOfKey } from '../../utils/audio-track.js';
+import { listenInPlan } from '../../utils/plan-mode.js';
 import { listenFace, pausedHere, useStillLoading } from './AudioPlayButton.jsx';
 import { useAudioPositions } from './AudioShelf.jsx';
 import { SongCatalog } from '../../utils/song-catalog.js';
@@ -97,7 +98,8 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
   const songHere = !!(cur && isSongKey(cur.key) && songs.some((s) => s.id === songIdOfKey(cur.key)));
   const listen = () => {
     if (readingHere) { AudioPlayer.toggle(); return; }
-    AudioPlayer.playLetter({ volKey, letter, collectionLabel });
+    // In a plan day, Listen plays the day from this page to its end, and no further, as a chapter's does (HeroListen).
+    if (!listenInPlan()) AudioPlayer.playLetter({ volKey, letter, collectionLabel });
   };
   const sing = () => {
     if (songHere) { AudioPlayer.toggle(); return; }

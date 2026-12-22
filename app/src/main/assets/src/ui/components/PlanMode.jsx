@@ -28,7 +28,7 @@ import { DayReadings, Ornament } from './PlanParts.jsx';
 import { MoreMenuBtn } from './MoreMenu.jsx';
 import { useChapterBookmark } from './ChapterBookmarkBtn.jsx';
 import { planNow, dayOf, finishedFacts, planDaysView, count } from '../../utils/plan-now.js';
-import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, openReading, checkOff, listenInPlan } from '../../utils/plan-mode.js';
+import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, openReading, checkOff, canListenInPlan, listenInPlan } from '../../utils/plan-mode.js';
 import { useNow, usePlanVersion, saveRun } from '../../utils/plan-runs.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { registerReadingList } from '../../utils/reading-list.js';
@@ -77,6 +77,7 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
   const day = pos ? pos.day : at ? at.day : 0, parts = run ? dayOf(run, day) : null;
   const mark = useChapterBookmark(place ? bookmarkOf(place) : null);
   const host = planHost(), reading = !sideTrip && !!pos && !!place && place.kind !== 'plan-end';
+  const audible = !drawn && reading && canListenInPlan();
   const press = React.useRef(/** @type {any} */ (null)); press.current = mark && mark.press;
   const bar = React.useRef(/** @type {HTMLElement | null} */ (null));
   // The status bar is part of the frame. Not from a tab's picture.
@@ -88,9 +89,9 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
   }, [framed]);
   usePageMenu(React.useMemo(() => drawn ? null : /** @type {any[]} */ ([
     mark ? { key: 'plan-mark', label: mark.isBookmarked ? 'Bookmark options' : 'Bookmark this place', icon: 'mark', onSelect: () => press.current(bar.current && bar.current.querySelector('.nav-more-btn')) } : null,
-    reading ? { key: 'plan-listen', label: 'Listen from here to the end of the day', icon: 'head', onSelect: () => { listenInPlan(); } } : null,
+    audible ? { key: 'plan-listen', label: 'Listen from here to the end of the day', icon: 'head', onSelect: () => { listenInPlan(); } } : null,
     host && host.search ? { key: 'plan-search', label: 'Search', icon: 'search', onSelect: () => { const h = planHost(); if (h && h.search) h.search(); } } : null,
-  ].filter(Boolean)), [drawn, place && placeKey(place), mark && mark.isBookmarked, reading, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
+  ].filter(Boolean)), [drawn, place && placeKey(place), mark && mark.isBookmarked, audible, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
   if (!run || !parts) return null;
   const here = placeKey(place), homeName = sideTrip && home ? placeName(home).title : '';
   const left = parts.readings.filter((r) => !r.done), words = itemsWords(dayItems(run, day).filter((it) => left.some((r) => r.k === it.k)));

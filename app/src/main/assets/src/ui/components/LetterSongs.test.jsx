@@ -33,6 +33,7 @@ import { LetterListenRow, LetterSongsCard, LetterWebLinks } from './LetterSongs.
 import { adoptSongCatalog, _resetSongCatalogForTests, SongCatalog } from '../../utils/song-catalog.js';
 import { SONG_FIXTURE, VERBATIM_FIXTURE } from '../../utils/song-catalog.fixture.js';
 import { NetStatus } from '../../utils/net-status.js';
+import * as PlanMode from '../../utils/plan-mode.js';
 import { SongKeep } from '../../utils/song-keep.js';
 import * as ReactDOM from 'react-dom';
 
@@ -71,6 +72,14 @@ describe('the hero row: LISTEN and HEAR IT SUNG', () => {
     expect(player.playSongs).toHaveBeenCalledWith({ ids: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2'], startId: 'aaaaaaaaaaa1', label: 'Come, Love Awaits You' });
     fireEvent.click(screen.getByRole('button', { name: 'Listen' }));
     expect(player.playLetter).toHaveBeenCalledWith({ volKey: 'wtlb1', letter: WTLB, collectionLabel: 'Part One' });
+  });
+
+  it('inside a plan, Listen plays the plan day and never the rest of the collection', () => {
+    const inPlan = vi.spyOn(PlanMode, 'listenInPlan').mockReturnValue(true);
+    render(<LetterListenRow volKey="wtlb1" letter={WTLB} collectionLabel="Part One" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Listen' }));
+    expect(inPlan).toHaveBeenCalledTimes(1);
+    expect(player.playLetter).not.toHaveBeenCalled();
   });
 
   it('a letter with only a LOW-confidence song shows no pill; a letter without songs shows only LISTEN', () => {

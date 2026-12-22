@@ -3,7 +3,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
-import { planDayList, planOfList, planListId, checkOff, uncheck, toggleCheck, openReading, listenInPlan, notePlanPage, planOnScreen, setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
+import { planDayList, planOfList, planListId, checkOff, uncheck, toggleCheck, openReading, canListenInPlan, listenInPlan, notePlanPage, planOnScreen, setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
 import { setReadingHost, registerReadingList, openPatch, stepFrom } from './reading-list.js';
 import { openInPlace } from './page-turn.js';
 import { placeOfKey, placeKey } from './reading-order.js';
@@ -149,6 +149,12 @@ describe('in and out', () => {
     openReading('r1', 0, 'genesis:2');
     expect(listenInPlan()).toBe(true);
     expect(host.listen).toHaveBeenCalledWith([{ bid: 'genesis', cid: 2 }], 'Day 1', 'r1');
+    // The menu offers it only where something from here on has a recording.
+    expect(canListenInPlan()).toBe(false);
+    host.recorded = (/** @type {any} */ r) => r.cid === 1;
+    expect(canListenInPlan()).toBe(false);
+    host.recorded = (/** @type {any} */ r) => r.cid === 2;
+    expect(canListenInPlan()).toBe(true);
     tab = { ...tab, screen: 'home', fromLetterStack: [] };
     expect(listenInPlan()).toBe(false);
   });

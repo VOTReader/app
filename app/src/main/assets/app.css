@@ -3599,6 +3599,8 @@
        hairline: known at a glance at any scroll place. The frame stands still; the pages turn inside it. ── */
     .screen-layout[data-list="plan"] { background: var(--pl-frame); }
     .screen-layout[data-list="plan"] > .pager-viewport { margin: 3px 6px 0; width: auto; border: 1px solid var(--pl-frame-line); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--bg); }
+    /* A notice under the bar (storage, the offline library) stands on the frame, between the bar and the day's line. */
+    body:has(.screen-layout[data-list="plan"]:not([inert] *)) .sh-banner { background: var(--pl-frame); }
     .top-nav.pm-bar { background: var(--pl-frame); color: var(--pl-frame-ink); padding-left: var(--sp-1); padding-right: var(--sp-1); }
     .top-nav.pm-bar :is(.bar-action, .nav-more-btn) { color: var(--pl-frame-gold); }
     .pm-day, .pm-back { display: flex; align-items: center; flex: 1; min-width: 0; height: 100%; min-height: var(--tap); margin: 0; padding: 0; border: 0; background: none; color: var(--pl-frame-gold); font-family: var(--font-ui); cursor: pointer; }

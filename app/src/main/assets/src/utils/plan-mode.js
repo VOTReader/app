@@ -41,8 +41,8 @@ import { runName } from '../data/plan-catalog.js';
  * What the app does for a plan (ui/screen-routes.jsx hands it over at each render).
  * @typedef {{ markRead: (bid: string, cid: any) => void, unmarkRead: (bid: string, cid: any) => void, isRead: (bid: string, cid: any) => boolean,
  *   openPlans: (views: any[]) => void, leave: () => boolean, search?: () => void,
- *   listen: (refs: { bid: string, cid: any }[], label: string, runId: string) => boolean }} PlanHost
- *   leave: back to where the reading was opened from, false when there is no way back; listen: false when none of the readings has a recording
+ *   listen: (refs: { bid: string, cid: any }[], label: string, runId: string) => boolean, recorded?: (ref: { bid: string, cid: any }) => boolean }} PlanHost
+ *   leave: back to where the reading was opened from, false when there is no way back; listen: false when none of the readings has a recording; recorded: whether this one has
  */
 
 /** @type {PlanHost | null} */
@@ -216,6 +216,14 @@ export function openReading(runId, day, k) {
   if (planOnScreen()) { host.patch((/** @type {any} */ t) => turnPatch(t, { place, list: id })); return; }
   if (host.tab().screen === 'reading-plans') keepPlanNav(runId);
   openReadingList(id, place, runName(run));
+}
+
+/** Whether anything from this page to the end of its plan day can be heard. */
+export function canListenInPlan() {
+  const at = planOnScreen(), run = at && !at.sideTrip ? runOf(at.runId) : null, rec = _host && _host.recorded;
+  if (!at || !run || !at.place || !rec) return false;
+  const w = whereIs(run, at.day, at.place);
+  return !!w && w.keys.slice(w.i).some((k) => rec(itemRef(k)));
 }
 
 /** The reader's Listen, inside a plan: the day from this page to its end. False: not in a plan, or no recording of it. */

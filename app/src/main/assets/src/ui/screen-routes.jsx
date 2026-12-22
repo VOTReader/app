@@ -401,6 +401,7 @@ export function buildScreenRoutes({
         if (store) store.setListening({ runId, keys: refs.map((r) => r.bid + ':' + r.cid) });
         return true;
       },
+      recorded: (ref) => planPortion([ref]).some((it) => AudioPlayer.hasAudio(it.volKey, it.item.id)),
     });
     notePlanPage(inPlan && at ? at.list.id : null);
     planNavOnScreen(screen === 'reading-plans' || (!!at && (at.inList || at.sideTrip)));
