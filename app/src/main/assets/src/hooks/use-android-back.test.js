@@ -230,6 +230,14 @@ describe('useAndroidBack — "Back to …" pill parity on chapter tap-throughs',
     expect(props.goStudiesHome).not.toHaveBeenCalled();
   });
 
+  it.each(['studies-home', 'blessed-index'])('%s opened from the Matthew study backs to the chapter it was opened from', (screen) => {
+    const props = baseProps({ screen, fromLetterRef: { current: [{ sourceScreen: 'matthew-ch', sourceLetterTitle: 'Matthew 5' }] }, backActive: true });
+    renderHook(() => useAndroidBack(props));
+    expect(window.handleAndroidBack()).toBe('true');
+    expect(props.tapThroughBack).toHaveBeenCalledTimes(1);
+    expect(props.setScreen).not.toHaveBeenCalled();
+  });
+
   it('bible-study-index with NO pill still backs to the Studies home (regression guard)', () => {
     const props = baseProps({ screen: 'bible-study-index', studyId: 'grace-and-law', backActive: false });
     renderHook(() => useAndroidBack(props));

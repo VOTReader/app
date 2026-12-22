@@ -13,6 +13,7 @@ import { scrollLandingIntoView } from '../../utils/landing-mark.js';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { getEchoesForVerse, getNotesForVerse } from '../../utils/scripture-parse.js';
 import { studyHlKey } from '../../utils/hl-keys.js';
+import { studyLinkEndpoint } from '../../utils/study-links.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
@@ -214,9 +215,11 @@ export function ChapterView(props) {
             <div className="study-panel-group study-further">
               <div className="study-panel-group-title ui-label">Further study</div>
               <div className="study-links ui-group">
-                {chapter.links.map((link, i) => (
-                  <ListLink key={i} title={link.label} href={link.url} className="study-link" />
-                ))}
+                {/* A page the app has opens here, with the way back; any other opens on the web (utils/study-links.js). */}
+                {chapter.links.map((link, i) => {
+                  const at = goToScriptureRef ? studyLinkEndpoint(link.url) : null;
+                  return <ListLink key={i} title={link.label} href={link.url} onClick={at ? () => goToScriptureRef(at) : undefined} className="study-link" />;
+                })}
               </div>
             </div>
           )}

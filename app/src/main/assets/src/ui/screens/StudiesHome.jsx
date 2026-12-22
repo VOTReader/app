@@ -32,7 +32,7 @@ export function studiesInOrder(getStudyById) {
   })).filter(Boolean);
 }
 
-export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, onSearch, history = null, onContinue }) {
+export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, backLabel = 'Back to Read', onSearch, markAsReadEnabled = false, isStudyChapterRead = null, history = null, onContinue }) {
   // Q8.2: pre-fire the Matthew Study Bible corpus load. By the time the
   // user picks a study from the list, the 618 KB corpus is already
   // downloading in parallel.
@@ -74,7 +74,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
   return (
     // The utility bar as Volumes has (rule 11): Back, Search, Tabs; the hero names the page, so the bar title is blank.
     <ScreenLayout utility={{
-      title: '', heroTitle: 'Studies', onBack, backLabel: 'Back to Read',
+      title: '', heroTitle: 'Studies', onBack, backLabel,
       actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null],
     }}>
       <div className="sty">

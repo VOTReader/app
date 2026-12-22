@@ -160,6 +160,30 @@ describe('ChapterView — the Surprise anchor flashes a verse, then lets go', ()
 
 /* ── the note card ────────────────────────────────────────────────── */
 
+describe('ChapterView: Further study opens the pages the app has', () => {
+  const links = [
+    { label: 'Regarding Marriage', url: 'https://answersonlygodcangive.com/Regarding_Marriage' },
+    { label: 'Somewhere else', url: 'https://example.com/page' },
+  ];
+  const withLinks = () => { const b = book(); b.chapters[1].links = links; return b; };
+
+  it('a topic of Answers is a button that opens it here, with the way back to the chapter', () => {
+    const onNavigateToLink = vi.fn();
+    const { container } = renderCh({ onNavigateToLink, showStudy: true }, 2, withLinks());
+    const rows = [...container.querySelectorAll('.study-link')];
+    expect(rows.map((r) => r.tagName)).toEqual(['BUTTON', 'A']);
+    fireEvent.click(rows[0]);
+    expect(onNavigateToLink).toHaveBeenCalledTimes(1);
+    expect(onNavigateToLink.mock.calls[0][0]).toMatchObject({ screen: 'answers-entry', letterId: 'regarding-marriage' });
+    expect(onNavigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: 'Matthew 2', sourceVolumeLabel: 'Study Bible' });
+  });
+
+  it('a page the app does not have stays a link to the web', () => {
+    const { container } = renderCh({ onNavigateToLink: vi.fn(), showStudy: true }, 2, withLinks());
+    expect(container.querySelector('a.study-link').getAttribute('href')).toBe('https://example.com/page');
+  });
+});
+
 describe('ChapterView: a cited scripture opens on the note card', () => {
   const cite = () => act(() => { globalThis.__panelProps.onScriptureClick({ cite: 'John 3:16' }); });
   const card = () => document.querySelector('.note-card.open');

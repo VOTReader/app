@@ -517,7 +517,7 @@ export function buildScreenRoutes({
   // The contents pages' utility bar (U rule 11, vot-ui 2026-11-15): Back to Volumes and Search; the page's hero
   // carries the name, which the bar takes over once the hero has scrolled away.
   const _idxBar = () => ({
-    title: '', heroTitle: ([...COL_BY_KEY.values()].find((col) => col && col.indexScreen === screen) || {}).label || '', onBack: goVolumesHome, backLabel: 'Back to Volumes',
+    title: '', heroTitle: ([...COL_BY_KEY.values()].find((col) => col && col.indexScreen === screen) || {}).label || '', onBack: backHint ? tapThroughBack : goVolumesHome, backLabel: backHint ? 'Back to ' + backHint.title : 'Back to Volumes',
     actions: [searchDoor ? <BarAction key="s" icon="search" label="Search" onClick={searchDoor} /> : null],
   });
   // Back to results (search200 UX B1). From a search hit the reader's ‹ went to the
@@ -1728,7 +1728,7 @@ export function buildScreenRoutes({
             selectStudy(slug);
           }
         }}
-        onBack={goHome}
+        onBack={backHint ? tapThroughBack : goHome} backLabel={backHint ? 'Back to ' + backHint.title : undefined}
         onSearch={searchDoor}
         history={_placeHistory} onContinue={_openHistoryEntry}
       />

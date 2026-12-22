@@ -252,7 +252,7 @@ export function useNavigateToLink({
       // (the "no way back from a journal-sourced note" report).
       destSnapshot = { screen: 'journal-viewer', bookId: null, chapterNum: null, letterId: null, studyId: null, studyChapterId: null, journalEntryId: endpoint.entryId };
     } else if (endpoint.screen) {
-      destSnapshot = { screen: endpoint.screen, bookId: null, chapterNum: null, letterId: endpoint.letterId || endpoint.entryId || null, studyId: null, studyChapterId: null };
+      destSnapshot = { screen: endpoint.screen, bookId: null, chapterNum: null, letterId: endpoint.letterId || endpoint.entryId || null, studyId: endpoint.studyId || null, studyChapterId: null };
     }
     const backEntry = {
       sourceScreen: screen, sourceLetterId: letterId,
@@ -355,7 +355,7 @@ export function useNavigateToLink({
       setScreen('journal-viewer');
     } else if (endpoint.screen) {
       setBookId(null); setChapterNum(null);
-      setStudyId(null); setStudyChapterId(null);
+      setStudyId(endpoint.studyId || null); setStudyChapterId(null);   // a study's own contents page (utils/study-links.js)
       if (endpoint.letterId) setLetterId(endpoint.letterId);
       else if (endpoint.entryId) setLetterId(endpoint.entryId);
       // An endpoint that names its landing (an Answers row's #section, aogcg 1b:

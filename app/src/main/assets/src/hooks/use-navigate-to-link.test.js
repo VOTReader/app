@@ -434,6 +434,15 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
 
   /* aogcg 1b: a letter's answersonlygodcangive.com row names a section (#fragment); the endpoint
      carries the landing it wants, and the destination lands there (WtlbEntryView, type 'section'). */
+  it('a study\'s contents page opens with its study, and the way back knows which', () => {
+    const p = makeParams({ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 25 });
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ screen: 'bible-study-index', studyId: 'state-of-the-dead' }); });
+    expect(p.setStudyId).toHaveBeenLastCalledWith('state-of-the-dead');
+    expect(p.setScreen).toHaveBeenCalledWith('bible-study-index');
+    expect(p.pushFromLetter.mock.calls[0][0].destSnapshot).toMatchObject({ screen: 'bible-study-index', studyId: 'state-of-the-dead' });
+  });
+
   it('a screen-driven endpoint that carries a surpriseAnchor sets it before the screen', () => {
     const p = makeParams();
     const { result } = renderHook(() => useNavigateToLink(p));
