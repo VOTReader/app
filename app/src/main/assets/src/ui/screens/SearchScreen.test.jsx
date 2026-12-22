@@ -952,6 +952,30 @@ describe('SearchScreen (W0 micro-gaps)', () => {
     vi.useRealTimers();
   });
 
+  /* search W6 (P10, mockup corr-A): the correction can be turned down. "Search instead for shephard" searches the
+     words as typed (asTyped), the box unchanged, and the note goes with the correction. */
+  it('a correction can be turned down: Search instead searches the words as typed', async () => {
+    vi.useFakeTimers();
+    const onQueryChange = vi.fn();
+    const search = vi.fn((q, o) => Promise.resolve(o && o.asTyped
+      ? { parsed: { kind: 'text' }, parsedTerms: ['shephard'], corrections: [], results: [] }
+      : { parsed: { kind: 'text' }, parsedTerms: [], corrections: [{ from: 'shephard', to: 'shepherd' }],
+        results: [{ score: 1, doc: { kind: 'verse', ref: 'Psalms 23:1', text: 'The LORD is my shepherd' } }] }));
+    /** @type {any} */ (window).VotSearchMini.search = search;
+    const props = { ...baseProps(), onQueryChange };
+    const { rerender } = render(<SearchScreen {...props} />);
+    rerender(<SearchScreen {...props} query="my Shephard" />);
+    act(() => { vi.advanceTimersByTime(900); });
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.click(screen.getByRole('button', { name: 'my Shephard' }));
+    act(() => { vi.advanceTimersByTime(900); });
+    for (let i = 0; i < 4; i++) await act(async () => { await Promise.resolve(); });
+    expect(search).toHaveBeenLastCalledWith('my Shephard', expect.objectContaining({ asTyped: true }));
+    expect(onQueryChange).not.toHaveBeenCalled();
+    expect(document.querySelector('.srch-corrected')).toBeNull();
+    vi.useRealTimers();
+  });
+
   /* A passage's card caps the words' matches at five (search-2), and "resurrection"
      is the word of hundreds of letters: the summary offers the rest (search audit
      2026-09-27); the card comes before the summary that counts the words' matches. */

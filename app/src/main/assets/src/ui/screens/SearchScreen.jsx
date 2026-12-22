@@ -148,13 +148,11 @@ const SRCH_BOOK_FIRST_PAGE = 10;
    against an empty list before the results arrived ("flood": 920 px became 379).
    The last finished search is kept, and a screen opened on the same query and
    settings starts from it; what was opened in it is srch-memory's (bundle-d). */
-/** How long the keys rest before an app update may reload the page. */
-const KEYS_REST_MS = 1500;
 /** How long the typing rests before a page says it found nothing. */
 const NOTHING_RESTS_MS = 600;
 /** Of a late model's texts, the first ones looked at for any the shown list lacks. */
 const LATE_FROM = 5;
-/** @type {{ memo: string, allWordsFor: string, state: any } | null} */
+/** @type {{ memo: string, allWordsFor: string, asTypedFor?: string, state: any } | null} */
 let lastSearch = null;
 
 /**
@@ -425,7 +423,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       const shown = quiet && lastSearch && lastSearch.memo === memo && lastSearch.state.results.length ? lastSearch.state : null;
       const next = shown ? { ...shown, meaningLater: false, late: done.results.slice(0, LATE_FROM) } : done;
       const commit = () => {
-        if (!r.error) lastSearch = { memo, allWordsFor, state: next };
+        if (!r.error) lastSearch = { memo, allWordsFor, asTypedFor, state: next };
         setState(next);
         if (r.meaningLater) rankWithMeaning();
       };
@@ -1360,11 +1358,11 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           </button>
         ) : null}
 
-        {query && state.phase === 'done' && state.results.length > 0 && nearOffer ? <div className="srch-corrected">{nearOffer}</div> : null}
+        {query && state.phase === 'done' && state.results.length > 0 && nearOffer && asTypedFor !== answered ? <div className="srch-corrected">{nearOffer}</div> : null}
 
-        {/* A typo the engine corrected is said out loud, never done silently:
-            "No results for “shephard”. Showing results for shepherd." The
-            corrected query is a tap that puts it in the box. */}
+        {/* A typo the engine corrected is said out loud, never done silently (search W6 P10, mockup corr-A):
+            "Showing results for shepherd" over "Search instead for shephard". The corrected query is a tap that puts
+            it in the box; the typed one searches the words as typed (asTyped), the box unchanged. */}
         {query && state.phase === 'done' && state.results.length > 0 && state.corrections.length > 0 && (
           <div className="srch-corrected">
             No results for {state.corrections.map((c, i) => (
