@@ -83,7 +83,7 @@ describe('deploy-web.yml - the deploy waits for green CI (v12-01)', () => {
     const build = code(all.build || '');
     expect(build).toMatch(/needs: gate/);
     expect(build).toContain("if: needs.gate.outputs.publish == 'true' && github.run_attempt == 1");
-    expect(code(all.deploy || '')).toMatch(/needs: build/);
+    expect(code(all.deploy || '')).toMatch(/needs: \[build,/);
   });
 
   it('the live site carries the commit it was built from, and the gate reads it as the floor', () => {
@@ -119,22 +119,40 @@ describe('deploy-web.yml - the deploy waits for green CI (v12-01)', () => {
   });
 
   /* lw-engine-10 (12-03): the PC's catch-up dispatch (catchup=true) picked 426225d56, green on CI, and then re-ran the
-     manual override's checks; the full vitest was still going when the build job's 15 min ran out, and nothing
-     published that night. Only the override (a dispatch without catchup) re-proves them, and the job leaves them room. */
-  it('a catch-up dispatch publishes its green pick without the override\'s checks; the override\'s checks fit the build job', () => {
-    const build = code(jobs().build || '');
-    const steps = build.split(/\n(?= {6}- )/);
-    const checks = steps.find((s) => s.includes('name: Gate — the publish checks')) || '';
-    expect(checks, 'the override re-proves the checks with vitest').toMatch(/\n {10}npm run test\b/);
-    expect(checks).toMatch(/\n {8}if: github\.event_name == 'workflow_dispatch' && !inputs\.catchup\n/);
+     manual override's checks until the build job's 15 min ran out, and nothing published that night. Only the override (a
+     dispatch without catchup) re-proves them. 2026-12-22: they are jobs of their own, side by side. */
+  it('a catch-up dispatch publishes its green pick without the override\'s checks; the override proves every one before the deploy', () => {
+    const all = jobs();
+    const tests = code(all.tests || '');
+    const checks = code(all.checks || '');
+    // the whole suite: every shard 1..n of n, none left out
+    const shards = ((/shard: \[([\d, ]+)\]/.exec(tests) || [])[1] || '').split(',').map(Number);
+    expect(shards.length).toBeGreaterThan(1);
+    expect(shards).toEqual(shards.map((_, i) => i + 1));
+    expect(tests).toContain('run: npm run test -- --shard=${{ matrix.shard }}/' + shards.length + '\n');
+    for (const cmd of ['python check_balance.py --strict', 'npm run smoke-lite', 'npm run check:runtime-assets', 'npm run check:search-index',
+      'npm run check:corpus', 'npm run validate:data', 'npm run check:audio-sync', 'npm run check:css-tokens', 'npm run check:footnotes',
+      'npm run check:csp', 'npm run lint -- --max-warnings 0', 'npm run typecheck']) expect(checks, cmd).toContain('\n          ' + cmd);
+    // the two halves of the checks both run
+    expect(checks).toContain('part: [data, code]');
+    for (const part of ['data', 'code']) expect(checks).toContain("if: env.PROVE == 'true' && matrix.part == '" + part + "'");
+    for (const [id, t] of [['tests', tests], ['checks', checks]]) {
+      expect(t, id).toContain("PROVE: ${{ github.event_name == 'workflow_dispatch' && !inputs.catchup }}");
+      // Every step is switched, not the job: a job skipped by its own `if` skips every job after it, so a scheduled
+      // publish would never deploy. Its `if` is the build's own (nothing to publish: all of them skip together).
+      expect(t, id).toContain("\n    if: needs.gate.outputs.publish == 'true' && github.run_attempt == 1\n");
+      const steps = t.split(/\n(?= {6}- )/).slice(1);
+      expect(steps.length, id).toBeGreaterThan(4);
+      for (const s of steps) expect(s, id).toMatch(/\n {8}if: env\.PROVE == 'true'/);
+      expect(t, id + ' checks the commit about to be published').toContain('ref: ${{ needs.gate.outputs.sha }}');
+      expect(t, id).not.toMatch(/continue-on-error/);
+    }
+    // the deploy waits for all of it, and a red one stops it (no always() or !cancelled() to step past a failure)
+    const deploy = code(all.deploy || '');
+    expect(deploy).toMatch(/^ {4}needs: \[build, tests, checks\]\n/m);
+    expect(deploy).not.toMatch(/always\(\)|cancelled\(\)|failure\(\)/);
     // a catch-up picks like a window: the newest green commit, not the dispatched tip
-    expect(code(jobs().gate || '')).toMatch(/DISPATCH_SHA: \$\{\{ github\.event_name == 'workflow_dispatch' && !inputs\.catchup && github\.sha \|\| '' \}\}/);
-    const stepMins = Number((/\n {8}timeout-minutes: (\d+)\n/.exec(checks) || [])[1]);
-    const jobMins = Number((/\n {4}timeout-minutes: (\d+)\n/.exec(build) || [])[1]);
-    // vitest alone took 7.7-11.5 min on the runner on 12-02/03, lint 1.5, the data gates 1.5
-    expect(stepMins, 'the checks have their own ceiling').toBeGreaterThanOrEqual(20);
-    // npm ci, the build, the staging and the upload take about a minute; leave them five past the checks' ceiling
-    expect(jobMins - stepMins, 'the job outlives its longest step').toBeGreaterThanOrEqual(5);
+    expect(code(all.gate || '')).toMatch(/DISPATCH_SHA: \$\{\{ github\.event_name == 'workflow_dispatch' && !inputs\.catchup && github\.sha \|\| '' \}\}/);
     // a later run waits for this one: nothing anywhere cancels a run in flight
     expect(code(WF)).not.toMatch(/cancel-in-progress:\s*true/);
   });
@@ -176,7 +194,7 @@ describe('deploy-web.yml - no repository code runs beside the Pages token (v10-0
     const publishers = Object.entries(all).filter(([, t]) => /pages: write|id-token: write/.test(permissionsOf(t) || ''));
     expect(publishers.map(([id]) => id)).toEqual(['deploy']);
     const deploy = code(all.deploy);
-    expect(deploy).toMatch(/needs: build/);
+    expect(deploy).toMatch(/needs: \[build,/);
     expect(deploy, 'no command runs here').not.toMatch(/\n\s+run:/);
     expect(deploy, 'no checkout: nothing from the repository executes').not.toContain('actions/checkout@');
     const uses = [...deploy.matchAll(/uses: ([^@\s]+)@([0-9a-f]{40}) /g)].map((m) => m[1]);

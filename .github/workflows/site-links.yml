@@ -1,0 +1,58 @@
+name: Site links (weekly)
+
+# Do the links the app writes still open a page? (2026-12-22)
+#
+# A copied or shared passage links to its letter on thevolumesoftruth.com by the letter's title (src/utils/site-link.js).
+# site-link.test.js proves every one of them against tools/site-pages.json, a list of the site's pages that is only as
+# new as the last hand refresh: a letter renamed on the site since then would ship dead links with every gate green.
+# Once a week this takes a fresh list and runs the same test against it. Nothing is committed and nothing is published.
+#
+# Red means a link the app writes no longer opens its page (the failing test names the title), or the site could not be
+# read. Fix: refresh the list (py -3 tools/fetch-site-pages.py), then the title or an alias in site-link.js, and land
+# both. D:/Swarm/tools/main-ci-watch.py puts a red run on the board. The summary lists pages new on the site.
+on:
+  schedule:
+    - cron: '23 15 * * 1'   # Mondays 08:23 MST / 09:23 MDT, off the hour (GitHub sheds top-of-the-hour crons)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: site-links
+  cancel-in-progress: false
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10   # a dozen API reads and one test file
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - name: Take today's list of the site's pages
+        run: |
+          cp tools/site-pages.json "$RUNNER_TEMP/before.json"
+          python tools/fetch-site-pages.py
+      - name: What changed on the site since the list in the repository
+        run: |
+          python - "$RUNNER_TEMP/before.json" tools/site-pages.json <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          old, new = (set(json.load(open(p, encoding='utf-8'))['pages']) for p in sys.argv[1:3])
+          print(f'{len(new)} pages on the site.')
+          for what, pages in (('New', new - old), ('Gone or renamed', old - new)):
+              print(f'\n{what}: {len(pages)}')
+              for page in sorted(pages):
+                  print(f'- {page}')
+          PY
+      - name: Every link the app writes opens a page on that list
+        run: npx vitest run app/src/main/assets/src/utils/site-link.test.js

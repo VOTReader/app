@@ -82,7 +82,7 @@ on:
     - cron: '37 4 * * *'    # 21:37 MST
   # SHIP NOW, and the manual override: deploy HEAD of main now, between windows, for a live
   # break (a crash, data loss, the app won't open; the hub fires it), even though CI is red (a
-  # flaky e2e, say). The build job re-proves the publish gates itself on this path.
+  # flaky e2e, say). The tests and checks jobs re-prove the publish gates on this path.
   workflow_dispatch:
     inputs:
       catchup:
@@ -176,6 +176,113 @@ jobs:
           DISPATCH_SHA: ${{ github.event_name == 'workflow_dispatch' && !inputs.catchup && github.sha || '' }}
         run: node tools/deploy-target.mjs
 
+  # THE MANUAL OVERRIDE'S OWN CHECKS (BLD-1 + BLD2), side by side since 2026-12-22. On the scheduled path CI has already
+  # run every one of these, and everything this list leaves out (smoke:ci's black-screen walk, the coverage floors,
+  # e2e:read, e2e:readalong, bible-sync, drive routing, check:s22, the budgets), on this exact SHA: the gate picked it
+  # from main's green CI runs, and that pick is the proof. A catch-up dispatch (catchup=true, the PC's main-ci-watch.py)
+  # picks the same way. A manual override (a dispatch without catchup) has no CI run behind it - it is the override for
+  # a red CI - so it re-proves the checks that decide whether the published bytes are sound: the data gates, lint,
+  # typecheck and the whole vitest suite. A red one stops the deploy before anything is published, and the site stays
+  # on the prior good version (the safe failure mode).
+  # They ran one after another inside the build job: 14.7 of a 17-minute ship-now on 12-22 (50993966757), vitest 11.5
+  # of it. Every test still runs; the suite is split over six runners, and the build runs beside them.
+  # The jobs always run and PROVE switches their STEPS: a job skipped by its own `if` would skip every job after it,
+  # the deploy included, on each scheduled publish.
+  tests:
+    name: vitest ${{ matrix.shard }}/6
+    needs: gate
+    if: needs.gate.outputs.publish == 'true' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12   # about 2.5 min each
+    permissions:
+      contents: read
+    env:
+      PROVE: ${{ github.event_name == 'workflow_dispatch' && !inputs.catchup }}
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Checkout (exactly the SHA the gate picked)
+        if: env.PROVE == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - name: Set up Node (pinned via .nvmrc)
+        if: env.PROVE == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - name: Set up Python
+        if: env.PROVE == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'   # the version requirements-dev.txt is measured on (v12-06)
+      - name: Install dependencies (npm ci — exact lockfile)
+        if: env.PROVE == 'true'
+        run: |
+          npm ci
+          pip install -r requirements-dev.txt   # esprima — check_balance's authoritative JS parse
+      - name: Gate — the full vitest suite, this runner's sixth (BLD2)
+        if: env.PROVE == 'true'
+        run: npm run test -- --shard=${{ matrix.shard }}/6
+
+  checks:
+    name: checks (${{ matrix.part }})
+    needs: gate
+    if: needs.gate.outputs.publish == 'true' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12   # about 2 min each
+    permissions:
+      contents: read
+    env:
+      PROVE: ${{ github.event_name == 'workflow_dispatch' && !inputs.catchup }}
+    strategy:
+      matrix:
+        part: [data, code]
+    steps:
+      - name: Checkout (exactly the SHA the gate picked)
+        if: env.PROVE == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - name: Set up Node (pinned via .nvmrc)
+        if: env.PROVE == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - name: Set up Python
+        if: env.PROVE == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'   # the version requirements-dev.txt is measured on (v12-06)
+      - name: Install dependencies (npm ci — exact lockfile)
+        if: env.PROVE == 'true'
+        run: |
+          npm ci
+          pip install -r requirements-dev.txt   # esprima — check_balance's authoritative JS parse
+      - name: Gate — the data the app reads
+        if: env.PROVE == 'true' && matrix.part == 'data'
+        run: |
+          python check_balance.py --strict   # BLD3 — black-screen data gate (parse / en-dash / smart-quote)
+          npm run smoke-lite             # BLD3 — globals mirror + COLLECTIONS linkage + module cycles
+          npm run check:runtime-assets   # every runtime src/ asset is derivable (the staging gate's first half)
+          npm run check:search-index     # MS_INDEX_VERSION bumped if index-shaping code changed (stale IDB index)
+          npm run check:corpus           # CORPUS_VERSION covers the corpus bundles, src/data corpus files AND fonts/reading
+          npm run validate:data          # Format A/B/C/D schema integrity
+          npm run check:audio-sync       # read-along spans start/end on word boundaries in the CURRENT render domain (the stale-timing class)
+          npm run check:css-tokens       # every CSS var() resolves -- an undeclared token drops its whole declaration
+          npm run check:footnotes        # CORP6 — no dup/white footnote verse numbers
+          npm run check:csp              # index.html inline-script CSP hashes in sync
+      - name: Gate — lint and typecheck (BLD2)
+        if: env.PROVE == 'true' && matrix.part == 'code'
+        run: |
+          npm run lint -- --max-warnings 0   # 0 errors + 0 warnings
+          npm run typecheck              # tsc --noEmit
+
   build:
     needs: gate
     # First attempt only (the ci10 refutation): "Re-run failed jobs" keeps the gate's
@@ -184,10 +291,8 @@ jobs:
     # by hand, dispatch the workflow (a fresh run, a fresh pick).
     if: needs.gate.outputs.publish == 'true' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    # n7-05: npm ci + build + staging take about a minute; the manual override's own checks (below) add up to their
-    # step's 25. The 15 this used to be cut a catch-up dispatch's checks off mid-vitest on 12-03 (47033420784,
-    # "exceeded the maximum execution time of 15m0s"), and nothing published that night.
-    timeout-minutes: 35
+    # n7-05: npm ci + build + staging take about a minute. The manual override's checks are jobs of their own (above).
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -209,40 +314,6 @@ jobs:
 
       - name: Install dependencies (npm ci — exact lockfile)
         run: npm ci
-
-      - name: Gate — the publish checks, on the MANUAL path only (BLD-1 + BLD2)
-        # On the scheduled path CI has already run every one of these, and
-        # everything this list used to leave out (smoke:ci's black-screen walk, the
-        # coverage floors, e2e:read, e2e:readalong, bible-sync, drive routing,
-        # check:s22, the budgets), on this exact SHA: the gate picked it from main's
-        # green CI runs, and that pick is the proof. A catch-up dispatch
-        # (catchup=true, the PC's main-ci-watch.py) picks the same way, so it skips
-        # them too: on 12-03 it re-ran the full vitest on an already-green pick and
-        # ran out of time before it published.
-        # A manual override (a dispatch without catchup) has no CI run behind it - it
-        # is the override for a red CI - so it re-proves the checks that decide
-        # whether the published bytes are sound: the data gates (check_balance,
-        # schemas, corpus/search/audio versions, footnotes, CSS tokens, CSP), lint,
-        # typecheck and vitest (8-12 min on the runner in 12-02/03). A non-zero exit
-        # stops the deploy before anything is published, and the site stays on the
-        # prior good version (the safe failure mode).
-        if: github.event_name == 'workflow_dispatch' && !inputs.catchup
-        timeout-minutes: 25
-        run: |
-          pip install -r requirements-dev.txt   # esprima — check_balance's authoritative JS parse
-          python check_balance.py --strict   # BLD3 — black-screen data gate (parse / en-dash / smart-quote)
-          npm run smoke-lite             # BLD3 — globals mirror + COLLECTIONS linkage + module cycles
-          npm run check:runtime-assets   # every runtime src/ asset is derivable (the staging gate's first half)
-          npm run check:search-index     # MS_INDEX_VERSION bumped if index-shaping code changed (stale IDB index)
-          npm run check:corpus           # CORPUS_VERSION covers the corpus bundles, src/data corpus files AND fonts/reading
-          npm run validate:data          # Format A/B/C/D schema integrity
-          npm run check:audio-sync       # read-along spans start/end on word boundaries in the CURRENT render domain (the stale-timing class)
-          npm run check:css-tokens       # every CSS var() resolves -- an undeclared token drops its whole declaration
-          npm run check:footnotes        # CORP6 — no dup/white footnote verse numbers
-          npm run check:csp              # index.html inline-script CSP hashes in sync
-          npm run lint -- --max-warnings 0   # BLD2 — 0 errors + 0 warnings
-          npm run typecheck              # BLD2 — tsc --noEmit
-          npm run test                   # BLD2 — full vitest suite
 
       - name: Build bundles + sync SW version
         # `npm run build` regenerates dist/ and syncs the SW CACHE_VERSION
@@ -344,7 +415,8 @@ jobs:
     # The only job holding the publishing permissions. It runs no repository code:
     # no checkout, no npm - GitHub's own Pages actions, SHA-pinned, on the
     # artifact `build` uploaded.
-    needs: build
+    # The build, and every check of the manual override's (green without running a step on the scheduled path).
+    needs: [build, tests, checks]
     # First attempt only, like build: re-running just this job would publish the
     # older artifact the first attempt built.
     if: github.run_attempt == 1
