@@ -1,12 +1,20 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   UiIcon — the UI pass's icon set (W1, 2026-11-11). Cluster D (bundle-d.js)
+   UiIcon — the app's line icons. Cluster D (bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   The 61 line icons the v2 mocks draw (R/mock/v2/icons.js), on a 24 grid,
-   stroked in currentColor at 1.7. Sizes come from CSS: 22 px by default
-   (.ui-i), 18 px with size="sm". `filled` paints the shape instead
-   (play, pause). Decorative: aria-hidden; the button around it names it.
+   Thin lines in currentColor, 24 px by default (.ui-i), 18 px with
+   size="sm"; sizes and strokes come from CSS. `filled` paints the shape
+   instead (play, pause). Decorative: aria-hidden; the button around it
+   names it.
+
+   UI_ICONS are drawn on a 24 grid (the 61 of the v2 mocks, 2026-11-11).
+   PLACE_ICONS are drawn on 32 (the kept Home mockup, 12-22): ONE picture per
+   place, the same wherever the app shows that place: the letters' scroll,
+   the Bible's open book, Answers' two tablets, Studies' page under a glass,
+   the Scripture Web's arcs, the Garden's flower, Surprise me's crossing
+   arrows, and the three tabs (each with a solid twin for the lit tab).
 
      <UiIcon name="search" />   <UiIcon name="play" filled size="sm" />
+     <UiIcon name="letters" />
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** @type {Record<string, Array<[string, Record<string, string>]>>} */
@@ -14,6 +22,7 @@ export const UI_ICONS = {
   back: [["path",{"d":"M15 5l-7 7 7 7"}]],
   chev: [["path",{"d":"M9 5l7 7-7 7"}]],
   down: [["path",{"d":"M6 9l6 6 6-6"}]],
+  go: [["path",{"d":"M4 12h15M13 6l6 6-6 6"}]],
   search: [["circle",{"cx":"11","cy":"11","r":"6.5"}],["path",{"d":"M16 16l4.5 4.5"}]],
   gear: [["circle",{"cx":"12","cy":"12","r":"3"}],["path",{"d":"M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"}]],
   more: [["circle",{"cx":"5.5","cy":"12","r":"1.3"}],["circle",{"cx":"12","cy":"12","r":"1.3"}],["circle",{"cx":"18.5","cy":"12","r":"1.3"}]],
@@ -78,12 +87,31 @@ export const UI_ICONS = {
   phone: [["rect",{"x":"7","y":"3","width":"10","height":"18","rx":"2.5"}],["path",{"d":"M11 17.5h2"}]],
 };
 
+/** The places' own icons, on a 32 grid. A name ending in "-on" is a tab's solid twin (painted, not stroked).
+ * @type {Record<string, Array<[string, Record<string, string>]>>} */
+export const PLACE_ICONS = {
+  letters: [["rect",{"x":"4.5","y":"4.5","width":"20","height":"5","rx":"2.5"}],["path",{"d":"M7.5 9.5v13M22.5 9.5v13M11.5 13.5h7M11.5 17h7M11.5 20.5h4.5"}],["rect",{"x":"7.5","y":"22.5","width":"20","height":"5","rx":"2.5"}]],
+  bible: [["path",{"d":"M16 9.5C13 7 8.5 6.3 3.5 7.2v17.3c5-.9 9.5-.2 12.5 2.3 3-2.5 7.5-3.2 12.5-2.3V7.2C23.5 6.3 19 7 16 9.5zM16 9.5v17.3"}]],
+  answers: [["path",{"d":"M3 26.5V12.5a5.7 5.7 0 0 1 11.4 0v14zM17.6 26.5V12.5a5.7 5.7 0 0 1 11.4 0v14zM6.2 14h5M6.2 17.8h5M6.2 21.6h5M20.8 14h5M20.8 17.8h5M20.8 21.6h5"}]],
+  studies: [["path",{"d":"M15.5 27H6.5V4.5h17v9M10.5 10h9M10.5 14.2h6M10.5 18.4h3.5"}],["circle",{"cx":"20.7","cy":"20.5","r":"4.7"}],["path",{"d":"M24.2 24l3.8 3.8"}]],
+  arcs: [["path",{"d":"M2.5 24.5h27M5 24.5a11 11 0 0 1 22 0M9 24.5a7 7 0 0 1 14 0M13 24.5a3 3 0 0 1 6 0"}]],
+  flower: [["path",{"d":"M9.8 9.6C8.3 5.8 11.7 3 16 4.3c4.3-1.3 7.7 1.5 6.2 5.3"}],["path",{"d":"M14 12.3C10.5 17.3 4.8 15.3 5 11.5c.1-2.4 2.6-3 4.8-1.9 1.9.6 3.3 1.5 4.2 2.7zM18 12.3c3.5 5 9.2 3 9-.8-.1-2.4-2.6-3-4.8-1.9-1.9.6-3.3 1.5-4.2 2.7z"}],["path",{"d":"M10.6 15.2c.9 4 9.9 4 10.8 0"}],["circle",{"cx":"16","cy":"11.2","r":"2.1"}],["path",{"d":"M16 18.3V29M16 27c-3.3.1-5.6-1.5-6.5-4.6 3.5-.2 5.9 1.4 6.5 4.6zM16 28.6c.5-3.1 2.8-4.8 6.3-4.7-.8 3.1-3.1 4.7-6.3 4.7z"}]],
+  surprise: [["path",{"d":"M4 9.5h4.5c6.5 0 8.5 13 15 13H28M4 22.5h4.5c2.6 0 4.5-2.1 6-4.6M17.5 14c1.5-2.5 3.4-4.5 6-4.5H28M24.5 6l3.5 3.5-3.5 3.5M24.5 19l3.5 3.5-3.5 3.5"}]],
+  listen: [["path",{"d":"M5 21v-4.5a11 11 0 0 1 22 0V21"}],["rect",{"x":"4.5","y":"18.5","width":"5","height":"8.5","rx":"2"}],["rect",{"x":"22.5","y":"18.5","width":"5","height":"8.5","rx":"2"}]],
+  'listen-on': [["path",{"d":"M4 20.5v-4a12 12 0 0 1 24 0v4h-2v-4a10 10 0 0 0-20 0v4z"}],["rect",{"x":"3.7","y":"17.7","width":"6.6","height":"10.1","rx":"2.6"}],["rect",{"x":"21.7","y":"17.7","width":"6.6","height":"10.1","rx":"2.6"}]],
+  library: [["path",{"d":"M5 27V6.5h5.5V27zM10.5 27V4.5H16V27zM17.7 8.2l5-1.4 5.3 18.7-5 1.4z"}]],
+  'library-on': [["path",{"d":"M4.2 5.7h5.9v22.1H4.2zM11.2 3.7h5.6v24.1h-5.6zM17 7.5l6.3-1.8 5.7 20.3-6.3 1.8z"}]],
+  read: [["path",{"d":"M16 9.5C13 7 8.5 6.3 3.5 7.2v17.3c5-.9 9.5-.2 12.5 2.3 3-2.5 7.5-3.2 12.5-2.3V7.2C23.5 6.3 19 7 16 9.5zM16 9.5v17.3"}]],
+  'read-on': [["path",{"d":"M15.2 9.2C12.2 6.9 8 6.3 3 7.1v17.6c5-.8 9.2-.2 12.2 2.1zM16.8 9.2c3-2.3 7.2-2.9 12.2-2.1v17.6c-5-.8-9.2-.2-12.2 2.1z"}]],
+};
+
 /** @param {{ name: string, size?: 'sm' | 'md', filled?: boolean, className?: string }} props */
 export function UiIcon({ name, size = 'md', filled = false, className = '' }) {
-  const parts = UI_ICONS[name] || UI_ICONS.info;
-  const cls = 'ui-i' + (size === 'sm' ? ' ui-i-sm' : '') + (filled ? ' ui-i-fill' : '') + (className ? ' ' + className : '');
+  const place = PLACE_ICONS[name];
+  const parts = place || UI_ICONS[name] || UI_ICONS.info;
+  const cls = 'ui-i' + (place ? (/-on$/.test(name) ? ' ui-i-solid' : ' ui-i-32') : '') + (size === 'sm' ? ' ui-i-sm' : '') + (filled ? ' ui-i-fill' : '') + (className ? ' ' + className : '');
   return (
-    <svg className={cls} viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-icon={name}>
+    <svg className={cls} viewBox={place ? '0 0 32 32' : '0 0 24 24'} aria-hidden="true" focusable="false" data-icon={name}>
       {parts.map(([tag, attrs], i) => React.createElement(tag, { key: i, ...attrs }))}
     </svg>
   );

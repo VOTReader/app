@@ -31,9 +31,13 @@ describe('TabBar', () => {
     const svg = screen.getByRole('button', { name: 'Library' }).querySelector('svg');
     // the ribbon the tab used to share with the Bookmarks row and "Bookmark this chapter"
     expect(svg.innerHTML).not.toContain('M6 3h12v18l-6-4-6 4z');
-    // two standing books and one leaning: three shapes
-    expect(svg.querySelectorAll('rect').length).toBe(2);
-    expect(svg.querySelectorAll('path').length).toBe(1);
+    expect(svg.getAttribute('data-icon')).toBe('library-on');
+  });
+
+  it('the lit tab is drawn solid, the other two as lines', () => {
+    render(<TabBar screen="notes-index" onOpen={vi.fn()} />);
+    const icon = (name) => screen.getByRole('button', { name }).querySelector('svg').getAttribute('data-icon');
+    expect([icon('Read'), icon('Listen'), icon('Library')]).toEqual(['read', 'listen', 'library-on']);
   });
 
   it('Settings keeps the tab you came from lit; a reader has no bar and no tabbed top bar', () => {

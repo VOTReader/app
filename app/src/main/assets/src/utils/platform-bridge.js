@@ -923,7 +923,7 @@ const webImpl = {
   // meta theme-color, so keep it in step (the bar black on dark, the light theme's --bg on light).
   setLightStatusBar: (light) => {
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', light ? '#f7f2e8' : '#000000');
+    if (meta) meta.setAttribute('content', light ? '#f5ecdb' : '#000000');
   },
   onAppReady: () => {},          // #1: web has no native splash to release
   startAudioSession: () => {},   // Browser handles audio session natively

@@ -1,23 +1,96 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   UiParts — the UI pass's shared parts (W1, 2026-11-11). Cluster D (bundle-d.js)
+   UiParts — the app's shared parts. Cluster D (bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   The patterns every screen family builds with (R/U-ui-general-pass.md §3 and
-   rules 11-16; the look is R/mock/v2/base.css). Their CSS is the "SHARED
-   SURFACES" block in app.css, which the three roots' .root-* classes share, so
-   a row built here and a root's row are one rule. Usage for each, four lines:
-   R/build/COMPONENTS.md. The bars live in RootNav.jsx, the sheets in
-   SelectField.jsx, the icons in UiIcon.jsx.
+   THE LOOK (12-22; the kept Home mockup): black and gold, or parchment, slate
+   and bronze; Source Serif for everything around the text; thin line icons;
+   cards in a gold hairline; ONE filled button on a screen. Every screen is
+   built from these, so it inherits the look; the CSS is the "SHARED PARTS"
+   block in app.css, on the tokens under THE LOOK. No raw color, no new radius,
+   no box inside a card.
 
-   The shapes enforce the rules where a prop can: a row takes ONE mark and ONE
-   menu (rule 12), an empty state ONE action (rule 15), a tool always says its
-   value (rule 14). Strings are the caller's: these parts add no words of
-   their own except "Cancel"-style defaults the caller can rename.
+     the page   LeadCard (the one warm card: Continue) · DoorCard in a .ui-doors
+                column (opens a place) · SectionLabel · ListGroup + ListRow
+     to press   UiButton (primary = the filled one; secondary = outline;
+                text) · Chip · Segmented · Switch · Stepper · ValueTool
+     to say     EmptyState · Notice · NextCard · readMark
+     elsewhere  the bars: RootNav.jsx (a root's, utilityNav for an inner page,
+                BarAction, BarTextAction) · sheets: SelectField.jsx (SelectSheet,
+                ActionSheet) · icons: UiIcon.jsx · toasts: utils/toast.js
+
+   A prop enforces a rule where it can: a row takes ONE mark and ONE menu, an
+   empty state ONE action, a tool always says its value. The words are the
+   caller's: these parts add none of their own.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
 import { measureFitScale } from '../../utils/fit-words.js';
 
 const cx = (...parts) => parts.filter(Boolean).join(' ');
+
+/**
+ * The lead card: the screen's one warm card and its one filled button ("Continue reading"). `facts` is one line under
+ * the name, `aside` its right end ("4 min left"); `pct` 0-100 draws how far.
+ * @param {{ label: any, name: any, facts?: any, aside?: any, pct?: number | null, action: { label: any, onClick: () => void, ariaLabel?: string, busy?: boolean },
+ *   className?: string, id?: string }} props
+ */
+export function LeadCard({ label, name, facts, aside, pct = null, action, className = '', id }) {
+  const uid = React.useId();
+  const nameId = (id || uid) + '-name';
+  return (
+    <section className={cx('ui-card', 'is-lead', 'ui-lead', className)} aria-labelledby={nameId}>
+      <span className="ui-eyebrow">{label}</span>
+      <h2 className="ui-lead-name" id={nameId}>{name}</h2>
+      {facts || aside ? <p className="ui-lead-facts">{facts ? <span>{facts}</span> : null}{aside ? <span>{aside}</span> : null}</p> : null}
+      {pct != null ? <span className="ui-progress" role="img" aria-label={Math.round(pct) + '% read'}><span style={{ width: Math.max(0, Math.min(100, pct)) + '%' }} /></span> : null}
+      <button type="button" className="ui-btn is-primary is-go" onClick={action.onClick} aria-label={action.ariaLabel} aria-busy={action.busy || undefined}>
+        {action.label}<UiIcon name="go" />
+      </button>
+    </section>
+  );
+}
+
+/**
+ * A door: a card that opens a place. `icon` a UiIcon name (a place's own: letters, bible, answers ...), `label` the small
+ * letterspaced line, `name`, and `line`, one italic line. Without label and line it is the slim one (Scripture Web).
+ * Anything else (data-*, pointer handlers, a ref through `btnRef`) lands on the button.
+ * @param {{ icon: string, label?: any, name: any, line?: any, onClick: () => void, btnRef?: any, className?: string, [k: string]: any }} props
+ */
+export function DoorCard({ icon, label, name, line, onClick, btnRef, className = '', ...rest }) {
+  return (
+    <button type="button" className={cx('ui-door', className)} onClick={onClick} ref={btnRef} {...rest}>
+      <UiIcon name={icon} className="ui-door-icon" />
+      <span className="ui-door-text">
+        {label ? <span className="ui-eyebrow">{label}</span> : null}
+        <span className="ui-door-name">{name}</span>
+        {line ? <span className="ui-door-line">{line}</span> : null}
+      </span>
+      <UiIcon name="chev" className="ui-door-chev" />
+    </button>
+  );
+}
+
+/** The switch, alone (ListRow's `switchOn` draws the same one in a row). @param {{ on: boolean, label: string, onChange: (on: boolean) => void, disabled?: boolean }} props */
+export function Switch({ on, label, onChange, disabled = false }) {
+  return (
+    <button type="button" role="switch" aria-checked={!!on} aria-label={label} disabled={disabled} className="ui-switch-btn" onClick={() => onChange(!on)}>
+      <span className={cx('ui-switch', on && 'is-on')} aria-hidden="true" />
+    </button>
+  );
+}
+
+/**
+ * The stepper: less, the value, more. `value` is what it reads ("15 min"); a button at its end is disabled, never gone.
+ * @param {{ label: string, value: any, onLess: () => void, onMore: () => void, lessDisabled?: boolean, moreDisabled?: boolean, lessLabel?: string, moreLabel?: string }} props
+ */
+export function Stepper({ label, value, onLess, onMore, lessDisabled = false, moreDisabled = false, lessLabel, moreLabel }) {
+  return (
+    <span className="ui-stepper" role="group" aria-label={label}>
+      <button type="button" onClick={onLess} disabled={lessDisabled} aria-label={lessLabel || 'Less: ' + label}><UiIcon name="minus" size="sm" /></button>
+      <span className="ui-stepper-value" aria-live="polite">{value}</span>
+      <button type="button" onClick={onMore} disabled={moreDisabled} aria-label={moreLabel || 'More: ' + label}><UiIcon name="plus" size="sm" /></button>
+    </span>
+  );
+}
 
 /** The 12 px gold section label, with an optional aside: a muted count, or a gold link when `onAside` is given.
  * `asideLabel` names the link when several on a screen read the same ("See all" -> "See all liked songs");
@@ -47,8 +120,8 @@ export function ListGroup({ label, aside, onAside, inset = false, children, clas
 }
 
 /**
- * A list row (rule 12): leading thing, title, one meta line, at most one state mark, one menu.
- *   icon     a UiIcon name drawn in the 38 px chip; or `lead` (any node: a cover, a play button) in its place
+ * A list row: leading thing, title, one meta line, at most one state mark, one menu.
+ *   icon     a UiIcon name, a thin gold line icon; or `lead` (any node: a cover, a play button) in its place
  *   value    a short value at the right ("2", "NKJV"); `valueNone` greys it ("None yet")
  *   mark     ONE state: { label, icon? } ("On this phone"), or { tick: true, label } (a round tick, named by label)
  *   menu     ONE menu: { label, onClick }; with a menu the row's own tap is a separate button beside it
@@ -170,8 +243,8 @@ export function RowPlay({ label, onClick, playing = false }) {
 }
 
 /**
- * The three buttons (rule 9). kind: 'primary' (gold fill, one per screen part), 'secondary' (surface), 'text' (muted,
- * no box). `small` is 38 px; `danger` only for destroying something; words, never a cross and a tick.
+ * The three buttons. kind: 'primary' (filled, ONE a screen), 'secondary' (the outline), 'text' (gold words, no box).
+ * `small` is 40 px; `danger` only for destroying something; words, never a cross and a tick.
  * @param {{ kind?: 'primary' | 'secondary' | 'text', small?: boolean, danger?: boolean, wide?: boolean, icon?: string,
  *   children: any, onClick?: () => void, disabled?: boolean, type?: 'button' | 'submit', ariaLabel?: string, className?: string }} props
  */
@@ -186,7 +259,7 @@ export function UiButton({ kind = 'secondary', small = false, danger = false, wi
   );
 }
 
-/** A chip: 38 px pill; `on` is the selected (soft gold) state, announced as a switch's On or Off (lw-check-7: TalkBack
+/** A chip: a 38 px outline; `on` is the selected (soft gold) state, announced as a switch's On or Off (lw-check-7: TalkBack
  *  says an aria-pressed button's state on no focus, "Green, Switch" either way).
  * @param {{ on?: boolean, icon?: string, children: any, onClick: () => void }} props */
 export function Chip({ on = false, icon, children, onClick }) {

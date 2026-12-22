@@ -422,6 +422,24 @@ describe('failures exit 1 with a loud message', () => {
     expect(r.stderr).toContain('have no integrity hash');
   });
 
+  const FACE = './fonts/reading/lexend-latin-400-normal.woff2';
+  it('a font in CRITICAL_ASSETS is hashed like the shell; the same font outside it is not', () => {
+    const core = [...defaultCore(), `'${FACE}',`];
+    const plain = mirror({ sw: { core } });
+    expect(runScript(plain.root).status).toBe(0);
+    expect(mapOf(readFileSync(plain.swPath, 'utf-8'), INT_BEGIN, INT_END)[FACE]).toBeUndefined();
+    const crit = mirror({ sw: { core, critical: [...defaultCritical(), `'${FACE}',`] } });
+    expect(runScript(crit.root).status).toBe(0);
+    expect(mapOf(readFileSync(crit.swPath, 'utf-8'), INT_BEGIN, INT_END)[FACE]).toBe(createHash('sha256').update(Buffer.from([0, 1, 2, 3])).digest('hex'));
+  });
+
+  it('a critical font missing from disk fails; it is not a tolerated binary', () => {
+    const { root } = mirror({ removeFiles: [FACE.slice(2)], sw: { core: [...defaultCore(), `'${FACE}',`], critical: [...defaultCritical(), `'${FACE}',`] } });
+    const r = runScript(root);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(FACE);
+  });
+
   it('missing integrity markers leaves the file untouched', () => {
     const { root, swPath } = mirror({ sw: { integrity: 'missing' } });
     const before = readFileSync(swPath, 'utf-8');

@@ -29,7 +29,7 @@ describe('check-asset-integrity', () => {
   const sha = (text) => createHash('sha256').update(text.replace(/\r/g, '')).digest('hex');
   const FILES = { 'index.html': '<!doctype html><p>hi</p>\n', 'app.js': 'console.log(1);\n' };
 
-  function writeFixture({ files = FILES, map, critical = ['./index.html'] } = {}) {
+  function writeFixture({ files = FILES, map, critical = ['./index.html'], fonts = [] } = {}) {
     for (const [f, text] of Object.entries(files)) writeFileSync(join(dir, f), text);
     const m = map ?? {
       './': sha(FILES['index.html']),
@@ -43,6 +43,7 @@ describe('check-asset-integrity', () => {
       "  './index.html', // the shell",
       "  './app.js',",
       "  './icon.png', /* not a text asset: never hashed */",
+      ...fonts.map((f) => `  '${f}',`),
       "];",
       `const CRITICAL_ASSETS = new Set([${critical.map((c) => `'${c}'`).join(', ')}]);`,
       `const ASSET_INTEGRITY = {\n${entries}\n};`,
@@ -86,6 +87,20 @@ describe('check-asset-integrity', () => {
     const r = run();
     expect(r.status).toBe(1);
     expect(r.error).toMatch(/entry for '\.\/icon\.png', which is not a verifiable CORE asset/);
+  });
+
+  it('a font the app boots with (CRITICAL) must have a hash; any other core font must not', () => {
+    const files = { ...FILES, 'face.woff2': 'face' };
+    const text = { './': sha(FILES['index.html']), './index.html': sha(FILES['index.html']), './app.js': sha(FILES['app.js']) };
+    const fonts = ['./face.woff2'], critical = ['./index.html', './face.woff2'];
+    writeFixture({ files, fonts, critical, map: { ...text, './face.woff2': sha('face') } });
+    expect(run().status).toBe(0);
+    writeFixture({ files, fonts, critical });
+    expect(run().error).toMatch(/'\.\/face\.woff2' has NO hash/);
+    writeFixture({ files, fonts, critical, map: { ...text, './face.woff2': sha('other') } });
+    expect(run().error).toMatch(/'\.\/face\.woff2' hash is STALE/);
+    writeFixture({ files, fonts, map: { ...text, './face.woff2': sha('face') } });
+    expect(run().error).toMatch(/entry for '\.\/face\.woff2', which is not a verifiable CORE asset/);
   });
 
   it('fails a malformed map entry', () => {

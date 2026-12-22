@@ -65,7 +65,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-SdHeaSB00vLuWtlXAGW5HleMhIoSGBnE8r4sfLLxkTw=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-o5SFWO55Uynqji+ITG3aMRlIBtehhIibYpHpk7h44Nc=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-krJg4PRGUrd8KWA/ZM2r5tvAdcufgh1Sg/3qV67DaYY=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-KrCrqChr49L/9eQz0XfeoIewH7pxp9QwzSdVBhfYJlY=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-0ah4baoNS+Dw7tPg8bXx09V7gdLy/2j7eRvYZ2hwpYA=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-o5SFWO55Uynqji+ITG3aMRlIBtehhIibYpHpk7h44Nc=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-krJg4PRGUrd8KWA/ZM2r5tvAdcufgh1Sg/3qV67DaYY=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -101,25 +101,18 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png" />
+  <!-- THE INTERFACE FACE, FIRST (12-22). Source Serif 4 draws every name, label and button (app.css --font-ui), so its
+       two files are asked for before the stylesheet that names them: they arrive beside it, and the first paint is already
+       in the right face. Its @font-face is font-display: block (no other face flashes under it), and the service worker keeps
+       both files with the boot shell (CRITICAL_ASSETS), so the installed app has them offline from its first run.
+       crossorigin is required: fonts are fetched in CORS mode, and without it the preload is fetched and thrown away. -->
+  <link rel="preload" href="fonts/reading/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/reading/source-serif-4-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin />
   <style id="custom-fonts">
-    /* Self-hosted OFL fonts. WOFF2 from fontsource (NDISCOVER/Cinzel ships
-       both Cinzel + Cinzel Decorative; octaviopardo/EBGaramond12 ships the
-       variable axis). Full license terms in fonts/OFL-Cinzel.txt and fonts/
-       OFL-EBGaramond.txt. ~140 KB total — sized to cache as PWA shell (W3).
-
-       DISABLED BY DEFAULT — system serif is the "System Serif" (classic)
-       look users have always seen. Every OTHER Settings → Reading Font
-       choice enables this block (Cinzel chrome + EB Garamond fallback)
-       and routes body text through --font-body. The reading fonts
-       themselves are ALL vendored locally (fonts/reading/, ~1.7 MB,
-       tools/gen-reading-fonts.mjs) and @font-face'd in app.css — the
-       browser fetches only the chosen one; no CDN, no download step.
-       The boot script below and the use-settings.js effect toggle this
-       block's .disabled property. */
-    @font-face { font-family: 'Cinzel'; font-weight: 400; font-style: normal; src: url('fonts/cinzel-latin-400-normal.woff2') format('woff2'); font-display: swap; }
-    @font-face { font-family: 'Cinzel'; font-weight: 600 700; font-style: normal; src: url('fonts/cinzel-latin-700-normal.woff2') format('woff2'); font-display: swap; }
-    @font-face { font-family: 'Cinzel Decorative'; font-weight: 400; font-style: normal; src: url('fonts/cinzel-decorative-latin-400-normal.woff2') format('woff2'); font-display: swap; }
-    @font-face { font-family: 'Cinzel Decorative'; font-weight: 700; font-style: normal; src: url('fonts/cinzel-decorative-latin-700-normal.woff2') format('woff2'); font-display: swap; }
+    /* EB Garamond (OFL, fonts/OFL-EBGaramond.txt; octaviopardo/EBGaramond12, the variable axis), a reading font. It lives
+       here, not beside the others in app.css, for one reason: with this block DISABLED, 'EB Garamond' names nothing but the
+       app's symbol glyphs, so the stack "'EB Garamond', serif" is the phone's own serif, which is what the "System
+       Serif" choice (fontStyle 'classic') means. The boot script below and use-settings.js set .disabled for it. */
     @font-face { font-family: 'EB Garamond'; font-weight: 400 800; font-style: normal; src: url('fonts/eb-garamond-latin-wght-normal.woff2') format('woff2'); font-display: swap; }
     @font-face { font-family: 'EB Garamond'; font-weight: 400 800; font-style: italic; src: url('fonts/eb-garamond-latin-wght-italic.woff2') format('woff2'); font-display: swap; }
   </style>
@@ -175,10 +168,10 @@
   <!-- vendor scripts moved into dist/bundle-a.js (G.1) -->
   
   <style>body { margin: 0; background: #000000; }
-  body.light { background: #f7f2e8; }</style>
+  body.light { background: #f5ecdb; }</style>
 </head>
 <body>
-  <script>try{var s=JSON.parse(localStorage.getItem("vot-state")||"{}");if(s.theme==="light"){document.body.classList.add("light");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content","#f7f2e8");}var cf=document.getElementById("custom-fonts");if(cf&&(!s.settings||!s.settings.fontStyle||s.settings.fontStyle==="classic"))cf.disabled=true;var fsc=parseFloat(s.settings&&s.settings.fontScale);if(isFinite(fsc)&&fsc!==1){fsc=Math.min(3,Math.max(0.8,fsc));document.documentElement.style.setProperty("--font-scale",String(fsc));}}catch(e){}</script>
+  <script>try{var s=JSON.parse(localStorage.getItem("vot-state")||"{}");if(s.theme==="light"){document.body.classList.add("light");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content","#f5ecdb");}var cf=document.getElementById("custom-fonts");if(cf&&s.settings&&s.settings.fontStyle==="classic")cf.disabled=true;var fsc=parseFloat(s.settings&&s.settings.fontScale);if(isFinite(fsc)&&fsc!==1){fsc=Math.min(3,Math.max(0.8,fsc));document.documentElement.style.setProperty("--font-scale",String(fsc));}}catch(e){}</script>
   <!-- THE FIRST PIXEL. This is the same splash HydrationGate renders, written
        statically so the browser has something to paint the moment
        dist/app.min.css (in <head>) lands — before a byte of bundle-a..d has

@@ -9,8 +9,7 @@ const SIZE = 512;
 const BG = '#0b0a08';
 const GOLD = '#d6b35f';
 const GOLD_DIM = '#c29f57';
-const SERIF = "'EB Garamond', 'Cormorant Garamond', Georgia, serif";
-const CAPS = "'Cinzel', 'EB Garamond', Georgia, serif";
+const SERIF = "'Source Serif 4', Georgia, serif";   // the interface face (app.css --font-ui)
 /** Width the title may fill, and the sizes it steps down through until it fits in 3 lines. */
 const TEXT_W = 380;
 const TITLE_PX = [92, 80, 68, 58, 50];
@@ -51,16 +50,13 @@ export function coverArt(label) {
   return url;
 }
 
-/** @returns {boolean} true once both cover fonts are loaded (or the page cannot say: then it is as good as it gets) */
+/** @returns {boolean} true once the cover's font is loaded (or the page cannot say: then it is as good as it gets) */
 function _fontsReady() {
   try {
     const fonts = /** @type {any} */ (document).fonts;
     if (!fonts || typeof fonts.check !== 'function') return true;
-    const ready = fonts.check("64px 'EB Garamond'") && fonts.check("20px 'Cinzel'");
-    if (!ready && typeof fonts.load === 'function') {
-      fonts.load("64px 'EB Garamond'").catch(() => {});
-      fonts.load("20px 'Cinzel'").catch(() => {});
-    }
+    const ready = fonts.check("64px 'Source Serif 4'");
+    if (!ready && typeof fonts.load === 'function') fonts.load("64px 'Source Serif 4'").catch(() => {});
     return ready;
   } catch (_e) { return true; }
 }
@@ -116,7 +112,7 @@ function _draw(ctx, text) {
   // The rule and the name of the app.
   const ruleY = Math.round(firstY + blockH + px * 0.5);
   ctx.fillRect(SIZE / 2 - 44, ruleY, 88, 3);
-  ctx.font = `400 26px ${CAPS}`;
+  ctx.font = `500 24px ${SERIF}`;
   ctx.fillStyle = GOLD_DIM;
   /** @type {any} */ (ctx).letterSpacing = '7px';
   ctx.fillText('VOTREADER', SIZE / 2 + 3.5, 432);

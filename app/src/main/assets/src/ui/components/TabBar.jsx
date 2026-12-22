@@ -1,9 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
    TabBar — Read / Listen / Library at the bottom (the layout pass, 2026-11-10)
    ═══════════════════════════════════════════════════════════════════════
-   Built to the hub's mocks (read.png, listen.png, library.png). Which tab a
-   screen lights and whether the bar shows at all is utils/app-sections.js,
-   the one source of truth; this file only draws it and answers taps.
+   The kept Home mockup's bar (12-22): the page's own black or parchment
+   over a hairline, a 26 px icon and its word. Which tab a screen lights and
+   whether the bar shows at all is utils/app-sections.js, the one source of
+   truth; this file only draws it and answers taps.
 
    While it shows, body.tabbar-on lifts the bottom dock above it (app.css,
    BOTTOM DOCK: --dock-tabbar), so the mini player sits directly on the bar
@@ -21,16 +22,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { TABS, TAB_LABELS, TAB_ROOTS, sectionOf, barShown, tabTap, litTab } from '../../utils/app-sections.js';
-
-const SVG = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: /** @type {const} */ ('round'), strokeLinejoin: /** @type {const} */ ('round'), 'aria-hidden': true };
-
-/** @type {Record<string, any>} */
-const ICONS = {
-  read: <svg {...SVG}><path d="M12 6c-2-1.6-4.6-2-8-2v14c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V4c-3.4 0-6 .4-8 2zM12 6v14" /></svg>,
-  listen: <svg {...SVG}><path d="M4 14v-2a8 8 0 0116 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /></svg>,
-  // walk #5: books on a shelf, so the bookmark ribbon means only "bookmark" (the Bookmarks row, "Bookmark this")
-  library: <svg {...SVG}><rect x="3.5" y="4" width="4" height="16" rx="1" /><rect x="9" y="6.5" width="4" height="13.5" rx="1" /><path d="M14.6 7.6l3.7-1 3.4 12.8-3.7 1z" /></svg>,
-};
+import { UiIcon } from './UiIcon.jsx';
 
 /** A class on <html>, kept live. @param {string} name @returns {boolean} */
 function useRootClass(name) {
@@ -97,7 +89,9 @@ export function TabBar({ screen, overviewOpen = false, onOpen }) {
       {TABS.map((tab) => (
         <button key={tab} type="button" className={'tabbar-tab' + (tab === lit ? ' is-on' : '')} aria-current={tab === lit ? 'page' : undefined}
           onClick={() => { if (tabTap(tab, screen) === 'top') scrollPageTop(); else onOpen(tab, TAB_ROOTS[tab]); }}>
-          {ICONS[tab]}
+          {/* the lit tab's icon is solid, the others are lines (UiIcon PLACE_ICONS); books on a shelf for Library, so the
+              ribbon means only "bookmark" (walk #5) */}
+          <UiIcon name={tab === lit ? tab + '-on' : tab} />
           <span className="tabbar-label">{TAB_LABELS[tab]}</span>
         </button>
       ))}

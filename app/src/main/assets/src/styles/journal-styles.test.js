@@ -93,9 +93,9 @@ describe('journal-styles — injection', () => {
     expect(el.parentElement).toBe(document.head);
   });
 
-  it('the sheet is 291 rules, one per line, with no blank lines', () => {
+  it('the sheet is 266 rules, one per line, with no blank lines', () => {
     const lines = css.split('\n');
-    expect(lines).toHaveLength(291);
+    expect(lines).toHaveLength(266);
     expect(lines.every((l) => l.length > 0)).toBe(true);
   });
 
@@ -122,8 +122,8 @@ describe('journal-styles — injection', () => {
 });
 
 describe('journal-styles — the injected sheet parses', () => {
-  it('parses into 291 top-level rules, each with at least one declaration', () => {
-    expect(rules).toHaveLength(291);
+  it('parses into 266 top-level rules, each with at least one declaration', () => {
+    expect(rules).toHaveLength(266);
     for (const r of rules) {
       expect(r.selector.length, r.selector).toBeGreaterThan(0);
       expect(r.body, r.selector).toContain(':');
@@ -311,16 +311,18 @@ describe('journal-styles — FAB, expand toggle, light overrides', () => {
     // n183: the ::after hit area, positioned by the second rule.
     const toggles = rulesFor(rules, '.jrn-expand-toggle');
     expect(toggles).toHaveLength(2);
-    expect(decl(toggles[0].body, 'color')).toBe('var(--gold)');
+    expect(decl(toggles[0].body, 'color')).toBe('var(--label)');
     expect(decl(toggles[1].body, 'position')).toBe('relative');
     const after = rulesFor(rules, '.jrn-expand-toggle::after')[0].body;
     expect(decl(after, 'height')).toBe('44px');
   });
 
-  it('the light theme turns the triple-delete question and rename input dark-on-light', () => {
-    expect(decl(rulesFor(rules, 'body.light .jrn-tripledel-question')[0].body, 'color')).toBe('#2a2520');
-    const rename = rulesFor(rules, 'body.light .jrn-rename-input')[0].body;
-    expect(decl(rename, 'background')).toBe('white');
-    expect(decl(rename, 'color')).toBe('#2a2520');
+  it('both themes come from tokens: the triple-delete question and the rename input need no light rule of their own', () => {
+    expect(decl(rulesFor(rules, '.jrn-tripledel-question')[0].body, 'color')).toBe('var(--cream)');
+    const rename = rulesFor(rules, '.jrn-rename-input')[0].body;
+    expect(decl(rename, 'background')).toBe('var(--surface-1)');
+    expect(decl(rename, 'color')).toBe('var(--cream)');
+    expect(rulesFor(rules, 'body.light .jrn-tripledel-question')).toHaveLength(0);
+    expect(rulesFor(rules, 'body.light .jrn-rename-input')).toHaveLength(0);
   });
 });

@@ -113,15 +113,6 @@ describe('showToast — ARIA on every call (n198)', () => {
     expect(el.getAttribute('role')).toBe('status');
     el.remove();
   });
-
-  it('a long message is set in the body face (n138); a short one is not', () => {
-    showToast({ id: 'vot-toast-long', text: 'Saved.', durationMs: 0 });
-    const el = document.getElementById('vot-toast-long');
-    expect(el.classList.contains('is-long')).toBe(false);
-    showToast({ id: 'vot-toast-long', text: 'This message is long enough that small capitals would be hard to read at a glance.', durationMs: 0 });
-    expect(el.classList.contains('is-long')).toBe(true);
-    el.remove();
-  });
 });
 
 /* tests-9 item 7 — the restack, the undo toast, and the quiet paths. */

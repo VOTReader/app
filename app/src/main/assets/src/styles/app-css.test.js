@@ -244,7 +244,7 @@ describe('app.css — the selection sheet (r-sel)', () => {
     const sheet = ruleBlock(CSS, '.rd-sheet {');
     expect(sheet).toMatch(/position:\s*fixed/);
     expect(sheet).toMatch(/bottom:\s*0/);
-    expect(sheet).toMatch(/background:\s*var\(--surface-1\)/);
+    expect(sheet).toMatch(/background:\s*var\(--sheet\)/);
   });
   it('words its actions in tiles: UI face, sentence case, a gold icon', () => {
     const tile = ruleBlock(CSS, '.rd-tile, .rd-pair-btn, .sel-link-choice-btn {');
@@ -657,8 +657,8 @@ describe('app.css — labels in spaced capitals are 12 px or more', () => {
     '.back-hint-pill', '.note-row-date', '.note-row-nb',
     '.coverage-badge', '.coverage-badge-detail',
     '.hero-play-pill',
-    // The kit's eyebrow (contents-page heroes, the Next card; replaced .vol-index-eyebrow and .chapter-card-label).
-    '.root-eyebrow',
+    // The kit's label over a name (contents-page heroes, the lead card, the Next card).
+    '.root-eyebrow, .ui-eyebrow',
   ];
   const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   const blocksOf = (sel) => {
@@ -682,18 +682,18 @@ describe('app.css — labels in spaced capitals are 12 px or more', () => {
       if (ls) expect(Number(ls[1])).toBeLessThanOrEqual(0.18);
     }
   });
-  it('.root-eyebrow resolves to 12 px or more and .09em', () => {
-    const b = blocksOf('.root-eyebrow')[0];
+  it('.ui-eyebrow resolves to 12 px or more and 0.13em', () => {
+    const b = blocksOf('.root-eyebrow, .ui-eyebrow')[0];
     expect(through(/font-size:\s*([^;]+)/.exec(b)[1])).toBe('var(--fs-12)');
-    expect(through(/letter-spacing:\s*([^;]+)/.exec(b)[1])).toBe('0.09em');
+    expect(through(/letter-spacing:\s*([^;]+)/.exec(b)[1])).toBe('0.13em');
   });
   // Below 334 px, 3.6vw alone fell under the 12 px floor for spaced capitals (the Browse review, 10-22).
   // The floor is the FIXED 12 px (--fsc-12): --fs-12 follows Text Size, so at Text Size 3 it made every
   // label 36 px (the Topic stage's f07-ts3 capture; the design caps it at 3.6vw, 12.96 px at 360).
-  it('the Answers label (Cinzel, .14em) never drops under 12 px nor grows with Text Size: clamp(--fsc-12, 3.6vw, --fs-13)', () => {
+  it('the Answers label never drops under 12 px nor grows with Text Size: clamp(--fsc-12, 3.6vw, --fs-13)', () => {
     const block = ruleBlock(CSS, '.ans-label{');
     expect(block).toMatch(/font-size:\s*clamp\(var\(--fsc-12\),\s*3\.6vw,\s*var\(--fs-13\)\)/);
-    expect(block).toMatch(/letter-spacing:\s*\.14em/);
+    expect(block).toMatch(/letter-spacing:\s*var\(--track-label\)/);
   });
   it('the letter hero eyebrow never drops under 12 px on a phone', () => {
     expect(ruleBlock(CSS, '.hero-eyebrow {')).toMatch(/font-size:\s*var\(--ts-meta\)/);   // 13 px, sentence case since W2d
@@ -746,9 +746,9 @@ describe('bottom dock stack (cz1)', () => {
   it('every dock surface is opaque, and the reading text scrolls clear of the stack (cz7)', () => {
     expect(decl('\n    .find-pill {', 'background')).toBe('var(--bg)'); // r-find (W2h): the find row is the page's own ground
     for (const sel of ['\n    .ascroll-pill {']) {
-      expect(decl(sel, 'background'), sel).toBe('var(--surface-1)'); // vot-ui 1e: the kit's opaque float surface (was --bg3)
+      expect(decl(sel, 'background'), sel).toBe('var(--sheet)'); // the kit's opaque float surface (12-22: --sheet)
     }
-    expect(decl('.vot-toast {', 'background')).toBe('var(--surface-3)'); // MERGE2: the notice pill, an opaque surface
+    expect(decl('.vot-toast {', 'background')).toBe('var(--sheet)'); // the notice, an opaque surface
     expect(bare).not.toMatch(/\.ascroll-pill\.is-dim\s*\{\s*opacity/);
     expect(decl('body:is(.audio-bar-open, .autoscroll-on, :has(.jrn-fab, .find-pill)) .screen-scroll {', 'padding-bottom'))
       .toBe('calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + var(--dock-context) + 8px)');
@@ -1025,7 +1025,7 @@ describe('app.css — the dead classes stay deleted (arch-9)', () => {
   });
   it('only the dead member left a shared list: the live ones keep their rules', () => {
     expect(bare).toMatch(/body\.light :is\(\.coverage-badge-no-recording, \.idx-min-chip\) \{ opacity: 1; \}/);
-    expect(bare).toMatch(/:is\(\.ui-btn\.is-primary, \.listen-play\):active/);
+    expect(bare).toMatch(/\.ui-btn\.is-primary:active \{ background: var\(--btn-press\); \}/);
     expect(bare).toMatch(/\.ans-az-strip:not\(\.ans-jump-strip\) \.ans-az-key\{padding:0\}/);
   });
 });

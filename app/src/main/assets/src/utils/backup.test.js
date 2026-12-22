@@ -1927,7 +1927,7 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
     const booted = boot(old);
     expect(booted.showSurpriseButton).toBe(true);
     expect(booted.showReadingDot).toBe(false);   // stored, so kept: the marker left round 1 with the three tabs (2026-11-10)
-    expect(booted.defaultsRev).toBe(2);   // every round since (round 2: share-fn)
+    expect(booted.defaultsRev).toBe(3);   // every round since (3: the reading font's default)
     expect(booted.translation).toBe('kjv');
 
     // (b) a backup taken after the reader switched the dice off: stamp and choice survive the trip

@@ -304,7 +304,7 @@ describe('PlatformBridge — Web impl (placeholders)', () => {
     document.head.appendChild(meta);
     try {
       bridge.setLightStatusBar(true);
-      expect(meta.content).toBe('#f7f2e8');
+      expect(meta.content).toBe('#f5ecdb');
       bridge.setLightStatusBar(false);
       expect(meta.content).toBe('#000000');
       expect(warnSpy).not.toHaveBeenCalled();

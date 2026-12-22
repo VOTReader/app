@@ -76,7 +76,11 @@ export function main({ assetsDir = ASSETS_DIR, log = console.log, error = consol
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
     .matchAll(/'([^']+)'/g)].map((m) => m[1]);
 
-  const isVerifiable = (p) => /\.(js|css|html|json)$/.test(p);
+  // Text assets, and a font the app boots with (one in CRITICAL_ASSETS: the interface face, 12-22).
+  const critSource = (sw.match(/const CRITICAL_ASSETS = new Set\(\[([\s\S]*?)\]\);/) || ['', ''])[1]
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const critFonts = new Set([...critSource.matchAll(/'([^']+\.woff2)'/g)].map((m) => m[1]));
+  const isVerifiable = (p) => /\.(js|css|html|json)$/.test(p) || critFonts.has(p);
   const hashOf = (rel) => createHash('sha256')
     .update(readFileSync(resolve(assetsDir, rel)).filter((b) => b !== 0x0d))
     .digest('hex');
@@ -125,7 +129,7 @@ export function main({ assetsDir = ASSETS_DIR, log = console.log, error = consol
     error('  ✖ ASSET_INTEGRITY does not match the assets on disk:');
     for (const p of problems) error('    - ' + p);
     error('');
-    error('  The service worker compares every CORE text asset against this map at install');
+    error('  The service worker compares every CORE text asset (and the interface font) against this map at install');
     error('  time and REFUSES a build whose bytes disagree — so a stale map does not mean');
     error('  "slightly wrong", it means NO CLIENT CAN UPDATE. Rebuild and commit.');
     error('');

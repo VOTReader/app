@@ -9,6 +9,12 @@
    - settings.fontStyle holds any READING_FONTS id. "classic" and "modern"
      keep their historical meanings (system serif / EB Garamond) so every
      persisted or backup-imported value stays valid.
+   - THE DEFAULT IS SOURCE SERIF 4 (12-22), the interface's own face, so a
+     page is one family. It was "classic", the phone's serif; a reader who
+     never picked moves with it (use-settings DEFAULT_FLIPS, round 3), one
+     who picked System Serif keeps it. Its text family is 'Source Serif 4
+     Text' (app.css): the same files drawn 12% larger, so a page looks the
+     size it was in the phone's serif. The interface uses the plain family.
    - EVERY font is vendored locally under fonts/reading/ (~1.7 MB total,
      fetched once at dev time by tools/gen-reading-fonts.mjs — regenerate,
      never hand-edit) and declared as plain @font-face in app.css.
@@ -19,9 +25,10 @@
      the earlier download-on-demand design (vot-fonts-v1 bucket,
      ensureReadingFont) is retired; the SW deletes the old bucket.
    - The chosen font lands in the --font-body CSS var on <html>; app.css
-     routes every body-text font-family through it. Cinzel chrome stays
-     Cinzel for every choice except "classic" (which disables the whole
-     #custom-fonts block — the pre-2026-07-31 all-system look).
+     routes the reading text through it and nothing else (READING TEXT there):
+     names, labels and buttons are the interface face whatever is chosen here.
+     "classic" also disables the #custom-fonts block (index.html), which is
+     what makes 'EB Garamond' fall through to the phone's serif.
    - LIST ORDER IS THE PICKER ORDER (owner call): scripture-and-classic
      book faces first, contemporary reading serifs next, display/antique
      voices after, the two readability sans last. The picker SHOWS those two
@@ -40,7 +47,7 @@
 /** @type {ReadingFontDef[]} */
 export const READING_FONTS = [
   // Built-ins.
-  { id: 'classic', label: 'System Serif', family: null, css: null, sub: 'Your phone’s own serif, the original look', faces: [] },
+  { id: 'classic', label: 'System Serif', family: null, css: null, sub: 'Your phone’s own serif', faces: [] },
   { id: 'modern', label: 'EB Garamond', family: 'EB Garamond', css: "'EB Garamond', serif", sub: 'The app’s classic garamond', faces: [] },
   // Scripture & classic book faces.
   { id: 'cormorant-garamond', label: 'Cormorant Garamond', family: 'Cormorant Garamond', css: "'Cormorant Garamond', serif", sub: 'Refined garamond, light and graceful', faces: ['cormorant-garamond-latin-400-normal.woff2', 'cormorant-garamond-latin-700-normal.woff2', 'cormorant-garamond-latin-400-italic.woff2'] },
@@ -57,7 +64,7 @@ export const READING_FONTS = [
   { id: 'literata', label: 'Literata', family: 'Literata', css: "'Literata', serif", sub: 'Made for long e-book reading', faces: ['literata-latin-wght-normal.woff2', 'literata-latin-wght-italic.woff2'] },
   { id: 'merriweather', label: 'Merriweather', family: 'Merriweather', css: "'Merriweather', serif", sub: 'Sturdy screen serif', faces: ['merriweather-latin-400-normal.woff2', 'merriweather-latin-700-normal.woff2', 'merriweather-latin-400-italic.woff2'] },
   { id: 'gelasio', label: 'Gelasio', family: 'Gelasio', css: "'Gelasio', serif", sub: 'Familiar Georgia feel', faces: ['gelasio-latin-400-normal.woff2', 'gelasio-latin-700-normal.woff2', 'gelasio-latin-400-italic.woff2', 'gelasio-latin-700-italic.woff2'] },
-  { id: 'source-serif-4', label: 'Source Serif 4', family: 'Source Serif 4', css: "'Source Serif 4', serif", sub: 'Clear modern text serif', faces: ['source-serif-4-latin-wght-normal.woff2', 'source-serif-4-latin-wght-italic.woff2'] },
+  { id: 'source-serif-4', label: 'Source Serif 4', family: 'Source Serif 4 Text', css: "'Source Serif 4 Text', serif", sub: 'The app’s own face, clear and even', faces: ['source-serif-4-latin-wght-normal.woff2', 'source-serif-4-latin-wght-italic.woff2'] },
   { id: 'noto-serif', label: 'Noto Serif', family: 'Noto Serif', css: "'Noto Serif', serif", sub: 'Balanced, familiar serif', faces: ['noto-serif-latin-wght-normal.woff2', 'noto-serif-latin-wght-italic.woff2'] },
   { id: 'spectral', label: 'Spectral', family: 'Spectral', css: "'Spectral', serif", sub: 'Airy, elegant text face', faces: ['spectral-latin-400-normal.woff2', 'spectral-latin-600-normal.woff2', 'spectral-latin-400-italic.woff2'] },
   { id: 'vollkorn', label: 'Vollkorn', family: 'Vollkorn', css: "'Vollkorn', serif", sub: 'Warm bread-and-butter serif', faces: ['vollkorn-latin-wght-normal.woff2', 'vollkorn-latin-wght-italic.woff2'] },
@@ -71,19 +78,25 @@ export const READING_FONTS = [
   { id: 'lexend', label: 'Lexend', family: 'Lexend', css: "'Lexend', sans-serif", sub: 'Sans tuned for reading ease', easy: true, faces: ['lexend-latin-wght-normal.woff2'] },
 ];
 
+/** What a reader who has not picked reads in (settings.fontStyle's default). */
+export const DEFAULT_READING_FONT = 'source-serif-4';
+
 /** @param {string | null | undefined} id @returns {ReadingFontDef | undefined} */
 export function readingFontById(id) {
   return READING_FONTS.find((f) => f.id === id);
 }
 
+/** "classic": with the #custom-fonts block disabled 'EB Garamond' holds the app's symbols alone, so the letters are the phone's. */
+const SYSTEM_SERIF_CSS = "'EB Garamond', serif";
+
 /**
- * The --font-body value for a fontStyle id. Unknown ids (e.g. a backup
- * from a newer app version) fall back to the default stack — which is
- * also correct for "classic": the #custom-fonts block is disabled there,
- * so 'EB Garamond' resolves to the system serif exactly as before.
+ * The --font-body value for a fontStyle id. An unknown id (a backup from a
+ * newer app version) or none reads in the default face.
  * @param {string | null | undefined} id
+ * @returns {string}
  */
 export function readingFontCss(id) {
-  const def = readingFontById(id);
-  return (def && def.css) || "'EB Garamond', serif";
+  if (id === 'classic') return SYSTEM_SERIF_CSS;
+  const def = readingFontById(id) || readingFontById(DEFAULT_READING_FONT);
+  return (def && def.css) || SYSTEM_SERIF_CSS;
 }

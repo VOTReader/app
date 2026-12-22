@@ -54,7 +54,7 @@ describe('useSettings — defaults + migration', () => {
     const s = result.current.settings;
     expect(s.markAsRead).toBe(true);
     expect(s.translation).toBe('nkjv');
-    expect(s.fontStyle).toBe('classic');
+    expect(s.fontStyle).toBe('source-serif-4');
     expect(s.fontScale).toBe('1');
     expect(s.arrowLayout).toBe('off');
     expect(s.autoScroll).toBe(false);
@@ -287,8 +287,8 @@ describe('useSettings — reading-font routing', () => {
   const fontsEl = () => /** @type {HTMLStyleElement} */ (document.getElementById('custom-fonts'));
   const bodyVar = () => document.documentElement.style.getPropertyValue('--font-body');
 
-  it('classic disables the #custom-fonts block (system-serif look)', () => {
-    mount({ savedSettings: { fontStyle: 'classic' } });
+  it('classic, picked by the reader, disables the #custom-fonts block (system-serif look)', () => {
+    mount({ savedSettings: { fontStyle: 'classic', touched: { fontStyle: true } } });
     expect(fontsEl().disabled).toBe(true);
   });
 
@@ -298,10 +298,10 @@ describe('useSettings — reading-font routing', () => {
     expect(bodyVar()).toContain('Cardo');
   });
 
-  it('an unknown id (newer-version backup) degrades to the classic look, default stack', () => {
+  it("an unknown id (newer-version backup) reads in the app's own face", () => {
     mount({ savedSettings: { fontStyle: 'font-from-the-future' } });
-    expect(fontsEl().disabled).toBe(true);
-    expect(bodyVar()).toContain('EB Garamond'); // readingFontCss fallback
+    expect(fontsEl().disabled).toBe(false);
+    expect(bodyVar()).toBe("'Source Serif 4 Text', serif"); // readingFontCss fallback
   });
 });
 
@@ -358,7 +358,7 @@ describe('useSettings — PlatformBridge mirror', () => {
    never overwritten. Nothing recorded `touched` before tonight, so for older profiles "switched
    off" and "never touched" are the same bytes and both flip — stated, not hidden. */
 /** How many default-flip rounds have shipped: a booted profile is stamped with it. */
-const ROUNDS = 2;
+const ROUNDS = 3;
 
 describe('useSettings — the 2026-09-10 default flips reach every profile that never chose', () => {
   // showReadingDot left the round with the three tabs (2026-11-10): its own case is at the end of this block.
@@ -459,7 +459,7 @@ describe('useSettings — the 2026-10-25 flip makes the website link the default
   it('a saved profile still at the old default (app, never chosen) moves to the website link, once', () => {
     const s = mount({ savedSettings: { shareLink: 'app', defaultsRev: 1, translation: 'kjv' } }).result.current.settings;
     expect(s.shareLink).toBe('site');
-    expect(s.defaultsRev).toBe(2);
+    expect(s.defaultsRev).toBe(ROUNDS);
     expect(s.translation).toBe('kjv');
   });
   it('a reader who chose App Link keeps it', () => {
@@ -468,6 +468,27 @@ describe('useSettings — the 2026-10-25 flip makes the website link the default
   });
   it('a profile through round 2 that is set back to App Link is not flipped again', () => {
     expect(mount({ savedSettings: { shareLink: 'app', defaultsRev: 2 } }).result.current.settings.shareLink).toBe('app');
+  });
+});
+
+/* Round 3 (the look, 2026-12-22): the reading text's own default moves from the phone's serif to Source Serif 4, the
+   interface's face, so a page is one family. Only a reader who never picked moves: "classic" picked by hand (touched) and
+   every other font stay. Picks are recorded since round 1; a pick of System Serif older than that reads as the default. */
+describe("useSettings — the 2026-12-22 flip makes the app's own face the reading font's default", () => {
+  const font = (savedSettings) => mount({ savedSettings }).result.current.settings.fontStyle;
+  it('a saved profile that never picked (classic, no touched record) moves, once', () => {
+    expect(font({ fontStyle: 'classic', defaultsRev: 2, translation: 'kjv' })).toBe('source-serif-4');
+    expect(font({ translation: 'kjv', defaultsRev: 2 })).toBe('source-serif-4');
+    expect(font({ fontStyle: 'classic', defaultsRev: 3 })).toBe('classic');
+  });
+  it('a reader who picked System Serif keeps it', () => {
+    expect(font({ fontStyle: 'classic', defaultsRev: 2, touched: { fontStyle: true } })).toBe('classic');
+  });
+  it('any other font stays, picked on record or not', () => {
+    for (const id of ['modern', 'noto-serif', 'atkinson-hyperlegible', 'source-serif-4']) {
+      expect(font({ fontStyle: id, defaultsRev: 2 }), id).toBe(id);
+      expect(font({ fontStyle: id }), id).toBe(id);
+    }
   });
 });
 

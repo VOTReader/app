@@ -2,7 +2,8 @@
    FontPickerRow — Settings → Appearance → Reading Font (Cluster D)
    ═══════════════════════════════════════════════════════════════════════
    A standard SelectField dropdown (the Bible-Translation/Image-Quality
-   sheet pattern — owner call) over the READING_FONTS registry, in
+   sheet pattern — owner call) over the READING_FONTS registry: the app's
+   own face first (12-22, the default, so the way back is the top row), then
    registry order (scripture-and-classic faces first). Every option's
    NAME renders in that font — all fonts are vendored locally and
    @font-face'd in app.css (2026-07-31 owner call: predownloaded, no
@@ -16,9 +17,11 @@
    heading (they were cards 24 and 25, about 9,500 px down), the serifs follow in registry order, and every card
    carries a sample line set in its own face. */
 const FONT_SAMPLE = 'In the beginning was the Word';
+/** The default, the interface's face (utils/reading-fonts.js DEFAULT_READING_FONT). */
+const OWN_FACE = 'source-serif-4';
 
 export function FontPickerRow({ value, onSelect }) {
-  const current = readingFontById(value) || readingFontById('classic');
+  const current = readingFontById(value) || readingFontById(OWN_FACE);
   /** @param {any} def @param {string} group */
   const toOption = (def, group) => ({
     id: def.id,
@@ -29,8 +32,9 @@ export function FontPickerRow({ value, onSelect }) {
     labelStyle: { fontFamily: def.css || 'serif', fontSize: 'var(--fs-18)', letterSpacing: 0 },
   });
   const options = [
+    ...READING_FONTS.filter((def) => def.id === OWN_FACE).map((def) => toOption(def, 'The app’s own')),
     ...READING_FONTS.filter((def) => def.easy).map((def) => toOption(def, 'Easy to read')),
-    ...READING_FONTS.filter((def) => !def.easy).map((def) => toOption(def, 'Serif faces')),
+    ...READING_FONTS.filter((def) => !def.easy && def.id !== OWN_FACE).map((def) => toOption(def, 'Serif faces')),
   ];
   return (
     <SelectField

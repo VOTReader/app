@@ -1207,9 +1207,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     : (/** @type {any} */ (globalThis).BIBLE_AUDIO_EDITIONS || {})[settings.bibleAudio || 'brm-kjv'];
   const bibleAudioShown = settings.bibleAudio === 'off' ? 'Off' : (bibleAudioEd && bibleAudioEd.label) || null;
   const selectedFont = typeof readingFontById === 'function'
-    ? readingFontById(settings.fontStyle || 'classic')
+    ? readingFontById(settings.fontStyle || 'source-serif-4')
     : null;
-  const selectedFontLabel = selectedFont && selectedFont.label ? selectedFont.label : 'System Serif';
+  const selectedFontLabel = selectedFont && selectedFont.label ? selectedFont.label : 'Source Serif 4';
   // Each group's current values, shown under its name (the redesign, 2026-09-25; utils/settings-glance.js).
   const readerCode = settings.letterReader || 'auto';
   const readersById = /** @type {any} */ (globalThis).AUDIO_READERS || {};
@@ -1288,7 +1288,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               persisted + backup-imported values stay valid. */}
           <SettingsSection label="Reading font">
             <FontPickerRow
-              value={settings.fontStyle || "classic"}
+              value={settings.fontStyle || "source-serif-4"}
               onSelect={(id) => onSetting("fontStyle", id)}
             />
           </SettingsSection>

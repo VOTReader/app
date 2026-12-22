@@ -5,13 +5,13 @@
    What we lock down:
      A) It IS a SelectField dropdown (owner call): a compact row whose
         trigger opens the standard bottom sheet — no inline grid.
-     B) One option per registry font IN REGISTRY ORDER (owner call:
-        scripture faces top, sans bottom), each name rendered in its own
-        font family, style blurb underneath.
+     B) One option per registry font: the app's own face first (the
+        default), the easy-to-read pair, then REGISTRY ORDER, each name
+        rendered in its own font family, style blurb underneath.
      C) All fonts are vendored (owner call: predownloaded) — selection
         applies IMMEDIATELY through onSelect. No confirm, no download UI.
      D) Re-selecting the active font is a no-op; a corrupt persisted id
-        degrades to System Serif.
+        degrades to the app's own face.
 
    FontPickerRow resolves its deps as free-var globals (the SettingsScreen
    classic-script seam): READING_FONTS, readingFontById, SelectField. */
@@ -20,7 +20,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { FontPickerRow } from './FontPickerRow.jsx';
 import { SelectField } from './SelectField.jsx';
-import { READING_FONTS, readingFontById } from '../../utils/reading-fonts.js';
+import { READING_FONTS, readingFontById, DEFAULT_READING_FONT } from '../../utils/reading-fonts.js';
 
 const INSTALLED = [];
 function put(name, value) { INSTALLED.push(name); globalThis[name] = value; }
@@ -54,17 +54,18 @@ describe('FontPickerRow (SelectField dropdown, all fonts vendored)', () => {
     expect(document.querySelector('.settings-row-label').textContent).toBe('Reading font');
   });
 
-  it('a corrupt persisted id degrades to System Serif instead of crashing', () => {
+  it("a corrupt persisted id degrades to the app's own face instead of crashing", () => {
     mount('not-a-font');
-    expect(document.querySelector('.settings-row-value').textContent).toBe('System Serif');
+    expect(document.querySelector('.settings-row-value').textContent).toBe('Source Serif 4');
   });
 
-  it('the sheet lists every registry font, the easy-to-read pair first, the rest IN REGISTRY ORDER, each named in its own family', () => {
+  it("the sheet lists every registry font, the app's own first, the easy-to-read pair, the rest IN REGISTRY ORDER, each named in its own family", () => {
     mount();
     openSheet();
     const opts = options();
     expect(opts.length).toBe(READING_FONTS.length);
-    const shown = [...READING_FONTS.filter((d) => d.easy), ...READING_FONTS.filter((d) => !d.easy)];
+    const own = READING_FONTS.filter((d) => d.id === DEFAULT_READING_FONT);
+    const shown = [...own, ...READING_FONTS.filter((d) => d.easy), ...READING_FONTS.filter((d) => !d.easy && !own.includes(d))];
     opts.forEach((o, i) => {
       const def = shown[i];
       const name = o.querySelector('.select-sheet-option-label');
@@ -112,13 +113,12 @@ describe('FontPickerRow (SelectField dropdown, all fonts vendored)', () => {
 
 // A09.4: "Easy to read" opens the sheet (Atkinson Hyperlegible was card 24 of 25), and each card shows a sample in its face.
 describe('FontPickerRow — Easy to read, and one sample preview', () => {
-  it('heads the sheet with Easy to read: Atkinson Hyperlegible and Lexend, then the serif faces', () => {
+  it("heads the sheet with the app's own face, then Easy to read: Atkinson Hyperlegible and Lexend, then the serif faces", () => {
     mount();
     openSheet();
     const heads = [...document.querySelectorAll('.select-sheet-group')].map((h) => h.textContent);
-    expect(heads).toEqual(['Easy to read', 'Serif faces']);
-    expect(options().slice(0, 2).map((o) => o.querySelector('.select-sheet-option-label').textContent)).toEqual(['Atkinson Hyperlegible', 'Lexend']);
-    expect(options()[2].querySelector('.select-sheet-option-label').textContent).toBe('System Serif');
+    expect(heads).toEqual(['The app’s own', 'Easy to read', 'Serif faces']);
+    expect(options().slice(0, 4).map((o) => o.querySelector('.select-sheet-option-label').textContent)).toEqual(['Source Serif 4', 'Atkinson Hyperlegible', 'Lexend', 'System Serif']);
   });
 
   // WS2 settings (st-font): one preview on top, set in the face now chosen, instead of the same line on every card.

@@ -90,10 +90,10 @@ describe('Scriptures: the translation pill shows the whole name', () => {
   it('the code stays whole ("NKJV-R" never splits at its hyphen)', () => {
     expect(ruleBlock(CSS, '.rd-trans-code {')).toMatch(/white-space:\s*nowrap/);
   });
-  it('a two-line pill is a rounded box, round at one line', () => {
+  it('a two-line pill is a rounded box: --r-pill is the cards\' 12 px corner, never a full round', () => {
     const b = ruleBlock(CSS, '.rd-trans-pill {');
-    expect(b).toMatch(/border-radius:\s*calc\(var\(--chip-h\)\s*\/\s*2\)/);
-    expect(b).not.toMatch(/border-radius:\s*var\(--r-pill\)/);
+    expect(b).toMatch(/border-radius:\s*var\(--r-pill\)/);
+    expect(CSS).toMatch(/--r-pill:\s*12px;/);
     expect(b).toMatch(/text-align:\s*start/);
   });
 });

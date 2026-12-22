@@ -110,12 +110,8 @@ class MainNoArgs(unittest.TestCase):
 
 class LiveIndexHtml(unittest.TestCase):
     def test_faces_reads_the_real_index_html(self):
-        # The 6 faces shipped in index.html (2026-11-18); a new font there updates this pin.
+        # The faces declared in index.html (12-22: Cinzel retired, EB Garamond stays); a new font there updates this pin.
         assert g.faces("") == [
-            ("Cinzel", "400", "normal"),
-            ("Cinzel", "600 700", "normal"),
-            ("Cinzel Decorative", "400", "normal"),
-            ("Cinzel Decorative", "700", "normal"),
             ("EB Garamond", "400 800", "normal"),
             ("EB Garamond", "400 800", "italic"),
         ]

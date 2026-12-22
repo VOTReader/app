@@ -18,7 +18,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { READING_FONTS, readingFontById, readingFontCss } from './reading-fonts.js';
+import { READING_FONTS, readingFontById, readingFontCss, DEFAULT_READING_FONT } from './reading-fonts.js';
 
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const READING_DIR = join(ASSETS, 'fonts', 'reading');
@@ -70,10 +70,11 @@ describe('READING_FONTS registry', () => {
     expect(readingFontById(null)).toBeUndefined();
   });
 
-  it('readingFontCss falls back to the EB Garamond stack for classic AND unknowns', () => {
+  it("readingFontCss: classic is the phone's serif; none or an unknown id reads in the app's own face", () => {
     expect(readingFontCss('classic')).toBe("'EB Garamond', serif");
-    expect(readingFontCss('some-future-font')).toBe("'EB Garamond', serif");
-    expect(readingFontCss(undefined)).toBe("'EB Garamond', serif");
+    expect(readingFontById(DEFAULT_READING_FONT).css).toBe("'Source Serif 4 Text', serif");
+    expect(readingFontCss('some-future-font')).toBe("'Source Serif 4 Text', serif");
+    expect(readingFontCss(undefined)).toBe("'Source Serif 4 Text', serif");
     expect(readingFontCss('lora')).toBe("'Lora', serif");
     expect(readingFontCss('cormorant-garamond')).toBe("'Cormorant Garamond', serif");
   });
@@ -91,15 +92,28 @@ describe('registry ↔ disk ↔ app.css ↔ service-worker sync', () => {
     for (const f of READING_FONTS) {
       if (!f.faces.length) continue;
       for (const file of f.faces) {
-        const line = APP_CSS.split('\n').find((l) => l.includes(`fonts/reading/${file}`));
+        const line = APP_CSS.split('\n').find((l) => l.includes(`fonts/reading/${file}`) && l.includes(`font-family: '${f.family}'`));
         expect(line, `app.css @font-face missing for ${file}`).toBeTruthy();
         expect(line).toContain(`font-family: '${f.family}'`);
-        expect(line).toContain('font-display: swap');
+        // the default is the interface's face too, there at first paint (index.html preloads it): never a swap
+        expect(line).toContain(f.id === DEFAULT_READING_FONT ? 'font-display: block' : 'font-display: swap');
         // Variable files carry the full axis; static files their exact weight.
         if (file.includes('-wght-')) expect(line).toContain('font-weight: 100 900');
         expect(line).toContain(file.includes('-italic') ? 'font-style: italic' : 'font-style: normal');
       }
     }
+  });
+
+  it('the text in the default face looks the size it had in the phone serif: 12% larger as text, its own size in the interface', () => {
+    const faces = APP_CSS.split('\n').filter((l) => l.includes('fonts/reading/source-serif-4-'));
+    const text = faces.filter((l) => l.includes("font-family: 'Source Serif 4 Text'")), ui = faces.filter((l) => l.includes("font-family: 'Source Serif 4';"));
+    expect([text.length, ui.length, faces.length]).toEqual([2, 2, 4]);
+    for (const l of ui) expect(l).not.toContain('size-adjust');
+    for (const l of text) {
+      const k = Number(/size-adjust: (\d+)%/.exec(l)[1]) / 100;
+      expect(Math.abs(0.475 * k - 0.536)).toBeLessThan(0.01);   // x-heights: Source Serif 4, Noto Serif (both read from the files)
+    }
+    expect(APP_CSS).toContain("--font-body:     'Source Serif 4 Text', serif;");
   });
 
   it('the license file rides along with the vendored fonts', () => {

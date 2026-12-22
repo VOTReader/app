@@ -1,10 +1,64 @@
 /* The UI pass's shared parts (W1, 2026-11-11): each pattern keeps its rule (U rules 12, 14, 15 and the notice style). */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
-import { ListGroup, ListRow, RowPlay, SectionLabel, UiButton, Chip, Segmented, ValueTool, ToolRow, EmptyState, Notice } from './UiParts.jsx';
+import { ListGroup, ListRow, RowPlay, SectionLabel, UiButton, Chip, Segmented, ValueTool, ToolRow, EmptyState, Notice, LeadCard, DoorCard, Switch, Stepper } from './UiParts.jsx';
 import { UiIcon, UI_ICONS } from './UiIcon.jsx';
 
 afterEach(cleanup);
+
+describe('the lead card and the doors (12-22)', () => {
+  it('the lead card: a section named by its name, facts, how far, and one filled button', () => {
+    const go = vi.fn();
+    const { container } = render(<LeadCard label="Continue reading" name="Rejection" facts="Volume Three" aside="4 min left" pct={40} action={{ label: 'Continue', onClick: go, ariaLabel: 'Continue reading Rejection' }} />);
+    const card = container.querySelector('section.ui-card.is-lead');
+    expect(document.getElementById(card.getAttribute('aria-labelledby')).textContent).toBe('Rejection');
+    expect(card.querySelector('.ui-eyebrow').textContent).toBe('Continue reading');
+    expect(card.querySelector('.ui-lead-facts').textContent).toBe('Volume Three4 min left');
+    expect(card.querySelector('.ui-progress').getAttribute('aria-label')).toBe('40% read');
+    expect(card.querySelector('.ui-progress > span').getAttribute('style')).toMatch(/width:\s*40%/);
+    const btns = card.querySelectorAll('button');
+    expect(btns.length).toBe(1);
+    expect(btns[0].className).toContain('is-primary');
+    expect(btns[0].getAttribute('aria-label')).toBe('Continue reading Rejection');
+    fireEvent.click(btns[0]); expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing it was not given: no facts line, no bar', () => {
+    const { container } = render(<LeadCard label="Start here" name="Genesis 1" action={{ label: 'Start', onClick: () => {} }} />);
+    expect(container.querySelector('.ui-lead-facts')).toBeNull();
+    expect(container.querySelector('.ui-progress')).toBeNull();
+  });
+
+  it('a door is one button, read as label, name, line; the slim one is its name alone; extras land on the button', () => {
+    const go = vi.fn(); const ref = { current: null };
+    const { container } = render(<><DoorCard icon="bible" label="Holy Scripture" name="The Bible" line="Genesis to Revelation" onClick={go} btnRef={ref} data-tile="bible" /><DoorCard icon="arcs" name="Scripture Web" onClick={go} /></>);
+    const [full, slim] = container.querySelectorAll('button.ui-door');
+    expect(full.textContent).toBe('Holy ScriptureThe BibleGenesis to Revelation');
+    expect([full.getAttribute('data-tile'), ref.current === full]).toEqual(['bible', true]);
+    expect(slim.textContent).toBe('Scripture Web');
+    fireEvent.click(slim); expect(go).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the switch and the stepper alone (12-22)', () => {
+  it('a switch says its name and state, and hands back the other one', () => {
+    const set = vi.fn();
+    const { getByRole } = render(<Switch on={false} label="Count reading elsewhere" onChange={set} />);
+    const s = getByRole('switch', { name: 'Count reading elsewhere' });
+    expect(s.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(s); expect(set).toHaveBeenCalledWith(true);
+  });
+
+  it('a stepper is a named group; its value is announced; a button at its end is disabled, never gone', () => {
+    const less = vi.fn(); const more = vi.fn();
+    const { getByRole, container } = render(<Stepper label="Minutes a day" value="5 min" onLess={less} onMore={more} lessDisabled />);
+    expect(getByRole('group', { name: 'Minutes a day' }).querySelectorAll('button').length).toBe(2);
+    expect(container.querySelector('.ui-stepper-value').getAttribute('aria-live')).toBe('polite');
+    expect(getByRole('button', { name: 'Less: Minutes a day' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(getByRole('button', { name: 'More: Minutes a day' }));
+    expect([less.mock.calls.length, more.mock.calls.length]).toEqual([0, 1]);
+  });
+});
 
 describe('the list row (rule 12)', () => {
   it('a row that opens something is one button: icon chip, title, meta, value, chevron', () => {

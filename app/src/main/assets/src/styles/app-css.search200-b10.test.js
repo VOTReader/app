@@ -139,7 +139,7 @@ describe('B10 item 3 — real 44px search tap targets, paid for by trimmed paddi
   it('the corpus row is the segmented control\'s track, rounded to match', () => {
     const row = decls('.srch-corpus-row');
     expect(row.display).toBe('flex');
-    expect(row.background).toBe('var(--surface-1)');
+    expect(row.border).toBe('1px solid var(--line)');
     expect(row['border-radius']).toBe('var(--r-field)');
   });
 
@@ -170,7 +170,7 @@ describe('B10 item 3 — real 44px search tap targets, paid for by trimmed paddi
     const chip = decls('.srch-quick-chip');
     expect(atLeast44(chip['min-height'])).toBe(true);
     expect(chip['align-items']).toBe('center');
-    expect(chip['background-clip']).toBe('padding-box');
+    expect(chip.border).toBe('1px solid var(--line)');   // the outline is the chip's own edge: what shows is the whole target
     const clear = decls('.srch-clear-all');
     expect(atLeast44(clear['min-height'])).toBe(true);
     expect(atLeast44(clear['min-width'])).toBe(true);

@@ -73,8 +73,13 @@ const hash = createHash('sha256');
 // claim otherwise: the ~10 MB corpus (CORPUS_PRECACHE, the lazy corpus bundles,
 // fonts/reading) lives in the STABLE bucket that this hash has no authority over.
 // Its staleness contract is CORPUS_VERSION, enforced by check-corpus-version.js.
+// The one exception (12-22): a FONT that is in CRITICAL_ASSETS. Every word of the interface is drawn in it, so it boots
+// with the shell and its bytes are verified like the shell's. Any other binary in CRITICAL_ASSETS stays without a hash
+// and fails the coverage check below, as before.
 const integrity = {};
-const isVerifiable = (p) => /\.(js|css|html|json)$/.test(p);
+const criticalText = (sw.match(/const CRITICAL_ASSETS = new Set\(\[([\s\S]*?)\]\);/) || ['', ''])[1]
+  .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+const isVerifiable = (p) => /\.(js|css|html|json)$/.test(p) || (p.endsWith('.woff2') && criticalText.includes("'" + p + "'"));
 
 let counted = 0;
 for (const p of paths.sort()) {

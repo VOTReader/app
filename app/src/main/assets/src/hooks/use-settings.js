@@ -58,7 +58,7 @@
 
 import { keepReadersLine } from '../utils/keep-line.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
-import { readingFontById, readingFontCss } from '../utils/reading-fonts.js';
+import { DEFAULT_READING_FONT, readingFontCss } from '../utils/reading-fonts.js';
 import { phoneTextScale, seedTextScale } from '../utils/phone-text-scale.js';
 
 /**
@@ -91,6 +91,9 @@ const DEFAULT_FLIPS = Object.freeze([
   // labelled row on the Read tab), so a profile with no stored value gets the new default, not this round's true.
   Object.freeze({ showSurpriseButton: [false, true], autoScrollNext: [false, true] }),
   Object.freeze({ shareLink: ['app', 'site'] }),
+  // Round 3 (the lead, 12-22): the text a reader never chose a font for moves from the phone's serif to the app's own face,
+  // so a page is one family. Whoever picked System Serif is `touched` and keeps it.
+  Object.freeze({ fontStyle: ['classic', DEFAULT_READING_FONT] }),
 ]);
 
 /** The text scale from which the app lays out for large text (the root class vot-large-text). */
@@ -223,7 +226,7 @@ export function useSettings({ savedSettings, theme }) {
       //  2026-08-04 — the boot backup-freshness toast is retired. RETIRED_SETTINGS
       //  drops the stale keys from old vot-state blobs, since 2026-11-04.)
       scriptureLayout: "genre", gardenTier: GARDEN_DEFAULT_TIER,
-      translation: "nkjv", restoredNames: true, fontStyle: "classic",
+      translation: "nkjv", restoredNames: true, fontStyle: DEFAULT_READING_FONT,
       // Recorded Bible edition for the whole-book Listen pill ('off' hides it).
       // Values are BIBLE_AUDIO_EDITIONS keys (utils/audio-track.js); an unknown
       // persisted value acts as 'off' (bibleAudioEdition() returns null).
@@ -347,18 +350,15 @@ export function useSettings({ savedSettings, theme }) {
     document.body.classList.toggle("arrows-off", settings.arrowLayout === 'off');
     document.body.classList.toggle("scroll-notch", !!settings.showScrollNotch);
     // Reading font — settings.fontStyle holds any READING_FONTS id (was a
-    // classic/modern two-state before 2026-07-31). "classic" (default)
-    // disables the #custom-fonts @font-face block so every font-family in
-    // app.css falls back to system serif — the pre-existing behavior. Any
-    // OTHER choice keeps the block enabled (Cinzel chrome + EB Garamond
-    // fallback) and routes the body text through the --font-body var; the
-    // reading fonts themselves are all vendored + @font-face'd in app.css
-    // (fonts/reading/), so the browser lazily fetches exactly the chosen
-    // one. An unknown id (forward-compat backup import) degrades to the
-    // classic look via readingFontCss's fallback.
-    const fontDef = readingFontById(settings.fontStyle);
+    // classic/modern two-state before 2026-07-31) and lands in --font-body,
+    // which app.css gives the reading text alone. "classic" (System Serif)
+    // also disables the #custom-fonts block, so its stack falls through to
+    // the phone's serif. The reading fonts are all vendored + @font-face'd in
+    // app.css (fonts/reading/), so the browser fetches exactly the chosen
+    // one. An unknown id (forward-compat backup import) reads in the default
+    // face (readingFontCss).
     const customFontsEl = /** @type {HTMLStyleElement | null} */ (document.getElementById("custom-fonts"));
-    if (customFontsEl) customFontsEl.disabled = !fontDef || fontDef.id === "classic";
+    if (customFontsEl) customFontsEl.disabled = settings.fontStyle === "classic";
     document.documentElement.style.setProperty("--font-body", readingFontCss(settings.fontStyle));
     // WL1/Session-4 — text-size scale. Mirror settings.fontScale onto the
     // --font-scale CSS var on <html>; app.css multiplies it into the root

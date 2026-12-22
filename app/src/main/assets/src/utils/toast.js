@@ -176,8 +176,6 @@ export function showToast(opts) {
   el.removeAttribute('aria-hidden'); // a faded toast left the tree (hideToast); this showing is in it again
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', ariaLive);
-  // n138: Cinzel suits a short line; a long message reads in the body face (.vot-toast.is-long).
-  el.classList.toggle('is-long', !!(opts && opts.text != null && String(opts.text).length > 60));
   // Update content; force reflow so the .show transition kicks in even when called on
   // an already-visible toast. SEC-2: textContent (opts.text) is the safe default for any
   // dynamic string; opts.html is for TRUSTED static markup only.

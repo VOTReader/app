@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-db53ecd41d';
+const CACHE_VERSION = 'v1.0.2-494257bcf1';
 const CORPUS_VERSION = 'c81'; // c80->c81 (2026-12-02): reading2-6 -- Volume Two's two Lamb of God "Bible Study" rows gain the in-app link to the study the app ships. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'd5a64bbbfb9b';
+const WORKER_FINGERPRINT = 'bde7c7bd676a';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -88,14 +88,13 @@ const CORE_ASSETS = [
   // precaching them was pure double-caching + extra install-failure surface
   // (addAll is all-or-nothing). search-data.js is in the same position for the
   // same reason: it is bundled into bundle-d.js, never fetched on its own.
-  './fonts/cinzel-latin-400-normal.woff2',
-  './fonts/cinzel-latin-700-normal.woff2',
-  './fonts/cinzel-decorative-latin-400-normal.woff2',
-  './fonts/cinzel-decorative-latin-700-normal.woff2',
+  // The interface face (12-22): every name, label and button is set in it, so it installs with the shell (CRITICAL below).
+  './fonts/reading/source-serif-4-latin-wght-normal.woff2',
+  './fonts/reading/source-serif-4-latin-wght-italic.woff2',
   './fonts/eb-garamond-latin-wght-normal.woff2',
   './fonts/eb-garamond-latin-wght-italic.woff2',
   './fonts/vot-glyphs.woff2', // the UI's symbols for every family (tools/gen-vot-glyphs.py)
-  // (Reading Fonts are NOT here: fonts/reading/ lives in the STABLE
+  // (The other Reading Fonts are NOT here: fonts/reading/ lives in the STABLE
   //  corpus cache — see READING_FONT_PRECACHE — so an app-version bump
   //  doesn't re-download ~1.7 MB of never-changing font files.)
   './icons/icon-192.png',
@@ -135,8 +134,10 @@ const CORE_ASSETS = [
 ];
 
 // P2pwa: the CRITICAL shell — the directory index, index.html, the minified
-// CSS, and the four eager bundles. A partial boot is useless, so these stay
-// all-or-nothing on install. Everything ELSE in CORE_ASSETS (fonts, icons,
+// CSS, the four eager bundles and the interface face's two files (12-22: the
+// installed app must never open in another face, first run and offline
+// included). A partial boot is useless, so these stay all-or-nothing on
+// install. Everything ELSE in CORE_ASSETS (the other fonts, icons,
 // images, offline page) caches best-effort: a single 404 there
 // must NOT abort the install, or the SW never reaches 'installed' → the
 // update-available prompt never fires → the client is silently pinned to the
@@ -149,6 +150,8 @@ const CRITICAL_ASSETS = new Set([
   './dist/bundle-b.js',
   './dist/bundle-c.js',
   './dist/bundle-d.js',
+  './fonts/reading/source-serif-4-latin-wght-normal.woff2',
+  './fonts/reading/source-serif-4-latin-wght-italic.woff2',
 ]);
 
 const CORPUS_BUNDLES = new Set([
@@ -297,12 +300,12 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
  * expectation and the version cannot describe different builds.
  *
  * SCOPE, stated exactly, because an overclaim here is how a gap hides:
- *   COVERED — the CORE text assets (.js/.css/.html/.json), plus './' which borrows
+ *   COVERED — the CORE text assets (.js/.css/.html/.json) and the interface font, plus './' which borrows
  *     index.html's hash. './' is the document that BOOTS the app on every
  *     navigation to /app/ and was the one CRITICAL asset originally left
  *     unverified; sync-sw-version now fails the build if any CRITICAL asset has no
  *     hash, so that hole cannot reopen.
- *   NOT COVERED — fonts, icons and images (cosmetic if stale, and the bulk of the
+ *   NOT COVERED — the other fonts, icons and images (cosmetic if stale, and the bulk of the
  *     bytes), and the ~10 MB corpus: CORPUS_PRECACHE, the lazy corpus bundles and
  *     fonts/reading all live in the STABLE bucket that CACHE_VERSION has no
  *     authority over. Their staleness contract is CORPUS_VERSION, enforced by
@@ -321,14 +324,16 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': '3f0e8852b92f1480bcad5d481467ac8cf7c72416623f4033005f02536ffb9452',
-  './dist/app.min.css': 'a57eab19a5939132c9e142fa1140f4806416949bd41c8f399560299df0b01d7c',
+  './': 'd7a295e0f394e3f20424f6dc2642129992aa7e074c91d912ede4e53456af520b',
+  './dist/app.min.css': 'd0b2f3bac02cfc255e5b1b802970b303a739c73fe848766b02828e22cb28abfd',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '42fffb751526a8e969931d158b7df17e158599f377cc5af8da8dc0078602f413',
+  './dist/bundle-b.js': '1d5a3aacf769b90e6e6858b5f766426d719a1861f51023830f1ad552fceedc24',
   './dist/bundle-c.js': 'b9d0869acb9c0a9645d1788d3beeb6f4b229b7ad7ee67b0eadbd610bbd726129',
-  './dist/bundle-d.js': 'ac1203a286af9194605e89de6d05884210904bc9f7eb3f0e7dd6775d671f9c51',
+  './dist/bundle-d.js': '3243495676ccfe145b0e0b5fc78186403fd6f7d2b20363146af427988cf96cb1',
   './dist/bundle-w.js': '2220e19cff0a7c53220106fe1add654add06e361f5e714725070a6e7807dfc0d',
-  './index.html': '3f0e8852b92f1480bcad5d481467ac8cf7c72416623f4033005f02536ffb9452',
+  './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
+  './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
+  './index.html': 'd7a295e0f394e3f20424f6dc2642129992aa7e074c91d912ede4e53456af520b',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': '6cd0eafda9add519132a5c0e4c21380a520fe002bdf5308d70a2d2cb56d9bc83',
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',
@@ -349,10 +354,6 @@ const ASSET_REVISIONS = {
   './dist/bundle-a-bible.js': 'e811e8814a927e0447a3aebca8a7c751ad5e3b8923715840e285259586c73e52',
   './dist/bundle-a-matthew.js': 'e88268c42ae19fca4c02ac78177a47602936a0313ca59f3e6cc25a9c7976e58c',
   './dist/bundle-a-vot.js': '5b7a3efe7d7f3e049045aca633abc65d19ee0580dba2ce1fe4349b27592c724d',
-  './fonts/cinzel-decorative-latin-400-normal.woff2': '6faa34360509b8554ed4448e331401ece5ff179fbfabc76e20697490f775f1f1',
-  './fonts/cinzel-decorative-latin-700-normal.woff2': 'ccf78826a008161e97125f965d4e358e53b1921e852f76716e395724363f54fd',
-  './fonts/cinzel-latin-400-normal.woff2': 'd06f54fe8b6aa20e6ca62f7d7c143a56677e771a2f643c7a9f501643e26f6c62',
-  './fonts/cinzel-latin-700-normal.woff2': '0118ff4ce04337ce18138feaada5a78595dd36bd0aae4463bed9e840e8ebf78f',
   './fonts/eb-garamond-latin-wght-italic.woff2': 'db33b9782c179176a605f32f73f570d2d2d248336b158751563d269da44dcc68',
   './fonts/eb-garamond-latin-wght-normal.woff2': '06a500fa681930a277281821b8b30e3af9ecd882e933ffe7c851cae410f6579d',
   './fonts/reading/alegreya-latin-wght-italic.woff2': 'd59e0fe386637fa9111ab7d7d4879b6592d3b53ad127b2f9ac1c38ceeae99bb8',

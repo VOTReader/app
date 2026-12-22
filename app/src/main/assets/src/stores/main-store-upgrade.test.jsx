@@ -245,15 +245,19 @@ describe("everything main 53ae2f891 kept for a reader, opened by this build", ()
     for (const k of LS_NO_LONGER_READ) expect(src.some((s) => s.includes("'" + k + "'")), k).toBe(false);
   });
 
-  it('settings: every value the reader had is kept; only the retired top-bar switches leave, and only new keys arrive', () => {
+  it('settings: every value the reader had is kept; only the retired top-bar switches leave, only new keys arrive, and a reading font never picked follows the app', () => {
     const saved = Object.fromEntries(MAIN.databases['votreader'].stores['vot-state'].records).v.settings;
     const { result } = renderHook(() => useSettings({ savedSettings: clone(saved), theme: 'light' }));
     const now = result.current.settings;
     for (const k of RETIRED_BY_OVERHAUL) expect(RETIRED_SETTINGS).toContain(k);
     for (const [k, v] of Object.entries(saved)) {
       if (RETIRED_BY_OVERHAUL.includes(k)) { expect(k in now, k).toBe(false); continue; }
+      if (k === 'fontStyle' || k === 'defaultsRev') continue;   // the default-flip round of 12-22, below
       expect(now[k], k).toEqual(v);
     }
+    expect([saved.fontStyle, saved.touched && saved.touched.fontStyle, now.fontStyle]).toEqual(['classic', undefined, 'source-serif-4']);
+    const picked = renderHook(() => useSettings({ savedSettings: { ...clone(saved), touched: { ...saved.touched, fontStyle: true } }, theme: 'light' }));
+    expect(picked.result.current.settings.fontStyle).toBe('classic');
     expect(Object.keys(now).filter((k) => !(k in saved)).sort()).toEqual(['copyLetters', 'copyScripture', 'keepStarred', 'shareLetters', 'shareScripture']);
     expect(now.showReadingDot).toBe(true);   // a stored choice stands; the off default is for an empty profile
     expect([now.fontScale, now.showScrollNotch, now.answersReadingPath, now.dwellMs]).toEqual(['1.3', false, false, '45000']);

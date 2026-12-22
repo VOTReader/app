@@ -20,8 +20,9 @@ describe('the playing row', () => {
   it('its Play/Pause is gold whether it plays or not: no rule gives the gold only while not pressed', () => {
     expect(CSS).not.toMatch(/\.ui-row-lead\.is-play:not\(\[aria-pressed=true\]\)/);
     const r = rule('.ui-row-lead.is-play');
-    expect(r).toMatch(/background:\s*var\(--accent\)/);
-    expect(r).toMatch(/color:\s*var\(--accent-ink\)/);
+    // 12-22: a gold line icon in a ring (one filled button per screen, so a list of plays is never a column of them)
+    expect(r).toMatch(/background:\s*none/);
+    expect(r).toMatch(/color:\s*var\(--accent\)/);
   });
   it('its title is gold in Listen\'s lists', () => {
     expect(rule('.listen-screen .ui-row-main[aria-current="true"] .ui-row-title')).toMatch(/color:\s*var\(--accent\)/);

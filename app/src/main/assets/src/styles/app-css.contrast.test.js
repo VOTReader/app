@@ -1,26 +1,18 @@
 /* app-css.contrast.test.js — WCAG contrast for text-role semantic tokens (a11y-ux-1).
    ─────────────────────────────────────────────────────────────────────
-   Scope, stated honestly: this pins contrast for a SMALL set of semantic
-   tokens used as text/icon color across many surfaces (--danger, --link-
-   blue), not a general palette auditor -- most of app.css's tokens are
-   decorative (gold glows, borders, highlight swatches) with no WCAG
-   obligation and are out of scope here.
+   Scope, stated honestly: this pins contrast for the tokens words and icons
+   are drawn in (the look's inks, --danger, the golds), not a general palette
+   auditor -- most of app.css's tokens are decorative (washes, borders,
+   highlight swatches) with no WCAG obligation and are out of scope here.
 
-   --danger is declared once, in :root, tuned for the DARK theme (#ef9a9a,
-   9.36:1 on dark --bg3). body.light overrides --gold/--cream/--link-blue/
-   --accent-pink/--input-text/--border/--bg* but never --danger, so any
-   light-theme site using var(--danger) silently inherits the dark value --
+   Why --danger has its own case: it is declared in :root, tuned for the DARK
+   theme (#ef9a9a), and for months body.light did not redeclare it, so any
+   light-theme site using var(--danger) silently inherited the dark value --
    CSS custom properties fall through to :root when a more specific rule
    doesn't redeclare them, so the missing override isn't a no-op, it's an
-   ACTIVE wrong color. Measured 1.6-1.9:1 against light --bg/--bg2/--bg3
-   (note-sheet Delete, annotation-chip Remove, Delete Link, bookmark
-   deletes), all well under WCAG AA. jsdom doesn't compute styles, so
-   reading the CSS text and modeling the same fallthrough is the only way
-   a test catches this.
-
-   Precedent: --link-blue got exactly this treatment in the 2026-06-03 WCAG
-   audit (W10-lite) -- its light override is pinned here as the green case,
-   alongside dark --danger (already fine, must stay fine). */
+   ACTIVE wrong color. Measured 1.6-1.9:1 against light --bg/--bg2/--bg3.
+   jsdom doesn't compute styles, so reading the CSS text and modeling the
+   same fallthrough is the only way a test catches this. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -201,19 +193,41 @@ describe('app.css — surrounding contrast stays green', () => {
     const ratio = contrastRatio(themed(ROOT, 'danger'), themed(ROOT, 'bg3'));
     expect(ratio).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
-  it('light --link-blue still reaches WCAG AA against light --bg (2026-06-03 fix)', () => {
-    const ratio = contrastRatio(themed(LIGHT, 'link-blue'), themed(LIGHT, 'bg'));
-    expect(ratio).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+});
+
+/* The look of 12-22 (the kept Home mockup): its inks on every ground words stand on. --text-3 is an icon and ring
+   ink (3:1): words take --text-1 or --text-2. */
+describe("app.css — the look's inks read on every ground, in both themes", () => {
+  // app.css declares its tokens in several :root blocks, each beside the notes that explain it: the last one wins.
+  const every = (selector) => {
+    const out = {};
+    const re = /([^{}]+)\{([^{}]*)\}/g, bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+    let m;
+    while ((m = re.exec(bare))) if (m[1].trim() === selector) Object.assign(out, customProps(m[2]));
+    return out;
+  };
+  const root = every(':root'), light = { ...root, ...every('body.light') };
+  const alias = (set, name) => { let v = set[name]; for (let i = 0; i < 8; i++) { const m = /^var\(--([\w-]+)\)$/.exec(v || ''); if (!m) break; v = set[m[1]]; } return v; };
+  const THEMES = [['dark', root], ['light', light]];
+  const cases = THEMES.flatMap(([t, set]) => ['bg', 'surface-1', 'surface-2', 'sheet'].flatMap((g) => [
+    ['text-1', 7], ['text-2', 4.5], ['accent', 4.5], ['label', 4.5], ['danger', 4.5], ['text-3', 3],
+  ].map(([ink, min]) => [t, ink, g, min, set])));
+  it.each(cases)('%s: --%s on --%s is %s:1 or more', (_t, ink, g, min, set) => {
+    expect(contrastRatio(alias(set, ink), alias(set, g))).toBeGreaterThanOrEqual(min);
+  });
+  it.each(THEMES)('%s: the one filled button reads, resting and pressed', (_t, set) => {
+    expect(contrastRatio(alias(set, 'btn-ink'), alias(set, 'btn'))).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(alias(set, 'btn-ink'), alias(set, 'btn-press'))).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(alias(set, 'btn-text'), alias(set, 'bg'))).toBeGreaterThanOrEqual(4.5);
   });
 });
 
-/* lw-check-9b: the action toasts' gold link ("Open Your Data" on the storage-full toast, "Save the usual way") was
-   var(--accent) on the toast's --surface-3: 4.37:1 in light at 100 % text, measured in the walk. The Undo toast's
-   button had the same miss and took --gold-bright in light (rel11, 5.11:1 there); these take it too. */
+/* lw-check-9b: the action toasts' gold link ("Open Your Data" on the storage-full toast, "Save the usual way") measured
+   4.37:1 in light on the old toast's --surface-3. The toast stands on --sheet since 12-22, where the accent is 5.6:1. */
 describe("app.css — the action toasts' link reads at AA in light", () => {
-  it.each(['.vot-toast-action .vot-toast-link', '.vot-toast-action .vot-escape-btn'])('body.light %s takes --gold-bright', (sel) => {
-    const b = exactRuleBlock(CSS, 'body.light ' + sel);
-    expect(b).not.toBeNull();
-    expect(b).toMatch(/color:\s*var\(--gold-bright\b/);
+  it('the link is the accent, the toast is the sheet ground, and the pair is AA', () => {
+    expect(CSS).toMatch(/\.vot-toast-action \.vot-escape-btn, \.vot-toast-action \.vot-toast-link \{[^}]*color:\s*var\(--accent\)/);
+    expect(exactRuleBlock(CSS, '.vot-toast')).toMatch(/background:\s*var\(--sheet\)/);
+    expect(contrastRatio(themed(LIGHT, 'gold'), themed(LIGHT, 'sheet'))).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
 });
