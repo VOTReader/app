@@ -101,6 +101,7 @@ describe('pipeline-3: test and tool words never reach a reader', () => {
   it('names a reader knows are kept', () => {
     expect(readerLine('the Copy button works on iPhone and iPad')).toBe('The Copy button works on iPhone and iPad.');
     expect(readerLine('a YouTube link opens in VOTReader')).toBe('A YouTube link opens in VOTReader.');
+    expect(readerLine('New letter: “YahuShua HaMashiach Is King”')).toBe('New letter: “YahuShua HaMashiach Is King”.');   // names, not code names
   });
   it('a question keeps its own mark, with no full stop after it', () => {
     expect(readerLine('one kept song left: Remove this song (4.5 MB) from this phone?'))

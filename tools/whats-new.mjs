@@ -54,7 +54,7 @@ export function linesOf(message) {
 
 // Names a reader knows that look like code names (camelCase or an inner capital).
 const KNOWN_NAMES = new Set(['iPhone', 'iPhones', 'iPad', 'iPads', 'iOS', 'iPadOS', 'macOS', 'YouTube', 'GitHub', 'WhatsApp',
-  'PayPal', 'JavaScript', 'PowerPoint', 'OneDrive', 'LibreOffice', 'eBook', 'eBooks']);
+  'PayPal', 'JavaScript', 'PowerPoint', 'OneDrive', 'LibreOffice', 'eBook', 'eBooks', 'YahuShua', 'HaMashiach']);
 /** Test and tool words: a walk, a browser store or event, a contrast ratio, a kit class or token (text-1), lane work names. */
 const JARGON = [/\be2e\b|\be2e-/i, /\b(?:localStorage|sessionStorage|IndexedDB|contextmenu|pointerdown|pointerup|touchstart|touchend|useEffect|useState)\b/i,
   /\b\d+(?:\.\d+)?:1\b/, /(?:^|[\s(])\.?ui-[a-z]/, /\bhunt\b/i, /^pass \d+\b/i, /\bkit\b/i, /\b[a-z]+-\d+\b/, /\brefuter\b|\breview round\b/i];
