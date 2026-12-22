@@ -110,6 +110,7 @@ It esprima-parses every data file and flags en/em dashes in verse ranges and sma
 | File | What it holds |
 |---|---|
 | `docs/DATA-FORMATS.md` | data formats A-D, collection by collection, and the letter counts vs. the live website |
+| `docs/WORDS.md` | the app's own words: one name for one thing, and how a label, an error or an empty page is written |
 | `docs/FILE-STRUCTURE.md` | the directory tour and the 2026-09-01 per-bundle sizes |
 | `docs/SEARCH-MAINTENANCE.md` | keeping search good: the five benches, how to judge a change, rebuilding the meaning pack, what was tried and failed |
 | `HISTORY.md` | the Closed-phases index and the CORPUS_VERSION changelog; the detailed session log is in `docs/history/YYYY-MM.md` |

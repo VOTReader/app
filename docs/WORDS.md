@@ -1,0 +1,33 @@
+# The app's own words: one name for one thing
+
+What VOTReader itself says: labels, questions, errors, empty pages. The Letters and Scripture are never touched. Settled in the
+wording round of 2026-12-22; a new string keeps to this list. A string can be pinned by a test far from its file: search `src/**/*.test.*`
+and `tools/` for the old words before changing one.
+Voice: plain, short, warm without chatter. Sentence case. Curly quotes ’ “ ”, one … character. No "please", no "sorry", no exclamation marks.
+American spelling, "A, B and C". A sentence ends with a period; a button, label or two-word toast does not.
+"Couldn’t", never "Could not", "Failed", "Unable", "Error:". An error says what happened, then what to do. An empty page says how to fill it.
+A place in Settings is written "in Settings, under Your data" (no arrows). "Tap", and "press and hold" (not click, press, long-press, hold down).
+
+## Places
+- **Read, Listen, Library**: the three tabs. Never "Home". "the Read tab" in a sentence.
+- **The Volumes of Truth**, **The Bible**, **Answers** (its full title, Answers Only God Can Give, only as a title), **Studies**, **the Garden** (full title A Return to The Garden on its door), **Songs of the Letters**.
+- **Library** is only the tab. What a reader made is **your data**; everything there is to read is "everything" or "the books and letters".
+- **Notes, Highlights, Bookmarks, Journal, Links, History, Progress, Reading plans**: no "My". Only **My Web** keeps it, as a name.
+- **the Scripture Web** and **My Web**. The line that is drawn is a **thread**; what is counted is a **connection** (Corbin). Never line, arc, cross-reference. **link**: two passages the reader joined.
+
+## Things
+- **the Letters**: all of them together, like "the Bible". **a letter**, **this letter**: one. "chapters and letters" in lower case.
+- **translation**: the words of a Bible (NKJV, KJV). Not edition or version. The two Restored Name editions keep their name.
+- **voice**: who reads a recording aloud, for letters and for the Bible alike. Not edition.
+- **recording**: the sound of one chapter or letter. Not track, audio, reading. **song**: a song.
+- **Up next**: what plays after this. Not queue.
+- **Saved**: what a reader starred. **Download / Downloads / On this phone**: what plays offline, songs too. Not keep. **MP3 files**: a song handed over as a file.
+- **backup**: the file. **Back up now**; **Restore from a backup**, by **Add what is missing** or **Replace**. Not export, import, merge. **automatic copies**: not snapshots.
+- **check mark** (not tick): what is read. **gold mark**: a verse the Volumes cite, in the Scripture Web.
+- **voice note** (not memo), **photo**, **journal entry**, **notebook**, **footnote**, **study notes**.
+- **offline / online / connection**. Not signal. The app knows it is offline: "You’re offline. Go online to …". A load failed and it cannot know why: "Check your connection, then try again."
+- **this phone**, through deviceCopy() so a tablet or computer is named right. Not device.
+
+## Verbs
+- **Delete**: something the reader made is gone. **Remove**: it comes off a list or off the phone; a highlight comes off the words. **Clear**: a list or a field is emptied. **Discard**: changes not saved yet.
+- **Try again** (not Retry), **Continue** (not Resume, Go on), **Start again** (not Restart), **Open**, **Save**, **Cancel**, **Done**, **Not now**, **Close**, **Undo**.
