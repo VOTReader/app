@@ -136,13 +136,15 @@ async function run(browser, { width, height, label, light }) {
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console.error: ' + m.text()); });
   await page.setViewport({ width, height, deviceScaleFactor: 2, isMobile: width < 700, hasTouch: width < 700 });
+  // The theme rides the boot script, which reads vot-state before the app's code; the tour itself writes the rest.
+  if (light) await page.evaluateOnNewDocument(() => { try { if (!localStorage.getItem('vot-state')) localStorage.setItem('vot-state', JSON.stringify({ theme: 'light' })); } catch (_e) { /* a fresh partition */ } });
   // Nothing is streamed: audio and the release CDN answer 404 fast instead of hanging the walk.
   await page.setRequestInterception(true);
   page.on('request', (r) => { const u = r.url(); if (/github\.com\/VOTReader\/votreader-assets|\.mp3(\?|$)/.test(u)) r.respond({ status: 404, body: '' }); else r.continue(); });
   await page.goto(BASE, { waitUntil: 'load' });
   await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
   await sleep(600);
-  if (light) { await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /Switch to light theme/.test(x.getAttribute('aria-label') || '')); b && b.click(); }); await sleep(300); }
+  if (light && !(await page.evaluate(() => document.body.classList.contains('light')))) fail('the light walk is not in the light theme');
 
   const clickLabel = async (label) => {
     await page.waitForFunction((l) => [...document.querySelectorAll('button,[role=button]')].some((b) => (b.getAttribute('aria-label') || b.textContent.trim()).startsWith(l) && b.getBoundingClientRect().width > 0), { timeout: 10000 }, label);
