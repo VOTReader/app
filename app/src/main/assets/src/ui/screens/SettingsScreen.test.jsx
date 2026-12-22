@@ -906,7 +906,7 @@ describe('v3 export manifest limit', () => {
       text: expect.stringMatching(/Backup saved, but 1 recent change may be missing from it/),
     })));
     expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({
-      text: expect.stringMatching(/Export aborted/),
+      text: expect.stringMatching(/No backup was saved/),
     }));
   });
 

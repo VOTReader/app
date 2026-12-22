@@ -402,7 +402,7 @@ describe('an Undo that fails', () => {
     expect(G.setStoreWriteFence).toHaveBeenCalledWith(true, { storesOnly: true });
     expect(G.setStoreWriteFence).not.toHaveBeenCalledWith(false);
     expect(G.announceLibraryChange).toHaveBeenLastCalledWith('changed', undefined);
-    expect(G.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/Undo did not finish/) }));
+    expect(G.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/Undo didn’t finish/) }));
     await vi.waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1), { timeout: PARTIAL_RELOAD_MS + 2000 });
     G.JournalMediaStore.allIds = async () => [];
     await undoFromSheet('Undo');

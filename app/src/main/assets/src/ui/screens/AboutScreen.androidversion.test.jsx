@@ -74,8 +74,8 @@ describe('the version row on Android (About VOTReader)', () => {
   it('says the build is the installed one, never that it could not reach a server it never needed', async () => {
     const text = await versionText();
     expect(text).toContain('Installed on this phone');
-    expect(text).not.toContain('Could not reach the server');
+    expect(text).not.toContain('Couldn’t check for an update');
     expect(text).not.toContain('You have the newest version');
-    expect(text).not.toContain('An update is available');
+    expect(text).not.toContain('There is an update');
   });
 });

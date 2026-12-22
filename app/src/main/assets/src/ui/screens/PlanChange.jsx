@@ -42,13 +42,13 @@ export function PlanChange({ run, now, onContents, onDone, onStopped, audio }) {
       <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
       <ListGroup className="pl-rows">
         <ListRow noLead title="What you read" meta={picksName(picksOfRun(run))} onClick={onContents} chevron />
-        {audio ? <ListRow noLead title="Keep the next week’s audio" meta="Downloads on Wi-Fi" switchOn={run.autoAudio !== false} onClick={() => saveRun({ ...run, autoAudio: run.autoAudio === false, updated: Date.now() })} /> : null}
-        {run.remind && canRemind() ? <ListRow noLead title={'Daily reminder at ' + run.remind} meta="Once off, it stays off" switchOn onClick={() => { const { remind: _off, ...rest } = run; saveRun({ ...rest, updated: Date.now() }); }} /> : null}
+        {audio ? <ListRow noLead title="Download the next week’s audio" meta="On Wi-Fi only" switchOn={run.autoAudio !== false} onClick={() => saveRun({ ...run, autoAudio: run.autoAudio === false, updated: Date.now() })} /> : null}
+        {run.remind && canRemind() ? <ListRow noLead title={'Daily reminder at ' + run.remind} meta="Once you turn it off, you can’t turn it on again" switchOn onClick={() => { const { remind: _off, ...rest } = run; saveRun({ ...rest, updated: Date.now() }); }} /> : null}
       </ListGroup>
       <ListGroup className="pl-rows">
-        <ListRow noLead title={paused ? 'Go on' : 'Pause'} chevron={false} meta={paused ? 'The days away do not count as missed' : 'For a trip or a full week. No day counts as missed.'}
+        <ListRow noLead title={paused ? 'Continue' : 'Pause'} chevron={false} meta={paused ? 'The days away don’t count as missed' : 'For a trip or a full week. No day counts as missed.'}
           onClick={() => { saveRun(paused ? resumeRun(run, new Date()) : pauseRun(run, new Date())); onDone(); }} />
-        <ListRow noLead chevron={false} title="Stop this plan" meta="It stays with your earlier plans, and can go on from there" onClick={() => { saveRun(stopped(run, new Date())); onStopped(); }} />
+        <ListRow noLead chevron={false} title="Stop this plan" meta="You find it under Earlier, and can continue it there" onClick={() => { saveRun(stopped(run, new Date())); onStopped(); }} />
       </ListGroup>
     </div>
   );

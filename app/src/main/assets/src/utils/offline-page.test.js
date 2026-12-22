@@ -10,7 +10,7 @@ describe('offline.html', () => {
   it('says kept songs play without internet, in one plain line', () => {
     const html = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../offline.html'), 'utf-8');
     const lines = [...html.matchAll(/<p>([^<]*)<\/p>/g)].map((m) => m[1]);
-    expect(lines.filter((l) => /songs you keep on this phone play without internet/.test(l))).toHaveLength(1);
+    expect(lines.filter((l) => /songs and recordings you downloaded play without internet/.test(l))).toHaveLength(1);
   });
 
   // Sweep mw12: browsers ignore frame-ancestors in a <meta> CSP (and Chrome warns about it), so the policy

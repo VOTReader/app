@@ -61,7 +61,7 @@ describe('OfflineLibraryBanner (B5)', () => {
     fireEvent.click(getByText('Try again'));
     await settle();
     expect(container.textContent).toContain('2 files are still missing.');
-    expect(container.textContent).toContain('Go online, then try again.');
+    expect(container.textContent).toContain('Check your connection, then try again.');
     expect(getByText('Try again')).toBeTruthy();
   });
 

@@ -166,7 +166,7 @@ describe('OfflineEditionsRow', () => {
     render(<OfflineEditionsRow translation="nkjv" />);
     await act(async () => {});
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Download all/ })); });
-    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('0 of 3. The download stopped. Check your connection.'));
+    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('0 of 3. The download stopped. Check your connection, then try again.'));
     expect(screen.getByRole('button', { name: /^Try the download again, \d+ MB$/ }).textContent).toMatch(/^Try again · \d+ MB$/);
   });
 

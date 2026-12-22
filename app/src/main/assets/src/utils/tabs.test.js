@@ -318,8 +318,8 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
       ['vot-index', { kind: 'letter', label: 'Volume Two' }],
       ['blessed-index', { kind: 'blessed', label: 'The Blessed' }],
     ]);
-    expect(describeTab({ screen: 'vot-index' })).toEqual({ title: 'Volume Two', subtitle: 'The letters', resolved: true });
-    expect(describeTab({ screen: 'blessed-index' })).toEqual({ title: 'The Blessed', subtitle: 'The entries', resolved: true });
+    expect(describeTab({ screen: 'vot-index' })).toEqual({ title: 'Volume Two', subtitle: 'Contents', resolved: true });
+    expect(describeTab({ screen: 'blessed-index' })).toEqual({ title: 'The Blessed', subtitle: 'Contents', resolved: true });
   });
 
   it('names the remaining Listen shelves and the Scripture Web', () => {

@@ -22,7 +22,7 @@ import { useKept } from '../../utils/plan-nav.js';
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 
 /** A button's words for a reading: its name while that keeps to one line. @param {string} verb @param {{ name: string } | null} r @param {boolean} [begun] the day is read in part */
-const goText = (verb, r, begun = false) => (r && (verb + r.name).length <= 23 ? verb + ' ' + r.name : verb === 'Go on with' ? 'Go on' : begun ? 'Keep reading' : 'Start reading');
+const goText = (verb, r, begun = false) => (r && (verb + r.name).length <= 23 ? verb + ' ' + r.name : verb === 'Continue' ? 'Continue' : begun ? 'Keep reading' : 'Start reading');
 
 /** Change what counts, from now on. @param {PlanRun} run @param {boolean} anywhere */
 export function setCounts(run, anywhere) {
@@ -88,7 +88,7 @@ export function PlanPage({ run, now, onAll, onStarted }) {
         {list ? <DayReadings key={v.day} readings={v.readings} now={now} onOpen={(r) => open(r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} />
           : !facts && v.title ? <><p className="pl-big">{whole(v.title)}</p><p className="pl-today-facts"><span>{v.when}</span><span>{v.right}</span></p></> : null}
         {v.state === 'today' && v.next ? <button type="button" className="ui-btn is-primary is-go" onClick={() => open(/** @type {any} */ (v.next).k)}>{goText('Read', v.next, v.readings.some((r) => r.done))}<UiIcon name="go" /></button> : null}
-        {waits ? <button type="button" className="ui-btn is-primary is-go" onClick={() => go(goOn(run, new Date()))}>{goText('Go on with', v.next)}<UiIcon name="go" /></button> : null}
+        {waits ? <button type="button" className="ui-btn is-primary is-go" onClick={() => go(goOn(run, new Date()))}>{goText('Continue', v.next)}<UiIcon name="go" /></button> : null}
         {(v.state === 'done' || v.state === 'rest') && v.next ? <UiButton wide onClick={() => open(/** @type {any} */ (v.next).k)}>{v.state === 'done' ? 'Keep reading' : 'Read it now'}</UiButton> : null}
         {v.state === 'soon' ? <UiButton kind="primary" wide onClick={() => saveRun(startToday(run, new Date()))}>Start today</UiButton> : null}
         {v.missed && v.missed.other ? <button type="button" className="ui-link pl-other" onClick={() => saveRun(/** @type {any} */ (v.missed).other.change(run, new Date()))}>{v.missed.other.text}</button> : null}

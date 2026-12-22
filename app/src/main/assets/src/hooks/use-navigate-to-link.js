@@ -84,7 +84,7 @@ import { noteLoading, noteDone, noteGaveUp } from '../utils/wait-notice.js';
 import { findEntryContext } from '../data/scripture-resolution.js';
 
 /* sweep v059: what a Bible jump says when its corpus cannot load. */
-const BIBLE_LOAD_FAILED_MSG = 'Couldn’t load the Bible. Check your connection.';
+const BIBLE_LOAD_FAILED_MSG = 'Couldn’t load the Bible. Check your connection, then tap again.';
 
 /**
  * Build the surpriseAnchor for a bible/matthew endpoint's verse target.

@@ -58,12 +58,11 @@ export function downloadedAudioSummary() {
 export function downloadedAudioWords(s) {
   if (!s || !(s.recordings + s.songs)) return null;
   const noun = s.recordings && s.songs ? 'Downloaded recordings and songs' : s.songs ? 'Downloaded songs' : 'Downloaded recordings';
-  const many = !!s.songs;
   const size = _size(s.recordingBytes + s.songBytes);
   return {
     label: noun + (size ? ' · ' + size : ''),
-    goes: noun + (many ? ' go too.' : ' goes too.'),
-    stays: noun + (many ? ' stay and keep playing.' : ' stays and keeps playing.'),
+    goes: noun + ' go too.',
+    stays: noun + ' stay and keep playing.',
   };
 }
 

@@ -98,7 +98,7 @@ export function OfflineLibraryBanner() {
   } else if (phase === 'still') {
     view = {
       lead: 'Some of the reading doesn’t open offline yet.',
-      detail: count(missing, 'file is still missing.', 'files are still missing.') + ' Go online, then try again.',
+      detail: count(missing, 'file is still missing.', 'files are still missing.') + ' Check your connection, then try again.',
       retry: true,
       close: true,
     };

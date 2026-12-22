@@ -130,7 +130,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
       ].filter((load) => typeof load === 'function').map((load) => load()));
       if (mounted.current) { setHomeStatus(''); onSurprise(); }
     } catch (_e) {
-      if (mounted.current) setHomeStatus('Couldn’t open a reading. Go online, then tap Surprise me again.');
+      if (mounted.current) setHomeStatus('Couldn’t open a reading. Check your connection, then tap Surprise me again.');
     } finally {
       surprisePending.current = false;
       if (mounted.current) setSurpriseBusy(false);

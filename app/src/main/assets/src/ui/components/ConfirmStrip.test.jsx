@@ -120,7 +120,7 @@ describe('ConfirmStrip focus (n185)', () => {
   });
 });
 
-/* The kit's one confirm: the Downloads boxes (Cancel downloads, the Download ask, Remove all kept songs) use it as a card
+/* The kit's one confirm: the Downloads boxes (Cancel downloads, the Download ask, Remove all songs from this phone) use it as a card
    with lines, and keep the Back and focus they had (none). */
 describe('ConfirmStrip as the one confirm', () => {
   it('draws Cancel as a text button and the act as danger, or primary for a go', () => {

@@ -131,7 +131,7 @@ describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
     expect(summaryOf(container)).toBe('Nothing read yet. The chapters and letters you read are counted here.');
     expect(container.querySelectorAll('.prg-fact').length).toBe(0);
     expect(container.querySelector('.prg-section')).toBeNull();
-    expect(container.textContent).not.toContain('Loading your library');
+    expect(container.textContent).not.toContain('Loading…');
     fireEvent.click(getByRole('button', { name: 'Start with Volume One, Letter 1' }));
     expect(onStartReading).toHaveBeenCalledTimes(1);
   });

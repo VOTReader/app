@@ -123,7 +123,7 @@ export function describeTab(tab) {
     return { title: l?.title || (_ltrCol.kind === 'letter' ? 'Letter' : 'Entry'), subtitle: _ltrCol.label, resolved: !!l };
   }
   const _idxCol = COL_BY_INDEX_SC.get(s);
-  if (_idxCol) return { title: _idxCol.label, subtitle: _idxCol.kind === 'letter' ? 'The letters' : 'The entries', resolved: true };
+  if (_idxCol) return { title: _idxCol.label, subtitle: 'Contents', resolved: true };
   if (s === 'volumes-home') return { title: 'Volumes', subtitle: 'The Volumes of Truth', resolved: true };
   if (s === 'audio-library') return { title: 'Listen', subtitle: 'What you saved and played last', resolved: true };   // the Listen tab's root (listen.html au-listen)
   if (s === 'audio-library-volumes') return { title: 'Listen', subtitle: 'The Volumes of Truth', resolved: true };

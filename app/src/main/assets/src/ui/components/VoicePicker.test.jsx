@@ -70,11 +70,11 @@ describe('the player door: Voice for this letter', () => {
     fireEvent.click(within(openSheet()).getByRole('radio', { name: /Read by Timothy/ }));
     expect(onClose).not.toHaveBeenCalled();
     const ask = screen.getByRole('dialog');
-    expect(ask.textContent).toMatch(/drops your changes/);
+    expect(ask.textContent).toMatch(/What you moved or took out is lost/);
     fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
     expect(openSheet()).toBeTruthy();
     fireEvent.click(within(openSheet()).getByRole('radio', { name: /Read by Timothy/ }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, switch' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, change' }));
     expect(voices.chips[1].select).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });

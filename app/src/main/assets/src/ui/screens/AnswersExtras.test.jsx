@@ -123,7 +123,7 @@ describe('Saved answers (O5)', () => {
     delete navigator.clipboard;
   });
 
-  it("'Copy the words' says Could not copy when the clipboard refuses", async () => {
+  it("'Copy the words' says Couldn’t copy when the clipboard refuses", async () => {
     stores(MARKS);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true });
     window.showToast = vi.fn();

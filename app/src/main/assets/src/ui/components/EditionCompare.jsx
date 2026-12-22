@@ -55,7 +55,7 @@ function CompareMissing({ missing, alone }) {
   if (!missing.length) return alone ? <p className="sc-compare-note">No other translations on this phone yet.</p> : null;
   return (
     <p className="sc-compare-note">
-      {'Not downloaded: ' + missing.map(translationLabel).join(', ') + (phase === 'stopped' ? '. The download stopped: check the connection. ' : '. ')}
+      {'Not downloaded: ' + missing.map(translationLabel).join(', ') + (phase === 'stopped' ? '. The download stopped. Check your connection, then try again. ' : '. ')}
       <button type="button" className="note-card-link" onClick={() => { void OfflineEditions.downloadAll(); }}>
         {(phase === 'stopped' ? 'Try again' : missing.length > 1 ? 'Download all' : 'Download') + ' (' + formatEditionBytes(editionBytes(missing)) + ')'}
       </button>

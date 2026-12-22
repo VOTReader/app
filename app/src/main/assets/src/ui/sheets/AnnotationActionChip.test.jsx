@@ -171,7 +171,7 @@ describe('AnnotationActionChip: Copy and Share say how it went', () => {
     expect(show).toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(String), text: 'Copied' }));
   });
 
-  it('Copy refused: "Could not copy"', async () => {
+  it('Copy refused: "Couldn’t copy"', async () => {
     const show = await tap('Copy', { clipboard: { writeText: vi.fn(() => Promise.reject(new Error('denied'))) } });
     expect(show).toHaveBeenCalledWith(expect.objectContaining({ id: expect.any(String), text: 'Couldn’t copy' }));
   });

@@ -192,7 +192,7 @@ const CASES = {
     await d.tap('Change plan'); await d.tap('Stop this plan'); await sleep(500);
     check(/Stopped on December 22, at day 6 of 365/.test(await page()), 'a stopped plan shows its own page', (await page()).slice(0, 300)); await shot('stopped');
     await d.open('2027-01-05T07:30'); await d.plans(); await d.tap('Your plans'); await sleep(300); await d.tap('Bible in a Year'); await sleep(300);
-    await d.tap('Go on with'); await sleep(700); await on('two weeks later it goes on where it was', { bar: /Day 6/, h1: 'Genesis 18' });
+    await d.tap('Continue', '.pl-today .ui-btn.is-primary'); await sleep(700); await on('two weeks later it goes on where it was', { bar: /Day 6/, h1: 'Genesis 18' });
     await readOn(); await on('and reads on', { bar: /Day 6/, h1: 'Genesis 19' });
     await d.tap('Leave the plan'); await d.plans(); check(!/missed/i.test(await page()), 'the days it was stopped are not missed days', (await page()).slice(0, 300)); await shot('on');
     await ownStays();
