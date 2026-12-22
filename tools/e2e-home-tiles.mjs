@@ -1,15 +1,12 @@
-/* e2e-home-tiles (lw-ui-12, lw-check-14): Home's Read tiles never cut a title, at any phone width or text size.
+/* e2e-home-tiles (lw-ui-12, lw-check-14): Home's cards never cut a title, at any phone width or text size.
    Serves the committed tree, goes through the first run to Home, then for widths 320-412 css px and text sizes
-   1.0-1.8 (--font-scale, and the large-text class from 1.8) prints the columns, the tile height, the eyebrow's and
-   title's lines and any title cut: clipped by a line clamp, a word broken across two lines, or running out of its tile
-   (after the Collaborator's Home fix 6e6532a76 no clamp is left, so the broken word is the cut to watch).
-   Each cell runs in three faces: this machine's own serif (System Serif, the default look), Noto Serif (the Pixel's
-   System Serif) and Libre Baskerville (the widest reading face); the app bundles both, so CI's Linux and a Windows
-   laptop measure them alike.
+   1.0-1.8 (--font-scale, and the large-text class from 1.8) prints the columns, the card height, the label's and
+   name's lines and any name cut: clipped, a word broken across two lines, or running out of its card. One face since 12-22:
+   the interface is Source Serif 4 whatever the reader picked for the text, and the app ships it, so CI's Linux and a
+   Windows laptop measure alike.
    Exit 0 = no title cut anywhere; 1 = a cut; 2 = not drivable.
-   --shots <dir> writes the tiles at 320/360/412 x 1.0/1.3/1.8; --tag <name> prefixes lines and pictures.
-   --fonts-dir android (tools/e2e-faces.mjs): the 'device' pass paints System Serif in Android's own static Noto Serif
-   (400/700 only, as the phone has it) instead of this machine's serif. */
+   --shots <dir> writes the cards at 320/360/412 x 1.0/1.3/1.8; --tag <name> prefixes lines and pictures.
+   --fonts-dir android (tools/e2e-faces.mjs): the generic serif is Android's own static Noto Serif. */
 import http from 'node:http';
 import { resolve, dirname, normalize, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,7 +42,7 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`, { waitUntil: 'load' });
   await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
   await throughFirstRun(page); await sleep(800); await declineTourOffer(page); await sleep(400);
-  for (const face of ['device', 'Noto Serif', 'Libre Baskerville']) {
+  for (const face of ['Source Serif 4']) {
   for (const scale of [1, 1.15, 1.3, 1.5, 1.65, 1.8]) {
     for (const w of [320, 340, 360, 375, 393, 412]) {
       await page.setViewport({ width: w, height: 900 });
@@ -75,7 +72,8 @@ try {
           return null;
         };
         const cut = tiles.map((t) => t.querySelector('.ui-door-name')).filter(Boolean).map((t) => {
-          if (t.scrollHeight > t.clientHeight + 1) return t.textContent.trim() + ' (clipped)';
+          // a line set tighter than the face's own height overflows its box by a pixel or two and shows whole: only a box that hides cuts
+          if (getComputedStyle(t).overflowY !== 'visible' && t.scrollHeight > t.clientHeight + 1) return t.textContent.trim() + ' (clipped)';
           if (t.scrollWidth > t.clientWidth + 1) return t.textContent.trim() + ' (runs out)';
           const w = brokenWord(t); return w ? t.textContent.trim() + ' (broke ' + w + ')' : null;
         }).filter(Boolean);
