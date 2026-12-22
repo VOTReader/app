@@ -74,7 +74,13 @@ const dirty = execSync('git status --porcelain -- app/src/main/assets').toString
 if (dirty) { console.error('[e2e-sw-refused] REFUSING: dirty tree\n' + dirty); process.exit(3); }
 const HEAD = execSync('git rev-parse --short HEAD').toString().trim();
 const NEW_SW = readFileSync(resolve(ASSETS, 'service-worker.js'), 'utf8');
-const OLD_SW = execSync(`git show ${OLD_REF}:app/src/main/assets/service-worker.js`, { maxBuffer: 64 << 20 }).toString();
+// The old worker is served beside this tree's files, so its hashes are this tree's: with its own it refuses every file changed
+// since, never controls the page, and the walk stopped at A0 (2026-12-22).
+const OLD_SW = execSync(`git show ${OLD_REF}:app/src/main/assets/service-worker.js`, { maxBuffer: 64 << 20 }).toString()
+  .replace(/'(\.\/[^']*)': '[0-9a-f]{64}'/g, (row, p) => {
+    const f = resolve(ASSETS, p === './' ? './index.html' : p);
+    return existsSync(f) ? "'" + p + "': '" + sha(readFileSync(f)) + "'" : row;
+  });
 if (!/const BUILD_KEY/.test(NEW_SW) || /const BUILD_KEY/.test(OLD_SW)) { console.error('[e2e-sw-refused] trees are not the expected old/new pair'); process.exit(3); }
 const CSS0 = readFileSync(resolve(ASSETS, 'dist/app.min.css'));
 const cssV = (n) => Buffer.concat([CSS0, Buffer.from('\n/* walk build ' + n + ' */\n')]);
@@ -205,8 +211,12 @@ try {
   step('snapshot after');
   const after = await snapshot();
   check('A1', !!newRun && newRun.key && newRun.key.startsWith(newRun.cache), 'the new build took over at once (' + (Date.now() - t0) + ' ms, page reloaded: ' + didReload + ')');
-  check('A2', JSON.stringify(before.lsKeys) === JSON.stringify(after.lsKeys), 'local storage keys equal (' + after.lsKeys.length + ')');
-  check('A3', JSON.stringify(before.idb) === JSON.stringify(after.idb), 'IndexedDB counts equal ' + JSON.stringify(after.idb));
+  // Nothing may go; a mark the update itself leaves (the build last seen, say) may come.
+  const lsGone = before.lsKeys.filter((k) => !after.lsKeys.includes(k)), lsNew = after.lsKeys.filter((k) => !before.lsKeys.includes(k));
+  check('A2', !lsGone.length, 'local storage: ' + after.lsKeys.length + ' keys, gone ' + JSON.stringify(lsGone) + ', new ' + JSON.stringify(lsNew));
+  const idbLess = Object.keys(before.idb).filter((k) => !(k in after.idb) || after.idb[k] === 'unopened' || after.idb[k] < before.idb[k]);
+  const idbMore = Object.keys(after.idb).filter((k) => !(k in before.idb) || after.idb[k] > before.idb[k]).map((k) => k + ' ' + before.idb[k] + ' -> ' + after.idb[k]);
+  check('A3', !idbLess.length, 'IndexedDB: ' + Object.keys(after.idb).length + ' stores, fewer in ' + JSON.stringify(idbLess) + ', more in ' + JSON.stringify(idbMore));
   check('A4', before.href === after.href, 'place equal (' + after.href + ')');
   out.hits.A = Object.fromEntries(hits);
   const NEW_KEY = newRun && newRun.key;
