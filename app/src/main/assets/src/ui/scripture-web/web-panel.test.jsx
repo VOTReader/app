@@ -563,7 +563,7 @@ describe('verse mode: John 3:16', () => {
     expect(items.map((s) => !!s.querySelector(':scope > .sw-dot-sep'))).toEqual([false, true]);
     expect(meta.querySelector('.sw-dot-sep').textContent).toBe(' · ');
     expect(panel.querySelector('.sw-verse-text').textContent).toBe('TEXT john 3:16');
-    expect(panel.querySelector('.sw-sec-go .sw-sec-title').textContent).toBe('Go on from here · 48');
+    expect(panel.querySelector('.sw-sec-go .sw-sec-title').textContent).toBe('Continue from here · 48');
     // every line with a " · " in it (the section titles, the cite sources) wraps the same way
     for (const line of panel.querySelectorAll('.sw-sec-title, .sw-cite-source')) {
       if (line.textContent.includes(' · ')) expect(line.querySelector('.sw-dots'), line.textContent).toBeTruthy();
@@ -641,7 +641,7 @@ describe('verse mode: John 3:16', () => {
     expect(journey.back).toHaveBeenCalledTimes(1);
     // the verse still counts its thread in; the ways on leave it out
     expect(panel.querySelector('.sw-panel-meta').textContent).toMatch(/^48 connections/);
-    expect(panel.querySelector('.sw-sec-go .sw-sec-title').textContent).toBe('Go on from here · 47');
+    expect(panel.querySelector('.sw-sec-go .sw-sec-title').textContent).toBe('Continue from here · 47');
     const listed = [...panel.querySelectorAll('.sw-go-list .sw-row-ref')].map((x) => x.textContent);
     expect(listed).toEqual(ways.slice(1, 1 + GO_ON_SHOWN).map((r) => r.other.label));
     // the web lights only the ways the panel offers first, not the verse's every thread over the path

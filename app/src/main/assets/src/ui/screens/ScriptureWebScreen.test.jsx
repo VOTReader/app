@@ -1397,7 +1397,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
   });
 
   // Sweep mw12: My Web's list is the reader's links (every one, nearest the middle first since w3
-  // item 29); its header said 'Your nearby links' and its empty line 'No nearby connections at this location.'
+  // item 29); its header said 'Your nearby links' and its empty line 'No connections near here.'
   // WA6 (w-list): titled "Links", the reader's own under "Yours · N" (Timothy's notes their own tab)
   it('on My Web the list says what it is: your links, with no "nearby" and no "at this location"', async () => {
     const { container } = await mountList();
@@ -1407,7 +1407,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     const list = container.querySelector('.sw-list');
     expect(list.querySelector('.sw-panel-title').textContent).toBe('Links');
     expect(list.querySelector('.sw-list-tabs .sw-seg-btn.is-on').textContent).toBe('Yours · 0');
-    expect(list.textContent).not.toMatch(/nearby links|at this location/i);
+    expect(list.textContent).not.toMatch(/nearby links|near here/i);
     expect(list.querySelector('.sw-list-empty').textContent).toBe('You have no links on the web yet.');
   });
 

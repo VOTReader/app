@@ -127,7 +127,7 @@ export function followAnnouncement(label) {
 
 /** A stop's ways on: its heading. @param {number} n */
 export function goOnTitle(n) {
-  return 'Go on from here · ' + Number(n).toLocaleString();
+  return 'Continue from here · ' + Number(n).toLocaleString();
 }
 
 /** A way on's name: where it goes, how strong, and what tapping it does; "visited" when the reader
@@ -374,7 +374,7 @@ export function sheetEyebrow(info) {
   return info.kind === 'link' ? 'Your link'
     : info.kind === 'underlay' ? 'Timothy’s note'
     : info.kind === 'arc' ? 'Connection'
-    : info.kind === 'bundle' ? 'Bundle · ' + info.label
+    : info.kind === 'bundle' ? 'Where threads meet · ' + info.label
     : info.kind === 'letter' ? 'In the Volumes'
     : info.kind === 'chapter' ? 'Chapter' : 'Verse';
 }

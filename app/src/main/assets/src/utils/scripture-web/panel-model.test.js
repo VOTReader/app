@@ -229,7 +229,7 @@ describe('a stop: its ways on and its way in', () => {
   });
 
   it('the words: the ways on, the way in, Back and Forward, the paths', () => {
-    expect(ds.goOnTitle(1234)).toBe('Go on from here · 1,234');
+    expect(ds.goOnTitle(1234)).toBe('Continue from here · 1,234');
     expect(ds.goOnRowLabel('Luke 1:31', 1, false)).toBe('Go to Luke 1:31, 1 vote');
     expect(ds.goOnRowLabel('Luke 1:31', 12, true)).toBe('Go to Luke 1:31, 12 votes, visited');
     expect(ds.allByBookLabel(48)).toBe('All 48 by book');

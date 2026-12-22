@@ -72,7 +72,7 @@ export function TipChip({ info, viewport }) {
       )}
       {s.kind === 'bundle' && (
         <React.Fragment>
-          <div className="sw-tip-eyebrow">Bundle</div>
+          <div className="sw-tip-eyebrow">Where threads meet</div>
           <div className="sw-tip-ref">{s.label}</div>
           <div className="sw-tip-meta">{plural(s.connections, 'connection meets', 'connections meet')} here · tap to open</div>
         </React.Fragment>

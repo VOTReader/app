@@ -603,7 +603,7 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
       </ul>
       {onRetry ? (
         <p className="sw-panel-empty sw-cite-failed">
-          The study text did not load.{' '}
+          The study didn’t load.{' '}
           <button type="button" className="sw-link" onClick={onRetry}>Try again</button>
         </p>
       ) : null}
@@ -981,7 +981,7 @@ export function WebPanel(props) {
                 onLight={item.kind === 'arc' ? (on) => light(on ? [item.index] : null) : undefined} />
             ))}
           </ul>
-        ) : <div className="sw-list-empty">No nearby connections at this location.</div>}
+        ) : <div className="sw-list-empty">No connections near here.</div>}
       </React.Fragment>
     );
   } else if (mode === 'chooser') {
@@ -1034,7 +1034,7 @@ export function WebPanel(props) {
                 {sortNote}
                 <ThreadGroups groups={m.groups} tagOf={votesTag} translation={translation} rowProps={rowProps} light={light} />
               </React.Fragment>
-            ) : <p className="sw-panel-empty">No other threads at this density.</p>}
+            ) : <p className="sw-panel-empty">No other connections with these filters.</p>}
           </Section>
         ))}
       </React.Fragment>
@@ -1061,7 +1061,7 @@ export function WebPanel(props) {
           meta={plural(total, 'connection', 'connections') + (cited.length ? ' · cited in the Volumes ' + timesWord(cited.length) : '')} />
         <div className="sw-sec sw-verses"><VerseBlock block={model} heading={false} onOpen={onOpen} extra={fromLink} /></div>
         {from && !compact ? <CameFrom from={from} onBack={() => journey.back()} /> : null}
-        {goOn(n, votesTag, from ? 'No other threads at this density.' : 'No threads at this density.')}
+        {goOn(n, votesTag, from ? 'No other connections with these filters.' : 'No connections here with these filters.')}
         <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== model.ref.label} startOpen={!compact}
           onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
       </React.Fragment>
@@ -1077,13 +1077,13 @@ export function WebPanel(props) {
     body = (
       <React.Fragment>
         {/* WA5 (w-focus): one gold button beside the head opens the chapter; the rows carry their votes */}
-        <PanelHead over={chapter ? 'Chapter' : 'Bundle'} title={title}
+        <PanelHead over={chapter ? 'Chapter' : 'Where threads meet'} title={title}
           meta={(chapter ? plural(detail.verses, 'verse', 'verses') + ' · ' : '') + plural(n, 'connection', 'connections')}
           action={endpoint ? (
             <button type="button" className="sw-open-gold" onClick={() => onOpen(endpoint)}
               aria-label={openInReaderLabel(endpoint.label || title)}><BookIcon />{chapter ? 'Open ' + title : 'Open in reader'}</button>
           ) : null} />
-        {goOn(n, fromVotesTag, 'No threads at this density.')}
+        {goOn(n, fromVotesTag, 'No connections here with these filters.')}
         {webMode !== 'personal' ? <ZoomRow g={g} chapterIndex={model.zoom} zoomTo={zoomTo} /> : null}
       </React.Fragment>
     );
@@ -1101,7 +1101,7 @@ export function WebPanel(props) {
               {sortNote}
               <ThreadGroups groups={model.threads.groups} tagOf={fromTag} translation={translation} rowProps={rowProps} light={light} />
             </React.Fragment>
-          ) : <p className="sw-panel-empty">No threads at this density.</p>}
+          ) : <p className="sw-panel-empty">No connections here with these filters.</p>}
         </Section>
         {webMode !== 'personal' && model.zoom >= 0 ? <ZoomRow g={g} chapterIndex={model.zoom} zoomTo={zoomTo} /> : null}
       </React.Fragment>
