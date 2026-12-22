@@ -39,7 +39,7 @@ const fail = (m) => { failures.push(m); console.log('FAIL ' + m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LETTER = /^Regarding the Celebration of Christmas/; // a long letter (Volume One, Letter 12)
 const BACK = /^(Back|Back to .+|Home)$/;
-const SCROLLER = '.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll';
+const SCROLLER = '.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll';
 let exitCode = 0;
 
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=d3d11', '--window-size=412,915'] });

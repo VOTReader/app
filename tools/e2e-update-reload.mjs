@@ -105,9 +105,9 @@
  *   - a driver click on the hero Listen pill scrolls the pill into view FIRST and so
  *     undid the 900 px scroll the walk was about to assert — start the recording
  *     before scrolling, never after;
- *   - "the tall .screen-scroll" is an inert pager PEEK clone of a neighbouring letter,
+ *   - "the tall .screen-scroll" is the page of a neighbouring letter, inert beside it,
  *     not the live scroller; the live one is
- *     .screen-layout > .pager-viewport > .screen-scroll, and the app's own __scrollEl
+ *     .pager-page.is-active .screen-scroll, and the app's own __scrollEl
  *     is that element (probed by identity, not assumed);
  *   - an evaluate that AWAITS registration.update() dies with the document ("Execution
  *     context was destroyed"): the new worker claims and the app reloads before update()
@@ -297,7 +297,7 @@ try {
         const has = b.classList.contains('scroll-restoring');
         if (has === last) return;
         last = has;
-        const el = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll');
+        const el = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll');
         const y = el ? Math.round(el.scrollTop) : null;
         w.__e2eRestoreEdges.push({ on: has, y, at: Math.round(performance.now()) });
         if (has) had = true;
@@ -409,12 +409,12 @@ try {
   // overhaul of 2026-11-17, and the walk is about what a reload does to a reader in a letter, not how they got there.
   await page.goto(BASE + '?p=' + encodeURIComponent('letter:christmas:1'), { waitUntil: 'load' });
   await page.waitForSelector('.hero-title', { timeout: 15000 }); await sleep(2500);
-  const title0 = await page.evaluate(() => (document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll').querySelector('.hero-title') || { textContent: '' }).textContent.trim());
+  const title0 = await page.evaluate(() => (document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll').querySelector('.hero-title') || { textContent: '' }).textContent.trim());
   // The LIVE reading scroller: the one under .screen-layout's pager viewport. The
   // swipe pager also mounts inert clones of the neighbouring letters, each with its own
   // .screen-scroll, and a query for "a tall .screen-scroll" lands on a clone.
   await page.evaluate(() => {
-    window.__e2eScroller = () => document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll');
+    window.__e2eScroller = () => document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll');
   });
   // ── a recording playing, started by a real tap on the hero pill, parked at ~40 s.
   // Started BEFORE the scroll: the pill sits in the hero, and a driver click scrolls its
@@ -437,9 +437,9 @@ try {
     }
   }
   // Helpers shared by both arms.
-  const LIVE = () => document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll');
+  const LIVE = () => document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll');
   const readPage = () => page.evaluate(() => {
-    const el = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll');
+    const el = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll');
     const h = el && el.querySelector('.hero-title');
     const P = window.AudioPlayer; const s = P && P.getState(); const tr = s && s.queue[s.qi] || {};
     return {
@@ -467,7 +467,7 @@ try {
     };
   });
   const wheelTo = async (deltaY) => {
-    const box = await page.evaluate(() => { const el = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const box = await page.evaluate(() => { const el = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     if (!box) return false;
     await page.mouse.move(box.x, box.y); await page.mouse.wheel({ deltaY });
     return true;
@@ -486,7 +486,7 @@ try {
     await booted();
     // Where the scroller sits over the first seconds after boot: the restore lands, and
     // then anything else that writes scrollTop shows as a later move in this trace.
-    await page.evaluate(() => { const w = /** @type {any} */ (window); w.__e2eScrollTrace = []; const t0 = performance.now(); const iv = setInterval(() => { const el = document.querySelector(".screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll"); w.__e2eScrollTrace.push({ at: Math.round(performance.now() - t0), y: el ? Math.round(el.scrollTop) : null, max: el ? el.scrollHeight - el.clientHeight : null, restoring: document.body.classList.contains("scroll-restoring"), toast: (() => { const t = document.querySelector("#vot-toast-updated"); return t && t.classList.contains("show") ? t.textContent.trim() : null; })() }); if (performance.now() - t0 > 4000) clearInterval(iv); }, 100); });
+    await page.evaluate(() => { const w = /** @type {any} */ (window); w.__e2eScrollTrace = []; const t0 = performance.now(); const iv = setInterval(() => { const el = document.querySelector(".pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll"); w.__e2eScrollTrace.push({ at: Math.round(performance.now() - t0), y: el ? Math.round(el.scrollTop) : null, max: el ? el.scrollHeight - el.clientHeight : null, restoring: document.body.classList.contains("scroll-restoring"), toast: (() => { const t = document.querySelector("#vot-toast-updated"); return t && t.classList.contains("show") ? t.textContent.trim() : null; })() }); if (performance.now() - t0 > 4000) clearInterval(iv); }, 100); });
     await sleep(1500);
     note(`${arm} after the reload: tour offer ${await declineTour() ? 'SHOWN (declined)' : 'not shown'}`);
     await page.waitForFunction(() => window.AudioPlayer && window.AudioPlayer.getState().queue.length > 0, { timeout: 10000 }).catch(() => {});
@@ -502,7 +502,7 @@ try {
     // carrying the page toward the spoken sentence (update-walk-follow-sample-1 read 887 mid-follow
     // and called it a move for no reason). Wait for 500 ms without a change, at most 6 s, and
     // hand the record to assertScroll so a verdict names what the scroller was doing.
-    const settle = await settleRead(() => page.evaluate(() => { const el = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll'); return el ? Math.round(el.scrollTop) : null; }), { stillMs: 500, maxMs: 6000, everyMs: 50 });
+    const settle = await settleRead(() => page.evaluate(() => { const el = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll'); return el ? Math.round(el.scrollTop) : null; }), { stillMs: 500, maxMs: 6000, everyMs: 50 });
     note(`${arm} scroller before the read: ${settleLine(settle)}`);
     // The update toast is witnessed by the same 4 s trace, not by the read below: the plain
     // "just updated" toast lasts 4 s (UPDATED_TOAST_MS) and the read now lands after the settle
@@ -581,7 +581,7 @@ try {
   let A0 = null;
   try {
     A0 = await page.evaluate((y) => {
-      const el = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll');
+      const el = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll');
       el.scrollTop = y; el.dispatchEvent(new Event('scroll'));
       const P = window.AudioPlayer; const s = P.getState(); const tr = s.queue[s.qi] || {};
       const out = { y: Math.round(el.scrollTop), t: P.getPreciseTime(), key: tr.key || null, status: s.status, reloadBtn: !!document.querySelector('#vot-toast-update button') };

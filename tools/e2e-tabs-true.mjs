@@ -5,10 +5,11 @@
  * WHY. Corbin (11-11, phone): the tab pictures were squeezed, blurred, wrong-font copies (an html2canvas re-draw),
  * blank until a capture landed, and a swipe "produces a recreation and a flash and certain elements flicker or pop
  * into existence". This walk measures both on the built app at a phone's size and density (412 x 915, 3x):
- *   C1  every card against a real screenshot of its tab's reading area, scaled to the card (mean abs diff, 0-255);
- *   C2  every card has its picture in the first painted frame of the Tabs screen;
+ *   C1  every card against a real screenshot of its tab, bars and all, scaled to the card (mean abs diff, 0-255);
+ *   C2  every card has its picture by the time the page has shrunk into its own card;
  *   C3  after a theme switch, every card is in the new theme without visiting the tabs (mean luma of the picture);
- *   C4  storage: bytes per tab in IndexedDB, and a closed tab's row goes;
+ *   C4  storage: bytes per tab in IndexedDB, and a closed tab's row goes at the next start;
+ *   C6  the card of a tab whose pages were turned shows the page it is on;
  *   C5  after a restart (same profile), every restored card is there in the first frame and still true;
  *   S1  a swipe (CDP touch drag + screencast): the neighbour under the finger at release is the page it becomes;
  *   S2  nothing changes once the settle ends (no flash, no late element);
@@ -221,52 +222,49 @@ async function main() {
     throw new Error('walk: could not return Home');
   };
   const scrollerRect = () => page.evaluate(() => {
-    const el = [...document.querySelectorAll('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll')]
-      .find((e) => !e.closest('.tabs-overview-layer') && e.getClientRects().length);
+    const el = [...document.querySelectorAll('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll')]
+      .find((e) => !e.closest('.tab-stage') && e.getClientRects().length);
     if (!el) return null;
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, w: el.clientWidth, h: el.clientHeight };
   });
   const scrollTo = async (y) => {
-    await page.evaluate((v) => { const el = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll'); if (el) el.scrollTop = v; }, y);
+    await page.evaluate((v) => { const el = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll'); if (el) el.scrollTop = v; }, y);
     await sleep(900);
   };
   // the reading area as it stands, at 3x: the reference a card must equal
   const refShot = async () => {
-    const r = await scrollerRect();
-    return 'data:image/png;base64,' + await page.screenshot({ encoding: 'base64', clip: { x: r.x, y: r.y, width: r.w, height: r.h } });
+    return 'data:image/png;base64,' + await page.screenshot({ encoding: 'base64' });   // the whole screen: a card shows the bars too
   };
   const openTabs = async () => {
     await page.evaluate(() => {
       window.__ff = null;
       const mo = new MutationObserver(() => {
-        if (!document.querySelector('.tabs-overview-layer .tab-card')) return;
+        if (!document.querySelector('.tab-switcher .tab-tile')) return;
         mo.disconnect();
-        requestAnimationFrame(() => {
-          window.__ff = [...document.querySelectorAll('.tabs-overview .tab-card:not(.tab-card-new)')].map((card) => {
-            const img = card.querySelector('img.tab-card-thumb');
-            const snap = card.querySelector('.tab-snap-page');
-            if (img) return img.complete && img.naturalWidth > 0 ? 'img' : 'img-loading';
-            return snap && snap.childElementCount ? 'snap' : 'blank';
+        // The page shrinks into its card (.tab-hero) while the others are drawn a few ms a frame: looked at as it lands.
+        const t0 = performance.now();
+        const look = () => {
+          if (document.querySelector('.tab-switcher .tab-hero') && performance.now() - t0 < 3000) { requestAnimationFrame(look); return; }
+          window.__ff = [...document.querySelectorAll('.tab-switcher .tab-tile')].map((tile) => {
+            const host = tile.querySelector('.tab-tile-pic.has-picture .page-picture');
+            return host && host.shadowRoot && host.shadowRoot.childElementCount ? 'drawn' : 'blank';
           });
-        });
+        };
+        requestAnimationFrame(() => requestAnimationFrame(look));
       });
       mo.observe(document.body, { childList: true, subtree: true });
     });
     await clickText(/^Open tabs/, 'button');
-    await sleep(300);
+    await page.waitForFunction(() => window.__ff, { timeout: 5000 }).catch(() => {});
     return page.evaluate(() => window.__ff);
   };
   const cardShots = async () => {
-    // the picture alone: the card's own corner chip (Tab actions) is not part of the tab
-    await page.evaluate(() => document.querySelectorAll('.tabs-overview .tab-card-menu').forEach((b) => { b.style.visibility = 'hidden'; }));
-    // The picture box, not the whole thumb area: since fixlist #50 (a0e7b74c3) the picture starts 44 px down, under a
-    // band the card's menu button owns, and a shot of the wrap compared that band against the page's top (C1/C5 read
-    // mad 16-27 on a true card). A card with no picture box yet is shot whole.
-    const els = await page.$$('.tabs-overview .tab-card:not(.tab-card-new) .tab-card-thumb-wrap');
+    // the picture alone: the New tab button floats over the lower cards
+    await page.evaluate(() => { const f = document.querySelector('.tab-switcher-foot'); if (f) f.style.visibility = 'hidden'; });
     const urls = [];
-    for (const e of els) { const pic = (await e.$(':scope > .tab-snap')) || e; urls.push('data:image/png;base64,' + await pic.screenshot({ encoding: 'base64' })); }
-    await page.evaluate(() => document.querySelectorAll('.tabs-overview .tab-card-menu').forEach((b) => { b.style.visibility = ''; }));
+    for (const e of await page.$$('.tab-switcher .tab-tile .page-picture')) urls.push('data:image/png;base64,' + await e.screenshot({ encoding: 'base64' }));
+    await page.evaluate(() => { const f = document.querySelector('.tab-switcher-foot'); if (f) f.style.visibility = ''; });
     return urls;
   };
   const closeTabs = async () => { await page.keyboard.press('Escape'); await sleep(500); };
@@ -276,16 +274,14 @@ async function main() {
     for (let i = 0; i < 20 && await page.evaluate(() => !!document.querySelector('.more-menu[role="menu"]')); i++) await sleep(50);
     if (await page.evaluate(() => !!document.querySelector('.more-menu[role="menu"]'))) await page.keyboard.press('Escape');
   };
-  const pickTab = async (i) => { await page.evaluate((n) => document.querySelectorAll('.tabs-overview .tab-card-open')[n].click(), i); await sleep(1200); };
+  const pickTab = async (i) => { await page.evaluate((n) => document.querySelectorAll('.tab-switcher .tab-tile-open')[n].click(), i); await sleep(1200); };
   const savePair = (name, dataUrl) => { if (SHOTS && dataUrl) writeFileSync(join(SHOTS, name), Buffer.from(dataUrl.split(',')[1], 'base64')); };
   const png = (dir, name, dataUrl) => { if (dataUrl) writeFileSync(join(dir, name), Buffer.from(String(dataUrl).split(',')[1], 'base64')); };
   // What the overview's cards are when a card check fails: each card's words and what its picture is drawn from.
-  const cardState = () => page.evaluate(() => [...document.querySelectorAll('.tabs-overview .tab-card:not(.tab-card-new)')].map((c) => {
-    const w = c.querySelector('.tab-card-thumb-wrap');
-    const img = w && w.querySelector('img');
-    return { active: c.classList.contains('active'), words: c.textContent.replace(/\s+/g, ' ').trim().slice(0, 100),
-      thumb: w ? [...w.children].map((x) => x.tagName.toLowerCase() + (x.className ? '.' + String(x.className).split(' ').join('.') : '')).join(' ') : null,
-      img: img ? { w: img.naturalWidth, h: img.naturalHeight, src: String(img.currentSrc || img.src).slice(0, 40) } : null };
+  const cardState = () => page.evaluate(() => [...document.querySelectorAll('.tab-switcher .tab-tile')].map((c) => {
+    const pic = c.querySelector('.tab-tile-pic'); const host = c.querySelector('.page-picture');
+    return { active: c.classList.contains('is-on'), words: c.textContent.replace(/\s+/g, ' ').trim().slice(0, 100),
+      picture: !!pic && pic.classList.contains('has-picture'), parts: host && host.shadowRoot ? host.shadowRoot.childElementCount : 0 };
   })).catch((e) => String(e));
   /* rel9: a failed card check (C1, C5) keeps both pictures, the side-by-side pair and the cards' state, even without
      --shots (in the temp dir; the path is printed), as a failed swipe keeps its frames: a gate's finding comes with
@@ -313,14 +309,24 @@ async function main() {
   }));
 
   /* S4: a page's markup as seen by the eye: every element's tag, classes, visibility, box height and leaf text, and
-     the column's scrollTop. The neighbour at release (.pager-peek-<dir>'s column) against the live page after. */
+     the column's scrollTop. The neighbour at release (the page beside, by where it stands) against the live page after. */
+  const LIVE = '.pager-page.is-active .screen-scroll';
+  /* The pages on the strip stand side by side (ui/pager): the one on screen is .is-active, a neighbour is the page
+     that stands to its left or its right. It gets data-e2e="next" | "prev", and that mark names it from then on. */
+  const markBeside = () => page.evaluate(() => {
+    const on = document.querySelector('.pager-page.is-active'); if (!on) return 0;
+    const pages = [...on.parentElement.children].filter((p) => p.classList.contains('pager-page'));
+    const at = on.getBoundingClientRect().left; const w = on.getBoundingClientRect().width;
+    for (const p of pages) { const n = Math.round((p.getBoundingClientRect().left - at) / w); if (n === 1) p.dataset.e2e = 'next'; else if (n === -1) p.dataset.e2e = 'prev'; else delete p.dataset.e2e; }
+    return pages.filter((p) => p.dataset.e2e).length;
+  });
+  const besideSel = (dir) => `.pager-page[data-e2e="${dir}"]:not(.is-active)`;
   const pageSig = (sel) => page.evaluate((s) => {
     const root = document.querySelector(s);
     if (!root) return null;
     const out = [];
     const walk = (el, d) => {
       for (const c of el.children) {
-        if (c.classList.contains('pager-peek')) continue;
         const cs = getComputedStyle(c);
         const vis = cs.display === 'none' ? '-' : cs.visibility === 'hidden' ? 'h' : '';
         const t = c.children.length ? '' : (c.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -347,7 +353,7 @@ async function main() {
   const overlays = (rc) => page.evaluate((r) => {
     const out = [];
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
-      acceptNode: (n) => (n.classList.contains('screen-layout') || n.classList.contains('tabs-overview-layer') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (n) => (n.classList.contains('screen-layout') || n.classList.contains('tab-switcher') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     for (let el = tw.nextNode(); el; el = tw.nextNode()) {
       const cs = getComputedStyle(el);
@@ -419,7 +425,7 @@ async function main() {
     // TABS4: `pre` acts right before the finger comes down (an arrow tap: a drag that starts before the neighbours
     // are drawn). Were they in the DOM at that moment, and how long did the touchstart take (they are drawn in it)?
     if (pre) await pre();
-    const peeksAtTouch = await page.evaluate(() => document.querySelectorAll('.screen-layout > .pager-viewport > .pager-peek').length);
+    const slidingAtTouch = await page.evaluate(() => { const s = document.querySelector('.pager-strip'); return !!s && s.getAnimations().length > 0; });
     // rel7 (search-landing-next): what held the main thread around the lift, named. Long animation frames (50 ms and
     // up) with their scripts, from the finger down to the end of the settle; kept beside the frames of a failed swipe.
     await page.evaluate(() => {
@@ -450,7 +456,13 @@ async function main() {
       await touch('touchMove', x0 + dx); log.push({ t: wall(), dx });
       await finished();
     }
-    const peekSig = await pageSig(`.screen-layout > .pager-viewport > .pager-peek-${dir} > .screen-scroll`);
+    await markBeside();
+    const peekSig = await pageSig(besideSel(dir) + ' .screen-scroll');
+    // The page stands a few pixels behind the finger: the drag begins once the finger has moved far enough to be one.
+    const stoodAt = await page.evaluate(() => {
+      const on = document.querySelector('.pager-page.is-active'); const v = document.querySelector('.pager-viewport');
+      return on && v ? on.getBoundingClientRect().left - v.getBoundingClientRect().left - v.clientLeft : null;
+    });
     if (atRel) await atRel();   // TABS5: a look at the drawn neighbour with the finger still down
     // With --shots, a swipe that fails S1/S2 keeps every frame and what changed in the page around release (2045).
     if (SHOTS) await page.evaluate(() => {
@@ -474,23 +486,22 @@ async function main() {
       }
     });
     // When the page itself handles the lift (a loaded page can take hundreds of ms): the settle runs from there, or
-    // (rel6) from the frame the slide starts in: the page times its settle from that frame (use-pager-gesture), and
+    // (rel6) from the frame the slide starts in: the page times its settle from that frame (ui/pager/page-engine.js), and
     // a thread busy after the lift moves it (search-landing-back: the slide still ending at +490 ms, lift +6 ms).
     await page.evaluate(() => {
       window.__tEnd = null; window.__tSlide = null;
       window.addEventListener('touchend', () => { window.__tEnd = Date.now() / 1000; }, { capture: true, once: true });
-      const onSlide = (e) => {
-        if (!e.target || !e.target.classList || !e.target.classList.contains('pager-track')) return;
-        window.__tSlide = Date.now() / 1000; document.removeEventListener('transitionstart', onSlide, true);
-      };
-      document.addEventListener('transitionstart', onSlide, true);
-      // the slide's own end (ans9, rel26: a stalled compositor ran it long): S2 judges from here when it is later
+      // the slide's own end too (ans9, rel26: a stalled compositor ran it long): S2 judges from here when it is later.
+      // The slide is a Web Animation on the strip, which fires no events on it: looked at once a frame, for 3 s.
       window.__tSlideEnd = null;
-      const onEnd = (e) => {
-        if (!e.target || !e.target.classList || !e.target.classList.contains('pager-track') || e.propertyName !== 'transform') return;
-        window.__tSlideEnd = Date.now() / 1000; document.removeEventListener('transitionend', onEnd, true);
+      const strip = document.querySelector('.pager-strip'); const until = performance.now() + 3000;
+      const look = () => {
+        const on = !!strip && strip.getAnimations().length > 0;
+        if (on && !window.__tSlide && window.__tEnd) window.__tSlide = Date.now() / 1000;
+        if (!on && window.__tSlide) { window.__tSlideEnd = Date.now() / 1000; return; }
+        if (performance.now() < until) requestAnimationFrame(look);
       };
-      document.addEventListener('transitionend', onEnd, true);
+      requestAnimationFrame(look);
     });
     // TABS_TRACE=<label> with --shots: a Chrome performance trace of that swipe's lift and settle, in the shots dir.
     const TRACE = SHOTS && process.env.TABS_TRACE && label === process.env.TABS_TRACE;
@@ -520,17 +531,19 @@ async function main() {
     if (throttle > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     const muts = SHOTS ? await page.evaluate(() => { if (window.__swMo) window.__swMo.disconnect(); const l = window.__swMut || []; window.__swMut = null; return l; }) : [];
     const loaf = await page.evaluate(() => { if (window.__swLoafObs) window.__swLoafObs.disconnect(); const l = window.__swLoaf || []; window.__swLoaf = null; return l; });
-    const liveSig = await pageSig('.screen-layout > .pager-viewport > .screen-scroll > .pager-track');
+    const liveSig = await pageSig(LIVE);
     const ov = [...ov0, ...(await overlays(rect))];
     const domDiff = sigDiff(peekSig, liveSig);
     if (domDiff && SHOTS) for (const [k, v] of [['peek', peekSig], ['page', liveSig]]) writeFileSync(join(SHOTS, `tabs2-dom-${label}-x${throttle}-${k}.txt`), v ? v.top + '\n' + v.lines.join('\n') : '-');
     // each frame's finger offset: the last move dispatched before it
-    for (const f of frames) { let d = null; for (const l of log) if (l.t <= f.t) d = l.dx; f.dx = d; }
-    const r = await ana.evaluate((fr, rc, d, t, s, m, ts) => window.__ana.swipe(fr, rc, d, t, s, m, ts), frames, rect, dx, tRel, win.fromSec - settle.from, ov, settle.from);
+    const behind = stoodAt == null ? 0 : Math.max(0, Math.abs(dx) - Math.abs(stoodAt)); const real = (d) => (d == null ? d : Math.sign(d) * Math.max(0, Math.abs(d) - behind));
+    for (const f of frames) { let d = null; for (const l of log) if (l.t <= f.t) d = l.dx; f.finger = d; f.dx = real(d); }
+    const r = await ana.evaluate((fr, rc, d, t, s, m, ts) => window.__ana.swipe(fr, rc, d, t, s, m, ts), frames, rect, real(dx), tRel, win.fromSec - settle.from, ov, settle.from);
+    r.behind = Math.round(behind * 10) / 10;
     r.slideEndMs = tSlideEnd ? Math.round((tSlideEnd - tRel) * 1000) : null;
     if (win.by === 'transitionend') r.slideLateMs = win.lateMs;
     r.label = label; r.throttle = throttle; r.dom = domDiff || 'same'; r.top = liveSig && liveSig.top;
-    r.peeksAtTouch = peeksAtTouch; r.touchStartMs = touchStartMs; r.endLagMs = settle.lagMs; if (modalityReset) r.modalityReset = true;
+    r.slidingAtTouch = slidingAtTouch; r.touchStartMs = touchStartMs; r.endLagMs = settle.lagMs; if (modalityReset) r.modalityReset = true;
     if (ov.length) r.overlays = [...new Set(ov.map((o) => o.c))];
     // TABS3: the top bar (its hairline included) and, with sound, the mini player and tab bar: every frame against the
     // settled one (A1 / T1). The top bar's line is drawn as the new page has it from the frame of release. TABS4: the
@@ -548,7 +561,7 @@ async function main() {
       savePair(`tabs2-swipe-${label}-x${throttle}-release.png`, frames[r.release].url);
       savePair(`tabs2-swipe-${label}-x${throttle}-settled.png`, frames[frames.length - 1].url);
     }
-    r.releaseDx = r.release >= 0 ? frames[r.release].dx : null; if (nudged) r.nudged = true;
+    r.releaseDx = r.release >= 0 ? frames[r.release].finger : null; if (nudged) r.nudged = true;
     const relDone = r.releaseDx === dx;
     need(relDone, `S0 ${label} x${throttle}: no frame of the finished drag before the lift (the walk's camera, not the page: release frame at dx ${r.releaseDx} of ${dx})`);
     need(settledSeen, `S0 ${label} x${throttle}: no frame of the settled page after the lift, even from a restarted screencast (the walk's camera, not the page)`);
@@ -601,7 +614,7 @@ async function main() {
       if (c.mad > LIMITS.cardMad) keepCardFail('C1-dark', i, refs.dark[i], shots[i], c, { cards: await cardState() });
       need(c.mad <= LIMITS.cardMad, `C1 dark card ${i}: differs from its tab (mad ${c.mad}, ${c.pct}% px)`);
     }
-    need((out.firstFrame.dark || []).every((s) => s === 'snap' || s === 'img'), `C2 dark: first frame cards ${JSON.stringify(out.firstFrame.dark)}`);
+    need((out.firstFrame.dark || []).every((s) => s === 'drawn'), `C2 dark: cards as the page lands in its own ${JSON.stringify(out.firstFrame.dark)}`);
     out.storage.three = await storage();
 
     // C3: switch to light from Genesis' reader menu, then open Tabs without visiting the other tabs
@@ -613,7 +626,7 @@ async function main() {
     out.theme.lumaAfterSwitch = [];
     for (const s of lightShots) out.theme.lumaAfterSwitch.push(await ana.evaluate((u) => window.__ana.luma(u), s));
     for (const [i, l] of out.theme.lumaAfterSwitch.entries()) need(l >= LIMITS.lightLuma, `C3 card ${i} is not in the light theme after the switch (luma ${l})`);
-    need((out.firstFrame.light || []).every((s) => s === 'snap' || s === 'img'), `C2 light: first frame cards ${JSON.stringify(out.firstFrame.light)}`);
+    need((out.firstFrame.light || []).every((s) => s === 'drawn'), `C2 light: cards as the page lands in its own ${JSON.stringify(out.firstFrame.light)}`);
     // light references: visit each tab (scroll restore puts it back where it was), then compare the cards shot above
     for (let i = 0; i < 3; i++) { await pickTab(i); refs.light[i] = await refShot(); await openTabs(); await sleep(300); }
     for (let i = 0; i < 3; i++) {
@@ -635,28 +648,32 @@ async function main() {
     await page.evaluate(() => { const b = document.querySelector('.top-nav button[aria-label="Next chapter"]'); if (b) b.click(); });
     await sleep(1200);
     await swipe('genesis-arrow-back', 'prev', 1);    // Genesis 3, left by the arrow (no swipe), back at its place
-    // TABS4: the finger comes down the moment an arrow tap has turned the page (4x CPU), before the neighbours are drawn
+    // TABS4: the finger comes down the moment an arrow tap has started its slide (4x CPU): it catches a page on the move
     await swipe('arrow-then-drag', 'next', 4, false, () => page.evaluate(() => { const b = document.querySelector('.top-nav button[aria-label="Next chapter"]'); if (b) b.click(); }));
-    need(out.swipes[out.swipes.length - 1].peeksAtTouch === 0, `S5 arrow-then-drag: the neighbours were already drawn when the finger came down (${out.swipes[out.swipes.length - 1].peeksAtTouch}); the case did not test a drag before them`);
+    { const last = out.swipes[out.swipes.length - 1]; need(last.slidingAtTouch, 'S5 arrow-then-drag: the arrow\'s slide was over when the finger came down; the case did not test a finger that catches a moving page'); }
     await openTabs(); await pickTab(0);
     await swipe('letter-next', 'next', 1);           // a letter never opened
     await swipe('letter-back', 'prev', 4);
     await swipe('letter-again-next', 'next', 1);     // the letter swiped to first, again
     await swipe('letter-first-next', 'next', 4);     // the one after it: a first visit with the CPU slowed
 
-    // C4: storage per tab, and closing a tab frees its row
-    await openTabs(); await sleep(300);
+    // C6: a tab whose pages have been turned shows the page it is on (12-22: its card was blank after any turn)
+    refs.turned = await refShot();
+    await openTabs(); await sleep(800);
+    { const [got] = await cardShots(); const c = await ana.evaluate((a, b) => window.__ana.card(a, b), refs.turned, got);
+      out.cards.turned = { mad: c.mad, pct: c.pct };
+      if (c.mad > LIMITS.cardMad) keepCardFail('C6', 0, refs.turned, got, c, { cards: await cardState() });
+      need(c.mad <= LIMITS.cardMad, `C6 the card of a tab whose pages were turned differs from its page (mad ${c.mad}, ${c.pct}% px)`); }
+    // C4: storage per tab
     out.storage.before = await storage();
-    await page.evaluate(() => document.querySelectorAll('.tabs-overview .tab-card-close')[2].click());
+    await page.evaluate(() => document.querySelectorAll('.tab-switcher .tab-tile-x')[2].click());
     await sleep(3200);
-    out.storage.afterClose = await storage();
-    need(out.storage.afterClose.rows < out.storage.before.rows || out.storage.before.rows === 0, `C4 closing a tab left its row (${out.storage.before.rows} -> ${out.storage.afterClose.rows})`);
     const pre = await cardShots();   // C5 compares the restored cards with these (the swipes moved the tabs on)
     const preState = await cardState();
     await closeTabs();
     await sleep(1500);
 
-    // C5: restart on the same profile; the cards must be there in the first frame of the first open
+    // C5: restart on the same profile; the cards must be drawn when the first open lands
     await browser.close();
     browser = await launch();
     await open();
@@ -674,12 +691,15 @@ async function main() {
       }
       need(c.mad <= LIMITS.cardMad, `C5 restored card ${i}: differs from its tab (mad ${c.mad})`);
     }
-    need((out.restart.firstFrame || []).every((s) => s === 'snap' || s === 'img'), `C5 first frame after restart: ${JSON.stringify(out.restart.firstFrame)}`);
+    need((out.restart.firstFrame || []).every((s) => s === 'drawn'), `C5 cards as the page lands, after restart: ${JSON.stringify(out.restart.firstFrame)}`);
     // a restored tab never opened in this session: the letter (tab 0) if Genesis is active, else Genesis
-    const activeIdx = await page.evaluate(() => [...document.querySelectorAll('.tabs-overview .tab-card')].findIndex((c) => c.classList.contains('active')));
+    const activeIdx = await page.evaluate(() => [...document.querySelectorAll('.tab-switcher .tab-tile')].findIndex((c) => c.classList.contains('is-on')));
     await pickTab(activeIdx === 0 ? 1 : 0);
     await swipe('restored-next', 'next', 1);
     await closeTabs().catch(() => {});
+    // C4: the closed tab could be reopened until the restart, so its row stayed; the sweep 20 s after a start takes it.
+    for (let w = 0; w < 30; w++) { out.storage.afterClose = await storage(); if (out.storage.afterClose.rows < out.storage.before.rows) break; await sleep(1000); }
+    need(out.storage.afterClose.rows < out.storage.before.rows, `C4 the closed tab's row outlived a restart (${out.storage.before.rows} -> ${out.storage.afterClose.rows})`);
 
     /* TABS3: the page kinds the swipes above do not reach, opened the way a listener does (the listening desk's title
        button, __openAudioText), the sound then stopped: book and volume edges, a cross-book swipe, Words To Live By,
@@ -785,16 +805,16 @@ async function main() {
       if (!marOff) throw new Error(`Mark as read could not be switched off in Settings (${marOff})`);
       if (!ids.v7p || !ids.v7a) throw new Error('no Volume Seven letters to hold');
       const held = await page.evaluate((a, b) => {
-        ReadingPlanStore.put({ id: 'e2e-tabs5', plan: 'e2e', start: '2026-11-11', status: 'running', segs: [], tracks: [{ items: [{ k: 'volume-seven:' + a }] }] });
+        ReadingPlanStore.put({ id: 'e2e-tabs5', plan: 'e2e', start: '2026-11-11', status: 'running', segs: [{ day0: 0, from: [0], to: [1], days: 1, even: true }], tracks: [{ items: [{ k: 'volume-seven:' + a, w: 400 }] }] });
         return ReadingPlanStore.holds('volume-seven', a) && !ReadingPlanStore.holds('volume-seven', b);
       }, ids.v7p, ids.v7a);
       if (!held) throw new Error('the plan run was not stored');
       await viaDesk('letter', ['seven', ids.v7p, 'LETTERS_V7'], false);
       // the row: in the live page, and in the drawn neighbour (where = live | next | prev)
-      const mar = (where) => page.evaluate((w) => {
-        const el = document.querySelector(w === 'live' ? '.screen-layout > .pager-viewport > .screen-scroll > .pager-track' : `.screen-layout > .pager-viewport > .pager-peek-${w}`);
+      const mar = (where) => page.evaluate((s) => {
+        const el = document.querySelector(s);
         return el ? !!el.querySelector('.mark-read-row') : null;
-      }, where);
+      }, where === 'live' ? LIVE : besideSel(where));
       const armed = await mar('live');
       out.more.plan = { letter: ids.v7p, markAsReadOnPlanPage: armed };
       need(armed === true, `P1 the plan letter (${ids.v7p}) shows no Mark as read with the setting off (${armed}): the case is not armed`);
@@ -817,7 +837,7 @@ async function main() {
       // something else on the results screen, and once landed on a page with no pager: "missing neighbour")
       await page.waitForFunction((t) => [...document.querySelectorAll('.srch-card')].some((c) => c.getClientRects().length && (c.textContent || '').includes(t)), { timeout: 20000 }, title);
       await page.evaluate((t) => { [...document.querySelectorAll('.srch-card')].find((c) => c.getClientRects().length && (c.textContent || '').includes(t)).click(); }, title);
-      await page.waitForFunction((t) => { const tr = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll > .pager-track'); return !!tr && (tr.textContent || '').includes(t); }, { timeout: 10000 }, title);
+      await page.waitForFunction((t) => { const tr = document.querySelector('.pager-page.is-active .screen-scroll'); return !!tr && (tr.textContent || '').includes(t); }, { timeout: 10000 }, title);
       // no settling time: the drag may start before the landing's neighbours are drawn (the race TABS3 hit once)
       await sleep(100);
       out.more.searchPill = await page.evaluate(() => /results/i.test((document.querySelector('.screen-layout') || document.body).textContent || ''));
@@ -854,8 +874,8 @@ async function main() {
         const m = (window.__medias || []).find((x) => x.currentSrc && !x.paused) || null;
         const hl = window.CSS && CSS.highlights ? CSS.highlights.get('vot-reading') : null;
         const r = hl ? [...hl][0] : null;
-        const track = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll > .pager-track');
-        const sc = track && track.closest('.screen-scroll');
+        const track = document.querySelector('.pager-page.is-active .screen-scroll');
+        const sc = track;
         const blk = r && r.startContainer && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement);
         const kEl = blk && blk.closest('[data-hl-key]');
         const box = r && r.getBoundingClientRect(); const sb = sc && sc.getBoundingClientRect();
@@ -894,8 +914,8 @@ async function main() {
       const peekLit = () => page.evaluate(() => {
         const hl = CSS.highlights.get('vot-reading'); const r = hl ? [...hl][0] : null;
         const n = r && r.startContainer; const el = n && (n.nodeType === 1 ? n : n.parentElement);
-        const pk = el && el.closest('.pager-peek'); const k = el && el.closest('[data-hl-key]');
-        return { inPeek: pk ? [...pk.classList].filter((c) => /pager-peek-/.test(c)).join(' ') : null, key: k ? k.getAttribute('data-hl-key') : null, len: r ? String(r).length : 0 };
+        const pk = el && el.closest('.pager-page:not(.is-active)'); const k = el && el.closest('[data-hl-key]');
+        return { inPeek: pk ? pk.dataset.e2e || 'unmarked' : null, key: k ? k.getAttribute('data-hl-key') : null, len: r ? String(r).length : 0 };
       });
       const l0 = await aud();
       await page.evaluate(() => { window.__a1 = { pauses: 0, seeks: 0, plays: 0 }; for (const m of (window.__medias || [])) { if (m.__tabsL) continue; m.__tabsL = 1; m.addEventListener('pause', () => window.__a1.pauses++); m.addEventListener('seeking', () => window.__a1.seeks++); m.addEventListener('play', () => window.__a1.plays++); } });
@@ -927,7 +947,7 @@ async function main() {
       need(l1.status === 'playing' && l2.status === 'playing' && l1.time > l0.time && l2.time > l1b.time && l1.media > l0.media && l2.media > l1b.media,
         `A2 the sound did not run on through the swipes (${l0.time}/${l0.media}, ${l1.time}/${l1.media}, ${l1b.time}/${l1b.media}, ${l2.time}/${l2.media})`);
       need(ev2.pauses === 0 && ev2.seeks === 0 && ev2.plays === 0, `A2 the audio paused, seeked or restarted during the swipes (${JSON.stringify(ev2)})`);
-      need(atRel && atRel.inPeek === 'pager-peek-prev' && atRel.len > 0 && String(atRel.key).startsWith('letter:' + ids.v7p + ':'),
+      need(atRel && atRel.inPeek === 'prev' && atRel.len > 0 && String(atRel.key).startsWith('letter:' + ids.v7p + ':'),
         `A2 the playing letter's neighbour has no wash before release (${JSON.stringify(atRel)})`);
       need(l2.litLive && l2.litOnScreen, `A2 read-along's line is not on the playing letter after the swipes (${JSON.stringify(l2)})`);
       await page.evaluate(() => AudioPlayer.stop());

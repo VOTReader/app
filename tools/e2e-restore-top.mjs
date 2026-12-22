@@ -121,7 +121,7 @@ try {
     }).catch((e) => { w.__e2eBootIdb = { done: true, err: String(e && e.message || e) }; }); } catch (e) { w.__e2eBootIdb = { done: true, err: String(e && e.message || e) }; }
     // Where the RESTORE landed: scrollTop at the instant body.scroll-restoring is removed.
     w.__e2eRestoreLanded = null; w.__e2eRestoreEdges = [];
-    const scroller = () => document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll');
+    const scroller = () => document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll');
     try {
       let had = false, last = false;
       new MutationObserver((records) => {
@@ -182,7 +182,7 @@ try {
     return hit;
   };
   // The app's CSP forbids eval inside the page, so every scroller read is its own evaluate.
-  const SCROLLER = '.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll';
+  const SCROLLER = '.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll';
   const scrollTo = (y) => page.evaluate((sel, y) => { const el = document.querySelector(sel); if (!el) return null; el.scrollTop = y; el.dispatchEvent(new Event('scroll')); return Math.round(el.scrollTop); }, SCROLLER, y);
   const scrollTopNow = () => page.evaluate((sel) => { const el = document.querySelector(sel); return el ? Math.round(el.scrollTop) : null; }, SCROLLER);
 
@@ -216,7 +216,7 @@ try {
   await clickHas(/Prophetic Letters/); await clickHas(/^Volume One/);
   await page.evaluate(() => { const b = [...document.querySelectorAll('.ui-group .sty-row')][1]; if (b) b.click(); });
   await page.waitForSelector('.hero-title', { timeout: 15000 }); await sleep(1500);
-  const title = await page.evaluate(() => (document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll').querySelector('.hero-title') || { textContent: '' }).textContent.trim());
+  const title = await page.evaluate(() => (document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll').querySelector('.hero-title') || { textContent: '' }).textContent.trim());
   const settled = await page.evaluate((sel) => { const el = document.querySelector(sel); const p = el.querySelector('[data-hl-key]'); const cr = el.getBoundingClientRect(); const hero = el.querySelector('.hero'); return { firstKey: p && p.getAttribute('data-hl-key'), top: p ? Math.round(p.getBoundingClientRect().top - cr.top + el.scrollTop) : null, hero: hero ? Math.round(hero.getBoundingClientRect().height) : null, font: document.fonts.check('16px "Cinzel Decorative"') }; }, SCROLLER);
   note(`letter ${JSON.stringify(title)} settled: first paragraph ${JSON.stringify(settled.firstKey)} at content-top ${settled.top}, hero ${settled.hero} px, Cinzel Decorative loaded=${settled.font}`);
   await scrollTo(900);

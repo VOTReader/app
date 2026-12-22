@@ -230,39 +230,31 @@ export async function runUpgrade(o = {}) {
       const db = rq.result; const tx = db.transaction('thumbs', 'readonly'); const st = tx.objectStore('thumbs');
       const k = st.getAllKeys(); const v = st.getAll();
       tx.oncomplete = () => {
-        const rows = k.result.map((key, i) => { const x = v.result[i]; return { key: String(key), kind: x && typeof x === 'object' && x.snap ? 'snap' : 'old', bytes: (typeof x === 'string' ? x.length : JSON.stringify(x).length) }; });
+        const rows = k.result.map((key, i) => { const x = v.result[i]; return { key: String(key), kind: x && typeof x === 'object' && x.v === 2 ? 'picture' : 'old', bytes: (typeof x === 'string' ? x.length : JSON.stringify(x).length) }; });
         db.close(); res(rows);
       };
     };
     rq.onerror = () => res([]);
   }));
   /** The state of every card: what its picture area holds, and any filter on it. */
-  const cards = () => page.evaluate(() => [...document.querySelectorAll('.tabs-overview .tab-card:not(.tab-card-new)')].map((c) => {
-    const wrap = c.querySelector('.tab-card-thumb-wrap');
+  const cards = () => page.evaluate(() => [...document.querySelectorAll('.tab-switcher .tab-tile')].map((c) => {
+    const box = c.querySelector('.tab-tile-pic'); const host = c.querySelector('.page-picture');
+    // the picture is a page of its own in a shadow root: its images and filters are that page's, not the card's
     let filter = null;
-    // a filter of the card's own (an old picture drawn through one); a page's own filter inside its copy is the page
-    // (a study's white title plate is drawn light-on-dark through invert(1) in a dark theme), as its images are below
-    for (const el of [wrap, ...wrap.querySelectorAll('*')]) { if (el.parentElement && el.parentElement.closest('.tab-snap-page')) continue; const f = getComputedStyle(el).filter; if (f && f !== 'none') { filter = f; break; } }
-    // an old picture is an <img> of the card's own (a page's own images inside its copy are the page)
-    const img = [...wrap.querySelectorAll('img')].find((x) => !x.closest('.tab-snap-page')) || null;
-    const pg = wrap.querySelector('.tab-snap-page');
-    // a snapshot past the sixth card paints as the list brings it near (SnapBox lazy): it is there, not missing
-    const held = !!wrap.querySelector('.tab-snap:not(.tab-snap-wait)');
+    for (const el of [box, host]) { const f = getComputedStyle(el).filter; if (f && f !== 'none') filter = f; }
+    const img = box.querySelector('img');
+    const pic = box.classList.contains('has-picture') && host.shadowRoot ? host.shadowRoot.querySelector('.pic') : null;
     let fill = null;
-    if (pg && pg.childElementCount) {
-      const w = wrap.getBoundingClientRect(); const p = pg.getBoundingClientRect();
-      const sc = pg.querySelector('.screen-scroll'); const s = sc ? sc.getBoundingClientRect() : p;
-      fill = { left: +(p.left - w.left).toFixed(2), right: +(w.right - p.right).toFixed(2), bottom: +(w.bottom - Math.min(p.bottom, s.bottom)).toFixed(2), boxW: Math.round(w.width), boxH: Math.round(w.height) };
-    }
-    return { state: img ? 'img' : (pg && pg.childElementCount) || held ? 'snap' : wrap.querySelector('.tab-snap-wait') ? 'wait' : wrap.querySelector('.tab-card-thumb-sigil') ? 'sigil' : 'blank', filter, fill, img: img ? { w: img.naturalWidth, h: img.naturalHeight, cls: img.className } : null };
+    if (pic) { const w = box.getBoundingClientRect(); const p = pic.getBoundingClientRect(); fill = { left: +(p.left - w.left).toFixed(2), right: +(w.right - p.right).toFixed(2), bottom: +(w.bottom - p.bottom).toFixed(2), boxW: Math.round(w.width), boxH: Math.round(w.height) }; }
+    return { state: img ? 'img' : pic ? 'drawn' : 'wait', filter, fill, img: img ? { w: img.naturalWidth, h: img.naturalHeight } : null };
   }));
   const openTabs = async () => {
     await page.evaluate(() => {
       window.__ff = null;
       const mo = new MutationObserver(() => {
-        if (!document.querySelector('.tabs-overview-layer .tab-card')) return;
+        if (!document.querySelector('.tab-switcher .tab-tile')) return;
         mo.disconnect();
-        requestAnimationFrame(() => { window.__ff = [...document.querySelectorAll('.tabs-overview .tab-card:not(.tab-card-new) .tab-card-thumb-wrap')].map((w) => (w.querySelector('img.tab-card-thumb, :scope > img') ? 'img' : w.querySelector('.tab-snap:not(.tab-snap-wait)') ? 'snap' : w.querySelector('.tab-snap-wait') ? 'wait' : 'other')); });
+        requestAnimationFrame(() => { window.__ff = [...document.querySelectorAll('.tab-switcher .tab-tile')].map((c) => (c.querySelector('.tab-tile-pic img') ? 'img' : c.querySelector('.tab-tile-pic.has-picture') ? 'drawn' : 'wait')); });
       });
       mo.observe(document.body, { childList: true, subtree: true });
     });
@@ -277,41 +269,36 @@ export async function runUpgrade(o = {}) {
     for (let i = 0; i < 20 && await page.evaluate(() => !!document.querySelector('.more-menu[role="menu"]')); i++) await sleep(50);
     if (await page.evaluate(() => !!document.querySelector('.more-menu[role="menu"]'))) await page.keyboard.press('Escape');
   };
-  const pickTab = async (i) => { await page.evaluate((n) => document.querySelectorAll('.tabs-overview .tab-card-open')[n].click(), i); await sleep(1500); };
+  const pickTab = async (i) => { await page.evaluate((n) => document.querySelectorAll('.tab-switcher .tab-tile-open')[n].click(), i); await sleep(1500); };
   const drawable = (k) => !['settings'].includes(k);
   // U4 spot check (hub, 11-12: usage): a letter and a Bible chapter, not every kind
   const SPOT = ['letter', 'bible'];
-  /** Wait until every drawable card holds its picture (or the limit passes); returns ms taken and the card states. */
+  /** Go down the cards until every drawable one has held its picture (or the limit passes): a card far off the screen is not
+   *  drawn until the list brings it near. Returns ms taken and each card's state as it was seen. */
   const waitDrawn = async () => {
     const t0 = Date.now(); let cs = await cards();
     while (Date.now() - t0 < LIMITS.drawMs) {
-      if (seedTabs.every((s, i) => !drawable(s.kind) || (cs[i] && cs[i].state === 'snap'))) break;
-      await sleep(250); cs = await cards();
+      const i = seedTabs.findIndex((s, n) => drawable(s.kind) && !(cs[n] && cs[n].state === 'drawn'));
+      if (i < 0) break;
+      await page.evaluate((n) => { const c = document.querySelectorAll('.tab-switcher .tab-tile')[n]; if (c) c.scrollIntoView({ block: 'center' }); }, i);
+      await sleep(250);
+      const now = await cards(); cs = now.map((c, n) => (c.state === 'drawn' || !cs[n] ? c : cs[n]));
     }
     return { ms: Date.now() - t0, cs };
   };
-  const scrollerRect = () => page.evaluate(() => {
-    const el = [...document.querySelectorAll('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll')]
-      .find((e) => !e.closest('.tabs-overview-layer, .tab-bg-draw') && e.getClientRects().length);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { x: r.left, y: r.top, w: el.clientWidth, h: el.clientHeight };
-  });
   const cardShots = async () => {
-    await page.evaluate(() => document.querySelectorAll('.tabs-overview .tab-card-menu').forEach((b) => { b.style.visibility = 'hidden'; }));
-    const els = await page.$$('.tabs-overview .tab-card:not(.tab-card-new) .tab-card-thumb-wrap');
     const urls = [];
-    // The picture box, not the wrap: since fixlist #50 the picture starts under the menu button's 44 px band (see e2e-tabs-true).
-    for (const e of els) { await e.scrollIntoView(); await sleep(120); const pic = (await e.$(':scope > .tab-snap')) || e; urls.push('data:image/png;base64,' + await pic.screenshot({ encoding: 'base64' })); }
-    await page.evaluate(() => document.querySelectorAll('.tabs-overview .tab-card-menu').forEach((b) => { b.style.visibility = ''; }));
+    // the picture alone: the New tab button floats over the lower cards
+    await page.evaluate(() => { const f = document.querySelector('.tab-switcher-foot'); if (f) f.style.visibility = 'hidden'; });
+    for (const e of await page.$$('.tab-switcher .tab-tile .page-picture')) { await e.scrollIntoView(); await sleep(250); urls.push('data:image/png;base64,' + await e.screenshot({ encoding: 'base64' })); }
+    await page.evaluate(() => { const f = document.querySelector('.tab-switcher-foot'); if (f) f.style.visibility = ''; });
     return urls;
   };
   const tabsShots = async (name) => {
-    await page.evaluate(() => { const s = document.querySelector('.tabs-overview-layer .screen-scroll'); if (s) s.scrollTop = 0; });
-    await sleep(200); await shot(name + '-top.png');
-    await page.evaluate(() => { const s = document.querySelector('.tabs-overview-layer .screen-scroll'); if (s) s.scrollTop = s.scrollHeight; });
-    await sleep(300); await shot(name + '-end.png');
-    await page.evaluate(() => { const s = document.querySelector('.tabs-overview-layer .screen-scroll'); if (s) s.scrollTop = 0; });
+    const to = (end) => page.evaluate((e) => { const s = document.querySelector('.tab-switcher-scroll'); if (s) s.scrollTop = e ? s.scrollHeight : 0; }, end);
+    await to(false); await sleep(300); await shot(name + '-top.png');
+    await to(true); await sleep(300); await shot(name + '-end.png');
+    await to(false);
   };
   const setTheme = async (theme) => {
     await pickTab(2);   // John 12, a reader with the More menu
@@ -325,8 +312,7 @@ export async function runUpgrade(o = {}) {
       const s = seedTabs[i];
       if (!SPOT.includes(s.kind)) { res.push(null); continue; }
       await pickTab(i);
-      const r = await scrollerRect();
-      const ref = 'data:image/png;base64,' + await page.screenshot({ encoding: 'base64', clip: { x: r.x, y: r.y, width: r.w, height: r.h } });
+      const ref = 'data:image/png;base64,' + await page.screenshot({ encoding: 'base64' });   // the whole screen: a card shows the bars too
       const c = await ana.evaluate((a, b) => window.__ana.card(a, b), ref, shots[i]);
       res.push({ kind: s.kind, mad: c.mad, bgRef: c.bgRef, bgCard: c.bgCard, bgDiff: c.bgDiff });
       if (SHOTS) writeFileSync(join(SHOTS, `tabs6-pair-${label}-${s.kind}.png`), Buffer.from(c.pair.split(',')[1], 'base64'));
@@ -354,8 +340,8 @@ export async function runUpgrade(o = {}) {
       if (BEFORE) continue;
       need(c.state !== 'img' && !c.img, `U1 ${label} ${theme} ${seedTabs[i].kind}: the card draws an <img> (${JSON.stringify(c.img)})`);
       need(!c.filter, `U1 ${label} ${theme} ${seedTabs[i].kind}: a filter on the card (${c.filter})`);
-      if (drawable(seedTabs[i].kind)) need(c.state === 'snap', `U2 ${label} ${theme} ${seedTabs[i].kind}: no picture after ${w.ms} ms (${c.state})`);
-      else need(c.state === 'wait', `U2 ${label} ${theme} ${seedTabs[i].kind}: not drawn and not the page placeholder (${c.state})`);
+      if (drawable(seedTabs[i].kind)) need(c.state === 'drawn', `U2 ${label} ${theme} ${seedTabs[i].kind}: no picture after ${w.ms} ms (${c.state})`);
+      else need(c.state === 'wait', `U2 ${label} ${theme} ${seedTabs[i].kind}: a page that cannot be drawn unseen shows its name (${c.state})`);
       if (c.fill) need(c.fill.left <= LIMITS.fillPx && c.fill.right <= LIMITS.fillPx && c.fill.bottom <= LIMITS.fillPx, `U5 ${label} ${seedTabs[i].kind}: picture does not fill its box ${JSON.stringify(c.fill)}`);
     }
     if (!BEFORE) {

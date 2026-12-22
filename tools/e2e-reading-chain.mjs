@@ -54,7 +54,7 @@ async function openAt(p) {
 
 /** Runs in the page: what the live page shows, and one press of its Next or Previous. */
 function install() {
-  const live = (/** @type {Element} */ e) => e.getClientRects().length > 0 && !e.closest('[inert], .pager-peek');
+  const live = (/** @type {Element} */ e) => e.getClientRects().length > 0 && !e.closest('[inert]');
   const all = (/** @type {string} */ s) => [...document.querySelectorAll(s)].filter(live);
   const text = (/** @type {Element | null | undefined} */ e) => (e ? (e.textContent || '').replace(/\s+/g, ' ').trim() : '');
   const card = (/** @type {'prev' | 'next'} */ way) => all(way === 'next' ? '.bottom-nav-card.next' : '.bottom-nav-card:not(.next)')[0] || null;

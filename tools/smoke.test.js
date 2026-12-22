@@ -22,15 +22,15 @@ beforeAll(() => {
 });
 afterEach(() => { vi.useRealTimers(); document.body.innerHTML = ''; });
 
-// The reading screen's DOM as ScreenLayout renders it: the live page in `.pager-viewport >
-// .screen-scroll`, each neighbour pre-mounted as an inert `.pager-peek` with its own
-// `.screen-scroll`, both painted by the same annotation pass.
+// The reading screen's DOM as ReaderPager draws it: the live page is `.pager-page.is-active`, each
+// neighbour an inert `.pager-page` before or after it, both painted by the same annotation pass.
+// The page before stands first, so a document-wide look finds its marks first.
 function mountReadingScreen({ live, peek }) {
   document.body.innerHTML =
-    '<div class="screen-layout"><div class="pager-viewport">' +
-      `<div class="screen-scroll"><h1 class="hero-title">${live.title}</h1><p>${'<mark class="hl-mark">x</mark>'.repeat(live.marks)}</p></div>` +
-      (peek ? `<div class="pager-peek pager-peek-prev" aria-hidden="true" inert=""><div class="screen-scroll"><h1 class="hero-title">${peek.title}</h1><p>${'<mark class="hl-mark">x</mark>'.repeat(peek.marks)}</p></div></div>` : '') +
-    '</div></div>';
+    '<div class="screen-layout reader"><div class="pager-viewport"><div class="pager-strip">' +
+      (peek ? `<div class="pager-page" aria-hidden="true" inert=""><div class="screen-scroll"><h1 class="hero-title">${peek.title}</h1><p>${'<mark class="hl-mark">x</mark>'.repeat(peek.marks)}</p></div></div>` : '') +
+      `<div class="pager-page is-active"><div class="screen-scroll"><h1 class="hero-title">${live.title}</h1><p>${'<mark class="hl-mark">x</mark>'.repeat(live.marks)}</p></div></div>` +
+    '</div></div></div>';
 }
 
 describe('smoke.js waitUntil — the read waits for the paint instead of sampling one moment', () => {

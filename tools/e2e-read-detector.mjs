@@ -357,7 +357,7 @@ try {
   });
   await sleep(2200);
   const resume = await page.evaluate((key, expected) => {
-    const sc = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll');
+    const sc = document.querySelector('.pager-page.is-active .screen-scroll');
     const cands = sc ? [...sc.querySelectorAll('[data-hl-key]')].filter((el) => !el.parentElement?.closest('[data-hl-key]')) : [];
     const blocks = cands.length;
     const target = expected != null && cands[expected] && sc

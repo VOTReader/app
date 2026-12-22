@@ -128,7 +128,7 @@ try {
     if (hit) await sleep(400);
     return hit;
   };
-  const heroTitle = () => page.evaluate(() => { const s = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll'); const h = s && s.querySelector('.hero-title'); return h ? h.textContent.trim() : null; });
+  const heroTitle = () => page.evaluate(() => { const s = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll'); const h = s && s.querySelector('.hero-title'); return h ? h.textContent.trim() : null; });
   // The three-tab layout: Home is the Read tab (the full player put away first), else the older Home control.
   const tab = (l) => page.evaluate((l) => { const t = [...document.querySelectorAll('.tabbar-tab')].find((b) => b.textContent.trim() === l); if (t) t.click(); return !!t; }, l);
   const goHome = async () => {
@@ -145,7 +145,7 @@ try {
     await page.waitForSelector('.sty-hero h1', { timeout: 15000 });
     await page.waitForSelector('.ui-group .sty-row', { timeout: 15000 });
     await page.evaluate(() => { document.querySelector('.ui-group .sty-row').click(); });
-    await page.waitForFunction(() => { const s = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll'); return !!(s && s.querySelector('.hero-title')); }, { timeout: 15000 });
+    await page.waitForFunction(() => { const s = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll'); return !!(s && s.querySelector('.hero-title')); }, { timeout: 15000 });
     await sleep(700);
   };
 
@@ -230,7 +230,7 @@ try {
     // Poll fast: the route's own Loading… surface is what a reader sees while 4.4 MB parses.
     let sawLoading = false, arrived = null;
     while (Date.now() - t0 < 30000) {
-      const s = await page.evaluate(() => ({ loading: !!document.querySelector('.sc-sheet-loading'), title: (() => { const s = document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll'); const h = s && s.querySelector('.hero-title'); return h ? h.textContent.trim() : null; })() }));
+      const s = await page.evaluate(() => ({ loading: !!document.querySelector('.sc-sheet-loading'), title: (() => { const s = document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll'); const h = s && s.querySelector('.hero-title'); return h ? h.textContent.trim() : null; })() }));
       if (s.loading) sawLoading = true;
       if (s.title) { arrived = s.title; break; }
       await sleep(15);

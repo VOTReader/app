@@ -168,7 +168,7 @@ try {
 
   // The reader's place: the letter on screen and how far down its column they are.
   const place = () => page.evaluate(() => {
-    const col = Array.from(document.querySelectorAll('.screen-scroll')).find((c) => !c.closest('[inert], .pager-peek') && c.scrollHeight > c.clientHeight + 400);
+    const col = Array.from(document.querySelectorAll('.screen-scroll')).find((c) => !c.closest('[inert]') && c.scrollHeight > c.clientHeight + 400);
     return { title: document.title, y: col ? Math.round(col.scrollTop) : null };
   });
   const clickText = (re) => page.evaluate((src) => { const rx = new RegExp(src); const b = [...document.querySelectorAll('button,[role=button]')].find((x) => rx.test(x.textContent || '')); if (b) b.click(); return !!b; }, re.source);
@@ -181,7 +181,7 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('[data-hl-key]').length > 3, { timeout: 30000 });
     await sleep(2500);
     await page.evaluate(() => {
-      const col = Array.from(document.querySelectorAll('.screen-scroll')).find((c) => !c.closest('[inert], .pager-peek') && c.scrollHeight > c.clientHeight + 400);
+      const col = Array.from(document.querySelectorAll('.screen-scroll')).find((c) => !c.closest('[inert]') && c.scrollHeight > c.clientHeight + 400);
       if (col) col.scrollTop += 900;
     });
     await sleep(2000);

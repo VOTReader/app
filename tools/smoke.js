@@ -154,14 +154,14 @@
       })();
     });
   }
-  // The LIVE page only. Reading screens pre-mount both neighbour pages as inert peeks
-  // (ScreenLayout → PagerPeek), painted by the same annotation pass — so a document-wide
+  // The LIVE page only. Reading screens keep both neighbour pages beside it on the strip, inert
+  // (ui/pager/ReaderPager.jsx), painted by the same annotation pass — so a document-wide
   // `mark.hl-mark` count is satisfied by the page the reader just LEFT: after next → prev the
-  // first outing read "marks > 0" at +0 ms off the prev peek and then counted 0 on the live
+  // first outing read "marks > 0" at +0 ms off the page before and then counted 0 on the live
   // page. Count inside the live scroller, and after a navigation also require the live page
   // to be the destination (`titleRe`), or a neighbour's marks answer for it.
   function liveScroll() {
-    return document.querySelector('.screen-layout > .pager-viewport > .screen-scroll, .screen-layout > .screen-scroll');
+    return document.querySelector('.pager-page.is-active .screen-scroll, .screen-layout > .screen-scroll');
   }
   function liveCount(sel) { var s = liveScroll(); return s ? s.querySelectorAll(sel).length : 0; }
   function waitForMarks(maxMs, titleRe) {
