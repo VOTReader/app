@@ -707,7 +707,8 @@ export function _start(placeOf) {
  * at the letter's first track with preload='metadata', so the tap on Listen
  * starts from a live connection with the redirect resolved and headers in
  * hand instead of two cold TLS handshakes (~1-2s on mobile). Costs a few
- * hundred KB at most; NEVER runs while something is playing/paused/restored,
+ * hundred KB at most (while no recording carries a picture in front of its sound:
+ * tools/slim-audio-release.py); NEVER runs while something is playing/paused/restored,
  * and re-warming the same letter is a no-op.
  *
  * @param {string} volKey

@@ -44,7 +44,7 @@ OCR_CONSUMERS = [
 ]
 
 # Modules that ship with CPython or live in this repo, so they are never pinned.
-LOCAL_MODULES = {"_alignlib"}
+LOCAL_MODULES = {"_alignlib", "_mp3_tag"}
 
 
 def stdlib_names():

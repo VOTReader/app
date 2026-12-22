@@ -172,6 +172,12 @@ for the Songs of the Letters shard sites (not a prefix):
 ^https://votreader\.github\.io/songs-\d+/[0-9a-f]{12}\.mp3$
 ```
 
+A recording on `audio-v1` is its sound and nothing in front of it. The letters came with their volume's artwork in the
+ID3 tag, 4.35 MB that a browser and ExoPlayer read to the end before the first word (28 s at 1.5 Mbit/s, measured
+2026-12-22, and again for every letter merely opened, by the prewarm). `tools/mirror-audio-release.py` leaves the tag
+off what it uploads; `tools/slim-audio-release.py` takes it off what is there, same name, same sound. A copy saved
+before is the same recording when its size without its own tag is the release's (`_tagBytes`, `tagBytes`).
+
 `normalizeAudioTrack()` applies that policy to every stored or imported track.
 An imported favorite cannot turn VOTReader into a generic remote-media loader.
 Display strings are also bounded and copied before use.

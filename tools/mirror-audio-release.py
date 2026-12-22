@@ -32,6 +32,9 @@ import json, os, re, shutil, subprocess, sys, time
 import gdown
 import requests
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _mp3_tag
+
 REPO = "VOTReader/votreader-assets"
 TAG = "audio-v1"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -246,15 +249,28 @@ def upload_asset(rid, path, name):
     end-to-end playback proof; what it settles is that the specific mechanism
     named above is measurably absent.
 
+    The picture in front of the sound stays behind (_mp3_tag.py: 4.35 MB a listener waited for). The staged file is
+    Drive's own, checked byte for byte before this; what goes up is its sound.
+
     So the header is belt-and-braces today rather than load-bearing. It stays
     because the day GitHub adds nosniff to the blob response it becomes
     load-bearing again and nobody will be watching."""
-    return subprocess.run(
-        [GH, "api", "--method", "POST",
-         "-H", "Content-Type: audio/mpeg",
-         f"https://uploads.github.com/repos/{REPO}/releases/{rid}/assets?name={name}",
-         "--input", path],
-        capture_output=True, text=True)
+    slim = _mp3_tag.without_tag(open(path, "rb").read())
+    sent = path
+    if slim is not None:
+        sent = path + ".slim"
+        with open(sent, "wb") as f:
+            f.write(slim)
+    try:
+        return subprocess.run(
+            [GH, "api", "--method", "POST",
+             "-H", "Content-Type: audio/mpeg",
+             f"https://uploads.github.com/repos/{REPO}/releases/{rid}/assets?name={name}",
+             "--input", sent],
+            capture_output=True, text=True)
+    finally:
+        if sent != path:
+            _drop(sent)
 
 
 def main():
