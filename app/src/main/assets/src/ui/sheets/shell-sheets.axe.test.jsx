@@ -478,10 +478,9 @@ describe('axe — AppShellOverlays', () => {
 /* ── The top-bar cluster, the back pill, the storage banner ────────────── */
 
 describe('axe — the shell’s nav cluster', () => {
-  it('LibraryNav (back, Home, reading arrows, NavButtons) and the tabs button with its hint', async () => {
+  it('LibraryNav (back, Home, reading arrows, NavButtons) and the tabs button', async () => {
     const TabsContext = React.createContext(null);
     stub({ TabsContext, HomeBtn, NavButtons, ThemeBtn: () => <button type="button" aria-label="Light theme">☀</button>, ChapterBookmarkBtn: () => null });
-    localStorage.removeItem('vot-tabs-hint-seen');
     render(
       <TabsContext.Provider value={{ enabled: true, count: 3, onOpen: noop, isOnTabsScreen: false }}>
         <nav className="top-nav" aria-label="Page">
@@ -493,7 +492,6 @@ describe('axe — the shell’s nav cluster', () => {
     );
     expect(screen.getByRole('button', { name: 'Open tabs, 3 tabs open' }).getAttribute('aria-haspopup')).toBe('dialog');
     expect(await seriousViolations(document)).toEqual([]);
-    localStorage.removeItem('vot-tabs-hint-seen');
   });
 
   it('the storage banner (an alert with its actions)', async () => {

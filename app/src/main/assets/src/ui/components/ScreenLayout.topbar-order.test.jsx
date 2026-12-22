@@ -45,7 +45,7 @@ describe('top bar keyboard order', () => {
     const { container } = render(<SL navChildren={LibraryNav({ backLabel: 'Volumes', showHome: false, onSettings() {}, onSearch() {}, hide: ['history', 'theme'] })}><p>x</p></SL>);
     const kids = [...container.querySelector('.top-nav').children];
     const gear = kids.findIndex((k) => k.classList.contains('nav-gear-slot'));
-    const tabs = kids.findIndex((k) => k.querySelector && k.querySelector('.tabs-nav-btn'));
+    const tabs = kids.findIndex((k) => k.classList.contains('tabs-nav-btn'));
     expect(tabs).toBeGreaterThan(-1);
     expect(gear).toBeGreaterThan(tabs);
   });

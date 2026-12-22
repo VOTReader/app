@@ -24,13 +24,17 @@ describe('the tab bar CSS', () => {
     expect(rule('    .tabbar-tab')).toMatch(/min-height: 44px/);
   });
 
-  it('draws the tabs button as a worded pill (walk #4): words at 12px, a 44px press, no fixed 22px box', () => {
-    const pill = rule('    .top-nav .tabs-nav-btn-count');
-    expect(pill).not.toMatch(/width: 22px/);
-    expect(pill).toMatch(/white-space: nowrap/);
-    expect(pill).toMatch(/border-radius: var\(--r-pill\)/);
-    expect(css).toContain('.top-nav .tabs-nav-btn-count { font-size: var(--fsc-12); }');
-    expect(rule('    .top-nav .tabs-nav-btn')).toMatch(/min-width: var\(--tap\); height: var\(--tap\)/);
+  it('draws the tabs button as the old outlined box (Corbin, 12-21), one size on every screen and at every Text size', () => {
+    const press = rule('    .tabs-nav-btn');
+    expect(press).toMatch(/height:var\(--tap\)/);   // the 44 px press
+    expect(press).toMatch(/flex:none/);              // a long title gives way, never the button
+    const box = rule('    .tabs-nav-btn-box');
+    expect(box).toMatch(/border:1px solid var\(--gold-border\)/);
+    // px only: a rem here grew the button with Text size and pushed it off a phone's bar
+    for (const r of [press, box, rule('    .tabs-nav-btn-sq')]) expect(r).not.toMatch(/\drem|\dem/);
+    expect(rule('    .tabs-nav-btn-count')).toMatch(/font-size:var\(--fsc-13\)/);
+    // one place for its look: no bar, screen or pin restates it
+    expect(css.match(/\.tabs-nav-btn-count\b/g).length).toBe(1);
   });
 
   it('steps aside, with the mini player, while the keyboard is up', () => {

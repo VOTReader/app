@@ -59,9 +59,9 @@ describe('the utility bar', () => {
     expect(container.querySelector('.bar-text-action').textContent).toBe('Done');
   });
 
-  it('the Tabs counter says its count in words (walk #4: a bare number read as a badge)', () => {
+  it('the Tabs button is the little square and the number (Corbin, 12-21: the old one back)', () => {
     const { container } = render(<SL utility={{ title: 'X' }}><p>x</p></SL>);
-    expect(container.querySelector('.tabs-nav-btn').textContent).toBe("1 tab");
+    expect(container.querySelector('.tabs-nav-btn').textContent).toBe('1');
   });
 
   it('the hairline is off at rest and on once the page scrolls', () => {
