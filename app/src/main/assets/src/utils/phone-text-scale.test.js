@@ -1,6 +1,6 @@
 // #24 (held4, hub ruling 11-28): the app's first text size follows the phone's own font size.
 import { describe, it, expect, afterEach } from 'vitest';
-import { phoneTextScale, seedTextScale, canReadPhoneTextScale } from './phone-text-scale.js';
+import { phoneTextScale, seedTextScale } from './phone-text-scale.js';
 
 /** A window with only what each route reads. */
 const win = (o = {}) => ({ document, getComputedStyle: window.getComputedStyle.bind(window), ...o });
@@ -56,12 +56,5 @@ describe('phoneTextScale: where each build reads it', () => {
     const cs = () => ({ fontSize: '16px', width: '130px' });
     phoneTextScale(win({ CSS: { supports: (p, v) => p === 'width' && /preferred-text-scale/.test(v) }, getComputedStyle: cs }));
     expect(document.getElementById('vot-phone-scale-probe')).toBe(null);
-  });
-
-  it('canReadPhoneTextScale says which builds can follow the phone', () => {
-    expect(canReadPhoneTextScale(win({ AndroidBridge: { getFontScale: () => 1 } }))).toBe(true);
-    expect(canReadPhoneTextScale(win({ AndroidBridge: {} }))).toBe(false);
-    expect(canReadPhoneTextScale(win({ CSS: { supports: () => false } }))).toBe(false);
-    expect(canReadPhoneTextScale(win({ CSS: { supports: (p, v) => v === '-apple-system-body' } }))).toBe(true);
   });
 });

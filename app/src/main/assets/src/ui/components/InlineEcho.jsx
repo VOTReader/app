@@ -1,34 +1,32 @@
 /* ═══════════════════════════════════════════════════════════════════════
    InlineEcho — Cluster D (esbuild bundle-d.js)
+   A study note can belong to several verses ("5:22, 29, 30"): it stands after the first, and each of the others ends
+   with this link up to it (Settings > Reading > Links back to a study note).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { parseRefRanges } from '../../utils/scripture-parse.js';
+import { lastVerseOfFirstRange } from '../../utils/scripture-parse.js';
 
 export function InlineEcho({ scriptures, votNotes }) {
   if (!scriptures.length && !votNotes.length) return null;
-  const scrollToRef = (/** @type {any} */ e, /** @type {string} */ ref) => {
-    const ranges = parseRefRanges(ref);
+  const goTo = (/** @type {any} */ e, /** @type {number | null} */ verse) => {
     const col = e.currentTarget.closest('.screen-scroll');   // this page's own verse: its neighbours have the same numbers
-    if (ranges.length > 0 && col) {
-      const target = col.querySelector('#v-' + ranges[0].end);
-      if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
-    }
+    const target = col && verse != null ? col.querySelector('#v-' + verse) : null;
+    if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  };
+  const pill = (/** @type {string} */ key, /** @type {string} */ ref, /** @type {string} */ from) => {
+    const verse = lastVerseOfFirstRange(ref);
+    return (
+      <button key={key} type="button" className="inline-echo-pill" onClick={(e) => goTo(e, verse)}>
+        <span className="echo-arrow" aria-hidden="true">{"↑"}</span>
+        <span>{'Note at verse ' + verse + (from ? ' · ' + from : '')}</span>
+      </button>
+    );
   };
   return (
     <div className="inline-echo">
-      {scriptures.map((s, i) => (
-        <button key={`es${i}`} className="inline-echo-pill" onClick={(e) => scrollToRef(e, s.ref)} title={`See note at ${s.ref}`}>
-          <span className="echo-arrow">{"↑"}</span>
-          <span>{s.ref}</span>
-        </button>
-      ))}
-      {votNotes.map((n, i) => (
-        <button key={`ev${i}`} className="inline-echo-pill" onClick={(e) => scrollToRef(e, n.ref)} title={`See note at ${n.ref}`}>
-          <span className="echo-arrow">{"↑"}</span>
-          <span>{n.ref}{votNoteVolLabel(n) ? " · " + votNoteVolLabel(n) : ""}</span>
-        </button>
-      ))}
+      {scriptures.map((s, i) => pill(`es${i}`, s.ref, ''))}
+      {votNotes.map((n, i) => pill(`ev${i}`, n.ref, votNoteVolLabel(n)))}
     </div>
   );
 }

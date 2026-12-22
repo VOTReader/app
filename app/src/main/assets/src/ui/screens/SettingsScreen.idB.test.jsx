@@ -87,7 +87,7 @@ describe('small copy and a11y pieces', () => {
   // (Mark as read has its own rule), so it is named for the streak.
   it('the streak row states the live dwell time (A09.12)', () => {
     renderSettings({ dwellMs: '45000' });
-    expect(row('Count a streak day after').textContent).toContain('counts that day toward your reading streak');
+    expect(row('Count a streak day after').textContent).toContain('Time spent in one chapter or letter');
     expect(screen.getByRole('button', { name: 'Count a streak day after: 45 seconds' })).toBeTruthy();
     expect(screen.queryByText('Count a page as read after')).toBeNull();
     cleanup();

@@ -26,7 +26,7 @@ import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows } from 
 import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow } from '../components/InstallCard.jsx';
 import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
-import { canReadPhoneTextScale } from '../../utils/phone-text-scale.js';
+import { phoneTextScale, seedTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy, deviceWord } from '../../utils/device-word.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
@@ -61,6 +61,11 @@ function clampFontScale(v) {
 function TextSizeSliderRow({ value, onChange }) {
   const v = clampFontScale(value);
   const pct = Math.round(v * 100);
+  // #24 (held4): a reader who never chose starts at the phone's (or the browser's) own size, which is said beside the
+  // number for as long as it is that size.
+  const own = React.useMemo(() => seedTextScale(phoneTextScale()), []);
+  const ownWords = own === null || Math.abs(parseFloat(own) - v) > 0.005 ? ''
+    : ' · ' + (typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid ? deviceCopy('Your phone’s own size') : 'Your browser’s own size');
   return (
     <div className="settings-row ws1-txtsize">
       {/* WS1 settings (st-look): the one preview on top, the slider between a small and a large A, the value under it. */}
@@ -84,7 +89,7 @@ function TextSizeSliderRow({ value, onChange }) {
         <span className="ws1-a is-large" aria-hidden="true">A</span>
       </div>
       <div className="ws1-txtsize-foot">
-        <span className="txtsize-value">{pct === 100 ? 'Standard · 100%' : pct + '%'}</span>
+        <span className="txtsize-value">{pct === 100 ? 'Standard · 100%' : pct + '%' + ownWords}</span>
         <span className="settings-row-grow" />
         {/* A09.11: shown only away from 100% (a disabled ghost at 30% read as broken), and named for what it does. */}
         {pct !== 100 && (
@@ -741,7 +746,7 @@ function _platformLabel(platform) {
 /** Settings › Sharing › Links open (cp3): the link Copy and Share add. WS2 settings (st-share): website first. The Bible
     has no page there, so its line says where that link goes (it was a paragraph under the choice). */
 const SHARE_LINK_OPTIONS = [
-  { id: 'site', label: 'The website', desc: 'A letter opens on thevolumesoftruth.com, a Bible passage in VOTReader' },
+  { id: 'site', label: 'The website', desc: 'A letter opens on its page there, a Bible passage in VOTReader' },
   { id: 'app', label: 'VOTReader', desc: 'At the passage. A friend without the app reads it in the browser' },
 ];
 /** The link the preview shows under its words: the one Share would send for The Wide Path's first paragraph,
@@ -1307,10 +1312,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               />
             </div>
           </Findable>
-          {/* look-8 (audit 11-23): the slider scales all text, not only reading text. #24 (held4): where this build can
-              read the phone's font size (utils/phone-text-scale.js) the app starts there, once; the note says so, and
-              names the phone in the APK (a browser's reading may be a computer's text setting). */}
-          <p className="ws1-note">Changes all the text in the app. Icons and buttons stay the same size.{canReadPhoneTextScale() ? (typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid ? deviceCopy(' It began at your phone’s own text size. Now only this setting changes it.') : ' It began at your browser’s own text size. Now only this setting changes it.') : ''}</p>
           {/* Reading Font (2026-07-31) — replaces the two-state "Modern
               Fonts" toggle. settings.fontStyle now holds any READING_FONTS
               id; "classic"/"modern" keep their historical meanings so
@@ -1407,8 +1408,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
             <SettingsRow
               label="Links back to a study note"
-              desc="In the Matthew Study Bible, one note can belong to several passages. Each of them then ends with a small link to it."
-              find="echo pill inline reference echoes verses shown"
+              desc="“Note at verse 22” under a verse, in the Matthew Study Bible"
+              find="echo pill inline reference echoes verses shown earlier"
               checked={settings.showInlineEchoes !== false}
               onToggle={() => onToggle("showInlineEchoes")}
             />
@@ -1435,7 +1436,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               eyebrow="Reading"
               title="Count a streak day after"
               label="Count a streak day after"
-              desc="Reading one chapter or letter this long counts that day toward your reading streak"
+              desc="Time spent in one chapter or letter"
               find="dwell time seconds reading streak days in a row"
               value={settings.dwellMs || "20000"}
               options={[
@@ -1678,7 +1679,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           <SettingsSection label="History">
             <SettingsRow
               label="History"
-              desc="A list of the chapters and letters you have opened. Turning it off also hides Continue on the Read tab and your recent searches."
+              desc="The chapters and letters you have opened. Off also hides Continue on the Read tab and your recent searches."
               find="recently read last read visited"
               checked={settings.historyEnabled !== false}
               onToggle={() => onToggle("historyEnabled")}

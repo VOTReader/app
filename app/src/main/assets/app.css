@@ -6497,7 +6497,7 @@
        the value buttons take the full row and wrap, so nothing is cut at the card edge at 300%. */
     .vot-large-text .settings-screen { padding-left: 12px; padding-right: 12px; }
     .vot-large-text .settings-group-head .settings-section-label { overflow-wrap: anywhere; }
-    .vot-large-text .settings-row-head { padding-left: 12px; padding-right: 12px; }
+    .vot-large-text .settings-row-head { padding-left: var(--card-pad); padding-right: var(--card-pad); }
     .vot-large-text .settings-select-trigger { max-width: 100%; flex: 1 1 100%; justify-content: space-between; text-align: left; }
     .vot-large-text .settings-select-trigger .settings-row-value { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; overflow: visible; }
     .vot-large-text .txtsize-controls { flex-wrap: wrap; padding: 0 12px; }

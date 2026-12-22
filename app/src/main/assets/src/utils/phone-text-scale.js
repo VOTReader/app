@@ -41,16 +41,6 @@ function probe(w, style, read) {
 function positive(v) { const n = parseFloat(String(v)); return Number.isFinite(n) && n > 0 ? n : null; }
 
 /**
- * Whether this build can read the phone's font size at all (the Settings note says so only where it can).
- * @param {any} [w]
- */
-export function canReadPhoneTextScale(w = typeof window !== 'undefined' ? window : undefined) {
-  const b = bridgeOf(w);
-  if (b) return typeof b.getFontScale === 'function';
-  return supports(w, 'font', '-apple-system-body') || supports(w, 'width', ENV_WIDTH);
-}
-
-/**
  * The phone's font scale (1 = standard), or null when this build cannot read it.
  * @param {any} [w]
  * @returns {number | null}

@@ -118,16 +118,15 @@ describe.each([
 });
 
 describe('InlineEcho — pill label', () => {
-  it('shows "ref · Volume" when there is a volume', () => {
+  it('ends in the volume when there is one', () => {
     const { container } = render(<Echo scriptures={[]} votNotes={[REAL_VOLUME]} />);
-    expect(container.textContent).toContain('10:1 · Volume One');
+    expect(container.textContent).toContain('Note at verse 1 · Volume One');
   });
 
   it('leaves no dangling separator when the note names no volume', () => {
     const { container } = render(<Echo scriptures={[]} votNotes={[NULL_VOL]} />);
     const text = container.textContent || '';
-    expect(text).toContain('5:1-11');
-    expect(text).not.toContain('—');
+    expect(text).toMatch(/Note at verse 11$/);
   });
 
   it('does not repeat a duplicated title on the pill', () => {

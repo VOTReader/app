@@ -66,35 +66,33 @@ describe('SettingsScreen — the History row says what turning it off also hides
   it('names Continue and recent searches', () => {
     renderSettings();
     const desc = row('History').querySelector('.settings-row-desc').textContent;
-    expect(desc).toBe('A list of the chapters and letters you have opened. Turning it off also hides Continue on the Read tab and your recent searches.');
+    expect(desc).toBe('The chapters and letters you have opened. Off also hides Continue on the Read tab and your recent searches.');
   });
 });
 
-// look-8 (audit 11-23): the text size note says all text. #24 (held4): where the build can read the phone's font
-// size, the note says the app starts there and the app's own setting has the last word.
-describe('SettingsScreen — the text size note', () => {
-  const note = () => [...document.querySelectorAll('.ws1-note')].find((p) => /^Changes all the text/.test(p.textContent));
+// #24 (held4): a reader who never chose a text size starts at the phone's own. 2026-12-22: that was a paragraph under
+// the slider, there for everybody; now it is said beside the number, while the size is the phone's.
+describe('SettingsScreen — the text size says when it is the phone’s own', () => {
+  const value = () => document.querySelector('.txtsize-value').textContent;
   afterEach(() => { delete (/** @type {any} */ (window)).AndroidBridge; vi.restoreAllMocks(); });
-  it('a browser that cannot read the phone says all text and icons and buttons, and nothing about the phone', () => {
-    vi.spyOn(window.CSS, 'supports').mockReturnValue(false);
-    renderSettings();
-    expect(note().textContent).toBe('Changes all the text in the app. Icons and buttons stay the same size.');
+  const apk = (/** @type {any} */ bridge) => { /** @type {any} */ (globalThis).PlatformBridge.isAndroid = true; /** @type {any} */ (window).AndroidBridge = bridge; };
+  it('in the APK, at the size the phone asked for', () => {
+    apk({ getFontScale: () => 1.3 });
+    renderSettings({ fontScale: '1.3' });
+    expect(value()).toBe('130% · Your phone’s own size');
   });
-  it("in the APK it says the app starts at the phone's font size, then only this changes it", () => {
-    /** @type {any} */ (globalThis).PlatformBridge.isAndroid = true;
-    /** @type {any} */ (window).AndroidBridge = { getFontScale: () => 1 };
-    renderSettings();
-    expect(note().textContent).toBe('Changes all the text in the app. Icons and buttons stay the same size. It began at your phone’s own text size. Now only this setting changes it.');
+  it('not once the reader has chosen another', () => {
+    apk({ getFontScale: () => 1.3 });
+    renderSettings({ fontScale: '1.5' });
+    expect(value()).toBe('150%');
   });
-  it('a browser that can read it (Safari, Chrome) says the device', () => {
-    vi.spyOn(window.CSS, 'supports').mockImplementation(/** @type {any} */ ((/** @type {string} */ _p, /** @type {string} */ v) => v === '-apple-system-body'));
+  it('nothing about the phone at the standard size, or where the phone cannot be read', () => {
+    apk({ getFontScale: () => 1 });
     renderSettings();
-    expect(note().textContent).toBe('Changes all the text in the app. Icons and buttons stay the same size. It began at your browser’s own text size. Now only this setting changes it.');
-  });
-  it('an older APK without getFontScale says nothing about the phone', () => {
-    /** @type {any} */ (globalThis).PlatformBridge.isAndroid = true;
-    /** @type {any} */ (window).AndroidBridge = {};
-    renderSettings();
-    expect(note().textContent).toBe('Changes all the text in the app. Icons and buttons stay the same size.');
+    expect(value()).toBe('Standard · 100%');
+    cleanup();
+    apk({});
+    renderSettings({ fontScale: '1.2' });
+    expect(value()).toBe('120%');
   });
 });
