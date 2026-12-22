@@ -23,7 +23,7 @@
  *   fits         every page of a plan at 360 px, at 180% text and on a wide screen, dark and light, with a long name:
  *                nothing runs off, nothing is under something else
  *
- * Run (after npm run build; ~7 min):  node tools/e2e-plans.mjs [--only RE] [--shots DIR]
+ * Run (after npm run build; ~11 min):  node tools/e2e-plans.mjs [--only RE] [--shots DIR]
  *   --shots  a picture of each page looked at, DIR/<case>-<page>.png
  */
 import { oldRun, openReader, sleep } from './e2e-plans-lib.mjs';

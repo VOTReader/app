@@ -867,6 +867,27 @@ Corbin: a swipe and Next "use two different images ... It's like a different eng
 The gate, by hand: `node tools/e2e-page-turn.mjs` (add `--theme light`) films every kind of neighbour by swipe and by Next, and holds
 each to one rule: nothing appears, jumps or changes after the page has landed.
 
+### 18.20 Reading plans (2026-12-22)
+
+Corbin: a plan is "a self-contained container while they are reading", and it is plain whether his other reading counts.
+
+- **A plan's day is a reading list** (`utils/plan-mode.js` `planDayList`; the contract heads `utils/reading-list.js`). The tab holds
+  its name, `plan:<runId>:<day>`, and the page it is on. Swipe, Next, Listen and the voice go through the day's readings, then the
+  day's own last page, then tomorrow. A link opened from there is a side trip: the plan's bar stays and offers the way back.
+- **Nothing of it touches the reader's own reading**: no Continue reading, no History row, and a saved place of its own for each page.
+  Only a Search leaves the plan; what it opens is ordinary reading.
+- **A reading is checked off when its end has been on screen** or its page is turned from there, never by opening it. Reading done
+  elsewhere counts only when the plan says so; otherwise the plan remembers it and offers "Count it".
+- **The view is `utils/plan-now.js`**: every word and date a page shows comes from there. The dates are computed by
+  `data/plan-engine.js`, what a plan may hold is in `data/plan-catalog.js` and `plan-builder.js`, the pages are
+  `ui/screens/Plan*.jsx` and `ui/components/Plan*.jsx`, and where the reader stands among them is `utils/plan-nav.js`.
+- **Old plans load unchanged.** New fields on a stored plan are additive; the 36 states an older app could have written are frozen
+  in `stores/plan-runs-31a76523e.fixture.json`.
+- **The recordings have one Matthew, the app two pages of it** (the Bible's `matthew-plain`, the Study Bible's `matthew`):
+  `utils/audio-track.js` `recordedBookId` names the recording's.
+
+The gate, by hand: `npm run e2e:plans` lives with a plan for weeks and checks after each case that the reader's own reading has not moved.
+
 ### 18.16 ErrorBoundary
 
 Class component wrapping `<App>` at the root render call. Catches unhandled render errors (from malformed data, missing globals, etc.) and shows a "Something went wrong" screen with the error message and a "Reload App" button — instead of the previous behavior of a blank white/black screen.

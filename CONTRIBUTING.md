@@ -117,6 +117,7 @@ on them through the same corpus objects. The contract and its one race class are
 | Kotlin unit tests | `./gradlew :app:testDebugUnitTest` (JDK 21) |
 | headless smoke walk | `npm run smoke:ci` |
 | end-to-end read detectors | `npm run e2e:read`, `npm run e2e:readalong` |
+| a reading plan lived with for weeks: days missed, listening, side trips, plans from older versions | `npm run e2e:plans` |
 | backup restores on a clean device (Export -> Import in two fresh profiles, plus a cut-file control) | `npm run e2e:restore-fresh` |
 
 - Tests sit next to their source as `*.test.js(x)`. Tests of gate scripts and of the built bundles live in `tools/`.
