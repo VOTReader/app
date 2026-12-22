@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-1077626a57';
+const CACHE_VERSION = 'v1.0.2-9930f2f981';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '879b632dd960';
+const WORKER_FINGERPRINT = '60d612a9c0d6';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -325,7 +325,7 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': 'de50d8e88c85b30e5383c3eba1d9d095b7c4fdc18ef50f33ca478239dd9cbb9c',
+  './': '21ded4ca575c1d2e19eb51e163a54f7afdc7eb80918d1a1cf48dd408d58ea8b5',
   './dist/app.min.css': '57f4e1d45e553d4e5b184a9c497c00ce0156442c6daf05ccb9c3627f77ea5507',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'c646c5c2231d6c2f7ab29e0f29f1be471c14150b0fb2b9290d5babc48d865b0e',
@@ -334,7 +334,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-w.js': '27c06be96a08fcd39c80a236a8b3e269710ed130070e3f0183d29a005d963a35',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
-  './index.html': 'de50d8e88c85b30e5383c3eba1d9d095b7c4fdc18ef50f33ca478239dd9cbb9c',
+  './index.html': '21ded4ca575c1d2e19eb51e163a54f7afdc7eb80918d1a1cf48dd408d58ea8b5',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'e564f96757fa2c4a2ecb054bcebcd72ac364bd66569b3706778304f091635695',
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',

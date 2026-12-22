@@ -187,7 +187,9 @@ export function buildRegistry(g) {
     const pref = col.prefaceGlobal ? g[col.prefaceGlobal] : null;
     const add = (/** @type {any} */ l) => {
       if (!l || !l.title || !l.id) return;
-      set(col.registryLabel + '::' + l.title, { id: l.id, title: l.title, screen: col.letterScreen, volKey: col.volKey, col, item: l });
+      const row = { id: l.id, title: l.title, screen: col.letterScreen, volKey: col.volKey, col, item: l };
+      set(col.registryLabel + '::' + l.title, row);
+      for (const t of l.formerTitles || []) if (!reg.has(col.registryLabel + '::' + t)) reg.set(col.registryLabel + '::' + t, { ...row, former: t });
     };
     if (pref) [].concat(pref).forEach(add);
     [].concat(letters).forEach(add);

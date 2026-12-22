@@ -817,7 +817,8 @@ class Matcher:
             if c['volKey'] == 'hm':
                 continue  # Hidden Manna is never linked publicly (owner policy)
             for e in c['entries']:
-                self.by_norm.setdefault(norm_title(e['title']), []).append((c, e))
+                for t in [e['title'], *e.get('formerTitles', [])]:      # (the site may still link a renamed letter by its old name)
+                    self.by_norm.setdefault(norm_title(t), []).append((c, e))
         # A letter before an entry of the same name in Words To Live By or The Blessed ("Devotion", "Ears to Hear"):
         # an entry has no page of its own on the site, so a bare page name is the letter.
         for hits in self.by_norm.values():
@@ -1442,8 +1443,8 @@ const out = rows.map(r => {
   // The Blessed's text rides along: a bare The_Blessed link is resolved by the passage's lines; the
   // Words To Live By text resolves a link that names only a #:~:text= fragment.
   const entries = arr.filter(e => e && e.id && e.title).map(e => (['blessed', 'wtlb1', 'wtlb2'].includes(r.volKey)
-    ? { id: e.id, title: e.title, text: (e.paragraphs || []).map(p => (p && p.text) || '').join('\n') }
-    : { id: e.id, title: e.title }));
+    ? { id: e.id, title: e.title, formerTitles: e.formerTitles, text: (e.paragraphs || []).map(p => (p && p.text) || '').join('\n') }
+    : { id: e.id, title: e.title, formerTitles: e.formerTitles }));
   const pref = r.prefaceGlobal && ctx[r.prefaceGlobal]; if (pref && pref.id && pref.title) entries.unshift({ id: pref.id, title: pref.title });
   return Object.assign({}, r, { entries });
 });

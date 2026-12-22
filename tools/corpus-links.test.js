@@ -280,7 +280,9 @@ describe('corpus-links models the app', () => {
     const html = readFileSync(resolve(ASSETS_DIR, 'index.html'), 'utf8');
     const fn = finishVotInitSource(html);
     expect(fn).toMatch(/^function\s*\(\)\s*\{[\s\S]*VOT_LETTER_REGISTRY = reg;\s*\}$/);
-    const g = corpus().globals;
+    // A letter with a former name, as the site sync leaves one: found by both. (The corpus itself need not have one.)
+    const all = corpus().globals, [first, second, ...rest] = all.LETTERS_V3;
+    const g = { ...all, LETTERS_V3: [{ ...first, formerTitles: ['The Name It Had', second.title] }, second, ...rest] };
     // scripture-resolution's colLetters / colPreface / colLetterArr / _studies, over the loaded corpus.
     const colLetters = (col) => (col && g[col.globalName] !== undefined ? g[col.globalName] : null);
     const colPreface = (col) => (col && col.prefaceGlobal && g[col.prefaceGlobal] !== undefined ? g[col.prefaceGlobal] : null);
@@ -291,6 +293,8 @@ describe('corpus-links models the app', () => {
     const ours = buildRegistry(g).reg;
     expect([...ours.keys()].sort()).toEqual([...theirs.keys()].sort());
     for (const [k, v] of theirs) expect([k, ours.get(k).id, ours.get(k).screen]).toEqual([k, v.id, v.screen]);
+    expect(ours.get('Volume Three::The Name It Had')).toMatchObject({ id: first.id, title: first.title, former: 'The Name It Had' });
+    expect(ours.get('Volume Three::' + second.title).id).toBe(second.id);
   });
 
   it('reads HIDDEN_MANNA_TITLES out of index.html', () => {
