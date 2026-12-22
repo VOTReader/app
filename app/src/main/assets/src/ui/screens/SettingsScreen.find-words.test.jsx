@@ -41,7 +41,7 @@ describe('Find a setting knows the words people type', () => {
     ['whatsapp', 'From the letters'], ['email', 'From the Bible'],
     ['lost my notes', 'Restore from a backup'], ['undo', 'Restore from a backup'], ['recover', 'Restore from a backup'],
     ['new phone', 'Move to a new phone'], ['move', 'Move to a new phone'], ['transfer', 'Move to a new phone'], ['switch phones', 'Move to a new phone'],
-    ['sync', 'Move to a new phone'], ['tablet', 'Move to a new phone'],
+    ['sync', 'Move to a new phone'], ['tablet', 'Move to a new phone'], ['cloud', 'Move to a new phone'],
     ['privacy', 'Protection'], ['password', 'Protection'],
     ['bug', 'Problem log'], ['not working', 'Problem log'],
     ['start over', 'Delete all my data'], ['factory reset', 'Delete all my data'],
