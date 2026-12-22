@@ -5523,6 +5523,7 @@
     /* an action sheet's rows (ActionSheet) and its confirm foot */
     .ui-sheet-actions { border-radius: var(--r-card); background: var(--surface-2); overflow: hidden; }
     .ui-sheet-action .ui-row-title { font-family: var(--font-ui); font-size: var(--ts-body); font-weight: 500; }
+    .ui-sheet-action .ui-row-meta { white-space: normal; text-wrap: pretty; }   /* a tab's Pin: "First in the list, and stays when you…" lost its end at 360 px */
     .ui-sheet-action.is-danger .ui-row-title, .ui-sheet-action.is-danger .ui-row-lead { color: var(--tone-danger); }
     .ui-sheet-body { margin-bottom: 14px; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-control); line-height: 1.5; }
     .ui-sheet-body:empty { display: none; }

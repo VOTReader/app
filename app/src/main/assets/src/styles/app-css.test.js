@@ -955,3 +955,13 @@ describe('app.css — what stands on the bottom edge clears an iPhone home indic
     expect(ruleBlock(CSS, sel)).toMatch(/padding:[^;]*var\(--dock-sys\)/);
   });
 });
+
+/* phone (2026-12-22, the S22 at 360 px): a sheet that asks for a choice says all of it. */
+describe('app.css — a sheet’s lines and buttons are read whole on a small phone', () => {
+  it('the line under an action wraps', () => {
+    expect(ruleBlock(CSS, '.ui-sheet-action .ui-row-meta {')).toMatch(/white-space:\s*normal/);
+  });
+  it('the Garden’s first sheet keeps its buttons at the foot', () => {
+    expect(ruleBlock(CSS, '.garden-gate>.ui-sheet-foot {')).toMatch(/position:\s*sticky/);
+  });
+});
