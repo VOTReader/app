@@ -113,6 +113,3 @@ export function sweepPictures(tabs) {
   const live = new Set(tabs.map((t) => t.id));
   return idbAllKeys().then((keys) => { for (const k of keys) if (!live.has(k) && !kept.has(k)) idbDelete(k); }, () => {});
 }
-
-/** For tests. */
-export function _resetPictures() { kept.clear(); owed.clear(); subs.clear(); loading = null; version = 0; if (cancelSave) cancelSave(); cancelSave = null; }
