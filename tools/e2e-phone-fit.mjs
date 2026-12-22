@@ -327,7 +327,7 @@ async function main() {
     });
     await step('tabs', async () => { await clickText(/Open tabs/, 'button'); await check('open-tabs'); await page.keyboard.press('Escape'); });
     await step('search', async () => {
-      await goHome(); await clickText(/^Search the letters and the Bible/);
+      await goHome(); await clickText(/^Search$/);
       await page.evaluate(() => {
         const box = document.querySelector('input[type="search"], .srch-input, input');
         const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
