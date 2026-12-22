@@ -144,7 +144,7 @@ describe('the guide in My Web speaks of My Web', () => {
     expect(all).toMatch(/Volumes[^.]*\btop\b[^.]*Bible[^.]*\bbottom\b/);
     expect(all).toContain('your links');
     expect(all).toContain('Timothy’s notes');
-    expect(all).toMatch(/\bTap a line\b/);
+    expect(all).toMatch(/\bTap a thread\b/);
     expect(all).toMatch(/Reset Volumes/);
     expect(all).toMatch(/Reset Bible/);
   });

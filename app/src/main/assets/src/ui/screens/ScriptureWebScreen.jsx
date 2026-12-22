@@ -666,12 +666,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       ref={wrapRef} data-panel={sideOpen ? (layout && layout.sheet ? 'sheet' : 'dock') : undefined} data-density={density}
       tabIndex={0} onKeyDown={onKeyDown}
       role="application"
-      aria-label="The Scripture Web — an interactive map of cross-references"
+      aria-label="The Scripture Web, a map of how the verses connect"
       aria-describedby="sw-a11y-help">
       <canvas className="sw-canvas sw-canvas-gl" ref={glRef} aria-hidden="true" />
       <canvas className="sw-canvas sw-canvas-ui" ref={uiRef} aria-hidden="true" />
 
-      {!graph && <div className="sw-loading">Weaving the web…</div>}
+      {!graph && <div className="sw-loading">Loading the web…</div>}
 
       {/* THE PAGE'S OWN CHROME, in the web's own box: all of the root, or what an open panel leaves of
           it (use-panel-layout.js paintCover), so nothing here has to know that a panel is open */}

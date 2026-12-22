@@ -202,7 +202,7 @@ describe('detach', () => {
    was read from x alone, so a 100 px perpendicular swipe ended as a TAP, opened the thread
    chooser over the canvas, and every drag after it started on the sheet and moved nothing.
    On a phone held sideways that is exactly "I dragged, nothing moved, a card was in the way". */
-describe('a swipe across the canon is not a tap (w-sw-zoom-pan, item 1)', () => {
+describe('a swipe across the whole Bible is not a tap (w-sw-zoom-pan, item 1)', () => {
   it('RED today: a 100 px perpendicular swipe opens nothing, and the next drag along the canon pans', () => {
     const { root } = makeDom();
     root.setPointerCapture = vi.fn();

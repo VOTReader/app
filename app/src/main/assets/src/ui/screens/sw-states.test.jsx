@@ -38,7 +38,7 @@ describe('the load error (item 24)', () => {
   it('anything else is told plainly too, never as the raw message', () => {
     const raw = 'Cannot read properties of undefined (reading \'length\')';
     const words = loadErrorWords(raw);
-    expect(words).toBe('Something went wrong while the web was being drawn. Try again, or go back and come in again.');
+    expect(words).toBe('The web couldn’t be drawn. Try again, or go back and open it again.');
     expect(words).not.toContain(raw);
     const { container } = render(loadErrorPanel(raw, vi.fn(), vi.fn()));
     expect(container.textContent, 'no programmer’s words on the page').not.toContain(raw);
@@ -92,7 +92,7 @@ describe('the load error (item 24)', () => {
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
   });
 
-  /* w4: on a first visit the how-to-read card opened over the loader and hid "Weaving the web…"
+  /* w4: on a first visit the how-to-read card opened over the loader and hid "Loading the web…"
      (the s11 shot): a card about a web that is not there yet, over the one line saying it is
      coming. The card waits for the web; the loader and Back show alone until then. */
   it('on a first visit the guide waits for the web: the loader and Back show, the card does not', async () => {

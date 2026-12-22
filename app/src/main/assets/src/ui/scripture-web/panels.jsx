@@ -74,7 +74,7 @@ export function TipChip({ info, viewport }) {
         <React.Fragment>
           <div className="sw-tip-eyebrow">Bundle</div>
           <div className="sw-tip-ref">{s.label}</div>
-          <div className="sw-tip-meta">{plural(s.connections, 'connection converges', 'connections converge')} here · tap to open</div>
+          <div className="sw-tip-meta">{plural(s.connections, 'connection meets', 'connections meet')} here · tap to open</div>
         </React.Fragment>
       )}
     </div>
@@ -94,7 +94,7 @@ export function FirstLine({ onMore, onClose, mine = false }) {
       <span className="sw-first-words">{mine ? 'Select words anywhere in the app and tap Link. The thread shows here in gold.'
         : 'Each thread joins two verses. Tap one to read them.'}</span>
       <button type="button" className="sw-first-more" onClick={onMore} aria-label="More on how to read this web">More</button>
-      <button type="button" className="sw-first-close" onClick={onClose} aria-label="Close this line">
+      <button type="button" className="sw-first-close" onClick={onClose} aria-label="Close this hint">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
     </div>
@@ -143,8 +143,8 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
           <ul className="sw-guide-list">
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>The Volumes</b> run along the top, the Bible along the bottom. Drag or pinch either one.</span></li>
             <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Gold is {words.yours}</b>: select words anywhere in the app and tap Link. The rest are {words.timothy}.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Tap a line</b> to read both ends.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="reset" /></span><span><b>Reset Volumes</b> and <b>Reset Bible</b> bring a rail back.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Tap a thread</b> to read both ends.</span></li>
+            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="reset" /></span><span><b>Reset Volumes</b> and <b>Reset Bible</b> bring each one back to where it began.</span></li>
           </ul>
         ) : (
           <ul className="sw-guide-list">
@@ -205,7 +205,7 @@ export function legendFor(mode, credit, chips) {
   return [
     <span className="sw-key sw-key-ramp" key="ramp">
       <span>nearby</span><i className="sw-key-gradient" aria-hidden="true" />
-      <span className="sw-key-long">across the canon</span><span className="sw-key-short">far</span>
+      <span className="sw-key-long">across the whole Bible</span><span className="sw-key-short">far</span>
     </span>,
     <span className="sw-key" key="cited"><i className="sw-key-tick" aria-hidden="true" />cited in the Volumes</span>,
     <span className="sw-key" key="prophecy"><i className="sw-key-arc" aria-hidden="true" />prophecy fulfilled</span>,

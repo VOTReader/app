@@ -841,7 +841,7 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     let chose;
     act(() => { chose = get().goTo.selectCentre(); });
     expect(chose, 'no foot in view: nothing to choose').toBe(false);
-    expect(setAnnounce).toHaveBeenLastCalledWith('No line in view');
+    expect(setAnnounce).toHaveBeenLastCalledWith('No thread in view');
     const mid = mountWeb({ cam: { x: 20080, ppv: 8 } });
     act(() => { mid.get().goTo.selectCentre(); });
     expect(mid.get().sel.detail).toMatchObject({ kind: 'arc', index: 0 });

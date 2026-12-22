@@ -16,13 +16,13 @@ describe('ConnectionRow', () => {
     const { container } = ul(<ConnectionRow title="Romans 4:7" tag="182 votes" text="Blessed are those"
       onMain={onMain} mainLabel="Romans 4:7, 182 votes"
       onOpen={onOpen} openLabel="Open in reader: Romans 4:7"
-      onFollow={onFollow} followLabel="Follow the line to Romans 4:7" />);
+      onFollow={onFollow} followLabel="Follow the thread to Romans 4:7" />);
     expect(container.querySelector('li.sw-row .sw-row-main .sw-row-ref').textContent).toBe('Romans 4:7');
     expect(container.querySelector('.sw-row-tag').textContent).toBe('182 votes');
     expect(container.querySelector('.sw-row-text').textContent).toBe('Blessed are those');
     fireEvent.click(screen.getByRole('button', { name: 'Romans 4:7, 182 votes' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open in reader: Romans 4:7' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Follow the line to Romans 4:7' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Follow the thread to Romans 4:7' }));
     expect([onMain.mock.calls.length, onOpen.mock.calls.length, onFollow.mock.calls.length]).toEqual([1, 1, 1]);
   });
 

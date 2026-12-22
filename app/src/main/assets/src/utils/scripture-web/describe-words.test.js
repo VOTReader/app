@@ -70,7 +70,7 @@ describe('Follow names where it goes, in one wording on PC and phone (spec 4.6; 
 describe("the Nearby list's meta counts what it lists", () => {
   const ch = (n) => ({ connections: n, book: { title: 'Obadiah' }, chapter: 1 });
   it('none at the density says so', () => {
-    expect(ds.listMeta(ch(0), 1)).toBe('No connections at this density.');
+    expect(ds.listMeta(ch(0), 1)).toBe('No connections here with these filters.');
   });
   it('a list that holds them all says how many, singular at one', () => {
     expect(ds.listMeta(ch(1), 2)).toBe('1 connection below.');
@@ -80,7 +80,7 @@ describe("the Nearby list's meta counts what it lists", () => {
     expect(ds.listMeta(ch(121), 37)).toBe('121 connections; the strongest 36 below. Open the chapter for all of them.');
   });
   it('no chapter: the hint to choose', () => {
-    expect(ds.listMeta(null, 0)).toBe('Select a connection to focus it and open its passages.');
+    expect(ds.listMeta(null, 0)).toBe('Tap a connection to read both ends.');
   });
 });
 
@@ -88,8 +88,8 @@ describe('plurals are right at one', () => {
   // was pinned on groupAnnouncement, which went with the bundle sheet's group buttons (w3 review);
   // the same law on the bundle's own words
   it('a bundle of one thread, and thousands grouped', () => {
-    expect(ds.summaryOf({ kind: 'bundle', label: 'Genesis 1', connections: 1 })).toBe('Genesis 1, 1 connection converges here.');
-    expect(ds.summaryOf({ kind: 'bundle', label: 'Genesis 1', connections: 2104 })).toBe('Genesis 1, 2,104 connections converge here.');
+    expect(ds.summaryOf({ kind: 'bundle', label: 'Genesis 1', connections: 1 })).toBe('Genesis 1, 1 connection meets here.');
+    expect(ds.summaryOf({ kind: 'bundle', label: 'Genesis 1', connections: 2104 })).toBe('Genesis 1, 2,104 connections meet here.');
   });
 });
 
@@ -105,8 +105,8 @@ describe('the density law’s leftovers are gone', () => {
   it('a bundle with threads the old law hid says only how many converge', () => {
     const bundle = { kind: 'bundle', label: 'Genesis 1', hidden: 12, drawn: 8, connections: 20 };
     // and names no control the sheet no longer has (its group buttons went: w3 review)
-    expect(ds.sheetMeta(bundle)).toBe('20 connections converge here.');
-    expect(ds.summaryOf(bundle)).toBe('Genesis 1, 20 connections converge here.');
+    expect(ds.sheetMeta(bundle)).toBe('20 connections meet here.');
+    expect(ds.summaryOf(bundle)).toBe('Genesis 1, 20 connections meet here.');
   });
 });
 

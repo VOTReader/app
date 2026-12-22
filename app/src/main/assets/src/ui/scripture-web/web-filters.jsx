@@ -120,7 +120,7 @@ export function legendChips({ web }) {
       {chip('near', f.distance === 'near', () => web.toggle('near'), 'nearby', 'Show only nearby connections')}
       <i className="sw-key-gradient" aria-hidden="true" />
       {chip('far', f.distance === 'far', () => web.toggle('far'), [
-        <span className="sw-key-long" key="l">across the canon</span>, <span className="sw-key-short" key="s">far</span>,
+        <span className="sw-key-long" key="l">across the whole Bible</span>, <span className="sw-key-short" key="s">far</span>,
       ], 'Show only far connections')}
     </span>,
     chip('cited', f.cited, () => web.toggle('cited'),

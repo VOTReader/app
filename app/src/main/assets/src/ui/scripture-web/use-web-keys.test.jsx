@@ -211,7 +211,7 @@ describe('the help text (G2)', () => {
   /* w4 quality hunt: My Web read the canon's help, which promised Enter, [ ] and Go to; there
      Enter does nothing and / is the app's Search */
   it("My Web's names its own keys, and none it lacks", () => {
-    for (const w of [/rail you last touched/, /plus and minus/i, /\b0\b/, /Escape/, /Search/]) expect(MY_WEB_KEYS_HELP).toMatch(w);
+    for (const w of [/arrow keys/i, /plus and minus/i, /\b0\b/, /Escape/, /Search/]) expect(MY_WEB_KEYS_HELP).toMatch(w);
     for (const w of [/Enter or Space/, /\[ and \]/, /Go to/, /Control\+K/, /Backspace/]) expect(MY_WEB_KEYS_HELP).not.toMatch(w);
   });
 });

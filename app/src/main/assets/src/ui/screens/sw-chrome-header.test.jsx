@@ -244,7 +244,7 @@ describe('the chrome\'s CSS (spec 4.1; items 21, 24, 47, 48)', () => {
 
   /* w4 (r2-06): a phone's legend is ONE line where it fits. Two lines (the key, then the credit)
      took the band's foot from the verse numerals; at 12 px, with the ramp's far end the short word
-     ("far"; "across the canon" on a PC), key and credit fit beside ? and hide-UI on the 891 px
+     ("far"; "across the whole Bible" on a PC), key and credit fit beside ? and hide-UI on the 891 px
      phone. Rewritten to its intent after the w4 review: the legend clips (overflow: hidden, the
      buttons' corner kept by max-width), so a line that may not wrap cut the credit's tail on every
      narrower phone; the line keeps its wrap and only its items keep their words together. That
@@ -268,7 +268,7 @@ describe('the chrome\'s CSS (spec 4.1; items 21, 24, 47, 48)', () => {
     expect(rule('.sw-root.sw-compact .sw-key-short')).toMatch(/display:\s*inline/);
     const { legendFor } = await import('../scripture-web/panels.jsx');
     const { container } = render(<div className="sw-legend-line">{legendFor('famous')}</div>);
-    expect(container.querySelector('.sw-key-ramp .sw-key-long').textContent).toBe('across the canon');
+    expect(container.querySelector('.sw-key-ramp .sw-key-long').textContent).toBe('across the whole Bible');
     expect(container.querySelector('.sw-key-ramp .sw-key-short').textContent).toBe('far');
     const last = container.firstChild.lastElementChild;
     expect(last.className, 'the credit is the tail').toBe('sw-credit');

@@ -39,6 +39,6 @@ describe('privacy.html: song votes and Android Auto Backup disclosures', () => {
   it('discloses Android Google Auto Backup scope and exclusions', () => {
     expect(html).toMatch(/Google Auto Backup/);
     expect(html).toMatch(/end-to-end encrypted/);
-    expect(html).toMatch(/photos, voice memos and downloaded audio are excluded/);
+    expect(html).toMatch(/photos, voice notes and downloaded audio are excluded/);
   });
 });

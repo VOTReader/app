@@ -28,15 +28,15 @@ import { railPosition } from '../../utils/scripture-web/personal-graph.js';
 /** The screen's #sw-a11y-help: what each key does, for the screen reader (G2). */
 export const WEB_KEYS_HELP = 'Drag to move through scripture; pinch or scroll to zoom. '
   + 'The arrow keys move, the plus and minus keys zoom, and 0 resets the view. '
-  + 'Enter or Space selects the line nearest the center; [ and ] step through the lines at the chosen verse. '
+  + 'Enter or Space selects the thread nearest the center; [ and ] step through the threads at the chosen verse. '
   + 'Slash or Control+K opens Go to, for a book, chapter or verse; Backspace goes back to where you were before, and Shift+Backspace forward again. '
-  + 'Escape closes what is on top, then leaves the web. Nearby opens a keyboard-friendly list.';
+  + 'Escape closes what is on top, then leaves the web. Nearby opens the threads as a list.';
 
 /** My Web's #sw-a11y-help (w4 quality hunt: it was the canon's, which promised Enter, [ ] and Go
  * to, none of which My Web has; there / is the app's Search, so it says so). */
-export const MY_WEB_KEYS_HELP = 'Drag either rail to move along it; pinch or scroll to zoom. '
-  + 'The arrow keys move the rail you last touched, the plus and minus keys zoom it, and 0 resets both. '
-  + 'Tap a line to read both ends. Slash opens the app’s Search. '
+export const MY_WEB_KEYS_HELP = 'Drag the Volumes or the Bible to move along it; pinch or scroll to zoom. '
+  + 'The arrow keys move the one you last touched, the plus and minus keys zoom it, and 0 resets both. '
+  + 'Tap a thread to read both ends. Slash opens the app’s Search. '
   + 'Escape closes what is on top, then leaves the web. Nearby lists your links.';
 
 const TEXT_FIELD = { INPUT: 1, TEXTAREA: 1, SELECT: 1 };

@@ -3,7 +3,7 @@
    ─────────────────────────────────────────────────────────────────────────
    scripture-web-5 — Try again clears loadError but the load effect's empty
    dependency array means it never re-runs, so the screen hangs forever on
-   "Weaving the web…" instead of re-decoding. window.SCRIPTURE_WEB_DATA is
+   "Loading the web…" instead of re-decoding. window.SCRIPTURE_WEB_DATA is
    the real fast-path ensureScriptureWebData() already reads (set by a prior
    successful load in production); driving it directly here exercises the
    real decodeGraph()/ensureScriptureWebData() without fabricating a base64
@@ -1233,7 +1233,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     const line = container.querySelector('.sw-first-line');
     expect(line.textContent).toBe('Each thread joins two verses. Tap one to read them.More');
     expect(updateSetting, 'not seen until it is put away').not.toHaveBeenCalledWith('swGuideSeen', true);
-    fireEvent.click(screen.getByRole('button', { name: 'Close this line' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close this hint' }));
     expect(container.querySelector('.sw-first-line')).toBeNull();
     expect(updateSetting).toHaveBeenCalledWith('swGuideSeen', true);
   });
@@ -1552,7 +1552,7 @@ describe('the tabs button on the web', () => {
 });
 
 describe('scripture-web-5 — Try again re-decodes the graph', () => {
-  it('re-attempts the load instead of hanging on "Weaving the web…" forever', async () => {
+  it('re-attempts the load instead of hanging on "Loading the web…" forever', async () => {
     // Truthy (hits ensureScriptureWebData's fast path) but undecodable
     // (decodeGraph throws on a falsy count) — a real load failure.
     window.SCRIPTURE_WEB_DATA = { count: 0 };
@@ -1564,7 +1564,7 @@ describe('scripture-web-5 — Try again re-decodes the graph', () => {
 
     // The bug: loadError is cleared and nothing ever re-decodes, so the
     // screen sits on the loading state forever with no way back.
-    expect(screen.queryByText('Weaving the web…')).toBeNull();
+    expect(screen.queryByText('Loading the web…')).toBeNull();
     expect(screen.getByText('The Scripture Web couldn’t load.')).toBeTruthy();
   });
 });
@@ -1707,10 +1707,10 @@ describe('scripture-web-7 — a WebGL context loss with no restore falls back', 
     act(() => { opts.onContextLost(); });
 
     act(() => { vi.advanceTimersByTime(2999); });
-    expect(screen.queryByText('The map can’t be drawn on this device right now.')).toBeNull();
+    expect(screen.queryByText('The web can’t be drawn here right now. This list holds the same connections.')).toBeNull();
 
     act(() => { vi.advanceTimersByTime(1); });
-    expect(screen.getByText('The map can’t be drawn on this device right now.')).toBeTruthy();
+    expect(screen.getByText('The web can’t be drawn here right now. This list holds the same connections.')).toBeTruthy();
   });
 
   it('does NOT fall back when a restore arrives before the ~3s timer', async () => {
@@ -1720,7 +1720,7 @@ describe('scripture-web-7 — a WebGL context loss with no restore falls back', 
     act(() => { opts.onContextRestored(); });
     act(() => { vi.advanceTimersByTime(3000); });
 
-    expect(screen.queryByText('The map can’t be drawn on this device right now.')).toBeNull();
+    expect(screen.queryByText('The web can’t be drawn here right now. This list holds the same connections.')).toBeNull();
   });
 });
 
@@ -1787,7 +1787,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
   it("the key help in My Web is My Web's: the rails' keys, not the canon's", async () => {
     const { container } = await openMyWeb();
     const help = container.querySelector('#sw-a11y-help').textContent;
-    expect(help).toMatch(/rail you last touched/);
+    expect(help).toMatch(/arrow keys/i);
     expect(help).not.toMatch(/Enter or Space|Go to/);
   });
 
@@ -1847,20 +1847,20 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     expect(legend.querySelector('.sw-key-pin')).toBeNull();
     expect(legend.querySelector('.sw-key-gradient')).toBeNull();
     expect(legend.querySelector('.sw-key-hist')).toBeNull();
-    expect(legend.textContent).not.toMatch(/Genesis|Revelation|across the canon|nearby|chapter length/);
+    expect(legend.textContent).not.toMatch(/Genesis|Revelation|across the whole Bible|nearby|chapter length/);
   });
 
   const MY_WEB_LINE = 'Select words anywhere in the app and tap Link. The thread shows here in gold.';
   it('says how a link is made in one line, with its close, and no card over the web', async () => {
     await openMyWeb();
     expect(screen.getByText(MY_WEB_LINE)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Close this line' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Close this hint' })).toBeTruthy();
   });
 
   it('hides the notice and records the dismissal so it survives a cold boot', async () => {
     const updateSetting = vi.fn();
     await openMyWeb({ updateSetting });
-    fireEvent.click(screen.getByRole('button', { name: 'Close this line' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close this hint' }));
     expect(screen.queryByText(MY_WEB_LINE)).toBeNull();
     expect(updateSetting).toHaveBeenCalledWith('swEmptyDismissed', true);
   });
@@ -1873,7 +1873,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
   it('closes on Escape while focus is inside the notice', async () => {
     const updateSetting = vi.fn();
     await openMyWeb({ updateSetting });
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Close this line' }), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close this hint' }), { key: 'Escape' });
     expect(screen.queryByText(MY_WEB_LINE)).toBeNull();
     expect(updateSetting).toHaveBeenCalledWith('swEmptyDismissed', true);
   });
@@ -1886,7 +1886,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     // else it did, which is why a green suite shipped it.
     const onBack = vi.fn();
     await openMyWeb({ onBack });
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Close this line' }), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close this hint' }), { key: 'Escape' });
     expect(screen.queryByText(MY_WEB_LINE)).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
   });
@@ -1933,7 +1933,7 @@ describe('My Web — the empty-web notice is dismissible (M2)', () => {
     // Tab starts from the top of the document and a keyboard reader is
     // dropped out of the control they were using.
     await openMyWeb();
-    const close = screen.getByRole('button', { name: 'Close this line' });
+    const close = screen.getByRole('button', { name: 'Close this hint' });
     close.focus();
     fireEvent.click(close);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'My Web' }));

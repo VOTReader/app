@@ -465,7 +465,7 @@ export function useGoTo(web) {
       const d = Math.min(Math.abs(graph.from[i] + 0.5 - c), Math.abs(graph.to[i] + 0.5 - c));
       if (d < bestD || (d === bestD && graph.votes[i] > bestW)) { best = i; bestD = d; bestW = graph.votes[i]; }
     }
-    if (best < 0) { say('No line in view'); return false; }
+    if (best < 0) { say('No thread in view'); return false; }
     return !!openPanel({ mode: 'connection', arc: best });
   }, [graph, live, camRef, viewRef, mode, centreVerse, density, say, openPanel]);
 
@@ -487,7 +487,7 @@ export function useGoTo(web) {
     else verse = centreVerse();
     const list = kept && s.verse === verse && s.list.length ? s.list : nearbyThreads(graph, verse, verse, density, 0);
     stepRef.current = { verse, density, list };
-    if (!list.length) { say('No lines at ' + refOfVerse(graph, verse).label); return false; }
+    if (!list.length) { say('No threads at ' + refOfVerse(graph, verse).label); return false; }
     const at = list.indexOf(f.arc);
     const next = at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + (dir > 0 ? 1 : list.length - 1)) % list.length;
     return !!openPanel({ mode: 'connection', arc: list[next] });
@@ -705,7 +705,7 @@ export function useGoTo(web) {
     if (!e) return null;
     return (
       <button type="button" className={'sw-goto-edge sw-goto-edge-' + side + (compact ? ' is-compact' : '')} onClick={() => follow(side)}
-        aria-label={'Follow the line to ' + e.label}>
+        aria-label={'Follow the thread to ' + e.label}>
         {side === 'left' ? '‹ ' + e.label : e.label + ' ›'}
       </button>
     );

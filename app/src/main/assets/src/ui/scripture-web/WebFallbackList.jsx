@@ -91,7 +91,7 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
       </div>
       {picking && ch && <ChapterPicker key={ci} graph={graph} ci={ci} onGo={go} onClose={closePicker} />}
       <div className="swf-note">
-        <span>The map can’t be drawn on this device right now.</span>
+        <span>The web can’t be drawn here right now. This list holds the same connections.</span>
         <button type="button" className="swf-retry" onClick={() => { resumeChapter = ci; onRetry(); }}>Try again</button>
         {onMyWeb && <button type="button" className="swf-retry" onClick={() => { resumeChapter = ci; onMyWeb(); }}>My Web</button>}
       </div>

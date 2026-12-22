@@ -55,9 +55,9 @@ export const WHOLE_WEB = 'the whole web';
  * raw message goes under it, small, for a bug report. */
 export function loadErrorWords(message) {
   if (/couldn.t fetch/i.test(String(message || ''))) {
-    return 'The cross-reference data didn’t arrive. Check your connection, then try again.';
+    return 'The web didn’t download. Check your connection, then try again.';
   }
-  return 'Something went wrong while the web was being drawn. Try again, or go back and come in again.';
+  return 'The web couldn’t be drawn. Try again, or go back and open it again.';
 }
 
 /**
@@ -119,7 +119,7 @@ export function openInReaderLabel(label) {
 
 /** The live region as Follow pans to a thread's far foot. */
 export function followAnnouncement(label) {
-  return 'Following the line to ' + label;
+  return 'Following the thread to ' + label;
 }
 
 /* THE TRAIL'S WORDS (2026-11-03: link to link, back a couple, any number of paths). The trail
@@ -360,7 +360,7 @@ export function exitsWords(info) {
   const label = info.label || '';
   // a "+n" pill's column: every line standing there, by where it goes
   if (!info.books) {
-    return { over: 'Where its lines go', title: label, meta: lines, summary: label + ', ' + lines + ', by where they go.' };
+    return { over: 'Where its threads go', title: label, meta: lines, summary: label + ', ' + lines + ', by where they go.' };
   }
   const title = info.side === 'left' ? '‹ ' + label : info.side === 'right' ? label + ' ›' : label;
   const from = info.area && info.area.label ? ' from ' + info.area.label : '';
@@ -388,7 +388,7 @@ export function sheetMeta(info) {
     : info.kind === 'link' ? LINK_KIND_NAMES[info.joins]
     : info.kind === 'underlay' ? (info.sourceName ? info.sourceName + ' · ' + info.joins : info.joins)
     : info.kind === 'bundle'
-      ? plural(info.connections, 'connection converges', 'connections converge') + ' here.'
+      ? plural(info.connections, 'connection meets', 'connections meet') + ' here.'
     : info.kind === 'chapter'
       ? plural(info.verses, 'verse', 'verses') + ' · ' + plural(info.connections, 'connection', 'connections')
       : plural(info.connections, 'connection', 'connections');
@@ -415,9 +415,9 @@ export function spanLabel(g, span) {
  * density says so, a list that holds them all says how many, and a cut list says how many of how
  * many (w4 copy hunt: "0 connections · the strongest 0 below", "1 connection · the strongest 1"). */
 export function listMeta(chapter, count) {
-  if (!chapter) return 'Select a connection to focus it and open its passages.';
+  if (!chapter) return 'Tap a connection to read both ends.';
   const n = chapter.connections;
-  if (!(n > 0)) return 'No connections at this density.';
+  if (!(n > 0)) return 'No connections here with these filters.';
   const shown = Math.max(0, count - 1);
   if (shown >= n) return plural(n, 'connection', 'connections') + ' below.';
   return plural(n, 'connection', 'connections') + '; the strongest ' + shown.toLocaleString() + ' below. Open the chapter for all of them.';
@@ -442,7 +442,7 @@ export function summaryOf(found) {
   }
   if (found.kind === 'verse') return (found.label || found.ref.label) + ', ' + plural(found.connections, 'connection', 'connections') + '.';
   if (found.kind === 'bundle') {
-    return found.label + ', ' + plural(found.connections, 'connection converges', 'connections converge') + ' here.';
+    return found.label + ', ' + plural(found.connections, 'connection meets', 'connections meet') + ' here.';
   }
   return found.book.title + ' ' + found.chapter + ', ' + plural(found.connections, 'connection', 'connections') + '.';
 }
@@ -633,7 +633,7 @@ export function letterOf(g, letterKey) {
  * @param {number} timothy Timothy's threads on the web (the curated underlay)
  */
 export function myWebHeadline(links, timothy) {
-  if (!(links > 0)) return 'No links yet — select any text and tap Link.';
+  if (!(links > 0)) return 'No links yet. Select any words and tap Link.';
   const head = links.toLocaleString() + (links === 1 ? ' link' : ' links');
   return timothy > 0 ? head + ' · ' + timothy.toLocaleString() + ' from Timothy’s notes' : head;
 }
