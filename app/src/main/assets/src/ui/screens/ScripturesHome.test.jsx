@@ -5,6 +5,8 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { ScripturesHome, forgetTestament } from './ScripturesHome.jsx';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
 
 const GENRES = {
   ot: [{ id: 'law', label: 'The Law', books: [{ id: 'genesis', title: 'Genesis' }, { id: 'exodus', title: 'Exodus' }] }],
@@ -50,6 +52,18 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     expect(books(first.container)).toEqual(['Genesis', 'Exodus']);
     cleanup();
     expect(books(renderAt({ history: [JOHN] }).container)).toEqual(['Genesis', 'Exodus']);
+  });
+
+  it('a reload keeps the testament he picked, in this tab', async () => {
+    let tab = { id: 't1', screen: 'scriptures-home' };
+    setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
+    try {
+      const first = renderAt();
+      act(() => { fireEvent.click(first.getByRole('radio', { name: 'New Testament' })); });
+      await new Promise((r) => setTimeout(r, 330));
+      cleanup(); forgetTestament(); _forgetViewsForTests(); tab = JSON.parse(JSON.stringify(tab));
+      expect(books(renderAt().container)).toEqual(['Matthew', 'John', 'Acts']);
+    } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
   it('a tab left on a group, from before the groups moved in here, opens on that group\'s testament', () => {

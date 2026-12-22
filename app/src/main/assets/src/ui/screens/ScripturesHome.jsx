@@ -8,18 +8,23 @@
    list of 66; settings.scriptureLayout chose, and is no longer read.
 
    The testament on show is the one of the chapter last read, until the
-   reader picks the other; it holds while the app runs.
+   reader picks the other; it holds while the app runs, and in the tab over a
+   reload until he goes Home (utils/tab-view.js).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { TranslationPill } from '../components/TranslationPill.jsx';
 import { ContentsHero, Segmented } from '../components/UiParts.jsx';
 import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
+import { keepView, viewOf } from '../../utils/tab-view.js';
 
 /** @type {'ot' | 'nt' | null} the reader's own pick */
 let picked = null;
 /** For tests. */
 export function forgetTestament() { picked = null; }
+
+/** The pick this tab was left on. @returns {'ot' | 'nt' | null} */
+const keptHalf = () => { const v = viewOf('scriptures-home'); return v && (v.half === 'ot' || v.half === 'nt') ? v.half : null; };
 
 /** The testament a book is in. @param {any} bookId @returns {'ot' | 'nt'} */
 const testamentOf = (bookId) => (SCRIPTURE_GENRES.nt.some((g) => g.books.some((b) => b.id === bookId)) ? 'nt' : 'ot');
@@ -44,9 +49,9 @@ export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTran
 
   const last = Array.isArray(history) ? history.find((e) => e && e.type === 'chapter' && e.bookId) : null;
   const [half, setHalf] = React.useState(() => (group ? (SCRIPTURE_GENRES.nt.some((g) => g.id === group) ? 'nt' : 'ot')
-    : picked || (last ? testamentOf(last.bookId) : 'ot')));
+    : keptHalf() || picked || (last ? testamentOf(last.bookId) : 'ot')));
   /** @param {any} id */
-  const pick = (id) => { picked = id; setHalf(id); };
+  const pick = (id) => { picked = id; keepView('scriptures-home', { half: id }); setHalf(id); };
   const canPick = typeof onTranslation === 'function'
     && typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) && TRANSLATION_OPTIONS.length > 1;
 

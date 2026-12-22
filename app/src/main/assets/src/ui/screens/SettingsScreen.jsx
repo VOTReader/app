@@ -36,6 +36,7 @@ import { fillPct } from '../../utils/progress-stats.js';
 import { mediaWords, describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
+import { keepView, viewOf } from '../../utils/tab-view.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -861,11 +862,14 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const [openSections, setOpenSections] = React.useState(new Set());
   // Accordion state for the top-level setting GROUPS (redesign 2026-07-31).
   // All collapsed on entry — the screen reads as a scannable table of
-  // contents; session-local on purpose (a fresh visit starts compact).
+  // contents; a fresh visit starts compact, while a reload and a way back
+  // (his progress, About) find the page he was on (utils/tab-view.js).
   // WS1 settings: the open set IS the screen. Empty: the root (every group a row). One id: that group's
   // screen. `initialGroups` opens screens on arrival (the tests open them all; a deep link opens one).
-  const [openGroups, setOpenGroups] = React.useState(() => new Set(initialGroups || []));
-  const [settingsQuery, setSettingsQuery] = React.useState('');
+  const [kept] = React.useState(() => (initialGroups ? null : viewOf('settings')) || {});
+  const [openGroups, setOpenGroups] = React.useState(() => new Set(initialGroups || (Array.isArray(kept.open) ? kept.open.filter((id) => GROUP_TITLES[id]) : [])));
+  const [settingsQuery, setSettingsQuery] = React.useState(typeof kept.find === 'string' ? kept.find : '');
+  React.useEffect(() => { keepView('settings', openGroups.size || settingsQuery ? { open: [...openGroups], find: settingsQuery } : null); }, [openGroups, settingsQuery]);
   const settingsFindRef = React.useRef(null);
   const queryWords = typedWords(settingsQuery);
   const searching = queryWords.length > 0;
