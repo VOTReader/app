@@ -189,7 +189,7 @@ describe('song-keep on the web — the offline-songs store', () => {
   it('offline: nothing starts, and the button says why', async () => {
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
     const res = await SongKeep.keep([A1], 'k');
-    expect(res.text).toBe('Keeping songs needs a connection.');
+    expect(res.text).toBe('You’re offline. Go online to download songs.');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -197,7 +197,7 @@ describe('song-keep on the web — the offline-songs store', () => {
     Object.defineProperty(window.navigator, 'standalone', { configurable: true, value: false });
     expect(SongKeep.availability()).toBe('ios-tab');
     const res = await SongKeep.keep([A1], 'k');
-    expect(res.text).toBe('Add VOTReader to your Home Screen to keep songs.');
+    expect(res.text).toBe('Add VOTReader to your Home Screen to download songs.');
     expect(fetchMock).not.toHaveBeenCalled();
     Object.defineProperty(window.navigator, 'standalone', { configurable: true, value: true });
     expect(SongKeep.availability()).toBe('ok');
@@ -619,8 +619,8 @@ describe('song-keep — the edges: sizes, refusals and bad input', () => {
     delete globalThis.OfflineSongsStore;
     expect(SongKeep.availability()).toBe('none');
     const res = await SongKeep.keep([A1], 'k');
-    expect(res.text).toBe('This browser cannot keep songs.');
-    expect(SongKeep.noteFor('k')).toBe('This browser cannot keep songs.');
+    expect(res.text).toBe('This browser can’t download songs into the app.');
+    expect(SongKeep.noteFor('k')).toBe('This browser can’t download songs into the app.');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -629,7 +629,7 @@ describe('song-keep — the edges: sizes, refusals and bad input', () => {
     try {
       expect(SongKeep.availability()).toBe('none');
       const res = await SongKeep.keep([A1], 'k');
-      expect(res.text).toBe('This browser cannot keep songs.');
+      expect(res.text).toBe('This browser can’t download songs into the app.');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -696,7 +696,7 @@ describe('song-keep — the edges: sizes, refusals and bad input', () => {
     await SongKeep.keep([A1, A2, B1], 'song:fam-a');
     await settled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(SongKeep.noteFor('song:fam-a')).toBe('Not enough room: 3 songs were not kept. Free some space, then keep them again.');
+    expect(SongKeep.noteFor('song:fam-a')).toBe('Not enough room: 3 songs didn’t download. Free some space, then try again.');
     expect(SongKeep.statusOf(A1)).toBe('failed');
     expect(SongKeep.statusOf(A2)).toBe('none');
     expect(store.map.size).toBe(0);
@@ -714,7 +714,7 @@ describe('song-keep — the edges: sizes, refusals and bad input', () => {
     store.put = vi.fn(async () => { throw e; });
     await SongKeep.keep([A1], 'song:a1');
     await settled();
-    expect(SongKeep.noteFor('song:a1')).toBe('Not enough room: the song was not kept. Free some space, then keep it again.');
+    expect(SongKeep.noteFor('song:a1')).toBe('Not enough room: the song didn’t download. Free some space, then try again.');
   });
 
   it('a keep that fails for another reason says so, and the batch goes on', async () => {
@@ -723,7 +723,7 @@ describe('song-keep — the edges: sizes, refusals and bad input', () => {
     await settled();
     expect(SongKeep.statusOf(A1)).toBe('failed');
     expect(SongKeep.isKept(A2)).toBe(true);
-    expect(SongKeep.noteFor('song:fam-a')).toBe('A song could not be kept. Keep it again to try once more.');
+    expect(SongKeep.noteFor('song:fam-a')).toBe('A song didn’t download. Tap Download to try again.');
   });
 
   it('a store that fails otherwise fails the keep and stores nothing', async () => {
@@ -791,7 +791,7 @@ describe('song-keep — the edges: sizes, refusals and bad input', () => {
   it('clearNote: a shown note clears with a notify; clearing nothing notifies nobody', async () => {
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
     await SongKeep.keep([A1], 'k');
-    expect(SongKeep.noteFor('k')).toBe('Keeping songs needs a connection.');
+    expect(SongKeep.noteFor('k')).toBe('You’re offline. Go online to download songs.');
     let notes = 0;
     SongKeep.subscribe(() => { notes++; });
     SongKeep.clearNote('k');
@@ -923,7 +923,7 @@ describe('song-keep in the phone app — the edges', () => {
   });
 });
 
-/* songs-sort slice 2: a kept playlist with "Keep new songs as they join" keeps the songs that join it after it was
+/* songs-sort slice 2: a kept playlist with "Download new songs too" keeps the songs that join it after it was
    kept (first seen on a later day), when the catalog brings them; with the switch off nothing is fetched unasked. */
 describe('song-keep — kept playlists that grow', () => {
   const grown = () => ({ ...smallCatalog(), songs: smallCatalog().songs.map((s) => (s.id === A2 ? { ...s, fs: '2026-12-01' } : s)) });

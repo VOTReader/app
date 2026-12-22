@@ -194,7 +194,7 @@ describe('SONGS FROM THIS LETTER', () => {
     SongKeep._reset();
     try {
       render(<LetterSongsCard volKey="wtlb1" letterId={WTLB.id} letterTitle={WTLB.title} />);
-      expect(screen.getByRole('button', { name: 'Keep all versions · 6 MB' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Download all versions · 6 MB' })).toBeTruthy();
     } finally { delete globalThis.OfflineSongsStore; SongKeep._reset(); }
   });
 
@@ -294,7 +294,7 @@ describe('the hero row offline', () => {
     render(<LetterListenRow volKey="wtlb1" letter={WTLB} collectionLabel="Part One" />);
     expect(screen.getByRole('button', { name: 'Listen' }).disabled).toBe(false);
     expect(screen.getByRole('button', { name: 'Hear it sung' }).disabled).toBe(true);
-    expect(screen.getByRole('status').textContent).toBe('You’re offline. Songs of this letter aren’t kept on this phone.');
+    expect(screen.getByRole('status').textContent).toBe('You’re offline. The songs of this letter aren’t on this phone.');
   });
 
   it('offline with a song kept: Hear it sung stays live', () => {

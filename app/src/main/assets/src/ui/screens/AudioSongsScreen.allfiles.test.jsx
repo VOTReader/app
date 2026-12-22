@@ -141,7 +141,7 @@ describe('Download everything', () => {
     const unsorted = SongCatalog.songsForKey('unsorted', true).length;
     expect(unsorted).toBeGreaterThan(0);
     expect(within(sheet).getByText(/not sorted yet/).textContent).toMatch(/not in these files/);
-    expect(within(sheet).getByText(/Your browser may ask to allow several downloads/)).toBeTruthy();
+    expect(within(sheet).getByText(/If your browser asks to download several files, tap Allow/)).toBeTruthy();
     const list = within(sheet).getByRole('group', { name: 'The files' });
     const rows = within(list).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(rows).toEqual(['Download The Letters, sung', 'Download Inspired by the Letters, part 1 of 2', 'Download Inspired by the Letters, part 2 of 2']);
@@ -157,10 +157,10 @@ describe('Download everything', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: btn('Download all 3', TOTAL) }));
     expect(hrefs).toEqual(['https://example.org/words.zip']);
     // Part way: the sheet stays open and says which file is on its way.
-    expect(within(sheet).getByRole('status').textContent).toBe('Handing file 1 of 3 to your browser…');
+    expect(within(sheet).getByRole('status').textContent).toBe('Sending file 1 of 3 to your browser…');
     expect(within(sheet).getByRole('button', { name: 'Download The Letters, sung, started' })).toBeTruthy();
     await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
-    expect(within(sheet).getByRole('status').textContent).toBe('Handing file 2 of 3 to your browser…');
+    expect(within(sheet).getByRole('status').textContent).toBe('Sending file 2 of 3 to your browser…');
     await act(async () => { await vi.advanceTimersByTimeAsync(1200); });
     expect(hrefs).toEqual(['https://example.org/words.zip', 'https://example.org/insp-1.zip', 'https://example.org/insp-2.zip']);
     expect(within(sheet).getByRole('status').textContent).toMatch(/^All 3 files started\./);
@@ -206,7 +206,7 @@ describe('Download everything', () => {
     expect(now.className).not.toMatch(/is-primary/);
     fireEvent.click(wait);
     expect(hrefs).toEqual([]);
-    expect(within(sheet).getByRole('status').textContent).toMatch(/^Waiting for Wi-Fi\. Keep the app open/);
+    expect(within(sheet).getByRole('status').textContent).toMatch(/^Waiting for Wi-Fi\. Leave the app open/);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Keep waiting' }));
     expect(screen.getByRole('button', { name: /^Download everything/ }).textContent).toContain('Waiting for Wi-Fi');
     await act(async () => { c.move('wifi'); await vi.advanceTimersByTimeAsync(2400); });

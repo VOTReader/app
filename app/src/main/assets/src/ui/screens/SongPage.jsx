@@ -49,7 +49,7 @@ function shelfWords(col) {
   if (col === 'bible') return 'A Bible song';
   if (col === 'originals') return 'A flock original';
   if (col === 'prayers') return 'A flock prayer';
-  return 'Inspired by the letters';
+  return 'Inspired by the Letters';
 }
 
 /** "by hmarie777", "by hmarie777 and others", or "by members of the flock". @param {any[]} versions */

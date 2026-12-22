@@ -96,7 +96,7 @@ describe('Keep on this phone -- one place to download (U 8.6)', () => {
     await install();
     renderScreen([{ k: 'song', v: 'fam-a' }]);
     expect(screen.queryByRole('heading', { name: 'Keep for offline listening' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Keep/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Keep|Download this|Download all)/ })).toBeNull();
     cleanup();
     await install({ kept: ['aaaaaaaaaaa1', 'aaaaaaaaaaa2'] });
     renderScreen([{ k: 'song', v: 'fam-a' }]);
@@ -112,27 +112,27 @@ describe('Keep on this phone -- lists, the hub row and the Kept list', () => {
     expect(document.querySelectorAll('.songs-set-tools .song-keep-action')).toHaveLength(1);   // kept already: its one line says so
     cleanup();
     renderScreen([{ k: 'hub' }]);
-    expect(screen.getByRole('button', { name: /Kept on this phone/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^On this phone/ })).toBeTruthy();
   });
 
   it('the Kept list plays its songs, removes one, and Remove all asks first', async () => {
     await install({ kept: ['aaaaaaaaaaa1', 'bbbbbbbbbbb1'] });
     renderScreen([{ k: 'list', v: 'kept' }]);
-    expect(document.querySelector('.bar-title').textContent).toBe('Kept on this phone');
+    expect(document.querySelector('.bar-title').textContent).toBe('On this phone');
     expect(document.querySelectorAll('.songs-row')).toHaveLength(2);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove Lead Me To That Place from this phone' })); });
     expect(store.map.has('bbbbbbbbbbb1')).toBe(false);
     expect(library.kept).toEqual(['aaaaaaaaaaa1']);
     expect(document.querySelectorAll('.songs-row')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Remove all from this phone' }));
-    const strip = screen.getByRole('group', { name: 'Remove all kept songs' });
+    const strip = screen.getByRole('group', { name: 'Remove all songs from this phone' });
     // One song left: the strip names that song, not 'all 1 song' (vot-ui walk, 11-18).
     expect(strip.textContent).toContain('Remove this song (3 MB) from this phone?');
-    expect(strip.textContent).toContain('It can be kept again.');
+    expect(strip.textContent).toContain('You can download it again.');
     expect(within(strip).getByRole('button', { name: 'Keep it' })).toBeTruthy();
     await act(async () => { fireEvent.click(within(strip).getByRole('button', { name: 'Yes, remove it' })); });
     expect(store.map.size).toBe(0);
-    expect(screen.getByText(/Songs you keep play here with no signal/)).toBeTruthy();
+    expect(screen.getByText(/They then play here offline too/)).toBeTruthy();
   });
 
   it('after a restore, the list offers Download your N songs again (X MB)', async () => {
@@ -161,7 +161,7 @@ describe('K3 -- kept rows, the Remove all strip, Find kept', () => {
     await install({ kept: ['aaaaaaaaaaa1', 'bbbbbbbbbbb1'] });
     renderScreen([{ k: 'list', v: 'kept' }]);
     fireEvent.click(screen.getByRole('button', { name: 'Remove all from this phone' }));
-    const strip = screen.getByRole('group', { name: 'Remove all kept songs' });
+    const strip = screen.getByRole('group', { name: 'Remove all songs from this phone' });
     expect(strip.textContent).toContain('Remove all 2 songs (');
     expect(strip.className).toBe('ui-confirm is-card');
     expect(within(strip).getByRole('button', { name: 'Keep them' }).className).toBe('ui-btn is-small is-outline ui-confirm-cancel');

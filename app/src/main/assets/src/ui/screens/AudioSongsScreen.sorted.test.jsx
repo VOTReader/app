@@ -116,7 +116,7 @@ describe('the Lord’s Word only', () => {
     renderScreen([{ k: 'hub', q: 'song' }]);
     expect(rowOf('Song 1').querySelector('.songs-row-only').textContent).toBe('The Word only');
     expect(rowOf('Song 16').querySelector('.songs-row-only')).toBeNull();
-    expect(rowOf('Song 16').querySelector('.ui-row-meta').textContent).toMatch(/^Partly the Letter's words/);
+    expect(rowOf('Song 16').querySelector('.ui-row-meta').textContent).toMatch(/^Partly the Letter’s words/);
     expect(rowOf('Song 17').querySelector('.songs-row-only')).toBeNull();
   });
 });
@@ -163,7 +163,7 @@ describe('the sounds', () => {
 describe('the song page', () => {
   it('says what the words are over the name, and its sound opens the songs that sound like it', () => {
     const { props } = renderScreen([{ k: 'hub' }, { k: 'song', v: 'fam-17' }]);
-    expect(document.querySelector('.song-page-what').textContent).toBe('Inspired by the letters');
+    expect(document.querySelector('.song-page-what').textContent).toBe('Inspired by the Letters');
     fireEvent.click(screen.getByRole('button', { name: /Rock · Folk/ }));
     expect(props.onPush).toHaveBeenLastCalledWith({ k: 'hub', st: 'rock' });
     cleanup();

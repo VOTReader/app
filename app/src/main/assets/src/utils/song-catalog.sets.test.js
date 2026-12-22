@@ -258,8 +258,8 @@ describe('hybrids: a second basis (bs2)', () => {
   });
 
   it('the mark: partly the Letter\'s words, partly Bible words, nothing for a song with one basis', () => {
-    expect(songMixLabel(SongCatalog.songById('aa0000000001'))).toBe("Partly the Letter's words");
-    expect(songMixLabel(SongCatalog.songById('aa0000000002'))).toBe("Partly the Letter's words");
+    expect(songMixLabel(SongCatalog.songById('aa0000000001'))).toBe('Partly the Letter’s words');
+    expect(songMixLabel(SongCatalog.songById('aa0000000002'))).toBe('Partly the Letter’s words');
     expect(songMixLabel(SongCatalog.songById('ba0000000001'))).toBe('Partly Bible words');
     expect(songMixLabel(SongCatalog.songById('a00000000001'))).toBe('');
     expect(songMixLabel(null)).toBe('');
@@ -287,7 +287,7 @@ describe('songTier edges', () => {
     expect(at('ad0000000004')).toBe('inspired');
     expect(at('ad0000000005')).toBe('partly');
     expect(songMixLabel(SongCatalog.songById('ad0000000001'))).toBe('');
-    expect(songMixLabel(SongCatalog.songById('ad0000000005'))).toBe("Partly the Letter's words");
+    expect(songMixLabel(SongCatalog.songById('ad0000000005'))).toBe('Partly the Letter’s words');
   });
 });
 

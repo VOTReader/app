@@ -167,7 +167,7 @@ describe('See all: one page, two tabs', () => {
     cleanup();
     const props = renderScreen([{ k: 'hub' }, { k: 'list', v: 'top:loved' }]);
     expect(screen.getByText('Songs listeners have loved most')).toBeTruthy();
-    expect(screen.getByText('All-time loved fills in as listeners like songs.')).toBeTruthy();
+    expect(screen.getByText('Songs come here as listeners like them.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Start with New/ }));
     expect(props.onReplaceTop).toHaveBeenCalledWith({ k: 'list', v: 'top:new' });
   });
@@ -178,7 +178,7 @@ describe('Liked Songs (so-liked, Corbin 10-24)', () => {
     await tally(null);
     await act(async () => { await SongVotes.load(); });
     renderScreen([{ k: 'hub' }]);
-    expect(screen.queryByRole('heading', { name: 'Liked Songs' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Liked songs' })).toBeNull();
   });
 
   it('this listener\'s likes are one of Your songs: a tile with their count that opens the list, and Your songs moves up under the hero', async () => {
@@ -187,9 +187,9 @@ describe('Liked Songs (so-liked, Corbin 10-24)', () => {
     act(() => { SongVotes.setVote(ids[2], 1, 1000); SongVotes.setVote(ids[5], 1, 3000); SongVotes.setVote(ids[7], 1, 2000); SongVotes.setVote(ids[8], 1, 500); });
     const props = renderScreen([{ k: 'hub' }]);
     // songs-modern: Liked sat among the flock's shelves; it is the listener's own, so it joins Saved and Recently played.
-    expect(screen.queryByRole('heading', { name: 'Liked Songs' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Liked songs' })).toBeNull();
     const mine = screen.getByRole('group', { name: 'Your songs' });
-    const tile = within(mine).getByRole('button', { name: /Liked Songs/ });
+    const tile = within(mine).getByRole('button', { name: /Liked songs/ });
     expect(tile.querySelector('.songs-mine-value').textContent).toBe('4 songs');
     // With something of the listener's own, Your songs is the first section under the hero.
     expect([...document.querySelectorAll('.ui-label')].map((h) => h.textContent)[0]).toBe('Your songs');
@@ -202,10 +202,10 @@ describe('Liked Songs (so-liked, Corbin 10-24)', () => {
     await act(async () => { await SongVotes.load(); });
     act(() => { for (let i = 0; i < 6; i++) SongVotes.setVote(ids[i + 1], 1, 1000 + i); });
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'liked' }]);
-    expect(screen.getByRole('heading', { level: 1, name: 'Liked Songs' })).toBeTruthy();   // the bar's title
+    expect(screen.getByRole('heading', { level: 1, name: 'Liked songs' })).toBeTruthy();   // the bar's title
     expect(document.querySelectorAll('.songs-list .songs-row').length).toBe(6);
     fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
-    expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ ids: [6, 5, 4, 3, 2, 1].map((i) => ids[i]), label: 'Liked Songs' }));
+    expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ ids: [6, 5, 4, 3, 2, 1].map((i) => ids[i]), label: 'Liked songs' }));
   });
 });
 

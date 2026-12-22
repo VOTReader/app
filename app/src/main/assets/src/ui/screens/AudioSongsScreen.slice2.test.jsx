@@ -158,7 +158,7 @@ describe('a volume\'s chips', () => {
     renderScreen([{ k: 'list', v: 'col:wtlb1', sp: 'about' }]);
     fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
     expect(player.playSongs).toHaveBeenLastCalledWith(expect.objectContaining({ ids: ids(leads('col:wtlb1:about')) }));
-    expect(screen.getByRole('button', { name: new RegExp('^Keep all ' + Parts.songCountLabel(leads('col:wtlb1:about').length)) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: new RegExp('^Download all ' + Parts.songCountLabel(leads('col:wtlb1:about').length)) })).toBeTruthy();
   });
 });
 
@@ -167,12 +167,12 @@ describe('the keep sheet and kept playlists', () => {
     await install();
     const keepSpy = vi.spyOn(SongKeep, 'keep').mockResolvedValue(undefined);
     renderScreen([{ k: 'list', v: 'set:words' }]);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Keep all / })); });
-    const sheet = screen.getByRole('dialog', { name: 'Keep on this phone' });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Download all / })); });
+    const sheet = screen.getByRole('dialog', { name: 'Download to this phone' });
     const every = leads('words', false);
     if (every.length > leads('words').length) fireEvent.click(within(sheet).getByRole('button', { name: /^Every version/ }));
-    fireEvent.click(within(sheet).getByRole('switch', { name: /Keep new songs as they join/ }));
-    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: new RegExp('^Keep ' + Parts.songCountLabel(every.length) + ' · ') })); });
+    fireEvent.click(within(sheet).getByRole('switch', { name: /Download new songs too/ }));
+    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: new RegExp('^Download ' + Parts.songCountLabel(every.length) + ' · ') })); });
     expect(library.setSongSet).toHaveBeenCalledWith('words', { all: every.length > leads('words').length, grow: false });
     expect(keepSpy).toHaveBeenCalledTimes(1);
     expect([...keepSpy.mock.calls[0][0]].sort()).toEqual(ids(every).sort());   // in reading order on the page
@@ -189,7 +189,7 @@ describe('the keep sheet and kept playlists', () => {
     expect(rowOf('Playlists', 'Words to Live By, Part One · About the Letter')).toBeTruthy();
     fireEvent.click(row.querySelector('.ui-row-main'));
     expect(onPush).toHaveBeenLastCalledWith({ k: 'list', v: 'set:words' });
-    fireEvent.click(within(row).getByRole('button', { name: /^Forget The Letters, sung/ }));
+    fireEvent.click(within(row).getByRole('button', { name: /^Remove The Letters, sung/ }));
     expect(library.removeSongSet).toHaveBeenCalledWith('words');
     expect(store.delete).not.toHaveBeenCalled();
   });

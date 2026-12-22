@@ -163,7 +163,7 @@ describe('lookups', () => {
     globalThis.COL_BY_KEY = new Map([['wtlb1', { label: 'Words To Live By: Part One' }]]);
     try {
       expect(songAlbumLabel(songById('aaaaaaaaaaa1'))).toBe('Words To Live By: Part One');
-      expect(songAlbumLabel(songById('bbbbbbbbbbb1'))).toBe('Inspired by the letters');
+      expect(songAlbumLabel(songById('bbbbbbbbbbb1'))).toBe('Inspired by the Letters');
       expect(songAlbumLabel(songById('ccccccccccc1'))).toBe('Songs of the Letters');   // 'one' not in this registry
     } finally { delete globalThis.COL_BY_KEY; }
   });

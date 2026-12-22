@@ -47,8 +47,8 @@ import { askToKeepStorage } from './keep-storage.js';
 const MAX_SONG_BYTES = 40e6;
 /** The phone app keeps this much free beyond a download (OfflineAudioStore's SPACE_MARGIN). */
 const NATIVE_MARGIN = 200 * 1024 * 1024;
-export const IOS_TAB_TEXT = 'Add VOTReader to your Home Screen to keep songs';
-const OFFLINE_TEXT = 'Keeping songs needs a connection.';
+export const IOS_TAB_TEXT = 'Add VOTReader to your Home Screen to download songs';
+const OFFLINE_TEXT = 'You’re offline. Go online to download songs.';
 
 /** @type {Set<() => void>} */
 const _listeners = new Set();
@@ -360,7 +360,7 @@ async function keep(ids, key = '') {
   const began = _stopSeq;
   const avail = availability();
   if (avail === 'ios-tab') return _say(key, IOS_TAB_TEXT + '.');
-  if (avail === 'none') return _say(key, 'This browser cannot keep songs.');
+  if (avail === 'none') return _say(key, 'This browser can’t download songs into the app.');
   await _ensureLoaded();
   _hookNative();
   const seen = new Set();
@@ -682,10 +682,10 @@ function _failNote(id, why) {
     const keys = new Set(key ? [key] : []);
     for (const q of left) { const k = _askedBy.get(q); if (k) keys.add(k); _askedBy.delete(q); }
     const n = 1 + left.length;
-    const text = 'Not enough room: ' + (n > 1 ? n + ' songs were' : 'the song was') + ' not kept. Free some space, then keep ' + (n > 1 ? 'them' : 'it') + ' again.';
+    const text = 'Not enough room: ' + (n > 1 ? n + ' songs' : 'the song') + ' didn’t download. Free some space, then try again.';
     for (const k of keys) _notes.set(k, text);
   } else if (key && !_notes.has(key)) {
-    _notes.set(key, 'A song could not be kept. Keep it again to try once more.');
+    _notes.set(key, 'A song didn’t download. Tap Download to try again.');
   }
 }
 

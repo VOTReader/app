@@ -34,7 +34,7 @@ describe('a song\'s shelf line', () => {
     expect(songShelfLabel(songById('aaaaaaaaaaa2'))).toBe('Words To Live By: Part One');
     expect(songShelfLabel(songById('bbbbbbbbbbb1'))).toBe('Flock prayers');   // filed under Inspired, sorted as a prayer
     expect(songShelfLabel(songById('ccccccccccc1'))).toBe('Bible songs');
-    expect(songShelfLabel(songById('ccccccccccc2'))).toBe('Inspired by the letters');
+    expect(songShelfLabel(songById('ccccccccccc2'))).toBe('Inspired by the Letters');
     expect(songShelfLabel(songById('ddddddddddd1'))).toBe('Flock originals');
   });
 
@@ -46,7 +46,7 @@ describe('a song\'s shelf line', () => {
 
   it('a catalog with no basis keeps the collection rule', () => {
     adoptSongCatalog(SONG_FIXTURE);
-    expect(songShelfLabel(songById('bbbbbbbbbbb1'))).toBe('Inspired by the letters');
+    expect(songShelfLabel(songById('bbbbbbbbbbb1'))).toBe('Inspired by the Letters');
     expect(songShelfLabel(songById('aaaaaaaaaaa1'))).toBe('Words To Live By: Part One');
   });
 });

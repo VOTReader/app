@@ -102,12 +102,12 @@ describe('a playlist\'s Download the files', () => {
     const spy = vi.spyOn(SongFiles, 'downloadSet').mockResolvedValue(undefined);
     renderScreen([{ k: 'list', v: 'set:words' }]);
     const songs = leads('words');
-    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
-    const sheet = screen.getByRole('dialog', { name: 'Download the files' });
+    fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
+    const sheet = screen.getByRole('dialog', { name: 'Download the MP3 files' });
     expect(within(sheet).getByText(Parts.songCountLabel(songs.length) + ' · ' + size(songs) + ' · MP3')).toBeTruthy();
-    expect(within(sheet).getByText('Saved to your Downloads folder, one song at a time')).toBeTruthy();
-    expect(within(sheet).getByText('They play in any music player and can be passed on')).toBeTruthy();
-    expect(within(sheet).getByText('Your browser may ask once to allow several downloads.')).toBeTruthy();
+    expect(within(sheet).getByText('Goes to your Downloads folder, one song at a time')).toBeTruthy();
+    expect(within(sheet).getByText('They play in any music player, and you can share them')).toBeTruthy();
+    expect(within(sheet).getByText('If your browser asks to download several files, tap Allow.')).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: dlName('Download ' + Parts.songCountLabel(songs.length), size(songs)) }));
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0].slice(0, 2)).toEqual(['words', 'The Letters, sung']);
@@ -120,9 +120,9 @@ describe('a playlist\'s Download the files', () => {
     window.showDirectoryPicker = vi.fn();
     await install();
     renderScreen([{ k: 'list', v: 'set:words' }]);
-    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
-    const sheet = screen.getByRole('dialog', { name: 'Download the files' });
-    expect(within(sheet).getByText('Saved in a folder you choose')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
+    const sheet = screen.getByRole('dialog', { name: 'Download the MP3 files' });
+    expect(within(sheet).getByText('Goes to a folder you choose')).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: 'Choose a folder' })).toBeTruthy();
   });
 
@@ -130,17 +130,17 @@ describe('a playlist\'s Download the files', () => {
     adoptSongCatalog({ ...SORTED, zips: { words: ZIP, inspired: { b: 1500000000, n: 1, at: '2026-11-28', p: [{ u: 'https://example.org/s-1.zip', b: 900000000, n: 1 }, { u: 'https://example.org/s-2.zip', b: 600000000, n: 0 }] } } });
     await install();
     renderScreen([{ k: 'list', v: 'set:words' }]);
-    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
-    let sheet = screen.getByRole('dialog', { name: 'Download the files' });
-    expect(within(sheet).getByText('One zip file, the songs numbered in playlist order, with a playlist file')).toBeTruthy();
-    expect(within(sheet).getByText('Saved to your Downloads folder')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
+    let sheet = screen.getByRole('dialog', { name: 'Download the MP3 files' });
+    expect(within(sheet).getByText('One zip file, the songs numbered in order, with a playlist file')).toBeTruthy();
+    expect(within(sheet).getByText('Goes to your Downloads folder')).toBeTruthy();
     expect(within(sheet).getByText(unpackWords())).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: dlName('Download', formatSongBytes(ZIP.b)) })).toBeTruthy();
     cleanup();
     renderScreen([{ k: 'list', v: 'set:inspired' }]);
-    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
-    sheet = screen.getByRole('dialog', { name: 'Download the files' });
-    expect(within(sheet).getByText('In 2 zip files, the songs numbered in playlist order, with a playlist file')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
+    sheet = screen.getByRole('dialog', { name: 'Download the MP3 files' });
+    expect(within(sheet).getByText('In 2 zip files, the songs numbered in order, with a playlist file')).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: dlName('Download 2 files', formatSongBytes(1500000000)) })).toBeTruthy();
   });
 
@@ -148,8 +148,8 @@ describe('a playlist\'s Download the files', () => {
     adoptSongCatalog({ ...SORTED, zips: { words: ZIP } });
     await install();
     renderScreen([{ k: 'list', v: 'set:words' }]);
-    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
-    const sheet = screen.getByRole('dialog', { name: 'Download the files' });
+    fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
+    const sheet = screen.getByRole('dialog', { name: 'Download the MP3 files' });
     const btn = within(sheet).getByRole('button', { name: dlName('Download', formatSongBytes(ZIP.b)) });
     // the dot is held to the word before it (no-break space, as answers-browse's SEP), so a wrap falls after it,
     // and the size's number and unit stay together
@@ -162,8 +162,8 @@ describe('a playlist\'s Download the files', () => {
     adoptSongCatalog({ ...SORTED, zips: { words: { ...ZIP, n: songs.length - 1 } } });
     await install();
     renderScreen([{ k: 'list', v: 'set:words' }]);
-    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
-    expect(screen.getByText('The file has ' + (songs.length - 1) + '; 1 newer song plays here and joins it within a week.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
+    expect(screen.getByText('The file has ' + (songs.length - 1) + (songs.length === 2 ? ' song' : ' songs') + '. 1 newer song is added within a week.')).toBeTruthy();
   });
 
   it('a hybrid sits on one shelf, Partly the Word, so About a Letter\'s file holds every song that shelf shows', async () => {
@@ -176,25 +176,25 @@ describe('a playlist\'s Download the files', () => {
     expect(ids(leads('words', false))).not.toContain('ccccccccccc2');
     await install();
     renderScreen([{ k: 'list', v: 'set:partly' }]);
-    expect(screen.getAllByText((t, el) => el.classList.contains('ui-row-meta') && t.indexOf("Partly the Letter's words") === 0).length).toBe(1);
+    expect(screen.getAllByText((t, el) => el.classList.contains('ui-row-meta') && t.indexOf('Partly the Letter’s words') === 0).length).toBe(1);
     cleanup();
     renderScreen([{ k: 'list', v: 'set:about' }]);
     expect(screen.queryAllByText((t, el) => el.classList.contains('ui-row-meta') && t.indexOf('Partly') === 0)).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
     expect(screen.queryByText(/two shelves/)).toBeNull();
     expect(screen.queryByText(/newer song/)).toBeNull();
   });
 
-  it('the two sheets name each other: Or download the files, Or keep them in the app', async () => {
+  it('the two sheets name each other: Or download the MP3 files, Or download them into this app', async () => {
     await install();
     renderScreen([{ k: 'list', v: 'set:words' }]);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Keep all / })); });
-    let sheet = screen.getByRole('dialog', { name: 'Keep on this phone' });
-    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: /^Or download the files/ })); });
-    sheet = screen.getByRole('dialog', { name: 'Download the files' });
-    expect(screen.queryByRole('dialog', { name: 'Keep on this phone' })).toBeNull();
-    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: /^Or keep them in the app/ })); });
-    expect(screen.getByRole('dialog', { name: 'Keep on this phone' })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Download all / })); });
+    let sheet = screen.getByRole('dialog', { name: 'Download to this phone' });
+    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: /^Or download the MP3 files/ })); });
+    sheet = screen.getByRole('dialog', { name: 'Download the MP3 files' });
+    expect(screen.queryByRole('dialog', { name: 'Download to this phone' })).toBeNull();
+    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: /^Or download them into this app/ })); });
+    expect(screen.getByRole('dialog', { name: 'Download to this phone' })).toBeTruthy();
   });
 
   it('while it runs: how far it got and Stop; at the end where the files went', async () => {
@@ -217,25 +217,25 @@ describe('a playlist\'s Download the files', () => {
     await install();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     renderScreen([{ k: 'list', v: 'set:words' }]);
-    fireEvent.click(screen.getByRole('button', { name: 'Download the files' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download the MP3 files' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: dlName('Download', formatSongBytes(ZIP.b)) })); });
     expect(screen.getByText('Downloading the zip to your Downloads folder')).toBeTruthy();
-    expect(screen.getByText('Your browser shows how far it has got. It is done when the file is in your Downloads folder.')).toBeTruthy();
+    expect(screen.getByText('Your browser shows how far it is. It is done when the file is in your Downloads folder.')).toBeTruthy();
     expect(screen.getByText(unpackWords() + '.')).toBeTruthy();
   });
 
   it('Not sorted yet has no Download the files (no ready-made file; not a playlist to hand on)', async () => {
     await install();
     renderScreen([{ k: 'list', v: 'set:unsorted' }]);
-    expect(screen.getByRole('button', { name: /^Keep all / })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Download the files' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Download all / })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Download the MP3 files' })).toBeNull();
   });
 
   it('the Android app with no ready-made zip: no Download the files', async () => {
     await install();
     vi.spyOn(OfflineAudio, 'native').mockReturnValue(true);
     renderScreen([{ k: 'list', v: 'set:words' }]);
-    expect(screen.queryByRole('button', { name: /^Download the files/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Download the MP3 files/ })).toBeNull();
   });
 });
 

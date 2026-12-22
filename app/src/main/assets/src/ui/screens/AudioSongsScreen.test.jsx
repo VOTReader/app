@@ -55,7 +55,7 @@ function installGlobals({ saved = [], recent = [] } = {}) {
 
 function renderScreen(route = [{ k: 'hub' }], overrides = {}) {
   const props = {
-    route, onPush: vi.fn(), onReplaceTop: vi.fn(), onBack: vi.fn(), rootBackLabel: 'Home',
+    route, onPush: vi.fn(), onReplaceTop: vi.fn(), onBack: vi.fn(), rootBackLabel: 'Read',
     onSearch: () => {}, onHistory: () => {}, onSettings: () => {}, theme: 'dark', onThemeChange: () => {},
     ...overrides,
   };
@@ -153,7 +153,7 @@ describe('AudioSongsScreen -- the hub', () => {
     fireEvent.change(input, { target: { value: 'the letter' } });           // a letter's title
     expect(rowOf('The Letter')).toBeTruthy();
     fireEvent.change(input, { target: { value: 'zzzz' } });
-    expect(screen.getByRole('heading', { name: 'No song by that name' })).toBeTruthy();   // songs-modern: the empty state, a headline and its one line
+    expect(screen.getByRole('heading', { name: 'No song with those words' })).toBeTruthy();   // songs-modern: the empty state, a headline and its one line
     expect(screen.getByText('Try a word from the letter.')).toBeTruthy();
   });
 
@@ -174,7 +174,7 @@ describe('AudioSongsScreen -- the hub', () => {
     expect(screen.getByRole('heading', { name: 'New from the flock' })).toBeTruthy();
     expect(mineTile('Saved songs').textContent).toContain('None yet');
     expect(mineTile('Recently played').textContent).toContain('None yet');
-    expect(screen.queryByText(/Kept on this phone/)).toBeNull();                       // Downloads is the one place to keep songs (U 8.6)
+    expect(screen.queryByText(/^On this phone/)).toBeNull();                       // Downloads is the one place to keep songs (U 8.6)
     const col = colCard('Words to Live By, Part One');
     expect(col.querySelector('.songs-col-n').textContent).toBe('1 song');            // as its page counts: songs, not versions
     fireEvent.click(col);
@@ -215,7 +215,7 @@ describe('AudioSongsScreen -- lists', () => {
     expect(props.onBack).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: /Play all/ }));
     expect(player.playSongs).toHaveBeenCalledWith(expect.objectContaining({ ids: ['aaaaaaaaaaa1'], shuffle: false }));
-    expect(screen.queryByRole('button', { name: /^Keep all/ })).toBeNull();          // Downloads is the one place to keep songs (U 8.6)
+    expect(screen.queryByRole('button', { name: /^Download all/ })).toBeNull();          // Downloads is the one place to keep songs (U 8.6)
   });
 
   /* n3-09 (sweep 2): the header counted every VERSION ("109 songs" for WTLB Part
@@ -252,7 +252,7 @@ describe('AudioSongsScreen -- lists', () => {
     cleanup();
     installGlobals({ recent: [] });
     renderScreen([{ k: 'hub' }, { k: 'list', v: 'recent' }]);
-    expect(screen.getByText('Songs you play will appear here.')).toBeTruthy();
+    expect(screen.getByText('Songs you play are listed here.')).toBeTruthy();
   });
 });
 
@@ -359,7 +359,7 @@ describe('AudioSongsScreen -- the song page (final-03)', () => {
   it('a song with no letter says what its words are, and has no letter link', () => {
     renderScreen([{ k: 'song', v: 'fam-b' }]);
     expect(barTitle()).toBe('Song');
-    expect(document.querySelector('.song-page-what').textContent).toBe('Inspired by the letters');
+    expect(document.querySelector('.song-page-what').textContent).toBe('Inspired by the Letters');
     expect(document.querySelector('.song-page-line').textContent).toBe('3:00 · made with Suno by members of the flock');
     expect(screen.queryByRole('button', { name: /From the letter|Inspired by the letter/ })).toBeNull();
   });
@@ -410,7 +410,7 @@ describe('AudioSongsScreen -- states', () => {
     installGlobals();
     globalThis.SongCatalog = { loaded: false, error: true, subscribe: () => () => {}, getVersion: () => 0, load };
     renderScreen();
-    expect(screen.getByText('Songs need a connection the first time.')).toBeTruthy();
+    expect(screen.getByText('The songs didn’t load. Check your connection, then try again.')).toBeTruthy();
     load.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(load).toHaveBeenCalledTimes(1);

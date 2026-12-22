@@ -180,7 +180,7 @@ export function LetterWebLinks({ letter }) {
 export function offlineLine(listenOff, singOff) {
   if (listenOff && singOff) return 'You’re offline. This reading and its songs aren’t on this phone.';
   if (listenOff) return 'You’re offline. This reading isn’t on this phone.';
-  if (singOff) return 'You’re offline. Songs of this letter aren’t kept on this phone.';
+  if (singOff) return 'You’re offline. The songs of this letter aren’t on this phone.';
   return '';
 }
 
@@ -233,9 +233,9 @@ export function LetterSongsCard({ volKey, letterId, letterTitle, showSongs = tru
       </ListGroup>
       {/* K1: this letter's songs, every version, kept for listening with no signal. The line counts SONGS (the rows
           above), not versions: a WTLB entry's one row said '20 versions' over 'Keep these 19 songs' (vot-ui 11-15). One song with
-          several versions says 'Keep all versions': it sits under that song's row and fits one line at 360 px (hub 11-15). */}
+          several versions says 'Download all versions': it sits under that song's row and fits one line at 360 px (hub 11-15). */}
       <SongKeepAction ids={songs.map((s) => s.id)} noteKey={'keep-letter-' + letterKey}
-        label={leads.length > 1 ? 'Keep these ' + leads.length + ' songs' : songs.length > 1 ? 'Keep all versions' : 'Keep this song'} />
+        label={leads.length > 1 ? 'Download these ' + leads.length + ' songs' : songs.length > 1 ? 'Download all versions' : 'Download this song'} />
     </div>
   );
 }

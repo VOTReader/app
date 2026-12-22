@@ -163,22 +163,22 @@ describe('a set\'s list', () => {
     const keepSpy = vi.spyOn(SongKeep, 'keep').mockResolvedValue(undefined);
     renderScreen([{ k: 'list', v: 'set:words' }]);
     const set = setOf('words');
-    const btn = screen.getByRole('button', { name: 'Keep all ' + Parts.songCountLabel(set.leads.length) + ' · ' + formatSongBytes(set.bytes) });
+    const btn = screen.getByRole('button', { name: 'Download all ' + Parts.songCountLabel(set.leads.length) + ' · ' + formatSongBytes(set.bytes) });
     await act(async () => { fireEvent.click(btn); });
     expect(keepSpy).not.toHaveBeenCalled();
-    const sheet = screen.getByRole('dialog', { name: 'Keep on this phone' });
-    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'Keep ' + Parts.songCountLabel(set.leads.length) + ' · ' + formatSongBytes(set.bytes) })); });
+    const sheet = screen.getByRole('dialog', { name: 'Download to this phone' });
+    await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'Download ' + Parts.songCountLabel(set.leads.length) + ' · ' + formatSongBytes(set.bytes) })); });
     expect(keepSpy).toHaveBeenCalledWith(set.leads.map((s) => s.id), 'keep-set-words');
     expect(library.setSongSet).toHaveBeenCalledWith('words', { all: false, grow: true });
     cleanup();
     await install({ kept: setOf('words').leads.map((s) => s.id) });
     renderScreen([{ k: 'list', v: 'set:words' }]);
-    expect(screen.queryByRole('button', { name: /^Keep/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Download (all|the other)/ })).toBeNull();
     // songs-modern: kept is a tile that opens the sheet again (its choices can be changed), named as the line was.
     const kept = screen.getByRole('button', { name: 'All ' + set.leads.length + ' on this phone · ' + formatSongBytes(set.bytes) });
-    expect(kept.textContent).toContain('Kept');
+    expect(kept.textContent).toContain('Downloaded');
     await act(async () => { fireEvent.click(kept); });
-    expect(screen.getByRole('dialog', { name: 'Keep on this phone' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Download to this phone' })).toBeTruthy();
   });
 
   it('with some kept, the button offers the others, so none look missing', async () => {
@@ -186,7 +186,7 @@ describe('a set\'s list', () => {
     await install({ kept: [set.leads[0].id] });
     renderScreen([{ k: 'list', v: 'set:words' }]);
     const rest = set.leads.slice(1);
-    expect(screen.getByRole('button', { name: 'Keep the other ' + rest.length + ' · ' + formatSongBytes(rest.reduce((a, s) => a + s.b, 0)) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Download the other ' + rest.length + ' · ' + formatSongBytes(rest.reduce((a, s) => a + s.b, 0)) })).toBeTruthy();
   });
 
   it('Spoken word: what it holds, its rows, and the Letters read with music one tap away', async () => {
@@ -201,7 +201,7 @@ describe('a set\'s list', () => {
     expect(readings.querySelector('.ui-row-value').textContent).toBe('1 letter');
     fireEvent.click(readings);
     expect(onPush).toHaveBeenLastCalledWith({ k: 'readings' });
-    expect(screen.getByRole('button', { name: /^Keep all 1 song · / })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Download all 1 song · / })).toBeTruthy();
   });
 
   it('the back pill of a page opened from a set names the set', async () => {

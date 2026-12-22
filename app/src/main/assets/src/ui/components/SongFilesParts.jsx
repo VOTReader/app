@@ -10,7 +10,7 @@
      SongFileRow      a song page's "Download the MP3"
      SongFilesAllRow  the Songs landing's "Download everything" (download-all,
      SongFilesAllSheet  Corbin 11-29): every sorted shelf's files, one sheet
-   Words: "Keep" is in the app (plays with no signal); "Download the files"
+   Words: "Download" is into the app (plays offline); "Download the MP3 files"
    is MP3s outside it. The sheet says both, so the two are told apart.
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -75,29 +75,29 @@ export function SongFilesSheet({ open, onClose, pkey, title, songs, onKeep = nul
   if (!way) return null;
   const native = files.availability() === 'native';
   const where = way === 'zip'
-    ? (native ? 'Opens your browser, which saves it to your Downloads folder' : 'Saved to your Downloads folder')
-    : way === 'folder' ? 'Saved in a folder you choose' : 'Saved to your Downloads folder, one song at a time';  // The button is half the sheet wide: at 360 px "Download · 937 MB" wrapped as "Download" / "· 937 MB". The dot holds
+    ? (native ? 'Your browser opens and saves it in your Downloads folder' : 'Goes to your Downloads folder')
+    : way === 'folder' ? 'Goes to a folder you choose' : 'Goes to your Downloads folder, one song at a time';  // The button is half the sheet wide: at 360 px "Download · 937 MB" wrapped as "Download" / "· 937 MB". The dot holds
   // to the word before it (no-break space, as answers-browse's SEP) and the size keeps its unit, so a wrap falls after the dot.
   const sep = ' · ';
   const size = formatSongBytes(bytes).replace(' ', ' ');
-  const label = !online ? 'Needs a connection'
+  const label = !online ? 'Go online to download'
     : way === 'zip' ? (parts > 1 ? 'Download ' + parts + ' files' : 'Download') + sep + size
       : way === 'folder' ? 'Choose a folder' : 'Download ' + songsWord(n) + sep + size;
   const go = () => { void files.downloadSet(pkey, title, songs); };
   return (
-    <ActionSheet open={open} onClose={onClose} title="Download the files" className="songs-keep-sheet songs-files-sheet"
+    <ActionSheet open={open} onClose={onClose} title="Download the MP3 files" className="songs-keep-sheet songs-files-sheet"
       confirm={{ label, onConfirm: go, disabled: !online }}>
       <p className="songs-keep-for">{title}</p>
       <p className="songs-keep-facts"><FileIcon /><span>{songsWord(n) + ' · ' + formatSongBytes(bytes) + ' · MP3'}</span></p>
-      <p className="songs-keep-facts"><UiIcon name="list" size="sm" /><span>{way === 'zip' ? (parts > 1 ? 'In ' + parts + ' zip files' : 'One zip file') + ', the songs numbered in playlist order, with a playlist file' : 'Numbered in playlist order, with a playlist file'}</span></p>
-      {newer ? <p className="songs-files-note">{'The file has ' + n.toLocaleString('en-US') + '; ' + (newer === 1 ? '1 newer song plays here and joins it' : newer + ' newer songs play here and join it') + ' within a week.'}</p> : null}
+      <p className="songs-keep-facts"><UiIcon name="list" size="sm" /><span>{way === 'zip' ? (parts > 1 ? 'In ' + parts + ' zip files' : 'One zip file') + ', the songs numbered in order, with a playlist file' : 'Numbered in order, with a playlist file'}</span></p>
+      {newer ? <p className="songs-files-note">{'The file has ' + songsWord(n) + '. ' + (newer === 1 ? '1 newer song is' : newer + ' newer songs are') + ' added within a week.'}</p> : null}
       <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{where}</span></p>
       {way === 'zip' ? <p className="songs-keep-facts"><UiIcon name="info" size="sm" /><span>{unpackWords()}</span></p> : null}
-      <p className="songs-keep-facts"><UiIcon name="music" size="sm" /><span>They play in any music player and can be passed on</span></p>
-      {way === 'files' ? <p className="songs-files-note">Your browser may ask once to allow several downloads.</p> : null}
+      <p className="songs-keep-facts"><UiIcon name="music" size="sm" /><span>They play in any music player, and you can share them</span></p>
+      {way === 'files' ? <p className="songs-files-note">If your browser asks to download several files, tap Allow.</p> : null}
       {onKeep ? (
         <ListGroup className="songs-files-other">
-          <ListRow noLead title="Or keep them in the app" meta="Plays here with no signal" onClick={onKeep} />
+          <ListRow noLead title="Or download them into this app" meta="They then play here offline" onClick={onKeep} />
         </ListGroup>
       ) : null}
     </ActionSheet>
@@ -142,21 +142,21 @@ export function SongFilesAction({ pkey, title, songs, onAsk, compact = false }) 
     body = (
       <>
         <p className="song-keep-line is-kept" role="status"><FileIcon /><span>{(files.availability() === 'native' ? 'Your browser is saving ' : 'Downloading ') + thing + ' to your Downloads folder'}</span></p>
-        <p className="song-files-after">{'Your browser shows how far it has got. It is done when ' + (parts > 1 ? 'the files are' : 'the file is') + ' in your Downloads folder.'}</p>
+        <p className="song-files-after">{'Your browser shows how far it is. It is done when ' + (parts > 1 ? 'the files are' : 'the file is') + ' in your Downloads folder.'}</p>
         <p className="song-files-after">{unpackWords() + '.'}</p>
       </>
     );
   } else {
     const left = cur && (cur.end === 'stopped' || cur.end === 'failed') ? cur.total - cur.done : before ? n - before : 0;
     // The count and size are the sheet's to show before it starts; the button stays short beside Share.
-    const words = left ? 'Download the other ' + left.toLocaleString('en-US') : 'Download the files';
+    const words = left ? 'Download the other ' + left.toLocaleString('en-US') + ' MP3 files' : 'Download the MP3 files';
     tile = compact;
     body = (
       <>
         {cur && cur.end ? <p className="song-keep-note" role="status">{'Stopped at ' + cur.done + ' of ' + cur.total + '. Tap to go on where it stopped.'}</p> : null}
         {compact ? (
           <button type="button" className="songs-tool song-files-btn" disabled={!online} aria-haspopup="dialog" aria-label={words} onClick={onAsk}>
-            <FileIcon /><span className="songs-tool-name">{left ? 'Download the rest' : 'Download'}</span><span className="songs-tool-sub">MP3 files</span>
+            <FileIcon /><span className="songs-tool-name">{left ? 'The other MP3s' : 'MP3 files'}</span><span className="songs-tool-sub">For any player</span>
           </button>
         ) : (
           <button type="button" className="songs-outline-action song-files-btn" disabled={!online} aria-haspopup="dialog" onClick={onAsk}>
@@ -167,7 +167,7 @@ export function SongFilesAction({ pkey, title, songs, onAsk, compact = false }) 
     );
   }
   return (
-    <div className={'song-files-action' + (tile ? ' is-tile' : '')} data-way={way} aria-label={'Download the files of ' + title}>
+    <div className={'song-files-action' + (tile ? ' is-tile' : '')} data-way={way} aria-label={'Download the MP3 files of ' + title}>
       {body}
     </div>
   );
@@ -186,8 +186,8 @@ export function SongFileRow({ song }) {
   const st = files.stateOfOne(song.id);
   const meta = st === 'saving' ? 'Downloading…'
     : st === 'saved' ? 'Saved to your Downloads folder'
-      : st === 'failed' ? 'Could not download. Tap to try again'
-        : !online ? 'Needs a connection'
+      : st === 'failed' ? 'Couldn’t download it. Tap to try again'
+        : !online ? 'Go online to download'
           : formatSongBytes(song.b) + ' · plays in any music player';
   return (
     <ListRow icon="dl" title="Download the MP3" meta={meta} chevron={false}
@@ -294,17 +294,17 @@ export function SongFilesAllSheet({ open, onClose, shelves }) {
   let confirm;
   if (st.busy) confirm = { label: 'Close', onConfirm: () => {}, alt: { label: 'Stop', onClick: () => { files.stopAll(); return false; } } };
   else if (!left.length) confirm = { label: 'Done', onConfirm: () => {}, only: true };
-  else if (!online) confirm = { label: 'Needs a connection', onConfirm: () => false, disabled: true };
+  else if (!online) confirm = { label: 'Go online to download', onConfirm: () => false, disabled: true };
   else if (st.waiting) confirm = { label: 'Keep waiting', onConfirm: () => {}, alt: { label: now, onClick: all } };
   // held4's rule on mobile data: waiting is the gold button, Download now the plain one with the size it spends.
   else if (cellular) confirm = { label: 'Wait for Wi-Fi', onConfirm: () => { files.waitForWifi(plan.files); return false; }, alt: { label: now, onClick: all } };
   else confirm = { label: (left.length === total ? 'Download all ' + total : 'Download the other ' + left.length) + SEP + sizeWord(leftBytes), onConfirm: all };
   const startedN = total - left.length;
-  const status = st.busy ? 'Handing file ' + st.at + ' of ' + st.total + ' to your browser…'
-    : st.waiting ? 'Waiting for Wi-Fi. Keep the app open: the files start by themselves once the phone is on Wi-Fi.'
-      : !left.length ? 'All ' + filesWord(total) + ' started. Your browser shows how far each has got; they are done when they are in your Downloads folder.'
+  const status = st.busy ? 'Sending file ' + st.at + ' of ' + st.total + ' to your browser…'
+    : st.waiting ? 'Waiting for Wi-Fi. Leave the app open, and the files start once you’re on Wi-Fi.'
+      : !left.length ? 'All ' + filesWord(total) + ' started. Your browser shows how far each one is. They are done when they are in your Downloads folder.'
         : startedN ? startedN + ' of ' + filesWord(total) + ' started.'
-          : cellular && online ? 'The phone is not on Wi-Fi. Waiting starts the files by themselves once it is, while the app is open.' : '';
+          : cellular && online ? 'You aren’t on Wi-Fi. If you wait, the files start once you are, while the app is open.' : '';
   const notIn = notInWords(plan.unsorted, plan.newer);
   return (
     <ActionSheet open={open} onClose={onClose} title="Download everything" className="songs-keep-sheet songs-files-sheet songs-files-all-sheet"
@@ -312,10 +312,10 @@ export function SongFilesAllSheet({ open, onClose, shelves }) {
       <p className="songs-keep-for">{plan.shelves === 1 ? 'One playlist, sorted' : 'All ' + plan.shelves + ' playlists, sorted'}</p>
       <p className="songs-keep-facts"><FileIcon /><span>{songsWord(plan.n) + ' · ' + formatSongBytes(plan.bytes) + ' · MP3'}</span></p>
       <p className="songs-keep-facts"><UiIcon name="list" size="sm" /><span>{'In ' + total + (total === 1 ? ' zip file' : ' zip files') + '. Each unpacks to its own folder, named for its playlist, with its playlist file' + (inParts ? '; a playlist in parts unpacks into one folder' : '')}</span></p>
-      <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{native ? 'Opens your browser, which saves them to your Downloads folder' : 'Saved to your Downloads folder'}</span></p>
+      <p className="songs-keep-facts"><UiIcon name="dl" size="sm" /><span>{native ? 'Your browser opens and saves them in your Downloads folder' : 'Saved to your Downloads folder'}</span></p>
       <p className="songs-keep-facts"><UiIcon name="info" size="sm" /><span>{unpackWords(total > 1)}</span></p>
       {notIn ? <p className="songs-files-note">{notIn}</p> : null}
-      <p className="songs-files-note">{native ? 'Each file opens in your browser. If one does not start, tap it below.' : 'Your browser may ask to allow several downloads. Allow it, or tap a file below to get it by itself.'}</p>
+      <p className="songs-files-note">{native ? 'Each file opens in your browser. If one doesn’t start, tap it below.' : 'If your browser asks to download several files, tap Allow. Or tap the files below one by one.'}</p>
       {status ? <p className="songs-files-note songs-files-all-status" role="status">{status}</p> : null}
       {st.waiting ? <UiButton kind="text" className="songs-files-all-unwait" onClick={() => files.stopWaiting()}>Stop waiting</UiButton> : null}
       <ListGroup label="The files" className="songs-files-all-list">

@@ -56,10 +56,10 @@ function KeepBar({ kept, total }) {
   return <span className="song-keep-bar" aria-hidden="true"><span style={{ width: pct + '%' }} /></span>;
 }
 
-/** "Keeping 3 of 19…" — or "Keeping…" for one song. @param {{ kept: number, total: number }} p */
+/** "Downloading 3 of 19…" — or "Downloading…" for one song. @param {{ kept: number, total: number }} p */
 function keepingWords(p, keep) {
   if (waitsForWifi(keep)) return WAITING_WORDS;
-  return p.total > 1 ? 'Keeping ' + Math.min(p.total, p.kept + 1) + ' of ' + p.total + '…' : 'Keeping…';
+  return p.total > 1 ? 'Downloading ' + Math.min(p.total, p.kept + 1) + ' of ' + p.total + '…' : 'Downloading…';
 }
 
 /** Download only on Wi-Fi (ra6): what is on its way waits while the phone is on mobile data. */
@@ -70,10 +70,10 @@ function waitsForWifi(keep) {
 }
 
 /**
- * One line of keep: a list's "Keep all 110 · 380 MB", a letter card's "Keep these songs · 10 MB".
- * `label` is the words before the size ("Keep all 110" → "Keep all 110 · 380 MB"), or holds `{size}` where it goes.
+ * One line of keep: a list's "Download all 110 · 380 MB", a letter card's "Download these songs · 10 MB".
+ * `label` is the words before the size ("Download all 110" → "Download all 110 · 380 MB"), or holds `{size}` where it goes.
  * `onAsk` (a playlist, songs-sort): the keep button asks first (the keep sheet) instead of keeping at once.
- * `compact` (a playlist's tool row, songs-modern): keep and kept are a small tile (icon, "Keep", what it does), named
+ * `compact` (a playlist's tool row, songs-modern): keep and kept are a small tile (icon, "Download", where it goes), named
  * in full for a screen reader; the kept tile opens the sheet again, so its choices can be changed. Keeping stays a line.
  * @param {{ ids: string[], noteKey: string, label: string, onAsk?: () => void, compact?: boolean }} props
  */
@@ -94,7 +94,7 @@ export function SongKeepAction({ ids, noteKey, label, onAsk, compact = false }) 
     tile = compact && !!onAsk;
     body = tile ? (
       <button type="button" className="songs-tool song-keep-btn is-on" aria-haspopup="dialog" aria-label={words} onClick={onAsk}>
-        <KeptIcon /><span className="songs-tool-name">Kept</span><span className="songs-tool-sub">On this phone</span>
+        <KeptIcon /><span className="songs-tool-name">Downloaded</span><span className="songs-tool-sub">On this phone</span>
       </button>
     ) : <p className="song-keep-line is-kept"><KeptIcon /><span>{words}</span></p>;
   } else if (p.busy) {
@@ -106,14 +106,14 @@ export function SongKeepAction({ ids, noteKey, label, onAsk, compact = false }) 
       </div>
     );
   } else {
-    // "Keep all 110" once some are on the phone reads "Keep the other 108": the size is theirs.
-    const words = p.kept && /^Keep all /.test(label) ? 'Keep the other ' + (p.total - p.kept).toLocaleString('en-US') : label;
+    // "Download all 110" once some are on the phone reads "Download the other 108": the size is theirs.
+    const words = p.kept && /^Download all /.test(label) ? 'Download the other ' + (p.total - p.kept).toLocaleString('en-US') : label;
     const full = words.indexOf('{size}') >= 0 ? words.replace('{size}', formatSongBytes(p.needBytes)) : words + ' · ' + formatSongBytes(p.needBytes);
     const go = () => { if (onAsk) onAsk(); else void keep.keep(list, noteKey); };
     tile = compact;
     body = compact ? (
       <button type="button" className="songs-tool song-keep-btn" disabled={!online} aria-haspopup={onAsk ? 'dialog' : undefined} aria-label={full} onClick={go}>
-        <KeepIcon /><span className="songs-tool-name">{p.kept ? 'Keep the rest' : 'Keep'}</span><span className="songs-tool-sub">On this phone</span>
+        <KeepIcon /><span className="songs-tool-name">{p.kept ? 'Download the rest' : 'Download'}</span><span className="songs-tool-sub">On this phone</span>
       </button>
     ) : (
       <button type="button" className="songs-outline-action song-keep-btn" disabled={!online} aria-haspopup={onAsk ? 'dialog' : undefined} onClick={go}>
@@ -124,7 +124,7 @@ export function SongKeepAction({ ids, noteKey, label, onAsk, compact = false }) 
   return (
     <div className={'song-keep-action' + (tile ? ' is-tile' : '')}>
       {body}
-      {avail === 'ok' && !online && p.kept < p.total && !p.busy ? <p className="song-keep-note">Needs a connection</p> : null}
+      {avail === 'ok' && !online && p.kept < p.total && !p.busy ? <p className="song-keep-note">Go online to download</p> : null}
       {note ? <p className="song-keep-note" role="status">{note}</p> : null}
     </div>
   );

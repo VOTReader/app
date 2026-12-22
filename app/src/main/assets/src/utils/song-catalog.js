@@ -45,7 +45,7 @@ export const SONGS_HOST = Object.freeze({
 /** Shelf labels for the family collections that are not a letter collection. */
 const COL_LABELS = Object.freeze({
   bible: 'Bible songs',
-  inspired: 'Inspired by the letters',
+  inspired: 'Inspired by the Letters',
   originals: 'Flock originals',
   prayers: 'Flock prayers',
 });
@@ -754,7 +754,7 @@ function _splitBasis(split) {
  */
 export function songMixLabel(s) {
   if (!s || songTier(s) !== 'partly') return '';
-  return s.bs === 'letter-words' || s.bs2 === 'letter-words' ? "Partly the Letter's words" : 'Partly Bible words';
+  return s.bs === 'letter-words' || s.bs2 === 'letter-words' ? 'Partly the Letter’s words' : 'Partly Bible words';
 }
 
 /** A family's versions with its `vfeat` (the version "Hear it sung" plays) moved first when it is among them. */
