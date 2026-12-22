@@ -804,18 +804,25 @@ export function WebPanel(props) {
   const goShown = compact ? GO_ON_SHOWN_COMPACT : GO_ON_SHOWN;
   const ways = React.useMemo(() => (mode === 'verse' && model && model.threads ? waysOn(model.threads) : null), [mode, model]);
   const firstWays = React.useMemo(() => (via >= 0 && ways ? ways.slice(0, goShown).map((r) => r.index) : null), [via, ways, goShown]);
+  // the List and the chooser light every thread they list: what is written beside the web is what
+  // is gold on it (a tap at the whole web answered with eight names and a picture that did nothing)
+  const listed = React.useMemo(() => {
+    const rows = mode === 'list' ? listItems : mode === 'chooser' ? choices : null;
+    return rows && webMode !== 'personal' ? rows.filter((r) => r.kind === 'arc' && r.index >= 0).map((r) => r.index) : null;
+  }, [mode, listItems, choices, webMode]);
   const base = mode === 'verse' && model && model.threads ? (firstWays || model.threads.ids)
-    : mode === 'exits' && detail && detail.ids ? detail.ids : null;
+    : mode === 'exits' && detail && detail.ids ? detail.ids : listed;
   const light = React.useCallback((/** @type {ArrayLike<number> | null} */ ids) => {
     if (webMode === 'personal' || typeof lightThreads !== 'function') return;
     lightThreads(ids && ids.length ? ids : base);
   }, [lightThreads, base, webMode]);
   // verse mode keeps its own lit set current: a density change re-lists its threads and the lit set
-  // follows (w3 review: it stayed the set the verse was opened at). Keyed on the ids, not the array,
+  // follows (w3 review: it stayed the set the verse was opened at), and so the List, which reads
+  // the view where the camera rests, and the chooser. Keyed on the ids, not the array,
   // so a corpus landing (the same threads) does not take a row's light back
   const baseKey = litKeyOf(base);
   React.useEffect(() => {
-    if (mode !== 'verse' || webMode === 'personal' || typeof lightThreads !== 'function') return;
+    if ((mode !== 'verse' && mode !== 'exits' && mode !== 'list' && mode !== 'chooser') || webMode === 'personal' || typeof lightThreads !== 'function') return;
     lightThreads(base);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- baseKey is base's content: the trigger
   }, [mode, baseKey, webMode, lightThreads]);
@@ -847,23 +854,35 @@ export function WebPanel(props) {
   const fromVotesTag = (/** @type {any} */ r) => fromTag(r) + ' · ' + votesTag(r);
   const sortNote = <p className="sw-sort-note">Strongest first in each book.</p>;
 
+  // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit
+  // A10.6): the end away from the chapter the list was opened at, else the later one
+  const quoteOf = (/** @type {any} */ c, /** @type {number} */ home) => {
+    if (c.kind !== 'arc') return '';
+    const near = (/** @type {number} */ v) => home >= 0 && g.chapterOfVerse[v] === home;
+    const end = near(c.from) && !near(c.to) ? c.b : near(c.to) && !near(c.from) ? c.a : endsOf(c)[1];
+    // WA5 (w-pick): the words alone, in italics; the row's title already names both ends
+    return verseText(end, translation) || '';
+  };
+
   let body = null;
   if (mode === 'list') {
     // the canon list leads with the chapter it reads (landing 15); My Web lists the reader's links
     const chapter = webMode !== 'personal' && listItems[0] && listItems[0].kind === 'chapter' ? listItems[0] : null;
-    if (chapter) {
-      // WA5 (w-near): List (was Nearby) is what is in view: the chapter at the centre of the screen as a
-      // card with its book mark, then its strongest threads, "36 of 266" at the head's right
+    const span = webMode !== 'personal' && listItems[0] && listItems[0].kind === 'span' ? listItems[0] : null;
+    if (chapter || span) {
+      // WA5 (w-near): List (was Nearby) is what is in view: past the overview the chapter at the center of
+      // the screen, as a card with its book mark; at the overview the whole view, by name. Then the
+      // strongest threads there, "36 of 266" at the head's right, all of them lit on the web
       const rest = listItems.slice(1);
-      const n = chapter.connections;
-      const name = chapter.book.title + ' ' + chapter.chapter;
+      const n = (chapter || span).listed;
+      const name = chapter ? chapter.book.title + ' ' + chapter.chapter : span.label;
       body = (
         <React.Fragment>
           <div className="sw-panel-head sw-inview-head">
             <h2 className="sw-panel-title">In view</h2>
-            <div className="sw-sheet-meta sw-panel-meta">Centre of the screen: {name}</div>
+            <div className="sw-sheet-meta sw-panel-meta">{chapter ? 'Center of the screen: ' + name : name}</div>
           </div>
-          <button type="button" className="sw-inview-chapter" onClick={() => onChoose(chapter)}
+          {chapter ? <button type="button" className="sw-inview-chapter" onClick={() => onChoose(chapter)}
             aria-label={name + ', where its threads go'}>
             <span className="sw-inview-mark"><BookIcon /></span>
             <span className="sw-inview-words">
@@ -871,7 +890,7 @@ export function WebPanel(props) {
               <span className="sw-row-text">{connectionMeta(chapter)}</span>
             </span>
             <Chevron open={false} />
-          </button>
+          </button> : null}
           <Section title={<SplitTitle words="Strongest here"
             note={n > 0 && rest.length < n ? rest.length.toLocaleString() + ' of ' + n.toLocaleString() : plural(n || 0, 'connection', 'connections')} />}
             label="Strongest here" className="sw-sec-books">
@@ -879,11 +898,11 @@ export function WebPanel(props) {
               <ul className="sw-rows sw-choice-list">
                 {rest.map((item, i) => (
                   <ConnectionRow key={i} title={connectionTitle(item)} text={connectionMeta(item)} mainClass="sw-choice-row"
-                    onMain={() => onChoose(item)}
+                    quote={quoteOf(item, chapter ? chapter.chapterIndex : -1)} onMain={() => onChoose(item)}
                     onLight={item.kind === 'arc' ? (on) => light(on ? [item.index] : null) : undefined} />
                 ))}
               </ul>
-            ) : <div className="sw-list-empty">{listMeta(chapter, listItems.length)}</div>}
+            ) : <div className="sw-list-empty">{(chapter || span).filtered ? 'Nothing in view passes your filters.' : 'No connections in view.'}</div>}
           </Section>
         </React.Fragment>
       );
@@ -935,24 +954,16 @@ export function WebPanel(props) {
     );
   } else if (mode === 'chooser') {
     const rows = strongestFirst(choices || []);
-    // a thread's far end in its own words, so close threads tell apart by more than a reference
-    // (ideas audit A10.6): the end away from the tapped chapter, else the later one
-    const quoteOf = (/** @type {any} */ c) => {
-      if (c.kind !== 'arc') return '';
-      const near = (/** @type {number} */ v) => choiceChapter >= 0 && g.chapterOfVerse[v] === choiceChapter;
-      const end = near(c.from) && !near(c.to) ? c.b : near(c.to) && !near(c.from) ? c.a : endsOf(c)[1];
-      // WA5 (w-pick): the words alone, in italics; the row's title already names both ends
-      return verseText(end, translation) || '';
-    };
     const arcs = rows.filter((r) => r.kind === 'arc').map((r) => r.index);
     body = (
       <React.Fragment>
         <PanelHead over="Threads here"
           title={rows.length === 1 ? '1 thread meets here' : rows.length + ' threads meet here'}
-          meta={(choiceCut ? 'The nearest ' + rows.length + '. ' : '') + 'Pick the one you meant. Strongest first, by readers’ votes.'} />
+          meta={webMode === 'personal' ? 'Pick the one you meant.'
+            : (choiceCut ? 'The nearest ' + rows.length + ', in gold on the web. ' : 'In gold on the web. ') + 'Strongest first, by readers’ votes.'} />
         <ul className="sw-rows sw-choice-list">
           {rows.map((c) => (
-            <ConnectionRow key={c.kind + c.index} title={connectionTitle(c)} text={connectionMeta(c)} quote={quoteOf(c)} mainClass="sw-choice-row"
+            <ConnectionRow key={c.kind + c.index} title={connectionTitle(c)} text={connectionMeta(c)} quote={quoteOf(c, choiceChapter)} mainClass="sw-choice-row"
               onMain={() => onChoose(c)}
               onLight={c.kind === 'arc' ? (on) => light(on ? [c.index] : null) : undefined} />
           ))}

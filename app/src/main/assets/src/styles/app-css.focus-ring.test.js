@@ -54,9 +54,10 @@ describe('one visible focus ring for text inputs (search200 audit 201)', () => {
     expect(outlineOf('.search-input:focus-visible')).toBe('2px solid var(--gold)');
   });
 
-  it('the go-to box rings the box itself while its input has keyboard focus', () => {
-    expect(outlineOf('.sw-goto-input:focus-visible'), 'no ring inside the box').toBe('none');
+  it("the go-to field's edge is its ring while the input has the keyboard, the one ring", () => {
+    expect(outlineOf('.sw-goto-input:focus-visible'), 'no ring inside the field').toBe('none');
     // The go-to box is Scripture Web chrome, dark in both themes: its ring is the screen's own gold, as .sw-btn's is.
-    expect(outlineOf('.sw-goto:has(.sw-goto-input:focus-visible)')).toBe('2px solid var(--sw-gold)');
+    const edge = RULES.filter((r) => r.selectors.includes('.sw-root .sw-goto-field:has(.sw-goto-input:focus-visible)'));
+    expect(edge.map((r) => r.body.trim()).join('')).toMatch(/border-color:\s*var\(--sw-gold\)/);
   });
 });

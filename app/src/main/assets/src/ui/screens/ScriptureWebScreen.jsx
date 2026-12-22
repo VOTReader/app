@@ -68,7 +68,7 @@ import { focusState, litKeyOf } from '../../utils/scripture-web/focus-state.js';
 /** @typedef {import('../../utils/scripture-web/decode.js').Density} Density */
 import { attachWebGestures } from '../scripture-web/gestures.js';
 import { WebFallbackList } from '../scripture-web/WebFallbackList.jsx';
-import { TipChip, HowToReadGuide, EmptyWebNotice, loadErrorPanel, legendFor } from '../scripture-web/panels.jsx';
+import { TipChip, FirstLine, HowToReadGuide, EmptyWebNotice, loadErrorPanel, legendFor } from '../scripture-web/panels.jsx';
 import { useWebFilters, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
 import { graphStats, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
@@ -203,16 +203,18 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // reader stays in the control they were using instead of at the document top.
   const myWebBtnRef = React.useRef(null);
   const [emptyDismissed, setEmptyDismissed] = React.useState(false);
-  /* The one-screen "how to read this web" card (landing 13). Open on the
-     first visit to the canon web until the reader closes it; the ? button
-     brings it back. The seen flag rides `settings` like swEmptyDismissed. */
-  // WA4: 'about' opens the same card on the ⋯ menu's About the data
-  const [guideOpen, setGuideOpen] = React.useState(/** @type {() => boolean | string} */ (() => !(settings && settings.swGuideSeen)));
-  // The card waits for the web (w4): on a first visit it opened over the loader and hid
-  // "Weaving the web…" behind a card about a web that was not there yet.
+  /* The one-screen "how to read this web" card (landing 13), opened from the ⋯ menu or the first
+     visit's line. WA4: 'about' opens the same card on the menu's About the data. */
+  const [guideOpen, setGuideOpen] = React.useState(/** @type {boolean | string} */ (false));
+  /* THE FIRST VISIT'S LINE (12-22): the card opened itself over the web before the reader had seen
+     it, four paragraphs on a dimmed picture. Now the picture stands and one line says what a thread
+     is and what to do; it goes with its x or the first thing opened, and is not shown again
+     (settings.swGuideSeen, the card's own flag, so a reader who had the card never gets the line). */
+  const [firstVisit, setFirstVisit] = React.useState(() => !(settings && settings.swGuideSeen));
   const guideShown = !!guideOpen && !!graph;
   const closeGuide = React.useCallback(() => {
     setGuideOpen(false);
+    setFirstVisit(false);
     if (typeof updateSetting === 'function') updateSetting('swGuideSeen', true);
   }, [updateSetting]);
   // THE DENSITY IS THE READER'S CHOICE AND NOTHING ELSE MOVES IT. From 09-06
@@ -389,7 +391,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   } = useWebSelection({
     graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor,
     personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo, journey, schedule, setAnnounce, relink, settledAt,
-    roomFor, holdBook: web.holdBook,
+    roomFor, holdBook: web.holdBook, masks: web.on ? web.masks : null,
   });
 
   // the saved spot: the canon's camera and filters as the reader leaves (the screen goes, or the app
@@ -412,17 +414,19 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const panelOpen = listOpen || !!choices || !!detail;
   const sideOpen = !!graph && (panelOpen || (web.canon && web.sheetOpen));
   // the trail pill: a path to come back to, the panel closed, nothing else asking the corner
-  const trailPill = mode !== 'personal' && graph && !panelOpen && !returnTo && journey.here && journey.trail.stops.length >= 2
+  // a path is a thread followed: a book tapped or a place gone to is not one, and the pill said "Your
+  // path" over the very place the camera stood at
+  const trailPill = mode !== 'personal' && graph && !panelOpen && !returnTo && journey.here && journey.trail.stops.some((s) => s.via)
     ? journey.here : null;
   usePanelCover({ layout, open: sideOpen, coverTo, wrapRef });
-  // the first visit's how-to-read card gives way to the first card the reader opens (the dead-control
-  // hunt, 2026-10-22: it lay over a verse card opened from Go to, and the tap meant for "Open in
-  // reader" closed the card); ? still opens it over a card already open
+  // the how-to-read card, and the first visit's line, give way to the first card the reader opens (the
+  // dead-control hunt, 2026-10-22: the card lay over a verse card opened from Go to, and the tap meant
+  // for "Open in reader" closed the card); the menu still opens it over a card already open
   const panelWas = React.useRef(panelOpen);
   React.useEffect(() => {
-    if (panelOpen && !panelWas.current && guideOpen) closeGuide();
+    if (panelOpen && !panelWas.current && (guideOpen || firstVisit)) closeGuide();
     panelWas.current = panelOpen;
-  }, [panelOpen, guideOpen, closeGuide]);
+  }, [panelOpen, guideOpen, firstVisit, closeGuide]);
   // WA4 (w-menu): the ⋯ is always the menu, holding only the rare things; the strip's controls
   // moved to the title (the switch) and the bottom bar (Go to, Filters, List, the zoom)
   const collapse = true;
@@ -501,6 +505,15 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     // where they were, and the paths view's Clear the way to forget them
     setDetail(null); setChoices(null); setListOpen(false); setTip(null); schedule();
   }, [camRef, flyTo, camVRef, resetRail, focusRef, schedule, setChoices, setDetail, setListOpen, setTip]);
+
+  /** "Whole web": the camera alone. What is open stays open and lit, so a verse's threads or a chosen
+   * line are seen whole across the canon (it closed the card, and the threads went out with it). */
+  const wholeWeb = React.useCallback(() => {
+    const cam = camRef.current;
+    if (!cam) return;
+    dropReturn();
+    flyTo({ x0: 0, x1: cam.total, y: 0 });
+  }, [camRef, flyTo, dropReturn]);
 
   const toggleChrome = React.useCallback(() => {
     const next = !chromeHidden;
@@ -785,13 +798,16 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           <span>Your path</span><span className="sw-trail-pill-at">{trailPill.label}</span>
         </button>
       ) : null}
+      {firstVisit && graph && mode !== 'personal' && !turnLine && !sideOpen && !guideShown && !web.on && !chromeHidden && !goTo.isOpen ? (
+        <FirstLine onMore={() => setGuideOpen(true)} onClose={closeGuide} />
+      ) : null}
       {/* the pill names what is on; with the sheet open the sheet's own count does */}
       {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} /> : null}
       {emptyUp && <EmptyWebNotice onDismiss={dismissEmpty} onStart={onBack} />}
       {tip && <TipChip info={tip} viewport={viewRef.current} />}
       {/* THE BOTTOM BAR (WA4, w-main): Go to, Filters (a count when any is on), List (was Nearby); the key
-          with the count and the OpenBible.info credit (Q5) on its second line; Whole web while zoomed in or
-          a card is open; the zoom pair. The go-to's button is goto.jsx's (null in My Web). */}
+          with the count and the OpenBible.info credit (Q5) on its second line; Whole web while zoomed in;
+          the zoom pair. The go-to's button is goto.jsx's (null in My Web). */}
       <div className="sw-wbot" ref={wbotRef}>
         <div className="sw-wpills">
           {goTo.button}
@@ -804,7 +820,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           ) : null}
           <button type="button" className={'sw-btn sw-wlist' + (listOpen ? ' is-on' : '')}
             // under Filters the open list is not seen: List brings it back rather than closing it unseen
-            onClick={() => { if (listOpen && web.sheetOpen) closeFilters(); else { setListOpen(!listOpen); setChoices(null); } }}
+            onClick={() => { if (listOpen && web.sheetOpen) closeFilters(); else { if (listOpen) lightThreads(null); setListOpen(!listOpen); setChoices(null); } }}
             aria-expanded={listOpen} aria-haspopup="dialog"><UiIcon name="list" />List</button>
         </div>
         {/* the key, and the OpenBible.info credit as its tail (Q5): read, not hidden */}
@@ -819,8 +835,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           ) : null}<span className="sw-credit">{creditLine((graph && graph.attribution) || '', sideOpen)}</span></div>
         </div>
         <div className="sw-wbot-end">
-          {mode !== 'personal' && graph && (railZoom.whole || panelOpen) ? (
-            <button type="button" className="sw-btn sw-whole" onClick={() => { resetView(); }}>Whole web</button>
+          {mode !== 'personal' && graph && railZoom.whole ? (
+            <button type="button" className="sw-btn sw-whole" onClick={wholeWeb}>Whole web</button>
           ) : null}
           <div className="sw-wzoom" role="group" aria-label="Zoom">
             <button type="button" className="sw-btn" aria-label="Zoom out" onClick={() => zoomKey('-')}><UiIcon name="minus" /></button>
@@ -858,7 +874,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       <div className="sw-live" role="status" aria-live="polite">{announce}</div>
       <div id="sw-a11y-help" className="sw-sr-only">{mode === 'personal' ? MY_WEB_KEYS_HELP : WEB_KEYS_HELP}</div>
     </div>
-    {turnLine ? <p className="sw-turn-line" role="status">The Scripture Web is wide. Turn your phone sideways.</p> : null}
+    {/* a panel or the go-to opened upright: the reader has chosen how to hold it */}
+    {turnLine && !sideOpen && !goTo.isOpen ? <p className="sw-turn-line" role="status">The Scripture Web is wide. Turn your phone sideways.</p> : null}
     </>
   );
 }

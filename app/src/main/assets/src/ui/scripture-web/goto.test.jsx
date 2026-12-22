@@ -124,14 +124,37 @@ const input = (c) => /** @type {HTMLInputElement} */ (c.querySelector('.sw-goto-
 const rowTexts = (c) => Array.from(c.querySelectorAll('.sw-goto-row')).map((r) => r.getAttribute('aria-label')); // WA5: the rows are two lines; their names keep the words apart
 
 describe('the go-to box (spec 4.5)', () => {
-  it('the search button opens it, with the keyboard in it and the hint under it; nothing typed, no rows', () => {
+  it('the search button opens it, with the keyboard in it; nothing typed, the verses with the most threads are offered', () => {
     const { container, getByRole } = mountWeb();
     expect(box(container), 'at rest: no box').toBeNull();
     fireEvent.click(getByRole('button', { name: /go to a book, chapter or verse/i }));
     expect(box(container)).toBeTruthy();
     expect(document.activeElement).toBe(input(container));
-    expect(container.querySelector('.sw-goto-hint').textContent).toBe(GOTO_HINT);
-    expect(rowTexts(container)).toEqual([]);
+    // 12-22: it opened on an empty box with a hint, nothing for a reader with no place in mind
+    expect(container.querySelector('.sw-goto-head').textContent).toBe('Most threads');
+    expect(rowTexts(container)).toHaveLength(4);
+    expect(rowTexts(container).slice(0, 2).sort(), 'the two verses with two threads').toEqual(['Genesis 1:101', 'Genesis 1:301']);
+    expect(container.querySelector('.sw-goto-hint'), 'rows to choose: no hint').toBeNull();
+    // offers, not a guess at what is typed: Enter takes none until one is chosen
+    expect(container.querySelector('.sw-goto-row.is-sel')).toBeNull();
+    fireEvent.keyDown(input(container), { key: 'Enter' });
+    expect(box(container), 'Enter on nothing goes nowhere').toBeTruthy();
+    fireEvent.keyDown(input(container), { key: 'ArrowUp' });
+    const rows = container.querySelectorAll('.sw-goto-row');
+    expect(rows[rows.length - 1].classList.contains('is-sel'), 'up from none is the last').toBe(true);
+  });
+
+  it('nothing typed, the places the reader has been come first, the newest at the top', async () => {
+    const { container, get } = mountWeb();
+    for (const place of ['Gen 1:1', 'Gen 1:7']) {
+      act(() => { get().goTo.open(); });
+      fireEvent.change(input(container), { target: { value: place } });
+      fireEvent.keyDown(input(container), { key: 'Enter' });
+      settle(); await flush();
+    }
+    act(() => { get().goTo.open(); });
+    expect(Array.from(container.querySelectorAll('.sw-goto-head')).map((h) => h.textContent)).toEqual(['Where you have been', 'Most threads']);
+    expect(rowTexts(container).slice(0, 2)).toEqual(['Genesis 1:7', 'Genesis 1:1']);
   });
 
   it('suggests live as it is typed, through the app\'s own parser; the arrows move the choice', () => {
@@ -158,30 +181,28 @@ describe('the go-to box (spec 4.5)', () => {
 
   /* w4 (the phone stream): on the phone in landscape the soft keyboard takes about half of the
      411 px root, and the box with three rows, a hairline and the hint ran 27 px under it (the
-     stand-in shot s07k). WEB3 (w-goto, the mock keeps the hint under the rows): the rows and the
-     hint now scroll as one (.sw-goto-scroll, goto CSS), so the hint is always there and a keyboard
-     scrolls it away instead of taking a row. PC keeps both (spec 4.5). */
-  it('compact: the hint stays under the rows, in the one scroll with them; PC keeps the hint under them', () => {
+     stand-in shot s07k). 12-22: under rows it said nothing the field's own placeholder had not, so it
+     stands only where there are none (.sw-goto-scroll, goto CSS, still scrolls whatever is there). */
+  it('compact: three rows; the hint, in the one scroll, only where there is no row to choose', () => {
     const phone = { W: Math.round(891 * 2.625), H: Math.round(411 * 2.625), DPR: 2.625 };
     const { container, get } = mountWeb({ frame: phone });
     act(() => { get().goTo.open(); });
     expect(box(container).classList.contains('is-compact')).toBe(true);
-    expect(container.querySelector('.sw-goto-hint'), 'nothing typed: the hint says what to type').toBeTruthy();
+    expect(rowTexts(container).length, 'nothing typed: three offers').toBe(3);
     fireEvent.change(input(container), { target: { value: 'Gen 1:1' } });
     expect(rowTexts(container).length, 'the phone takes three rows').toBe(3);
-    const hint = container.querySelector('.sw-goto-hint');
-    expect(hint, 'rows to choose: the hint still under them').toBeTruthy();
-    expect(hint.parentElement.classList.contains('sw-goto-scroll'), 'in the scroll with the rows').toBe(true);
-    expect(hint.previousElementSibling.classList.contains('sw-goto-list')).toBe(true);
+    expect(container.querySelector('.sw-goto-hint'), 'rows to choose: nothing under them').toBeNull();
     fireEvent.change(input(container), { target: { value: 'Zzyzx' } });
     expect(rowTexts(container)).toEqual([]);
-    expect(container.querySelector('.sw-goto-hint'), 'nothing it can name: the hint again').toBeTruthy();
+    const hint = container.querySelector('.sw-goto-hint');
+    expect(hint.textContent, 'nothing it can name: said, with what to type').toBe('No place by that name. ' + GOTO_HINT + '.');
+    expect(hint.parentElement.classList.contains('sw-goto-scroll')).toBe(true);
     cleanup();
     const pc = mountWeb();
     act(() => { pc.get().goTo.open(); });
     fireEvent.change(input(pc.container), { target: { value: 'Gen 1:1' } });
     expect(rowTexts(pc.container).length).toBeGreaterThan(0);
-    expect(pc.container.querySelector('.sw-goto-hint').textContent).toBe(GOTO_HINT);
+    expect(pc.container.querySelector('.sw-goto-hint')).toBeNull();
   });
 
   /* a keyboard taller than the stand-in leaves less than three rows: the list scrolls in the box

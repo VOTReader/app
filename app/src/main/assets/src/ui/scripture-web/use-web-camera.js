@@ -41,7 +41,7 @@ import { focusState } from '../../utils/scripture-web/focus-state.js';
 import { flyPath, flyMs, easeInOutCubic } from '../../utils/scripture-web/fly-path.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { railFrame, chromeInset } from './rail-renderer.js';
-import { nearbyChapter } from '../../utils/scripture-web/pick.js';
+import { nearbyChapter, viewSpan } from '../../utils/scripture-web/pick.js';
 
 /** How long the camera must go unmoved to count as at rest (A6): past a fling's last frames and a
  * key's repeat, short enough that Nearby has caught up by the time the eye has. */
@@ -314,7 +314,7 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
 
   // A6: where the camera came to rest. Each drawn frame compares the camera with the last one;
   // a move restarts the wait, and SETTLE_MS without one reads the chapter in the lens.
-  const [settledAt, setSettledAt] = React.useState(-1);
+  const [settledAt, setSettledAt] = React.useState(/** @type {number | string} */ (-1));
   React.useEffect(() => {
     if (typeof onFrame !== 'function' || !graph) return undefined;
     let timer = 0, seen = '';
@@ -322,8 +322,10 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
       timer = 0;
       const c = camRef.current, v = viewRef.current;
       if (!c || !v.W) return;
-      const ci = nearbyChapter(graph, c, v.W);
-      setSettledAt((was) => (was === ci ? was : ci));
+      // at the overview the list reads the view's own edges (pick.js viewSpan), by chapter
+      const span = viewSpan(graph, c, v.W);
+      const at = span ? graph.chapterOfVerse[span[0]] + '-' + graph.chapterOfVerse[span[1]] : nearbyChapter(graph, c, v.W);
+      setSettledAt((was) => (was === at ? was : at));
     };
     const off = onFrame(() => {
       const c = camRef.current;

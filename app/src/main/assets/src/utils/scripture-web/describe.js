@@ -402,6 +402,14 @@ export function listEyebrow(mode, chapter, _lensOn) {
     : 'Nearby connections';
 }
 
+/** What the List reads at the overview (pick.js viewSpan): the whole web, or the books at its two edges.
+ * @param {any} g @param {[number, number]} span */
+export function spanLabel(g, span) {
+  if (span[0] <= 0 && span[1] >= g.total - 1) return 'The whole web';
+  const a = refOfVerse(g, span[0]).bookTitle, b = refOfVerse(g, span[1]).bookTitle;
+  return a === b ? a : a + ' to ' + b;
+}
+
 /** The Nearby list's meta line; `count` is the whole list, the chapter row included. None at the
  * density says so, a list that holds them all says how many, and a cut list says how many of how
  * many (w4 copy hunt: "0 connections · the strongest 0 below", "1 connection · the strongest 1"). */

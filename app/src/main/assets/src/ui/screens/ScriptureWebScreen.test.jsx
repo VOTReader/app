@@ -62,7 +62,7 @@ vi.mock('../scripture-web/web-renderer.js', async (importOriginal) => {
         DRAWN.push({ ppv: opts && opts.ppv, dpr: (opts && opts.dpr) || 1, density: opts && opts.density, camY: opts && opts.camY, camX: opts && opts.camX, lens: opts && opts.lens,
           focusArc: opts && opts.focusArc, focusRange: opts && opts.focusRange, lensDim: opts && opts.lensDim,
           centre: opts && opts.centre, tapFade: opts && opts.tapFade, focusProphecy: opts && opts.focusProphecy,
-          hoverProphecy: opts && opts.hoverProphecy, path: opts && opts.path });
+          hoverProphecy: opts && opts.hoverProphecy, path: opts && opts.path, lit: opts && opts.lit });
         return { instances: 0, draws: 0 };
       },
       // My Web's ground (refactor.md #10): one clear, recorded so a case can
@@ -601,12 +601,18 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(container.querySelector('.sw-trail-pill')).toBeNull();
       });
 
-      it('Reset brings the whole web back and keeps the paths: the pill offers the way back', async () => {
+      it('"Whole web" moves the camera alone: the card stays open with its threads lit, and closed, the pill offers the way back', async () => {
         const { container } = await followed();
-        // WA4: Reset left the menu; "Whole web" (shown while a panel is open) is the same resetView
+        // 12-22: it closed the card, and the gold threads went out with it, just where they could be seen whole
+        const chosen = () => { const d = DRAWN.filter((x) => !x.clear).pop(); return { arc: d.focusArc, range: d.focusRange, lit: d.lit, path: d.path && [...d.path] }; };
+        const was = chosen();
         fireEvent.click(screen.getByRole('button', { name: 'Whole web' }));
+        await landsAt(CANON / 2);
+        expect(container.querySelector('.sw-panel-title').textContent).toBe('Genesis 2:5101');
+        expect(was.path, 'PRECONDITION: a thread stands out').toEqual([0]);
+        expect(chosen(), 'what stood out still does').toEqual(was);
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
         await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
-        expect(container.querySelector('.sw-panel')).toBeNull();
         expect(screen.getByRole('button', { name: 'Back to your path at Genesis 2:5101' })).toBeTruthy();
       });
 
@@ -1036,7 +1042,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const home = CANON / 2;
       const a = DRAWN[DRAWN.length - 1].camX;
       expect(Math.abs(a - home), 'PRECONDITION: off the middle before Reset').toBeGreaterThan(10);
-      // WA4: Reset left the menu; zoomed in, "Whole web" shows and is the same eased resetView
+      // WA4: Reset left the menu; zoomed in, "Whole web" shows and flies home, eased
       fireEvent.click(screen.getByRole('button', { name: 'Whole web' }));
       // the first frame the fly has moved (polled in short steps, so a loaded machine's slow
       // frames cannot make the window miss it), and it is not home yet
@@ -1219,11 +1225,39 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     delete HTMLCanvasElement.prototype.clientHeight;
   });
 
-  it('opens on a first visit and Got it closes it, recording swGuideSeen', async () => {
+  /* 12-22: the card opened itself over the web before the reader had seen it */
+  it('a first visit shows the web, and one line over it; its x puts it away for good', async () => {
     const updateSetting = vi.fn();
     const { container } = await mountGuide({ settings: {}, updateSetting });
+    expect(container.querySelector('.sw-guide'), 'nothing covers the web').toBeNull();
+    const line = container.querySelector('.sw-first-line');
+    expect(line.textContent).toBe('Each thread joins two verses. Tap one to read them.More');
+    expect(updateSetting, 'not seen until it is put away').not.toHaveBeenCalledWith('swGuideSeen', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Close this line' }));
+    expect(container.querySelector('.sw-first-line')).toBeNull();
+    expect(updateSetting).toHaveBeenCalledWith('swGuideSeen', true);
+  });
+
+  it('the first thing opened takes the line away; a reader who has had it, or the card, gets neither', async () => {
+    const updateSetting = vi.fn();
+    const { container } = await mountGuide({ settings: {}, updateSetting });
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(updateSetting).toHaveBeenCalledWith('swGuideSeen', true);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(container.querySelector('.sw-first-line')).toBeNull();
+    cleanup();
+    const again = await mountGuide();
+    expect(again.container.querySelector('.sw-first-line')).toBeNull();
+  });
+
+  it('its More opens the card and Got it closes it, recording swGuideSeen', async () => {
+    const updateSetting = vi.fn();
+    const { container } = await mountGuide({ settings: {}, updateSetting });
+    fireEvent.click(screen.getByRole('button', { name: 'More on how to read this web' }));
     const card = container.querySelector('.sw-guide');
-    expect(card, 'the card is up for a reader who has not seen it').toBeTruthy();
+    expect(card, 'the card is up').toBeTruthy();
     expect(card.getAttribute('role')).toBe('dialog');
     expect(card.textContent).toMatch(/How to read this web/);
     // four short lines, five with the go-to (w3 panel step 2, item 22; guide-words.test.jsx pins them)
@@ -1234,11 +1268,12 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     expect(updateSetting).toHaveBeenCalledWith('swGuideSeen', true);
   });
 
-  /* w4 focus hunt: on a first visit the card opens itself with focus on <body>, and closing it
-     handed the keyboard back there, where the web's keys do not reach */
-  it('opened on its own on a first visit: closing it puts the keyboard on the web', async () => {
+  /* w4 focus hunt: opened with focus on <body> (a tap on a touch screen), closing it handed the
+     keyboard back there, where the web's keys do not reach */
+  it('opened with focus nowhere, closing it puts the keyboard on the web', async () => {
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
     const { container } = await mountGuide({ settings: {} });
+    fireEvent.click(screen.getByRole('button', { name: 'More on how to read this web' }));
     expect(container.querySelector('.sw-guide'), 'PRECONDITION: the card is up').toBeTruthy();
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
@@ -1353,21 +1388,37 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     expect(list.querySelector('.sw-list-empty').textContent).toBe('You have no links on the web yet.');
   });
 
-  it('leads with the chapter row (where its threads go), then the threads strongest first; at the overview the header says Nearby', async () => {
+  it('at the overview it reads the whole web, by name, and lights the threads it lists, strongest first', async () => {
     const { container } = await mountList();
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
     const list = container.querySelector('.sw-list');
     expect(list, 'the list opened').toBeTruthy();
     expect(list.getAttribute('data-lens-on')).toBe('0');
-    // WA5 (w-near): List is "In view": the chapter at the centre as a card, then its strongest threads
     expect(list.querySelector('.sw-panel-title').textContent).toBe('In view');
-    expect(list.querySelector('.sw-panel-meta').textContent).toMatch(/^Centre of the screen: Genesis 1$/);
-    expect(list.querySelector('.sw-inview-chapter').getAttribute('aria-label')).toBe('Genesis 1, where its threads go');
+    expect(list.querySelector('.sw-panel-meta').textContent).toBe('The whole web');
+    expect(list.querySelector('.sw-inview-chapter'), 'no one chapter leads the whole web').toBeNull();
+    const lit = () => { const l = DRAWN.filter((d) => !d.clear).pop().lit; return l ? [...l] : null; };
+    expect(lit(), 'what is listed is lit').toEqual([1, 0]);
     const rows = [...list.querySelectorAll('.sw-choice-row')];
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toMatch(/30 votes/);
     expect(rows[1].textContent).toMatch(/7 votes/);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    expect(lit(), 'the List closed: nothing lit').toBeNull();
+  });
+
+  it('with a filter on, it lists what the filter keeps', async () => {
+    const { container } = await mountList();
+    fireEvent.click(screen.getByRole('button', { name: 'Show only far connections' }));
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    const list = container.querySelector('.sw-list');
+    const rows = [...list.querySelectorAll('.sw-choice-row')];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent, 'the far thread').toMatch(/20101\D*7 votes/);
+    expect(list.textContent).toMatch(/1 connection(?!s)/);
   });
 
   // "Under the lens" retired (digest item 22: "Nearby" means one thing); the header still names the
@@ -1383,7 +1434,8 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
     const list = container.querySelector('.sw-list');
     expect(list.getAttribute('data-lens-on')).toBe('1');
-    expect(list.querySelector('.sw-panel-meta').textContent).toMatch(/^Centre of the screen: Genesis 1$/); // WA5 (w-near)
+    expect(list.querySelector('.sw-panel-meta').textContent).toMatch(/^Center of the screen: Genesis 1$/); // WA5 (w-near)
+    expect(list.querySelector('.sw-inview-chapter').getAttribute('aria-label')).toBe('Genesis 1, where its threads go');
     fireEvent.click(list.querySelector('.sw-inview-chapter'));
     await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
     expect(container.querySelector('.sw-list')).toBeNull();

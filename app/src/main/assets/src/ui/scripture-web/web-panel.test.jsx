@@ -754,7 +754,7 @@ describe('the chooser at overview', () => {
     expect(panel.querySelectorAll('.sw-choice-row')).toHaveLength(8);
     // WA5 (w-pick): the picture's head; the meta still says these are the nearest
     expect(panel.querySelector('.sw-panel-title').textContent).toBe('8 threads meet here');
-    expect(panel.querySelector('.sw-panel-meta').textContent).toBe('The nearest 8. Pick the one you meant. Strongest first, by readers’ votes.');
+    expect(panel.querySelector('.sw-panel-meta').textContent).toBe('The nearest 8, in gold on the web. Strongest first, by readers’ votes.');
   });
 
   it('lights nothing on My Web (the reader\'s own links have no lit set)', () => {

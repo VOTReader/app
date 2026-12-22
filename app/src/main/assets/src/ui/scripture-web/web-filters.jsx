@@ -101,7 +101,7 @@ export function useWebFilters({ graph, mode, density, schedule, setAnnounce, ini
     kind === 'cited' || kind === 'prophecy' ? { ...f, [kind]: !f[kind] }
       : { ...f, distance: f.distance === kind ? 'all' : kind })), []);
 
-  return { filters, on, labels, shown, change, clear, toggle, holdBook, sheetOpen, setSheetOpen, canon };
+  return { filters, on, labels, shown, masks: canon ? masks : null, change, clear, toggle, holdBook, sheetOpen, setSheetOpen, canon };
 }
 
 /**

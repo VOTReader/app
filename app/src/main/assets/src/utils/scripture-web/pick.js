@@ -652,6 +652,20 @@ export function nearbyChapter(g, cam, width) {
 }
 
 /**
+ * The verses in view at the overview, where no one chapter leads (lensRange null): what the List
+ * reads there, first and last inclusive. Null past it, where the List reads the chapter.
+ * @param {import('./decode.js').ScriptureGraph} g
+ * @param {{x:number, ppv:number, total:number}} cam
+ * @param {number} width - device px
+ * @returns {[number, number] | null}
+ */
+export function viewSpan(g, cam, width) {
+  if (!g || !(g.total > 0) || !(width > 0) || lensRange(g, cam, width)) return null;
+  const at = (/** @type {number} */ px) => Math.max(0, Math.min(g.total - 1, Math.floor(xToVerse(cam, width, px))));
+  return [at(0), at(width)];
+}
+
+/**
  * The threads of a verse range for a list a reader walks: every thread
  * touching [lo, hi] (arcsTouching, nothing hidden), the strongest first
  * (votes descending), the shorter first among equals, cut to `limit`.

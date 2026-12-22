@@ -33,7 +33,7 @@
 
 import { zoomAbout, fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
 import {
-  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, nearbyThreads, arcsTouching, refOfVerse,
+  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, arcsTouching, refOfVerse,
 } from '../../utils/scripture-web/pick.js';
 import {
   connectionFrame, chapterFrame, frameHolds, landingOf, chapterAtX, chooserChapter, FEET_BAND,
@@ -41,7 +41,7 @@ import {
 import { maxZoomOf, flightCapOf, keepView } from '../../utils/scripture-web/web-frame.js';
 import { focusState, withLit } from '../../utils/scripture-web/focus-state.js';
 import {
-  describeFound, summaryOf, chooserAnnouncement, followAnnouncement,
+  describeFound, summaryOf, spanLabel, chooserAnnouncement, followAnnouncement,
 } from '../../utils/scripture-web/describe.js';
 import { pickPersonalLinks, pickUnderlayLinks, nearestLinks, nearestUnderlay } from './rail-renderer.js';
 import { hitOverlay, fanAt } from './overlay-renderer.js';
@@ -182,6 +182,9 @@ export const FRAME_MS = 450;
  * at 4, a dense crossing always read "4 threads close together"). */
 export const CHOOSER_MOST = 8;
 
+/** The most threads the List shows, the strongest of what is in view. */
+export const LIST_MOST = 36;
+
 /** How near a second thread must be for a tap to ask which (CSS px), and how much nearer the first
  * must be to be chosen outright: twice as near, and by TIE_CLEAR at least. */
 export const TIE_WITHIN = 8;
@@ -210,12 +213,13 @@ export function isTie(d0, d1, dpr) {
  *   (use-personal-web.js, optional): the chosen link found again after a rebuild; settledAt (the navigation stream, A6:
  *   use-web-camera.js's chapter at rest), which Nearby's list re-derives on; roomFor (optional,
  *   use-web-camera.js): the view once the panel a choice opens has its room, so what the
- *   choice will show is known before it has
+ *   choice will show is known before it has; masks (web-filters.jsx, null with nothing filtered):
+ *   the threads the List may show
  */
 export function useWebSelection({
   graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor, holdBook,
   personalRef, railOpts, elevatorRef, badgeBoxesRef, overlayFrameRef, flyTo, journey, schedule, setAnnounce, relink = null,
-  settledAt, roomFor,
+  settledAt, roomFor, masks = null,
 }) {
   const [detail, setDetail] = React.useState(() => (resumeRef.current && resumeRef.current.detail) || null);      // the open sheet
   // My Web's rebuild found the chosen line again (use-personal-web's relink):
@@ -403,26 +407,28 @@ export function useWebSelection({
         for (const hit of near) found.push({ kind: 'underlay', index: hit.index });
       }
     } else {
-      // the list reads the lens (landing 15): the lit chapter leads - its
-      // sheet says where its threads go, by chapter - then its threads,
-      // strongest first, so the sky is walked from a list as well as by eye
+      // the list reads what is in view: past the overview the chapter in the lens (landing 15), its
+      // own sheet a row's tap away (where its threads go, by chapter); at the overview the whole
+      // view, the whole web at rest (it read the chapter at the exact middle there, Psalms 103).
+      // Then its threads, strongest first, the ones the filters keep
       const cam = camRef.current, v = viewRef.current;
       if (!cam || !v.W) return [];
-      const chapterIndex = nearbyChapter(graph, cam, v.W);
-      if (chapterIndex < 0) return [];
-      const [lo, hi] = chapterRange(graph, chapterIndex);
-      found.push({ kind: 'chapter', chapterIndex });
-      for (const index of nearbyThreads(graph, lo, hi, density, 36)) {
-        found.push({ kind: 'arc', hit: {
-          index, from: graph.from[index], to: graph.to[index], votes: graph.votes[index],
-        } });
-      }
+      const span = viewSpan(graph, cam, v.W);
+      const chapterIndex = span ? -1 : nearbyChapter(graph, cam, v.W);
+      if (!span && chapterIndex < 0) return [];
+      const [lo, hi] = span || chapterRange(graph, chapterIndex);
+      const all = nearbyThreads(graph, lo, hi, density, 0).filter((i) => !masks || masks.threads[i] === 1);
+      const head = span ? { kind: 'span', label: spanLabel(graph, span) } : describe({ kind: 'chapter', chapterIndex });
+      if (!head) return [];
+      return [Object.assign({}, head, { listed: all.length, filtered: !!masks })].concat(all.slice(0, LIST_MOST).map((index) => describe({ kind: 'arc', hit: {
+        index, from: graph.from[index], to: graph.to[index], votes: graph.votes[index],
+      } })).filter(Boolean));
     }
     return found.map(describe).filter(Boolean);
     // settledAt is the trigger, not an input: the list reads the live camera, and is re-derived
     // each time the camera comes to rest somewhere new (A6)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [graph, listOpen, mode, describe, showUnderlay, camRef, viewRef, density, personalRef, railOpts, settledAt]);
+  }, [graph, listOpen, mode, describe, showUnderlay, camRef, viewRef, density, personalRef, railOpts, settledAt, masks]);
 
   /**
    * Bring canon x to the middle of the view, at the reader's zoom, when it stands off it or in its

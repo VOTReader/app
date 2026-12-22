@@ -81,6 +81,23 @@ export function TipChip({ info, viewport }) {
   );
 }
 
+/**
+ * The first visit's one line over the web: what a thread is, and what to do. More opens the
+ * how-to-read card.
+ * @param {{ onMore: () => void, onClose: () => void }} p
+ */
+export function FirstLine({ onMore, onClose }) {
+  return (
+    <div className="sw-first-line" role="status">
+      <span className="sw-first-words">Each thread joins two verses. Tap one to read them.</span>
+      <button type="button" className="sw-first-more" onClick={onMore} aria-label="More on how to read this web">More</button>
+      <button type="button" className="sw-first-close" onClick={onClose} aria-label="Close this line">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  );
+}
+
 /** The how-to-read card (landing 13). A modal dialog, so it keeps a trap:
  * focus in on open, Tab kept inside, focus handed back to where the reader
  * was (the ? button) on close. Escape and Back close it through

@@ -41,7 +41,7 @@
    camera exists: the web opens on that place, instantly, over the resume
    point. */
 
-import { goToRows, frameOf, startPlace, bookPlace, chapterPlace, chapterIndexOf, bookSpan } from '../../utils/scripture-web/ref-parse.js';
+import { goToRows, restRows, frameOf, startPlace, bookPlace, chapterPlace, chapterIndexOf, bookSpan } from '../../utils/scripture-web/ref-parse.js';
 import { arcsTouching, nearbyThreads, refOfVerse, verseToX, xToVerse } from '../../utils/scripture-web/pick.js';
 import { fitPPV } from '../../utils/scripture-web/geometry.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
@@ -412,9 +412,13 @@ export function useGoTo(web) {
     if (!isOpen || !graph) return [];
     const v = viewRef && viewRef.current;
     const compact = !!(v && v.H && v.H / (v.DPR || 1) <= 500);
-    return goToRows(graph, query, { density, limit: compact ? GOTO_ROWS_COMPACT : GOTO_ROWS });
-  }, [isOpen, graph, query, density, viewRef, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
-  const selAt = rows.length ? Math.min(sel, rows.length - 1) : -1;
+    const limit = compact ? GOTO_ROWS_COMPACT : GOTO_ROWS;
+    if (query.trim()) return goToRows(graph, query, { density, limit });
+    const been = journey && journey.trail ? journey.trail.stops.map((s) => s.label).reverse() : [];
+    return restRows(graph, { been, density, limit: compact ? limit : limit - 1 });
+  }, [isOpen, graph, query, density, viewRef, journey, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  // with nothing typed the rows are offers: none is chosen until the arrows or the pointer choose it
+  const selAt = rows.length && (moved || query.trim()) ? Math.min(sel, rows.length - 1) : -1;
   // the chosen row stays in view: a keyboard that leaves less than three rows scrolls the list
   React.useLayoutEffect(() => {
     if (!isOpen || selAt < 0 || !boxRef.current) return;
@@ -436,7 +440,8 @@ export function useGoTo(web) {
   const onInputKey = React.useCallback((e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      if (rows.length) { setSel((selAt + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length); setMoved(true); }
+      const down = e.key === 'ArrowDown';
+      if (rows.length) { setSel(selAt < 0 ? (down ? 0 : rows.length - 1) : (selAt + (down ? 1 : rows.length - 1)) % rows.length); setMoved(true); }
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (selAt >= 0) choose(rows[selAt]);
@@ -661,12 +666,11 @@ export function useGoTo(web) {
           </button>
         ) : null}
       </div>
-      {/* WEB3 (w-goto): the rows and the hint scroll as one, so the phone shows the hint under the rows
-          when there is room and a keyboard scrolls it away rather than taking a row */}
       <div className="sw-goto-scroll">
       {rows.length ? (
         <ul id="sw-goto-list" className={'sw-goto-list' + (moved ? ' is-moved' : '')} role="listbox" aria-label="Places">
-          {rows.map((row, k) => (
+          {rows.map((row, k) => [
+            row.head ? <li key={row.head} role="presentation" className="sw-goto-head">{row.head}</li> : null,
             // WA5 (w-goto): two lines, a book mark on a whole chapter or book, the verse's words in
             // italics under its reference, a chevron; the option's name keeps the words apart
             <li key={row.key} id={optId(k)} role="option" aria-selected={k === selAt}
@@ -681,11 +685,12 @@ export function useGoTo(web) {
               </span>
               <svg className="sw-goto-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
                 strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-            </li>
-          ))}
+            </li>,
+          ])}
         </ul>
       ) : null}
-      <div className="sw-goto-hint">{GOTO_HINT}</div>
+      {/* nothing by that name: said, with what to type (the placeholder says it until then) */}
+      {rows.length ? null : <div className="sw-goto-hint" role="status">{query.trim() ? 'No place by that name. ' + GOTO_HINT + '.' : GOTO_HINT}</div>}
       </div>
     </div>
   ) : null;

@@ -28,9 +28,10 @@ import { verseTextFor } from './describe.js';
 /**
  * @typedef {{ kind: 'verse'|'range'|'chapter'|'book', lo: number, hi: number, label: string,
  *   verse?: number, chapterIndex?: number, book?: number }} Place
- * @typedef {{ key: string, label: string, sub: string, text: string, place: Place }} GoToRow
+ * @typedef {{ key: string, label: string, sub: string, text: string, place: Place, head?: string }} GoToRow
  *   label  "John 3:16"; sub: " · whole chapter" names a chapter or book row; text: the verse's
- *   own words when the Bible has landed (the row's preview after " - ")
+ *   own words when the Bible has landed (the row's preview after " - "); head: the group's name, on
+ *   its first row (restRows)
  */
 
 /**
@@ -256,6 +257,52 @@ export function goToRows(g, query, opts) {
     for (const ci of chapters) add(chapterPlace(g, ci));
   }
   return rows;
+}
+
+/** The canon's verses with the most threads, once per graph and density. @type {WeakMap<any, Map<any, number[]>>} */
+const MOST_THREADS = new WeakMap();
+/** @param {any} g @param {any} density @param {number} n */
+function mostThreads(g, density, n) {
+  let by = MOST_THREADS.get(g);
+  if (!by) { by = new Map(); MOST_THREADS.set(g, by); }
+  let top = by.get(density);
+  if (!top) {
+    const counts = countsIn(g, 0, g.total - 1, density);
+    top = Array.from(counts.keys()).filter((v) => counts[v] > 0).sort((a, b) => (counts[b] - counts[a]) || (a - b)).slice(0, 12);
+    by.set(density, top);
+  }
+  return top.slice(0, n);
+}
+
+/**
+ * The go-to's rows with nothing typed: where the reader has been (their trail's stops, the newest
+ * first), then the verses with the most threads, a way in for a reader with nowhere in mind. The
+ * first row of each group carries the group's `head`.
+ * @param {any} g
+ * @param {{ been?: string[], density?: any, limit?: number }} [opts]  been: the stops' labels, newest first;
+ *   limit: rows a group
+ * @returns {GoToRow[]}
+ */
+export function restRows(g, opts) {
+  if (!g || !g.chapters) return [];
+  const limit = (opts && opts.limit) || 3;
+  const seen = new Set();
+  const group = (/** @type {string} */ head, /** @type {any[]} */ places) => {
+    /** @type {any[]} */
+    const rows = [];
+    for (const place of places) {
+      if (!place || rows.length >= limit) continue;
+      const row = rowOf(g, place);
+      if (seen.has(row.key)) continue;
+      seen.add(row.key);
+      rows.push(rows.length ? row : Object.assign(row, { head }));
+    }
+    return rows;
+  };
+  // a label no place has (the whole web, a letter) is not one to go back to
+  const been = ((opts && opts.been) || []).map((label) => placeOfRef(g, parseReference(label, { corpus: 'scriptures' })));
+  const most = mostThreads(g, (opts && opts.density) || 'famous', limit * 2).map((v) => versePlace(g, v));
+  return group('Where you have been', been).concat(group('Most threads', most));
 }
 
 /**

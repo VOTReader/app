@@ -9,7 +9,7 @@ import { runInNewContext } from 'node:vm';
 import { decodeGraph } from './decode.js';
 import { refOfVerse, chapterRange } from './pick.js';
 import {
-  bookIndexOf, chapterIndexOf, placeOfRef, goToRows, booksStarting, frameOf, startPlace, bookSpan, bookPlace, webStartOfRef,
+  bookIndexOf, chapterIndexOf, placeOfRef, goToRows, restRows, booksStarting, frameOf, startPlace, bookSpan, bookPlace, webStartOfRef,
 } from './ref-parse.js';
 import { parseReference } from '../../search/ref-parser.js';
 
@@ -55,6 +55,23 @@ describe('a reference, on the graph', () => {
     expect(place('love one another')).toBeNull();
     expect(place('John 99')).toBeNull();
     expect(place('John 3:99')).toBeNull();
+  });
+});
+
+describe('the rows with nothing typed', () => {
+  it('where the reader has been, then the verses with the most threads at the density shown', () => {
+    const rows = restRows(g, { been: ['John 3:16', 'the whole web', 'Isaiah 53', 'John 3:16'], density: 'famous', limit: 3 });
+    expect(rows.map((r) => [r.head || '', r.label])).toEqual([
+      ['Where you have been', 'John 3:16'], ['', 'Isaiah 53'],
+      ['Most threads', 'Isaiah 9:6'], ['', 'Hebrews 12:2'], ['', '1 Peter 2:9'],
+    ]);
+  });
+  it('a verse already among the places is not offered twice; a first visit has the verses alone', () => {
+    const first = restRows(g, { density: 'famous', limit: 3 });
+    expect(first.map((r) => r.head || '')).toEqual(['Most threads', '', '']);
+    const been = restRows(g, { been: [first[0].label], density: 'famous', limit: 3 });
+    expect(been.filter((r) => r.label === first[0].label)).toHaveLength(1);
+    expect(been).toHaveLength(4);
   });
 });
 
