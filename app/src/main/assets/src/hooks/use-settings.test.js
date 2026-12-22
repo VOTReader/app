@@ -298,6 +298,18 @@ describe('useSettings — reading-font routing', () => {
     expect(bodyVar()).toContain('Cardo');
   });
 
+  it('the face is asked for upright and slanted before a page is drawn, once for each choice', () => {
+    const load = vi.fn(() => Promise.resolve([]));
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
+    try {
+      document.documentElement.style.removeProperty('--font-body');
+      mount({ savedSettings: { fontStyle: 'cardo' } });
+      expect(load.mock.calls).toEqual([["1em 'Cardo', serif"], ["italic 1em 'Cardo', serif"]]);
+      mount({ savedSettings: { fontStyle: 'cardo' }, theme: 'light' });
+      expect(load).toHaveBeenCalledTimes(2);
+    } finally { delete (/** @type {any} */ (document)).fonts; }
+  });
+
   it("an unknown id (newer-version backup) reads in the app's own face", () => {
     mount({ savedSettings: { fontStyle: 'font-from-the-future' } });
     expect(fontsEl().disabled).toBe(false);

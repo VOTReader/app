@@ -58,7 +58,7 @@
 
 import { keepReadersLine } from '../utils/keep-line.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
-import { DEFAULT_READING_FONT, readingFontCss } from '../utils/reading-fonts.js';
+import { DEFAULT_READING_FONT, readingFontCss, askReadingFaces } from '../utils/reading-fonts.js';
 import { phoneTextScale, seedTextScale } from '../utils/phone-text-scale.js';
 
 /**
@@ -359,7 +359,9 @@ export function useSettings({ savedSettings, theme }) {
     // face (readingFontCss).
     const customFontsEl = /** @type {HTMLStyleElement | null} */ (document.getElementById("custom-fonts"));
     if (customFontsEl) customFontsEl.disabled = settings.fontStyle === "classic";
-    document.documentElement.style.setProperty("--font-body", readingFontCss(settings.fontStyle));
+    const _face = readingFontCss(settings.fontStyle);
+    if (document.documentElement.style.getPropertyValue("--font-body") !== _face) askReadingFaces(_face);
+    document.documentElement.style.setProperty("--font-body", _face);
     // WL1/Session-4 — text-size scale. Mirror settings.fontScale onto the
     // --font-scale CSS var on <html>; app.css multiplies it into the root
     // font-size so all rem/em sizing scales (chrome is px-pinned — see the

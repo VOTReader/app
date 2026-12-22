@@ -100,3 +100,13 @@ export function readingFontCss(id) {
   const def = readingFontById(id) || readingFontById(DEFAULT_READING_FONT);
   return (def && def.css) || SYSTEM_SERIF_CSS;
 }
+
+/** Ask for the reading face upright and slanted, before a page is drawn in it. A browser fetches a face when a letter is
+ *  first drawn in it, but takes a line's height from the upright one at once: a Blessed entry, all in italics, opened on
+ *  the phone serif's lines, grew by a sixth when something upright was drawn, and stood hundreds of pixels from its place.
+ *  @param {string} css a readingFontCss value */
+export function askReadingFaces(css) {
+  const fonts = typeof document !== 'undefined' ? document.fonts : null;
+  if (!fonts || typeof fonts.load !== 'function') return;
+  for (const slant of ['', 'italic ']) fonts.load(slant + '1em ' + css).catch(() => {});
+}
