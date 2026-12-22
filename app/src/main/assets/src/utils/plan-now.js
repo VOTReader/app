@@ -217,16 +217,18 @@ export function countsText(run, now) {
 }
 
 /**
- * Where the run stands, with one thing the engine leaves open: a reader who finished today's and went on into
- * tomorrow's has still finished today. @param {PlanRun} run @param {Date} now
+ * The run as its days are told, with one thing the engine leaves open: a reader who finished today's and went on into
+ * tomorrow's has still finished today, and tomorrow's is still tomorrow's. @param {PlanRun} run @param {Date} now @returns {PlanRun}
  */
-function standing(run, now) {
+function told(run, now) {
   const st = runStatus(run, now);
-  if (st.doneToday || !st.todayTicked || st.lastDay < 0 || dayDoneOn(run, st.lastDay) !== todayKey(now)) return st;
+  if (st.doneToday || !st.todayTicked || st.lastDay < 0 || dayDoneOn(run, st.lastDay) !== todayKey(now)) return run;
   const ticks = { ...run.ticks };
   for (const it of st.todayItems) delete ticks[it.k];
-  return runStatus({ ...run, ticks }, now);
+  return { ...run, ticks };
 }
+/** Where the run stands, told so. @param {PlanRun} run @param {Date} now */
+const standing = (run, now) => runStatus(told(run, now), now);
 
 /**
  * state: today (a reading waits), done (today's is read), rest (none is due today), soon (it starts later), paused,
@@ -292,7 +294,7 @@ function dueOf(run, now, st) {
  *   nextDay: the day a reader who goes on now reads from
  */
 export function planDaysView(run, now) {
-  const view = planNow(run, now), st = standing(run, now), all = schedule(run, now);
+  const view = planNow(run, now), st = standing(run, now), all = schedule(told(run, now), now);
   const waits = view.state === 'paused' || view.state === 'stopped' || view.state === 'finished';
   const past = all.filter((d) => d.day < st.day && d.items.length);
   const ahead = all.filter((d) => d.day > (view.state === 'done' ? st.day : view.day) && d.items.length && !(view.state === 'finished'))

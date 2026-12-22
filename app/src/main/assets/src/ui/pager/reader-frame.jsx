@@ -67,7 +67,7 @@ export function ReaderFrame({ bars, id, at, tab, ends, navRef = null, drawn = fa
   const cls = useBars(bars, () => (bars.get(id) || {}).className || '');
   const kind = at.bar ? String(at.bar.id).split(':')[0] : undefined;
   return (
-    <div className={'screen-layout reader' + (cls ? ' ' + cls : '')} data-list={kind} data-side={at.bar && at.sideTrip ? '1' : undefined}>
+    <div className={'screen-layout reader' + (cls ? ' ' + cls : '')} data-list={kind} data-side={at.bar && at.sideTrip ? (at.far ? 'far' : '1') : undefined}>
       <ReaderBar bars={bars} id={id} at={at} tab={tab} navRef={navRef} drawn={drawn} />
       {children}
       <StickyChapterNav arrows={pageArrows(ends)} />

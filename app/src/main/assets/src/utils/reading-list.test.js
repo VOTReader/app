@@ -63,7 +63,9 @@ describe('a plan day', () => {
     const r = readingOf(side);
     expect(r).toMatchObject({ inList: false, sideTrip: true }); expect(r.bar && r.bar.id).toBe('plan:r1:6'); expect(r.list).toBe(defaultList); expect(listIsOver(side)).toBe(false);
     const on = { ...side, ...turnPatch(side, stepFrom(r.page, 'next')) };
-    expect(readingOf(on).sideTrip).toBe(true);
+    expect(readingOf(on)).toMatchObject({ sideTrip: true, far: false });
+    const deeper = { ...on, screen: 'bible-ch', letterId: null, bookId: 'john', chapterNum: 3, fromLetterStack: [...on.fromLetterStack, { sourceScreen: 'vot-one-letter', sourceLetterId: on.letterId, destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3 } }] };
+    expect(readingOf(deeper), 'two Backs from the plan').toMatchObject({ sideTrip: true, far: true });
     const back = { ...on, ...returnPatch(on) };
     expect(readingOf(back).inList).toBe(true); expect(back.fromLetterStack).toHaveLength(1);
   });

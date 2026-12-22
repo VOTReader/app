@@ -99,16 +99,16 @@ function _onDetour(tab) {
 /**
  * Where a tab stands.
  * @param {any} tab
- * @returns {{ place: Place | null, list: ReadingList, page: Page | null, inList: boolean, sideTrip: boolean, bar: ReadingList | null }}
- *   list: what next and previous mean on this page; bar: the list whose bar stands over it, or null for the reader's own
+ * @returns {{ place: Place | null, list: ReadingList, page: Page | null, inList: boolean, sideTrip: boolean, far: boolean, bar: ReadingList | null }}
+ *   list: what next and previous mean on this page; far: a side trip from a side trip, so one Back is not yet the list's page; bar: the list whose bar stands over it, or null for the reader's own
  */
 export function readingOf(tab) {
   const place = placeOfTab(tab);
   const own = tab && tab.listId ? readingListOf(tab.listId) : null;
   const inList = !!own && !!place && placeKey(place) === tab.listAt;
-  const sideTrip = !!own && !!place && !inList && _stackDepth(tab) >= 0;
+  const depth = own && place && !inList ? _stackDepth(tab) : -1, sideTrip = depth >= 0;
   return {
-    place, inList, sideTrip,
+    place, inList, sideTrip, far: depth > 0,
     list: inList && own ? own : defaultList,
     page: place ? { place, list: inList ? tab.listId : null } : null,
     bar: (inList || sideTrip) && own && own.Bar ? own : null,

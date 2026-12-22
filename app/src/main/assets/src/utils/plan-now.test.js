@@ -128,6 +128,10 @@ describe('the plan today', () => {
     expect([v.state, v.label, v.when, v.next.k]).toEqual(['done', 'Day 7 is done', 'Tomorrow', st.todayItems[1].k]);
     expect(v.right).toMatch(/min left$/);
     expect(v.finish).toBe(planNow(R.donetoday, NOW).finish);
+    // The card says tomorrow; the list under it goes on from the day after, to the same end.
+    const ahead = planDaysView(run, NOW).ahead;
+    expect(ahead).toEqual(planDaysView(R.donetoday, NOW).ahead);
+    expect(ahead[0].when).toBe('Thursday');
   });
 
   it('lists the days read with their dates and the dates with no reading, and the days ahead with theirs', () => {

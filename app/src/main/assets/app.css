@@ -3615,6 +3615,9 @@
     .pm-parts > i[data-state="done"] { background: var(--pl-frame-gold); }
     /* A plan checks its own readings, and its bar is the only one: no button for the first, no second name over the second. */
     .screen-layout[data-list="plan"]:not([data-side]) .mark-read-row, .screen-layout[data-list="plan"] > .ans-runhead { display: none; }
+    /* One step from the plan the page's own "Back to" would say what the bar says; a step further it leads elsewhere and stays. */
+    .screen-layout[data-list="plan"][data-side="1"] .back-hint-pill { display: none; }
+    .screen-layout[data-list="plan"][data-side="1"] .back-hint-row:not(:has(> .visit-ed-row)) { border: 0; }
     .pm-sheet .pl-read + .pl-read { border-top: 1px solid var(--hairline); }
     /* the day's own page, in the middle of the panel; it scrolls when it is taller */
     .pm-page > .screen-scroll { display: flex; }
