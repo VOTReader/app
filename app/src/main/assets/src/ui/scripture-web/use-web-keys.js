@@ -28,7 +28,7 @@ import { railPosition } from '../../utils/scripture-web/personal-graph.js';
 /** The screen's #sw-a11y-help: what each key does, for the screen reader (G2). */
 export const WEB_KEYS_HELP = 'Drag to move through scripture; pinch or scroll to zoom. '
   + 'The arrow keys move, the plus and minus keys zoom, and 0 resets the view. '
-  + 'Enter or Space selects the line nearest the centre; [ and ] step through the lines at the chosen verse. '
+  + 'Enter or Space selects the line nearest the center; [ and ] step through the lines at the chosen verse. '
   + 'Slash or Control+K opens Go to, for a book, chapter or verse; Backspace goes back to where you were before, and Shift+Backspace forward again. '
   + 'Escape closes what is on top, then leaves the web. Nearby opens a keyboard-friendly list.';
 

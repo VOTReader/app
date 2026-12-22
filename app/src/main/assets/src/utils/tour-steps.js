@@ -154,7 +154,7 @@ const STOPS = [
     title: 'Mark what speaks to you',
     text: HIGHLIGHT_GESTURE_WORDS + ' Your highlights and notes collect in the Library.',
     tip: 'Try it now, or press Next and I will show you.',
-    after: 'See the colour? Hold on any line to do this yourself, any time. Press Next when you are ready.',
+    after: 'See the color? Hold on any line to do this yourself, any time. Press Next when you are ready.',
     primary: 'Next',
   },
   /* THE WEB GETS A STOP (Corbin, 2026-09-11: "add a stop about it to the tutorial … both the
@@ -180,7 +180,7 @@ const STOPS = [
   /* The three tabs (2026-11-10): Songs live in Listen, so the stop opens the Listen tab and rings its row. */
   {
     id: 'songs', screen: 'audio-library', enter: 'goListen',
-    target: { selector: '.root-row', text: 'Songs of the Letters' }, act: null,
+    target: { selector: '.ui-door', text: 'Songs of the Letters' }, act: null,
     label: 'Songs of the Letters',
     title: 'Songs from the letters',
     text: 'Songs made by the flock from the letters. Tap to listen.',
@@ -191,7 +191,7 @@ const STOPS = [
     target: { selector: '.jrn-fab-newentry, .jrn-hub .ui-empty .ui-btn' }, act: null,
     label: 'Journal',
     title: 'Keep your own notes in the Journal',
-    text: 'Your Journal is in the Library. Tap New entry to write one. It saves by itself as you write.',
+    text: 'Your Journal is in the Library. Tap here to write an entry. It saves by itself as you write.',
     primary: 'Next',
   },
   /* READING PLANS GET A STOP (mw18 C8, the hub 2026-10-23): after the Journal, the other Library stop, so the tour
@@ -288,7 +288,7 @@ const STOPS = [
     // Highlighting used to be taught here, in passing. It has its own stop now, so teaching it
     // again on the way out would repeat it at the one moment nothing can be shown.
     // n120 (A08.11): Done keeps John 3 playing, so the card says so and where to pause it.
-    text: 'John 3 keeps playing; pause it from the bar at the bottom. You can see this tour again from Settings › Help. Enjoy your reading.',
+    text: 'John 3 keeps playing; pause it from the bar at the bottom. You can see this tour again from Settings. Enjoy your reading.',
     primary: 'Done',
   },
 ];

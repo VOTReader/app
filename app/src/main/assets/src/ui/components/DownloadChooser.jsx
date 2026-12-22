@@ -203,7 +203,7 @@ function GroupRow({ node, noun, wanted, off, open, onOpen, onBox, sub, level, ch
 
 /** "Will be removed", or "Will be cancelled" for one only on its way (defect 28). @param {any} off @param {any[]} tracks */
 function _leaveWords(off, tracks) {
-  return tracks.some((t) => off.statusOf(t.url) === 'saved') ? 'Will be removed' : 'Will be cancelled';
+  return tracks.some((t) => off.statusOf(t.url) === 'saved') ? 'Will be removed' : 'Will be canceled';
 }
 
 /** Where one reading's tracks stand: the bytes on their way, Waiting, Will try again, or ''. @param {any} off @param {any[]} tracks */
@@ -382,7 +382,7 @@ function ApplySheet({ open, plan, groups, off, free, voice, pick, onPick, onCanc
   const line = (/** @type {any} */ g, /** @type {boolean} */ saved) => {
     const bytes = _bytesOf(g.units, off, saved);
     // Removing what is only on its way cancels it (defect 28: it read as a removal of something on the phone).
-    const onItsWay = saved && !bytes ? 'on their way: cancelled' : '';
+    const onItsWay = saved && !bytes ? 'on their way: canceled' : '';
     return [countOf(g.units.length, g.noun), formatBytes(bytes), onItsWay].filter(Boolean).join(' · ');
   };
   const letters = plan.add.some((/** @type {any} */ u) => u && typeof u.id === 'string' && !u.chapter && u.reader);

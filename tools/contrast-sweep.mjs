@@ -2,8 +2,8 @@
  * contrast-sweep — what does one colour token actually measure, on the screens a reader meets?
  * (a11y-ux-2: the light-theme --gold-dim ratio sweep, recorded in HISTORY.)
  *
- *   node tools/contrast-sweep.mjs                              # --gold-dim, light theme
- *   node tools/contrast-sweep.mjs --token --gold-dim --theme dark
+ *   node tools/contrast-sweep.mjs                              # --accent, light theme
+ *   node tools/contrast-sweep.mjs --token --text-2 --theme dark
  *   node tools/contrast-sweep.mjs --out sweep.json             # every measured element
  *   node tools/contrast-sweep.mjs --min 4.5                    # FAIL when small text sits under it
  *   node tools/contrast-sweep.mjs --shots DIR                  # a screenshot per screen
@@ -29,7 +29,7 @@ import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading 
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : d);
-const TOKEN = arg('--token', '--gold-dim');
+const TOKEN = arg('--token', '--accent');
 const THEME = arg('--theme', 'light');
 const OUT = arg('--out', null);
 const MIN = argv.includes('--min') ? parseFloat(arg('--min', '4.5')) : null;
@@ -55,8 +55,8 @@ try {
   await page.waitForFunction(() => document.querySelector('#root') && document.querySelector('#root').children.length > 0, { timeout: 30000 });
   await sleep(700);
   const click = async (l) => { const hit = await page.evaluate((l) => { const b = [...document.querySelectorAll('button,[role=button]')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim().replace(/\s+/g, ' ')).startsWith(l) && b.getBoundingClientRect().width > 0); if (b) b.click(); return !!b; }, l); if (!hit) throw new Error(`nothing to press is named "${l}"`); await sleep(700); };
-  // The three tabs, pressed twice: to the tab, then to its first page. Library's doors are rows by name.
-  const tab = async (l) => { for (let i = 0; i < 2; i++) { await page.evaluate((l) => { const t = [...document.querySelectorAll('.tabbar-tab')].find((b) => b.textContent.trim() === l); if (t) t.click(); }, l); await sleep(600); } };
+  // The three tabs, pressed twice: to the tab, then to its first page; a reader's page has no tabs, only Home. Library's doors are rows by name.
+  const tab = async (l) => { for (let i = 0; i < 2; i++) { const hit = await page.evaluate((l) => { const t = [...document.querySelectorAll('.tabbar-tab')].find((b) => b.textContent.trim() === l); if (t) t.click(); return !!t; }, l); if (!hit) await click('Home'); else await sleep(600); } };
   const libRow = async (name) => { await page.evaluate((name) => { const t = [...document.querySelectorAll('.lib-row')].find((r) => r.querySelector('.ui-row-title').textContent === name); if (t) t.click(); }, name); await sleep(700); };
 
   const measure = (name) => page.evaluate((name, token) => {

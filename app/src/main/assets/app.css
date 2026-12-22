@@ -4142,7 +4142,7 @@
     .book-groups > section + section { border-top: 1px solid var(--hairline); }
     .book-groups .ui-eyebrow { margin: 0 var(--card-pad) 2px; }
     .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.6rem), 1fr)); }
-    .book-cell { min-height: var(--tap); padding: 6px var(--card-pad); border: 0; background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: 1.2; text-align: left; overflow-wrap: break-word; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .book-cell { min-height: var(--tap); padding: 6px 2px 6px var(--card-pad);   /* the next column's own inset is the gap: "1 Thessalonians" stands on one line at 360 px, and whole at 320 */ border: 0; background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: 1.2; text-align: left; overflow-wrap: break-word; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     /* the seven volumes, two to a row (VolumesHome), the last across both; one to a row at large text */
     .vol-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .vol-grid > .ui-row { position: relative; align-items: start; padding: 9px 4px 9px var(--card-pad); border-top: 1px solid transparent; }

@@ -631,7 +631,7 @@ describe('TourOverlay — the highlight stop paints a demonstration and never sa
     expect(on.classList.contains('hl-yellow')).toBe(true);
     // The pager's off-screen copy is not the paragraph the reader is looking at.
     expect(off.classList.contains('hl-mark')).toBe(false);
-    expect(screen.getByText(/See the colour/i)).toBeTruthy();
+    expect(screen.getByText(/See the color/i)).toBeTruthy();
     expect(screen.queryByText(/press Next and I will show you/i)).toBeNull();
     expect(annCount()).toBe(before);
   });

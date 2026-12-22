@@ -455,13 +455,14 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   ].filter(Boolean).join(', ') + '. Open listening controls.';
 
   // Spoken word: Back (the skip step, 10 s unless Settings says) sits left of Play. While it cannot work (nothing loaded yet, or the load failed) its slot
-  // holds what can: Cancel past 8 s of loading, Retry after a failure. A link inside line 2, as the picture draws
+  // holds Cancel past 8 s of loading; after a failure Play itself reads Retry (it does the same) and the message has the room. A link inside line 2, as the picture draws
   // it, would be a button inside the summary button, which no screen reader reaches.
   const skipSec = AudioPlayer.skipSeconds();
+  const retry = failed && !songId;
   let slot = null;
   if (!songId) {
-    if (failed) {
-      slot = <button type="button" className="audio-bar-act" onClick={() => AudioPlayer.toggle()}>Retry</button>;
+    if (retry) {
+      slot = null;
     } else if (starting && lateStart) {
       slot = <button type="button" className="audio-bar-act" onClick={() => AudioPlayer.toggle()} aria-label="Cancel loading">Cancel</button>;
     } else {
@@ -519,12 +520,12 @@ export function AudioPlayerBar({ hidden = false } = {}) {
       {slot}
       <button
         type="button"
-        className={'audio-bar-play' + (st.status === 'loading' ? ' is-loading' : '') + (songOffline ? ' is-unavailable' : '')}
+        className={retry ? 'audio-bar-act' : 'audio-bar-play' + (st.status === 'loading' ? ' is-loading' : '') + (songOffline ? ' is-unavailable' : '')}
         onClick={() => AudioPlayer.toggle()}
-        aria-label={active ? 'Pause' : 'Play'}
+        aria-label={retry ? undefined : active ? 'Pause' : 'Play'}
         aria-busy={st.status === 'loading'}
       >
-        {st.status === 'loading' ? <SpinnerIcon /> : active ? <PauseIcon /> : <PlayIcon />}
+        {retry ? 'Retry' : st.status === 'loading' ? <SpinnerIcon /> : active ? <PauseIcon /> : <PlayIcon />}
       </button>
       {songId && !single ? (
         <button type="button" className="audio-bar-next" onClick={() => AudioPlayer.next()} disabled={!restoring && st.qi + 1 >= queue.length && st.repeat !== 'all'} aria-label="Next song"><NextIcon /></button>

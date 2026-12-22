@@ -214,7 +214,7 @@ describe('AudioPlayerBar — visibility + the reading-surface body class', () =>
     }
   });
 
-  it('a recording that fails says Couldn’t load, with Retry in Back 15’s slot (brief 3g)', () => {
+  it('a recording that fails says Couldn’t load, with Retry where Play and Back stood, so the words have the room (brief 3g)', () => {
     render(<AudioPlayerBar />);
     playSingleLetter();
     act(() => { el().error = { code: 3 }; el().dispatchEvent(new Event('error')); });
@@ -223,6 +223,7 @@ describe('AudioPlayerBar — visibility + the reading-surface body class', () =>
     expect(document.querySelector('.audio-bar-line2').classList.contains('is-failed')).toBe(true);
     expect(document.querySelector('.audio-bar-summary').getAttribute('aria-label')).toContain('Couldn’t load');
     expect(screen.queryByRole('button', { name: 'Back 10 seconds' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
     el().played = false;
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(el().played).toBe(true);

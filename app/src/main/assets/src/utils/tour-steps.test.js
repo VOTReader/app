@@ -143,7 +143,7 @@ describe('tour-steps — shape', () => {
     const songs = TOUR_STEPS.find((s) => s.id === 'songs');
     expect(songs.screen).toBe('audio-library');
     expect(songs.enter).toBe('goListen');
-    expect(songs.target).toEqual({ selector: '.root-row', text: 'Songs of the Letters' });
+    expect(songs.target).toEqual({ selector: '.ui-door', text: 'Songs of the Letters' });
   });
 
   it("the scripture-web stop says the trailer slide's three sentences and names both halves", () => {
@@ -384,7 +384,7 @@ describe('tour-steps — the player stops, and the tour ends over the Bible', ()
     expect(d.target).toBeNull();
     expect(d.act).toBeNull();
     // n120 (A08.11): Done keeps the audio playing, and the card says so.
-    expect(d.text).toBe('John 3 keeps playing; pause it from the bar at the bottom. You can see this tour again from Settings › Help. Enjoy your reading.');
+    expect(d.text).toBe('John 3 keeps playing; pause it from the bar at the bottom. You can see this tour again from Settings. Enjoy your reading.');
     expect(d.primary).toBe('Done');
   });
 
