@@ -335,6 +335,8 @@ export async function runUpgrade(o = {}) {
     R.drawMs = w.ms; R.cards = w.cs.map((c) => ({ state: c.state, filter: c.filter, img: c.img, fill: c.fill }));
     await tabsShots(`tabs6-${BEFORE ? 'before' : 'after'}-${label}-${theme}`);
     R.storage = await storage();
+    // the old rows go in one sweep, 20 s after the start (TabStage SWEEP_MS): wait for it, not for the drawing
+    for (let i = 0; i < 60 && !BEFORE && R.storage.some((r) => r.kind === 'old'); i++) { await sleep(500); R.storage = await storage(); }
     log(`${label} ${theme}: first frame ${JSON.stringify(R.firstFrame)}; after ${w.ms} ms ${JSON.stringify(w.cs.map((c) => c.state))}`);
     for (const [i, c] of w.cs.entries()) {
       if (BEFORE) continue;
