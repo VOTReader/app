@@ -9,7 +9,7 @@ beforeEach(() => { sessionStorage.clear(); searchCameBack(); });
 afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); });
 
 describe('the record', () => {
-  const rec = { q: 'come out of', origin: { screen: 'home' }, scope: null, context: null };
+  const rec = ['come out of', { screen: 'home' }, null, null];
   it('is taken once, and says Search came back once', () => {
     keepSearch(rec);
     expect(takeSearch()).toEqual(rec);
@@ -17,14 +17,9 @@ describe('the record', () => {
     expect(searchCameBack()).toBe(true);
     expect(searchCameBack()).toBe(false);
   });
-  it('is nothing when old, or not a record', () => {
-    keepSearch(rec);
-    const now = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(now + 61 * 1000);
+  it('a record that cannot be read opens nothing', () => {
+    sessionStorage.setItem('vot:search-kept', '{');
     expect(takeSearch()).toBeNull();
-    sessionStorage.setItem('vot:search-after-update', '{');
-    expect(takeSearch()).toBeNull();
-    expect(searchCameBack()).toBe(false);
   });
 });
 

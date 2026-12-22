@@ -373,21 +373,17 @@ export function useSearch({
   });
 
   // ── A search open when an app update reloads the page comes back with it (utils/search-after-update.js) ──
-  const openRef = useRefMirror(screen === 'search' ? { q: searchQuery || '', origin: searchOrigin, scope: searchScope, context: searchContext } : null);
+  const openRef = useRefMirror(screen === 'search' && [searchQuery, searchOrigin, searchScope, searchContext]);
   React.useEffect(() => {
+    const was = takeSearch();
+    if (was) {
+      [setSearchQuery, setSearchOrigin, setSearchScope, setSearchContext].forEach((set, i) => set(was[i])); // openRef's order
+      setScreen('search');
+    }
     const keep = () => { if (openRef.current) keepSearch(openRef.current); };
     window.addEventListener('vot:before-update-reload', keep);
     return () => window.removeEventListener('vot:before-update-reload', keep);
-  }, [openRef]);
-  React.useEffect(() => {
-    const was = searchEnabled === false ? null : takeSearch();
-    if (!was) return;
-    setSearchOrigin(was.origin);
-    setSearchContext(was.context);
-    setSearchScope(was.scope);
-    setSearchQuery(was.q);
-    setScreen('search');
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page that follows the reload starts
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page starts
   }, []);
 
   // ── goSearchOrigin (back from search) ───────────────────────────────────
