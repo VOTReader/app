@@ -58,11 +58,15 @@ export function answersHlDomChanged() {
   window.dispatchEvent(new Event('vot-hl-dom'));
 }
 
-/** How much of the page's top the running head covers (0 on desktop, where it is hidden). */
+/** Between the bar's buttons (px): with less, the running head hangs under the bar. */
+const HEAD_ROOM = 200;
+/** How far the page moves down before it steps aside there, and back up before it returns (MiniTitleBand's own). */
+const READ_DOWN = 12, LOOK_BACK = 24;
+
+/** How much of the page's top the running head covers: its own height where it hangs under the bar (a phone), none in the bar. */
 export function answersHeadCover() {
-  const rh = typeof document !== 'undefined' ? /** @type {HTMLElement | null} */ (document.querySelector('.ans-runhead')) : null;
-  // WA1: it sits in the top bar now, over no page text
-  return rh && getComputedStyle(rh).display !== 'none' && rh.getBoundingClientRect().top > 8 ? rh.offsetHeight : 0;
+  const rh = typeof document !== 'undefined' ? /** @type {HTMLElement | null} */ (document.querySelector('.ans-runhead.is-under')) : null;
+  return rh && getComputedStyle(rh).display !== 'none' ? rh.offsetHeight : 0;
 }
 
 /* ── A paragraph's decorated runs, as elements ─────────────────────── */
@@ -364,6 +368,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   sheetRef.current = sheet;
   const [layoutEl, setLayoutEl] = React.useState(/** @type {Element | null} */ (null));
   const runRef = React.useRef(/** @type {HTMLElement | null} */ (null));
+  const underRef = React.useRef(false);   // the running head hangs under the bar (a phone), not in it
   const runNameRef = React.useRef(/** @type {HTMLElement | null} */ (null));   // the running head's visible name (fitted below)
 
   React.useEffect(() => { setSheet(null); setCur(0); setShown(false); setFoldOn(readFold(entry.id)); setOpenSecs(new Set()); }, [entry.id]);
@@ -419,7 +424,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (!inert && ready) answersHlDomChanged();
   }, [folded, inert, ready]);
 
-  /* The running head: shown on scroll up once the hero has gone; its section and bar follow the page. */
+  /* The running head: shown once the hero has gone; its section and bar follow the page. Under the bar it covers a line or
+     two of the page, so there it steps aside while the page is read down, as the letters' own band does (MiniTitleBand). */
   React.useEffect(() => {
     if (inert || !ready) return undefined;
     const root = mainRef.current;
@@ -427,10 +433,13 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (!sc) return undefined;
     setLayoutEl(sc.closest('.screen-layout'));
     let heroVis = true, raf = 0;
+    let at = sc.scrollTop, tall = sc.scrollHeight, run = 0, reading = false;   // run: how far the page has moved one way, down above zero
+    const head = () => setShown(!heroVis && !(reading && underRef.current));
+    const placed = () => { at = sc.scrollTop; tall = sc.scrollHeight; run = 0; reading = false; };
     const IO = typeof IntersectionObserver !== 'undefined' ? IntersectionObserver : null;
     const io1 = IO && heroRef.current ? new IO((es) => {
       for (const e of es) heroVis = e.isIntersecting;
-      if (!sheetRef.current && pinRef.current <= Date.now()) setShown(!heroVis);
+      if (!sheetRef.current && pinRef.current <= Date.now()) head();
     }) : null;
     if (io1 && heroRef.current) io1.observe(heroRef.current);
     // The current section: the last heading whose top has reached the head's lower edge (48 under the
@@ -462,14 +471,22 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         if (barRef.current) barRef.current.style.width = pct;
         if (railBarRef.current) railBarRef.current.style.width = pct;
         section(st);
-        if (sheetRef.current || pinRef.current > Date.now()) return;
-        // WA1 (a-topic2): the running head sits in the bar and names the section whenever the hero is out of view
-        setShown(!heroVis);
+        if (sheetRef.current || pinRef.current > Date.now()) { placed(); return; }   // a jump is not reading
+        const by = st - at, grew = sc.scrollHeight !== tall;
+        at = st; tall = sc.scrollHeight;
+        if (by && !grew) {
+          run = by > 0 === run > 0 ? run + by : by;
+          if (run > READ_DOWN) reading = true; else if (run < -LOOK_BACK) reading = false;
+        }
+        // WA1 (a-topic2): it names the section whenever the hero is out of view
+        head();
       });
     };
     sc.addEventListener('scroll', onScroll, { passive: true });
+    sc.addEventListener('vot:placed', placed);
     return () => {
       sc.removeEventListener('scroll', onScroll);
+      sc.removeEventListener('vot:placed', placed);
       if (raf) cancelAnimationFrame(raf);
       if (io1) io1.disconnect();
       if (ro) ro.disconnect();
@@ -664,12 +681,14 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   } : { className: 'ans-runhead' + (shown ? '' : ' is-hidden'), ref: runRef },
   <span className="ans-runhead-text">
     {btn ? <span className="ans-runhead-s"><span className="ans-runhead-num">{curRow.num}</span> <span className="ans-runhead-sec" ref={runNameRef} /></span> : null}
-    <span className="ans-runhead-t" key={btn ? 't-sec' : 't-name'} ref={btn ? null : runNameRef}>{btn ? short + NBSP + '·' + NBSP : null}</span>
+    <span className="ans-runhead-t" key={btn ? 't-sec' : 't-name'} ref={btn ? null : runNameRef}>{btn ? short : null}</span>
   </span>,
   btn ? <AnsIcon name="down" /> : null, <span className="ans-runhead-bar" ref={barRef} />), layoutEl) : null;
 
   /* ANS1: the running head sits in the bar between its own buttons, measured, not assumed (four icons at the right
-     was the old guess): its sides are the back button's right edge and the first right-hand button's left edge. */
+     was the old guess): its sides are the back button's right edge and the first right-hand button's left edge. On a
+     phone, with Home there too, that left room for "Bap…" of Baptism: under 200 px it hangs below the bar instead, the
+     page's name over the section's, as the letters and the chapters name themselves (MiniTitleBand). */
   React.useLayoutEffect(() => {
     const rh = runRef.current;
     const nav = layoutEl ? layoutEl.querySelector('.top-nav') : null;
@@ -685,6 +704,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         if (q.right <= split) l = Math.max(l, q.right - box.left);
         else if (q.left >= split) r = Math.min(r, q.left - box.left);
       }
+      underRef.current = r - l < HEAD_ROOM;
+      rh.classList.toggle('is-under', underRef.current);
       rh.style.setProperty('--rh-left', Math.round(l + 4) + 'px');
       rh.style.setProperty('--rh-right', Math.round(box.width - r + 4) + 'px');
     };
@@ -693,8 +714,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     return () => window.removeEventListener('resize', fit);
   }, [layoutEl, shown, ready, btn]);
 
-  /* ans4: between the bar's buttons the head is about 108 px at 360, and a section name cut by letters read 'Answer…'.
-     The visible name (the section, or the page's own name under two sections) goes on one line at 18 px when it fits,
+  /* ans4: a section name cut by letters read 'Answer…'.
+     The visible name (the section, or the page's own name under two sections) goes on one line at 18 px (16 under the bar) when it fits,
      else two lines at 16 px, else at 14 px; past that it ends on a whole word + '…', never inside a word. The button's aria-label keeps
      the whole name. The text is set here, not by React, so the fit owns it. */
   const runName = btn ? curRow.title : short;

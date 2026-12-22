@@ -211,6 +211,52 @@ describe('AnswersTopic — hero words (f07)', () => {
   });
 });
 
+/* studies (12-22): a phone's bar gained Home, and between the buttons the running head read "Bap ⌄". */
+describe('AnswersTopic — the running head has room for its words', () => {
+  const FD = A.find((e) => e.id === 'false-doctrines-within-the-churches-of-men-regarding');
+  const realBox = Element.prototype.getBoundingClientRect;
+  let seen;
+  beforeEach(() => {
+    globalThis.IntersectionObserver = class { constructor(cb) { seen = cb; } observe() {} disconnect() {} };
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((f) => { f(0); return 0; });
+  });
+  afterEach(() => { Element.prototype.getBoundingClientRect = realBox; delete globalThis.IntersectionObserver; vi.restoreAllMocks(); });
+  const box = (left, right) => ({ left, right, width: right - left, top: 0, bottom: 56, height: 56 });
+  function open(width) {
+    const at = { layout: [0, width], back: [0, 48], home: [48, 96], search: [width - 200, width - 152], more: [width - 48, width] };
+    Element.prototype.getBoundingClientRect = function () { return box(...(at[this.dataset && this.dataset.at] || [0, 0])); };
+    render(
+      <div className="screen-layout" data-at="layout">
+        <nav className="top-nav">{['back', 'home', 'search', 'more'].map((k) => <button key={k} data-at={k} />)}</nav>
+        <div className="screen-scroll">
+          <AnswersTopic entry={FD} entries={A} meta={M[FD.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+            mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
+        </div>
+      </div>);
+    act(() => seen([{ isIntersecting: false }]));
+    return document.querySelector('.ans-runhead');
+  }
+  const scrollTo = (y) => act(() => { const sc = document.querySelector('.screen-scroll'); sc.scrollTop = y; sc.dispatchEvent(new Event('scroll')); });
+
+  it('hangs under a phone\'s bar, steps aside while the page is read down, and comes back on a look back', () => {
+    const rh = open(360);
+    expect(rh.classList.contains('is-under')).toBe(true);
+    expect(rh.classList.contains('is-hidden')).toBe(false);
+    expect(rh.querySelector('.ans-runhead-t').textContent).toBe('False Doctrines');
+    scrollTo(300);
+    expect(rh.classList.contains('is-hidden')).toBe(true);
+    scrollTo(260);
+    expect(rh.classList.contains('is-hidden')).toBe(false);
+    expect(rh.classList.contains('is-under')).toBe(true);
+  });
+  it('sits in a wide bar, and stays while the page is read', () => {
+    const rh = open(820);
+    expect(rh.classList.contains('is-under')).toBe(false);
+    scrollTo(300);
+    expect(rh.classList.contains('is-hidden')).toBe(false);
+  });
+});
+
 describe('AnswersTopic — 0125 E: the site’s navigation words, said plainly', () => {
   const NB = (s) => s.split(String.fromCharCode(160)).join(' ');
   it('the Main Page is "Start here" in rows and "Introduction" in its eyebrow, never "Official website" (Corbin 11-18)', () => {

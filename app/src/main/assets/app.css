@@ -8498,6 +8498,9 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 /* (its lead's flex:none is in A18, align-items:baseline in the base rule, Text Size 2's wrap in A26) */
 .ans-fd-truth > strong:not(.ans-lead){min-width:0}
 .ans-fd-truth .ans-chev{margin-left:auto;align-self:center}
+/* From the large-text step the name goes under its lead: beside it, it broke inside its words ("Bap / tis / m" at 180%) */
+.vot-large-text .ans-fd-truth{flex-wrap:wrap}
+.vot-large-text .ans-fd-truth > strong:not(.ans-lead){flex:1 1 0;min-width:70%}
 
 /* A24 (retired, text-plain D10): a section head draws no rule above it, so a bordered row before one keeps its own bottom rule */
 
@@ -8752,6 +8755,13 @@ div.ans-runhead{border-color:transparent}
 .ans-runhead.is-two :is(.ans-runhead-s,.ans-runhead-t){line-height:17px;max-height:34px}
 .ans-runhead.is-small{font-size:var(--fsc-13)}
 .ans-runhead.is-small :is(.ans-runhead-s,.ans-runhead-t){line-height:17px;max-height:34px;hyphens:auto}
+/* A phone's bar has no room for it between its buttons: it hangs under the bar (AnswersTopic measures), in the look of the
+   letters' own band (.mini-title): the page's name small, the section's under it. */
+.ans-runhead.is-under{top:calc(var(--dock-nav-bottom) + var(--offline-strip-h,0px));left:0;right:0;height:auto;min-height:50px;padding:6px 16px;justify-content:center;text-align:center;border-bottom:1px solid var(--gold-border);font-size:var(--fsc-16)}
+.ans-runhead.is-under .ans-ico{align-self:flex-end;margin-bottom:1px}
+.ans-runhead.is-under .ans-runhead-text{display:flex;flex-flow:column-reverse nowrap;align-items:center;gap:2px}
+.ans-runhead.is-under .ans-runhead-s+.ans-runhead-t{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:var(--font-ui);font-size:var(--fsc-12);font-weight:400;line-height:1.3;color:var(--text-2)}
+.ans-runhead.is-under.is-small{font-size:var(--fsc-14)}
 /* ── WA2 answers (AnswersSheets.jsx, AnswersContents.jsx: a-onpage, a-cmd, a-more, a-card, a-about; mock v2 answers.html, WA2-answers 2026-11-11) ──
    Every Answers sheet: grab bar, then × | title | count on one row; rows in one inset card. */
 .ans-sheet .ans-sheet-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 -10px 4px;padding:0 0 0 10px;border:0;background:inherit}
