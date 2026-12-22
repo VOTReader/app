@@ -35,7 +35,6 @@ import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { NotebookPickerSheet } from '../sheets/NotebookPickerSheet.jsx';
 import { JournalInsertSheet } from '../sheets/JournalInsertSheet.jsx';
-import { JournalInboundSheet } from '../sheets/JournalInboundSheet.jsx';
 import { JournalRecordingSheet } from '../sheets/JournalRecordingSheet.jsx';
 
 import { DEFAULT_LIBRARY_ORDER } from '../../stores/library-order-store.js';
@@ -583,15 +582,6 @@ describe('axe — JournalInsertSheet pickers', () => {
     expect(screen.getByRole('textbox', { name: 'Search bookmarks' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(screen.getByText('Notebook'));
-    expect(await seriousViolations(document.body)).toEqual([]);
-  });
-});
-
-describe('axe — JournalInboundSheet', () => {
-  it('two entries referencing a passage', async () => {
-    put('JournalIndexStore', { entriesReferencing: () => ['e1', 'e2'] });
-    journalGlobals();
-    render(<JournalInboundSheet refKey="bible:psalms:23:1" resourceLabel="Psalms 23:1" onClose={noop} onOpenEntry={noop} />);
     expect(await seriousViolations(document.body)).toEqual([]);
   });
 });

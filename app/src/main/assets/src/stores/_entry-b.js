@@ -153,14 +153,6 @@ import {
 import { resolveVotLetter, isHiddenManna } from '../data/letter-linking.js';
 import { votNoteVolLabel } from '../data/vot-note-label.js';
 
-// ── Journal UI (sheets) ─────────────────────────────────────────────────
-// Only the sheet the SHELL mounts stays here. AppShellSheets renders
-// JournalInboundSheet on every screen ("entries linked to this ref"), so it is
-// app-shell weight the way BookmarkPopover was in landing 22. The two sheets
-// the EDITOR alone renders — JournalInsertSheet and JournalRecordingSheet —
-// went to bundle-g with it (landing 28; bundle-d since lz1, 2026-10-13).
-import { JournalInboundSheet } from '../ui/sheets/JournalInboundSheet.jsx';
-
 // ── Journal UI (screens) ────────────────────────────────────────────────
 // The hub, the viewer and the editor left this cluster for the lazy bundle-g
 // on 2026-09-22 (landing 28, -76 KB off every launch; bundle-d since lz1): they are screens a
@@ -290,9 +282,6 @@ Object.assign(window, {
   findEntryContext, lookupVersesFromBooks,
   resolveVotLetter, isHiddenManna,
   votNoteVolLabel,
-  // Journal UI (sheets) — the shell's one; the editor's two are in bundle-d
-  JournalInboundSheet,
-  // Renderer
 });
 
 // ── Service worker (W3) — web-only, gated by PlatformBridge ────────────

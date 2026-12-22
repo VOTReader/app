@@ -7,7 +7,7 @@
    one genuinely separable sub-domain inside useSheetOrchestration — 6 of its
    13 state slots, with callbacks that touch ONLY those slots + bare-global
    helpers (_allBooks / findEntryContext / JournalStore / JournalHelpers), and
-   NOT the chip/note/bookmark/journal-inbound state. Pulling it out leaves both
+   NOT the chip/note/bookmark state. Pulling it out leaves both
    hooks cohesive: this one owns "linking" (open the sidebar, open the picker,
    target-picker mode, refine, undo), useSheetOrchestration owns the remaining
    transient overlays.

@@ -18,7 +18,6 @@ G.VersePickerScreen = () => null;
 G.LetterExcerptPickerScreen = () => null;
 G.NotebookPickerSheet = () => null;
 G.MultiNotePopover = () => null;
-G.JournalInboundSheet = () => null;
 G.BookmarkPopover = () => null;
 G.NoteSheet = () => null;
 /** Saves what the real sheet would send for this pending bookmark. */
@@ -49,7 +48,6 @@ function Harness() {
       multiNotePayload={null} setMultiNotePayload={noop}
       bookmarkPopoverPayload={null} setBookmarkPopoverPayload={noop}
       bookmarkCreatePending={bookmarkCreatePending} setBookmarkCreatePending={setBookmarkCreatePending}
-      inboundJournalPayload={null} setInboundJournalPayload={noop}
     />
   );
 }

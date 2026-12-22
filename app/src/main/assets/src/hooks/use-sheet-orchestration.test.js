@@ -39,18 +39,18 @@ afterEach(() => {
   window._bookmarkSourceLabel = _prev._bookmarkSourceLabel;
   window.__hideSelectionToolbar = _prev.hideSelectionToolbar;
   ['__openNote', '__showAnnChip', '__showMultiNote', '__openBookmarkPopover',
-   '__bookmarkCreate', '__openJournalInbound', '__bookmarkEdit',
+   '__bookmarkCreate', '__bookmarkEdit',
    '__openLinkPicker', '__openLinkPickerForTarget', '__openLinkSidebar'].forEach((n) => { delete window[n]; });
 });
 
 const setup = (over) => renderHook((p) => useSheetOrchestration(p), { initialProps: baseArgs(over) });
 
 describe('window bridges', () => {
-  it('wires its 7 bridges on mount and the 3 delegated link bridges too', () => {
+  it('wires its 6 bridges on mount and the 3 delegated link bridges too', () => {
     const { unmount } = setup();
     // Owned by this hook:
     ['__openNote', '__showAnnChip', '__showMultiNote', '__openBookmarkPopover',
-     '__bookmarkCreate', '__openJournalInbound', '__bookmarkEdit'].forEach((n) => {
+     '__bookmarkCreate', '__bookmarkEdit'].forEach((n) => {
       expect(typeof window[n]).toBe('function');
     });
     // Delegated to useLinkPickerOrchestration but mounted via the same hook:
@@ -71,7 +71,7 @@ describe('window bridges', () => {
     expect(result.current.annChip).toBeNull(); // chip cleared on note open
   });
 
-  it('__showMultiNote / __openBookmarkPopover / __bookmarkCreate / __openJournalInbound set their payloads', () => {
+  it('__showMultiNote / __openBookmarkPopover / __bookmarkCreate set their payloads', () => {
     const { result } = setup();
     act(() => window.__showMultiNote(['g1', 'g2'], 1, 2));
     expect(result.current.multiNotePayload).toEqual({ groupIds: ['g1', 'g2'], x: 1, y: 2 });
@@ -82,8 +82,6 @@ describe('window bridges', () => {
     expect(result.current.bookmarkPopoverPayload.here).toEqual({ key: 'k:2', words: 'W' });
     act(() => window.__bookmarkCreate({ hlKey: 'k', defaultLabel: 'D' }));
     expect(result.current.bookmarkCreatePending).toEqual({ hlKey: 'k', defaultLabel: 'D' });
-    act(() => window.__openJournalInbound('letter:two/x', 'X'));
-    expect(result.current.inboundJournalPayload).toEqual({ refKey: 'letter:two/x', label: 'X' });
   });
 
   it('__bookmarkEdit looks up the record and builds the edit-mode pending shape', () => {
@@ -138,14 +136,6 @@ describe('falsy / missing-value branches', () => {
     expect(result.current.bookmarkCreatePending).toEqual({ hlKey: 'k', defaultLabel: 'D' });
     act(() => window.__bookmarkCreate(null));
     expect(result.current.bookmarkCreatePending).toBeNull();
-  });
-
-  it('__openJournalInbound with a falsy refKey clears the payload', () => {
-    const { result } = setup();
-    act(() => window.__openJournalInbound('letter:two/x', 'X'));
-    expect(result.current.inboundJournalPayload).toEqual({ refKey: 'letter:two/x', label: 'X' });
-    act(() => window.__openJournalInbound(null, 'X'));
-    expect(result.current.inboundJournalPayload).toBeNull();
   });
 
   it('__bookmarkEdit with no id or an unknown id leaves pending untouched', () => {

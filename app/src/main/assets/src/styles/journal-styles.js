@@ -195,16 +195,6 @@
   R('.jrn-inline-letter:hover, .jrn-inline-bookmark:hover, .jrn-inline-journal:hover { color: var(--gold); border-bottom-color: var(--gold); }');
   R('.jrn-inline-ref { color: var(--label); font-family: var(--font-ui); font-size: 0.92em; text-transform: uppercase; letter-spacing: var(--track-label); cursor: pointer; padding: 1px 4px; background: var(--gold-faint); border-radius: 3px; margin: 0 1px; }');
 
-  // Inbound chip + sheet
-  R('.jrn-inbound-chip { position: relative; }');
-  R('.jrn-inbound-chip-badge { position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; border-radius: 7px; background: var(--gold); color: var(--bg); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; display: flex; align-items: center; justify-content: center; padding: 0 3px; border: 1.5px solid var(--bg); pointer-events: none; }');
-  R('.jrn-inbound-list { padding: 6px 14px 20px; display: flex; flex-direction: column; gap: 8px; }');
-  R('.jrn-inbound-item { padding: 12px 14px; background: var(--surface-1); border-radius: var(--r-card); border: 1px solid var(--line); cursor: pointer; }');
-  R('.jrn-inbound-item:hover { border-color: var(--gold-border); }');
-  R('.jrn-inbound-title { font-family: var(--font-ui); font-size: var(--fs-15); color: var(--cream); font-weight: 500; }');
-  R('.jrn-inbound-date { font-family: var(--font-ui); font-size: var(--ts-label); text-transform: uppercase; letter-spacing: var(--track-label); color: var(--label); margin-top: 2px; }');
-  R('.jrn-inbound-preview { font-family: var(--font-ui); font-style: italic; color: var(--cream-dim); font-size: var(--fs-13); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }');
-
   // Library / Note / Journal pickers (sheet shell + LinkPicker-style search)
   R('.jrn-picker-search-row { padding: 8px 14px 6px; }');
   R('.jrn-picker-search { width: 100%; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 8px 14px; color: var(--cream); font-family: var(--font-ui); font-size: var(--fs-14); outline: none; transition: border-color 0.15s; box-sizing: border-box; }');

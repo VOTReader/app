@@ -32,7 +32,6 @@ G.VersePickerScreen = () => null;
 G.LetterExcerptPickerScreen = () => null;
 G.NotebookPickerSheet = () => null;
 G.MultiNotePopover = () => null;
-G.JournalInboundSheet = () => null;
 G.BookmarkCreateSheet = () => null;
 G.BookmarkPopover = () => <div data-testid="bookmark-popover" />;
 let noteThrows = true;
@@ -50,7 +49,6 @@ function Harness() {
   const [notebookPickerTarget, setNotebookPickerTarget] = React.useState(null);
   const [multiNotePayload, setMultiNotePayload] = React.useState(null);
   const [bookmarkCreatePending, setBookmarkCreatePending] = React.useState(null);
-  const [inboundJournalPayload, setInboundJournalPayload] = React.useState(null);
   const [lastLinkCreated, setLastLinkCreated] = React.useState(null);
   api = { setNoteSheetTarget, setBookmarkPopoverPayload, noteSheetTarget };
   return (
@@ -66,7 +64,6 @@ function Harness() {
       multiNotePayload={multiNotePayload} setMultiNotePayload={setMultiNotePayload}
       bookmarkPopoverPayload={bookmarkPopoverPayload} setBookmarkPopoverPayload={setBookmarkPopoverPayload}
       bookmarkCreatePending={bookmarkCreatePending} setBookmarkCreatePending={setBookmarkCreatePending}
-      inboundJournalPayload={inboundJournalPayload} setInboundJournalPayload={setInboundJournalPayload}
     />
   );
 }

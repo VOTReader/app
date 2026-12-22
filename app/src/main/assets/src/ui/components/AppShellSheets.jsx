@@ -16,7 +16,6 @@
      - NotebookPickerSheet    — assign a note to a notebook
      - MultiNotePopover       — disambiguate when a refKey has 2+ notes
      - BookmarkPopover        — tap-existing-bookmark menu
-     - JournalInboundSheet    — open journal entries linked to this ref
      - BookmarkCreateSheet    — pre-commit form for a new bookmark
 
    Same closure-prop pattern as AppShellOverlays: explicit prop interface
@@ -47,10 +46,8 @@ export function AppShellSheets({
   // Bookmark popover + create sheet
   bookmarkPopoverPayload, setBookmarkPopoverPayload,
   bookmarkCreatePending, setBookmarkCreatePending,
-  // Journal inbound sheet
-  inboundJournalPayload, setInboundJournalPayload,
 }) {
-  // W1.5(a.2) — Escape-key dispatch registrations for the 11 conditionally-
+  // W1.5(a.2) — Escape-key dispatch registrations for the conditionally-
   // rendered sheets here. SelectionToolbar is always-mounted with internal
   // visibility state (registers itself from inside its body, NOT here);
   // these 11 are gated externally by their App-level state slots.
@@ -99,11 +96,6 @@ export function AppShellSheets({
     active: !!bookmarkPopoverPayload,
   });
   useModalRegistry({
-    id: 'journal-inbound-sheet',
-    dismiss: () => setInboundJournalPayload(null),
-    active: !!inboundJournalPayload,
-  });
-  useModalRegistry({
     id: 'bookmark-create-sheet',
     dismiss: () => setBookmarkCreatePending(null),
     active: !!bookmarkCreatePending,
@@ -131,7 +123,6 @@ export function AppShellSheets({
     setMultiNotePayload(null);
     setBookmarkPopoverPayload(null);
     setBookmarkCreatePending(null);
-    setInboundJournalPayload(null);
     setSheetsEpoch(function(n) { return n + 1; });
   };
 
@@ -285,33 +276,6 @@ export function AppShellSheets({
           onClose={() => setBookmarkPopoverPayload(null)}
         />
       )}
-      {/* Journal inbound sheet — triggered by tapping the journal chip in
-          letter/chapter nav (or anywhere else that calls __openJournalInbound). */}
-      {inboundJournalPayload && typeof JournalInboundSheet !== 'undefined' && (
-        <JournalInboundSheet
-          refKey={inboundJournalPayload.refKey}
-          resourceLabel={inboundJournalPayload.label}
-          onClose={() => setInboundJournalPayload(null)}
-          onOpenEntry={(entry) => {
-            // This IS a cross-screen link — you're reading a passage, you tap
-            // the journal badge, you leave the passage. It used to call
-            // goJournalViewer (a plain setScreen, no pill). Route it through
-            // navigateToLink so the entry gets the "‹ Back to <passage>" pill,
-            // labelled with the ref the chip was opened on. (The Journal HUB
-            // card still uses goJournalViewer — that one is an in-section
-            // drill-down, not a cross-screen link.)
-            const srcLabel = inboundJournalPayload.label || null;
-            setInboundJournalPayload(null);
-            if (entry && entry.id) {
-              navigateToLink(
-                { type: 'journal', entryId: entry.id, screen: 'journal-viewer' },
-                { sourceLetterTitle: srcLabel },
-              );
-            }
-          }}
-        />
-      )}
-
       {/* BookmarkCreateSheet — pre-commit form for new bookmarks. Opens
           from SelectionToolbar's Bookmark action and from the chapter-
           bookmark NavButton (both via window.__bookmarkCreate). Saving

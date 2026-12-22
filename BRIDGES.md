@@ -78,10 +78,6 @@ own bridges — this section mirrors them for greppability.
 - **Setter:** `src/hooks/use-sheet-orchestration.js:140` — `delete` on cleanup
 - **Consumers:** `ui/components/ChapterBookmarkBtn.jsx:29,30`, SelectionToolbar (Bookmark action), `index.html:3167`
 
-### `__openJournalInbound`
-- **Setter:** `src/hooks/use-sheet-orchestration.js:144`
-- **Consumers:** none in current src — set up for future Journal Inbox feature
-
 ### `__bookmarkEdit`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:153` — has a follow-up call at :226 on the same hook
 - **Consumers:** `renderer/dom-bookmarks.js:130` (single-bookmark inline icon tap), `ui/components/BookmarkIcon.jsx:19,20`

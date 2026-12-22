@@ -52,7 +52,7 @@
    (1a) MODAL REGISTRY (NAV1) — BEFORE step 1, handleAndroidBack consults the
         modalRegistry (the z-ordered registry of open modals: NoteSheet,
         SelectionToolbar, the annotation chip, the bookmark/multi-note popovers,
-        NotebookPickerSheet, JournalInboundSheet, ConfirmStrips). If one is open it
+        NotebookPickerSheet, ConfirmStrips). If one is open it
         dismisses the topmost and consumes the press — the SAME inventory the web
         Escape dispatcher uses, so Android hardware-back can't dismiss-AND-navigate
         over a registered surface. Every sheet is in it: the old window.__closeSheet
@@ -278,7 +278,7 @@ export function useAndroidBack({
     window.handleAndroidBack = () => {
       // NAV1: the modal registry (z-ordered) is the SAME inventory the web Escape
       // dispatcher dismisses — NoteSheet, SelectionToolbar, the annotation chip,
-      // the bookmark/multi-note popovers, NotebookPickerSheet, JournalInboundSheet,
+      // the bookmark/multi-note popovers, NotebookPickerSheet,
       // ConfirmStrips. On Android, hardware-back is the ONLY dispatcher, so it must
       // consult the registry FIRST too — else a back-press over one of those
       // surfaces falls through to screen routing and dismisses AND navigates (the

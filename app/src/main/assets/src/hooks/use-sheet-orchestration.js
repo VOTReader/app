@@ -12,9 +12,8 @@
      - bookmarkPopoverPayload state  { bkmIds, x, y, hlKey, here } | null (here: the top bar's place in view, feat-audit 2)
      - bookmarkCreatePending state   { hlKey, sourceLabel, excerpt,
                                        defaultLabel, ... } | null
-     - inboundJournalPayload state   { refKey, label } | null
      - openNoteSheet / closeNoteSheet           (useCallback)
-     - 7 window.__open* / __show* bridge effects (all with delete cleanup)
+     - 6 window.__open* / __show* bridge effects (all with delete cleanup)
      - auto-dismiss effect (clears note/chip/multi/bookmark on nav change)
 
    DELEGATES (spread into the return; App()'s destructure is unchanged):
@@ -51,7 +50,6 @@
      multiNotePayload, setMultiNotePayload,
      bookmarkPopoverPayload, setBookmarkPopoverPayload,
      bookmarkCreatePending, setBookmarkCreatePending,
-     inboundJournalPayload, setInboundJournalPayload,
    }
 
    STORAGE:
@@ -66,7 +64,6 @@
        __showMultiNote           → inline setMultiNotePayload(groupIds,x,y)
        __openBookmarkPopover     → inline setBookmarkPopoverPayload(...)
        __bookmarkCreate          → inline setBookmarkCreatePending(info)
-       __openJournalInbound      → inline setInboundJournalPayload(...)
        __bookmarkEdit            → inline BookmarkStore lookup + setter
      Reads but does NOT own: window.__hideSelectionToolbar (called in the
      auto-dismiss effect — owned by SelectionToolbar).
@@ -79,8 +76,7 @@ import { opensAtLine } from '../ui/components/bookmark-place.js';
 /**
  * Sheet/overlay state container + window-bridge wirings. Owns the transient
  * overlay state slots (annChip / noteSheetTarget / notebookPickerTarget /
- * multiNotePayload / bookmarkPopoverPayload / bookmarkCreatePending /
- * inboundJournalPayload), their "open this sheet" window bridges, and the
+ * multiNotePayload / bookmarkPopoverPayload / bookmarkCreatePending), their "open this sheet" window bridges, and the
  * auto-dismiss effects that close sheets when nav state changes. The
  * link-picker / link-sidebar sub-domain is delegated to
  * useLinkPickerOrchestration and spread into the return.
@@ -113,7 +109,6 @@ export function useSheetOrchestration({
   const [multiNotePayload, setMultiNotePayload] = React.useState(null); // { groupIds, x, y } or null
   const [bookmarkPopoverPayload, setBookmarkPopoverPayload] = React.useState(null); // { bkmIds, x, y, hlKey } or null
   const [bookmarkCreatePending, setBookmarkCreatePending] = React.useState(null);   // { hlKey, sourceLabel, excerpt, defaultLabel } or null
-  const [inboundJournalPayload, setInboundJournalPayload] = React.useState(null);
 
   // ── Opener / closer useCallbacks ───────────────────────────────────────
   // freshGroup: true ONLY when the caller CREATED the annotation group for
@@ -139,12 +134,6 @@ export function useSheetOrchestration({
   // pre-commit BookmarkCreateSheet instead of silently adding to the
   // store. `info` shape: { hlKey, sourceLabel, excerpt, defaultLabel }.
   React.useEffect(() => { window.__bookmarkCreate = (info) => setBookmarkCreatePending(info || null); return () => { delete window.__bookmarkCreate; }; }, []);
-  // Journal inbound sheet bridge — opened from JournalChip in NavButtons.
-  // payload: { refKey: 'letter:two/the-wide-path', label: 'The Wide Path' }
-  React.useEffect(() => {
-    window.__openJournalInbound = (refKey, label) => setInboundJournalPayload(refKey ? { refKey, label } : null);
-    return () => { delete window.__openJournalInbound; };
-  }, []);
   // Bridge for the inline bookmark icon (single-bookmark tap) and the
   // BookmarksScreen row's edit-from-action-sheet path to open the same
   // BookmarkCreateSheet in EDIT mode. Looks up the existing record and
@@ -207,6 +196,5 @@ export function useSheetOrchestration({
     multiNotePayload, setMultiNotePayload,
     bookmarkPopoverPayload, setBookmarkPopoverPayload,
     bookmarkCreatePending, setBookmarkCreatePending,
-    inboundJournalPayload, setInboundJournalPayload,
   };
 }
