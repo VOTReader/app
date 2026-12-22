@@ -148,6 +148,8 @@ const SRCH_BOOK_FIRST_PAGE = 10;
    against an empty list before the results arrived ("flood": 920 px became 379).
    The last finished search is kept, and a screen opened on the same query and
    settings starts from it; what was opened in it is srch-memory's (bundle-d). */
+/** How long the keys rest before an app update may reload the page. */
+const KEYS_REST_MS = 1500;
 /** How long the typing rests before a page says it found nothing. */
 const NOTHING_RESTS_MS = 600;
 /** Of a late model's texts, the first ones looked at for any the shown list lacks. */
@@ -460,6 +462,16 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       if (restRef.current) clearTimeout(restRef.current);
     };
   }, [query, buildInfo.ready, settings.translation, settings.searchUseStopWords, settings.searchSynonyms, settings.searchCorpus, searchScope, allWordsFor, memo]);
+
+  /* AN UPDATE'S RELOAD WAITS FOR THE KEYS TO REST (2026-12-22): a word half typed went with the page. Only while keys
+     come (utils/update-hold.js); the search itself comes back after the reload (use-search.js). */
+  React.useEffect(() => {
+    const hold = /** @type {any} */ (window).holdUpdateReload;
+    if (!query || typeof hold !== 'function') return undefined;
+    const release = hold('search');
+    const t = setTimeout(release, KEYS_REST_MS);
+    return () => { clearTimeout(t); release(); };
+  }, [query]);
 
   /* AN UPDATE'S RELOAD WAITS FOR THE KEYS TO REST (2026-12-22): a word half typed went with the page. Only while keys
      come (utils/update-hold.js); the search itself comes back after the reload (use-search.js). */
