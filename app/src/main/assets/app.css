@@ -3293,7 +3293,7 @@
     /* -- end W3c listen */
     /* -- W3d listen: Songs (listen.html au-styles, au-songmenu, au-songs2) */
     .songs-screen > .ui-label, .songs-screen .ui-label-row { margin-top: var(--label-above); }
-    .song-menu-votes { margin-bottom: 10px; }
+    .ui-btn-row.song-menu-votes { display: flex; flex-wrap: wrap; margin-bottom: 10px; }
     .song-menu-votes > .ui-btn { flex: 1 1 0; }
     .song-menu-votes > .ui-btn.is-on { background: var(--accent-soft); color: var(--accent); }
     /* W3d listen: the players (au-player, au-splayer): a quiet kicker, the star in the bar, a Reading now card,
