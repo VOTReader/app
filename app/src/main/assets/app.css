@@ -4186,12 +4186,21 @@
        nearest container. On the groups, not .related-section: a group is already a block formatting context
        (overflow:hidden), so containing it moves no margin. */
     .sty, :is(.related-section, .library-root) .ui-group { container: vot-rows / inline-size; }
+    /* Large text on a phone (from about 165 % at 360 px, 180 % at 412): the number stands in the line, before the name, and the
+       name's next lines and the facts take the whole row; a column of its own broke "Understanding," in two. */
+    @container vot-rows (max-width: 14.5rem) {
+      .ui-row-text.has-num { display: block; }
+      .ui-row-text.has-num > :not(.ui-row-num) { display: block; overflow: visible; }
+      .ui-row-text.has-num > .ui-row-num { float: left; margin-right: 0.5em; }
+      .vot-large-text .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: 12px; }   /* the row's own column gap */
+    }
+    @container vot-rows (max-width: 10.5rem) {
+      .ui-row:has(> .ui-row-text.has-num) > .ui-row-chev:not(.is-expander) { display: none; }   /* 320 px at 180 %: "Transfiguration" */
+    }
     @container vot-rows (max-width: 9.5rem) {
+      .vot-large-text .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: 0; }
       :is(.ui-row, .ui-row-main) > span.ui-row-lead[aria-hidden="true"] { display: none; }
       .ui-row-chev:not(.is-expander) { display: none; }
-      .ui-row-text.has-num { display: flex; }
-      .ui-row-text.has-num > .ui-row-num { text-align: left; }
-      .vot-large-text .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: 0; }
       .ui-row:has(> span.ui-row-lead[aria-hidden="true"], > .ui-row-main > span.ui-row-lead[aria-hidden="true"]) { padding-left: var(--card-pad); }
       :is(.root-row, .ui-row) + .ui-row::before { left: var(--card-pad); }
       /* a large-text grid row (lead | text | chev over its value) keeps no gutters for the parts that stepped aside */
