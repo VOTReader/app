@@ -32,8 +32,6 @@
    the name stays (a letter's "Link" gives its title) and nothing is made up.
    =================================================================== */
 
-import { readableUrl } from './site-link.js';
-
 /** @typedef {{ kind: 'scripture' | 'letter', place: string, translation: string, title: string, citation: string,
      siteLink: string, appLink: string }} PassageSource */
 /** @typedef {'copy' | 'share'} ShareAction */
@@ -90,12 +88,12 @@ export function quotedPassage(body) {
   return '"' + b + '"';
 }
 
-/** The link to add: the chosen one, else the other, else ''.
+/** The link to add: the chosen one, else the other, else ''. The whole address, https:// included: Discord makes a
+    link only of text that starts with it, so a bare "thevolumesoftruth.com/..." (11-28 to 12-21) could not be tapped,
+    and it is how the flock's own links read (Corbin 12-21: "make sure that our links look like everyone else's").
     @param {PassageSource} src @param {'site' | 'app'} target */
 export function sourceLink(src, target) {
-  const link = target === 'app' ? (src.appLink || src.siteLink || '') : (src.siteLink || src.appLink || '');
-  // Corbin 11-28: the text a person reads shows the bare site, "TheVolumesofTruth.com/..." (the app's own link keeps https)
-  return readableUrl(link);
+  return target === 'app' ? (src.appLink || src.siteLink || '') : (src.siteLink || src.appLink || '');
 }
 
 /** What goes after the words for this source and choice ('' for nothing).

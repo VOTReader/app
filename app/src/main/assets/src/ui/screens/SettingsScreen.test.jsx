@@ -335,7 +335,7 @@ describe('Copy & Share group', () => {
   // Scriptures and From the letters, and under each a preview drawn from the same function the real text is.
   it('previews what Copy and Share send, from the same function, for every choice and link setting', async () => {
     const { sharePreviewText } = await import('./SettingsScreen.jsx');
-    const site = 'TheVolumesofTruth.com/The_Wide_Path';
+    const site = 'https://www.thevolumesoftruth.com/The_Wide_Path';
     const app = 'https://votreader.github.io/app/?p=letter%3Athe-wide-path%3A1';
     const cases = [
       [{}, 'copy', 'letter', '"The words you picked"\n\n' + site],

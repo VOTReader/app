@@ -40,7 +40,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { pageSiteLink } from '../../utils/passage-copy.js';
-import { readableHost, readableUrl } from '../../utils/site-link.js';
+import { readableHost } from '../../utils/site-link.js';
 import { copyText } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { SelectSheet } from './SelectField.jsx';
@@ -199,8 +199,8 @@ export function MoreMenuBtn() {
     const here = page;
     close(true);
     if (!here) return;
-    // Corbin 11-28, 12-15: the copied link is the bare site, "TheVolumesofTruth.com/..."
-    const link = readableUrl(here.link);
+    // The whole address, https:// included, or Discord leaves it plain text (share-ending.js sourceLink).
+    const link = here.link;
     copyText(link).then((outcome) => {
       if (outcome === 'copied') toast('Link copied: ' + here.reference);
       else setFallback(link);

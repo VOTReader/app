@@ -9,8 +9,8 @@ import { sharedText, endingChoice, canSwapLink, quotedPassage, sourceLink, endin
 const g = /** @type {any} */ (globalThis);
 const W = 'For God so loved the world';
 const APP = 'https://votreader.github.io/app/?p=';
-// Corbin 11-28: a link a person reads is the bare site, "TheVolumesofTruth.com/...", no https://www.
-const SITE = 'TheVolumesofTruth.com/The_Wide_Path';
+// Corbin 12-21: a shared link is the whole address, as the flock's own links read; Discord links nothing without https://.
+const SITE = 'https://www.thevolumesoftruth.com/The_Wide_Path';
 /** @type {Record<string, any>} */
 let settings = {};
 
@@ -78,8 +78,18 @@ describe('From the letters, on Copy and on Share, each set on its own', () => {
     expect(text('copy', key, { shareLink: 'app' })).toBe('"' + W + '"\n\n' + app);
     expect(text('share', key, { shareLink: 'app', shareLetters: 'title' })).toBe('"' + W + '"\n\nThe Wide Path\n' + app);
   });
+  it('every link it writes is one Discord links: the last line, whole, starting https:// (Corbin 12-21)', () => {
+    for (const action of /** @type {const} */ (['copy', 'share'])) {
+      for (const choice of ['link', 'title', 'citation']) {
+        for (const shareLink of ['site', 'app']) {
+          const last = text(action, key, { [action + 'Letters']: choice, shareLink }).split('\n').pop();
+          expect(last, action + ' ' + choice + ' ' + shareLink).toMatch(/^https:\/\/[a-z.]+\/\S*[^\s<.,:;"'\])]$/);
+        }
+      }
+    }
+  });
   it('a letter without a number (a preface) is cited by its title and collection', () => {
-    expect(text('share', ['letter:v1-preface:0'], { shareLetters: 'citation' })).toMatch(/^"For God so loved the world"\n\nPreface \(Volume One\)\nTheVolumesofTruth\.com\//);   // Corbin 11-28, 12-15: bare site, its capitals
+    expect(text('share', ['letter:v1-preface:0'], { shareLetters: 'citation' })).toMatch(/^"For God so loved the world"\n\nPreface \(Volume One\)\nhttps:\/\/www\.thevolumesoftruth\.com\//);
   });
   it('a page the website does not have (an Answers topic with no address) gets the app\'s link; the journal travels as the words alone', () => {
     const src = passageSourceFor(['wtlb:prayer:0']);
@@ -140,9 +150,9 @@ describe('the uncovered sides: quoting, fallbacks, no settings, no words', () =>
 
   it('sourceLink: the chosen link, else the other, else nothing', () => {
     const both = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: 'NKJV', title: '', citation: '', siteLink: 'https://www.thevolumesoftruth.com/John_3', appLink: APP + 'bible%3Ajohn%3A3%3A16' };
-    expect(sourceLink(both, 'site')).toBe('TheVolumesofTruth.com/John_3');
+    expect(sourceLink(both, 'site')).toBe('https://www.thevolumesoftruth.com/John_3');
     expect(sourceLink(both, 'app')).toBe(APP + 'bible%3Ajohn%3A3%3A16');
-    expect(sourceLink({ ...both, appLink: '' }, 'app')).toBe('TheVolumesofTruth.com/John_3');
+    expect(sourceLink({ ...both, appLink: '' }, 'app')).toBe('https://www.thevolumesoftruth.com/John_3');
     expect(sourceLink({ ...both, siteLink: '' }, 'site')).toBe(APP + 'bible%3Ajohn%3A3%3A16');
     expect(sourceLink({ ...both, siteLink: '', appLink: '' }, 'site')).toBe('');
     expect(sourceLink({ ...both, siteLink: '', appLink: '' }, 'app')).toBe('');
@@ -152,7 +162,7 @@ describe('the uncovered sides: quoting, fallbacks, no settings, no words', () =>
     const noTr = { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: '', title: '', citation: '', siteLink: '', appLink: '' };
     expect(endingFor(noTr, 'translation', 'site')).toBe('John 3:16');
     const noCite = { kind: /** @type {'letter'} */ ('letter'), place: '', translation: '', title: 'The Wide Path', citation: '', siteLink: 'https://www.thevolumesoftruth.com/The_Wide_Path', appLink: '' };
-    expect(endingFor(noCite, 'citation', 'site')).toBe('The Wide Path\nTheVolumesofTruth.com/The_Wide_Path');
+    expect(endingFor(noCite, 'citation', 'site')).toBe('The Wide Path\nhttps://www.thevolumesoftruth.com/The_Wide_Path');
   });
 
   it('no words travel as nothing, with or without a note or a source', () => {
