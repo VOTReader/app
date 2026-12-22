@@ -179,7 +179,7 @@ the Robolectric suite reads. It tests the working tree, so it refuses a push who
   (Corbin 2026-10-23: readers take updates in the morning and at night, not dozens of times a day). Each window
   publishes the newest commit on `main` whose CI is green, never older than what is live
   (`tools/deploy-target.mjs`, `tools/release-window.mjs`). For a live break (a crash, data loss, the app won't
-  open), run it by hand: `gh workflow run deploy-web.yml` ships `main`'s tip now, in about 5 minutes: its `tests`
+  open), run it by hand: `gh workflow run deploy-web.yml` ships `main`'s tip now, in about 4 minutes: its `tests`
   (the whole vitest suite over six runners) and `checks` jobs re-prove that commit beside the `build`, and `deploy`
   waits for all three. They run npm with read-only rights; only the `deploy` job holds the Pages token, and it runs
   no repository code.

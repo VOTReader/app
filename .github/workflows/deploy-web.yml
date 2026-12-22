@@ -193,7 +193,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.publish == 'true' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 12   # about 2.5 min each
+    timeout-minutes: 12   # 105 to 151 s each on 2026-12-22
     permissions:
       contents: read
     env:
@@ -233,7 +233,7 @@ jobs:
     needs: gate
     if: needs.gate.outputs.publish == 'true' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 12   # about 2 min each
+    timeout-minutes: 12   # 90 s (data) and 130 s (code) on 2026-12-22
     permissions:
       contents: read
     env:
