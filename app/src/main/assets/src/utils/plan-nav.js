@@ -24,6 +24,7 @@
    Bundle-d only.
    ═══════════════════════════════════════════════════════════════════════ */
 import { readingHost } from './reading-list.js';
+import { FRESH, leadsBackTo } from './tab-view.js';
 
 /**
  * @typedef {{ v: 'home' } | { v: 'list' } | { v: 'start' } | { v: 'choose' } | { v: 'plan', id: string } | { v: 'change', id: string } | { v: 'contents', id: string }} PlanView
@@ -65,16 +66,11 @@ function _of(tab) {
   const kept = (Array.isArray(at.kept) ? at.kept : []).map((/** @type {any} */ k) => ({ key: String((k && k.key) || ''), top: Number(k && k.top) || 0, open: { ...(k && k.open) } }));
   return { stack: at.stack.slice(), kept, draft: at.draft || null };
 }
-/** Screens a visit starts from: Reading plans opened from one of them starts at the bottom, whatever led there before. */
-const FRESH = new Set(['home', 'library']);
-/** Has the reader left Reading plans for good: does no Back of this tab lead there any more? @param {any} tab */
+/** Has the reader left Reading plans for good: does no Back of this tab lead there any more? Opened from a screen a visit
+ *  starts from it begins at the bottom, whatever led there before. @param {any} tab */
 export function plansLeft(tab) {
   if (!tab || !tab.plansAt || tab.screen === 'reading-plans') return false;
-  if (FRESH.has(tab.screen)) return true;
-  const here = (/** @type {any} */ o) => !!o && (o.screen === 'reading-plans' || o.sourceScreen === 'reading-plans');
-  if ((tab.fromLetterStack || []).some(here) || ((tab.screen === 'search' || tab.fromSearch) && here(tab.searchOrigin))) return false;
-  for (let o = tab.navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) if (here(o)) return false;
-  return true;
+  return FRESH.has(tab.screen) || !leadsBackTo(tab, 'reading-plans');
 }
 
 /** The pages, bottom first. @returns {PlanView[]} */

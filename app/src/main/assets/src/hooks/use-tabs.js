@@ -107,6 +107,7 @@ import { AboutSeenFlagStore } from '../stores/app-flag-stores.js';
  * @property {string | null} listId
  * @property {string | null} listAt
  * @property {{ stack: any[], kept: any[], draft: any } | null} plansAt  the pages of Reading plans it is in, or will come back to (utils/plan-nav.js)
+ * @property {Record<string, Record<string, any>>} views  what its screens were showing: a list's words and filters, the page of Settings (utils/tab-view.js)
  * @property {Record<string, number>} scrollPositions
  * @property {string | null} title
  * @property {string | null} subtitle
@@ -139,6 +140,7 @@ export const DEFAULT_TAB = {
   gardenPage: 1,
   // The list this tab reads in ('plan:<run>:<day>') and the page of it the reader is on (utils/reading-list.js).
   listId: null, listAt: null, plansAt: null,
+  views: {},
   scrollPositions: {}, // per-screen scroll memory: { [screenName]: px }
   // Last-resolved card label, captured by useTabTitleMemo whenever this tab is
   // active and its (lazy) corpus is loaded. The Tabs overview falls back to

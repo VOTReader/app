@@ -3,6 +3,7 @@
    list that is over never shows its bar over somebody else's page. Bundled in bundle-d. */
 import { listIsOver, readingOf, placesUnder, setReadingHost } from '../utils/reading-list.js';
 import { plansLeft } from '../utils/plan-nav.js';
+import { keepView, viewsOver } from '../utils/tab-view.js';
 import { readsHere } from '../ui/pager/reader-frame.jsx';
 
 /**
@@ -28,6 +29,9 @@ export function usePageTurns({ activeTab, updateActiveTab, tabs = [], activeTabI
   // The pages of Reading plans the tab keeps for the way back there (utils/plan-nav.js) go when no way back is left.
   const left = plansLeft(activeTab);
   React.useLayoutEffect(() => { if (left) now.current.updateActiveTab({ plansAt: null }); }, [left]);
+  // What a screen was showing goes the same way once the reader is done with it (utils/tab-view.js).
+  const done = viewsOver(activeTab);
+  React.useLayoutEffect(() => { for (const s of done.split(' ')) if (s) keepView(s, null); }, [done]);
   // Another tab, or this one renewed? A tab's object is new on every change to it, so a switch is told as use-scroll-memory.js
   // tells it: the shown object was already in the last array, or the one shown before still is.
   const last = React.useRef({ tab: activeTab, tabs, n: 0 });

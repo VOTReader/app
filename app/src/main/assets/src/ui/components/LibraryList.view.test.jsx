@@ -4,7 +4,9 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { ListSearch, useListView, useOpenList } from './LibraryList.jsx';
-import { navHandoff } from '../../utils/nav-handoff.js';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
+import { BgDrawContext } from './bg-draw.js';
 
 function List() {
   const [view, setView] = useListView('highlights-index', { query: '', color: null, newest: true });
@@ -17,11 +19,13 @@ function List() {
   );
 }
 function Door() { const open = useOpenList(); return <button onClick={open('highlights-index', () => {})}>Highlights</button>; }
-const inTab = (id, el) => <TabsContext.Provider value={{ tabId: id }}>{el}</TabsContext.Provider>;
+let tab = 't1';
+const host = { tab: () => ({ id: tab }), patch: () => {} };
+const inTab = (id, el) => { tab = id; return el; };
 const shown = () => JSON.parse(document.querySelector('output').textContent);
 
-beforeEach(() => navHandoff._resetForTests());
-afterEach(cleanup);
+beforeEach(() => { _forgetViewsForTests(); setReadingHost(host); });
+afterEach(() => { cleanup(); setReadingHost(null); });
 
 describe('useListView', () => {
   it('keeps the words, the filter and the order while the reader is in what he opened', () => {
@@ -51,5 +55,13 @@ describe('useListView', () => {
     expect(shown().color).toBe(null);
     r.rerender(inTab('t1', <List />));
     expect(shown().color).toBe('green');
+  });
+
+  it('a tab’s picture shows that tab’s list, not the filter of the one on screen', () => {
+    const first = render(inTab('t1', <List />));
+    fireEvent.click(screen.getByText('Green'));
+    first.unmount();
+    render(<BgDrawContext.Provider value={{ restore: null, views: { 'highlights-index': { color: 'pink' } } }}><List /></BgDrawContext.Provider>);
+    expect(shown()).toEqual({ query: '', color: 'pink', newest: true });
   });
 });

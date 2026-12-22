@@ -236,7 +236,7 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
     latest.current.saved = saved == null ? null : saved;
     const routes = () => buildRoutes(bgRouteDeps(deps, tab));
     page = ReactDOM.createPortal(
-      <BgDrawContext.Provider value={{ restore: latest.current.saved }}>
+      <BgDrawContext.Provider value={{ restore: latest.current.saved, views: tab.views }}>
         <ReadingDotContext.Consumer>{(dot) => (
           <ReadingDotContext.Provider value={dot ? { ...dot, screen } : dot}>
             <ErrorBoundary fallback={null} resetKey={cur.id} onCatch={() => { tried.current.set(cur.id, stampOf(tab, look)); setCur(null); }}>

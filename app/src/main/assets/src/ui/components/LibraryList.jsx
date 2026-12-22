@@ -13,6 +13,8 @@ import { ValueTool } from './UiParts.jsx';
 import { SelectSheet } from './SelectField.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
+import { keepView, useTabView } from '../../utils/tab-view.js';
+import { BgDrawContext } from './bg-draw.js';
 
 /** The two orders every Library list offers, by the words the bar line shows. */
 export const SORT_OPTIONS = Object.freeze([
@@ -91,41 +93,24 @@ export function ListSearch({ placeholder, label, value, onChange, className = ''
   );
 }
 
-/** The slot a list's view is kept in: one per tab, in memory (utils/nav-handoff.js). @param {any} tabId @param {string} list */
-export const listViewSlot = (tabId, list) => 'listView:' + (tabId == null ? '' : tabId) + ':' + list;
-
 /**
- * What a list shows (its search words, filters, order), kept while the app runs: a reader who opens one of his green
- * highlights comes back to the green ones, not to all four hundred. Opened anew, the list starts plain (useOpenList).
+ * What a list shows (its search words, filters, order), kept with the tab (utils/tab-view.js): a reader who opens one of
+ * his green highlights comes back to the green ones, not to all four hundred. Opened anew, the list starts plain (useOpenList).
  * @template {Record<string, any>} T
  * @param {string} list the screen's name @param {T} plain
  * @param {boolean} [anew] sent here from elsewhere with a view of its own (a notebook's card in the journal): what the tab kept is let go
  * @returns {[T, (patch: Partial<T>) => void]}
  */
 export function useListView(list, plain, anew = false) {
-  const ctx = /** @type {any} */ (React.useContext(TabsContext));
-  const slot = listViewSlot(ctx && ctx.tabId, list);
-  const held = React.useRef(/** @type {{ slot: string, view: T } | null} */ (null));
-  const [, redraw] = React.useReducer((/** @type {number} */ n) => n + 1, 0);
-  if (anew && !held.current) navHandoff.clear(slot);
-  // another tab's list in the same place on the page brings its own view
-  if (!held.current || held.current.slot !== slot) held.current = { slot, view: { ...plain, ...(navHandoff.peek(slot) || {}) } };
-  /** @param {Partial<T>} patch */
-  const change = (patch) => {
-    const next = { ...plain, ...(held.current && held.current.view), ...patch };
-    held.current = { slot, view: next };
-    navHandoff.set(slot, next);
-    redraw();
-  };
-  return [held.current.view, change];
+  const bg = /** @type {any} */ (React.useContext(BgDrawContext));
+  return useTabView(list, plain, { anew, drawn: bg ? bg.views || {} : null });
 }
 
 /** Opens one of the lists anew, from the Library or Progress: no words, filter or notebook left over from last time.
  * @returns {(list: string, go: any) => () => void} */
 export function useOpenList() {
-  const ctx = /** @type {any} */ (React.useContext(TabsContext));
   return (list, go) => () => {
-    navHandoff.clear(listViewSlot(ctx && ctx.tabId, list));
+    keepView(list, null);
     if (list === 'notes-index') navHandoff.clear('notesReturnCtx');
     if (go) go();
   };
