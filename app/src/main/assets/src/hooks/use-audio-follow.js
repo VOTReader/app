@@ -39,6 +39,11 @@
    reading; the turn hands it on (utils/reading-list.js turnPatch), so its pill (if
    it had one) and hardware Back's target survive the move (sweep v041).
 
+   THE END OF A PLAN DAY'S LISTENING (2026-12-22). A plan's Listen ends with the day (playPortion), so no reading starts
+   after the last one and there was nothing to follow: the page stayed on the last reading. Now it turns once more, as a
+   swipe does, to the day's own page ("Day 6 is done"), under the same live-pane rule and only while that reading is read
+   in the plan.
+
    The player is reached by the BARE global `AudioPlayer` that _entry-d.js
    attaches — never by import: this module rides bundle-b and the player rides
    bundle-d, and an import would bundle a second, silent player into bundle-b
@@ -51,7 +56,7 @@
    ═════════════════════════════════════════════════ */
 
 import { modalRegistry } from './use-modal-registry.js';
-import { suppressNextHistoryPush } from './use-history-sync.js';
+import { clearSuppressNextHistoryPush, suppressNextHistoryPush } from './use-history-sync.js';
 import { showToast } from '../utils/toast.js';
 
 /** The listening desk's registry id (AudioManagerSheet.jsx) — the one sheet that does not hold a follow. */
@@ -173,8 +178,8 @@ function heldByOverlay() {
 
 /**
  * @param {{ enabled?: boolean, screen: string, letterId?: string | null, bookId?: string | null, chapterNum?: number | null,
- *   studyId?: string | null, studyChapterId?: string | null,
- * }} p
+ *   studyId?: string | null, studyChapterId?: string | null, listId?: string,
+ * }} p  listId: what the page on screen is read in (utils/reading-list.js placesUnder), '' in ordinary reading
  * @returns {void}
  */
 export function useAudioFollow(p) {
@@ -201,6 +206,7 @@ export function useAudioFollow(p) {
       // comes along (utils/page-turn.js openInPlace; sweep v041: it was pruned as "navigated away").
       suppressNextHistoryPush();
       const dest = !!nav && typeof /** @type {any} */ (window).__openInPlace === 'function' && /** @type {any} */ (window).__openInPlace(nav);
+      if (!dest) clearSuppressNextHistoryPush();   // no page moved (the audio left the plan day being read): nothing to swallow
       // s02.7: the page moved under the reader; say where to (narration went from Letter 2 into Christmas silently).
       if (dest) {
         const st = player.getState();
@@ -209,9 +215,18 @@ export function useAudioFollow(p) {
         if (name) showToast({ id: 'vot-toast-now-reading', className: 'vot-toast', durationMs: 2000, text: 'Now reading: ' + name });
       }
     };
+    /** A plan day's Listen came to its end under the reader: on to the day's last page. */
+    const dayEnd = () => {
+      const pane = ref.current, fin = prev && typeof player.finished === 'function' ? player.finished() : null;
+      if (!fin || !fin.portion) return;
+      const last = prev; prev = null;          // once; a Replay starts the day's list again and moves nothing by itself
+      if (pane.enabled === false || !/^plan:[^/]*$/.test(pane.listId || '') || heldByOverlay() || !paneShows(pane, last)) return;
+      const turn = /** @type {any} */ (window).__turnPage;
+      if (typeof turn === 'function') turn('next');
+    };
     const unsub = player.subscribe(() => {
       const cur = unitOf(player);
-      if (!cur) return;                        // stopped, or a section run: no unit to follow into
+      if (!cur) { dayEnd(); return; }          // ended, stopped, or a section run: no unit to follow into
       if (sameUnit(cur, prev)) return;         // same reading (a part boundary inside one letter, a tick)
       // Under a hold the page still shows the reading the hold began on: judge against that one.
       const from = held || prev;

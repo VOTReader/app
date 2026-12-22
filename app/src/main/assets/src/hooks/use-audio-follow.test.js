@@ -278,6 +278,31 @@ describe('WTLB compilations — the letter comes from the clock', () => {
    header's promise is that one Back from the followed reading goes where one
    Back from the original would have gone. These mount the REAL stack hook and the
    real openInPlace beside the follower on one shared tab, as App() does. */
+/* A plan's Listen (playPortion) ends with the day: the page goes on to the day's own page, as a swipe would (2026-12-22). */
+describe("the end of a plan day's listening turns to the day's last page", () => {
+  const end = (over = {}, fin = { portion: true }) => {
+    const player = fakePlayer([CHAPTER('genesis', 2)]); player.finished = () => fin;
+    const turn = vi.fn(); window.__turnPage = turn;
+    mount(player, { screen: 'bible-ch', bookId: 'genesis', chapterNum: 2, listId: 'plan:r1:0', ...over }, over.enabled !== false);
+    act(() => player.advance()); act(() => player.advance());
+    delete window.__turnPage;
+    return turn.mock.calls;
+  };
+  it('once, from the reading that ended', () => { expect(end()).toEqual([['next']]); });
+  it('never on another page, on a side trip, out of a plan, with the row off, or when something else ended', () => {
+    expect(end({ chapterNum: 1 })).toEqual([]);
+    expect(end({ listId: 'plan:r1:0/side' })).toEqual([]);
+    expect(end({ listId: '' })).toEqual([]);
+    expect(end({ enabled: false })).toEqual([]);
+    expect(end({}, null)).toEqual([]);
+    expect(end({}, { portion: false })).toEqual([]);
+  });
+  it('not under a sheet the reader has open', () => {
+    modalRegistry.register({ id: 'note-sheet', dismiss: () => {} });
+    expect(end()).toEqual([]);
+  });
+});
+
 describe("the follow carries the reader's way back to the new reading", () => {
   let prevHandoff;
   beforeEach(() => {

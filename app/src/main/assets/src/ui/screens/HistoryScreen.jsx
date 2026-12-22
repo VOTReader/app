@@ -14,6 +14,7 @@ import { countOf } from '../../utils/download-tree.js';
 import { entryReadRef, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
+import { usePlans } from '../../utils/plan-runs.js';
 
 /**
  * Everything about one entry a reader might type to find it again, lowercased
@@ -49,6 +50,7 @@ function _entrySearchText(entry) {
 }
 
 export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, onStartReading, onClearHistory, onRemoveVisit }) {
+  const plans = usePlans(), inPlans = plans.running.length + plans.earlier.length > 0;
   const now = new Date();
   const curY = now.getFullYear(),curM = now.getMonth(),curD = now.getDate();
 
@@ -294,7 +296,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
         {history.length === 0 ? (
           /* n118 / rule 15: one sentence, one button; it opens the first letter when the route offers that. */
           <EmptyState icon="clock" title="The scroll is blank."
-            text="Every chapter, letter and study you visit lands here."
+            text={'Every chapter, letter and study you visit lands here.' + (inPlans ? ' What you read in a plan is kept on the plan’s own page.' : '')}
             action={onStartReading ? { label: 'Start with Volume One, Letter 1', onClick: onStartReading }
               : onHome ? { label: 'Start reading', onClick: () => onHome() } : undefined} />
         ) : (

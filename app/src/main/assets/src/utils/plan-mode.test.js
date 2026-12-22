@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { planDayList, planOfList, planListId, checkOff, uncheck, toggleCheck, openReading, listenInPlan, notePlanPage, planOnScreen, setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
 import { setReadingHost, registerReadingList, openPatch, stepFrom } from './reading-list.js';
+import { openInPlace } from './page-turn.js';
 import { placeOfKey, placeKey } from './reading-order.js';
 import { planNavStack, planNavMounted, pushPlanView, _resetPlanNavForTests } from './plan-nav.js';
 import { newRun, dayItems, todayKey } from '../data/plan-engine.js';
@@ -52,6 +53,15 @@ describe('the day as a list', () => {
     expect(list.position(end(1))).toMatchObject({ at: 2, of: 2, label: 'Day 2', done: false });
     expect([list.nameOf(end(1)), list.nameOf(at('genesis:4'))]).toEqual([{ title: 'End of day 2', sub: '' }, { title: 'Genesis 4', sub: '' }]);
     expect(list.position(at('exodus:1'))).toBe(null);
+  });
+
+  it('holds the voice in the day: past a reading with no recording it goes on in the plan, and what is not of the day opens nothing', () => {
+    ReadingPlanStore.put({ ...newRun({ id: 'r1', plan: 'custom', name: 'Genesis', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('genesis', 1, 'genesis', 6) }], pace: { mode: 'days', n: 2 } }, NOW), countAnywhere: false });
+    openReading('r1', 0, 'genesis:1');
+    const voice = (/** @type {number} */ n) => openInPlace({ screen: 'bible-ch', bookId: 'genesis', chapterNum: n });
+    expect([voice(3), tab.chapterNum, tab.listId, tab.listAt]).toEqual([true, 3, 'plan:r1:0', 'genesis:3']);
+    expect([voice(1), tab.chapterNum, tab.listId]).toEqual([true, 1, 'plan:r1:0']);
+    expect([voice(4), tab.chapterNum, tab.listId], 'tomorrow is not opened by a voice').toEqual([false, 1, 'plan:r1:0']);
   });
 
   it('keeps its place when the days are laid out anew, and ends when the plan is gone', () => {

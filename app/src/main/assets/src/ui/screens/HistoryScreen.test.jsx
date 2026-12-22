@@ -160,6 +160,17 @@ describe('HistoryScreen — search', () => {
     expect(document.body.textContent).toContain('The scroll is blank');
   });
 
+  it('a blank scroll tells who reads in a plan where that reading is', () => {
+    setupGlobals();
+    renderScreen([]);
+    expect(document.body.textContent).not.toContain('in a plan');
+    cleanup();
+    globalThis.ReadingPlanStore = { get: () => null, all: () => [{ id: 'r1', status: 'running', ticks: {}, tracks: [] }], subscribe: () => () => {} };
+    renderScreen([]);
+    expect(document.body.textContent).toContain('What you read in a plan is kept on the plan’s own page.');
+    delete globalThis.ReadingPlanStore;
+  });
+
   // n131 (L1.1): the blank scroll's one way on.
   it('the blank scroll offers one button that starts reading', () => {
     setupGlobals();

@@ -44,9 +44,19 @@ export function pageKind(kind) { const k = _pages.get(kind); return k ? k.render
 /** The name a registered kind gives its page, or null. @param {any} place */
 export function pageKindName(place) { const k = place ? _pages.get(place.kind) : null; return k && k.name ? k.name(place) : null; }
 
+/** The page of the same list with this placeKey, further along it either way, or null. @param {import('./reading-list.js').Page} page @param {string} key */
+function alongList(page, key) {
+  for (const way of /** @type {Way[]} */ (['next', 'prev'])) {
+    for (let to = stepFrom(page, way); to && to.list === page.list; to = stepFrom(to, way)) if (placeKey(to.place) === key) return to;
+  }
+  return null;
+}
+
 /**
  * Bring the reader to the page these nav fields show, in place: by a turn when it is the page beside this one, else at once.
- * The way back comes along (the audio moving on under the reader is not the reader going somewhere). @param {any} nav @returns {boolean}
+ * The way back comes along (the audio moving on under the reader is not the reader going somewhere). In a list (a plan day) the
+ * audio may pass over a reading that has no recording, so the page may be further along it; what is not in it opens nothing:
+ * the reader stays in the plan. @param {any} nav @returns {boolean}
  */
 export function openInPlace(nav) {
   const host = readingHost(); const place = placeOfTab(nav);
@@ -56,7 +66,9 @@ export function openInPlace(nav) {
     const to = stepFrom(page, way);
     if (to && placeKey(to.place) === key) return _engine ? _engine.turn(way, { carry: true }) : (host.patch((/** @type {any} */ t) => turnPatch(t, to, true)), true);
   }
-  host.patch((/** @type {any} */ t) => turnPatch(t, { place, list: null }, true));
+  const to = page && page.list ? alongList(page, key) : { place, list: null };
+  if (!to) return false;
+  host.patch((/** @type {any} */ t) => turnPatch(t, to, true));
   return true;
 }
 
