@@ -5,6 +5,7 @@
    the words the player says, and `late`, the table of verbs called up the module order. Nothing here
    plays anything. The public face is utils/audio-player.js (AudioPlayer). */
 
+import { deviceCopy } from '../device-word.js';
 import { showToast } from '../toast.js';
 import {
   audioAssetUrl,
@@ -22,15 +23,15 @@ import {
 export const AUDIO_TOAST_ID = 'vot-toast-audio';
 
 /** Offline, and nothing asked for is on the phone: says what to do (downloads brief 2026-10-23, section 7 item 4). */
-export const OFFLINE_MSG = 'You’re offline, and this isn’t on your phone. Go online to listen.';
+export const OFFLINE_MSG = deviceCopy('You’re offline, and this isn’t on your phone. Go online to listen.');
 export const LOAD_FAIL_MSG = 'Couldn’t play this recording. Try again.';
 /** A streamed recording that died at the network (MediaError 2) with the phone still online: a dead zone (U04.2). */
-export const NO_SIGNAL_MSG = 'You’re offline, and this recording isn’t on your phone.';
+export const NO_SIGNAL_MSG = deviceCopy('You’re offline, and this recording isn’t on your phone.');
 /** The connection went under what was playing or starting: the player waits for it (wait.js). */
 export const WAIT_MSG = 'You’re offline. This plays as soon as the connection is back.';
 /** Offline, a Next or Previous with nothing that way on the phone: refused, so the one playing plays on (RC.1). */
-export const NEXT_OFFLINE_MSG = 'You’re offline, and the next recording isn’t on this phone.';
-export const PREV_OFFLINE_MSG = 'You’re offline, and the one before isn’t on this phone.';
+export const NEXT_OFFLINE_MSG = deviceCopy('You’re offline, and the next recording isn’t on this phone.');
+export const PREV_OFFLINE_MSG = deviceCopy('You’re offline, and the one before isn’t on this phone.');
 
 /**
  * Stream URL for a track. The manifest stores Google Drive file ids, but the

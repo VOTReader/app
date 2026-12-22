@@ -2,6 +2,7 @@
 /* audio-player/offline — no signal (listening item 8): what can play offline, and what the player says
    when nothing can. */
 
+import { deviceCopy } from '../device-word.js';
 import { showToast, hideToast } from '../toast.js';
 import { OfflineAudio } from '../offline-audio.js';
 import { SongKeep } from '../song-keep.js';
@@ -118,7 +119,7 @@ export function _offlineNotice(track) {
   if (!_isSong(/** @type {any} */ (track))) { _toast(OFFLINE_MSG); return; }
   showToast({
     id: SONG_OFFLINE_TOAST_ID, className: 'vot-toast vot-toast-action', durationMs: 6000, ariaLive: 'polite',
-    html: 'You’re offline, and this song isn’t on your phone. <button type="button" class="vot-escape-btn">Downloaded songs ›</button>',
+    html: deviceCopy('You’re offline, and this song isn’t on your phone.') + ' <button type="button" class="vot-escape-btn">Downloaded songs ›</button>',
   });
   const el = typeof document !== 'undefined' ? document.getElementById(SONG_OFFLINE_TOAST_ID) : null;
   const btn = el && el.querySelector('button');

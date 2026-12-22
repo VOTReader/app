@@ -1,3 +1,4 @@
+// @ts-nocheck
 /* visual2-6: the copy names the device it runs on ("phone" on a phone, "computer" on a PC). */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
@@ -12,6 +13,29 @@ function device(on, short = 412) {
 }
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); _resetDeviceWord(); });
+
+describe('no line of copy calls every device a phone', () => {
+  it('a sentence that says "this phone" or "your phone" goes through deviceCopy', async () => {
+    const { readFileSync, readdirSync } = await import('fs');
+    const { resolve, dirname } = await import('path');
+    const { fileURLToPath } = await import('url');
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), '..') + '/';
+    const files = ['ui', 'utils', 'hooks'].flatMap((d) => readdirSync(root + d, { recursive: true }).map((f) => d + '/' + String(f).split('\\').join('/')))
+      .filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f));
+    // the Android app's own words (its installer, its microphone setting) and a hint only a phone is shown
+    const PHONE_ONLY = /JournalRecordingSheet|ScriptureWebScreen|reading-fonts/;
+    const bare = [];
+    for (const f of files) {
+      if (PHONE_ONLY.test(f)) continue;
+      const code = readFileSync(root + f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const line of code.split('\n')) {
+        const said = line.replace(/(^|\s)\/\/.*$/, '');
+        if (/\b(this|your) phone\b/i.test(said) && !/deviceCopy|deviceWord/.test(said)) bare.push(f + ': ' + said.trim().slice(0, 90));
+      }
+    }
+    expect(bare).toEqual([]);
+  });
+});
 
 describe('deviceWord', () => {
   it('a touch screen with a phone\'s short side is a phone', () => {

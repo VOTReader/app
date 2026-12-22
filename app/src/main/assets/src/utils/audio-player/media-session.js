@@ -3,6 +3,7 @@
    keep-alive (and the honest pause when Android refuses it, sf1), the web Media Session, the native
    media card and its transport commands, and the one-audible-recording arbiter. */
 
+import { deviceCopy } from '../device-word.js';
 import { BIBLE_AUDIO_EDITIONS, songIdOfKey } from '../audio-track.js';
 import { songById, songThumbUrl } from '../song-catalog.js';
 import { readerLabel } from './catalog.js';
@@ -52,7 +53,7 @@ export function _raiseKeepAlive() {
 
 /** Set by an honest pause while hidden; the next return to the screen says why playback stopped. */
 let _pausedUnheard = false;
-const PAUSED_UNHEARD_MSG = 'Your phone stopped the sound while the screen was off. Tap play to continue.';
+const PAUSED_UNHEARD_MSG = deviceCopy('Your phone stopped the sound while the screen was off. Tap play to continue.');
 
 /** The honest pause (sf1): only while hidden, and only what is playing or starting. */
 function _pauseUnheard() {

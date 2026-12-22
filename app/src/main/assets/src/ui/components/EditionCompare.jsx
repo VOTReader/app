@@ -9,6 +9,7 @@
    what is in memory or already on the device.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { deviceCopy } from '../../utils/device-word.js';
 import { translationLabel, translationName, translationLang } from '../../data/translations.js';
 import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -52,7 +53,7 @@ const NOTHING = { cite: null, phase: 'loading', shown: [], missing: [], rows: {}
 function CompareMissing({ missing, alone }) {
   const { phase, done, total } = OfflineEditions.getState();
   if (phase === 'downloading') return <p className="sc-compare-note" role="status">{'Downloading ' + Math.min(done + 1, total) + ' of ' + total + '…'}</p>;
-  if (!missing.length) return alone ? <p className="sc-compare-note">No other translations on this phone yet.</p> : null;
+  if (!missing.length) return alone ? <p className="sc-compare-note">{deviceCopy('No other translations on this phone yet.')}</p> : null;
   return (
     <p className="sc-compare-note">
       {'Not downloaded: ' + missing.map(translationLabel).join(', ') + (phase === 'stopped' ? '. The download stopped. Check your connection, then try again. ' : '. ')}

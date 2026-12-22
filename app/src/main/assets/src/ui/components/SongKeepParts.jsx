@@ -19,6 +19,7 @@
    (lazy bundle-h until lz1) read these as globals.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { deviceCopy } from '../../utils/device-word.js';
 import { SongKeep, formatSongBytes, IOS_TAB_TEXT } from '../../utils/song-keep.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
 import { NetStatus } from '../../utils/net-status.js';
@@ -90,11 +91,11 @@ export function SongKeepAction({ ids, noteKey, label, onAsk, compact = false }) 
   if (avail === 'ios-tab') {
     body = <p className="song-keep-line is-note"><KeepIcon /><span>{IOS_TAB_TEXT}</span></p>;
   } else if (p.kept === p.total) {
-    const words = (p.total > 1 ? 'All ' + p.total + ' on this phone' : 'On this phone') + ' · ' + formatSongBytes(p.bytes);
+    const words = deviceCopy(p.total > 1 ? 'All ' + p.total + ' on this phone' : 'On this phone') + ' · ' + formatSongBytes(p.bytes);
     tile = compact && !!onAsk;
     body = tile ? (
       <button type="button" className="songs-tool song-keep-btn is-on" aria-haspopup="dialog" aria-label={words} onClick={onAsk}>
-        <KeptIcon /><span className="songs-tool-name">Downloaded</span><span className="songs-tool-sub">On this phone</span>
+        <KeptIcon /><span className="songs-tool-name">Downloaded</span><span className="songs-tool-sub">{deviceCopy('On this phone')}</span>
       </button>
     ) : <p className="song-keep-line is-kept"><KeptIcon /><span>{words}</span></p>;
   } else if (p.busy) {
@@ -113,7 +114,7 @@ export function SongKeepAction({ ids, noteKey, label, onAsk, compact = false }) 
     tile = compact;
     body = compact ? (
       <button type="button" className="songs-tool song-keep-btn" disabled={!online} aria-haspopup={onAsk ? 'dialog' : undefined} aria-label={full} onClick={go}>
-        <KeepIcon /><span className="songs-tool-name">{p.kept ? 'Download the rest' : 'Download'}</span><span className="songs-tool-sub">On this phone</span>
+        <KeepIcon /><span className="songs-tool-name">{p.kept ? 'Download the rest' : 'Download'}</span><span className="songs-tool-sub">{deviceCopy('On this phone')}</span>
       </button>
     ) : (
       <button type="button" className="songs-outline-action song-keep-btn" disabled={!online} aria-haspopup={onAsk ? 'dialog' : undefined} onClick={go}>

@@ -6,6 +6,7 @@
    (moved here from SettingsScreen, unchanged); versionWords is About's
    short form of it; LinkRow is a list row that is a real link. */
 
+import { deviceCopy } from '../../utils/device-word.js';
 import { UiIcon } from './UiIcon.jsx';
 
 /** The running build and the published one, asked once per mount and again on refresh(true) (Check for updates). @returns {[any, (byHand?: boolean) => Promise<void>]} */
@@ -74,7 +75,7 @@ export function versionWords(b) {
   // 'Up to date' only when the server answered this time (fetchServerBuildVersion: no-store, null on any failure).
   const fresh = b.checkedAt ? ' · checked just now' : '';
   // Android: the installed build answers for itself, so nothing was checked; the line never says it was (hub 11-15).
-  if (b.state === 'installed') line = 'Installed on this phone. New versions come as an update you install.';
+  if (b.state === 'installed') line = deviceCopy('Installed on this phone. New versions come as an update you install.');
   else if (b.waiting) line = 'An update is ready. Close the app and open it again to get it.';
   else if (!b.server) line = 'Couldn’t check for an update' + (b.checkedAt ? ' · tried just now' : '');
   else if (b.server.cacheVersion === b.running.cacheVersion) line = 'You have the newest version' + fresh;

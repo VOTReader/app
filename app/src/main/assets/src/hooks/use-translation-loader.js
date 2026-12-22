@@ -26,6 +26,7 @@
                          translateVerse() starts returning the loaded text.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { deviceCopy } from '../utils/device-word.js';
 import { hideToast, showToast } from '../utils/toast.js';
 import { noteGaveUp } from '../utils/wait-notice.js';
 
@@ -57,7 +58,7 @@ function showMissingNotice(code, retry) {
   showToast({
     id: TRANSLATION_MISSING_TOAST_ID, className: 'vot-toast', durationMs: 8000, ariaLive: 'assertive',
     text: offline
-      ? label + ' isn’t on this phone yet, so the Bible shows NKJV for now. It downloads the next time you’re online.'
+      ? label + deviceCopy(' isn’t on this phone yet') + ', so the Bible shows NKJV for now. It downloads the next time you’re online.'
       : label + ' didn’t load, so the Bible shows NKJV for now. It tries again the next time the app opens.',
   });
 }

@@ -18,6 +18,7 @@
    here as FREE GLOBALS — one catalog, one player.
 */
 
+import { deviceCopy } from '../../utils/device-word.js';
 import { SongPage } from './SongPage.jsx';
 import { ReadWithMusic, readingLetters } from './ReadWithMusic.jsx';
 import { OfflineNote } from '../components/OfflineAudioControls.jsx';
@@ -103,7 +104,7 @@ const EMPTY_LISTS = {
   saved: { icon: 'star', title: 'No saved songs yet' },
   recent: { icon: 'clock', title: 'Nothing played yet' },
   liked: { icon: 'like', title: 'No liked songs yet' },
-  kept: { icon: 'dl', title: 'No songs on this phone yet' },
+  kept: { icon: 'dl', title: deviceCopy('No songs on this phone yet') },
 };
 /** The volume page's chips: every song, or split by what their words are. */
 const SPLITS = [
@@ -443,7 +444,7 @@ function listContent(v, library, sp) {
     // stands in for a hidden duplicate, as on the other shelves.
     const keep = typeof SongKeep !== 'undefined' ? SongKeep : null;
     return {
-      eyebrow: 'Your songs', title: 'On this phone', families: null, songs: keep ? keptSongs(keep.keptIds()) : [],
+      eyebrow: 'Your songs', title: deviceCopy('On this phone'), families: null, songs: keep ? keptSongs(keep.keptIds()) : [],
       empty: 'Tap Download on a playlist, or on the songs of a letter. They then play here offline too.',
     };
   }
@@ -566,7 +567,7 @@ function SongRowPlain({ song, playingId, active, onPlay, onOpen, onRemove }) {
   return (
     <SongListRow song={song} title={song.t} mark line={line} versions={count} onVersions={onOpen ? () => onOpen(song) : undefined}
       len={onRemove ? '' : songClock(song.d)} current={isCurrent} playing={isCurrent && active} onPlay={tap}>
-      {onRemove ? <button type="button" className="song-keep-remove" onClick={() => onRemove(song)} aria-label={'Remove ' + song.t + ' from this phone'}>Remove</button> : null}
+      {onRemove ? <button type="button" className="song-keep-remove" onClick={() => onRemove(song)} aria-label={'Remove ' + song.t + deviceCopy(' from this phone')}>Remove</button> : null}
     </SongListRow>
   );
 }
@@ -703,7 +704,7 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   return (
     <ScreenLayout utility={{ title: barTitleOf(top, library), onBack, backLabel }}>
       <div className={'songs-screen' + (top.k === 'song' ? ' is-song' : '')}>
-        <OfflineNote text="You’re offline. The songs on this phone still play." />
+        <OfflineNote text={deviceCopy('You’re offline. The songs on this phone still play.')} />
         {body}
       </div>
     </ScreenLayout>
@@ -860,7 +861,7 @@ function SongsHub({ frame, library, playingId, active, onPush, onReplaceTop }) {
         {liked.length ? <MineTile tone="liked" icon="like" title="Liked songs" value={songCountLabel(liked.length)} onClick={() => open({ k: 'list', v: 'liked' })} /> : null}
         <MineTile icon="star" title="Saved songs" value={savedCount ? songCountLabel(savedCount) : 'None yet'} none={!savedCount} onClick={() => open({ k: 'list', v: 'saved' })} />
         <MineTile icon="clock" title="Recently played" value={recentCount ? songCountLabel(recentCount) : 'None yet'} none={!recentCount} onClick={() => open({ k: 'list', v: 'recent' })} />
-        {keptCount ? <MineTile icon="dl" title="On this phone" value={songCountLabel(keptCount)} onClick={() => open({ k: 'list', v: 'kept' })} /> : null}
+        {keptCount ? <MineTile icon="dl" title={deviceCopy('On this phone')} value={songCountLabel(keptCount)} onClick={() => open({ k: 'list', v: 'kept' })} /> : null}
       </div>
     </section>
   );
@@ -1094,7 +1095,7 @@ function KeepSheet({ open, onClose, pkey, title, one, every, library, onFiles = 
     if (left) void keep.keep(ids, 'keep-set-' + pkey);
   };
   return (
-    <ActionSheet open={open} onClose={onClose} title="Download to this phone" className="songs-keep-sheet"
+    <ActionSheet open={open} onClose={onClose} title={deviceCopy('Download to this phone')} className="songs-keep-sheet"
       confirm={{ label: left ? 'Download ' + songCountLabel(left) + ' · ' + formatSongBytes(p.needBytes) : 'Save these choices', onConfirm: go }}>
       <p className="songs-keep-for">{title}</p>
       <ListGroup>
@@ -1108,8 +1109,8 @@ function KeepSheet({ open, onClose, pkey, title, one, every, library, onFiles = 
       <ListGroup>
         <ListRow noLead title="Download new songs too" meta="When the flock adds a song here, on Wi-Fi" switchOn={grow} onClick={() => setGrow(!grow)} />
       </ListGroup>
-      {p.kept ? <p className="songs-keep-facts"><KeptIcon /><span>{(p.kept === p.total ? 'All ' + p.total : p.kept) + ' on this phone already'}</span></p> : null}
-      {room >= 0 ? <p className="songs-keep-facts"><UiIcon name="phone" size="sm" /><span>{formatSongBytes(room) + ' free on this phone'}</span></p> : null}
+      {p.kept ? <p className="songs-keep-facts"><KeptIcon /><span>{(p.kept === p.total ? 'All ' + p.total : p.kept) + deviceCopy(' on this phone already')}</span></p> : null}
+      {room >= 0 ? <p className="songs-keep-facts"><UiIcon name="phone" size="sm" /><span>{formatSongBytes(room) + deviceCopy(' free on this phone')}</span></p> : null}
       {onFiles ? (
         <ListGroup className="songs-files-other">
           <ListRow noLead title="Or download the MP3 files" meta="For any music player, and to share" onClick={onFiles} />
@@ -1175,11 +1176,11 @@ function KeptPlaylists({ library, onPush }) {
         const fresh = r.grow ? [] : cat.joinedSince(songs, r.at).filter((s) => !keep.isKept(s.id));
         const line = !ids.length ? 'No songs here now'
           : p.busy ? 'Downloading ' + Math.min(p.total, p.kept + 1) + ' of ' + p.total + '…'
-            : p.kept === p.total ? 'All ' + p.total + ' on this phone · ' + formatSongBytes(p.bytes)
-              : p.kept + ' of ' + p.total + ' on this phone' + (fresh.length ? ' · ' + songCountLabel(fresh.length, 'new song', 'new songs') : '');
+            : p.kept === p.total ? 'All ' + p.total + deviceCopy(' on this phone · ') + formatSongBytes(p.bytes)
+              : p.kept + ' of ' + p.total + deviceCopy(' on this phone') + (fresh.length ? ' · ' + songCountLabel(fresh.length, 'new song', 'new songs') : '');
         return (
           <PlaylistRow key={r.k} covers={coversOf(songs)} title={keyTitle(r.k)} line={line} onClick={() => onPush(frameOfKey(r.k))}
-            remove={{ label: 'Remove ' + keyTitle(r.k) + ' from this list (its songs stay on this phone)', onClick: () => { library.removeSongSet(r.k); } }} />
+            remove={{ label: 'Remove ' + keyTitle(r.k) + deviceCopy(' from this list (its songs stay on this phone)'), onClick: () => { library.removeSongSet(r.k); } }} />
         );
       })}
     </ListGroup>
@@ -1305,21 +1306,21 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
         ) : null}
         {keptList && missing.length ? (
           <div className="song-keep-restore">
-            <p>{'Your backup lists ' + songCountLabel(missing.length) + ' that you had downloaded. They aren’t on this phone now.'}</p>
+            <p>{'Your backup lists ' + songCountLabel(missing.length) + deviceCopy(' that you had downloaded. They aren’t on this phone now.')}</p>
             <SongKeepAction ids={missing} noteKey="keep-restore" label={'Download your ' + songCountLabel(missing.length) + ' again ({size})'} />
           </div>
         ) : null}
         {keptList && ids.length ? (
           askingRemoveAll ? (
             // W2-05: the Downloads screen's own strip (AudioOfflineScreen), words and buttons alike.
-            <ConfirmStrip card label="Remove all songs from this phone" back={false} focus={false}
+            <ConfirmStrip card label={deviceCopy('Remove all songs from this phone')} back={false} focus={false}
               // One song left reads as that song, not 'all 1 song' (vot-ui walk, 11-18).
-              question={(ids.length === 1 ? 'Remove this song' : 'Remove all ' + songCountLabel(ids.length)) + ' (' + formatSongBytes(keptBytes) + ') from this phone?'}
+              question={(ids.length === 1 ? 'Remove this song' : 'Remove all ' + songCountLabel(ids.length)) + ' (' + formatSongBytes(keptBytes) + deviceCopy(') from this phone?')}
               lines={[ids.length === 1 ? 'You can download it again.' : 'You can download them again.']}
               cancelLabel={ids.length === 1 ? 'Keep it' : 'Keep them'} yesLabel={ids.length === 1 ? 'Yes, remove it' : 'Yes, remove all'}
               onCancel={() => setAskingRemoveAll(false)} onConfirm={() => { void keep.removeAll(); setAskingRemoveAll(false); }} />
           ) : (
-            <UiButton kind="text" danger className="song-keep-remove-all" onClick={() => setAskingRemoveAll(true)}>Remove all from this phone</UiButton>
+            <UiButton kind="text" danger className="song-keep-remove-all" onClick={() => setAskingRemoveAll(true)}>{deviceCopy('Remove all from this phone')}</UiButton>
           )
         ) : null}
       </header>
@@ -1331,7 +1332,7 @@ function SongsList({ frame, library, playingId, active, onPush, onReplaceTop, on
       ) : null}
       <section className="songs-section" aria-label={content.title}>
         {readings.length && fams && fams.length ? <SectionLabel>Spoken songs</SectionLabel> : null}
-        {keptList && content.songs && content.songs.length && keptSets(library).length ? <SectionLabel>Songs on this phone</SectionLabel> : null}
+        {keptList && content.songs && content.songs.length && keptSets(library).length ? <SectionLabel>{deviceCopy('Songs on this phone')}</SectionLabel> : null}
         {groups && groups.length ? groups.map((g) => (
           <React.Fragment key={g.label}>
             <SectionLabel>{g.label}</SectionLabel>

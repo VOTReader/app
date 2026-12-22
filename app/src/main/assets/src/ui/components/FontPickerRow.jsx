@@ -13,6 +13,8 @@
    React, READING_FONTS, readingFontById, SelectField.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { deviceCopy } from '../../utils/device-word.js';
+
 /* A09.4 (mockup B-fontsheet A, 2026-10-23): the two faces built for easy reading open the sheet under their own
    heading (they were cards 24 and 25, about 9,500 px down), the serifs follow in registry order, and every card
    carries a sample line set in its own face. */
@@ -26,7 +28,7 @@ export function FontPickerRow({ value, onSelect }) {
   const toOption = (def, group) => ({
     id: def.id,
     label: def.label,
-    desc: def.sub,
+    desc: deviceCopy(def.sub),
     group,
     // 'classic' has no family — the system serif IS its own preview.
     labelStyle: { fontFamily: def.css || 'serif', fontSize: 'var(--fs-18)', letterSpacing: 0 },
@@ -47,7 +49,7 @@ export function FontPickerRow({ value, onSelect }) {
       sheetTop={(
         <div className="ws2-font-preview">
           <p className="ws2-font-sample" style={{ fontFamily: current.css || 'serif' }}>{FONT_SAMPLE}</p>
-          <p className="ws2-font-name">{current.label + ' · ' + (current.sub || '')}</p>
+          <p className="ws2-font-name">{current.label + ' · ' + deviceCopy(current.sub || '')}</p>
         </div>
       )}
       value={current.id}

@@ -13,6 +13,7 @@
    plays, tokens only.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { deviceCopy } from '../../utils/device-word.js';
 import { songThumbUrl, songById, familyById, SONGS_HOST, SongCatalog, songTrack } from '../../utils/song-catalog.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
 import { PlayIcon, PauseIcon, audioLibraryStore } from './AudioShelf.jsx';
@@ -206,7 +207,7 @@ export function SongListRow({ song, title, mark = false, line = '', versions = 0
           <span className="ui-row-title">{title}</span>
           {meta || kept || only ? (
             <span className="ui-row-meta">
-              {kept ? <span className="songs-row-kept" title="On this phone"><KeepIcon /><span className="sr-only">On this phone</span></span> : null}
+              {kept ? <span className="songs-row-kept" title={deviceCopy('On this phone')}><KeepIcon /><span className="sr-only">{deviceCopy('On this phone')}</span></span> : null}
               {only ? <span className="songs-row-only">The Word only</span> : null}{only && meta ? ' · ' : ''}{meta}
             </span>
           ) : null}
