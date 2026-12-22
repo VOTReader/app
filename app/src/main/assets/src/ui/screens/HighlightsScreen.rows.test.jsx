@@ -46,7 +46,7 @@ describe('HighlightsScreen — filters only when they can filter (intuit-fix #25
     MARKS['bible:john:3:16'][0].kind = 'underline';
     show();
     expect(document.querySelector('.hlx-chips[aria-label="Kind"]')).not.toBeNull();
-    expect(document.querySelector('.hlx-chips[aria-label="Colour"]')).toBeNull();
+    expect(document.querySelector('.hlx-chips[aria-label="Color"]')).toBeNull();
   });
 });
 

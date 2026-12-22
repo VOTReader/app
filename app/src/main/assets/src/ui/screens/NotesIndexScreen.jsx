@@ -42,7 +42,7 @@ export const nbDotColour = (c) => 'var(--nb-' + c + ', var(--hl-' + c + '))';
 function ColourDots({ value, onPick }) {
   const colours = value && NB_COLOURS.indexOf(value) < 0 ? NB_COLOURS.concat([value]) : NB_COLOURS;
   return (
-    <div className="lib-colours" role="radiogroup" aria-label="Notebook colour">
+    <div className="lib-colours" role="radiogroup" aria-label="Notebook color">
       <button type="button" role="radio" aria-checked={!value} aria-label="Gold" className="lib-colour"
         style={{ background: 'var(--gold)' }} onClick={() => onPick(null)} />
       {colours.map((/** @type {string} */ c) => (
@@ -300,7 +300,7 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
   if (drilledNb) {
     barActions.push(
       { id: 'rename', icon: 'pen', label: 'Rename', onSelect: () => { setNbName(drilledNb.name); setNameTaken(''); setNbSheet('rename'); } },
-      { id: 'colour', icon: 'palette', label: 'Colour', value: drilledNb.color ? colourName(drilledNb.color) : 'Gold', onSelect: () => setNbSheet('colour') },
+      { id: 'colour', icon: 'palette', label: 'Color', value: drilledNb.color ? colourName(drilledNb.color) : 'Gold', onSelect: () => setNbSheet('colour') },
       { id: 'delete', icon: 'trash', label: 'Delete notebook', danger: true, onSelect: () => setNbSheet('delete') },
     );
   }
@@ -427,9 +427,9 @@ export function NotesIndexScreen({ onBack, onHome: _onHome, onOpenNote, onEditNo
             onChange={(e) => { setNbName(e.target.value); setNameTaken(''); }} />
         </label>
         {nameTaken ? <p className="lib-taken" role="alert">Another notebook is already called {nameTaken}.</p> : null}
-        {nbSheet === 'new' ? (<><div className="lib-colour-label">Colour</div><ColourDots value={nbColour} onPick={setNbColour} /></>) : null}
+        {nbSheet === 'new' ? (<><div className="lib-colour-label">Color</div><ColourDots value={nbColour} onPick={setNbColour} /></>) : null}
       </ActionSheet>
-      <ActionSheet open={nbSheet === 'colour'} onClose={closeNbSheet} title="Colour" sub={drilledTitle} portal>
+      <ActionSheet open={nbSheet === 'colour'} onClose={closeNbSheet} title="Color" sub={drilledTitle} portal>
         <ColourDots value={drilledNb ? drilledNb.color || null : null}
           onPick={(c) => { if (drilledNb) NotebookStore.setColor(drilledNb.id, c); closeNbSheet(); }} />
       </ActionSheet>

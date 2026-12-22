@@ -30,7 +30,7 @@ describe('items', () => {
     for (const s of planStudies()) for (const it of studyItems(s.id)) expect(placeOfKey(it.k)).toBeTruthy();
     // Everything but the Garden and Matthew's second telling can be in a plan.
     const all = [...bibleItems('genesis', 1, 'revelation'), ...LETTER_CHAIN.flatMap(collectionItems), ...planStudies().flatMap((s) => studyItems(s.id)), ...collectionItems('answers')].map((it) => it.k);
-    expect(readingOrder().filter((p) => p.kind !== 'garden').map(placeKey)).toEqual(all);
+    expect(readingOrder().filter((p) => !p.kind.startsWith('garden')).map(placeKey)).toEqual(all);
   });
 });
 

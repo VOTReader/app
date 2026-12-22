@@ -217,7 +217,8 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
     React.useCallback(() => (songs ? songs.getVersion() : 0), [songs])
   );
   React.useEffect(() => { if (songs && !songs.loaded) void songs.load(); }, [songs]);
-  const songTotal = songs && songs.loaded ? songs.songs().filter((s) => !s.hid && s.sh).length : 0;
+  // The number the Songs page itself says: a song sung in several versions is one song.
+  const songTotal = songs && songs.loaded ? songs.familiesFor({}).length : 0;
   const downloads = offline ? offline.items() : [];
   const busy = offline && typeof offline.pending === 'function' ? offline.pending().busy : 0;
   const online = useOnline();

@@ -178,7 +178,7 @@ describe('axe — Notes', () => {
     fireEvent.click(screen.getByText('Faith').closest('button'));
     fireEvent.click(screen.getByRole('button', { name: 'Notebook options' }));
     expect(await seriousViolations(document.body)).toEqual([]);
-    fireEvent.click(menuRow('Colour'));
+    fireEvent.click(menuRow('Color'));
     expect(await seriousViolations(document.body)).toEqual([]);
     fireEvent.click(screen.getByRole('radio', { name: 'Gold' }));
     fireEvent.click(screen.getByRole('button', { name: 'Notebook options' }));
@@ -205,9 +205,9 @@ describe('axe — Notes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByText('Faith').closest('button'));
     fireEvent.click(screen.getByRole('button', { name: 'Notebook options' }));
-    expect(menuRow('Colour').querySelector('.ui-row-value').textContent).toBe('Blue');
-    fireEvent.click(menuRow('Colour'));
-    const group = screen.getByRole('radiogroup', { name: 'Notebook colour' });
+    expect(menuRow('Color').querySelector('.ui-row-value').textContent).toBe('Blue');
+    fireEvent.click(menuRow('Color'));
+    const group = screen.getByRole('radiogroup', { name: 'Notebook color' });
     const radios = [...group.querySelectorAll('[role="radio"]')];
     expect(radios.length).toBe(8); // gold and the seven notebook colours (POL6)
     expect(screen.getByRole('radio', { name: 'Blue' }).getAttribute('aria-checked')).toBe('true');

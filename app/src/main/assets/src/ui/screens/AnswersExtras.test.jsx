@@ -149,7 +149,7 @@ describe('Saved answers (O5)', () => {
     const s = stores({});
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
     expect(screen.getByText('No saved answers yet')).toBeTruthy();
-    expect(screen.getByText('Tap the bookmark at the top of an answer, or hold a line and pick a colour. Both are kept here.')).toBeTruthy();   // intuit-fix #27
+    expect(screen.getByText('Tap the bookmark at the top of an answer, or hold a line and pick a color. Both are kept here.')).toBeTruthy();   // intuit-fix #27
     expect(screen.getByRole('button', { name: 'Open the “Start here” page' })).toBeTruthy();
     expect(document.querySelector('.ans-saved-note')).toBeNull();
     act(() => s.set({ 'wtlb:there-is-no-other:5': [mark('g2', 0, 'there is no other')] }));
@@ -295,7 +295,7 @@ describe('Saved answers lists bookmarked topics (intuit-fix #27)', () => {
     stores({});
     const b = bookmarks([]);
     render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
-    expect(screen.getByText('Tap the bookmark at the top of an answer, or hold a line and pick a colour. Both are kept here.')).toBeTruthy();
+    expect(screen.getByText('Tap the bookmark at the top of an answer, or hold a line and pick a color. Both are kept here.')).toBeTruthy();
     act(() => b.set([bkm('wtlb:there-is-no-other', 'x', 5)]));
     expect(screen.getByRole('region', { name: 'Bookmarked answers' })).toBeTruthy();
   });

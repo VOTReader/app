@@ -3660,7 +3660,7 @@
     .pl-big { margin: 6px 0 0; color: var(--text-1); font-size: var(--fs-28); font-weight: 500; line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
     .pl-today-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-15); }
     .pl-today > .ui-btn { margin-top: 12px; }
-    .pl-today > .ui-btn.is-go, .pm-page .ui-btn.is-go { height: auto; min-height: 50px; white-space: normal; text-align: left; }
+    .pl-today > .ui-btn.is-go, .pm-page .ui-btn.is-go { width: 100%; font-size: var(--fs-18); height: auto; min-height: 50px; white-space: normal; text-align: left; }
     .pl-other { display: block; margin: 12px auto 0; text-align: center; }
     .pl-counts { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); padding: 6px var(--card-pad); min-height: 40px; border-top: 1px solid var(--hairline); color: var(--text-1); font-size: var(--fs-15); line-height: 1.25; }
     .pl-counts > span { flex: 1; min-width: 0; text-wrap: balance; }

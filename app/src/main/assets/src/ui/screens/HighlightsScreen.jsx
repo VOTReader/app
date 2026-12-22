@@ -289,7 +289,7 @@ export function HighlightsScreen(props) {
       <div className="hlx-screen lib-screen">
         {marks.length === 0 ? (
           <EmptyState icon="marker" title="No highlights yet"
-            text="Select some words while you read and tap a colour; every mark you make collects here."
+            text="Select some words while you read and tap a color; every mark you make collects here."
             action={props.onStartReading ? { label: 'Start reading', onClick: props.onStartReading } : null} />
         ) : (
           <>
@@ -302,8 +302,8 @@ export function HighlightsScreen(props) {
               </div>
             )}
             {presentColors.length > 1 && (
-              <div className="ui-chips hlx-chips" role="group" aria-label="Colour">
-                <Chip on={colorFilter === null} onClick={function() { setColorFilter(null); }}>Any colour</Chip>
+              <div className="ui-chips hlx-chips" role="group" aria-label="Color">
+                <Chip on={colorFilter === null} onClick={function() { setColorFilter(null); }}>Any color</Chip>
                 {presentColors.map(function(c) {
                   return (
                     <Chip key={c} on={colorFilter === c} onClick={function() { setColorFilter(colorFilter === c ? null : c); }}>

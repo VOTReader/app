@@ -331,8 +331,7 @@ describe('AudioLibraryScreen -- the read-along badge', () => {
   /* Songs of the Letters (L2): one row under the Volumes, the real count once the catalog is in. */
   it('offers Songs of the Letters as a row that names its songs and opens the hub', () => {
     const load = vi.fn(() => Promise.resolve(true));
-    const visible = { hid: false, sh: 1 };
-    globalThis.SongCatalog = { loaded: false, subscribe: () => () => {}, getVersion: () => 0, load, songs: () => [] };
+    globalThis.SongCatalog = { loaded: false, subscribe: () => () => {}, getVersion: () => 0, load, familiesFor: () => [] };
     globalThis.songCountLabel = (n) => n.toLocaleString('en-US') + (n === 1 ? ' song' : ' songs');
     const onOpenSongs = vi.fn();
     const first = renderScreen({ onOpenSongs });
@@ -341,10 +340,10 @@ describe('AudioLibraryScreen -- the read-along badge', () => {
     expect(row.textContent).toContain('Sung by the flock');
     first.unmount();
 
-    globalThis.SongCatalog = { loaded: true, subscribe: () => () => {}, getVersion: () => 1, load, songs: () => Array.from({ length: 1083 }, (_, i) => (i === 0 ? { hid: true, sh: 1 } : visible)) };
+    globalThis.SongCatalog = { loaded: true, subscribe: () => () => {}, getVersion: () => 1, load, familiesFor: () => Array.from({ length: 1082 }, () => ({})) };
     renderScreen({ onOpenSongs });
     row = screen.getByRole('button', { name: /Songs of the Letters/ });
-    expect(row.textContent).toContain('1,082 songs · sung by the flock');   // hidden rows never count
+    expect(row.textContent).toContain('1,082 songs · sung by the flock');   // the Songs page's own number: a song in several versions is one
     fireEvent.click(row);
     expect(onOpenSongs).toHaveBeenCalledTimes(1);
     delete globalThis.SongCatalog;

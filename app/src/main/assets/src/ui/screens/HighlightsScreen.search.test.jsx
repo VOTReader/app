@@ -79,7 +79,7 @@ describe('HighlightsScreen — the list parts', () => {
     show();
     expect(document.querySelector('.lib-qline .ui-tool').getAttribute('aria-label')).toBe('Sort: Newest first');
     const groups = [...document.querySelectorAll('.hlx-chips')].map((g) => [...g.querySelectorAll('.ui-chip')].map((c) => c.textContent));
-    expect(groups).toEqual([['All', 'Highlighter', 'Underline', 'Squiggle'], ['Any colour', 'Yellow', 'Blue']]);
+    expect(groups).toEqual([['All', 'Highlighter', 'Underline', 'Squiggle'], ['Any color', 'Yellow', 'Blue']]);
   });
 
   it('draws the words in their own mark', () => {
