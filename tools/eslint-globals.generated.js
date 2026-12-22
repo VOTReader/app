@@ -6,7 +6,7 @@
 // _entry.js (renderer), index.html top-level decls + window.X = …,
 // src/data/*.js top-level UPPER_CASE_DECL, plus a hand-maintained
 // VENDOR list inside the generator script.
-// Total: 629 distinct identifiers.
+// Total: 621 distinct identifiers.
 
 export const projectGlobals = {
   ANSWERS: "readonly",
@@ -110,13 +110,10 @@ export const projectGlobals = {
   DEFAULT_LIBRARY_ORDER: "readonly",
   DataSafety: "readonly",
   DiagnosticLog: "readonly",
-  EXPAND_THRESHOLD: "readonly",
   ErrorBoundary: "readonly",
   ExpandableText: "readonly",
-  ExpandableVerse: "readonly",
   FontPickerRow: "readonly",
   FootnoteListSection: "readonly",
-  FootnoteSheet: "readonly",
   GARDEN_CACHE_MAX: "readonly",
   GARDEN_CRAWL_DELAY: "readonly",
   GARDEN_DEFAULT_TIER: "readonly",
@@ -126,7 +123,6 @@ export const projectGlobals = {
   GardenPosStore: "readonly",
   GardenView: "readonly",
   GardenWarningFlagStore: "readonly",
-  GoToRefButton: "readonly",
   HIDDEN_MANNA: "readonly",
   HIDDEN_MANNA_TITLES: "readonly",
   HL_COLORS: "readonly",
@@ -145,7 +141,6 @@ export const projectGlobals = {
   HomeScreen: "readonly",
   HydrationGate: "readonly",
   IDBAdapter: "readonly",
-  InAppLinkButton: "readonly",
   InlineEcho: "readonly",
   InlineNotes: "readonly",
   IosPwaWelcomeCard: "readonly",
@@ -206,7 +201,6 @@ export const projectGlobals = {
   MATTHEW: "readonly",
   MATTHEW_NKJV: "readonly",
   MATTHEW_PLAIN: "readonly",
-  MIN_HIDDEN_WORDS: "readonly",
   MONTH_ABBR: "readonly",
   MONTH_NAMES: "readonly",
   MatthewChapterView: "readonly",
@@ -217,6 +211,7 @@ export const projectGlobals = {
   NavButtons: "readonly",
   NetStatus: "readonly",
   NextIcon: "readonly",
+  NoteCard: "readonly",
   NoteDefaultStore: "readonly",
   NoteRow: "readonly",
   NoteSheet: "readonly",
@@ -265,8 +260,6 @@ export const projectGlobals = {
   STUDY_ABBREVS: "readonly",
   Safari7DayModal: "readonly",
   ScreenLayout: "readonly",
-  ScriptureSheet: "readonly",
-  ScriptureVerseText: "readonly",
   ScriptureWebScreen: "readonly",
   ScripturesHome: "readonly",
   SearchIcon: "readonly",
@@ -367,7 +360,6 @@ export const projectGlobals = {
   _endpointResolves: "readonly",
   _epSearchText: "readonly",
   _extends: "readonly",
-  _fnTextRedundantWithLink: "readonly",
   _hlColorHex: "readonly",
   _hlColorIndex: "readonly",
   _isWtlbFamily: "readonly",

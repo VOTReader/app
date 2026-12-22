@@ -36,7 +36,7 @@ const ALL = FILES.flatMap((f) => letters(f).map((l) => ({ file: f, letter: l }))
 const byId = (id) => ALL.find((x) => x.letter.id === id).letter;
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
-  'FootnoteSheet', 'FootnoteListSection', 'useMarkAsRead', 'useModalRegistry', 'Segments', 'ProphecyGroup', 'ProphecyExpandToggle',
+  'FootnoteListSection', 'useMarkAsRead', 'useModalRegistry', 'Segments', 'ProphecyGroup', 'ProphecyExpandToggle',
   'StaticSubtree', 'renderTextWithScripRefs', 'segmentRenderText'];
 let realAudio;
 beforeEach(() => {
@@ -47,7 +47,6 @@ beforeEach(() => {
   globalThis.HomeBtn = () => null;
   globalThis.NavButtons = () => null;
   globalThis.LibraryNav = LibraryNav;
-  globalThis.FootnoteSheet = () => null;
   globalThis.FootnoteListSection = () => null;
   globalThis.useMarkAsRead = () => {};
   globalThis.useModalRegistry = () => {};

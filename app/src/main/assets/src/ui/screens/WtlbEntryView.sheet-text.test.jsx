@@ -24,7 +24,7 @@ vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const 
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons',
   'LibraryNav', 'useMarkAsRead', 'WTLB_SCRIPTURES', 'colLetterArr', 'colPreface',
-  'wtlbHlKey', 'ExpandableVerse', 'GoToRefButton', 'ScriptureVerseText',
+  'wtlbHlKey', 
   'lookupVersesFromBooks', 'StaticSubtree', 'COL_BY_KEY'];
 
 const REF = 'John 3:16';
@@ -49,9 +49,6 @@ beforeEach(() => {
   globalThis.colLetterArr = () => [];
   globalThis.colPreface = () => null;
   globalThis.wtlbHlKey = (id, i) => `${id}:${i}`;
-  globalThis.ExpandableVerse = ({ text }) => <span className="fn-list-verse">{text}</span>;
-  globalThis.GoToRefButton = () => null;
-  globalThis.ScriptureVerseText = ({ text }) => <span>{text}</span>;
   globalThis.lookupVersesFromBooks = (ref) => (bibleLoaded && ref === REF ? VERSE : null);
   globalThis.StaticSubtree = ({ children }) => <>{children}</>;
   window.navHandoff = { peek: () => null, clear: () => {} };
@@ -64,7 +61,7 @@ afterEach(() => {
 });
 
 // A Format B entry (WTLB Part Two). Answers topics draw their own page (AnswersTopic.jsx, inline cites only),
-// and the sheet these tests read is the same one every Format B entry opens.
+// and the card these tests read is the same one every Format B entry opens.
 const ENTRY = {
   id: 'what-is-love', title: 'What Is Love?', num: 3,
   paragraphs: [{ align: 'justify', text: 'He gave His only Son {{ref:John 3:16}} for the world.' }],
@@ -84,14 +81,14 @@ const view = (footnotesMode) => (
   />
 );
 
-const sheetVerse = () => document.querySelector('.fn-sheet .sc-sheet-verse').textContent;
+const sheetVerse = () => document.querySelector('.note-card-body').textContent;
 
 describe('WtlbEntryView scripture sheet text — follows the lazy Bible corpus (sweep v73)', () => {
   it('fills in the open sheet once the Bible corpus loads and the entry re-renders', () => {
     const { rerender } = render(view(false));
     fireEvent.click(document.querySelector('a.wtlb-cite'));
     // Tapped before BOOKS landed: nothing can answer the ref yet.
-    expect(sheetVerse()).toBe('Verse text not available in app data');
+    expect(sheetVerse()).toBe('The words of this passage are not on this device.');
 
     // The corpus lands; useLazyBundles re-renders App, which re-renders the entry.
     bibleLoaded = true;
@@ -105,7 +102,7 @@ describe('WtlbEntryView scripture sheet text — follows the lazy Bible corpus (
     fireEvent.click(document.querySelector('.fn-ref, a.wtlb-cite'));
     bibleLoaded = true;
     rerender(view(true));
-    expect(document.querySelector('.footnote-list .fn-list-verse').textContent).toBe(VERSE);
+    expect(document.querySelector('.footnote-list-words').textContent).toBe(REF + ' ' + VERSE);
     expect(sheetVerse()).toBe(VERSE);
   });
 

@@ -1,0 +1,140 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   note-links: where a footnote leads inside the app
+   ═══════════════════════════════════════════════════════════════════════
+   A note's link names a letter, an entry, a topic or a study by its title,
+   or a page of the site by its address. These turn it into the link the app
+   opens (use-tap-through.js), against the registry index.html builds from
+   the corpora on the page (VOT_LETTER_REGISTRY, "<collection>::<title>").
+   noteFace says what a note is, for the note card and the end list alike.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { inAppTitleForUrl, findTitleIn, studyPartFor, titleKey } from './footnote-note.js';
+import { refHeading, loneReference, isPointer, textFragment, passageOf } from './note-view.js';
+
+/** The registry, or null before the corpora are on the page. @returns {Map<string, any> | null} */
+function registry() {
+  return typeof VOT_LETTER_REGISTRY !== 'undefined' && VOT_LETTER_REGISTRY && typeof VOT_LETTER_REGISTRY.get === 'function' ? VOT_LETTER_REGISTRY : null;
+}
+
+/** The registry's destination for a link (index.html's entry: id, volKey, isStudy, studyId...), or null.
+    @param {{ collection: string, letterTitle: string }} link @returns {any} */
+function destOf(link) {
+  const reg = registry();
+  return reg ? reg.get(link.collection + '::' + link.letterTitle) || null : null;
+}
+
+/**
+ * A letter, entry or topic by its title, as an in-app link, or null. A Bible study comes back marked
+ * `study`, and when the link names one of its parts (`part`, the url's #section) it carries that
+ * chapter: the study opens there, not on its first chapter (reader-behaviour-n1).
+ * @param {string} title @param {boolean} [answers] @param {string} [part]
+ */
+export function inAppLinkForTitle(title, answers = false, part = undefined) {
+  const reg = registry();
+  const hit = findTitleIn(reg ? reg.keys() : [], title, answers);
+  return hit ? withStudyPart(hit, part) : null;
+}
+
+/**
+ * A footnote's own in-app link (fn.link), carrying the part of a Bible study its web link's
+ * #section names: most study footnotes have both, and fn.link alone opened the first chapter.
+ * @param {any} fn
+ */
+export function footnoteInAppLink(fn) {
+  if (!fn || !fn.link) return null;
+  const page = fn.url ? inAppTitleForUrl(fn.url) : null;
+  return withStudyPart(fn.link, page ? page.part : undefined);
+}
+
+/** @param {{ collection: string, letterTitle: string }} hit @param {string} [part] */
+function withStudyPart(hit, part) {
+  const dest = destOf(hit);
+  if (!dest || !dest.isStudy) return hit;
+  const all = typeof BIBLE_STUDIES !== 'undefined' && Array.isArray(BIBLE_STUDIES) ? BIBLE_STUDIES : [];
+  const study = all.find((s) => s && (s.slug === dest.studyId || s.id === dest.studyId)) || null;
+  const ch = part ? studyPartFor(study, part) : null;
+  return ch ? { ...hit, study: true, studyChapterId: ch.id, partTitle: ch.title || '' } : { ...hit, study: true };
+}
+
+/**
+ * Open the in-app page a footnote's web link names (share-fn): an Answers topic
+ * may not be on the page yet, so it is fetched first; a page still not found
+ * opens on the web, as the link always did.
+ * @param {{ title: string, answers: boolean, part?: string }} page @param {string} url @param {(link: any) => void} onInAppLink
+ */
+export function openInAppPage(page, url, onInAppLink) {
+  const hit = inAppLinkForTitle(page.title, page.answers, page.part);
+  if (hit) { onInAppLink(hit); return; }
+  const web = () => { try { window.open(url, '_blank', 'noopener'); } catch (_e) { /* nothing more to try */ } };
+  const load = page.answers && typeof window.__loadAnswersCorpus === 'function' ? window.__loadAnswersCorpus() : null;
+  if (!load) { web(); return; }
+  Promise.resolve(load).then(() => {
+    const found = inAppLinkForTitle(page.title, page.answers, page.part);
+    if (found) onInAppLink(found); else web();
+  }, web);
+}
+
+/** A collection by the name a reader knows it by ("The Lord's Rebuke"). @param {any} link */
+function collectionName(link) {
+  if (link.answers) return 'Answers Only God Can Give';
+  if (link.study) return link.partTitle || 'Bible Study';
+  const cols = typeof COLLECTIONS !== 'undefined' && Array.isArray(COLLECTIONS) ? COLLECTIONS : [];
+  const col = cols.find((c) => c && c.registryLabel === link.collection);
+  return col ? col.label : link.collection || '';
+}
+
+/** Is the note's text only a pointer ("See: “Regarding The True Apostles”") whose words the heading already says, in
+    the title or in the volume beside it? About 100 notes are written so; any comment beyond that keeps its text.
+    @param {string | undefined} text @param {string[]} heading */
+function onlyNames(text, heading) {
+  const named = titleKey(String(text || '').replace(/^\s*(?:see also|also see|also read|see)\s*:?\s*/i, ''));
+  return !named || heading.some((h) => titleKey(h).includes(named));
+}
+
+/**
+ * What a footnote is, the same on the card and in the list at the page's end.
+ *   ref    the reference whose verse it shows, or '' ("Revelation 17" alone is a verse note, whatever its type)
+ *   title  the heading: the reference, or the linked page's title; '' when the note's own words are all there is
+ *   tag    the quiet word beside it: the verse's edition, or the volume the letter is in
+ *   text   the note's own words, '' when they only repeat the title
+ *   link   the in-app page, for onInAppLink; page: its site title when the link comes from the web address alone
+ *   url    the page on the web, or ''
+ * @param {any} fn
+ * @returns {{ ref: string, title: string, tag: string, text: string, link: any, page: any, url: string }}
+ */
+export function noteFace(fn) {
+  const url = (fn && fn.url) || '';
+  const none = { ref: '', title: '', tag: '', text: '', link: null, page: null, url };
+  if (!fn) return none;
+  const ref = fn.type === 'scripture' ? fn.ref : loneReference(fn.text);
+  if (ref) {
+    const h = refHeading(ref);
+    return { ...none, ref, title: h.name, tag: h.edition };
+  }
+  let link = /** @type {any} */ (footnoteInAppLink(fn));
+  const page = !link && url ? inAppTitleForUrl(url) : null;
+  if (page) link = inAppLinkForTitle(page.title, page.answers, page.part) || (page.answers ? { letterTitle: page.title, answers: true } : null);
+  const text = fn.text || '';
+  if (!link) return { ...none, text };
+  const tag = collectionName(link);
+  const named = onlyNames(text, [link.letterTitle, tag]);
+  if (!named && !isPointer(text)) return { ...none, text, link, page };
+  return { ...none, title: link.letterTitle, tag, text: named ? '' : text, link, page };
+}
+
+/**
+ * The passage of the linked letter a note points at, a paragraph an entry, [] when it names none or the letter is
+ * not on the page.
+ * @param {any} fn @param {any} link
+ * @returns {string[]}
+ */
+export function linkedPassage(fn, link) {
+  const frag = textFragment(fn && fn.url);
+  const excerpt = (link && link.excerpt) || '';
+  const dest = link && (frag || excerpt) ? destOf(link) : null;
+  if (!dest || dest.isStudy || typeof COL_BY_KEY === 'undefined') return [];
+  const col = COL_BY_KEY.get(dest.volKey);
+  const preface = col ? colPreface(col) : null;
+  const letter = col ? colLetterArr(col).find((/** @type {any} */ l) => l.id === dest.id) || (preface && preface.id === dest.id ? preface : null) : null;
+  return passageOf(letter && letter.blocks, { ...(frag || {}), excerpt });
+}

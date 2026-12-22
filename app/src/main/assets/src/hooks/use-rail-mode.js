@@ -4,22 +4,22 @@
    Global-scope module. Bundled into bundle-b via _entry-b.js.
 
    The desktop companion rail (Sol review #4, adjudicated the highest-value
-   desktop item): on a wide viewport the footnote / scripture sheets dock
+   desktop item): on a wide viewport the note card (and What's New) docks
    into the empty gutter BESIDE the reading column instead of opening as a
    bottom sheet 1,000+ px below the tapped marker. This hook is the ONE
    switch both the JSX semantics and the CSS key off:
 
-     - JSX (FootnoteSheet / ScriptureSheet): rail mode is NOT a modal —
+     - JSX (NoteCard, WhatsNewSheet): rail mode is NOT a modal —
        role="complementary" instead of dialog, no aria-modal, no backdrop,
        and the focus trap stays OFF (the reader keeps reading; trapping
        focus in a persistent side panel is an a11y bug, not a feature).
-     - CSS (.fn-sheet.rail): docked fixed panel in the right gutter.
+     - CSS (.note-card.rail, .fn-sheet.rail): docked fixed panel in the right gutter.
 
    THRESHOLD: 1640px CSS. At the 1600-tier column (--col-max 1040px) the
    gutter is (100vw − 1040)/2; 1640px is where that clears ~280px — the
    narrowest a footnote panel reads comfortably. The owner's laptop
    (≈2048 CSS px) gets a ~420px rail. KEEP IN SYNC with the
-   `@media (min-width: 1640px)` block in app.css (.fn-sheet.rail) — a
+   `@media (min-width: 1640px)` blocks in app.css — a
    test pins this constant so the pair can't drift silently.
 
    Escape/Back dismissal is unchanged in rail mode — the sheets' existing

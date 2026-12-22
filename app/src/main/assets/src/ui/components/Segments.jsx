@@ -5,7 +5,7 @@
 import { renderTextWithScripRefs } from '../../utils/render-text.jsx';
 import { segmentRenderText } from '../../utils/segment-dom-text.js';
 
-export function Segments({ segments, activeFn, onFnClick, onScripClick, onLetterClick, onInAppLink, studyMode: _studyMode, footnotes: _footnotes, highlightText }) {
+export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onInAppLink, studyMode: _studyMode, footnotes: _footnotes, highlightText }) {
   const activateOnKey = (event, activate) => {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
   };
@@ -16,14 +16,12 @@ export function Segments({ segments, activeFn, onFnClick, onScripClick, onLetter
   };
   return segments.map((seg, i) => {
     if (seg.t === "fn") {
-      // Always render as a gold circled number (Volumes style). Studies
-      // and Volumes now use the exact same footnote affordance: tap the
-      // number → FootnoteSheet shows scripture text / in-app link /
-      // external URL depending on the footnote type.
+      // A raised gold number, the same in a letter and in a study; its note opens in the card (NoteCard.jsx), which
+      // lights it while it is open (data-note-open).
       return (
         <span
           key={i}
-          className={`fn-ref${String(seg.v).length > 1 ? " is-long" : ""}${activeFn === seg.v ? " active" : ""}`}
+          className="fn-ref"
           data-fn-num={seg.v}
           onClick={() => onFnClick(seg.v)}
           onKeyDown={(e) => activateOnKey(e, () => onFnClick(seg.v))}

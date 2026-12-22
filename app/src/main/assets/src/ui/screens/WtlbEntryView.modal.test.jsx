@@ -10,7 +10,7 @@
         asks modalRegistry.isAnyOpen(); it read false and the transport kept
         scrolling the page out from under the open sheet.
 
-        LetterView's two sheets have registered since W1.5(a.2); this is the
+        LetterView's have registered since W1.5(a.2); this is the
         sibling that was missed. Registration ONLY — the Escape LISTENER
         stays single-source in useAndroidBack's dispatcher, and the test
         below pins that no keydown listener was added here (two listeners
@@ -33,7 +33,7 @@ vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const 
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons',
   'LibraryNav', 'useMarkAsRead', 'WTLB_SCRIPTURES', 'colLetterArr', 'colPreface',
-  'wtlbHlKey', 'ExpandableVerse', 'GoToRefButton', 'ScriptureVerseText',
+  'wtlbHlKey', 
   'lookupVersesFromBooks', 'StaticSubtree', 'COL_BY_KEY'];
 
 beforeEach(() => {
@@ -52,9 +52,6 @@ beforeEach(() => {
   globalThis.colLetterArr = () => [];
   globalThis.colPreface = () => null;
   globalThis.wtlbHlKey = (id, i) => `${id}:${i}`;
-  globalThis.ExpandableVerse = () => null;
-  globalThis.GoToRefButton = () => null;
-  globalThis.ScriptureVerseText = ({ text }) => <span>{text}</span>;
   globalThis.lookupVersesFromBooks = () => null;
   globalThis.StaticSubtree = ({ children }) => <>{children}</>;
   window.navHandoff = { peek: () => null, clear: () => {} };
@@ -86,11 +83,11 @@ const renderEntry = (props = {}) => render(
   />,
 );
 
-/** The inline `(Matthew 4:4)` cite — the only way in to this sheet. */
+/** The inline `(Matthew 4:4)` cite — the only way in to its card. */
 const openSheet = () => fireEvent.click(document.querySelector('a.wtlb-cite'));
-const sheet = () => document.querySelector('.fn-sheet');
+const sheet = () => document.querySelector('.note-card');
 
-describe('WtlbEntryView scripture sheet — modal registry [C1]', () => {
+describe('WtlbEntryView note card: modal registry [C1]', () => {
   it('registers with the registry while the sheet is open (it never did)', () => {
     renderEntry();
     expect(modalRegistry.isAnyOpen()).toBe(false);
@@ -98,7 +95,7 @@ describe('WtlbEntryView scripture sheet — modal registry [C1]', () => {
     // THE RED PROOF: pre-fix this stayed false with the sheet visibly open,
     // which is exactly what use-autoscroll asked before it kept scrolling.
     expect(modalRegistry.isAnyOpen()).toBe(true);
-    expect(modalRegistry.openIds()).toContain('wtlb-scripture-sheet');
+    expect(modalRegistry.openIds()).toContain('wtlb-note');
     expect(sheet().className).toContain('open');
   });
 
@@ -106,7 +103,7 @@ describe('WtlbEntryView scripture sheet — modal registry [C1]', () => {
     renderEntry();
     openSheet();
     expect(modalRegistry.isAnyOpen()).toBe(true);
-    fireEvent.click(document.querySelector('.fn-sheet-backdrop'));
+    fireEvent.click(document.querySelector('.note-card-x'));
     expect(modalRegistry.isAnyOpen()).toBe(false);
     expect(sheet().className).not.toContain('open');
   });
@@ -115,7 +112,7 @@ describe('WtlbEntryView scripture sheet — modal registry [C1]', () => {
     renderEntry();
     openSheet();
     const top = modalRegistry.peek();
-    expect(top.id).toBe('wtlb-scripture-sheet');
+    expect(top.id).toBe('wtlb-note');
     act(() => { top.dismiss(); });      // what useAndroidBack's Escape branch calls
     expect(modalRegistry.isAnyOpen()).toBe(false);
     expect(sheet().className).not.toContain('open');

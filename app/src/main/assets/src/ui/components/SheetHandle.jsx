@@ -2,7 +2,7 @@
    SheetHandle — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
    THE one grabber module for every bottom sheet. Replaces the three
-   cosmetic handle divs (fn-sheet-handle / select-sheet-handle /
+   cosmetic handle divs (the old footnote sheet's / select-sheet-handle /
    link-action-handle) that were duplicated across 9 sheets — an owner
    report: an older reader tapped the pill bar expecting it to close the
    sheet and nothing happened. Both the pill bar and the close button at the

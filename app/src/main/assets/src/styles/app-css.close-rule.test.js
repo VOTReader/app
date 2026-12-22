@@ -30,23 +30,21 @@ describe('#11 a sheet you look at or pick from shows its ×', () => {
   it('the plan sheets (Manage plan, Catch up, Day N) no longer hide it', () => {
     expect(hidingSelectors()).not.toMatch(/\.plan-sheet/);
   });
-  it('Scripture Reference (fn-sheet) no longer hides it', () => {
+  it("What's New (fn-sheet) no longer hides it", () => {
     expect(hidingSelectors()).not.toMatch(/(^|[ ,])\.fn-sheet\s+\.sheet-handle-back/);
   });
   it('a row menu (ui-row-sheet) shows it, not only to a screen reader', () => {
     expect(hidingSelectors()).not.toMatch(/\.ui-row-sheet/);
   });
-  it('a sheet that asks (Cancel | action at its foot), Journal insert and the footnote sheet (its own x) keep it hidden', () => {
+  it('a sheet that asks (Cancel | action at its foot), and Journal insert keep it hidden', () => {
     const h = hidingSelectors();
-    expect(h).toMatch(/\.fn-sheet:has\(\.fn-sheet-x\) \.sheet-handle-back/);
     expect(h).toMatch(/\.ui-sheet:has\(> \.ui-sheet-foot\) \.sheet-handle-back/);
     expect(h).toMatch(/\.jrn-insert-sheet \.sheet-handle-back/);
   });
-  it('the title after the grabber leaves the × its room on the plan, Scripture Reference and row sheets', () => {
+  it('the title after the grabber leaves the × its room on the plan, What\'s New and row sheets', () => {
     const m = CSS.match(/\.sheet-handle-row \+ :not\(:is\((.*)\) \*\)\s*\{\s*padding-right:\s*34px/);
     expect(m).not.toBeNull();
-    // the footnote sheet stays out (its own x sits in its number row); every other fn-sheet takes the room
-    expect(m[1].replace('.fn-sheet:has(.fn-sheet-x)', '')).not.toMatch(/\.plan-sheet|\.fn-sheet|\.ui-row-sheet/);
+    expect(m[1]).not.toMatch(/\.plan-sheet|\.fn-sheet|\.ui-row-sheet/);
   });
 });
 

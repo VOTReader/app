@@ -19,16 +19,13 @@ import { Segments } from '../components/Segments.jsx';
 import { ProphecyGroup } from '../components/ProphecyGroup.jsx';
 import { ProphecyCard } from '../components/ProphecyCard.jsx';
 import { ProphecyExpandToggle } from '../components/ProphecyExpandToggle.jsx';
-import { FootnoteSheet } from '../components/FootnoteSheet.jsx';
+import { NoteCard } from '../components/NoteCard.jsx';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
-import { ExpandableVerse } from '../components/ExpandableVerse.jsx';
-import { InAppLinkButton } from '../components/InAppLinkButton.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { StudyPanels } from '../components/StudyPanels.jsx';
 import { InlineNotes } from '../components/InlineNotes.jsx';
 import { InlineEcho } from '../components/InlineEcho.jsx';
-import { ScriptureSheet } from '../components/ScriptureSheet.jsx';
 import { SheetHandle } from '../components/SheetHandle.jsx';
 import { useFocusTrap } from '../../hooks/use-focus-trap.js';
 import { useModalRegistry } from '../../hooks/use-modal-registry.js';
@@ -64,12 +61,12 @@ const LONG = 'And I saw a new heaven and a new earth, for the first heaven and t
 
 /** Every global a test below installs; each one's prior value is put back after it. */
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
-  'FootnoteSheet', 'FootnoteListSection', 'ExpandableVerse', 'InAppLinkButton', 'GoToRefButton',
+  'NoteCard', 'FootnoteListSection',
   'Segments', 'ProphecyGroup', 'ProphecyCard', 'ProphecyExpandToggle', 'StaticSubtree', '_extends',
-  'TabsNavBtn', 'useMarkAsRead', 'ScriptureVerseText', 'VerseWithNumbers', 'lookupVersesFromBooks', '__scrollEl',
+  'TabsNavBtn', 'useMarkAsRead', 'VerseWithNumbers', 'lookupVersesFromBooks', '__scrollEl',
   'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'useRailMode', 'COL_BY_KEY', 'COL_BY_LETTER_SC',
   'WTLB_SCRIPTURES', 'colLetterArr', 'colPreface', 'wtlbHlKey',
-  'StudyPanels', 'InlineNotes', 'InlineEcho', 'ScriptureSheet', 'MATTHEW_NKJV', 'MATTHEW', 'ModeToggle',
+  'StudyPanels', 'InlineNotes', 'InlineEcho', 'MATTHEW_NKJV', 'MATTHEW', 'ModeToggle',
   'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'studyHlKey', 'bibleHlKey', 'getNotesForVerse', 'getEchoesForVerse',
   'OT_BOOK_IDS', 'TRANSLATION_OPTIONS', 'LetterView', 'ChapterView', 'studyShortTitle', 'ANSWERS_META', 'AnnotationStore', 'NoteStore'];
 let saved;
@@ -88,23 +85,21 @@ beforeEach(() => {
   document.title = 'VOTReader';
   Object.assign(globalThis, {
     ReactDOM, ScreenLayout, LibraryNav, Segments, ProphecyGroup, ProphecyCard, ProphecyExpandToggle,
-    FootnoteSheet, FootnoteListSection, ExpandableVerse, InAppLinkButton, __scrollEl: null,
+    NoteCard, FootnoteListSection, __scrollEl: null,
     StickyChapterNav: () => null,
     HomeBtn: () => null,
     TabsNavBtn: () => null,
     NavButtons: () => null,
-    GoToRefButton: ({ refStr, onGo }) => <button type="button" className="go-to-ref-btn" onClick={() => onGo({ type: 'bible', ref: refStr })}>Go to Scripture</button>,
     StaticSubtree: ({ children }) => <>{children}</>,
     _extends: (a, b) => ({ ...a, ...b }),
     useMarkAsRead: () => {},
-    ScriptureVerseText: ({ text }) => <span>{text}</span>,
     VerseWithNumbers: ({ text }) => <span>{text}</span>,
     lookupVersesFromBooks: () => null,
     SheetHandle, useFocusTrap, useModalRegistry, useRailMode: () => false,
     COL_BY_KEY: new Map(), COL_BY_LETTER_SC: new Map(),
     WTLB_SCRIPTURES: { 'Matthew 4:4': 'But He answered and said, It is written.', 'John 3:16': LONG },
     colLetterArr: () => [], colPreface: () => null, wtlbHlKey: (id, i) => 'wtlb:' + id + ':' + i,
-    StudyPanels, InlineNotes, InlineEcho, ScriptureSheet,
+    StudyPanels, InlineNotes, InlineEcho,
     MATTHEW_NKJV: { 'Isaiah 7:14': 'Behold, the virgin shall conceive.', 'Micah 5:2': 'But you, Bethlehem.' },
     ModeToggle: () => null,
     HighlightableText: ({ text }) => <span>{text}</span>,
@@ -190,11 +185,11 @@ describe('leaks — LetterView', () => {
   it('mount/unmount 20x leaves nothing running', async () => {
     await leakFree('LetterView', () => renderLetter());
   });
-  it('with a footnote sheet open at unmount', async () => {
-    await leakFree('LetterView + FootnoteSheet', () => renderLetter(), () => { expect(click('.fn-ref[data-fn-num="1"]')).toBe(true); });
+  it('with a footnote card open at unmount', async () => {
+    await leakFree('LetterView + note card', () => renderLetter(), () => { expect(click('.fn-ref[data-fn-num="1"]')).toBe(true); });
   });
-  it('with the inline scripture sheet open at unmount', async () => {
-    await leakFree('LetterView + scripture sheet', () => renderLetter(), () => { expect(click('.inline-scrip-ref')).toBe(true); });
+  it('with the card of an inline reference open at unmount', async () => {
+    await leakFree('LetterView + reference card', () => renderLetter(), () => { expect(click('.inline-scrip-ref')).toBe(true); });
   });
 });
 
@@ -214,11 +209,11 @@ const renderEntry = (props = {}) => render(
 
 describe('leaks — WtlbEntryView', () => {
   it('inline cites', async () => { await leakFree('WtlbEntryView', () => renderEntry()); });
-  it('footnotes mode, sheet open at unmount', async () => {
-    await leakFree('WtlbEntryView + sheet', () => renderEntry({ footnotesMode: true }), () => { expect(click('.fn-ref')).toBe(true); });
+  it('footnotes mode, card open at unmount', async () => {
+    await leakFree('WtlbEntryView + card', () => renderEntry({ footnotesMode: true }), () => { expect(click('.fn-ref')).toBe(true); });
   });
-  it('the scripture sheet open from a cite at unmount', async () => {
-    await leakFree('WtlbEntryView + cite sheet', () => renderEntry(), () => { expect(click('a.wtlb-cite')).toBe(true); });
+  it('the card open from a cite at unmount', async () => {
+    await leakFree('WtlbEntryView + cite card', () => renderEntry(), () => { expect(click('a.wtlb-cite')).toBe(true); });
   });
   it('an Answers topic', async () => {
     const tino = ANSWERS.find((e) => e.id === 'there-is-no-other');
@@ -246,8 +241,8 @@ describe('leaks — Matthew Study Bible', () => {
   );
   it('ChapterView, PDF mode', async () => { await leakFree('ChapterView pdf', () => renderCh()); });
   it('ChapterView, inline mode', async () => { await leakFree('ChapterView inline', () => renderCh({ mode: 'inline' })); });
-  it('ChapterView with the ScriptureSheet open at unmount', async () => {
-    await leakFree('ChapterView + ScriptureSheet', () => renderCh(), () => { expect(click('button.scripture-ref')).toBe(true); });
+  it('ChapterView with the note card open at unmount', async () => {
+    await leakFree('ChapterView + note card', () => renderCh(), () => { expect(click('button.scripture-ref')).toBe(true); });
   });
   it('MatthewChapterView', async () => {
     globalThis.MATTHEW = MATT;
@@ -309,7 +304,7 @@ describe('leaks — Bible/Letter studies', () => {
         isRead={(id) => id === 'ch1'} markAsReadEnabled currentChapter="ch1" backHint={{ title: 'Studies' }} onTapThroughBack={() => {}} />,
     ));
   });
-  it('BibleStudyChapterView with its footnote sheet open at unmount', async () => {
+  it('BibleStudyChapterView with its footnote card open at unmount', async () => {
     const noop = () => {};
     window.__loadVotCorpus = vi.fn(() => Promise.resolve());
     try {

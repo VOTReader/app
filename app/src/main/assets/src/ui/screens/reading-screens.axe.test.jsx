@@ -3,10 +3,10 @@
    ─────────────────────────────────────────────────────────────────────
    Each reading screen rendered in jsdom in a populated state, with the real
    ScreenLayout and LibraryNav around it, then once more with its modal sheet
-   open (the footnote bubble's FootnoteSheet, the inline cite's scripture
-   sheet, Matthew's ScriptureSheet, the Answers landing's sheets), and axe
-   asked for serious/critical findings; each open sheet must also be a named
-   modal dialog with focus inside it (useFocusTrap). Layout-blind rules (contrast, target size) are measured in the
+   open (the note card from a number or a cite, the Answers landing's sheets), and axe
+   asked for serious/critical findings; each open one must also be a named
+   dialog with focus inside it (useFocusTrap), modal but for the note card,
+   which leaves the page beside it readable. Layout-blind rules (contrast, target size) are measured in the
    browser, not here: see ui/a11y/axe-run.js. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -19,16 +19,13 @@ import { Segments } from '../components/Segments.jsx';
 import { ProphecyGroup } from '../components/ProphecyGroup.jsx';
 import { ProphecyCard } from '../components/ProphecyCard.jsx';
 import { ProphecyExpandToggle } from '../components/ProphecyExpandToggle.jsx';
-import { FootnoteSheet } from '../components/FootnoteSheet.jsx';
+import { NoteCard } from '../components/NoteCard.jsx';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
-import { ExpandableVerse } from '../components/ExpandableVerse.jsx';
-import { InAppLinkButton } from '../components/InAppLinkButton.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { StudyPanels } from '../components/StudyPanels.jsx';
 import { InlineNotes } from '../components/InlineNotes.jsx';
 import { InlineEcho } from '../components/InlineEcho.jsx';
-import { ScriptureSheet } from '../components/ScriptureSheet.jsx';
 import { SheetHandle } from '../components/SheetHandle.jsx';
 import { useFocusTrap } from '../../hooks/use-focus-trap.js';
 import { useModalRegistry } from '../../hooks/use-modal-registry.js';
@@ -65,12 +62,12 @@ const LONG = 'And I saw a new heaven and a new earth, for the first heaven and t
 
 /** Every global a test below installs; each one's prior value is put back after it. */
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
-  'FootnoteSheet', 'FootnoteListSection', 'ExpandableVerse', 'InAppLinkButton', 'GoToRefButton',
+  'NoteCard', 'FootnoteListSection',
   'Segments', 'ProphecyGroup', 'ProphecyCard', 'ProphecyExpandToggle', 'StaticSubtree', '_extends',
-  'TabsNavBtn', 'useMarkAsRead', 'ScriptureVerseText', 'VerseWithNumbers', 'lookupVersesFromBooks', '__scrollEl',
+  'TabsNavBtn', 'useMarkAsRead', 'VerseWithNumbers', 'lookupVersesFromBooks', '__scrollEl',
   'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'useRailMode', 'COL_BY_KEY', 'COL_BY_LETTER_SC',
   'WTLB_SCRIPTURES', 'colLetterArr', 'colPreface', 'wtlbHlKey',
-  'StudyPanels', 'InlineNotes', 'InlineEcho', 'ScriptureSheet', 'MATTHEW_NKJV', 'MATTHEW', 'ModeToggle',
+  'StudyPanels', 'InlineNotes', 'InlineEcho', 'MATTHEW_NKJV', 'MATTHEW', 'ModeToggle',
   'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'studyHlKey', 'bibleHlKey', 'getNotesForVerse', 'getEchoesForVerse',
   'OT_BOOK_IDS', 'TRANSLATION_OPTIONS', 'LetterView', 'ChapterView', 'studyShortTitle', 'ANSWERS_META', 'AnnotationStore', 'NoteStore'];
 let saved;
@@ -85,23 +82,21 @@ beforeEach(() => {
   document.title = 'VOTReader';
   Object.assign(globalThis, {
     ReactDOM, ScreenLayout, LibraryNav, Segments, ProphecyGroup, ProphecyCard, ProphecyExpandToggle,
-    FootnoteSheet, FootnoteListSection, ExpandableVerse, InAppLinkButton, __scrollEl: null,
+    NoteCard, FootnoteListSection, __scrollEl: null,
     StickyChapterNav: () => null,
     HomeBtn: () => null,
     TabsNavBtn: () => null,
     NavButtons: () => null,
-    GoToRefButton: ({ refStr, onGo }) => <button type="button" className="go-to-ref-btn" onClick={() => onGo({ type: 'bible', ref: refStr })}>Go to Scripture</button>,
     StaticSubtree: ({ children }) => <>{children}</>,
     _extends: (a, b) => ({ ...a, ...b }),
     useMarkAsRead: () => {},
-    ScriptureVerseText: ({ text }) => <span>{text}</span>,
     VerseWithNumbers: ({ text }) => <span>{text}</span>,
     lookupVersesFromBooks: () => null,
     SheetHandle, useFocusTrap, useModalRegistry, useRailMode: () => false,
     COL_BY_KEY: new Map(), COL_BY_LETTER_SC: new Map(),
     WTLB_SCRIPTURES: { 'Matthew 4:4': 'But He answered and said, It is written.', 'John 3:16': LONG },
     colLetterArr: () => [], colPreface: () => null, wtlbHlKey: (id, i) => 'wtlb:' + id + ':' + i,
-    StudyPanels, InlineNotes, InlineEcho, ScriptureSheet,
+    StudyPanels, InlineNotes, InlineEcho,
     MATTHEW_NKJV: { 'Isaiah 7:14': 'Behold, the virgin shall conceive.', 'Micah 5:2': 'But you, Bethlehem.' },
     ModeToggle: () => null,
     HighlightableText: ({ text }) => <span>{text}</span>,
@@ -172,15 +167,17 @@ const renderLetter = (props = {}, letter = LETTER) => render(
     onNavigate={() => {}} onHome={() => {}} onNavigateToLink={() => {}} onInAppLink={() => {}} {...props} />,
 );
 
-/** The open sheet: a modal dialog, named, holding focus (useFocusTrap). */
-function expectModal(name) {
+/** The open sheet: a dialog, named, holding focus (useFocusTrap). */
+function expectModal(name, modal = true) {
   const dialog = [...document.querySelectorAll('[role="dialog"]')].find((d) => d.getAttribute('aria-hidden') !== 'true');
   expect(dialog, 'an open dialog').toBeTruthy();
-  expect(dialog.getAttribute('aria-modal')).toBe('true');
+  expect(dialog.getAttribute('aria-modal')).toBe(modal ? 'true' : null);
   expect(dialog.getAttribute('aria-label')).toBe(name);
   expect(dialog.contains(document.activeElement), 'focus is inside the dialog').toBe(true);
   return dialog;
 }
+/** The open note card: the same, but the page stays readable beside it. */
+const expectCard = (name) => expectModal(name, false);
 const clean = async () => expect(await seriousViolations(document)).toEqual([]);
 
 describe('axe — LetterView', () => {
@@ -194,35 +191,34 @@ describe('axe — LetterView', () => {
     await clean();
   });
 
-  it('the footnote bubble says it opens a dialog, and the FootnoteSheet it opens is a named modal holding focus', async () => {
+  it('a number says it opens a dialog, and the card it opens is a named dialog holding focus', async () => {
     renderLetter();
     const bubble = document.querySelector('.fn-ref[data-fn-num="1"]');
     expect(bubble.getAttribute('aria-haspopup')).toBe('dialog');
     act(() => { fireEvent.click(bubble); });
-    expectModal('Footnote 1');
+    expectCard('Footnote 1');
     await clean();
   });
 
-  it('a link footnote\'s sheet too', async () => {
+  it('a link footnote\'s card too', async () => {
     renderLetter();
     act(() => { fireEvent.click(document.querySelector('.fn-ref[data-fn-num="2"]')); });
-    expectModal('Footnote 2');
+    expectCard('Footnote 2');
     await clean();
   });
 
-  it('with the inline scripture sheet open', async () => {
+  it('with an inline reference\'s card open', async () => {
     renderLetter();
     act(() => { fireEvent.click(document.querySelector('.inline-scrip-ref')); });
-    expectModal('Scripture Matthew 7:14');
+    expectCard('Matthew 7:14');
     await clean();
   });
 
-  it('the footnote list\'s Read more says whether it is open', () => {
+  it('a list row is a button of its own, and opens the same card', async () => {
     renderLetter();
-    const more = document.querySelector('.footnote-verse-toggle');
-    expect(more.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(more);
-    expect(more.getAttribute('aria-expanded')).toBe('true');
+    act(() => { fireEvent.click(document.querySelector('.footnote-list-num')); });
+    expectCard('Footnote 1');
+    await clean();
   });
 });
 
@@ -255,17 +251,17 @@ describe('axe — WtlbEntryView', () => {
     await clean();
   });
 
-  it('with the scripture sheet open from a cite', async () => {
+  it('with the card open from a cite', async () => {
     renderEntry();
     act(() => { fireEvent.click(document.querySelector('a.wtlb-cite')); });
-    expectModal('Scripture Matthew 4:4');
+    expectCard('Matthew 4:4');
     await clean();
   });
 
-  it('with the scripture sheet open from a footnote bubble', async () => {
+  it('with the card open from a number', async () => {
     renderEntry({ footnotesMode: true });
     act(() => { fireEvent.click(document.querySelector('.fn-ref')); });
-    expectModal('Scripture Matthew 4:4');
+    expectCard('Footnote 1');
     await clean();
   });
 
@@ -308,10 +304,10 @@ describe('axe — ChapterView (the Matthew Study Bible chapter)', () => {
     await clean();
   });
 
-  it('with the ScriptureSheet open (a named modal holding focus)', async () => {
+  it('with the note card open', async () => {
     renderCh();
     act(() => { fireEvent.click(document.querySelector('button.scripture-ref')); });
-    expectModal('Scripture Isaiah 7:14');
+    expectCard('Isaiah 7:14');
     await clean();
   });
 });
@@ -437,7 +433,7 @@ describe('axe — BibleStudyChapterView (LetterView in study mode)', () => {
       );
       await clean();
       act(() => { fireEvent.click(document.querySelector('.fn-ref')); });
-      expectModal('Footnote 1');
+      expectCard('Footnote 1');
       await clean();
     } finally { delete window.__loadVotCorpus; }
   });

@@ -1128,7 +1128,7 @@ export function validateScriptureDict(dict, opts = {}) {
  * footnote data honest going forward.
  *
  * `dict` is a ref->text map. Compound values ("Ref A — text | Ref B — text")
- * are split into parts (mirroring ScriptureVerseText) and each part validated
+ * are split into parts (mirroring utils/note-view.js versePassages) and each part validated
  * against its own label-ref.
  *
  * @param {Record<string, string>} dict

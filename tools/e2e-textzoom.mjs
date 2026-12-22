@@ -406,7 +406,7 @@ async function walkMore(page, { scale, setScale, stop, key }) {
     await tab('Read'); await tap('volumes of truth'); await tap('^volume two'); await tap('the seventh day'); await settle(1200); await top();
     await tap('^more$'); await must('.more-menu', 'the letter\'s More menu'); await stop('letter-more'); await esc();
     if (!(await clickSel('.fn-ref'))) throw new Error('no footnote marker (.fn-ref) in the letter');
-    await settle(); await must('.fn-sheet, [class*="fn-sheet"], [class*="footnote-sheet"]', 'the footnote sheet'); await stop('footnote'); await esc();   // one Escape: with nothing open, Escape is Back
+    await settle(); await must('.note-card.open', 'the footnote card'); await stop('footnote'); await esc();   // one Escape: with nothing open, Escape is Back
     if (!(await select('p.letter-para', 0, 40))) throw new Error('no paragraph to select');
     await settle(1200); await stop('sel-sheet');
     await tap('^yellow highlight'); await unselect();

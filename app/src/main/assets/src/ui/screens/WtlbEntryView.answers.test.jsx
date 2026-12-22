@@ -2,8 +2,8 @@
 /* An Answers topic in WtlbEntryView (AOGCG Topic stage):
    - U5: exactly one Back. The "‹ Back to …" pill is folded into the nav ‹, which goes where the pill
      went and names it; with no pill the ‹ goes to Answers.
-   - O2 / U6: a cite opens the kit scripture sheet with the site's own translation note where refMeta
-     has one ("On the site this reference opens the HCSB"), and the page draws no footnote bubbles. */
+   - O2 / U6: a cite opens the note card, which links to the site's own translation where refMeta
+     names one ("The website links to the HCSB"), and the page draws no footnote bubbles. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
@@ -25,7 +25,7 @@ const A = ctx.ANSWERS, M = ctx.ANSWERS_META;
 const TINO = A.find((e) => e.id === 'there-is-no-other');
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav', 'useMarkAsRead', 'WTLB_SCRIPTURES', 'COL_BY_KEY',
-  'colLetterArr', 'colPreface', 'ExpandableVerse', 'GoToRefButton', 'ScriptureVerseText', 'lookupVersesFromBooks', 'StaticSubtree',
+  'colLetterArr', 'colPreface', 'lookupVersesFromBooks', 'StaticSubtree',
   'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'useRailMode'];
 /** The app's focus trap, reduced to the ref it hands back (the trap has its own tests). */
 function useFocusTrapStub() { return React.useRef(null); }
@@ -42,9 +42,6 @@ beforeEach(() => {
   globalThis.COL_BY_KEY = new Map();
   globalThis.colLetterArr = () => [];
   globalThis.colPreface = () => null;
-  globalThis.ExpandableVerse = () => null;
-  globalThis.GoToRefButton = () => null;
-  globalThis.ScriptureVerseText = ({ text }) => <span>{text}</span>;
   globalThis.lookupVersesFromBooks = () => null;
   globalThis.StaticSubtree = ({ children }) => <>{children}</>;
   if (!globalThis.SheetHandle) globalThis.SheetHandle = ({ onClose }) => <button type="button" className="sheet-handle-back" onClick={onClose}>close</button>;
@@ -85,17 +82,16 @@ describe('WtlbEntryView — an Answers topic has one Back (U5)', () => {
 });
 
 describe('WtlbEntryView — an Answers cite and its translation note (O2, U6)', () => {
-  it('draws cites inline only, and the sheet names the translation the site opens', () => {
+  it('draws cites inline only, and the card names the translation the site opens', () => {
     topic();
     expect(document.querySelector('.fn-ref')).toBeNull();
     const cite = document.querySelector('[data-hl-key="wtlb:there-is-no-other:42"] .wtlb-cite[data-n="2"]');
     expect(cite.textContent).toBe('(Deuteronomy 32:39)');
     act(() => { fireEvent.click(cite); });
-    const sheet = document.querySelector('.fn-sheet.open');
-    expect(sheet.querySelector('.sc-sheet-cite').textContent).toBe('Deuteronomy 32:39');
-    expect(sheet.querySelector('.ans-sc-note .ans-note').textContent.split(String.fromCharCode(160)).join(' ')).toBe('On the site this reference opens the HCSB. Shown here: NKJV.');
-    const link = sheet.querySelector('.ans-sc-note a');
-    expect(link.textContent).toBe('Open the HCSB on Bible Gateway');
+    const card = document.querySelector('.note-card.open');
+    expect(card.querySelector('.note-card-title').textContent).toBe('Deuteronomy 32:39 NKJV');
+    const link = card.querySelector('.note-card-link');
+    expect(link.textContent.split(String.fromCharCode(160)).join(' ')).toBe('The website links to the HCSB');
     expect(link.getAttribute('href')).toBe(M['there-is-no-other'].refMeta['42'][1].siteUrl);
   });
 });

@@ -27,7 +27,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { OnStrip } from '../pager/test-utils.jsx';
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons',
-  'LibraryNav', 'FootnoteSheet', 'useMarkAsRead', 'useModalRegistry', 'Segments',
+  'LibraryNav', 'useMarkAsRead', 'useModalRegistry', 'Segments',
   'ProphecyGroup', 'ProphecyExpandToggle', 'letterHlKey', 'StaticSubtree'];
 
 let playCalls;
@@ -46,7 +46,6 @@ beforeEach(() => {
   globalThis.HomeBtn = () => null;
   globalThis.NavButtons = () => null;
   globalThis.LibraryNav = LibraryNav;      // the REAL nav — the back label is its contract
-  globalThis.FootnoteSheet = () => null;
   globalThis.useMarkAsRead = () => {};
   globalThis.useModalRegistry = () => {};
   globalThis.Segments = () => null;

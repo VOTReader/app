@@ -20,7 +20,7 @@ import { MatthewChapterView } from './MatthewChapterView.jsx';
 
 const STUBBED = [
   'ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HighlightableText',
-  'LinkIcon', 'BookmarkIcon', 'InlineEcho', 'InlineNotes', 'ScriptureSheet',
+  'LinkIcon', 'BookmarkIcon', 'InlineEcho', 'InlineNotes', 
   'StudyPanels', 'studyHlKey', 'useMarkAsRead', 'useModalRegistry',
   'MATTHEW', 'ChapterView', 'ModeToggle', 'studyShortTitle',
   'BIBLE_AUDIO_MANIFEST',
@@ -45,7 +45,6 @@ beforeEach(() => {
   globalThis.BookmarkIcon = () => null;
   globalThis.InlineEcho = () => null;
   globalThis.InlineNotes = () => null;
-  globalThis.ScriptureSheet = () => null;
   globalThis.StudyPanels = () => null;
   globalThis.studyHlKey = (id, n) => `study:${id}:${n}`;
   globalThis.useMarkAsRead = () => {};

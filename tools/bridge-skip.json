@@ -3,7 +3,6 @@
   "ui/_entry-d.js": {
     "LibraryNav": "screen tests stub it (the real one needs HomeBtn / NavButtons / TabsNavBtn from bundle-b)",
     "ScreenLayout": "screen-routes tests stub it (the real one needs TabsNavBtn)",
-    "GoToRefButton": "FootnoteSheet / FootnoteListSection / ScriptureSheet tests stub it",
     "bookCategory": "the real one reads index.html's _OT_BOOKS_INLINE, absent in LinkCard / nav-index tests",
     "buildNavTree": "LinkPicker tests stub nav-index",
     "buildSourceEndpoint": "LinkPicker / VersePicker / excerpt-picker tests stub nav-index",

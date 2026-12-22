@@ -40,7 +40,7 @@
      holy-days-source  each Holy Days entry's sourceLabel names a collection
                      that holds an item of the same title (the original).
      footnote        an fn bubble's footnote exists; a scripture footnote's ref
-                     finds its verse text the way FootnoteSheet does: the
+                     finds its verse text the way LetterView does: the
                      owner's nkjv dict, key exact (translation tag included),
                      then for an untagged ref the bundled NKJV Bible.
      inline-cite     a {{ref:…}} cite, the way its reader looks it up

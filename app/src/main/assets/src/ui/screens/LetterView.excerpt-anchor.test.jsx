@@ -18,7 +18,7 @@ vi.mock('../components/ReadAlongHighlight.jsx', () => ({
 }));
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons',
-  'LibraryNav', 'FootnoteSheet', 'useMarkAsRead', 'useModalRegistry', 'Segments',
+  'LibraryNav', 'useMarkAsRead', 'useModalRegistry', 'Segments',
   'ProphecyGroup', 'ProphecyExpandToggle', 'letterHlKey', 'StaticSubtree'];
 let realAudio;
 const scrolled = [];
@@ -33,7 +33,6 @@ beforeEach(() => {
   globalThis.HomeBtn = () => null;
   globalThis.NavButtons = () => null;
   globalThis.LibraryNav = LibraryNav;
-  globalThis.FootnoteSheet = () => null;
   globalThis.useMarkAsRead = () => {};
   globalThis.useModalRegistry = () => {};
   globalThis.Segments = ({ segments }) => <>{(segments || []).map((s, i) => <span key={i}>{s.v}</span>)}</>;

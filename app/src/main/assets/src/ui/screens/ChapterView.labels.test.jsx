@@ -21,7 +21,7 @@ import { LibraryNav } from '../components/LibraryNav.jsx';
 
 const GLOBALS = ['ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HomeBtn', 'NavButtons',
   'ChapterBookmarkBtn', 'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'InlineEcho',
-  'InlineNotes', 'ScriptureSheet', 'StudyPanels', 'studyHlKey', 'useMarkAsRead',
+  'InlineNotes', 'StudyPanels', 'studyHlKey', 'useMarkAsRead',
   'useModalRegistry'];
 
 let bookmarkProps;
@@ -40,7 +40,6 @@ beforeEach(() => {
   globalThis.BookmarkIcon = () => null;
   globalThis.InlineEcho = () => null;
   globalThis.InlineNotes = () => null;
-  globalThis.ScriptureSheet = () => null;
   globalThis.StudyPanels = () => null;
   globalThis.studyHlKey = (id, n) => `study:${id}:${n}`;
   globalThis.useMarkAsRead = () => {};

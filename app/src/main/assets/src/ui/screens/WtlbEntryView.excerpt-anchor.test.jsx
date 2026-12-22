@@ -19,7 +19,7 @@ vi.mock('../components/ReadAlongHighlight.jsx', () => ({
 }));
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav', 'useMarkAsRead',
-  'WTLB_SCRIPTURES', 'COL_BY_KEY', 'colLetterArr', 'colPreface', 'ExpandableVerse', 'GoToRefButton', 'ScriptureVerseText',
+  'WTLB_SCRIPTURES', 'COL_BY_KEY', 'colLetterArr', 'colPreface', 
   'lookupVersesFromBooks', 'StaticSubtree'];
 const scrolled = [];
 beforeEach(() => {
@@ -36,9 +36,6 @@ beforeEach(() => {
   globalThis.COL_BY_KEY = new Map();
   globalThis.colLetterArr = () => [];
   globalThis.colPreface = () => null;
-  globalThis.ExpandableVerse = () => null;
-  globalThis.GoToRefButton = () => null;
-  globalThis.ScriptureVerseText = ({ text }) => <span>{text}</span>;
   globalThis.lookupVersesFromBooks = () => null;
   globalThis.StaticSubtree = ({ children }) => <>{children}</>;
   window.navHandoff = { peek: () => null, clear: () => {} };

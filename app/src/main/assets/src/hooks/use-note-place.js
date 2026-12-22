@@ -1,0 +1,171 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   useNotePlace: the note card and the page it lies on
+   ═══════════════════════════════════════════════════════════════════════
+   The card (NoteCard.jsx) covers the foot of a page that stays bright and
+   live: the reader reads the sentence and its note together. This keeps the
+   two together:
+
+     - the number, reference or list row the card was opened from is lit
+       (data-note-open, an attribute React does not own) while it is open;
+     - it is never under the card: the page glides just enough to lift it
+       clear, again when the card grows;
+     - a tap on the page's words puts the card away and does nothing else; a
+       tap on another number or reference shows that one; a link or a button
+       does its own work, and the card goes;
+     - reading on puts it away: once the reader has scrolled the lit words
+       off the screen. The page moving by itself (read-along) does not;
+     - selecting words in the page puts it away too.
+
+   In the companion rail (use-rail-mode.js) the card stands beside the page,
+   so only the light, and a second tap on the lit number, are left.
+
+   The glide is one jump for one tap, as every landing is, not a sixth
+   writer of the page's place (use-autoscroll.js, the lease): an open card is
+   in the modal registry, and that holds autoscroll still.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { scrollBehavior } from '../utils/reduced-motion.js';
+
+/** What opens a note. */
+const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline-note-scripture, .footnote-list-item';
+/** What a tap in the page can mean besides "put it away". */
+const LIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], .letter-link-ref, .tap-ref,'
+  + ' .verse-link-icon, .inline-bookmark-icon, .inline-link-icon, .hl-note-icon, mark.hl-mark';
+/** A tap this fresh is the one that opened the card; an older one (Back, reopening a note) is not. */
+const TAP_MS = 1200;
+/** Air between the lit words and the card, and under the top bar. */
+const CLEAR = 18;
+const UNDER_BAR = 72;
+
+/** The scroller of the page being read: the pages beside it are in the document too. @returns {Element | null} */
+function pageScroller() {
+  return document.querySelector('.pager-page.is-active .screen-scroll') || document.querySelector('.screen-scroll');
+}
+
+/** A footnote's number in the page being read, or null. @param {string | number | null | undefined} num @returns {HTMLElement | null} */
+export function numberInText(num) {
+  if (num == null) return null;
+  const root = pageScroller() || document;
+  return /** @type {HTMLElement | null} */ (root.querySelector('.fn-ref[data-fn-num="' + String(num).replace(/"/g, '\\"') + '"]'));
+}
+
+/** Its row in the list at the page's end. @param {string | number | null | undefined} num @returns {HTMLElement | null} */
+export function rowOfNote(num) {
+  if (num == null) return null;
+  const root = pageScroller() || document;
+  return /** @type {HTMLElement | null} */ (root.querySelector('.footnote-list-item[data-fn-row="' + String(num).replace(/"/g, '\\"') + '"]'));
+}
+
+/**
+ * @param {{
+ *   item: { num?: string | number | null, ref?: string } | null,
+ *   cardRef: { current: HTMLElement | null },
+ *   rail: boolean,
+ *   onClose: () => void,
+ * }} opts  item: what the card shows; a new object is a new tap
+ * @returns {{ goTo: (el: HTMLElement | null) => void }}  goTo: light another place and bring it to the middle of what
+ *   the card leaves free
+ */
+export function useNotePlace({ item, cardRef, rail, onClose }) {
+  const tapRef = React.useRef(/** @type {{ el: HTMLElement, at: number } | null} */ (null));
+  const anchorRef = React.useRef(/** @type {HTMLElement | null} */ (null));
+  const byHandRef = React.useRef(false);
+  const closeRef = React.useRef(onClose);
+  closeRef.current = onClose;
+
+  const light = React.useCallback((/** @type {HTMLElement | null} */ el) => {
+    if (anchorRef.current) anchorRef.current.removeAttribute('data-note-open');
+    anchorRef.current = el;
+    byHandRef.current = false;
+    if (el) el.setAttribute('data-note-open', '');
+  }, []);
+
+  /** Lift the lit words clear of the card. offsetTop is the card's resting place, whatever its slide is doing. */
+  const keepClear = React.useCallback(() => {
+    const el = anchorRef.current;
+    const card = cardRef.current;
+    const page = el && el.isConnected ? el.closest('.screen-scroll') : null;
+    if (!el || !card || !page || byHandRef.current) return;
+    const at = el.getBoundingClientRect();
+    const under = at.bottom + CLEAR - card.offsetTop;
+    const room = at.top - page.getBoundingClientRect().top - UNDER_BAR;
+    if (under > 0 && room > 0) page.scrollBy({ top: Math.min(under, room), behavior: scrollBehavior() });
+  }, [cardRef]);
+
+  // The tap that opens a card is remembered as it goes by: a dozen places open one, and none of them has to say where it is.
+  React.useEffect(() => {
+    const remember = (/** @type {Event} */ e) => {
+      const key = /** @type {KeyboardEvent} */ (e).key;
+      if (e.type === 'keydown' && key !== 'Enter' && key !== ' ') return;
+      const el = e.target instanceof Element ? e.target.closest(OPENERS) : null;
+      tapRef.current = el ? { el: /** @type {HTMLElement} */ (el), at: performance.now() } : null;
+    };
+    document.addEventListener('click', remember, true);
+    document.addEventListener('keydown', remember, true);
+    return () => { document.removeEventListener('click', remember, true); document.removeEventListener('keydown', remember, true); };
+  }, []);
+
+  React.useLayoutEffect(() => {
+    if (!item) return undefined;
+    const tap = tapRef.current;
+    const fresh = tap && tap.el.isConnected && performance.now() - tap.at < TAP_MS ? tap.el : null;
+    light(fresh || numberInText(item.num));
+    if (!rail) keepClear();
+    return () => light(null);
+  }, [item, rail, light, keepClear]);
+
+  const open = !!item;
+  React.useEffect(() => {
+    const card = cardRef.current;
+    if (!open || !card) return undefined;
+    const onTap = (/** @type {MouseEvent} */ e) => {
+      const t = e.target;
+      if (!(t instanceof Element) || card.contains(t) || /** @type {any} */ (window).__scrollLiftPending) return;
+      const opener = t.closest(OPENERS);
+      if (opener && opener !== anchorRef.current) return;   // it opens its own
+      if (rail && !opener) return;
+      if (opener || !t.closest(LIVE)) { e.preventDefault(); e.stopPropagation(); }
+      closeRef.current();
+    };
+    document.addEventListener('click', onTap, true);
+    if (rail) return () => document.removeEventListener('click', onTap, true);
+
+    const onSelect = () => {
+      const s = document.getSelection();
+      if (s && !s.isCollapsed && s.anchorNode && !card.contains(s.anchorNode)) closeRef.current();
+    };
+    const byHand = (/** @type {Event} */ e) => { if (!(e.target instanceof Node && card.contains(e.target))) byHandRef.current = true; };
+    const onScroll = (/** @type {Event} */ e) => {
+      const el = anchorRef.current;
+      if (!byHandRef.current || !el || !(e.target instanceof Element) || !e.target.contains(el)) return;
+      const at = el.getBoundingClientRect();
+      if (at.bottom < e.target.getBoundingClientRect().top + UNDER_BAR / 2 || at.top > window.innerHeight) closeRef.current();
+    };
+    document.addEventListener('selectionchange', onSelect);
+    document.addEventListener('touchmove', byHand, { passive: true, capture: true });
+    document.addEventListener('wheel', byHand, { passive: true, capture: true });
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    const grown = typeof ResizeObserver === 'function' ? new ResizeObserver(keepClear) : null;
+    if (grown) grown.observe(card);
+    return () => {
+      document.removeEventListener('click', onTap, true);
+      document.removeEventListener('selectionchange', onSelect);
+      document.removeEventListener('touchmove', byHand, true);
+      document.removeEventListener('wheel', byHand, true);
+      document.removeEventListener('scroll', onScroll, true);
+      if (grown) grown.disconnect();
+    };
+  }, [open, rail, cardRef, keepClear]);
+
+  const goTo = (/** @type {HTMLElement | null} */ el) => {
+    const card = cardRef.current;
+    const page = el ? el.closest('.screen-scroll') : null;
+    if (!el || !page) return;
+    light(el);
+    const top = page.getBoundingClientRect().top + UNDER_BAR;
+    const foot = rail || !card ? window.innerHeight : card.offsetTop;
+    const at = el.getBoundingClientRect();
+    page.scrollBy({ top: (at.top + at.bottom) / 2 - Math.max(top + 24, (top + foot) / 2), behavior: scrollBehavior() });
+  };
+  return { goTo };
+}

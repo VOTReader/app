@@ -303,7 +303,7 @@ describe('splitIntoVerses — multi-strategy chain', () => {
         { vNum: 3, text: 'gamma' },
       ]);
     });
-    it('a truncated preview keeps its leading run (ExpandableVerse clamp)', () => {
+    it('a truncated preview keeps its leading run', () => {
       expect(splitIntoVerses('1. alpha 2. bet', 'Leviticus 23')).toEqual([
         { vNum: 1, text: 'alpha' },
         { vNum: 2, text: 'bet' },

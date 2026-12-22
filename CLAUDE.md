@@ -54,7 +54,7 @@ The one-line index of every landed phase (with commit hashes) heads **HISTORY.md
 4. **Format-preserving.** Volume Two uses unquoted JS keys (`id: "..."`); old volumes use quoted JSON-style (`"id": "..."`). Match the file's existing format.
 5. **No bandaid renderers.** If text is broken, fix the source data, not the renderer.
 6. **Footnote audience:**
-   - Volumes (Format A) → numbered gold bubbles → tap → bottom sheet w/ NKJV verse
+   - Volumes (Format A) → raised gold numbers → tap → the note card (`NoteCard.jsx`) w/ NKJV verse
    - WTLB / Blessed (Format B) → inline `(Book X:Y)` parenthetical cite → tap → bottom sheet w/ NKJV verse
    - Holy Days entries inherit Format A or B based on `entry.type`
 
@@ -98,7 +98,7 @@ It esprima-parses every data file and flags en/em dashes in verse ranges and sma
 | Black screen at app start | Unescaped `"` inside JSON string value | `"Psalm 50:7": ""Hear, O My people..."" ` | esprima parse error |
 | Black screen at app start | Unicode smart quotes used as delimiters | `"t": "text",` | esprima / `check_balance.py` |
 | Verse numbers render as **white inline text** instead of gold sup | En dash `–` instead of hyphen `-` in verse range | `Exodus 12:18–20` | `check_balance.py` dash check |
-| Footnote sheet shows blank cite | Translation tag mismatch in `nkjv` dict key | `"John 14:6 (CJB)"` not in nkjv | manual verify |
+| The note card has no words for a cite | Translation tag mismatch in `nkjv` dict key | `"John 14:6 (CJB)"` not in nkjv | manual verify |
 | Tap-through to wrong letter | Letter-link `letterTitle` misattributed | linked to "Subject to No Man" but content is from "A Just God and A Savior" | `tools/ocr/misattribution_check.py` |
 
 ## Working-directory health check (fresh clone or new worktree)

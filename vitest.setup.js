@@ -80,7 +80,7 @@ globalThis.SheetHandle = SheetHandle;
 //      wants the detector live just sets the bridge + fake timers
 //      (use-read-tracker.test.js drives it via direct import).
 globalThis.useReadTracker = useReadTracker;
-// (1f) useRailMode — FootnoteSheet/ScriptureSheet call it as a free variable
+// (1f) useRailMode — WhatsNewSheet calls it as a free variable
 //      (2026-08-03 companion rail). The REAL hook: without matchMedia
 //      (jsdom default) it returns false, so every existing sheet test keeps
 //      bottom-sheet modality; rail tests stub matchMedia wide.

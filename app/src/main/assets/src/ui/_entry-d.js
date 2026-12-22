@@ -11,7 +11,7 @@
    Cluster D contents (the imports below are the live list; count them
    there rather than here):
    - screens (LetterView, WtlbEntryView, BibleChapterView, …)
-   - components (Segments, FootnoteSheet, NavButtons, …)
+   - components (Segments, NoteCard, NavButtons, …)
    - sheets (NoteSheet, SelectionToolbar, LinkPicker, …)
    - utility modules (hl-keys, dates, garden, nav-index, …)
    - screen-routes.jsx, the search engine (search/engine.js,
@@ -156,14 +156,9 @@ import {
 import { Segments } from './components/Segments.jsx';
 import { ProphecyCard } from './components/ProphecyCard.jsx';
 import { ProphecyGroup } from './components/ProphecyGroup.jsx';
-import { VerseWithNumbers, _fnTextRedundantWithLink } from './components/VerseWithNumbers.jsx';
-import { InAppLinkButton } from './components/InAppLinkButton.jsx';
-import { GoToRefButton } from './components/GoToRefButton.jsx';
-import { FootnoteSheet } from './components/FootnoteSheet.jsx';
+import { VerseWithNumbers } from './components/VerseWithNumbers.jsx';
+import { NoteCard } from './components/NoteCard.jsx';
 import { SheetHandle } from './components/SheetHandle.jsx';
-import { ScriptureVerseText } from './components/ScriptureVerseText.jsx';
-import { ScriptureSheet } from './components/ScriptureSheet.jsx';
-import { EXPAND_THRESHOLD, MIN_HIDDEN_WORDS, ExpandableVerse } from './components/ExpandableVerse.jsx';
 import { ThemeBtn } from './components/ThemeBtn.jsx';
 import { ScreenLayout } from './components/ScreenLayout.jsx';
 import { ModeToggle, renderCommentaryCite } from './components/ModeToggle.jsx';
@@ -366,9 +361,7 @@ Object.assign(window, {
   translationLabel, translationName,
   // Components
   Segments, ProphecyCard, ProphecyGroup,
-  VerseWithNumbers, _fnTextRedundantWithLink,
-  InAppLinkButton, GoToRefButton, FootnoteSheet, SheetHandle, ScriptureVerseText, ScriptureSheet,
-  EXPAND_THRESHOLD, MIN_HIDDEN_WORDS, ExpandableVerse,
+  VerseWithNumbers, NoteCard, SheetHandle,
   ThemeBtn, ScreenLayout,
   ModeToggle, renderCommentaryCite,
   InlineNotes, InlineEcho, StudyPanels,

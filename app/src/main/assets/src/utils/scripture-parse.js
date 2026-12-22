@@ -184,7 +184,7 @@ export function splitIntoVerses(text, ref) {
   // always sit BEFORE any opening quote a verse begins with ("17. “But …"),
   // so whitespace before the marker is sufficient.
   // Accept the LONGEST PREFIX of markers that matches verseNums in order.
-  // Partial prefix handles truncated text (e.g. ExpandableVerse's 130-char
+  // Partial prefix handles truncated text (a clamped
   // preview) correctly — we split on what markers we have instead of
   // falling through to Strategy 1, which would treat the leading "13." as
   // verse 13's text.

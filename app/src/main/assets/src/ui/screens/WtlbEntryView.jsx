@@ -5,7 +5,6 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { h, Fragment } from '../jsx-h.js';
-import { inertAttr } from '../../utils/inert-attr.js';
 import { splitFormatBInline } from '../../utils/format-b-inline.js';
 import { formatBOffsetMap, formatBRefScan } from '../../utils/format-b-dom-text.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -18,13 +17,14 @@ import { FindInUnit } from '../components/FindInUnit.jsx';
 import { wtlbHlKey, wtlbHlPrefix, blockId, blockIndexOf } from '../../utils/hl-keys.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { AnswersTopic, answersHeadCover, answersHlDomChanged } from '../components/AnswersTopic.jsx';
-import { AnsIcon, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
+import { useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { passageTextBefore } from '../../utils/answers-contents.js';
 import { answersAnchorPara, answersMetaFor } from '../../utils/answers-sections.js';
 import { highlightExcerptInDom } from '../../utils/highlight.jsx';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
-import { EditionCompare } from '../components/EditionCompare.jsx';
+import { NoteCard } from '../components/NoteCard.jsx';
+import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 
@@ -70,17 +70,14 @@ export function WtlbEntryView(props) {
     if (!isAns || inert || !ansReady) return;
     answersHlDomChanged();
   }, [isAns, inert, ansReady, ansDecorated, entry.id]);
-  const [scriptureRef, setScriptureRef] = React.useState(null);
-  // The site's own translation for the open cite (refMeta, O2): it opens the HCSB there.
-  const [scriptureNote, setScriptureNote] = React.useState(/** @type {any} */ (null));
-  // "Go to Scripture" on the inline ref sheet — close the sheet, then route
-  // the resolved {type:'bible'} endpoint through navigateToLink (verse flash
-  // highlight + "Back to …" pill + Android back via the from-letter stack).
-  const goToScriptureRef = onNavigateToLink ? (endpoint) => {
-    setScriptureRef(null);
+  /* The one note open on this page: a cited passage, with the edition the site's own link opens (Answers' refMeta, O2),
+     or a footnote by its number (NoteCard.jsx). */
+  const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
+  // A passage opened from its card: navigateToLink owns the verse's flash, the "Back to …" pill and Android Back.
+  const goToScriptureRef = onNavigateToLink ? (/** @type {any} */ endpoint) => {
+    setNote(null);
     onNavigateToLink(endpoint, { sourceLetterTitle: entry.title, sourceVolumeLabel: partLabel || null });
   } : null;
-  const [highlightedFn, setHighlightedFn] = React.useState(null);
   const wtlbMainRef = React.useRef(null);
   /* The entry's title: the voice's place before its first timed row (the
      read-along lead-in, 2026-09-22). */
@@ -211,6 +208,8 @@ export function WtlbEntryView(props) {
   const refAnalysis = React.useMemo(() => formatBRefScan(entry.paragraphs, footnotesMode),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- identity-based cache key: entry.paragraphs is corpus data (read-only after boot); entry.id uniquely identifies the entry, so [entry.id, footnotesMode] is sufficient. Using [entry, ...] would force re-memoize on any parent re-render that hands a fresh object literal.
     [entry.id, footnotesMode]);
+  /* The numbered passages as a letter keeps its footnotes. */
+  const footnotes = React.useMemo(() => Object.fromEntries(refAnalysis.orderedRefs.map((ref) => [refAnalysis.refNumMap[ref], { type: 'scripture', ref }])), [refAnalysis]);
 
   // One projection per paragraph, rebuilt only when something the render
   // branches on actually changes. refAnalysis is the same pre-scan the renderer
@@ -240,39 +239,7 @@ export function WtlbEntryView(props) {
     // index; lookupVersesFromBooks returns null if it isn't loaded yet).
     return perEntry[ref] || dict[ref] || lookupVersesFromBooks(ref) || null;
   };
-  // The open sheet's verse, looked up on every render like the footnote list's
-  // (sweep v73). Stored at tap time it froze a pre-corpus null: a cite tapped
-  // before the lazy Bible corpus landed kept "Verse text not available" after
-  // it loaded and App re-rendered the entry.
-  const scriptureText = scriptureRef ? lookupVerse(scriptureRef) : null;
-
-  // W1.5(a.2) parity with LetterView's two sheets (C2-C [C1], 2026-08-10).
-  // This sheet claimed ONLY window.__closeSheet — the older, disjoint slot the
-  // Android back handler read then (retired since, hooks-1). Every consumer of the MODAL REGISTRY therefore
-  // saw an empty registry while the sheet was open, and the visible cost was
-  // the auto-scroll transport: use-autoscroll's isModalOpen() gate asks
-  // modalRegistry.isAnyOpen(), read false, and kept scrolling the page out from
-  // under an open scripture sheet on ~400 Format B entries.
-  //
-  // REGISTRATION ONLY. Escape stays single-source in useAndroidBack's
-  // dispatcher (use-modal-registry.js header, W1.5 DISPATCHER CONTRACT):
-  // a second listener here would race it — the local one dismisses and
-  // unregisters, the dispatcher then reads an empty registry and navigates
-  // back, so one Escape press would both close the sheet AND leave the entry.
-  useModalRegistry({
-    id: 'wtlb-scripture-sheet',
-    dismiss: () => setScriptureRef(null),
-    active: scriptureRef != null,
-  });
-
-  const openSheetForRef = (ref, note = null) => {
-    setScriptureRef(ref);
-    setScriptureNote(note);
-  };
-
-  const handleBubbleClick = (ref, _n) => {
-    openSheetForRef(ref);
-  };
+  const openCite = (/** @type {string} */ ref, site = null) => setNote({ ref, site });
 
   // Only the page being read counts as read.
   useMarkAsRead(inert ? false : markAsReadEnabled, onMarkRead, readTrackKey);
@@ -281,20 +248,7 @@ export function WtlbEntryView(props) {
   React.useEffect(() => {
     if (!inert) AudioPlayer.prewarm(volKey, entry.id);
   }, [volKey, entry.id, inert]);
-  const railMode = useRailMode();   // companion rail — inline scripture sheet docks too
-  const scripTrapRef = useFocusTrap(!!scriptureRef, { modal: !railMode });  // dialog semantics — see LetterView
-
-  React.useEffect(() => { setScriptureRef(null); setHighlightedFn(null); }, [entry.id, inert]);   // a page left behind keeps nothing open
-
-  React.useEffect(() => {
-    const root = wtlbMainRef.current;
-    if (!root) return;
-    root.querySelectorAll('.fn-ref.active').forEach((e) => e.classList.remove('active'));
-    if (highlightedFn != null) {
-      const el = root.querySelector('.fn-ref[data-fn-num="' + String(highlightedFn).replace(/"/g, '\\"') + '"]');
-      if (el) el.classList.add('active');
-    }
-  }, [highlightedFn, entry.id]);
+  React.useEffect(() => { setNote(null); }, [entry.id, inert]);   // a page left behind keeps nothing open
 
   const _attrCollectionLabel = (volStr) => {
     if (!volStr) return null;
@@ -386,17 +340,17 @@ export function WtlbEntryView(props) {
           return (
             <span
               key={si}
-              className={`fn-ref${n > 9 ? " is-long" : ""}${highlightedFn === n ? " active" : ""}`}
+              className="fn-ref"
               data-fn-num={n}
               role="button"
               tabIndex={0}
               aria-haspopup="dialog"
               aria-label={`Footnote ${n}`}
-              onClick={() => handleBubbleClick(ref, n)}
+              onClick={() => setNote({ num: n })}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  handleBubbleClick(ref, n);
+                  setNote({ num: n });
                 }
               }}
               title={`Footnote ${n}`}
@@ -406,7 +360,7 @@ export function WtlbEntryView(props) {
           );
         }
         return (
-          <a key={si} className="wtlb-cite" href="#" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); openSheetForRef(ref); }}>
+          <a key={si} className="wtlb-cite" href="#" aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); openCite(ref); }}>
             ({ref})
           </a>
         );
@@ -445,7 +399,7 @@ export function WtlbEntryView(props) {
       findOn={!!(surpriseAnchor && surpriseAnchor.find && surpriseAnchor.letterId === entry.id)}
       nav={answers || {}}
       act={{
-        cite: (ref, note) => openSheetForRef(ref, note),
+        cite: openCite,
         jump: jumpToPara,
         letter: (target) => { if (onInAppLink) onInAppLink({ ...target, collection: _attrCollectionLabel(target.collection) || target.collection }, srcMeta); },
         // a source chip opens its letter ON the passage it closes, and flashes it (n5-01)
@@ -524,24 +478,7 @@ export function WtlbEntryView(props) {
             {/* Reading-end sentinel: end of body text, before footnotes/nav. */}
             <div className="reading-end" />
 
-            {footnotesMode && refAnalysis.orderedRefs.length > 0 && (
-              <div className="footnote-list wtlb-footnote-list">
-                <div className="footnote-list-header" role="heading" aria-level={2}>Footnotes</div>
-                {refAnalysis.orderedRefs.map((ref) => {
-                  const num = refAnalysis.refNumMap[ref];
-                  const verseText = lookupVerse(ref);
-                  return (
-                    <div key={ref} id={`wtlb-fn-${entry.id}-${num}`} className={`footnote-list-item${highlightedFn === num ? " pulse" : ""}`}>
-                      <div className="footnote-list-num">{num}.</div>
-                      <div>
-                        <span className="footnote-list-ref">{ref}</span>
-                        {verseText && <ExpandableVerse text={verseText} refStr={ref} />}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            {footnotesMode && <FootnoteListSection footnotes={footnotes} lookup={lookupVerse} onOpen={(num) => setNote({ num, from: 'list' })} />}
 
             {/* text-plain D05: no ✦ divider; the gap keeps its space (Corbin 2026-11-26) */}
             <div className="reading-end-gap" aria-hidden="true" />
@@ -570,40 +507,8 @@ export function WtlbEntryView(props) {
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={entry.id} mainRef={wtlbMainRef} noun={partLabel === 'Answers' ? 'topic' : 'entry'} keyPrefix={wtlbHlPrefix(entry.id)} />}
       {!inert && <ReadAlongHighlight volKey={volKey} letterId={entry.id} mainRef={wtlbMainRef} onListen={AudioPlayer.hasAudio(volKey, entry.id) ? () => AudioPlayer.playLetter({ volKey, letter: entry, collectionLabel: partLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} offsetMapFn={paraOffsetMap} seekTo={landedPara >= 0 ? paraKey(entry, landedPara) : null} seekOffset={landedOff} />}
 
-      {/* position:fixed bottom sheet. Skipped in an inert peek (a clone is
-          non-interactive and a duplicate sheet in <body> would be wrong); for the
-          LIVE pane it's portaled to <body>, out of the strip of pages, whose
-          page would be its containing block (see ScriptureSheet). */}
-      {!inert && ReactDOM.createPortal(
-      <>
-        {!railMode && <div className={`fn-sheet-backdrop${scriptureRef ? " open" : ""}`} aria-hidden="true" onClick={() => setScriptureRef(null)} />}
-        <div className={`fn-sheet${scriptureRef ? " open" : ""}${railMode ? " rail" : ""}`} ref={scripTrapRef} role={railMode ? "complementary" : "dialog"} aria-modal={!railMode && scriptureRef ? "true" : undefined} aria-live={railMode ? "polite" : undefined} aria-atomic={railMode ? "true" : undefined} aria-hidden={!scriptureRef} {...inertAttr(!scriptureRef)} aria-label={scriptureRef ? `Scripture ${scriptureRef}` : "Scripture"}>
-          <SheetHandle onClose={() => setScriptureRef(null)} />
-          {scriptureRef && (
-            <>
-              <span className="sc-sheet-tag">Scripture Reference</span>
-              <span className="sc-sheet-cite">{scriptureRef}</span>
-              {scriptureText ? (
-                <div className="sc-sheet-verse"><ScriptureVerseText text={scriptureText} cite={scriptureRef} /></div>
-              ) : (
-                <div className="sc-sheet-verse" style={{ color: 'var(--cream-dim)', fontStyle: 'italic' }}>Verse text not available in app data</div>
-              )}
-              {scriptureNote && scriptureNote.version ? (
-                <div className="ans-sc-note">
-                  <p className="ans-note">{'On the site this reference opens the ' + scriptureNote.version + '. Shown here: NKJV.'}</p>
-                  {scriptureNote.siteUrl ? <a className="ans-textbtn" href={scriptureNote.siteUrl} target="_blank" rel="noopener noreferrer">{'Open the ' + scriptureNote.version + ' on Bible Gateway'}<AnsIcon name="ext" /></a> : null}
-                </div>
-              ) : null}
-              {typeof GoToRefButton !== 'undefined' && goToScriptureRef && (
-                <GoToRefButton refStr={scriptureRef} onGo={goToScriptureRef} />
-              )}
-              <EditionCompare key={scriptureRef} cite={scriptureRef} />
-            </>
-          )}
-        </div>
-      </>,
-      document.body
-      )}
+      {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
+      {!inert && <NoteCard id="wtlb-note" item={note} footnotes={footnotes} lookup={lookupVerse} onClose={() => setNote(null)} onGoToRef={goToScriptureRef} />}
     </ScreenLayout>
   );
 }

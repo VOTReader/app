@@ -590,31 +590,30 @@ describe('app.css — one pill grammar in the Scripture Web strip', () => {
   });
 });
 
-/* The live Answers walk (2026-09-24, 360 px, both themes) measured two targets under a finger:
-   the A–Z jump letters (36.8 x 44 px) and ExpandableVerse's "Read more" (98 x 12 px), which sits in
-   a footnote card whose own tap scrolls away to the bubble. */
-describe('app.css — the Answers A–Z letters and the footnote "Read more" are full-finger targets', () => {
+/* The live Answers walk (2026-09-24, 360 px, both themes) measured the A–Z jump letters under a finger: 36.8 x 44 px. */
+describe('app.css — the Answers A–Z letters are full-finger targets', () => {
   // The AOGCG redesign (2026-10-20): the letters live in the sticky strip (.ans-az-key) at the kit's 48 x 48.
   it('each A–Z jump letter is at least 48 x 48 px', () => {
     const block = ruleBlock(CSS, '.ans-az-key{');
     expect(block).toMatch(/min-width:\s*max\(48px,/);
     expect(block).toMatch(/(^|;)height:\s*48px/);
   });
+});
 
-  it('"Read more" keeps its 12 px label and gains a 44 px-tall halo (12 + 16 + 16)', () => {
-    const toggle = ruleBlock(CSS, '.footnote-verse-toggle {');
-    expect(toggle).toMatch(/font-size:\s*var\(--fs-12\)/);
-    expect(toggle).toMatch(/line-height:\s*1;/);
-    expect(toggle).toMatch(/position:\s*relative/);
-    const halo = ruleBlock(CSS, '.footnote-verse-toggle::before {');
-    expect(halo).toMatch(/content:\s*''/);
-    expect(halo).toMatch(/inset:\s*-16px -4px/);
+/* Footnotes (the overhaul of 2026-12-22): the number is a bare raised numeral, so what a finger lands on is its ::after. */
+describe('app.css: the footnote number and its card', () => {
+  it('a number adds nothing to its line, stays on its word\'s line, and takes a finger 36 px round', () => {
+    const num = ruleBlock(CSS, '.fn-ref {');
+    expect(num).toMatch(/line-height:\s*0/);
+    expect(num).toMatch(/display:\s*inline;/);   // inline-block would let the line break before it, word joiner or not
+    expect(ruleBlock(CSS, '.fn-ref::before {')).toContain("content:'\\2060'");
+    expect(ruleBlock(CSS, '.fn-ref::after {')).toMatch(/width:max\(36px, 2\.6em\); height:max\(36px, 2\.6em\)/);
   });
-
-  it('ExpandableVerse wears that class rather than an inline style the halo cannot reach', () => {
-    const src = readFileSync(resolve(SRC_ROOT, 'ui', 'components', 'ExpandableVerse.jsx'), 'utf8');
-    expect(src).toContain('className="footnote-verse-toggle"');
-    expect(src).not.toMatch(/style=\{\{\s*display:\s*"inline-block"/);
+  it('the card keeps clear of the player and the keyboard, and its words scroll inside it', () => {
+    const card = ruleBlock(CSS, '.note-card {');
+    expect(card).toMatch(/--under:calc\(max\(var\(--dock-sys\), var\(--keyboard-height, 0px\)\) \+ 8px\)/);
+    expect(card).toMatch(/bottom:calc\(var\(--under\) \+ var\(--dock-player\)\)/);
+    expect(ruleBlock(CSS, '.note-card-body {')).toMatch(/overflow-y:auto/);
   });
 });
 

@@ -169,7 +169,7 @@ function _partRef(p) {
 /**
  * Split a compound reference into self-contained, individually-navigable parts.
  * THE shared splitter — every surface that makes a ref tappable per-passage
- * (GoToRefButton, the journal {{ref:}} chips) goes through this, so a compound
+ * (hooks/use-go-to-ref.js, the journal {{ref:}} chips) goes through this, so a compound
  * behaves identically everywhere.
  *
  *   "Isaiah 40:13; Romans 11:34" → 2 parts (plain semicolon list)

@@ -11,7 +11,7 @@
    landed, yanking the reader to the verse they had walked away from.
 
    The retry id now lives in a ref: a newer tap replaces it, and an unmount
-   effect cancels it. GoToRefButton already used this shape. */
+   effect cancels it. The note card's hook (use-go-to-ref.js) has the same shape. */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';

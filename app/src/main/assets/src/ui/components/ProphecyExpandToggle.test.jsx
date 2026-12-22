@@ -5,7 +5,7 @@
    `transform` on that track; a transformed ancestor becomes the containing
    block for fixed descendants, so the FAB's bottom/right re-anchored to the
    tall scrolled track and floated off-position during the ~300ms settle
-   window. Same defect class as the ScriptureSheet / FootnoteSheet bug fixed
+   window. Same defect class as the old scripture / footnote sheets' bug, fixed
    2026-06-21 — the fix portals the FAB to <body> so it can never be a
    descendant of a transformed track. */
 

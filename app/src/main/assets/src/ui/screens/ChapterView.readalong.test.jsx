@@ -63,7 +63,6 @@ beforeEach(() => {
   globalThis.InlineEcho = () => null;
   globalThis.InlineNotes = () => null;
   globalThis.StudyPanels = () => null;
-  globalThis.ScriptureSheet = () => null;
   globalThis.studyHlKey = (id, n) => `study:${id}:${n}`;
   globalThis.useMarkAsRead = () => {};
   globalThis.useModalRegistry = () => {};

@@ -220,7 +220,7 @@ describe('corpus-links models the app', () => {
     const h = React.createElement;
     const set = {
       ReactDOM, ScreenLayout: ({ children, navChildren }) => h('div', null, navChildren, children),
-      StickyChapterNav: () => null, HomeBtn: () => null, NavButtons: () => null, LibraryNav, FootnoteSheet: () => null,
+      StickyChapterNav: () => null, HomeBtn: () => null, NavButtons: () => null, LibraryNav,
       useMarkAsRead: () => {}, useModalRegistry: () => {}, Segments, ProphecyGroup: () => null, ProphecyExpandToggle: () => null,
       StaticSubtree: ({ children }) => h(React.Fragment, null, children), letterHlKey: (id, bi) => id + ':' + bi,
     };
@@ -254,8 +254,7 @@ describe('corpus-links models the app', () => {
     const pins = [
       ['hooks/use-tap-through.js', 'let dest = resolveVotLetter(target.collection, target.letterTitle);\n    if (!dest) return;'],
       ['ui/components/Segments.jsx', 'if (seg.link && onInAppLink) {'],
-      ['ui/components/FootnoteSheet.jsx', 'nkjv?.[fn.ref] || lookupVersesFromBooks(fn.ref) || null'],
-      ['ui/screens/LetterView.jsx', 'const baked = letter.nkjv && letter.nkjv[scripRef];'],
+      ['ui/screens/LetterView.jsx', "(letter.nkjv && letter.nkjv[ref]) || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null)"],
       ['ui/screens/WtlbEntryView.jsx', 'return perEntry[ref] || dict[ref] || lookupVersesFromBooks(ref) || null;'],
       ['ui/components/StudyPanels.jsx', 'const hasVerse = !!MATTHEW_NKJV[s.cite];'],
       ['ui/components/StudyPanels.jsx', 'const canTap = onVotLetterClick && !!resolveVotLetter(n.vol, n.letter);'],

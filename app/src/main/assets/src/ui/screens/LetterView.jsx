@@ -2,7 +2,6 @@
    LetterView — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { inertAttr } from '../../utils/inert-attr.js';
 import { answersEndpointForUrl, answersLinkForUrl, openAnswersLink } from '../../utils/answers-links.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
@@ -21,7 +20,8 @@ import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { studyTitleParts, chapterTitleParts, isFigureRow, headingRepeatsName } from '../../utils/study-titles.js';
 import { prophecyCardsOf } from '../components/ProphecyGroup.jsx';
 import { StudyFigure, studyFigureKind } from '../components/StudyFigure.jsx';
-import { EditionCompare } from '../components/EditionCompare.jsx';
+import { NoteCard } from '../components/NoteCard.jsx';
+import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
 import { AddendumHeadLines } from '../components/AddendumHead.jsx';
 import { addendumHeadLines, closingMid } from '../../utils/closing-breaks.js';
 import { usePageActive } from '../pager/page-context.js';
@@ -88,7 +88,8 @@ export function LetterView(props) {
   const inert = !usePageActive();
   const ends = usePageEnds();
   const wrappedInAppLink = onInAppLink ? (link) => onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel }) : null;
-  const [sheetFn, setSheetFn] = React.useState(null);
+  /* The one note open on this page: a footnote by its number, or a Bible reference (NoteCard.jsx). */
+  const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
   const [surpriseBlockKey, setSurpriseBlockKey] = React.useState(null); // hl-key of the landing block while it flashes; ReadAlongHighlight's seekTo
   const [surpriseBlockOff, setSurpriseBlockOff] = React.useState(/** @type {number | null} */ (null)); // where in that block the landing text starts
   const [highlightExcerpt, setHighlightExcerpt] = React.useState(null);
@@ -158,15 +159,8 @@ export function LetterView(props) {
   React.useEffect(() => {
     if (!inert) AudioPlayer.prewarm(volKey, letter.id);
   }, [volKey, letter.id, inert]);
-  const railMode = useRailMode();   // companion rail — inline scripture sheet docks too
-  // Dialog semantics for the inline scripture sheet (2026-08-03 cycle 4 —
-  // the rail work exposed that this sheet predated the a11y batch: no role,
-  // no modality, no trap). Mirrors FootnoteSheet exactly; rail mode is
-  // non-modal by design. Consolidating onto ScriptureSheet is an on-churn
-  // candidate (different text-resolution contracts today).
-
   // A page left behind keeps nothing open.
-  React.useEffect(() => { setSheetFn(null); setScripRef(null); setSurpriseBlockKey(null); }, [letter.id, inert]);
+  React.useEffect(() => { setNote(null); setSurpriseBlockKey(null); }, [letter.id, inert]);
   React.useEffect(() => {
     if (inert) return;   // what was handed to the next page opened is for the page being read
     const pending = window.navHandoff.peek('pendingHighlight');
@@ -181,7 +175,7 @@ export function LetterView(props) {
     const reopen = window.navHandoff.peek('reopenFootnote');
     if (reopen && reopen.letterId === letter.id) {
       window.navHandoff.clear('reopenFootnote');
-      if (letter.footnotes && letter.footnotes[reopen.num]) setSheetFn(reopen.num);
+      if (letter.footnotes && letter.footnotes[reopen.num]) setNote({ num: reopen.num });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- letter.id is the identity (footnotes are corpus data)
   }, [letter.id, inert]);
@@ -250,62 +244,19 @@ export function LetterView(props) {
     return letterHlKey(id, blockId(l && Array.isArray(l.blocks) ? l.blocks[bi] : null, bi));
   }, [letter, volKey]);
 
-  const handleFnClick = (num) => {
-    setSheetFn((prev) => (prev === num ? null : num));
-  };
-
-  const [scripRef, setScripRef] = React.useState(null);
-  const scripTrapRef = useFocusTrap(!!scripRef, { modal: !railMode });   // rail: no trap, but focus returns on close
-  const handleScripClick = (ref) => {
-    setScripRef(ref);
-  };
-  // "Go to Scripture" on the footnote / inline-ref sheets: close the sheet
-  // and route the resolved {type:'bible'} endpoint through navigateToLink,
-  // which owns the verse flash-highlight + the "Back to …" pill + Android
-  // back (from-letter stack). The meta names THIS letter so the pill reads
-  // "Back to <letter title>".
-  const goToScriptureRef = onNavigateToLink ? (endpoint) => {
-    setSheetFn(null);
-    setScripRef(null);
+  const openRef = (/** @type {string} */ ref) => setNote({ ref });
+  const openFn = (/** @type {string} */ num) => setNote({ num });
+  /** A verse's words: the letter's own, as the site quotes them, else the Bible on this device. @param {string} ref */
+  const lookupVerse = (ref) => (letter.nkjv && letter.nkjv[ref]) || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null) || null;
+  // A passage opened from a note: navigateToLink owns the verse's flash, the "Back to …" pill and Android Back
+  // (from-letter stack); the meta names THIS letter for the pill.
+  const goToScriptureRef = onNavigateToLink ? (/** @type {any} */ endpoint) => {
+    setNote(null);
     onNavigateToLink(endpoint, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel || null });
   } : null;
 
-  // W1.5(a.2) — Escape-key dispatch registrations.
-  //   footnote-sheet — listed in the W1.5 modal inventory at PLAN.txt
-  //                    line 674 (was "LetterView.jsx:424"; line number
-  //                    shifts as wiring lands but the mount site is the
-  //                    one-and-only <FootnoteSheet> below).
-  //   letter-scripture-sheet — discovered during W1.5(a.2) wiring;
-  //                    NOT in the original inventory. It's the inline
-  //                    fn-sheet for tapped scripture refs inside a letter.
-  //                    Inventory extended in the closure commit so the
-  //                    count goes 24→25.
-  // The two are mutually exclusive in practice; since the most-recently-
-  // opened wins under registry semantics either way, dispatch order is
-  // correct without extra logic. (Android Back reads only this registry
-  // since the window.__closeSheet slot was retired, hooks-1.)
-  useModalRegistry({
-    id: 'footnote-sheet',
-    dismiss: () => setSheetFn(null),
-    active: sheetFn != null,
-  });
-  useModalRegistry({
-    id: 'letter-scripture-sheet',
-    dismiss: () => setScripRef(null),
-    active: scripRef != null,
-  });
+  const fnProps = { onFnClick: openFn, onScripClick: openRef, onLetterClick, onInAppLink: wrappedInAppLink, studyMode, footnotes: studyMode ? letter.footnotes : null, highlightText: highlightExcerpt };
 
-  const fnProps = { activeFn: sheetFn, onFnClick: handleFnClick, onScripClick: handleScripClick, onLetterClick, onInAppLink: wrappedInAppLink, studyMode, footnotes: studyMode ? letter.footnotes : null, highlightText: highlightExcerpt };
-
-  React.useEffect(() => {
-    const root = mainRef.current;
-    if (!root) return;
-    root.querySelectorAll('.fn-ref.active').forEach((e) => e.classList.remove('active'));
-    if (sheetFn != null) {
-      const el = root.querySelector('.fn-ref[data-fn-num="' + String(sheetFn).replace(/"/g, '\\"') + '"]');
-      if (el) el.classList.add('active');
-    }
-  }, [sheetFn, letter.id]);
   const hasFn = letter.footnotes ? Object.keys(letter.footnotes).length > 0 : false;
 
   return (
@@ -546,7 +497,7 @@ export function LetterView(props) {
             ) : null}
             {!studyMode && markAsReadEnabled && isRead ? <ReadingTip unitKey={letter.id} finished={!!isRead(letter.id)} inert={inert} /> : null}
 
-            {hasFn && <FootnoteListSection footnotes={letter.footnotes} nkjv={letter.nkjv} onInAppLink={wrappedInAppLink} onGoToRef={goToScriptureRef} onRef={handleScripClick} />}
+            {hasFn && <FootnoteListSection footnotes={letter.footnotes} lookup={lookupVerse} onOpen={(num) => setNote({ num, from: 'list' })} />}
 
             {/* vot-ui 11-15: the related groups are kit list groups. A row that stays in the app ends on a chevron; one that
                 opens the website ends on the out arrow; which one follows the row's real target (the branches below). */}
@@ -621,58 +572,16 @@ export function LetterView(props) {
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={letter.id} mainRef={mainRef} noun={unit.toLowerCase()} keyPrefix={letterHlPrefix(letter.id)} />}
       {!inert && <ReadAlongHighlight volKey={volKey} letterId={letter.id} mainRef={mainRef} onListen={AudioPlayer.hasAudio(volKey, letter.id) ? () => AudioPlayer.playLetter({ volKey, letter, collectionLabel: volumeLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} seekTo={surpriseBlockKey} seekOffset={surpriseBlockOff} nearIds={[ends.prev, ends.next].map((e) => (e ? e.place.id || e.place.chapterId : null))} />}
 
-      {/* Interactive chrome (bottom sheets + the prophecy expand FAB) portals
-          to <body>, so an inert peek rendering it would put a DUPLICATE,
-          visible copy on the live viewport. A clone is non-interactive
-          anyway, so skip it entirely. */}
-      {!inert && (<>
-      <FootnoteSheet
-        num={sheetFn}
-        fn={sheetFn ? letter.footnotes[sheetFn] : null}
-        nkjv={letter.nkjv}
-        footnotes={letter.footnotes}
-        onNavigate={(newKey) => setSheetFn(newKey)}
-        onClose={() => setSheetFn(null)}
-        onInAppLink={(link) => {
-          const from = sheetFn;
-          setSheetFn(null);
-          // share-fn: the push names this footnote, so Back opens it again.
-          if (onInAppLink) onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel, sourceFootnote: from });
-        }}
-        onGoToRef={goToScriptureRef}
-      />
-
-      {/* position:fixed sheet — portal to <body>, out of the strip of pages, whose
-          page would be its containing block (see ScriptureSheet). */}
-      {ReactDOM.createPortal(
-      <>
-        {!railMode && <div className={`fn-sheet-backdrop${scripRef ? " open" : ""}`} aria-hidden="true" onClick={() => setScripRef(null)} />}
-        <div className={`fn-sheet${scripRef ? " open" : ""}${railMode ? " rail" : ""}`} ref={scripTrapRef} role={railMode ? "complementary" : "dialog"} aria-modal={!railMode && scripRef ? "true" : undefined} aria-live={railMode ? "polite" : undefined} aria-atomic={railMode ? "true" : undefined} aria-hidden={!scripRef} {...inertAttr(!scripRef)} aria-label={scripRef ? `Scripture ${scripRef}` : "Scripture"}>
-          <SheetHandle onClose={() => setScripRef(null)} />
-          {scripRef && (
-            <>
-              <span className="sc-sheet-tag">Scripture Reference</span>
-              <span className="sc-sheet-cite">{scripRef}</span>
-              {(() => {
-                const baked = letter.nkjv && letter.nkjv[scripRef];
-                const looked = !baked ? lookupVersesFromBooks(scripRef) : null;
-                const text = baked || looked;
-                return text
-                  ? <div className="sc-sheet-verse"><ScriptureVerseText text={text} cite={scripRef} /></div>
-                  : <div className="sc-sheet-verse" style={{ color: 'var(--cream-dim)', fontStyle: 'italic' }}>Verse text not available in app data</div>;
-              })()}
-              {typeof GoToRefButton !== 'undefined' && goToScriptureRef && (
-                <GoToRefButton refStr={scripRef} onGo={goToScriptureRef} />
-              )}
-              <EditionCompare key={scripRef} cite={scripRef} />
-            </>
-          )}
-        </div>
-      </>,
-      document.body
+      {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
+      {!inert && (
+        <NoteCard id="letter-note" item={note} footnotes={letter.footnotes} lookup={lookupVerse} onClose={() => setNote(null)}
+          onInAppLink={onInAppLink ? (link) => {
+            setNote(null);
+            // share-fn: the push names this footnote, so Back opens it again.
+            onInAppLink(link, { sourceLetterTitle: letter.title, sourceVolumeLabel: volumeLabel, sourceFootnote: note ? note.num : null });
+          } : null}
+          onGoToRef={goToScriptureRef} />
       )}
-
-      </>)}
     </ScreenLayout>
   );
 }

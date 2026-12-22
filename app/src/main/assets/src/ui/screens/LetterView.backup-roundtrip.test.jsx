@@ -43,7 +43,7 @@ vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: () 
 
 /* ── the screens' free globals (as LetterView.block-ids.test.jsx stubs them) ── */
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
-  'FootnoteSheet', 'FootnoteListSection', 'useMarkAsRead', 'useModalRegistry', 'Segments', 'ProphecyGroup', 'ProphecyExpandToggle',
+  'FootnoteListSection', 'useMarkAsRead', 'useModalRegistry', 'Segments', 'ProphecyGroup', 'ProphecyExpandToggle',
   'StaticSubtree', 'renderTextWithScripRefs', 'segmentRenderText', 'useFocusTrap', 'SheetHandle', 'AnnotationStore'];
 let realAudio;
 beforeEach(() => {
@@ -54,7 +54,6 @@ beforeEach(() => {
   globalThis.HomeBtn = () => null;
   globalThis.NavButtons = () => null;
   globalThis.LibraryNav = LibraryNav;
-  globalThis.FootnoteSheet = () => null;
   globalThis.FootnoteListSection = () => null;
   globalThis.useMarkAsRead = () => {};
   globalThis.useModalRegistry = () => {};

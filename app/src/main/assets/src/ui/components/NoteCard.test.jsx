@@ -1,0 +1,232 @@
+// @ts-nocheck: globals stubbed per test (bundle-d contract)
+/* NoteCard.test.jsx: the card every number and reference opens, and how it lives with the page behind it
+   (hooks/use-note-place.js). jsdom has no layout: the glide and the look are walked on a screen. */
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { render, fireEvent, cleanup, act } from '@testing-library/react';
+import * as ReactDOM from 'react-dom';
+import { NoteCard } from './NoteCard.jsx';
+import { modalRegistry, useModalRegistry } from '../../hooks/use-modal-registry.js';
+import { splitCompoundRef } from '../../data/scripture-resolution.js';
+
+const VERSES = {
+  'John 14:15-17': '15. If you love Me, 16. keep 17. it.',
+  'Joel 2:28, Acts 2:17': 'Joel 2:28 — And it shall come. | Acts 2:17 — In the last days.',
+  'Acts 17:30': 'Truly, these times of ignorance God overlooked.',
+};
+const NOTES = {
+  1: { type: 'scripture', ref: 'John 14:15-17' },
+  2: { type: 'scripture', ref: 'Joel 2:28, Acts 2:17' },
+  3: { type: 'note', text: 'I have overlooked the ignorance.[A] A. Acts 17:30' },
+  4: { type: 'link', text: 'See: "A Bruised Reed"', link: { collection: 'Volume Five', letterTitle: 'A Bruised Reed' } },
+  5: { type: 'link', text: 'A page of the web.', url: 'https://example.org/x' },
+  6: { type: 'scripture', ref: 'Jude 1:3' },
+};
+const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
+let before, prevData;
+beforeAll(async () => { prevData = window.VotSearchData; await import('../../../search-data.js'); });   // a classic script: the reference parser's book names
+afterAll(() => { window.VotSearchData = prevData; });
+beforeEach(() => {
+  modalRegistry._reset();
+  before = Object.fromEntries(Object.keys(STUBS).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  Object.assign(globalThis, STUBS);
+  Element.prototype.scrollBy = vi.fn();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  for (const [k, d] of Object.entries(before)) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
+  delete Element.prototype.scrollBy;
+  delete window.__openScriptureWeb;
+});
+
+/** A page with two numbers, a link, plain words and a list row, and its card. */
+function Page({ onInAppLink = () => {}, onGoToRef = () => {}, start = null, onLink = () => {}, onWords = () => {}, seen = () => {} }) {
+  const [item, setItem] = React.useState(start);
+  seen(item);
+  const close = () => setItem(null);
+  return (
+    <div className="screen-scroll">
+      <p onClick={onWords}>Words
+        {[1, 2, 3, 4, 5, 6].map((n) => <span key={n} className="fn-ref" data-fn-num={n} role="button" tabIndex={0} onClick={() => setItem({ num: String(n) })}>{n}</span>)}
+        <a href="#x" className="a-link" onClick={(e) => { e.preventDefault(); onLink(); }}>a link</a>
+        <span className="inline-scrip-ref" onClick={() => setItem({ ref: 'Acts 17:30' })}>Acts 17:30</span>
+      </p>
+      <div className="footnote-list-item" data-fn-row="1" onClick={() => setItem({ num: '1', from: 'list' })}>row</div>
+      <NoteCard id="t-note" item={item} footnotes={NOTES} lookup={(r) => VERSES[r] || null} onClose={close} onInAppLink={onInAppLink} onGoToRef={onGoToRef} />
+    </div>
+  );
+}
+const $ = (sel) => document.querySelector(sel);
+const num = (n) => $('.fn-ref[data-fn-num="' + n + '"]');
+const card = () => $('.note-card.open');
+const acts = () => [...document.querySelectorAll('.note-card .note-act')].map((b) => b.textContent);
+const press = (label) => fireEvent.click([...document.querySelectorAll('.note-card .note-act')].find((b) => b.textContent === label));
+const open = (n, props) => { const r = render(<Page {...props} />); fireEvent.click(num(n)); return r; };
+
+describe('what the card shows', () => {
+  it('a verse: its number, reference and edition, the words, and what can be done with it', () => {
+    window.__openScriptureWeb = vi.fn(() => true);
+    open(1);
+    expect(card().parentElement).toBe(document.body);   // not in the strip the pages turn on
+    expect(card().getAttribute('aria-label')).toBe('Footnote 1');
+    expect($('.note-card-head').textContent).toBe('1John 14:15-17 NKJV');
+    expect([...document.querySelectorAll('.note-card .verse-sup')].map((s) => s.textContent)).toEqual(['15', '16', '17']);
+    expect(acts()).toEqual(['Read chapter', 'Compare', 'Scripture Web']);
+    press('Scripture Web');
+    expect(window.__openScriptureWeb.mock.calls.filter((c) => c.length === 1)).toEqual([[{ verse: { bookId: 'john', chapter: 14, verse: 15 } }]]);   // the others only asked
+    expect(card()).toBeNull();
+  });
+  it('several passages: each under its own name, which opens its chapter', () => {
+    const onGoToRef = vi.fn();
+    open(2, { onGoToRef });
+    expect($('.note-card-title').textContent).toBe('2 passages NKJV');
+    const doors = [...document.querySelectorAll('button.note-card-passage')];
+    expect(doors.map((d) => d.textContent)).toEqual(['Joel 2:28', 'Acts 2:17']);
+    expect(acts()).toEqual(['Compare']);
+    fireEvent.click(doors[1]);
+    expect(onGoToRef).toHaveBeenCalledWith({ type: 'bible', bookId: 'acts', chapter: 2, verse: 17 });
+  });
+  it('several doors to the Scripture Web: the button asks which', () => {
+    window.__openScriptureWeb = vi.fn(() => true);
+    open(2);
+    press('Scripture Web');
+    const chips = [...document.querySelectorAll('.note-card-picks button')];
+    expect(chips.map((b) => b.textContent)).toEqual(['Joel 2:28', 'Acts 2:17']);
+    expect(card()).not.toBeNull();
+    fireEvent.click(chips[0]);
+    expect(card()).toBeNull();
+  });
+  it('a prose note: every word of it; a reference in it opens over it, and Back returns', () => {
+    open(3);
+    expect($('.note-card-title').textContent).toBe('Footnote');
+    expect($('.note-card-body').textContent).toContain('I have overlooked the ignorance.[A]');
+    fireEvent.click($('.note-card .inline-scrip-ref'));
+    expect($('.note-card-title').textContent).toBe('Acts 17:30 NKJV');
+    expect(document.activeElement).toBe(card());
+    act(() => modalRegistry.peek().dismiss());   // Escape and Android Back take the topmost
+    expect($('.note-card-title').textContent).toBe('Footnote');
+    fireEvent.click($('.note-card .inline-scrip-ref'));
+    fireEvent.click($('.note-card-back'));
+    expect($('.note-card-num').textContent).toBe('3');
+  });
+  it('a letter: its title once (a pointer that only repeats it is not said again), and the door to it', () => {
+    const onInAppLink = vi.fn();
+    globalThis.VOT_LETTER_REGISTRY = undefined;
+    open(4, { onInAppLink });
+    expect($('.note-card-title').textContent).toBe('A Bruised Reed Volume Five');
+    expect($('.note-card-body').textContent).toBe('');
+    expect(acts()).toEqual(['Read letter']);
+    press('Read letter');
+    expect(onInAppLink.mock.calls[0][0]).toMatchObject({ letterTitle: 'A Bruised Reed' });
+    delete globalThis.VOT_LETTER_REGISTRY;
+  });
+  it('a web page is a link out', () => {
+    open(5);
+    const a = $('.note-act');
+    expect([a.tagName, a.getAttribute('href'), a.target]).toEqual(['A', 'https://example.org/x', '_blank']);
+  });
+  it('a verse not on this device says so, and fills in when the Bible lands', async () => {
+    window.__loadBibleCorpus = vi.fn(async () => { VERSES['Jude 1:3'] = 'Beloved.'; });
+    vi.useFakeTimers();
+    open(6);
+    expect($('.note-card-none')).not.toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(20); });
+    expect($('.note-card-none')).toBeNull();
+    expect($('.note-card-body').textContent).toBe('Beloved.');
+    delete VERSES['Jude 1:3']; delete window.__loadBibleCorpus;
+  });
+});
+
+describe('the card and the page', () => {
+  it('lights the number it came from, takes focus, and gives both back', () => {
+    render(<Page />);
+    num(1).focus();
+    fireEvent.click(num(1));
+    expect(num(1).hasAttribute('data-note-open')).toBe(true);
+    expect(document.activeElement).toBe(card());
+    expect(modalRegistry.openIds()).toEqual(['t-note']);
+    act(() => modalRegistry.peek().dismiss());
+    expect(card()).toBeNull();
+    expect($('[data-note-open]')).toBeNull();
+    expect(document.activeElement).toBe(num(1));
+  });
+  it('opened again without a tap (Back from a letter), it lights the number by its name', () => {
+    render(<Page start={{ num: '2' }} />);
+    expect(num(2).hasAttribute('data-note-open')).toBe(true);
+  });
+  it('a number whose note is missing opens nothing, for Escape and Back too', () => {
+    render(<Page start={{ num: '99' }} />);
+    expect($('.note-card')).toBeNull();
+    expect(modalRegistry.isAnyOpen()).toBe(false);
+  });
+  it("a tap on the page's words puts it away and does nothing else", () => {
+    const onWords = vi.fn();
+    open(1, { onWords });
+    onWords.mockClear();
+    fireEvent.click($('p'));
+    expect(card()).toBeNull();
+    expect(onWords).not.toHaveBeenCalled();
+  });
+  it('a tap on another number shows that one; on the same number, nothing', () => {
+    open(1);
+    fireEvent.click(num(2));
+    expect($('.note-card-num').textContent).toBe('2');
+    expect([num(1), num(2)].map((e) => e.hasAttribute('data-note-open'))).toEqual([false, true]);
+    fireEvent.click(num(2));
+    expect(card()).toBeNull();
+  });
+  it('a link in the page does its own work, and the card goes', () => {
+    const onLink = vi.fn();
+    open(1, { onLink });
+    fireEvent.click($('.a-link'));
+    expect(onLink).toHaveBeenCalledTimes(1);
+    expect(card()).toBeNull();
+  });
+  it('a tap that only lifted the page changes nothing', () => {
+    open(1);
+    window.__scrollLiftPending = true;
+    fireEvent.click($('p'));
+    expect(card()).not.toBeNull();
+    delete window.__scrollLiftPending;
+  });
+  it('from the list: "In the text" goes to the number and "Back to list" returns', () => {
+    render(<Page />);
+    fireEvent.click($('.footnote-list-item'));
+    expect($('.footnote-list-item').hasAttribute('data-note-open')).toBe(true);
+    press('In the text');
+    expect(num(1).hasAttribute('data-note-open')).toBe(true);
+    press('Back to list');
+    expect($('.footnote-list-item').hasAttribute('data-note-open')).toBe(true);
+    cleanup();
+    open(1);
+    expect(acts()).not.toContain('In the text');   // it is there already
+  });
+  it('its words stay on it while it slides away, then it is out of the page', () => {
+    vi.useFakeTimers();
+    open(1);
+    fireEvent.click($('.note-card-x'));
+    const leaving = $('.note-card');
+    expect(leaving.textContent).toContain('John 14:15-17');
+    expect(leaving.getAttribute('aria-hidden')).toBe('true');
+    expect(leaving.hasAttribute('inert')).toBe(true);
+    act(() => { vi.advanceTimersByTime(400); });
+    expect($('.note-card')).toBeNull();
+  });
+});
+
+describe('in the companion rail', () => {
+  beforeEach(() => { window.matchMedia = vi.fn(() => ({ matches: true, addEventListener() {}, removeEventListener() {} })); });
+  afterEach(() => { delete window.matchMedia; });
+  it('stands beside the page: announced, not entered, and a tap on the page leaves it open', () => {
+    render(<Page />);
+    expect($('.note-card').getAttribute('aria-live')).toBe('polite');   // there before its words are
+    num(1).focus();
+    fireEvent.click(num(1));
+    expect(card().getAttribute('role')).toBe('complementary');
+    expect(document.activeElement).toBe(num(1));
+    fireEvent.click($('p'));
+    expect(card()).not.toBeNull();
+    fireEvent.click(num(1));
+    expect(card()).toBeNull();
+  });
+});

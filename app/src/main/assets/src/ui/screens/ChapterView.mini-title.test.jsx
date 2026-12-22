@@ -8,7 +8,7 @@ import { ChapterView } from './ChapterView.jsx';
 
 const STUBBED = [
   'ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'InlineEcho',
-  'InlineNotes', 'ScriptureSheet', 'StudyPanels', 'studyHlKey', 'useMarkAsRead', 'useModalRegistry',
+  'InlineNotes', 'StudyPanels', 'studyHlKey', 'useMarkAsRead', 'useModalRegistry',
 ];
 let priorIO;
 class FakeIO {
@@ -33,7 +33,6 @@ beforeEach(() => {
   globalThis.BookmarkIcon = () => null;
   globalThis.InlineEcho = () => null;
   globalThis.InlineNotes = () => null;
-  globalThis.ScriptureSheet = () => null;
   globalThis.StudyPanels = () => null;
   globalThis.studyHlKey = (id, n) => `study:${id}:${n}`;
   globalThis.useMarkAsRead = () => {};

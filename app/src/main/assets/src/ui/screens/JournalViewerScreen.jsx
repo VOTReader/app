@@ -734,7 +734,7 @@ export function JournalViewerScreen(props) {
   // newer tap replaces the pending retry and unmount cancels it — otherwise
   // leaving the entry mid-retry still fires onNavigateToLink when the corpus
   // lands, yanking the reader to the verse they walked away from. Same shape as
-  // GoToRefButton's retryRef. (Declared ABOVE the !entry early return below —
+  // use-go-to-ref.js's retryRef. (Declared ABOVE the !entry early return below —
   // hooks must run unconditionally.)
   var refRetryRef = React.useRef(null);
   React.useEffect(function() {

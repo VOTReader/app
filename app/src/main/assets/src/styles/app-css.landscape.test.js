@@ -38,7 +38,7 @@ describe('a phone on its side (lw-ui-17)', () => {
     expect(rule('.np-body', short)).toMatch(/flex:\s*1 0 auto/);
   });
   it('#2: the selection sheet and the highlight chip (.rd-sheet) keep to the reading column from 768 px, as the other sheets do', () => {
-    // 915x412 on its side: the selection sheet ran 915 px wide beside a 760 px column (.fn-sheet and .select-sheet already keep to it)
+    // 915x412 on its side: the selection sheet ran 915 px wide beside a 760 px column (.note-card and .select-sheet already keep to it)
     const wide = media(/min-width:\s*768px/);
     const r = rule('.rd-sheet', wide);
     expect(r).toMatch(/max-width:\s*var\(--col-max\)/);

@@ -1,12 +1,12 @@
 // @ts-nocheck: reads the edition files and index.html with node:fs
-/* Compare editions (n166): a scripture sheet's reference in every other edition on this device.
+/* Compare editions (n166): a note card's reference in every other edition on this device.
    Editions in memory read where they are, editions on the device read from their file (never put
    on window), editions not downloaded are named and never fetched. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { editionVerse } from '../data/translations.js';
 import { editionBookId } from '../data/scripture-resolution.js';
 import { bibleReady, compareParts, compareText, compareEditions, readCompare, parseEditionFile, _resetCompareForTests } from './edition-compare.js';
@@ -99,15 +99,8 @@ describe('compareParts', () => {
 });
 
 describe('EditionCompare', () => {
-  it('stays shut and reads nothing until asked', () => {
-    render(<EditionCompare cite="Daniel 7:13" />);
-    expect(screen.getByRole('button', { name: 'Compare editions' }).getAttribute('aria-expanded')).toBe('false');
-    expect(fetched).toEqual([]);
-  });
-
   it('shows each edition on the device under its name and names the one not downloaded, fetching only device files', async () => {
     render(<EditionCompare cite="Daniel 7:13" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Compare editions' }));
     await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
     await waitFor(() => expect(screen.getAllByText('KJV 7:13')).toHaveLength(2)); // KJV, and KJV-R over it
     expect(screen.getByText('NKJV 7:13')).toBeTruthy(); // NKJV-R, silent here, reads the NKJV
@@ -120,14 +113,12 @@ describe('EditionCompare', () => {
 
   it("reads Matthew from each edition's plain Matthew, not the study book id (Corbin 10-24: every edition 'Not in this edition' on Matthew 19:14)", async () => {
     render(<EditionCompare cite="Matthew 19:14" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Compare editions' }));
     await waitFor(() => expect(screen.getByText('WEB Matthew 19:14')).toBeTruthy());
     expect(screen.getByText('NKJV Matthew 19:14')).toBeTruthy(); // NKJV-R, silent here, reads the NKJV
   });
 
   it('numbers the verses of a range', async () => {
     render(<EditionCompare cite="Daniel 7:13-14" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Compare editions' }));
     const webRow = () => [...document.querySelectorAll('.sc-compare-text')].find((p) => p.textContent.includes('WEB 7:14'));
     await waitFor(() => expect(webRow()).toBeTruthy());
     expect([...webRow().querySelectorAll('sup')].map((s) => s.textContent)).toEqual(['13', '14']);

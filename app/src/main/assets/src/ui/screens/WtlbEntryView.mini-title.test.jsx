@@ -13,7 +13,7 @@ vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const 
 
 const GLOBALS = ['ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry', 'WTLB_PART_LABELS', 'COL_BY_KEY', 'colLetterArr', 'colPreface',
-  'wtlbHlKey', 'ExpandableVerse', 'GoToRefButton', 'ScriptureVerseText', 'lookupVersesFromBooks', 'StaticSubtree', 'IntersectionObserver'];
+  'wtlbHlKey', 'lookupVersesFromBooks', 'StaticSubtree', 'IntersectionObserver'];
 
 class FakeIO {
   constructor(cb, opts) { this.cb = cb; this.opts = opts; this.els = []; FakeIO.all.push(this); }
@@ -45,9 +45,6 @@ beforeEach(() => {
   globalThis.colLetterArr = () => [];
   globalThis.colPreface = () => null;
   globalThis.wtlbHlKey = (vol, id, i) => `${vol}:${id}:${i}`;
-  globalThis.ExpandableVerse = () => null;
-  globalThis.GoToRefButton = () => null;
-  globalThis.ScriptureVerseText = () => null;
   globalThis.lookupVersesFromBooks = () => null;
   globalThis.StaticSubtree = ({ children }) => <>{children}</>;
   globalThis.IntersectionObserver = FakeIO;

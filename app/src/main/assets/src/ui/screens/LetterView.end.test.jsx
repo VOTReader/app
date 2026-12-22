@@ -7,7 +7,7 @@ import { LibraryNav } from '../components/LibraryNav.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 
 const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons',
-  'LibraryNav', 'FootnoteSheet', 'useMarkAsRead', 'useModalRegistry', 'Segments',
+  'LibraryNav', 'useMarkAsRead', 'useModalRegistry', 'Segments',
   'ProphecyGroup', 'ProphecyExpandToggle', 'letterHlKey', 'StaticSubtree'];
 
 let realAudio;
@@ -19,7 +19,6 @@ beforeEach(() => {
   globalThis.HomeBtn = () => null;
   globalThis.NavButtons = () => null;
   globalThis.LibraryNav = LibraryNav;
-  globalThis.FootnoteSheet = () => null;
   globalThis.useMarkAsRead = () => {};
   globalThis.useModalRegistry = () => {};
   globalThis.Segments = () => null;

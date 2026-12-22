@@ -80,9 +80,6 @@ beforeEach(() => {
   globalThis.COL_BY_KEY = new Map();
   globalThis.colPreface = () => null;
   globalThis.wtlbHlKey = wtlbHlKey;
-  globalThis.ExpandableVerse = () => null;
-  globalThis.GoToRefButton = () => null;
-  globalThis.ScriptureVerseText = () => null;
   globalThis.lookupVersesFromBooks = () => null;
   globalThis.StaticSubtree = ({ children }) => React.createElement(React.Fragment, null, children);
   globalThis.AudioPlayer = { hasAudio: () => false, prewarm() {}, subscribe: () => () => {}, getVersion: () => 0, getState: () => ({ queue: [], qi: 0, status: 'idle', time: 0 }) };

@@ -2,7 +2,7 @@
  * Bundle membership (c43, boot-performance-2): matthew-nkjv.js — the Matthew
  * Study ref->text dict, 54 KB raw — sat in bundle-a and was parsed before first
  * paint on every launch, although its three consumers (InlineNotes,
- * ScriptureSheet, StudyPanels) mount only inside ChapterView, which
+ * StudyPanels, the note card's lookup) mount only inside ChapterView, which
  * screen-routes.jsx renders only once MATTHEW exists — i.e. after
  * bundle-a-matthew executed. Pins the move in tools/build.py AND in the built
  * output, so a "helpful" move back to the cold-boot path fails a test.

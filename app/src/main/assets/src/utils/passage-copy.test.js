@@ -331,7 +331,7 @@ describe('passageCopy — always ends with where the words are from', () => {
 
   it('a footnote sheet\'s verses keep their numbers apart ("19 For", not "19For") and name themselves', () => {
     const v = document.createElement('div');
-    v.className = 'fn-sheet-verse';
+    v.className = 'note-card-words';
     v.setAttribute('data-copy-ref', 'John 3:19-20 (NKJV)');
     v.innerHTML = '<span><span><sup class="verse-sup">19</sup>And this is the condemnation. </span><span><sup class="verse-sup">20</sup>For everyone practicing evil hates the light.</span></span>';
     document.body.appendChild(v);

@@ -110,7 +110,7 @@
     ],
     components: [
       'App', 'ErrorBoundary', 'ScreenLayout', 'NavButtons', 'LibraryNav',
-      'Segments', 'InAppLinkButton', 'FootnoteSheet', 'FootnoteListSection',
+      'Segments', 'NoteCard', 'FootnoteListSection',
       'HighlightableText', 'LetterView', 'WtlbEntryView', 'BibleChapterView',
       'ChapterView', 'HomeScreen', 'LibraryScreen', 'NotesIndexScreen',
       'BookmarksScreen', 'HighlightsScreen', 'LinksScreen',

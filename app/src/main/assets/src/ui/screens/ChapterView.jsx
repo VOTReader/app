@@ -14,6 +14,7 @@ import { getEchoesForVerse, getNotesForVerse } from '../../utils/scripture-parse
 import { studyHlKey } from '../../utils/hl-keys.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
+import { NoteCard } from '../components/NoteCard.jsx';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 
@@ -25,7 +26,11 @@ export function ChapterView(props) {
   const bodyRef = React.useRef(null);
   /* The eyebrow ("Book · Chapter N") is what the narrator says before verse 1:
      the read-along's lead-in (ReadAlongHighlight, 2026-09-22). */
-  const [activeScripRef, setActiveScripRef] = React.useState(null);
+  /* The passage open from the study's notes (NoteCard.jsx). */
+  const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
+  const openCite = (/** @type {{ cite: string }} */ s) => setNote({ ref: s.cite });
+  /* A reference opened from a note's commentary ("(Matthew 11:14)") need not be among the study's own passages. */
+  const lookupVerse = (/** @type {string} */ ref) => MATTHEW_NKJV[ref] || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null) || null;
   const [highlightedVerses, setHighlightedVerses] = React.useState([]);
   /* C2-C [C2]: this screen said "Matthew" in five places — three of them
      unconditionally (the hero eyebrow and both bottom-nav cards) and two as a
@@ -36,26 +41,14 @@ export function ChapterView(props) {
      dropped rather than invented. */
   const bookLabel = (book && book.title) || '';
   const chapterRef = (n) => bookLabel ? `${bookLabel} ${n}` : `Chapter ${n}`;
-  // "Go to Scripture" on the study-note scripture sheet — close the sheet,
-  // then route the resolved {type:'bible'} endpoint through navigateToLink
-  // (verse flash highlight + "Back to …" pill + Android back).
+  // A passage opened from its card: navigateToLink owns the verse's flash, the "Back to …" pill and Android Back.
   const goToScriptureRef = onNavigateToLink ? (endpoint) => {
-    setActiveScripRef(null);
+    setNote(null);
     onNavigateToLink(endpoint, {
       sourceLetterTitle: chapterRef(chapter.num),
       sourceVolumeLabel: 'Study Bible',
     });
   } : null;
-
-  // W1.5(a.2) — Escape-key dispatch registration. The scripture sheet is
-  // always rendered (line ~233 mounts <ScriptureSheet activeRef={...}/>);
-  // the registry gate uses `activeScripRef` because the sheet's onClose
-  // is what actually clears the active ref (= the only meaningful close).
-  useModalRegistry({
-    id: 'scripture-sheet',
-    dismiss: () => setActiveScripRef(null),
-    active: !!activeScripRef,
-  });
 
   React.useEffect(() => {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
@@ -181,7 +174,7 @@ export function ChapterView(props) {
                 <StudyPanels
                   scriptures={chapter.scriptures || []}
                   votNotes={chapter.votNotes || []}
-                  onScriptureClick={setActiveScripRef}
+                  onScriptureClick={openCite}
                   onVotLetterClick={onVotLetterClick}
                   hlKeyBase={studyHlKey(book.id + '-' + chapter.num, 'panel')}
                 />
@@ -205,7 +198,7 @@ export function ChapterView(props) {
                       <BookmarkIcon hlKey={vHlKey} />
                     </div>
                     {showStudy && (scriptures.length > 0 || votNotes.length > 0) && (
-                      <InlineNotes scriptures={scriptures} votNotes={votNotes} onScriptureClick={setActiveScripRef} onVotLetterClick={onVotLetterClick} hlKeyBase={vHlKey} />
+                      <InlineNotes scriptures={scriptures} votNotes={votNotes} onScriptureClick={openCite} onVotLetterClick={onVotLetterClick} hlKeyBase={vHlKey} />
                     )}
                     {showStudy && hasEchoes && (
                       <InlineEcho scriptures={echoes.scriptures} votNotes={echoes.votNotes} />
@@ -268,11 +261,8 @@ export function ChapterView(props) {
           seekTo={highlightedVerses.length ? studyHlKey(book.id + '-' + chapter.num, highlightedVerses[0]) : null}
         />
       )}
-      {/* position:fixed sheet, skipped in an inert peek (a clone is
-          non-interactive; a duplicate sheet in <body> would be wrong). The live
-          sheet portals to <body> itself (ScriptureSheet), out of the strip
-          of pages. */}
-      {!inert && <ScriptureSheet activeRef={activeScripRef} onClose={() => setActiveScripRef(null)} onGoToRef={goToScriptureRef} />}
+      {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
+      {!inert && <NoteCard id="study-note" item={note} lookup={lookupVerse} onClose={() => setNote(null)} onGoToRef={goToScriptureRef} />}
     </ScreenLayout>
   );
 }

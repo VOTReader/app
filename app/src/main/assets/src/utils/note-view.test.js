@@ -1,0 +1,64 @@
+/* note-view.test.js: what a footnote is called, and the passage it points at. */
+import { describe, it, expect } from 'vitest';
+import { refHeading, versePassages, loneReference, isPointer, textFragment, passageOf } from './note-view.js';
+
+describe('refHeading', () => {
+  it('takes the edition off the reference; one with no tag is the NKJV the corpora hold', () => {
+    expect(refHeading('John 7:37-39 (GNT)')).toEqual({ name: 'John 7:37-39', edition: 'GNT' });
+    expect(refHeading('Isaiah 9:6 (HNV & CEB)')).toEqual({ name: 'Isaiah 9:6', edition: 'HNV & CEB' });
+    expect(refHeading('John 14:15-17')).toEqual({ name: 'John 14:15-17', edition: 'NKJV' });
+  });
+  it('some other bracket is part of the reference, and claims no edition', () => {
+    expect(refHeading('Matthew 1:23 ("God with us")')).toEqual({ name: 'Matthew 1:23 ("God with us")', edition: '' });
+  });
+});
+
+describe('versePassages', () => {
+  it('one passage is the cite itself', () => {
+    expect(versePassages('My people — all of them.', 'Hosea 4:6')).toEqual([{ label: 'Hosea 4:6', text: 'My people — all of them.' }]);
+  });
+  it('several come apart, each under its own name; a dash in the words stays', () => {
+    expect(versePassages('Joel 2:28 — And it — shall. | Acts 2:17 — In the last days.', 'Joel 2:28, Acts 2:17'))
+      .toEqual([{ label: 'Joel 2:28', text: 'And it — shall.' }, { label: 'Acts 2:17', text: 'In the last days.' }]);
+  });
+  it('a name stored without its book takes the cite\'s, numbered books too', () => {
+    expect(versePassages('31:17 — a | 115:17 — b', 'Psalm 31:17, Psalm 115:17').map((p) => p.label)).toEqual(['Psalm 31:17', 'Psalm 115:17']);
+    expect(versePassages('2:3-4 — a | 3:22 — b', '1 John 2:3-4, 1 John 3:22').map((p) => p.label)).toEqual(['1 John 2:3-4', '1 John 3:22']);
+    expect(versePassages('2:11 — a | 2:17 — b', 'Isaiah 2:11,17').map((p) => p.label)).toEqual(['Isaiah 2:11', 'Isaiah 2:17']);
+  });
+  it('a verse range takes the plain hyphen', () => {
+    expect(versePassages('Isaiah 2:19 — a | Revelation 6:15–16 — b', 'Isaiah 2:19, Revelation 6:15-16')[1].label).toBe('Revelation 6:15-16');
+  });
+});
+
+describe('a note that is only a reference, and one that only points', () => {
+  it('reads the reference out of "Also See: John 9:6-7"', () => {
+    expect(loneReference('Also See: John 9:6-7')).toBe('John 9:6-7');
+    expect(loneReference('The words of John 9:6-7 are for you.')).toBe('');
+    expect(loneReference('')).toBe('');
+  });
+  it('knows a pointer', () => {
+    expect(isPointer('See: "Death and Deliverance" (last paragraph)')).toBe(true);
+    expect(isPointer('Seek Me.')).toBe(false);
+  });
+});
+
+describe('passageOf', () => {
+  const para = (v) => ({ type: 'para', segments: [{ t: 'text', v }] });
+  const blocks = [
+    para('An opening. Thus says The Lord: Hear Me. Follow Me and live. Another word.'),
+    { type: 'poetry', lines: [[{ t: 'text', v: 'How long, O people?' }], [{ t: 'text', v: 'How long shall it be?' }]] },
+    para('The end of it.'),
+  ];
+  it('takes whole sentences round the words, exactly as they stand', () => {
+    expect(passageOf(blocks, { start: 'says The Lord', end: 'Follow Me' })).toEqual(['Thus says The Lord: Hear Me. Follow Me and live.']);
+  });
+  it('finds nothing rather than guess', () => {
+    expect(passageOf(blocks, { start: 'words that are not here', end: '' })).toEqual([]);
+    expect(passageOf(null, { start: 'x', end: '' })).toEqual([]);
+  });
+  it('reads the fragment of a web link', () => {
+    expect(textFragment('https://x.org/p#:~:text=Hear%20Me,and%20live')).toEqual({ start: 'Hear Me', end: 'and live' });
+    expect(textFragment('https://x.org/p')).toBeNull();
+  });
+});

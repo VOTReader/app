@@ -8,27 +8,30 @@
    The one that matters most is about THE PAGE BESIDE. This screen is mounted on the reader's strip before it is read
    (ui/pager/ReaderPager.jsx), so every effect and every global claim must wait until it is. `window.__onReadingComplete`
    is a single global slot: a page beside that claims it would hand "reading complete" to the chapter the reader is still
-   on. And the scripture sheet portals to <body>, so a second page's would put a second fixed-position sheet there.
+   on. And the note card portals to <body>, so a second page's would put a second fixed-position card there.
 
-   The rest: the surprise-anchor flash and its 4s fade, and the Escape/back registration for the sheet. */
+   The rest: the surprise-anchor flash and its 4s fade, and the Escape/back registration for the card. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, cleanup, act } from '@testing-library/react';
+import { render, cleanup, act, fireEvent } from '@testing-library/react';
+import * as ReactDOM from 'react-dom';
 import { ChapterView } from './ChapterView.jsx';
 import { OnStrip } from '../pager/test-utils.jsx';
 
-const GLOBALS = ['ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HomeBtn', 'NavButtons',
+const GLOBALS = ['ReactDOM', 'MATTHEW_NKJV', 'ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HomeBtn', 'NavButtons',
   'ChapterBookmarkBtn', 'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'InlineEcho',
-  'InlineNotes', 'ScriptureSheet', 'StudyPanels', 'studyHlKey', 'useMarkAsRead',
+  'InlineNotes', 'StudyPanels', 'studyHlKey', 'useMarkAsRead',
   'useModalRegistry', 'getNotesForVerse', 'getEchoesForVerse'];
 
 /** What the screen handed each collaborator on the last render. */
-let markReadCalls; let modalCalls; let sheetProps;
+let markReadCalls; let modalCalls;
 /** jsdom's own scrollIntoView (absent today), restored after each test. */
 let priorScrollIntoView;
 
 beforeEach(() => {
-  markReadCalls = []; modalCalls = []; sheetProps = null;
+  markReadCalls = []; modalCalls = [];
+  globalThis.ReactDOM = ReactDOM;
+  globalThis.MATTHEW_NKJV = {};
   globalThis.ScreenLayout = (props) => <div data-testid="screen">{props.navChildren}{props.children}</div>;
   globalThis.StickyChapterNav = () => null;
   globalThis.LibraryNav = () => null;
@@ -40,7 +43,6 @@ beforeEach(() => {
   globalThis.InlineEcho = () => null;
   globalThis.InlineNotes = () => null;
   globalThis.StudyPanels = (p) => { globalThis.__panelProps = p; return <div data-testid="panels" />; };
-  globalThis.ScriptureSheet = (p) => { sheetProps = p; return <div data-testid="sheet" />; };
   globalThis.studyHlKey = (id, n) => `study:${id}:${n}`;
   globalThis.useMarkAsRead = (enabled, cb, key) => { markReadCalls.push({ enabled, cb, key }); };
   globalThis.useModalRegistry = (reg) => { modalCalls.push(reg); };
@@ -96,12 +98,9 @@ describe('ChapterView — beside the page being read it claims nothing', () => {
     expect(markReadCalls[0]).toMatchObject({ enabled: true, cb: onMarkRead, key: 'v1:matthew:2' });
   });
 
-  it('does not mount a second scripture sheet into the document', () => {
+  it('its card registers nothing and lights nothing until it is read', () => {
     renderCh({}, 2, book(), false);
-    expect(document.querySelector('[data-testid="sheet"]')).toBeNull();
-    cleanup();
-    renderCh();
-    expect(document.querySelector('[data-testid="sheet"]')).not.toBeNull();
+    expect(modalCalls.some((r) => r.id === 'study-note')).toBe(false);
   });
 });
 
@@ -159,50 +158,53 @@ describe('ChapterView — the Surprise anchor flashes a verse, then lets go', ()
   });
 });
 
-/* ── the scripture sheet ──────────────────────────────────────────── */
+/* ── the note card ────────────────────────────────────────────────── */
 
-describe('ChapterView — the scripture sheet is dismissible by every route', () => {
-  it('registers with the modal registry so Escape reaches it, but only while open', () => {
-    // the sheet's own registration (the chapter's find field registers too, idea 160)
-    const sheet = () => modalCalls.filter((r) => r.id === 'scripture-sheet').pop();
+describe('ChapterView: a cited scripture opens on the note card', () => {
+  const cite = () => act(() => { globalThis.__panelProps.onScriptureClick({ cite: 'John 3:16' }); });
+  const card = () => document.querySelector('.note-card.open');
+  /** the card's own registration (the chapter's find field registers too, idea 160) */
+  const reg = () => modalCalls.filter((r) => r.id === 'study-note').pop();
+
+  it('registers with the modal registry so Escape and Back reach it, but only while open', () => {
     renderCh({ showStudy: true });
-    const reg = sheet();
-    expect(reg.id).toBe('scripture-sheet');
-    expect(reg.active).toBe(false);         // no active ref yet
-    act(() => { globalThis.__panelProps.onScriptureClick('John 3:16'); });
-    const open = sheet();
-    expect(open.active).toBe(true);
-    act(() => { open.dismiss(); });
-    expect(sheet().active).toBe(false);
+    expect(reg() && reg().active).toBeFalsy();
+    cite();
+    expect(reg().active).toBe(true);
+    expect(card().getAttribute('aria-label')).toBe('John 3:16');
+    act(() => { reg().dismiss(); });
+    expect(reg().active).toBe(false);
+    expect(card()).toBeNull();
   });
 
-  it('writes no window back slot: Back reaches the sheet only through the registry (hooks-1)', () => {
+  it('writes no window back slot: Back reaches the card only through the registry (hooks-1)', () => {
     const previousOwner = () => {};
     window.__closeSheet = previousOwner;
     renderCh({ showStudy: true });
-    act(() => { globalThis.__panelProps.onScriptureClick('John 3:16'); });
-    expect(sheetProps.activeRef).toBe('John 3:16');
+    cite();
+    expect(card()).not.toBeNull();
     expect(window.__closeSheet).toBe(previousOwner);
     delete window.__closeSheet;
   });
 
-  it('closes the sheet BEFORE navigating away on "Go to Scripture"', () => {
-    // Leaving the sheet mounted across the navigation would strand a
-    // fixed-position panel over the destination chapter.
-    const onNavigateToLink = vi.fn();
-    renderCh({ onNavigateToLink, showStudy: true });
-    act(() => { globalThis.__panelProps.onScriptureClick('John 3:16'); });
-    expect(sheetProps.activeRef).toBe('John 3:16');
-    act(() => { sheetProps.onGoToRef({ type: 'bible', key: 'bible:john:3:16' }); });
-    expect(sheetProps.activeRef).toBeNull();
-    expect(onNavigateToLink).toHaveBeenCalledWith(
-      { type: 'bible', key: 'bible:john:3:16' },
-      { sourceLetterTitle: 'Matthew 2', sourceVolumeLabel: 'Study Bible' },
-    );
-  });
-
-  it('offers no Go-to-Scripture at all when the host gave it nowhere to go', () => {
-    renderCh({ onNavigateToLink: null });
-    expect(sheetProps.onGoToRef).toBeNull();
+  it('closes the card BEFORE navigating away on "Read chapter"', () => {
+    // Leaving it mounted across the navigation would strand a fixed-position card over the destination chapter.
+    globalThis.splitCompoundRef = (ref) => [{ ref, index: 0, parsed: { rawBook: 'John', chapter: 3, verse: 16 } }];
+    globalThis.findBook = () => 'john';
+    try {
+      const onNavigateToLink = vi.fn();
+      renderCh({ onNavigateToLink, showStudy: true });
+      cite();
+      fireEvent.click([...document.querySelectorAll('.note-act')].find((b) => b.textContent === 'Read chapter'));
+      expect(card()).toBeNull();
+      expect(onNavigateToLink).toHaveBeenCalledWith(
+        { type: 'bible', bookId: 'john', chapter: 3, verse: 16 },
+        { sourceLetterTitle: 'Matthew 2', sourceVolumeLabel: 'Study Bible' },
+      );
+      cleanup();
+      renderCh({ onNavigateToLink: null, showStudy: true });   // a host with nowhere to go offers none
+      cite();
+      expect([...document.querySelectorAll('.note-act')].map((b) => b.textContent)).not.toContain('Read chapter');
+    } finally { delete globalThis.splitCompoundRef; delete globalThis.findBook; }
   });
 });
