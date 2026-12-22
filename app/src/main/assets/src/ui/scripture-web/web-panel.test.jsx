@@ -934,10 +934,12 @@ describe('the trail bar on a phone held upright', () => {
       return () => { if (had) Object.defineProperty(HTMLElement.prototype, k, had); else delete /** @type {any} */ (HTMLElement.prototype)[k]; };
     };
     const row = (/** @type {any} */ el) => el.classList.contains('sw-trail-stops');
+    let wide = 238, sized = () => {};
+    vi.stubGlobal('ResizeObserver', class { constructor(/** @type {any} */ cb) { sized = cb; } observe() {} disconnect() {} });
     const undo = [
       stub('offsetLeft', (el) => (of(el) >= 0 ? 60 + 10 + of(el) * 100 : row(el) ? 60 : 0)),
       stub('offsetWidth', (el) => (of(el) >= 0 ? 80 : 0)),
-      stub('clientWidth', (el) => (row(el) ? 238 : 0)),
+      stub('clientWidth', (el) => (row(el) ? wide : 0)),
       stub('scrollWidth', (el) => (row(el) ? 520 : 0)),
     ];
     const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => /** @type {any} */ ({ left: 40, top: 0, width: 20, height: 80, right: 60, bottom: 80 }));
@@ -947,7 +949,10 @@ describe('the trail bar on a phone held upright', () => {
       const ol = panel.querySelector('.sw-trail-stops');
       expect(ol.children).toHaveLength(5);
       expect(ol.scrollLeft).toBeGreaterThan(200);
-    } finally { rect.mockRestore(); undo.forEach((f) => f()); }
+      // the row grows (the phone turned): room for every stop, so it stands at its start
+      wide = 520; sized();
+      expect(ol.scrollLeft).toBe(0);
+    } finally { vi.unstubAllGlobals(); rect.mockRestore(); undo.forEach((f) => f()); }
   });
 });
 

@@ -384,19 +384,29 @@ function TrailBar({ g, journey, atHere, branches, pathsOpen, onPaths, onMove, as
     const ol = stopsRef.current;
     const el = ol && ol.querySelector('.is-here');
     if (!el) return;
-    ol.style.paddingRight = '';
     const lis = Array.from(ol.children);
     // a stop's words (its "›" before them is the li's own): where they start and end in the row, from the layout,
     // never the glass: an upright phone's web is turned by CSS (.sw-rotated), where a row runs down the screen
     const words = (/** @type {Element} */ li) => /** @type {HTMLElement} */ (li.firstElementChild || li);
     const startOf = (/** @type {Element} */ li) => words(li).offsetLeft - (words(li).offsetParent === ol ? 0 : ol.offsetLeft);
-    const cs = getComputedStyle(ol);
-    const { scrollLeft, endRoom } = trailScroll({
-      starts: lis.map(startOf), hereAt: lis.indexOf(el), hereWidth: words(el).offsetWidth,
-      pad: parseFloat(cs.paddingLeft) || 0, width: ol.clientWidth, scrollWidth: ol.scrollWidth,
-    });
-    if (endRoom > 0) ol.style.paddingRight = (parseFloat(cs.paddingRight) || 0) + endRoom + 'px';
-    ol.scrollLeft = scrollLeft;
+    const place = () => {
+      ol.style.paddingRight = '';
+      const cs = getComputedStyle(ol);
+      const { scrollLeft, endRoom } = trailScroll({
+        starts: lis.map(startOf), hereAt: lis.indexOf(el), hereWidth: words(el).offsetWidth,
+        pad: parseFloat(cs.paddingLeft) || 0, width: ol.clientWidth, scrollWidth: ol.scrollWidth,
+      });
+      if (endRoom > 0) ol.style.paddingRight = (parseFloat(cs.paddingRight) || 0) + endRoom + 'px';
+      ol.scrollLeft = scrollLeft;
+    };
+    place();
+    // and again when the row or its words change size (the phone turned, larger text): a row measured
+    // narrow stopped short of its place, on half a word
+    if (typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(place);
+    ro.observe(ol);
+    lis.forEach((li) => ro.observe(li));
+    return () => ro.disconnect();
   }, [hereId, path.stops.length, forked]);
   if (!here) return null;
   const back = !atHere ? here : stopOf(trail, here.parent);

@@ -326,9 +326,14 @@ describe('panel density (w4)', () => {
   });
 
   it('every size is a token\'s px times the reader\'s Text Size, so a wide window does not grow it', () => {
-    expect(rule('.sw-panel, .sw-sheet, .sw-choice, .sw-list')).toMatch(/--sw-ts:\s*var\(--font-scale,\s*1\)/);
+    expect(rule('.sw-panel, .sw-sheet, .sw-choice, .sw-list')).toMatch(/--sw-ts:\s*calc\(var\(--font-scale,\s*1\) \* 0\.93\)/);
     const off = rules().filter((r) => /font-size:/.test(r.body) && px(r.body) === null).map((r) => r.sel);
     expect(off, 'a font-size that is not calc(var(--fsc-N) * var(--sw-ts))').toEqual([]);
+  });
+
+  it('no size of the card falls under 12 px on default Text Size', () => {
+    const small = rules().filter((r) => px(r.body) !== null && px(r.body) * 0.93 < 12).map((r) => r.sel);
+    expect(small).toEqual([]);
   });
 
   it('the title stays the largest line, on PC and compact', () => {

@@ -7015,8 +7015,10 @@
          The root grows on a wide desktop (112.5 % from 1100 px, 125 % from 1600, sized for the
          reading column), and the rem panel grew with it: at 1600x900 it ran 1.25x the spec, verse
          text 25 px and "More from" 631 px below the fold. The panel is beside the web, not the
-         reading column; it keeps the spec's px at every width and still follows Text Size. */
-      --sw-ts: var(--font-scale, 1);
+         reading column; it keeps the spec's px at every width and still follows Text Size.
+         0.93: Source Serif reads larger than the Garamond these sizes were set for, and a card on a
+         phone's side has to reach its first connection. */
+      --sw-ts: calc(var(--font-scale, 1) * 0.93);
     }
     .sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet) {
       top: auto; left: 0; width: auto; height: var(--sw-sheet-h, 60%);
@@ -7229,7 +7231,7 @@
       mask-image: linear-gradient(to right, black 1px, transparent 1px, black 15px, black calc(100% - 18px), transparent);
     }
     .sw-trail-stops li { flex: none; display: flex; align-items: center; }
-    .sw-trail-stops li + li::before { content: '\203A'; margin: 0 8px; color: var(--sw-text-muted); }
+    .sw-trail-stops li + li::before { content: '\203A'; margin: 0 6px; color: var(--sw-text-muted); }
     .sw-trail-stops li.is-ahead { opacity: 0.6; }
     .sw-trail-at, .sw-trail-stops li.is-here .sw-crumb { color: var(--sw-gold); }
     /* a stop on the path: its words, a 44 px hit */
@@ -7343,7 +7345,6 @@
     .sw-paths-clear:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 2px; }
     /* compact (root height <= 500: every phone value of the spec) */
     .sw-root.sw-compact .sw-panel-body { padding: 12px calc(20px + var(--sw-safe-right)) calc(16px + var(--sw-safe-bottom)) 20px; scroll-padding-top: 54px; }
-    .sw-root.sw-compact :is(.sw-sheet-eyebrow, .sw-panel-over, .sw-sec-title) { font-size: calc(var(--fsc-12) * var(--sw-ts)); }
     .sw-root.sw-compact .sw-panel-title { font-size: calc(var(--fsc-24) * var(--sw-ts)); }
     .sw-root.sw-compact :is(.sw-sheet-meta, .sw-panel-meta, .sw-link, .sw-cite-quote, .sw-zoom-row) { font-size: calc(var(--fsc-15) * var(--sw-ts)); }
     .sw-root.sw-compact :is(.sw-verse-ref, .sw-group-head) { font-size: calc(var(--fsc-18) * var(--sw-ts)); }
@@ -7364,7 +7365,7 @@
     .sw-root.sw-compact .sw-verse + .sw-verse { margin-top: 8px; }
     /* the trail, compact: a 52 px bar, its words a step smaller, the X in its row; the overline
        under it goes (the bar says where the reader is), and a stop's way in reads in one line */
-    .sw-root.sw-compact .sw-trail { min-height: 52px; padding: 4px calc(56px + var(--sw-safe-right)) 4px 8px; font-size: calc(var(--fsc-15) * var(--sw-ts)); }
+    .sw-root.sw-compact .sw-trail { min-height: 52px; padding: 4px calc(56px + var(--sw-safe-right)) 4px 4px; font-size: calc(var(--fsc-15) * var(--sw-ts)); }
     .sw-root.sw-compact .sw-trail-btn { min-width: 38px; }
     .sw-root.sw-compact .sw-trail-stops { margin-left: 4px; padding-left: 10px; }
     .sw-root.sw-compact .sw-panel[data-trail] .sw-sheet-close { top: 4px; }
