@@ -517,10 +517,10 @@ export function createRenderer(canvas, graph, opts = {}) {
   // votes in an R32F one, ARC_TEX_W a row, fetched by id in the vertex stage
   // (verse ids and votes are exact in float32).
   const count = graph.count > 0 ? graph.count : 0;
-  const rows = Math.max(1, Math.ceil(count / ARC_TEX_W));
+  const texRows = Math.max(1, Math.ceil(count / ARC_TEX_W));
   const fans = fansOf(graph);
-  const arcData = new Float32Array(ARC_TEX_W * rows * 4);
-  const voteData = new Float32Array(ARC_TEX_W * rows);
+  const arcData = new Float32Array(ARC_TEX_W * texRows * 4);
+  const voteData = new Float32Array(ARC_TEX_W * texRows);
   for (let i = 0; i < count; i++) {
     arcData[4 * i] = graph.from[i];
     arcData[4 * i + 1] = graph.to[i];
@@ -536,13 +536,13 @@ export function createRenderer(canvas, graph, opts = {}) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, internal, ARC_TEX_W, rows, 0, format, gl.FLOAT, data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internal, ARC_TEX_W, texRows, 0, format, gl.FLOAT, data);
     return t;
   };
   const arcTex = texture(0, gl.RGBA32F, gl.RGBA, arcData);
   const voteTex = texture(1, gl.R32F, gl.RED, voteData);
   // the filters' keep mask (filters.js), the same shape, filled when the masks in force change
-  const keepData = new Float32Array(ARC_TEX_W * rows);
+  const keepData = new Float32Array(ARC_TEX_W * texRows);
   const keepTex = texture(2, gl.R32F, gl.RED, keepData);
   /** @type {object | null} */
   let keepHeld = null;
@@ -816,7 +816,7 @@ export function createRenderer(canvas, graph, opts = {}) {
           for (let i = 0; i < count; i++) keepData[i] = masks.threads[i];
           gl.activeTexture(gl.TEXTURE2);
           gl.bindTexture(gl.TEXTURE_2D, keepTex);
-          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ARC_TEX_W, rows, gl.RED, gl.FLOAT, keepData);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ARC_TEX_W, texRows, gl.RED, gl.FLOAT, keepData);
           gl.activeTexture(gl.TEXTURE0);
         }
       }

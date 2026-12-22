@@ -924,6 +924,12 @@ describe('E1-E3: the visible set, the gesture backing, and a frame that sends on
     const ups = on.calls.filter((c) => c[0] === 'texSubImage2D');
     expect(ups).toHaveLength(1);
     expect(Array.from(ups[0][1][8].slice(0, 3))).toEqual([1, 0, 1]);
+    // the upload is the texture's own size: from 10-22 to 12-22 it asked for the scissor's rows (a shadowed name),
+    // WebGL refused it, and every filter but Prophecy drew the whole web as ghosts
+    const keepTex = calls.filter((c) => c[0] === 'texImage2D')[2][1];
+    const [, , , , w, h, , , data] = ups[0][1];
+    expect([w, h]).toEqual([keepTex[3], keepTex[4]]);
+    expect(data.length).toBe(w * h);
     expect(on.u(on.main, 'uFiltered')[0]).toEqual([1]);
     expect(frameOf(r, calls, view({})).calls.filter((c) => c[0] === 'texSubImage2D')).toEqual([]);
     setFilterMasks(g, null);
