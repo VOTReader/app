@@ -842,7 +842,7 @@ describe('export/import copy names the real .votbak artifact', () => {
 
   it('ORDER-merge: the Restore row offers both answers, not only Replace', () => {
     renderSettings();
-    expect(descOf('Restore from a backup')).toBe('Pick a .votbak file. It can add what is missing here or replace what is here; you choose.');
+    expect(descOf('Restore from a backup')).toBe('Pick a .votbak file. Add what is missing here, or replace what is here.');
   });
 });
 
@@ -2021,7 +2021,7 @@ describe('Your Data: the last backup and the automatic snapshots (datasafe 10-05
   it('shows the newest automatic snapshot and where it is kept', async () => {
     /** @type {any} */ (globalThis).DataSafety = { status: async () => ({ where: 'phone', count: 3, newestAt: Date.now() }) };
     renderSettings();
-    await waitFor(() => expect(document.body.textContent).toContain('Newest today · 3 copies on this phone'));
+    await waitFor(() => expect(document.body.textContent).toContain('the app brings it back from these. Newest today, on this phone.'));
   });
 
   it('shows the weekly copy in Downloads with a calm off switch (dl-weekly)', async () => {

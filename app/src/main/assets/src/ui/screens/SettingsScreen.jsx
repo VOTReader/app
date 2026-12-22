@@ -712,14 +712,15 @@ function _lastBackupText() {
 function _snapshotText(st) {
   // ds5 s34.1: past the cap no copy is taken; say so where the copies are described.
   if (st.tooBig) return 'Paused: your data is too big for an automatic copy (' + Math.round(st.tooBig / 1048576) + ' MB). Back up now to keep a copy.';
-  if (!st.count) return 'The first one is made soon after the app opens';
-  const where = st.where === 'phone' ? deviceCopy('on this phone') : 'in this browser (clearing its site data deletes them)';
-  return 'Newest ' + _daysAgo(st.newestAt) + ' · ' + (st.count === 1 ? '1 copy' : st.count + ' copies') + ' ' + where;
+  // What they are for tells them from a backup and the weekly copy: they mend this phone's own library (data-safety.js 3, 5).
+  const why = 'If something goes missing here, the app brings it back from these. ';
+  if (!st.count) return why + 'The first is made soon after it opens.';
+  return why + 'Newest ' + _daysAgo(st.newestAt) + (st.where === 'phone' ? deviceCopy(', on this phone.') : ', in this browser: clearing its data deletes them too.');
 }
 
 /** dl-weekly: the weekly copy in Downloads. @param {{ on: boolean, count: number, newestAt: number, failure?: any }} w */
 function _weeklyText(w) {
-  if (!w.on) return 'Off';
+  if (!w.on) return 'Off. Once a week, in Downloads/VOTReader';
   // id-datasafe 159: a copy that failed says so, and when the next try is.
   if (w.failure && w.failure.reason === 'too-big') return 'Paused: your data is too big for this copy. Tap Back up now to keep all of it';
   if (w.failure) return 'The last copy couldn’t be saved (' + _daysAgo(w.failure.at) + '). The app tries again a day later';
@@ -1054,9 +1055,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const storagePct = storageInfo.usage != null && storageInfo.quota ? Math.min(100, Math.max(1, Math.round((storageInfo.usage / storageInfo.quota) * 100))) : 0;
   const appDataDisplayText = storageInfo.status === 'loading' ? 'Checking…'
     : storageInfo.status === 'unavailable' ? 'This browser doesn’t say how much space is used.' : 'This browser doesn’t say how much space is used.';
-  const userDataLine = 'Your notes, highlights, journal, bookmarks, links, read marks and history: what a backup holds.'
+  const userDataLine = 'What a backup holds'
     + (userData && userData.mediaCount > 0
-      ? ' Includes ' + (userData.mediaCount === 1 ? '1 photo or voice note' : userData.mediaCount + ' photos and voice notes') + ' (' + formatBytes(userData.media) + ').'
+      ? ', with ' + (userData.mediaCount === 1 ? '1 photo or voice note' : userData.mediaCount + ' photos and voice notes') + ' (' + formatBytes(userData.media) + ')'
       : '');
 
   const [wipeConfirm, setWipeConfirm] = React.useState(false);
@@ -1616,7 +1617,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
         {/* WS2 settings (st-auto): Auto-scroll on one screen inside Reading; every row always shown. */}
         <SettingsGroup sub={glance.autoscroll} {...groupProps('autoscroll')}>
-          {mode === 'screen' && <p className="ws1-note ws2-intro">Scrolls the page for you at a steady reading pace. Touch the screen to pause it. It continues a moment after you let go.</p>}
+          {mode === 'screen' && <p className="ws1-note ws2-intro">Scrolls the page for you. Touch the screen to pause; let go and it goes on.</p>}
           <div className="settings-card">
             <SettingsRow
               label="Auto-scroll button on reading pages"
@@ -1672,7 +1673,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 />
                 <SettingsRow
                   label="Skip small words"
-                  desc="Leaves “the”, “is”, “of” and “and” out of long searches. Turn it off if you can’t find a KJV phrase."
+                  desc="Leaves “the”, “is”, “of” and “and” out of long searches"
                   find="filter stop words"
                   checked={settings.searchUseStopWords !== false}
                   onToggle={() => onToggle("searchUseStopWords")}
@@ -1774,7 +1775,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 </>
               ) : (
                 <>
-                  <p className="ws3-backup-line">One file (.votbak) with everything you made and set here: notes, highlights, journal, bookmarks, links, read marks, history, open tabs and settings.</p>
+                  <p className="ws3-backup-line">One file (.votbak) with everything you made and set here: notes, highlights, journal, check marks, history, settings and the rest.</p>
                   <UiButton kind="primary" wide icon="dl" disabled={backupBusy} onClick={doBackUp}>Back up now</UiButton>
                   {/* intuit-fix #28: where it goes (a save picker where the phone or browser has one, else Downloads) and how to keep it */}
                   <p className="ws3-backup-line ws3-backup-where">{deviceCopy("It is saved where you choose, or in your Downloads folder. Send yourself a copy too, in case this phone is lost.")}</p>
@@ -1783,17 +1784,17 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             </div>
           </Findable>}
           <div className="settings-card">
-            {nothingHere && mode !== 'search' ? null : <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick a .votbak file. It can add what is missing here or replace what is here; you choose.")}
+            {nothingHere && mode !== 'search' ? null : <SettingsNavRow icon="reset" label="Restore from a backup" desc={deviceCopy("Pick a .votbak file. Add what is missing here, or replace what is here.")}
               find="import restore votbak load lost lose missing gone deleted notes undo recover get back bring back" disabled={backupBusy} onClick={doRestore} />}
             <SettingsNavRow icon="phone" label={moveTitle()} desc="Three steps: back up, send the file, restore"
               find="new phone another other old change changed switch switching move moving transfer copy over sync device tablet computer laptop" onClick={() => setMoving(true)} />
-            <SettingsNavRow icon="check" label="Check a backup file" desc={deviceCopy("Tells you what is in it and whether it is good. Nothing on this phone changes.")}
+            <SettingsNavRow icon="check" label="Check a backup file" desc={deviceCopy("What is in it, and whether it is good. Nothing on this phone changes.")}
               find="verify check test votbak" disabled={backupBusy} onClick={() => { setVerifyReport(null); _runLockedBackupOperation(verifyBackupFile); }} />
           </div>
           <SettingsSection label="Done for you">
             {safety && safety.where ? (
               <DataRow label="Automatic copies" find="copies snapshot automatic" pill
-                desc={safety.tooBig ? _snapshotText(safety) : 'The app copies your data by itself. ' + (safety.count ? _snapshotText(safety) + '.' : 'The first copy is made soon after it opens.')}
+                desc={_snapshotText(safety)}
                 value={safety.tooBig ? 'Paused' : safety.count ? (safety.count === 1 ? '1 copy' : safety.count + ' copies') : 'None yet'} />
             ) : null}
             {weekly && weekly.supported ? (
@@ -1822,7 +1823,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                     ) : null}
                   </>
                 ) : <div className="ws3-meter-used is-text">{appDataDisplayText}</div>}
-                <span className="settings-row-desc">{deviceCopy("Everything the app keeps on this phone: what there is to read, downloaded songs, Garden images and your data.")}</span>
+                <span className="settings-row-desc">{deviceCopy("What there is to read, downloaded songs, Garden images and your data.")}</span>
               </div>
             </Findable>
           </SettingsSection>
@@ -1840,14 +1841,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {/* NK5c: the diagnostic log, always shown now (st-data2), with its count or "Empty". */}
             <DataRow label="Problem log" find="log errors error crash crashed bug broken wrong not working report problem diagnostic warnings"
               desc={'What went wrong and when, to help find a fault. It goes into your next backup.'
-                + (diagnosticLog.length ? ' Last entry ' + new Date(diagnosticLog[diagnosticLog.length - 1].t).toLocaleString() + '.' : '')}
+                + (diagnosticLog.length ? ' Last entry ' + _daysAgo(diagnosticLog[diagnosticLog.length - 1].t) + '.' : '')}
               value={diagnosticLog.length ? (diagnosticLog.length === 1 ? '1 entry' : diagnosticLog.length + ' entries') : 'Empty'} />
             <DataRow label="Running on" desc="Where you are using the app" value={_platformLabel(StorageHealth.getPlatform())} find="platform browser android" />
           </SettingsSection>
           <SettingsSection label="Start over">
             <DataRow label="Delete all my data" className="ws3-danger" find="clear wipe erase reset delete everything personal start over again factory fresh"
-              desc={'Every note, highlight, journal entry, bookmark, link, read mark and tab, and the automatic copies'
-                + (weekly && weekly.supported ? ' (the weekly copies in Downloads/VOTReader too)' : '') + '. Settings go back to how they came.'}>
+              desc={'Everything you made and set, ' + (weekly && weekly.supported ? 'and the automatic and weekly copies' : 'and the automatic copies') + '. It asks first.'}>
               <UiButton small danger className="ws3-danger-btn" ariaLabel="Delete all my data" disabled={backupBusy}
                 onClick={() => { setWipeText(''); setWipeBackup(null); setWipeConfirm(true); }}>Delete</UiButton>
             </DataRow>

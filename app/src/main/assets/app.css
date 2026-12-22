@@ -5879,7 +5879,7 @@
     .move-steps { margin:0; padding:0; list-style:none; }
     .move-step { display:flex; gap:var(--sp-3); padding:var(--sp-3) 0; }
     .move-step + .move-step { border-top:1px solid var(--hairline); }
-    .move-step-n { flex:none; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); }
+    .move-step-n { flex:none; display:flex; align-items:center; justify-content:center; width:2em; height:2em; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); }
     .move-step-text { flex:1; min-width:0; }
     .move-step-text b { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:28px; font-weight:500; }
     .move-step-text p, .move-note { margin:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); text-wrap:pretty; }
@@ -6530,7 +6530,7 @@
        already inset by the head, so it drops the 12 px meant for a full-width desc. */
     .vot-large-text .ws1-settings .settings-row-head { flex-wrap: wrap; }
     .vot-large-text .ws1-settings .settings-row-head > .settings-row-text { min-width: 55%; }
-    .vot-large-text .settings-row-text .settings-row-desc { padding-left: 0; padding-right: 0; overflow-wrap: anywhere; }
+    .vot-large-text :is(.settings-row-text, .ws3-meter) .settings-row-desc { padding-left: 0; padding-right: 0; overflow-wrap: anywhere; }
     .txtsize-preview {
       margin: 10px 0.95rem 0; padding: 10px 12px;
       border: 1px solid var(--gold-border); border-radius: 8px;
