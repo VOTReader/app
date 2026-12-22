@@ -5874,7 +5874,8 @@
     /* intuit-fix #28: the where-it-goes line sits under the button, the card's last thing */
     .ws3-backup-line.ws3-backup-where { margin:var(--sp-3) 0 0; }
     .ws3-backup-second { margin-top:var(--sp-2); }
-    .vot-large-text :is(.ws3-backup, .move-step-text) > .ui-btn { max-width:100%; padding:6px 12px; white-space:normal; border-radius:var(--r-card); }
+    /* "Restore from a backup" is wider than a 320 px card at 165%: it takes a second line. */
+    :is(.ws3-backup, .move-step-text) > .ui-btn { max-width:100%; padding:6px 12px; white-space:normal; }
     /* "Move to a new phone": three steps, each with the phone it is done on (components/MovePhoneSheet.jsx) */
     .move-steps { margin:0; padding:0; list-style:none; }
     .move-step { display:flex; gap:var(--sp-3); padding:var(--sp-3) 0; }
