@@ -13,6 +13,8 @@
    screens in this cluster.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { StudyNotesMenu } from '../components/ModeToggle.jsx';
+
 export function MatthewChapterView({
   // Identity
   chapter, chapterNum, mode, showStudy,
@@ -65,6 +67,8 @@ export function MatthewChapterView({
         onNavigateToLink={onNavigateToLink}
         heroExtra={<ModeToggle mode={mode} onChange={setMode} showStudy={showStudy} onShowStudyChange={setShowStudy} />}
       />
+      {/* after the chapter, so Find stays first in the menu */}
+      <StudyNotesMenu mode={mode} onChange={setMode} showStudy={showStudy} onShowStudyChange={setShowStudy} />
     </>
   );
 }

@@ -23,22 +23,51 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { Segmented } from './UiParts.jsx';
+import { SelectSheet } from './SelectField.jsx';
+import { usePageMenu } from '../../utils/page-menu.js';
+import { usePageActive } from '../pager/page-context.js';
+import { keepReadersLine } from '../../utils/keep-line.js';
 
-export function ModeToggle({ mode, onChange, showStudy, onShowStudyChange }) {
+const STUDY_VIEWS = [{ id: 'inline', label: 'In the text' }, { id: 'pdf', label: 'At the end' }, { id: 'off', label: 'Off' }];
+
+/** The view the notes are in, and how to pick another. */
+function studyView({ mode, onChange, showStudy, onShowStudyChange }) {
   const isPdf = mode === 'pdf';
   const current = !showStudy ? 'off' : (isPdf ? 'pdf' : 'inline');
   const pick = (/** @type {string} */ next) => {
     if (next === current) return;
-    if (next === 'off') { onShowStudyChange(false); return; }
-    if (!showStudy) onShowStudyChange(true);
-    if (next !== (isPdf ? 'pdf' : 'inline')) onChange(next);
+    // The verse being read stays where it is while the notes open or close around it.
+    keepReadersLine(() => ReactDOM.flushSync(() => {
+      if (next === 'off') { onShowStudyChange(false); return; }
+      if (!showStudy) onShowStudyChange(true);
+      if (next !== (isPdf ? 'pdf' : 'inline')) onChange(next);
+    }));
   };
+  return { current, pick };
+}
+
+/**
+ * The same choice from the ⋯ menu, "Study notes, In the text": the switch stands under the chapter's title, and the pill
+ * it replaced was in reach all the way down (12-22).
+ */
+export function StudyNotesMenu(props) {
+  const [open, setOpen] = React.useState(false);
+  const active = usePageActive();   // the chapters beside it on the strip are drawn too, and offer nothing
+  const { current, pick } = studyView(props);
+  const now = STUDY_VIEWS.find((v) => v.id === current);
+  const sub = now ? now.label : '';
+  usePageMenu(React.useMemo(() => (active ? [{ key: 'study-notes', label: 'Study notes', sub, icon: 'note', dialog: true, onSelect: () => setOpen(true) }] : null), [active, sub]));
+  return <SelectSheet open={open} onClose={() => setOpen(false)} portal title="Study notes" value={current} options={STUDY_VIEWS} onChange={pick} />;
+}
+
+export function ModeToggle(props) {
+  const { current, pick } = studyView(props);
   // r-study (W2h): under the title, in words, in the page (it floated over the Scripture as "PDF / Inline / Off").
   return (
     <div className="rd-study-switch">
       <div className="rd-study-label" aria-hidden="true">Study notes</div>
       <Segmented label="Study notes" value={current} onChange={pick}
-        options={[{ id: 'inline', label: 'In the text' }, { id: 'pdf', label: 'At the end' }, { id: 'off', label: 'Off' }]} />
+        options={STUDY_VIEWS} />
     </div>
   );
 }

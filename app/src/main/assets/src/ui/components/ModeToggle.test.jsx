@@ -1,3 +1,4 @@
+// @ts-nocheck — free-var globals installed on window
 /* RED for w-study-view-toggle (Corbin, 2026-09-11, via the Orchestrator: a button whose label is the
    CURRENT mode on a touch screen cannot be read — "PDF" while you are in PDF mode, tapping it takes you
    to Inline; the audit of 17:5x found this the one either-or control in the app that shows one label).
@@ -8,11 +9,16 @@
    gold `.active` fill): the one the reader is in. Red today in all three states: shown+PDF renders two
    buttons ("PDF", "Off"), shown+Inline renders ("Inline", "Off"), hidden renders one ("Show"); none
    carries aria-pressed. */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import React from 'react';
-import { ModeToggle, renderCommentaryCite } from './ModeToggle.jsx';
+import * as ReactDOM from 'react-dom';
+import { ModeToggle, StudyNotesMenu, renderCommentaryCite } from './ModeToggle.jsx';
+import { pageMenu } from '../../utils/page-menu.js';
+import { PageContext } from '../pager/page-context.js';
+import { useFocusTrap } from '../../hooks/use-focus-trap.js';
 
+beforeEach(() => { globalThis.ReactDOM = ReactDOM; });
 afterEach(cleanup);
 
 /* r-study (W2h): the switch sits under the chapter title, in words: Study notes: In the text | At the end | Off. */
@@ -56,6 +62,32 @@ describe('renderCommentaryCite still ships from this file', () => {
     expect(ref && ref.textContent).toBe('Matthew 11:14');
     expect(document.body.textContent).toBe(text);
     expect(renderCommentaryCite('')).toBe('');
+  });
+});
+
+/* 12-22: the switch stands under the title, a long way up from verse 40; the ⋯ menu carries the same choice. */
+describe('the study notes from the ⋯ menu', () => {
+  it('says how the notes are now, and the sheet it opens changes them', () => {
+    globalThis.useModalRegistry = () => {}; globalThis.useFocusTrap = useFocusTrap;
+    const onChange = vi.fn(); const onShowStudyChange = vi.fn();
+    const menu = (mode, showStudy) => <StudyNotesMenu mode={mode} onChange={onChange} showStudy={showStudy} onShowStudyChange={onShowStudyChange} />;
+    const r = render(menu('pdf', true));
+    expect(pageMenu()).toMatchObject([{ label: 'Study notes', sub: 'At the end' }]);
+    r.rerender(menu('pdf', false));
+    expect(pageMenu()).toMatchObject([{ label: 'Study notes', sub: 'Off' }]);
+    act(() => { pageMenu()[0].onSelect(); });
+    fireEvent.click(screen.getByText('In the text'));
+    expect(onShowStudyChange).toHaveBeenCalledWith(true);
+    expect(onChange).toHaveBeenCalledWith('inline');
+    r.unmount();
+    expect(pageMenu(), 'gone with the chapter').toBeNull();
+  });
+
+  it('is offered once, by the chapter being read, not by the ones beside it on the strip', () => {
+    globalThis.useModalRegistry = () => {}; globalThis.useFocusTrap = useFocusTrap;
+    const page = (active) => <PageContext.Provider value={{ active }}><StudyNotesMenu mode="pdf" onChange={() => {}} showStudy onShowStudyChange={() => {}} /></PageContext.Provider>;
+    render(<>{page(false)}{page(true)}{page(false)}</>);
+    expect(pageMenu()).toHaveLength(1);
   });
 });
 

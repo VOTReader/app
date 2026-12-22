@@ -18,7 +18,8 @@
  */
 
 /**
- * @typedef {{ key: string, label: string, icon?: string, danger?: boolean, onSelect: () => void }} PageMenuItem
+ * @typedef {{ key: string, label: string, sub?: string, icon?: string, danger?: boolean, dialog?: boolean, onSelect: () => void }} PageMenuItem
+ *   sub: what it is set to now, small under the label · dialog: it opens a sheet
  */
 
 /** The items the screen on view offers, or null. @returns {PageMenuItem[] | null} */
