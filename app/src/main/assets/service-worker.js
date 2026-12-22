@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-82f1f0dd37';
+const CACHE_VERSION = 'v1.0.2-bd5b91a53d';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'bfe517e12e3c';
+const WORKER_FINGERPRINT = '297c5602a991';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -338,7 +338,7 @@ const ASSET_INTEGRITY = {
   './': 'be9d3216be50ed24d7023fad3b914b4a5a585b070c452775bbce5bf9a41ea777',
   './dist/app.min.css': 'ec4f3acb16bfa028799788a6b687d4f43515663e06c03c0cd2f66d925c5c156e',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '9750073bf051368387c754907dcab9eb7c56876bf8107b1976411eac43242ea8',
+  './dist/bundle-b.js': '52a3eeec43e31a3a194519753ad28e8a033f8631e5912ba916c87fde3bcbab21',
   './dist/bundle-c.js': 'e63250fee907cc3756d0903514b8da0992dd1c836169399087df0408d8570d36',
   './dist/bundle-d.js': '998daed9f81bb834d1d5c6cf59ac5ed57171e8d83a616d380e6314bf27330e2c',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',

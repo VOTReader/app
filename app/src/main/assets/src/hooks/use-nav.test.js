@@ -101,6 +101,12 @@ const makeSetters = () => ({
   setGardenPage: vi.fn(),
 });
 
+/** The way back a helper kept, from the one that was there before (setNavOrigin takes a function of it). */
+const keptOrigin = (setters, before = null) => {
+  const [next] = setters.setNavOrigin.mock.calls[setters.setNavOrigin.mock.calls.length - 1];
+  return typeof next === 'function' ? next(before) : next;
+};
+
 const setup = (overrides = {}) => {
   const setters = makeSetters();
   const props = { ...navStateProps(), ...setters, ...overrides };
@@ -204,10 +210,10 @@ describe('useNav — goHome (multi-state reset)', () => {
     expect(setFromMatthewCh).toHaveBeenCalledWith(null);
   });
 
-  it('does NOT touch navOrigin (goHome means "really home", not "snapshot for back")', () => {
+  it('drops navOrigin (goHome means "really home", not "snapshot for back")', () => {
     const { result, setters } = setup();
     result.current.goHome();
-    expect(setters.setNavOrigin).not.toHaveBeenCalled();
+    expect(keptOrigin(setters, { screen: 'library' })).toBeNull();
   });
 });
 
@@ -237,13 +243,14 @@ describe('useNav — navOrigin-pattern helpers', () => {
       result.current[helper]();
       // Snapshot must contain ALL 6 nav fields with the CURRENT props
       // (the distinct '*-sentinel' values from navStateProps).
-      expect(setters.setNavOrigin).toHaveBeenCalledWith({
+      expect(keptOrigin(setters)).toEqual({
         screen: 'screen-sentinel',
         bookId: 'bookId-sentinel',
         chapterNum: 5,
         letterId: 'letterId-sentinel',
         studyId: 'studyId-sentinel',
         studyChapterId: 'studyChapterId-sentinel',
+        returnOrigin: null,
       });
       expect(setters.setScreen).toHaveBeenCalledWith(destScreen);
     });
@@ -271,14 +278,42 @@ describe('useNav — navOrigin-pattern helpers', () => {
     });
 
     result.current.goSettings();
-    expect(setters.setNavOrigin).toHaveBeenCalledWith({
+    expect(keptOrigin(setters)).toEqual({
       screen: 'rerendered-screen',
       bookId: 'rerendered-book',
       chapterNum: 99,
       letterId: 'rerendered-letter',
       studyId: 'rerendered-study',
       studyChapterId: 'rerendered-ch',
+      returnOrigin: null,
     });
+  });
+
+  // Library > Highlights > a letter > Settings: the settings' own origin took the place of the Library's, so the third
+  // Back from there went Home. Every sibling hop (Listen, the Web, the garden) chains the way it came by.
+  it('keeps the way back that was there under the new one', () => {
+    const { result, setters } = setup({ screen: 'letter' });
+    result.current.goSettings();
+    const library = { screen: 'library', returnOrigin: { screen: 'home', returnOrigin: null } };
+    expect(keptOrigin(setters, library)).toMatchObject({ screen: 'letter', returnOrigin: library });
+  });
+
+  it('from Home the way back starts anew: nothing is behind Home', () => {
+    const { result, setters } = setup({ screen: 'home' });
+    result.current.goLibrary();
+    expect(keptOrigin(setters, { screen: 'links-index' })).toMatchObject({ screen: 'home', returnOrigin: null });
+  });
+
+  it('keeps no more pages than anything looks back through', () => {
+    let way = null;
+    for (let i = 0; i < 30; i++) {
+      const { result, setters } = setup({ screen: i % 2 ? 'history' : 'settings' });
+      result.current[i % 2 ? 'goSettings' : 'goHistory']();
+      way = keptOrigin(setters, way);
+    }
+    let n = 0;
+    for (let o = way; o; o = o.returnOrigin) n += 1;
+    expect(n).toBe(8);
   });
 });
 
@@ -406,13 +441,14 @@ describe('useNav — goHome without the optional breadcrumb setters (tests-7 ite
   it('goReadingPlans captures origin + switches to reading-plans', () => {
     const { result, setters } = setup();
     result.current.goReadingPlans();
-    expect(setters.setNavOrigin).toHaveBeenCalledWith({
+    expect(keptOrigin(setters)).toEqual({
       screen: 'screen-sentinel',
       bookId: 'bookId-sentinel',
       chapterNum: 5,
       letterId: 'letterId-sentinel',
       studyId: 'studyId-sentinel',
       studyChapterId: 'studyChapterId-sentinel',
+      returnOrigin: null,
     });
     expect(setters.setScreen).toHaveBeenCalledWith('reading-plans');
   });

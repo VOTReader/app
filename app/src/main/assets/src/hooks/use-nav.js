@@ -14,7 +14,7 @@
         goHighlightsIndex all do:
 
           setNavOrigin({ screen, bookId, chapterNum, letterId,
-                         studyId, studyChapterId });
+                         studyId, studyChapterId, returnOrigin });
           setScreen("X");
 
         The 6-field snapshot was duplicated 8 times in App(). Here it
@@ -27,7 +27,7 @@
         lives in one module.
 
    OWNED HELPERS:
-     - goHome              clears search + wtlb + letter-stack + surprise +
+     - goHome              clears navOrigin + search + wtlb + letter-stack + surprise +
                            studies + matthew-ch breadcrumbs and the scroll
                            bridges, sets screen=home + bookId/chapter=null
      - goScripturesHome    setScreen + clear book/chapter/genre
@@ -150,6 +150,11 @@
  */
 import { COL_BY_KEY } from '../data/scripture-resolution.js';
 
+/** How many pages of the way back are kept: as many as anything looks back through (use-from-letter-stack.js, reading-list.js, tab-view.js). */
+const WAY_KEPT = 8;
+/** @param {any} o @param {number} n @returns {any} the way back from there, at most n pages of it */
+const wayFrom = (o, n) => (o && n > 0 ? { ...o, returnOrigin: wayFrom(o.returnOrigin, n - 1) } : null);
+
 export function useNav({
   screen, bookId, chapterNum, letterId, studyId, studyChapterId,
   setScreen, setBookId, setChapterNum, setGenreId,
@@ -160,16 +165,20 @@ export function useNav({
   // Snapshot the current reading position so "Back" from the destination
   // restores it. Used by the 8 navOrigin-pattern helpers below. Snapshot
   // is plain values (NOT a ref) — captured at click time, lives in the
-  // navOrigin tabField until restored or cleared.
-  const _captureOrigin = () => setNavOrigin({
+  // navOrigin tabField until restored or cleared. The way back that was there goes under it (returnOrigin), as every
+  // other hop does it: without it, Library > Highlights > a letter > Settings came Back to Highlights and then went Home.
+  // Nothing is behind Home.
+  const _captureOrigin = () => setNavOrigin((/** @type {any} */ was) => ({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-  });
+    returnOrigin: screen === 'home' ? null : wayFrom(was, WAY_KEPT - 1),
+  }));
 
   // ── Core navigation ──────────────────────────────────────────────────
   const goHome = () => {
     setFromSearch(false);
     setFromWtlb(null);
     setFromLetterStack([]);
+    setNavOrigin(null);
     // v01-04: and the Surprise breadcrumb, or a letter reached later (Library, an
     // index) still sent Back Home - it outranks every other branch in that Back.
     if (typeof setFromSurprise === 'function') setFromSurprise(false);
