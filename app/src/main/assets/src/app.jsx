@@ -23,6 +23,7 @@ import { RouteSlot } from './components/RouteSlot.jsx';
 import { RouteFocusScope, routeUnit } from './hooks/use-route-focus.js';
 import { TabSnapDrawer } from './ui/components/TabSnapDrawer.jsx';
 import { resolveActiveContent } from './utils/active-content.js';
+import { usePageTurns } from './hooks/use-page-turns.js';
 
 const { useState, useEffect } = React;
 
@@ -80,6 +81,7 @@ function App() {
   ═══════════════════════════════════════════════════════════════ */
   const tabState = useTabs({ saved });
   const { tabField, activeTab, tabs, activeTabIdx, updateActiveTab } = tabState;
+  const { inList } = usePageTurns({ activeTab, updateActiveTab }); // what Next means here (utils/reading-list.js)
 
   const [screen, setScreen] = tabField('screen');
   const [bookId, setBookId] = tabField('bookId');
@@ -173,8 +175,6 @@ function App() {
   // That way, switching tabs unmounts the overview cleanly and the
   // individual tabs never carry a stale "tabs" screen.
   const [tabsOverviewOpen, setTabsOverviewOpen] = useState(false);
-  /* tabActionIdx / disableTabsPromptOpen / lastTabCloseStrikes
-     → src/hooks/use-tab-actions.js (P6k Commit B) */
   // (Effect closing overview when tabs are disabled lives further down —
   // it needs `settings`, which is declared after this block.)
   const [lastReadChapters, setLastReadChapters] = useState(saved.lastReadChapters || {});
@@ -324,7 +324,7 @@ function App() {
     updateActiveTab,
     surpriseAnchor,
     tabsOverviewOpen,
-    setTabs: tabState.setTabs, tabs,
+    setTabs: tabState.setTabs, tabs, listId: inList ? activeTab.listId : null,
   });
 
   /* useReadingDwell — the resume cursor (commits IMMEDIATELY at arm,
@@ -372,7 +372,7 @@ function App() {
     setLetterId, setBookId, setChapterNum, setScreen, setGenreId,
     setActiveReadKey,
     setLastReadLetterMap, setLastReadChapters,
-    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch,
+    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList,
   });
 
   /* Tap-through openers (P7f). goToLetterFromMatthew + openInAppLetter
@@ -632,7 +632,7 @@ function App() {
      have to live below the Bible Studies block for the same TDZ reason. */
   useNavHistoryTracking({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    addToHistory, _findLetter, getStudyById, getStudyChapter,
+    addToHistory, _findLetter, getStudyById, getStudyChapter, inList,
   });
 
   /* ── Ephesians / Hebrews ── */

@@ -1,0 +1,197 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   reading-list — what "next" and "previous" mean for the page being read
+   ═══════════════════════════════════════════════════════════════════════
+   Every page turn asks this file where to go, and nothing else decides it: a swipe, the Next card, an arrow, the
+   autoscroll, the audio moving on. The answer is the reading order (utils/reading-order.js) unless the tab is reading
+   in a list of its own: a plan day, for one. The turning engine does not know what a plan is.
+
+   A LIST  { id, next(place), prev(place), position?(place), onEnd?(place), Bar? }
+     id        its name in the tab, 'plan:<runId>:<day>'. The tab keeps only this text, so after a restart the list is asked
+               for again: registerReadingList('plan', (id) => list | null). Null: it is gone, and the page reads on in order.
+     next/prev a place, or { place, list } when that page belongs to another list (the plan's next day), or null at an end.
+               Asked for neighbours and while a finger drags: keep them quick and without effects.
+     position  { at, of } for the bar.
+     onEnd     once per visit, when the reader has come to the end of a page or turned forward from it (hooks/use-page-end.js).
+     Bar       a component. While the tab reads in the list it stands where the reader's top bar stands, at its height, and
+               does not move while the pages turn: { place, at, of, sideTrip, onReturn }.
+
+   WHERE A TAB STANDS (readingOf). Two tab fields: listId, and listAt, the placeKey of the list's page the reader is on.
+     in the list   the page on screen is listAt;
+     side trip     it is another page, opened from the list's page by a link, and Back still leads there: the bar stays
+                   (sideTrip) and onReturn goes back;
+     neither       no way back to the list's page is left: the reader has gone on, and the list is over (listIsOver).
+   A page read in a list has its own saved place (under the list's id) and writes no Continue reading and no history row.
+
+   Bundled in bundle-d only (it reads the order, and it holds the registry).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+import { nextPlace, prevPlace, placeKey, placeOfKey, placeOfNav, navOfPlace } from './reading-order.js';
+
+/**
+ * @typedef {import('./reading-order.js').Place} Place
+ * @typedef {{ place: Place, list?: string | null }} Step  a page, and the list it is read in (left out: the same list)
+ * @typedef {{ id: string, next: (place: Place) => Place | Step | null, prev: (place: Place) => Place | Step | null,
+ *   position?: (place: Place) => { at: number, of: number } | null, onEnd?: (place: Place) => void, Bar?: any }} ReadingList
+ * @typedef {{ place: Place, list: string | null }} Page  one page as it is read: the same chapter in a plan and out of one are two
+ * @typedef {'next' | 'prev'} Way
+ */
+
+/** The order everything is read in when no list says otherwise. @type {ReadingList} */
+export const defaultList = Object.freeze({ id: '', next: nextPlace, prev: prevPlace });
+
+/** @type {Map<string, (id: string) => ReadingList | null>} */
+const _kinds = new Map();
+
+/**
+ * Give the lists of one kind, once, at load. @param {string} kind the word before the first ':' of their ids
+ * @param {(id: string) => ReadingList | null} resolve
+ */
+export function registerReadingList(kind, resolve) { _kinds.set(kind, resolve); }
+
+/** The list an id names: the reading order for none, null for one that is gone. @param {string | null | undefined} id @returns {ReadingList | null} */
+export function readingListOf(id) {
+  if (!id) return defaultList;
+  const resolve = _kinds.get(String(id).split(':')[0]);
+  try { return (resolve && resolve(String(id))) || null; } catch (e) { console.warn('reading list', id, e); return null; }
+}
+
+/** The page a tab's nav fields show, a list's own page included; null off the reading screens. @param {any} nav @returns {Place | null} */
+export function placeOfTab(nav) {
+  if (!nav) return null;
+  const p = placeOfNav(nav);
+  if (p) return p;
+  const own = nav.letterId ? placeOfKey(nav.letterId) : null;
+  return own && own.kind === nav.screen ? own : null;
+}
+
+/** The nav fields that open a page. A page of a registered kind has the kind for its screen and its placeKey for its letterId. @param {Place} place */
+export function tabNavOf(place) {
+  const nav = navOfPlace(place) || { screen: place.kind, bookId: null, chapterNum: null, letterId: placeKey(place), studyId: null, studyChapterId: null, gardenPage: null };
+  const { gardenPage, ...rest } = nav;
+  return gardenPage ? { ...rest, gardenPage } : rest;   // the Garden keeps its own page while the reader is elsewhere
+}
+
+/** A place in the shape the way-back records keep it. @param {any} o @param {string} [pre] '' for navOrigin and searchOrigin, 'source' for a from-letter entry */
+const _placeIn = (o, pre = '') => {
+  /** @param {string} k */
+  const f = (k) => (pre ? o[pre + k[0].toUpperCase() + k.slice(1)] : o[k]);
+  return placeKey(placeOfTab({ screen: f('screen'), bookId: f('bookId'), chapterNum: f('chapterNum'), letterId: f('letterId'), studyId: f('studyId'), studyChapterId: f('studyChapterId') }));
+};
+
+/** How far down the tab's tap-through stack the list's page is (0 = the top entry), or -1. @param {any} tab */
+function _stackDepth(tab) {
+  const s = Array.isArray(tab.fromLetterStack) ? tab.fromLetterStack : [];
+  for (let i = s.length - 1; i >= 0; i--) if (s[i] && _placeIn(s[i], 'source') === tab.listAt) return s.length - 1 - i;
+  return -1;
+}
+
+/** Is the reader on a detour (Search, the Scripture Web, a player screen) whose Back is the list's page? @param {any} tab */
+function _onDetour(tab) {
+  if (tab.searchOrigin && _placeIn(tab.searchOrigin) === tab.listAt) return true;
+  for (let o = tab.navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) if (_placeIn(o) === tab.listAt) return true;
+  return false;
+}
+
+/**
+ * Where a tab stands.
+ * @param {any} tab
+ * @returns {{ place: Place | null, list: ReadingList, page: Page | null, inList: boolean, sideTrip: boolean, bar: ReadingList | null }}
+ *   list: what next and previous mean on this page; bar: the list whose bar stands over it, or null for the reader's own
+ */
+export function readingOf(tab) {
+  const place = placeOfTab(tab);
+  const own = tab && tab.listId ? readingListOf(tab.listId) : null;
+  const inList = !!own && !!place && placeKey(place) === tab.listAt;
+  const sideTrip = !!own && !!place && !inList && _stackDepth(tab) >= 0;
+  return {
+    place, inList, sideTrip,
+    list: inList && own ? own : defaultList,
+    page: place ? { place, list: inList ? tab.listId : null } : null,
+    bar: (inList || sideTrip) && own && own.Bar ? own : null,
+  };
+}
+
+/** Has the reader left the list for good: not on its page, and no way back to it? @param {any} tab */
+export function listIsOver(tab) {
+  if (!tab || !tab.listId) return false;
+  if (!readingListOf(tab.listId)) return true;
+  return placeKey(placeOfTab(tab)) !== tab.listAt && _stackDepth(tab) < 0 && !_onDetour(tab);
+}
+
+/** One page's name as it is read: its placeKey, under its list's id. @param {Page | null} page @returns {string} */
+export function pageKey(page) { return page ? (page.list ? page.list + '/' : '') + placeKey(page.place) : ''; }
+
+/** The page a turn leads to, or null at an end. @param {Page | null} page @param {Way} way @returns {Page | null} */
+export function stepFrom(page, way) {
+  const list = page ? readingListOf(page.list) : null;
+  if (!page || !list) return null;
+  const r = /** @type {any} */ (way === 'next' ? list.next(page.place) : list.prev(page.place));
+  if (!r) return null;
+  if (r.kind) return { place: r, list: page.list };
+  return r.place ? { place: r.place, list: r.list === undefined ? page.list : r.list || null } : null;
+}
+
+/**
+ * What a turn onto `page` changes in the tab: one patch, so the app draws the new page once. In a list and on a side trip
+ * the way back comes along (the top entry of the tap-through stack is moved to the new page), so the one Back still goes
+ * where the reader came from; in ordinary reading a turned page leaves the link that opened the last one behind.
+ * @param {any} tab @param {Page} page
+ */
+export function turnPatch(tab, page) {
+  const nav = tabNavOf(page.place);
+  const from = readingOf(tab);
+  const stack = Array.isArray(tab.fromLetterStack) ? tab.fromLetterStack : [];
+  const top = stack[stack.length - 1];
+  const here = placeKey(from.place);
+  const live = top && top.destSnapshot && placeKey(placeOfTab(top.destSnapshot)) === here;
+  const carry = (from.inList || from.sideTrip) && live;
+  return {
+    ...nav, surpriseAnchor: null, searchLanding: null,
+    ...(page.list ? { listId: page.list, listAt: placeKey(page.place) } : null),
+    ...(carry ? { fromLetterStack: [...stack.slice(0, -1), { ...top, destSnapshot: { screen: nav.screen, bookId: nav.bookId, chapterNum: nav.chapterNum, letterId: nav.letterId, studyId: nav.studyId, studyChapterId: nav.studyChapterId } }] } : null),
+  };
+}
+
+/** What opening `place` in a list changes in the tab, from whatever screen it is on; Back returns there. @param {any} tab @param {string} id @param {Place} place @param {string} [title] what the way back is called */
+export function openPatch(tab, id, place, title) {
+  const nav = tabNavOf(place);
+  const entry = {
+    sourceScreen: tab.screen, sourceBookId: tab.bookId, sourceChapterNum: tab.chapterNum, sourceLetterId: tab.letterId,
+    sourceStudyId: tab.studyId, sourceStudyChapterId: tab.studyChapterId, sourceLetterTitle: title || 'Back', silent: true,
+    destSnapshot: { screen: nav.screen, bookId: nav.bookId, chapterNum: nav.chapterNum, letterId: nav.letterId, studyId: nav.studyId, studyChapterId: nav.studyChapterId },
+  };
+  const stack = Array.isArray(tab.fromLetterStack) ? tab.fromLetterStack : [];
+  return { ...nav, surpriseAnchor: null, searchLanding: null, genreId: null, listId: id, listAt: placeKey(place), fromLetterStack: [...stack, entry].slice(-50) };
+}
+
+/** What going back from a side trip to the list's page changes in the tab. @param {any} tab */
+export function returnPatch(tab) {
+  const at = placeOfKey(tab.listAt);
+  const d = _stackDepth(tab);
+  if (!at) return { listId: null, listAt: null };
+  return { ...tabNavOf(at), surpriseAnchor: null, ...(d >= 0 ? { fromLetterStack: tab.fromLetterStack.slice(0, tab.fromLetterStack.length - 1 - d) } : null) };
+}
+
+/* ── the calls the app uses, on the tab on screen ── */
+
+/** @typedef {{ tab: () => any, patch: (p: any) => void }} Host */
+/** @type {Host | null} */
+let _host = null;
+/** App hands over the tab on screen (hooks/use-page-turns.js). @param {Host | null} host */
+export function setReadingHost(host) { _host = host; }
+/** @returns {Host | null} */
+export function readingHost() { return _host; }
+
+/** Read `place` in the list `id`: it opens there, and Back returns to this screen. @param {string} id @param {Place} place @param {string} [title] */
+export function openReadingList(id, place, title) { if (_host) _host.patch((/** @type {any} */ t) => openPatch(t, id, place, title)); }
+
+/** From here on this tab reads the page on screen (or `place`, without opening it) in the list `id`; null: in the ordinary order again. @param {string | null} id @param {Place} [place] */
+export function setReadingList(id, place) {
+  if (_host) _host.patch((/** @type {any} */ t) => (id ? { listId: id, listAt: placeKey(place || placeOfTab(t)) } : { listId: null, listAt: null }));
+}
+
+/** Back from a side trip to the list's page. */
+export function returnToReadingList() { if (_host) _host.patch(returnPatch); }
+
+/** The list the page on screen is read in; defaultList when none. @returns {ReadingList} */
+export function activeReadingList() { return _host ? readingOf(_host.tab()).list : defaultList; }

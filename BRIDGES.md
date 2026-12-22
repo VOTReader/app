@@ -361,6 +361,11 @@ Next docs pass: give each the full Setter/Cleanup/Consumers treatment used above
 
 ## 14. Shared module state (1 — owned by `src/utils/shared-state.js`)
 
+### `__turnPage`
+- **Setter:** `src/utils/page-turn.js` (bundle-d, at load): `turnPage('next' | 'prev')`, the one way a page turns. True when a page turned.
+- **Cleanup:** none (page lifetime).
+- **Consumers:** the hooks of bundle-b that move the reader on (`use-desktop-keyboard.js`, `use-audio-follow.js`); bundle-d imports the function.
+
 ### `__votShared`
 - **Setter:** `src/utils/shared-state.js` — `sharedState(name, make)` creates `window.__votShared` (a null-prototype object) on first call and `window.__votShared[name] = make()` once per name.
 - **Cleanup:** none (page lifetime; a reload starts fresh, as module state did). In tests, `vitest.setup.js` drops it on every `vi.resetModules()`, so a re-imported module starts fresh as before.

@@ -309,8 +309,9 @@ function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
  *   surpriseAnchor: any,
  *   tabsOverviewOpen: boolean,
  *   setTabs?: (updater: any) => void,
- *   tabs?: any[]
- * }} args
+ *   tabs?: any[],
+ *   listId?: string | null
+ * }} args  listId: the reading list the page is read in (a plan day): its places are kept apart, under the list's id
  * @returns {{ flushScrollToActiveTab: () => void }}
  */
 export function useScrollMemory({
@@ -324,14 +325,16 @@ export function useScrollMemory({
   tabsOverviewOpen,
   setTabs,
   tabs,
+  listId = null,
 }) {
+  const inList = listId ? listId + '/' : '';
   // The Songs screen's frame (W2-01): '' elsewhere, so no other screen's restore re-fires on an audioColKey change.
   const songsPlace = screen === SONGS_SCREEN_NAME ? songsPlaceOf(activeTab && activeTab.audioColKey) : '';
   // The genre page's genre: '' elsewhere, because genreId is sticky on the tab (useSearch clears it on a result,
   // the book and chapter screens keep it for their back link), so its change must re-fire no other screen's restore.
   const genrePlace = screen === GENRE_SCREEN_NAME ? (genreId || '') : '';
   // ── Refs ───────────────────────────────────────────────────────────────
-  const scrollKeyRef = React.useRef(scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, COL_BY_LETTER_SC));
+  const scrollKeyRef = React.useRef(inList + scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, COL_BY_LETTER_SC));
   const tabsOverviewOpenRef = useRefMirror(tabsOverviewOpen);
   // Last REAL scroll position, stamped on every scroll event. The debounced
   // flush only fires 120 ms after scrolling STOPS — navigating inside that
@@ -568,7 +571,7 @@ export function useScrollMemory({
   // shifted the offset — async content / images). Cleanup cancels a stale rAF so a
   // rapid re-fire can't fight the next restore.
   React.useLayoutEffect(() => {
-    const key = scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, COL_BY_LETTER_SC);
+    const key = inList + scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, COL_BY_LETTER_SC);
     // NAV-TIME EXACT CAPTURE: commit the live stash for the key being LEFT,
     // before the new screen's restore runs. The debounced flush alone loses
     // any scrolling done within 120 ms of the nav tap (its timeout fires
@@ -611,7 +614,7 @@ export function useScrollMemory({
     // supersedes the restore.
     return startRestore(saved);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. activeTab derives from tabs[activeTabIdx]; activeTabIdx is already in deps so tab-switch correctly re-runs; tabSwitchCount re-runs it for a switch at the same index and key (a close, Undo's Reopen). surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. updateActiveTab is useCallback([activeTabIdx]) — its identity only changes with activeTabIdx, which IS a dep, so the closure is never stale.
-  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, activeTabIdx, tabSwitchCount]);
+  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, songsPlace, genrePlace, inList, activeTabIdx, tabSwitchCount]);
 
   // ── Effect 4: publish saved positions for the pager's inert neighbor peek ─
   // The finger-follow swipe's neighbor peek (ScreenLayout `inert`) renders the

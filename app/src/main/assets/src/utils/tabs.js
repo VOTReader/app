@@ -13,6 +13,7 @@ import { ANSWERS_GROUP_SHORT, ANSWERS_OTHER_LABEL } from './answers-site.js';
 import { answersRetiredPlace } from './answers-retired.js';
 import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
+import { readingOf } from './reading-list.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -25,6 +26,7 @@ import { scrollKeyForTabWith } from './scroll-key.js';
  *   bookId?: string,
  *   chapterNum?: number | null,
  *   letterId?: string | null,
+ *   listId?: string | null,
  *   studyId?: string | null,
  *   studyChapterId?: string | null,
  *   genreId?: string | null,
@@ -224,7 +226,7 @@ function screenContentPart(tab, screen) {
 export function tabContentKey(tab) {
   const screen = tab.screen || 'home';
   const base = `${screen}|${tab.bookId || ''}|${tab.chapterNum ?? ''}|${tab.letterId || ''}|${tab.studyId || ''}|${tab.studyChapterId || ''}|${tab.genreId || ''}|${tab.gardenPage ?? ''}`;
-  const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ');
+  const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '');
   return part ? `${base}|${part}` : base;
 }
 
@@ -242,7 +244,7 @@ export function tabHasProgressBar(tab) {
 
 /** The scroll-position key for a tab: useScrollMemory's own (utils/scroll-key.js), so a card reads the place where
  *  it was saved, journal entries and Songs frames included (lw-check-fix-11). */
-export function scrollKeyForTab(/** @type {TabState} */ tab) { return scrollKeyForTabWith(tab, COL_BY_LETTER_SC); }
+export function scrollKeyForTab(/** @type {TabState} */ tab) { return (tab && tab.listId && readingOf(tab).inList ? tab.listId + '/' : '') + scrollKeyForTabWith(tab, COL_BY_LETTER_SC); }
 
 
 /**

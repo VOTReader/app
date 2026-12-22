@@ -93,7 +93,7 @@ import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
 export function useNavHistoryTracking({
   screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-  addToHistory, _findLetter, getStudyById, getStudyChapter,
+  addToHistory, _findLetter, getStudyById, getStudyChapter, inList = false,
 }) {
   /* The nav position this hook has already written a history entry for.
      Set ONLY on a successful record, which is what makes the retry below
@@ -125,6 +125,7 @@ export function useNavHistoryTracking({
      four helper params free to change identity every render (which they
      do). */
   React.useEffect(() => {
+    if (inList) return;   // a page read in a list (a plan day) is the list's, not the History's
     const navKey = [screen, bookId, chapterNum, letterId, studyId, studyChapterId].join('|');
     if (lastNavKeyRef.current !== navKey) {
       recordedKeyRef.current = null;

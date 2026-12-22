@@ -163,15 +163,16 @@ function _isBibleBookId(id) {
  *   setChapterNum: (v: any) => void,
  *   setScreen: (v: any) => void,
  *   setGenreId: (v: any) => void,
- *   setActiveReadKey: (key: string, commitFn?: (() => void) | null) => void,
+ *   setActiveReadKey: (key: string, commitFn?: (() => void) | null, dayOnly?: boolean) => void,
  *   setLastReadLetterMap: (updater: (prev: any) => any) => void,
  *   setLastReadChapters: (updater: (prev: any) => any) => void,
  *   getStudyById: (id: string) => any,
  *   selectStudy: (id: string) => void,
  *   selectStudyChapter: (sid: string, chId: string) => void,
  *   tabField?: (key: string) => any[],
- *   fromSearch?: boolean
- * }} args
+ *   fromSearch?: boolean,
+ *   inList?: boolean
+ * }} args  inList: the page is read in a list (a plan day): it counts for the reading day, never for Continue reading
  * @returns {{
  *   prophecyCardStatesRef: { current: any },
  *   saveProphecyCardStates: () => void,
@@ -192,7 +193,7 @@ export function useReadingPositionNav({
   setActiveReadKey,
   setLastReadLetterMap, setLastReadChapters,
   getStudyById, selectStudy, selectStudyChapter,
-  tabField, fromSearch,
+  tabField, fromSearch, inList = false,
 }) {
   // search200 UX B1: the place a search hit opened (see PARAMS above). Per tab,
   // so a tab switch or a cold-boot restore onto the look still records nothing.
@@ -269,6 +270,7 @@ export function useReadingPositionNav({
     // spent the breadcrumb) is reading again and retires the landing. A screen
     // that is not for reading keeps it, for the return to the same hit.
     if (lookHere) return;
+    if (inList) { setActiveReadKey('list:' + readingPlaceKey({ screen, bookId, chapterNum, letterId, studyId, studyChapterId }), null, true); return; }
     const here = readingPlaceKey({ screen, bookId, chapterNum, letterId, studyId, studyChapterId });
     if (here && searchLanding && setSearchLanding) setSearchLanding(null);
     if (screen === 'bible-ch' || screen === 'matthew-ch') {
@@ -285,7 +287,7 @@ export function useReadingPositionNav({
       setActiveReadKey('vol:' + col.volKey, () => setLastReadForVol(col.volKey, letterId));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deps are the PLACE identity plus studyArmKey (the study's resolved read key, which turns non-null when the lazy studies land) plus lookHere (the look ending on the same place — the reader read it — arms it then). searchLanding and fromSearch are read, not deps: useSearch sets them in the same batch as the place, and a neighbour retiring the landing must not re-run the arm on that neighbour (lookHere stays false there). The setters (setActiveReadKey, setLastReadChapters, setLastReadForVol) are recreated per render but read call-time state via closures/refs — including them would re-arm the dwell timer EVERY render (breaking the streak dwell) for zero behavioral gain.
-  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, studyArmKey, lookHere]);
+  }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, studyArmKey, lookHere, inList]);
   // ── Prophecy card expand/collapse state (IDB-backed via ProphecyCardsStore) ─
   // Key format: "chapterId:blockIndex:cardType" → boolean.
   // The ref-cached pattern is preserved so consumers can batch mutations

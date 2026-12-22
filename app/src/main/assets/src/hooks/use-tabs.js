@@ -105,6 +105,8 @@ import { AboutSeenFlagStore } from '../stores/app-flag-stores.js';
  * @property {any} searchContext
  * @property {Record<string, any> | null} navOrigin
  * @property {number} gardenPage
+ * @property {string | null} listId
+ * @property {string | null} listAt
  * @property {Record<string, number>} scrollPositions
  * @property {string | null} title
  * @property {string | null} subtitle
@@ -134,6 +136,8 @@ export const DEFAULT_TAB = {
   searchQuery: '', searchOrigin: null, searchScope: null, searchContext: null,
   navOrigin: null,
   gardenPage: 1,
+  // The list this tab reads in ('plan:<run>:<day>') and the page of it the reader is on (utils/reading-list.js).
+  listId: null, listAt: null,
   scrollPositions: {}, // per-screen scroll memory: { [screenName]: px }
   // Last-resolved card label, captured by useTabTitleMemo whenever this tab is
   // active and its (lazy) corpus is loaded. The Tabs overview falls back to

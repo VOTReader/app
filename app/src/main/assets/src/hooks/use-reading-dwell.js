@@ -146,7 +146,8 @@ export function useReadingDwell({ dwellMs, initialActiveReadKey }) {
     dwellStartRef.current = null;
   };
 
-  const setActiveReadKey = (key, commitFn) => {
+  // dayOnly: the reading counts for the day, and the resume place stays where it is (a page read in a plan).
+  const setActiveReadKey = (key, commitFn, dayOnly = false) => {
     // ds5 s04.2: the same key again (the Bible arm passes the book for every chapter) keeps the
     // time already read; only a new place, or null, starts the dwell over.
     if (key && key === dwellKeyRef.current) pauseDwell();
@@ -160,7 +161,7 @@ export function useReadingDwell({ dwellMs, initialActiveReadKey }) {
     // re-armed timer below gates only the reading-streak day record.
     try { if (commitFn) commitFn(); }
     catch (e) { console.warn('read-position commit failed', e); }
-    setActiveReadKeyRaw(key);
+    if (!dayOnly) setActiveReadKeyRaw(key);
     dwellKeyRef.current = key;
     if (document.visibilityState === 'visible') scheduleDwell();
   };
