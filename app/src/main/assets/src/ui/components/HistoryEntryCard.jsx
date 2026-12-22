@@ -84,7 +84,7 @@ export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null
     numLabel ? <span key="n" className="history-entry-num">{numLabel}</span> : null,
     chip ? <React.Fragment key="c">{chip}</React.Fragment> : null,
   ].filter(Boolean);
-  const meta = parts.length ? parts.flatMap((p, i) => (i ? [' \xB7 ', p] : [p])) : null;
+  const meta = parts.length ? parts.flatMap((p, i) => (i ? ['\u00a0\xB7 ', p] : [p])) : null;
   return (
     <ListRow noLead className="history-entry-card" title={title || fallback} meta={meta}
       value={timeAgo(entry.ts)} onClick={() => onSelect(entry)} chevron={false}

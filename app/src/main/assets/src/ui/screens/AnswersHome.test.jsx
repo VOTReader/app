@@ -154,7 +154,7 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     first.unmount();
     const second = render(<AnswersHome {...base} isRead={() => false} pathLast={null} />);
     expect(path().querySelector('.ans-row-title').textContent).toBe('Start here');
-    expect(NB(path().querySelector('.ans-row-sub').textContent)).toBe('introduction · 12 min');
+    expect(NB(path().querySelector('.ans-row-sub').textContent)).toBe('Introduction · 12 min');
     second.unmount();
     render(<AnswersHome {...base} pathOn={false} />);
     expect(path().querySelector('.ans-row-title').textContent).toBe('Start here');

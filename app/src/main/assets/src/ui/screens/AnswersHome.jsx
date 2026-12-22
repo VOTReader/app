@@ -470,10 +470,10 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
     if (st.kind === 'continue') {
       path = { title: <>{'Continue: '}<LeadTitle title={st.entry.title} /></>, sub: st.n + NBSP + 'of ' + topics + NBSP + 'topics' + SEP + 'in the site’s order', id: st.entry.id };
     } else if (st.kind === 'again') {
-      path = { title: 'Start again', sub: 'introduction' + SEP + 'in the site’s order', id: main.id };
+      path = { title: 'Start again', sub: 'Introduction' + SEP + 'in the site’s order', id: main.id };
     } else {
       const m = meta && meta[main.id];
-      path = { title: 'Start here', sub: 'introduction' + (m ? SEP + answersMinWords(m) : ''), id: main.id };
+      path = { title: 'Start here', sub: 'Introduction' + (m ? SEP + answersMinWords(m) : ''), id: main.id };
     }
   }
 
