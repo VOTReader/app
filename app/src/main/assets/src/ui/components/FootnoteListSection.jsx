@@ -12,21 +12,33 @@
    it where it stands: the whole of its words, what can be done with them
    (the same row as on the card a number opens, NoteParts.jsx) and the way
    to its number in the text. A tap on its name folds it again; its words
-   are for reading and copying. What the reader opened stays open while the
-   app runs, so coming Back from a passage finds the list, and the page's
-   length, as they were left. Printed, every note is whole.
+   are for reading and copying. What the reader opened stays open in its tab,
+   over a reload too, so coming Back from a passage finds the list, and the
+   page's length, as they were left; a place in the list is kept by its note
+   (data-place, utils/scroll-place.js). Printed, every note is whole.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { numberInText } from '../../hooks/use-note-place.js';
 import { useNoteParts, NoteAct, NoteCompare } from './NoteParts.jsx';
+import { viewOf, keepView } from '../../utils/tab-view.js';
+import { BgDrawContext } from './bg-draw.js';
 import { RefName } from './RefName.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
-/** The notes left open on each page. @type {Map<string, Set<string>>} */
-const LEFT_OPEN = new Map();
+/** The notes left open on each page, among the tab's views (utils/tab-view.js): { [page]: [number, ...] }, the last pages only. */
+const LEFT_OPEN = 'footnotes';
+const PAGES = 12;
 /** @type {Set<string>} */
 const NONE = new Set();
+/** @param {Record<string, any> | null | undefined} pages @param {string} page @returns {Set<string>} */
+const openOn = (pages, page) => (pages && Array.isArray(pages[page]) ? new Set(pages[page]) : NONE);
+/** @param {string} page @param {Set<string>} open */
+function keepOpen(page, open) {
+  const pages = Object.entries(viewOf(LEFT_OPEN) || {}).filter(([p]) => p !== page).slice(1 - PAGES);
+  if (open.size) pages.push([page, [...open]]);
+  keepView(LEFT_OPEN, pages.length ? Object.fromEntries(pages) : null);
+}
 const UNFOLD = { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
 
 /**
@@ -56,7 +68,7 @@ function ListNote({ num, fn, open, onToggle, lookup, onRef, onSeeInText, onInApp
   const acts = open && numberInText(num)
     ? [...note.acts, <NoteAct key="text" icon="to-top" label="In the text" name="See it in the text" onClick={() => onSeeInText(num)} />] : note.acts;
   return (
-    <div data-fn-row={num} data-open={open ? '' : undefined} className={'footnote-list-item' + (note.title ? '' : ' is-plain')} onClick={onClick}>
+    <div data-fn-row={num} data-place={'footnote ' + num} data-open={open ? '' : undefined} className={'footnote-list-item' + (note.title ? '' : ' is-plain')} onClick={onClick}>
       <div className="footnote-list-head">
         <span className="footnote-list-num" aria-hidden="true">{num}</span>
         {note.title ? <span className="footnote-list-name" aria-hidden="true"><RefName name={note.title} />{note.tag && note.tag !== 'NKJV' ? <>{' '}<span className="note-card-tag">{note.tag}</span></> : null}</span> : null}
@@ -71,8 +83,9 @@ function ListNote({ num, fn, open, onToggle, lookup, onRef, onSeeInText, onInApp
 /** @param {{ page: string, footnotes: Record<string, any> } & Doors} props  page: the letter's or study's id */
 export function FootnoteListSection({ page, footnotes, ...doors }) {
   const nums = Object.keys(footnotes);
-  const [open, setOpen] = React.useState(() => LEFT_OPEN.get(page) || NONE);
-  const leave = (/** @type {Set<string>} */ next) => { LEFT_OPEN.set(page, next); setOpen(next); };
+  const drawn = /** @type {any} */ (React.useContext(BgDrawContext));   // another tab's page, drawn for its picture
+  const [open, setOpen] = React.useState(() => openOn(drawn ? (drawn.views || {})[LEFT_OPEN] : viewOf(LEFT_OPEN), page));
+  const leave = (/** @type {Set<string>} */ next) => { keepOpen(page, next); setOpen(next); };
   const all = nums.every((n) => open.has(n));
   /** The row a tap is changing, and how tall it and its words were. */
   const tappedRef = React.useRef(/** @type {{ row: HTMLElement, words: HTMLElement, from: [number, number] } | null} */ (null));

@@ -1,7 +1,10 @@
 /* FootnoteListSection.test.jsx: the list at a page's end. A tap opens a note where it stands; the reader's own folding is kept. */
-import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { FootnoteListSection } from './FootnoteListSection.jsx';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _forgetViewsForTests } from '../../utils/tab-view.js';
+import { captureAnchor } from '../../utils/scroll-place.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
 
 /** @type {Record<string, any>} */
@@ -40,7 +43,15 @@ const head = (row) => row.querySelector('.footnote-list-head');
 const words = (row) => row.querySelector('.footnote-list-words');
 const acts = (row) => [...row.querySelectorAll('.note-act')].map((b) => b.textContent);
 const press = (row, label) => fireEvent.click([...row.querySelectorAll('.note-act')].find((b) => b.textContent === label));
-afterEach(() => { cleanup(); document.getSelection().removeAllRanges(); });
+/** @type {any[]} */
+let tabs = [];
+let at = 0;
+beforeEach(() => {
+  _forgetViewsForTests();
+  tabs = [{ id: 't1' }, { id: 't2' }]; at = 0;
+  setReadingHost({ tab: () => tabs[at], patch: (p) => { tabs = tabs.map((t, i) => (i === at ? { ...t, ...(typeof p === 'function' ? p(t) : p) } : t)); } });
+});
+afterEach(() => { cleanup(); setReadingHost(null); document.getSelection().removeAllRanges(); });
 
 describe('FootnoteListSection', () => {
   it('folded, a note is its number, its name and its words; only an edition that is not the NKJV is named', () => {
@@ -114,6 +125,40 @@ describe('FootnoteListSection', () => {
     expect(mount({ page }).rows.map(isOpen)).toEqual([false, false, true, false]);
     cleanup();
     expect(mount().rows.some(isOpen)).toBe(false);
+  });
+  // A reader deep in the opened footnotes came back from a reload (an update, Chrome dropping the page while the phone
+  // was locked) to a list folded shut and a place a thousand px away (12-22).
+  it('a reload finds them as they were left too, and another tab has its own', () => {
+    vi.useFakeTimers();
+    try {
+      const { rows, page } = mount();
+      fireEvent.click(rows[2]); fireEvent.click(rows[0]);
+      vi.advanceTimersByTime(400);
+      cleanup(); tabs = JSON.parse(JSON.stringify(tabs)); _forgetViewsForTests();
+      expect(mount({ page }).rows.map(isOpen)).toEqual([true, false, true, false]);
+      cleanup(); at = 1;
+      expect(mount({ page }).rows.some(isOpen)).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+  it('keeps the last few pages only, and nothing for a list folded shut', () => {
+    vi.useFakeTimers();
+    try {
+      for (let i = 0; i < 30; i++) { fireEvent.click(mount({ page: 'many-' + i }).rows[1]); cleanup(); }
+      vi.advanceTimersByTime(400);
+      expect(Object.keys(tabs[0].views.footnotes)).toHaveLength(12);
+      expect(Object.keys(tabs[0].views.footnotes)).toContain('many-29');
+      fireEvent.click(head(mount({ page: 'many-29' }).rows[1]).querySelector('.footnote-list-name'));
+      vi.advanceTimersByTime(400);
+      expect(Object.keys(tabs[0].views.footnotes)).not.toContain('many-29');
+    } finally { vi.useRealTimers(); }
+  });
+  it('a place in the footnotes is kept by the note, not by the letter\'s last paragraph', () => {
+    const { container, rows } = mount();
+    const box = (/** @type {Element} */ el, top, height) => { el.getBoundingClientRect = () => /** @type {any} */ ({ top, bottom: top + height, height, width: 300, left: 0, right: 300 }); };
+    const col = container.querySelector('.screen-scroll');
+    box(col, 0, 600);
+    rows.forEach((r, i) => box(r, i * 200 - 250, 200));   // the second one is at the top, 50 px of it gone
+    expect(captureAnchor(col)).toMatchObject({ anchorKey: 'footnote 2', anchorOff: 50 });
   });
   it('a click that ends a selection copies; it opens nothing. A copied verse names itself', () => {
     const { rows } = mount();
