@@ -90,7 +90,7 @@ async function importBackup(applyResult) {
   await act(async () => { btn('Restore from a backup').click(); });
   await settle();
   await act(async () => { btn('Replace').click(); });   // ORDER-merge: Replace first, then today's confirm
-  const confirm = btn('Restore and overwrite');
+  const confirm = btn('Replace what is here');
   expect(confirm, 'the import confirm sheet did not open - this case measured nothing').toBeTruthy();
   await act(async () => { confirm.click(); });
   await settle();

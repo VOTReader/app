@@ -103,8 +103,8 @@ describe('data-3: a change to an unreadable store is refused, and said', () => {
     StorageHealth.noteUnreadableWrite('vot-journal');
     const el = document.getElementById('vot-toast-unreadable');
     expect(el).toBeTruthy();
-    expect(el.textContent).toContain('Not saved: this device cannot read your journal');
-    expect(el.textContent).toContain('Open Your Data');
+    expect(el.textContent).toContain('Not saved: this phone can’t read your journal');
+    expect(el.textContent).toContain('Open Your data');
   });
 
   /* review 12-03 data #3: background writes (a listening position every few seconds, each chapter's history) are

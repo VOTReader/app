@@ -365,16 +365,16 @@ describe('refuter findings (datasafe 10-05 second pass)', () => {
     expect(await DataSafety.restoreMissing({ sink, reload: vi.fn() })).toBe(false);
     const text = document.getElementById('vot-toast-restore').textContent;
     expect(text).not.toMatch(/unchanged/i);
-    expect(text).toBe('Restore stopped part way. Your highlights came back; the rest is as it was. Try Restore again in a moment.');
+    expect(text).toBe('The restore stopped part way. Your highlights came back; the rest is as it was. Try again in a moment.');
     expect(StorageHealth.getReport().dataMissing).not.toBeNull();   // the finding stays: Restore can be tapped again
   });
 
   it('data-rest-n2: the words name the parts a reader knows and count the rest', async () => {
     const { partialRestoreWords } = await import('./data-safety.js');
     expect(partialRestoreWords(['vot-notes', 'vot-annotations', 'vot-garden-pos', 'song-votes']))
-      .toBe('Restore stopped part way. Your notes, highlights and Liked Songs and 1 other part came back; the rest is as it was. Try Restore again in a moment.');
-    expect(partialRestoreWords(['vot-garden-pos', 'vot-recent-nav'])).toBe('Restore stopped part way. 2 parts of your data came back; the rest is as it was. Try Restore again in a moment.');
-    expect(partialRestoreWords([])).toMatch(/unchanged/);
+      .toBe('The restore stopped part way. Your notes, highlights and liked songs and 1 other part came back; the rest is as it was. Try again in a moment.');
+    expect(partialRestoreWords(['vot-garden-pos', 'vot-recent-nav'])).toBe('The restore stopped part way. 2 parts of your data came back; the rest is as it was. Try again in a moment.');
+    expect(partialRestoreWords([])).toMatch(/Nothing was changed/);
   });
 
   it('data-rest-n2: a snapshot holding a part this build does not know restores the rest, and leaves that part alone', async () => {
@@ -431,7 +431,7 @@ describe('refuter findings (datasafe 10-05 second pass)', () => {
     expect(document.getElementById('vot-toast-restore').textContent).toMatch(/another tab/i);
     sink.read = async () => 'not json';
     expect(await DataSafety.restoreMissing({ sink, reload: vi.fn() })).toBe(false);
-    expect(document.getElementById('vot-toast-restore').textContent).toMatch(/could not be read.*unchanged/i);
+    expect(document.getElementById('vot-toast-restore').textContent).toMatch(/couldn’t read.*nothing was changed/i);
   });
 
   /* W8 refuter round 2 (2026-10-13): Import and Clear All hold the backup Web Lock, Restore did not,
@@ -1142,7 +1142,7 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
           setBusy: () => {}, setVerifyReport: () => {}, confirmImport: async () => true, diagnosticLog: [],
         });
         await flow.clearAllPersonalData();
-        expect(globalThis.showToast).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'Clear did not finish. Please try again.' }));
+        expect(globalThis.showToast).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'Not everything was deleted. Try again.' }));
         expect(bridge.snaps.size).toBe(1);
         expect(bridge.weekly.length).toBe(1);
         byName('vot-notes')._cache = NOTE8;

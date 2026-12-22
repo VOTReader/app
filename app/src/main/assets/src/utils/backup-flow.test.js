@@ -172,7 +172,7 @@ describe('Import: Merge', () => {
     const result = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY));
     expect(result.token).toBe(copy.token);
     expect(result.counts.added).toMatchObject({ bookmarks: 1, readMarks: 1 });
-    expect(lastToast()).toBe('Merged. Reloading…');
+    expect(lastToast()).toBe('Backup added. Reloading…');
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
@@ -181,7 +181,7 @@ describe('Import: Merge', () => {
     await run();
     const [payload] = globalThis.applyImportPayload.mock.calls[0];
     expect(payload.stores['vot-from-later']).toBeUndefined();
-    expect(JSON.parse(localStorage.getItem(MERGE_RESULT_KEY)).problems).toContain('1 part made by a newer version left out');
+    expect(JSON.parse(localStorage.getItem(MERGE_RESULT_KEY)).problems).toContain('1 part made by a newer version of VOTReader was left out');
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), { timeout: 8000 });
   });
 
@@ -192,7 +192,7 @@ describe('Import: Merge', () => {
     await run();
     const result = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY));
     expect(result.newMedia).toBe(0);
-    expect(result.problems).toEqual(['2 photos or voice notes could not be saved because this phone’s storage is full. Free some space, then merge the same file again: it adds only what is missing']);
+    expect(result.problems).toEqual(['2 photos or voice notes couldn’t be saved because this phone’s storage is full. Free some space, then restore the same file again and choose Add what is missing']);
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), { timeout: 8000 });
   });
 
@@ -209,7 +209,7 @@ describe('Import: Merge', () => {
     put('indexedDB', { deleteDatabase: vi.fn(), open: () => { throw new Error('quota'); } });
     await run();
     expect(globalThis.applyImportPayload).not.toHaveBeenCalled();
-    expect(lastToast()).toContain('nothing was merged');
+    expect(lastToast()).toContain('Nothing was added');
     expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
   });
 
@@ -255,7 +255,7 @@ describe('Import: Replace keeps Undo', () => {
     const result = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY));
     expect(result).toMatchObject({ kind: 'replace', token: copyAtWrite.token, failed: false, date: FILE.exportDate,
       was: ['1 bookmark', '1 photo or voice note'], now: ['2 bookmarks'], problems: [] });
-    expect(lastToast()).toBe('Import complete. Reloading…');
+    expect(lastToast()).toBe('Backup restored. Reloading…');
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
@@ -263,7 +263,7 @@ describe('Import: Replace keeps Undo', () => {
     put('indexedDB', { deleteDatabase: vi.fn(), open: () => { throw new Error('quota'); } });
     await run();
     expect(globalThis.applyImportPayload).not.toHaveBeenCalled();
-    expect(lastToast()).toBe('Could not keep a copy to undo the restore with, so nothing was replaced. Free some space and try again.');
+    expect(lastToast()).toBe('Nothing was replaced: there was no room for the copy that lets you undo it. Free some space, then try again.');
     expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
     expect(localStorage.getItem(MERGE_RESULT_KEY)).toBeNull();
     expect(reload).not.toHaveBeenCalled();
@@ -289,20 +289,20 @@ describe('Import: Replace keeps Undo', () => {
 describe('_savedBackupToast', () => {
   it('data-3: names an unreadable store in words and stays up', () => {
     expect(_savedBackupToast([], false, ['vot-history'])).toEqual({
-      text: 'Backup saved without your reading history (this device could not read it); everything else is in it.', sticky: true });
-    expect(_savedBackupToast(['vot-notes'], false, ['vot-history', 'vot-odd']).text).toMatch(/^Backup saved without your reading history, vot-odd \(this device could not read them\); everything else is in it — 1 recent change may be missing/);
+      text: 'Backup saved without your reading history (this phone couldn’t read it); everything else is in it.', sticky: true });
+    expect(_savedBackupToast(['vot-notes'], false, ['vot-history', 'vot-odd']).text).toMatch(/^Backup saved without your reading history and other data \(this phone couldn’t read them\); everything else is in it, but 1 recent change may be missing from it/);
   });
   it('a clean backup is a short, fading toast', () => {
     expect(_savedBackupToast([], false)).toEqual({ text: 'Backup saved.', sticky: false });
   });
   it('names how many recent changes may be missing, and stays up', () => {
-    expect(_savedBackupToast(['a'], false).text).toContain('1 recent change may be missing');
-    expect(_savedBackupToast(['a', 'b'], false).text).toContain('2 recent changes may be missing; your device could not finish saving them');
+    expect(_savedBackupToast(['a'], false).text).toContain('1 recent change may be missing from it');
+    expect(_savedBackupToast(['a', 'b'], false).text).toContain('2 recent changes may be missing from it. Back up again in a moment');
     expect(_savedBackupToast(['a'], false).sticky).toBe(true);
   });
   it('warns when the backup nears the Android import limit', () => {
     const t = _savedBackupToast(undefined, true);
-    expect(t.text).toContain('This file restores fine, but once your library grows past the limit, Export will stop');
+    expect(t.text).toContain('This backup is good, but your data is close to the most one backup can hold');
     expect(t.sticky).toBe(true);
   });
 });
@@ -344,7 +344,7 @@ describe('the busy lock', () => {
     put('withBackupLock', () => Promise.reject(new Error('backup already in progress')));
     const flow = createBackupFlow(ctx);
     await flow._runLockedBackupOperation(async () => {});
-    expect(lastToast()).toContain('running in a different tab');
+    expect(lastToast()).toContain('Another tab is busy with a backup');
   });
 
   it('any other lock failure is not swallowed', async () => {
@@ -381,20 +381,20 @@ describe('Export (web)', () => {
     globalThis.buildV3Manifest.mockResolvedValue({ ok: false, problems: ['vot-notes'] });
     await createBackupFlow(ctx).exportPersonalData();
     expect(bridge.openExportSink).not.toHaveBeenCalled();
-    expect(lastToast()).toContain('could not read: vot-notes');
+    expect(lastToast()).toContain('couldn’t read your notes');
   });
 
-  it('a manifest over the 16 MiB restore limit is refused', async () => {
+  it('a manifest more than one backup can hold is refused', async () => {
     globalThis.buildV3Manifest.mockResolvedValue({ ok: true, manifest: MANIFEST, mediaEntries: [], manifestBytes: 17 * 1024 * 1024, problems: [] });
     await createBackupFlow(ctx).exportPersonalData();
     expect(bridge.openExportSink).not.toHaveBeenCalled();
-    expect(lastToast()).toContain('over the 16 MiB restore limit');
+    expect(lastToast()).toContain('more than one backup can hold');
   });
 
   it('a cancelled save picker stays quiet', async () => {
     bridge.openExportSink.mockResolvedValue(null);
     await createBackupFlow(ctx).exportPersonalData();
-    expect(toasts).toEqual(['Preparing export…']);
+    expect(toasts).toEqual(['Getting your backup ready…']);
   });
 
   it('a slow picker offers the usual way, and the button runs it', async () => {
@@ -410,7 +410,7 @@ describe('Export (web)', () => {
       return null;
     });
     await createBackupFlow(ctx).exportPersonalData();
-    expect(toasts.some((t) => t.includes('Still waiting for the save dialog'))).toBe(true);
+    expect(toasts.some((t) => t.includes('Choose where to save the backup'))).toBe(true);
     expect(escape).toHaveBeenCalledTimes(1);
   });
 
@@ -419,13 +419,13 @@ describe('Export (web)', () => {
     bridge.openExportSink.mockResolvedValue({ write: () => Promise.reject(new Error('disk full')), close: vi.fn(), abort });
     await createBackupFlow(ctx).exportPersonalData();
     expect(abort).toHaveBeenCalled();
-    expect(lastToast()).toBe('Export failed while writing. Please try again.');
+    expect(lastToast()).toBe('Couldn’t save the backup. Try again.');
   });
 
   it('a throw before the picker says so plainly', async () => {
     bridge.openExportSink.mockRejectedValue(new Error('x'));
     await createBackupFlow(ctx).exportPersonalData();
-    expect(lastToast()).toBe('Export failed. Please try again.');
+    expect(lastToast()).toBe('Couldn’t save the backup. Try again.');
   });
 });
 
@@ -454,7 +454,7 @@ describe('Export (Android)', () => {
     try {
       bridge.v3ExportOpen.mockImplementation(() => { window.__onV3ExportReady('cancelled'); });
       expect(await createBackupFlow(ctx).exportPersonalData()).toBe(false);
-      expect(lastToast()).toMatch(/^No backup was saved\. If you tapped Save, this phone had no room for the file\./);
+      expect(lastToast()).toMatch(/^No backup was saved\. If you tapped Save, there was no room for the file\./);
     } finally { globalThis.StorageHealth = was; }
   });
 
@@ -471,16 +471,16 @@ describe('Export (Android)', () => {
   it('a picker error fails loud', async () => {
     bridge.v3ExportOpen.mockImplementation(() => { window.__onV3ExportReady('error'); });
     await createBackupFlow(ctx).exportPersonalData();
-    expect(lastToast()).toBe('Export failed while writing. Please try again.');
+    expect(lastToast()).toBe('Couldn’t save the backup. Try again.');
   });
 
   it('a build that threw and an oversized manifest abort before the picker', async () => {
     globalThis.buildV3Manifest.mockResolvedValueOnce({ ok: false, problems: ['vot-journal'] });
     await createBackupFlow(ctx).exportPersonalData();
-    expect(lastToast()).toContain('could not read: vot-journal');
+    expect(lastToast()).toContain('couldn’t read your journal');
     globalThis.buildV3Manifest.mockResolvedValueOnce({ ok: true, manifest: MANIFEST, mediaEntries: [], manifestBytes: 17 * 1024 * 1024, problems: [] });
     await createBackupFlow(ctx).exportPersonalData();
-    expect(lastToast()).toContain('over the 16 MiB restore limit');
+    expect(lastToast()).toContain('more than one backup can hold');
     expect(bridge.v3ExportOpen).not.toHaveBeenCalled();
   });
 });
@@ -491,12 +491,12 @@ describe('Import (web)', () => {
     await createBackupFlow(ctx).importPersonalData();
     await settle();
     expect(ctx.confirmImport).toHaveBeenCalledTimes(1);
-    expect(ctx.confirmImport.mock.calls[0][0]).toContain('Importing the backup from ');
-    expect(ctx.confirmImport.mock.calls[0][0]).toContain(' This backup contains 2 highlights.');   // was '2 annotated keys'
+    expect(ctx.confirmImport.mock.calls[0][0]).toContain('Restore the backup from ');
+    expect(ctx.confirmImport.mock.calls[0][0]).toContain(' It holds 2 highlights.');   // was '2 marked passages'
     expect(globalThis.applyImportPayload).toHaveBeenCalled();
     expect(globalThis.__freezePersistState).toHaveBeenCalledWith(true);
     expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
-    expect(lastToast()).toBe('Import complete. Reloading…');
+    expect(lastToast()).toBe('Backup restored. Reloading…');
     expect(ctx.reloadPendingRef.current).toBe(true);
     vi.advanceTimersByTime(600);
     expect(reload).toHaveBeenCalledTimes(1);
@@ -518,7 +518,7 @@ describe('Import (web)', () => {
     await createBackupFlow(ctx).importPersonalData();
     await settle();
     expect(globalThis.applyV3).toHaveBeenCalled();
-    expect(lastToast()).toBe('Import complete. Reloading…');
+    expect(lastToast()).toBe('Backup restored. Reloading…');
   });
 
   it('review 11-26: the index and stats of a journal skipped with it are named apart, not as invalid', async () => {
@@ -526,14 +526,14 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile());
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toBe('Restored, with gaps: 3 sections skipped (invalid: vot-journal; with them: vot-journal-index, vot-journal-stats). Reloading…');
+    expect(lastToast()).toBe('Restored, but not all of it: your journal couldn’t be read, so what you had here stays. Reloading…');
   });
 
   it('data-4: a Replace from a backup a newer version made says what it left out', async () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile({ ...MANIFEST, stores: { ...MANIFEST.stores, 'vot-from-later': { a: 1 }, 'vot-also-later': [1] } }));
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toBe('Restored, with gaps: 2 parts made by a newer version left out. Reloading…');
+    expect(lastToast()).toBe('Restored, but not all of it: 2 parts made by a newer version of VOTReader were left out. Reloading…');
   });
 
   it('problems get reading time before the reload', async () => {
@@ -541,7 +541,7 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile());
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toBe("Restored, with gaps: 2 errors; 1 section skipped (invalid: vot-links); some records didn't restore (vot-notes). Reloading…");
+    expect(lastToast()).toBe("Restored, but not all of it: 2 errors; your links couldn’t be read, so what you had here stays; some of it couldn’t be restored. Reloading…");
     vi.advanceTimersByTime(4999);
     expect(reload).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
@@ -553,7 +553,7 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile());
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toBe('Restored, with gaps: 1 of 2 media files could not be restored; 2 of 5 notes could not be restored. Reloading…');
+    expect(lastToast()).toBe('Restored, but not all of it: 1 of 2 photos and voice notes couldn’t be restored; 2 of 5 notes couldn’t be restored. Reloading…');
     expect(lastToast()).not.toMatch(/complete/i);
   });
 
@@ -562,7 +562,7 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile());
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toContain('Import incomplete — 1 store failed to save');
+    expect(lastToast()).toContain('The restore did not finish');
     expect(localStorage.getItem('vot-restore-inflight')).not.toBeNull();
     expect(ctx.reloadPendingRef.current).toBe(false);
     expect(globalThis.__freezePersistState).toHaveBeenLastCalledWith(false);
@@ -573,7 +573,7 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile());
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toContain('Storage is temporarily unavailable');
+    expect(lastToast()).toContain('storage didn’t answer');
     expect(globalThis.applyV3).not.toHaveBeenCalled();
   });
 
@@ -584,24 +584,24 @@ describe('Import (web)', () => {
     await createBackupFlow(ctx).importPersonalData();
     await settle();
     expect(localStorage.getItem('vot-restore-inflight')).toBe('other-tab');
-    expect(lastToast()).toContain('running in a different tab');
+    expect(lastToast()).toContain('Another tab is busy with a backup');
   });
 
   it('files that are not backups are named as such', async () => {
     const flow = createBackupFlow(ctx);
     bridge.pickImportFile.mockResolvedValue(fileOf(['{"hello":1}'], 'x.json'));
     await flow.importPersonalData(); await settle();
-    expect(lastToast()).toBe('This file does not look like a VOTReader backup.');
+    expect(lastToast()).toBe('This file isn’t a VOTReader backup. Pick another one.');
     bridge.pickImportFile.mockResolvedValue(fileOf(['{not json'], 'x.json'));
     await flow.importPersonalData(); await settle();
-    expect(lastToast()).toBe('This backup file is corrupt or incomplete and could not be read.');
+    expect(lastToast()).toBe('Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
     bridge.pickImportFile.mockResolvedValue(await votbakFile({ hello: 1 }));
     await flow.importPersonalData(); await settle();
-    expect(lastToast()).toBe('This file does not look like a VOTReader backup.');
+    expect(lastToast()).toBe('This file isn’t a VOTReader backup. Pick another one.');
     const whole = await votbakFile();
     bridge.pickImportFile.mockResolvedValue(fileOf([whole.slice(0, 12)]));   // the magic, then nothing
     await flow.importPersonalData(); await settle();
-    expect(lastToast()).toBe('This backup file is corrupt or incomplete and could not be read.');
+    expect(lastToast()).toBe('Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
     expect(globalThis.applyV3).not.toHaveBeenCalled();
     expect(globalThis.applyImportPayload).not.toHaveBeenCalled();
   });
@@ -612,7 +612,7 @@ describe('Import (web)', () => {
     await createBackupFlow(ctx).importPersonalData();
     await settle();
     expect(big.text).not.toHaveBeenCalled();
-    expect(lastToast()).toContain('too large to import');
+    expect(lastToast()).toContain('That file is too large (over 50 MB)');
   });
 
   it('a cancelled picker does nothing', async () => {
@@ -646,11 +646,11 @@ describe('Import (Android)', () => {
   it('every refusal closes the native stream', async () => {
     const flow = createBackupFlow(ctx);
     const cases = [
-      [{ kind: 'error', reason: 'too_large' }, 'too large to import'],
-      [{ kind: 'error', reason: 'io' }, 'corrupt or incomplete'],
-      [{ kind: 'other' }, 'does not look like a VOTReader backup'],
-      [{ kind: 'v3', manifestJson: '{bad' }, 'corrupt or incomplete'],
-      [{ kind: 'v3', manifestJson: '{"hello":1}' }, 'does not look like a VOTReader backup'],
+      [{ kind: 'error', reason: 'too_large' }, 'That file is too large (over 50 MB)'],
+      [{ kind: 'error', reason: 'io' }, 'damaged or not complete'],
+      [{ kind: 'other' }, 'isn’t a VOTReader backup'],
+      [{ kind: 'v3', manifestJson: '{bad' }, 'damaged or not complete'],
+      [{ kind: 'v3', manifestJson: '{"hello":1}' }, 'isn’t a VOTReader backup'],
     ];
     for (const [begin, msg] of cases) {
       bridge.v3ImportClose.mockClear();
@@ -661,10 +661,10 @@ describe('Import (Android)', () => {
     }
     bridge.v3ImportBegin.mockImplementation(() => { throw new Error('native'); });
     await flow.importPersonalData(); await settle();
-    expect(lastToast()).toBe('Import failed: could not read file.');
+    expect(lastToast()).toBe('Couldn’t read the file. Try again.');
     bridge.v3ImportOpen.mockImplementation(() => { window.__onV3ImportReady('denied'); });
     await flow.importPersonalData(); await settle();
-    expect(lastToast()).toContain('could not open the file');
+    expect(lastToast()).toContain('Couldn’t open the file');
   });
 });
 
@@ -684,10 +684,10 @@ describe('Verify a Backup', () => {
     expect(ctx.setVerifyReport.mock.calls.at(-1)[0].level).toBe('ok');
     bridge.pickImportFile.mockResolvedValue(fileOf(['{"x":1}']));
     await flow.verifyBackupFile();
-    expect(ctx.setVerifyReport.mock.calls.at(-1)[0]).toEqual({ message: 'This file does not look like a VOTReader backup.', level: 'warn' });
+    expect(ctx.setVerifyReport.mock.calls.at(-1)[0]).toEqual({ message: 'This file isn’t a VOTReader backup. Pick another one.', level: 'warn' });
     bridge.pickImportFile.mockResolvedValue(fileOf(['{bad']));
     await flow.verifyBackupFile();
-    expect(ctx.setVerifyReport.mock.calls.at(-1)[0].message).toContain('corrupt or incomplete');
+    expect(ctx.setVerifyReport.mock.calls.at(-1)[0].message).toContain('damaged or not complete');
     bridge.pickImportFile.mockResolvedValue({ size: 51 * 1024 * 1024, slice: () => new Blob(['{']) });
     await flow.verifyBackupFile();
     expect(ctx.setVerifyReport.mock.calls.at(-1)[0].message).toContain('over 50 MB');
@@ -707,7 +707,7 @@ describe('Verify a Backup', () => {
     bridge.v3ImportBegin.mockReturnValue({ kind: 'v3', manifestJson: JSON.stringify(MANIFEST) });
     globalThis.v3AndroidImportEntries.mockImplementation(() => (async function* () { yield* []; throw new Error('no_session'); })());
     await createBackupFlow(ctx).verifyBackupFile();
-    expect(ctx.setVerifyReport.mock.calls.at(-1)[0].message).toContain('could not read the file all the way through');
+    expect(ctx.setVerifyReport.mock.calls.at(-1)[0].message).toContain('couldn’t read the file to its end');
   });
 
   it('Android: legacy, refusals and a dismissed picker', async () => {
@@ -718,10 +718,10 @@ describe('Verify a Backup', () => {
     expect(ctx.setVerifyReport.mock.calls.at(-1)[0].level).toBe('ok');
     for (const [begin, msg] of [
       [{ kind: 'error', reason: 'too_large' }, 'over 50 MB'],
-      [{ kind: 'error', reason: 'io' }, 'corrupt or incomplete'],
-      [{ kind: 'legacy', json: '{bad' }, 'corrupt or incomplete'],
-      [{ kind: 'other' }, 'does not look like'],
-      [{ kind: 'v3', manifestJson: '{bad' }, 'corrupt or incomplete'],
+      [{ kind: 'error', reason: 'io' }, 'damaged or not complete'],
+      [{ kind: 'legacy', json: '{bad' }, 'damaged or not complete'],
+      [{ kind: 'other' }, 'isn’t a VOTReader backup'],
+      [{ kind: 'v3', manifestJson: '{bad' }, 'damaged or not complete'],
     ]) {
       bridge.v3ImportBegin.mockReturnValue(begin);
       await flow.verifyBackupFile();
@@ -739,7 +739,7 @@ describe('Verify a Backup', () => {
 // File the page picked before it then throws NotReadableError on every read. The bytes
 // are fine. Each web read site says so, and nothing reaches stored data.
 describe('a file that cannot be read is not called corrupt (NotReadableError)', () => {
-  const UNREADABLE = 'This file could not be read. It may have changed or moved. Pick it again.';
+  const UNREADABLE = 'Couldn’t read this file. It may have changed or moved. Pick it again.';
   const notReadable = () => new DOMException('The requested file could not be read, typically due to permission problems that have occurred after a reference to a file was acquired.', 'NotReadableError');
   /** A picked file whose reads succeed `okReads` times, then throw NotReadableError (Blink's stale snapshot). */
   function staleFile(real, okReads) {
@@ -805,7 +805,7 @@ describe('a file that cannot be read is not called corrupt (NotReadableError)', 
     bridge.pickImportFile.mockResolvedValue(fileOf(['{not json'], 'x.json'));
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toBe('This backup file is corrupt or incomplete and could not be read.');
+    expect(lastToast()).toBe('Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
   });
 });
 
@@ -835,7 +835,7 @@ describe('Backups this build cannot read (W10)', () => {
   it('web import: a JSON file stamped v3 never reaches the v1/v2 applier', async () => {
     bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify(MANIFEST)], 'x.json'));
     await createBackupFlow(ctx).importPersonalData(); await settle();
-    expect(lastToast()).toBe('This file does not look like a VOTReader backup.');
+    expect(lastToast()).toBe('This file isn’t a VOTReader backup. Pick another one.');
     expect(ctx.confirmImport).not.toHaveBeenCalled();
     expect(globalThis.applyImportPayload).not.toHaveBeenCalled();
   });
@@ -846,7 +846,7 @@ describe('Backups this build cannot read (W10)', () => {
     for (const [begin, msg] of [
       [{ kind: 'legacy', json: NEWER_JSON }, NEWER_MSG],
       [{ kind: 'v3', manifestJson: JSON.stringify(NEWER_MANIFEST) }, NEWER_MSG],
-      [{ kind: 'legacy', json: JSON.stringify(MANIFEST) }, 'This file does not look like a VOTReader backup.'],
+      [{ kind: 'legacy', json: JSON.stringify(MANIFEST) }, 'This file isn’t a VOTReader backup. Pick another one.'],
     ]) {
       bridge.v3ImportClose.mockClear();
       bridge.v3ImportBegin.mockReturnValue(begin);
@@ -868,12 +868,12 @@ describe('Backups this build cannot read (W10)', () => {
     expect(lastReport()).toEqual({ message: NEWER_MSG, level: 'warn' });
     bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify(MANIFEST)]));
     await flow.verifyBackupFile();
-    expect(lastReport().message).toBe('This file does not look like a VOTReader backup.');
+    expect(lastReport().message).toBe('This file isn’t a VOTReader backup. Pick another one.');
     bridge.isAndroid = true;
     for (const [begin, msg] of [
       [{ kind: 'legacy', json: NEWER_JSON }, NEWER_MSG],
       [{ kind: 'v3', manifestJson: JSON.stringify(NEWER_MANIFEST) }, NEWER_MSG],
-      [{ kind: 'legacy', json: JSON.stringify(MANIFEST) }, 'This file does not look like a VOTReader backup.'],
+      [{ kind: 'legacy', json: JSON.stringify(MANIFEST) }, 'This file isn’t a VOTReader backup. Pick another one.'],
     ]) {
       bridge.v3ImportBegin.mockReturnValue(begin);
       await flow.verifyBackupFile();
@@ -900,7 +900,7 @@ describe('Clear All Personal Data', () => {
     expect(localStorage.getItem('vot-health-skip')).toBe('clear-all');
     expect(globalThis.setStoreWriteFence).toHaveBeenCalledWith(true);
     expect(globalThis.setStoreWriteFence).not.toHaveBeenCalledWith(false);
-    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    expect(lastToast()).toBe('All your data is deleted. Reloading…');
     vi.advanceTimersByTime(600);
     expect(reload).toHaveBeenCalledTimes(1);
   });
@@ -911,7 +911,7 @@ describe('Clear All Personal Data', () => {
     clearDownloadedAudio.mockClear();
     await createBackupFlow(ctx).clearAllPersonalData({ removeAudio: clearDownloadedAudio });
     expect(clearDownloadedAudio).toHaveBeenCalledTimes(1);
-    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    expect(lastToast()).toBe('All your data is deleted. Reloading…');
     clearDownloadedAudio.mockClear();
     await createBackupFlow(ctx).clearAllPersonalData({});
     await createBackupFlow(ctx).clearAllPersonalData();
@@ -926,7 +926,7 @@ describe('Clear All Personal Data', () => {
       return req;
     });
     await createBackupFlow(ctx).clearAllPersonalData({ removeAudio: clearDownloadedAudio });
-    expect(lastToast()).toBe('Clear did not finish. Please try again.');
+    expect(lastToast()).toBe('Not everything was deleted. Try again.');
     expect(clearDownloadedAudio).not.toHaveBeenCalled();
   });
 
@@ -939,7 +939,7 @@ describe('Clear All Personal Data', () => {
     expect(clearSnapshots).toHaveBeenCalledTimes(1);
     expect(clearWeeklyCopies).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('vot-weekly-copy-off')).toBe('1');
-    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    expect(lastToast()).toBe('All your data is deleted. Reloading…');
   });
 
   it('a browser opted out of the website analytics stays opted out (data-rest-n3)', async () => {
@@ -953,7 +953,7 @@ describe('Clear All Personal Data', () => {
   it('a weekly copy that will not delete never blocks the wipe', async () => {
     put('DataSafety', { clearSnapshots: async () => true, clearWeeklyCopies: () => { throw new Error('binder'); } });
     await createBackupFlow(ctx).clearAllPersonalData();
-    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    expect(lastToast()).toBe('All your data is deleted. Reloading…');
   });
 
   it('a user-data database that will not delete fails visibly and lifts the fence', async () => {
@@ -963,7 +963,7 @@ describe('Clear All Personal Data', () => {
       return req;
     });
     await createBackupFlow(ctx).clearAllPersonalData();
-    expect(lastToast()).toBe('Clear did not finish. Please try again.');
+    expect(lastToast()).toBe('Not everything was deleted. Try again.');
     expect(globalThis.setStoreWriteFence).toHaveBeenLastCalledWith(false);
     expect(ctx.reloadPendingRef.current).toBe(false);
   });
@@ -979,7 +979,7 @@ describe('Clear All Personal Data', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await createBackupFlow(ctx).clearAllPersonalData();
     expect(warn).toHaveBeenCalledWith('settings', 'Clear All: failed to delete vot-thumbs');
-    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    expect(lastToast()).toBe('All your data is deleted. Reloading…');
   });
 });
 
@@ -1001,7 +1001,7 @@ describe('sweep v033: a user-data delete that is blocked or slow is still runnin
     const done = createBackupFlow(ctx).clearAllPersonalData();
     await vi.advanceTimersByTimeAsync(5000);
     await done;
-    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    expect(lastToast()).toBe('All your data is deleted. Reloading…');
     expect(localStorage.getItem('vot-state')).toBeNull();
     expect(globalThis.setStoreWriteFence).not.toHaveBeenCalledWith(false);
   });
@@ -1013,7 +1013,7 @@ describe('sweep v033: a user-data delete that is blocked or slow is still runnin
     expect(lastToast()).toMatch(/other tab/i);
     await vi.advanceTimersByTimeAsync(2000);
     await done;
-    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    expect(lastToast()).toBe('All your data is deleted. Reloading…');
     expect(globalThis.setStoreWriteFence).not.toHaveBeenCalledWith(false);
   });
 
@@ -1025,7 +1025,7 @@ describe('sweep v033: a user-data delete that is blocked or slow is still runnin
     const done = createBackupFlow(ctx).clearAllPersonalData();
     await vi.advanceTimersByTimeAsync(30000);
     await done;
-    expect(lastToast()).toBe('Clear did not finish. Reloading… then please try again.');
+    expect(lastToast()).toBe('Not everything was deleted. The app reloads now; then try again.');
     expect(globalThis.setStoreWriteFence).not.toHaveBeenCalledWith(false);
     expect(globalThis.__freezePersistState).not.toHaveBeenCalledWith(false);
     expect(ctx.reloadPendingRef.current).toBe(true);
@@ -1053,7 +1053,7 @@ describe('sweep v033: a user-data delete that is blocked or slow is still runnin
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     planDeletes({ 'vot-thumbs': (req) => req.onblocked() });
     await createBackupFlow(ctx).clearAllPersonalData();
-    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    expect(lastToast()).toBe('All your data is deleted. Reloading…');
   });
 });
 
@@ -1089,13 +1089,13 @@ describe('sweep v034: the safety copies go only once the library has', () => {
     expect(order).toEqual(['beginClear',
       'delete votreader', 'delete vot-journal-media', 'delete vot-thumbs', 'delete vot-search-cache', 'delete vot-minisearch-cache', 'delete vot-merge-undo',
       'clearRecordings', 'clearSnapshots', 'clearWeeklyCopies']);
-    expect(lastToast()).toBe('All personal data cleared. Reloading…');
+    expect(lastToast()).toBe('All your data is deleted. Reloading…');
   });
 
   it('a library that will not delete keeps its snapshots and weekly copies, and DataSafety saves again', async () => {
     deletes((name) => (name === 'votreader' ? 'onerror' : 'onsuccess'));
     await createBackupFlow(ctx).clearAllPersonalData();
-    expect(lastToast()).toBe('Clear did not finish. Please try again.');
+    expect(lastToast()).toBe('Not everything was deleted. Try again.');
     expect(ds.clearSnapshots).not.toHaveBeenCalled();
     expect(ds.clearWeeklyCopies).not.toHaveBeenCalled();
     expect(ds.abortClear).toHaveBeenCalledTimes(1);
@@ -1104,14 +1104,14 @@ describe('sweep v034: the safety copies go only once the library has', () => {
   it('the voice memos go only once the library did: a library that will not delete keeps them', async () => {
     deletes((name) => (name === 'votreader' ? 'onerror' : 'onsuccess'));
     await createBackupFlow(ctx).clearAllPersonalData();
-    expect(lastToast()).toBe('Clear did not finish. Please try again.');
+    expect(lastToast()).toBe('Not everything was deleted. Try again.');
     expect(bridge.nativeClearRecordings).not.toHaveBeenCalled();
   });
 
   it('media that will not delete keeps the copies too; the library went, so DataSafety stays marked', async () => {
     deletes((name) => (name === 'vot-journal-media' ? 'onerror' : 'onsuccess'));
     await createBackupFlow(ctx).clearAllPersonalData();
-    expect(lastToast()).toBe('Clear did not finish. Reloading… then please try again.');
+    expect(lastToast()).toBe('Not everything was deleted. The app reloads now; then try again.');
     // ds5 s33.1: the library database is gone, so the writers stay frozen until the reload:
     // lifting the fence let the next save recreate a partial 'votreader' from memory.
     expect(globalThis.setStoreWriteFence).not.toHaveBeenCalledWith(false);
@@ -1172,7 +1172,7 @@ describe('W8: the other open tabs hear about Clear All and Import', () => {
       return req;
     });
     await createBackupFlow(ctx).clearAllPersonalData();
-    expect(lastToast()).toBe('Clear did not finish. Reloading… then please try again.');
+    expect(lastToast()).toBe('Not everything was deleted. The app reloads now; then try again.');
     expect(said).toEqual(['changing', 'changed']);
   });
 
@@ -1321,7 +1321,7 @@ describe('data-2: before an import writes, the library is kept; the sheet shows 
     await createBackupFlow(ctx).importPersonalData();
     await settle();
     expect(ctx.confirmImport.mock.calls[0][0]).toContain(
-      ' This backup contains 2 notes, 3 highlights, 1 link, 2 reading plans, 2 places marked read, 1 photo or recording.');
+      ' It holds 2 notes, 3 highlights, 1 link, 2 reading plans, 2 places marked read, 1 photo or voice note.');
     expect(ctx.confirmImport.mock.calls[0][0]).not.toContain('annotated keys');
   });
 
@@ -1331,7 +1331,7 @@ describe('data-2: before an import writes, the library is kept; the sheet shows 
       bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify(LEGACY)], 'old.json'));
       await createBackupFlow(ctx).importPersonalData();
       await settle();
-      expect(ctx.confirmImport.mock.calls[0][0]).toContain(' This backup contains 2 annotated keys.');
+      expect(ctx.confirmImport.mock.calls[0][0]).toContain(' It holds 2 marked passages.');
       expect(ctx.confirmImport.mock.calls[0][1]).toBeNull();   // no counts sheet: the text is what the reader sees
     } finally { globalThis.summarizeBackupManifest = summarizeBackupManifest; }
   });

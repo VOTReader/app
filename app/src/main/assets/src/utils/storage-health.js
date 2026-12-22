@@ -53,6 +53,7 @@ import { PlatformBridge } from './platform-bridge.js';
 import { showToast, hideToast } from './toast.js';
 import { openYourData } from './your-data-link.js';
 import { storeLabel } from './store-labels.js';
+import { deviceCopy } from './device-word.js';
 
 /* ─── Constants ─────────────────────────────────────────────────────── */
 
@@ -195,13 +196,13 @@ const UNREADABLE_TOAST_ID = 'vot-toast-unreadable';
 /* Names the place the reader can act on, by the labels Settings really shows (A08.6 / s40.1: it said
    "Settings → Storage", a section that never existed). ui/screens/SettingsScreen.toast-path.test.jsx pins each step
    of the path to the rendered Settings screen. */
-export const WRITE_FAIL_TOAST_TEXT = "Couldn't save your last change — device storage may be full. Free up some space, or back up from Settings → Your data → Back up now.";
+export const WRITE_FAIL_TOAST_TEXT = "Your last change wasn’t saved: storage may be full. Free some space, or back up now in Settings, under Your data.";
 /** lw-data-9: the browser closed (or cleared) the database under the page: no save or retry lands until the app opens again.
  *  lw-engine-17: Back up now keeps what is on screen (backup.js exports a loaded store's own copy when the disk cannot be
  *  read), and on a full phone that is the library: the restart cannot open the database with no room. */
-export const WRITE_FAIL_CLOSED_TOAST_TEXT = "Couldn't save your last change: the browser closed this app's storage, so changes are not kept. Back up now from Settings → Your data, then close the app and open it again.";
+export const WRITE_FAIL_CLOSED_TOAST_TEXT = "Your last change wasn’t saved: the browser closed this app’s storage. Back up now in Settings, under Your data, then close the app and open it again.";
 /** lw-data-9: any other refused write (not the quota): the same steps, without blaming a full disk. */
-export const WRITE_FAIL_OTHER_TOAST_TEXT = "Couldn't save your last change. Back up from Settings → Your data → Back up now, then close the app and open it again.";
+export const WRITE_FAIL_OTHER_TOAST_TEXT = "Your last change wasn’t saved. Back up now in Settings, under Your data, then close the app and open it again.";
 /** @type {Set<string>} */
 let _sessionDismissals = new Set();
 /** @type {ReturnType<typeof setInterval> | null} */
@@ -657,7 +658,7 @@ function _notifyWriteFailureToast(kind) {
   var btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'vot-toast-link';
-  btn.textContent = 'Open Your Data';
+  btn.textContent = 'Open Your data';
   btn.addEventListener('click', function () { hideToast(WRITE_FAIL_TOAST_ID); openYourData(); }, { once: true });
   el.appendChild(document.createTextNode(' '));
   el.appendChild(btn);
@@ -973,7 +974,7 @@ function _noteUnreadableWrite(name) {
   showToast({
     id: UNREADABLE_TOAST_ID,
     className: 'vot-toast',
-    text: 'Not saved: this device cannot read your ' + storeLabel(name) + ', so changes there are not kept. Back up everything else now.',
+    text: deviceCopy('Not saved: this phone can’t read your ' + storeLabel(name) + ', so changes to them aren’t kept. Back up everything else now.'),
     durationMs: 8000,
     ariaLive: 'assertive',
   });
@@ -983,7 +984,7 @@ function _noteUnreadableWrite(name) {
   var btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'vot-toast-link';
-  btn.textContent = 'Open Your Data';
+  btn.textContent = 'Open Your data';
   btn.addEventListener('click', function () { hideToast(UNREADABLE_TOAST_ID); openYourData(); }, { once: true });
   el.appendChild(document.createTextNode(' '));
   el.appendChild(btn);

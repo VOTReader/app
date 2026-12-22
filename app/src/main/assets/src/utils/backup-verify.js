@@ -81,7 +81,7 @@ export const ALSO_REPLACED = [
 ];
 
 /** lw-engine-19: what Verify and the restore sheet say about a file of one session's additions (and the flow's guard). */
-export const SESSION_ONLY_LINE = 'This file holds only what was added in one session while the saved library could not open. Restore it with Merge, not Replace.';
+export const SESSION_ONLY_LINE = 'This is not a full backup: it holds only what was added while the saved data couldn’t open. When you restore it, choose Add what is missing, not Replace.';
 
 /**
  * lw-engine-19: true for a file written while the saved library could not open (it marks itself `sessionOnly`).
@@ -283,7 +283,7 @@ export function describeBackupKinds(s) {
   const add = (n, one, many) => { if (n) parts.push(n + ' ' + (n === 1 ? one : many)); };
   add(s.notes, 'note', 'notes');
   add(s.highlights, 'highlight', 'highlights');
-  add(s.annotatedPassages, 'annotated passage', 'annotated passages');
+  add(s.annotatedPassages, 'marked passage', 'marked passages');
   add(s.journal, 'journal entry', 'journal entries');
   add(s.bookmarks, 'bookmark', 'bookmarks');
   // data-7: the line named only the kinds above, so a plans-and-progress backup's warning line named nothing.
@@ -324,7 +324,7 @@ export function describeMissingMedia(s) {
   if (p + v) {
     const words = [p ? p + (p === 1 ? ' photo' : ' photos') : '', v ? v + (v === 1 ? ' voice note' : ' voice notes') : ''].filter(Boolean).join(' and ');
     const one = p + v === 1;
-    return { text: 'WARNING: ' + words + ' your journal shows ' + (one ? 'is' : 'are') + ' not in this file, so after a restore '
+    return { text: words + ' your journal shows ' + (one ? 'is' : 'are') + ' not in this file. After a restore '
       + (one ? 'its place stays' : 'their places stay') + ' empty.', warn: true };
   }
   if (s.mediaChecked && Number(s.journalMedia || 0) > 0) return { text: 'Every photo and voice note your journal shows is in this file.', warn: false };
@@ -362,7 +362,7 @@ export function describeMissingMedia(s) {
  * @returns {{ message: string, level: 'ok' | 'warn' }}
  */
 export function formatVerifyReport(s, integrity, kind, salvaged) {
-  let when = 'date unknown';
+  let when = 'an unknown date';
   if (s.date) {
     const d = new Date(s.date);
     if (!Number.isNaN(d.getTime())) when = d.toLocaleString();
@@ -374,7 +374,7 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     if (salvaged) {
       // 'N of M', never M: M is what the export wrote, N is what survives.
       mediaBit = ', plus ' + salvaged.count + ' of ' + s.mediaCount + _mediaNoun(s.mediaCount)
-        + ' still readable' + (salvaged.bytes ? ' (' + formatBytes(salvaged.bytes) + ')' : '');
+        + ' that can still be read' + (salvaged.bytes ? ' (' + formatBytes(salvaged.bytes) + ')' : '');
     } else {
       // No count means NO NUMBER. Defaulting the salvage to 0 here would print
       // "0 of 42 media files still readable" about a backup that may be almost
@@ -385,7 +385,7 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
       // verify path calls with three arguments today only because
       // v3ImportVerify cannot return 'truncated' yet.
       mediaBit = ', and some of its ' + s.mediaCount + _mediaNoun(s.mediaCount)
-        + ' could not be read back';
+        + ' can’t be read';
     }
   } else if (integrity !== 'truncated' && s.mediaCount) {
     mediaBit = ', plus ' + mediaWords(s)
@@ -393,7 +393,7 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
   }
   const body = 'Backup from ' + when + ': ' + detail + s.records
     + ' record' + (s.records === 1 ? '' : 's') + ' across ' + s.storeCount
-    + ' data store' + (s.storeCount === 1 ? '' : 's') + mediaBit + '. ';
+    + ' kind' + (s.storeCount === 1 ? '' : 's') + ' of data' + mediaBit + '. ';
 
   // A store the restore will skip is a warning whatever the checksum says: the file reads back, but that part of it
   // will not restore. Named in plain words, here and on the sheet, not only to screen readers.
@@ -402,15 +402,15 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
   let tail;
   let level = /** @type {'ok'|'warn'} */ (skippedLine || missing.warn ? 'warn' : 'ok');
   if (kind === 'legacy') {
-    tail = 'Older text-format backup — contents read back correctly (this format carries no checksum).';
+    tail = 'Everything in it can be read. It is an older kind of backup, so make a new one when you can.';
   } else if (integrity === 'ok') {
     // id-datasafe 156: the CRC covers the manifest (every record); media frames are only
     // walked to their declared lengths, so say what was checked and no more.
     tail = s.mediaCount
-      ? 'Checksum passed: your records read back intact. Photos and voice notes were checked for size, not content.'
-      : 'Checksum passed: your records read back intact.';
+      ? 'Everything in it can be read. Photos and voice notes were checked by their size only.'
+      : 'Everything in it can be read.';
   } else if (integrity === 'absent') {
-    tail = 'Contents read back correctly. (No checksum — this backup predates integrity checksums; your next Export will include one.)';
+    tail = 'Everything in it can be read. It is an older kind of backup, so make a new one when you can.';
   } else if (integrity === 'truncated') {
     // Its own branch, not the catch-all below: that one diagnoses the OPPOSITE
     // failure — bytes appended after the last frame. This file is short, or a
@@ -418,19 +418,19 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     // could not be walked to the end. Saying 'unexpected bytes at the end'
     // about a file that is merely cut off sends the owner looking for the
     // wrong thing.
-    tail = 'WARNING: the media in this backup could not be read all the way through. '
-      + 'Everything listed above can still be restored; the rest of the media is lost. '
-      + 'Make a fresh Export.';
+    tail = 'Some photos or voice notes in this file can’t be read. '
+      + 'What is counted here can still be restored. '
+      + 'Make a new backup.';
     level = 'warn';
   } else if (integrity === 'mismatch') {
     // id-datasafe 157: plain words for a failed checksum (the file still imports).
-    tail = 'WARNING: the checksum FAILED, so this file may be damaged. It can still be imported, but make a fresh Export as soon as possible.';
+    tail = 'This file may be damaged. It can still be restored, but make a new backup as soon as you can.';
     level = 'warn';
   } else if (integrity === 'malformed' || integrity === 'trailing') {
     // Structure read fine, the trailer did not. Named explicitly rather than
     // left as a catch-all: this is a claim about the FILE, and it must only be
     // made for the two values that actually mean it.
-    tail = 'WARNING: unexpected bytes at the end of the file — it may have been truncated or altered. Consider making a fresh Export.';
+    tail = 'This file may have been cut short or changed. Make a new backup to be safe.';
     level = 'warn';
   } else {
     // Anything this function does not recognise, and it is reachable today.
@@ -446,7 +446,7 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     // Say that. The summary above is still real: the manifest was read and
     // envelope-validated before this ran, so the counts are as good here as
     // anywhere.
-    tail = 'WARNING: this backup could not be checked — the integrity check did not complete, so nothing here says whether the file is damaged. What is listed above was read from it. Try Verify again, and make a fresh Export if it keeps failing.';
+    tail = 'The check didn’t finish, so the app can’t say whether this file is damaged. Check it again. If that keeps happening, make a new backup.';
     level = 'warn';
   }
   if (s.sessionOnly) level = 'warn';
@@ -475,6 +475,6 @@ export function describeSkipped(s) {
   const others = all.filter((k) => ROW_STORES.indexOf(k) < 0 && !isSkippedWithSource(k, all)).length;
   if (others) kinds.push(others === 1 ? '1 other part' : others + ' other parts');
   if (!kinds.length) return '';
-  return 'WARNING: this app can\'t read some of this backup, so a restore will skip its ' + kinds.join(', ')
+  return 'This app can’t read some of this backup, so a restore will skip its ' + kinds.join(', ')
     + deviceCopy(' and leave those as they are on this phone.');
 }

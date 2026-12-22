@@ -862,7 +862,7 @@ describe('v3 export manifest limit', () => {
     await vi.waitFor(() => expect(build).toHaveBeenCalledTimes(1));
     expect(openExportSink).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-      text: expect.stringMatching(/over the 16 MiB restore limit/),
+      text: expect.stringMatching(/more than one backup can hold/),
     }));
   });
 
@@ -903,7 +903,7 @@ describe('v3 export manifest limit', () => {
   it('saves the backup and says what may be missing when a store could not save its newest change', async () => {
     const toast = await exportWith(okManifest(['vot-annotations']));
     await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-      text: expect.stringMatching(/Backup saved — 1 recent change may be missing/),
+      text: expect.stringMatching(/Backup saved, but 1 recent change may be missing from it/),
     })));
     expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({
       text: expect.stringMatching(/Export aborted/),
@@ -926,7 +926,7 @@ describe('v3 export manifest limit', () => {
       };
       const toast = await exportWith({ ok: false, reason: 'read-failure', problems: ['vot-annotations', 'vot-notes'] }, { StorageHealth: sh });
       await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-        text: expect.stringMatching(/saved library has not opened yet, so it cannot be backed up.*Free some space, then close the app and open it again/),
+        text: expect.stringMatching(/Your data hasn’t loaded yet, so it can’t be backed up.*Free some space, then close the app and open it again/),
       })));
       expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/vot-annotations|try again/i) }));
     }
@@ -957,7 +957,7 @@ describe('v3 export manifest limit', () => {
     const built = { ...okManifest([]), sessionOnly: ['vot-annotations', 'vot-notes'], unreadable: ['journal media'] };
     const toast = await exportWith(built);
     await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
-      text: expect.stringMatching(/^Only what you added since the app opened went into this file: your saved library could not open, so it is not in it\. This is not a full backup\. Once the library opens, restore this file and choose Merge\./),
+      text: expect.stringMatching(/^This is not a full backup\. Your saved data couldn’t open, so only what you added since you opened the app is in it\. Once your data opens, restore this file and choose Add what is missing\./),
     })));
     // lw-engine-20: a session-only file is never called a saved backup, on any route.
     expect(toast.mock.calls.map((c) => String((c[0] && c[0].text) || c[0])).filter((t) => /Backup saved/.test(t))).toEqual([]);
@@ -969,7 +969,7 @@ describe('v3 export manifest limit', () => {
     const stamped = async (built) => {
       localStorage.removeItem('vot-last-export');
       const toast = await exportWith(built);
-      await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/^Backup saved|^Only what you added/) })));
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/^Backup saved|^This is not a full backup/) })));
       cleanup();
       return localStorage.getItem('vot-last-export') != null;
     };
@@ -1053,7 +1053,7 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
     fireEvent.click(screen.getByText('Delete everything'));
     await vi.waitFor(() => {
       expect(toastSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ text: 'All personal data cleared. Reloading…' })
+        expect.objectContaining({ text: 'All your data is deleted. Reloading…' })
       );
     });
     expect(alertSpy).not.toHaveBeenCalled();
@@ -1131,7 +1131,7 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
 
       await vi.waitFor(() => {
         expect(toastSpy).toHaveBeenCalledWith(
-          expect.objectContaining({ text: 'Clear did not finish. Please try again.' })
+          expect.objectContaining({ text: 'Not everything was deleted. Try again.' })
         );
       });
       expect(localStorage.getItem('vot-clear-probe')).toBe('keep-until-critical-deletes-finish');
@@ -1170,7 +1170,7 @@ describe('wipe dialog — registered with the modal registry (Wave 0)', () => {
     // data, so Clear All must not fail loud over it.
     await vi.waitFor(() => {
       expect(toastSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ text: 'All personal data cleared. Reloading…' })
+        expect.objectContaining({ text: 'All your data is deleted. Reloading…' })
       );
     });
     expect(deleteSpy).toHaveBeenCalledWith('vot-thumbs');
@@ -1235,9 +1235,9 @@ describe('wipe dialog — Back up first (PL-SEARCH 6)', () => {
   it('lw-engine-19: a session-only file is not "Backup saved.": the dialog says the library is not in it', async () => {
     openWith(vi.fn(async () => ({ write: vi.fn(), close: vi.fn() })), { ...okBuilt, sessionOnly: ['vot-annotations', 'vot-notes'], unreadable: ['journal media'] });
     fireEvent.click(screen.getByRole('button', { name: 'Back up first' }));
-    await vi.waitFor(() => expect(said()).toMatch(/^Only what you added since the app opened was saved\./));
+    await vi.waitFor(() => expect(said()).toMatch(/^Your saved data couldn’t open, so that file holds only what you added since you opened the app\./));
     expect(said()).not.toMatch(/^Backup saved/);
-    expect(said()).toMatch(/Your saved library could not open, so it is not in that file\. Delete everything would erase it from this (phone|device)\./);
+    expect(said()).toMatch(/Deleting everything would lose the rest\./);
     expect(del().disabled).toBe(false);
   });
 
@@ -1254,8 +1254,8 @@ describe('wipe dialog — Back up first (PL-SEARCH 6)', () => {
     await vi.waitFor(() => expect(said()).not.toBe(''));
     await vi.waitFor(() => expect(said()).not.toMatch(/Saving the backup/));
     expect(said()).not.toMatch(/^Backup saved/);
-    expect(said()).toMatch(/^The backup was saved without part of your data\./);
-    expect(said()).toMatch(/Delete everything would erase what is missing from this (phone|device)\./);
+    expect(said()).toMatch(/^This phone couldn’t read all of your data, so some of it is not in that backup\./);
+    expect(said()).toMatch(/Deleting everything would lose it\./);
   });
 
   /* lw-data-18: with no save picker (the Android PWA, iOS, Firefox) the file is a browser download: close() only starts
@@ -1265,7 +1265,7 @@ describe('wipe dialog — Back up first (PL-SEARCH 6)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back up first' }));
     await vi.waitFor(() => expect(said()).toMatch(/downloads/));
     expect(said()).not.toMatch(/^Backup saved/);
-    expect(said()).toMatch(/^The backup was handed to your downloads\. Check that the file is there before you delete anything\./);
+    expect(said()).toMatch(/^The backup is on its way to your downloads\. Check that the file is there before you delete anything\./);
   });
 });
 
@@ -1331,7 +1331,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     // …and Back/Escape would dismiss the sheet, not navigate underneath it.
     expect(sheet.id).toBe('settings-import-confirm');
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
-    fireEvent.click(screen.getByText('Restore and overwrite'));
+    fireEvent.click(screen.getByText('Replace what is here'));
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
   });
 
@@ -1344,11 +1344,11 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     });
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
-    const merge = screen.getByRole('button', { name: 'Merge' });
+    const merge = screen.getByRole('button', { name: 'Add what is missing' });
     expect(merge.className).toMatch(/\bis-primary\b/);
     expect(screen.getByRole('button', { name: 'Replace' }).className).not.toMatch(/\bis-primary\b/);
-    expect(screen.getByText(/^Adds what this phone doesn’t have\. Nothing here is removed/)).toBeTruthy();
-    expect(screen.queryByText('Restore and overwrite')).toBeNull();
+    expect(screen.getByText(/^Nothing on this phone is removed/)).toBeTruthy();
+    expect(screen.queryByText('Replace what is here')).toBeNull();
     fireEvent.click(merge);
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
     expect(applySpy.mock.calls[0][1].merge).toEqual({ keepMediaIds: [] });
@@ -1362,8 +1362,8 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     pickImportFile.mockImplementation(async () => ({ size: SESSION.length, slice: () => ({ arrayBuffer: async () => new Uint8Array(8).buffer }), text: async () => SESSION }));
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
-    expect(screen.getByText(/^This file holds only what was added in one session while the saved library could not open\./)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Merge' })).toBeTruthy();
+    expect(screen.getByText(/^This is not a full backup: it holds only what was added while the saved data couldn’t open\./)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add what is missing' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull();
   });
 
@@ -1405,7 +1405,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
-    fireEvent.click(screen.getByText('Restore and overwrite'));
+    fireEvent.click(screen.getByText('Replace what is here'));
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
 
     expect(screen.getByRole('button', { name: 'Restore from a backup' }).disabled).toBe(true);
@@ -1423,7 +1423,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
-    fireEvent.click(screen.getByText('Restore and overwrite'));
+    fireEvent.click(screen.getByText('Replace what is here'));
 
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
     expect(flagDuringApply).not.toBeNull();   // set BEFORE the first mutation
@@ -1438,7 +1438,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
-    fireEvent.click(screen.getByText('Restore and overwrite'));
+    fireEvent.click(screen.getByText('Replace what is here'));
 
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
     // The marker survives a handled failure — the boot guard must warn, because
@@ -1454,7 +1454,7 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
-    fireEvent.click(screen.getByText('Restore and overwrite'));
+    fireEvent.click(screen.getByText('Replace what is here'));
     // The marker is already set, so waiting on it alone ended this test before its flow reached the apply; since
     // lw-data-1's undo copy sits in between, that apply then landed in the NEXT test's spy. Wait for this one's.
     await vi.waitFor(() => expect(busyApply).toHaveBeenCalledTimes(1));
@@ -1472,10 +1472,10 @@ describe('import overwrite confirm — in-app sheet, not window.confirm (Wave 0)
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await findImportSheet();
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
-    fireEvent.click(screen.getByText('Restore and overwrite'));
+    fireEvent.click(screen.getByText('Replace what is here'));
 
     await vi.waitFor(() => expect(toastSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ text: 'Storage is temporarily unavailable. Please try again in a moment.' })
+      expect.objectContaining({ text: ('This phone’s storage didn’t answer. Try again in a moment.') })
     ));
     expect(applySpy).not.toHaveBeenCalled();
   });
@@ -1511,7 +1511,7 @@ describe('a truncated backup is reported as cut, not as failing its checksum', (
     text: async () => '',
   });
   const CUT = /cut short/;
-  const CHECKSUM = /failed its integrity check/;
+  const CHECKSUM = /may be damaged/;
   const textsOf = (spy) => spy.mock.calls.map((c) => (c[0] && c[0].text) || '').join(' | ');
 
   it('web: readContainer returning truncated warns that the file was cut', async () => {
@@ -1588,7 +1588,7 @@ describe('a truncated backup is reported as cut, not as failing its checksum', (
     fireEvent.click(screen.getByRole('button', { name: 'Restore from a backup' }));
     await screen.findByText('Restore this backup?');
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
-    fireEvent.click(screen.getByText('Restore and overwrite'));
+    fireEvent.click(screen.getByText('Replace what is here'));
 
     await vi.waitFor(() => expect(textsOf(toastSpy)).toMatch(CUT));
     expect(textsOf(toastSpy)).not.toMatch(CHECKSUM);
@@ -1602,7 +1602,7 @@ describe('a truncated backup is reported as cut, not as failing its checksum', (
    `finally { v3ImportClose() }` run the instant the dialog appeared —
    66 ms after v3ImportBegin, long before the user tapped Import. That
    nulled the live native import stream, so the post-confirm applyV3 hit
-   "no_session" and hung forever on "Importing… please wait." The confirm
+   "no_session" and hung forever on "Restoring…" The confirm
    is now fire-AND-AWAIT, so the caller's cleanup brackets the WHOLE import.
    ─────────────────────────────────────────────────────────────────────── */
 describe('Android v3 import — native stream not closed until the confirm settles', () => {
@@ -1646,7 +1646,7 @@ describe('Android v3 import — native stream not closed until the confirm settl
     expect(closeSpy).not.toHaveBeenCalled();
     expect(applySpy).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: Replace first, then today's confirm
-    fireEvent.click(screen.getByText('Restore and overwrite'));
+    fireEvent.click(screen.getByText('Replace what is here'));
     await vi.waitFor(() => expect(applySpy).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(closeSpy).toHaveBeenCalled()); // closed only after apply consumed the stream
   });
@@ -1911,7 +1911,7 @@ describe('export escape — the save picker that never settles', () => {
 
   afterEach(() => { _resetToasts(); });
 
-  it('offers "Save the file the usual way" as a real, tappable control', async () => {
+  it('offers "Save it to Downloads instead" as a real, tappable control', async () => {
     let took = false;
     const build = vi.fn(async () => okManifest());
     const openExportSink = vi.fn((name, opts) => new Promise((res) => {
@@ -1945,10 +1945,10 @@ describe('export escape — the save picker that never settles', () => {
 
     const btn = el.querySelector('.vot-escape-btn');
     expect(btn).toBeTruthy();
-    expect(btn.textContent).toBe('Save the file the usual way');
+    expect(btn.textContent).toBe('Save it to Downloads instead');
     // It does not tell the reader the dialog failed to open: from here nobody
     // knows whether it opened and the reader is still reading it.
-    expect(el.textContent).toContain('Still waiting for the save dialog');
+    expect(el.textContent).toContain('Choose where to save the backup');
 
     expect(took).toBe(false);
     fireEvent.click(btn);
@@ -2052,7 +2052,7 @@ describe('Backup says where the file goes (intuit-fix #28)', () => {
 });
 
 /* lw-engine-20: a file of one session's additions (the library could not open) is never called a backup that is whole
-   or saved. Verify's title fell through to "This backup could not be fully checked" for it (its report is a warning,
+   or saved. Verify's title fell through to "This backup wasn’t fully checked" for it (its report is a warning,
    not damage): it says what the file is. */
 describe('lw-engine-20: Verify names a session-only file for what it is', () => {
   it('its title says it is not a full backup, and the line leads with why', async () => {
@@ -2061,6 +2061,6 @@ describe('lw-engine-20: Verify names a session-only file for what it is', () => 
     const s = summarizeBackupManifest({ app: 'VOTReader', exportVersion: 3, exportDate: '2026-12-03T00:00:00.000Z', countsVersion: 2, counts: { _media: 0, 'vot-notes': 1 }, data: {}, stores: { 'vot-notes': { n1: { id: 'n1', text: 'x' } } }, media: [], sessionOnly: ['vot-notes'] });
     const v = _verifyWords({ ...formatVerifyReport(s, 'ok', 'v3'), summary: s, integrity: 'ok', kind: 'v3' });
     expect(v.title).toBe('This file is not a full backup');
-    expect(v.line).toMatch(/^This file holds only what was added in one session while the saved library could not open\./);
+    expect(v.line).toMatch(/^This is not a full backup: it holds only what was added while the saved data couldn’t open\./);
   });
 });

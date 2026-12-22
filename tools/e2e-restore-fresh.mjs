@@ -13,11 +13,11 @@
         (window.showSaveFilePicker is removed first, as on every browser without the File System
         Access API), and the file is caught on disk.
      B  another clean profile. Imports that file through the UI (the DOM file-input path), accepts
-        the confirm sheet, waits for "Import complete. Reloading..." and the reload, then compares:
+        the confirm sheet, waits for "Backup restored. Reloading..." and the reload, then compares:
         records per store, the sha256 of both media blobs, the journal entry's links to them, and
         one navigable reference (the bookmark opens its chapter).
      C  the negative control, a third clean profile: the same file cut short by 1 KB. The app must
-        refuse it or say the restore was partial. "Import complete." on a cut file is a FALSE DONE.
+        refuse it or say the restore was partial. "Backup restored." on a cut file is a FALSE DONE.
      D  Merge (merge-2, 2026-11-28): a fourth clean profile with its OWN records (a highlight, a note, a bookmark, a
         link, a journal entry) merges A's file through the sheet's Merge; every record of both sides must be there
         by id after the reload, then the result sheet's Undo must put the profile back exactly as it was, by id.
@@ -335,7 +335,7 @@ try {
     // ORDER-merge (11-28): the sheet asks Merge or Replace first; this walk restores, so Replace, then today's confirm.
     await B.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace'), { timeout: 15000 });
     await click(B.page, 'Replace');
-    await B.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Restore and overwrite'), { timeout: 15000 });
+    await B.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace what is here'), { timeout: 15000 });
   } catch (e) {
     // Beside-run timeouts here (rel11, rel15, rel16) never said which sub-step was lost: print what the page shows.
     const seen = await B.page.evaluate(() => {
@@ -349,16 +349,16 @@ try {
         heading: txt(document.querySelector('h1, h2') || document.body).slice(0, 60),
       };
     }).catch((err) => ({ evaluateFailed: String(err && err.message || err) }));
-    console.log('[e2e-restore-fresh] no "Restore and overwrite" after the file was chosen; the page shows: ' + JSON.stringify(seen));
+    console.log('[e2e-restore-fresh] no "Replace what is here" after the file was chosen; the page shows: ' + JSON.stringify(seen));
     if (shotsDir) await B.page.screenshot({ path: join(shotsDir, 'b2-B-timeout.png') }).catch(() => {});
     throw e;
   }
   if (shotsDir) await B.page.screenshot({ path: join(shotsDir, 'b2-B-confirm.png') });
   const reloaded = B.page.waitForNavigation({ waitUntil: 'load', timeout: 30000 });
-  await click(B.page, 'Restore and overwrite');
-  const doneToast = await waitToast(B.page, /Import complete|with gaps|Import incomplete|failed/i, 30000);
+  await click(B.page, 'Replace what is here');
+  const doneToast = await waitToast(B.page, /Backup restored|not all of it|did not finish|couldn.t/i, 30000);
   note(`B import toast: ${JSON.stringify(doneToast)}`);
-  if (!/^Import complete\. Reloading/.test(doneToast || '')) fail(`B: the import did not report a clean restore: ${JSON.stringify(doneToast)}`);
+  if (!/^Backup restored\. Reloading/.test(doneToast || '')) fail(`B: the import did not report a clean restore: ${JSON.stringify(doneToast)}`);
   await reloaded;
   await booted(B.page);
   await hydrated(B.page);
@@ -403,16 +403,16 @@ try {
   await chooserC.accept([cut]);
   const replaceShown = await C.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace'), { timeout: 8000 }).then(() => true, () => false);
   if (replaceShown) await click(C.page, 'Replace');   // ORDER-merge: Replace first, then today's confirm
-  const confirmShown = replaceShown && await C.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Restore and overwrite'), { timeout: 8000 }).then(() => true, () => false);
+  const confirmShown = replaceShown && await C.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace what is here'), { timeout: 8000 }).then(() => true, () => false);
   let cToast;
   if (confirmShown) {
-    await click(C.page, 'Restore and overwrite');
-    cToast = await waitToast(C.page, /Import complete|with gaps|incomplete|failed|could not|corrupt|cut short|not a/i, 20000);
+    await click(C.page, 'Replace what is here');
+    cToast = await waitToast(C.page, /Backup restored|not all of it|did not finish|couldn.t|damaged|cut short|isn.t a/i, 20000);
   } else {
     cToast = await toastText(C.page);
   }
   note(`C (cut by 1 KB): confirm ${confirmShown ? 'shown' : 'refused before it'}; toast ${JSON.stringify(cToast)}`);
-  if (/^Import complete\. Reloading/.test(cToast || '')) fail('C: a backup cut short by 1 KB reported "Import complete." - a FALSE DONE');
+  if (/^Backup restored\. Reloading/.test(cToast || '')) fail('C: a backup cut short by 1 KB reported "Backup restored." - a FALSE DONE');
   if (shotsDir) await C.page.screenshot({ path: join(shotsDir, 'b2-C-cut.png') });
   await C.ctx.close();
 
@@ -449,9 +449,9 @@ try {
   await openYourData(D.page);
   const [chooserD] = await Promise.all([D.page.waitForFileChooser({ timeout: 10000 }), click(D.page, 'Restore from a backup')]);
   await chooserD.accept([backupPath]);
-  need(await D.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Merge'), { timeout: 15000 }).then(() => true, () => false), 'D: no Merge on the restore sheet');
+  need(await D.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Add what is missing'), { timeout: 15000 }).then(() => true, () => false), 'D: no Merge on the restore sheet');
   const mergedNav = D.page.waitForNavigation({ waitUntil: 'load', timeout: 60000 });
-  await click(D.page, 'Merge');
+  await click(D.page, 'Add what is missing');
   await mergedNav;
   await booted(D.page);
   await hydrated(D.page);
@@ -479,7 +479,7 @@ try {
     const undoneD = await idsOf(D.page);
     if (JSON.stringify(undoneD) !== JSON.stringify(phoneD)) fail(`D Undo: the profile is not as before the merge: before ${JSON.stringify(phoneD)} after ${JSON.stringify(undoneD)}`);
     else note('D Undo: every kind as before the merge, by id');
-    const undoneToast = await waitToast(D.page, /Merge undone/, 8000);
+    const undoneToast = await waitToast(D.page, /^Undone/, 8000);
     note(`D Undo toast: ${JSON.stringify(undoneToast)}`);
   }
   if (D.errors.length) note(`D page errors: ${D.errors.join(' | ')}`);
@@ -517,11 +517,11 @@ try {
   await chooserE.accept([backupPath]);
   need(await E.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace'), { timeout: 15000 }).then(() => true, () => false), 'E: no Replace on the restore sheet');
   await click(E.page, 'Replace');
-  need(await E.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Restore and overwrite'), { timeout: 15000 }).then(() => true, () => false), 'E: no Restore and overwrite');
+  need(await E.page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Replace what is here'), { timeout: 15000 }).then(() => true, () => false), 'E: no Replace what is here');
   const confirmWords = await E.page.evaluate(() => (document.querySelector('#settings-import-confirm') || document.body).innerText.replace(/\s+/g, ' '));
   if (!/You can undo it for a day/.test(confirmWords)) fail('E: the Replace confirm does not say it can be undone');
   const replacedNav = E.page.waitForNavigation({ waitUntil: 'load', timeout: 60000 });
-  await click(E.page, 'Restore and overwrite');
+  await click(E.page, 'Replace what is here');
   await replacedNav;
   await booted(E.page);
   await hydrated(E.page);
@@ -547,7 +547,7 @@ try {
     const undoneE = await deepOf(E.page);
     if (JSON.stringify(undoneE) !== JSON.stringify(phoneE)) fail(`E Undo: the profile is not as before the Replace: before ${JSON.stringify(phoneE)} after ${JSON.stringify(undoneE)}`);
     else note('E Undo: every kind as before the Replace, by id, and the photo byte for byte');
-    const undoneToastE = await waitToast(E.page, /Restore undone/, 8000);
+    const undoneToastE = await waitToast(E.page, /^Undone/, 8000);
     if (!undoneToastE) fail('E: no "Restore undone" toast after the Undo');
     note(`E Undo toast: ${JSON.stringify(undoneToastE)}`);
     if (shotsDir) await E.page.screenshot({ path: join(shotsDir, 'b2-E-undone.png') });

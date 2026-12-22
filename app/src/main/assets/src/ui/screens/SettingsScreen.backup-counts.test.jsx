@@ -43,7 +43,7 @@ describe('BackupCounts: the kinds past the first four (data-7)', () => {
     const { container } = render(<BackupCounts s={{ ...four, links: 3, notebooks: 1, plans: 1, readMarks: 4 }} />);
     expect(rows(container)).toEqual([
       ['Notes', '0'], ['Highlights', '0'], ['Journal entries', '0'], ['Bookmarks', '0'],
-      ['Links', '3'], ['Notebooks', '1'], ['Reading plans', '1'], ['Marked read', '4'],
+      ['Links', '3'], ['Notebooks', '1'], ['Reading plans', '1'], ['Read marks', '4'],
       ['Photos and voice notes', '0'],
     ]);
   });
@@ -51,7 +51,7 @@ describe('BackupCounts: the kinds past the first four (data-7)', () => {
   it('beside this phone: a kind only the phone holds still gets its row, so a reader sees what goes', () => {
     const { container } = render(<BackupCounts s={{ ...four, links: 0, plans: 0, notebooks: 0, readMarks: 0 }}
       here={{ ...four, links: 0, plans: 2, notebooks: 0, readMarks: 627 }} />);
-    expect(rows(container).slice(5)).toEqual([['Reading plans', '0', '2'], ['Marked read', '0', '627'], ['Photos and voice notes', '0', '0']]);
+    expect(rows(container).slice(5)).toEqual([['Reading plans', '0', '2'], ['Read marks', '0', '627'], ['Photos and voice notes', '0', '0']]);
   });
 
   it('an old summary without those fields (or a phone count that failed) shows the first rows only, and no crash', () => {
@@ -71,7 +71,7 @@ describe('BackupCounts: a dash for a kind the file does not carry', () => {
     expect(rows(container)).toEqual([
       ['', 'Backup', 'This phone'],
       ['Notes', '0', '6'], ['Highlights', '–', '55'], ['Journal entries', '–', '4'], ['Bookmarks', '–', '2'],
-      ['Links', '1', '0'], ['Marked read', '–', '627'],
+      ['Links', '1', '0'], ['Read marks', '–', '627'],
       ['Photos and voice notes', '–', '3'],
     ]);
     const dash = [...container.querySelectorAll('.ws3-count-n')].find((x) => vis(x) === '–');
@@ -100,7 +100,7 @@ describe('BackupCounts: a dash for a kind the file does not carry', () => {
     const cell = [...container.querySelectorAll('.ws3-count')].find((x) => x.children[0].textContent === 'Links').querySelector('.ws3-count-n');
     expect(cell.className).toContain('is-skipped');
     expect(cell.querySelector('[aria-hidden="true"]').textContent).toBe('skipped');
-    expect(cell.querySelector('.sr-only').textContent).toBe("Will be skipped: this app can't read this part of the backup");
+    expect(cell.querySelector('.sr-only').textContent).toBe("Skipped: this app can’t read this part of the backup");
   });
 
   it('a damaged vot-links on a phone with no links still gets its row (the row rule counts skipped kinds)', () => {

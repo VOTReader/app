@@ -222,7 +222,7 @@ describe("app.css — the look's inks read on every ground, in both themes", () 
   });
 });
 
-/* lw-check-9b: the action toasts' gold link ("Open Your Data" on the storage-full toast, "Save the usual way") measured
+/* lw-check-9b: the action toasts' gold link ("Open Your data" on the storage-full toast, "Save the usual way") measured
    4.37:1 in light on the old toast's --surface-3. The toast stands on --sheet since 12-22, where the accent is 5.6:1. */
 describe("app.css — the action toasts' link reads at AA in light", () => {
   it('the link is the accent, the toast is the sheet ground, and the pair is AA', () => {

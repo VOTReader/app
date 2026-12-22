@@ -50,7 +50,7 @@ export function useRestoreGuard() {
       if (typeof showToast !== 'function') return;
       showToast({
         id: 'vot-restore-guard', className: 'vot-toast',
-        text: 'Your last restore may not have finished. If anything looks missing, import your backup file again (Settings → Your data).',
+        text: 'Your last restore may not have finished. If anything looks missing, restore your backup again in Settings, under Your data.',
         durationMs: 0,
       });
     };

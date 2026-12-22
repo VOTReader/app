@@ -1,5 +1,5 @@
 /* app-css.sheet-foot-large-text.test.js — a sheet's two-button foot at large text (review 11-26, restore sheet).
-   At 200 % the restore confirm's "Restore and overwrite" (nowrap, 345 px at 30 px) set its grid column's minimum,
+   At 200 % the restore confirm's "Replace what is here" (nowrap, 345 px at 30 px) set its grid column's minimum,
    so the button ran from 154 to 499 px on a 412 px phone and its label was cut at the screen's edge. From the
    vot-large-text root class the foot is one column and a label wraps at its spaces in a px inline padding (the
    #54 Safari buttons' approach). Standard text keeps the two equal columns. Headless shots, 412 x 915:

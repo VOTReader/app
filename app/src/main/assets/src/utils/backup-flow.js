@@ -21,7 +21,7 @@
    (integrity, Clear All's caches) keep console.warn, so nothing logs twice. */
 
 import { backupWarn } from './backup-warn.js';
-import { storeLabel } from './store-labels.js';
+import { storeNames } from './store-labels.js';
 import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
@@ -84,15 +84,15 @@ const MANIFEST_MAX_BYTES = 16 * 1024 * 1024;
 // id-datasafe 281: the import cap, named once. A whole-file read past it (the legacy JSON
 // path, Verify on the web) is refused, as StorageManager.kt's MAX_IMPORT_SIZE is on Android ('too_large').
 const IMPORT_MAX_BYTES = 50 * 1024 * 1024;
-const IMPORT_TOO_LARGE_TEXT = 'That file is too large to import (over 50 MB). VOTReader backups are normally well under that — is it the right file?';
+const IMPORT_TOO_LARGE_TEXT = 'That file is too large (over 50 MB). A VOTReader backup is much smaller. Check that you picked the right one.';
 // A File the page picked is a snapshot: if the file on disk changes after the pick, every read
 // throws NotReadableError. On Windows that is what Chrome's own Mark-of-the-Web write does to a
 // fresh download (it lands after the rename, later under load). The bytes are fine; reading
 // again works. Never call that file corrupt.
-const FILE_CHANGED_TEXT = 'This file could not be read. It may have changed or moved. Pick it again.';
+const FILE_CHANGED_TEXT = 'Couldn’t read this file. It may have changed or moved. Pick it again.';
 /** @param {any} e  @param {string} fallback */
 const unreadableOr = (e, fallback) => (e && e.name === 'NotReadableError' ? FILE_CHANGED_TEXT : fallback);
-const VERIFY_TOO_LARGE_TEXT = 'That file is too large to be a VOTReader backup (over 50 MB).';
+const VERIFY_TOO_LARGE_TEXT = 'That file is too large to be a VOTReader backup (over 50 MB). Pick another one.';
 
 /**
  * The toast after a backup is written. `problems` (ok:true, from
@@ -113,15 +113,14 @@ const VERIFY_TOO_LARGE_TEXT = 'That file is too large to be a VOTReader backup (
 export function _savedBackupToast(problems, nearLimit, unreadable) {
   const n = problems ? problems.length : 0;
   const lost = unreadable && unreadable.length
-    ? ' without your ' + unreadable.map(storeLabel).join(', ') + ' (this device could not read ' + (unreadable.length === 1 ? 'it' : 'them') + '); everything else is in it'
+    ? ' without your ' + storeNames(unreadable) + deviceCopy(' (this phone couldn’t read ') + (unreadable.length === 1 ? 'it' : 'them') + '); everything else is in it'
     : '';
   const stale = n
-    ? ' — ' + n + ' recent change' + (n === 1 ? '' : 's') + ' may be missing; your device could not finish saving '
-      + (n === 1 ? 'it' : 'them') + ' before the backup was taken'
+    ? ', but ' + n + ' recent change' + (n === 1 ? '' : 's') + ' may be missing from it. Back up again in a moment'
     : '';
   const limit = nearLimit
     // id-datasafe 158: this file restores; it is the NEXT export the 16 MiB gate refuses.
-    ? ' Note: your library is close to the 16 MB backup limit. This file restores fine, but once your library grows past the limit, Export will stop and say so.'
+    ? ' This backup is good, but your data is close to the most one backup can hold (16 MB).'
     : '';
   return { text: 'Backup saved' + lost + stale + '.' + limit, sticky: !!(n || nearLimit || lost) };
 }
@@ -150,9 +149,9 @@ export const LAST_EXPORT_KEY = 'vot-last-export';
  */
 export function _mediaNotSaved(n, noRoom, how) {
   const what = n === 1 ? '1 photo or voice note' : n + ' photos or voice notes';
-  if (!noRoom) return what + ' could not be saved';
-  return what + deviceCopy(' could not be saved because this phone’s storage is full. Free some space, then ')
-    + (how === 'merge' ? 'merge the same file again: it adds only what is missing' : 'restore the same file again');
+  if (!noRoom) return what + ' couldn’t be saved';
+  return what + deviceCopy(' couldn’t be saved because this phone’s storage is full. Free some space, then ')
+    + (how === 'merge' ? 'restore the same file again and choose Add what is missing' : 'restore the same file again');
 }
 
 /** datasafe 10-05: stamp a finished export, for the "Last backup" line in Your Data. */
@@ -272,7 +271,7 @@ export function createBackupFlow(ctx) {
     try { await withBackupLock(operation); }
     catch (e) {
       if (/already in progress/.test(String(e && e.message))) {
-        _showToast('Another backup operation is running in a different tab. Please wait for it to finish.');
+        _showToast('Another tab is busy with a backup. Wait for it to finish, then try again.');
         return;
       }
       throw e;
@@ -330,7 +329,7 @@ export function createBackupFlow(ctx) {
   // bundle-b global (utils/import-validators.js).
   const _envelopeRefusal = (parsed) => ((typeof isNewerBackup === 'function' && isNewerBackup(parsed))
     ? 'This backup was made by a newer version of VOTReader. Update the app, then try again.'
-    : 'This file does not look like a VOTReader backup.');
+    : 'This file isn’t a VOTReader backup. Pick another one.');
   // SEC1: route through textContent (opts.text), NOT innerHTML. Every caller here
   // passes a runtime-built status string (e.g. 'Import failed: ' + err.message,
   // 'could not read: ' + built.problems.join(', ')). None is trusted static markup,
@@ -414,7 +413,7 @@ export function createBackupFlow(ctx) {
   // until its native streaming lands (P3), so the only-backup mechanism is never
   // broken mid-port. BACKUP-STREAMING-PLAN.txt.
   // id-datasafe 242: the start and end both export paths share (only the container write
-  // differs). Prepare shows 'Preparing export…', flushes, builds the manifest and refuses
+  // differs). Prepare shows 'Getting your backup ready…', flushes, builds the manifest and refuses
   // what must not be written (a read that threw, an index over the restore limit), toasting
   // why; it answers the build, or null when the export stops here.
   /** lw-engine-17d: the saved library was refused at open (a full phone) and has not opened since. A broken record
@@ -428,7 +427,7 @@ export function createBackupFlow(ctx) {
     return !!sh.storeOpenRefused();
   };
   const _prepareV3Export = async () => {
-    _showToast('Preparing export…', 0);
+    _showToast('Getting your backup ready…', 0);
     // U1 + persist-debounce race closer: a vot-state union still inside
     // usePersistedState's 250ms debounce window has NOT initiated a
     // StateStore.set, so the whenSaved() barrier inside buildV3Manifest
@@ -459,17 +458,17 @@ export function createBackupFlow(ctx) {
       const rep = sh && typeof sh.getReport === 'function' ? sh.getReport() : null;
       if (built.reason === 'read-failure' && rep && rep.storesDegraded) {
         const refused = typeof sh.storeOpenRefused === 'function' && sh.storeOpenRefused();
-        _showToast('Your saved library has not opened yet, so it cannot be backed up. ' + (refused
+        _showToast('Your data hasn’t loaded yet, so it can’t be backed up. ' + (refused
           ? deviceCopy('Free some space, then close the app and open it again.')
-          : 'Back up now works once it has loaded.'));
+          : 'Try again in a moment.'));
         return null;
       }
-      _showToast('Export aborted — could not read: ' + built.problems.join(', ') + '. Nothing was saved. Please try again; if this repeats, your device storage may be failing.');
+      _showToast(deviceCopy('No backup was saved: this phone couldn’t read your ' + storeNames(built.problems) + '. Try again. If it happens again, the phone’s storage may be failing.'));
       return null;
     }
     if (built.manifestBytes > MANIFEST_MAX_BYTES) {
       hideToast(_TOAST_ID);
-      _showToast('Export aborted — the backup index is over the 16 MiB restore limit. Nothing was saved. Clear unneeded personal data, then export again.', 0);
+      _showToast('No backup was saved: you have more than one backup can hold (16 MB). Clear your history or delete notes you no longer need, then try again.', 0);
       return null;
     }
     return built;
@@ -484,7 +483,7 @@ export function createBackupFlow(ctx) {
     // go back. It is not a backup of the library, so the backup reminders are not reset by it.
     if (built.sessionOnly && built.sessionOnly.length) {
       // lw-engine-20: never called a saved backup (lw-engine-19): the library on this phone is not in it.
-      _showToast('Only what you added since the app opened went into this file: your saved library could not open, so it is not in it. This is not a full backup. Once the library opens, restore this file and choose Merge.', 0);
+      _showToast('This is not a full backup. Your saved data couldn’t open, so only what you added since you opened the app is in it. Once your data opens, restore this file and choose Add what is missing.', 0);
       return 'session';
     }
     // lw-engine-19 (review LOW 4): a file without the journal's photos and voice notes (they could not be read) is not
@@ -512,7 +511,7 @@ export function createBackupFlow(ctx) {
       //
       // "NOTHING ON SCREEN" IS LITERAL, AND IT IS WHY THIS TOAST IS NOT
       // DECORATION. Measured on a real Chromium during a stuck export: the
-      // "Preparing export…" toast is at `opacity: 0` — hideToast() fires on
+      // "Getting your backup ready…" toast is at `opacity: 0` — hideToast() fires on
       // the line above and leaves the faded node in the DOM — so the reader
       // has no status, no spinner, no error and no progress. THIS TOAST IS
       // THE ENTIRE UI OF THAT STATE. Do not later "simplify" the offer into a
@@ -537,7 +536,7 @@ export function createBackupFlow(ctx) {
             className: 'vot-toast vot-toast-action',
             // SEC-2: TRUSTED STATIC markup, no interpolation — the same shape
             // as the tab-close undo toast (hooks/use-tab-actions.js).
-            html: 'Still waiting for the save dialog. <button type="button" class="vot-escape-btn">Save the file the usual way</button>',
+            html: 'Choose where to save the backup. <button type="button" class="vot-escape-btn">Save it to Downloads instead</button>',
             durationMs: 0,
           });
           const el = typeof document !== 'undefined' ? document.getElementById(_ESCAPE_TOAST_ID) : null;
@@ -564,7 +563,7 @@ export function createBackupFlow(ctx) {
         backupWarn('export write failed', e);
         // BAK5: discard the partial write so no truncated .votbak is left behind.
         try { await sink.abort?.(); } catch (_e) { /* best-effort cleanup */ }
-        _showToast('Export failed while writing. Please try again.');
+        _showToast('Couldn’t save the backup. Try again.');
       }
     } catch (e) {
       backupWarn('export failed', e);
@@ -574,7 +573,7 @@ export function createBackupFlow(ctx) {
       hideToast(_ESCAPE_TOAST_ID);
       // Wave-0: dropped the "See console for details." dev-speak — the detail
       // is in console.warn above; the user gets the actionable version.
-      _showToast('Export failed. Please try again.');
+      _showToast('Couldn’t save the backup. Try again.');
     }
   };
 
@@ -603,7 +602,7 @@ export function createBackupFlow(ctx) {
         // handed back no file, which reads the same as a dismissed picker. On a nearly full phone say so, and what helps.
         const sh = /** @type {any} */ (globalThis).StorageHealth;
         if (sh && typeof sh.diskNearlyFull === 'function' && sh.diskNearlyFull()) {
-          _showToast('No backup was saved. If you tapped Save, this phone had no room for the file. Free some space, or choose Google Drive in the picker, then tap Back up now again.', 0);
+          _showToast('No backup was saved. If you tapped Save, there was no room for the file. Free some space or choose Google Drive, then tap Back up now again.', 0);
         }
         return;
       }
@@ -631,7 +630,7 @@ export function createBackupFlow(ctx) {
     } catch (e) {
       backupWarn('android v3 export failed', e);
       hideToast(_TOAST_ID);
-      _showToast('Export failed while writing. Please try again.');
+      _showToast('Couldn’t save the backup. Try again.');
     }
   };
 
@@ -682,7 +681,7 @@ export function createBackupFlow(ctx) {
     const _newerPartsProblem = (parsed) => {
       let n = 0;
       try { n = (summarizeBackupManifest(parsed).newerParts || []).length; } catch (_e) { n = 0; }
-      return n ? `${n} part${n > 1 ? 's' : ''} made by a newer version left out` : null;
+      return n ? `${n} part${n > 1 ? 's' : ''} made by a newer version of VOTReader ${n > 1 ? 'were' : 'was'} left out` : null;
     };
     /** @param {any} parsed @returns {string[]} */
     const _kindsOfFile = (parsed) => {
@@ -690,7 +689,7 @@ export function createBackupFlow(ctx) {
     };
 
     const _confirmDegradeApplyReload = async (parsed, applyFn, getIntegrity) => {
-      const dateLabel = parsed.exportDate ? new Date(parsed.exportDate).toLocaleString() : 'unknown date';
+      const dateLabel = parsed.exportDate ? new Date(parsed.exportDate).toLocaleString() : 'an unknown date';
       // Summarize what's about to land for the confirm dialog: the text the sheet shows when its counts could not
       // be built. data-7: it names the kinds the counts sheet and Verify name (it named annotated keys, bookmarks
       // and journal entries only), counted by the same summary.
@@ -703,7 +702,7 @@ export function createBackupFlow(ctx) {
       try {
         if (!fileSummary) throw new Error('no summary');
         summaryParts = describeBackupKinds(fileSummary);
-        if (fileSummary.mediaCount) summaryParts.push(fileSummary.mediaCount + (fileSummary.mediaCount === 1 ? ' photo or recording' : ' photos and recordings'));
+        if (fileSummary.mediaCount) summaryParts.push(fileSummary.mediaCount + (fileSummary.mediaCount === 1 ? ' photo or voice note' : ' photos and voice notes'));
       } catch (_e) {
         // The summary could not be built (or its words are missing): fall back to the sentence this text carried
         // before it shared the summary, read straight off the stores block, rather than naming nothing.
@@ -715,16 +714,16 @@ export function createBackupFlow(ctx) {
             const bkms = Array.isArray(parsed.stores['vot-bookmarks']) ? parsed.stores['vot-bookmarks'].length : 0;
             const jrn = parsed.stores['vot-journal'] && Array.isArray(parsed.stores['vot-journal'].list)
               ? parsed.stores['vot-journal'].list.length : 0;
-            if (annKeys) summaryParts.push(`${annKeys} annotated keys`);
+            if (annKeys) summaryParts.push(`${annKeys} marked passages`);
             if (bkms) summaryParts.push(`${bkms} bookmarks`);
             if (jrn) summaryParts.push(`${jrn} journal entries`);
           }
           const mediaCount = Array.isArray(parsed.media) ? parsed.media.length
             : (parsed.media && typeof parsed.media === 'object' ? Object.keys(parsed.media).length : 0);
-          if (mediaCount) summaryParts.push(`${mediaCount} media items`);
+          if (mediaCount) summaryParts.push(`${mediaCount} photos and voice notes`);
         } catch (_e2) { summaryParts = []; }
       }
-      const summary = summaryParts.length ? ` This backup contains ${summaryParts.join(', ')}.` : '';
+      const summary = summaryParts.length ? ` It holds ${summaryParts.join(', ')}.` : '';
 
       // Soft, advisory free-space heads-up (P4). v3 streaming is uncapped, so a huge
       // backup is no longer refused; instead warn (don't block) if its media likely
@@ -759,14 +758,14 @@ export function createBackupFlow(ctx) {
       // lw-engine-19: the sheet must know a session-only file even when it could not count it (Merge only).
       if (Array.isArray(parsed && parsed.sessionOnly) && parsed.sessionOnly.length) details = { date: parsed.exportDate || null, summary: null, space: spaceNote, ...(details || {}), sessionOnly: true };
       const confirmed = await confirmImport(
-        `Importing the backup from ${dateLabel} will OVERWRITE the data types contained in this backup; any data type not included is left unchanged.${summary}${spaceNote} You can undo it for a day.`,
+        `Restore the backup from ${dateLabel}? What it holds takes the place of what you have here. Anything it does not hold stays as it is.${summary}${spaceNote} You can undo it for a day.`,
         details,
       );
       if (!confirmed) return;                       // Cancel / backdrop / Back / Escape
       // lw-engine-19 (review MED 2): a file of one session's additions has the rest of the library at its defaults, so
       // Replace with it would empty the library. The sheet offers Merge only; this holds the line for any other caller.
       if (confirmed !== 'merge' && Array.isArray(parsed && parsed.sessionOnly) && parsed.sessionOnly.length) {
-        _showToast('This file holds only what was added in one session while the saved library could not open, so it can only be merged. Nothing was changed.', 0);
+        _showToast('This is not a full backup, so it can’t replace what you have. Restore it again and choose Add what is missing. Nothing was changed.', 0);
         return;
       }
       // ORDER-merge (Corbin 11-28): the sheet's gold answer adds the file to what is here; Replace is today's restore.
@@ -782,7 +781,7 @@ export function createBackupFlow(ctx) {
     // every frame is consumed — and anything other than ok/absent joins the
     // completion problems.
     const _applyConfirmedImport = async (parsed, applyFn, getIntegrity) => {
-      _showToast('Importing… please wait.', 0);
+      _showToast('Restoring…', 0);
 
       const storesMap = _exportableStores();
       const flagMap = _flagStores();
@@ -793,7 +792,7 @@ export function createBackupFlow(ctx) {
         || Object.values(flagMap).some((s) => s.getState() !== 'loaded');
       if (hasUnavailableStore) {
         hideToast(_TOAST_ID);
-        _showToast('Storage is temporarily unavailable. Please try again in a moment.');
+        _showToast(deviceCopy('This phone’s storage didn’t answer. Try again in a moment.'));
         return NOTHING_WRITTEN;
       }
 
@@ -802,7 +801,7 @@ export function createBackupFlow(ctx) {
       // say "Import complete". Refused before any write; a reload shows the library as it is.
       if (typeof heldByOtherTab === 'function' && heldByOtherTab()) {
         hideToast(_TOAST_ID);
-        _showToast('Your library was changed in another tab. Reload this tab, then import again.');
+        _showToast('Your data was changed in another tab. Reload this tab, then try again.');
         return NOTHING_WRITTEN;
       }
 
@@ -822,7 +821,7 @@ export function createBackupFlow(ctx) {
       } catch (e) {
         backupWarn('replace: undo copy failed', e);
         hideToast(_TOAST_ID);
-        _showToast('Could not keep a copy to undo the restore with, so nothing was replaced. Free some space and try again.');
+        _showToast('Nothing was replaced: there was no room for the copy that lets you undo it. Free some space, then try again.');
         return NOTHING_WRITTEN;
       }
       /** @param {boolean} failed @param {Record<string, any>} [extra] */
@@ -878,8 +877,8 @@ export function createBackupFlow(ctx) {
           hideToast(_TOAST_ID);
           if (run.copyFailed()) {
             backupWarn('replace: undo copy failed', e);
-            _showToast('Could not keep a copy to undo the restore with, so nothing was replaced. Free some space and try again.');
-          } else _showToast('Another backup operation is running in a different tab. Please wait for it to finish.');
+            _showToast('Nothing was replaced: there was no room for the copy that lets you undo it. Free some space, then try again.');
+          } else _showToast('Another tab is busy with a backup. Wait for it to finish, then try again.');
           return NOTHING_WRITTEN;
         }
         // Part of it may have landed: the marker stays (the boot guard warns) and the next boot offers Undo.
@@ -897,7 +896,7 @@ export function createBackupFlow(ctx) {
       // IDB data. Do NOT reload; keep the page up and ask the user to retry.
       if (writeFailures > 0) {
         _leaveResult(true);
-        _showToast(`Import incomplete — ${writeFailures} store${writeFailures > 1 ? 's' : ''} failed to save. Please retry the import and don't close the app.`);
+        _showToast('The restore did not finish: some of the backup couldn’t be saved. Keep the app open and restore the same file again.');
         return;
       }
 
@@ -909,8 +908,7 @@ export function createBackupFlow(ctx) {
         // Review 11-26: a part skipped only because its source was is not "invalid"; it is named apart.
         const withThem = skippedStores.filter((n) => isSkippedWithSource(n, skippedStores));
         const invalid = skippedStores.filter((n) => withThem.indexOf(n) < 0);
-        problems.push(`${skippedStores.length} section${skippedStores.length > 1 ? 's' : ''} skipped (invalid: ${invalid.join(', ')}`
-          + (withThem.length ? `; with them: ${withThem.join(', ')}` : '') + ')');
+        problems.push('your ' + storeNames(invalid) + ' couldn’t be read, so what you had here stays');
       }
       let mediaShort = 0;
       // BAK3: the manifest's `counts` block vs what actually landed. A clean import
@@ -926,11 +924,11 @@ export function createBackupFlow(ctx) {
           // lw-data-9: the media shortfall is said once, below, with the reason when the disk was full.
           if (hit && hit[1] === 'media' && got < want && (mediaFailed > 0 || applied.mediaNoRoom)) { mediaShort = want - got; continue; }
           if (hit && got < want) {
-            const what = hit[1] === 'media' ? 'media files' : (_STORE_WORDS[hit[1]] || hit[1].replace(/^vot-/, '').replace(/-/g, ' ') + ' records');
-            problems.push(`${want - got} of ${want} ${what} could not be restored`);
+            const what = hit[1] === 'media' ? 'photos and voice notes' : (_STORE_WORDS[hit[1]] || hit[1].replace(/^vot-/, '').replace(/-/g, ' ') + ' records');
+            problems.push(`${want - got} of ${want} ${what} couldn’t be restored`);
           } else odd.push(m);
         }
-        if (odd.length) problems.push(`some records didn't restore (${odd.join(', ')})`);
+        if (odd.length) problems.push('some of it couldn’t be restored');
       }
       if (mediaFailed > 0 || mediaShort > 0) problems.push(_mediaNotSaved(Math.max(mediaFailed, mediaShort), !!applied.mediaNoRoom, 'restore'));
       // BAK-INTEGRITY: every verify outcome other than ok/absent ('mismatch',
@@ -946,15 +944,15 @@ export function createBackupFlow(ctx) {
         // an integrity check when it was simply cut short sends them looking for
         // the wrong problem.
         problems.push(integ === 'truncated'
-          ? 'the file was cut short — the media past that point could not be read'
-          : 'the file failed its integrity check — some data may be corrupted');
+          ? 'the file was cut short, so some photos or voice notes are missing'
+          : 'the file may be damaged, so look through your notes');
       }
       if (problems.length) {
         // Wave-0: dropped "(check console)." dev-speak — details are in console.warn.
         // task-1720: what happened comes first; 'completed' read as a clean restore.
-        _showToast(`Restored, with gaps: ${problems.join('; ')}. Reloading…`, 0);
+        _showToast(`Restored, but not all of it: ${problems.join('; ')}. Reloading…`, 0);
       } else {
-        _showToast('Import complete. Reloading…', 0);
+        _showToast('Backup restored. Reloading…', 0);
       }
       // The apply is durable (writeFailures gate above) — the restore finished.
       try {
@@ -982,19 +980,19 @@ export function createBackupFlow(ctx) {
      * @param {any} parsed @param {(storesMap: any, flagMap: any, merge?: any) => Promise<any>} applyFn @param {(() => string) | undefined} getIntegrity
      */
     const _applyConfirmedMerge = async (parsed, applyFn, getIntegrity) => {
-      _showToast('Merging… please wait.', 0);
+      _showToast('Adding the backup…', 0);
       const storesMap = _exportableStores();
       const flagMap = _flagStores();
       const hasUnavailableStore = Object.values(storesMap).some(({ store }) => store.getState() !== 'loaded')
         || Object.values(flagMap).some((s) => s.getState() !== 'loaded');
       if (hasUnavailableStore) {
         hideToast(_TOAST_ID);
-        _showToast('Storage is temporarily unavailable. Please try again in a moment.');
+        _showToast(deviceCopy('This phone’s storage didn’t answer. Try again in a moment.'));
         return NOTHING_WRITTEN;
       }
       if (typeof heldByOtherTab === 'function' && heldByOtherTab()) {
         hideToast(_TOAST_ID);
-        _showToast('Your library was changed in another tab. Reload this tab, then merge again.');
+        _showToast('Your data was changed in another tab. Reload this tab, then try again.');
         return NOTHING_WRITTEN;
       }
       // This phone as stored, after this session's own saves land (the copy read below must be the whole truth).
@@ -1014,7 +1012,7 @@ export function createBackupFlow(ctx) {
       } catch (e) {
         backupWarn(deviceCopy('merge: could not read this phone'), e);
         hideToast(_TOAST_ID);
-        _showToast(deviceCopy('Could not read this phone’s data, so nothing was merged. Please try again.'));
+        _showToast(deviceCopy('Nothing was added: couldn’t read what is on this phone. Try again.'));
         return NOTHING_WRITTEN;
       }
       const fileMedia = Array.isArray(parsed.media) ? parsed.media.map((/** @type {any} */ m) => m && m.id).filter(Boolean)
@@ -1051,8 +1049,8 @@ export function createBackupFlow(ctx) {
           hideToast(_TOAST_ID);
           if (run.copyFailed()) {
             backupWarn('merge: undo copy failed', e);
-            _showToast('Could not keep a copy to undo the merge with, so nothing was merged. Free some space and try again.');
-          } else _showToast('Another backup operation is running in a different tab. Please wait for it to finish.');
+            _showToast('Nothing was added: there was no room for the copy that lets you undo it. Free some space, then try again.');
+          } else _showToast('Another tab is busy with a backup. Wait for it to finish, then try again.');
           return NOTHING_WRITTEN;
         }
         // Part of it may have landed: the marker stays (the boot guard warns) and the next boot offers Undo.
@@ -1066,18 +1064,18 @@ export function createBackupFlow(ctx) {
       if (writeFailures > 0) {
         // As Replace: nothing reloads over a half-saved write. The marker stays; the next boot offers Undo.
         try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ token: undoToken, at: Date.now(), failed: true })); } catch (_e) { /* no note */ }
-        _showToast(`Merge incomplete — ${writeFailures} store${writeFailures > 1 ? 's' : ''} failed to save. Please don't close the app; reopen it to undo the merge or try again.`);
+        _showToast('Some of the backup couldn’t be added. Close the app and open it again to undo it, or to try again.');
         return;
       }
       /** @type {string[]} */ const problems = [];
       if (importFailures - mediaFailed > 0) problems.push(`${importFailures - mediaFailed} error${importFailures - mediaFailed > 1 ? 's' : ''}`);
       if (mediaFailed > 0) problems.push(_mediaNotSaved(mediaFailed, !!applied.mediaNoRoom, 'merge'));
       const skipped = res.skipped.concat(skippedStores.filter((n) => res.skipped.indexOf(n) < 0));
-      if (skipped.length) problems.push(`${skipped.length} section${skipped.length > 1 ? 's' : ''} left as they were (${skipped.map((n) => _STORE_WORDS[n] || n).join(', ')})`);
+      if (skipped.length) problems.push('your ' + storeNames(skipped) + ' couldn’t be read from the backup, so what you had here stays');
       const newerLine = _newerPartsProblem(parsed);
       if (newerLine) problems.push(newerLine);
       const integ = getIntegrity ? getIntegrity() : null;
-      if (integ && integ !== 'ok' && integ !== 'absent') problems.push(integ === 'truncated' ? 'the file was cut short' : 'the file failed its integrity check');
+      if (integ && integ !== 'ok' && integ !== 'absent') problems.push(integ === 'truncated' ? 'the file was cut short' : 'the file may be damaged');
       try {
         if (!restoreMarker || localStorage.getItem(RESTORE_INFLIGHT_KEY) === restoreMarker.token) localStorage.removeItem(RESTORE_INFLIGHT_KEY);
       } catch (_e) { /* best-effort */ }
@@ -1086,7 +1084,7 @@ export function createBackupFlow(ctx) {
           token: undoToken, at: Date.now(), counts: res.counts, newMedia: Math.max(0, newMedia.length - mediaFailed), missingMedia: res.missingMedia.length, problems,
         }));
       } catch (_e) { /* no sheet: the merge still landed */ }
-      _showToast('Merged. Reloading…', 0);
+      _showToast('Backup added. Reloading…', 0);
       _scheduleBackupReload(600);
     };
 
@@ -1100,8 +1098,8 @@ export function createBackupFlow(ctx) {
       // since storage-backup-1, and this line has been calling a cut file a
       // corrupt one ever since. Say which one it is.
       _showToast(integrity === 'truncated'
-        ? 'Warning: this backup was cut short — the media past that point could not be read. Everything else can still be imported.'
-        : 'Warning: this backup failed its integrity check — some data may be corrupted. It can still be imported.', 5000);
+        ? 'This backup was cut short, so some photos or voice notes are missing from it. The rest can still be restored.'
+        : 'This backup may be damaged. It can still be restored.', 5000);
     };
 
     // v3 streaming container import (web): read the file, validate, apply via applyV3.
@@ -1110,7 +1108,7 @@ export function createBackupFlow(ctx) {
       try { read = await readContainer(file); }
       catch (e) {
         backupWarn('v3 container read failed', e);
-        _showToast(unreadableOr(e, 'This backup file is corrupt or incomplete and could not be read.'));
+        _showToast(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'));
         return;
       }
       const { manifest, entries } = read;
@@ -1163,7 +1161,7 @@ export function createBackupFlow(ctx) {
         // show the same generic message the other corrupt-file paths use.
         backupWarn('import failed', err);
         hideToast(_TOAST_ID);
-        _showToast('This backup file is corrupt or incomplete and could not be read.');
+        _showToast('Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
       }
     };
     // Android v3 streaming import via the native chunked bridge. Native sniffs
@@ -1180,7 +1178,7 @@ export function createBackupFlow(ctx) {
       });
       if (ready === 'cancelled') return;                  // user dismissed the picker
       // SEC2: log the raw native reason; show a generic, actionable message.
-      if (ready !== 'ok') { backupWarn('v3 import open failed:', ready); _showToast('Import failed — could not open the file. Please try again.'); return; }
+      if (ready !== 'ok') { backupWarn('v3 import open failed:', ready); _showToast('Couldn’t open the file. Try again.'); return; }
       // 2. Open + sniff (native reads the magic, then the manifest OR the whole
       //    legacy file). Close the native stream on every non-v3 / error exit.
       let begin;
@@ -1188,7 +1186,7 @@ export function createBackupFlow(ctx) {
       catch (e) {
         backupWarn('v3 import begin failed', e);
         try { PlatformBridge.v3ImportClose(); } catch (_e) { /* best-effort */ }
-        _showToast('Import failed: could not read file.');
+        _showToast('Couldn’t read the file. Try again.');
         return;
       }
       const sniff = classifyV3ImportBegin(begin);
@@ -1197,7 +1195,7 @@ export function createBackupFlow(ctx) {
         if (sniff.reason === 'too_large') {
           _showToast(IMPORT_TOO_LARGE_TEXT);
         } else {
-          _showToast('This backup file is corrupt or incomplete and could not be read.');
+          _showToast('Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
         }
         return;
       }
@@ -1209,7 +1207,7 @@ export function createBackupFlow(ctx) {
       }
       if (sniff.kind !== 'v3') {
         try { PlatformBridge.v3ImportClose(); } catch (_e) { /* best-effort */ }
-        _showToast('This file does not look like a VOTReader backup.');
+        _showToast('This file isn’t a VOTReader backup. Pick another one.');
         return;
       }
       // 3. Parse + validate the v3 manifest.
@@ -1218,7 +1216,7 @@ export function createBackupFlow(ctx) {
       catch (e) {
         backupWarn('v3 import manifest parse failed', e);
         try { PlatformBridge.v3ImportClose(); } catch (_e) { /* best-effort */ }
-        _showToast('This backup file is corrupt or incomplete and could not be read.');
+        _showToast('Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
         return;
       }
       const envelopeErrors = validateImportEnvelope(manifest);
@@ -1257,7 +1255,7 @@ export function createBackupFlow(ctx) {
       } catch (e) {
         backupWarn('android v3 import failed', e);
         hideToast(_TOAST_ID);
-        _showToast('Import failed — the file may be corrupt or incomplete. Please try again.');
+        _showToast('Couldn’t restore this backup. Try again, or try another copy of the file.');
       } finally {
         try { PlatformBridge.v3ImportClose(); } catch (_e) { /* best-effort */ }
       }
@@ -1296,7 +1294,7 @@ export function createBackupFlow(ctx) {
         // exception text (may embed a fragment of the malformed file).
         backupWarn('import failed', e);
         hideToast(_TOAST_ID);
-        _showToast(unreadableOr(e, 'This backup file is corrupt or incomplete and could not be read.'));
+        _showToast(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'));
       }
     })();
   };
@@ -1343,30 +1341,30 @@ export function createBackupFlow(ctx) {
           PlatformBridge.v3ImportOpen();
         });
         if (ready === 'cancelled') return;
-        if (ready !== 'ok') { backupWarn('verify open failed:', ready); _verifyFail('Could not open the file. Please try again.'); return; }
+        if (ready !== 'ok') { backupWarn('verify open failed:', ready); _verifyFail('Couldn’t open the file. Try again.'); return; }
         let begin;
         try { begin = PlatformBridge.v3ImportBegin(); }
-        catch (e) { backupWarn('verify begin failed', e); try { PlatformBridge.v3ImportClose(); } catch (_e) { /* best-effort */ } _verifyFail('Could not read the file.'); return; }
+        catch (e) { backupWarn('verify begin failed', e); try { PlatformBridge.v3ImportClose(); } catch (_e) { /* best-effort */ } _verifyFail('Couldn’t read the file. Try again.'); return; }
         const sniff = classifyV3ImportBegin(begin);
         try {
           if (sniff.kind === 'error') {
             _verifyFail(sniff.reason === 'too_large'
               ? VERIFY_TOO_LARGE_TEXT
-              : 'This backup file is corrupt or incomplete and could not be read.');
+              : 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.');
             return;
           }
           if (sniff.kind === 'legacy') {
             let parsed;
             try { parsed = JSON.parse(sniff.json); }
-            catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail('This backup file is corrupt or incomplete and could not be read.'); return; }
+            catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail('Couldn’t read this backup: the file is damaged or not complete. Try another copy.'); return; }
             if (!_checkEnvelope(parsed, true)) return;
             _report(parsed, 'absent', 'legacy');
             return;
           }
-          if (sniff.kind !== 'v3') { _verifyFail('This file does not look like a VOTReader backup.'); return; }
+          if (sniff.kind !== 'v3') { _verifyFail('This file isn’t a VOTReader backup. Pick another one.'); return; }
           let manifest;
           try { manifest = JSON.parse(sniff.manifestJson); }
-          catch (e) { backupWarn('verify manifest parse failed', e); _verifyFail('This backup file is corrupt or incomplete and could not be read.'); return; }
+          catch (e) { backupWarn('verify manifest parse failed', e); _verifyFail('Couldn’t read this backup: the file is damaged or not complete. Try another copy.'); return; }
           if (!_checkEnvelope(manifest)) return;
           // Drain every media frame (discarding the bytes) so the stream reaches
           // the trailing CRC — the generator runs the native verify via onDone.
@@ -1375,7 +1373,7 @@ export function createBackupFlow(ctx) {
           // so this branch reports "N of M still readable" like the web one
           // instead of calling a 99%-restorable backup corrupt. What still
           // throws is a broken bridge session, which says nothing about the file.
-          _showToast('Checking backup…', 0);
+          _showToast('Checking the backup…', 0);
           let integrity = 'absent';
           let salvaged = null;
           try {
@@ -1387,7 +1385,7 @@ export function createBackupFlow(ctx) {
             for await (const _entry of entries) { /* verify-only: bytes discarded */ }
           } catch (e) {
             backupWarn('verify frame walk failed', e);
-            _verifyFail('This backup could not be checked — the app could not read the file all the way through. Please try again.');
+            _verifyFail('Couldn’t check this backup: the app couldn’t read the file to its end. Try again.');
             return;
           }
           _report(manifest, integrity, 'v3', salvaged);
@@ -1404,14 +1402,14 @@ export function createBackupFlow(ctx) {
         if (!file) return;
         const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
         if (isContainerMagic(head)) {
-          _showToast('Checking backup…', 0);
+          _showToast('Checking the backup…', 0);
           let read;
           // Magic, manifest length/JSON, then the full media-frame walk. A
           // frame problem no longer throws (storage-backup-1) — it comes back
           // as integrity 'truncated' with the frames that DID read, which is
           // the honest input to the report below.
           try { read = await readContainer(file); }
-          catch (e) { backupWarn('verify container read failed', e); _verifyFail(unreadableOr(e, 'This backup file is corrupt or incomplete and could not be read.')); return; }
+          catch (e) { backupWarn('verify container read failed', e); _verifyFail(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.')); return; }
           if (!_checkEnvelope(read.manifest)) return;
           _report(read.manifest, read.integrity, 'v3', {
             count: read.entries.length,
@@ -1421,13 +1419,13 @@ export function createBackupFlow(ctx) {
           if (file.size > IMPORT_MAX_BYTES) { _verifyFail(VERIFY_TOO_LARGE_TEXT); return; }
           let parsed;
           try { parsed = JSON.parse(await file.text()); }
-          catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unreadableOr(e, 'This backup file is corrupt or incomplete and could not be read.')); return; }
+          catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.')); return; }
           if (!_checkEnvelope(parsed, true)) return;
           _report(parsed, 'absent', 'legacy');
         }
       } catch (e) {
         backupWarn('verify failed', e);
-        _verifyFail(unreadableOr(e, 'This backup file is corrupt or incomplete and could not be read.'));
+        _verifyFail(unreadableOr(e, 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'));
       }
     })();
   };
@@ -1521,7 +1519,7 @@ export function createBackupFlow(ctx) {
       const onBlocked = () => {
         if (toldBlocked) return;
         toldBlocked = true;
-        _showToast('Clearing… close VOTReader in any other tab so it can finish.', 0);
+        _showToast('Deleting… Close VOTReader in any other tab so it can finish.', 0);
       };
       const deleteResults = await Promise.all([
         _deleteIdbDatabase('votreader', true, onBlocked),
@@ -1579,7 +1577,7 @@ export function createBackupFlow(ctx) {
       // W9: named, because the next boot meets the fresh database this wipe made, where
       // any other token is ignored (data-safety.js SKIP_CLEAR_ALL).
       try { localStorage.setItem('vot-health-skip', 'clear-all'); } catch (_e) { /* no storage */ }
-      _showToast('All personal data cleared. Reloading…', 0);
+      _showToast('All your data is deleted. Reloading…', 0);
       // Keep the backup controls disabled through the reload window — a new
       // import starting against the just-wiped state would race the teardown.
       _scheduleBackupReload(600);
@@ -1598,14 +1596,14 @@ export function createBackupFlow(ctx) {
         // delete took is a loss to it like any other, and v034 kept the
         // snapshots to restore it from), and the reader runs Clear All again.
         // DataSafety stays marked: this page saves no copy before the reload.
-        _showToast('Clear did not finish. Reloading… then please try again.', 0);
+        _showToast('Not everything was deleted. The app reloads now; then try again.', 0);
         _scheduleBackupReload(stillDeleting ? CLEAR_UNFINISHED_RELOAD_MS : 600);
         return undefined;
       }
       // Wave-0: was alert('Clear failed. See console for details.') — native
       // dialog + dev-speak. The diagnostics still go to console.warn above;
       // the user gets an actionable message, not a pointer to tooling.
-      _showToast('Clear did not finish. Please try again.');
+      _showToast('Not everything was deleted. Try again.');
       if (!libraryDeleted) {
         // v034: the library is still here, and so are its snapshots and weekly
         // copies (they go only after the deletes). This session snapshots it again.

@@ -10,7 +10,7 @@ import { RestoreSkipNote, RestoreNewerNote } from './SettingsScreen.jsx';
 import { setupSettingsGlobals, teardownSettingsGlobals, renderSettings } from './settings-harness.jsx';
 import { summarizeBackupManifest, formatVerifyReport, describeBackupKinds } from '../../utils/backup-verify.js';
 
-const LINE = "This app can't read the skipped kinds in this backup, so the restore leaves the ones on this phone as they are.";
+const LINE = "This app can’t read what is marked “skipped”, so what you have of it on this phone stays as it is.";
 
 afterEach(() => { cleanup(); teardownSettingsGlobals(); vi.restoreAllMocks(); });
 
@@ -83,7 +83,7 @@ describe('the restore sheet carries the line under the counts', () => {
     open({ stores: { 'vot-notes': { n1: { groupId: 'n1' } }, 'vot-bookmarks': [{ id: 'b1' }] } });
     const s = await sheet();
     fireEvent.click(screen.getByText('Replace'));   // ORDER-merge: the overwrite sentence is Replace's step
-    expect(s.textContent).toContain('Restoring overwrites');
+    expect(s.textContent).toContain('takes the place of what you have here');
     expect(s.textContent).not.toContain('skipped');
     expect(s.textContent).not.toContain("can't read the skipped kinds");
     expect(s.textContent).not.toContain('newer version');
@@ -92,10 +92,10 @@ describe('the restore sheet carries the line under the counts', () => {
   it('data-4: a part this build cannot read is named before the choice, Merge or Replace', async () => {
     const applySpy = open({ stores: { 'vot-notes': { n1: { groupId: 'n1' } }, 'vot-from-later': { a: 1 } } });
     const s = await sheet();
-    expect(screen.getByRole('button', { name: 'Merge' })).toBeTruthy();
-    expect(s.textContent).toContain('Made by a newer version of VOTReader: 1 part of this backup cannot be read here');
+    expect(screen.getByRole('button', { name: 'Add what is missing' })).toBeTruthy();
+    expect(s.textContent).toContain('A newer version of VOTReader made this backup. 1 part of it can’t be read here');
     fireEvent.click(screen.getByText('Replace'));
-    expect(s.textContent).toContain('Made by a newer version of VOTReader: 1 part of this backup cannot be read here');
+    expect(s.textContent).toContain('A newer version of VOTReader made this backup. 1 part of it can’t be read here');
     expect(applySpy).not.toHaveBeenCalled();
   });
 });
@@ -104,12 +104,12 @@ describe('the restore sheet carries the line under the counts', () => {
    without a word and the restore still said "Import complete". The sheet now says so before the choice. */
 describe('data-4: a backup made by a newer version', () => {
   const sum = (stores) => summarizeBackupManifest({ exportVersion: 3, data: {}, stores, media: [] });
-  const NEWER = 'Made by a newer version of VOTReader: 2 parts of this backup cannot be read here, so they are left out. Nothing on this phone changes for them.';
+  const NEWER = 'A newer version of VOTReader made this backup. 2 parts of it can’t be read here, so they are left out.';
   it('says how many parts cannot be read here, in these words', () => {
     const { container } = render(<RestoreNewerNote s={sum({ 'vot-notes': {}, 'vot-from-later': { a: 1 }, 'vot-also-later': [1] })} />);
     expect(container.textContent).toBe(NEWER);
     cleanup();
-    expect(render(<RestoreNewerNote s={sum({ 'vot-notes': {}, 'vot-from-later': { a: 1 } })} />).container.textContent).toMatch(/^Made by a newer version of VOTReader: 1 part of this backup cannot be read here, so it is left out\. Nothing on this phone changes for it\.$/);
+    expect(render(<RestoreNewerNote s={sum({ 'vot-notes': {}, 'vot-from-later': { a: 1 } })} />).container.textContent).toMatch(/^A newer version of VOTReader made this backup. 1 part of it can’t be read here, so it is left out\.$/);
   });
   it('nothing for a backup this build can read whole', () => {
     expect(render(<RestoreNewerNote s={sum({ 'vot-notes': {}, 'vot-welcomed': true })} />).container.innerHTML).toBe('');

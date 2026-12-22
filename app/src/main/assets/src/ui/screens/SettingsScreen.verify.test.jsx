@@ -83,8 +83,8 @@ describe('Verify a Backup (web)', () => {
     await clickVerify();
     // WS3 settings (st-verify): a verdict sheet, the counts, then Restore it. #11: it is a sheet you look at, so it
     // closes by its x: no Done, and no .ui-sheet-foot straight under it (that foot hides the x, the asking sheets' rule).
-    const sheet = (await screen.findByText('This backup is intact')).closest('[role="dialog"]');
-    expect(sheet.textContent).toContain('integrity check passed');
+    const sheet = (await screen.findByText('This backup is good')).closest('[role="dialog"]');
+    expect(sheet.textContent).toContain('every part was checked');
     expect(sheet.textContent).toMatch(/Notes\s*3/);
     expect(sheet.textContent).toMatch(/Bookmarks\s*2/);
     expect(sheet.textContent).toContain('1 photo (');
@@ -94,7 +94,7 @@ describe('Verify a Backup (web)', () => {
     const x = sheet.querySelector('.sheet-handle-back');
     expect(x.getAttribute('aria-label')).toBe('Close');
     await act(async () => { x.click(); });
-    expect(screen.queryByText('This backup is intact')).toBeNull();
+    expect(screen.queryByText('This backup is good')).toBeNull();
   });
 
   it('storage-backup-1: a media frame truncated in transit still reports the (intact) manifest, with a truncation warning', async () => {
@@ -103,10 +103,10 @@ describe('Verify a Backup (web)', () => {
     renderSettings();
     await clickVerify();
     // The manifest survived — its real contents are reported, not a blanket "corrupt" refusal.
-    const result = await screen.findByText(/could not be read all the way through/);
+    const result = await screen.findByText(/Some photos or voice notes in this file can’t be read/);
     expect(result.textContent).toContain('3 notes');
     expect(result.textContent).toContain('2 bookmarks');
-    expect(screen.queryByText(/corrupt or incomplete/)).toBeNull();
+    expect(screen.queryByText(/damaged or not complete/)).toBeNull();
 
     // ...and it does not promise media it cannot produce. The manifest declares
     // one media file; the cut lands in that frame's header, so ZERO come back.
@@ -123,14 +123,14 @@ describe('Verify a Backup (web)', () => {
     setup(new Blob([new Uint8Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])], { type: 'application/octet-stream' }));
     renderSettings();
     await clickVerify();
-    expect(await screen.findByText(/corrupt or incomplete/)).toBeTruthy();
+    expect(await screen.findByText(/damaged or not complete/)).toBeTruthy();
   });
 
   it('a non-backup JSON file is refused by the envelope check', async () => {
     setup(new Blob([JSON.stringify({ hello: 'world' })], { type: 'application/json' }));
     renderSettings();
     await clickVerify();
-    expect(await screen.findByText(/does not look like a VOTReader backup/)).toBeTruthy();
+    expect(await screen.findByText(/isn’t a VOTReader backup/)).toBeTruthy();
   });
 
   // lw-data-6: the check compares the journal's photo and voice-note blocks with the media the file carries.
@@ -145,16 +145,16 @@ describe('Verify a Backup (web)', () => {
     const sheet = (await screen.findByText('Some photos or voice notes are not in this backup')).closest('[role="dialog"]');
     expect(sheet.textContent).toContain('1 photo your journal shows is not in this file');
     // The short line the intact sheet uses, plus the warning: not the whole report again under the counts.
-    expect(sheet.textContent).toContain('1 photo (4 B). WARNING: 1 photo your journal shows');
-    expect(sheet.textContent).not.toContain('Checksum passed');
-    expect(sheet.textContent).toContain('integrity check passed');
+    expect(sheet.textContent).toContain('1 photo (4 B). 1 photo your journal shows');
+    expect(sheet.textContent).not.toContain('Everything in it can be read');
+    expect(sheet.textContent).toContain('every part was checked');
   });
 
   it('lw-data-6: every journal photo inside: the intact sheet says so', async () => {
     setup(await buildVotbak(journalFile([{ id: 'b1', type: 'image', mediaId: 'm1' }])));
     renderSettings();
     await clickVerify();
-    const sheet = (await screen.findByText('This backup is intact')).closest('[role="dialog"]');
+    const sheet = (await screen.findByText('This backup is good')).closest('[role="dialog"]');
     expect(sheet.textContent).toContain('Every photo and voice note your journal shows is in this file.');
   });
 });

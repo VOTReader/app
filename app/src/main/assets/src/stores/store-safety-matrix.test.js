@@ -147,7 +147,7 @@ describe('store safety matrix — quota: the device is full when the save runs',
     const told = vi.spyOn(tab.StorageHealth, 'onWriteFailure');
     const stop = failPutsOf(tab, row, 'QuotaExceededError');
     row.write(tab.store, 'q');
-    expect(await tab.store.whenSaved()).toBe(false);                       // Export: "1 recent change may be missing"
+    expect(await tab.store.whenSaved()).toBe(false);                       // Export: "1 recent change may be missing from it"
     expect(row.tally ? row.count(tab.store) : row.has(tab.store, 'q')).toBeTruthy();   // still on screen
     expect(told).toHaveBeenCalled();
     expect(tab.store._writeRetryTimer).not.toBeNull();                      // STORE-4: a retry is scheduled

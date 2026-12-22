@@ -43,13 +43,13 @@ describe('intuit-fix #45: the restore confirm names the other kinds a backup rep
   it('the sheet says it in one line', () => {
     const s = sum({ 'vot-notes': {}, 'vot-state': { theme: 'dark', tabs: [], settings: {} }, 'vot-history': [] });
     const { container } = render(<RestoreAlsoNote s={s} />);
-    expect(container.textContent).toBe('The backup also replaces: settings and open tabs · reading history.');
+    expect(container.textContent).toBe('It also replaces: settings and open tabs · reading history.');
   });
 
   it('each kind is kept whole between dots', () => {
     const s = sum({ 'vot-state': { theme: 'dark', tabs: [], settings: {} }, 'vot-history': [], 'vot-reading-streak': {} });
     const { container } = render(<RestoreAlsoNote s={s} />);
-    expect(container.textContent).toBe('The backup also replaces: settings and open tabs · reading history · reading streak and stats.');
+    expect(container.textContent).toBe('It also replaces: settings and open tabs · reading history · reading streak and stats.');
   });
 
   it('every part the backup carries has a count row or a name here (a new store cannot go unnamed)', () => {

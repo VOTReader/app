@@ -109,10 +109,10 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
       const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
       const banner = container.querySelector('.sh-banner');
       expect(banner.className).toContain('sh-banner-amber');
-      expect(banner.textContent).toContain('This device could not read your reading history');
-      expect(banner.textContent).toContain('New changes there will not be kept.');
-      expect(banner.textContent).not.toContain('Storage is slow to load');
-      expect([...banner.querySelectorAll('button')].map((b) => b.textContent)).toContain('Back up');
+      expect(banner.textContent).toContain('This phone couldn’t read your reading history');
+      expect(banner.textContent).toContain('New changes to them aren’t kept.');
+      expect(banner.textContent).not.toContain('Your data is slow to open');
+      expect([...banner.querySelectorAll('button')].map((b) => b.textContent)).toContain('Back up now');
     } finally { StorageHealth.getStoresUnreadable = orig; }
   });
 
@@ -123,9 +123,9 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
       StorageHealth.noteStoreOpenRefused();                        // the database refused to open
       const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
       const banner = container.querySelector('.sh-banner');
-      expect(banner.textContent).toContain('storage is full, so your saved library cannot open');
+      expect(banner.textContent).toContain('storage is full, so your data can’t open');
       expect(banner.textContent).toContain('Free some space, then close the app and open it again');
-      expect(banner.textContent).not.toContain('Storage is slow to load');
+      expect(banner.textContent).not.toContain('Your data is slow to open');
     } finally { StorageHealth.diskNearlyFull = orig; }
   });
 
@@ -136,11 +136,11 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
     StorageHealth.diskNearlyFull = () => true;
     try {
       let { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
-      expect(container.querySelector('.sh-banner').textContent).toContain('Storage is slow to load');
+      expect(container.querySelector('.sh-banner').textContent).toContain('Your data is slow to open');
       cleanup();
       StorageHealth.setDatabaseClosed();
       ({ container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true }));
-      expect(container.querySelector('.sh-banner').textContent).toContain('storage is full, so your saved library cannot open');
+      expect(container.querySelector('.sh-banner').textContent).toContain('storage is full, so your data can’t open');
     } finally { StorageHealth.diskNearlyFull = orig; }
   });
 
@@ -151,15 +151,15 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
       const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true });
       const banner = container.querySelector('.sh-banner');
       expect(banner.className).toContain('sh-banner-danger');
-      expect(banner.textContent).toContain('Your saved library could not open');
+      expect(banner.textContent).toContain('Your data couldn’t open');
       expect(banner.textContent).toContain('storage may be full');
       // vot_play36 room-back run: with 630 MB freed and the app open, Android Chrome did not open the library in
       // 180 s; a reopen did. So the line sends the reader to Back up now first, then to a reopen, never to waiting.
-      expect(banner.textContent).toContain('What you add now is not saved');
+      expect(banner.textContent).toContain('What you add now isn’t saved');
       expect(banner.textContent).toContain('Back up now');
       expect(banner.textContent).toContain('close the app and open it again');
       expect(banner.textContent).not.toMatch(/keep the app open|opens by itself/);
-      expect(banner.textContent).not.toContain('Storage is slow to load');
+      expect(banner.textContent).not.toContain('Your data is slow to open');
       expect(container.querySelector('.sh-banner .ui-notice-x')).toBeNull();
       expect([...banner.querySelectorAll('button')].map((b) => b.textContent), 'lw-engine-17d: what was added can be kept in a file').toContain('Back up now');
     } finally { StorageHealth.storeOpenRefused = orig; }
@@ -170,7 +170,7 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
     const banner = container.querySelector('.sh-banner');
     expect(banner).not.toBeNull();
     expect(banner.className).toContain('sh-banner-amber');
-    expect(banner.textContent).toContain('Storage is slow to load');
+    expect(banner.textContent).toContain('Your data is slow to open');
     expect(container.querySelector('.sh-banner .ui-notice-x')).toBeNull();
   });
 
@@ -183,7 +183,7 @@ describe('StorageHealthBanner — E5 storage-slow (degraded)', () => {
     const banner = container.querySelector('.sh-banner');
     expect(banner.className).toContain('sh-banner-danger');
     expect(banner.textContent).toContain('almost full');
-    expect(banner.textContent).not.toContain('Storage is slow to load');
+    expect(banner.textContent).not.toContain('Your data is slow to open');
   });
 
   it('renders nothing when storesDegraded is false and tier is healthy', () => {
@@ -237,7 +237,7 @@ describe('StorageHealthBanner — scenario 6 (warning)', () => {
 
   it('shows "Back up" button', () => {
     const { container } = renderBanner({ tier: StorageHealth.TIER.WARNING, remaining: 30e6 });
-    expect(container.querySelector('.sh-banner .ui-btn').textContent).toBe('Back up');
+    expect(container.querySelector('.sh-banner .ui-btn').textContent).toBe('Back up now');
   });
 
   it('is NOT dismissable', () => {
@@ -306,7 +306,7 @@ describe('StorageHealthBanner — scenario 7 (critical)', () => {
     });
     const banner = container.querySelector('.sh-banner');
     expect(banner.className).toContain('sh-banner-danger');
-    expect(banner.textContent).toContain('could not be saved');
+    expect(banner.textContent).toContain('wasn’t saved');
   });
 
   it('is NOT dismissable', () => {
@@ -320,14 +320,14 @@ describe('StorageHealthBanner — scenario 7 (critical)', () => {
     const { container } = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'closed', remaining: 0 });
     const banner = container.querySelector('.sh-banner');
     expect(banner.textContent).toContain('The browser closed this app’s storage');
-    expect(banner.textContent).toContain('Back up now keeps what is on screen');
+    expect(banner.textContent).toContain('Tap Back up now to keep what is here');
     expect(banner.textContent).not.toContain('Storage is full');
     expect([...banner.querySelectorAll('button')].map((b) => b.textContent)).toContain('Back up now');
   });
 
   it('lw-data-9: a failure that is not the quota does not say storage is full; the quota one still does', () => {
     const other = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'other', remaining: 0 });
-    expect(other.container.querySelector('.sh-banner').textContent).toContain('It could not be written to this device.');
+    expect(other.container.querySelector('.sh-banner').textContent).toContain('This phone couldn’t write it.');
     expect(other.container.querySelector('.sh-banner').textContent).not.toContain('Storage is full');
     other.unmount();
     const full = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'full', remaining: 0 });
@@ -341,7 +341,7 @@ describe('StorageHealthBanner — scenario 7 (critical)', () => {
       writeFailedThisSession: true,
       remaining: 10e6,
     });
-    expect(container.querySelector('.sh-banner').textContent).toContain('could not be saved');
+    expect(container.querySelector('.sh-banner').textContent).toContain('wasn’t saved');
   });
 });
 
@@ -387,8 +387,8 @@ describe('StorageHealthBanner - a database saved by a newer VOTReader (v04-03)',
     const banner = container.querySelector('.sh-banner');
     expect(banner).not.toBeNull();
     expect(banner.textContent).toMatch(/newer version of VOTReader/);
-    expect(banner.textContent).toMatch(/nothing (on this device )?has been lost/i);
-    expect(banner.textContent).toMatch(/won't be saved/);
+    expect(banner.textContent).toMatch(/nothing is lost/i);
+    expect(banner.textContent).toMatch(/aren’t saved/);
     expect(banner.textContent).not.toMatch(/saved automatically/);
     expect(container.querySelector('.sh-banner .ui-notice-x'), 'not dismissable: it stays true all session').toBeNull();
   });
@@ -417,7 +417,7 @@ describe('StorageHealthBanner - a database saved by a newer VOTReader (v04-03)',
 
   it('CONTROL: a merely slow store keeps its own banner', () => {
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, storesDegraded: true, versionTooNew: false });
-    expect(container.querySelector('.sh-banner').textContent).toContain('Storage is slow to load');
+    expect(container.querySelector('.sh-banner').textContent).toContain('Your data is slow to open');
   });
 });
 
@@ -428,7 +428,7 @@ describe('StorageHealthBanner — priority', () => {
       writeFailedThisSession: true,
       privateModeLikely: true,
     });
-    expect(container.querySelector('.sh-banner').textContent).toContain('could not be saved');
+    expect(container.querySelector('.sh-banner').textContent).toContain('wasn’t saved');
   });
 
   it('WARNING > CAUTION not-persisted', () => {
@@ -454,12 +454,12 @@ describe('StorageHealthBanner — priority', () => {
 describe('StorageHealthBanner — null remaining', () => {
   it('WARNING with null remaining shows "limited space"', () => {
     const { container } = renderBanner({ tier: StorageHealth.TIER.WARNING, remaining: null });
-    expect(container.querySelector('.sh-banner').textContent).toContain('limited space');
+    expect(container.querySelector('.sh-banner').textContent).toContain('Little space');
   });
 
   it('CRITICAL with null remaining shows "very little"', () => {
     const { container } = renderBanner({ tier: StorageHealth.TIER.CRITICAL, remaining: null });
-    expect(container.querySelector('.sh-banner').textContent).toContain('very little');
+    expect(container.querySelector('.sh-banner').textContent).toContain('Very little space');
   });
 });
 
@@ -475,7 +475,7 @@ describe('StorageHealthBanner — shares the strip with the offline library (B5)
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY });
     const strip = container.querySelector('.offline-library-banner');
     expect(strip).not.toBeNull();
-    expect(strip && strip.textContent).toContain('Offline library incomplete');
+    expect(strip && strip.textContent).toContain('Not everything opens offline yet');
   });
 
   it('a storage scenario takes the strip even when the offline library is incomplete', async () => {
@@ -515,7 +515,7 @@ describe('StorageHealthBanner — data-missing (automatic snapshot)', () => {
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, dataMissing: finding });
     /** @type {HTMLElement} */ (container.querySelector('.sh-banner .ui-btn.is-primary')).click();
     await new Promise((r) => setTimeout(r, 0));
-    expect(document.getElementById('vot-toast-restore').textContent).toMatch(/could not run.*unchanged/i);
+    expect(document.getElementById('vot-toast-restore').textContent).toMatch(/couldn’t restore.*nothing was changed/i);
     expect(container.querySelector('.sh-banner')).not.toBeNull();
     delete /** @type {any} */ (globalThis).DataSafety;
   });
@@ -523,17 +523,17 @@ describe('StorageHealthBanner — data-missing (automatic snapshot)', () => {
   it('a Keep as is whose fresh copy fails says so', async () => {
     /** @type {any} */ (globalThis).DataSafety = { restoreMissing: vi.fn(), acceptCurrent: vi.fn(() => Promise.resolve('failed')) };
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, dataMissing: finding });
-    const keep = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Keep as is');
+    const keep = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Keep it as it is');
     /** @type {HTMLElement} */ (keep).click();
     await new Promise((r) => setTimeout(r, 0));
-    expect(document.getElementById('vot-toast-restore').textContent).toMatch(/could not be saved/i);
+    expect(document.getElementById('vot-toast-restore').textContent).toMatch(/couldn’t be saved/i);
     delete /** @type {any} */ (globalThis).DataSafety;
   });
 
   it('a Keep as is before the library has loaded says so', async () => {
     /** @type {any} */ (globalThis).DataSafety = { restoreMissing: vi.fn(), acceptCurrent: vi.fn(() => Promise.resolve('not-loaded')) };
     const { container } = renderBanner({ tier: StorageHealth.TIER.HEALTHY, dataMissing: finding });
-    const keep = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Keep as is');
+    const keep = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Keep it as it is');
     /** @type {HTMLElement} */ (keep).click();
     await new Promise((r) => setTimeout(r, 0));
     expect(document.getElementById('vot-toast-restore').textContent).toMatch(/still loading/i);
@@ -557,7 +557,7 @@ describe('StorageHealthBanner - W8: the library was changed in another tab', () 
     const { container } = renderBanner({ libraryElsewhere: 'changed' });
     const text = container.querySelector('.sh-banner').textContent;
     expect(text).toMatch(/changed in another tab/);
-    expect(text).toMatch(/won't be saved/);
+    expect(text).toMatch(/aren’t saved/);
     expect(buttons(container).some((b) => /Reload/.test(b))).toBe(true);
     expect(container.querySelector('.sh-banner .ui-notice-x')).toBeNull();
   });

@@ -195,7 +195,7 @@ export function HydrationGate({ children }) {
         setMountKey((k) => k + 1);
         if (waiting.length === 0) scheduleSafety();
         // The remount puts the reader back where their saved data says; say why.
-        showToast({ id: 'vot-toast-late-load', className: 'vot-toast', text: 'Your saved library has finished loading.', durationMs: 4000 });
+        showToast({ id: 'vot-toast-late-load', className: 'vot-toast', text: 'Your data has loaded.', durationMs: 4000 });
       };
       timer = setTimeout(fire, REMOUNT_COALESCE_MS);
     };

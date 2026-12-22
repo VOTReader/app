@@ -27,6 +27,7 @@ import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
 import { backupWarn } from './backup-warn.js';
 import { BACKUP_LOCK, backupLockBusy, canQueryBackupLock } from './backup-lock.js';
 import { storesSkippedWith } from './backup-related.js';
+import { deviceCopy } from './device-word.js';
 
 /** lw-data-9: a write refused because the disk (the origin's quota) is full. @param {any} e @returns {boolean} */
 function _isQuotaError(e) {
@@ -1214,12 +1215,10 @@ export function formatImportSpaceWarning(mediaTotalBytes, estimate) {
   const free = quota - usage;
   const mb = (n) => (n / (1024 * 1024)).toFixed(n >= 1024 * 1024 * 1024 ? 0 : 1) + ' MB';
   if (free <= 0) {
-    return '\n\nNote: this backup’s media is about ' + mb(mediaTotalBytes) +
-      ', and this device reports no free space for the app. The import may not ' +
-      'complete; free up space first if you can.';
+    return '\n\nThe photos and voice notes in this backup take about ' + mb(mediaTotalBytes) +
+      deviceCopy(', and this phone has no free space for them. Free some space first, or the restore may not finish.');
   }
   if (mediaTotalBytes <= free) return '';
-  return '\n\nNote: this backup’s media is about ' + mb(mediaTotalBytes) +
-    ', but only about ' + mb(free) + ' appears free on this device. The import may not ' +
-    'complete; free up space first if you can.';
+  return '\n\nThe photos and voice notes in this backup take about ' + mb(mediaTotalBytes) +
+    deviceCopy(', but only about ' + mb(free) + ' is free on this phone. Free some space first, or the restore may not finish.');
 }

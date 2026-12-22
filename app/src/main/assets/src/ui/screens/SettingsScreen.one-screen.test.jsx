@@ -1,4 +1,4 @@
-/* A group screen is one group (PL-SETTINGS 1): the tour's stops and "Open Your Data" swap the screen,
+/* A group screen is one group (PL-SETTINGS 1): the tour's stops and "Open Your data" swap the screen,
    they never stack a second group under the first one's title. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { cleanup, act } from '@testing-library/react';
@@ -36,7 +36,7 @@ describe('Settings shows one group screen at a time', () => {
     expect(openIds()).toEqual(['reading']);
   });
 
-  it('Open Your Data on another group screen swaps to Your data', () => {
+  it('Open Your data on another group screen swaps to Your data', () => {
     renderSettings({}, { initialGroups: ['reading'] });
     expect(openIds()).toEqual(['reading']);
     act(() => { openYourData(); });

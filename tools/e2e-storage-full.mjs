@@ -44,7 +44,7 @@ installFailureReport(TAG);
 const MARK = 'zq' + 'storagefull';               // a string no letter contains
 const RETRY_SPENT_MS = Number(process.env.RETRY_SPENT_MS || 110000);   // STORE-4's 5+10+30+60 s, and a little
 const STORES = ['AnnotationStore', 'NoteStore', 'BookmarkStore', 'JournalStore', 'ReadingPlanStore'];
-const TOLD = /could not be saved|Couldn.t save your last change/i;
+const TOLD = /couldn.t be saved|wasn.t saved/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fails = [];
 const note = (m) => console.log('  ' + m);
@@ -332,7 +332,7 @@ async function main() {
     await page.evaluate((m) => window.BookmarkStore.add({ id: m + '-v', hlKey: 'vol1:1:p1', label: 'v' }), MARK);
     const toldV1 = await watch(4000);
     note(`V1 another tab opened the database at v${v + 1} (${upgraded}): ${toldV1.length} message(s) after the next save`);
-    if (!toldV1.some((t) => /newer|update|could not be saved|couldn|reload|close the app/i.test(t))) fails.push('V1 another tab upgraded the database and the next save said nothing');
+    if (!toldV1.some((t) => /newer|update|wasn.t saved|couldn|reload|close the app/i.test(t))) fails.push('V1 another tab upgraded the database and the next save said nothing');
 
     // ---- C1: the browser closes the database under the page --------------------------------------------------
     await launch(null);   // a fresh session on this profile: this build cannot open the v+1 database (V1 said so)
@@ -345,7 +345,7 @@ async function main() {
     await page.evaluate((m) => window.BookmarkStore.add({ id: m + '-c', hlKey: 'vol1:1:p1', label: 'c' }), MARK);
     const toldC1 = await watch(5000);
     note(`C1 after the browser closed the database: ${toldC1.length} message(s)`);
-    if (!toldC1.some((t) => /closed|could not be saved|couldn|close the app/i.test(t))) fails.push('C1 the browser closed the database and the next save said nothing');
+    if (!toldC1.some((t) => /closed|wasn.t saved|couldn|close the app/i.test(t))) fails.push('C1 the browser closed the database and the next save said nothing');
 
     // ---- C2: with the database closed, Back up now keeps what is on screen (lw-engine-17) --------------------
     // A full phone ends here: the save fails, then the browser force-closes the database, and a restart cannot open

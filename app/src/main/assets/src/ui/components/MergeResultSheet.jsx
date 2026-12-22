@@ -43,7 +43,7 @@ const list = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') +
 export function mergeResultWords(r) {
   if (r && r.kind === 'replace') return replaceResultWords(r);
   if (!r || r.failed) {
-    return { title: 'The merge did not finish', lines: [deviceCopy('Part of the backup may have been added. Undo puts this phone back as it was before the merge.')] };
+    return { title: 'Not all of the backup was added', lines: [deviceCopy('Some of it may be here now. Undo puts this phone back as it was before.')] };
   }
   const a = (r.counts && r.counts.added) || {};
   const kinds = [];
@@ -70,9 +70,9 @@ export function mergeResultWords(r) {
   const newer = (r.counts && r.counts.newer) || 0;
   if (newer) lines.push(n(newer) + (newer === 1 ? ' was' : ' were') + ' changed later in the backup, so the backup’s version is kept.');
   if (over.length) lines.push(deviceCopy(list(over) + ' from the backup did not fit: ' + (over.length === 1 ? 'that list was' : 'those lists were') + ' full, so this phone’s own were kept.'));
-  if (r.missingMedia) lines.push(count(r.missingMedia, 'photo or voice note', 'photos or voice notes') + ' that the backup’s journal entries show ' + (r.missingMedia === 1 ? 'was' : 'were') + ' not in the file.');
+  if (r.missingMedia) lines.push(count(r.missingMedia, 'photo or voice note', 'photos or voice notes') + ' from the backup’s journal ' + (r.missingMedia === 1 ? 'was' : 'were') + ' not in the file.');
   for (const p of r.problems || []) lines.push('Also: ' + p + '.');
-  return { title: 'Backup merged', lines };
+  return { title: 'Backup added', lines };
 }
 
 /** "July 1, 2026", or '' @param {any} iso */
@@ -86,7 +86,7 @@ const day = (iso) => {
  */
 export function replaceResultWords(r) {
   if (r.failed) {
-    return { title: 'The restore did not finish', lines: [deviceCopy('Part of the backup may have been written. Undo puts this phone back as it was before the restore.')] };
+    return { title: 'The restore did not finish', lines: [deviceCopy('Some of it may be here now. Undo puts this phone back as it was before.')] };
   }
   const now = Array.isArray(r.now) ? r.now : [];
   const was = Array.isArray(r.was) ? r.was : [];
@@ -157,10 +157,10 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   }, waitMs);
   if (ok) { (g.location || window.location).reload(); return true; }
   if (typeof g.showToast === 'function') {
-    const what = copy && copy.kind === 'replace' ? 'restore' : 'merge';
-    const text = moved ? 'Nothing was undone: the ' + what + ' ran again since. Reopen the app to see where it stands.'
-      : partialWrite ? 'Undo did not finish. Reloading, so you can try it again.'
-      : ran ? 'Could not undo the ' + what + ' just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try Undo again in a moment.');
+    const what = copy && copy.kind === 'replace' ? 'restore' : 'backup';
+    const text = moved ? 'Nothing was undone: another ' + what + ' ran after it. Close the app and open it again to see how things stand.'
+      : partialWrite ? 'Undo did not finish. The app reloads now; then try again.'
+      : ran ? 'Couldn’t undo it just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try again in a moment.');
     g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 6000 });
   }
   // Fenced, this page would keep nothing written from here on: it reloads once the toast has been read.
@@ -191,7 +191,7 @@ export function MergeResultSheet() {
       if (undone) {
         localStorage.removeItem(MERGE_UNDONE_KEY);
         const show = /** @type {any} */ (globalThis).showToast;
-        const text = (undone === 'replace' ? 'Restore undone.' : 'Merge undone.') + deviceCopy(' This phone is back as it was.');
+        const text = deviceCopy('Undone. This phone is back as it was.');
         if (typeof show === 'function') show({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 5000 });
       }
     } catch (_e) { /* no storage */ }
@@ -240,10 +240,10 @@ export function MergeResultSheet() {
   return (
     <ActionSheet id="merge-result-sheet" open onClose={done} title={words.title} portal className="merge-result">
       {words.lines.map((l, i) => <p key={i} className="ws3-sheet-text merge-result-line">{l}</p>)}
-      {!undoable && !result.failed ? null : !undoable ? <p className="ws3-sheet-text merge-result-line">The copy to undo it with is gone.</p> : null}
+      {!undoable && !result.failed ? null : !undoable ? <p className="ws3-sheet-text merge-result-line">This can no longer be undone.</p> : null}
       <div className="merge-result-actions">
         {result.failed
-          ? <>{undoable ? <UiButton kind="primary" wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : (result.kind === 'replace' ? 'Undo the restore' : 'Undo the merge')}</UiButton> : null}<UiButton wide onClick={done}>Keep as it is</UiButton></>
+          ? <>{undoable ? <UiButton kind="primary" wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo'}</UiButton> : null}<UiButton wide onClick={done}>Keep it as it is</UiButton></>
           : <><UiButton kind="primary" wide onClick={done}>Done</UiButton>{undoable ? <UiButton wide disabled={busy} onClick={undo}>{busy ? 'Undoing…' : 'Undo'}</UiButton> : null}</>}
       </div>
     </ActionSheet>

@@ -84,46 +84,46 @@ describe('formatVerifyReport', () => {
     expect(r.message).toContain('12 notes');
     expect(r.message).toContain('40 highlights');
     expect(r.message).toContain('5 journal entries');
-    expect(r.message).toContain('67 records across 5 data stores');
+    expect(r.message).toContain('67 records across 5 kinds of data');
     expect(r.message).toContain('2 photos and voice notes');
     // id-datasafe 156: the CRC covers the records; media was only checked for size.
-    expect(r.message).toContain('Checksum passed: your records read back intact. Photos and voice notes were checked for size, not content.');
+    expect(r.message).toContain('Everything in it can be read. Photos and voice notes were checked by their size only.');
     expect(formatVerifyReport({ ...s, mediaCount: 0 }, 'ok', 'v3').message).not.toContain('Photos');
   });
 
   it('a CRC mismatch is a warning', () => {
     const r = formatVerifyReport(s, 'mismatch', 'v3');
     // id-datasafe 157: plain words, no 'imported-readable'.
-    expect(r.message).toContain('the checksum FAILED, so this file may be damaged. It can still be imported');
+    expect(r.message).toContain('This file may be damaged. It can still be restored');
     expect(r.level).toBe('warn');
-    expect(r.message).toContain('FAILED');
+    expect(r.message).toContain('may be damaged');
   });
 
   it('an older CRC-less v3 backup is ok with a checksum note', () => {
     const r = formatVerifyReport(s, 'absent', 'v3');
     expect(r.level).toBe('ok');
-    expect(r.message).toContain('No checksum');
+    expect(r.message).toContain('an older kind of backup');
   });
 
   it('a malformed/trailing trailer warns about truncation', () => {
     const r = formatVerifyReport(s, 'malformed', 'v3');
     expect(r.level).toBe('warn');
-    expect(r.message).toContain('truncated');
+    expect(r.message).toContain('cut short or changed');
   });
 
   it('legacy backups report ok without a checksum claim', () => {
     const r = formatVerifyReport(s, 'absent', 'legacy');
     expect(r.level).toBe('ok');
-    expect(r.message).toContain('Older text-format backup');
+    expect(r.message).toContain('an older kind of backup');
   });
 
   it('singulars + unknown date stay grammatical', () => {
     const one = summarizeBackupManifest({ exportVersion: 3, stores: { 'vot-notes': { n1: {} } }, media: [{ id: 'x', size: 5 }] });
     const r = formatVerifyReport(one, 'ok', 'v3');
     expect(r.message).toContain('1 note — ');
-    expect(r.message).toContain('1 record across 1 data store');
+    expect(r.message).toContain('1 record across 1 kind of data');
     expect(r.message).toContain('1 photo or voice note (');
-    expect(r.message).toContain('date unknown');
+    expect(r.message).toContain('an unknown date');
   });
 });
 
@@ -156,9 +156,9 @@ describe('an unrecognised integrity value reports ignorance, not a defect', () =
     it(`"${value}" does not accuse the file of anything`, () => {
       const r = formatVerifyReport(s, value, 'v3');
       expect(r.level).toBe('warn');
-      expect(r.message).not.toContain('unexpected bytes at the end of the file');
-      expect(r.message).not.toContain('truncated or altered');
-      expect(r.message).toContain('could not be checked');
+      expect(r.message).not.toContain('may have been cut short or changed');
+      expect(r.message).not.toContain('cut short or changed');
+      expect(r.message).toContain('The check didn’t finish');
       // The manifest WAS read and validated, so the summary still stands.
       expect(r.message).toContain('2 photos and voice notes');
     });
@@ -167,7 +167,7 @@ describe('an unrecognised integrity value reports ignorance, not a defect', () =
   it('the two values that DO mean a damaged trailer still say so', () => {
     for (const value of ['malformed', 'trailing']) {
       const r = formatVerifyReport(s, value, 'v3');
-      expect(r.message).toContain('unexpected bytes at the end of the file');
+      expect(r.message).toContain('may have been cut short or changed');
       expect(r.level).toBe('warn');
     }
   });
@@ -224,8 +224,8 @@ describe('a salvaged (truncated) container reports what it can give back', () =>
     );
     // 'truncated' used to fall through to the malformed/trailing catch-all,
     // which diagnoses the opposite failure: bytes ADDED after the last frame.
-    expect(r.message).not.toContain('unexpected bytes at the end of the file');
-    expect(r.message).toContain('could not be read all the way through');
+    expect(r.message).not.toContain('may have been cut short or changed');
+    expect(r.message).toContain('Some photos or voice notes in this file can’t be read');
   });
 
   it('a container whose media is entirely unreadable says so instead of going quiet', async () => {
@@ -258,8 +258,8 @@ describe('a salvaged (truncated) container reports what it can give back', () =>
 
     expect(r.message).not.toContain('0 of 2');
     expect(r.message).not.toContain('plus 2 photos and voice notes');
-    expect(r.message).toContain('some of its 2 photos and voice notes could not be read back');
-    expect(r.message).toContain('could not be read all the way through');
+    expect(r.message).toContain('some of its 2 photos and voice notes can’t be read');
+    expect(r.message).toContain('Some photos or voice notes in this file can’t be read');
     expect(r.level).toBe('warn');
   });
 
@@ -323,7 +323,7 @@ describe('Verify counts the journal a real export carries', () => {
     const r = formatVerifyReport(s, read.integrity, 'v3');
     expect(r.message).toContain('2 notes, 5 journal entries, 1 bookmark, 2 journal notebooks — ');   // data-7: notebooks named too
     // 5 entries + 2 journal notebooks + 2 notes + 1 bookmark.
-    expect(r.message).toContain('10 records across 4 data stores');
+    expect(r.message).toContain('10 records across 4 kinds of data');
   });
 
   it('legacy v2: buildExportPayload → JSON → Verify reports all 5 journal entries', async () => {
@@ -331,7 +331,7 @@ describe('Verify counts the journal a real export carries', () => {
     if (!built.ok) throw new Error('export failed');
     const r = formatVerifyReport(summarizeBackupManifest(JSON.parse(JSON.stringify(built.payload))), 'absent', 'legacy');
     expect(r.message).toContain('5 journal entries');
-    expect(r.message).toContain('10 records across 4 data stores');
+    expect(r.message).toContain('10 records across 4 kinds of data');
   });
 
   it('a backup written before countsVersion, which declares 1, verifies as the 5 it holds', async () => {
@@ -341,7 +341,7 @@ describe('Verify counts the journal a real export carries', () => {
     expect(old.counts['vot-journal']).toBe(1);
     const r = formatVerifyReport(summarizeBackupManifest(old), 'absent', 'v3');
     expect(r.message).toContain('5 journal entries');
-    expect(r.message).toContain('10 records across 4 data stores');
+    expect(r.message).toContain('10 records across 4 kinds of data');
   });
 });
 
@@ -384,7 +384,7 @@ describe('Verify counts the highlights a real export carries', () => {
     expect(r.message).toContain(': 5 highlights — ');
     // The record total stays the store rule the counts block and import
     // reconciliation use: one record per annotated passage.
-    expect(r.message).toContain('2 records across 1 data store');
+    expect(r.message).toContain('2 records across 1 kind of data');
   });
 
   it('legacy v2: the same library verifies as 5 highlights', async () => {
@@ -499,7 +499,7 @@ describe('summarizeBackupManifest: a v1 backup counted from its data block', () 
     expect([s.notes, s.bookmarks, s.links, s.readMarks]).toEqual([2, 1, 3, 2]);
     expect(s.storeCount).toBe(4);   // notes, bookmarks, links, state; the flag, the broken string and the other key are not stores
     expect(s.records).toBe(2 + 1 + 3 + 2);
-    expect(formatVerifyReport(s, 'absent', 'legacy').message).toContain(': 2 notes, 1 bookmark, 3 links, 2 places marked read — 8 records across 4 data stores.');
+    expect(formatVerifyReport(s, 'absent', 'legacy').message).toContain(': 2 notes, 1 bookmark, 3 links, 2 places marked read — 8 records across 4 kinds of data.');
   });
 
   it('a v2 file with a stores block is read from it, never also from data', () => {
@@ -610,7 +610,7 @@ describe('a store the restore will skip is a visible warning, not a quiet dash',
     const s = summarizeBackupManifest(doc);
     const r = formatVerifyReport(s, 'absent', 'legacy');
     expect(r.level).toBe('warn');
-    expect(r.message).toContain("WARNING: this app can't read some of this backup, so a restore will skip its journal entries, 1 other part and leave those as they are on this phone.");
+    expect(r.message).toContain("This app can’t read some of this backup, so a restore will skip its journal entries, 1 other part and leave those as they are on this phone.");
     expect(r.message).not.toContain('damaged');
   });
 
@@ -688,13 +688,13 @@ describe('Check a backup: every photo and voice note the journal shows is inside
     expect(s.missingVoiceNotes).toBe(1);
     const r = formatVerifyReport(s, 'ok', 'v3');
     expect(r.level).toBe('warn');
-    expect(r.message).toContain('WARNING: 1 photo and 1 voice note your journal shows are not in this file');
+    expect(r.message).toContain('1 photo and 1 voice note your journal shows are not in this file');
     expect(r.message).not.toContain('Every photo');
   });
 
   it('two of one kind read as a plural', () => {
     const s = summarizeBackupManifest(file([img('p8'), img('p9')], []));
-    expect(formatVerifyReport(s, 'ok', 'v3').message).toContain('WARNING: 2 photos your journal shows are not in this file');
+    expect(formatVerifyReport(s, 'ok', 'v3').message).toContain('2 photos your journal shows are not in this file');
   });
 
   it('a file with no journal, or one the restore skips, makes no claim either way', () => {

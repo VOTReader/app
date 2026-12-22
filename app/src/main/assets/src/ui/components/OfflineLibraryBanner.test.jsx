@@ -39,30 +39,30 @@ describe('OfflineLibraryBanner (B5)', () => {
     const b = container.querySelector('.offline-library-banner');
     expect(b).not.toBeNull();
     expect(b && b.querySelector('.ui-notice').getAttribute('role')).toBe('status');  // WS6: the Notice inside the strip
-    expect(b && b.textContent).toContain('Offline library incomplete');
-    expect(b && b.textContent).toContain('3 files did not download.');
-    expect(getByText('Retry')).toBeTruthy();
+    expect(b && b.textContent).toContain('Not everything opens offline yet');
+    expect(b && b.textContent).toContain('3 files didn’t download.');
+    expect(getByText('Try again')).toBeTruthy();
   });
 
   it('Retry repairs, shows "complete" only on the fresh complete read', async () => {
     const w = fakeWorker({ CHECK_OFFLINE: status(['a']), REPAIR_OFFLINE: status([]) });
     const { container, getByText } = render(<OfflineLibraryBanner />);
     await act(async () => { await OfflineLibrary.check(() => w, 1000); });
-    expect(container.textContent).toContain('1 file did not download.');
-    fireEvent.click(getByText('Retry'));
+    expect(container.textContent).toContain('1 file didn’t download.');
+    fireEvent.click(getByText('Try again'));
     await settle();
-    expect(container.textContent).toContain('Offline library complete');
+    expect(container.textContent).toContain('Everything opens offline now');
   });
 
   it('a repair that fails says what is still missing and how to fix it', async () => {
     const w = fakeWorker({ CHECK_OFFLINE: status(['a', 'b']), REPAIR_OFFLINE: status(['a', 'b']) });
     const { container, getByText } = render(<OfflineLibraryBanner />);
     await act(async () => { await OfflineLibrary.check(() => w, 1000); });
-    fireEvent.click(getByText('Retry'));
+    fireEvent.click(getByText('Try again'));
     await settle();
     expect(container.textContent).toContain('2 files are still missing.');
-    expect(container.textContent).toContain('Connect to the internet, then retry.');
-    expect(getByText('Retry')).toBeTruthy();
+    expect(container.textContent).toContain('Check your connection, then try again.');
+    expect(getByText('Try again')).toBeTruthy();
   });
 
   it('while retrying it can still be dismissed (refuter critique: a 3-minute strip with no close)', async () => {
@@ -75,13 +75,13 @@ describe('OfflineLibraryBanner (B5)', () => {
     };
     const { container, getByText, getByLabelText } = render(<OfflineLibraryBanner />);
     await act(async () => { await OfflineLibrary.check(() => w, 1000); });
-    fireEvent.click(getByText('Retry'));
+    fireEvent.click(getByText('Try again'));
     await settle();
     expect(container.textContent).toContain('Downloading 1 missing file');
     fireEvent.click(getByLabelText('Dismiss'));
     expect(container.querySelector('.offline-library-banner')).toBeNull();
     await act(async () => { release(status([])); for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-    expect(container.textContent).toContain('Offline library complete');
+    expect(container.textContent).toContain('Everything opens offline now');
   });
 
   it('dismiss hides it for this session', async () => {
@@ -117,19 +117,19 @@ describe('OfflineLibraryBanner (B5)', () => {
 /* U09.5 (UX wave 3): Settings > Your Data says, standing, whether the offline library is ready. */
 describe('OfflineLibraryStatus (the Settings line)', () => {
   it('words for every phase', () => {
-    expect(offlineLibraryWords('complete', 0)).toBe('Ready. Every book opens without a connection.');
+    expect(offlineLibraryWords('complete', 0)).toBe('Ready. Everything opens offline.');
     expect(offlineLibraryWords('incomplete', 3)).toBe('Not ready. 3 files are missing.');
     expect(offlineLibraryWords('dismissed', 1)).toBe('Not ready. 1 file is missing.');
     expect(offlineLibraryWords('retrying', 2)).toBe('Downloading 2 missing files…');
-    expect(offlineLibraryWords('unknown', 0)).toBe('Not checked yet. The app saves every book on this phone by itself while it has a connection.');   // intuit-fix #6: a reason, and what happens next
+    expect(offlineLibraryWords('unknown', 0)).toBe('Not checked yet. While it is online, the app saves everything there is to read on this phone.');   // intuit-fix #6: a reason, and what happens next
   });
 
   it('says what the worker found, and offers Retry while files are missing', async () => {
     const { container } = render(<OfflineLibraryStatus />);
-    expect(container.textContent).toBe('Not checked yet. The app saves every book on this phone by itself while it has a connection.');
+    expect(container.textContent).toBe('Not checked yet. While it is online, the app saves everything there is to read on this phone.');
     await act(async () => { await OfflineLibrary.check(() => fakeWorker({ CHECK_OFFLINE: status(['a.js', 'b.js']) })); });
     await settle();
-    expect(container.textContent).toBe('Not ready. 2 files are missing. Retry');
-    expect(container.querySelector('button').textContent).toBe('Retry');
+    expect(container.textContent).toBe('Not ready. 2 files are missing. Try again');
+    expect(container.querySelector('button').textContent).toBe('Try again');
   });
 });

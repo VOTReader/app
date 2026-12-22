@@ -54,11 +54,11 @@ function count(n, one, many) { return n === 1 ? '1 ' + one : n + ' ' + many; }
  * @param {string} phase @param {number} missing @returns {string}
  */
 export function offlineLibraryWords(phase, missing) {
-  if (phase === 'complete' || phase === 'fixed') return 'Ready. Every book opens without a connection.';
+  if (phase === 'complete' || phase === 'fixed') return 'Ready. Everything opens offline.';
   if (phase === 'retrying') return 'Downloading ' + count(missing, 'missing file', 'missing files') + '…';
   if (phase === 'incomplete' || phase === 'still' || phase === 'dismissed') return 'Not ready. ' + count(missing, 'file is', 'files are') + ' missing.';
   // intuit-fix #6: the worker has not answered yet (still saving on a first visit, or none here): say why and what follows
-  return deviceCopy('Not checked yet. The app saves every book on this phone by itself while it has a connection.');
+  return deviceCopy('Not checked yet. While it is online, the app saves everything there is to read on this phone.');
 }
 
 /** The Settings line, with Retry while files are missing. */
@@ -69,8 +69,8 @@ export function OfflineLibraryStatus() {
   const retry = phase === 'incomplete' || phase === 'still' || phase === 'dismissed';
   return (
     <span className="offline-library-status">
-      {phase === 'complete' || phase === 'fixed' ? 'Every book opens without a connection.' : offlineLibraryWords(phase, missing)}
-      {retry ? <>{' '}<button type="button" className="settings-clear-btn" onClick={() => { OfflineLibrary.retry(); }}>Retry</button></> : null}
+      {phase === 'complete' || phase === 'fixed' ? 'Everything opens offline.' : offlineLibraryWords(phase, missing)}
+      {retry ? <>{' '}<button type="button" className="settings-clear-btn" onClick={() => { OfflineLibrary.retry(); }}>Try again</button></> : null}
     </span>
   );
 }
@@ -90,15 +90,15 @@ export function OfflineLibraryBanner() {
   /** @type {{ lead: string, detail: string, retry: boolean, close: boolean } | null} */
   let view = null;
   if (phase === 'incomplete') {
-    view = { lead: 'Offline library incomplete.', detail: count(missing, 'file did not download.', 'files did not download.'), retry: true, close: true };
+    view = { lead: 'Not everything opens offline yet.', detail: count(missing, 'file didn’t download.', 'files didn’t download.'), retry: true, close: true };
   } else if (phase === 'retrying') {
     view = { lead: 'Downloading ' + count(missing, 'missing file', 'missing files') + '…', detail: '', retry: false, close: true };
   } else if (phase === 'fixed') {
-    view = { lead: 'Offline library complete.', detail: '', retry: false, close: false };
+    view = { lead: 'Everything opens offline now.', detail: '', retry: false, close: false };
   } else if (phase === 'still') {
     view = {
-      lead: 'Offline library incomplete.',
-      detail: count(missing, 'file is still missing.', 'files are still missing.') + ' Connect to the internet, then retry.',
+      lead: 'Not everything opens offline yet.',
+      detail: count(missing, 'file is still missing.', 'files are still missing.') + ' Check your connection, then try again.',
       retry: true,
       close: true,
     };
@@ -110,7 +110,7 @@ export function OfflineLibraryBanner() {
     // WS6 (mock sy-notices): the one notice style, Retry at its right, the x only while it can go.
     <div className="sh-banner sh-banner-gold offline-library-banner" ref={ref}>
       <Notice icon="dl" inline title={view.lead.replace(/\.$/, '')} text={view.detail}
-        actions={view.retry ? [{ label: 'Retry', onClick: () => { OfflineLibrary.retry(); } }] : []}
+        actions={view.retry ? [{ label: 'Try again', onClick: () => { OfflineLibrary.retry(); } }] : []}
         onDismiss={view.close ? () => OfflineLibrary.dismiss() : undefined} />
     </div>
   );

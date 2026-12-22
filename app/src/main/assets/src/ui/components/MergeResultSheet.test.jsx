@@ -15,18 +15,18 @@ afterEach(async () => { cleanup(); localStorage.clear(); await dropMergeUndo(); 
 describe('mergeResultWords', () => {
   it('counts what was added per kind and what was already here', () => {
     const w = mergeResultWords({ counts: { added: { notes: 212, highlights: 1040, bookmarks: 14, journal: 31, readMarks: 1 }, already: 90, twins: 6, newer: 2 }, newMedia: 3, missingMedia: 1, problems: [] });
-    expect(w.title).toBe('Backup merged');
+    expect(w.title).toBe('Backup added');
     expect(w.lines[0]).toBe('Added 212 notes, 1,040 highlights, 14 bookmarks, 31 journal entries, 1 place marked read and 3 photos and voice notes.');
     expect(w.lines[1]).toBe('96 were already here.');
     expect(w.lines[2]).toBe('2 were changed later in the backup, so the backup’s version is kept.');
-    expect(w.lines[3]).toBe('1 photo or voice note that the backup’s journal entries show was not in the file.');
+    expect(w.lines[3]).toBe('1 photo or voice note from the backup’s journal was not in the file.');
   });
   it('merge-2: read marks are letters, chapters and entries: the line says places, as Verify and the restore summary do', () => {
     expect(mergeResultWords({ counts: { added: { readMarks: 964 }, already: 0, twins: 0, newer: 0 } }).lines[0]).toBe('Added 964 places marked read.');
   });
   it('nothing new says so; a cut-off merge offers Undo', () => {
     expect(mergeResultWords({ counts: { added: {}, already: 5, twins: 0, newer: 0 } }).lines).toEqual(['Nothing new: everything in the backup was already on this phone.']);
-    expect(mergeResultWords({ failed: true }).title).toBe('The merge did not finish');
+    expect(mergeResultWords({ failed: true }).title).toBe('Not all of the backup was added');
   });
 
   it('lw-data-21: a full shelf says, in one line, what from the backup did not fit; nothing else moves', () => {
@@ -105,7 +105,7 @@ describe('a Replace\'s result', () => {
     const toast = vi.fn(); g.showToast = toast;
     render(<MergeResultSheet />);
     await vi.waitFor(() => expect(toast).toHaveBeenCalled());
-    expect(toast.mock.calls[0][0].text).toBe('Restore undone. This phone is back as it was.');
+    expect(toast.mock.calls[0][0].text).toBe('Undone. This phone is back as it was.');
     delete g.showToast; delete g.IDBAdapter; delete g.JournalMediaStore;
   });
   // lw-data-26 (main CI red 5334dc773): the sheet showed at mount and its Undo only after the boot's lock and copy
@@ -120,17 +120,17 @@ describe('a Replace\'s result', () => {
     cleanup();
     localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind: 'replace', token: 'r1', at: Date.now(), failed: true }));
     render(<MergeResultSheet />);
-    expect(screen.queryByText('The copy to undo it with is gone.')).toBeNull();
+    expect(screen.queryByText('This can no longer be undone.')).toBeNull();
     await screen.findByText('The restore did not finish');
-    expect(screen.getByRole('button', { name: 'Undo the restore' })).toBeTruthy();
-    expect(screen.queryByText('The copy to undo it with is gone.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+    expect(screen.queryByText('This can no longer be undone.')).toBeNull();
   });
-  it('a cut-off Replace offers "Undo the restore"', async () => {
+  it('a cut-off Replace offers "Undo"', async () => {
     await saveMergeUndo({ token: 'r1', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace' });
     localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind: 'replace', token: 'r1', at: Date.now(), failed: true }));
     render(<MergeResultSheet />);
-    expect(await screen.findByRole('button', { name: 'Undo the restore' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Keep as it is' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Keep it as it is' })).toBeTruthy();
   });
   it('a failed Undo names the restore', async () => {
     const toast = vi.fn(); /** @type {any} */ (globalThis).showToast = toast;
@@ -140,7 +140,7 @@ describe('a Replace\'s result', () => {
     const x = { token: 'x', at: Date.now(), names: ['vot-notes'], pre: { 'vot-notes': {} }, mediaBefore: [], votes: null, kind: /** @type {'replace'} */ ('replace') };
     await saveMergeUndo(x);   // lw-data-16: Undo acts only on a record that is there
     expect(await runMergeUndo(x)).toBe(false);
-    expect(toast.mock.calls[0][0].text).toBe('Could not undo the restore just now. Try again.');
+    expect(toast.mock.calls[0][0].text).toBe('Couldn’t undo it just now. Try again.');
     delete g.showToast; delete g.IDBAdapter; delete g.JournalMediaStore;
   });
 });
@@ -152,14 +152,14 @@ describe('MergeResultSheet', () => {
     await saveMergeUndo(copy);
     localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ token: 't1', at: Date.now(), counts: { added: { notes: 2 }, already: 1, twins: 0, newer: 0 } }));
     render(<MergeResultSheet />);
-    expect(await screen.findByText('Backup merged')).toBeTruthy();
+    expect(await screen.findByText('Backup added')).toBeTruthy();
     expect(screen.getByText('Added 2 notes.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' }).className).toMatch(/\bis-primary\b/);
     await screen.findByRole('button', { name: 'Undo' });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); });
     expect(localStorage.getItem(MERGE_RESULT_KEY)).toBeNull();
     await vi.waitFor(async () => expect(await readMergeUndo()).toBeNull());
-    expect(screen.queryByText('Backup merged')).toBeNull();
+    expect(screen.queryByText('Backup added')).toBeNull();
   });
   it('offers no Undo when the copy is another merge\'s or too old', async () => {
     await saveMergeUndo({ ...copy, token: 'other' });
@@ -197,7 +197,7 @@ describe('MergeResultSheet', () => {
     const hold = navigator.locks.request('votreader-backup-import', async () => { held(); await new Promise((r) => setTimeout(r, 400)); });
     await isHeld;
     expect(await runMergeUndo(copy, { waitMs: 100 })).toBe(false);
-    expect(toast.mock.calls[0][0].text).toBe('Something else on this phone is still saving. Try Undo again in a moment.');
+    expect(toast.mock.calls[0][0].text).toBe('Something else on this phone is still saving. Try again in a moment.');
     await hold;
     expect(await readMergeUndo()).not.toBeNull();
     delete (/** @type {any} */ (globalThis)).showToast;

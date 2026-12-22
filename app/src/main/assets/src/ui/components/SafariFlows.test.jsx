@@ -86,7 +86,7 @@ describe('Safari7DayModal', () => {
     var { container } = render(<Safari7DayModal />);
     expect(container.querySelector('.sh-modal-backdrop')).not.toBeNull();
     expect(container.querySelector('.sh-modal-title').textContent).toBe('Before you start saving');
-    const dialog = screen.getByRole('dialog', { name: 'Safari storage warning' });
+    const dialog = screen.getByRole('dialog', { name: 'Before you start saving' });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
@@ -98,11 +98,11 @@ describe('Safari7DayModal', () => {
     expect(container.querySelector('.sh-modal-backdrop')).toBeNull();
   });
 
-  it('"I understand the risk" calls dismissScenario', () => {
+  it('"Don’t ask again" calls dismissScenario', () => {
     _report = _makeReport({ safariGateBlocked: true });
     var { container } = render(<Safari7DayModal />);
     var btns = container.querySelectorAll('.sh-modal-btn');
-    var riskBtn = Array.from(btns).find((b) => b.textContent.includes('I understand'));
+    var riskBtn = Array.from(btns).find((b) => b.textContent.includes('Don’t ask again'));
     act(() => { /** @type {HTMLElement} */ (riskBtn).click(); });
     expect(/** @type {any} */ (globalThis).StorageHealth.dismissScenario).toHaveBeenCalledWith('safari-7day', 'understood');
   });
@@ -112,7 +112,7 @@ describe('Safari7DayModal', () => {
     _report = _makeReport({ safariGateBlocked: true });
     var { container } = render(<Safari7DayModal />);
     var labels = Array.from(container.querySelectorAll('.sh-modal-btn')).map((b) => b.textContent.trim());
-    expect(labels).toEqual(['How to add to Home Screen', 'I understand the risk', 'Not now']);
+    expect(labels).toEqual(['Show me how', 'Don’t ask again', 'Not now']);
     var later = Array.from(container.querySelectorAll('.sh-modal-btn')).find((b) => b.textContent.trim() === 'Not now');
     act(() => { /** @type {HTMLElement} */ (later).click(); });
     expect(/** @type {any} */ (globalThis).StorageHealth.dismissScenario).toHaveBeenCalledWith('safari-7day', 'later');
@@ -121,14 +121,14 @@ describe('Safari7DayModal', () => {
   it('keeps its data-safety sentences word for word', () => {
     _report = _makeReport({ safariGateBlocked: true });
     var { container } = render(<Safari7DayModal />);
-    expect(container.querySelector('.sh-modal-text').textContent).toBe("Safari may delete your saved notes and highlights if you don't visit for 7 days. To keep your data safe, add VOTReader to your Home Screen.");
+    expect(container.querySelector('.sh-modal-text').textContent).toBe("Safari may delete your notes and highlights if you don’t open VOTReader for 7 days. To keep them, add VOTReader to your Home Screen.");
   });
 
-  it('"How to add to Home Screen" shows instructions', () => {
+  it('"Show me how" shows instructions', () => {
     _report = _makeReport({ safariGateBlocked: true });
     var { container } = render(<Safari7DayModal />);
     var howBtn = Array.from(container.querySelectorAll('.sh-modal-btn')).find(
-      (b) => b.textContent.includes('How to add')
+      (b) => b.textContent.includes('Show me how')
     );
     expect(container.querySelector('.sh-modal-instructions')).toBeNull();
     act(() => { /** @type {HTMLElement} */ (howBtn).click(); });
@@ -146,7 +146,7 @@ describe('Safari7DayModal', () => {
       _report = _makeReport({ safariGateBlocked: true, platform: 'safari-tab' });
       var { container } = render(<Safari7DayModal />);
       var howBtn = Array.from(container.querySelectorAll('.sh-modal-btn')).find(
-        (b) => b.textContent.includes('How to add')
+        (b) => b.textContent.includes('Show me how')
       );
       act(() => { /** @type {HTMLElement} */ (howBtn).click(); });
       return /** @type {HTMLElement} */ (container.querySelector('.sh-modal-instructions')).textContent;
@@ -239,7 +239,7 @@ describe('IosPwaWelcomeCard', () => {
     _report = _makeReport({ platform: 'safari-pwa' });
     var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
     expect(container.querySelector('.sh-welcome-card')).not.toBeNull();
-    expect(container.querySelector('.sh-modal-title').textContent).toBe('Welcome to VOTReader!');
+    expect(container.querySelector('.sh-modal-title').textContent).toBe('Welcome to VOTReader');
     const dialog = screen.getByRole('dialog', { name: 'Welcome to VOTReader' });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.contains(document.activeElement)).toBe(true);
@@ -250,7 +250,7 @@ describe('IosPwaWelcomeCard', () => {
     const before = JSON.parse(JSON.stringify(StateStore.get()));
     var { container } = render(<IosPwaWelcomeCard onNavigateSettings={() => {}} />);
     var skipBtn = Array.from(container.querySelectorAll('.sh-modal-btn')).find(
-      (b) => b.textContent.includes('skip')
+      (b) => b.textContent.includes('new here')
     );
     act(() => { /** @type {HTMLElement} */ (skipBtn).click(); });
     expect(container.querySelector('.sh-welcome-card')).toBeNull();
@@ -269,7 +269,7 @@ describe('IosPwaWelcomeCard', () => {
     var nav = vi.fn();
     var { container } = render(<IosPwaWelcomeCard onNavigateSettings={nav} />);
     var importBtn = Array.from(container.querySelectorAll('.sh-modal-btn')).find(
-      (b) => b.textContent.includes('import')
+      (b) => b.textContent.includes('Bring my data')
     );
     act(() => { /** @type {HTMLElement} */ (importBtn).click(); });
     expect(localStorage.getItem('vot-ios-pwa-welcomed')).toBe('1');

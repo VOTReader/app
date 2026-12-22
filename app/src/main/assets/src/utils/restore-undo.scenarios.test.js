@@ -4,7 +4,7 @@
    it back, and each test says what the library must be after Undo. One test per hole the four refuter rounds on
    branch lw-data-15 found (lanes/lw-data/out/lw-data-15-undo.md):
    - a try that stops part way, then a retry of the same file: Undo goes back to before the FIRST try;
-   - 'Keep as it is' on the reopened 'did not finish' sheet, then a retry: the same;
+   - 'Keep it as it is' on the reopened 'did not finish' sheet, then a retry: the same;
    - a retry refused by another tab's lock changes nothing;
    - a second tab's sheet closed while a restore runs never drops that restore's copy;
    - a different file after a failed try gets its own Undo, and the failed try's Undo comes back after it;
@@ -128,11 +128,11 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     expect(LIB).toEqual(ORIGINAL);
   });
 
-  it('r4: the reopened "did not finish" sheet closed with "Keep as it is", then a retry that lands: Undo still goes back to before the first try', async () => {
+  it('r4: the reopened "did not finish" sheet closed with "Keep it as it is", then a retry that lands: Undo still goes back to before the first try', async () => {
     G.applyImportPayload.mockImplementationOnce(writeHalf);
     await replace(fileA).catch(() => {});
     await boot();
-    await tap('Keep as it is');
+    await tap('Keep it as it is');
     await replace(fileA);
     console.log('DBG', localStorage.getItem(MERGE_RESULT_KEY), JSON.stringify(await (await import('./merge-undo.js')).readUndoRecords()), JSON.stringify(LIB));
     await undoFromSheet('Undo');
@@ -147,7 +147,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     G.applyImportPayload.mockImplementationOnce(async () => { throw REFUSED(); });
     await replace(fileA);
     delete G.withImportLock;
-    await undoFromSheet('Undo the restore');
+    await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
 
@@ -167,7 +167,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     expect(LIB).toEqual(landedB);                              // before A = B's library, not a half state, not lost
   });
 
-  it('r4 low: a second tab\'s "Keep as it is" while a retry of the same file runs drops nothing: Undo goes back to before the first try', async () => {
+  it('r4 low: a second tab\'s "Keep it as it is" while a retry of the same file runs drops nothing: Undo goes back to before the first try', async () => {
     G.applyImportPayload.mockImplementationOnce(writeHalf);
     await replace(fileA).catch(() => {});
     let finish;
@@ -175,7 +175,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     const running = replace(fileA);
     await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
     await boot();
-    await tap('Keep as it is');
+    await tap('Keep it as it is');
     finish();
     await running;
     await undoFromSheet('Undo');
@@ -190,7 +190,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     expect(LIB).toEqual(fileB.stores);
     await undoFromSheet('Undo');
     expect(LIB).toEqual(half);
-    await undoFromSheet('Undo the restore');
+    await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
 
@@ -202,7 +202,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     await vi.waitFor(() => expect(LIB['vot-bookmarks'][0].id).toBe('bk-A'));
     delete G.withImportLock;
     localStorage.removeItem(MERGE_RESULT_KEY);
-    await undoFromSheet('Undo the restore');
+    await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
 
@@ -218,7 +218,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     const at = Date.now() - 60000;
     await seedOldBuildCopy(at, at + 5);
     LIB['vot-bookmarks'] = clone(fileA.stores['vot-bookmarks']);   // half written
-    await undoFromSheet('Undo the restore');
+    await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
 
@@ -228,16 +228,16 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     LIB['vot-bookmarks'] = clone(fileA.stores['vot-bookmarks']);   // half written
     renderHook(() => useRestoreGuard());                          // no navigator.locks here: it removes the marker at once
     expect(localStorage.getItem('vot-restore-inflight')).toBeNull();
-    await undoFromSheet('Undo the restore');
+    await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
 
-  it('refuter r2: the same, then "Keep as it is" and a retry of the same file that lands: Undo goes back to before the old build\'s try', async () => {
+  it('refuter r2: the same, then "Keep it as it is" and a retry of the same file that lands: Undo goes back to before the old build\'s try', async () => {
     const at = Date.now() - 60000;
     await seedOldBuildCopy(at, at + 5);
     LIB['vot-bookmarks'] = clone(fileA.stores['vot-bookmarks']);
     await boot();
-    await tap('Keep as it is');
+    await tap('Keep it as it is');
     await replace(fileA);
     await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
@@ -247,8 +247,8 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     const at = Date.now() - 60000;
     await seedOldBuildCopy(at, at - 5000);
     await boot();
-    expect(screen.queryByRole('button', { name: 'Keep as it is' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Undo the restore' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Keep it as it is' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 
   it('refuter r3: a landed old-build copy stays landed after a new-build try that failed left its own marker: Undo never goes back past it', async () => {
@@ -258,10 +258,10 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     const LATER = clone(LIB);
     G.applyImportPayload.mockImplementationOnce(writeHalf);
     await replace(fileA);                                // new build: fails part way, its marker stays
-    await undoFromSheet('Undo the restore');
+    await undoFromSheet('Undo');
     expect(LIB).toEqual(LATER);
     await boot();
-    expect(screen.queryByRole('button', { name: 'Undo the restore' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     expect(LIB).toEqual(LATER);
   });
 
@@ -275,11 +275,11 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
   /** lw-data-25: one copy is a head plus its parts (K#p:...) and pieces; the records are the keys with no '#'. */
   const recordKeys = (keys) => keys.filter((k) => String(k).indexOf('#') < 0);
 
-  it('lw-data-17: a copy kept by "Keep as it is" goes at the first boot past its day, with no note or marker left', async () => {
+  it('lw-data-17: a copy kept by "Keep it as it is" goes at the first boot past its day, with no note or marker left', async () => {
     G.applyImportPayload.mockImplementationOnce(writeHalf);
     await replace(fileA);
     await boot();
-    await tap('Keep as it is');
+    await tap('Keep it as it is');
     localStorage.removeItem('vot-restore-inflight');
     expect(recordKeys(await rawUndoKeys()).length).toBe(1);
     const t = Date.now() + 25 * 3600 * 1000;
@@ -292,7 +292,7 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     G.applyImportPayload.mockImplementationOnce(writeHalf);
     await replace(fileA);
     await boot();
-    await tap('Keep as it is');
+    await tap('Keep it as it is');
     localStorage.removeItem('vot-restore-inflight');
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 23 * 3600 * 1000);
     await boot();
@@ -332,14 +332,14 @@ describe.each(BUILDS)('lw-data-17: a phone updated mid-restore from old build %s
 
   it('failed with its note: "did not finish", Undo goes back to before it', async () => {
     await seedState(build, 'failed-note');
-    await undoFromSheet('Undo the restore');
+    await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
 
-  it('failed with its note, "Keep as it is", then a retry of the same file that lands: Undo goes back to before the old try', async () => {
+  it('failed with its note, "Keep it as it is", then a retry of the same file that lands: Undo goes back to before the old try', async () => {
     await seedState(build, 'failed-note');
     await boot();
-    await tap('Keep as it is');
+    await tap('Keep it as it is');
     await replace(fileA);
     await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
@@ -347,14 +347,14 @@ describe.each(BUILDS)('lw-data-17: a phone updated mid-restore from old build %s
 
   it('killed mid-write (copy, marker, no note): "did not finish", Undo goes back to before it', async () => {
     await seedState(build, 'killed');
-    await undoFromSheet('Undo the restore');
+    await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
 
-  it('killed mid-write, "Keep as it is", then a retry of the same file that lands: Undo goes back to before the old try', async () => {
+  it('killed mid-write, "Keep it as it is", then a retry of the same file that lands: Undo goes back to before the old try', async () => {
     await seedState(build, 'killed');
     await boot();
-    await tap('Keep as it is');
+    await tap('Keep it as it is');
     await replace(fileA);
     await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
@@ -418,7 +418,7 @@ describe('an Undo that fails', () => {
     await tap('Undo');
     expect(G.setStoreWriteFence).toHaveBeenLastCalledWith(false);
     expect(G.announceLibraryChange).toHaveBeenLastCalledWith('unchanged', undefined);
-    expect(G.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/^Could not undo/) }));
+    expect(G.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/^Couldn’t undo/) }));
     expect(LIB).toEqual(was);
     await new Promise((r) => setTimeout(r, PARTIAL_RELOAD_MS + 100));
     expect(window.location.reload).not.toHaveBeenCalled();

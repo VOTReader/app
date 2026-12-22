@@ -327,7 +327,7 @@ function _showRestoredNote() {
   let when = 'earlier';
   try { if (note && note.at) when = new Date(note.at).toLocaleString(undefined, { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (_e) { /* keep 'earlier' */ }
   try {
-    showToast({ id: 'vot-toast-restored', className: 'vot-toast', text: 'Your library was restored from the copy saved ' + when + '.', durationMs: 6000 });
+    showToast({ id: 'vot-toast-restored', className: 'vot-toast', text: 'Your data was restored from the copy saved ' + when + '.', durationMs: 6000 });
   } catch (_e) { /* no document */ }
 }
 
@@ -835,11 +835,11 @@ export async function restoreMissing(opts) {
     return false;
   };
   if (!missing) return false;
-  if (!sink || _stillLoading().length) return said('Restore could not run yet. Your library is unchanged; try again in a moment.');
+  if (!sink || _stillLoading().length) return said('Couldn’t restore yet. Nothing was changed. Try again in a moment.');
   // W8: another tab changed the library under this one: this tab's writes would not land.
-  if (heldByOtherTab()) return said('Your library was changed in another tab. Reload this tab, then try Restore again.');
+  if (heldByOtherTab()) return said('Your data was changed in another tab. Reload this tab, then try again.');
   const snap = _parse(await sink.read(missing.name));
-  if (!snap) return said('The saved copy could not be read. Your library is unchanged.');
+  if (!snap) return said('Couldn’t read the saved copy. Nothing was changed.');
   // W8 refuter round 2: an Import or Clear All in another tab holds the backup Web Lock while it
   // writes the library; a Restore holds it too, so two tabs never write the library at once (a
   // Restore's merge read the library before the import and would land over it). Another backup
@@ -853,7 +853,7 @@ export async function restoreMissing(opts) {
   }, 10000);
   if (!ran && !(opts && opts.auto)) {
     try {
-      showToast({ id: 'vot-toast-restore', className: 'vot-toast', text: deviceCopy('Something else on this phone is still saving. Try Restore again in a moment.'), durationMs: 5000 });
+      showToast({ id: 'vot-toast-restore', className: 'vot-toast', text: deviceCopy('Something else on this phone is still saving. Try again in a moment.'), durationMs: 5000 });
     } catch (_e) { /* no document */ }
   }
   return restored;
@@ -865,18 +865,18 @@ export async function restoreMissing(opts) {
  * @param {readonly string[]} written @returns {string}
  */
 export function partialRestoreWords(written) {
-  if (!written.length) return 'Could not restore just now. Your data is unchanged; try again in a moment.';
+  if (!written.length) return 'Couldn’t restore just now. Nothing was changed. Try again in a moment.';
   /** @type {string[]} */ const named = [];
   let others = 0;
   for (const name of written) {
-    const w = name === 'song-votes' ? 'Liked Songs' : storeLabel(name);
+    const w = name === 'song-votes' ? 'liked songs' : storeLabel(name);
     if (w === name) others += 1; else if (named.indexOf(w) < 0) named.push(w);
   }
   const what = named.length
     ? 'Your ' + (named.length < 2 ? named[0] : named.slice(0, -1).join(', ') + ' and ' + named[named.length - 1])
       + (others ? ' and ' + others + ' other part' + (others === 1 ? '' : 's') : '') + ' came back'
     : others + ' part' + (others === 1 ? '' : 's') + ' of your data came back';
-  return 'Restore stopped part way. ' + what + '; the rest is as it was. Try Restore again in a moment.';
+  return 'The restore stopped part way. ' + what + '; the rest is as it was. Try again in a moment.';
 }
 
 /**

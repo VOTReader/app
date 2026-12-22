@@ -195,8 +195,8 @@ describe('the empty state (rule 15) and the notice', () => {
   it('a failed save is announced at once; a plain notice is a status; dismiss only when given', () => {
     const back = vi.fn(); const x = vi.fn();
     const { container } = render(<>
-      <Notice tone="danger" title="Your last change could not be saved" text="Storage is full." actions={[{ label: 'Back up now', onClick: back }]} />
-      <Notice title="Offline library incomplete" text="3 files did not download." inline actions={[{ label: 'Retry', onClick: () => {} }]} onDismiss={x} dismissLabel="Hide" />
+      <Notice tone="danger" title="Your last change wasn’t saved" text="Storage is full." actions={[{ label: 'Back up now', onClick: back }]} />
+      <Notice title="Offline library incomplete" text="3 files did not download." inline actions={[{ label: 'Try again', onClick: () => {} }]} onDismiss={x} dismissLabel="Hide" />
     </>);
     const [danger, info] = container.querySelectorAll('.ui-notice');
     expect(danger.getAttribute('role')).toBe('alert');

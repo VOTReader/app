@@ -23,7 +23,7 @@ export function Safari7DayModal() {
   useModalRegistry({ id: 'safari-7day-modal', dismiss: _dismiss, active: visible });
 
   /* Back or Escape: this session only. The two buttons are the reader's answer and outlast it (newcomer,
-     2026-11-27): "I understand the risk" for good, "Not now" for a while (storage-health's SAFARI_REST_DAYS). */
+     2026-11-27): "Don’t ask again" for good, "Not now" for a while (storage-health's SAFARI_REST_DAYS). */
   function _dismiss() {
     StorageHealth.dismissScenario('safari-7day');
   }
@@ -45,28 +45,28 @@ export function Safari7DayModal() {
 
   return (
     <div className="sh-modal-backdrop">
-      <div className="sh-modal" ref={trapRef} role="dialog" aria-modal="true" aria-label="Safari storage warning">
+      <div className="sh-modal" ref={trapRef} role="dialog" aria-modal="true" aria-label="Before you start saving">
         <h3 className="ui-sheet-title sh-modal-title">Before you start saving</h3>
         <p className="ui-sheet-body sh-modal-text">
-          {"Safari may delete your saved notes and highlights if you don't visit for 7 days. "}
-          {"To keep your data safe, add VOTReader to your Home Screen."}
+          {"Safari may delete your notes and highlights if you don’t open VOTReader for 7 days. "}
+          {"To keep them, add VOTReader to your Home Screen."}
         </p>
         {showInstructions && (
           <div className="sh-modal-instructions">
             {isMac
-              ? <p className="ui-sheet-body sh-modal-text">In Safari: <strong>File</strong> {'>'} <strong>Add to Dock</strong></p>
-              : <p className="ui-sheet-body sh-modal-text">Tap the <strong>Share</strong> button {'>'} <strong>Add to Home Screen</strong></p>
+              ? <p className="ui-sheet-body sh-modal-text">In Safari, open the <strong>File</strong> menu and choose <strong>Add to Dock</strong>.</p>
+              : <p className="ui-sheet-body sh-modal-text">Tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>.</p>
             }
           </div>
         )}
         <div className="sh-modal-actions">
           {!showInstructions && (
             <button className="ui-btn is-primary sh-modal-btn sh-modal-btn-primary" onClick={() => setShowInstructions(true)}>
-              How to add to Home Screen
+              Show me how
             </button>
           )}
           <button className="ui-btn sh-modal-btn sh-modal-btn-secondary" onClick={() => _answer('understood')}>
-            I understand the risk
+            Don’t ask again
           </button>
           <button className="ui-btn sh-modal-btn sh-modal-btn-secondary sh-modal-btn-later" onClick={() => _answer('later')}>
             Not now
@@ -127,22 +127,22 @@ export function IosPwaWelcomeCard({ onNavigateSettings }) {
   return (
     <div className="sh-modal-backdrop sh-welcome-card">
       <div className="sh-modal" ref={trapRef} role="dialog" aria-modal="true" aria-label="Welcome to VOTReader">
-        <h3 className="ui-sheet-title sh-modal-title">Welcome to VOTReader!</h3>
+        <h3 className="ui-sheet-title sh-modal-title">Welcome to VOTReader</h3>
         <p className="ui-sheet-body sh-modal-text">
-          {"If you've been using VOTReader in Safari, your saved data "}
-          {"didn't transfer automatically. To bring your data over:"}
+          {"If you used VOTReader in Safari before, what you made there "}
+          {"is not here yet. To bring it over:"}
         </p>
         <ol className="sh-modal-steps">
-          <li>Open VOTReader in Safari (not this app)</li>
-          <li>Go to Settings {'>'} Export</li>
-          <li>Come back here {'>'} Settings {'>'} Import</li>
+          <li>Open VOTReader in Safari, not in this app.</li>
+          <li>In Settings, under Your data, tap Back up now.</li>
+          <li>Come back here. In Settings, under Your data, tap Restore from a backup.</li>
         </ol>
         <div className="sh-modal-actions">
           <button className="ui-btn is-primary sh-modal-btn sh-modal-btn-primary" onClick={_goImport}>
-            {"I'll import my data"}
+            {"Bring my data over"}
           </button>
           <button className="ui-btn sh-modal-btn sh-modal-btn-secondary" onClick={_skip}>
-            {"I'm new — skip this"}
+            {"I’m new here"}
           </button>
         </div>
       </div>

@@ -449,8 +449,8 @@ function AboutRootRow({ onAbout }) {
 function growthLine(samples) {
   const first = samples[0];
   const delta = samples[samples.length - 1].b - first.b;
-  const how = delta > 0 ? 'Grown by ' + formatBytes(delta) : delta < 0 ? 'Shrunk by ' + formatBytes(-delta) : 'Stayed level';
-  return 'How fast your data grows. ' + how + ' across ' + samples.length + ' measurements since ' + first.d + '.';
+  const how = delta > 0 ? 'Grown by ' + formatBytes(delta) : delta < 0 ? 'Shrunk by ' + formatBytes(-delta) : 'No change';
+  return how + ' since ' + first.d + '.';
 }
 
 /**
@@ -462,13 +462,13 @@ function growthLine(samples) {
 function _backupCountRows(s, here = null) {
   /** @type {Array<[string, string]>} */
   const keys = [['Notes', 'notes'], ['Highlights', 'highlights'], ['Journal entries', 'journal'], ['Bookmarks', 'bookmarks'], ['Photos and voice notes', 'mediaCount']];
-  if (s.annotatedPassages) keys.splice(2, 0, ['Annotated passages', 'annotatedPassages']);
+  if (s.annotatedPassages) keys.splice(2, 0, ['Marked passages', 'annotatedPassages']);
   const unknown = Array.isArray(s.unknown) ? s.unknown : [];
   const skipped = Array.isArray(s.skipped) ? s.skipped : [];
   // data-7: the other kinds a restore overwrites, each when the file or this phone holds any, or the file carries
   // one it cannot count or will skip (a plans-and-progress backup read as zeros, and 627 read marks on this phone
   // never showed). The two notebook stores are two rows: a file may carry one and leave the other alone.
-  for (const kk of /** @type {Array<[string, string]>} */ ([['Links', 'links'], ['Notebooks', 'notebooks'], ['Journal notebooks', 'journalNotebooks'], ['Reading plans', 'plans'], ['Marked read', 'readMarks']])) {
+  for (const kk of /** @type {Array<[string, string]>} */ ([['Links', 'links'], ['Notebooks', 'notebooks'], ['Journal notebooks', 'journalNotebooks'], ['Reading plans', 'plans'], ['Read marks', 'readMarks']])) {
     if (Number(s[kk[1]] || 0) || (here && Number(here[kk[1]] || 0)) || unknown.indexOf(kk[1]) >= 0 || skipped.indexOf(kk[1]) >= 0) keys.splice(keys.length - 1, 0, kk);
   }
   return keys;
@@ -483,7 +483,7 @@ function _backupCountRows(s, here = null) {
 export function RestoreSkipNote({ s, here = null }) {
   const skipped = Array.isArray(s.skipped) ? s.skipped : [];
   if (!_backupCountRows(s, here).some(([, k]) => skipped.indexOf(k) >= 0)) return null;
-  return <p className="ws3-sheet-text ws3-skip-note">{deviceCopy("This app can't read the skipped kinds in this backup, so the restore leaves the ones on this phone as they are.")}</p>;
+  return <p className="ws3-sheet-text ws3-skip-note">{deviceCopy("This app can’t read what is marked “skipped”, so what you have of it on this phone stays as it is.")}</p>;
 }
 
 /**
@@ -495,8 +495,8 @@ export function RestoreNewerNote({ s }) {
   const n = Array.isArray(s && s.newerParts) ? s.newerParts.length : 0;
   if (!n) return null;
   const text = n === 1
-    ? 'Made by a newer version of VOTReader: 1 part of this backup cannot be read here, so it is left out. Nothing on this phone changes for it.'
-    : `Made by a newer version of VOTReader: ${n} parts of this backup cannot be read here, so they are left out. Nothing on this phone changes for them.`;
+    ? 'A newer version of VOTReader made this backup. 1 part of it can’t be read here, so it is left out.'
+    : `A newer version of VOTReader made this backup. ${n} parts of it can’t be read here, so they are left out.`;
   return <p className="ws3-sheet-text ws3-skip-note">{deviceCopy(text)}</p>;
 }
 
@@ -508,7 +508,7 @@ export function RestoreNewerNote({ s }) {
 export function RestoreAlsoNote({ s }) {
   const also = Array.isArray(s && s.alsoReplaced) ? s.alsoReplaced : [];
   if (!also.length) return null;
-  return <p className="ws3-sheet-text ws3-also-note">{'The backup also replaces: ' + also.join(' · ') + '.'}</p>;
+  return <p className="ws3-sheet-text ws3-also-note">{'It also replaces: ' + also.join(' · ') + '.'}</p>;
 }
 
 /* WS3 settings (st-restore, st-verify): what a backup file holds, one line per kind. */
@@ -524,7 +524,7 @@ export function BackupCounts({ s, here = null }) {
   // and to screen readers. A dash is hidden from screen readers, which read the words instead.
   const dash = (/** @type {string} */ words) => <span className="ws3-count-n"><span aria-hidden="true">–</span><span className="sr-only">{words}</span></span>;
   const fileCell = (/** @type {string} */ k) => (skipped.indexOf(k) >= 0
-    ? <span className="ws3-count-n is-skipped"><span aria-hidden="true">skipped</span><span className="sr-only">{"Will be skipped: this app can't read this part of the backup"}</span></span>
+    ? <span className="ws3-count-n is-skipped"><span aria-hidden="true">skipped</span><span className="sr-only">{"Skipped: this app can’t read this part of the backup"}</span></span>
     : absent.indexOf(k) >= 0
       ? dash('Not in this backup')
       : unknown.indexOf(k) >= 0
@@ -557,27 +557,27 @@ export function _verifyWords(r) {
   const settled = r.kind === 'legacy' || r.integrity === 'ok' || r.integrity === 'absent';
   // lw-data-6: photos or voice notes the journal shows that the file lacks.
   const missing = s ? describeMissingMedia(s) : { text: '', warn: false };
-  const title = !s ? 'This file could not be checked' : r.level === 'ok' ? 'This backup is intact'
+  const title = !s ? 'Couldn’t check this file' : r.level === 'ok' ? 'This backup is good'
     : damaged ? 'This backup may be damaged'
       // lw-engine-20: one session's additions only (the library could not open): never 'intact' or 'not fully checked'.
       : s.sessionOnly ? 'This file is not a full backup'
-      : skips && settled ? 'Part of this backup can\'t be restored'
+      : skips && settled ? 'Part of this backup can’t be restored'
         : missing.warn && settled ? 'Some photos or voice notes are not in this backup'
-          : 'This backup could not be fully checked';
+          : 'This backup wasn’t fully checked';
   let sub = null;
   if (s) {
-    const how = r.kind === 'legacy' ? 'older format, no checksum' : r.integrity === 'ok' ? 'integrity check passed'
-      : r.integrity === 'absent' ? 'no checksum in this file' : damaged ? 'integrity check failed' : 'the check did not finish';
+    const how = r.kind === 'legacy' ? 'an older kind of backup' : r.integrity === 'ok' ? 'every part was checked'
+      : r.integrity === 'absent' ? 'an older kind of backup' : damaged ? 'the check found a problem' : 'the check did not finish';
     sub = (_backupDay(s.date) ? 'Backup from ' + _backupDay(s.date) + ' · ' : '') + how;
   }
   let line = r.message;
   // lw-data-6: a file whose only fault is a missing photo or voice note reads like the intact one, plus the warning.
   if (s && (r.level === 'ok' || (missing.warn && settled && !skips && !damaged))) {
-    line = s.records.toLocaleString('en-US') + (s.records === 1 ? ' record' : ' records') + ' across ' + s.storeCount
-      + (s.storeCount === 1 ? ' data store' : ' data stores')
+    line = s.records.toLocaleString('en-US') + (s.records === 1 ? ' record' : ' records') + ' of ' + s.storeCount
+      + (s.storeCount === 1 ? ' kind' : ' kinds')
       + (s.mediaCount ? ', plus ' + mediaWords(s) + (s.mediaBytes ? ' (' + formatBytes(s.mediaBytes) + ')' : '') : '')
       + '.' + (missing.text ? ' ' + missing.text : '')
-      + (s.mediaCount && r.integrity === 'ok' ? ' Photos and voice notes were checked for size, not content.' : '');
+      + (s.mediaCount && r.integrity === 'ok' ? ' Photos and voice notes were checked by their size only.' : '');
   }
   return { s, title, sub, line };
 }
@@ -1816,7 +1816,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <div className="ws3-dialog-body">
               <h2 className="ws3-dialog-title" id="settings-wipe-title">Delete all your data?</h2>
               <p className="ws3-dialog-text" id="settings-wipe-text">
-                This removes every note, highlight, notebook, journal entry, bookmark, link, reading mark, history record and saved tab{wipeAudioSum && wipeAudioSum.webSongs ? deviceCopy(', the songs kept on this phone') : ''}, the search cache and the automatic copies of your data{weekly && weekly.supported ? ', including the weekly copies in Downloads/VOTReader' : ''}.{wipeAudioWords ? ' ' + (wipeAudio ? wipeAudioWords.goes : wipeAudioWords.stays) : ''} Settings go back to their defaults. This cannot be undone.
+                This deletes every note, highlight, notebook, journal entry, bookmark and link, your read marks, history and open tabs{wipeAudioSum && wipeAudioSum.webSongs ? deviceCopy(', the songs you downloaded') : ''}, and the automatic copies of your data{weekly && weekly.supported ? ', with the weekly copies in Downloads/VOTReader' : ''}.{wipeAudioWords ? ' ' + (wipeAudio ? wipeAudioWords.goes : wipeAudioWords.stays) : ''} Settings go back to how they came. This can’t be undone.
               </p>
               {/* held4 (Corbin 11-28, the hub's ruling): "all" means all, and the reader sees the cost first. With downloads
                   on the phone, one switch, on by default, with their real size; with none, the dialog is as it was. */}
@@ -1841,12 +1841,12 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 <p className="ws3-dialog-text" role="status">
                   {backupBusy ? 'Saving the backup…' : wipeBackup === 'saved' ? 'Backup saved.'
                     /* lw-engine-19 (review HIGH 1): the file holds this session's additions only; the library on disk is not in it. */
-                    : wipeBackup === 'session' ? deviceCopy('Only what you added since the app opened was saved. Your saved library could not open, so it is not in that file. Delete everything would erase it from this phone.')
+                    : wipeBackup === 'session' ? deviceCopy('Your saved data couldn’t open, so that file holds only what you added since you opened the app. Deleting everything would lose the rest.')
                     /* lw-data-18: the file lacks part of the library (unreadable photos, voice notes or stores, or recent changes). */
-                    : wipeBackup === 'partial' ? deviceCopy('The backup was saved without part of your data. This phone could not read all of it. Delete everything would erase what is missing from this phone.')
+                    : wipeBackup === 'partial' ? deviceCopy('This phone couldn’t read all of your data, so some of it is not in that backup. Deleting everything would lose it.')
                     /* lw-data-18: a browser download: nothing here can tell whether it finished. */
-                    : wipeBackup === 'download' ? 'The backup was handed to your downloads. Check that the file is there before you delete anything.'
-                    : 'No backup was made. Your data has not been backed up.'}
+                    : wipeBackup === 'download' ? 'The backup is on its way to your downloads. Check that the file is there before you delete anything.'
+                    : 'No backup was made.'}
                 </p>
               ) : null}
               </div>
@@ -1882,7 +1882,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         <ActionSheet id="settings-import-confirm" open={importConfirm != null} onClose={() => _settleImportConfirm(false)}
           className="ws3-restore" label={importConfirm && _backupDay(importConfirm.date) ? 'Backup from ' + _backupDay(importConfirm.date) : null}
           title="Restore this backup?"
-          confirm={importStep === 'replace' ? { label: 'Restore and overwrite', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } } : null}>
+          confirm={importStep === 'replace' ? { label: 'Replace what is here', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } } : null}>
           {/* lw-engine-19 (review MED 2): a file of one session's additions says so, and offers Merge only. */}
           {importSessionOnly ? <p className="ws3-sheet-text ws3-skip-note">{SESSION_ONLY_LINE}</p> : null}
           {importConfirm && importConfirm.summary ? (
@@ -1893,7 +1893,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               {importStep === 'replace' ? (
                 <>
                   <RestoreAlsoNote s={importConfirm.summary} />
-                  <p className="ws3-sheet-text">Restoring <strong>overwrites</strong> the kinds of data this backup contains. Any kind it does not include is left unchanged.{importConfirm.space || ''} You can undo it for a day.</p>
+                  <p className="ws3-sheet-text">What the backup holds <strong>takes the place</strong> of what you have here. Anything it does not hold stays as it is.{importConfirm.space || ''} You can undo it for a day.</p>
                 </>
               ) : null}
             </>
@@ -1901,13 +1901,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           {importConfirm && importStep === 'choose' ? (
             <div className="ws3-restore-choice">
               <div className="ws3-restore-option">
-                <UiButton kind="primary" wide onClick={() => _settleImportConfirm('merge')}>Merge</UiButton>
-                <p className="ws3-restore-line">{deviceCopy("Adds what this phone doesn’t have. Nothing here is removed, and you can undo it.")}</p>
+                <UiButton kind="primary" wide onClick={() => _settleImportConfirm('merge')}>Add what is missing</UiButton>
+                <p className="ws3-restore-line">{deviceCopy("Nothing on this phone is removed, and you can undo it.")}</p>
               </div>
               {importSessionOnly ? null : (
                 <div className="ws3-restore-option">
                   <UiButton wide onClick={() => setImportStep('replace')}>Replace</UiButton>
-                  <p className="ws3-restore-line">{deviceCopy("Swaps this phone’s notes, highlights and the rest for the backup’s.")}</p>
+                  <p className="ws3-restore-line">{deviceCopy("The backup’s notes, highlights and the rest take the place of this phone’s.")}</p>
                 </div>
               )}
               <UiButton kind="text" wide onClick={() => _settleImportConfirm(false)}>Cancel</UiButton>

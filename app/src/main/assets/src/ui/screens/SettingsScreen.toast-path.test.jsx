@@ -13,10 +13,11 @@ beforeEach(() => { setupSettingsGlobals(); });
 afterEach(() => { cleanup(); teardownSettingsGlobals(); });
 
 describe('the write-failure toast names the Settings path the screen really has', () => {
-  it('Settings → <group> → <button>: the group label and its button both exist', () => {
-    const m = /Settings → ([^→]+?) → ([A-Za-z ]+?)\./.exec(WRITE_FAIL_TOAST_TEXT);
+  it('<button> in Settings, under <group>: the group label and its button both exist', () => {
+    const m = /(Back up now) in Settings, under ([A-Za-z ]+)/i.exec(WRITE_FAIL_TOAST_TEXT);
     expect(m, 'the toast names a Settings path').toBeTruthy();
-    const [, group, button] = m;
+    const [, said, group] = m;
+    const button = said[0].toUpperCase() + said.slice(1);
     renderSettings();
     const section = [...document.querySelectorAll('[data-settings-group]')]
       .find((s) => s.querySelector('.settings-section-label').textContent.trim() === group.trim());
@@ -26,12 +27,12 @@ describe('the write-failure toast names the Settings path the screen really has'
   });
 
   it('never names the Storage section that does not exist', () => {
-    expect(WRITE_FAIL_TOAST_TEXT).not.toMatch(/Settings → Storage/);
+    expect(WRITE_FAIL_TOAST_TEXT).not.toMatch(/Settings(,| →| ›)? (under )?Storage/);
   });
 });
 
-/* id-datasafe2 171: the toast's Open Your Data lands on Settings with the group open. */
-describe('Open Your Data opens the Your Data group', () => {
+/* id-datasafe2 171: the toast's Open Your data lands on Settings with the group open. */
+describe('Open Your data opens the Your Data group', () => {
   const dataOpen = () => /** @type {HTMLElement} */ (document.querySelector('[data-settings-group="data"]')).classList.contains('open');
   afterEach(() => { delete (/** @type {any} */ (window)).__votOpenYourData; });
 

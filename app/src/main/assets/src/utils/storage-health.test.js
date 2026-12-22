@@ -700,7 +700,7 @@ describe('write-path integration', () => {
   });
 
   /* id-datasafe2 171 — the toast opens Your Data in one tap. */
-  it('the write-fail toast carries an Open Your Data button that asks for Your Data', () => {
+  it('the write-fail toast carries an Open Your data button that asks for Your Data', () => {
     vi.mocked(showToast).mockImplementationOnce((opts) => {
       const el = document.createElement('div');
       el.id = opts.id; el.className = 'vot-toast'; el.textContent = opts.text;
@@ -714,7 +714,7 @@ describe('write-path integration', () => {
       const el = /** @type {HTMLElement} */ (document.getElementById('vot-toast-writefail'));
       expect(el.classList.contains('vot-toast-action')).toBe(true);
       const btn = /** @type {HTMLButtonElement} */ (el.querySelector('button.vot-toast-link'));
-      expect(btn.textContent).toBe('Open Your Data');
+      expect(btn.textContent).toBe('Open Your data');
       btn.click();
       expect(hideToast).toHaveBeenCalledWith('vot-toast-writefail');
       expect(heard).toHaveBeenCalledTimes(1);
@@ -1027,7 +1027,7 @@ describe('checkFirstDataCreation', () => {
       StorageHealth._resetForTests({ platform: PLATFORM.SAFARI_TAB });
       expect(StorageHealth.checkFirstDataCreation().shouldBlock).toBe(true);
     });
-    it('"I understand the risk": not asked again on this browser', () => {
+    it('"Don’t ask again": not asked again on this browser', () => {
       StorageHealth._resetForTests({ platform: PLATFORM.SAFARI_TAB });
       StorageHealth.checkFirstDataCreation();
       StorageHealth.dismissScenario('safari-7day', 'understood');

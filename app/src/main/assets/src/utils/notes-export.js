@@ -170,7 +170,7 @@ export function notesExportFilename(title, now) {
   return base + ' ' + stamp + '.md';
 }
 
-const _FAILED_TOAST = { id: 'vot-toast-info', className: 'vot-toast', text: 'Export failed. Please try again.', ariaLive: 'assertive' };
+const _FAILED_TOAST = { id: 'vot-toast-info', className: 'vot-toast', text: 'Couldn’t save the file. Try again.', ariaLive: 'assertive' };
 
 /** Toast the export failure, when the host has a toast. */
 function _toastFailed() {
@@ -192,7 +192,7 @@ function _saveToFile(filename, text) {
       /** @type {any} */ (window).__onExportComplete = null;
       if (typeof showToast === 'undefined') return;
       if (result === 'ok') {
-        showToast({ id: 'vot-toast-info', className: 'vot-toast', text: 'Notes exported.' });
+        showToast({ id: 'vot-toast-info', className: 'vot-toast', text: 'Notes saved.' });
       } else if (result !== 'cancelled') {
         showToast(_FAILED_TOAST);
       }

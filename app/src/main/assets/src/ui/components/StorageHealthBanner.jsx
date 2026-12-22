@@ -29,7 +29,7 @@ import { OfflineLibraryBanner, useTopStrip } from './OfflineLibraryBanner.jsx';
 import { showToast } from '../../utils/toast.js';
 import { openYourData } from '../../utils/your-data-link.js';
 import { Notice } from './UiParts.jsx';
-import { storeLabel } from '../../utils/store-labels.js';
+import { storeNames } from '../../utils/store-labels.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { OfflineAudio } from '../../utils/offline-audio.js';
@@ -98,8 +98,8 @@ export function StorageHealthBanner({ onNavigateSettings }) {
         id: 'newer-version',
         style: 'danger',
         text: android
-          ? "Your library was saved by a newer version of VOTReader, so this version can't open it. Nothing on this device has been lost: install the latest version. Changes you make here won't be saved."
-          : "Your library was saved by a newer version of VOTReader, so this version can't open it. Nothing on this device has been lost: reload VOTReader to get the latest version. Changes you make here won't be saved.",
+          ? "A newer version of VOTReader saved your data, so this one can’t open it. Nothing is lost: install the latest version. Until then, changes you make here aren’t saved."
+          : "A newer version of VOTReader saved your data, so this one can’t open it. Nothing is lost: reload to get the latest version. Until then, changes you make here aren’t saved.",
         dismissable: false,
         buttons: android ? [] : [{ label: 'Reload', primary: true, onClick: () => { try { window.location.reload(); } catch (_e) { /* nothing more to do */ } } }],
       };
@@ -114,8 +114,8 @@ export function StorageHealthBanner({ onNavigateSettings }) {
         id: 'library-elsewhere',
         style: 'danger',
         text: libraryElsewhere === 'changing'
-          ? "Your library is being changed in another tab (a backup restore or Clear All). Changes you make here won't be saved. Reload this tab when it's done."
-          : "Your library was changed in another tab. Reload to see it. Changes you make here won't be saved.",
+          ? "Your data is being changed in another tab. Changes you make here aren’t saved. Reload this tab when that is done."
+          : "Your data was changed in another tab. Reload to see it. Until then, changes you make here aren’t saved.",
         dismissable: false,
         buttons: [{ label: 'Reload', primary: true, onClick: () => { try { window.location.reload(); } catch (_e) { /* nothing more to do */ } } }],
       };
@@ -132,14 +132,14 @@ export function StorageHealthBanner({ onNavigateSettings }) {
         dismissable: true,
         buttons: [
           // restoreMissing answers its own false paths (ds5 s16.1); a throw is answered here.
-          { label: 'Restore', primary: true, onClick: () => { if (typeof DataSafety !== 'undefined') _attempt(() => DataSafety.restoreMissing()).catch(() => _say('Restore could not run. Your library is unchanged.')); } },
+          { label: 'Restore', primary: true, onClick: () => { if (typeof DataSafety !== 'undefined') _attempt(() => DataSafety.restoreMissing()).catch(() => _say('Couldn’t restore. Nothing was changed.')); } },
           // The drop was the reader's own (a big delete): stop offering, snapshot what is here now.
-          { label: 'Keep as is', onClick: () => {
+          { label: 'Keep it as it is', onClick: () => {
             if (typeof DataSafety === 'undefined') return;
-            const failed = () => _say('Kept as is, but a fresh copy could not be saved just now. It will be tried again.');
+            const failed = () => _say('Kept as it is, but a new copy couldn’t be saved just now. The app will try again.');
             _attempt(() => DataSafety.acceptCurrent()).then((r) => {
               if (r === 'failed') failed();
-              else if (r === 'not-loaded') _say('Your library is still loading. Tap Keep as is again in a moment.');
+              else if (r === 'not-loaded') _say('Your data is still loading. Tap Keep it as it is again in a moment.');
             }, failed);
           } },
         ],
@@ -153,9 +153,9 @@ export function StorageHealthBanner({ onNavigateSettings }) {
         return {
           id: 'write-failed',
           style: 'danger',
-          title: 'Your last change could not be saved',
+          title: 'Your last change wasn’t saved',
           // lw-engine-17: Back up now keeps what is on screen (the backup no longer needs the closed database).
-          text: 'The browser closed this app’s storage, so changes are not kept. Back up now keeps what is on screen; then close the app and open it again.',
+          text: 'The browser closed this app’s storage. Tap Back up now to keep what is here, then close the app and open it again.',
           dismissable: false,
           buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }],
         };
@@ -163,8 +163,8 @@ export function StorageHealthBanner({ onNavigateSettings }) {
       return {
         id: 'write-failed',
         style: 'danger',
-        title: 'Your last change could not be saved',
-        text: (writeFailKind === 'other' ? 'It could not be written to this device.' : 'Storage is full.') + ' Your work is still on screen but will not be kept if you close the app.',
+        title: 'Your last change wasn’t saved',
+        text: (writeFailKind === 'other' ? deviceCopy('This phone couldn’t write it.') : 'Storage is full.') + ' Your work is still on the screen, but it is lost if you close the app. Back it up now.',
         dismissable: false,
         buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }, ...(writeFailKind === 'other' ? [] : _makeRoom())],
       };
@@ -176,35 +176,35 @@ export function StorageHealthBanner({ onNavigateSettings }) {
         style: 'danger',
         tone: 'info', icon: 'info',
         title: 'You are in a private window',
-        text: 'Nothing you save here will be kept when you close it.',
+        text: 'What you save here is gone when you close it.',
         dismissable: false,
         buttons: [],
       };
     }
 
     if (tier === StorageHealth.TIER.CRITICAL) {
-      var remainText = remaining != null ? formatBytes(remaining) : 'very little';
+      var remainText = remaining != null ? formatBytes(remaining) : 'Very little space';
       return {
         id: 'critical',
         style: 'danger',
         tone: 'warn',
         title: 'Storage is almost full',
-        text: `${remainText} remaining. Your data may not save: back up now so nothing is lost.`,
+        text: `${remainText} left. New changes may not be saved. Back up now so nothing is lost.`,
         dismissable: false,
         buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }, ..._makeRoom()],
       };
     }
 
     if (tier === StorageHealth.TIER.WARNING && !StorageHealth.isDismissed('warning')) {
-      var warnRemain = remaining != null ? formatBytes(remaining) : 'limited space';
+      var warnRemain = remaining != null ? formatBytes(remaining) : 'Little space';
       return {
         id: 'warning',
         style: 'amber',
         title: 'Storage is running low',
-        text: `${warnRemain} remaining. New notes and recordings may not save.`,
+        text: `${warnRemain} left. New notes and voice notes may not be saved.`,
         dismissable: false,
         buttons: [
-          { label: 'Back up', onClick: _goExport },
+          { label: 'Back up now', onClick: _goExport },
           { label: 'Not now', kind: 'text', onClick: () => StorageHealth.dismissScenario('warning') },
         ],
       };
@@ -229,9 +229,9 @@ export function StorageHealthBanner({ onNavigateSettings }) {
       return {
         id: 'storage-unreadable',
         style: 'amber',
-        text: 'This device could not read your ' + unreadable.map(storeLabel).join(', ') + '. New changes there will not be kept. The automatic copies still hold the last good version; back up everything else now.',
+        text: deviceCopy('This phone couldn’t read your ' + storeNames(unreadable) + '. New changes to them aren’t kept. The automatic copies still hold the last good version. Back up everything else now.'),
         dismissable: false,
-        buttons: [{ label: 'Back up', onClick: _goExport }],
+        buttons: [{ label: 'Back up now', onClick: _goExport }],
       };
     }
     // lw-data-10: in the phone app on a full disk the database cannot open at all (driven on WebView 113): it will
@@ -242,7 +242,7 @@ export function StorageHealthBanner({ onNavigateSettings }) {
       return {
         id: 'storage-full-open',
         style: 'danger',
-        text: deviceCopy('This phone’s storage is full, so your saved library cannot open. It is still on the phone. Free some space, then close the app and open it again; changes made before then are not kept.'),
+        text: deviceCopy('This phone’s storage is full, so your data can’t open. It is still on the phone. Free some space, then close the app and open it again. Changes you make before then aren’t kept.'),
         dismissable: false,
         buttons: [],
       };
@@ -255,7 +255,7 @@ export function StorageHealthBanner({ onNavigateSettings }) {
       return {
         id: 'storage-cannot-open',
         style: 'danger',
-        text: deviceCopy('Your saved library could not open: this phone’s storage may be full. What you add now is not saved, so tap Back up now to keep it in a file. Then free some space, close the app and open it again.'),
+        text: deviceCopy('Your data couldn’t open: this phone’s storage may be full. What you add now isn’t saved, so tap Back up now to keep it in a file. Then free some space, close the app and open it again.'),
         dismissable: false,
         buttons: [{ label: 'Back up now', onClick: _goExport }],
       };
@@ -264,7 +264,7 @@ export function StorageHealthBanner({ onNavigateSettings }) {
       return {
         id: 'storage-slow',
         style: 'amber',
-        text: 'Storage is slow to load. Your saved library will appear once it catches up; your place and settings changed before then may not be kept.',
+        text: 'Your data is slow to open. It appears here as soon as it is ready. Until then, your place and any setting you change may not be kept.',
         dismissable: false,
         buttons: [],
       };

@@ -382,7 +382,7 @@ describe('buildExportPayload', () => {
     const s = summarizeBackupManifest(manifest);
     expect(s.sessionOnly).toBe(true);
     const r = formatVerifyReport(s, 'ok', 'v3');
-    expect(r.message).toMatch(/This file holds only what was added in one session while the saved library could not open\. Restore it with Merge, not Replace\./);
+    expect(r.message).toMatch(/This is not a full backup: it holds only what was added while the saved data couldn’t open\. When you restore it, choose Add what is missing, not Replace\./);
     expect(r.level).toBe('warn');
   });
 
@@ -437,7 +437,7 @@ describe('buildExportPayload', () => {
 });
 
 /* lw-engine-18 (APK debug on vot_play36, the phone full when the app opens; WebView 157): Back up now stopped at
-   'Preparing export…' for good. The database on a full disk stops answering: a merge save waits inside its store lock
+   'Getting your backup ready…' for good. The database on a full disk stops answering: a merge save waits inside its store lock
    on a read or put that never settles, so whenSaved() never settles, and every read after it waits the same way. Each
    wait on the disk is bounded now: a save that has not landed is one that failed (the store goes from the screen), a
    read that has not answered is one that failed (the on-screen or session copy, else the loud abort). */
@@ -2191,9 +2191,9 @@ describe('formatImportSpaceWarning', () => {
   it('warns (does not block) when the media exceeds the free budget', () => {
     // 500 MB media, ~50 MB free → warn.
     const w = formatImportSpaceWarning(500 * MB, { quota: 200 * MB, usage: 150 * MB });
-    expect(w).toContain('Note:');
+    expect(w).toContain('The photos and voice notes in this backup');
     expect(w).toContain('500.0 MB');     // media size
-    expect(w).toContain('free up space');
+    expect(w).toContain('Free some space first');
   });
   it('returns empty when free space cannot be determined (no quota/usage)', () => {
     expect(formatImportSpaceWarning(5 * MB, {})).toBe('');
@@ -2204,7 +2204,7 @@ describe('formatImportSpaceWarning', () => {
   // exactly when the device is full.
   it('warns when the device reports no free space at all', () => {
     const w = formatImportSpaceWarning(5 * MB, { quota: 200 * MB, usage: 200 * MB });
-    expect(w).toContain('Note:');
+    expect(w).toContain('The photos and voice notes in this backup');
     expect(w).toContain('no free space');
     expect(formatImportSpaceWarning(5 * MB, { quota: 200 * MB, usage: 230 * MB })).toContain('no free space');
   });
@@ -2227,7 +2227,7 @@ describe('backup operations hold the app-update reload (ds2)', () => {
 
 /* lw-engine-17 (vot_play36, /data at 0 KB when the app opens, Chrome 13x): every ifAvailable request for the backup
    lock came back not granted while navigator.locks.query() showed nothing held or pending: the lock manager has no
-   storage to stand on. Back up now then said "another backup operation is running in a different tab" and made no
+   storage to stand on. Back up now then said "another backup operation is Another tab is busy with a backup" and made no
    file, on the one phone that needs it most. A refusal with no holder runs like a browser without Web Locks; a real
    holder (or one waiting) still refuses. */
 describe('withBackupLock when the browser refuses the lock with no holder (lw-engine-17)', () => {

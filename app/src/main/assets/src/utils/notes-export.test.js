@@ -169,7 +169,7 @@ describe('shareNotesExport', () => {
     expect(saveToFile).toHaveBeenCalledWith('Devotional notes 2026-07-03.md', 'doc');
     expect(typeof window.__onExportComplete).toBe('function');
     window.__onExportComplete('ok');
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Notes exported.' }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Notes saved.' }));
     // One-shot: the handler unregisters itself.
     expect(window.__onExportComplete).toBe(null);
   });
@@ -184,7 +184,7 @@ describe('shareNotesExport', () => {
     expect(toast).not.toHaveBeenCalled();
     shareNotesExport({ title: 'T', filename: 'f.md', text: 'doc' });
     window.__onExportComplete('error:no-space');
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Export failed. Please try again.' }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Couldn’t save the file. Try again.' }));
   });
 
   // sweep v086: navigator.share(...).catch(() => {}) discarded every rejection,
@@ -219,7 +219,7 @@ describe('shareNotesExport', () => {
     // The fallback save reports through the same one-shot toast contract.
     expect(typeof window.__onExportComplete).toBe('function');
     window.__onExportComplete('ok');
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Notes exported.' }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Notes saved.' }));
   });
 
   it('toasts "Export failed" when the share fails and no save path exists', async () => {
@@ -229,7 +229,7 @@ describe('shareNotesExport', () => {
     vi.stubGlobal('showToast', toast);
     shareNotesExport({ title: 'T', filename: 'f.md', text: 'doc' });
     await settle();
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Export failed. Please try again.' }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Couldn’t save the file. Try again.' }));
   });
 
   it('the Android app opens its own share sheet with the plain text, no .md file (n345)', () => {

@@ -100,7 +100,7 @@ export class ErrorBoundary extends React.Component {
           <span className="ui-empty-icon" aria-hidden="true"><svg {...svg}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg></span>
           <h2 className="ui-empty-title">Something went wrong</h2>
           {/* Wave-0: the technical detail is in DiagnosticLog (componentDidCatch); the panel speaks human. */}
-          <p className="ui-empty-text">This page hit an unexpected problem and could not finish loading. Your notes and data are safe.</p>
+          <p className="ui-empty-text">This page couldn’t open. Your notes and everything else you saved are safe.</p>
           <button type="button" className="ui-btn is-primary" onClick={() => location.reload()}>
             <svg {...svg} className="ui-i"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" /></svg>Reload app
           </button>
@@ -112,7 +112,7 @@ export class ErrorBoundary extends React.Component {
           )}
           {looping && (
             <p className="ui-empty-text" style={{ marginTop: 22 }}>
-              This screen keeps failing. Going to the Read tab does not affect your saved notes and data.
+              This page keeps failing. Go to the Read tab instead; nothing you saved is touched.
             </p>
           )}
         </div>

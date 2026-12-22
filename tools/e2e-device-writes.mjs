@@ -62,7 +62,7 @@ const unfillDisk = () => sh(`rm -f ${FILLER}*`);
 if (!SERIAL) { console.error(`usage: node tools/${TAG}.mjs --android SERIAL [--label NAME]`); process.exit(2); }
 
 const MARK = 'zq' + 'devwrite';
-const TOLD = /could not be saved|couldn.t save|storage (is )?closed|closed|no room|full|space/i;
+const TOLD = /couldn.t be saved|wasn.t saved|couldn.t save|storage (is )?closed|closed|no room|full|space/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const note = (m) => console.log('  ' + m);
 class Harness extends Error {}
