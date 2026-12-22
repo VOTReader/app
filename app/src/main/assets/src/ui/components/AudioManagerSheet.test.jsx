@@ -26,6 +26,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { AUDIO_PLAYBACK_RATES } from '../../utils/audio-track.js';
 import { AudioManagerSheet } from './AudioManagerSheet.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { _resetDeviceWord } from '../../utils/device-word.js';
 
 /** Mimics the bits of HTMLAudioElement the player touches (see audio-player.test.js). */
 class FakeAudio extends EventTarget {
@@ -1673,5 +1674,19 @@ describe('AudioManagerSheet — Sleep: Your own at a chip length stays Your own 
     fireEvent.click(sleepChip('30 min'));
     expect(subSheet('np-sleep-sheet').querySelector('.np-custom').classList.contains('is-active')).toBe(false);
     expect(sleepChip('30 min').getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('the space bar at a computer', () => {
+  afterEach(() => { vi.unstubAllGlobals(); _resetDeviceWord(); });
+  it('plays and pauses: the player opens on its play button there, and on its first button on a phone', () => {
+    startSingle();
+    openSheet();
+    expect(document.activeElement.getAttribute('aria-label')).toBe('Close player');
+    cleanup();
+    vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(pointer: fine)', media: q, addEventListener() {}, removeEventListener() {} }));
+    _resetDeviceWord();
+    openSheet();
+    expect(document.activeElement.classList.contains('np-play')).toBe(true);
   });
 });

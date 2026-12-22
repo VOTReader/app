@@ -16,6 +16,8 @@ import { SelectSheet } from '../components/SelectField.jsx';
 import { translationLabel } from '../../data/translations.js';
 import { cardHeads } from '../components/SrchCard.jsx';
 import { formsToMark } from '../../utils/marked-forms.js';
+import { stepResult } from '../../utils/result-keys.js';
+import { deviceWord } from '../../utils/device-word.js';
 
 /* WA3 (v2 search.html s-slash): the "/" shortcuts by their plain names, each with its icon. Keyed by the engine's own
    label (search-data.js COMMANDS), which stays as it is; a command not named here keeps that label. */
@@ -1033,6 +1035,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // A keyboard still composing a word (an IME) owns its keys, Enter among them.
     if (e.nativeEvent && e.nativeEvent.isComposing) return;
     const key = e.key;
+    // With the suggestions closed, Down goes to the results.
+    if (!suggestOpen && stepResult(e, screenRef.current, inputRef.current)) { e.preventDefault(); return; }
     // The arrow keys walk the suggestions (search200 B3), round from either end; the box keeps the focus.
     if (key === 'ArrowDown' || key === 'ArrowUp') {
       const n = suggestions.length;
@@ -1045,10 +1049,11 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (key === 'Enter') {
       if (suggestOpen && activeSug >= 0 && suggestions[activeSug]) { e.preventDefault(); fireSuggestion(suggestions[activeSug]); return; }
       // Enter is the search done (search200 B3): the list closes, and the box lets go of the
-      // focus, so the keyboard stops covering about 40% of the results.
+      // focus, so the keyboard stops covering about 40% of the results. At a computer nothing
+      // is covered: the box keeps it, and Down goes to the first result.
       recordSearch();
       closeSuggest(true);
-      if (inputRef.current) inputRef.current.blur();
+      if (inputRef.current && deviceWord() !== 'computer') inputRef.current.blur();
       return;
     }
     if (key === 'Escape') {
@@ -1202,7 +1207,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         </div>
       </>
     }>
-      <div className="search-screen" ref={screenRef}>
+      <div className="search-screen" ref={screenRef} onKeyDown={(e) => { if (stepResult(e, screenRef.current, inputRef.current)) e.preventDefault(); }}>
         <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{liveText}</div>
 
         {/* FA (s-empty, s-ref, s-none, s-slash): the tabs come with results, as the mock draws them; a tab other than All

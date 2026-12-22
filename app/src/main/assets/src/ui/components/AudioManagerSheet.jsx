@@ -35,7 +35,7 @@ import { hasTextDestination, PlayIcon, PauseIcon } from './AudioShelf.jsx';
 import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet } from './PlayerSheets.jsx';
 import { LiveLine } from './LiveLine.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
-import { deviceCopy } from '../../utils/device-word.js';
+import { deviceCopy, deviceWord } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
 import { loadAudioSync, loadBibleSync } from '../../utils/sync-loaders.js';
 
@@ -394,6 +394,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
       type="button"
       className={'audio-manager-play np-play' + (loading ? ' is-loading' : '')}
       onClick={() => AudioPlayer.toggle()}
+      data-autofocus={deviceWord() === 'computer' ? '' : undefined /* the space bar plays and pauses; on "Close player" it closed it */}
       aria-label={active ? 'Pause' : 'Play'}
       aria-busy={loading}
     >
