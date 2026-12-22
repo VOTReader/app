@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import types
 import unittest
 
 _spec = importlib.util.spec_from_file_location(
@@ -39,20 +40,23 @@ class Tag(unittest.TestCase):
 
 
 class Release(unittest.TestCase):
-    """The API as one dict: id -> [name, bytes]. `die` stops the run before that call, once."""
+    """The API as one dict: id -> [name, bytes]. `die` stops the run before its nth write, or after it."""
 
     def setUp(self):
         self.d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.d, True)
         self.held = {"1": ["a.mp3", tagged(80_000)], "2": ["b.mp3", tagged(90_000)], "3": ["c.mp3", tagged(200)]}
-        self.next, self.die, self.gone = 10, None, []
-        self.patch(s.mar, "STAGING", self.d)
+        self.next, self.die, self.writes, self.log, self.said = 10, None, 0, [], []
+        self.broken = lambda name, body: body      # what the public address gives for `name`
         self.patch(s, "ORIGINALS", os.path.join(self.d, "originals"))
         self.patch(s.mar, "release_id", lambda: "7")
         self.patch(s, "api", self.api)
         self.patch(s, "head_tag", lambda n: tag.tag_bytes(self.named(n)))
         self.patch(s.requests, "get", self.get)
-        self.patch(s, "print", lambda *a, **k: None)
+        self.patch(s.requests, "head", lambda u, **k: types.SimpleNamespace(
+            status_code=200, headers={"Content-Length": str(len(self.named(u.rsplit("/", 1)[1])))}))
+        self.patch(s.time, "sleep", lambda t: None)
+        self.patch(s, "print", lambda *a, **k: self.said.append(" ".join(map(str, a))))
 
     def patch(self, mod, name, val):
         had, old = hasattr(mod, name), getattr(mod, name, None)
@@ -66,20 +70,24 @@ class Release(unittest.TestCase):
         return sorted(n for n, _b in self.held.values())
 
     def get(self, u, **k):
-        body = self.named(u.rsplit("/", 1)[1])
+        name = u.rsplit("/", 1)[1]
+        self.log.append("read " + name)
+        if name not in self.names():
+            return types.SimpleNamespace(content=b"", status_code=404, raise_for_status=self.fail)
+        return types.SimpleNamespace(content=self.broken(name, self.named(name)), status_code=200, raise_for_status=lambda: None)
 
-        class R:
-            content = body
-
-            def raise_for_status(self):
-                pass
-        return R()
-
-    def api(self, *a):
+    def api(self, *a, waits=()):
         verb = a[a.index("--method") + 1] if "--method" in a else "GET"
-        if self.die == verb:
-            self.die = None
+        if verb != "GET":
+            self.writes += 1
+            if self.die == (self.writes, "before"):
+                raise KeyboardInterrupt
+        out = self.answer(verb, a)
+        if verb != "GET" and self.die == (self.writes, "after"):
             raise KeyboardInterrupt
+        return out
+
+    def answer(self, verb, a):
         if verb == "GET":
             return "\n".join("\t".join([i, n, str(len(b)), "uploaded", "sha256:" + hashlib.sha256(b).hexdigest()])
                              for i, (n, b) in self.held.items())
@@ -94,10 +102,11 @@ class Release(unittest.TestCase):
                                  "digest": "sha256:" + hashlib.sha256(body).hexdigest()})
         aid = a[2].rsplit("/", 1)[1]
         if verb == "DELETE":
-            self.gone.append(self.held.pop(aid)[0])
+            self.log.append("delete " + self.held.pop(aid)[0])
             return ""
         name = a[4].split("=")[1]
         self.assertNotIn(name, self.names())
+        self.log.append(f"rename {self.held[aid][0]} {name}")
         self.held[aid][0] = name
         return ""
 
@@ -106,31 +115,56 @@ class Release(unittest.TestCase):
         self.assertEqual(self.names(), ["a.mp3", "b.mp3", "c.mp3"])
         self.assertEqual([self.named("a.mp3"), self.named("b.mp3")], [SOUND, SOUND])
         self.assertEqual(self.named("c.mp3"), tagged(200))
-        self.gone.clear()
+        writes = self.writes
         self.assertEqual(s.main([]), 0)
-        self.assertEqual(self.gone, [])
+        self.assertEqual(self.writes, writes)
+
+    def test_the_old_one_goes_only_when_the_new_one_was_read_back_under_its_name(self):
+        self.held = {"1": ["a.mp3", tagged(80_000)]}
+        s.main([])
+        self.assertEqual(self.log, ["read a.mp3", "rename a.mp3 orig-a.mp3", "rename slim-a.mp3 a.mp3", "read a.mp3", "delete orig-a.mp3"])
+
+    def test_it_says_where_the_originals_are_and_how_big(self):
+        s.main([])
+        self.assertIn(f"The originals: {s.ORIGINALS}, 2 recordings, 0.00 GB", self.said)
+        self.assertEqual(sorted(os.listdir(s.ORIGINALS)), ["a.mp3", "b.mp3"])
 
     def test_a_dry_run_changes_nothing(self):
         before = dict(self.held)
         self.assertEqual(s.main(["--dry"]), 0)
         self.assertEqual(self.held, before)
 
-    def test_a_run_that_dies_anywhere_is_finished_by_the_next(self):
-        for verb in ("POST", "DELETE", "PATCH"):
-            with self.subTest(verb):
-                self.held = {"1": ["a.mp3", tagged(80_000)]}
-                self.die = verb
-                with self.assertRaises(KeyboardInterrupt):
-                    s.main([])
-                self.assertTrue(any(b.endswith(SOUND) for _n, b in self.held.values()), "the sound was lost")
-                self.assertEqual(s.main([]), 0)
-                self.assertEqual(list(self.held.values()), [["a.mp3", SOUND]])
+    def test_a_run_that_dies_anywhere_leaves_the_old_one_on_github_and_is_finished_by_the_next(self):
+        for write in (1, 2, 3, 4):
+            for when in ("before", "after"):
+                with self.subTest(write=write, when=when):
+                    self.held = {"1": ["a.mp3", tagged(80_000)]}
+                    self.writes, self.die = 0, (write, when)
+                    with self.assertRaises(KeyboardInterrupt):
+                        s.main([])
+                    if (write, when) != (4, "after"):      # the last write is the old one going
+                        self.assertIn(tagged(80_000), [b for _n, b in self.held.values()])
+                    self.die = None
+                    self.assertEqual(s.main([]), 0)
+                    self.assertEqual(list(self.held.values()), [["a.mp3", SOUND]])
+
+    def test_one_that_does_not_read_back_has_its_old_name_again(self):
+        self.broken = lambda name, body: body[:-1] if body == SOUND else body
+        before = dict(self.held)
+        self.assertEqual(s.main([]), 2)
+        self.assertEqual(self.held, before)
+
+    def test_a_dead_run_whose_new_one_does_not_read_back_gets_the_old_one_again(self):
+        self.held = {"1": ["orig-a.mp3", tagged(80_000)], "2": ["a.mp3", SOUND]}
+        self.broken = lambda name, body: b"" if body == SOUND else body
+        self.assertEqual(s.put_right(s.assets("7")).keys(), {"a.mp3"})
+        self.assertEqual(self.held, {"1": ["a.mp3", tagged(80_000)]})
 
     def test_what_github_holds_is_checked_before_the_old_one_goes(self):
         real = self.api
 
-        def short(*a):
-            out = real(*a)
+        def short(*a, **k):
+            out = real(*a, **k)
             if "POST" in a:
                 return s.json.dumps({**s.json.loads(out), "size": 5})
             return out

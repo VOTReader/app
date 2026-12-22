@@ -5,18 +5,22 @@ the release's 5.99 GB). mirror-audio-release.py leaves it off from now on; this 
 
   python tools/slim-audio-release.py --dry          what would change, and by how much
   python tools/slim-audio-release.py --limit 5      five of them, to look at
-  python tools/slim-audio-release.py                all of them, about two hours; run it again after a stop
+  python tools/slim-audio-release.py                all of them; run it again after a stop
   python tools/slim-audio-release.py --put-back     every recording as it was, from the originals kept
+
+TIME. A night. Each recording is four writes, and GitHub lets about 500 an hour through before it makes a client wait,
+so the run keeps to one recording in 32 seconds: 866 of them are eight hours. It can be stopped and run again.
 
 ORDER. The app that knows a slimmed recording from a new one must be live first (offline-audio-web.js _tagBytes,
 OfflineAudioStore.kt tagBytes): an older one calls every letter saved on a phone "out of date". Afterwards:
 python tools/gen-audio-lengths.py, npm run build, commit (the sizes the app shows before a download).
 
-EACH ONE: the asset is fetched whole and checked against GitHub's own sha256, its tag is left off, the rest goes up
-under slim-<name>, GitHub's sha256 of that is checked, then the old one is deleted and the new one takes its name.
-Between those last two calls the recording answers 404, for about half a second; a phone playing just then waits and
-goes on (audio-player/wait.js). A run that dies there is put right by the next one: a slim-<name> without its <name>
-is renamed first. The originals stay in tools/_audio-mirror-staging/originals until somebody deletes them.
+EACH ONE: the asset is fetched whole, checked against GitHub's own sha256 and kept in ORIGINALS; its tag is left off,
+the rest goes up under slim-<name> and GitHub's sha256 of that is checked. Then <name> becomes orig-<name>, slim-<name>
+becomes <name>, <name> is read back whole from its public address, and only then does orig-<name> go. Between the two
+renames the recording answers 404, for about half a second; a phone playing just then waits and goes on
+(audio-player/wait.js). If the new one does not read back, the old one has its name again. A run that dies anywhere
+is put right by the next, and until then the old recording is on GitHub, as <name> or orig-<name>.
 """
 import hashlib
 import importlib.util
@@ -37,13 +41,18 @@ _spec = importlib.util.spec_from_file_location("mirror_audio_release", os.path.j
 mar = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mar)
 
-ORIGINALS = os.path.join(mar.STAGING, "originals")
-NEW = "slim-"
+# Outside every checkout: a worktree is deleted, and these are the only copies with the pictures once a swap is done.
+ORIGINALS = os.environ.get("VOT_AUDIO_ORIGINALS") or "D:/VOTReader-audio-originals"
+RELAY = "https://audio.votreader.workers.dev/"
+NEW, OLD = "slim-", "orig-"
+PACE_S = 32
+LATER = (5, 30, 120, 600, 1800)     # a GitHub that is slow or asks for a pause
+AT_ONCE = (1, 2, 4)                 # while <name> answers 404
 
 
-def api(*args):
-    """gh api, tried again when GitHub is slow or asks for a pause (its limit on writes is per hour)."""
-    for wait in (5, 30, 120, 600, 1800, None):
+def api(*args, waits=LATER):
+    """gh api, tried again after each of `waits`."""
+    for wait in (*waits, None):
         r = subprocess.run([mar.GH, "api", *args], capture_output=True, text=True, encoding="utf-8")
         if r.returncode == 0:
             return r.stdout
@@ -55,19 +64,28 @@ def api(*args):
 
 
 def assets(rid):
-    """{name: {id, size, digest}} of the release's mp3s."""
+    """{name: {id, size, digest, whole}} of the release's mp3s; whole = its upload finished."""
     out = api("--paginate", f"repos/{mar.REPO}/releases/{rid}/assets?per_page=100",
               "-q", '.[] | [.id, .name, .size, .state, (.digest // "")] | @tsv')
     found = {}
     for line in out.strip().splitlines():
         aid, name, size, state, digest = (line.split("\t") + [""])[:5]
-        if name.endswith(".mp3") and state == "uploaded":
-            found[name] = {"id": aid, "size": int(size), "digest": digest}
+        if name.endswith(".mp3"):
+            found[name] = {"id": aid, "size": int(size), "digest": digest, "whole": state == "uploaded"}
     return found
 
 
 def url(name):
     return f"https://github.com/{mar.REPO}/releases/download/{mar.TAG}/{name}"
+
+
+def sha(data):
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def is_it(data, asset):
+    """Whether these bytes are the asset, by GitHub's size and sha256 (an old asset may have no sha256)."""
+    return len(data) == asset["size"] and (asset["digest"] or sha(data)) == sha(data)
 
 
 def head_tag(name):
@@ -83,24 +101,56 @@ def head_tag(name):
     return 0
 
 
-def rename(aid, name):
-    api("--method", "PATCH", f"repos/{mar.REPO}/releases/assets/{aid}", "-f", f"name={name}")
+def reads_back(name, asset):
+    """Whether the public address gives this asset, whole. GitHub may take some seconds to know a new name."""
+    for wait in (2, 5, 10, 20, 30, None):
+        try:
+            r = requests.get(url(name), timeout=120)
+            if r.status_code == 200 and is_it(r.content, asset):
+                return True
+        except requests.RequestException:
+            pass
+        if wait:
+            time.sleep(wait)
+    return False
+
+
+def relay_size(name):
+    """What the web app's downloads get (relay/), in bytes; 0 when it does not answer."""
+    try:
+        r = requests.head(f"{RELAY}{mar.TAG}/{name}", timeout=45)
+        return int(r.headers.get("Content-Length") or 0) if r.status_code == 200 else 0
+    except requests.RequestException:
+        return 0
+
+
+def rename(aid, name, waits=LATER):
+    api("--method", "PATCH", f"repos/{mar.REPO}/releases/assets/{aid}", "-f", f"name={name}", waits=waits)
 
 
 def delete(aid):
-    api("--method", "DELETE", f"repos/{mar.REPO}/releases/assets/{aid}")
+    try:
+        api("--method", "DELETE", f"repos/{mar.REPO}/releases/assets/{aid}")
+    except RuntimeError as e:
+        if "HTTP 404" not in str(e):       # gone already: the answer to an earlier try was lost
+            raise
 
 
-def finish_half_done(have):
-    """A run that died between the delete and the rename left slim-<name> alone; one that died before it left both."""
-    for new in [n for n in have if n.startswith(NEW)]:
-        name = new[len(NEW):]
-        if name in have:
-            delete(have.pop(new)["id"])
+def put_right(have):
+    """What a run that died left on the release. The old recording is there, by one of its names; it wins unless the
+    new one reads back whole."""
+    for old in [n for n in have if n.startswith(OLD)]:
+        name = old[len(OLD):]
+        if name in have and reads_back(name, have[name]):
+            delete(have.pop(old)["id"])
         else:
-            rename(have[new]["id"], name)
-            have[name] = have.pop(new)
-        print(f"  put right: {name}")
+            if name in have:
+                delete(have.pop(name)["id"])
+            rename(have[old]["id"], name)
+            have[name] = have.pop(old)
+        print(f"  put right: {name}", flush=True)
+    for new in [n for n in have if n.startswith(NEW)]:
+        delete(have.pop(new)["id"])
     return have
 
 
@@ -112,16 +162,28 @@ def upload(rid, path, name):
 
 
 def swap(rid, name, old, path):
-    """The asset `name` becomes the file at `path`: up beside it, checked, then the old one goes and it takes its name."""
+    """The asset `name` becomes the file at `path`; the old one goes when the new one was read back under its name."""
     with open(path, "rb") as f:
         data = f.read()
+    new = {"size": len(data), "digest": sha(data)}
     got = upload(rid, path, NEW + name)
-    want = "sha256:" + hashlib.sha256(data).hexdigest()
-    if got.get("state") != "uploaded" or got.get("size") != len(data) or (got.get("digest") or want) != want:
+    if got.get("state") != "uploaded" or got.get("size") != new["size"] or (got.get("digest") or new["digest"]) != new["digest"]:
         delete(got["id"])
-        raise RuntimeError(f"GitHub holds {got.get('size')} B {got.get('digest')}, sent {len(data)} B {want}")
+        raise RuntimeError(f"GitHub holds {got.get('size')} B {got.get('digest')}, sent {new['size']} B {new['digest']}")
+    rename(old["id"], OLD + name)
+    named = False
+    try:
+        rename(got["id"], name, waits=AT_ONCE)
+        named = True
+        if not reads_back(name, new):
+            raise RuntimeError("the public address does not give back what was sent")
+    except RuntimeError:
+        if named:
+            rename(got["id"], NEW + name)
+        rename(old["id"], name)
+        delete(got["id"])
+        raise
     delete(old["id"])
-    rename(got["id"], name)
 
 
 def fetch(name, asset):
@@ -131,31 +193,36 @@ def fetch(name, asset):
     if not os.path.exists(path) or os.path.getsize(path) != asset["size"]:
         r = requests.get(url(name), timeout=120)
         r.raise_for_status()
+        if not is_it(r.content, asset):
+            raise RuntimeError(f"fetched {len(r.content)} B, the release says {asset['size']} B")
         with open(path + ".part", "wb") as f:
             f.write(r.content)
         os.replace(path + ".part", path)
     with open(path, "rb") as f:
         data = f.read()
-    digest = "sha256:" + hashlib.sha256(data).hexdigest()
-    if len(data) != asset["size"] or (asset["digest"] or digest) != digest:
+    if not is_it(data, asset):
         os.remove(path)
-        raise RuntimeError(f"fetched {len(data)} B, the release says {asset['size']} B")
+        raise RuntimeError("the copy kept here is not the release's; the next run fetches it again")
     return data
 
 
 def slim_one(rid, name, asset):
-    """-> bytes saved, 0 when it stays as it is."""
+    """-> the bytes it has now; None when it stays as it is."""
     sound = _mp3_tag.without_tag(fetch(name, asset))
     if sound is None:
-        return 0
-    path = os.path.join(mar.STAGING, name + ".slim")
+        return None
+    path = os.path.join(ORIGINALS, name + ".slim")
     with open(path, "wb") as f:
         f.write(sound)
     try:
         swap(rid, name, asset, path)
     finally:
         os.remove(path)
-    return asset["size"] - len(sound)
+    return len(sound)
+
+
+def kept():
+    return sorted(n for n in os.listdir(ORIGINALS) if n.endswith(".mp3")) if os.path.isdir(ORIGINALS) else []
 
 
 def main(argv):
@@ -164,10 +231,10 @@ def main(argv):
     rid = mar.release_id()
     have = assets(rid)
     if not dry:
-        have = finish_half_done(have)
+        have = put_right(have)
+    have = {n: a for n, a in have.items() if a["whole"] and not n.startswith((NEW, OLD))}
     if back:
-        kept = os.listdir(ORIGINALS) if os.path.isdir(ORIGINALS) else []
-        todo = [n for n in kept if n in have and have[n]["size"] != os.path.getsize(os.path.join(ORIGINALS, n))]
+        todo = [n for n in kept() if n in have and have[n]["size"] != os.path.getsize(os.path.join(ORIGINALS, n))]
     else:
         with ThreadPoolExecutor(12) as ex:
             tags = dict(zip(have, ex.map(head_tag, have)))
@@ -177,18 +244,30 @@ def main(argv):
     todo = sorted(todo)[:limit or None]
     if dry:
         return 0
-    saved = failed = 0
+    saved = failed = done = behind = 0
     for i, name in enumerate(todo, 1):
+        began = time.monotonic()
         try:
             if back:
-                swap(rid, name, have[name], os.path.join(ORIGINALS, name))
+                path = os.path.join(ORIGINALS, name)
+                swap(rid, name, have[name], path)
+                now = os.path.getsize(path)
             else:
-                saved += slim_one(rid, name, have[name])
+                now = slim_one(rid, name, have[name])
+            if now is not None:
+                done += 1
+                saved += have[name]["size"] - now
+                behind += relay_size(name) != now
         except (RuntimeError, OSError, requests.RequestException) as e:
             failed += 1
             print(f"  [{i}/{len(todo)}] {name}: {e}", flush=True)
         if i % 10 == 0 or i == len(todo):
             print(f"  [{i}/{len(todo)}] {saved / 1e9:.2f} GB gone, {failed} failed", flush=True)
+        if i < len(todo):
+            time.sleep(max(0, PACE_S - (time.monotonic() - began)))
+    print(f"{done} swapped, {failed} failed; the relay gave another size for {behind} of them")
+    size = sum(os.path.getsize(os.path.join(ORIGINALS, n)) for n in kept())
+    print(f"The originals: {ORIGINALS}, {len(kept())} recordings, {size / 1e9:.2f} GB")
     return 2 if failed else 0
 
 

@@ -175,8 +175,11 @@ for the Songs of the Letters shard sites (not a prefix):
 A recording on `audio-v1` is its sound and nothing in front of it. The letters came with their volume's artwork in the
 ID3 tag, 4.35 MB that a browser and ExoPlayer read to the end before the first word (28 s at 1.5 Mbit/s, measured
 2026-12-22, and again for every letter merely opened, by the prewarm). `tools/mirror-audio-release.py` leaves the tag
-off what it uploads; `tools/slim-audio-release.py` takes it off what is there, same name, same sound. A copy saved
-before is the same recording when its size without its own tag is the release's (`_tagBytes`, `tagBytes`).
+off what it uploads; `tools/slim-audio-release.py` takes it off what is there, same name, same sound: a night's run,
+whose header has the order. The recordings as they were stay in `D:/VOTReader-audio-originals`, and `--put-back` brings
+them back. A copy saved before is the same recording when its size without its own tag is the release's (`_tagBytes`,
+`tagBytes`). A download half done when its file is replaced starts over: GitHub answers a Range whatever `If-Range`
+says, so the phone app compares size and ETag, and the web app fetches past the browser's cache (`no-store`).
 
 `normalizeAudioTrack()` applies that policy to every stored or imported track.
 An imported favorite cannot turn VOTReader into a generic remote-media loader.

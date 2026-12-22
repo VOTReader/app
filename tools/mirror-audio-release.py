@@ -255,7 +255,8 @@ def upload_asset(rid, path, name):
     So the header is belt-and-braces today rather than load-bearing. It stays
     because the day GitHub adds nosniff to the blob response it becomes
     load-bearing again and nobody will be watching."""
-    slim = _mp3_tag.without_tag(open(path, "rb").read())
+    with open(path, "rb") as f:
+        slim = _mp3_tag.without_tag(f.read())
     sent = path
     if slim is not None:
         sent = path + ".slim"
