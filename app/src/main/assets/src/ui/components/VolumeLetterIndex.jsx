@@ -17,6 +17,7 @@ import { readingChipWpm, readingMinChip } from './ReadingMinChip.jsx';
 import { ContentsHero, ListGroup, ListRow, NextCard, UiButton, readMark } from './UiParts.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { letterDate } from '../../utils/dates.js';
+import { showReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -30,11 +31,8 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
  */
 export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, progressKeyFor, markAsReadEnabled, onPlayAll, sections, onPlaySection, headerExtra }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  // The letter the reader is in sits in the middle of the screen on the way in.
-  React.useEffect(() => {
-    const cur = pageRef.current && pageRef.current.querySelector('.sty-row[aria-current="true"]');
-    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'center', behavior: 'instant' });
-  }, []);
+  // The letter the reader is in is on the screen on the way in.
+  React.useEffect(() => { showReadersRow(pageRef.current, 'instant'); }, []);
 
   // "~N min" in a row's facts, or "N% · ~M min left" for one the reader is part way through
   // (the one shared chip, components/ReadingMinChip.jsx, keyed as the tracker records).

@@ -17,7 +17,7 @@ import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
 import { ContentsHero, ListGroup, ListRow, NextCard, SectionLabel, readMark } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { showReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 
 /** From this many chapters on, the numbers stand above the names: below it the names all fit on a screen. */
@@ -36,12 +36,9 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     try { return BookmarkStore.getForKeyPrefix(bookmarkKeyFor(num)).length > 0; }
     catch (_e) { return false; }
   };
-  // The chapter the reader is in sits in the middle of the screen on the way in.
+  // The chapter the reader is in is on the screen on the way in.
   React.useEffect(() => {
-    const timer = setTimeout(() => {
-      const cur = pageRef.current && pageRef.current.querySelector('.sty-row[aria-current="true"]');
-      if (cur && cur.scrollIntoView) cur.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
-    }, 120);
+    const timer = setTimeout(() => showReadersRow(pageRef.current), 120);
     return () => clearTimeout(timer);
   }, []);
   // The chapter's heading: the restored one when Restored Names is on, none when Chapter Titles is off.
