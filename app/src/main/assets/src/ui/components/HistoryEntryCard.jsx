@@ -8,6 +8,7 @@
 import { timeAgo } from '../../utils/dates.js';
 import { ListRow } from './UiParts.jsx';
 import { itemNumber } from '../../utils/item-noun.js';
+import { placeName } from '../../utils/reading-order.js';
 
 /**
  * How a History row names a place, shared with the Read tab's Continue and the Library's Recently read
@@ -23,8 +24,10 @@ export function historyEntryWords(entry) {
   const isLetter = entry.type === 'letter';
   const isStudy = entry.type === 'study-chapter';
   const n = isLetter ? entry.letterNum : entry.chapterNum;
-  const title = (isLetter ? entry.letterTitle : entry.chapterTitle) || null;
   const col = isLetter && entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
+  // A letter goes by the name and number it has now: a new letter before it moves its number, and the author may rename it.
+  const now = col ? placeName({ kind: 'letter', col: col.volKey, id: entry.letterId }) : null;
+  const title = (isLetter ? (now && now.title) || entry.letterTitle : entry.chapterTitle) || null;
   /* C2-C [C2]: the collection line used to END at 'Volume Two' — every letter
      row the registry could not resolve was labelled Volume Two on a screen
      whose whole job is telling you what you read. Resolve through the
@@ -36,7 +39,7 @@ export function historyEntryWords(entry) {
   const label = (isStudy
     ? (typeof studyAbbrev === 'function' ? studyAbbrev(entry.studySlug, entry.studyTitle) : entry.studyTitle)
     : isLetter ? (col ? col.label : legacyVol) : entry.bookTitle) || '';
-  const num = isLetter ? itemNumber(col, n) : n != null && n !== '' ? (isStudy ? 'Part ' : 'Chapter ') + n : null;
+  const num = isLetter ? (now && now.title ? now.sub || null : itemNumber(col, n)) : n != null && n !== '' ? (isStudy ? 'Part ' : 'Chapter ') + n : null;
   // A Bible chapter without a title is named as readers name it, "John 3" (12-22; it was "Chapter 3" with "John" small under it).
   const place = !isLetter && !isStudy && label && num ? label + ' ' + n : null;
   return { title, label, num, fallback: place || num || label || (isLetter ? 'Letter' : isStudy ? 'Part' : 'Chapter') };

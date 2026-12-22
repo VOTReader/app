@@ -9,6 +9,9 @@ var LETTER_OR_DIGIT_RX = /[\p{L}\p{M}\p{Nd}]/u;
 /** @param {string | undefined | null} c one character @returns {boolean} */
 export function isWordChar(c) { return !!c && WORD_RX.test(c); }
 
+/** The words of a text, each a match with its index. @param {string} text */
+export function wordsIn(text) { return [...text.matchAll(new RegExp(WORD_RX.source + '+', 'gu'))]; }
+
 /** A letter (any script, with its marks) or a decimal digit: the neighbour test for re-anchoring.
  * @param {string | undefined | null} c @returns {boolean} */
 export function isLetterOrDigit(c) { return !!c && LETTER_OR_DIGIT_RX.test(c); }

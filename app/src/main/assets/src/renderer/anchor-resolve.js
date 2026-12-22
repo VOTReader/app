@@ -53,7 +53,7 @@
    reader's own data is the one thing this app must not lose.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { isLetterOrDigit } from './word-char.js';
+import { isLetterOrDigit, wordsIn } from './word-char.js';
 
 /**
  * Fold text for the LOOSE tier: lowercase, drop punctuation that varies
@@ -172,4 +172,47 @@ export function resolveAnchor(text, ann) {
   var rawEnd = ft.map[lastIdx] + 1;
   if (!(rawStart < rawEnd)) return null;
   return { start: rawStart, end: rawEnd, exact: false };
+}
+
+/** A word as it is compared: lowercase, one kind of apostrophe. @param {RegExpMatchArray} m */
+const plain = (m) => m[0].toLowerCase().replace(/’/g, "'");
+
+/**
+ * Where a mark stands whose own words were edited, for text that is still the same passage (a letter its author
+ * corrected, a journal entry), once resolveAnchor has found nothing: the stretch of `text` that differs from the
+ * recorded words by the fewest words put in, taken out or changed, the nearest one when two differ as little. The mark
+ * then covers whole words from its first to its last, a word the edit put between them included. Null when more than
+ * half of its words are gone. Not for another translation: there a near match is another sentence.
+ * @param {string} text
+ * @param {{ start?: number, text?: string }} ann
+ * @returns {{ start: number, end: number, exact: false } | null}
+ */
+export function resolveEdited(text, ann) {
+  const mine = wordsIn(ann.text || '').map(plain), all = wordsIn(text), theirs = all.map(plain), n = mine.length;
+  if (n < 2 || !all.length) return null;
+  // One row per recorded word: for each word j of the text, what it costs to end there and the word that way began at.
+  // An edit costs `edit` and a word still there takes one off, so of two ways with as many edits the one that keeps
+  // more words wins.
+  const edit = n + 1;
+  let row = all.map((_w, j) => [0, j]);
+  mine.forEach((word, i) => {
+    /** @type {number[][]} */ const next = [];
+    theirs.forEach((w, j) => {
+      // This word for that one (the same, or changed); a word the edit put in; a word it took out.
+      const was = j && i ? row[j - 1] : [i * edit, j];
+      let best = [was[0] + (word === w ? -1 : edit), was[1]];
+      for (const way of [i < n - 1 && next[j - 1], i && row[j]]) if (way && way[0] + edit < best[0]) best = [way[0] + edit, way[1]];
+      next.push(best);
+    });
+    row = next;
+  });
+  const at = (/** @type {number} */ j) => Number(all[j].index);
+  // The fewest edits, then the nearest to where the mark was.
+  let hit = [Infinity, 0, 0, 0];
+  row.forEach(([cost, from], j) => {
+    const far = Math.abs(at(from) - (ann.start || 0));
+    if (cost < hit[0] || (cost === hit[0] && far <= hit[1])) hit = [cost, far, from, j];
+  });
+  if (Math.ceil(hit[0] / edit) * 2 > n) return null;
+  return { start: at(hit[2]), end: at(hit[3]) + all[hit[3]][0].length, exact: false };
 }

@@ -34,8 +34,10 @@ function _entrySearchText(entry) {
   const parts = [];
   if (entry.type === 'letter') {
     const col = entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
-    // The number as the row shows it ("Entry 31" in Words To Live By, none for an Answers topic), so it finds the row.
-    parts.push(col ? col.label : '', entry.letterTitle, historyEntryWords(entry).num, entry.letterId);
+    // The title and number as the row shows them ("Entry 31" in Words To Live By, none for an Answers topic), so they
+    // find the row; and the title it had when it was read, for a letter renamed since.
+    const words = historyEntryWords(entry);
+    parts.push(col ? col.label : '', words.title, entry.letterTitle, words.num, entry.letterId);
   } else if (entry.type === 'study-chapter') {
     parts.push(entry.studyTitle, entry.studySlug, entry.chapterTitle, 'Part ' + entry.chapterNum);
   } else {

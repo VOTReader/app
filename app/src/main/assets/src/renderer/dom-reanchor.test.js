@@ -69,6 +69,14 @@ describe('applyDOMHighlights re-anchors onto the text on screen (v05-02)', () =>
     expect(painted(c, 'a')).toBe('one|line');
   });
 
+  it('a mark whose own words were edited covers the passage as it reads now, on whole words', () => {
+    // Marked "break down every barrier" (4-28); the author has put a word in it, and one in front of it.
+    store.k = [ann({ id: 'a', start: 4, end: 28, text: 'break down every barrier' })];
+    const c = setup('<p>And they break down <em>truly</em><sup class="fn-ref">1</sup> every barrier.</p>');
+    applyDOMHighlights();
+    expect(painted(c, 'a')).toBe('break down |truly| every barrier');
+  });
+
   it('text that is nowhere any more keeps the clamped offsets - the mark is never dropped', () => {
     store.k = [ann({ id: 'a', start: 0, end: 5, text: 'Vanished words' })];
     const c = setup('<p>Hello world</p>');

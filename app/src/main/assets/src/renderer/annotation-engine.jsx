@@ -33,7 +33,7 @@
    internal to the renderer, so it stays a real import. */
 import { resolveAnchor } from './anchor-resolve.js';
 import { isWordChar } from './word-char.js';
-import { chromeAwareView, viewIndexOf } from './anchor-view.js';
+import { chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton, iconButtonProps, iconPoint } from './icon-button.js';
 import { annVisible, annAbove } from './mark-overlap.js';
 
@@ -756,7 +756,7 @@ export function applyDOMHighlights() {
     // the imperative path could leave a stray/empty mark). `container.textContent`
     // is the clean text now (marks were just unwrapped + normalized above).
     //
-    // v05-02: then re-anchor, as the React path does (resolveAnchor), so text
+    // v05-02: then re-anchor, as the React path does (refindRange), so text
     // edited in front of a mark (a journal entry, a corpus correction) does not
     // slide it onto other words. The stored text was recorded in hlDisplayText's
     // form, so it is searched for in the same form of this container
@@ -771,8 +771,8 @@ export function applyDOMHighlights() {
       var e = Math.max(0, Math.min(a.end, fullLen));
       if (typeof a.text === 'string' && a.text) {
         if (!view) view = chromeAwareView(container);
-        var r = resolveAnchor(view.text, { start: viewIndexOf(view.at, s), end: viewIndexOf(view.at, e), text: a.text });
-        if (r && r.end > r.start) { s = view.at[r.start]; e = view.at[r.end - 1] + 1; }
+        var r = refindRange(view, s, e, a.text);
+        if (r) { s = r.start; e = r.end; }
       }
       return s < e ? Object.assign({}, a, { start: s, end: e }) : null;
     }).filter(Boolean);

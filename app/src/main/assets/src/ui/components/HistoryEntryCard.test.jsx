@@ -55,6 +55,13 @@ describe('HistoryEntryCard — letter rows', () => {
     expect(label()).toBe('Volume Five');
   });
 
+  it('goes by the title and number the letter has now, not those of the day it was read', () => {
+    globalThis.COL_BY_INDEX_SC.set('vot-one-index', { label: 'Volume One', readKey: 'volume-one', volKey: 'one' });
+    show({ ...LETTER, letterId: 'chosen-by-god', letterTitle: 'A Former Name', letterNum: 9, volumeScreen: 'vot-one-index' });
+    expect(title()).toBe('Chosen by God');
+    expect(document.querySelector('.history-entry-num').textContent).toBe('Letter 1');
+  });
+
   it('shows NO collection line when the row cannot be resolved (was "Volume Two")', () => {
     show({ ...LETTER });
     expect(label()).toBeNull();

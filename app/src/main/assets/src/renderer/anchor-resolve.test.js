@@ -18,7 +18,7 @@
 */
 
 import { describe, it, expect } from 'vitest';
-import { resolveAnchor } from './anchor-resolve.js';
+import { resolveAnchor, resolveEdited } from './anchor-resolve.js';
 
 // John 3:16 — measured from the app on 2026-08-04.
 const NKJV = 'For God so loved the world that He gave His only begotten Son, that whoever believes in Him should not perish but have everlasting life.';
@@ -179,5 +179,31 @@ describe('unanchorable marks — the note-access rule', () => {
     const noteMark = { ...bare, kind: 'note', groupId: 'g1' };
     expect(resolveAnchor(YLT, noteMark)).toBeNull();
     expect(resolveAnchor(NKJV, noteMark)).not.toBeNull();
+  });
+});
+
+describe('resolveEdited — the marked words themselves were edited', () => {
+  const at = (/** @type {string} */ text, /** @type {string} */ words, start = 0) => {
+    const r = resolveEdited(text, { start, text: words });
+    return r && text.slice(r.start, r.end);
+  };
+  const LETTER = 'Vines of wickedness grow unimpeded, putting down roots, and break down truly every barrier.';
+  it('covers a word the author put in', () => { expect(at(LETTER, 'break down every barrier', 60)).toBe('break down truly every barrier'); });
+  it('closes over a word he took out', () => { expect(at('the prideful humbled and the abased', 'humbled and the haughty abased', 13)).toBe('humbled and the abased'); });
+  it('takes the changed word, at an end too', () => {
+    expect(at('break down each and every wall', 'every barrier', 20)).toBe('every wall');
+    expect(at('He speaks; hear Him', 'He spoke', 0)).toBe('He speaks');
+  });
+  it('keeps as many of the words as it can, and whole words only', () => { expect(at(LETTER, 'down every', 66)).toBe('down truly every'); });
+  it('takes the nearest of two that are as near in words', () => {
+    expect(at('She was good. A long line between them. It was good.', 'He was good', 42)).toBe('It was good');
+    expect(at('She was good. A long line between them. It was good.', 'He was good', 0)).toBe('She was good');
+  });
+  it('a curly and a straight apostrophe are one word', () => { expect(at('it is God\u2019s own holy mountain', "God's holy mountain", 6)).toBe('God\u2019s own holy mountain'); });
+  it('gives up when more than half of the words are gone, and on one word', () => {
+    expect(at(LETTER, 'the lanterns of a harbor')).toBeNull();
+    expect(at(LETTER, 'lantern')).toBeNull();
+    expect(resolveEdited('', { start: 0, text: 'some words' })).toBeNull();
+    expect(resolveEdited(LETTER, { start: 0 })).toBeNull();
   });
 });
