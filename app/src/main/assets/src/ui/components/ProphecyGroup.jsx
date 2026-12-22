@@ -2,6 +2,8 @@
    ProphecyGroup — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { UiIcon } from './UiIcon.jsx';
+
 const CARD_TAGS = { intro: 'Introduction', ot: 'Old Testament Prophecy', nt: 'Fulfilled in the New Testament', vot: 'Fulfillment in the Volumes of Truth' };
 
 /**
@@ -22,10 +24,23 @@ export function prophecyCardsOf(block) {
   return cards;
 }
 
-export function ProphecyGroup({ block, fnProps, expandSignal, groupKey, statesRef, onSaveStates }) {
+/**
+ * Which prophecy this is ("14 of 25"), or how many there are ("25 prophecies"); a tap opens the list of them.
+ * @param {{ words: string, onOpen: () => void }} props
+ */
+export function ProphecyPlace({ words, onOpen }) {
+  return (
+    <button type="button" className="prophecy-place" aria-haspopup="dialog" aria-label={words + ', open the list'} onClick={onOpen}>
+      {words}<UiIcon name="down" size="sm" />
+    </button>
+  );
+}
+
+export function ProphecyGroup({ block, fnProps, expandSignal, groupKey, statesRef, onSaveStates, place = null }) {
   return (
     <div className="prophecy-group">
       {block.label && <div className="prophecy-group-label">{block.label}</div>}
+      {place}
       {prophecyCardsOf(block).map((c) => (
         <ProphecyCard key={groupKey + ":" + c.type} type={c.type} tag={c.tag} label={c.label} blocks={c.blocks} fnProps={fnProps} expandSignal={expandSignal} stateKey={groupKey + ":" + c.type} statesRef={statesRef} onSaveStates={onSaveStates} />
       ))}

@@ -71,7 +71,8 @@ export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, stat
         </span>
       </button>
       <div className={`prophecy-card-body${expanded ? "" : " collapsed"}`}>
-        {label && <div className="prophecy-card-sublabel">{label}</div>}
+        {/* 295 of the 356 parts are named just what the card's own head says: said once */}
+        {label && label !== tag && <div className="prophecy-card-sublabel">{label}</div>}
         {blocks.map((block, bi) => {
           if (block.type === "para") return (
             <p key={letterHlKey(stateKey, blockId(block, bi))} className="letter-para" data-hl-key={letterHlKey(stateKey, blockId(block, bi))} data-hl-dom={true}>

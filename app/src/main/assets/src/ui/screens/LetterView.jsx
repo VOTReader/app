@@ -16,9 +16,11 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { highlightExcerptInDom } from '../../utils/highlight.jsx';
 import { BackHintPill } from '../components/BackHintPill.jsx';
-import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
+import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
+import { AnswersContentsSheet } from '../components/AnswersContents.jsx';
+import { countOf } from '../../utils/download-tree.js';
 import { studyTitleParts, chapterTitleParts, isFigureRow, headingRepeatsName } from '../../utils/study-titles.js';
-import { prophecyCardsOf } from '../components/ProphecyGroup.jsx';
+import { prophecyCardsOf, ProphecyPlace } from '../components/ProphecyGroup.jsx';
 import { StudyFigure, studyFigureKind } from '../components/StudyFigure.jsx';
 import { NoteCard } from '../components/NoteCard.jsx';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
@@ -44,6 +46,8 @@ const _blockText = blockReadText;
 const RELATED_SHOWN = 6;
 /** A list caps only past this many rows: hiding one to four rows behind a tap costs more than drawing them. */
 const RELATED_CAP_OVER = 10;
+/** A study chapter with this many prophecies has a list of them to go by (Section Six has 30, two and a half hours of cards). */
+const PROPHECY_LIST_FROM = 4;
 
 /**
  * W44: the saved-state key of every prophecy card a letter renders: ProphecyGroup's
@@ -114,6 +118,20 @@ export function LetterView(props) {
   const [topicsAllFor, setTopicsAllFor] = React.useState(null);
   // POL1 (rule: nothing floats over a reader): Expand / Collapse all sits in the page, just above the first group.
   const firstProphecyGroup = letter.blocks.findIndex((b) => b.type === "prophecy-group");
+  /* The chapter's prophecies, a list of them (the sheet an Answers topic has), and which one it was opened from (-1: from
+     above the first). A pick closes the sheet, then brings that prophecy to the top, under what covers it. */
+  const prophecies = letter.blocks.filter((b) => b.type === "prophecy-group");
+  const listed = prophecies.length >= PROPHECY_LIST_FROM;
+  const [listFrom, setListFrom] = React.useState(/** @type {number | null} */ (null));
+  const goToProphecy = (/** @type {number} */ k) => {
+    setListFrom(null);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = mainRef.current && /** @type {HTMLElement | undefined} */ (mainRef.current.querySelectorAll('.prophecy-group')[k]);
+      if (!el) return;
+      el.style.scrollMarginTop = (stickyCover(el) + 16) + 'px';
+      el.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }));
+  };
   // W44: an expand/collapse-all belongs to the letter it was pressed on. This view
   // stays mounted from one letter (or study chapter) to the next.
   React.useEffect(() => { setExpandSignal(0); setAllExpanded(cardsOpenRef.current()); }, [letter.id]);
@@ -160,7 +178,7 @@ export function LetterView(props) {
     if (!inert) AudioPlayer.prewarm(volKey, letter.id);
   }, [volKey, letter.id, inert]);
   // A page left behind keeps nothing open.
-  React.useEffect(() => { setNote(null); setSurpriseBlockKey(null); }, [letter.id, inert]);
+  React.useEffect(() => { setNote(null); setListFrom(null); setSurpriseBlockKey(null); }, [letter.id, inert]);
   React.useEffect(() => {
     if (inert) return;   // what was handed to the next page opened is for the page being read
     const pending = window.navHandoff.peek('pendingHighlight');
@@ -444,7 +462,7 @@ export function LetterView(props) {
               if (block.type === "prophecy-group") return (
                 <React.Fragment key={letter.id + ":" + bi}>
                 {bi === firstProphecyGroup ? (
-                  <ProphecyExpandToggle allExpanded={allExpanded} onToggle={(expand) => {
+                  <ProphecyExpandToggle lead={listed ? <ProphecyPlace words={countOf(prophecies.length, 'prophecy')} onOpen={() => setListFrom(-1)} /> : null} allExpanded={allExpanded} onToggle={(expand) => {
                 setAllExpanded(expand);
                 setExpandSignal(expand ? expandSignal >= 0 ? expandSignal + 1 : 1 : expandSignal <= 0 ? expandSignal - 1 : -1);
                 if (prophecyCardStatesRef) {
@@ -457,6 +475,7 @@ export function LetterView(props) {
                 ) : null}
                 <ProphecyGroup
                   block={block}
+                  place={listed ? <ProphecyPlace words={(prophecies.indexOf(block) + 1) + ' of ' + prophecies.length} onOpen={() => setListFrom(prophecies.indexOf(block))} /> : null}
                   fnProps={fnProps}
                   expandSignal={expandSignal}
                   groupKey={letter.id + ":" + blockId(block, bi)}
@@ -577,6 +596,12 @@ export function LetterView(props) {
           that steps between them. Live pane only, like the read-along. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={letter.id} mainRef={mainRef} noun={unit.toLowerCase()} keyPrefix={letterHlPrefix(letter.id)} />}
       {!inert && <ReadAlongHighlight volKey={volKey} letterId={letter.id} mainRef={mainRef} onListen={AudioPlayer.hasAudio(volKey, letter.id) ? () => AudioPlayer.playLetter({ volKey, letter, collectionLabel: volumeLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} seekTo={surpriseBlockKey} seekOffset={surpriseBlockOff} nearIds={[ends.prev, ends.next].map((e) => (e ? e.place.id || e.place.chapterId : null))} />}
+
+      {!inert && listed && listFrom != null ? (
+        <AnswersContentsSheet title={letter.title} meta={countOf(prophecies.length, 'prophecy')} cur={listFrom} foldable={false} foldOn={false} onFold={() => {}}
+          rows={prophecies.map((b, k) => ({ at: k, anchor: 'prophecy-' + (k + 1), level: 1, num: k + 1, title: b.label, sub: '', ex: [] }))}
+          onSection={goToProphecy} onExcerpt={() => {}} onClose={() => setListFrom(null)} />
+      ) : null}
 
       {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
       {!inert && (

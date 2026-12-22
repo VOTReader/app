@@ -6468,9 +6468,13 @@
     .rd-study-label { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
     .rd-study-switch .ui-seg { width: 100%; }
     /* POL1: prophecy Expand / Collapse all, in the page above the first group (was the .mode-toggle-wrap FAB) */
-    .prophecy-expand-row { display: flex; justify-content: flex-end; margin: var(--sp-2) 0 var(--sp-1); }
+    .prophecy-expand-row { display: flex; flex-wrap: wrap; justify-content: flex-end; margin: var(--sp-2) 0 var(--sp-1); }
     .prophecy-expand-btn { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--tap); padding: 0 var(--sp-1); border: 0; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--fsc-14); font-weight: 500; cursor: pointer; }
     .prophecy-expand-btn svg { width: var(--icon-sm); height: var(--icon-sm); }
+    /* "25 prophecies" at that row's left, "14 of 25" under a prophecy's name: each opens the list */
+    .prophecy-place { display: flex; align-items: center; justify-content: center; gap: var(--sp-1); min-height: var(--tap); margin: 0 auto; padding: 0 var(--sp-2); border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--fsc-14); cursor: pointer; }
+    .prophecy-group-label + .prophecy-place { margin: -1rem auto var(--sp-1); }
+    .prophecy-expand-row .prophecy-place { margin: 0 auto 0 0; padding-left: 0; }
     /* ── end W2h readers (r-bible, r-study, r-book) ── */
     /* ── W2i readers (r-book, r-bindex, r-trans, gospels): the book's gold Listen at the head's right with the gap
        above it trimmed; the index rows are ListRow one (54 px, the mock's .row.one); translation rows 60 px as the
@@ -8780,6 +8784,7 @@ div.ans-runhead{border-color:transparent}
    where centring put them; wrapped, line one stays level with the x instead of the x sliding to the middle of two lines. */
 .ans-sheet .ans-sheet-head>.ans-sh-k{align-self:flex-start;margin-top:max(0px,calc(24px - var(--ts-label) * var(--lh-label) / 2))}
 .ans-sheet .ans-sheet-head>.ans-sh-m{align-self:flex-start;margin-top:max(0px,calc(24px - var(--ts-meta) * var(--lh-meta) / 2))}
+.vot-large-text .ans-sheet .ans-sheet-head>.ans-sh-t + .ans-sh-m{order:2;flex:1 0 100%;margin-top:0} /* beside the count "On this page" stood a word a line */
 .ans-sheet .ans-sheet-head>.ans-sh-t{align-self:flex-start;margin-top:max(0px,calc(24px - var(--ts-sheet) * 0.6))}
 .ans-sheet-head+.ans-box{margin-top:8px}
 .ans-sheet .ans-box .ans-row-title{font-size:var(--ts-body)}

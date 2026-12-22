@@ -60,3 +60,13 @@ describe('ProphecyCard — the new card language (studies pass 2026-11-12)', () 
     expect(document.querySelector('.prophecy-card').className).toBe('prophecy-card pc-ot');
   });
 });
+
+describe('ProphecyCard — its part is named once (studies 12-22)', () => {
+  it('a part named as the head says it is not said again under it; a name of its own is', () => {
+    const { rerender } = render(<ProphecyCard type="ot" tag="Old Testament Prophecy" label="Old Testament Prophecy" blocks={[]} fnProps={{}} stateKey="a" />);
+    expect(document.querySelector('.prophecy-card-tag').textContent).toBe('Old Testament Prophecy');
+    expect(document.querySelector('.prophecy-card-sublabel')).toBeNull();
+    rerender(<ProphecyCard type="ot" tag="Old Testament Prophecy" label="The Messiah Would Be Called Lord" blocks={[]} fnProps={{}} stateKey="a" />);
+    expect(document.querySelector('.prophecy-card-sublabel').textContent).toBe('The Messiah Would Be Called Lord');
+  });
+});
