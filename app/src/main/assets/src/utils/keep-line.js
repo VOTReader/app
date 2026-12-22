@@ -18,58 +18,12 @@
    for as long as the reader has not scrolled, so it ends where it began, at the very end of a page as well.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { firstLine, boxAt } from './page-line.js';
+
+/** @typedef {import('./page-line.js').Line} Line */
+
 /** The blocks a reader's place is found again by when the text was drawn anew: the reading text's own blocks. */
 const BLOCKS = '[data-hl-key]';
-
-/** @typedef {{ node: Text | Element, at: number, off: number }} Line  the character a line starts with (or a thing with no text), and how far below the scroller's top it sits */
-
-/** The line that character `at` of a text stands on, or a thing's own box. @param {Text | Element} node @param {number} at @returns {DOMRect | undefined} */
-function boxAt(node, at) {
-  if (node.nodeType === 1) return /** @type {Element} */ (node).getBoundingClientRect();
-  const range = node.ownerDocument.createRange();
-  range.setStart(node, at);
-  range.setEnd(node, /** @type {Text} */ (node).length);
-  return [...range.getClientRects()].find((r) => r.height > 0);
-}
-
-/** What stands over the first lines of a column once its title has gone: the pinned "Back to" row and the title band. */
-const OVER = '.back-hint-row:not(.at-head), .mini-title';
-
-/** The first line of a column that shows: below its top, and below what stands over it.
- *  @param {Element} column @param {number} edge  the column's top @returns {Line | null} */
-function firstLine(column, edge) {
-  const top = Math.max(edge, ...[...column.querySelectorAll(OVER)].map((el) => el.getBoundingClientRect().bottom));
-  let inside = column;
-  for (;;) {
-    let next = /** @type {Text | Element | null} */ (null);
-    for (const n of inside.childNodes) {
-      if (n.nodeType === 3 ? !/** @type {Text} */ (n).data.trim() : n.nodeType !== 1) continue;
-      const box = n.nodeType === 1 ? /** @type {Element} */ (n).getBoundingClientRect() : [...rects(/** @type {Text} */ (n))].pop();
-      if (!box || !(box.height > 0) || box.bottom <= top + 1) continue;
-      if (n.nodeType === 1 && /fixed|sticky|absolute/.test(getComputedStyle(/** @type {Element} */ (n)).position)) continue;
-      next = /** @type {Text | Element} */ (n);
-      break;
-    }
-    if (!next) return inside === column ? null : { node: inside, at: 0, off: inside.getBoundingClientRect().top - edge };
-    if (next.nodeType === 3) {
-      let lo = 0, hi = /** @type {Text} */ (next).length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1, box = boxAt(next, mid);
-        if (!box || box.bottom > top + 1) hi = mid; else lo = mid + 1;
-      }
-      const box = boxAt(next, lo);
-      return box ? { node: next, at: lo, off: box.top - edge } : null;
-    }
-    inside = /** @type {Element} */ (next);
-  }
-}
-
-/** @param {Text} text */
-function rects(text) {
-  const range = text.ownerDocument.createRange();
-  range.selectNodeContents(text);
-  return range.getClientRects();
-}
 
 /**
  * Where a column stands: its first line, and the blocks from its top down to that line (for a text drawn anew).

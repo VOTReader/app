@@ -776,6 +776,55 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     expect(document.body.classList.contains('scroll-restoring')).toBe(false);
   });
 
+  describe('the phone turned on its side', () => {
+    afterEach(() => { delete /** @type {any} */ (document.documentElement).clientWidth; });
+    /** The verses at `step` px each, and the window at `width`. */
+    function layOut(width, step) {
+      Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width });
+      [...el.children].forEach((a, i) => { a.getBoundingClientRect = () => /** @type {any} */ ({ top: i * step - el.scrollTop, left: 0, width, height: step, bottom: (i + 1) * step - el.scrollTop, right: width }); });
+    }
+    const turn = (width, step) => act(() => { layOut(width, step); window.dispatchEvent(new Event('resize')); el.dispatchEvent(new Event('scroll', { bubbles: true })); vi.advanceTimersByTime(150); });
+
+    it('keeps the verse at the top, and turned back it is the exact place again', () => {
+      stubContainerRect(0);
+      for (let i = 0; i < 12; i++) addAnchor('v' + i, 0);
+      layOut(400, 200);
+      renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      act(() => { scrollTo(1050); vi.advanceTimersByTime(150); });   // v5, a quarter of it gone
+      turn(900, 90);
+      expect(el.scrollTop).toBe(473);                                // v5 at 450, a quarter of 90 gone
+      act(() => { hidePage(); });
+      expect(tab.scrollPositions['letter-alpha']).toMatchObject({ anchorKey: 'v5', anchorOff: 50, anchorH: 200 });
+      turn(400, 200);
+      expect(el.scrollTop).toBe(1050);
+    });
+
+    it('a scroll since then is a place of its own', () => {
+      stubContainerRect(0);
+      for (let i = 0; i < 12; i++) addAnchor('v' + i, 0);
+      layOut(400, 200);
+      renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      act(() => { scrollTo(1050); vi.advanceTimersByTime(150); });
+      turn(900, 90);
+      act(() => { scrollTo(720); vi.advanceTimersByTime(150); });    // v8's first line
+      turn(400, 200);
+      expect(el.scrollTop).toBe(1600);
+    });
+
+    it('a new height alone (the keyboard, the browser\'s bar) moves nothing', () => {
+      stubContainerRect(0);
+      for (let i = 0; i < 12; i++) addAnchor('v' + i, 0);
+      layOut(400, 200);
+      renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      act(() => { scrollTo(1050); vi.advanceTimersByTime(150); });
+      turn(400, 190);
+      expect(el.scrollTop).toBe(1050);
+    });
+  });
+
   it('restore ignores an anchor that is hidden now (collapsed card) and uses the pixel y', () => {
     stubContainerRect(0);
     addAnchor('p1', 100);

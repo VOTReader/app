@@ -13,22 +13,19 @@
    the FIRST content element means the top sat in the header (hero, meta), whose height at capture need not be its
    height now, so the pixel y wins there. No anchor element (not rendered yet, or gone): the pixel y.
    The offset is in the pixels of the day it was saved. A paragraph that has another height now (the text size, the font,
-   the phone turned) carries the same share of it, or a place deep in a long paragraph lands lines away; past the last
-   paragraph (the footnotes, Mark as read) it is the same share of the rest of the page (anchorH, anchorTail, 12-22).
+   the phone turned) goes by the line that was the first on screen (line, page-line.js), or a place deep in a long
+   paragraph lands lines away; past the last paragraph (the footnotes, Mark as read) it is the same share of the rest of
+   the page (anchorH, anchorTail). 12-22.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/** Less than this far down is the top (px): Home's title stands in its first 34, twice that at the largest text. */
-const TOP_PX = 48;
-/** @param {number} y */
-const orTop = (y) => (y < TOP_PX ? 0 : y);
+import { lineNow } from './page-line.js';
 
 /** @param {{ width: number, height: number }} r */
 export function hasBox(r) { return r.width > 0 || r.height > 0; }
 
-/** @param {any} el @param {string | null} anchorKey */
-function boxOf(el, anchorKey) {
-  const anchor = el.querySelector('[data-hl-key="' + String(anchorKey).replace(/"/g, '\\"') + '"]');
-  return anchor && anchor.getBoundingClientRect();
+/** @param {any} el @param {string | null} key @returns {Element} */
+function blockOf(el, key) {
+  return el.querySelector('[data-hl-key="' + String(key).replace(/"/g, '\\"') + '"]');
 }
 
 /**
@@ -37,8 +34,10 @@ function boxOf(el, anchorKey) {
  */
 export function anchorContentTop(el, anchorKey) {
   if (!el || !anchorKey) return null;
-  const r = boxOf(el, anchorKey);
-  if (!r || !hasBox(r)) return null;
+  const anchor = blockOf(el, anchorKey);
+  if (!anchor) return null;
+  const r = anchor.getBoundingClientRect();
+  if (!hasBox(r)) return null;
   return (r.top - el.getBoundingClientRect().top) + el.scrollTop;
 }
 
@@ -54,13 +53,19 @@ export function isFirstContent(el, anchorKey) {
   return false;
 }
 
+/** The scrollTop that puts a kept line where it stood. @param {Element} el @param {[string, number, number]} line */
+function lineTop(el, [key, at, off]) {
+  const block = blockOf(el, key), box = block && lineNow(block, at);
+  return box ? box.top - el.getBoundingClientRect().top + el.scrollTop - off : null;
+}
+
 /**
  * A saved offset into its paragraph, as it is at the paragraph's height now.
  * @param {number} off @param {any} saved @param {number} height  the paragraph's, now @param {number} rest  from its end to the page's
  */
 function offsetNow(off, saved, height, rest) {
   const was = saved.anchorH;
-  if (!(off > 0) || !(was > 0) || Math.abs(height - was) <= 1) return off;
+  if (!(off > 0)) return off;
   return off <= was ? off * height / was : height + (off - was) * (saved.anchorTail > 0 ? rest / saved.anchorTail : 1);
 }
 
@@ -68,7 +73,7 @@ function offsetNow(off, saved, height, rest) {
  * The scrollTop a saved place gives this column now, and whether the content anchor decided it (past the last paragraph:
  * once the page is long enough to stand there; what comes after the text is drawn late).
  * @param {Element | null} el
- * @param {any} saved  { y, anchorKey, anchorOff, anchorH, anchorTail } | number | null
+ * @param {any} saved  { y, anchorKey, anchorOff, anchorH, anchorTail, line } | number | null
  * @returns {{ y: number, anchored: boolean }}
  */
 export function placeTarget(el, saved) {
@@ -77,9 +82,11 @@ export function placeTarget(el, saved) {
   const anchorOff = saved && typeof saved === 'object' && typeof saved.anchorOff === 'number' ? saved.anchorOff : 0;
   const aTop = anchorContentTop(el, anchorKey);
   if (aTop != null) {
-    if (anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: legacyY, anchored: true };
-    const height = boxOf(el, anchorKey).height, page = /** @type {Element} */ (el);
-    const y = Math.max(0, Math.round(aTop + offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height)));
+    const height = blockOf(el, anchorKey).getBoundingClientRect().height, page = /** @type {Element} */ (el);
+    const other = saved.anchorH > 0 && Math.abs(height - saved.anchorH) > 1;
+    const line = other && legacyY > 0 && Array.isArray(saved.line) ? lineTop(page, saved.line) : null;
+    if (line == null && anchorOff < 0 && isFirstContent(el, anchorKey)) return { y: legacyY, anchored: true };
+    const y = Math.max(0, Math.round(line != null ? line : aTop + (other ? offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height) : anchorOff)));
     return { y, anchored: !saved.anchorTail || y <= page.scrollHeight - page.clientHeight + 2 };
   }
   return { y: orTop(legacyY), anchored: false };

@@ -19,7 +19,8 @@
    │ FIVE writers touch this container's scrollTop:                    │
    │   1. the user's finger                                            │
    │   2. use-scroll-memory's startRestore (up to 90 rAF attempts,     │
-   │      writing every frame, flagged by body.scroll-restoring)       │
+   │      writing every frame, flagged by body.scroll-restoring), and  │
+   │      its one write when the phone is turned (absorbed, below)     │
    │   3. the reader placing a page beside this one, before it can be  │
    │      seen, never the page being read (ui/pager/ReaderPager.jsx)   │
    │   4. this controller                                              │

@@ -100,8 +100,7 @@
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { hasBox, placeTarget, announcePlaced } from '../utils/scroll-place.js';
-import { navHandoff } from '../utils/nav-handoff.js';
-import { pageToTop } from '../utils/page-top.js';
+import { lineToKeep } from '../utils/page-line.js';
 import { scrollKeyOf, landingMade, songsPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
@@ -136,7 +135,7 @@ export const SCROLL_RUN_DISK_MS = 15000;
  *
  * @param {object | undefined} map
  * @param {string} key
- * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number }} record
+ * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number] }} record
  * @returns {object}
  */
 function mergeScrollPosition(map, key, record) {
@@ -207,15 +206,25 @@ function captureAnchor(el) {
   return past ? { ...at, anchorTail: Math.round(el.scrollHeight - el.scrollTop + cRect.top - foundRect.bottom) } : at;
 }
 
+/** Is the page where a resize put it, not scrolled since? Its place is still the one it had before. @param {any} el */
+function heldAt(el) { return !!el.votHeld && Math.abs(el.votHeld.y - el.scrollTop) < 1; }
+
 // The scroller's position AS IT STANDS: pixel y, fraction, and the content anchor.
 // One reader for the debounced flush and the update reload's synchronous write,
 // so the two can never disagree about what "where the reader is" means.
 function liveScrollRecord() {
   if (!__scrollEl) return null;
+  if (heldAt(__scrollEl)) return /** @type {any} */ (__scrollEl).votHeld.rec;
   const { scrollTop, scrollHeight, clientHeight } = __scrollEl;
   const max = Math.max(scrollHeight - clientHeight, 1);
   const a = captureAnchor(__scrollEl);
-  return { y: scrollTop, pct: Math.max(0, Math.min(1, scrollTop / max)), ...a };
+  const line = a.anchorKey && scrollTop > 0 ? lineToKeep(__scrollEl, __scrollEl.getBoundingClientRect().top) : null;
+  return { y: scrollTop, pct: Math.max(0, Math.min(1, scrollTop / max)), ...a, ...(line ? { line } : {}) };
+}
+
+/** The same record, scrolled on by `dy` in the same layout. @param {any} rec @param {number} dy */
+function moved(rec, dy) {
+  return { ...rec, anchorOff: rec.anchorOff + dy, ...(rec.line ? { line: [rec.line[0], rec.line[1], rec.line[2] - dy] } : {}) };
 }
 
 /** The record to keep, without the key it is kept under. @param {any} live */
@@ -225,7 +234,7 @@ function recordOf({ key: _key, ...rec }) { return rec; }
 // neighbour so the page that slides in sits where this restore then puts it (TABS2).
 
 // Land a saved position on the current __scrollEl. Returns a cleanup fn.
-// Accepts the full saved record { y, pct, anchorKey, anchorOff, anchorH, anchorTail }, a legacy plain
+// Accepts the full saved record { y, pct, anchorKey, anchorOff, anchorH, anchorTail, line }, a legacy plain
 // number, or null. PREFERS the content anchor; falls back to the saved pixel y.
 //
 // PERF4 × exact restore: .letter-para / .section-block are content-visibility:
@@ -356,7 +365,7 @@ export function useScrollMemory({
   // window (tap "next letter" mid-momentum) used to lose the final position
   // (the pending timeout fired after scrollKeyRef had moved to the new key).
   // This stash is what the restore effect commits for the key being left.
-  const liveScrollRef = React.useRef(/** @type {{key: string, y: number, pct: number, anchorKey: string|null, anchorOff: number, anchorH?: number, anchorTail?: number} | null} */ (null));
+  const liveScrollRef = React.useRef(/** @type {{key: string, y: number, pct: number, anchorKey: string|null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number]} | null} */ (null));
   // The nav-time commit is for IN-TAB nav only; a tab switch commits the stash into the tab being LEFT (below).
   // heart-3: a switch is told from an in-tab nav by tab OBJECT identity, never by index: an in-tab nav replaces the
   // active tab object (a fresh one, in no earlier tabs array), a switch shows an object that was already there or
@@ -407,13 +416,15 @@ export function useScrollMemory({
   React.useEffect(() => {
     let timeout;
     const onScroll = (/** @type {Event} */ e) => {
-      const currentEl = __scrollEl;
+      const currentEl = /** @type {any} */ (__scrollEl);
       if (!currentEl || e.target !== currentEl) return;   // a sheet's or a list's own scroll is not the screen's
       // Exact-position stash, every event (ref write — no re-render). Skipped
       // while the tabs overview is open, mirroring the flush guard, so the
       // overview's own scrolling can't masquerade as screen position.
       if (!tabsOverviewOpenRef.current) {
         const y = currentEl.scrollTop;
+        if (heldAt(currentEl)) return;                                   // put here by the resize below: the place is the same
+        if (currentEl.votHeld) { currentEl.votHeld = null; liveScrollRef.current = null; }
         const max = Math.max(currentEl.scrollHeight - currentEl.clientHeight, 1);
         // s04.4: the anchor query (every data-hl-key, then a binary search of rects) ran on every scroll event.
         // It runs on a screen's first scroll and each time a scroll settles; between, the anchor carried from the
@@ -421,7 +432,7 @@ export function useScrollMemory({
         // layout holds, so a nav mid-scroll still commits the exact place.
         const prev = liveScrollRef.current;
         const a = prev && prev.key === scrollKeyRef.current && prev.anchorKey
-          ? { ...recordOf(prev), anchorOff: prev.anchorOff + (y - prev.y) }
+          ? moved(recordOf(prev), y - prev.y)
           : captureAnchor(currentEl);
         liveScrollRef.current = { ...a, key: scrollKeyRef.current, y, pct: Math.max(0, Math.min(1, y / max)) };
         liveDirtyRef.current = true;
@@ -447,6 +458,22 @@ export function useScrollMemory({
         if (liveDirtyRef.current && typeof flush === 'function') flush((/** @type {any} */ u) => u);
       }, delay);
     };
+    // The phone turned on its side, a window drawn wider: the text falls anew and the same scrollTop is another line, so
+    // the page goes back to the place it had. One write, in the resize itself, before anything is drawn.
+    // Until the reader scrolls it stays the place of before (votHeld), so turning the phone back ends where it began.
+    let width = document.documentElement.clientWidth;
+    const onResize = () => {
+      const was = width; width = document.documentElement.clientWidth;
+      const el = /** @type {any} */ (__scrollEl);
+      if (was === width || !el || !(el.scrollTop > 0) || tabsOverviewOpenRef.current) return;
+      const key = scrollKeyRef.current, live = liveScrollRef.current, tab = prevTabRef.current;
+      // A page turned to stands where it was left and has not been scrolled since: its saved place.
+      const rec = live && live.key === key ? recordOf(live) : tab && tab.scrollPositions && tab.scrollPositions[key];
+      if (!rec || !rec.anchorKey) return;
+      el.scrollTop = placeTarget(el, rec).y;
+      el.votHeld = { y: el.scrollTop, rec };
+      announcePlaced(el);
+    };
     // heart-3: the settle re-measures into the stash only (s04.4's fresh anchor). No tab-state write, so a reading
     // pause renders nothing; the commit points above carry the stash into the tab.
     const settle = () => {
@@ -468,7 +495,9 @@ export function useScrollMemory({
     const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
     for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    window.addEventListener('resize', onResize);
     return () => {
+      window.removeEventListener('resize', onResize);
       document.removeEventListener("scroll", onScroll, { capture: true });
       for (const t of INPUTS) document.removeEventListener(t, onInput, { capture: true });
       clearTimeout(timeout);clearTimeout(diskTimer);
