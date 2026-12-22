@@ -82,7 +82,9 @@ export function createPageEngine(io) {
     // What is already moving goes on from this moment, not from the first frame drawn: no pause under a lifting finger. A tap on a
     // page at rest waits for that frame, or a reader would miss the start (on the S22 it came 75 ms late, half a page in).
     if (run || !tap) try { anim.startTime = document.timeline.currentTime; } catch (_e) { /* it starts a frame later */ }
-    letGo(); held = null;
+    // Under the animation the strip already stands where it is going: the tab switcher copies the page with no animation, and
+    // Tabs tapped at the end of a slide showed it half a page to the side (S22, 12-22).
+    letGo(); park();
     const mine = { anim, plan, end: /** @type {any} */ (0) };
     const done = () => { if (run === mine) rested(); };
     mine.end = setTimeout(done, plan.ms + 400);

@@ -72,6 +72,11 @@ describe('page-engine', () => {
     pass(40); expect(io.turned).toHaveBeenCalledWith(1, false); expect(seen()).toBeLessThan(-0.1); expect(seen()).toBeGreaterThan(-1);
     pass(300); expect(strip.style.transform).toBe('translate3d(-100%,0,0)'); expect(io.rested).toHaveBeenCalledWith(1); expect(eng.still()).toBe(true);
   });
+  it('a copy of the strip made during a slide (the tab switcher\'s picture) shows the page it is going to, not where the finger left it', () => {
+    swipe(350, 200, 60); expect(eng.still()).toBe(false);
+    expect(/** @type {any} */ (strip.cloneNode()).style.transform).toBe('translate3d(-100%,0,0)'); expect(seen()).toBeGreaterThan(-1);
+    eng.start(ev(300, 300)); pass(8); eng.move(ev(320, 300)); expect(strip.style.transform).toMatch(/px,0,0/);   // caught again, the finger has it
+  });
   it('quick taps are one movement, and the app hears where it ends', () => {
     let at = 0; for (let i = 0; i < 5; i++) { eng.turn('next'); for (let t = 0; t < 60; t += 8) { pass(8); const x = seen(); expect(x).toBeLessThanOrEqual(at + 1e-6); expect(at - x).toBeLessThan(0.35); at = x; } }
     pass(400); expect(seen()).toBe(-5); expect(io.turned).toHaveBeenLastCalledWith(5, false); expect(eng.turn('next')).toBe(false);
