@@ -16,7 +16,6 @@ declare const PlatformBridge: any;
 declare const ReadingStatsStore: any;
 declare const useAndroidBack: any;
 declare const useAudioFollow: any;
-declare const useAutoScroll: any;
 declare const useBibleStudies: any;
 declare const useDesktopKeyboard: any;
 declare const useDocumentTitle: any;

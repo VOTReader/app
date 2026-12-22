@@ -14,7 +14,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { deviceCopy } from '../../utils/device-word.js';
-import { songThumbUrl, songById, familyById, SONGS_HOST, SongCatalog, songTrack } from '../../utils/song-catalog.js';
+import { songThumbUrl, songById, SONGS_HOST, SongCatalog, songTrack } from '../../utils/song-catalog.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
 import { PlayIcon, PauseIcon, audioLibraryStore } from './AudioShelf.jsx';
 import { SheetHandle } from './SheetHandle.jsx';
@@ -108,12 +108,6 @@ export function songLyricsFoot(verbatim, letter) {
 export function familyIsPlaying(familyId, playingId) {
   const song = playingId ? songById(playingId) : null;
   return !!(song && song.f === familyId);
-}
-
-/** @param {any} song @returns {string} */
-export function songFamilyTitle(song) {
-  const fam = song ? familyById(song.f) : null;
-  return (fam && fam.t) || (song && song.t) || '';
 }
 
 /**
@@ -292,14 +286,6 @@ export function NextIcon() {
 
 export function PrevIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18 5.2v13.6L8.4 12 18 5.2z" /><path d="M5.4 5.2h2.2v13.6H5.4z" /></svg>;
-}
-
-export function RecentIcon() {
-  return <svg {...ICON}><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7" /><path d="M12 8.2V12l2.6 1.8" /></svg>;
-}
-
-export function ChevronRightIcon() {
-  return <svg {...ICON} strokeWidth={1.9}><path d="M9.5 6l6 6-6 6" /></svg>;
 }
 
 /**

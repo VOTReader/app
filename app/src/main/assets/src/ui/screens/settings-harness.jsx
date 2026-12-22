@@ -12,8 +12,8 @@
 
    TWO DELIBERATE CHOICES:
 
-   - The four ROW components are the REAL ones (SettingsRow, SelectField,
-     ConfirmStrip, ClearProgressRow). A stubbed row would let a test stay
+   - The ROW components are the REAL ones (SettingsRow, SelectField,
+     ConfirmStrip). A stubbed row would let a test stay
      green while the actual toggle markup, disabled handling, or label
      wiring rotted underneath it — and those are exactly what assertions
      read. Testing layered UI as an integration pair is the point.
@@ -31,7 +31,6 @@ import { SettingsScreen } from './SettingsScreen.jsx';
 import { SettingsRow } from '../components/SettingsRow.jsx';
 import { SelectField } from '../components/SelectField.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
-import { ClearProgressRow } from '../components/ClearProgressRow.jsx';
 import { FontPickerRow } from '../components/FontPickerRow.jsx';
 import { READING_FONTS, readingFontById } from '../../utils/reading-fonts.js';
 import {
@@ -93,7 +92,6 @@ export function setupSettingsGlobals(overrides = {}) {
   put('SettingsRow', SettingsRow);
   put('SelectField', SelectField);
   put('ConfirmStrip', ConfirmStrip);
-  put('ClearProgressRow', ClearProgressRow);
   put('clampLpm', clampLpm);
   put('clampEndDwell', clampEndDwell);
   // Reading Font picker — real component + real registry (all fonts are
@@ -172,7 +170,6 @@ export function setupSettingsGlobals(overrides = {}) {
   // steady-state "up to date" text rather than a loading or error branch.
   put('getBuildVersion', () => Promise.resolve({ cacheVersion: 'v1.0.2-testhash01', corpusVersion: 'c99' }));
   put('fetchServerBuildVersion', () => Promise.resolve({ cacheVersion: 'v1.0.2-testhash01', corpusVersion: 'c99' }));
-  put('formatBuildVersion', (v) => String(v || 'unknown'));
   // get: lw-data-1 (audit data-2) - Replace keeps an undo copy of every part before its first write and refuses
   // without one, so the copy must be able to read an (empty) phone.
   put('IDBAdapter', { deleteDatabase: () => Promise.resolve(), open: () => Promise.resolve(null), get: () => Promise.resolve(undefined) });

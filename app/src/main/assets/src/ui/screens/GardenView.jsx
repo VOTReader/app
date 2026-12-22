@@ -13,7 +13,6 @@ import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 /** The − and + buttons (WS6, mock g-page): one step of zoom about the picture's centre. */
 const ZOOM_STEP = 1.5;
 
-export const GARDEN_PRELOAD_AHEAD = 5; // default; the EFFECTIVE per-tier value is gardenTierLimits(tier).ahead (PERF-2)
 export const GARDEN_CRAWL_DELAY = 500;
 const MAX_ZOOM = 5;
 const DOUBLE_TAP_MS = 300;

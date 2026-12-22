@@ -31,7 +31,6 @@ import { JournalViewerScreen, JournalBlockView, JournalImageBlock, JournalAudioB
 import { NoteRow } from '../components/NoteRow.jsx';
 import { HistoryEntryCard } from '../components/HistoryEntryCard.jsx';
 import { LinkCard } from '../components/LinkCard.jsx';
-import { ClearProgressRow } from '../components/ClearProgressRow.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { NotebookPickerSheet } from '../sheets/NotebookPickerSheet.jsx';
@@ -376,13 +375,6 @@ describe('axe — Progress', () => {
   it('empty', async () => {
     setup({});
     const { container } = show({ historyCount: 0 });
-    expect(await seriousViolations(container)).toEqual([]);
-  });
-});
-
-describe('axe — ClearProgressRow', () => {
-  it('a row with reads and an empty one', async () => {
-    const { container } = render(<div><ClearProgressRow label="Psalms" total={150} count={12} onClear={noop} /><ClearProgressRow label="Mark" total={16} count={0} onClear={noop} /></div>);
     expect(await seriousViolations(container)).toEqual([]);
   });
 });

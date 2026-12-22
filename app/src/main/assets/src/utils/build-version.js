@@ -92,15 +92,3 @@ export async function fetchServerBuildVersion() {
   }
 }
 
-/**
- * Short, human-readable form of a CACHE_VERSION for a settings row.
- * 'v1.0.2-6ace992e72' -> 'v1.0.2 · 6ace992e72'
- *
- * @param {string} v
- * @returns {string}
- */
-export function formatBuildVersion(v) {
-  if (!v) return 'unknown';
-  const m = /^(v[\d.]+)-([0-9a-f]+)$/.exec(v);
-  return m ? `${m[1]} · ${m[2]}` : v;
-}

@@ -31,10 +31,6 @@ export var _HL_COLOR_HEX = {
   brown: '#8d6e63', gray: '#9e9e9e', cyan: '#00bcd4'
 };
 export function _hlColorHex(c) { return _HL_COLOR_HEX[c] || '#ffd700'; }
-export function _hlColorIndex(c) {
-  var i = _HL_COLOR_ORDER.indexOf(c === 'cyan' ? 'teal' : c);
-  return i < 0 ? 99 : i;
-}
 
 /* Reading order of two hlKeys from one view (sweep v067). Every key format ends in its block,
    verse or paragraph (utils/hl-keys.js), so the parts compare one by one, numbers as

@@ -1,22 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════════
    AudioShelf — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   Shared primitives for the three Listening Library surfaces (the hub, the
-   saved shelf, and one source's recordings): the shelf iconography, the
-   track-display helpers, and the ONE saved/recent row renderer both list
-   surfaces render.
-
-   The row owns no state and no subscription. AudioPlayer stays the single
-   source of truth for transport, AudioLibraryStore for saved-ness, and the
-   SCREEN owns both subscriptions — a row re-renders because its list did.
+   What the Listening Library's screens say about a recording: its name, its
+   source and reader, when it was played, what is left of it, and whether its
+   words can be opened.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { AUDIO_RESUME_END_FRACTION, isSongKey, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
 import { formatClock } from './AudioSeekSlider.jsx';
-import { toggleSavedRecording } from '../../utils/saved-shelf.js';
-import { TrackOnPhone } from './OfflineAudioControls.jsx';
 import { calendarDaysAgo } from '../../utils/dates.js';
 import { readerName } from '../../utils/download-tree.js';
 
@@ -189,95 +182,3 @@ export function PauseIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.6 4.5h4.2v15H6.6zM13.2 4.5h4.2v15h-4.2z" /></svg>;
 }
 
-export function StarIcon({ filled = false }) {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3.7l2.55 5.17 5.71.83-4.13 4.03.98 5.69L12 16.74l-5.11 2.68.98-5.69-4.13-4.03 5.71-.83L12 3.7z" /></svg>;
-}
-
-export function TextIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 5.5h14v13H5z" /><path d="M8.5 9h7M8.5 12h7M8.5 15h4.5" /></svg>;
-}
-
-export function SearchIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="10.8" cy="10.8" r="5.8" /><path d="M15.2 15.2L20 20" /></svg>;
-}
-
-export function ArrowIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M13 6l6 6-6 6" /></svg>;
-}
-
-export function CloseIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg>;
-}
-
-/** Points down at rest; `.is-open` rotates it in CSS, so no second glyph. */
-export function ChevronIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9.5l6 6 6-6" /></svg>;
-}
-
-/**
- * One saved-or-recent recording. `source` picks the trailing metadata only:
- * a recent row shows when it was played, a saved row shows its kept-ness.
- * `onRemove` adds a per-row dismissal (the recent shelf's ×) — omitted where a
- * list has no per-row removal, so no dead control is rendered.
- * (`key` is React's list identity — declared so mapped call sites typecheck.)
- *
- * @param {{ key?: any, track: any, source: 'saved' | 'recent', onOpenTrack?: (track: any) => void, onRemove?: (track: any) => void }} props
- */
-export function AudioShelfRow({ track, source, onOpenTrack, onRemove }) {
-  const library = audioLibraryStore();
-  const state = AudioPlayer.getState();
-  const queue = Array.isArray(state.queue) ? state.queue : [];
-  const current = queue[state.qi] || null;
-  const isCurrent = !!(current && current.url === track.url);
-  const rowPlaying = isCurrent && (state.status === 'playing' || state.status === 'loading');
-  const isSaved = source === 'saved' || !!(library && typeof library.isSaved === 'function' && library.isSaved(track));
-  const canOpenText = typeof onOpenTrack === 'function' && hasTextDestination(track);
-  // Where the reader actually stands in this recording outranks when they last
-  // touched it — but only when the store knows; otherwise the row is unchanged.
-  const remaining = remainingLabel(track);
-
-  return (
-    <article className={'audio-library-row' + (isCurrent ? ' is-current' : '')}>
-      <button
-        type="button"
-        className={'audio-library-row-play' + (rowPlaying ? ' is-playing' : '')}
-        onClick={() => { if (isCurrent) AudioPlayer.toggle(); else AudioPlayer.playTrack(track); }}
-        aria-label={(rowPlaying ? 'Pause ' : 'Play ') + trackName(track)}
-      >
-        {rowPlaying ? <PauseIcon /> : <PlayIcon />}
-      </button>
-      <div className="audio-library-row-copy">
-        <strong>{trackName(track)}</strong>
-        <small>{trackMeta(track)}<TrackOnPhone url={track.url} /></small>
-      </div>
-      <div className="audio-library-row-actions">
-        {remaining
-          ? <span className="audio-library-remaining" title={source === 'recent' ? relativePlayedAt(track.playedAt) || undefined : undefined}>{remaining}</span>
-          : source === 'recent'
-            ? <span title={playedAtKnown(track.playedAt) ? new Date(track.playedAt).toLocaleString() : undefined}>{relativePlayedAt(track.playedAt)}</span>
-            : <span>{isSaved ? 'Saved' : ''}</span>}
-        {canOpenText ? <button type="button" className="audio-library-icon-button" onClick={() => onOpenTrack(track)} aria-label={'Open text for ' + trackName(track)} title="Open text"><TextIcon /></button> : null}
-        <button
-          type="button"
-          className={'audio-library-icon-button audio-library-save-button' + (isSaved ? ' is-saved' : '')}
-          onClick={() => toggleSavedRecording(library, track)}
-          aria-label={isSaved ? 'Remove ' + trackName(track) + ' from saved recordings' : 'Save ' + trackName(track)}
-          title={isSaved ? 'Remove from saved recordings' : 'Save recording'}
-        >
-          <StarIcon filled={isSaved} />
-        </button>
-        {typeof onRemove === 'function' ? (
-          <button
-            type="button"
-            className="audio-library-icon-button audio-library-remove-button"
-            onClick={() => onRemove(track)}
-            aria-label={'Remove ' + trackName(track) + ' from recently played'}
-            title="Remove from recently played"
-          >
-            <CloseIcon />
-          </button>
-        ) : null}
-      </div>
-    </article>
-  );
-}

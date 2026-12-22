@@ -69,7 +69,7 @@ let _prevVotSearchMini;
 beforeEach(() => {
   _prevBOOKS = window.BOOKS;
   _prevCOL_BY_LETTER_SC = window.COL_BY_LETTER_SC;
-  _prevCOL_BY_SEARCH_ID = window.COL_BY_SEARCH_ID;
+  _prevCOL_BY_SEARCH_ID = /** @type {any} */ (window).COL_BY_SEARCH_ID;
   _prevColLetterArr = window.colLetterArr;
   _prevColPreface = window.colPreface;
   _prevVotSearchMini = window.VotSearchMini;
@@ -90,7 +90,7 @@ beforeEach(() => {
     ['vol-two-index', { volKey: 'two', searchVolId: 'vot-two', label: 'Volume Two' }],
   ]);
   // Map<searchVolId, collection-like { letterScreen, volKey, arr fn... }>
-  window.COL_BY_SEARCH_ID = new Map([
+  /** @type {any} */ (window).COL_BY_SEARCH_ID = new Map([
     ['vot-two', { letterScreen: 'vol-two-letter', volKey: 'two' }],
     ['wtlb1',   { letterScreen: 'wtlb1-letter',   volKey: 'wtlb1' }],
   ]);
@@ -115,7 +115,7 @@ afterEach(() => {
   window.BOOKS = _prevBOOKS;
   window.COL_BY_LETTER_SC = _prevCOL_BY_LETTER_SC;
   delete window.COL_BY_INDEX_SC;
-  window.COL_BY_SEARCH_ID = _prevCOL_BY_SEARCH_ID;
+  /** @type {any} */ (window).COL_BY_SEARCH_ID = _prevCOL_BY_SEARCH_ID;
   window.colLetterArr = _prevColLetterArr;
   window.colPreface = _prevColPreface;
   window.VotSearchMini = _prevVotSearchMini;

@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
    Cluster B entry — stores + components + hooks + journal + scripture
    ═══════════════════════════════════════════════════════════════════════
-   This file is the esbuild entry point for dist/bundle-b.js. It imports
-   every public symbol from the cluster's modules and re-exposes them on
-   `window` so the rest of the app (still classic-script in clusters A
+   This file is the esbuild entry point for dist/bundle-b.js. It puts on
+   `window` the symbols something still reads by bare name (only those: a
+   module that wants one imports it), so the rest of the app (still classic-script in clusters A
    and D and the inline App() block) can call them by bare name.
 
    The 29 Cluster B source files have been converted to ES modules with
@@ -37,32 +37,32 @@
 import '../styles/journal-styles.js';
 
 // ── Stores ──────────────────────────────────────────────────────────────
-import { CachedStore, hydrateAllStores, hasAnyPendingStores, clearLegacyLs, LS_SKIP_LIST, setStoreWriteFence, isStoreWriteFenced } from './cached-store.js';
+import { CachedStore, hasAnyPendingStores, setStoreWriteFence, isStoreWriteFenced } from './cached-store.js';
 import { showToast, hideToast } from '../utils/toast.js';
 // Build identity (2026-08-11) — Settings' "App version" row asks the service
 // worker which build is actually serving the page, and the server what the
 // newest build is. Lives in bundle-b beside sw-register.js (same subsystem).
-import { getBuildVersion, fetchServerBuildVersion, formatBuildVersion } from '../utils/build-version.js';
+import { getBuildVersion, fetchServerBuildVersion } from '../utils/build-version.js';
 import { navHandoff } from '../utils/nav-handoff.js';
-import { READING_FONTS, readingFontById, readingFontCss } from '../utils/reading-fonts.js';
+import { READING_FONTS, readingFontById } from '../utils/reading-fonts.js';
 import { IDBAdapter } from './idb-adapter.js';
 import { WelcomedFlagStore, AboutSeenFlagStore, GardenWarningFlagStore, AnnHintDismissedFlagStore, TourDoneFlagStore } from './app-flag-stores.js';
 import { TourController } from '../utils/tour-controller.js';
 import { ProphecyCardsStore } from './prophecy-cards-store.js';
 import { StateStore } from './state-store.js';
 import { HistoryStore } from './history-store.js';
-import { HomeOrderStore, DEFAULT_HOME_ORDER } from './home-order-store.js';
-import { LibraryOrderStore, DEFAULT_LIBRARY_ORDER } from './library-order-store.js';
+import { HomeOrderStore } from './home-order-store.js';
+import { LibraryOrderStore } from './library-order-store.js';
 import { AnnotationStore, HighlightStore } from './annotation-store.js';
 import { NoteStore } from './note-store.js';
 import { NoteDefaultStore } from './note-default-store.js';
 import { NotebookStore } from './notebook-store.js';
 import { RecentNavStore } from './recent-nav-store.js';
-import { hlId, lnkId, LinkStore, persistLink } from './link-store.js';
+import { hlId, LinkStore, persistLink } from './link-store.js';
 import { ReadingPlanStore } from './reading-plan-store.js';
 import { bkmId, BookmarkStore } from './bookmark-store.js';
 import { JournalMediaStore } from './journal-media-store.js';
-import { _jrnDateStr, _jrnDaysBetween, JournalStatsStore } from './journal-stats-store.js';
+import { JournalStatsStore } from './journal-stats-store.js';
 import { ReadingStreakStore } from './reading-streak-store.js';
 import { ReadingStatsStore } from './reading-stats-store.js';
 import { GardenPosStore } from './garden-pos-store.js';
@@ -72,7 +72,7 @@ import { AudioPositionsStore } from './audio-positions-store.js';
 // as songKept); utils/song-keep.js in bundle-d reads it as the OfflineSongsStore global.
 import { OfflineSongsStore } from './offline-songs-store.js';
 import { JournalIndexStore } from './journal-index-store.js';
-import { jrnId, JournalStore, JournalNotebookStore } from './journal-store.js';
+import { JournalStore, JournalNotebookStore } from './journal-store.js';
 
 // ── Components ──────────────────────────────────────────────────────────
 import { ExpandableText, JrnExpandable } from '../components/ExpandableText.jsx';
@@ -108,7 +108,7 @@ import { modalRegistry, useModalRegistry } from '../hooks/use-modal-registry.js'
 import { useFocusTrap } from '../hooks/use-focus-trap.js';
 import { useUpdateHold } from '../hooks/use-update-hold.js';
 import { holdUpdateReload, beforeLazyReload, flushBeforeLazyReload } from '../utils/update-hold.js';
-import { useHistorySync, suppressNextHistoryPush, clearSuppressNextHistoryPush } from '../hooks/use-history-sync.js';
+import { useHistorySync, suppressNextHistoryPush } from '../hooks/use-history-sync.js';
 import { useNavHistoryTracking } from '../hooks/use-nav-history-tracking.js';
 import { useNav } from '../hooks/use-nav.js';
 import { useTour } from '../hooks/use-tour.js';
@@ -124,7 +124,7 @@ import { useJournalMediaSweep } from '../hooks/use-journal-media-sweep.js';
 import { useRestoreGuard } from '../hooks/use-restore-guard.js';
 import { useUnsavedNotesRestore } from '../hooks/use-unsaved-notes-restore.js';
 import { useReadTracker } from '../hooks/use-read-tracker.js';
-import { useRailMode, RAIL_MIN_WIDTH_PX } from '../hooks/use-rail-mode.js';
+import { useRailMode } from '../hooks/use-rail-mode.js';
 import { useDomAnnotationSync } from '../hooks/use-dom-annotation-sync.js';
 import { useKeyboardInset } from '../hooks/use-keyboard-inset.js';
 import { useDocumentTitle } from '../hooks/use-document-title.js';
@@ -136,7 +136,7 @@ import { useSharedSongsLink } from '../hooks/use-shared-songs-link.js';
 import { useStorageInfo } from '../hooks/use-storage-info.js';
 import { formatBytes } from '../utils/format-bytes.js';
 import { StorageHealth } from '../utils/storage-health.js';
-import { measureUserData, USER_DATA_STORES, getUserDataSamples, recordUserDataSample } from '../utils/user-data-size.js';
+import { measureUserData, recordUserDataSample } from '../utils/user-data-size.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup } from '../utils/import-validators.js';
 import { registerServiceWorker } from '../utils/sw-register.js';
@@ -146,13 +146,9 @@ import { announceUpdateIfAny } from '../utils/update-toast.js';
 // ── Data ────────────────────────────────────────────────────────────────
 import { JournalHelpers } from '../data/journal-helpers.js';
 import {
-  COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC,
-  COL_BY_SEARCH_ID, COL_BY_READ_KEY, _NAV_ICONS, COL_NAV_ICON,
-  _BOUNDARY_SHORT, _BOUNDARY_SHORT_OUTSIDE, READING_CHAIN,
-  _isWtlbFamily, _boundaryShort, colLetters, colPreface, colLetterArr,
-  LETTER_SCREEN_SET, _allBooks, _matthew, _studies,
-  parseRefStr, splitCompoundRef, findBook, parseScriptureRef, resolveVerseText,
-  findEntryContext, lookupVersesFromBooks,
+  COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC, COL_BY_READ_KEY, _NAV_ICONS, COL_NAV_ICON,
+  READING_CHAIN, colLetters, colPreface, colLetterArr, LETTER_SCREEN_SET, _allBooks, _matthew, _studies, parseRefStr,
+  splitCompoundRef, findBook, parseScriptureRef, resolveVerseText, findEntryContext, lookupVersesFromBooks,
 } from '../data/scripture-resolution.js';
 import { resolveVotLetter, isHiddenManna } from '../data/letter-linking.js';
 import { votNoteVolLabel } from '../data/vot-note-label.js';
@@ -173,19 +169,13 @@ import { JournalInboundSheet } from '../ui/sheets/JournalInboundSheet.jsx';
 // helpers (JournalCardMenu, jrnRenderInline, JournalBlockView, the image and
 // audio blocks, jrnPinIcon) are read by nothing outside those three files, so
 // they travelled too. What did NOT travel is the machinery underneath: the
-// journal STYLES (the renderer paints JournalChip into reading text, and the
-// chip wears jrn- CSS), JournalChip itself, JournalHelpers, and every journal
-// store — they register with CachedStore and HydrationGate waits on them at
-// boot. tools/bundle-g-journal.test.js pins all of that.
+// journal STYLES, JournalHelpers, and every journal store — they register
+// with CachedStore and HydrationGate waits on them at boot.
 
 // ── Renderer ────────────────────────────────────────────────────────────
-import {
-  JournalChip,
-  jrnRefKeyForLetter, jrnRefKeyForBookmark,
-} from '../renderer/dom-journal-chip.jsx';
 
-// Expose every public symbol on window so classic-script consumers
-// (Cluster A, Cluster D, the inline App() block) can call by bare name.
+// Expose on window what classic-script consumers read by bare name
+// (Cluster A, Cluster D, the inline App() block).
 // Mirrors the implicit `function NAME(){}` → window.NAME classic-script
 // binding the modules had before this conversion.
 // No usage statistics (Corbin 2026-09-25: us1 is removed; the app sends nothing about its
@@ -196,7 +186,7 @@ Object.assign(window, {
   // Platform bridge (W1.1)
   PlatformBridge,
   // Stores
-  CachedStore, hydrateAllStores, hasAnyPendingStores, clearLegacyLs, LS_SKIP_LIST,
+  CachedStore, hasAnyPendingStores,
   // v04-02: Clear All (bundle-d) fences every store write until it reloads.
   setStoreWriteFence,
   // mw13: the journal editor marks a draft durable only while writes are not fenced.
@@ -207,23 +197,22 @@ Object.assign(window, {
   // whose library another tab changed is refused (utils/other-tabs.js).
   announceLibraryChange, heldByOtherTab,
   showToast, hideToast,
-  getBuildVersion, fetchServerBuildVersion, formatBuildVersion,
+  getBuildVersion, fetchServerBuildVersion,
   navHandoff,
-  READING_FONTS, readingFontById, readingFontCss,
+  READING_FONTS, readingFontById,
   IDBAdapter,
   WelcomedFlagStore, AboutSeenFlagStore, GardenWarningFlagStore, AnnHintDismissedFlagStore, TourDoneFlagStore,
   TourController,
   ProphecyCardsStore,
   StateStore,
   HistoryStore,
-  HomeOrderStore, DEFAULT_HOME_ORDER,
-  LibraryOrderStore, DEFAULT_LIBRARY_ORDER,
+  HomeOrderStore,
+  LibraryOrderStore,
   AnnotationStore, HighlightStore,
   NoteStore, NoteDefaultStore, NotebookStore, RecentNavStore,
-  hlId, lnkId, LinkStore, persistLink, ReadingPlanStore,
+  hlId, LinkStore, persistLink, ReadingPlanStore,
   bkmId, BookmarkStore,
   JournalMediaStore,
-  _jrnDateStr, _jrnDaysBetween,
   JournalStatsStore,
   ReadingStreakStore,
   ReadingStatsStore,
@@ -232,7 +221,7 @@ Object.assign(window, {
   AudioPositionsStore,
   OfflineSongsStore,
   JournalIndexStore,
-  jrnId, JournalStore, JournalNotebookStore,
+  JournalStore, JournalNotebookStore,
   // Components
   ExpandableText, JrnExpandable,
   ErrorBoundary,
@@ -259,7 +248,7 @@ Object.assign(window, {
   useUpdateHold, holdUpdateReload,
   // lw-data-13: a memo still recording lands its audio before the corpus loader's lazy-ask reload (index.html)
   beforeLazyReload, flushBeforeLazyReload,
-  useHistorySync, suppressNextHistoryPush, clearSuppressNextHistoryPush,
+  useHistorySync, suppressNextHistoryPush,
   useNavHistoryTracking,
   useNav,
   useTour,
@@ -275,7 +264,7 @@ Object.assign(window, {
   useRestoreGuard,
   useUnsavedNotesRestore,
   useReadTracker,
-  useRailMode, RAIL_MIN_WIDTH_PX,
+  useRailMode,
   useDomAnnotationSync,
   useKeyboardInset,
   useDocumentTitle,
@@ -287,15 +276,15 @@ Object.assign(window, {
   useStorageInfo,
   formatBytes,
   StorageHealth,
-  measureUserData, USER_DATA_STORES, getUserDataSamples, recordUserDataSample,
+  measureUserData, recordUserDataSample,
   DiagnosticLog,
   validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup,
   // Data
   JournalHelpers,
   COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC,
-  COL_BY_SEARCH_ID, COL_BY_READ_KEY, _NAV_ICONS, COL_NAV_ICON,
-  _BOUNDARY_SHORT, _BOUNDARY_SHORT_OUTSIDE, READING_CHAIN,
-  _isWtlbFamily, _boundaryShort, colLetters, colPreface, colLetterArr,
+  COL_BY_READ_KEY, _NAV_ICONS, COL_NAV_ICON,
+  READING_CHAIN,
+  colLetters, colPreface, colLetterArr,
   LETTER_SCREEN_SET, _allBooks, _matthew, _studies,
   parseRefStr, splitCompoundRef, findBook, parseScriptureRef, resolveVerseText,
   findEntryContext, lookupVersesFromBooks,
@@ -304,8 +293,6 @@ Object.assign(window, {
   // Journal UI (sheets) — the shell's one; the editor's two are in bundle-d
   JournalInboundSheet,
   // Renderer
-  JournalChip,
-  jrnRefKeyForLetter, jrnRefKeyForBookmark,
 });
 
 // ── Service worker (W3) — web-only, gated by PlatformBridge ────────────

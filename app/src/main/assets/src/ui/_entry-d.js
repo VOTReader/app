@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
    Cluster D entry — screens + sheets + components + utils + late stores + App
    ═══════════════════════════════════════════════════════════════════════
-   This file is the esbuild entry point for dist/bundle-d.js. It imports
-   every public symbol from the cluster's modules and re-exposes them
-   on `window` so the rest of the app (the boot script at the bottom of
+   This file is the esbuild entry point for dist/bundle-d.js. It puts
+   on `window` the symbols something still reads by bare name (only those:
+   a module that wants one imports it), so the rest of the app (the boot script at the bottom of
    index.html — ReactDOM.createRoot + render — plus the lexical-mirror
    script that runs just before it, plus cross-cluster consumers in
    A/B/C) can continue to call them by bare name.
@@ -58,12 +58,11 @@ import { relativeDate, timeAgo } from '../utils/dates.js';
 // reading-path screen imports it here) and the reading-minute chip
 // (HistoryEntryCard / VolumeLetterIndex / ChapterIndex render it here).
 import { scrollBehavior } from '../utils/reduced-motion.js';
-import { readingChipWpm, readingMinChip } from './components/ReadingMinChip.jsx';
 import { onIdle } from '../utils/on-idle.js';
 import { normalizeExcerptDisplay } from '../utils/excerpt-display.js';
 import {
-  GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled, GARDEN_CACHE_MAX,
-  getGardenTier, gardenUrl, gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
+  GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled, getGardenTier, gardenUrl,
+  gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
 } from '../utils/garden.js';
 import { describeTab, tabContentKey, tabHasProgressBar, tabLabel, scrollKeyForTab } from '../utils/tabs.js';
 import { createPressDrag } from '../utils/press-drag.js';
@@ -73,26 +72,21 @@ import {
 } from '../utils/nav-index.js';
 import { _bookTitle, _verseRangeLabel, noteSourceLabel, noteSourceNav, noteSourceSegments } from '../utils/note-source.js';
 import {
-  READ_VERSION_ID, progressCorporaReady, buildProgressGroups,
-  countReadFor, groupBooks, tallyGroup, groupWordStats, bookItemsFor,
-  annotationSourceForKey, mostAnnotatedSources,
+  READ_VERSION_ID, buildProgressGroups, countReadFor, tallyGroup, groupWordStats, bookItemsFor, mostAnnotatedSources,
 } from '../utils/progress-stats.js';
 import { bookCategory } from '../utils/book-category.js';
-import {
-  firstVerseOfRef, parseRefRanges, lastVerseOfFirstRange, echoVersesForRef,
-  getNotesForVerse, getEchoesForVerse, parseRefRange, splitIntoVerses,
-} from '../utils/scripture-parse.js';
+import { firstVerseOfRef, parseRefRanges, parseRefRange, splitIntoVerses } from '../utils/scripture-parse.js';
 import { normalizeForHighlight, splitWithHighlight, highlightExcerptInDom } from '../utils/highlight.jsx';
 import { renderTextWithScripRefs } from '../utils/render-text.jsx';
 import { segmentRenderText, segmentsDomText } from '../utils/segment-dom-text.js';
 import { formatBDomText, formatBOffsetMap } from '../utils/format-b-dom-text.js';
-import { srchGroupKey, srchSortCanonical, SRCH_CANONICAL_BOOK_IDS, SRCH_CANONICAL_BOOK_INDEX } from '../utils/search.js';
+import { srchGroupKey, srchSortCanonical, SRCH_CANONICAL_BOOK_INDEX } from '../utils/search.js';
 import { applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock, withImportLock } from '../utils/backup.js';
 import { countTextWords, countItemWords, readingMinutes } from '../utils/word-count.js';
 import { writeContainer, readContainer, isContainerMagic } from '../utils/backup-container.js';
 import { runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries } from '../utils/backup-android.js';
 import { summarizeBackupManifest, formatVerifyReport, describeBackupKinds } from '../utils/backup-verify.js';
-import { AudioPlayer, trackUrl as audioTrackUrl } from '../utils/audio-player.js';
+import { AudioPlayer } from '../utils/audio-player.js';
 // Downloads to the phone (listening item 8): ONE store, here beside the player that consults it offline; the
 // Listening Library's rows and "On this phone" read it as the OfflineAudio global.
 import { OfflineAudio } from '../utils/offline-audio.js';
@@ -103,35 +97,28 @@ import { AudioLengths } from '../utils/audio-lengths.js';
 import { SongCatalog } from '../utils/song-catalog.js';
 // Song votes (sy4-3, Corbin 2026-10-22): ONE store of this device's 👍/👎, the outbox and the tallies; lazy screens read SongVotes.
 import { SongVotes } from '../utils/song-votes.js';
-import { SongVotePair, SongVoteAsk, ThumbUpIcon, ThumbDownIcon, useSongVote } from './components/SongVoteParts.jsx';
 // The shared song pieces (cover, round play, clock, icons, the choice sheet): the bar and the desk draw a song with them,
 // and the lazy Songs screens read them as globals. The route helpers keep the Songs stack in the tab's audioColKey.
 import {
-  songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying, songFamilyTitle,
-  SongCover, SongEq, SongPlayButton, SongListRow, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, RecentIcon, ChevronRightIcon, ChoiceSheet,
-  loadSongLyrics, useSongLyrics, lyricLineAt, findSongFamilies, songLyricsFoot,
+  songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying, SongCover, SongEq,
+  SongPlayButton, SongListRow, useSongLyrics, findSongFamilies, songLyricsFoot,
 } from './components/SongParts.jsx';
-import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop } from '../utils/songs-route.js';
 // Keep on this phone (K1): ONE keep store beside the player that plays kept songs from it; the lazy Songs screens and
 // Settings read it and its controls as globals.
 import { SongKeep, formatSongBytes } from '../utils/song-keep.js';
 // Is the network there (2026-10-05): ONE store beside the player; the lazy screens read the NetStatus global.
 import { NetStatus } from '../utils/net-status.js';
-import { SongKeepAction, useSongKeep, useSongsOnline, KeepIcon, KeptIcon } from './components/SongKeepParts.jsx';
+import { SongKeepAction, useSongKeep, KeptIcon } from './components/SongKeepParts.jsx';
 /* The Listening Library screens went lazy (bundle-h, landing 24, until lz1) while all of
    this stayed here, because AudioPlayerBar and AudioManagerSheet are mounted in
    the always-present shell and play on every screen. The library reads these
    across the bundle boundary: a second bundled copy of audio-player.js would be
    TWO players, and a second AudioShelf two module states of one row. */
-import { BIBLE_AUDIO_EDITIONS, audioReaderLabel, bibleAudioOffered } from '../utils/audio-track.js';
-import { COVERAGE_NONE, COVERAGE_READ_ALONG, bibleEditionCoverage, studyCoverage, studyCoverageDetail } from '../utils/audio-coverage.js';
-import { AudioSeekSlider } from './components/AudioSeekSlider.jsx';
-import { CoverageBadge } from './components/CoverageBadge.jsx';
+import { BIBLE_AUDIO_EDITIONS, bibleAudioOffered } from '../utils/audio-track.js';
+import { bibleEditionCoverage, studyCoverage, studyCoverageDetail } from '../utils/audio-coverage.js';
 import {
-  ArrowIcon, AudioShelfRow, ChevronIcon, CloseIcon, PauseIcon, PlayIcon, SearchIcon,
-  StarIcon, TextIcon, audioLibraryStore, audioPositionsStore, hasTextDestination,
-  relativePlayedAt, remainingLabel, renditionRemainingLabel, trackMeta, trackName,
-  trackSearchText, useAudioPositions,
+  audioLibraryStore, hasTextDestination, renditionRemainingLabel, trackMeta, trackName, trackSearchText,
+  useAudioPositions,
 } from './components/AudioShelf.jsx';
 // Read-along timing loaders (c41). Published under the window names the old
 // index.html block used, so smoke/e2e keep a handle and any classic-script
@@ -142,15 +129,8 @@ import {
 } from '../utils/sync-loaders.js';
 
 // ── Late stores + data ──────────────────────────────────────────────────
-import {
-  THUMB_DB, THUMB_STORE, _thumbDbPromise,
-  openThumbDB, idbPut, idbDelete, idbReadAll, idbAllKeys,
-} from '../stores/thumb-store.js';
-import {
-  _translationPromises, _translationLoaded, _bibleStudiesPromise,
-  loadTranslation, loadBibleStudies, translateVerse, releaseTranslationsExcept,
-  translationLabel, translationName,
-} from '../data/translations.js';
+import { openThumbDB, idbPut, idbDelete, idbReadAll } from '../stores/thumb-store.js';
+import { loadTranslation, loadBibleStudies, translateVerse, releaseTranslationsExcept } from '../data/translations.js';
 
 // ── Components ──────────────────────────────────────────────────────────
 import { Segments } from './components/Segments.jsx';
@@ -161,7 +141,7 @@ import { NoteCard } from './components/NoteCard.jsx';
 import { SheetHandle } from './components/SheetHandle.jsx';
 import { ThemeBtn } from './components/ThemeBtn.jsx';
 import { ScreenLayout } from './components/ScreenLayout.jsx';
-import { ModeToggle, renderCommentaryCite } from './components/ModeToggle.jsx';
+import { ModeToggle } from './components/ModeToggle.jsx';
 import { InlineNotes } from './components/InlineNotes.jsx';
 import { InlineEcho } from './components/InlineEcho.jsx';
 import { StudyPanels } from './components/StudyPanels.jsx';
@@ -170,14 +150,10 @@ import { NavButtons } from './components/NavButtons.jsx';
 import { ProphecyExpandToggle } from './components/ProphecyExpandToggle.jsx';
 import { HomeBtn } from './components/HomeBtn.jsx';
 import { TabsNavBtn } from './components/TabsNavBtn.jsx';
-import { ReadingDotContext, ResumeReadingNavBtn } from './components/ResumeReadingNavBtn.jsx';
-import { AutoScrollContext, AutoScrollControl } from './components/AutoScrollControl.jsx';
 import { ReadingChromeProvider, clampEndDwell } from './components/ReadingChromeProvider.jsx';
-import { createAutoScroll, useAutoScroll, clampLpm, measureLineHeight, computeEndTarget } from '../hooks/use-autoscroll.js';
+import { clampLpm } from '../hooks/use-autoscroll.js';
 import { LibraryNav } from './components/LibraryNav.jsx';
 import { FootnoteListSection } from './components/FootnoteListSection.jsx';
-import { StickyChapterNav } from './components/StickyChapterNav.jsx';
-import { ClearProgressRow } from './components/ClearProgressRow.jsx';
 import { ConfirmStrip } from './components/ConfirmStrip.jsx';
 import { SrchCard } from './components/SrchCard.jsx';
 import { SrchSnippet } from './components/SrchSnippet.jsx';
@@ -194,14 +170,11 @@ import { BookmarkIcon } from './components/BookmarkIcon.jsx';
 import { HolyDaysPlaylistHeader } from './components/HolyDaysPlaylistHeader.jsx';
 import { AudioPlayerBar } from './components/AudioPlayerBar.jsx';
 import { TabBar } from './components/TabBar.jsx';
-import { AudioManagerSheet } from './components/AudioManagerSheet.jsx';
-import { AudioPlayButton, AudioSectionChips } from './components/AudioPlayButton.jsx';
-import { StorageHealthBanner, useStorageHealth } from './components/StorageHealthBanner.jsx';
+import { StorageHealthBanner } from './components/StorageHealthBanner.jsx';
 import { Safari7DayModal, IosPwaWelcomeCard } from './components/SafariFlows.jsx';
 import { AppShellOverlays } from './components/AppShellOverlays.jsx';
 import { AppShellSheets } from './components/AppShellSheets.jsx';
 import { AnnotationDomSync } from './components/AnnotationDomSync.jsx';
-import { buildScreenRoutes } from './screen-routes.jsx';
 
 // ── Screens ─────────────────────────────────────────────────────────────
 import { LetterView } from './screens/LetterView.jsx';
@@ -217,7 +190,7 @@ import { ChapterIndex } from './screens/ChapterIndex.jsx';
 import { ScripturesHome } from './screens/ScripturesHome.jsx';
 // What the always-present app shell mounts (BookmarksScreen is imported below
 // with the other screens you go to).
-import { _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkSourcePlace } from '../utils/bookmark-source.js';
+import { _bookmarkSourceLabel, _bookmarkSourceEndpoint } from '../utils/bookmark-source.js';
 import { BookmarkPopover } from './sheets/BookmarkPopover.jsx';
 
 // ── Sheets ──────────────────────────────────────────────────────────────
@@ -247,27 +220,20 @@ import { BookmarkCreateSheet } from './sheets/BookmarkCreateSheet.jsx';
 import '../../search-data.js';
 import { SettingsScreen } from './screens/SettingsScreen.jsx';
 import { SearchScreen } from './screens/SearchScreen.jsx';
-import { GARDEN_PRELOAD_AHEAD, GARDEN_CRAWL_DELAY, GardenView } from './screens/GardenView.jsx';
+import { GardenView } from './screens/GardenView.jsx';
 import { TourOverlay } from './components/TourOverlay.jsx';
 // The MiniSearch engine, THE app's search engine (Classic/FlexSearch retired 2026-07-02).
 import { VotSearchMini } from '../search/engine.js';
 import { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } from '../search/recent-searches.js';
-import { ScriptureWebScreen, ensureScriptureWebData } from './screens/ScriptureWebScreen.jsx';
+import { ScriptureWebScreen } from './screens/ScriptureWebScreen.jsx';
 import { MyProgressScreen } from './screens/MyProgressScreen.jsx';
-import { BookmarkRow, BookmarkRowActionSheet, BookmarksScreen } from './screens/BookmarksScreen.jsx';
+import { BookmarksScreen } from './screens/BookmarksScreen.jsx';
 import { PlansScreen } from './screens/PlansScreen.jsx';
 import './components/PlanMode.jsx';   // registers a plan day as a reading list, and its last page (utils/reading-list.js)
 import { HistoryScreen } from './screens/HistoryScreen.jsx';
 import { NotesIndexScreen } from './screens/NotesIndexScreen.jsx';
-import {
-  _linkEndpointCategory, _endpointResolves, _epSearchText,
-  LinkRow, LinkRowActionSheet, LinksScreen,
-} from './screens/LinksScreen.jsx';
-import {
-  _HL_COLOR_ORDER, _HL_COLOR_HEX, _hlColorHex, _hlColorIndex,
-  _collectMarks, HighlightRow, HighlightsScreen,
-} from './screens/HighlightsScreen.jsx';
-import { composeNotesExport, notesExportFilename, shareNotesExport } from '../utils/notes-export.js';
+import { LinksScreen } from './screens/LinksScreen.jsx';
+import { HighlightsScreen } from './screens/HighlightsScreen.jsx';
 // The wildcard imports carry each journal screen's private helpers (JournalCardMenu,
 // jrnRenderInline, JournalBlockView, the image and audio blocks, jrnPinIcon), which the
 // other two screens reach by bare name.
@@ -302,7 +268,7 @@ VotSearchMini.setAlignLexiconSource('search-lexicon.json');
 // Every verse's KJV wording, read beside the reader's edition (search200 fix1 "ed", kjv-twin.js): loaded the same way.
 VotSearchMini.setKjvTwinSource('search-kjv-twin.json');
 
-// ── Expose every public symbol on window ────────────────────────────────
+// ── Expose what is read by bare name on window ────────────────────────────────
 // Bridges the ES-module Cluster D to its classic-script consumers (the
 // inline App() block in index.html + the lexical-mirror script before
 // ReactDOM.render). When all clusters AND App() become modules in a
@@ -311,72 +277,65 @@ Object.assign(window, {
   // Utilities
   bibleHlKey, letterHlKey, wtlbHlKey, studyHlKey,
   relativeDate, timeAgo,
-  scrollBehavior, readingChipWpm, readingMinChip, onIdle, normalizeExcerptDisplay,
-  GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled, GARDEN_CACHE_MAX,
+  scrollBehavior, onIdle, normalizeExcerptDisplay,
+  GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled,
   getGardenTier, gardenUrl, gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
   describeTab, tabContentKey, tabHasProgressBar, tabLabel, scrollKeyForTab,
   createPressDrag,
   buildNavIndex, searchNavIndex, navItemPreview, navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,
   _bookTitle, _verseRangeLabel, noteSourceLabel, noteSourceNav, noteSourceSegments,
-  READ_VERSION_ID, progressCorporaReady, buildProgressGroups,
-  countReadFor, groupBooks, tallyGroup, groupWordStats, bookItemsFor,
-  annotationSourceForKey, mostAnnotatedSources,
+  READ_VERSION_ID, buildProgressGroups,
+  countReadFor, tallyGroup, groupWordStats, bookItemsFor,
+  mostAnnotatedSources,
   bookCategory,
-  firstVerseOfRef, parseRefRanges, lastVerseOfFirstRange, echoVersesForRef,
-  getNotesForVerse, getEchoesForVerse, parseRefRange, splitIntoVerses,
+  firstVerseOfRef, parseRefRanges,
+  parseRefRange, splitIntoVerses,
   normalizeForHighlight, splitWithHighlight, highlightExcerptInDom,
   renderTextWithScripRefs,
   segmentRenderText, segmentsDomText,
   formatBDomText, formatBOffsetMap,
   srchGroupKey, srchSortCanonical,
-  SRCH_CANONICAL_BOOK_IDS, SRCH_CANONICAL_BOOK_INDEX,
+  SRCH_CANONICAL_BOOK_INDEX,
   applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock, withImportLock,
   countTextWords, countItemWords, readingMinutes,
   writeContainer, readContainer, isContainerMagic,
   runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries,
   summarizeBackupManifest, formatVerifyReport, describeBackupKinds,
-  AudioPlayer, audioTrackUrl, OfflineAudio, AudioLengths, SongCatalog, SongVotes,
-  SongVotePair, SongVoteAsk, ThumbUpIcon, ThumbDownIcon, useSongVote,
-  songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying, songFamilyTitle,
-  SongCover, SongEq, SongPlayButton, SongListRow, ShuffleIcon, RepeatIcon, NextIcon, PrevIcon, RecentIcon, ChevronRightIcon, ChoiceSheet,
-  loadSongLyrics, useSongLyrics, lyricLineAt, findSongFamilies, songLyricsFoot,
-  SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop,
-  SongKeep, formatSongBytes, NetStatus, SongKeepAction, useSongKeep, useSongsOnline, KeepIcon, KeptIcon,
+  AudioPlayer, OfflineAudio, AudioLengths, SongCatalog, SongVotes,
+  songClock, songCountLabel, currentSongId, playerIsActive, songLetterOf, familyIsPlaying,
+  SongCover, SongEq, SongPlayButton, SongListRow,
+  useSongLyrics, findSongFamilies, songLyricsFoot,
+  SongKeep, formatSongBytes, NetStatus, SongKeepAction, useSongKeep, KeptIcon,
   // …and the shelf parts + audio tables the Listening Library reads as free globals.
-  BIBLE_AUDIO_EDITIONS, audioReaderLabel, bibleAudioOffered,
-  COVERAGE_NONE, COVERAGE_READ_ALONG, bibleEditionCoverage, AudioSeekSlider, CoverageBadge,
+  BIBLE_AUDIO_EDITIONS, bibleAudioOffered,
+  bibleEditionCoverage,
   // …and StudiesHome (Cluster G) reads the study coverage pair.
   studyCoverage, studyCoverageDetail,
-  ArrowIcon, AudioShelfRow, ChevronIcon, CloseIcon, PauseIcon, PlayIcon, SearchIcon,
-  StarIcon, TextIcon, audioLibraryStore, audioPositionsStore, hasTextDestination,
-  relativePlayedAt, remainingLabel, renditionRemainingLabel, trackMeta, trackName,
+  audioLibraryStore, hasTextDestination,
+  renditionRemainingLabel, trackMeta, trackName,
   trackSearchText, useAudioPositions,
   __loadAudioSync, __audioSyncStore, __loadBibleSync, __bibleSyncStore,
   // Late stores + data
-  THUMB_DB, THUMB_STORE, _thumbDbPromise,
-  openThumbDB, idbPut, idbDelete, idbReadAll, idbAllKeys,
-  _translationPromises, _translationLoaded, _bibleStudiesPromise,
+  openThumbDB, idbPut, idbDelete, idbReadAll,
   loadTranslation, loadBibleStudies, translateVerse, releaseTranslationsExcept,
-  translationLabel, translationName,
   // Components
   Segments, ProphecyCard, ProphecyGroup,
   VerseWithNumbers, NoteCard, SheetHandle,
   ThemeBtn, ScreenLayout,
-  ModeToggle, renderCommentaryCite,
+  ModeToggle,
   InlineNotes, InlineEcho, StudyPanels,
   ChapterBookmarkBtn, NavButtons, ProphecyExpandToggle,
-  HomeBtn, TabsNavBtn, ReadingDotContext, ResumeReadingNavBtn, LibraryNav,
-  AutoScrollContext, AutoScrollControl, ReadingChromeProvider, clampEndDwell,
-  createAutoScroll, useAutoScroll, clampLpm, measureLineHeight, computeEndTarget,
-  FootnoteListSection, StickyChapterNav, ClearProgressRow, ConfirmStrip,
+  HomeBtn, TabsNavBtn, LibraryNav,
+  ReadingChromeProvider, clampEndDwell,
+  clampLpm,
+  FootnoteListSection, ConfirmStrip,
   SrchCard, SrchSnippet, SrchGroup,
   SettingsRow, SelectField, FontPickerRow, VolumeLetterIndex, HistoryEntryCard,
   NoteRow, LinkCard, LinkIcon, BookmarkIcon, HolyDaysPlaylistHeader,
-  AudioPlayerBar, TabBar, AudioManagerSheet, AudioPlayButton, AudioSectionChips,
-  StorageHealthBanner, useStorageHealth, Safari7DayModal, IosPwaWelcomeCard,
+  AudioPlayerBar, TabBar,
+  StorageHealthBanner, Safari7DayModal, IosPwaWelcomeCard,
   AppShellOverlays, AppShellSheets, AnnotationDomSync,
-  buildScreenRoutes,
   // Screens
   LetterView, WtlbEntryView, BibleChapterView, ChapterView,
   LibraryScreen,
@@ -384,7 +343,7 @@ Object.assign(window, {
   HomeScreen,
   ChapterIndex,
   ScripturesHome,
-  _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkSourcePlace, BookmarkPopover,
+  _bookmarkSourceLabel, _bookmarkSourceEndpoint, BookmarkPopover,
   // Sheets
   MultiNotePopover,
   NotebookPickerSheet, NoteSheet,
@@ -394,21 +353,18 @@ Object.assign(window, {
   BookmarkCreateSheet,
   // The screens you go TO (bundles e-h until lz1)
   SettingsScreen, SearchScreen,
-  GARDEN_PRELOAD_AHEAD, GARDEN_CRAWL_DELAY, GardenView,
+  GardenView,
   TourOverlay,
   VotSearchMini,
   getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches,
-  ScriptureWebScreen, ensureScriptureWebData,
+  ScriptureWebScreen,
   MyProgressScreen,
-  BookmarkRow, BookmarkRowActionSheet, BookmarksScreen,
+  BookmarksScreen,
   HistoryScreen,
   PlansScreen,
   NotesIndexScreen,
-  _linkEndpointCategory, _endpointResolves, _epSearchText,
-  LinkRow, LinkRowActionSheet, LinksScreen,
-  _HL_COLOR_ORDER, _HL_COLOR_HEX, _hlColorHex, _hlColorIndex,
-  _collectMarks, HighlightRow, HighlightsScreen,
-  composeNotesExport, notesExportFilename, shareNotesExport,
+  LinksScreen,
+  HighlightsScreen,
   JournalInsertSheet, JournalRecordingSheet,
   StudiesHome, BibleStudyIndex, BibleStudyChapterView, MatthewChapterView,
   AudioLibraryScreen, AudioVolumesScreen, AudioCollectionScreen, AudioSavedScreen, AudioStudiesScreen, AudioBibleScreen, AudioOfflineScreen, AudioSongsScreen,

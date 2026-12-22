@@ -40,7 +40,7 @@ D:/VOTReader-studio/
 │   │       ├── app.jsx                # function App() — ≤800-line canary gate (P11)
 │   │       ├── data/                  # scripture-resolution.js + the raw corpus files
 │   │       ├── stores/                # CachedStore-backed stores + _entry-b.js
-│   │       ├── renderer/              # annotation-engine, dom-links, dom-bookmarks, dom-journal-chip + _entry.js
+│   │       ├── renderer/              # annotation-engine, dom-links, dom-bookmarks + _entry.js
 │   │       ├── ui/
 │   │       │   ├── screen-routes.jsx  # buildScreenRoutes factory — THE ROUTES table
 │   │       │   ├── screens/           # reading + index + hub screens (incl. MatthewChapterView, BibleStudyChapterView)

@@ -65,7 +65,7 @@ describe('arch-5: no hand copy of useStoreVersionByName', () => {
       const t = readFileSync(f, 'utf-8');
       for (const c of calls(t)) {
         if (!isHandCopy(c)) continue;
-        // dom-journal-chip imports JournalIndexStore as a module binding, which the by-name hook would not see.
+        // A store imported as a module binding is one the by-name hook would not see.
         const name = c.match(/typeof\s+(?:window\.)?([\w$]+)/)[1];
         if (new RegExp('import\\s*\\{[^}]*\\b' + name + '\\b').test(t)) continue;
         found.push(relative(SRC, f).replace(/\\/g, '/') + ': ' + name);

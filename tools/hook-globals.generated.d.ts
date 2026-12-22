@@ -18,7 +18,6 @@ declare const PlatformBridge: typeof import('../app/src/main/assets/src/utils/pl
 declare const ReadingStatsStore: typeof import('../app/src/main/assets/src/stores/reading-stats-store.js').ReadingStatsStore;
 declare const useAndroidBack: typeof import('../app/src/main/assets/src/hooks/use-android-back.js').useAndroidBack;
 declare const useAudioFollow: typeof import('../app/src/main/assets/src/hooks/use-audio-follow.js').useAudioFollow;
-declare const useAutoScroll: typeof import('../app/src/main/assets/src/hooks/use-autoscroll.js').useAutoScroll;
 declare const useBibleStudies: typeof import('../app/src/main/assets/src/hooks/use-bible-studies.js').useBibleStudies;
 declare const useDesktopKeyboard: typeof import('../app/src/main/assets/src/hooks/use-desktop-keyboard.js').useDesktopKeyboard;
 declare const useDocumentTitle: typeof import('../app/src/main/assets/src/hooks/use-document-title.js').useDocumentTitle;

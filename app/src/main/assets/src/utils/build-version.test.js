@@ -7,7 +7,7 @@
  * old SW), and only a well-formed VERSION reply is believed.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { getBuildVersion, fetchServerBuildVersion, formatBuildVersion } from './build-version.js';
+import { getBuildVersion, fetchServerBuildVersion } from './build-version.js';
 
 const realSW = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
 const realMC = globalThis.MessageChannel;
@@ -141,16 +141,3 @@ describe('fetchServerBuildVersion', () => {
   });
 });
 
-describe('formatBuildVersion', () => {
-  it('splits a vX.Y.Z-hash into "version · hash"', () => {
-    expect(formatBuildVersion('v1.0.2-6ace992e72')).toBe('v1.0.2 · 6ace992e72');
-  });
-  it('returns "unknown" for an empty value', () => {
-    expect(formatBuildVersion('')).toBe('unknown');
-    expect(formatBuildVersion(undefined)).toBe('unknown');
-  });
-  it('passes through a value that does not match the shape', () => {
-    expect(formatBuildVersion('dev-build')).toBe('dev-build');
-    expect(formatBuildVersion('v1.0.2-NOTHEX')).toBe('v1.0.2-NOTHEX');
-  });
-});

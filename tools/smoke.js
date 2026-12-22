@@ -118,7 +118,7 @@
       'SettingsScreen', 'SearchScreen', 'HistoryScreen',
       // P5d small components (these are how V1/V2/V3-V7 indexes render now)
       'VolumeLetterIndex', 'HistoryEntryCard', 'NoteRow',
-      'SelectField', 'SettingsRow', 'ClearProgressRow',
+      'SelectField', 'SettingsRow',
       'SrchSnippet', 'SrchCard', 'SrchGroup',
       'LinkIcon', 'LinkCard',
       'ChapterIndex', 'BibleStudyIndex', 'GardenView',
