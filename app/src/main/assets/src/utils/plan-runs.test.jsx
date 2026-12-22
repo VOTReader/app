@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
-import { usePlanKeeper, usePlanLine, planLine, goOn, startAgain, stopped } from './plan-runs.js';
+import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopped } from './plan-runs.js';
 import { planNow } from './plan-now.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
 import { missedDates, runStatus, tickItem, todayKey } from '../data/plan-engine.js';
@@ -68,6 +68,18 @@ describe('planLine: Home\'s own row for the plan', () => {
   it('of several, the one whose reading waits', () => {
     expect(line('donetoday', 'paused', 'ontrack').id).toBe('st-ontrack');
     expect(line('paused', 'donetoday').id).toBe('st-donetoday');
+  });
+  it('a plan begun weeks ago and never read stands under the one read every day; one begun today stands first', () => {
+    const day = (/** @type {string} */ d) => new Date(d + 'T12:00:00').getTime();
+    const daily = { ...clone(R.ontrack), id: 'daily', created: day('2026-10-05') };
+    const never = { ...clone(R.neverRead), id: 'never', created: day('2026-11-20') };
+    const later = { ...clone(R.neverRead), id: 'later', created: day('2026-12-01'), start: '2027-01-01' };
+    const fresh = { ...clone(R.neverRead), id: 'fresh', created: NOW.getTime(), start: todayKey(NOW) };
+    const order = () => renderHook(() => usePlans()).result.current.running.map((r) => r.id);
+    ReadingPlanStore.replaceAll([never, daily, later]);
+    expect(order()).toEqual(['daily', 'later', 'never']);
+    ReadingPlanStore.replaceAll([never, daily, fresh]);
+    expect(order()).toEqual(['fresh', 'daily', 'never']);
   });
   it('reads on in one tap: the next reading of today, and nothing when today is done', () => {
     ReadingPlanStore.replaceAll([clone(R.partway)]);

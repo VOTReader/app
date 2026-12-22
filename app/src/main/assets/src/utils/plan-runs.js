@@ -56,7 +56,8 @@ export function usePlans() {
   const version = usePlanVersion();
   return React.useMemo(() => {
     const runs = all(), when = (/** @type {PlanRun} */ r) => r.finished || r.stopped || '';
-    const touched = (/** @type {PlanRun} */ r) => lastRead(r) + '|' + String(r.created || 0).padStart(15, '0');
+    // A plan nothing was read in yet stands by the day it was begun: new, it leads; left lying, it gives way to the one that is read.
+    const touched = (/** @type {PlanRun} */ r) => (lastRead(r) || todayKey(new Date(r.created || 0))) + '|' + String(r.created || 0).padStart(15, '0');
     return { running: runs.filter((r) => r.status === 'running' || r.status === 'paused').sort((a, b) => (touched(a) < touched(b) ? 1 : -1)),
       earlier: runs.filter((r) => r.status === 'finished' || r.status === 'stopped').sort((a, b) => (when(a) < when(b) ? 1 : -1)) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version is the trigger: the store's array is read at call time
