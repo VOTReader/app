@@ -1,0 +1,70 @@
+// @ts-check
+/* audio-player/wait — the connection went while something was playing or about to (12-22). The player used to pause
+   there for good: a tunnel at the end of a letter was silence until somebody unlocked the phone and pressed Try again,
+   in a car, in bed, with the screen off. Now it stays a live session (status 'loading', `waiting` true, "Waiting for a
+   connection" on the bar and the lock screen's card) and tries again: at once when the browser says 'online', and on a
+   clock, because a phone with one bar of nothing says it is online all along. The first sound ends the wait. So do a
+   pause, a stop, a new start and a sleep timer's end; and after WAIT_MAX_MS it is an ordinary pause with "Try again",
+   because a phone that starts speaking in a pocket an hour later is worse than one that stopped.
+   engine.js owns what a try does (_retryWait) and what giving up says (_giveUpWait). */
+
+import { _state, late } from './core.js';
+import { _seamHold, _seamSilenced } from './seam.js';
+
+/** How long a wait may last. */
+export const WAIT_MAX_MS = 10 * 60000;
+/** The tries on the clock: soon at first (most gaps are seconds), then twice a minute. */
+const TRY_MS = [3000, 6000, 12000, 20000, 30000];
+/** After 'online': the radio is up a moment before names resolve. */
+const ONLINE_MS = 500;
+
+let _timer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
+let _tries = 0;
+let _until = 0;
+
+/** @param {number} ms */
+function _arm(ms) {
+  if (_timer) clearTimeout(_timer);
+  _timer = setTimeout(_tick, ms);
+}
+
+function _nextTry() { return TRY_MS[Math.min(_tries, TRY_MS.length - 1)]; }
+
+function _tick() {
+  _timer = null;
+  if (!_state.waiting) return;
+  if (Date.now() >= _until) { late._giveUpWait(); return; }
+  _arm(_nextTry());   // first: a try that fails, or hangs, has the next one behind it
+  _tries++;
+  // Another app took the sound, or the headphones came out: the silent keeper was paused with it. Not over that.
+  if (!_seamSilenced()) late._retryWait();
+}
+
+function _onOnline() {
+  if (!_state.waiting) return;
+  _tries = 0;
+  _arm(ONLINE_MS);
+}
+
+/** Begin (or go on) waiting. The caller has the status 'loading' and the recording to wait for in queue[qi].
+ *  @returns {boolean} whether this began it */
+export function _waitForConnection() {
+  if (_state.waiting) return false;
+  _state.waiting = true;
+  _state.failed = null;
+  _tries = 0;
+  _until = Date.now() + WAIT_MAX_MS;
+  if (typeof window !== 'undefined') window.addEventListener('online', _onOnline);
+  _seamHold();
+  _arm(_nextTry());
+  return true;
+}
+
+/** It is over: sound, a pause, a stop, a new start. @returns {boolean} whether there was a wait */
+export function _endWait() {
+  if (_timer) { clearTimeout(_timer); _timer = null; }
+  if (!_state.waiting) return false;
+  _state.waiting = false;
+  if (typeof window !== 'undefined') window.removeEventListener('online', _onOnline);
+  return true;
+}

@@ -106,6 +106,16 @@ never-playing element (`_maybePrefetchNext` in `audio-player/prefetch.js`), so t
 boundaries start near-instantly. Save-Data or 2g-class connections disable
 it; the cache — not the app — owns eviction.
 
+**A lost connection is waited for** (`audio-player/wait.js`, 12-22). When what is playing or starting cannot be
+reached, because a request failed, the next recording is not on the phone, or a recording ran dry for 20 s, the
+player stays a live session: `status` is `loading`, `waiting` is true, the bar, the full player and the lock
+screen's card say "Waiting for a connection". It tries again at `online` and on a clock (3 s growing to 30 s,
+because a phone with no usable signal still says it is online), and plays from the same place. Sound, a pause, a
+stop, a new start or a sleep timer's end is the end of the wait; after ten minutes it becomes an ordinary pause with
+"Try again", so nothing starts speaking in a pocket an hour later. In Chrome on Android the seam's silent recording
+holds the media session meanwhile, and a wait never plays over another app that took the sound. A Listen tapped with
+no connection for something not on the phone is still refused with a notice, before anything changes.
+
 ## Ownership and module boundaries
 
 | Responsibility | Owner |
@@ -181,6 +191,9 @@ Display strings are also bounded and copied before use.
   tracks nobody asked for individually — and with only 30 rows, one evening of
   Genesis used to flush every letter off the shelf and repoint "Resume last" at
   a chapter the listener never chose.
+- A run has a second row, the recording it has come to (`recordPlace`, 12-22), so Continue listening offers the
+  place a run was stopped in rather than its first recording, heard to the end. The one row moves along with the
+  run and stays behind only for a recording left part-way: an evening of Genesis is two rows.
 - Both lists deduplicate by immutable release URL and retain the newest event.
 - The record participates in Settings export/import. Nested contents are
   normalized again on import, not merely trusted because the outer backup had

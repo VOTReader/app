@@ -26,6 +26,8 @@ export const OFFLINE_MSG = 'You’re offline, and this isn’t on your phone. Go
 export const LOAD_FAIL_MSG = 'Couldn’t play this recording. Try again.';
 /** A streamed recording that died at the network (MediaError 2) with the phone still online: a dead zone (U04.2). */
 export const NO_SIGNAL_MSG = 'You’re offline, and this recording isn’t on your phone.';
+/** The connection went under what was playing or starting: the player waits for it (wait.js). */
+export const WAIT_MSG = 'You’re offline. This plays as soon as the connection is back.';
 /** Offline, a Next or Previous with nothing that way on the phone: refused, so the one playing plays on (RC.1). */
 export const NEXT_OFFLINE_MSG = 'You’re offline, and the next recording isn’t on this phone.';
 export const PREV_OFFLINE_MSG = 'You’re offline, and the one before isn’t on this phone.';
@@ -62,7 +64,7 @@ export function _setNative(v) { _native = v; }
 const _listeners = new Set();
 let _version = 0;
 /** @type {AudioPlayerState} */
-export const _state = { status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, sleepEndsAt: 0, sleepMinutes: 0, sleepAtTrackEnd: false, sleepAtQueueEnd: false, restoring: false, sourceMode: /** @type {'letter'|'collection'|'section'|'custom'|'songs'|''} */ (''), shuffle: false, repeat: /** @type {'off'|'one'|'all'} */ ('off'), loop: null, failed: null };
+export const _state = { status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, sleepEndsAt: 0, sleepMinutes: 0, sleepAtTrackEnd: false, sleepAtQueueEnd: false, restoring: false, sourceMode: /** @type {'letter'|'collection'|'section'|'custom'|'songs'|''} */ (''), shuffle: false, repeat: /** @type {'off'|'one'|'all'} */ ('off'), loop: null, failed: null, waiting: false };
 /** The READING speed — the listener's chosen rate for letters and chapters.
  *  `_state.rate` is the EFFECTIVE rate of what is playing, which is 1 for a
  *  song: the reader's 1.5× must not warp music (W3-05), and it must come back

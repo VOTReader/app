@@ -2116,20 +2116,19 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
     expect(el().src).toBe(URL_OF('idC'));
   });
 
-  it('a seam onto a recording not on the phone pauses there with the offline notice', async () => {
+  it('a seam onto a recording not on the phone waits there for the connection', async () => {
     await downloaded(['idA1']);
     setOnline(false);
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     el().dispatchEvent(new Event('playing'));
     el().dispatchEvent(new Event('ended'));
     const s = AudioPlayer.getState();
-    expect(s.status).toBe('paused');
+    expect(s).toMatchObject({ status: 'loading', waiting: true });
     expect(s.queue[s.qi].url).toBe(URL_OF('idA2'));
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
-    // Back online, Play loads the recording the bar names (not the one that ended).
-    setOnline(true);
-    AudioPlayer.toggle();
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline. This plays as soon as the connection is back.');
+    // The element holds the recording the bar names, not the one that ended.
     expect(el().src).toBe(URL_OF('idA2'));
+    AudioPlayer.stop();
   });
 
   it('a load error on a downloaded recording is a load failure, not a missing connection', async () => {
@@ -2174,14 +2173,14 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
     AudioPlayer.playAt(1);   // part 2 is not on the phone, and nothing after it is
     const s = AudioPlayer.getState();
     expect(s.queue[s.qi].url).toBe(URL_OF('idA2'));
-    expect(s.status).toBe('paused');
+    expect(s).toMatchObject({ status: 'loading', waiting: true });
     // The element let go of part 1: it no longer plays under a bar that names part 2, so no clock of part 1 is
     // filed as part 2's place (it went on playing, and its timeupdates saved 36 s under part 2).
-    expect(el().paused).toBe(true);
-    expect(el().src).toBe('');
+    expect(el().src).toBe(URL_OF('idA2'));
     expect(s.time).toBe(0);
     const snap = JSON.parse(localStorage.getItem('vot-audio-pos'));
     expect([snap.track.url, snap.time]).toEqual([URL_OF('idA2'), 0]);
+    AudioPlayer.stop();
   });
 
   it('a reading swapped in offline resumes on itself once the signal is back, not on the chosen voice (M2)', async () => {
@@ -2313,16 +2312,16 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
 });
 
 describe('audio-player — load errors', () => {
-  it('a mid-play error pauses and toasts, keeping the queue for a retry', () => {
+  it('a network error waits for the connection, keeping the queue, and says so', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     el().error = { code: 2 };
     el().dispatchEvent(new Event('error'));
     const s = AudioPlayer.getState();
-    expect(s.status).toBe('paused');
+    expect(s).toMatchObject({ status: 'loading', waiting: true, qi: 0 });
     expect(s.queue).toHaveLength(2);
-    expect(s.qi).toBe(0);
-    // A streamed recording that failed at the network, with the phone online: a dead zone (U04.2's wording).
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this recording isn’t on your phone.');
+    // A streamed recording that failed at the network, with the phone online: a dead zone.
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline. This plays as soon as the connection is back.');
+    AudioPlayer.stop();
   });
 
   it('a failure that is not the network keeps the plain load-failure line', () => {
@@ -2336,7 +2335,8 @@ describe('audio-player — load errors', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
     setOnline(false);
     el().dispatchEvent(new Event('error'));
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on your phone. Go online to listen.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline. This plays as soon as the connection is back.');
+    AudioPlayer.stop();
   });
 
   it('stop() teardown does not fire a spurious failure toast', () => {
@@ -2354,6 +2354,7 @@ describe('audio-player — load errors', () => {
     el().dispatchEvent(new Event('error'));
 
     el().played = false;
+    AudioPlayer.toggle();                          // the wait taken back
     AudioPlayer.toggle();
     expect(el().src).toBe(URL_OF('idC'));
     expect(el().played).toBe(true);
@@ -2402,6 +2403,7 @@ describe('audio-player — load errors', () => {
     el().error = { code: 2 };
     el().dispatchEvent(new Event('error'));
 
+    AudioPlayer.toggle();                    // the wait taken back
     AudioPlayer.toggle();                    // arms the retry seek for letter C
     expect(el().currentTime).toBe(0);
 
@@ -4930,7 +4932,7 @@ describe('audio-player — screen-off playback: the seam, the re-arm, the honest
 /* RC.1 + U04.2 (UX sweep re-check 2026-10-22): a step onto a recording that cannot load must not kill the one playing.
    Really offline, Next and Previous are refused before the queue moves when nothing that way is on the phone (RC.1).
    With the phone online but every request failing (a dead zone), a switch that dies at the network before it ever
-   sounds puts back what was playing, paused at its place, and says why (U04.2). */
+   sounds puts back what was playing, at its place, and waits for the connection there (U04.2, 12-22). */
 describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', () => {
   async function downloaded(ids) {
     bridge.offlineAudioState = () => JSON.stringify({ items: ids.map((id) => ({ url: URL_OF(id), key: '', title: '', bytes: 1, savedAt: 1 })), totalBytes: ids.length, freeBytes: 1e9, active: null, queued: [] });
@@ -5000,10 +5002,11 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     expect(here()).toBe(URL_OF('idC'));
     expect(s.queue).toHaveLength(1);
     expect(s.time).toBe(109);
-    expect(s.status).toBe('paused');
-    expect(toast()).toBe('You’re offline, and this recording isn’t on your phone.');
-    // One tap resumes it where it was.
+    expect(s).toMatchObject({ status: 'loading', waiting: true });
+    expect(toast()).toBe('You’re offline. This plays as soon as the connection is back.');
+    // It resumes where it was, by itself or by a tap.
     el().error = null;
+    AudioPlayer.toggle();
     AudioPlayer.toggle();
     expect(el().src).toBe(URL_OF('idC'));
     el().dispatchEvent(new Event('loadedmetadata'));
@@ -5018,11 +5021,11 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     el().error = { code: 2 };
     el().dispatchEvent(new Event('error'));
     expect(here()).toBe(URL_OF('idPreface'));
-    expect(AudioPlayer.getState().time).toBe(45);
-    expect(AudioPlayer.getState().status).toBe('paused');
+    expect(AudioPlayer.getState()).toMatchObject({ time: 45, status: 'loading', waiting: true });
+    AudioPlayer.stop();
   });
 
-  it('an advance at a recording\'s end is not undone: the failed next one stays, for a retry from the bar', () => {
+  it('an advance at a recording\'s end is not undone: the wait is for the next one', () => {
     AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
     sounding(10);
     el().dispatchEvent(new Event('ended'));
@@ -5030,8 +5033,9 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     el().error = { code: 2 };
     el().dispatchEvent(new Event('error'));
     expect(here()).toBe(URL_OF('idA2'));
-    expect(AudioPlayer.getState().status).toBe('paused');
-    expect(toast()).toBe('You’re offline, and this recording isn’t on your phone.');
+    expect(AudioPlayer.getState()).toMatchObject({ status: 'loading', waiting: true });
+    expect(toast()).toBe('You’re offline. This plays as soon as the connection is back.');
+    AudioPlayer.stop();
   });
 
   /* A fetch that fails outright reports MediaError 4, not 2: before any metadata the HTML spec says "the media data
@@ -5045,7 +5049,8 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     el().dispatchEvent(new Event('error'));
     expect(here()).toBe(URL_OF('idC'));
     expect(AudioPlayer.getState().time).toBe(30);
-    expect(toast()).toBe('You’re offline, and this recording isn’t on your phone.');
+    expect(toast()).toBe('You’re offline. This plays as soon as the connection is back.');
+    AudioPlayer.stop();
   });
 
   it('a second try at the same recording with nothing played between lands on it, so it can be stepped past', () => {

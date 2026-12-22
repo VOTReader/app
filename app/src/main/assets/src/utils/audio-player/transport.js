@@ -40,6 +40,7 @@ import {
   _setErrorTime,
   _setLastTick,
   _setPrewarmKey,
+  _reloadCurrent,
   _start,
   _startAt,
 } from './engine.js';
@@ -61,6 +62,7 @@ import { _seamStop } from './seam.js';
 import { _resetSectionFollow, _setSecLastT } from './sections.js';
 import { _clearSleepTimer } from './sleep.js';
 import { _repeatMode } from './songs.js';
+import { _endWait } from './wait.js';
 
 /** Restart-vs-step-back threshold for prev(), seconds (the usual media convention). */
 const PREV_RESTART_SEC = 3;
@@ -108,17 +110,7 @@ export function toggle() {
     // available (currentTime can't be set before then). A pause across a
     // change of signal swaps a saved recording's stream for its saved copy
     // (cf1): that carries on from where it was paused.
-    const resumeAt = _holdsOtherForm(track) ? _state.time : _errorTime;
-    _el.src = src;
-    // AFTER src: the load algorithm resets playbackRate (see _start).
-    try { _el.defaultPlaybackRate = _state.rate; _el.playbackRate = _state.rate; } catch (_e) { /* older media engines can ignore rates */ }
-    // Through the shared helper, not a hand-written listener: this seek is a
-    // promise about THIS track, and if the reader gives up and opens another
-    // one before the metadata arrives, the raw version landed on that one
-    // instead. _seekOnMetadata carries the generation guard that says so.
-    // (It also no-ops for resumeAt 0, which is the same nothing the old
-    // assignment achieved.)
-    _seekOnMetadata(resumeAt);
+    _reloadCurrent(_holdsOtherForm(track) ? _state.time : _errorTime);
   }
   const p = _el.play();
   if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -437,6 +429,7 @@ export function stop() {
   _clearOfflineSkip();
   _setSongRecordPending(false);
   _clearLoop(false);
+  _endWait();
   _seamStop();
   if (_el) {
     try { _el.pause(); } catch (_e) { /* already detached */ }

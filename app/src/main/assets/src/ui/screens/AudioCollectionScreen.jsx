@@ -29,6 +29,7 @@ import { queueMenuItems } from '../components/queue-menu.js';
 import { chapterTitleOf } from '../components/AudioShelf.jsx';
 import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { queueTime } from '../components/PlayerSheets.jsx';
+import { WAITING_LINE } from '../components/player-open.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
 import { itemNoun } from '../../utils/item-noun.js';
@@ -363,7 +364,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const held = offline ? rowOnPhone(offline, own) : null;
               const heldLine = held && held.state === 'part' ? held.saved + ' of ' + held.count + deviceCopy(' on this phone') : '';
               // RC.5: the one playing from its buffer says so, not 'Not on this phone'.
-              const line = unavailable ? (rowPlaying ? 'Playing now' : deviceCopy('Not on this phone')) : [meta, heldLine, remaining].filter(Boolean).join(' · ');
+              const line = unavailable ? (rowPlaying ? (state.waiting ? WAITING_LINE : 'Playing now') : deviceCopy('Not on this phone')) : [meta, heldLine, remaining].filter(Boolean).join(' · ');
               const opensText = canOpenText && hasTextDestination({ key });
               const openText = () => onOpenText(current && current.key === key ? current : { key });
               const starTrack = plays[0] || (primary && primary.tracks[0]) || null;

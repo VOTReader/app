@@ -233,6 +233,18 @@ describe('AudioPlayerBar — visibility + the reading-surface body class', () =>
     expect(screen.getByRole('button', { name: 'Back 10 seconds' })).toBeTruthy();
   });
 
+  it('a connection lost says it is waited for, and Pause takes the wait back (12-22)', () => {
+    render(<AudioPlayerBar />);
+    playSingleLetter();
+    act(() => { el().error = { code: 2 }; el().dispatchEvent(new Event('error')); });
+    expect(line2()).toBe('Waiting for a connection');
+    expect(document.querySelector('.audio-bar-summary').getAttribute('aria-label')).toContain('Waiting for a connection');
+    expect(screen.queryByRole('button', { name: 'Back 10 seconds' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(AudioPlayer.getState()).toMatchObject({ status: 'paused', waiting: false });
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  });
+
   it('shows the sleep and speed chips beside line 2 only while they are set (brief 3a)', () => {
     render(<AudioPlayerBar />);
     playSingleLetter();

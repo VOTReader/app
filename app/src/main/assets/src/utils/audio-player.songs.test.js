@@ -214,6 +214,7 @@ describe('songs are gated out of reading credit and counters', () => {
     const s = AudioPlayer.getState();
     expect(s.queue[s.qi].key.startsWith('song:')).toBe(true);   // the step was undone
     expect(s.rate).toBe(1);
+    AudioPlayer.toggle();   // the wait taken back, then Play
     AudioPlayer.toggle();
     expect(el().playbackRate).toBe(1);
   });
@@ -525,12 +526,12 @@ describe('songs - the sweep n3 paths', () => {
     expect(AudioPlayer.getState().qi).toBe(live.qi);
   });
 
-  it('offline, a failed song pauses with the offline notice instead of walking the queue', () => {
+  it('offline, a failed song waits for the connection instead of walking the queue', () => {
     AudioPlayer.playSongs({ filter: {} });
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
     el().dispatchEvent(new Event('error'));
-    expect(AudioPlayer.getState().qi).toBe(0);
-    expect(AudioPlayer.getState().status).toBe('paused');
+    expect(AudioPlayer.getState()).toMatchObject({ qi: 0, status: 'loading', waiting: true });
+    AudioPlayer.stop();
   });
 });
 

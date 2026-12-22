@@ -37,7 +37,7 @@ describe('audio-player public surface', () => {
     const { AudioPlayer } = await import('./audio-player.js');
     const s = AudioPlayer.getState();
     expect(Object.keys(s).sort()).toEqual(['duration', 'failed', 'loop', 'qi', 'queue', 'rate', 'repeat', 'restoring', 'shuffle',
-      'sleepAtQueueEnd', 'sleepAtTrackEnd', 'sleepEndsAt', 'sleepMinutes', 'sourceMode', 'status', 'time']);
+      'sleepAtQueueEnd', 'sleepAtTrackEnd', 'sleepEndsAt', 'sleepMinutes', 'sourceMode', 'status', 'time', 'waiting']);
     expect(s.status).toBe('idle');
     expect(AudioPlayer.getState()).toBe(s);   // the live object, never a copy
   });

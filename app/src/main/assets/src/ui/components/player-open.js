@@ -18,12 +18,16 @@ export function onFullPlayerRequest(fn) {
   return () => { listeners.delete(fn); };
 }
 
+/** What the player says while it waits for the connection (audio-player/wait.js). */
+export const WAITING_LINE = 'Waiting for a connection';
+
 /**
- * Why the last start failed, while the player sits paused on it (player brief 3g): the bar's line 2, and the
- * Continue card's meta on the Listen root where the bar hides.
- * @param {{ status?: string, failed?: any, qi?: number, queue?: any[] }} st @returns {string | null}
+ * Why there is no sound: waiting for the connection, or why the last start failed while the player sits paused on it
+ * (player brief 3g). The bar's line 2, and the Continue card's meta on the Listen root where the bar hides.
+ * @param {{ status?: string, failed?: any, waiting?: boolean, qi?: number, queue?: any[] }} st @returns {string | null}
  */
 export function playerFailLine(st) {
+  if (st && st.waiting) return WAITING_LINE;
   const failed = st && st.status === 'paused' ? st.failed : null;
   if (!failed) return null;
   const queue = Array.isArray(st.queue) ? st.queue : [];

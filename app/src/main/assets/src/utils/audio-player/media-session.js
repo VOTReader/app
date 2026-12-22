@@ -267,6 +267,8 @@ export function _clearMediaSession() {
  * @returns {string}
  */
 export function _cardArtist(track) {
+  // Silence on a lock screen or a car's display has to say why (wait.js).
+  if (_state.waiting && _state.queue[_state.qi] === track) return 'Waiting for a connection';
   // A song's line names the shelf and the VERSION (the version label rides
   // partLabel), because eleven takes of one song share its title.
   if (_isSong(track)) return 'Songs of the Letters' + (track.partLabel ? ' · ' + track.partLabel : '');

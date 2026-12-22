@@ -31,6 +31,7 @@ import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-ve
 import { audioSyncSectionsStore, audioSyncSectionsSettled, loadAudioSyncSections } from '../../utils/sync-loaders.js';
 import { neutralSections, relabelOrNull } from '../../utils/section-labels.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { WAITING_LINE } from './player-open.js';
 
 /** A collection's entries by volKey, from the registry globals (null before the corpus lands). @param {string} vk */
 const entriesOfVol = (vk) => {
@@ -118,14 +119,16 @@ export function pausedHere(st) {
 /**
  * What a Listen pill says for the recording it starts (U04.5, U10.2, UX sweep 2026-10-22: a pill read PAUSE at 0:00
  * for 20 to 30 s on a slow network). While that recording plays, Pause; while it loads, Loading… and, past
- * STILL_LOADING_MS, Still loading · Cancel (the tap pauses, which takes the start back); otherwise Resume · N min
+ * STILL_LOADING_MS, Still loading · Cancel (the tap pauses, which takes the start back); without a connection, that it
+ * waits for one; otherwise Resume · N min
  * left or Listen (Listen · 12 min once its length is known, player brief 3f). `pause` is the glyph and the pressed
  * state, `busy` the loading look.
- * @param {{ playing: boolean, loading: boolean, late: boolean, resume: { at: number, left: number } | null, minutes?: number | null }} s
+ * @param {{ playing: boolean, loading: boolean, late: boolean, waiting?: boolean, resume: { at: number, left: number } | null, minutes?: number | null }} s
  * @returns {{ text: string, label: string, pause: boolean, busy: boolean }}
  */
-export function listenFace({ playing, loading, late, resume, minutes = null }) {
+export function listenFace({ playing, loading, late, waiting = false, resume, minutes = null }) {
   if (playing) return { text: 'Pause', label: 'Pause the reading', pause: true, busy: false };
+  if (waiting) return { text: WAITING_LINE, label: WAITING_LINE + '. Cancel', pause: true, busy: true };
   if (loading && late) return { text: 'Still loading · Cancel', label: 'Still loading. Cancel', pause: true, busy: true };
   if (loading) return { text: 'Loading…', label: 'Loading the reading', pause: true, busy: true };
   const text = resume ? resumePillText(resume) : minutes ? 'Listen · ' + minutes + ' min' : 'Listen';
@@ -226,7 +229,7 @@ export function HeroListen({ onClick, canPlay, resume, here, tracks, name = '', 
   // In a plan day, Listen plays the day from this page to its end, and no further (utils/plan-mode.js).
   const start = () => { if (!listenInPlan()) onClick(); };
   const pickUp = off || playing || loading ? null : isHere ? pausedHere(st) : resume ? resume() : null;
-  const face = isHere ? listenFace({ playing, loading, late, resume: pickUp, minutes }) : null;
+  const face = isHere ? listenFace({ playing, loading, late, waiting: !!st.waiting, resume: pickUp, minutes }) : null;
   return (
     <>
       <div className="hero-play-row">

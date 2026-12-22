@@ -461,8 +461,8 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   const retry = failed && !songId;
   let slot = null;
   if (!songId) {
-    if (retry) {
-      slot = null;
+    if (retry || st.waiting) {
+      slot = null;   // the words have the room; while it waits, Pause is what takes it back
     } else if (starting && lateStart) {
       slot = <button type="button" className="audio-bar-act" onClick={() => AudioPlayer.toggle()} aria-label="Cancel loading">Cancel</button>;
     } else {
@@ -520,12 +520,12 @@ export function AudioPlayerBar({ hidden = false } = {}) {
       {slot}
       <button
         type="button"
-        className={retry ? 'audio-bar-act' : 'audio-bar-play' + (st.status === 'loading' ? ' is-loading' : '') + (songOffline ? ' is-unavailable' : '')}
+        className={retry ? 'audio-bar-act' : 'audio-bar-play' + (st.status === 'loading' && !st.waiting ? ' is-loading' : '') + (songOffline ? ' is-unavailable' : '')}
         onClick={() => AudioPlayer.toggle()}
         aria-label={retry ? undefined : active ? 'Pause' : 'Play'}
         aria-busy={st.status === 'loading'}
       >
-        {retry ? 'Try again' : st.status === 'loading' ? <SpinnerIcon /> : active ? <PauseIcon /> : <PlayIcon />}
+        {retry ? 'Try again' : st.status === 'loading' && !st.waiting ? <SpinnerIcon /> : active ? <PauseIcon /> : <PlayIcon />}
       </button>
       {songId && !single ? (
         <button type="button" className="audio-bar-next" onClick={() => AudioPlayer.next()} disabled={!restoring && st.qi + 1 >= queue.length && st.repeat !== 'all'} aria-label="Next song"><NextIcon /></button>

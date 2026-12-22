@@ -118,7 +118,7 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
     : readingHere ? pausedHere(st)
       : AudioPlayer.listenResume({ volKey, letter, collectionLabel });
   // U10.2: while this reading loads the pill says Loading…, never Pause at 0:00.
-  const face = listenFace({ playing: readingHere && st.status === 'playing', loading: readingHere && st.status === 'loading', late: lateLoad, resume, minutes });
+  const face = listenFace({ playing: readingHere && st.status === 'playing', loading: readingHere && st.status === 'loading', late: lateLoad, waiting: readingHere && !!st.waiting, resume, minutes });
 
   return (
     <>

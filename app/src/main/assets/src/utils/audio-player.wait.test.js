@@ -1,0 +1,246 @@
+// @ts-nocheck — drives fake media elements in jsdom
+/* audio-player — waiting for the connection (audio-player/wait.js, 12-22). A tunnel at the end of a letter ended the
+   listening for good: paused on "Nothing ahead is on this phone", and nothing happened when the connection came back.
+   FakeAudio as in audio-player.seam.test.js, keeping every element made (the player's own and the silent one). */
+
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+
+class FakeAudio extends EventTarget {
+  constructor(src) {
+    super();
+    FakeAudio.all.push(this);
+    this._src = src || '';
+    this.currentTime = 0;
+    this.readyState = 0;
+    this.duration = 0;
+    this.paused = true;
+    this.ended = false;
+    this.loop = false;
+    this.preload = '';
+    this.error = null;
+    this.defaultPlaybackRate = 1;
+    this.playbackRate = 1;
+    this.loads = [];
+  }
+  get src() { return this._src; }
+  set src(v) {
+    this._src = v; this.currentTime = 0; this.readyState = 0; this.duration = NaN; this.ended = false; this.paused = true; this.error = null;
+    this.loads.push(v);
+    this.dispatchEvent(new Event('timeupdate'));   // the load algorithm's, at 0
+    this.dispatchEvent(new Event('durationchange'));
+  }
+  play() { this.paused = false; if (this.readyState < 3) this.dispatchEvent(new Event('waiting')); return Promise.resolve(); }
+  pause() { if (!this.paused) { this.paused = true; this.dispatchEvent(new Event('pause')); } }
+  load() {}
+  removeAttribute(name) { if (name === 'src') this._src = ''; }
+}
+FakeAudio.all = [];
+
+const MANIFEST = {
+  'vol1:letter-a': [['idA1', 'B', 'Part 1'], ['idA2', 'B', 'Part 2']],
+  'vol1:letter-c': [['idC', 'T']],
+};
+const URL_OF = (id) => 'https://github.com/VOTReader/votreader-assets/releases/download/audio-v1/' + id + '.mp3';
+const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 15; SM-S901U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36';
+const realUA = navigator.userAgent;
+
+let AudioPlayer;
+let online;
+const st = () => AudioPlayer.getState();
+const main = () => FakeAudio.all[0];
+const keeper = () => FakeAudio.all.find((a) => a !== main()) || null;
+const toast = () => { const t = document.getElementById('vot-toast-audio') || document.querySelector('.vot-toast'); return t ? t.textContent : null; };
+
+function setOnline(v) {
+  online = v;
+  window.dispatchEvent(new Event(v ? 'online' : 'offline'));
+}
+/** The recording loads and sounds at wherever it was headed. */
+function sounds(d = 600) {
+  const a = main();
+  a.duration = d; a.readyState = 4;
+  a.dispatchEvent(new Event('loadedmetadata'));
+  a.dispatchEvent(new Event('durationchange'));
+  a.dispatchEvent(new Event('playing'));
+  a.dispatchEvent(new Event('timeupdate'));
+}
+function at(t) { main().currentTime = t; main().dispatchEvent(new Event('timeupdate')); }
+function end() { const a = main(); a.ended = true; a.paused = true; a.dispatchEvent(new Event('pause')); a.dispatchEvent(new Event('ended')); }
+function fails(code = 4) { main().error = { code }; main().dispatchEvent(new Event('error')); }
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  FakeAudio.all = [];
+  globalThis.Audio = FakeAudio;
+  globalThis.AUDIO_MANIFEST = MANIFEST;
+  localStorage.removeItem('vot-audio-pos');
+  URL.createObjectURL = vi.fn(() => 'blob:silence');
+  Object.defineProperty(window.navigator, 'userAgent', { configurable: true, get: () => ANDROID_CHROME });
+  Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => online });
+  online = true;
+  delete window.AndroidBridge;
+  vi.resetModules();
+  AudioPlayer = (await import('./audio-player.js')).AudioPlayer;
+  AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' } });
+  sounds();
+});
+
+afterEach(() => {
+  AudioPlayer.stop();
+  vi.useRealTimers();
+  const arbiter = globalThis.__votAudioArbiter;
+  if (typeof arbiter === 'function') document.removeEventListener('play', arbiter, true);
+  delete globalThis.__votAudioArbiter;
+  delete globalThis.AUDIO_MANIFEST;
+  delete globalThis.Audio;
+  delete URL.createObjectURL;
+  Object.defineProperty(window.navigator, 'userAgent', { configurable: true, get: () => realUA });
+  Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true });
+});
+
+describe('audio-player — waiting for the connection', () => {
+  it('a tunnel at the end of a recording: it waits on the next one and plays it when the connection is back', () => {
+    setOnline(false);
+    at(599);
+    end();
+    fails();
+    expect(st()).toMatchObject({ qi: 1, status: 'loading', waiting: true, failed: null });
+    expect(toast()).toBe('You’re offline. This plays as soon as the connection is back.');
+    const before = main().loads.length;
+    vi.advanceTimersByTime(60000);
+    expect(main().loads.length).toBe(before);   // the browser says offline: nothing to try
+    setOnline(true);
+    vi.advanceTimersByTime(500);
+    expect(main().loads.length).toBe(before + 1);
+    expect(main().src).toBe(URL_OF('idA2'));
+    sounds();
+    expect(st()).toMatchObject({ qi: 1, status: 'playing', waiting: false });
+  });
+
+  it('dropped partway through: it goes on from where it stopped, however many tries it takes', () => {
+    at(200);
+    fails(2);
+    expect(st()).toMatchObject({ qi: 0, status: 'loading', waiting: true, time: 200, duration: 600 });
+    vi.advanceTimersByTime(3000);          // the browser never said offline: the clock tries
+    fails(4);
+    vi.advanceTimersByTime(6000);
+    fails(4);
+    expect(st()).toMatchObject({ waiting: true, time: 200, duration: 600 });
+    vi.advanceTimersByTime(12000);
+    sounds();
+    expect(st()).toMatchObject({ status: 'playing', waiting: false, time: 200 });
+    expect(main().currentTime).toBe(200);
+  });
+
+  it('runs dry with no error: after 20 s with no data it waits and loads afresh', () => {
+    at(200);
+    main().readyState = 2;
+    main().dispatchEvent(new Event('waiting'));
+    vi.advanceTimersByTime(10000);
+    main().dispatchEvent(new Event('progress'));   // a trickle is not a lost connection
+    vi.advanceTimersByTime(12000);
+    expect(st().waiting).toBe(false);
+    const before = main().loads.length;
+    vi.advanceTimersByTime(8000);
+    expect(st()).toMatchObject({ status: 'loading', waiting: true, time: 200 });
+    expect(main().loads.length).toBe(before + 1);
+    sounds();
+    expect(main().currentTime).toBe(200);
+  });
+
+  it('pause ends the wait: nothing starts by itself afterwards', () => {
+    at(200);
+    fails(2);
+    AudioPlayer.toggle();
+    expect(st()).toMatchObject({ status: 'paused', waiting: false });
+    const before = main().loads.length;
+    setOnline(false);
+    setOnline(true);
+    vi.advanceTimersByTime(60000);
+    expect(main().loads.length).toBe(before);
+    AudioPlayer.toggle();                  // and Play goes on from the place
+    sounds();
+    expect(main().currentTime).toBe(200);
+  });
+
+  it('a lock screen Pause, a stop and a sleep timer end it too', () => {
+    at(200);
+    fails(2);
+    AudioPlayer.pauseIfPlaying();
+    expect(st().waiting).toBe(false);
+    AudioPlayer.toggle();
+    fails(2);
+    expect(st().waiting).toBe(true);
+    AudioPlayer.setSleepTimer(1);
+    vi.advanceTimersByTime(60000);
+    expect(st()).toMatchObject({ status: 'paused', waiting: false });
+    AudioPlayer.toggle();
+    fails(2);
+    AudioPlayer.stop();
+    expect(st()).toMatchObject({ status: 'idle', waiting: false });
+  });
+
+  it('gives up after ten minutes: paused at the place, with the reason', () => {
+    at(200);
+    setOnline(false);
+    fails(2);
+    vi.advanceTimersByTime(9 * 60000);
+    expect(st().waiting).toBe(true);
+    vi.advanceTimersByTime(2 * 60000);
+    expect(st()).toMatchObject({ status: 'paused', waiting: false, failed: 'offline', time: 200 });
+    const before = main().loads.length;
+    setOnline(true);
+    vi.advanceTimersByTime(60000);
+    expect(main().loads.length).toBe(before);
+  });
+
+  it('a Next that dies goes back to what was playing, and that goes on when the connection is back', () => {
+    at(200);
+    AudioPlayer.next();
+    fails(4);
+    expect(st()).toMatchObject({ qi: 0, status: 'loading', waiting: true, time: 200 });
+    vi.advanceTimersByTime(3000);
+    expect(main().src).toBe(URL_OF('idA1'));
+    sounds();
+    expect(main().currentTime).toBe(200);
+  });
+
+  it('a place moved while waiting is the place it goes on from', () => {
+    at(200);
+    fails(2);
+    AudioPlayer.seek(340);
+    vi.advanceTimersByTime(3000);
+    sounds();
+    expect(main().currentTime).toBe(340);
+  });
+
+  it('on Android Chrome the silent recording holds the session for as long as the wait lasts', () => {
+    at(200);
+    setOnline(false);
+    fails(2);
+    const k = keeper();
+    expect(k.paused).toBe(false);
+    vi.advanceTimersByTime(5 * 60000);
+    k.dispatchEvent(new Event('timeupdate'));
+    expect(k.paused).toBe(false);
+    setOnline(true);
+    vi.advanceTimersByTime(500);
+    sounds();
+    at(201);
+    expect(k.paused).toBe(true);
+  });
+
+  it('another app took the sound meanwhile: the wait does not talk over it', () => {
+    at(200);
+    setOnline(false);
+    fails(2);
+    keeper().paused = true;                // Chrome paused it with the page's audio focus
+    const before = main().loads.length;
+    setOnline(true);
+    vi.advanceTimersByTime(60000);
+    expect(main().loads.length).toBe(before);
+    keeper().paused = false;               // a call that ended gives it back
+    vi.advanceTimersByTime(30000);
+    expect(main().loads.length).toBe(before + 1);
+  });
+});

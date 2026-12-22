@@ -31,6 +31,7 @@ import {
   _source,
   _state,
   _toast,
+  WAIT_MSG,
 } from './core.js';
 import { _notifyListened, _recordPlace, _recordSongStart } from './credit.js';
 import { _clearLoop, _loopEnded, _loopTick, _loopToNative } from './loop.js';
@@ -63,6 +64,7 @@ import { _maybePrefetchNext } from './prefetch.js';
 import { _seamStop, _seamTick } from './seam.js';
 import { _followSectionLetter, _resetSectionFollow, _setSecLastT } from './sections.js';
 import { _sleepAtTrackEndFire, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncSleepVolume } from './sleep.js';
+import { _endWait, _waitForConnection } from './wait.js';
 
 /* ── module state (singleton) ─────────────────────────────────────────── */
 
@@ -91,9 +93,11 @@ export function _setLastTick(v) { _lastTick = v; }
 export let _errorTime = 0;
 /** Write from another module of the player (the binding is read-only outside this one). @param {typeof _errorTime} v */
 export function _setErrorTime(v) { _errorTime = v; }
-/** One-shot cold-start watchdog (see _start) — timer id + per-track flag. */
+/** The stall watchdogs: a start that gets no data (_start), a recording that ran dry (_watchDry). One at a time. */
 let _stallTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
-let _stallRetried = false;
+const STALL_MS = 20000;
+/** When the element last got data (its 'progress'), epoch ms. */
+let _lastData = 0;
 /** Letter key whose first track is pre-warmed in the idle element (prewarm). */
 let _prewarmKey = /** @type {string | null} */ (null);
 /** Write from another module of the player (the binding is read-only outside this one). @param {typeof _prewarmKey} v */
@@ -123,6 +127,7 @@ export function _clearStallWatchdog() {
 function _setStatus(next) {
   if (_state.status === next) return;
   _state.status = next;
+  const waited = next !== 'loading' && _endWait();
   if (next === 'playing') { _clearStallWatchdog(); _songSkips = 0; _state.failed = null; }
   // Keep-alive tracks the listening SESSION, not the play state (media-card
   // rework 2026-08-09): 'paused' keeps the anchor so the system media card
@@ -144,6 +149,7 @@ function _setStatus(next) {
   else if (next === 'idle') _setAudioActive(false);
   if (next === 'paused' || next === 'idle') _seamStop();   // nothing to bridge into (rv4)
   _syncMediaSessionState(next);
+  if (waited) late._refreshCardMetadata(_state.queue[_state.qi]);   // the card said it was waiting
   _notify();
 }
 
@@ -182,7 +188,7 @@ function _ensureEl() {
     // A streamed recording playing is the network answering (NetStatus: the app's own requests are the probe).
     if (_streamed(_state.queue[_state.qi])) NetStatus.reportOk();
   });
-  el.addEventListener('waiting', () => _setStatus('loading'));
+  el.addEventListener('waiting', () => { _setStatus('loading'); _watchDry(); });
   // Only downgrade a genuinely-playing element: our own stop()/track-switch
   // pauses fire this too, and they've already set the status they want.
   el.addEventListener('pause', () => {
@@ -190,11 +196,12 @@ function _ensureEl() {
     // a seam, not the listener's pause. Filed as one, it told native "not playing" at every seam, the keep-alive
     // left the foreground and, with the screen off, could not come back, so Android 17 muted the next chapter
     // while its clock ran (sf1, 2026-09-24). 'ended' owns the seam, including the pause a sleep-at-end asks for.
-    if (el.ended) return;
+    if (el.ended || _state.waiting) return;   // waiting: nothing plays, and a listener's pause says so itself (toggle)
     _markPaused();
   });
   el.addEventListener('durationchange', () => {
     if (_state.status === 'idle') return;   // prewarm fetch — nothing to show
+    if (_state.waiting && !(el.duration > 0)) return;   // a try's src swap: the bar keeps the length it had
     _state.duration = el.duration || 0;
     _syncMediaSessionPosition();
     _notify();
@@ -203,6 +210,7 @@ function _ensureEl() {
   // never heard time, so the compilation follower re-bases on the next tick (sweep n1-07).
   el.addEventListener('seeking', () => _setSecLastT(-1));
   el.addEventListener('timeupdate', () => {
+    if (_state.waiting) return;   // a try's src swap reads 0: the place is what the listener waits at
     _state.time = el.currentTime || 0;
     if (el.duration) _state.duration = el.duration;
     // The place to come back to follows the recording that sounded (its queue too: an edit or an extension
@@ -234,7 +242,7 @@ function _ensureEl() {
   });
   // Fires while the CURRENT track buffers, including when paused — the last
   // one lands right as it finishes, which is exactly when warming may begin.
-  el.addEventListener('progress', () => _maybePrefetchNext());
+  el.addEventListener('progress', () => { _lastData = Date.now(); _maybePrefetchNext(); });
   // Both the listen-count bridge and the position map read PRE-advance state,
   // so they run in this slot, before next() moves qi.
   el.addEventListener('ended', () => {
@@ -344,6 +352,11 @@ function _onError() {
   // Without this guard, every stop() would flash a failure toast.
   if (_state.status === 'idle' || !_state.queue.length) return;
   _clearStallWatchdog();
+  const live = _state.status === 'loading' || _state.status === 'playing';
+  const why = _el && /** @type {any} */ (_el).error;
+  // A try of the wait that did not get through: wait on, at the same place (wait.js has the next try set). Only the
+  // recording itself being at fault ends the wait here.
+  if (_state.waiting && !(why && (why.code === 3 || why.missing))) return;
   // A song that will not play is passed over, so hands-off listening goes on (songs README 3.5: "Couldn't play
   // this song", then it skips; sweep n3-03). Not offline (nothing ahead would play either), and at most
   // SONG_SKIP_CAP in a row: a run of failures is the network, and the player pauses on it as before.
@@ -380,20 +393,24 @@ function _onError() {
     _state.rate = _isSong(back.queue[back.qi]) ? 1 : _readingRate;
     _errorTime = back.time;
     _lastTick = Math.floor(back.time);
-    _state.failed = 'signal';
-    _setStatus('paused');
     // Let go of the recording that failed. The element (and native, under the APK) still held it, and a headset, car
     // or lock-screen Play made native prepare and play IT, which the page then followed as native's own Play (W61):
     // the failed recording under the restored one's name, its clock written over that one's place, and the restored
     // letter credited at its end. Released, toggle() loads the restored recording at its place.
     _releaseEl();
+    if (live) { _waitOn(); return; }
+    _state.failed = 'signal';
+    _setStatus('paused');
     _mediaSession(back.queue[back.qi]);
     _persist();
     _toast(NO_SIGNAL_MSG);
     return;
   }
   // Keep queue + qi + position: toggle() retries from here.
-  _errorTime = _state.time;
+  // Where it got to. A start that never sounded reads 0 once its src swap has, and keeps the place it was headed for.
+  if (_state.time > 0 || (_lastGood && failed && _lastGood.url === failed.url)) _errorTime = _state.time;
+  _state.time = _errorTime;
+  if (live && !_state.waiting && (lostSignal || _unreachable(failed))) { _waitOn(); return; }
   // A downloaded recording failing offline is a load failure, not a missing connection; a streamed one that died at
   // the network with the phone online is a dead zone (U04.2's line). The bar says the same (player brief 3g).
   _state.failed = _unreachable(failed) ? 'offline' : lostSignal ? 'signal' : 'load';
@@ -402,12 +419,116 @@ function _onError() {
   _toast(_state.failed === 'offline' ? OFFLINE_MSG : _state.failed === 'signal' ? NO_SIGNAL_MSG : LOAD_FAIL_MSG);
 }
 
+/** The recording in the bar cannot be reached: say so once, and wait for the connection at its place (wait.js). */
+function _waitOn() {
+  _clearStallWatchdog();
+  if (!_waitForConnection()) return;
+  _state.status = 'loading';
+  _syncMediaSessionState('loading');
+  _mediaSession(_state.queue[_state.qi]);
+  _notify();
+  _persist();
+  _toast(WAIT_MSG);
+}
+
+/** One try of the wait: load the recording again at its place, unless it cannot come yet or is on its way. */
+function _retryWait() {
+  const track = _state.queue[_state.qi];
+  if (!_el || !track || _unreachable(track)) return;
+  // On its way: ExoPlayer times its own load out; an <audio> that has enough to play, or is getting data, is left to it.
+  if (!_el.error && _el.src === _srcFor(track) && !_el.paused && (_native || _el.readyState >= 3 || Date.now() - _lastData < STALL_MS)) return;
+  _reloadCurrent(_errorTime);
+  const p = _el.play();
+  if (p && typeof p.catch === 'function') p.catch(() => {});
+}
+
+/** The wait has lasted long enough: an ordinary pause that says why, and "Try again". */
+function _giveUpWait() {
+  const track = _state.queue[_state.qi];
+  if (_el) { try { _el.pause(); } catch (_e) { /* already detached */ } }
+  _state.failed = _unreachable(track) ? 'offline' : 'signal';
+  _setStatus('paused');
+  _persist();
+}
+
+/**
+ * Point the element at the bar's recording afresh (it failed, or holds another one, or nothing) and head it for `at`.
+ * The caller plays it.
+ * @param {number} at seconds
+ */
+export function _reloadCurrent(at) {
+  const track = _state.queue[_state.qi];
+  if (!_el || !track) return;
+  _seekGen++;   // an earlier try's seek belongs to that try
+  _el.src = _srcFor(track);
+  // AFTER src: the load algorithm resets playbackRate (see _start).
+  try { _el.defaultPlaybackRate = _state.rate; _el.playbackRate = _state.rate; } catch (_e) { /* older media engines can ignore rates */ }
+  _seekOnMetadata(at);
+}
+
+/**
+ * A recording that runs dry partway through and gets nothing more is a connection that went without a word: the
+ * browser holds its request open for minutes, and no 'error' ever comes. After STALL_MS with no data the player waits
+ * for the connection as it does after an error, which loads it afresh. Native times its own loads out.
+ */
+function _watchDry() {
+  if (_native || !_el || _state.waiting || _stallTimer || !(_el.currentTime > 0)) return;
+  const at = _el.currentTime;
+  const check = () => {
+    _stallTimer = null;
+    if (_state.status !== 'loading' || _state.waiting || !_el || _el.currentTime !== at) return;
+    const quiet = Date.now() - _lastData;
+    if (quiet < STALL_MS) { _stallTimer = setTimeout(check, STALL_MS - quiet); return; }
+    _errorTime = _state.time;
+    _waitOn();
+    _retryWait();
+  };
+  _stallTimer = setTimeout(check, STALL_MS);
+}
+
 /**
  * This track loads from the network: not a recording downloaded to the phone, not a kept song.
  * @param {import('../audio-player.js').Track | null | undefined} track @returns {boolean}
  */
 function _streamed(track) {
   return !!track && typeof track.url === 'string' && !OfflineAudio.isSaved(track.url) && !_songKept(track);
+}
+
+/**
+ * Offline, `track` (the bar's) is not on the phone and queue[ahead] is: play that one. A song passed over says so on
+ * the bar first.
+ * @param {number} ahead @param {((track: import('../audio-player.js').Track) => number) | undefined} placeOf
+ */
+function _passOver(ahead, placeOf) {
+  const track = _state.queue[_state.qi];
+  // Native already plays the recording it passed over this one for (its upcoming list skips the same way): the page
+  // takes it as it is. For a song the pause below released native at the seam and, 3 s on, loaded that song again
+  // from its top (sweep W60).
+  const el = /** @type {any} */ (_el);
+  if (el && typeof el.crossedInto === 'function' && el.crossedInto(_state.queue[ahead].url)) {
+    _state.qi = ahead;
+    _start(placeOf);
+    return;
+  }
+  if (_isSong(track)) {
+    // A song not kept on this phone: the bar says "Not on this phone" (paused on it), then the next kept song
+    // plays (README 3.5, picture final-08). Any start or stop before then cancels the skip.
+    _state.time = 0;
+    _state.duration = 0;
+    _errorTime = 0;
+    _setStatus('paused');
+    _releaseEl();
+    _persist();
+    _offlineSkipTimer = setTimeout(() => {
+      _offlineSkipTimer = null;
+      if (_state.status !== 'paused' || _state.queue[_state.qi] !== track) return;
+      _state.qi = ahead;
+      _start();
+    }, SONG_OFFLINE_SKIP_MS);
+    return;
+  }
+  _state.qi = ahead;
+  _start(placeOf);
 }
 
 /**
@@ -423,6 +544,7 @@ export function _start(placeOf) {
   _seekGen++;
   _nativePlaced = -1;
   _clearOfflineSkip();
+  _endWait();
   _resetSectionFollow();   // a new file: no letter under its clock yet, nothing heard
   _state.failed = null;    // the bar's failure line belongs to the start that failed
   const track = _state.queue[_state.qi];
@@ -439,8 +561,8 @@ export function _start(placeOf) {
     return;
   }
   // No signal (item 8): a recording that is not on the phone cannot load. The queue plays what IS on the phone,
-  // passing over the rest; with nothing downloaded ahead, it pauses on this one with the offline notice, and Play
-  // (toggle) loads it once the connection is back.
+  // passing over the rest; with nothing downloaded ahead, it waits on this one for the connection (wait.js).
+  let waits = false;
   if (_unreachable(track)) {
     const reading = _downloadedReading(track);
     if (reading) {
@@ -461,49 +583,8 @@ export function _start(placeOf) {
       return;
     }
     const ahead = _state.queue.findIndex((t, i) => i > _state.qi && (!_unreachable(t) || !!_downloadedReading(t)));
-    if (ahead < 0) {
-      _state.time = 0;
-      _state.duration = 0;
-      _errorTime = 0;
-      _state.failed = 'offline';
-      // Paused BEFORE the element lets go, so its 'pause' finds nothing live to file.
-      _setStatus('paused');
-      // A manual Next or Prev lands here with the element still playing the recording being LEFT: it would play on
-      // under a bar naming this one, its clock saved as this one's place (the refutation of 2026-09-24, M1).
-      _releaseEl();
-      _persist();
-      _offlineNotice(track);
-      return;
-    }
-    // Native already plays the recording it passed over this one for (its upcoming list skips the same way): the page
-    // takes it as it is. For a song the pause below released native at the seam and, 3 s on, loaded that song again
-    // from its top (sweep W60).
-    const el = /** @type {any} */ (_el);
-    if (el && typeof el.crossedInto === 'function' && el.crossedInto(_state.queue[ahead].url)) {
-      _state.qi = ahead;
-      _start(placeOf);
-      return;
-    }
-    if (_isSong(track)) {
-      // A song not kept on this phone: the bar says "Not on this phone" (paused on it), then the next kept song
-      // plays (README 3.5, picture final-08). Any start or stop before then cancels the skip.
-      _state.time = 0;
-      _state.duration = 0;
-      _errorTime = 0;
-      _setStatus('paused');
-      _releaseEl();
-      _persist();
-      _offlineSkipTimer = setTimeout(() => {
-        _offlineSkipTimer = null;
-        if (_state.status !== 'paused' || _state.queue[_state.qi] !== track) return;
-        _state.qi = ahead;
-        _start();
-      }, SONG_OFFLINE_SKIP_MS);
-      return;
-    }
-    _state.qi = ahead;
-    _start(placeOf);
-    return;
+    if (ahead >= 0) { _passOver(ahead, placeOf); return; }
+    waits = true;
   }
   // THE QUEUE IS THE SITE ORDER, ONE UNIT AHEAD (w-audio-continue, 2026-09-11). Crossing into
   // another collection moves the descriptor FIRST — the desk and the boot snapshot describe THIS
@@ -533,7 +614,8 @@ export function _start(placeOf) {
   if (src === track.url) SongKeep.releaseObjectUrl();
   _state.duration = el.src === src ? (el.duration || 0) : 0;
   _lastTick = -1;
-  _errorTime = 0;
+  // A start that never gets to sound is tried again from the place it was headed for.
+  _errorTime = placeOf ? Number(placeOf(track)) || 0 : 0;
   // A prewarm(…) already pointed the element at THIS url and buffered its
   // head — reassigning src would throw that away and restart the fetch. A warm
   // whose load FAILED (el.error set, NO_SOURCE) is re-pointed instead: nothing
@@ -551,6 +633,11 @@ export function _start(placeOf) {
   // Assign directly rather than via _setStatus: queue/qi changed too, so this
   // must notify even when the previous track was already 'loading'.
   _state.status = 'loading';
+  // Nothing from here on is on the phone: the load below fails, and the wait has the next try (wait.js).
+  if (waits) {
+    _waitForConnection();
+    if (_isSong(track)) _offlineNotice(track); else _toast(WAIT_MSG);
+  }
   // The keep-alive rises HERE, at the start, not at the first 'playing' event
   // (v02-audio-01, improvement sweep 2026-09-22): MainActivity.onPause halts the
   // WebView's media unless streamAudioActive, so a screen turned off during the
@@ -580,17 +667,19 @@ export function _start(placeOf) {
   // request of a session can hang inside the WebView network stack — no
   // 'error', no progress, 'loading' forever — while an immediate retry
   // streams instantly. If NOTHING has arrived after 20s, re-arm the src ONCE;
-  // a genuinely dead network then surfaces through the normal error path.
-  _stallRetried = false;
+  // nothing again is a connection that is not there, and is waited for.
+  const hung = () => _state.status === 'loading' && !_state.waiting && !!_el && !((_el.currentTime || 0) > 0 || _el.readyState > 0);
   _stallTimer = setTimeout(() => {
     _stallTimer = null;
-    if (_stallRetried || _state.status !== 'loading' || !_el) return;
-    if ((_el.currentTime || 0) > 0 || _el.readyState > 0) return; // data arrived
-    _stallRetried = true;
+    if (!hung() || !_el) return;
     _el.src = src;
     const p2 = _el.play();
     if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
-  }, 20000);
+    _stallTimer = setTimeout(() => {
+      _stallTimer = null;
+      if (hung() && !_native && _streamed(track)) _waitOn();
+    }, STALL_MS);
+  }, STALL_MS);
 }
 
 /**
@@ -738,4 +827,4 @@ export function getPreciseTime() { return _el && !_pendingRestore && _el.readySt
 
 
 // This module's verbs that the modules below it call (core.js `late`).
-Object.assign(late, { _markPaused });
+Object.assign(late, { _giveUpWait, _markPaused, _retryWait });

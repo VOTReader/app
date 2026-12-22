@@ -41,6 +41,7 @@ const h = vi.hoisted(() => ({
   start: vi.fn(),
   startAt: vi.fn(),
   seekOnMetadata: vi.fn(),
+  reloadCurrent: vi.fn(),
   clearLoop: vi.fn(),
   clearLoopTimer: vi.fn(),
   clearMediaSession: vi.fn(),
@@ -104,6 +105,7 @@ vi.mock('./engine.js', () => ({
   _clearStallWatchdog: h.clearStallWatchdog,
   _forgetLastGood: h.forgetLastGood,
   _markPaused: h.markPaused,
+  _reloadCurrent: h.reloadCurrent,
   _seekOnMetadata: h.seekOnMetadata,
   _setErrorTime: h.setErrorTime,
   _setLastTick: h.setLastTick,
@@ -285,8 +287,7 @@ describe('audio-player transport', () => {
     h.el.error = {};
     h.el.src = 'https://cdn.example/other.mp3';
     T.toggle();
-    expect(h.el.src).toBe(track('a').url);
-    expect(h.seekOnMetadata).toHaveBeenCalledWith(42);
+    expect(h.reloadCurrent).toHaveBeenCalledWith(42);
     expect(h.el.play).toHaveBeenCalled();
   });
 
@@ -296,7 +297,7 @@ describe('audio-player transport', () => {
     h.holdsOtherForm = true;
     h.el.error = {};
     T.toggle();
-    expect(h.seekOnMetadata).toHaveBeenCalledWith(30);
+    expect(h.reloadCurrent).toHaveBeenCalledWith(30);
     expect(h.el.play).toHaveBeenCalled();
   });
 

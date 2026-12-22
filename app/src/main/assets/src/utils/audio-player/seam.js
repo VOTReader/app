@@ -74,7 +74,23 @@ export function _seamTick(el) {
   // Nothing to bridge into: a sleep that ends with this recording, or a repeated passage (it goes round, ra2).
   if (_state.status !== 'playing' || _state.sleepAtTrackEnd || _state.loop) return;
   if (_state.sleepAtQueueEnd && _state.qi + 1 >= _state.queue.length) return;
-  if (_left(el) > LEAD_SEC || !_wanted()) return;
+  if (_left(el) > LEAD_SEC) return;
+  _up(track);
+}
+
+/** A wait for the connection (wait.js) keeps the session the same way, for as long as it lasts: without a sound in it
+ *  Chrome leaves the foreground and Android cuts the very network it is waiting for. */
+export function _seamHold() {
+  if (!_since) _up(_state.queue[_state.qi]);
+}
+
+/** The keeper was taken down by something other than us: another app's sound, the headphones pulled out.
+ *  @returns {boolean} */
+export function _seamSilenced() { return !!_since && !!_keeper && _keeper.paused; }
+
+/** Start the silent recording. @param {unknown} track the one it goes up in */
+function _up(track) {
+  if (!_wanted()) return;
   if (!_keeper) {
     const url = _silenceUrl();
     if (!url) return;
@@ -84,7 +100,7 @@ export function _seamTick(el) {
     k.preload = 'auto';
     // Its own guard, for an end that reaches no hook below: down with the session, and never past MAX_MS.
     k.addEventListener('timeupdate', () => {
-      if (!_since) return;
+      if (!_since || _state.waiting) return;
       if ((_state.status !== 'playing' && _state.status !== 'loading') || Date.now() - _since > MAX_MS) _seamStop();
     });
     _keeper = k;
@@ -98,7 +114,7 @@ export function _seamTick(el) {
   } catch (_e) { _since = 0; }
 }
 
-/** Down: a pause, a stop, a load error, the next recording playing. */
+/** Down: a pause, a stop, a load error nobody waits out, the next recording playing. */
 export function _seamStop() {
   _since = 0;
   _from = null;

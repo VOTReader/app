@@ -204,7 +204,7 @@ describe('audio-player on the native player (m3)', () => {
     send({ type: 'state', url: URL_OF('idA1'), pos: 0, dur: 60000, playing: true, want: true });
     send({ type: 'error', url: URL_OF('idA1'), pos: 12000, dur: 60000, playing: false, want: true, code: 2001, name: 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED' });
     await flush();
-    expect(AudioPlayer.getState().status).toBe('paused');
+    expect(AudioPlayer.getState()).toMatchObject({ status: 'loading', waiting: true });
     send({ type: 'state', url: URL_OF('idA1'), pos: 12000, dur: 60000, playing: false, want: true, buffering: true });
     send({ type: 'state', url: URL_OF('idA1'), pos: 12500, dur: 60000, playing: true, want: true });
     await flush();
@@ -223,6 +223,8 @@ describe('audio-player on the native player (m3)', () => {
     send({ type: 'error', url: URL_OF('idA1'), pos: 12000, dur: 60000, playing: false, want: true, code: 2001, name: 'x' });
     send({ type: 'state', url: URL_OF('idA1'), pos: 12000, dur: 60000, playing: false, want: true });
     await flush();
+    expect(AudioPlayer.getState()).toMatchObject({ status: 'loading', waiting: true });
+    AudioPlayer.toggle();   // the listener takes the wait back
     expect(AudioPlayer.getState().status).toBe('paused');
     AudioPlayer.toggle();
     expect(bridge.audioLoad).toHaveBeenCalledTimes(2);
@@ -240,17 +242,18 @@ describe('audio-player on the native player (m3)', () => {
     await flush();
     let s = AudioPlayer.getState();
     expect(s.queue[s.qi].title).toBe('Letter C');
-    expect(s.status).toBe('paused');
+    expect(s).toMatchObject({ status: 'loading', waiting: true });
     expect(bridge.audioRelease).toHaveBeenCalled();
     // the car's Play: native would prepare what it still held
     send({ type: 'state', url: URL_OF('idA1'), pos: 0, dur: 400000, playing: false, want: true, buffering: true });
     send({ type: 'state', url: URL_OF('idA1'), pos: 20000, dur: 400000, playing: true, want: true });
     await flush();
     s = AudioPlayer.getState();
-    expect(s.status).toBe('paused');
+    expect(s).toMatchObject({ status: 'loading', waiting: true });
     expect(s.time).toBeCloseTo(300, 1);
     expect(JSON.parse(localStorage.getItem('vot-audio-pos')).time).toBeCloseTo(300, 1);
-    // the bar's own Play resumes Letter C at its place
+    // the bar's own Pause and Play resume Letter C at its place
+    AudioPlayer.toggle();
     AudioPlayer.toggle();
     const last = loads().at(-1);
     expect(last.url).toBe(URL_OF('idC'));
@@ -449,10 +452,10 @@ describe('audio-player on the native player (m3)', () => {
       send({ type: 'state', url: URL_OF('idC'), pos: 0, dur: 0, playing: false, want: false, buffering: true });
       send({ type: 'error', url: URL_OF('idC'), code: 2001, name: 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED' });
       await flush();
-      expect(AudioPlayer.getState().status).toBe('paused');
-      expect(AudioPlayer.getState().time).toBe(120);
+      expect(AudioPlayer.getState()).toMatchObject({ status: 'loading', waiting: true, time: 120 });
       expect(JSON.parse(localStorage.getItem('vot-audio-pos')).time).toBe(120);
-      AudioPlayer.toggle();                                  // Retry
+      AudioPlayer.toggle();                                  // Pause, then Play again
+      AudioPlayer.toggle();
       expect(loads()).toHaveLength(2);
       expect(loads()[1]).toMatchObject({ url: URL_OF('idC'), startMs: 120000 });
     } finally { delete globalThis.AudioPositionsStore; }
@@ -469,7 +472,8 @@ describe('audio-player on the native player (m3)', () => {
       send({ type: 'error', url: URL_OF('idC'), code: 2001, name: 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED' });
       await flush();
       expect(JSON.parse(localStorage.getItem('vot-audio-pos')).time).toBe(120);
-      AudioPlayer.toggle();                                  // Retry
+      AudioPlayer.toggle();                                  // Pause, then Play again
+      AudioPlayer.toggle();
       expect(loads()[1]).toMatchObject({ url: URL_OF('idC'), startMs: 120000 });
       // Native's own word ends it: a position it reports is where it is (a file it cannot seek in plays from its top).
       send({ type: 'state', url: URL_OF('idC'), pos: 1000, dur: 0, playing: true, want: true });

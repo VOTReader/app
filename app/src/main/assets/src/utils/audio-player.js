@@ -43,6 +43,7 @@
      persist       the boot snapshot (LS + IDB) and the per-recording positions
      sleep / loop  the sleep timer and its fade / repeat this passage
      media-session keep-alive, web Media Session, native card and commands, the audio arbiter
+     seam / wait   Chrome on Android's session across a chapter's end / a lost connection waited for
      engine        the element (or the native stand-in), _start, status, errors, prewarm, seek-on-metadata
      songs         songs queues, shuffle, repeat, version switch
      queue         the play* entry points, the site order, queue edits
@@ -153,6 +154,8 @@ import {
  *   - REPEAT THIS PASSAGE (setLoop): the span of the playing recording heard `times` times; null when none
  * @property {'load'|'offline'|'signal'|null} failed - why the last start failed to play (the bar's failure line,
  *   player brief 3g); null from the next start, the first 'playing' or a stop
+ * @property {boolean} waiting - the connection went and the player is waiting for it (audio-player/wait.js): status is
+ *   'loading', and it plays by itself once the recording loads
  */
 
 export { AUDIO_TOAST_ID, trackUrl } from './audio-player/core.js';

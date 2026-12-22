@@ -70,6 +70,7 @@ describe('HeroListen: RESUME · N MIN LEFT (ra4)', () => {
     expect(listenFace({ playing: false, loading: false, late: false, resume: null, minutes: 12 }).text).toBe('Listen · 12 min');
     expect(listenFace({ playing: false, loading: false, late: false, resume: { at: 60, left: 600 }, minutes: 12 }).text).toBe('Continue · 10 min left');
     expect(listenFace({ playing: false, loading: false, late: false, resume: null }).text).toBe('Listen');
+    expect(listenFace({ playing: false, loading: true, late: true, waiting: true, resume: null })).toMatchObject({ text: 'Waiting for a connection', pause: true });
   });
 
   it('resumePillText: the nearest whole minute (3:11 left is 3, as the approved mock shows), never 0; no length is Resume alone', () => {

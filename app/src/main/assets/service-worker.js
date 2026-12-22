@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-59b0db5c3a';
+const CACHE_VERSION = 'v1.0.2-5c49cdf512';
 const CORPUS_VERSION = 'c82'; // c81->c82 (2026-12-22): the overhaul's corpus: the two websites brought level (Answers' new topics and edits, the letters' edits). Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '52e18c9510e6';
+const WORKER_FINGERPRINT = '1b383ee536fb';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -326,11 +326,11 @@ const freshReq = (url) => new Request(url, { cache: 'reload' });
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '21ded4ca575c1d2e19eb51e163a54f7afdc7eb80918d1a1cf48dd408d58ea8b5',
-  './dist/app.min.css': '6260742f4e0e088be858f04af00c0ddee6c8ccce71e44d1919d649fc9a1663bd',
+  './dist/app.min.css': 'ad188f627bf82d16a7d2239041d431601d237b16986d60cfcc2715223a20dfac',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '90a00bed96c421cb2e5228bb40081b2be8c9181885e9bfbf35f6c1a0602f7acf',
+  './dist/bundle-b.js': '0565ea91377c7ffd98a47e4b02263db70df4395ddacbdf3d23a3b08b972a3e1e',
   './dist/bundle-c.js': 'e63250fee907cc3756d0903514b8da0992dd1c836169399087df0408d8570d36',
-  './dist/bundle-d.js': 'd3765498b743751f503e8efa042359b442f788e3b5a3dd142994aba9be12083a',
+  './dist/bundle-d.js': '04bc63864a7550dca47ca864607c8a305e6ca5f1a6c87fe524bbbefec9a18f98',
   './dist/bundle-w.js': '2d6acd8206fe36777b314fcc12d20298ab0d1dbb65e72b2bffa8c6fcc0ebd7cc',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -338,7 +338,7 @@ const ASSET_INTEGRITY = {
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': 'ab14c48ce301351256986283805b0d8113d528dbd531ef6bad711042bbe447d6',
-  './search-lexicon.json': '564435dc91800649cb4e4ce8b028d9bb68b65436958ce6a74fa27564e137da65',
+  './search-lexicon.json': '0f6b02b103d687c2663ea97ee17c56e5e3e7029974453313f89d6abc6cb77ae7',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 

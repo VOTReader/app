@@ -36,6 +36,7 @@ import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet } from './PlayerSheets.
 import { LiveLine } from './LiveLine.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { WAITING_LINE } from './player-open.js';
 
 /** @returns {any | null} */
 function libraryStore() {
@@ -467,6 +468,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
               <div className="np-byrow">
                 {byline ? <p className="np-byline">{byline}</p> : null}
               </div>
+              {state.waiting ? <p className="np-status" role="status">{WAITING_LINE}. It plays by itself when you’re back online.</p> : null}
               {state.failed ? (
                 <p className="np-status" role="status">
                   {sheetFailLine(state.failed)}
